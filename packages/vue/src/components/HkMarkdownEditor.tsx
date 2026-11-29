@@ -9,10 +9,11 @@ import {
   Quote,
   Strikethrough,
 } from "lucide-vue-next";
-import { h, nextTick, defineComponent, ref, type Component } from "vue";
+import { h, nextTick, onBeforeUnmount, defineComponent, ref, watch, type Component } from "vue";
 
 import HkMarkdownRenderer from "./HkMarkdownRenderer";
 import { useI18n } from "../i18n/context";
+import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
 import "./HkMarkdownEditor.scss";
 
 /** Editing dialect of the editor body. `markdown` runs the toolbar and the
@@ -223,6 +224,27 @@ export default defineComponent({
     // Drag-over highlight state — an attribute so the SCSS owns the look
     // and tests can read it without a computed style engine.
     const dragging = ref(false);
+    // The input pane's house scrollbar: the textarea keeps its native
+    // scroll mechanics (a textarea cannot take an arbitrary wrapper) with
+    // the native bar suppressed by the shared chrome, which rides the
+    // input pane (already `position: relative`) as the tracks' host — the
+    // exact mount the master-detail rail uses.
+    let scrollRail: OverlayScrollbarHandle | null = null;
+    function syncScrollRail(): void {
+      scrollRail?.detach();
+      scrollRail = null;
+      const pane = textareaRef.value?.parentElement;
+      if (!textareaRef.value || !pane) return;
+      scrollRail = attachOverlayScrollbars(textareaRef.value, {
+        axis: "vertical",
+        host: pane,
+      });
+    }
+    watch(textareaRef, syncScrollRail, { flush: "post" });
+    onBeforeUnmount(() => {
+      scrollRail?.detach();
+      scrollRail = null;
+    });
 
     function onInput(e: Event): void {
       emit("update:modelValue", (e.target as HTMLTextAreaElement).value);

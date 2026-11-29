@@ -1148,6 +1148,7 @@ export { HkLoginFlow as HkLoginFlow } from "./components/HkLoginFlow";
 export { type HkLoginChannel as HkLoginChannel } from "./components/HkLoginFlow";
 export { type HkLoginCredentialsChannel as HkLoginCredentialsChannel } from "./components/HkLoginFlow";
 export { type HkLoginSsoChannel as HkLoginSsoChannel } from "./components/HkLoginFlow";
+export { type HkLoginSsoProvider as HkLoginSsoProvider } from "./components/HkLoginFlow";
 export { HkAuthSsoButton as HkAuthSsoButton } from "./components/HkAuthSsoButton";
 export { HkAuthChannelList as HkAuthChannelList } from "./components/HkAuthChannelList";
 export { type HkAuthChannelListEntry as HkAuthChannelListEntry } from "./components/HkAuthChannelList";

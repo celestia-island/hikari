@@ -170,27 +170,29 @@ export default defineComponent({
     let watchdog: ReturnType<typeof setTimeout> | null = null;
 
     // ── height animation (`animateHeight`) ──────────────────────────────
-    // Direct DOM on purpose: the freeze must land BEFORE the transition
-    // rule is on the host, in the same tick the incoming item inserts —
-    // a reactive attr would arrive with the patch, collapsing the freeze
-    // and the target into one frame (no transition). The watchdog sweeps
-    // the same way for the same reason. NOTE for future edits: keep
-    // `height` OUT of the `hostProps.style` object above — Vue patches
-    // style keys it rendered, and would silently reset our inline tween
-    // height on the next render; these writes live outside the vnode on
-    // purpose.
-    /** The pending target-write frame, if one is scheduled. It must be
-     *  cancellable: a released (or unmounted) host must not have a stale
-     *  frame re-write a height the cleanup already cleared. */
-    let targetFrame: number | null = null;
-
+    // Direct DOM on purpose: the freeze and the target must land around a
+    // FORCED LAYOUT, in the same tick the incoming item inserts — a
+    // reactive attr would arrive with the patch, collapsing the freeze and
+    // the target into one style recalc (no transition). NO animation
+    // frames anywhere: a frame-gated target write starves in background
+    // tabs, automation and throttled pages (measured — the tween then
+    // silently degrades to a snap), while the forced-layout sandwich
+    // tweens identically everywhere, on the clock CSS transitions already
+    // run on. NOTE for future edits: keep `height` OUT of the
+    // `hostProps.style` object above — Vue patches style keys it rendered
+    // and would silently reset our inline tween height on the next render;
+    // these writes live outside the vnode on purpose.
     /** Freeze the wrapper at its rendered height, arm the height
-     *  transition, then step to the incoming generation's height on the
-     *  next frame. No-ops when the prop is off, the effective duration is
-     *  zero (reduced motion keeps the snap by design), or either height
-     *  is unreadable (a hidden or not-yet-laid-out surface reports 0 —
-     *  animating to/from 0 would collapse the card; the snap is the safe
-     *  face there, same as reduced motion). */
+     *  transition, and step to the incoming generation's height — the
+     *  forced layout between the two writes is what makes them a
+     *  before/after pair. No-ops when the prop is off, the effective
+     *  duration is zero (reduced motion keeps the snap by design), or
+     *  either height is unreadable (a hidden or not-yet-laid-out surface
+     *  reports 0 — animating to/from 0 would collapse the card; the snap
+     *  is the safe face there, same as reduced motion). A faster
+     *  follow-up swap arrives after Vue cancelled the interrupted enter
+     *  (the release runs), so its freeze reads the cell's CURRENT layout
+     *  height — the interrupted tween's mid-state — never the old start. */
     function beginHeightAnimation(incoming: Element): void {
       if (!props.animateHeight) return;
       if (motionDuration() === 0) return;
@@ -199,42 +201,25 @@ export default defineComponent({
       const from = host.offsetHeight;
       const target = (incoming as HTMLElement).offsetHeight;
       if (from === 0 || target === 0) return;
-      // A faster follow-up swap arrives here AFTER Vue cancelled the
-      // interrupted enter (onEnterCancelled → release), so this freeze
-      // reads the layout height the released cell sits at RIGHT NOW —
-      // the interrupted tween's mid-state, never the old start.
       host.style.height = `${from}px`;
       // Flush so the frozen height is the transition's computed start
       // (a same-frame change from auto would jump instead of tween).
       void host.offsetHeight;
       host.setAttribute("data-height-anim", "");
-      if (targetFrame !== null) cancelAnimationFrame(targetFrame);
-      targetFrame = requestAnimationFrame(() => {
-        targetFrame = null;
-        // The host may have been released within this frame (settle,
-        // watchdog, a disabled swap); re-freezing then would fight the
-        // cleanup — the armed attribute is that cleanup's commit marker.
-        if (!host.hasAttribute("data-height-anim")) return;
-        host.style.height = `${target}px`;
-      });
+      host.style.height = `${target}px`;
     }
 
     /** Release the explicit height back to auto and disarm the
      *  transition. Guarded on the armed attribute so it only ever
      *  unwinds THIS component's own writes: an unarmed call (default-off
      *  host, or a second after-hook) must leave a host's own inline
-     *  height alone, and a pending target frame must not resurrect a
-     *  height the release already cleared. */
+     *  height alone. */
     function endHeightAnimation(): void {
       const host = hostRef.value;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
       host.style.height = "";
-      if (targetFrame !== null) {
-        cancelAnimationFrame(targetFrame);
-        targetFrame = null;
-      }
     }
 
     function armWatchdog(): void {
@@ -300,12 +285,6 @@ export default defineComponent({
     onBeforeUnmount(() => {
       if (watchdog !== null) clearTimeout(watchdog);
       watchdog = null;
-      // A pending target frame would write to a host that is leaving the
-      // document; cancel it with the rest of the machinery.
-      if (targetFrame !== null) {
-        cancelAnimationFrame(targetFrame);
-        targetFrame = null;
-      }
     });
 
     function item(): VNode {

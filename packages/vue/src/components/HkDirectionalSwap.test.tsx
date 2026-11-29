@@ -165,6 +165,85 @@ describe("HkDirectionalSwap", () => {
     vi.advanceTimersByTime(2000);
     expect(seen).toEqual([{ key: "source", previous: "preview", direction: "back" }]);
   });
+
+  // MUT:swap-height-default-off — without the prop the height must stay
+  // auto (no data-height-anim, no inline height) at rest and mid-exchange;
+  // turning the tween on by default would change every host's geometry.
+  it("keeps the height snap when animateHeight is off (default)", async () => {
+    const key = ref("preview");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value }, () => [h("p", key.value)]) });
+    app.mount(container);
+    mounts.push({ app, container });
+    await settle();
+    const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+    expect(host.hasAttribute("data-height-anim")).toBe(false);
+    expect(host.style.height).toBe("");
+    key.value = "source";
+    await nextTick();
+    await nextTick();
+    expect(host.hasAttribute("data-height-anim")).toBe(false);
+    expect(host.style.height).toBe("");
+  });
+
+  // MUT:swap-height-anim-arms — with the prop the exchange freezes an
+  // explicit height and arms the tween while both generations are on
+  // stage, then releases back to auto once the exchange settles.
+  it("freezes and releases the wrapper height across the exchange when animateHeight is on", async () => {
+    const key = ref("preview");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await settle();
+    const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+    expect(host.hasAttribute("data-height-anim")).toBe(false);
+    key.value = "source";
+    await nextTick();
+    await nextTick();
+    // Mid-exchange: the frozen explicit height + the armed transition.
+    expect(host.hasAttribute("data-height-anim")).toBe(true);
+    expect(host.style.height).not.toBe("");
+    // Settle: the tween releases (idempotently — enter and leave hooks
+    // both fire) and the wrapper reads auto again.
+    await settle();
+    expect(host.hasAttribute("data-height-anim")).toBe(false);
+    expect(host.style.height).toBe("");
+  });
+
+  // MUT:swap-height-reduced-snap — reduced motion (duration 0) skips the
+  // freeze entirely: the instant change is the preference, so no
+  // data-height-anim ever arms.
+  it("does not arm the height tween under reduced motion", async () => {
+    const original = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (q: string) => ({ matches: q.includes("reduced"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false, onchange: null }),
+    });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
+      expect(host.style.height).toBe("");
+    } finally {
+      Object.defineProperty(window, "matchMedia", { configurable: true, value: original });
+    }
+  });
 });
 
 /**
@@ -220,5 +299,16 @@ describe("HkDirectionalSwap stylesheet contract", () => {
     const reduced = stripped.slice(stripped.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).toMatch(/\.hk-dswap-enter-from,\s*\.hk-dswap-leave-to\s*\{\s*transform:\s*none/);
     expect(reduced).toMatch(/transition:\s*opacity/);
+  });
+
+  // MUT:swap-height-sheet-rule — the tween rides a transition on the
+  // armed host attribute; a lost rule (or renamed attribute) would leave
+  // the freeze/target steps applying in one frame (the snap again), and
+  // the reduced-motion belt must drop the tween with the travel.
+  it("transitions height only while the tween is armed, and drops it under reduced motion", () => {
+    const armed = ruleBody(".hk-dswap[data-height-anim] {")!;
+    expect(armed).toMatch(/transition:\s*height\s+var\(--hk-swap-duration/);
+    const reduced = stripped.slice(stripped.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/\.hk-dswap\[data-height-anim\]\s*\{\s*transition:\s*none/);
   });
 });

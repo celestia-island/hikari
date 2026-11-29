@@ -28,6 +28,18 @@
   }
 }
 
+// ── height animation (`animateHeight`, opt-in) ────────────────────────
+// The grid cell keeps the taller generation for the whole exchange, so
+// between different-height panes the surface snaps at the exchange's
+// edges. The component freezes an explicit height, tweens it to the
+// incoming generation's size on this transition, and releases to auto on
+// settle. `overflow: clip` above is what makes the shrink direction
+// readable: the taller outgoing copy slides out through the shrinking
+// box instead of overflowing it.
+.hk-dswap[data-height-anim] {
+  transition: height var(--hk-swap-duration, 300ms) var(--ease-out-expo, cubic-bezier(0.19, 1, 0.22, 1));
+}
+
 // ── travel ───────────────────────────────────────────────────────────
 // The entering copy starts offset toward the edge it comes FROM and
 // settles to 0; the leaving copy goes on to the opposite edge. Offsets are
@@ -102,7 +114,9 @@
 
 // Reduced motion: keep the fade (shortened), drop the travel entirely — the
 // component also zeroes `--hk-swap-travel`, this is the belt to that brace
-// for a host that sets the property itself.
+// for a host that sets the property itself. The height tween goes with the
+// travel: the snap IS the reduced-motion contract (the component skips the
+// freeze when the duration is zero; this covers a host-set duration too).
 @media (prefers-reduced-motion: reduce) {
   .hk-dswap-enter-active,
   .hk-dswap-leave-active {
@@ -112,5 +126,9 @@
   .hk-dswap-enter-from,
   .hk-dswap-leave-to {
     transform: none;
+  }
+
+  .hk-dswap[data-height-anim] {
+    transition: none;
   }
 }

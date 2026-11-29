@@ -244,6 +244,12 @@ describe("HkDirectionalSwap", () => {
   // armed-guard in endHeightAnimation (R1 S1-1: an unconditional release
   // erased a host's own inline height on a default-off instance).
   it("keeps the snap and preserves a host-set height when animateHeight is off (default)", async () => {
+    // Fake timers drive the exchange's resolution deterministically: the
+    // erase this pin hunts (armed-guard deleted → the release runs
+    // unconditionally and clears the host's own height) lands in Vue's
+    // transition-resolution timer, and a REAL settle races it — R2 N2
+    // measured a ~36% miss with real waits.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const restore = stubLayout(() => 100, () => 240);
     try {
       const key = ref("preview");
@@ -252,7 +258,7 @@ describe("HkDirectionalSwap", () => {
       const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value }, () => [h("p", key.value)]) });
       app.mount(container);
       mounts.push({ app, container });
-      await settle();
+      await vi.advanceTimersByTimeAsync(0);
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
       // The host's own inline height (its business, not ours).
       host.style.height = "42px";
@@ -260,16 +266,16 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(false);
-      // Settle PAST the exchange's after-hooks: the release fires on every
-      // exchange (prop on or off) — with the armed-guard deleted it runs
-      // unconditionally and erases the host's own height HERE, after this
-      // assertion's wait (R1 M3 measured the erase landing post-assertion).
-      await until(() => !host.hasAttribute("data-height-anim"), "stayed unarmed");
-      await settle();
+      // Advance past the exchange's resolution timer: the after-hooks
+      // fire (they fire on every exchange, prop on or off) — with the
+      // armed-guard deleted the release erases the host's own height
+      // HERE, after the wait, and this pin goes red.
+      await vi.advanceTimersByTimeAsync(1600);
       expect(host.hasAttribute("data-height-anim")).toBe(false);
       expect(host.style.height).toBe("42px");
     } finally {
       restore();
+      vi.useRealTimers();
     }
   });
 
@@ -340,6 +346,53 @@ describe("HkDirectionalSwap", () => {
       expect(host.hasAttribute("data-height-anim")).toBe(false);
       expect(host.style.height).toBe("");
     } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-reduced-snap — reduced motion (duration 0) skips the
+  // freeze entirely: the instant change is the preference, so the tween
+  // never arms and never writes a single height (R2 N1: this pin was
+  // lost in the sync-write rewrite and a deletion of the reduced-motion
+  // early-return passed the whole suite). The stub keeps the heights
+  // readable so the skip is attributable to the DURATION path alone.
+  it("does not arm or write any height under reduced motion", async () => {
+    const restore = stubLayout(() => 100, () => 240);
+    const writes: string[] = [];
+    const original = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (q: string) => ({ matches: q.includes("reduced"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false, onchange: null }),
+    });
+    const desc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!;
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      Object.defineProperty(host.style, "height", {
+        configurable: true,
+        get() {
+          return desc.get!.call(this);
+        },
+        set(v: string) {
+          writes.push(v);
+          desc.set!.call(this, v);
+        },
+      });
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
+      expect(writes, "the reduced-motion path writes nothing").toEqual([]);
+    } finally {
+      Object.defineProperty(window, "matchMedia", { configurable: true, value: original });
       restore();
     }
   });

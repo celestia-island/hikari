@@ -106,15 +106,23 @@
   var bg = scheme.bg;
   var surface = scheme.surface;
   var isDark = mode === "dark";
+  function relLum(c) {
+    const f = (v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  const surfaceIsLight = relLum(surface) > 0.169;
   function rgb(arr) { return "rgb(" + arr[0] + "," + arr[1] + "," + arr[2] + ")"; }
   document.documentElement.style.setProperty("--loader-r", primary[0]);
   document.documentElement.style.setProperty("--loader-g", primary[1]);
   document.documentElement.style.setProperty("--loader-b", primary[2]);
   document.documentElement.style.setProperty("--loader-bg", rgb(bg));
-  document.documentElement.style.setProperty("--loader-fg", isDark ? "#e0e0e0" : "#1a1a1a");
-  document.documentElement.style.setProperty("--loader-fg-muted", isDark ? "#999" : "#666");
+  document.documentElement.style.setProperty("--loader-fg", surfaceIsLight ? "#1a1a1a" : "#e0e0e0");
+  document.documentElement.style.setProperty("--loader-fg-muted", surfaceIsLight ? "#666" : "#999");
   document.documentElement.style.setProperty("--loader-card-bg", rgb(surface));
-  document.documentElement.style.setProperty("--loader-card-border", isDark ? "#333" : "#ddd");
+  document.documentElement.style.setProperty("--loader-card-border", surfaceIsLight ? "#ddd" : "#333");
   document.documentElement.style.setProperty("--loader-overlay-bg", "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + ",0.93)");
   document.documentElement.style.setProperty("--hk-chrome-band-h", "var(--s-header-height, 3rem)");
 })();

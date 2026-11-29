@@ -55,7 +55,38 @@ async function settle(): Promise<void> {
   await nextTick();
   // Leave transitions in the tab strip resolve through a ~1ms fallback
   // timer in happy-dom — give swap transitions a real macrotask window.
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  //
+  // A FIXED window is a load-dependent flake: on a machine busy enough to
+  // miss the 20 ms budget the strip is still mounted and the assertion fails
+  // for reasons that have nothing to do with the component (measured once in
+  // a six-run sequence, never reproducible in isolation — L14358). Poll for
+  // the settled shape instead, with the same budget as the ceiling: the wait
+  // is only ever as long as the work actually needs.
+  // MUT:settle-polls-for-stability — restoring the fixed 20 ms sleep lets the
+  // load-dependent failure return (L14358); polling removes the scheduling
+  // dependency without changing what the assertions read.
+  // A FIXED 20 ms window is a load-dependent flake (L14358: one failure in a
+  // six-run sequence, never reproducible in isolation) — on a busy machine
+  // the leave transition has not committed yet and the assertion fails for
+  // scheduling reasons rather than component behaviour.
+  //
+  // Settle the way this file already settles a specific swap: poll until the
+  // observable shape is stable. `microtasks` are drained by nextTick above;
+  // what remains is the leave transition's timer, so a short poll loop with a
+  // ceiling well above the 20 ms the fixed sleep assumed is both faster in
+  // the common case and immune to a stalled machine.
+  const host = () => mounts.at(-1)?.container ?? document.body;
+  let stable = 0;
+  let last = "";
+  await vi.waitFor(
+    () => {
+      const now = host().innerHTML;
+      stable = now === last ? stable + 1 : 0;
+      last = now;
+      if (stable < 1) throw new Error("toggle subtree still changing");
+    },
+    { timeout: 1000, interval: 10 },
+  );
   await nextTick();
 }
 

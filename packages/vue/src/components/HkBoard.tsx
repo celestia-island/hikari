@@ -66,6 +66,7 @@ import {
 } from "../utils/boardEdges";
 import "./HkBoard.scss";
 import { drawnScale } from "../composables/layoutGeometry";
+import { EDGE_LABEL_MAX_W } from "../mermaid/layout";
 
 /**
  * A node on the board. `hidden` nodes are junction-only (invisible).
@@ -338,6 +339,47 @@ export default defineComponent({
             ? offsetEnd(b, a, edgeLen > 90 ? 14 : 8, edgeLen > 90 ? 12 : 16)
             : null,
         });
+      }
+      return out;
+    });
+
+    /** ── Edge captions as HTML chips (2026-11-29) ────────────────────
+     *  They used to be SVG `<text>` at the route midpoint, which cannot
+     *  be width-clamped: a long caption sprawled across the neighbouring
+     *  rank and painted UNDER the node layer (the chest docs defect —
+     *  "models and keys" readable only up to the box edge). As HTML
+     *  chips they clamp to `EDGE_LABEL_MAX_W` world px (ellipsis, a CSS
+     *  var lets a host retune), and each carries its full text in the
+     *  `title` attribute: the family hover bridge upgrades that to the
+     *  house tooltip bubble, the touch bridge to the long-press hint
+     *  bar, and a host with neither bridge installed still gets the
+     *  native tooltip. Chips live ABOVE the node layer by DOM order —
+     *  with the layout's band reservation there is nothing to cover,
+     *  and a chip must never again lose a hiding contest with a box. */
+    const labelChips = computed(() => {
+      const out: Array<{ key: string; cls: string; x: number; y: number; text: string; max: string }> = [];
+      for (const e of edgePaths.value) {
+        if (e.label !== null) {
+          out.push({
+            key: `${e.id}:mid`, cls: "hk-board-edge-label", x: e.labelAt.x, y: e.labelAt.y, text: e.label,
+            max: `var(--hk-board-edge-label-max-w, ${EDGE_LABEL_MAX_W}px)`,
+          });
+        }
+        if (e.labelFrom !== null && e.labelFromAt !== null) {
+          out.push({
+            key: `${e.id}:from`, cls: "hk-board-edge-endlabel", x: e.labelFromAt.x, y: e.labelFromAt.y, text: e.labelFrom,
+            // The end captions are metadata (smaller sheet default): their
+            // var must NOT fall back to the caption cap, or a host tuning
+            // the caption var would resize multiplicities too (R1 S3-1).
+            max: "var(--hk-board-edge-endlabel-max-w, 120px)",
+          });
+        }
+        if (e.labelTo !== null && e.labelToAt !== null) {
+          out.push({
+            key: `${e.id}:to`, cls: "hk-board-edge-endlabel", x: e.labelToAt.x, y: e.labelToAt.y, text: e.labelTo,
+            max: "var(--hk-board-edge-endlabel-max-w, 120px)",
+          });
+        }
       }
       return out;
     });
@@ -766,39 +808,6 @@ export default defineComponent({
                   marker-end={e.headEnd ? markerRef(e.headEnd, e.ink) : markerOf(e.arrow, e.ink)}
                   marker-start={e.headStart ? markerRef("solid", e.ink) : undefined}
                 />
-                {e.label !== null && (
-                  <text
-                    class="hk-board-edge-label"
-                    x={e.labelAt.x}
-                    y={e.labelAt.y}
-                    text-anchor="middle"
-                    dominant-baseline="middle"
-                  >
-                    {e.label}
-                  </text>
-                )}
-                {e.labelFrom !== null && e.labelFromAt !== null && (
-                  <text
-                    class="hk-board-edge-endlabel"
-                    x={e.labelFromAt.x}
-                    y={e.labelFromAt.y}
-                    text-anchor="middle"
-                    dominant-baseline="middle"
-                  >
-                    {e.labelFrom}
-                  </text>
-                )}
-                {e.labelTo !== null && e.labelToAt !== null && (
-                  <text
-                    class="hk-board-edge-endlabel"
-                    x={e.labelToAt.x}
-                    y={e.labelToAt.y}
-                    text-anchor="middle"
-                    dominant-baseline="middle"
-                  >
-                    {e.labelTo}
-                  </text>
-                )}
               </g>
             ))}
           </svg>
@@ -841,6 +850,22 @@ export default defineComponent({
                 : null}
             </div>
           ))}
+          <div class="hk-board-labels">
+            {labelChips.value.map((c) => (
+              <div
+                key={c.key}
+                class={c.cls}
+                style={{
+                  left: `${c.x}px`,
+                  top: `${c.y}px`,
+                  maxWidth: c.max,
+                }}
+                title={c.text}
+              >
+                {c.text}
+              </div>
+            ))}
+          </div>
         </div>
         {props.minimap && (
           // Slider drags arrive as ABSOLUTE rung targets — land the camera

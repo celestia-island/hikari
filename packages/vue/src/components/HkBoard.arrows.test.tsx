@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick } from "vue";
 
 import HkBoard, { type BoardEdgeInput, type BoardNodeInput } from "./HkBoard";
+import { EDGE_LABEL_GAP_PAD } from "../mermaid/layout";
 
 /**
  * HkBoard — what a diagram needs from the board beyond "it draws".
@@ -235,9 +236,16 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(c2y).toBeLessThan(ey);
     expect(path.getAttribute("marker-end")).toMatch(/^url\(#hk-board-ah-/);
     // The caption rides the curve's own midpoint.
-    const label = board.container.querySelector(".hk-board-edge-label")!;
+    const label = board.container.querySelector<HTMLElement>(".hk-board-edge-label")!;
     expect(label.textContent).toBe("go");
-    expect([Number(label.getAttribute("x")), Number(label.getAttribute("y"))]).toEqual([50, 80]);
+    // The caption is an HTML chip now (SVG text cannot be width-clamped):
+    // its position reads off the world-coord left/top, centered by the
+    // stylesheet's translate(-50%, -50%).
+    const chipAt = (el: HTMLElement): [number, number] => [
+      Number.parseFloat(el.style.left),
+      Number.parseFloat(el.style.top),
+    ];
+    expect(chipAt(label)).toEqual([50, 80]);
     board.unmount();
   });
 
@@ -278,8 +286,11 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(c2x).toBe(ex);
     expect(c2y).toBeLessThan(ey);
     // the middle via is the caption anchor
-    const label = board.container.querySelector(".hk-board-edge-label")!;
-    expect([Number(label.getAttribute("x")), Number(label.getAttribute("y"))]).toEqual([40, 113]);
+    const label = board.container.querySelector<HTMLElement>(".hk-board-edge-label")!;
+    expect([
+      Number.parseFloat(label.style.left),
+      Number.parseFloat(label.style.top),
+    ]).toEqual([40, 113]);
     board.unmount();
   });
 
@@ -355,5 +366,106 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(paths[2].getAttribute("marker-start")).toContain("hk-board-ah-");
     expect(paths[0].getAttribute("marker-start")).toBeNull();
     c.remove();
+  });
+});
+
+// MUT:board-edge-caption-chips — captions are HTML chips, not SVG text:
+// an SVG caption cannot be width-clamped, so a long one sprawled across
+// the neighbouring rank and painted UNDER the node boxes (the chest docs
+// defect). The chip carries the full text in `title` (family hover
+// bridge → house bubble, touch bridge → long-press bar, bare host →
+// native tooltip) and clamps via the CSS-var max-width whose fallback is
+// the layout's own cap constant — reservation and ellipsis must agree.
+describe("HkBoard — edge caption chips", () => {
+  it("renders the caption as a clamped, titled chip above the node layer", async () => {
+    const nodes: BoardNodeInput[] = [
+      { id: "a", x: 0, y: 0, w: 100, h: 40, label: "A" },
+      { id: "b", x: 400, y: 0, w: 100, h: 40, label: "B" },
+    ];
+    const edges: BoardEdgeInput[] = [{ id: "e", from: "a", to: "b", label: "models and keys" }];
+    const board = mountBoard({ nodes, edges });
+    const c = board.container;
+    const chip = c.querySelector<HTMLElement>(".hk-board-edge-label")!;
+    expect(chip, "the caption chip").toBeTruthy();
+    expect(chip.tagName).toBe("DIV");
+    expect(chip.textContent).toBe("models and keys");
+    // The full text rides `title` for the tooltip bridges — EVERY caption
+    // gets one, truncated or not (the user direction: 全部都带 tooltip).
+    expect(chip.getAttribute("title")).toBe("models and keys");
+    // The clamp is the CSS var whose fallback IS the layout's reservation
+    // constant: retuning the var retunes the chip without code changes.
+    expect(chip.style.maxWidth).toBe("var(--hk-board-edge-label-max-w, 180px)");
+    // The chip layer paints AFTER the nodes (DOM order = paint order):
+    // a caption must never again lose a hiding contest with a box.
+    const world = c.querySelector(".hk-board-world")!;
+    const firstNode = world.querySelector(".hk-board-node")!;
+    const layer = chip.parentElement!;
+    expect(layer.className).toBe("hk-board-labels");
+    expect(
+      firstNode.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "the label layer follows the nodes in DOM order",
+    ).toBeTruthy();
+    board.unmount();
+  });
+
+  it("renders end captions (class multiplicities) as titled chips too", async () => {
+    const nodes: BoardNodeInput[] = [
+      { id: "a", x: 0, y: 0, w: 100, h: 40, label: "A" },
+      { id: "b", x: 400, y: 0, w: 100, h: 40, label: "B" },
+    ];
+    const edges: BoardEdgeInput[] = [
+      { id: "e", from: "a", to: "b", labelFrom: "1..*", labelTo: "0..1" },
+    ];
+    const board = mountBoard({ nodes, edges });
+    const c = board.container;
+    const from = c.querySelector<HTMLElement>(".hk-board-edge-endlabel")!;
+    expect(from).toBeTruthy();
+    expect(from.getAttribute("title")).toBe("1..*");
+    const all = [...c.querySelectorAll<HTMLElement>(".hk-board-edge-endlabel")];
+    expect(all.map((el) => el.getAttribute("title")).sort()).toEqual(["0..1", "1..*"]);
+    // Each end chip clamps on ITS OWN var (default 120), not the caption's
+    // (180): a host retuning the caption width must not resize the
+    // multiplicities, and a code-only regression that reuses the caption
+    // var here turns this red (R1 S3-1).
+    for (const chip of all) {
+      expect(chip.style.maxWidth).toBe("var(--hk-board-edge-endlabel-max-w, 120px)");
+    }
+    board.unmount();
+  });
+});
+
+// MUT:board-caption-sheet — the chip's chrome arithmetic backs the
+// layout's band reservation (EDGE_LABEL_GAP_PAD 24 per side clears the
+// 9px half-chrome with air): the sheet must keep the chip's horizontal
+// padding/border at that size, and the two max-width vars stay separate
+// so tuning one caption kind cannot resize the other (R1 S3-1).
+const captionSheet = (await import("node:fs")).readFileSync(
+  (await import("node:path")).resolve(__dirname, "./HkBoard.scss"),
+  "utf8",
+);
+
+describe("HkBoard — caption chip sheet contract", () => {
+  const sheet = captionSheet;
+  const stripped = sheet.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  const ruleBody = (selector: string): string | null => {
+    const at = stripped.indexOf(selector);
+    if (at < 0) return null;
+    const open = stripped.indexOf("{", at);
+    const close = stripped.indexOf("}", open);
+    return close > open ? stripped.slice(open + 1, close) : null;
+  };
+  it("keeps the chip chrome inside the reservation budget", () => {
+    const body = ruleBody(".hk-board-edge-label {")!;
+    expect(body).toMatch(/padding:\s*2px 8px/);
+    expect(body).toMatch(/border:\s*1px solid/);
+    expect(body).toMatch(/max-width:\s*var\(--hk-board-edge-label-max-w/);
+    // 9 (half chrome: 8px padding + 1px border, per side) must stay under
+    // the layout's per-side clearance, or a capped chip pokes into the
+    // neighbouring rank again (R1 measured the 9px poke at the cap).
+    expect(EDGE_LABEL_GAP_PAD).toBeGreaterThan(9);
+  });
+  it("endlabels carry their own width var, not the caption's", () => {
+    const body = ruleBody(".hk-board-edge-endlabel {")!;
+    expect(body).toMatch(/max-width:\s*var\(--hk-board-edge-endlabel-max-w,\s*120px\)/);
   });
 });

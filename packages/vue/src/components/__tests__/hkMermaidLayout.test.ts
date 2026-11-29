@@ -253,7 +253,7 @@ describe("layoutGraph", () => {
       direction: "LR",
     });
     const widened = captioned.positions.get("B")!.x - (captioned.positions.get("A")!.x + 80);
-    expect(widened).toBe(200 + 2 * 14);
+    expect(widened).toBe(200 + 2 * 24);
   });
 
   // MUT:edge-label-td-floor — a VERTICAL stack reserves only the caption's
@@ -299,8 +299,39 @@ describe("layoutGraph", () => {
     const c = skip.positions.get("C")!;
     const gapAB = b.x - (a.x + 80);
     const gapBC = c.x - (b.x + 90);
-    expect(gapAB).toBe(150 + 2 * 14);
-    expect(gapBC).toBe(150 + 2 * 14);
+    expect(gapAB).toBe(150 + 2 * 24);
+    expect(gapBC).toBe(150 + 2 * 24);
+  });
+
+  // MUT:edge-label-backedge — a BACK edge docks around the side and a
+  // self-loop crosses no band: neither may widen anything, or bands with
+  // no caption in them grow for nothing (R1 measured a plain two-node
+  // ring at 148px instead of 56).
+  it("back edges and self-loops reserve nothing", async () => {
+    await mermaidReady;
+    const pair = [
+      { id: "A", w: 80, h: 40, order: 0 },
+      { id: "B", w: 90, h: 40, order: 1 },
+    ];
+    const cycled = layoutGraph({
+      items: pair,
+      edges: [
+        { from: "A", to: "B" },
+        { from: "B", to: "A", labelW: 200 },
+      ],
+      direction: "LR",
+    });
+    const gap = cycled.positions.get("B")!.x - (cycled.positions.get("A")!.x + 80);
+    expect(gap).toBe(56);
+    const looped = layoutGraph({
+      items: pair,
+      edges: [
+        { from: "A", to: "A", labelW: 200 },
+        { from: "A", to: "B" },
+      ],
+      direction: "LR",
+    });
+    expect(looped.positions.get("B")!.x - (looped.positions.get("A")!.x + 80)).toBe(56);
   });
 
   it("is deterministic — two runs produce identical output", async () => {
@@ -778,5 +809,51 @@ describe("node shape sizing", () => {
     const sub = await sizeOf("subroutine");
     expect(sub.w).toBeGreaterThan(rect.w);
     expect(sub.w).toBeLessThan(wide.w);
+  });
+});
+
+
+describe("edge caption reservation through the real parser", () => {
+  // MUT:edge-label-production-path — the reservation is fed by the
+  // PRODUCTION measurement in layoutGraphDoc (measure at the caption
+  // font, capped to EDGE_LABEL_MAX_W, carried onto every expanded rank
+  // edge — cluster targets expand too). These pins drive the real
+  // parser; a regression that drops the labelW carry (cluster edges lose
+  // their reservation) or the cap (bands reserved for uncapped width
+  // while the chip still clamps) turns them red — R1 measured both
+  // surviving every layout-level pin.
+  it("the parser path reserves the capped caption width, plain and through a cluster", async () => {
+    await mermaidReady;
+    const longLabel = "models and keys stored here";
+    const wide = Math.min(measure(longLabel, 12), 180);
+    const plain = buildBoardModel(wasmMermaidEngine.parse(`graph LR
+      A[Gate] -->|${longLabel}| B[Store]`)!, measure);
+    const a = plain.nodes.find((n) => n.id === "n:A")!;
+    const b = plain.nodes.find((n) => n.id === "n:B")!;
+    const plainGap = b.x - (a.x + a.w);
+    // World positions round to integers; the reservation itself is exact.
+    expect(Math.abs(plainGap - (wide + 2 * 24))).toBeLessThanOrEqual(1);
+
+    // The cluster edge's caption rides the expansion onto the frame —
+    // the exact edge class the chest defect drew. The frame adds its own
+    // padding to the band, so the assertion is the DELTA against the same
+    // graph WITHOUT the caption (default 56 band): widening must be
+    // exactly (capped width + clearance) − default.
+    const source = (label: string): string => `graph LR
+      C[client] -->|${label}| G
+      subgraph G[Gateway]
+        N0[router]
+      end`;
+    const base = buildBoardModel(wasmMermaidEngine.parse(source(""))!, measure);
+    const baseGap = (() => {
+      const c = base.nodes.find((n) => n.id === "n:C")!;
+      const g = base.nodes.find((n) => n.id === "g:G")!;
+      return g.x - (c.x + c.w);
+    })();
+    const clustered = buildBoardModel(wasmMermaidEngine.parse(source(longLabel))!, measure);
+    const c = clustered.nodes.find((n) => n.id === "n:C")!;
+    const g = clustered.nodes.find((n) => n.id === "g:G")!;
+    const widenedDelta = (g.x - (c.x + c.w)) - baseGap;
+    expect(Math.abs(widenedDelta - ((wide + 2 * 24) - 56))).toBeLessThanOrEqual(1);
   });
 });

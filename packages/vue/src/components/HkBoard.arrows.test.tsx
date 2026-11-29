@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick } from "vue";
 
 import HkBoard, { type BoardEdgeInput, type BoardNodeInput } from "./HkBoard";
+import { EDGE_LABEL_GAP_PAD, EDGE_LABEL_MAX_W } from "../mermaid/layout";
 
 /**
  * HkBoard — what a diagram needs from the board beyond "it draws".
@@ -423,5 +424,42 @@ describe("HkBoard — edge caption chips", () => {
     const all = [...c.querySelectorAll<HTMLElement>(".hk-board-edge-endlabel")];
     expect(all.map((el) => el.getAttribute("title")).sort()).toEqual(["0..1", "1..*"]);
     board.unmount();
+  });
+});
+
+// MUT:board-caption-sheet — the chip's chrome arithmetic backs the
+// layout's band reservation (EDGE_LABEL_GAP_PAD 24 per side clears the
+// 9px half-chrome with air): the sheet must keep the chip's horizontal
+// padding/border at that size, and the two max-width vars stay separate
+// so tuning one caption kind cannot resize the other (R1 S3-1).
+const captionSheet = (await import("node:fs")).readFileSync(
+  (await import("node:path")).resolve(__dirname, "./HkBoard.scss"),
+  "utf8",
+);
+
+describe("HkBoard — caption chip sheet contract", () => {
+  const sheet = captionSheet;
+  const stripped = sheet.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  const ruleBody = (selector: string): string | null => {
+    const at = stripped.indexOf(selector);
+    if (at < 0) return null;
+    const open = stripped.indexOf("{", at);
+    const close = stripped.indexOf("}", open);
+    return close > open ? stripped.slice(open + 1, close) : null;
+  };
+  it("keeps the chip chrome inside the reservation budget", () => {
+    const body = ruleBody(".hk-board-edge-label {")!;
+    expect(body).toMatch(/padding:\s*2px 8px/);
+    expect(body).toMatch(/border:\s*1px solid/);
+    expect(body).toMatch(/max-width:\s*var\(--hk-board-edge-label-max-w/);
+    // 9 (half chrome: 8px padding + 1px border, per side) must stay under
+    // the layout's per-side clearance, or a capped chip pokes into the
+    // neighbouring rank again (R1 measured the 9px poke at the cap).
+    expect(EDGE_LABEL_GAP_PAD).toBeGreaterThan(9);
+    void EDGE_LABEL_MAX_W;
+  });
+  it("endlabels carry their own width var, not the caption's", () => {
+    const body = ruleBody(".hk-board-edge-endlabel {")!;
+    expect(body).toMatch(/max-width:\s*var\(--hk-board-edge-endlabel-max-w,\s*120px\)/);
   });
 });

@@ -357,16 +357,28 @@ export default defineComponent({
      *  with the layout's band reservation there is nothing to cover,
      *  and a chip must never again lose a hiding contest with a box. */
     const labelChips = computed(() => {
-      const out: Array<{ key: string; cls: string; x: number; y: number; text: string }> = [];
+      const out: Array<{ key: string; cls: string; x: number; y: number; text: string; max: string }> = [];
       for (const e of edgePaths.value) {
         if (e.label !== null) {
-          out.push({ key: `${e.id}:mid`, cls: "hk-board-edge-label", x: e.labelAt.x, y: e.labelAt.y, text: e.label });
+          out.push({
+            key: `${e.id}:mid`, cls: "hk-board-edge-label", x: e.labelAt.x, y: e.labelAt.y, text: e.label,
+            max: `var(--hk-board-edge-label-max-w, ${EDGE_LABEL_MAX_W}px)`,
+          });
         }
         if (e.labelFrom !== null && e.labelFromAt !== null) {
-          out.push({ key: `${e.id}:from`, cls: "hk-board-edge-endlabel", x: e.labelFromAt.x, y: e.labelFromAt.y, text: e.labelFrom });
+          out.push({
+            key: `${e.id}:from`, cls: "hk-board-edge-endlabel", x: e.labelFromAt.x, y: e.labelFromAt.y, text: e.labelFrom,
+            // The end captions are metadata (smaller sheet default): their
+            // var must NOT fall back to the caption cap, or a host tuning
+            // the caption var would resize multiplicities too (R1 S3-1).
+            max: "var(--hk-board-edge-endlabel-max-w, 120px)",
+          });
         }
         if (e.labelTo !== null && e.labelToAt !== null) {
-          out.push({ key: `${e.id}:to`, cls: "hk-board-edge-endlabel", x: e.labelToAt.x, y: e.labelToAt.y, text: e.labelTo });
+          out.push({
+            key: `${e.id}:to`, cls: "hk-board-edge-endlabel", x: e.labelToAt.x, y: e.labelToAt.y, text: e.labelTo,
+            max: "var(--hk-board-edge-endlabel-max-w, 120px)",
+          });
         }
       }
       return out;
@@ -846,7 +858,7 @@ export default defineComponent({
                 style={{
                   left: `${c.x}px`,
                   top: `${c.y}px`,
-                  maxWidth: `var(--hk-board-edge-label-max-w, ${EDGE_LABEL_MAX_W}px)`,
+                  maxWidth: c.max,
                 }}
                 title={c.text}
               >

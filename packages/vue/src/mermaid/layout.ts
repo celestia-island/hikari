@@ -170,13 +170,13 @@ const MARGIN = 28;
  *     (TD/BT) already clear a caption's HEIGHT inside `GAP_RANK`; only
  *     the horizontal directions need real widening. */
 export const EDGE_LABEL_MAX_W = 180;
-/** Clearance around a caption chip inside a widened band: the chip's own
- *  horizontal padding (8px each side) plus air so adjacent boxes never
- *  touch the ellipsis. */
-export const EDGE_LABEL_GAP_PAD = 14;
-/** The main-axis thickness a caption needs on a VERTICAL stack (TD/BT) —
- *  one text line; already well inside `GAP_RANK`, kept as a named floor. */
-export const EDGE_LABEL_THICKNESS = 18;
+/** Clearance around a caption chip inside a widened band, per side. The
+ *  chip itself is wider than its text: 8px padding each side + a 1px
+ *  border = 18px of chrome, and `translate(-50%,-50%)` centers THAT box
+ *  on the band midpoint — so the band must clear the chrome too (the R1
+ *  finding: a caption at the 180 cap poked 9px into the neighbour rank).
+ *  24 = 9 (half chrome) + 15 of air. */
+export const EDGE_LABEL_GAP_PAD = 24;
 /** The caption's font size — the board's `.hk-board-edge-label` paints
  *  12px; the measurement must use the same size or the reservation and
  *  the visible chip disagree. */
@@ -517,21 +517,30 @@ export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
   // it. An edge's caption paints at the route midpoint, which sits in the
   // band between its endpoints' ranks; a lane (skipped ranks) paints
   // along every band it threads, so it reserves in ALL of them. Only the
-  // main-axis component matters: on a horizontal stack the caption's
-  // WIDTH must fit the band, on a vertical stack its single-line HEIGHT
-  // (already inside GAP_RANK — the reservation then never widens).
+  // main-axis component matters: a horizontal stack must fit the
+  // caption's WIDTH into the band; a vertical stack already clears a
+  // single-line chip inside GAP_RANK, so it reserves nothing.
+  // Back edges are excluded: they dock around the side (never through the
+  // bands), and a self-loop crosses no band at all — reserving for either
+  // would widen bands nothing paints in.
   const bandLabelMain = new Map<number, number>();
-  for (const e of edges) {
-    if (!e.labelW) continue;
+  edges.forEach((e, index) => {
+    if (!e.labelW) return;
+    if (back.has(index)) return;
     const fr = visualRank(e.from);
     const tr = visualRank(e.to);
+    if (fr === tr) return;
     const lo = Math.min(fr, tr);
     const hi = Math.max(fr, tr);
-    const need = horizontal ? e.labelW : EDGE_LABEL_THICKNESS;
+    // A vertical stack's band already clears a single-line chip (the
+    // caption's thickness rides well inside GAP_RANK), so only the
+    // horizontal directions widen.
+    const need = horizontal ? e.labelW : 0;
+    if (need === 0) return;
     for (let band = lo; band < hi; band += 1) {
       bandLabelMain.set(band, Math.max(bandLabelMain.get(band) ?? 0, need));
     }
-  }
+  });
   /** The main-axis gap after rank `r`'s band: the family default, or the
    *  widest crossing caption plus clearance. */
   const rankGap = (r: number): number =>

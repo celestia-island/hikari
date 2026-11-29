@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick } from "vue";
 
 import HkBoard, { type BoardEdgeInput, type BoardNodeInput } from "./HkBoard";
-import { EDGE_LABEL_GAP_PAD, EDGE_LABEL_MAX_W } from "../mermaid/layout";
+import { EDGE_LABEL_GAP_PAD } from "../mermaid/layout";
 
 /**
  * HkBoard — what a diagram needs from the board beyond "it draws".
@@ -423,6 +423,13 @@ describe("HkBoard — edge caption chips", () => {
     expect(from.getAttribute("title")).toBe("1..*");
     const all = [...c.querySelectorAll<HTMLElement>(".hk-board-edge-endlabel")];
     expect(all.map((el) => el.getAttribute("title")).sort()).toEqual(["0..1", "1..*"]);
+    // Each end chip clamps on ITS OWN var (default 120), not the caption's
+    // (180): a host retuning the caption width must not resize the
+    // multiplicities, and a code-only regression that reuses the caption
+    // var here turns this red (R1 S3-1).
+    for (const chip of all) {
+      expect(chip.style.maxWidth).toBe("var(--hk-board-edge-endlabel-max-w, 120px)");
+    }
     board.unmount();
   });
 });
@@ -456,7 +463,6 @@ describe("HkBoard — caption chip sheet contract", () => {
     // the layout's per-side clearance, or a capped chip pokes into the
     // neighbouring rank again (R1 measured the 9px poke at the cap).
     expect(EDGE_LABEL_GAP_PAD).toBeGreaterThan(9);
-    void EDGE_LABEL_MAX_W;
   });
   it("endlabels carry their own width var, not the caption's", () => {
     const body = ruleBody(".hk-board-edge-endlabel {")!;

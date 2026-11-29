@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { buildBoardModel, feedbackArcSet, heuristicTextWidth, layoutGraph } from "../../mermaid/layout";
+import {
+  buildBoardModel,
+  EDGE_LABEL_FONT,
+  EDGE_LABEL_MAX_W,
+  feedbackArcSet,
+  heuristicTextWidth,
+  layoutGraph,
+} from "../../mermaid/layout";
 import { wasmMermaidEngine, mermaidReady } from "../../mermaid/wasmEngine";
 
 /**
@@ -15,6 +22,18 @@ const measure = heuristicTextWidth; // deterministic in every environment
 function overlap(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
+
+/** The world box a caption chip actually paints: the layout reserves the
+ *  caption's TEXT width, but the chip adds its own chrome (8px padding +
+ *  1px border each side, HkBoard.scss `.hk-board-edge-label`) and centers on
+ *  that wider box. Anything asserting the reservation covers the VISIBLE
+ *  chip must use this, not `labelW`. */
+const chipBox = (midX: number, midY: number, labelW: number): { x: number; y: number; w: number; h: number } => ({
+  x: midX - (labelW + 2 * (8 + 1)) / 2,
+  y: midY - (12 + 2 * (2 + 1)) / 2, // one 12px line + 2px padding + 1px border per side
+  w: labelW + 2 * (8 + 1),
+  h: 12 + 2 * (2 + 1),
+});
 
 describe("subgraph clusters", () => {
   const CLUSTER = [
@@ -256,9 +275,9 @@ describe("layoutGraph", () => {
     expect(widened).toBe(200 + 2 * 24);
   });
 
-  // MUT:edge-label-td-floor — a VERTICAL stack reserves only the caption's
-  // line thickness (a floor already inside the default rank gap), so wide
-  // captions never inflate row heights.
+  // MUT:edge-label-td-floor — a VERTICAL stack reserves NOTHING: one
+  // caption line (18px incl. chrome) already sits inside GAP_RANK (56), so
+  // wide captions never inflate row heights.
   it("TD keeps the default rank gap for a wide caption", async () => {
     await mermaidReady;
     const pair = [
@@ -313,6 +332,8 @@ describe("layoutGraph", () => {
       { id: "A", w: 80, h: 40, order: 0 },
       { id: "B", w: 90, h: 40, order: 1 },
     ];
+    // The back edge is the SECOND one here (feedbackArcSet reads `B->A`
+    // backwards), so the back-skip is the SOLE reason the band stays 56.
     const cycled = layoutGraph({
       items: pair,
       edges: [
@@ -321,8 +342,18 @@ describe("layoutGraph", () => {
       ],
       direction: "LR",
     });
-    const gap = cycled.positions.get("B")!.x - (cycled.positions.get("A")!.x + 80);
-    expect(gap).toBe(56);
+    expect(cycled.positions.get("B")!.x - (cycled.positions.get("A")!.x + 80)).toBe(56);
+    // With the FORWARD caption too, the band widens for the forward edge
+    // and the back edge's wider caption must not add on top of it.
+    const both = layoutGraph({
+      items: pair,
+      edges: [
+        { from: "A", to: "B", labelW: 100 },
+        { from: "B", to: "A", labelW: 200 },
+      ],
+      direction: "LR",
+    });
+    expect(both.positions.get("B")!.x - (both.positions.get("A")!.x + 80)).toBe(100 + 2 * 24);
     const looped = layoutGraph({
       items: pair,
       edges: [
@@ -813,6 +844,51 @@ describe("node shape sizing", () => {
 });
 
 
+describe("edge caption reservation covers the CHIP, not just the text", () => {
+  // MUT:edge-label-chip-fit — R2: the band reserves the caption's TEXT
+  // width padded by EDGE_LABEL_GAP_PAD (24) per side, but the chip is
+  // `labelW + 18` wide (8px padding + 1px border each side) and
+  // `translate(-50%,-50%)` centers THAT box. Horizontal: the 24 clears the
+  // 9px half-chrome, so a capped caption fits. Vertical: nothing widens
+  // (the row gap stays GAP_RANK), so a caption capped at 180 paints a
+  // 198px box on a band that is only the endpoints' own width — the chip
+  // reaches past its endpoints' columns. This pin measures the chip box
+  // (chrome included) against the boxes the layout actually placed.
+  it("a capped caption on a vertical stack stays clear of its row's siblings", async () => {
+    await mermaidReady;
+    const long = "the quick brown fox jumps over the lazy dog 0123456789 abc";
+    // `L` shares S's row and is wide enough to sit on the same side the
+    // edge's midpoint leans to — the reach a caption really has. (A SHORT
+    // `L` is not enough: barycenter then re-centers C and S together, the
+    // chip stays inside C's column and the fixture hides the defect.) With
+    // C at x=147 the 198px chip spans x≈27.6..225.6 while L begins at 134,
+    // so its right half lands on L.
+    const src = (label: string): string => [
+      "graph TD",
+      `  C[client] -->|${label}| S[server]`,
+      "  C --> L[a moderately long label]",
+    ].join("\n");
+    const model = buildBoardModel(wasmMermaidEngine.parse(src(long))!, measure);
+    const c = model.nodes.find((n) => n.id === "n:C")!;
+    const s = model.nodes.find((n) => n.id === "n:S")!;
+    const left = model.nodes.find((n) => n.id === "n:L")!;
+    const chip = chipBox(
+      (c.x + c.w / 2 + s.x + s.w / 2) / 2,
+      (c.y + c.h + s.y) / 2,
+      Math.min(measure(long, EDGE_LABEL_FONT), EDGE_LABEL_MAX_W),
+    );
+    // The overhang past C's column is what escapes the caption's own lane
+    // and can land on a box that shares S's row.
+    const escape = { ...chip, x: c.x + c.w, w: Math.max(0, chip.x + chip.w - (c.x + c.w)) };
+    expect(
+      overlap(escape, left),
+      `the ${Math.round(chip.w)}px chip spans x=${Math.round(chip.x)}..${Math.round(chip.x + chip.w)}; ` +
+        `its ${Math.round(escape.w)}px overhang past C's column (right edge x=${Math.round(c.x + c.w)}) ` +
+        `reaches L (x=${Math.round(left.x)}, w=${Math.round(left.w)}) on S's row`,
+    ).toBe(false);
+  });
+});
+
 describe("edge caption reservation through the real parser", () => {
   // MUT:edge-label-production-path — the reservation is fed by the
   // PRODUCTION measurement in layoutGraphDoc (measure at the caption
@@ -824,7 +900,10 @@ describe("edge caption reservation through the real parser", () => {
   // surviving every layout-level pin.
   it("the parser path reserves the capped caption width, plain and through a cluster", async () => {
     await mermaidReady;
-    const longLabel = "models and keys stored here";
+    // MUST measure PAST EDGE_LABEL_MAX_W (180) at EDGE_LABEL_FONT (12), or
+    // the cap is never exercised — "models and keys stored here" is 178.2
+    // and a regression reserving the uncapped width stays green.
+    const longLabel = "the quick brown fox jumps over the lazy dog 0123456789 abc def ghi jkl mno pqr";
     const wide = Math.min(measure(longLabel, 12), 180);
     const plain = buildBoardModel(wasmMermaidEngine.parse(`graph LR
       A[Gate] -->|${longLabel}| B[Store]`)!, measure);

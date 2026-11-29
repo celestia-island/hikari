@@ -48,7 +48,7 @@ import {
  */
 
 const GOLDEN_DEFAULT_SHA256 =
-  "653273b61ee783f5dec80cfd4334f55b10bea6c1a9e00c2b15f8c2e6ca691ead";
+  "94db1ce758ed9ede1fcc2046331ce19a764328e8f58e73c011039e71afb2e998";
 const GOLDEN_HEAL_ONLY_SHA256 =
   "bee06d4652e55708d8b130fec11ff8ede54d4eafb944ef0d18f7be5a76b3dca6";
 

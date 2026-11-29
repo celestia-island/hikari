@@ -167,8 +167,8 @@ describe("pre-paint theme loader table shape", () => {
     expect(tableLines()).toEqual([
       "var THEMES = {",
       "    default: {",
-      "      dark: { primary: [136, 192, 208], bg: [0, 0, 0], surface: [34, 40, 54] },",
-      "      light: { primary: [214, 51, 132], bg: [255, 255, 255], surface: [255, 255, 255] }",
+      "      dark: { primary: [136, 192, 208], bg: [21, 24, 29], surface: [34, 40, 54] },",
+      "      light: { primary: [214, 51, 132], bg: [246, 247, 249], surface: [255, 255, 255] }",
       "    }",
       "  };",
     ]);

@@ -48,8 +48,8 @@
   --hi-color-icon-on-solid: rgb(var(--color-on-solid-icon, 255 255 255));
   --hi-color-text-secondary: color-mix(in srgb, rgb(var(--color-text, 30 30 30)) 60%, transparent);
   --hi-color-muted: rgb(var(--color-muted, 108 108 108));
-  --hi-color-background: rgb(var(--color-background, 255 255 255));
-  --hi-color-bg-canvas: rgb(var(--color-background, 255 255 255));
+  --hi-color-background: rgb(var(--color-background, 246 247 249));
+  --hi-color-bg-canvas: rgb(var(--color-background, 246 247 249));
   --hi-color-bg-elevated: rgb(var(--color-surface, 255 255 255));
   --hi-color-bg-subtle: rgb(var(--color-text, 30 30 30) / 4%);
   --hi-secondary-bg: rgb(var(--color-text, 30 30 30) / 6%);
@@ -1452,7 +1452,7 @@
 }
 
 .a-bg-secondary {
-  background: rgb(var(--color-background, 255 255 255));
+  background: rgb(var(--color-background, 246 247 249));
 }
 
 .a-bg-tertiary {

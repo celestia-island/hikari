@@ -89,8 +89,8 @@ const fn rgb(r: u8, g: u8, b: u8) -> StockRgb {
 }
 
 /// The stock `default` theme — the values the web lane ships as the
-/// factory line (page floors carry the family pure-white/pure-black
-/// pairing; see the schemes below).
+/// factory line (page floors carry the family softened pairing — light
+/// paper gray, dark lifted ink; see the schemes below).
 /// The `name` rides the web lane's ThemePreset.name convention: a literal
 /// string OR a message key resolvable in hikari's own i18n catalog. The
 /// stock theme is every host's factory line, so it ships the CATALOG KEY
@@ -107,10 +107,12 @@ pub fn stock_default() -> StockTheme {
         id: "default".to_string(),
         name: "hikari::theme.defaultThemeName".to_string(),
         // Family floor pairing, promoted from the chest/arona brand presets
-        // (light pure white 2026-09-28, dark pure black 2026-11-17 — the
-        // navy family lives on in the surface slots). The pale Polar Water
-        // primary (#88C0D0) keeps the near-black on-solid ink pair (white
-        // on it is ~1.9:1).
+        // (light pure white 2026-09-28, dark pure black 2026-11-17), then
+        // SOFTENED off the pure pair 2026-11-29 (user direction: defaults
+        // must not sit at the extreme ends of the scale — common doc-site
+        // practice) — the navy family lives on in the surface slots. The
+        // pale Polar Water primary (#88C0D0) keeps the near-black on-solid
+        // ink pair (white on it is ~1.9:1).
         dark: StockTokenScheme {
             primary: rgb(136, 192, 208),
             secondary: rgb(143, 188, 187),
@@ -119,7 +121,7 @@ pub fn stock_default() -> StockTheme {
             muted: rgb(180, 180, 180),
             border: rgb(128, 128, 128),
             focused_border: rgb(136, 192, 208),
-            background: rgb(0, 0, 0), // pure black page floor (family 2026-11-17)
+            background: rgb(21, 24, 29), // softened dark page floor (2026-11-29; pure black 2026-11-17 retired)
             surface: rgb(34, 40, 54),
             selected_background: rgb(70, 70, 85),
             selected_text: rgb(248, 248, 250),
@@ -132,7 +134,8 @@ pub fn stock_default() -> StockTheme {
             on_solid_icon: rgb(46, 52, 64),
         },
         // The pink/white scheme (the paper #F5F5F0 light floor retired with
-        // the family floor ruling — surfaces share the white; card
+        // the family floor ruling, then the pure white floor softened to
+        // paper gray 2026-11-29 — surfaces keep the white; card
         // separation rides on border and elevation). Same canonical
         // semantic quartet (solid fills ignore the mode), house white ink
         // on the fills.
@@ -144,7 +147,7 @@ pub fn stock_default() -> StockTheme {
             muted: rgb(80, 80, 80),
             border: rgb(128, 128, 128),
             focused_border: rgb(214, 51, 132),
-            background: rgb(255, 255, 255), // pure white page floor (family 2026-09-28)
+            background: rgb(246, 247, 249), // softened light page floor (2026-11-29; pure white 2026-09-28 retired)
             surface: rgb(255, 255, 255),
             selected_background: rgb(200, 200, 205),
             selected_text: rgb(40, 40, 45),

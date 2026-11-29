@@ -5,7 +5,7 @@
  * -p hikari-palette --test stock_snapshot. */
 html[data-mode="dark"] {
   --color-accent: 94 129 172;
-  --color-background: 0 0 0;
+  --color-background: 21 24 29;
   --color-border: 128 128 128;
   --color-error: 166 41 55;
   --color-focused-border: 136 192 208;
@@ -62,7 +62,7 @@ html[data-mode="dark"] {
 }
 html[data-mode="light"] {
   --color-accent: 230 167 0;
-  --color-background: 255 255 255;
+  --color-background: 246 247 249;
   --color-border: 128 128 128;
   --color-error: 166 41 55;
   --color-focused-border: 214 51 132;

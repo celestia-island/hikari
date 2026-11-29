@@ -128,8 +128,8 @@ function runThemeLoader(options: RunOptions = {}): RunResult {
   return { storage, vars };
 }
 
-const BLACK_TRIPLET = "rgb(0,0,0)";
-const WHITE_TRIPLET = "rgb(255,255,255)";
+const DARK_FLOOR_TRIPLET = "rgb(21,24,29)";
+const LIGHT_FLOOR_TRIPLET = "rgb(246,247,249)";
 
 describe("res/theme-loader.js paints the pre-paint palette", () => {
   beforeEach(() => {
@@ -148,7 +148,7 @@ describe("res/theme-loader.js paints the pre-paint palette", () => {
     expect(vars.get("--loader-r")).toBe("136");
     expect(vars.get("--loader-g")).toBe("192");
     expect(vars.get("--loader-b")).toBe("208");
-    expect(vars.get("--loader-bg")).toBe(BLACK_TRIPLET);
+    expect(vars.get("--loader-bg")).toBe(DARK_FLOOR_TRIPLET);
   });
 
   it("honours an explicitly stored light mode", () => {
@@ -160,7 +160,7 @@ describe("res/theme-loader.js paints the pre-paint palette", () => {
     expect(vars.get("--loader-r")).toBe("214");
     expect(vars.get("--loader-g")).toBe("51");
     expect(vars.get("--loader-b")).toBe("132");
-    expect(vars.get("--loader-bg")).toBe(WHITE_TRIPLET);
+    expect(vars.get("--loader-bg")).toBe(LIGHT_FLOOR_TRIPLET);
     expect(vars.get("--loader-fg")).toBe("#1a1a1a");
     expect(vars.get("--loader-card-border")).toBe("#ddd");
   });
@@ -170,7 +170,7 @@ describe("res/theme-loader.js paints the pre-paint palette", () => {
       storage: { "hikari-theme-mode": "dark" },
     });
     expect(vars.get("--loader-r")).toBe("136");
-    expect(vars.get("--loader-bg")).toBe(BLACK_TRIPLET);
+    expect(vars.get("--loader-bg")).toBe(DARK_FLOOR_TRIPLET);
     expect(vars.get("--loader-fg")).toBe("#e0e0e0");
   });
 
@@ -255,7 +255,7 @@ describe("res/theme-loader.js paints the pre-paint palette", () => {
       storage: { "hikari-theme": "does-not-exist", "hikari-theme-mode": "dark" },
     });
     expect(vars.get("--loader-r")).toBe("136");
-    expect(vars.get("--loader-bg")).toBe(BLACK_TRIPLET);
+    expect(vars.get("--loader-bg")).toBe(DARK_FLOOR_TRIPLET);
   });
 
   it("survives an unparseable geolocation blob instead of throwing", () => {

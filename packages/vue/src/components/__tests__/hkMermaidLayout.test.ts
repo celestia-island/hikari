@@ -230,6 +230,79 @@ describe("layoutGraph", () => {
     for (const id of ["A", "B", "C", "D"]) expect(positions.has(id)).toBe(true);
   });
 
+  // MUT:edge-label-band — a captioned edge's band widens on the main axis
+  // to fit the caption (capped width + clearance), so the chip paints in
+  // empty band instead of under the neighbouring rank's boxes (the chest
+  // docs defect: "models and keys" clipped behind 模型网关). Without the
+  // reservation the LR gap stays 56 and this pin reads 56 → red. The
+  // fixture carries ONLY the two endpoints: an extra isolated item would
+  // join rank 0 and shift every x by its centering lead, muddying the
+  // arithmetic these pins exist to nail.
+  it("LR widens a captioned edge's band past the default rank gap", async () => {
+    await mermaidReady;
+    const pair = [
+      { id: "A", w: 80, h: 40, order: 0 },
+      { id: "B", w: 90, h: 40, order: 1 },
+    ];
+    const plain = layoutGraph({ items: pair, edges: [{ from: "A", to: "B" }], direction: "LR" });
+    const plainGap = plain.positions.get("B")!.x - (plain.positions.get("A")!.x + 80);
+    expect(plainGap).toBe(56);
+    const captioned = layoutGraph({
+      items: pair,
+      edges: [{ from: "A", to: "B", labelW: 200 }],
+      direction: "LR",
+    });
+    const widened = captioned.positions.get("B")!.x - (captioned.positions.get("A")!.x + 80);
+    expect(widened).toBe(200 + 2 * 14);
+  });
+
+  // MUT:edge-label-td-floor — a VERTICAL stack reserves only the caption's
+  // line thickness (a floor already inside the default rank gap), so wide
+  // captions never inflate row heights.
+  it("TD keeps the default rank gap for a wide caption", async () => {
+    await mermaidReady;
+    const pair = [
+      { id: "A", w: 80, h: 40, order: 0 },
+      { id: "B", w: 90, h: 40, order: 1 },
+    ];
+    const captioned = layoutGraph({
+      items: pair,
+      edges: [{ from: "A", to: "B", labelW: 200 }],
+      direction: "TD",
+    });
+    const gap = captioned.positions.get("B")!.y - (captioned.positions.get("A")!.y + 40);
+    expect(gap).toBe(56);
+  });
+
+  // MUT:edge-label-lane-band — a captioned edge that SKIPS ranks threads
+  // its caption along the lane through every intermediate band, so EACH
+  // band it crosses widens (the caption's midpoint can sit in any of
+  // them, depending on the polyline).
+  it("a lane edge reserves its caption width in every band it crosses", async () => {
+    await mermaidReady;
+    const chain = [
+      { id: "A", w: 80, h: 40, order: 0 },
+      { id: "B", w: 90, h: 40, order: 1 },
+      { id: "C", w: 70, h: 40, order: 2 },
+    ];
+    const skip = layoutGraph({
+      items: chain,
+      edges: [
+        { from: "A", to: "C", labelW: 150 },
+        { from: "A", to: "B" },
+        { from: "B", to: "C" },
+      ],
+      direction: "LR",
+    });
+    const a = skip.positions.get("A")!;
+    const b = skip.positions.get("B")!;
+    const c = skip.positions.get("C")!;
+    const gapAB = b.x - (a.x + 80);
+    const gapBC = c.x - (b.x + 90);
+    expect(gapAB).toBe(150 + 2 * 14);
+    expect(gapBC).toBe(150 + 2 * 14);
+  });
+
   it("is deterministic — two runs produce identical output", async () => {
     await mermaidReady;
     const run = () => layoutGraph({ items, edges: [{ from: "A", to: "C" }, { from: "A", to: "B" }, { from: "B", to: "D" }], direction: "TD" });

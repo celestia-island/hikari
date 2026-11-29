@@ -235,9 +235,16 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(c2y).toBeLessThan(ey);
     expect(path.getAttribute("marker-end")).toMatch(/^url\(#hk-board-ah-/);
     // The caption rides the curve's own midpoint.
-    const label = board.container.querySelector(".hk-board-edge-label")!;
+    const label = board.container.querySelector<HTMLElement>(".hk-board-edge-label")!;
     expect(label.textContent).toBe("go");
-    expect([Number(label.getAttribute("x")), Number(label.getAttribute("y"))]).toEqual([50, 80]);
+    // The caption is an HTML chip now (SVG text cannot be width-clamped):
+    // its position reads off the world-coord left/top, centered by the
+    // stylesheet's translate(-50%, -50%).
+    const chipAt = (el: HTMLElement): [number, number] => [
+      Number.parseFloat(el.style.left),
+      Number.parseFloat(el.style.top),
+    ];
+    expect(chipAt(label)).toEqual([50, 80]);
     board.unmount();
   });
 
@@ -278,8 +285,11 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(c2x).toBe(ex);
     expect(c2y).toBeLessThan(ey);
     // the middle via is the caption anchor
-    const label = board.container.querySelector(".hk-board-edge-label")!;
-    expect([Number(label.getAttribute("x")), Number(label.getAttribute("y"))]).toEqual([40, 113]);
+    const label = board.container.querySelector<HTMLElement>(".hk-board-edge-label")!;
+    expect([
+      Number.parseFloat(label.style.left),
+      Number.parseFloat(label.style.top),
+    ]).toEqual([40, 113]);
     board.unmount();
   });
 
@@ -355,5 +365,63 @@ describe("HkBoard — arrows arrive head-on", () => {
     expect(paths[2].getAttribute("marker-start")).toContain("hk-board-ah-");
     expect(paths[0].getAttribute("marker-start")).toBeNull();
     c.remove();
+  });
+});
+
+// MUT:board-edge-caption-chips — captions are HTML chips, not SVG text:
+// an SVG caption cannot be width-clamped, so a long one sprawled across
+// the neighbouring rank and painted UNDER the node boxes (the chest docs
+// defect). The chip carries the full text in `title` (family hover
+// bridge → house bubble, touch bridge → long-press bar, bare host →
+// native tooltip) and clamps via the CSS-var max-width whose fallback is
+// the layout's own cap constant — reservation and ellipsis must agree.
+describe("HkBoard — edge caption chips", () => {
+  it("renders the caption as a clamped, titled chip above the node layer", async () => {
+    const nodes: BoardNodeInput[] = [
+      { id: "a", x: 0, y: 0, w: 100, h: 40, label: "A" },
+      { id: "b", x: 400, y: 0, w: 100, h: 40, label: "B" },
+    ];
+    const edges: BoardEdgeInput[] = [{ id: "e", from: "a", to: "b", label: "models and keys" }];
+    const board = mountBoard({ nodes, edges });
+    const c = board.container;
+    const chip = c.querySelector<HTMLElement>(".hk-board-edge-label")!;
+    expect(chip, "the caption chip").toBeTruthy();
+    expect(chip.tagName).toBe("DIV");
+    expect(chip.textContent).toBe("models and keys");
+    // The full text rides `title` for the tooltip bridges — EVERY caption
+    // gets one, truncated or not (the user direction: 全部都带 tooltip).
+    expect(chip.getAttribute("title")).toBe("models and keys");
+    // The clamp is the CSS var whose fallback IS the layout's reservation
+    // constant: retuning the var retunes the chip without code changes.
+    expect(chip.style.maxWidth).toBe("var(--hk-board-edge-label-max-w, 180px)");
+    // The chip layer paints AFTER the nodes (DOM order = paint order):
+    // a caption must never again lose a hiding contest with a box.
+    const world = c.querySelector(".hk-board-world")!;
+    const firstNode = world.querySelector(".hk-board-node")!;
+    const layer = chip.parentElement!;
+    expect(layer.className).toBe("hk-board-labels");
+    expect(
+      firstNode.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "the label layer follows the nodes in DOM order",
+    ).toBeTruthy();
+    board.unmount();
+  });
+
+  it("renders end captions (class multiplicities) as titled chips too", async () => {
+    const nodes: BoardNodeInput[] = [
+      { id: "a", x: 0, y: 0, w: 100, h: 40, label: "A" },
+      { id: "b", x: 400, y: 0, w: 100, h: 40, label: "B" },
+    ];
+    const edges: BoardEdgeInput[] = [
+      { id: "e", from: "a", to: "b", labelFrom: "1..*", labelTo: "0..1" },
+    ];
+    const board = mountBoard({ nodes, edges });
+    const c = board.container;
+    const from = c.querySelector<HTMLElement>(".hk-board-edge-endlabel")!;
+    expect(from).toBeTruthy();
+    expect(from.getAttribute("title")).toBe("1..*");
+    const all = [...c.querySelectorAll<HTMLElement>(".hk-board-edge-endlabel")];
+    expect(all.map((el) => el.getAttribute("title")).sort()).toEqual(["0..1", "1..*"]);
+    board.unmount();
   });
 });

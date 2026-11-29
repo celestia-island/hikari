@@ -153,6 +153,35 @@ const GAP_SAME_RANK = 28;
 const GAP_RANK = 56;
 const MARGIN = 28;
 
+/** ── Edge-caption width budget (2026-11-29) ──────────────────────────
+ *  A caption wider than the rank band spilled over the neighbouring
+ *  rank's node boxes and was painted UNDER them (the caption is board
+ *  chrome, the boxes are HTML nodes above it) — the chest docs defect:
+ *  "models and keys" readable only up to the 模型网关 box's edge. Two
+ *  halves, both keyed off this constant:
+ *
+ *  1. THE CAP. The board renders captions as HTML chips clamped to
+ *     `EDGE_LABEL_MAX_W` (world px) with an ellipsis; the full text
+ *     rides the `title` attribute (the family tooltip bridge upgrades
+ *     hover, the touch bridge upgrades long-press).
+ *  2. THE RESERVATION. Every rank band a captioned edge crosses widens
+ *     its main-axis gap to `labelW + 2 × EDGE_LABEL_GAP_PAD`, so the
+ *     chip paints in empty band, not under boxes. Vertical stacks
+ *     (TD/BT) already clear a caption's HEIGHT inside `GAP_RANK`; only
+ *     the horizontal directions need real widening. */
+export const EDGE_LABEL_MAX_W = 180;
+/** Clearance around a caption chip inside a widened band: the chip's own
+ *  horizontal padding (8px each side) plus air so adjacent boxes never
+ *  touch the ellipsis. */
+export const EDGE_LABEL_GAP_PAD = 14;
+/** The main-axis thickness a caption needs on a VERTICAL stack (TD/BT) —
+ *  one text line; already well inside `GAP_RANK`, kept as a named floor. */
+export const EDGE_LABEL_THICKNESS = 18;
+/** The caption's font size — the board's `.hk-board-edge-label` paints
+ *  12px; the measurement must use the same size or the reservation and
+ *  the visible chip disagree. */
+export const EDGE_LABEL_FONT = 12;
+
 const clampMin = (v: number, min: number): number => (v < min ? min : v);
 
 function shapeSize(shape: MermaidNodeShape, labelWidth: number, textH: number): { w: number; h: number } {
@@ -326,7 +355,10 @@ function rankNodes(ids: string[], edges: Array<{ from: string; to: string }>): M
 export interface GraphLayoutInput {
   /** World-rect size per node id (already includes card chrome). */
   items: GraphItem[];
-  edges: Array<{ from: string; to: string }>;
+  /** `labelW` = the edge caption's CAPPED width (the caller measures and
+   *  clamps to `EDGE_LABEL_MAX_W`). Bands the edge crosses reserve room
+   *  for it — see `EDGE_LABEL_GAP_PAD` below. */
+  edges: Array<{ from: string; to: string; labelW?: number }>;
   direction: MermaidDirection;
   /** Cross-axis gap between same-rank siblings, world px. Cluster frames pad
    *  their members on both sides (and reserve a caption band on the stacked
@@ -480,6 +512,31 @@ export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
   let totalCross = 0;
   for (const list of rankMembers.values()) totalCross = Math.max(totalCross, crossSpanOf(list));
 
+  // ── caption reservation ─────────────────────────────────────────────
+  // Per band (between visual rank r and r+1): the widest caption crossing
+  // it. An edge's caption paints at the route midpoint, which sits in the
+  // band between its endpoints' ranks; a lane (skipped ranks) paints
+  // along every band it threads, so it reserves in ALL of them. Only the
+  // main-axis component matters: on a horizontal stack the caption's
+  // WIDTH must fit the band, on a vertical stack its single-line HEIGHT
+  // (already inside GAP_RANK — the reservation then never widens).
+  const bandLabelMain = new Map<number, number>();
+  for (const e of edges) {
+    if (!e.labelW) continue;
+    const fr = visualRank(e.from);
+    const tr = visualRank(e.to);
+    const lo = Math.min(fr, tr);
+    const hi = Math.max(fr, tr);
+    const need = horizontal ? e.labelW : EDGE_LABEL_THICKNESS;
+    for (let band = lo; band < hi; band += 1) {
+      bandLabelMain.set(band, Math.max(bandLabelMain.get(band) ?? 0, need));
+    }
+  }
+  /** The main-axis gap after rank `r`'s band: the family default, or the
+   *  widest crossing caption plus clearance. */
+  const rankGap = (r: number): number =>
+    Math.max(GAP_RANK, (bandLabelMain.get(r) ?? 0) + 2 * EDGE_LABEL_GAP_PAD);
+
   const positions = new Map<string, { x: number; y: number }>();
   let mainOffset = MARGIN;
   let width = 0;
@@ -512,7 +569,7 @@ export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
       }
       cross += crossSize(m) + (i < list.length - 1 ? gapBetween(m, list[i + 1]) : 0);
     }
-    mainOffset += rankMain + GAP_RANK;
+    mainOffset += rankMain + rankGap(r);
   }
 
   const ranks = new Map<string, number>();
@@ -652,7 +709,7 @@ function layoutGraphDoc(
     const group = groups.find((g) => g.id === id);
     return group ? group.members : [id];
   };
-  const rankEdges: Array<{ from: string; to: string }> = [];
+  const rankEdges: Array<{ from: string; to: string; labelW?: number }> = [];
   /** For each doc edge, the rank edges it expanded to (one per member pair;
    *  a plain edge expands to exactly one). */
   const expansionsOfDoc: Array<Array<{ from: string; to: string }>> = [];
@@ -660,12 +717,19 @@ function layoutGraphDoc(
   const rankEdgeOfDoc: number[] = [];
   doc.edges.forEach((e, i) => {
     expansionsOfDoc[i] = [];
+    // The caption's CAPPED width at the caption font (the board's label
+    // chips clamp to the same constant — the reservation and the visible
+    // ellipsis must agree, or a band reserved for an uncapped width would
+    // still clip). Unlabelled edges reserve nothing.
+    const labelW = e.label
+      ? Math.min(measure(e.label, EDGE_LABEL_FONT), EDGE_LABEL_MAX_W)
+      : undefined;
     for (const from of endpointsOf(e.source)) {
       for (const to of endpointsOf(e.target)) {
         if (from === to) continue;
         rankEdgeOfDoc[i] ??= rankEdges.length;
         expansionsOfDoc[i].push({ from, to });
-        rankEdges.push({ from, to });
+        rankEdges.push({ from, to, labelW });
       }
     }
   });

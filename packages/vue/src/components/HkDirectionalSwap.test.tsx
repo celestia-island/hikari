@@ -318,7 +318,6 @@ describe("HkDirectionalSwap", () => {
       key.value = "preview";
       await nextTick();
       await nextTick();
-      console.log("PROBE after swap B:", "attr=", host.hasAttribute("data-height-anim"), "h=", JSON.stringify(host.style.height), "items=", container.querySelectorAll(".hk-dswap-item").length);
       expect(host.hasAttribute("data-height-anim")).toBe(true);
       expect(host.style.height).toBe("150px");
       // The world resumes: frames flush, the second exchange reaches

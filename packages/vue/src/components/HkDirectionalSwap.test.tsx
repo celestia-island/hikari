@@ -179,14 +179,24 @@ describe("HkDirectionalSwap", () => {
   // automation), so armed-and-targeted is observable one tick after the
   // swap and released after the exchange's settle.
 
-  /** Shadow offsetHeight for the swap's two element kinds. Returns the
-   *  restore thunk. */
+  /** The host's offsetHeight READ COUNT under the current stubLayout —
+   *  reset on every install. The tween's forced layout (the flush between
+   *  its freeze and its target) is one extra host read, so a pin can
+   *  require it: R4's M-no-flush (deleting `void host.offsetHeight`) was
+   *  invisible to every read-based pin because a constant stub reads the
+   *  same however many times. */
+  const hostReads = { count: 0 };
+
+  /** Shadow offsetHeight for the swap's two element kinds (host reads are
+   *  counted into `hostReads`). Returns the restore thunk. */
   function stubLayout(hostH: () => number, itemH: () => number): () => void {
     const proto = HTMLElement.prototype;
     const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
+    hostReads.count = 0;
     Object.defineProperty(proto, "offsetHeight", {
       configurable: true,
       get(this: HTMLElement) {
+        if (!this.classList.contains("hk-dswap-item")) hostReads.count += 1;
         return this.classList.contains("hk-dswap-item") ? itemH() : hostH();
       },
     });
@@ -203,7 +213,10 @@ describe("HkDirectionalSwap", () => {
    *  M10 killer: an implementation that arms the attribute and never
    *  writes a single height passed every read-based pin. Returns
    *  { writes, restore }. */
-  function spyHeightWrites(el: HTMLElement): { writes: string[]; restore: () => void } {
+  function spyHeightWrites(
+    el: HTMLElement,
+    onWrite?: () => void,
+  ): { writes: string[]; restore: () => void } {
     const writes: string[] = [];
     const desc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!;
     Object.defineProperty(el.style, "height", {
@@ -213,6 +226,7 @@ describe("HkDirectionalSwap", () => {
       },
       set(v: string) {
         writes.push(v);
+        onWrite?.();
         desc.set!.call(this, v);
       },
     });
@@ -301,8 +315,12 @@ describe("HkDirectionalSwap", () => {
       mounts.push({ app, container });
       await settle();
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
-      const { writes, restore: unspy } = spyHeightWrites(host);
+      const readsAtWrite: number[] = [];
+      const { writes, restore: unspy } = spyHeightWrites(host, () => {
+        readsAtWrite.push(hostReads.count);
+      });
       expect(host.hasAttribute("data-height-anim")).toBe(false);
+      hostReads.count = 0;
       key.value = "source";
       await nextTick();
       await nextTick();
@@ -313,6 +331,17 @@ describe("HkDirectionalSwap", () => {
       // turns this red; freeze-only writes one entry (R1 M2).
       expect(host.hasAttribute("data-height-anim")).toBe(true);
       expect(writes).toEqual(["100px", "240px"]);
+      // MUT:swap-height-flush — the forced layout BETWEEN the two writes
+      // is what establishes the freeze as the transition's before-value.
+      // The two writes are synchronous neighbours, so nothing else can
+      // read the host between them: the read count MUST advance between
+      // the freeze and the target. R4's M-no-flush (deleting the flush)
+      // left the two counts equal and passed every read-based pin.
+      expect(readsAtWrite).toHaveLength(2);
+      expect(
+        readsAtWrite[1],
+        "the host must be re-read between the freeze and the target (the forced layout)",
+      ).toBeGreaterThan(readsAtWrite[0]);
       await until(() => !host.hasAttribute("data-height-anim"), "released on settle");
       expect(host.style.height).toBe("");
       // The released state holds across further ticks.
@@ -389,11 +418,13 @@ describe("HkDirectionalSwap", () => {
       key.value = "source";
       await nextTick();
       await nextTick();
-      expect(host.hasAttribute("data-height-anim")).toBe(false);
-      // The swap itself must not write a height (attr assertion above can
-      // pass for duration-0 fallback variants that still freeze/write —
-      // R3's variant-B probe: [100px, 240px, ""] under reduced motion).
+      // The swap itself must not write a height. This assertion comes
+      // FIRST (before the armed-attr check): a duration-0 fallback
+      // variant still writes [100px, 240px, ""] while leaving the attr
+      // off, so the attr assertion would speak first and the write pin
+      // would never run (R3's variant-B probe measured exactly that).
       expect(writes, "no height write at the swap").toEqual([]);
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
       await settle();
       expect(writes, "the reduced-motion path writes nothing").toEqual([]);
     } finally {

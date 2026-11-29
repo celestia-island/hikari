@@ -62,6 +62,9 @@ async function settle(): Promise<void> {
   // a six-run sequence, never reproducible in isolation — L14358). Poll for
   // the settled shape instead, with the same budget as the ceiling: the wait
   // is only ever as long as the work actually needs.
+  // MUT:settle-polls-for-stability — restoring the fixed 20 ms sleep lets the
+  // load-dependent failure return (L14358); polling removes the scheduling
+  // dependency without changing what the assertions read.
   // A FIXED 20 ms window is a load-dependent flake (L14358: one failure in a
   // six-run sequence, never reproducible in isolation) — on a busy machine
   // the leave transition has not committed yet and the assertion fails for

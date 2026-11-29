@@ -282,6 +282,92 @@ describe("HkLoginFlow — sso channel", () => {
   });
 });
 
+describe("HkLoginFlow — multi-provider sso channel", () => {
+  const thirdParty: HkLoginChannel = {
+    key: "thirdparty",
+    mode: "sso",
+    icon: h("svg"),
+    providers: [
+      { key: "github", label: "GitHub 登录", icon: h("svg") },
+      { key: "qq", label: "QQ 登录", icon: h("svg") },
+      { key: "feishu", label: "飞书登录", icon: h("svg") },
+    ],
+  };
+
+  it("renders one full-width row per provider, in the given order", () => {
+    const c = mount(
+      h(HkLoginFlow, { channels: [cloudChannel, thirdParty], modelValue: "thirdparty" }),
+    );
+    const rows = within(c, "thirdparty").querySelectorAll(".hk-auth-channel-row");
+    expect(rows).toHaveLength(3);
+    expect(rows[0].getAttribute("data-key")).toBe("github");
+    expect(rows[1].getAttribute("data-key")).toBe("qq");
+    expect(rows[2].getAttribute("data-key")).toBe("feishu");
+    expect(rows[0].textContent).toContain("GitHub 登录");
+  });
+
+  it("emits provider-select with the channel and provider keys, not sso-click", async () => {
+    const onProviderSelect = vi.fn();
+    const onSsoClick = vi.fn();
+    const c = mount(
+      h(HkLoginFlow, {
+        channels: [thirdParty],
+        modelValue: "thirdparty",
+        onProviderSelect,
+        onSsoClick,
+      }),
+    );
+    const row = c.querySelector<HTMLButtonElement>(".hk-auth-channel-row")!;
+    expect(row.getAttribute("data-key")).toBe("github");
+    row.click();
+    await nextTick();
+    expect(onProviderSelect).toHaveBeenCalledWith("thirdparty", "github");
+    expect(onSsoClick).not.toHaveBeenCalled();
+  });
+
+  it("renders disabled rows inert and forwards per-row href links", () => {
+    const c = mount(
+      h(HkLoginFlow, {
+        channels: [{
+          key: "thirdparty",
+          mode: "sso",
+          icon: h("svg"),
+          providers: [
+            { key: "github", label: "GitHub 登录", href: "/auth/github/redirect" },
+            { key: "qq", label: "QQ 登录", disabled: true },
+          ],
+        }],
+        modelValue: "thirdparty",
+      }),
+    );
+    const link = c.querySelector<HTMLAnchorElement>(".hk-auth-channel-row")!;
+    expect(link.tagName).toBe("A");
+    expect(link.getAttribute("href")).toBe("/auth/github/redirect");
+    const disabled = c.querySelectorAll<HTMLButtonElement>(".hk-auth-channel-row")[1];
+    expect(disabled.tagName).toBe("BUTTON");
+    expect(disabled.disabled).toBe(true);
+  });
+
+  it("keeps the single-provider shape untouched when providers is absent or empty", async () => {
+    const onSsoClick = vi.fn();
+    for (const providers of [undefined, []]) {
+      const c = mount(
+        h(HkLoginFlow, {
+          channels: [{ ...orgChannel, providers }],
+          modelValue: "org",
+          onSsoClick,
+        }),
+      );
+      const row = c.querySelector<HTMLButtonElement>(".hk-auth-channel-row")!;
+      expect(row.getAttribute("data-key")).toBe("org");
+      row.click();
+      await nextTick();
+      expect(onSsoClick).toHaveBeenCalledWith("org");
+    }
+    expect(onSsoClick).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("HkLoginFlow — verify step", () => {
   it("renders the step-up on an sso channel once the host announces factors (OAuth hand-off)", async () => {
     // The hand-off case: the OAuth callback returns with `mfa_pending` /

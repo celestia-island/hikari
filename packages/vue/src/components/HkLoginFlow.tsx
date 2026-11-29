@@ -61,6 +61,23 @@ export interface HkLoginCredentialsChannel {
  * only offers Feishu): the card renders the standard channel list —
  * one full-width row naming the destination — and `sso-click` sends
  * the host off to build its OAuth URL. */
+/** One provider row inside a multi-provider sso channel: the same row
+ *  shape HkAuthChannelList renders, named by the provider's funnel key
+ *  (the `methods[].id` the deployment descriptor publishes — "github",
+ *  "qq", "feishu", …). */
+export interface HkLoginSsoProvider {
+  key: string;
+  /** The row's visible name (e.g. 「GitHub 登录」). */
+  label: string;
+  /** Prebuilt icon vnode for the row's left mark. */
+  icon?: unknown;
+  disabled?: boolean;
+  /** Navigation target (the funnel's entry path); the host still
+   *  receives `provider-select` first and the navigation is not
+   *  prevented. Default undefined — the host navigates itself. */
+  href?: string;
+}
+
 export interface HkLoginSsoChannel {
   key: string;
   mode: "sso";
@@ -79,6 +96,15 @@ export interface HkLoginSsoChannel {
    *  prevented). Default undefined — the row is a button and the host
    *  navigates on `sso-click`, as before. */
   href?: string;
+  /** Multi-provider body (2026-11-29 user direction): the segment group
+   *  switches SOURCES ("Celestia 云 / 第三方认证") and this channel's
+   *  body lists every third-party funnel as one full-width row each,
+   *  in display order. The rows are the channel list form — the body
+   *  IS the list, never rows stacked under a form. When present it
+   *  replaces the single `icon`/`buttonLabel` row; `sso-click` stays
+   *  for the single-provider shape, and picking a row emits
+   *  `provider-select` with (channel key, provider key). */
+  providers?: HkLoginSsoProvider[];
 }
 
 export type HkLoginChannel = HkLoginCredentialsChannel | HkLoginSsoChannel;
@@ -246,6 +272,11 @@ export const HkLoginFlow = defineComponent({
     "update:modelValue": (_key: string) => true,
     "account-submit": (_channel: string, _username: string, _password: string) => true,
     "sso-click": (_channel: string) => true,
+    // A multi-provider sso channel's row was picked: (channel key,
+    // provider key) — the provider key is the funnel id the host's
+    // descriptor publishes ("github", "qq", "feishu", …), so the host
+    // routes to that funnel's own entry path.
+    "provider-select": (_channel: string, _provider: string) => true,
     // `verify` carries HkMfaFactor (not a bare string): consumers bind
     // factor-typed handlers (`onVerify={(kind: MfaFactor, …)}`), and a
     // wider `string` param fails TS2322 under strictFunctionTypes —
@@ -402,6 +433,24 @@ export const HkLoginFlow = defineComponent({
     }
 
     function renderSsoBody(channel: HkLoginSsoChannel) {
+      const providers = channel.providers ?? [];
+      if (providers.length > 0) {
+        return (
+          <div key={channel.key} class="hk-login-flow-sso">
+            <HkAuthChannelList
+              methods={providers.map((provider) => ({
+                key: provider.key,
+                label: provider.label,
+                icon: provider.icon,
+                disabled: provider.disabled,
+                href: provider.href,
+              }))}
+              onSelect={(providerKey: string) =>
+                emit("provider-select", channel.key, providerKey)}
+            />
+          </div>
+        );
+      }
       return (
         <div key={channel.key} class="hk-login-flow-sso">
           <HkAuthChannelList

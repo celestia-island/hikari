@@ -418,11 +418,12 @@ describe("HkDirectionalSwap", () => {
       key.value = "source";
       await nextTick();
       await nextTick();
-      // The swap itself must not write a height. This assertion comes
-      // FIRST (before the armed-attr check): a duration-0 fallback
-      // variant still writes [100px, 240px, ""] while leaving the attr
-      // off, so the attr assertion would speak first and the write pin
-      // would never run (R3's variant-B probe measured exactly that).
+      // The swap itself must not write a height. This write pin speaks
+      // FIRST — defensive ordering, so it always runs before an armed-attr
+      // assertion that could shadow it; on the current implementation the
+      // order does not change the outcome (a duration-0 fallback would
+      // fail both), the front position just keeps the write pin audible
+      // if that ever changes.
       expect(writes, "no height write at the swap").toEqual([]);
       expect(host.hasAttribute("data-height-anim")).toBe(false);
       await settle();

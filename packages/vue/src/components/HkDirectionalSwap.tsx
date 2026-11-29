@@ -174,7 +174,11 @@ export default defineComponent({
     // rule is on the host, in the same tick the incoming item inserts —
     // a reactive attr would arrive with the patch, collapsing the freeze
     // and the target into one frame (no transition). The watchdog sweeps
-    // the same way for the same reason.
+    // the same way for the same reason. NOTE for future edits: keep
+    // `height` OUT of the `hostProps.style` object above — Vue patches
+    // style keys it rendered, and would silently reset our inline tween
+    // height on the next render; these writes live outside the vnode on
+    // purpose.
     /** The pending target-write frame, if one is scheduled. It must be
      *  cancellable: a released (or unmounted) host must not have a stale
      *  frame re-write a height the cleanup already cleared. */

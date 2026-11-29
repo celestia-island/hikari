@@ -45,6 +45,9 @@ afterEach(() => {
     container.remove();
   }
   vi.useRealTimers();
+  // The rAF spies restore in their tests' finally blocks; this is the
+  // net for an assertion that throws before the finally runs.
+  vi.restoreAllMocks();
 });
 
 describe("resolveSwapDirection", () => {
@@ -195,9 +198,12 @@ describe("HkDirectionalSwap", () => {
   }
 
   /** Drive animation frames until `cond` holds; assert on failure so a
-   *  stuck wait names itself instead of timing out silently. */
+   *  stuck wait names itself instead of timing out silently. happy-dom
+   *  resolves transitions within a frame or two; the small budget is
+   *  margin for a real browser's asynchronous rAF — it is NOT expected
+   *  to spin long. */
   async function until(cond: () => boolean, label: string): Promise<void> {
-    for (let i = 0; i < 40 && !cond(); i += 1) {
+    for (let i = 0; i < 5 && !cond(); i += 1) {
       await new Promise((r) => requestAnimationFrame(() => r(null)));
     }
     expect(cond(), label).toBe(true);
@@ -274,10 +280,11 @@ describe("HkDirectionalSwap", () => {
   // MUT:swap-height-followup-current — a faster follow-up swap arrives
   // AFTER Vue cancelled the interrupted enter (the release runs, then the
   // fresh exchange begins): its freeze must read the cell's CURRENT
-  // rendered height — the interrupted tween's mid-state (stubbed here as
-  // the moving `current`) — never the original start. Freezing a stale
-  // start (100) instead of the live height (150) turns the mid assertion
-  // red. The frames are held so the observation window is deterministic.
+  // rendered height via offsetHeight — never a remembered start value.
+  // The moving `current` stub stands in for the live layout height this
+  // DOM cannot compute; a stale start (100) instead of the live height
+  // (150) turns the mid assertion red. Frames are held so the window is
+  // deterministic.
   it("freezes a follow-up exchange at the current rendered height, not the old start", async () => {
     let current = 100;
     const frames: FrameRequestCallback[] = [];

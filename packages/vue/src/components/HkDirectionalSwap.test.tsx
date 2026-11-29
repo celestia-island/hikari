@@ -45,8 +45,8 @@ afterEach(() => {
     container.remove();
   }
   vi.useRealTimers();
-  // The rAF spies restore in their tests' finally blocks; this is the
-  // net for an assertion that throws before the finally runs.
+  // The net for spies whose finally did not run (an assertion throwing
+  // first): restore every mock left behind.
   vi.restoreAllMocks();
 });
 
@@ -172,22 +172,31 @@ describe("HkDirectionalSwap", () => {
   // ── animateHeight (opt-in height tween) ─────────────────────────────
   // happy-dom has no layout engine: every offsetHeight reads 0, so the
   // tween (freeze a rendered height, step to a target) runs against
-  // STUBBED heights — without a stub the zero-guard skips the whole
-  // tween and every assertion would pass for the wrong reason. The
-  // exchange's hooks resolve on animation frames in this DOM (no real
-  // CSS transitions), so every wait is CONDITION-based, never
-  // tick-counted: a fixed wait reads an undefined-order middle state
-  // (R1 S0-1 — the release assertion raced the resolve frame 6/8 runs).
+  // STUBBED heights — without a stub the unreadable-height guard skips
+  // the whole tween and every assertion would pass for the wrong reason.
+  // The tween's writes are SYNCHRONOUS inside the enter hook (no
+  // animation frames by design — frames starve in background tabs and
+  // automation), so armed-and-targeted is observable one tick after the
+  // swap and released after the exchange's settle.
 
-  /** Shadow offsetHeight for the swap's two element kinds. Returns the
-   *  restore thunk. Host height is a getter so a test can move it to a
-   *  "mid-tween" value between swaps. */
+  /** The host's offsetHeight READ COUNT under the current stubLayout —
+   *  reset on every install. The tween's forced layout (the flush between
+   *  its freeze and its target) is one extra host read, so a pin can
+   *  require it: R4's M-no-flush (deleting `void host.offsetHeight`) was
+   *  invisible to every read-based pin because a constant stub reads the
+   *  same however many times. */
+  const hostReads = { count: 0 };
+
+  /** Shadow offsetHeight for the swap's two element kinds (host reads are
+   *  counted into `hostReads`). Returns the restore thunk. */
   function stubLayout(hostH: () => number, itemH: () => number): () => void {
     const proto = HTMLElement.prototype;
     const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
+    hostReads.count = 0;
     Object.defineProperty(proto, "offsetHeight", {
       configurable: true,
       get(this: HTMLElement) {
+        if (!this.classList.contains("hk-dswap-item")) hostReads.count += 1;
         return this.classList.contains("hk-dswap-item") ? itemH() : hostH();
       },
     });
@@ -197,11 +206,43 @@ describe("HkDirectionalSwap", () => {
     };
   }
 
-  /** Drive animation frames until `cond` holds; assert on failure so a
-   *  stuck wait names itself instead of timing out silently. happy-dom
-   *  resolves transitions within a frame or two; the small budget is
-   *  margin for a real browser's asynchronous rAF — it is NOT expected
-   *  to spin long. */
+  /** Shadow the STYLE object's height setter on one element and record
+   *  every write. happy-dom's height reads are all-equivalent (no
+   *  layout), so "did the tween actually write the freeze and the
+   *  target" is observable ONLY through the writes themselves — the R1
+   *  M10 killer: an implementation that arms the attribute and never
+   *  writes a single height passed every read-based pin. Returns
+   *  { writes, restore }. */
+  function spyHeightWrites(
+    el: HTMLElement,
+    onWrite?: () => void,
+  ): { writes: string[]; restore: () => void } {
+    const writes: string[] = [];
+    const desc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!;
+    Object.defineProperty(el.style, "height", {
+      configurable: true,
+      get() {
+        return desc.get!.call(this);
+      },
+      set(v: string) {
+        writes.push(v);
+        onWrite?.();
+        desc.set!.call(this, v);
+      },
+    });
+    return {
+      writes,
+      restore: () => {
+        delete (el.style as unknown as Record<string, unknown>).height;
+      },
+    };
+  }
+
+  const descGet = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!.get!;
+  const descSet = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!.set!;
+
+  /** Drive microtasks/frames until `cond` holds; assert on failure so a
+   *  stuck wait names itself instead of timing out silently. */
   async function until(cond: () => boolean, label: string): Promise<void> {
     for (let i = 0; i < 5 && !cond(); i += 1) {
       await new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -217,6 +258,12 @@ describe("HkDirectionalSwap", () => {
   // armed-guard in endHeightAnimation (R1 S1-1: an unconditional release
   // erased a host's own inline height on a default-off instance).
   it("keeps the snap and preserves a host-set height when animateHeight is off (default)", async () => {
+    // Bare fake timers (rAF included): the exchange resolves through
+    // them deterministically — a REAL settle yields to the event loop and
+    // lets real rAF frames race the erase, which R2 N2 measured at a
+    // ~36% miss. We inject a real resolve point into the exchange via
+    // the fake clock instead.
+    vi.useFakeTimers();
     const restore = stubLayout(() => 100, () => 240);
     try {
       const key = ref("preview");
@@ -225,7 +272,7 @@ describe("HkDirectionalSwap", () => {
       const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value }, () => [h("p", key.value)]) });
       app.mount(container);
       mounts.push({ app, container });
-      await settle();
+      await vi.advanceTimersByTimeAsync(0);
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
       // The host's own inline height (its business, not ours).
       host.style.height = "42px";
@@ -233,21 +280,29 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(false);
-      await until(() => !host.hasAttribute("data-height-anim"), "stayed unarmed");
+      // Advance past the exchange's resolution timer: the after-hooks
+      // fire (they fire on every exchange, prop on or off) — with the
+      // armed-guard deleted the release erases the host's own height
+      // HERE, after the wait, and this pin goes red.
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
       expect(host.style.height).toBe("42px");
     } finally {
       restore();
+      vi.useRealTimers();
     }
   });
 
-  // MUT:swap-height-anim-arms — with the prop the exchange freezes at
-  // the CURRENT height (distinct from the target: a sync-write mutation
-  // that skips the freeze/target split lands the target immediately and
-  // turns the first assertion red), steps to the target on a later
-  // frame, and releases to auto on settle. The post-release frame pins
-  // the re-entry guard: a stale target frame must not resurrect a
-  // released height (R1 M3 — deleting the guard survived every test).
-  it("freezes at the current height, steps to the target, releases, and never resurrects", async () => {
+  // MUT:swap-height-anim-arms — with the prop the exchange arms the tween
+  // and lands the incoming generation's height SYNCHRONOUSLY (the forced
+  // layout between the freeze and this write is what makes them a
+  // before/after pair — the freeze itself is same-tick and
+  // unobservable from outside), then releases to auto on settle. A
+  // regression that never writes the target leaves the frozen start
+  // value behind and turns the mid assertion red; a regression that
+  // skips the freeze turns the release semantics red (nothing armed →
+  // nothing to release → the host keeps whatever it had).
+  it("arms the tween, lands the incoming height, and releases on settle", async () => {
     const restore = stubLayout(() => 100, () => 240);
     try {
       const key = ref("preview");
@@ -260,75 +315,39 @@ describe("HkDirectionalSwap", () => {
       mounts.push({ app, container });
       await settle();
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const readsAtWrite: number[] = [];
+      const { writes, restore: unspy } = spyHeightWrites(host, () => {
+        readsAtWrite.push(hostReads.count);
+      });
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
+      hostReads.count = 0;
       key.value = "source";
       await nextTick();
       await nextTick();
-      // Frozen at the CURRENT height, pre-frame.
+      // Mid-exchange: the tween armed and BOTH writes landed, in order:
+      // freeze at the current height (100px), then the target (240px).
+      // An implementation that arms but never writes (R1 M10: both
+      // writes deleted, every read-based pin green) writes nothing and
+      // turns this red; freeze-only writes one entry (R1 M2).
       expect(host.hasAttribute("data-height-anim")).toBe(true);
-      expect(host.style.height).toBe("100px");
-      // The target write rides the next animation frame.
-      await until(() => host.style.height === "240px", "target height applied on a frame");
+      expect(writes).toEqual(["100px", "240px"]);
+      // MUT:swap-height-flush — the forced layout BETWEEN the two writes
+      // is what establishes the freeze as the transition's before-value.
+      // The two writes are synchronous neighbours, so nothing else can
+      // read the host between them: the read count MUST advance between
+      // the freeze and the target. R4's M-no-flush (deleting the flush)
+      // left the two counts equal and passed every read-based pin.
+      expect(readsAtWrite).toHaveLength(2);
+      expect(
+        readsAtWrite[1],
+        "the host must be re-read between the freeze and the target (the forced layout)",
+      ).toBeGreaterThan(readsAtWrite[0]);
       await until(() => !host.hasAttribute("data-height-anim"), "released on settle");
       expect(host.style.height).toBe("");
-      // One more frame: the released state must hold (no resurrection).
-      await until(() => !host.hasAttribute("data-height-anim") && host.style.height === "", "release holds across a frame");
+      // The released state holds across further ticks.
+      await until(() => !host.hasAttribute("data-height-anim") && host.style.height === "", "release holds");
+      unspy();
     } finally {
-      restore();
-    }
-  });
-
-  // MUT:swap-height-followup-current — a faster follow-up swap arrives
-  // AFTER Vue cancelled the interrupted enter (the release runs, then the
-  // fresh exchange begins): its freeze must read the cell's CURRENT
-  // rendered height via offsetHeight — never a remembered start value.
-  // The moving `current` stub stands in for the live layout height this
-  // DOM cannot compute; a stale start (100) instead of the live height
-  // (150) turns the mid assertion red. Frames are held so the window is
-  // deterministic.
-  it("freezes a follow-up exchange at the current rendered height, not the old start", async () => {
-    let current = 100;
-    const frames: FrameRequestCallback[] = [];
-    const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
-      frames.push(cb);
-      return frames.length;
-    });
-    const restore = stubLayout(() => current, () => 240);
-    try {
-      const key = ref("preview");
-      const container = document.createElement("div");
-      document.body.appendChild(container);
-      const app = createApp({
-        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
-      });
-      app.mount(container);
-      mounts.push({ app, container });
-      await settle();
-      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
-      // First exchange: frozen at 100, no frame runs yet.
-      key.value = "source";
-      await nextTick();
-      await nextTick();
-      expect(host.hasAttribute("data-height-anim")).toBe(true);
-      expect(host.style.height).toBe("100px");
-      // Mid-flight: the rendered height has tweened partway (the CSS
-      // tween this DOM cannot express). The follow-up swap must freeze
-      // HERE — the frames are still held, so the first exchange cannot
-      // have released and masked the re-freeze.
-      current = 150;
-      key.value = "preview";
-      await nextTick();
-      await nextTick();
-      expect(host.hasAttribute("data-height-anim")).toBe(true);
-      expect(host.style.height).toBe("150px");
-      // The world resumes: frames flush, the second exchange reaches
-      // its own target.
-      for (let round = 0; round < 6 && host.style.height !== "240px"; round += 1) {
-        for (const cb of frames.splice(0)) cb(performance.now());
-        await nextTick();
-      }
-      expect(host.style.height).toBe("240px");
-    } finally {
-      raf.mockRestore();
       restore();
     }
   });
@@ -360,17 +379,21 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
-  // MUT:swap-height-reduced-snap — reduced motion (duration 0) skips
-  // the freeze even when both heights ARE readable: the instant change
-  // is the preference. (The stub matters — without it the zero-guard
-  // would skip for the wrong reason and the pin would prove nothing.)
-  it("does not arm the height tween under reduced motion", async () => {
+  // MUT:swap-height-reduced-snap — reduced motion (duration 0) skips the
+  // freeze entirely: the instant change is the preference, so the tween
+  // never arms and never writes a single height (R2 N1: this pin was
+  // lost in the sync-write rewrite and a deletion of the reduced-motion
+  // early-return passed the whole suite). The stub keeps the heights
+  // readable so the skip is attributable to the DURATION path alone.
+  it("does not arm or write any height under reduced motion", async () => {
     const restore = stubLayout(() => 100, () => 240);
+    const writes: string[] = [];
     const original = window.matchMedia;
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       value: (q: string) => ({ matches: q.includes("reduced"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false, onchange: null }),
     });
+    const desc = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!;
     try {
       const key = ref("preview");
       const container = document.createElement("div");
@@ -381,38 +404,93 @@ describe("HkDirectionalSwap", () => {
       app.mount(container);
       mounts.push({ app, container });
       await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      Object.defineProperty(host.style, "height", {
+        configurable: true,
+        get() {
+          return desc.get!.call(this);
+        },
+        set(v: string) {
+          writes.push(v);
+          desc.set!.call(this, v);
+        },
+      });
       key.value = "source";
       await nextTick();
       await nextTick();
-      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      // The swap itself must not write a height. This write pin speaks
+      // FIRST — defensive ordering, so it always runs before an armed-attr
+      // assertion that could shadow it; on the current implementation the
+      // order does not change the outcome (a duration-0 fallback would
+      // fail both), the front position just keeps the write pin audible
+      // if that ever changes.
+      expect(writes, "no height write at the swap").toEqual([]);
       expect(host.hasAttribute("data-height-anim")).toBe(false);
-      expect(host.style.height).toBe("");
+      await settle();
+      expect(writes, "the reduced-motion path writes nothing").toEqual([]);
     } finally {
       Object.defineProperty(window, "matchMedia", { configurable: true, value: original });
       restore();
     }
   });
 
-  // MUT:swap-height-watchdog-releases — a wedged engine (no frames run)
-  // wedges the tween with it: the watchdog must sweep the frozen
-  // exchange AND release the explicit height, or the surface stays
-  // frozen at a stale size forever. setTimeout is faked so the watchdog
-  // fires on advance; rAF is captured manually so no frame lands and
-  // the stale target frame can be INVOKED after the release — a
-  // resurrection there (stale target written onto a released host)
-  // means the release's cancellation and the frame's armed-guard both
-  // failed together.
-  it("watchdog releases a wedged height tween, and no stale frame resurrects it", async () => {
+  // MUT:swap-height-followup-current — a faster follow-up swap arrives
+  // AFTER Vue cancelled the interrupted enter (the release runs, then the
+  // fresh exchange begins): its freeze must read the cell's CURRENT
+  // rendered height via offsetHeight — never a remembered start value.
+  // The moving `current` stub stands in for the live layout height this
+  // DOM cannot compute; the write sequence pins it exactly: the second
+  // exchange writes [150px (its own freeze), 240px (its target)] — a
+  // regression that remembers the old start writes [100px, ...] first.
+  it("a follow-up exchange freezes at the current rendered height, not the old start", async () => {
+    let current = 100;
+    const restore = stubLayout(() => current, () => 240);
+    const writes: string[] = [];
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      Object.defineProperty(host.style, "height", {
+        configurable: true,
+        get: descGet,
+        set(v: string) {
+          writes.push(v);
+          descSet.call(host.style, v);
+        },
+      });
+      // First exchange.
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      // Follow-up swap: Vue cancels the interrupted enter — the release
+      // writes "" — then the fresh exchange freezes at the CURRENT
+      // stubbed height before its target. The full sequence pins all of
+      // it: freeze, target, cancel-release, re-freeze, re-target.
+      current = 150;
+      key.value = "preview";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      expect(writes).toEqual(["100px", "240px", "", "150px", "240px"]);
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-watchdog-releases — a wedged engine (the exchange
+  // never settles) wedges the tween with it: the watchdog must sweep the
+  // frozen exchange AND release the explicit height, or the surface
+  // stays frozen at a stale size forever. setTimeout is faked so the
+  // watchdog fires on advance.
+  it("watchdog releases a wedged height tween", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    // Queue EVERY rAF request: Vue's own transition frames and the
-    // tween's target frame all ride rAF, and the last request is not
-    // necessarily ours — flushing the whole queue post-release is what
-    // makes a resurrection observable.
-    const frames: FrameRequestCallback[] = [];
-    const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
-      frames.push(cb);
-      return frames.length;
-    });
     const restore = stubLayout(() => 100, () => 240);
     try {
       const key = ref("preview");
@@ -423,30 +501,18 @@ describe("HkDirectionalSwap", () => {
       });
       app.mount(container);
       mounts.push({ app, container });
-      // Fake timers: `settle()`'s setTimeout would never fire on its own.
       await vi.advanceTimersByTimeAsync(0);
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
       key.value = "source";
       await nextTick();
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(true);
-      // No frame ever runs: the exchange wedges. The watchdog fires at
-      // WATCHDOG_MS + duration and must sweep + release.
+      // No settle ever runs (the engine is wedged): the watchdog fires
+      // at WATCHDOG_MS + duration and must sweep + release.
       vi.advanceTimersByTime(1200 + 300 + 100);
       expect(host.hasAttribute("data-height-anim")).toBe(false);
       expect(host.style.height).toBe("");
-      // Now every frame queued before the cleanup lands anyway (a
-      // browser can fire a rAF queued before a release): the released
-      // state must hold. Flush repeatedly — each flush may schedule
-      // new frames (Vue's resolution chain), all of which must stay
-      // inert against the released host.
-      for (let round = 0; round < 3; round += 1) {
-        for (const cb of frames.splice(0)) cb(performance.now());
-        expect(host.hasAttribute("data-height-anim")).toBe(false);
-        expect(host.style.height).toBe("");
-      }
     } finally {
-      raf.mockRestore();
       restore();
       vi.useRealTimers();
     }

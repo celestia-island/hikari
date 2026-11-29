@@ -199,16 +199,39 @@
   var surface = scheme.surface;
   var isDark = mode === "dark";
 
+  /* Ink polarity follows the CARD, not the mode.
+   *
+   * The loader paints its text on the card (surface) it draws, so the ink
+   * must clear the card's luminance — and a theme may declare a light card
+   * in a dark mode or the reverse (brand presets do exactly that: a
+   * mode-inverted pair, or a flat-map theme whose card is the same tone in
+   * both schemes). A MODE-keyed ink then lands the wrong ink on the wrong
+   * field at ~1:1, which is the "loader text is invisible" report this
+   * fence exists for. Measured on chest's own flat-map brand.
+   *
+   * The threshold is the standard 0.169 midpoint of the WCAG contrast
+   * curve: above it #1a1a1a clears 4.5:1 on the card, below it #e0e0e0
+   * does. isDark stays declared for the overlay/background pair, which
+   * genuinely follows the scheme. */
+  function relLum(c: Rgb): number {
+    const f = (v: number): number => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  const surfaceIsLight = relLum(surface) > 0.169;
+
   function rgb(arr: Rgb): string { return "rgb(" + arr[0] + "," + arr[1] + "," + arr[2] + ")"; }
 
   document.documentElement.style.setProperty("--loader-r", primary[0]);
   document.documentElement.style.setProperty("--loader-g", primary[1]);
   document.documentElement.style.setProperty("--loader-b", primary[2]);
   document.documentElement.style.setProperty("--loader-bg", rgb(bg));
-  document.documentElement.style.setProperty("--loader-fg", isDark ? "#e0e0e0" : "#1a1a1a");
-  document.documentElement.style.setProperty("--loader-fg-muted", isDark ? "#999" : "#666");
+  document.documentElement.style.setProperty("--loader-fg", surfaceIsLight ? "#1a1a1a" : "#e0e0e0");
+  document.documentElement.style.setProperty("--loader-fg-muted", surfaceIsLight ? "#666" : "#999");
   document.documentElement.style.setProperty("--loader-card-bg", rgb(surface));
-  document.documentElement.style.setProperty("--loader-card-border", isDark ? "#333" : "#ddd");
+  document.documentElement.style.setProperty("--loader-card-border", surfaceIsLight ? "#ddd" : "#333");
   document.documentElement.style.setProperty("--loader-overlay-bg", "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + ",0.93)");
 
   // Caption band height contract (hikari runtime/windowChrome.ts,

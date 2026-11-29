@@ -174,6 +174,33 @@ describe("res/theme-loader.js paints the pre-paint palette", () => {
     expect(vars.get("--loader-fg")).toBe("#e0e0e0");
   });
 
+  it("keys the loader ink to the card's luminance, not to the mode", () => {
+    // A theme may declare a LIGHT card in a DARK mode (brand presets do:
+    // a mode-inverted pair, or a flat map whose card is one tone in both
+    // schemes). Matching the ink to the mode then paints #e0e0e0 on a
+    // near-white card — ~1:1, i.e. invisible loader text. The ink must
+    // follow the CARD.
+    //
+    // MUT:loader-ink-follows-card — reverting the derivation to
+    // `isDark ? "#e0e0e0" : "#1a1a1a"` reds this case (the dark-mode
+    // branch then lands the pale ink on the near-white card).
+    const { vars } = runThemeLoader({
+      storage: { "hikari-theme-mode": "dark" },
+      pageThemes: {
+        inverted: {
+          name: "Inverted",
+          dark: { primary: [10, 20, 30], bg: [0, 0, 0], surface: [250, 250, 250] },
+          light: { primary: [10, 20, 30], bg: [255, 255, 255], surface: [255, 255, 255] },
+        },
+      },
+      pageDefaultTheme: "inverted",
+    });
+    expect(vars.get("--loader-card-bg")).toBe("rgb(250,250,250)");
+    // Light card → the DARK ink, in a dark mode.
+    expect(vars.get("--loader-fg")).toBe("#1a1a1a");
+    expect(vars.get("--loader-card-border")).toBe("#ddd");
+  });
+
   it("reads the app-prefixed key ahead of the hikari engine key", () => {
     const { storage, vars } = runThemeLoader({
       storage: {

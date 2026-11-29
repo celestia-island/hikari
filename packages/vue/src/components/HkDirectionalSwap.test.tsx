@@ -244,12 +244,12 @@ describe("HkDirectionalSwap", () => {
   // armed-guard in endHeightAnimation (R1 S1-1: an unconditional release
   // erased a host's own inline height on a default-off instance).
   it("keeps the snap and preserves a host-set height when animateHeight is off (default)", async () => {
-    // Fake timers drive the exchange's resolution deterministically: the
-    // erase this pin hunts (armed-guard deleted → the release runs
-    // unconditionally and clears the host's own height) lands in Vue's
-    // transition-resolution timer, and a REAL settle races it — R2 N2
-    // measured a ~36% miss with real waits.
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // Bare fake timers (rAF included): the exchange resolves through
+    // them deterministically — a REAL settle yields to the event loop and
+    // lets real rAF frames race the erase, which R2 N2 measured at a
+    // ~36% miss. We inject a real resolve point into the exchange via
+    // the fake clock instead.
+    vi.useFakeTimers();
     const restore = stubLayout(() => 100, () => 240);
     try {
       const key = ref("preview");
@@ -390,6 +390,11 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(false);
+      // The swap itself must not write a height (attr assertion above can
+      // pass for duration-0 fallback variants that still freeze/write —
+      // R3's variant-B probe: [100px, 240px, ""] under reduced motion).
+      expect(writes, "no height write at the swap").toEqual([]);
+      await settle();
       expect(writes, "the reduced-motion path writes nothing").toEqual([]);
     } finally {
       Object.defineProperty(window, "matchMedia", { configurable: true, value: original });

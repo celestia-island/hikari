@@ -936,3 +936,64 @@ describe("edge caption reservation through the real parser", () => {
     expect(Math.abs(widenedDelta - ((wide + 2 * 24) - 56))).toBeLessThanOrEqual(1);
   });
 });
+
+// MUT:edge-label-chip-clear-of-nodes — the band reservation's PURPOSE:
+// caption chips (labelW capped + chip chrome, centered on the band
+// midpoint) must never intersect a node box. Measured 2026-11-29 on the
+// two shapes the reviewers flagged as residual risks — a TD fan-out
+// whose captioned edge crosses a same-rank sibling's column, and an LR
+// ring with a captioned forward edge (the skipped back edge docks around
+// the side) — the chip sits in the EMPTY band between rows/columns and
+// touches nothing. A layout regression that pulls captions onto boxes
+// turns these red.
+describe("edge captions stay clear of node boxes", () => {
+  const long = "a fairly long caption that exceeds the default rank gap easily";
+  const chipBox = (midX: number, midY: number, labelW: number): { x: number; y: number; w: number; h: number } => {
+    const w = Math.min(labelW, EDGE_LABEL_MAX_W) + 2 * (8 + 1);
+    return { x: midX - w / 2, y: midY - 9, w, h: 18 };
+  };
+  const overlap = (
+    a: { x: number; y: number; w: number; h: number },
+    b: { x: number; y: number; w: number; h: number },
+  ): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it("TD: a capped caption in the band never reaches a same-rank sibling's box", async () => {
+    await mermaidReady;
+    const doc = wasmMermaidEngine.parse(`graph TD
+    C[client] -->|${long}| S[server]
+    C --> L[a moderately long label node]`)!;
+    const model = buildBoardModel(doc, measure);
+    const boxes = model.nodes.filter((n) => n.kind === "shape").map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }));
+    const c = boxes.find((n) => n.id === "n:C")!;
+    const s = boxes.find((n) => n.id === "n:S")!;
+    const chip = chipBox((c.x + c.w / 2 + s.x + s.w / 2) / 2, (c.y + c.h + s.y) / 2, measure(long, EDGE_LABEL_FONT));
+    const hits = boxes.filter((n) => n.id !== "n:C" && n.id !== "n:S" && overlap(chip, n));
+    expect(hits, `the caption chip intersects: ${JSON.stringify(hits)}`).toEqual([]);
+  });
+
+  it("LR ring: the captioned forward edge's chip stays clear of both boxes", async () => {
+    await mermaidReady;
+    const doc = wasmMermaidEngine.parse(`graph LR
+    A[alpha] -->|${long}| B[beta]
+    B --> A`)!;
+    const model = buildBoardModel(doc, measure);
+    const boxes = model.nodes.filter((n) => n.kind === "shape").map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }));
+    const a = boxes.find((n) => n.id === "n:A")!;
+    const b = boxes.find((n) => n.id === "n:B")!;
+    const chip = chipBox((a.x + a.w / 2 + b.x + b.w / 2) / 2, (a.y + a.h + b.y) / 2, measure(long, EDGE_LABEL_FONT));
+    const hits = boxes.filter((n) => overlap(chip, n));
+    expect(hits, `the caption chip intersects: ${JSON.stringify(hits)}`).toEqual([]);
+  });
+
+  // MUT:edge-label-cap-fixture-exceeds-cap — the production-path pin's
+  // bite force depends on this fixture measuring PAST the cap: if the
+  // constant grows past the fixture, the cap regression becomes
+  // invisible again (R2/R3 both flagged the hole). This guard turns red
+  // the day someone raises EDGE_LABEL_MAX_W without lengthening the
+  // label.
+  it("the production fixture still measures past the cap", async () => {
+    await mermaidReady;
+    const longLabel = "the quick brown fox jumps over the lazy dog 0123456789 abc def ghi jkl mno pqr";
+    expect(measure(longLabel, EDGE_LABEL_FONT)).toBeGreaterThan(EDGE_LABEL_MAX_W);
+  });
+});

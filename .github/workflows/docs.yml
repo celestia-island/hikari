@@ -28,20 +28,29 @@ jobs:
       # on every run since 2026-07-28: the lagrange dev branch no longer
       # builds. Use the preinstalled binary on the self-hosted pool instead
       # (crates.io 0.2.6 == git master), with a cargo-install fallback.
-      - name: Install lagrange
-        run: |
-          set -euo pipefail
-          shared=/mnt/work/runner-shared/lagrange/bin/lagrange
-          # The shared binary is only reused when it is the released line the
-          # sites build with; a stale copy would silently pin every deploy.
-          if [ -x "$shared" ] && "$shared" --version | grep -qE '^lagrange 0\.3\.'; then
-            "$shared" --version
-            echo "/mnt/work/runner-shared/lagrange/bin" >> "$GITHUB_PATH"
-          else
-            cargo install lagrange-library --locked --version '^0.3'
-          fi
-      - name: Build docs
-        run: lagrange build --src docs --out _site
+      # The hikari webui lane needs lagrange's SOURCES beside this repo (the
+      # SSR renderer renders every page through this repo's component tree,
+      # diagrams included) — a `cargo install` binary cannot serve them.
+      - uses: actions/checkout@v7
+        with:
+          repository: celestia-island/lagrange
+          ref: v0.3.33
+          path: lagrange
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
+      - run: pnpm --dir lagrange/packages/webui build:docs:all
+      - name: Build docs through the hikari webui lane
+        run: >
+          cd lagrange
+          && LAGRANGE_SKIP_LIVE=1 cargo run --release -- build
+          --src "$GITHUB_WORKSPACE/docs" --out "$GITHUB_WORKSPACE/_site"
 
       - uses: actions/upload-pages-artifact@v3
         with:

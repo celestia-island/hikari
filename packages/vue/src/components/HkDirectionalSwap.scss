@@ -67,10 +67,6 @@
 
 // RTL mirrors the horizontal vocabulary: "forward" travels the other way on
 // screen because the reading direction does.
-
-
-// RTL mirrors the horizontal vocabulary: "forward" travels the other way on
-// screen because the reading direction does.
 [dir="rtl"] .hk-dswap[data-axis="horizontal"] {
   --hk-dswap-enter-from: translateX(calc(-1 * var(--hk-swap-travel, 24px)));
   --hk-dswap-leave-to: translateX(var(--hk-swap-travel, 24px));

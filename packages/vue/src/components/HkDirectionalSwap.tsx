@@ -134,12 +134,14 @@ export function resolveSwapDirection(
  *
  * CONTRACT: the item's box belongs to the component — hosts must not pin
  * `height` or `min-height` on `.hk-dswap-item`. Un-stretching defeats the
- * ROW, not an explicit box: a pinned item reads its pin instead of its
- * content (measured, Chrome 155: item `height: 240px` → stretched 240 /
- * un-stretched 240), and a pin at the row turns the tween back into the
- * no-op this component just fixed. Hosts size the PANE (the item's
- * child); that is where the docs shell's band-fill lives, and this read
- * runs before its attribute exists.
+ * ROW, not an explicit box: a pinned item reads its PIN — the explicit
+ * box wins over both the row stretch and the content height — and a pin
+ * at the row turns the tween back into the no-op this component just
+ * fixed (measured, Chrome 155, R5: with the item pinned to the row's
+ * 240px, stretched and un-stretched both read 240 while the content is
+ * 100). Hosts size the PANE (the item's child); that is where the docs
+ * shell's band-fill lives, and this read runs before its attribute
+ * exists.
  */
 export function readUnstretchedHeight(item: HTMLElement): number {
   const prior = item.style.getPropertyValue("align-self");
@@ -321,7 +323,10 @@ export default defineComponent({
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
-      if (host.style.height === armedHeight) host.style.height = "";
+      // Compared by value: this component writes integer px (offsetHeight
+      // is an integer), and a numeric compare is immune to how a browser
+      // re-serialises either side on read-back.
+      if (parseFloat(host.style.height) === parseFloat(armedHeight)) host.style.height = "";
       armedHost = null;
       armedHeight = "";
     }
@@ -335,12 +340,12 @@ export default defineComponent({
      *  this component's to pick — it is deterministic per engine (Vue's
      *  leave `done` removes the copy BEFORE `onAfterLeave`, and a
      *  same-length leave resolves first in this Chromium), but nothing
-     *  here may lean on it. One path leans on the ENTER's release by
-     *  necessity: a keep-alive deactivation skips the teardown, and the
-     *  leaving copy's after-leave arrives with its element already
-     *  detached — only the entering copy's timer is left to release
-     *  (R7 measured it carrying the path alone); a refactor that drops
-     *  the enter side of this guard freezes a deactivated host. */
+     *  here may lean on it. One path leans on the ENTER's release: a
+     *  keep-alive deactivation skips the teardown, and the leaving copy's
+     *  after-leave arrives with its element already detached — in the
+     *  measured path it was the entering copy's timer that carried the
+     *  release of a deactivated host (R7); a refactor that drops the
+     *  enter side of this guard could freeze one. */
     function settleHeightAnimation(): void {
       if (!enterSettled || leaving > 0) return;
       endHeightAnimation();
@@ -541,7 +546,10 @@ export default defineComponent({
               // key comes back has its leave FINISHED instead (measured:
               // A→B→A→B fires `enter-cancelled` twice, `leave-cancelled`
               // zero times). Kept consistent with the cancelled-enter rule
-              // above so the day it does fire it does not strand or jump.
+              // above: no release here, so a following enter would re-freeze
+              // from the armed host's current rendered height. What that
+              // would look like in a browser is unmeasured — the path has
+              // never fired.
               settleReport();
             }}
           >

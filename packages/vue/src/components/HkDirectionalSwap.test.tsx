@@ -986,6 +986,50 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
+  // MUT:swap-height-release-order — "armed" and "carries our explicit
+  // height" must be observable together: the height comes off BEFORE the
+  // armed attribute does. A MutationObserver cannot see this (both writes
+  // land in one synchronous block and the callback is a microtask, so it
+  // only ever sees the end state — measured: the reversed order passed a
+  // MutationObserver pin). The order is therefore pinned at the SEAM: the
+  // attribute removal is observed synchronously via an own-property hook
+  // on `removeAttribute`, and at that instant the inline height must
+  // already be gone.
+  it("clears the height before dropping the armed attribute", async () => {
+    const restore = stubGrid({ preview: 200, source: 188.7265625 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const atDisarm: string[] = [];
+      const realRemove = host.removeAttribute.bind(host);
+      Object.defineProperty(host, "removeAttribute", {
+        configurable: true,
+        value(name: string) {
+          if (name === "data-height-anim") atDisarm.push(host.style.height);
+          return realRemove(name);
+        },
+      });
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      delete (host as unknown as Record<string, unknown>).removeAttribute;
+      expect(atDisarm.length, "the disarm must be observed").toBeGreaterThan(0);
+      expect(atDisarm, "the height must already be cleared when the armed attribute goes").toEqual([""]);
+      expect(host.style.height).toBe("");
+    } finally {
+      restore();
+    }
+  });
+
   // MUT:swap-height-zero-skips — an unreadable height (hidden host, or
   // an incoming pane not yet laid out reports 0) skips the tween: a
   // 0px freeze would collapse the surface for the whole exchange and

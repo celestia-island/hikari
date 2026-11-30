@@ -337,7 +337,13 @@ export default defineComponent({
       const host = hostRef.value ?? armedHost;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
-      host.removeAttribute("data-height-anim");
+      // ORDER IS LOAD-BEARING: the height comes off BEFORE the armed
+      // attribute does. `data-height-anim` is what the stylesheet keys the
+      // height transition on, and it is also what a host would query to
+      // ask "is the tween running?" — leaving the attribute on for one
+      // extra statement keeps "armed" and "carries our explicit height"
+      // true together, instead of opening a window where the host reads
+      // armed=false while the explicit height is still set (R7).
       // Exact compare, against the value the STORE itself reported for our
       // write at arm time (`armedHeight` is read back, not the string we
       // passed): both sides come out of the same serialiser, so the store's
@@ -349,6 +355,7 @@ export default defineComponent({
       // this component's own hooks, since arming requires both ends
       // non-zero and nothing here writes `height` again.)
       if (host.style.height === armedHeight) host.style.height = "";
+      host.removeAttribute("data-height-anim");
       armedHost = null;
       armedHeight = "";
     }

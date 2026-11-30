@@ -241,6 +241,82 @@ describe("HkDirectionalSwap", () => {
   const descGet = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!.get!;
   const descSet = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, "height")!.set!;
 
+  /** Model the grid cell's REAL geometry in a DOM with no layout engine
+   *  (the stub above returns constants, which is exactly how the first
+   *  cut of the tween shipped green and never ran in a browser):
+   *   - the host renders at the ROW's height — the tallest generation
+   *     present in the cell (`natural` by `data-swap-key`; the leaving
+   *     copy counts until Vue removes it);
+   *   - an item renders at that row height too, because grid items
+   *     STRETCH (`align-self: normal`) — EXCEPT while its inline
+   *     `align-self` is `start`, when it renders at its own content
+   *     height. That is the only read that yields the incoming
+   *     generation's own height, and the component must take it.
+   *  Host reads are counted into `hostReads` as above. Returns restore. */
+  function stubGrid(natural: Record<string, number>): () => void {
+    const proto = HTMLElement.prototype;
+    const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
+    hostReads.count = 0;
+    const row = (): number => {
+      let tallest = 0;
+      for (const el of document.querySelectorAll<HTMLElement>(".hk-dswap-item")) {
+        tallest = Math.max(tallest, natural[el.dataset.swapKey ?? ""] ?? 0);
+      }
+      return tallest;
+    };
+    Object.defineProperty(proto, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.classList.contains("hk-dswap-item")) {
+          return this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row();
+        }
+        hostReads.count += 1;
+        return row();
+      },
+    });
+    return () => {
+      if (shadow) Object.defineProperty(proto, "offsetHeight", shadow);
+      else delete (proto as unknown as Record<string, unknown>).offsetHeight;
+    };
+  }
+
+  /** Make ONE side of the exchange look like it transitions for `ms` so
+   *  Vue waits for it. happy-dom does not resolve the sheet's `var()`-
+   *  based `transition` shorthand (both sides compute an empty duration),
+   *  so Vue's `whenTransitionEnds` resolves BOTH at once and the leave —
+   *  scheduled first — settles first; the whole exchange lands in one
+   *  frame. Faking a duration on one side separates the two settles by
+   *  ~`ms`, and either order can be produced: `leave` parks the leaving
+   *  copy (enter settles first), `enter` parks the entering one (leave
+   *  settles first). The fake is a PLAIN object carrying just the five
+   *  fields `getTransitionInfo` reads — happy-dom's declaration accessors
+   *  are brand-checked ("Receiver must be an instance of
+   *  CSSStyleDeclaration"), so a prototype-chained wrapper throws the
+   *  moment Vue reads a field the wrapper does not shadow, and Vue's
+   *  frame callback dies with it (that side then never settles, and the
+   *  1500ms watchdog is what "releases" — a green pin with the wrong
+   *  cause). The duration is written in SECONDS: Vue's `toMs` parses
+   *  `transitionDuration` by dropping the last character and reading the
+   *  rest as a number of seconds (`"0.3s"` → 300), so a `"600ms"` reads
+   *  as `NaN` and the side resolves at once — which is also why
+   *  happy-dom's own millisecond-form durations never make Vue wait.
+   *  Returns restore. */
+  function slowSide(side: "enter" | "leave", ms: number): () => void {
+    const original = window.getComputedStyle;
+    const marker = side === "leave" ? "hk-dswap-leave-active" : "hk-dswap-enter-active";
+    vi.spyOn(window, "getComputedStyle").mockImplementation(((el: Element) => {
+      if (!el.classList?.contains(marker)) return original(el);
+      return {
+        transitionDuration: `${ms / 1000}s`,
+        transitionDelay: "0s",
+        transitionProperty: "opacity",
+        animationDuration: "0s",
+        animationDelay: "0s",
+      } as unknown as CSSStyleDeclaration;
+    }) as typeof window.getComputedStyle);
+    return () => vi.restoreAllMocks();
+  }
+
   /** Drive microtasks/frames until `cond` holds; assert on failure so a
    *  stuck wait names itself instead of timing out silently. */
   async function until(cond: () => boolean, label: string): Promise<void> {
@@ -302,8 +378,16 @@ describe("HkDirectionalSwap", () => {
   // value behind and turns the mid assertion red; a regression that
   // skips the freeze turns the release semantics red (nothing armed →
   // nothing to release → the host keeps whatever it had).
+  //
+  // The geometry is the REAL one (stubGrid): the SHRINKING direction,
+  // where the incoming copy is the shorter generation. Read stretched
+  // (the first cut), the target was the row — the outgoing copy's 240 —
+  // and the tween wrote 240px → 240px: never ran, and the whole change
+  // landed at the release as a snap (measured live on the docs shell's
+  // card). The write sequence is the pin: freeze at the taller
+  // generation, target at the incoming copy's OWN height.
   it("arms the tween, lands the incoming height, and releases on settle", async () => {
-    const restore = stubLayout(() => 100, () => 240);
+    const restore = stubGrid({ preview: 240, source: 100 });
     try {
       const key = ref("preview");
       const container = document.createElement("div");
@@ -325,12 +409,20 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       // Mid-exchange: the tween armed and BOTH writes landed, in order:
-      // freeze at the current height (100px), then the target (240px).
-      // An implementation that arms but never writes (R1 M10: both
-      // writes deleted, every read-based pin green) writes nothing and
-      // turns this red; freeze-only writes one entry (R1 M2).
+      // freeze at the pre-insertion height (240 — the row while the
+      // cell held only the outgoing copy), then the target (100 — the
+      // incoming copy's own height, read un-stretched). The stretched
+      // read writes [240px, 240px] and turns this red; an implementation
+      // that arms but never writes (R1 M10) writes nothing; freeze-only
+      // writes one entry (R1 M2).
       expect(host.hasAttribute("data-height-anim")).toBe(true);
-      expect(writes).toEqual(["100px", "240px"]);
+      expect(writes).toEqual(["240px", "100px"]);
+      // MUT:swap-height-unstretch-restored — the un-stretch is a read
+      // aid, not a style: the item carries no inline `align-self`
+      // afterwards (a leftover would take the item out of the cell's
+      // stretch for the rest of the exchange and show the band).
+      const incoming = [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "source")!;
+      expect(incoming.style.alignSelf).toBe("");
       // MUT:swap-height-flush — the forced layout BETWEEN the two writes
       // is what establishes the freeze as the transition's before-value.
       // The two writes are synchronous neighbours, so nothing else can
@@ -349,6 +441,140 @@ describe("HkDirectionalSwap", () => {
       unspy();
     } finally {
       restore();
+    }
+  });
+
+  // MUT:swap-height-from-pre-insertion — the START height is the host
+  // as it stood BEFORE the incoming copy inserted. In the GROWING
+  // direction the insertion itself lifts the row to the taller copy the
+  // same frame (measured live: 189 at rest, 200 the instant the taller
+  // copy lands), so an enter-hook read already reports the NEW height
+  // and the tween writes [240px, 240px] — the growth then happens at
+  // the START, as a snap, which is the very thing the prop exists to
+  // soften. The before-leave hook is the last read before the row
+  // moves; the write sequence pins it: freeze at 100 (the outgoing,
+  // shorter copy), target at 240.
+  it("freezes at the pre-insertion height when the incoming copy is taller", async () => {
+    const restore = stubGrid({ preview: 100, source: 240 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const { writes, restore: unspy } = spyHeightWrites(host);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      expect(writes).toEqual(["100px", "240px"]);
+      unspy();
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-release-waits-for-leave — the release needs BOTH
+  // settles: the enter at its end AND no leaving copy in the cell. With
+  // a leaving copy still present, `auto` resolves to the taller row it
+  // still holds — releasing there jumps the host UP to the outgoing
+  // height, then DOWN again when the copy goes (the docs shell's card
+  // showed exactly that band). This Chromium settles the leave first,
+  // so the order alone never bit here; `slowLeaves` forces the other
+  // order (enter settled, leave still fading) and the pin requires the
+  // tween to stay armed, at its target, until the copy is actually gone.
+  it("holds the tween armed until the leaving copy is gone when the enter settles first", async () => {
+    const restoreSlow = slowSide("leave", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const { writes, restore: unspy } = spyHeightWrites(host);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      const entering = () => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "source");
+      const leaving = () => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "preview");
+      // The enter settles in the frame (no transition detected on it) —
+      // Vue strips its active class — while the leaving copy is parked
+      // on its faked 600ms.
+      await vi.waitFor(() => expect(entering()?.classList.contains("hk-dswap-enter-active")).toBe(false), { timeout: 1000 });
+      expect(leaving(), "the leaving copy must still be in the cell for this pin to mean anything").toBeTruthy();
+      // Enter settled, leave pending: STILL armed at the target.
+      expect(host.hasAttribute("data-height-anim"), "released too early (enter-only settle)").toBe(true);
+      expect(host.style.height).toBe("100px");
+      expect(writes).toEqual(["240px", "100px"]);
+      // Then the leave resolves and the release follows. The bound sits
+      // UNDER the watchdog's 1500ms on purpose: a settle path that never
+      // fires would still be swept (and released) by the watchdog, and
+      // this pin would go green with the wrong cause.
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height).toBe("");
+      expect(writes).toEqual(["240px", "100px", ""]);
+      unspy();
+    } finally {
+      restore();
+      restoreSlow();
+    }
+  });
+
+  // MUT:swap-height-release-waits-for-enter — the other half of the
+  // release condition: with the LEAVE settled and the enter still
+  // running, releasing would drop the host from its MID-TWEEN height to
+  // `auto` in one frame — a snap to the target instead of the last
+  // stretch of the tween. (`slowSide("leave", …)` above cannot see
+  // this: there the enter settles first, so a release keyed on `leaving`
+  // alone lands at the right moment by accident — M7 survived it.)
+  it("holds the tween armed until the enter settles when the leave settles first", async () => {
+    const restoreSlow = slowSide("enter", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const { writes, restore: unspy } = spyHeightWrites(host);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      const leaving = () => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "preview");
+      const entering = () => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "source");
+      // The leave settles in the frame — the copy is gone — while the
+      // entering copy is still parked on its faked 600ms.
+      await vi.waitFor(() => expect(leaving()).toBeUndefined(), { timeout: 1000 });
+      expect(entering()?.classList.contains("hk-dswap-enter-active"), "the enter must still be running for this pin to mean anything").toBe(true);
+      // Leave settled, enter pending: STILL armed at the target.
+      expect(host.hasAttribute("data-height-anim"), "released too early (leave-only settle)").toBe(true);
+      expect(host.style.height).toBe("100px");
+      expect(writes).toEqual(["240px", "100px"]);
+      // Then the enter resolves and the release follows (bounded under
+      // the watchdog's 1500ms for the same reason as above).
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height).toBe("");
+      expect(writes).toEqual(["240px", "100px", ""]);
+      unspy();
+    } finally {
+      restore();
+      restoreSlow();
     }
   });
 
@@ -435,13 +661,13 @@ describe("HkDirectionalSwap", () => {
   });
 
   // MUT:swap-height-followup-current — a faster follow-up swap arrives
-  // AFTER Vue cancelled the interrupted enter (the release runs, then the
-  // fresh exchange begins): its freeze must read the cell's CURRENT
-  // rendered height via offsetHeight — never a remembered start value.
-  // The moving `current` stub stands in for the live layout height this
-  // DOM cannot compute; the write sequence pins it exactly: the second
-  // exchange writes [150px (its own freeze), 240px (its target)] — a
-  // regression that remembers the old start writes [100px, ...] first.
+  // while the first exchange is mid-tween: Vue cancels the interrupted
+  // enter (the release runs), and the fresh exchange must freeze at the
+  // cell's CURRENT rendered height via offsetHeight — never a remembered
+  // start value. The moving `current` stub stands in for the live layout
+  // height this DOM cannot compute; the write sequence pins it exactly:
+  // freeze, target, cancel-release, re-freeze at the current height,
+  // re-target.
   it("a follow-up exchange freezes at the current rendered height, not the old start", async () => {
     let current = 100;
     const restore = stubLayout(() => current, () => 240);
@@ -470,9 +696,9 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       // Follow-up swap: Vue cancels the interrupted enter — the release
-      // writes "" — then the fresh exchange freezes at the CURRENT
-      // stubbed height before its target. The full sequence pins all of
-      // it: freeze, target, cancel-release, re-freeze, re-target.
+      // writes "" — then the before-leave hook reads the CURRENT stubbed
+      // height and the fresh exchange freezes there before its target.
+      // The full sequence pins all of it.
       current = 150;
       key.value = "preview";
       await nextTick();

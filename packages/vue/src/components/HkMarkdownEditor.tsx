@@ -9,7 +9,7 @@ import {
   Quote,
   Strikethrough,
 } from "lucide-vue-next";
-import { h, nextTick, onBeforeUnmount, defineComponent, ref, watch, type Component } from "vue";
+import { computed, h, nextTick, onBeforeUnmount, defineComponent, ref, watch, type Component } from "vue";
 
 import HkIconButtonGroup from "./HkIconButtonGroup";
 import HkMarkdownRenderer from "./HkMarkdownRenderer";
@@ -27,6 +27,10 @@ export type HkMarkdownEditorView = "text" | "both" | "preview";
 
 /** The view order of the segmented control, left to right. */
 const VIEW_ORDER: readonly HkMarkdownEditorView[] = ["text", "both", "preview"];
+
+function isView(value: unknown): value is HkMarkdownEditorView {
+  return VIEW_ORDER.includes(value as HkMarkdownEditorView);
+}
 
 /** The result of one pure text transform: the rewritten source plus the
  *  selection the editor should restore afterwards. Selections are plain
@@ -224,7 +228,13 @@ export default defineComponent({
   name: "HkMarkdownEditor",
   props: {
     modelValue: { type: String, default: "" },
-    view: { type: String as () => HkMarkdownEditorView, default: "both" },
+    view: {
+      type: String as () => HkMarkdownEditorView,
+      default: "both",
+      // A stale binding (the retired `view="split"`) warns in dev instead
+      // of silently rendering no active pill.
+      validator: isView,
+    },
     placeholder: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
     /** Toolbar actions row. The view segmented control always renders. */
@@ -283,8 +293,10 @@ export default defineComponent({
       emit("update:modelValue", (e.target as HTMLTextAreaElement).value);
     }
 
-    function runAction(id: ToolbarActionId): void {
-      if (props.disabled) return;
+    function runAction(key: string): void {
+      if (props.disabled || props.view === "preview") return;
+      if (!TOOLBAR.some((action) => action.id === key)) return;
+      const id = key as ToolbarActionId;
       const ta = textareaRef.value;
       if (!ta) return;
       const edit = toolbarEdit(id, props.modelValue, ta.selectionStart, ta.selectionEnd);
@@ -334,62 +346,76 @@ export default defineComponent({
      *  view and a toggle REPLACES it (HkPillToggleGroup is multi-select
      *  by contract — the family's idiom for a radio pill strip). */
     function switchView(view: string): void {
-      if (props.disabled || props.view === view) return;
-      emit("update:view", view as HkMarkdownEditorView);
+      if (props.disabled || props.view === view || !isView(view)) return;
+      emit("update:view", view);
     }
 
-    const viewOptions = VIEW_ORDER.map((view) => ({ value: view, label: viewLabel(t, view) }));
-    const actionOptions = TOOLBAR.map((action) => ({
-      key: action.id,
-      label: action.label(t),
-      icon: h(action.icon, { size: 16, "aria-hidden": "true" }),
-    }));
+    // Labels are computed so a locale switch relabels the strip and the
+    // pills like every other string on the page (t reads the active
+    // locale; a plain array built once would freeze the mount-time one).
+    const viewOptions = computed(() =>
+      VIEW_ORDER.map((view) => ({ value: view, label: viewLabel(t, view) })),
+    );
+    const actionOptions = computed(() =>
+      TOOLBAR.map((action) => ({
+        key: action.id,
+        label: action.label(t),
+        icon: h(action.icon, { size: 16, "aria-hidden": "true" }),
+      })),
+    );
+    const selectedView = computed(() => new Set<string>([props.view]));
 
     return () => {
       return (
         <div class="hk-md-editor" data-view={props.view}>
           <div class="hk-md-editor-toolbar">
             {props.toolbar && (
+              // The formatting actions need a source to act on: with the
+              // source pane hidden (preview view) the strip reads inert.
               <HkIconButtonGroup
                 class="hk-md-editor-actions"
                 mode="buttons"
                 variant="plain"
                 size="sm"
-                options={actionOptions}
-                disabled={props.disabled}
-                onSelect={(key: string) => runAction(key as ToolbarActionId)}
+                options={actionOptions.value}
+                disabled={props.disabled || props.view === "preview"}
+                onSelect={runAction}
               />
             )}
             <HkPillToggleGroup
               class="hk-md-editor-views"
               label={t("hikari::mdEditor.viewLabel", "View")}
-              options={viewOptions}
-              selected={new Set<string>([props.view])}
+              options={viewOptions.value}
+              selected={selectedView.value}
               disabled={props.disabled}
               onToggle={switchView}
             />
           </div>
           <div class="hk-md-editor-body" data-view={props.view}>
-            {props.view !== "preview" && (
-              <div
-                class="hk-md-editor-input-pane"
-                data-dragging={dragging.value || undefined}
-                onDragover={onDragOver}
-                onDragleave={onDragLeave}
-                onDrop={onDrop}
-              >
-                <textarea
-                  ref={textareaRef}
-                  class="hk-md-editor-input"
-                  value={props.modelValue}
-                  placeholder={props.placeholder}
-                  disabled={props.disabled}
-                  aria-label={t("hikari::mdEditor.editorAriaLabel", "Message body")}
-                  onInput={onInput}
-                  onPaste={onPaste}
-                />
-              </div>
-            )}
+            {/* The source pane stays MOUNTED and merely hides in preview
+                view: unmounting the textarea would throw away its undo
+                history, caret and scroll position on every round trip. The
+                rendering is stateless, so the preview pane mounts only
+                while it shows. */}
+            <div
+              class="hk-md-editor-input-pane"
+              hidden={props.view === "preview" || undefined}
+              data-dragging={dragging.value || undefined}
+              onDragover={onDragOver}
+              onDragleave={onDragLeave}
+              onDrop={onDrop}
+            >
+              <textarea
+                ref={textareaRef}
+                class="hk-md-editor-input"
+                value={props.modelValue}
+                placeholder={props.placeholder}
+                disabled={props.disabled}
+                aria-label={t("hikari::mdEditor.editorAriaLabel", "Message body")}
+                onInput={onInput}
+                onPaste={onPaste}
+              />
+            </div>
             {props.view !== "text" && (
               <div class="hk-md-editor-preview-pane">
                 <div

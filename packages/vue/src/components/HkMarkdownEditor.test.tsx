@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "sass";
 
+import { setLocale } from "../i18n/context";
 import HkMarkdownEditor, { applyLinePrefix, applyWrap } from "./HkMarkdownEditor";
 
 /**
@@ -12,7 +13,8 @@ import HkMarkdownEditor, { applyLinePrefix, applyWrap } from "./HkMarkdownEditor
  * action reduces to), the view segmented control (the family's
  * HkPillToggleGroup, single-choice), the three pane layouts with their
  * house scrollbar rails, and the imageDrop reporting channel (one event
- * per image file; the editor never embeds or uploads).
+ * per image file; the editor reports them instead of embedding or
+ * uploading anything itself).
  * MUT:hikari-1486-R3-M18 (emit-only-files[0] mutation → "one imageDrop per
  * file" assertion red) and MUT:hikari-1486-R3-M5 (preventDefault claim
  * mutation → defaultPrevented assertion red) pin the emission contract.
@@ -203,7 +205,22 @@ describe("HkMarkdownEditor stylesheet contract", () => {
     const toolbar = ruleDeclarations(css, ".hk-md-editor-toolbar");
     expect(toolbar).toMatch(/display: flex;/);
     expect(ruleDeclarations(css, ".hk-md-editor-views")).toMatch(/margin-inline-start: auto;/);
-    expect(ruleDeclarations(css, ".hk-md-editor-actions")).toMatch(/--hk-icon-group-item-size: 1\.75rem;/);
+    // Compound with the group's class: the size class alone ties at
+    // (0,1,0), and source order between two sheets is not a contract.
+    expect(ruleDeclarations(css, ".hk-icon-group.hk-md-editor-actions")).toMatch(/--hk-icon-group-item-size: 1\.75rem;/);
+  });
+
+  it("the hidden source pane is really hidden, stacked hosts split the row", () => {
+    // `display: flex` on the pane outranks the UA `[hidden]` rule, so the
+    // attribute's display: none is restated on the pane itself.
+    expect(ruleDeclarations(css, ".hk-md-editor-input-pane[hidden]")).toMatch(/display: none;/);
+    // Narrow hosts stack the panes: the body turns column, each pane takes
+    // an equal share of a bounded row, and the divider follows the block axis.
+    const stacked = css.slice(css.indexOf("@media (max-width: 640px)"));
+    expect(stacked).toMatch(/\.hk-md-editor-body\s*\{\s*flex-direction: column;/);
+    expect(stacked).toMatch(/\.hk-md-editor-input-pane,\s*\.hk-md-editor-preview-pane\s*\{\s*flex: 1 1 0%;/);
+    expect(stacked).toMatch(/\.hk-md-editor-preview\s*\{\s*border-inline-start: none;\s*border-block-start: 1px solid/);
+    expect(stacked).toMatch(/\.hk-md-editor-body\[data-view=preview\] \.hk-md-editor-preview\s*\{\s*border-block-start: none;/);
   });
 });
 
@@ -412,6 +429,8 @@ describe("HkMarkdownEditor", () => {
     const preview = container.querySelector<HTMLElement>(".hk-md-editor-preview");
     expect(preview, "preview pane renders in both view").not.toBeNull();
     // The preview IS a mounted HkMarkdownRenderer fed the live source.
+    // MUT:mdview-renderer-starved (feeding the renderer a constant instead
+    // of the live modelValue → the settled "hi" assertion goes red).
     // Under happy-dom DOMPurify strips heading ELEMENTS (verified:
     // sanitize('<h1>hi</h1>') → 'hi'), so the assertion rides the
     // renderer's own output classes plus the settled text content —
@@ -425,7 +444,7 @@ describe("HkMarkdownEditor", () => {
       (preview!.querySelector(".hk-markdown-body")?.textContent ?? "").includes("hi"),
     );
     expect(preview!.querySelector(".hk-markdown-body")?.textContent).toContain("hi");
-    // The rendering is markdown, never a raw-source fallback.
+    // The rendering is markdown rather than the raw-source fallback.
     expect(preview!.querySelector(".hk-markdown")?.hasAttribute("data-plain")).toBe(false);
   });
 
@@ -441,28 +460,50 @@ describe("HkMarkdownEditor", () => {
     expect(container.querySelector(".hk-md-editor-actions")).not.toBeNull();
   });
 
-  it("preview view renders the rendering alone — no textarea, no input rail", async () => {
+  it("preview view shows the rendering alone: the source pane hides, the strip goes inert", async () => {
     const { container } = mountEditor({ modelValue: "# hi", view: "preview" });
     await nextTick();
-    expect(container.querySelector(".hk-md-editor")!.getAttribute("data-view")).toBe("preview");
-    expect(container.querySelector(".hk-md-editor-input")).toBeNull();
-    expect(container.querySelector(".hk-md-editor-input-pane")).toBeNull();
-    expect(container.querySelectorAll(".hk-scrollbar-track")).toHaveLength(1);
-    expect(container.querySelector(".hk-md-editor-preview-pane > .hk-scrollbar-track")).not.toBeNull();
+    const body = container.querySelector(".hk-md-editor-body")!;
+    expect(body.getAttribute("data-view")).toBe("preview");
     expect(container.querySelector(".hk-md-editor-preview")).not.toBeNull();
+    // The source pane is hidden, not unmounted (the textarea's undo
+    // history and caret survive the round trip — the round-trip suite
+    // below pins the same element) — and a hidden pane is out of the tab
+    // order and the accessibility tree.
+    // MUT:mdview-source-unmounted (rendering the source pane only when
+    // the view is not preview → the hidden assertion here and the
+    // same-textarea assertion in the round-trip suite go red).
+    const pane = container.querySelector<HTMLElement>(".hk-md-editor-input-pane")!;
+    expect(pane.hidden).toBe(true);
+    expect(container.querySelector(".hk-md-editor-preview-pane")).not.toBeNull();
+    // The formatting actions have no source to act on: every item inert.
+    for (const item of container.querySelectorAll<HTMLButtonElement>(".hk-md-editor-actions .hk-icon-group-item")) {
+      expect(item.disabled).toBe(true);
+    }
+    actionButton(container, "Bold").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(container.querySelector(".hk-md-editor-actions .hk-icon-group-item[data-active]")).toBeNull();
+    // The preview region and the source keep their accessible names.
+    expect(container.querySelector(".hk-md-editor-preview")!.getAttribute("role")).toBe("region");
+    expect(container.querySelector(".hk-md-editor-preview")!.getAttribute("aria-label")).toBe("Preview");
+    expect(textareaOf(container).getAttribute("aria-label")).toBe("Message body");
   });
 
-  it("a view switch moves the rail to the pane that is on the page", async () => {
-    // The rail follows the element actually mounted: switching away from
-    // a pane unmounts it, and its track must leave with it.
+  it("a view switch moves the rail to the pane that is on the page and keeps the source's state", async () => {
+    // The preview's rail follows the element actually mounted: it mounts
+    // while the rendering shows and leaves with it. The source pane's rail
+    // is attached once — a view switch leaves its textarea mounted.
+    // MUT:mdview-rail-detach-dropped (skipping either rail's detach on
+    // resync → the rails suite's live-handle registry goes red).
     const container = document.createElement("div");
     document.body.appendChild(container);
     const app = createApp({
-      data: () => ({ view: "both" as string }),
+      data: () => ({ view: "both" as string, body: "" as string }),
       render() {
         return h(HkMarkdownEditor, {
-          modelValue: "# hi",
+          modelValue: this.body,
           view: this.view,
+          "onUpdate:modelValue": (v: string) => { this.body = v; },
           "onUpdate:view": (v: string) => { this.view = v; },
         });
       },
@@ -471,17 +512,45 @@ describe("HkMarkdownEditor", () => {
     mounts.push({ app, container });
     await nextTick();
     expect(container.querySelectorAll(".hk-scrollbar-track")).toHaveLength(2);
+    const textarea = textareaOf(container);
+    textarea.focus();
+    textarea.setSelectionRange(1, 1);
     viewPill(container, "Preview only").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
-    expect(container.querySelector(".hk-md-editor-input")).toBeNull();
-    expect(container.querySelector(".hk-md-editor-input-pane")).toBeNull();
-    expect(container.querySelectorAll(".hk-scrollbar-track")).toHaveLength(1);
-    expect(container.querySelector(".hk-md-editor-preview-pane > .hk-scrollbar-track")).not.toBeNull();
+    expect(container.querySelector(".hk-md-editor-body")!.getAttribute("data-view")).toBe("preview");
+    expect(container.querySelector<HTMLElement>(".hk-md-editor-input-pane")!.hidden).toBe(true);
+    expect(container.querySelectorAll(".hk-md-editor-preview-pane > .hk-scrollbar-track")).toHaveLength(1);
     viewPill(container, "Text only").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
     expect(container.querySelector(".hk-md-editor-preview")).toBeNull();
+    expect(container.querySelector(".hk-md-editor-preview-pane")).toBeNull();
     expect(container.querySelectorAll(".hk-scrollbar-track")).toHaveLength(1);
     expect(container.querySelector(".hk-md-editor-input-pane > .hk-scrollbar-track")).not.toBeNull();
+    expect(container.querySelector<HTMLElement>(".hk-md-editor-input-pane")!.hidden).toBe(false);
+    // The SAME textarea element came back, with its value and selection.
+    expect(textareaOf(container)).toBe(textarea);
+    viewPill(container, "Both").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(container.querySelector(".hk-md-editor-body")!.getAttribute("data-view")).toBe("both");
+    expect(container.querySelectorAll(".hk-scrollbar-track")).toHaveLength(2);
+  });
+
+  it("a locale switch relabels the pills and the formatting strip like the rest of the page", async () => {
+    const { container } = mountEditor({ modelValue: "" });
+    await nextTick();
+    expect(viewPill(container, "Both").hasAttribute("data-active")).toBe(true);
+    await setLocale("zh-Hans");
+    await nextTick();
+    expect(
+      [...container.querySelectorAll(".hk-md-editor-views .hk-pill-group-pill")].map((p) => p.textContent?.trim()),
+    ).toEqual(["仅文本", "全体显示", "仅预览"]);
+    expect(container.querySelector(".hk-md-editor-views")!.getAttribute("aria-label")).toBe("视图");
+    expect(container.querySelector(".hk-md-editor-actions .hk-icon-group-item[data-key='bold']")!.getAttribute("aria-label")).toBe("粗体");
+    await setLocale("en");
+    await nextTick();
+    expect(
+      [...container.querySelectorAll(".hk-md-editor-views .hk-pill-group-pill")].map((p) => p.textContent?.trim()),
+    ).toEqual(["Text only", "Both", "Preview only"]);
   });
 
   it("toolbar=false hides the actions but keeps the view control", () => {

@@ -112,6 +112,19 @@ describe("HkPillToggleGroup", () => {
     expect(seen).toEqual([]);
   });
 
+  it("stylesheet contract: a disabled pill reads inert — no hover tint, no press, muted and not-allowed", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const css = compile(join(here, "HkPillToggleGroup.scss"), { style: "expanded" }).css;
+    const pill = css.slice(css.indexOf(".hk-pill-group-pill {"));
+    // The live-state rules are gated on :not(:disabled)…
+    expect(pill).toMatch(/\.hk-pill-group-pill:hover:not\(:disabled\)\s*\{\s*color: rgb\(var\(--color-text\)\);/);
+    expect(pill).toMatch(/\.hk-pill-group-pill:active:not\(:disabled\)\s*\{\s*transform: scale\(0\.96\);/);
+    // …and an ungated hover/press would re-tint a disabled pill.
+    expect(pill).not.toMatch(/\.hk-pill-group-pill:hover\s*\{/);
+    expect(pill).not.toMatch(/\.hk-pill-group-pill:active\s*\{/);
+    expect(pill).toMatch(/\.hk-pill-group-pill:disabled\s*\{\s*opacity: 0\.5;\s*cursor: not-allowed;/);
+  });
+
   it("normalizes option icons: components render, junk renders nothing, nothing stringifies", async () => {
     const { h } = await import("vue");
     const { Zap } = await import("lucide-vue-next");

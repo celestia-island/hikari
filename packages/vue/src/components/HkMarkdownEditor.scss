@@ -36,7 +36,9 @@
   background: color-mix(in srgb, rgb(var(--color-background)) 35%, transparent);
 }
 
-.hk-md-editor-actions {
+// Compound on purpose: the group's own size class ties this selector at
+// (0,1,0), and source order between two sheets is not a contract.
+.hk-icon-group.hk-md-editor-actions {
   --hk-icon-group-item-size: 1.75rem;
 }
 
@@ -73,6 +75,12 @@
   // from the component's dragging state; the look lives here).
   &[data-dragging] {
     box-shadow: inset 0 0 0 2px rgb(var(--color-focused-border));
+  }
+
+  // `display: flex` above outranks the UA `[hidden]` rule, so the
+  // attribute's own display: none is restated here.
+  &[hidden] {
+    display: none;
   }
 }
 

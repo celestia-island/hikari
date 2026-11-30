@@ -361,9 +361,9 @@ describe("HkDirectionalSwap", () => {
    *  happy-dom's own millisecond-form durations never make Vue wait.
    *  Returns restore.
    *  comment-gate-ok: the NaN read was probed (toMs("300ms") → NaN,
-   *  toMs("") → 0) and is what makes the un-faked side settle in the
-   *  frame; the settle pins are the load-bearing check
-   *  (MUT:swap-height-release-waits-for-enter). */
+   *  toMs("") → 0); it is what makes the un-faked side settle in the
+   *  frame, and the settle pins are the load-bearing check on the
+   *  brand-check hazard two lines up (MUT:swap-height-release-waits-for-enter). */
   function slowSide(side: "enter" | "leave", ms: number): () => void {
     const original = window.getComputedStyle;
     const marker = side === "leave" ? "hk-dswap-leave-active" : "hk-dswap-enter-active";

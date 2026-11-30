@@ -1204,6 +1204,7 @@ describe("HkScrollProgressDock jump surface", () => {
     // PARENT — the teleport HOST, the first ancestor a pill click can
     // actually reach (the row is never an ancestor of the teleported
     // pill, so a row-listener canary would be vacuous — R3 M4).
+    // MUT:M4 (R3 replay: stopPropagation removed → this red)
     const host = pill.parentElement!;
     const hostClick = vi.fn();
     host.addEventListener("click", hostClick);
@@ -1213,6 +1214,9 @@ describe("HkScrollProgressDock jump surface", () => {
     expect(pill.getAttribute("aria-expanded")).toBe("true");
     // The jump panel mounts in the overlay root (the popover's
     // teleport), never inside the list.
+    // comment-gate-ok: placement is owned by HkPopover's own teleport
+    // contract (its rootzoom/aboveChrome tests); this assert pins only
+    // the dock-side containment, no dock mutation reaches it.
     expect(sc.panel()).not.toBeNull();
     expect(sc.container.contains(sc.panel()!)).toBe(false);
     host.removeEventListener("click", hostClick);
@@ -1254,6 +1258,7 @@ describe("HkScrollProgressDock jump surface", () => {
     // R3 2026-11-30: a scroll / list reload can strand the pointer off
     // both surfaces without any enter/leave — the band watch re-arms
     // the ownership check so the surface does not linger ownerless.
+    // MUT:M10b (R3: watch body voided → this red; replayed by author)
     __teardownMediaQueries();
     const mqlSpy = vi.spyOn(window, "matchMedia").mockImplementation(((query: string) => ({
       matches: query === "(hover: hover) and (pointer: fine)",
@@ -1325,6 +1330,7 @@ describe("HkScrollProgressDock jump surface", () => {
     sc.go()!.click();
     await nextTick();
     // Row 400 does not exist: the jump parks at the last loaded row.
+    // MUT:M3 (R3: clamp removed → this red)
     expect(sc.top()).toBe(39 * 40);
   });
 
@@ -1458,6 +1464,7 @@ describe("HkScrollProgressDock jump surface", () => {
       expect(sc.panel()).not.toBeNull();
       // Leaving the pill starts the grace; entering the panel cancels
       // it — the pointer trip pill→panel never closes the surface.
+      // MUT:M14 (panel enter without cancelHoverGrace → this red)
       pill.dispatchEvent(new PointerEvent("pointerleave"));
       sc.dialog()!.dispatchEvent(new MouseEvent("mouseenter"));
       await new Promise((resolve) => setTimeout(resolve, 220));
@@ -1497,6 +1504,7 @@ describe("HkScrollProgressDock SCSS contract", () => {
     // TEXT PIN (happy-dom does not lay out): the behavioral layer of
     // this contract is pinned by the host-listener click test in the
     // jump-surface describe, not here.
+    // MUT:M1 (R3: `pointer-events: auto` line deleted → this pin red)
     expect(rule).toContain("pointer-events: auto");
     expect(rule).toContain("cursor: pointer");
   });

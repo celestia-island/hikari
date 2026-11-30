@@ -1116,6 +1116,7 @@ describe("HkScrollProgressDock jump surface", () => {
    *  re-derive from the CURRENT scroll cell on every call. */
   function mountInteractive(rowsCount: number, total?: number) {
     let top = 0;
+    let lastScrollTo: { top?: number; behavior?: string } | null = null;
     const List = makeList({ rows: rowsCount, total });
     const Wrapper = defineComponent({
       setup() {
@@ -1142,11 +1143,15 @@ describe("HkScrollProgressDock jump surface", () => {
         },
       },
       // The jump executor lands through `vp.scrollTo({ top })` (the
-      // container's own jump shape); happy-dom's builtin is a no-op.
+      // container's own jump shape); happy-dom's builtin is a no-op. The
+      // last call's options are captured so tests can assert the
+      // BEHAVIOR argument too (R4: `"instant"` had no pin — a dropped
+      // behavior arg stayed green).
       scrollTo: {
         configurable: true,
         writable: true,
-        value: (options: { top?: number }) => {
+        value: (options: { top?: number; behavior?: string }) => {
+          lastScrollTo = options;
           if (options && typeof options.top === "number") top = options.top;
         },
       },
@@ -1164,6 +1169,7 @@ describe("HkScrollProgressDock jump surface", () => {
       container,
       viewport,
       top: () => top,
+      lastScrollTo: () => lastScrollTo,
       pill: () => {
         const pill = container.querySelector<HTMLElement>(".hk-scroll-progress-dock");
         if (!pill) throw new Error("pill missing");
@@ -1387,6 +1393,10 @@ describe("HkScrollProgressDock jump surface", () => {
     sc.go()!.click();
     await nextTick();
     expect(sc.top()).toBe(11 * 40);
+    // The landing is instant, not "auto": a bare dict falls back to the
+    // used `scroll-behavior`, which a consumer stylesheet could set to
+    // smooth — that would animate the scrub's every tick.
+    expect(sc.lastScrollTo()?.behavior).toBe("instant");
   });
 
   it("falls back to the drawn-box math when the offset chain cannot be summed", async () => {
@@ -1396,7 +1406,14 @@ describe("HkScrollProgressDock jump surface", () => {
     // the same number the primary path would (R2 2026-11-30: this path
     // had no pin — a +999999 poison stayed green).
     const sc = mountInteractive(40, 340);
-    sc.stubGeometry(0);
+    // A non-zero starting offset makes the pin a FORMULA pin, not just a
+    // branch pin (R4): at zoom 1 primary and fallback land identically,
+    // but only the real drawn-box formula — current offset PLUS the
+    // drawn delta — lands 440 from a 137 start. A fallback that ignores
+    // the current offset (absolute rect.top) lands 303; the +999999
+    // poison lands 1000576. Both mutants must read red here.
+    sc.viewport.scrollTop = 137;
+    sc.stubGeometry(137);
     sc.container.querySelectorAll<HTMLElement>("tr").forEach((row) => {
       Object.defineProperty(row, "offsetTop", { configurable: true, get: () => undefined });
     });

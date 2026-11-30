@@ -71,12 +71,12 @@
  *    `height`/`min-height` on `.hk-dswap-item`: an explicit box defeats
  *    the un-stretched read — the read returns the pin, and a pin at the
  *    row is the no-op again (see `readUnstretchedHeight`); hosts size
- *    the pane, the item's child. (b) The host is BORDER-BOX with no padding or border of its own:
- *    `offsetHeight` is a border-box figure and is written into
- *    `height`, which under `box-sizing: content-box` is the content box
- *    — a padded or bordered `.hk-dswap` would offset the tween by its
- *    box extra (the docs shell's host is border-box with neither, so
- *    the target path is exact).
+ *    the pane, the item's child. (b) The host is BORDER-BOX with no
+ *    padding or border of its own: `offsetHeight` is a border-box figure
+ *    and is written into `height`, which under `box-sizing: content-box`
+ *    is the content box — a padded or bordered `.hk-dswap` would offset
+ *    the tween by its box extra (the docs shell's host is border-box with
+ *    neither, so the target path is exact).
  */
 
 import { defineComponent, onBeforeUnmount, ref, Transition, watch, type PropType, type VNode } from "vue";
@@ -258,8 +258,10 @@ export default defineComponent({
      *  to that target); see `settleHeightAnimation`. */
     let enterSettled = false;
     let leaving = 0;
-    /** The element the armed tween lives on (see `endHeightAnimation`). */
+    /** The element the armed tween lives on and the inline height it
+     *  wrote there (see `endHeightAnimation`). */
     let armedHost: HTMLElement | null = null;
+    let armedHeight = "";
 
     /** Arm the tween: freeze the wrapper at the pre-insertion height,
      *  flush, then step to the incoming generation's own height — the
@@ -294,29 +296,34 @@ export default defineComponent({
       // (a same-frame change from auto would jump instead of tween).
       void host.offsetHeight;
       armedHost = host;
+      armedHeight = `${target}px`;
       host.setAttribute("data-height-anim", "");
-      host.style.height = `${target}px`;
+      host.style.height = armedHeight;
     }
 
     /** Release the explicit height back to auto and disarm the
      *  transition. Guarded on the armed attribute so it only ever
      *  unwinds THIS component's own writes: an unarmed call (default-off
      *  host, or a second after-hook) must leave a host's own inline
-     *  height alone. Falls back to the element the tween was armed on:
-     *  the component's own unmount nulls `hostRef` on the host vnode
+     *  height alone — and so must a release that finds the host's
+     *  inline height no longer the value this component wrote (a host
+     *  that sized itself mid-exchange keeps its own number; only the
+     *  arm is undone). Falls back to the element the tween was armed
+     *  on: the component's own unmount nulls `hostRef` on the host vnode
      *  BEFORE the Transition child's teardown hook runs (Vue's `unmount`
      *  sets the ref, then unmounts the children), so a release keyed on
-     *  the ref alone is a no-op exactly on that path — measured: the
-     *  detached host kept `data-height-anim` and its inline height (R6).
-     *  A node a host re-inserts (keep-alive, a manual move) must not come
-     *  back frozen. */
+     *  the ref alone is a no-op exactly on that path (R6 measured the
+     *  detached host keeping `data-height-anim` and its inline height).
+     *  A node a host re-inserts (keep-alive, a manual move) must not
+     *  come back frozen. */
     function endHeightAnimation(): void {
       const host = hostRef.value ?? armedHost;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
-      host.style.height = "";
+      if (host.style.height === armedHeight) host.style.height = "";
       armedHost = null;
+      armedHeight = "";
     }
 
     /** Release once the exchange has fully settled — the incoming
@@ -328,7 +335,12 @@ export default defineComponent({
      *  this component's to pick — it is deterministic per engine (Vue's
      *  leave `done` removes the copy BEFORE `onAfterLeave`, and a
      *  same-length leave resolves first in this Chromium), but nothing
-     *  here may lean on it. */
+     *  here may lean on it. One path leans on the ENTER's release by
+     *  necessity: a keep-alive deactivation skips the teardown, and the
+     *  leaving copy's after-leave arrives with its element already
+     *  detached — only the entering copy's timer is left to release
+     *  (R7 measured it carrying the path alone); a refactor that drops
+     *  the enter side of this guard freezes a deactivated host. */
     function settleHeightAnimation(): void {
       if (!enterSettled || leaving > 0) return;
       endHeightAnimation();
@@ -350,6 +362,7 @@ export default defineComponent({
     function teardownHeightAnimation(): void {
       endHeightAnimation();
       armedHost = null;
+      armedHeight = "";
       leaving = 0;
       enterSettled = false;
       restHeight = null;

@@ -769,6 +769,41 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
+  // MUT:swap-height-release-own-write-only — the release undoes THIS
+  // component's inline height and nothing else: a host that sized itself
+  // mid-exchange keeps its own number through the release (the arm is
+  // still undone — the attribute goes). R7: the attribute removal was
+  // guarded but the height write was not, so the "only ever unwinds this
+  // component's own writes" promise held for one of the two writes.
+  it("leaves a host-set inline height alone when it changed mid-exchange", async () => {
+    const restoreSlow = slowSide("enter", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      expect(host.style.height).toBe("100px");
+      // The host writes its own height while the tween is armed.
+      host.style.height = "77px";
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height, "a host height written mid-exchange must survive the release").toBe("77px");
+    } finally {
+      restore();
+      restoreSlow();
+    }
+  });
+
   // MUT:swap-height-zero-skips — an unreadable height (hidden host, or
   // an incoming pane not yet laid out reports 0) skips the tween: a
   // 0px freeze would collapse the surface for the whole exchange and

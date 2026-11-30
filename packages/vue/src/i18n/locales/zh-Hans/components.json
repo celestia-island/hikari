@@ -420,8 +420,10 @@
   "hikari::mdEditor.quote": "引用",
   "hikari::mdEditor.editorAriaLabel": "正文",
   "hikari::mdEditor.previewLabel": "预览",
-  "hikari::mdEditor.markdown": "Markdown",
-  "hikari::mdEditor.plain": "纯文本",
+  "hikari::mdEditor.viewBoth": "全体显示",
+  "hikari::mdEditor.viewLabel": "视图",
+  "hikari::mdEditor.viewPreview": "仅预览",
+  "hikari::mdEditor.viewText": "仅文本",
   "hikari::masterDetail.close": "关闭",
   "hikari::masterDetail.emptyTitle": "未选择任何内容"
 }

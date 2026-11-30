@@ -89,6 +89,29 @@ describe("HkPillToggleGroup", () => {
     expect(seen).toEqual(["openai"]);
   });
 
+  it("disabled turns every pill (the all-pill too) inert: no emit, no toggle", async () => {
+    const seen: string[] = [];
+    const c = mount(
+      h(HkPillToggleGroup, {
+        label: "Providers",
+        options: OPTIONS,
+        selected: new Set(["openai"]),
+        allLabel: "All",
+        disabled: true,
+        onToggle: (v: string) => seen.push(v),
+        onAll: () => seen.push("all"),
+      }),
+    );
+    const pills = [...c.querySelectorAll<HTMLButtonElement>(".hk-pill-group-pill")];
+    expect(pills).toHaveLength(4);
+    for (const pill of pills) {
+      expect(pill.disabled).toBe(true);
+      pill.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+    await nextTick();
+    expect(seen).toEqual([]);
+  });
+
   it("normalizes option icons: components render, junk renders nothing, nothing stringifies", async () => {
     const { h } = await import("vue");
     const { Zap } = await import("lucide-vue-next");

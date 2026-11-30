@@ -4,7 +4,7 @@ import {
   HkMarkdownEditor,
   applyLinePrefix,
   applyWrap,
-  type HkMarkdownEditorMode,
+  type HkMarkdownEditorView,
   type MarkdownTextEdit,
 } from "../index";
 
@@ -32,11 +32,11 @@ describe("the public barrel", () => {
     // Type-only exports vanish at runtime, so each one is CONSUMED here: a
     // dropped `type …` line fails vue-tsc on this file instead of leaving
     // the runtime suite green.
-    const mode: HkMarkdownEditorMode = "plain";
+    const view: HkMarkdownEditorView = "preview";
     const edit: MarkdownTextEdit = applyWrap("hi", 0, 0, "`");
     expect(edit.text).toBe("``hi");
     expect(edit.selectionStart).toBe(1);
     expect(edit.selectionEnd).toBe(1);
-    expect(mode).toBe("plain");
+    expect(view).toBe("preview");
   });
 });

@@ -11,15 +11,22 @@ import {
 } from "lucide-vue-next";
 import { h, nextTick, onBeforeUnmount, defineComponent, ref, watch, type Component } from "vue";
 
+import HkIconButtonGroup from "./HkIconButtonGroup";
 import HkMarkdownRenderer from "./HkMarkdownRenderer";
+import HkPillToggleGroup from "./HkPillToggleGroup";
 import { useI18n } from "../i18n/context";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
 import "./HkMarkdownEditor.scss";
 
-/** Editing dialect of the editor body. `markdown` runs the toolbar and the
- *  rendered live preview; `plain` reduces the surface to a textarea (the
- *  split preview degrades to pre-wrapped plain text). */
-export type HkMarkdownEditorMode = "markdown" | "plain";
+/** Which panes the editor shows. The source textarea is the document;
+ *  the preview is its live rendering (markdown is the convenient way to
+ *  write it, not a mode the writer has to pick). `text` = the source
+ *  alone, `both` = the split (source | preview), `preview` = the
+ *  rendering alone. */
+export type HkMarkdownEditorView = "text" | "both" | "preview";
+
+/** The view order of the segmented control, left to right. */
+const VIEW_ORDER: readonly HkMarkdownEditorView[] = ["text", "both", "preview"];
 
 /** The result of one pure text transform: the rewritten source plus the
  *  selection the editor should restore afterwards. Selections are plain
@@ -137,12 +144,17 @@ const TOOLBAR: Array<{
   { id: "quote", icon: Quote, label: (t) => t("hikari::mdEditor.quote", "Quote") },
 ];
 
-/** Mode-segment label — both keys at literal `t(` call sites for the same
+/** View-segment label — every key at a literal `t(` call site for the same
  *  usage-surface reason as the toolbar closures above. */
-function modeLabel(t: Translate, mode: HkMarkdownEditorMode): string {
-  return mode === "markdown"
-    ? t("hikari::mdEditor.markdown", "Markdown")
-    : t("hikari::mdEditor.plain", "Plain text");
+function viewLabel(t: Translate, view: HkMarkdownEditorView): string {
+  switch (view) {
+    case "text":
+      return t("hikari::mdEditor.viewText", "Text only");
+    case "both":
+      return t("hikari::mdEditor.viewBoth", "Both");
+    case "preview":
+      return t("hikari::mdEditor.viewPreview", "Preview only");
+  }
 }
 
 /** One toolbar action as a pure string transform of the current source +
@@ -190,60 +202,81 @@ function imageFilesOf(list: FileList | null | undefined): File[] {
 }
 
 /**
- * HkMarkdownEditor — the family's standard two-pane markdown/plain-text
- * editor. Left: the textarea (every toolbar action a pure string transform
- * over the current selection, refocused with a restored selection after
- * each action). Right: the live preview through HkMarkdownRenderer,
- * shown in split view — markdown mode renders, plain mode degrades to
- * pre-wrapped plain text. Image drops/pastes are REPORTED (one
- * `imageDrop` event per file) and never embedded or uploaded: the host
- * owns the upload and inserts its own markdown marker.
+ * HkMarkdownEditor — the family's standard two-pane rich-text editor.
+ * Left: the textarea (every toolbar action a pure string transform over
+ * the current selection, refocused with a restored selection after each
+ * action). Right: the live rendering of that source through
+ * HkMarkdownRenderer. The right-hand segmented control (the family's
+ * HkPillToggleGroup, single-choice) picks which panes show — the source
+ * alone, both, or the rendering alone. Image drops/pastes are REPORTED
+ * (one `imageDrop` event per file) and never embedded or uploaded: the
+ * host owns the upload and inserts its own marker.
+ *
+ * Geometry: the root is `overflow: hidden` and every pane wrapper is a
+ * `min-height: 0` flex item, so a host that bounds the root (a
+ * `flex: 1` + `min-height: 0` chain, or an explicit height) gets two
+ * panes that scroll INSIDE themselves under the house overlay rail — a
+ * long rendering never grows the editor past its host. A host that
+ * leaves it content-sized gets a 12rem floor and may grow with the
+ * rendering.
  */
 export default defineComponent({
   name: "HkMarkdownEditor",
   props: {
     modelValue: { type: String, default: "" },
-    mode: { type: String as () => HkMarkdownEditorMode, default: "markdown" },
-    view: { type: String as () => "split" | "edit", default: "split" },
+    view: { type: String as () => HkMarkdownEditorView, default: "both" },
     placeholder: { type: String, default: "" },
     disabled: { type: Boolean, default: false },
-    /** Toolbar actions row (markdown mode only — plain mode has no
-     *  markdown to insert). The mode segmented control always renders. */
+    /** Toolbar actions row. The view segmented control always renders. */
     toolbar: { type: Boolean, default: true },
     /** Report drag-dropped and pasted images through `imageDrop`. */
     imageDrop: { type: Boolean, default: true },
   },
   emits: {
     "update:modelValue": (_value: string) => true,
-    "update:mode": (_mode: HkMarkdownEditorMode) => true,
+    "update:view": (_view: HkMarkdownEditorView) => true,
     imageDrop: (_file: File) => true,
   },
   setup(props, { emit }) {
     const { t } = useI18n();
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
+    const previewRef = ref<HTMLDivElement | null>(null);
     // Drag-over highlight state — an attribute so the SCSS owns the look
     // and tests can read it without a computed style engine.
     const dragging = ref(false);
-    // The input pane's house scrollbar: the textarea keeps its native
-    // scroll mechanics (a textarea cannot take an arbitrary wrapper) with
-    // the native bar suppressed by the shared chrome, which rides the
-    // input pane (already `position: relative`) as the tracks' host — the
-    // exact mount the master-detail rail uses.
-    let scrollRail: OverlayScrollbarHandle | null = null;
-    function syncScrollRail(): void {
-      scrollRail?.detach();
-      scrollRail = null;
-      const pane = textareaRef.value?.parentElement;
-      if (!textareaRef.value || !pane) return;
-      scrollRail = attachOverlayScrollbars(textareaRef.value, {
-        axis: "vertical",
-        host: pane,
-      });
+    // The two panes' house scrollbars. The textarea keeps its native
+    // scroll mechanics (a textarea cannot take an arbitrary wrapper); the
+    // preview is its own scroll viewport. Both suppress the native bar in
+    // the SCSS and ride the shared overlay chrome, whose tracks mount on
+    // each pane's wrapper (the box that wraps exactly that viewport) —
+    // the exact mount the master-detail rail uses.
+    let inputRail: OverlayScrollbarHandle | null = null;
+    let previewRail: OverlayScrollbarHandle | null = null;
+    function syncScrollRails(): void {
+      inputRail?.detach();
+      inputRail = null;
+      previewRail?.detach();
+      previewRail = null;
+      const textarea = textareaRef.value;
+      const inputHost = textarea?.parentElement;
+      if (textarea && inputHost) {
+        inputRail = attachOverlayScrollbars(textarea, { axis: "vertical", host: inputHost });
+      }
+      // The preview's wrapper is its DOM parent by construction, which is
+      // the overlay engine's default host.
+      const preview = previewRef.value;
+      if (preview?.parentElement) {
+        previewRail = attachOverlayScrollbars(preview, { axis: "vertical" });
+      }
     }
-    watch(textareaRef, syncScrollRail, { flush: "post" });
+    // Both refs: a view switch unmounts one pane and mounts the other,
+    // and the rail must follow the element that is actually on the page.
+    watch([textareaRef, previewRef], syncScrollRails, { flush: "post" });
     onBeforeUnmount(() => {
-      scrollRail?.detach();
-      scrollRail = null;
+      inputRail?.detach();
+      inputRail = null;
+      previewRail?.detach();
+      previewRail = null;
     });
 
     function onInput(e: Event): void {
@@ -297,78 +330,76 @@ export default defineComponent({
       for (const file of files) emit("imageDrop", file);
     }
 
-    function switchMode(mode: HkMarkdownEditorMode): void {
-      if (props.disabled || props.mode === mode) return;
-      emit("update:mode", mode);
+    /** Single-choice pill host: the selected set holds exactly the one
+     *  view and a toggle REPLACES it (HkPillToggleGroup is multi-select
+     *  by contract — the family's idiom for a radio pill strip). */
+    function switchView(view: string): void {
+      if (props.disabled || props.view === view) return;
+      emit("update:view", view as HkMarkdownEditorView);
     }
 
+    const viewOptions = VIEW_ORDER.map((view) => ({ value: view, label: viewLabel(t, view) }));
+    const actionOptions = TOOLBAR.map((action) => ({
+      key: action.id,
+      label: action.label(t),
+      icon: h(action.icon, { size: 16, "aria-hidden": "true" }),
+    }));
+
     return () => {
-      const isMarkdown = props.mode === "markdown";
       return (
-        <div class="hk-md-editor" data-mode={props.mode} data-view={props.view}>
+        <div class="hk-md-editor" data-view={props.view}>
           <div class="hk-md-editor-toolbar">
-            {props.toolbar && isMarkdown && (
-              <div class="hk-md-editor-actions">
-                {TOOLBAR.map((action) => {
-                  const label = action.label(t);
-                  return (
-                    <button
-                      key={action.id}
-                      type="button"
-                      class="hk-md-editor-action"
-                      title={label}
-                      aria-label={label}
-                      disabled={props.disabled}
-                      onClick={() => runAction(action.id)}
-                    >
-                      {h(action.icon, { size: 16, "aria-hidden": "true" })}
-                    </button>
-                  );
-                })}
+            {props.toolbar && (
+              <HkIconButtonGroup
+                class="hk-md-editor-actions"
+                mode="buttons"
+                variant="plain"
+                size="sm"
+                options={actionOptions}
+                disabled={props.disabled}
+                onSelect={(key: string) => runAction(key as ToolbarActionId)}
+              />
+            )}
+            <HkPillToggleGroup
+              class="hk-md-editor-views"
+              label={t("hikari::mdEditor.viewLabel", "View")}
+              options={viewOptions}
+              selected={new Set<string>([props.view])}
+              disabled={props.disabled}
+              onToggle={switchView}
+            />
+          </div>
+          <div class="hk-md-editor-body" data-view={props.view}>
+            {props.view !== "preview" && (
+              <div
+                class="hk-md-editor-input-pane"
+                data-dragging={dragging.value || undefined}
+                onDragover={onDragOver}
+                onDragleave={onDragLeave}
+                onDrop={onDrop}
+              >
+                <textarea
+                  ref={textareaRef}
+                  class="hk-md-editor-input"
+                  value={props.modelValue}
+                  placeholder={props.placeholder}
+                  disabled={props.disabled}
+                  aria-label={t("hikari::mdEditor.editorAriaLabel", "Message body")}
+                  onInput={onInput}
+                  onPaste={onPaste}
+                />
               </div>
             )}
-            <div class="hk-md-editor-modes">
-              {(["markdown", "plain"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  class="hk-md-editor-mode"
-                  data-active={props.mode === mode || undefined}
-                  aria-pressed={props.mode === mode ? "true" : "false"}
-                  disabled={props.disabled}
-                  onClick={() => switchMode(mode)}
+            {props.view !== "text" && (
+              <div class="hk-md-editor-preview-pane">
+                <div
+                  ref={previewRef}
+                  class="hk-md-editor-preview"
+                  role="region"
+                  aria-label={t("hikari::mdEditor.previewLabel", "Preview")}
                 >
-                  {modeLabel(t, mode)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div class="hk-md-editor-body">
-            <div
-              class="hk-md-editor-input-pane"
-              data-dragging={dragging.value || undefined}
-              onDragover={onDragOver}
-              onDragleave={onDragLeave}
-              onDrop={onDrop}
-            >
-              <textarea
-                ref={textareaRef}
-                class="hk-md-editor-input"
-                value={props.modelValue}
-                placeholder={props.placeholder}
-                disabled={props.disabled}
-                aria-label={t("hikari::mdEditor.editorAriaLabel", "Message body")}
-                onInput={onInput}
-                onPaste={onPaste}
-              />
-            </div>
-            {props.view === "split" && (
-              <div
-                class="hk-md-editor-preview"
-                role="region"
-                aria-label={t("hikari::mdEditor.previewLabel", "Preview")}
-              >
-                <HkMarkdownRenderer content={props.modelValue} plain={props.mode === "plain"} />
+                  <HkMarkdownRenderer content={props.modelValue} />
+                </div>
               </div>
             )}
           </div>

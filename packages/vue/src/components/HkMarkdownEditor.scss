@@ -1,4 +1,4 @@
-// HkMarkdownEditor chrome — the two-pane markdown/plain editor.
+// HkMarkdownEditor chrome — the two-pane source/rendering editor.
 //
 // All colors ride hikari's token triplets (`rgb(var(--color-*))`,
 // `color-mix`), spacing/radius/motion ride the `--space-*` / `--radius-*`
@@ -18,10 +18,14 @@
 }
 
 // ── Toolbar row ──────────────────────────────────────────────────────────
-// The markdown actions (left) and the mode segmented control (right). The
-// mode control is part of the v-model:mode contract, not a toolbar action
-// — it stays when `toolbar` is off and when the plain mode retires the
-// markdown actions.
+// Two family components, nothing hand-drawn: the formatting actions are
+// HkIconButtonGroup in "buttons" mode (the toolbar grammar — a tight
+// action strip with the hover reveal built in), retuned to the editor's
+// compact 28px chrome step through the group's own documented size
+// variable; the view segmented control is HkPillToggleGroup (a
+// single-choice host keeps one value in the set). The view control is
+// part of the v-model:view contract, not a toolbar action — it stays
+// when `toolbar` is off.
 
 .hk-md-editor-toolbar {
   display: flex;
@@ -33,89 +37,23 @@
 }
 
 .hk-md-editor-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  --hk-icon-group-item-size: 1.75rem;
 }
 
-// Ghost icon button: the toolbar's smallest chrome step. Borderless and
-// transparent until hovered — the label lives in `title`/`aria-label`.
-.hk-md-editor-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: rgb(var(--color-muted));
-  cursor: pointer;
-  transition-property: background-color, color;
-  transition-duration: var(--duration-short);
-  transition-timing-function: var(--ease-standard);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, rgb(var(--color-text)) 10%, transparent);
-    color: rgb(var(--color-text));
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-// Compact segmented control (right side of the row).
-.hk-md-editor-modes {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.hk-md-editor-views {
   margin-inline-start: auto;
-  padding: var(--space-2);
-  border: 1px solid var(--border-faint);
-  border-radius: var(--radius-full);
-}
-
-.hk-md-editor-mode {
-  border: none;
-  padding: var(--space-2) var(--space-8);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: rgb(var(--color-muted));
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  cursor: pointer;
-  transition-property: background-color, color;
-  transition-duration: var(--duration-short);
-  transition-timing-function: var(--ease-standard);
-
-  &:hover:not(:disabled) {
-    color: rgb(var(--color-text));
-  }
-
-  // The active tint rides data-active (the segmented grammar shared with
-  // HkPillToggleGroup) — a wash of the primary channel under the ink.
-  &[data-active] {
-    background: rgb(var(--color-primary) / 16%);
-    color: rgb(var(--color-text));
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }
 
 // ── Two-pane body ────────────────────────────────────────────────────────
-// ~50/50: each pane is flex-basis 50% with min-width 0 so long lines and
-// wide tables scroll inside their own pane instead of pushing the split.
+// The body is `flex: 1` under the root, and each pane wrapper is a
+// flex item with `min-height: 0`: under a host-bounded root (a
+// `flex: 1` + `min-height: 0` chain or an explicit height — the root's
+// `overflow: hidden` makes it shrinkable) neither pane's CONTENT can
+// push the editor past its host. A long rendering scrolls inside its
+// pane instead of growing the page, and the textarea (whose intrinsic
+// height is its `rows`, never its text) fills the same row. A
+// content-sized host gets the 12rem floor below, and the rendering may
+// grow it — bound the editor when the page must not scroll.
 
 .hk-md-editor-body {
   display: flex;
@@ -129,6 +67,7 @@
   display: flex;
   flex: 1 1 50%;
   min-width: 0;
+  min-height: 0;
 
   // Drag-over highlight: an inset ring on the pane (the attribute comes
   // from the component's dragging state; the look lives here).
@@ -141,6 +80,14 @@
   box-sizing: border-box;
   flex: 1;
   width: 100%;
+  // Native scroll mechanics, no native bar (the house contract: the
+  // scrollbar-width/::-webkit-scrollbar suppression pair beside
+  // overflow) — the shared overlay rail attaches to the textarea.
+  overflow-y: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   border: none;
   outline: none;
   resize: none;
@@ -160,14 +107,23 @@
   }
 }
 
-// The preview pane carries the divider (border on the pane, not a gap) —
-// in plain mode the renderer degrades to pre-wrapped plain text itself.
-// Native scroll mechanics, no native bar (the house contract: the
-// scrollbar-width/::-webkit-scrollbar suppression pair beside overflow).
-.hk-md-editor-preview {
+// The preview pane's wrapper is the rails' host: the box that wraps
+// EXACTLY the scroll viewport (positioned, sized by the flex row), the
+// mount every other overlay-scrollbar consumer uses.
+.hk-md-editor-preview-pane {
+  position: relative;
+  display: flex;
   flex: 1 1 50%;
   min-width: 0;
-  overflow: auto;
+  min-height: 0;
+}
+
+// The preview viewport carries the divider (border on the pane, not a
+// gap). Native scroll mechanics, no native bar — the shared overlay rail
+// attaches to it (the same house contract as the textarea).
+.hk-md-editor-preview {
+  flex: 1;
+  overflow-y: auto;
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
@@ -177,14 +133,33 @@
   background: color-mix(in srgb, rgb(var(--color-background)) 35%, transparent);
 }
 
+// A single-pane view takes the whole row — no divider without a sibling.
+.hk-md-editor-body[data-view="text"] .hk-md-editor-input-pane,
+.hk-md-editor-body[data-view="preview"] .hk-md-editor-preview-pane {
+  flex-basis: 100%;
+}
+
+.hk-md-editor-body[data-view="preview"] .hk-md-editor-preview {
+  border-inline-start: none;
+}
+
 // Narrow hosts stack the panes — the divider follows the block axis.
 @media (max-width: 640px) {
   .hk-md-editor-body {
     flex-direction: column;
   }
 
+  .hk-md-editor-input-pane,
+  .hk-md-editor-preview-pane {
+    flex: 1 1 0%;
+  }
+
   .hk-md-editor-preview {
     border-inline-start: none;
     border-block-start: 1px solid var(--border-faint);
+  }
+
+  .hk-md-editor-body[data-view="preview"] .hk-md-editor-preview {
+    border-block-start: none;
   }
 }

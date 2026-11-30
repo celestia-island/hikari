@@ -416,8 +416,10 @@
   "hikari::mdEditor.quote": "اقتباس",
   "hikari::mdEditor.editorAriaLabel": "نص الرسالة",
   "hikari::mdEditor.previewLabel": "معاينة",
-  "hikari::mdEditor.markdown": "Markdown",
-  "hikari::mdEditor.plain": "نص عادي",
+  "hikari::mdEditor.viewBoth": "الاثنان",
+  "hikari::mdEditor.viewLabel": "عرض",
+  "hikari::mdEditor.viewPreview": "المعاينة فقط",
+  "hikari::mdEditor.viewText": "النص فقط",
   "hikari::masterDetail.close": "إغلاق",
   "hikari::masterDetail.emptyTitle": "لم يتم تحديد أي شيء"
 }

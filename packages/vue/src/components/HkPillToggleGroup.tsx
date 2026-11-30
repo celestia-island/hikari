@@ -75,6 +75,9 @@ export default defineComponent({
     /** The leading all-pill's label; omit to hide the all-pill. The pill
      * wears the active tint exactly when nothing is picked. */
     allLabel: { type: String, default: undefined },
+    /** Disables every pill (the all-pill included): a disabled editor's
+     *  view strip must not offer a switch its host would refuse. */
+    disabled: { type: Boolean, default: false },
     /** Pill-suffix renderer (2026-11-19, the filter-chip sort arrows): one
      * call per rendered pill — a null value scopes the ALL-pill, a value
      * scopes that option — rendered UNWRAPPED after the label so the
@@ -109,7 +112,10 @@ export default defineComponent({
             class="hk-pill-group-pill"
             data-active={props.selected.size === 0 || undefined}
             aria-pressed={props.selected.size === 0 ? "true" : "false"}
-            onClick={() => emit("all")}
+            disabled={props.disabled}
+            onClick={() => {
+              if (!props.disabled) emit("all");
+            }}
           >
             {props.allLabel}
             {props.renderTrailing?.(null)}
@@ -125,7 +131,10 @@ export default defineComponent({
               data-tone={o.tone && o.tone !== "primary" ? o.tone : undefined}
               data-active={props.selected.has(o.value) || undefined}
               aria-pressed={props.selected.has(o.value) ? "true" : "false"}
-              onClick={() => emit("toggle", o.value)}
+              disabled={props.disabled}
+              onClick={() => {
+                if (!props.disabled) emit("toggle", o.value);
+              }}
             >
               {icon != null && <span class="hk-pill-group-icon">{icon}</span>}
               {o.label}

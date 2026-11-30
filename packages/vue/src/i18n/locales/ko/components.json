@@ -416,8 +416,10 @@
   "hikari::mdEditor.quote": "인용",
   "hikari::mdEditor.editorAriaLabel": "본문",
   "hikari::mdEditor.previewLabel": "미리보기",
-  "hikari::mdEditor.markdown": "Markdown",
-  "hikari::mdEditor.plain": "일반 텍스트",
+  "hikari::mdEditor.viewBoth": "둘 다",
+  "hikari::mdEditor.viewLabel": "보기",
+  "hikari::mdEditor.viewPreview": "미리보기만",
+  "hikari::mdEditor.viewText": "텍스트만",
   "hikari::masterDetail.close": "닫기",
   "hikari::masterDetail.emptyTitle": "선택된 항목 없음"
 }

@@ -416,8 +416,10 @@
   "hikari::mdEditor.quote": "Цитата",
   "hikari::mdEditor.editorAriaLabel": "Текст сообщения",
   "hikari::mdEditor.previewLabel": "Предпросмотр",
-  "hikari::mdEditor.markdown": "Markdown",
-  "hikari::mdEditor.plain": "Обычный текст",
+  "hikari::mdEditor.viewBoth": "Оба",
+  "hikari::mdEditor.viewLabel": "Вид",
+  "hikari::mdEditor.viewPreview": "Только предпросмотр",
+  "hikari::mdEditor.viewText": "Только текст",
   "hikari::masterDetail.close": "Закрыть",
   "hikari::masterDetail.emptyTitle": "Ничего не выбрано"
 }

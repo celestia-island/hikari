@@ -694,6 +694,81 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
+  // MUT:swap-height-teardown-live-leave — the same teardown with a LEAVING
+  // copy still parked in the cell (the disabled pin above parks the enter):
+  // the release must not wait for a copy whose leave will never settle
+  // under the disabled branch.
+  it("releases the armed tween when the host flips to disabled while a leaving copy is parked", async () => {
+    const restoreSlow = slowSide("leave", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const disabled = ref(false);
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () =>
+          h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true, disabled: disabled.value }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      const leaving = [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "preview");
+      expect(leaving?.classList.contains("hk-dswap-leave-active"), "the leaving copy must still be parked for this pin to mean anything").toBe(true);
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      disabled.value = true;
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-swap-disabled")).toBe(true);
+      expect(host.hasAttribute("data-height-anim"), "height left armed after the Transition went away").toBe(false);
+      expect(host.style.height).toBe("");
+    } finally {
+      restore();
+      restoreSlow();
+    }
+  });
+
+  // MUT:swap-height-teardown-unmount — the component's own unmount is
+  // the third teardown path, and the one the ref cannot serve: Vue nulls
+  // `hostRef` on the host vnode BEFORE the Transition child's
+  // `onVnodeBeforeUnmount` runs, so a release keyed on the ref alone is a
+  // no-op exactly here (R6 measured the detached host still armed). The
+  // release must land on the element the tween was armed on, so a node a
+  // host re-inserts never comes back frozen.
+  it("releases the armed tween when the component unmounts mid-exchange", async () => {
+    const restoreSlow = slowSide("enter", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      expect(host.style.height).toBe("100px");
+      app.unmount();
+      mounts.splice(mounts.findIndex((m) => m.app === app), 1);
+      await nextTick();
+      expect(host.isConnected).toBe(false);
+      expect(host.hasAttribute("data-height-anim"), "the detached host came out still armed").toBe(false);
+      expect(host.style.height).toBe("");
+    } finally {
+      restore();
+      restoreSlow();
+    }
+  });
+
   // MUT:swap-height-zero-skips — an unreadable height (hidden host, or
   // an incoming pane not yet laid out reports 0) skips the tween: a
   // 0px freeze would collapse the surface for the whole exchange and

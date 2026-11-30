@@ -67,11 +67,11 @@
  *    tests were green because happy-dom has no layout and the stubbed
  *    heights ignored the stretch; they now model the grid (see the
  *    `stubGrid` pins).
- *  - Two contracts the tween assumes of its host. (a) The item's box is
- *    the component's: an explicit `height`/`min-height` on
- *    `.hk-dswap-item` defeats the un-stretched read (see
- *    `readUnstretchedHeight`) — hosts size the pane, the item's child.
- *    (b) The host is BORDER-BOX with no padding or border of its own:
+ *  - Two contracts the tween assumes of its host. (a) Hosts do not pin
+ *    `height`/`min-height` on `.hk-dswap-item`: an explicit box defeats
+ *    the un-stretched read — the read returns the pin, and a pin at the
+ *    row is the no-op again (see `readUnstretchedHeight`); hosts size
+ *    the pane, the item's child. (b) The host is BORDER-BOX with no padding or border of its own:
  *    `offsetHeight` is a border-box figure and is written into
  *    `height`, which under `box-sizing: content-box` is the content box
  *    — a padded or bordered `.hk-dswap` would offset the tween by its
@@ -132,12 +132,13 @@ export function resolveSwapDirection(
  * item in the same tick its enter hook reads it, so no test can hand it
  * a prior inline style through the component.
  *
- * CONTRACT: the item's box belongs to the component. Un-stretching
- * defeats the ROW, not an explicit box — a host that pins `height` or
- * `min-height` on `.hk-dswap-item` itself makes every read the row and
- * the tween a no-op again (measured, Chrome 155: item `height: 240px` →
- * stretched 240 / un-stretched 240). Hosts size the PANE (the item's
- * child); that is where the docs shell's band-fill lives, and the read
+ * CONTRACT: the item's box belongs to the component — hosts must not pin
+ * `height` or `min-height` on `.hk-dswap-item`. Un-stretching defeats the
+ * ROW, not an explicit box: a pinned item reads its pin instead of its
+ * content (measured, Chrome 155: item `height: 240px` → stretched 240 /
+ * un-stretched 240), and a pin at the row turns the tween back into the
+ * no-op this component just fixed. Hosts size the PANE (the item's
+ * child); that is where the docs shell's band-fill lives, and this read
  * runs before its attribute exists.
  */
 export function readUnstretchedHeight(item: HTMLElement): number {
@@ -257,6 +258,8 @@ export default defineComponent({
      *  to that target); see `settleHeightAnimation`. */
     let enterSettled = false;
     let leaving = 0;
+    /** The element the armed tween lives on (see `endHeightAnimation`). */
+    let armedHost: HTMLElement | null = null;
 
     /** Arm the tween: freeze the wrapper at the pre-insertion height,
      *  flush, then step to the incoming generation's own height — the
@@ -290,6 +293,7 @@ export default defineComponent({
       // Flush so the frozen height is the transition's computed start
       // (a same-frame change from auto would jump instead of tween).
       void host.offsetHeight;
+      armedHost = host;
       host.setAttribute("data-height-anim", "");
       host.style.height = `${target}px`;
     }
@@ -298,13 +302,21 @@ export default defineComponent({
      *  transition. Guarded on the armed attribute so it only ever
      *  unwinds THIS component's own writes: an unarmed call (default-off
      *  host, or a second after-hook) must leave a host's own inline
-     *  height alone. */
+     *  height alone. Falls back to the element the tween was armed on:
+     *  the component's own unmount nulls `hostRef` on the host vnode
+     *  BEFORE the Transition child's teardown hook runs (Vue's `unmount`
+     *  sets the ref, then unmounts the children), so a release keyed on
+     *  the ref alone is a no-op exactly on that path — measured: the
+     *  detached host kept `data-height-anim` and its inline height (R6).
+     *  A node a host re-inserts (keep-alive, a manual move) must not come
+     *  back frozen. */
     function endHeightAnimation(): void {
-      const host = hostRef.value;
+      const host = hostRef.value ?? armedHost;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
       host.style.height = "";
+      armedHost = null;
     }
 
     /** Release once the exchange has fully settled — the incoming
@@ -337,6 +349,7 @@ export default defineComponent({
      *  swept without that callback, and nothing pins them on their own. */
     function teardownHeightAnimation(): void {
       endHeightAnimation();
+      armedHost = null;
       leaving = 0;
       enterSettled = false;
       restHeight = null;

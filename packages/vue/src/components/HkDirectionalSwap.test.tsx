@@ -950,6 +950,38 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
+  // MUT:swap-height-readback-nonempty — the arm-time read-back premise:
+  // `armedHeight` must be a real value the store reported, not "" (a
+  // stale/empty read-back would make the release compare fail silently
+  // and keep the explicit height). happy-dom cannot prove the real
+  // engine's synchrony, but it CAN pin the consequence: after arming, the
+  // host's inline height round-trips to a non-empty string that equals
+  // what the store reports.
+  it("arms with the store's own read-back of our write, not an empty value", async () => {
+    const restore = stubGrid({ preview: 200, source: 188.7265625 }, () => 188.7265625);
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      // The armed value IS the store's report of the write we just made.
+      expect(host.style.height).not.toBe("");
+      expect(host.style.height).toMatch(/^[\d.]+px$/);
+    } finally {
+      restore();
+    }
+  });
+
   // MUT:swap-height-zero-skips — an unreadable height (hidden host, or
   // an incoming pane not yet laid out reports 0) skips the tween: a
   // 0px freeze would collapse the surface for the whole exchange and

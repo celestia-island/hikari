@@ -305,11 +305,16 @@ export default defineComponent({
       host.setAttribute("data-height-anim", "");
       host.style.height = `${target}px`;
       // Remember what the STORE says our own write is, not what we passed
-      // it: the style store re-serialises heights (Chromium snaps to its
-      // 1/64px LayoutUnit grid, happy-dom rounds to 6dp), so `${target}px`
-      // can read back as `188.726563px`. Comparing the release against the
-      // read-back value puts BOTH sides through the same serialiser — exact,
-      // with no tolerance that could swallow a host's own write.
+      // it: a style declaration parses and re-serialises at set time
+      // (Chromium snaps heights to its 1/64px LayoutUnit grid, happy-dom
+      // rounds to 6dp), so `${target}px` can read back as `188.726563px`.
+      // The read is SYNCHRONOUS — a declaration list, not a computed
+      // style — so no layout or frame is involved. Comparing the release
+      // against the read-back puts BOTH sides through the same serialiser:
+      // exact, with no tolerance window a host write could hide in. (The
+      // synchronous read-back is an engine property, not something a
+      // happy-dom pin can prove; the pin below covers the CONSEQUENCE —
+      // that our own write is cleared and a host write is not.)
       armedHeight = host.style.height;
     }
 

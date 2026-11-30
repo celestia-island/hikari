@@ -10,6 +10,7 @@
 - [依赖样式](./guides/dependency_style.md)
 - [I18n](./guides/i18n.md)
 - [静态资源指南](./guides/static_assets_guide.md)
+- [Markdown 编辑器：视图契约](./guides/markdown-editor.md)
 
 # 设计
 - [概览](./design/overview.md)

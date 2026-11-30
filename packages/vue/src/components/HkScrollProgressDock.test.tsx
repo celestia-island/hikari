@@ -1389,6 +1389,28 @@ describe("HkScrollProgressDock jump surface", () => {
     expect(sc.top()).toBe(11 * 40);
   });
 
+  it("falls back to the drawn-box math when the offset chain cannot be summed", async () => {
+    // An offset walk that cannot be summed (an undefined offset in the
+    // chain — layoutGeometry's `<svg>` boundary analogue) must engage the
+    // drawn-box fallback, not drop the jump. At zoom 1 the fallback lands
+    // the same number the primary path would (R2 2026-11-30: this path
+    // had no pin — a +999999 poison stayed green).
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    sc.container.querySelectorAll<HTMLElement>("tr").forEach((row) => {
+      Object.defineProperty(row, "offsetTop", { configurable: true, get: () => undefined });
+    });
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "12";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    expect(sc.top()).toBe(11 * 40);
+    // MUT:fallback-nan (poisoning the fallback with +999999 → this red)
+  });
+
   it("jumps live while the slider scrubs and keeps the panel open", async () => {
     const sc = mountInteractive(40, 40);
     sc.stubGeometry(0);

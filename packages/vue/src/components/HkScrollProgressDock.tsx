@@ -720,7 +720,12 @@ export const HkScrollProgressDock = defineComponent({
       const landing = Number.isFinite(inside.y)
         ? inside.y
         : vp.scrollTop + rect.top - band.top;
-      vp.scrollTo({ top: landing, behavior: "auto" });
+      // "instant", not "auto": a dict without an explicit behavior falls
+      // back to the used `scroll-behavior`, so a consumer stylesheet could
+      // turn the scrub's every tick into a compositor animation. The old
+      // `scrollTop =` write was immune; this keeps the doc comment's
+      // promise (R2 2026-11-30).
+      vp.scrollTo({ top: landing, behavior: "instant" as ScrollBehavior });
       return true;
     }
 

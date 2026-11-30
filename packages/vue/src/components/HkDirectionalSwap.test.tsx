@@ -950,13 +950,13 @@ describe("HkDirectionalSwap", () => {
     }
   });
 
-  // MUT:swap-height-readback-nonempty — the arm-time read-back premise:
-  // `armedHeight` must be a real value the store reported, not "" (a
-  // stale/empty read-back would make the release compare fail silently
-  // and keep the explicit height). happy-dom cannot prove the real
-  // engine's synchrony, but it CAN pin the consequence: after arming, the
-  // host's inline height round-trips to a non-empty string that equals
-  // what the store reports.
+  // MUT:swap-height-readback-nonempty — the arm-time read-back premise,
+  // pinned through its CONSEQUENCE and not through the DOM the component
+  // already wrote: a `""`/stale `armedHeight` makes the release compare
+  // fail silently and keeps the explicit height, so THIS pin arms at a
+  // height happy-dom re-serialises and requires the release to come off.
+  // (Its first cut only asserted the DOM at arm time — never `armedHeight`
+  // — and stayed green under the very mutant it named; R5 caught that.)
   it("arms with the store's own read-back of our write, not an empty value", async () => {
     const restore = stubGrid({ preview: 200, source: 188.7265625 }, () => 188.7265625);
     try {
@@ -977,6 +977,10 @@ describe("HkDirectionalSwap", () => {
       // The armed value IS the store's report of the write we just made.
       expect(host.style.height).not.toBe("");
       expect(host.style.height).toMatch(/^[\d.]+px$/);
+      // …and the premise must SUPPORT the release: a "" / stale
+      // `armedHeight` leaves this explicit height behind for good.
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height, "the arm-time read-back must let the release through").toBe("");
     } finally {
       restore();
     }

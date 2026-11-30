@@ -1141,6 +1141,21 @@ describe("HkScrollProgressDock jump surface", () => {
           top = v;
         },
       },
+      // The jump executor lands through `vp.scrollTo({ top })` (the
+      // container's own jump shape); happy-dom's builtin is a no-op.
+      scrollTo: {
+        configurable: true,
+        writable: true,
+        value: (options: { top?: number }) => {
+          if (options && typeof options.top === "number") top = options.top;
+        },
+      },
+      // The offset walk (layoutOffset) starts at the frame itself — pin
+      // its layout position so `laidOffsetWithin(row, vp)` sums
+      // deterministically instead of reading happy-dom defaults.
+      offsetTop: { configurable: true, get: () => 0 },
+      offsetLeft: { configurable: true, get: () => 0 },
+      offsetParent: { configurable: true, get: () => null },
     });
     rects.push(vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({
       left: 0, top: 0, right: 300, bottom: 400, width: 300, height: 400, x: 0, y: 0,
@@ -1160,19 +1175,40 @@ describe("HkScrollProgressDock jump surface", () => {
       go: () => document.querySelector<HTMLButtonElement>(".hk-scroll-progress-dock-jump .hk-btn"),
       slider: () => document.querySelector<HTMLElement>(".hk-scroll-progress-dock-jump .hk-slider"),
       /** 40px rows stacked from the content top; the registered root
-       *  (the list's wrapper div) spans the whole content. */
+       *  (the list's wrapper div) spans the whole content. The offset
+       *  chain (row → viewport, layout space) rides the SAME numbers so
+       *  `laidOffsetWithin` — the jump executor's primary path — reads
+       *  the zoom-1 truth happy-dom's non-layout cannot produce. */
       stubGeometry(cur: number) {
         container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {
           const rtop = i * 40 - cur;
           rects.push(vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
             left: 0, top: rtop, right: 100, bottom: rtop + 40, width: 100, height: 40, x: 0, y: rtop,
           } as DOMRect));
+          Object.defineProperties(row, {
+            offsetTop: { configurable: true, get: () => i * 40 },
+            offsetLeft: { configurable: true, get: () => 0 },
+            offsetParent: { configurable: true, get: () => viewport },
+          });
         });
         const table = container.querySelector<HTMLElement>(".probe-table");
         if (!table) throw new Error("probe table missing");
         rects.push(vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue({
           left: 0, top: -cur, right: 100, bottom: 2000 - cur, width: 100, height: 2000, x: 0, y: -cur,
         } as DOMRect));
+      },
+      /** The zoom split layoutGeometry documents: drawn boxes scale by
+       *  `k` (transforms/zoom), the offset chain does not. Rows drawn at
+       *  three× but LAID OUT at 40px — the jump must land by layout
+       *  math, so the drawn boxes are decoys. */
+      stubGeometryZoomed(cur: number, k: number) {
+        this.stubGeometry(cur);
+        container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {
+          const rtop = (i * 40 - cur) * k;
+          rects.push(vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+            left: 0, top: rtop, right: 100 * k, bottom: rtop + 40 * k, width: 100 * k, height: 40 * k, x: 0, y: rtop,
+          } as DOMRect));
+        });
       },
       async scrollPass() {
         viewport.dispatchEvent(new Event("scroll"));
@@ -1332,6 +1368,25 @@ describe("HkScrollProgressDock jump surface", () => {
     // Row 400 does not exist: the jump parks at the last loaded row.
     // MUT:M3 (R3: clamp removed → this red)
     expect(sc.top()).toBe(39 * 40);
+  });
+
+  it("jumps in layout space: a drawn-box zoom must not scale the landing", async () => {
+    // The wheel audit (2026-11-30): the drawn-box delta is `k` times too
+    // large at root zoom `k` — the family's layoutGeometry doc states it
+    // verbatim, and HkScrollContainer.scrollToElement targets the layout
+    // offset for exactly this reason. Rows DRAWN at 3× but LAID OUT at
+    // 40px: the landing must be the layout number (the drawn boxes are
+    // decoys — the naive `scrollTop += drawn delta` writes 1320 here).
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometryZoomed(0, 3);
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "12";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    expect(sc.top()).toBe(11 * 40);
   });
 
   it("jumps live while the slider scrubs and keeps the panel open", async () => {

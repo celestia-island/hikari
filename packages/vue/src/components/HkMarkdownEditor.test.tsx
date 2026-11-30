@@ -558,7 +558,7 @@ describe("HkMarkdownEditor", () => {
   });
 
   it("a stale view binding warns in dev instead of silently showing no active pill", () => {
-    // The retired `view="split"` binding (a host that never migrated)
+    // The retired `view="split"` binding (a host that has not migrated)
     // trips the prop validator — Vue's own dev warning, nothing custom.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

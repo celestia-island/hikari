@@ -243,9 +243,11 @@ describe("HkDirectionalSwap", () => {
   // the whole tween and every assertion would pass for the wrong reason.
   // The stubs shadow `getBoundingClientRect` (the read the component
   // makes — fractional, un-rounded) and NOT `offsetHeight`: a mutant
-  // that reverts to the integer-rounded read hits the real (0) value,
-  // fails the unreadable-height guard, and never arms — the fractional
-  // pin goes red. The tween's writes are SYNCHRONOUS inside the enter
+  // that reverts ALL the tween's reads to the integer-rounded read hits
+  // the real (0) value, fails the unreadable-height guard, and never
+  // arms — the fractional pin goes red. (A partial revert of the flush
+  // read alone is not observable through the writes; the flush pin's
+  // read-count covers that one.) The tween's writes are SYNCHRONOUS inside the enter
   // hook (no animation frames by design — frames starve in background
   // tabs and automation), so armed-and-targeted is observable one tick
   // after the swap and released after the exchange's settle.
@@ -883,15 +885,18 @@ describe("HkDirectionalSwap", () => {
       await nextTick();
       await nextTick();
       // The freeze is the outgoing copy's exact height, the target the
-      // incoming copy's own — both fractional, neither rounded.
+      // incoming copy's own — both fractional, neither rounded. (The spy
+      // records the set value verbatim; the real style store re-serialises
+      // on read-back, which is exactly the hazard the release guard below
+      // must tolerate.)
       expect(writes).toEqual(["200px", "188.7265625px"]);
-      // At the release the explicit height comes off and the cell resolves
-      // to the same 188.7265625 the tween ended on — the rendered height
-      // must not move across the release frame.
-      const armedEnd = host.getBoundingClientRect().height;
-      expect(armedEnd).toBe(188.7265625);
+      // The RELEASE side is what the first cut got wrong: its guard
+      // compared the read-back (re-serialised) height against the write
+      // exactly and never cleared, stranding the host at a fractional
+      // height for good. The half-pixel tolerance must come off here —
+      // assert the outcome, not the armed state.
       await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
-      expect(host.getBoundingClientRect().height).toBe(armedEnd);
+      expect(host.style.height, "the release must come off at a genuine fractional height").toBe("");
       unspy();
     } finally {
       restore();

@@ -327,10 +327,16 @@ export default defineComponent({
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
-      // Compared by value: the writes are the fractional layout heights
-      // this component measured, and a numeric compare is immune to how a
-      // browser re-serialises either side on read-back.
-      if (parseFloat(host.style.height) === parseFloat(armedHeight)) host.style.height = "";
+      // Compared with a HALF-PIXEL tolerance, not equality. The writes are
+      // the fractional layout heights this component measured, and the
+      // style store re-serialises them on read-back: Chromium snaps
+      // heights to its 1/64px grid, happy-dom rounds to 6dp — so our own
+      // write comes back slightly off and an exact compare (string OR
+      // numeric) strands the host at a genuine fractional height, the
+      // explicit height never coming off (#1668's first cut, R2 probe:
+      // `188.726563` vs `188.7265625`). A host that deliberately writes
+      // its own height mid-exchange differs by whole pixels and keeps it.
+      if (Math.abs(parseFloat(host.style.height) - parseFloat(armedHeight)) <= 0.5) host.style.height = "";
       armedHost = null;
       armedHeight = "";
     }

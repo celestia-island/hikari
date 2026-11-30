@@ -81,21 +81,23 @@ describe("HkMarkdownEditor rail lifecycle", () => {
   it("a view switch never leaves a rail without its pane and never stacks a second one", async () => {
     const c = mountEditor({ modelValue: "# hi" });
     await nextTick();
-    expect(live.size).toBe(2);
-    // both → preview: the source pane hides (its rail stays, its textarea
-    // is still mounted); the preview keeps its rail.
+    const inputRail = [...live].find((id) => id.endsWith("hk-md-editor-input"))!;
+    // both → preview: the source pane hides (its textarea still mounted,
+    // its rail untouched); the preview keeps its rail.
     pill(c, "Preview only").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
     expect(live.size).toBe(2);
     // preview → text: the preview pane unmounts and its rail must go
-    // with it; the source pane shows again on its original rail.
+    // with it; the source pane shows again on the SAME rail it started
+    // with — the source's ref changes once in the editor's whole life.
     pill(c, "Text only").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
-    expect([...live].map((id) => id.split(":")[1]).sort()).toEqual(["hk-md-editor-input"]);
+    expect([...live]).toEqual([inputRail]);
     // text → both: the preview is back with exactly one new rail.
     pill(c, "Both").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
     expect(live.size).toBe(2);
     expect([...live].filter((id) => id.endsWith("hk-md-editor-preview"))).toHaveLength(1);
+    expect(live.has(inputRail)).toBe(true);
   });
 });

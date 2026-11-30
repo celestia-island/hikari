@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick } from "vue";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,11 +73,14 @@ function viewPill(c: HTMLElement, label: string): HTMLButtonElement {
   return btn!;
 }
 
-afterEach(() => {
+afterEach(async () => {
   for (const { app, container } of mounts.splice(0)) {
     app.unmount();
     container.remove();
   }
+  // A locale test that fails mid-way must not leave the next suite's
+  // labels in the wrong language.
+  await setLocale("en");
 });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -461,7 +464,7 @@ describe("HkMarkdownEditor", () => {
   });
 
   it("preview view shows the rendering alone: the source pane hides, the strip goes inert", async () => {
-    const { container } = mountEditor({ modelValue: "# hi", view: "preview" });
+    const { container, events } = mountEditor({ modelValue: "# hi", view: "preview" });
     await nextTick();
     const body = container.querySelector(".hk-md-editor-body")!;
     expect(body.getAttribute("data-view")).toBe("preview");
@@ -480,9 +483,10 @@ describe("HkMarkdownEditor", () => {
     for (const item of container.querySelectorAll<HTMLButtonElement>(".hk-md-editor-actions .hk-icon-group-item")) {
       expect(item.disabled).toBe(true);
     }
+    // A disabled item swallows the click: nothing reaches the model.
     actionButton(container, "Bold").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
-    expect(container.querySelector(".hk-md-editor-actions .hk-icon-group-item[data-active]")).toBeNull();
+    expect(events.values).toEqual([]);
     // The preview region and the source keep their accessible names.
     expect(container.querySelector(".hk-md-editor-preview")!.getAttribute("role")).toBe("region");
     expect(container.querySelector(".hk-md-editor-preview")!.getAttribute("aria-label")).toBe("Preview");
@@ -551,6 +555,20 @@ describe("HkMarkdownEditor", () => {
     expect(
       [...container.querySelectorAll(".hk-md-editor-views .hk-pill-group-pill")].map((p) => p.textContent?.trim()),
     ).toEqual(["Text only", "Both", "Preview only"]);
+  });
+
+  it("a stale view binding warns in dev instead of silently showing no active pill", () => {
+    // The retired `view="split"` binding (a host that never migrated)
+    // trips the prop validator — Vue's own dev warning, nothing custom.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { container } = mountEditor({ modelValue: "", view: "split" });
+      const calls = warn.mock.calls.map((args) => args.map(String).join(" "));
+      expect(calls.some((text) => text.includes("Invalid prop") && text.includes('"view"'))).toBe(true);
+      expect(container.querySelectorAll(".hk-md-editor-views [data-active]")).toHaveLength(0);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("toolbar=false hides the actions but keeps the view control", () => {

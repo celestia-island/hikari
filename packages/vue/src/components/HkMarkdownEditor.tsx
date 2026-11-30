@@ -262,16 +262,22 @@ export default defineComponent({
     // the exact mount the master-detail rail uses.
     let inputRail: OverlayScrollbarHandle | null = null;
     let previewRail: OverlayScrollbarHandle | null = null;
-    function syncScrollRails(): void {
+    // One sync per ref, so each rail follows only its own element: the
+    // source pane is mounted for the editor's whole life and its rail
+    // attaches exactly once; the preview pane mounts while the rendering
+    // shows, and its rail attaches then and retires when the pane goes.
+    function syncInputRail(): void {
       inputRail?.detach();
       inputRail = null;
-      previewRail?.detach();
-      previewRail = null;
       const textarea = textareaRef.value;
       const inputHost = textarea?.parentElement;
       if (textarea && inputHost) {
         inputRail = attachOverlayScrollbars(textarea, { axis: "vertical", host: inputHost });
       }
+    }
+    function syncPreviewRail(): void {
+      previewRail?.detach();
+      previewRail = null;
       // The preview's wrapper is its DOM parent by construction, which is
       // the overlay engine's default host.
       const preview = previewRef.value;
@@ -279,9 +285,8 @@ export default defineComponent({
         previewRail = attachOverlayScrollbars(preview, { axis: "vertical" });
       }
     }
-    // Both refs: a view switch unmounts one pane and mounts the other,
-    // and the rail must follow the element that is actually on the page.
-    watch([textareaRef, previewRef], syncScrollRails, { flush: "post" });
+    watch(textareaRef, syncInputRail, { flush: "post" });
+    watch(previewRef, syncPreviewRail, { flush: "post" });
     onBeforeUnmount(() => {
       inputRail?.detach();
       inputRail = null;

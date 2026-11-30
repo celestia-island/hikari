@@ -81,14 +81,7 @@ describe("readUnstretchedHeight", () => {
     document.body.appendChild(el);
     Object.defineProperty(el, "getBoundingClientRect", {
       configurable: true,
-      value: () => {
-        // An explicit box wins over BOTH the row stretch and the content
-        // height (the documented contract, R5's live measurement) — model
-        // the pin whenever the element carries one.
-        const pinned = parseFloat(el.style.height);
-        if (!Number.isNaN(pinned)) return { height: pinned } as DOMRect;
-        return { height: el.style.alignSelf === "start" ? 40.25 : 100.5 } as DOMRect;
-      },
+      value: () => ({ height: el.style.alignSelf === "start" ? 40.25 : 100.5 }) as DOMRect,
     });
     return el;
   }
@@ -99,25 +92,6 @@ describe("readUnstretchedHeight", () => {
     expect(el.style.getPropertyValue("align-self")).toBe("");
     expect(el.style.getPropertyPriority("align-self")).toBe("");
     expect(el.style.length).toBe(0);
-  });
-
-  it("reads a pinned item's pin, not its content — the documented host contract", () => {
-    // R5 measured this live (Chrome 155, item pinned to the row's 240
-    // while its content is 100): the pin wins over both the row stretch
-    // and the content height, so un-stretching cannot recover the content
-    // height — a pin AT THE ROW makes every read the row and the tween a
-    // no-op again. That is exactly why the contract says hosts size the
-    // pane. This case re-derives the citation locally (row 100.5, content
-    // 40.25, pin 100.5 → the read is 100.5).
-    const el = gridItem();
-    el.style.height = "100.5px";
-    try {
-      expect(readUnstretchedHeight(el)).toBe(100.5);
-      expect(el.style.getPropertyValue("align-self")).toBe("");
-      expect(el.style.getPropertyPriority("align-self")).toBe("");
-    } finally {
-      el.remove();
-    }
   });
 
   it("restores a prior inline align-self with its priority intact", () => {
@@ -338,6 +312,10 @@ describe("HkDirectionalSwap", () => {
    *   - while the host is ARMED (`data-height-anim`), a browser renders
    *     the tween's animated value, not the row: `rendered` supplies it
    *     (null/unset = no armed model, the row stands in).
+   *   - an explicit inline `height` on the item WINS over both the row
+   *     stretch and the content height (the documented host contract) —
+   *     modelled here so the contract case runs through this same model
+   *     instead of a bespoke closure.
    *  Host reads are counted into `hostReads` as above. Returns restore. */
   function stubGrid(natural: Record<string, number>, rendered?: () => number | null): () => void {
     const proto = HTMLElement.prototype;
@@ -355,6 +333,9 @@ describe("HkDirectionalSwap", () => {
       configurable: true,
       value(this: HTMLElement) {
         if (this.classList.contains("hk-dswap-item")) {
+          // The pin wins over both the row and the content height.
+          const pinned = parseFloat(this.style.height);
+          if (!Number.isNaN(pinned)) return rectOf(pinned);
           return rectOf(this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row(this));
         }
         hostReads.count += 1;
@@ -465,6 +446,36 @@ describe("HkDirectionalSwap", () => {
       expect(host.getBoundingClientRect().height).toBe(170);
       host.removeAttribute("data-height-anim");
       expect(host.getBoundingClientRect().height).toBe(240);
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-pinned-item-contract — a host that pins `height` on
+  // `.hk-dswap-item` reads its PIN, not its content: the pin wins over both
+  // the row stretch and the content height, so un-stretching cannot recover
+  // the content height and a pin AT THE ROW turns the tween back into the
+  // no-op #1661 fixed. That is why the contract says hosts size the pane.
+  // Driven through `stubGrid` (the same model every other height pin uses)
+  // rather than a bespoke closure, so the citation is re-derivable.
+  it("reads a pinned item's pin, not its content — the documented host contract", async () => {
+    const restore = stubGrid({ preview: 100.5, source: 100.5 });
+    try {
+      const key = ref("source");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]) });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const item = container.querySelector<HTMLElement>(".hk-dswap-item")!;
+      // Content and row are both 100.5; the pin is 40.25.
+      item.style.height = "40.25px";
+      expect(readUnstretchedHeight(item)).toBe(40.25);
+      // The read restores the item's own inline style (the pin survives).
+      expect(item.style.height).toBe("40.25px");
+      expect(item.style.getPropertyValue("align-self")).toBe("");
+      expect(item.style.getPropertyPriority("align-self")).toBe("");
     } finally {
       restore();
     }
@@ -900,6 +911,42 @@ describe("HkDirectionalSwap", () => {
       unspy();
     } finally {
       restore();
+    }
+  });
+
+  // MUT:swap-height-no-tolerance — the release guard is an EXACT compare
+  // against the value the store itself reported for our own write at arm
+  // time, so the store's re-serialisation cancels on both sides and a
+  // host's own write is never swallowed. R3 of #1668: a 0.5px tolerance
+  // (a) was still ~20× wider than either serialiser needs and (b) DID
+  // swallow a host's write — at an armed 188.7265625, a host writing
+  // `189px` differs by 0.273 and was silently cleared. This pin sweeps the
+  // window: every offset inside ±0.5px must survive the release.
+  it("keeps a host write inside half a pixel of the armed height", async () => {
+    const natural = 188.7265625;
+    for (const hostWrite of ["189px", "188.5px", "188.25px", "189.25px"]) {
+      const restore = stubGrid({ preview: 200, source: natural }, () => natural);
+      try {
+        const key = ref("preview");
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        const app = createApp({
+          render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+        });
+        app.mount(container);
+        mounts.push({ app, container });
+        await settle();
+        const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+        key.value = "source";
+        await nextTick();
+        await nextTick();
+        expect(host.hasAttribute("data-height-anim")).toBe(true);
+        host.style.height = hostWrite;
+        await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+        expect(host.style.height, `a host write of ${hostWrite} must not be swallowed`).toBe(hostWrite);
+      } finally {
+        restore();
+      }
     }
   });
 

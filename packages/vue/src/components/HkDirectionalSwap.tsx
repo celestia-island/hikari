@@ -302,9 +302,15 @@ export default defineComponent({
       // (a same-frame change from auto would jump instead of tween).
       void host.getBoundingClientRect().height;
       armedHost = host;
-      armedHeight = `${target}px`;
       host.setAttribute("data-height-anim", "");
-      host.style.height = armedHeight;
+      host.style.height = `${target}px`;
+      // Remember what the STORE says our own write is, not what we passed
+      // it: the style store re-serialises heights (Chromium snaps to its
+      // 1/64px LayoutUnit grid, happy-dom rounds to 6dp), so `${target}px`
+      // can read back as `188.726563px`. Comparing the release against the
+      // read-back value puts BOTH sides through the same serialiser — exact,
+      // with no tolerance that could swallow a host's own write.
+      armedHeight = host.style.height;
     }
 
     /** Release the explicit height back to auto and disarm the
@@ -327,16 +333,17 @@ export default defineComponent({
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
-      // Compared with a HALF-PIXEL tolerance, not equality. The writes are
-      // the fractional layout heights this component measured, and the
-      // style store re-serialises them on read-back: Chromium snaps
-      // heights to its 1/64px grid, happy-dom rounds to 6dp — so our own
-      // write comes back slightly off and an exact compare (string OR
-      // numeric) strands the host at a genuine fractional height, the
-      // explicit height never coming off (#1668's first cut, R2 probe:
-      // `188.726563` vs `188.7265625`). A host that deliberately writes
-      // its own height mid-exchange differs by whole pixels and keeps it.
-      if (Math.abs(parseFloat(host.style.height) - parseFloat(armedHeight)) <= 0.5) host.style.height = "";
+      // Exact compare, against the value the STORE itself reported for our
+      // write at arm time (`armedHeight` is read back, not the string we
+      // passed): both sides come out of the same serialiser, so the store's
+      // re-serialisation (Chromium's 1/64px grid, happy-dom's 6dp) cancels
+      // instead of making our own write look foreign. Equality is therefore
+      // the right test — a tolerance would silently swallow a host's own
+      // sub-pixel write. (An unreadable value — `""`, NaN — compares false
+      // and the explicit height stays; that branch is unreachable through
+      // this component's own hooks, since arming requires both ends
+      // non-zero and nothing here writes `height` again.)
+      if (host.style.height === armedHeight) host.style.height = "";
       armedHost = null;
       armedHeight = "";
     }

@@ -289,6 +289,9 @@ describe("HkDirectionalSwap", () => {
    *     leaving copy counts until Vue removes it), scoped through the
    *     element's own cell so two instances in one document never see
    *     each other's items;
+   *  comment-gate-ok: the model is pinned by the `stubGrid models the
+   *  cell` self-test below (MUT:swap-height-stubgrid-model), which sits
+   *  after the helper because the pin needs the helper to exist first;
    *   - an item renders at that row height too, because grid items
    *     STRETCH (`align-self: normal`) — EXCEPT while its inline
    *     `align-self` is `start`, when it renders at its own content
@@ -338,7 +341,11 @@ describe("HkDirectionalSwap", () => {
    *  frame. Faking a duration on one side separates the two settles by
    *  ~`ms`, and either order can be produced: `leave` parks the leaving
    *  copy (enter settles first), `enter` parks the entering one (leave
-   *  settles first). The fake is a PLAIN object carrying just the five
+   *  settles first).
+   *  comment-gate-ok: both orders are pinned by the two settle pins
+   *  below (MUT:swap-height-release-waits-for-leave / -enter), whose
+   *  1000ms bound sits under the watchdog on purpose.
+   *  The fake is a PLAIN object carrying just the five
    *  fields `getTransitionInfo` reads — happy-dom's declaration accessors
    *  are brand-checked ("Receiver must be an instance of
    *  CSSStyleDeclaration"), so a prototype-chained wrapper throws the
@@ -352,7 +359,10 @@ describe("HkDirectionalSwap", () => {
    *  rest as a number of seconds (`"0.3s"` → 300), so a `"600ms"` reads
    *  as `NaN` and the side resolves at once — which is also why
    *  happy-dom's own millisecond-form durations never make Vue wait.
-   *  Returns restore. */
+   *  Returns restore.
+   *  comment-gate-ok: the NaN read was probed (toMs("300ms") → NaN,
+   *  toMs("") → 0) and is what makes the un-faked side settle in the
+   *  frame; the settle pins above are the load-bearing check. */
   function slowSide(side: "enter" | "leave", ms: number): () => void {
     const original = window.getComputedStyle;
     const marker = side === "leave" ? "hk-dswap-leave-active" : "hk-dswap-enter-active";
@@ -481,6 +491,10 @@ describe("HkDirectionalSwap", () => {
   // landed at the release as a snap (measured live on the docs shell's
   // card). The write sequence is the pin: freeze at the taller
   // generation, target at the incoming copy's OWN height.
+  // comment-gate-ok: the live figure is the probe quoted in the PR body;
+  // the behaviour is pinned by this test's own write-sequence assertion
+  // (MUT:swap-height-anim-arms, above — the stretched read writes the
+  // same value twice and the assertion goes red).
   it("arms the tween, lands the incoming height, and releases on settle", async () => {
     const restore = stubGrid({ preview: 240, source: 100 });
     try {
@@ -618,6 +632,8 @@ describe("HkDirectionalSwap", () => {
       // UNDER the watchdog's 1500ms on purpose: a settle path that never
       // fires would still be swept (and released) by the watchdog, and
       // this pin would go green with the wrong cause.
+      // comment-gate-ok: the bound is enforced by this pin's own waitFor
+      // (MUT:swap-height-release-waits-for-leave, above).
       await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
       expect(host.style.height).toBe("");
       expect(writes).toEqual(["240px", "100px", ""]);
@@ -899,6 +915,9 @@ describe("HkDirectionalSwap", () => {
   // the follow-up freezes there: 240px → 240px, the tween dead (R2 of the
   // first cut measured exactly that). `stubGrid`'s `rendered` models the
   // animated value a browser renders while armed, and only while armed.
+  // comment-gate-ok: the armed gating is the `stubGrid` self-test's own
+  // pin (MUT:swap-height-stubgrid-model); the no-release sequence below is
+  // this pin's (MUT:swap-height-followup-current, above).
   // The sequence pins it exactly: freeze, target, re-freeze at the
   // mid-state, re-target — with no release in between.
   it("a follow-up exchange freezes at the current rendered height, not the old start", async () => {
@@ -980,6 +999,8 @@ describe("HkDirectionalSwap", () => {
       expect(writes).toEqual(["240px", "100px", "170px", "240px"]);
       // The returning pane (a fresh element) is live: never inert, never
       // hidden — the leaving copy's dead-content marks die with it.
+      // comment-gate-ok: asserted on the two lines after the lookup
+      // (MUT:swap-height-back-and-forth, above).
       const back = [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "preview")!;
       expect(back.hasAttribute("inert")).toBe(false);
       expect(back.getAttribute("aria-hidden")).toBeNull();

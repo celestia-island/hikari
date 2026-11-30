@@ -112,6 +112,26 @@ export function resolveSwapDirection(
   return b < a ? "back" : "forward";
 }
 
+/**
+ * Read a grid item's OWN content height. Under the cell's geometry a
+ * grid item stretches to the row (the taller generation), so its
+ * rendered height is the outgoing copy's; `align-self: start` sizes it
+ * to its content for the read. The item's inline `align-self` is put
+ * back exactly as it was — value AND priority — so a style the item
+ * arrived with survives. Exported for its own pin: the swap creates the
+ * item in the same tick its enter hook reads it, so no test can hand it
+ * a prior inline style through the component.
+ */
+export function readUnstretchedHeight(item: HTMLElement): number {
+  const prior = item.style.getPropertyValue("align-self");
+  const priority = item.style.getPropertyPriority("align-self");
+  item.style.alignSelf = "start";
+  const height = item.offsetHeight;
+  if (prior) item.style.setProperty("align-self", prior, priority);
+  else item.style.removeProperty("align-self");
+  return height;
+}
+
 export default defineComponent({
   name: "HkDirectionalSwap",
   props: {
@@ -242,18 +262,10 @@ export default defineComponent({
       // taller generation — so the incoming item's rendered height is
       // the OUTGOING copy's (measured live on the docs shell's card:
       // both copies read 200 while the incoming pane is 189; the tween
-      // wrote 200px → 200px and never ran). Un-stretch it for the read:
-      // `align-self: start` sizes a grid item to its own content, and
-      // item alignment does not move the row (content-sized), so the
-      // host read below is unaffected. Whatever inline value the item
-      // carried is put back afterwards (today none — the item is this
-      // component's own element — but a restore, not a delete, is what
-      // keeps a future slot-driven style intact).
-      const priorAlign = item.style.getPropertyValue("align-self");
-      item.style.alignSelf = "start";
-      const target = item.offsetHeight;
-      if (priorAlign) item.style.setProperty("align-self", priorAlign);
-      else item.style.removeProperty("align-self");
+      // wrote 200px → 200px and never ran). Read it un-stretched; item
+      // alignment does not move the row (content-sized), so the host
+      // read below is unaffected.
+      const target = readUnstretchedHeight(item);
       const from = start ?? host.offsetHeight;
       if (from === 0 || target === 0) return;
       host.style.height = `${from}px`;
@@ -337,9 +349,11 @@ export default defineComponent({
         suppress.value = true;
         // A wedged engine also wedges the height tween: release the
         // explicit height or the surface stays frozen at a stale size.
-        // The swept copies never get their after-leave, so the settle
-        // state must reset with it — a stale `leaving` would hold the
-        // next release back for ever.
+        // The settle state resets with it — the swept copies never get
+        // their after-leave. Belt to a brace: `suppress` re-renders
+        // without the Transition, whose teardown (below) does the same
+        // on its own; this call is what keeps the state right if that
+        // flow ever changes, and no test pins it on its own.
         teardownHeightAnimation();
       }
     }

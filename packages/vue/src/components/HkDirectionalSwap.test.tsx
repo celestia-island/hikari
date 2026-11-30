@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
 
-import HkDirectionalSwap, { resolveSwapDirection } from "./HkDirectionalSwap";
+import HkDirectionalSwap, { readUnstretchedHeight, resolveSwapDirection } from "./HkDirectionalSwap";
 
 /**
  * HkDirectionalSwap contract:
@@ -60,6 +60,46 @@ describe("resolveSwapDirection", () => {
   it("unknown positions resolve forward (a tab or mode toggle still repeats)", () => {
     expect(resolveSwapDirection(["a"], "a", "zzz")).toBe("forward");
     expect(resolveSwapDirection([], "x", "y")).toBe("forward");
+  });
+});
+
+// MUT:swap-height-unstretch-priority — the un-stretch is a read aid,
+// not a style: `readUnstretchedHeight` must hand the item back EXACTLY
+// as it arrived — value AND priority. `getPropertyValue` returns the
+// value alone, so a restore through `setProperty(prop, value)` silently
+// drops an `!important` (R2′ probe: prior `center !important` came back
+// as `center` with priority ""). Pinned on the helper directly because
+// the swap creates the item in the same tick its enter hook reads it —
+// no test can hand the component a prior inline style.
+describe("readUnstretchedHeight", () => {
+  /** A grid item whose height depends on its own `align-self`, the way
+   *  a real cell's does: the row's 100 while stretched, its own 40 under
+   *  `start`. Returns the element. */
+  function gridItem(): HTMLElement {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    Object.defineProperty(el, "offsetHeight", {
+      configurable: true,
+      get: () => (el.style.alignSelf === "start" ? 40 : 100),
+    });
+    return el;
+  }
+
+  it("reads the un-stretched height and leaves no inline align-self behind", () => {
+    const el = gridItem();
+    expect(readUnstretchedHeight(el)).toBe(40);
+    expect(el.style.getPropertyValue("align-self")).toBe("");
+    expect(el.style.getPropertyPriority("align-self")).toBe("");
+    expect(el.style.length).toBe(0);
+  });
+
+  it("restores a prior inline align-self with its priority intact", () => {
+    const el = gridItem();
+    el.style.setProperty("align-self", "center", "important");
+    expect(el.style.getPropertyPriority("align-self")).toBe("important"); // precondition
+    expect(readUnstretchedHeight(el)).toBe(40);
+    expect(el.style.getPropertyValue("align-self")).toBe("center");
+    expect(el.style.getPropertyPriority("align-self"), "priority must survive the restore").toBe("important");
   });
 });
 
@@ -500,7 +540,7 @@ describe("HkDirectionalSwap", () => {
   // still holds — releasing there jumps the host UP to the outgoing
   // height, then DOWN again when the copy goes (the docs shell's card
   // showed exactly that band). This Chromium settles the leave first,
-  // so the order alone never bit here; `slowLeaves` forces the other
+  // so the order alone never bit here; `slowSide("leave", …)` forces the other
   // order (enter settled, leave still fading) and the pin requires the
   // tween to stay armed, at its target, until the copy is actually gone.
   it("holds the tween armed until the leaving copy is gone when the enter settles first", async () => {
@@ -679,13 +719,16 @@ describe("HkDirectionalSwap", () => {
   // while the first exchange is mid-tween: Vue cancels the interrupted
   // enter, and the fresh exchange must freeze at the cell's CURRENT
   // RENDERED height — the animated mid-state — never the row and never a
-  // remembered start. Under the real grid that read is only true while
-  // the tween is still armed: a cancel that releases drops the host to
-  // `auto`, which is the ROW (the taller copy still in the cell), and
-  // the follow-up freezes there — 240px → 240px, the tween dead (R2 of
-  // the first cut measured exactly that). `stubGrid`'s `rendered` stands
-  // in for the animated value a browser would render while armed; the
-  // write sequence pins it exactly: freeze, target, re-freeze at the
+  // remembered start. What this pin defends is the ABSENCE of a release
+  // on cancel: while the tween stays armed, both the before-leave read and
+  // the armed fallback at enter resolve to the animated value (they agree
+  // by construction — `restHeight` itself is pinned by the growing test
+  // above), whereas a cancel that releases drops `data-height-anim`, the
+  // host reads `auto` — the ROW, the taller copy still in the cell — and
+  // the follow-up freezes there: 240px → 240px, the tween dead (R2 of the
+  // first cut measured exactly that). `stubGrid`'s `rendered` models the
+  // animated value a browser renders while armed, and only while armed.
+  // The sequence pins it exactly: freeze, target, re-freeze at the
   // mid-state, re-target — with no release in between.
   it("a follow-up exchange freezes at the current rendered height, not the old start", async () => {
     let current: number | null = null;

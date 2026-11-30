@@ -1206,7 +1206,9 @@ describe("HkScrollProgressDock jump surface", () => {
       /** The zoom split layoutGeometry documents: drawn boxes scale by
        *  `k` (transforms/zoom), the offset chain does not. Rows drawn at
        *  three× but LAID OUT at 40px — the jump must land by layout
-       *  math, so the drawn boxes are decoys. */
+       *  math, so the drawn boxes are decoys.
+       *  MUT:zoom-naive (naive drawn-box math lands 1320 where 440 is
+       *  correct — replayed red by author and R3/R5). */
       stubGeometryZoomed(cur: number, k: number) {
         this.stubGeometry(cur);
         container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {

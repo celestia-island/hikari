@@ -307,11 +307,16 @@ export default defineComponent({
     /** The Transition itself is going away — the host flipped to the
      *  `disabled`/suppressed branch, or the whole component unmounts.
      *  No hook of the exchange will ever run again, so an armed tween
-     *  releases HERE and the settle state resets with it. (R2 of the
-     *  first cut: keeping the tween armed through a cancelled enter is
-     *  what lets a follow-up freeze read the mid-state, and THIS is the
-     *  other half of that bargain — without it a mid-exchange flip to
-     *  `disabled` would freeze the height for good.) */
+     *  releases HERE. (R2 of the first cut: keeping the tween armed
+     *  through a cancelled enter is what lets a follow-up freeze read
+     *  the mid-state, and THIS is the other half of that bargain —
+     *  without it a mid-exchange flip to `disabled` would freeze the
+     *  height for good.) The settle-state and `restHeight` resets are
+     *  defensive: Vue's own leave flow still fires an interrupted copy's
+     *  after-leave once its frame callback resolves, so the counter
+     *  balances with or without them (measured: deleting them leaves
+     *  every pin green). They keep the state right if a copy is ever
+     *  swept without that callback, and nothing pins them on their own. */
     function teardownHeightAnimation(): void {
       endHeightAnimation();
       leaving = 0;

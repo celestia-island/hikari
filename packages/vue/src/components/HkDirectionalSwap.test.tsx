@@ -379,6 +379,49 @@ describe("HkDirectionalSwap", () => {
     expect(cond(), label).toBe(true);
   }
 
+  // MUT:swap-height-stubgrid-model — the height pins are only as good
+  // as the geometry `stubGrid` models; R3 showed a helper that stopped
+  // gating `rendered` on the armed attribute went unnoticed (the
+  // follow-up pin's whole discriminating power is that a RELEASED host
+  // reads the row again). Pinned on the helper itself: one cell, two
+  // generations of different heights, read every way the component does.
+  it("stubGrid models the cell: row = tallest present, items stretch, un-stretch reads own, armed reads rendered", async () => {
+    const restore = stubGrid({ preview: 240, source: 100 }, () => 170);
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value }, () => [h("p", key.value)]) });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const item = (k: string) => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === k)!;
+      // One generation: the host IS that generation's height.
+      expect(host.offsetHeight).toBe(240);
+      expect(item("preview").offsetHeight).toBe(240);
+      // Two generations: the row is the taller one, and the shorter
+      // incoming copy reads stretched to it.
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.offsetHeight).toBe(240);
+      expect(item("source").offsetHeight).toBe(240);
+      // …until un-stretched, when it reads its own content height.
+      item("source").style.alignSelf = "start";
+      expect(item("source").offsetHeight).toBe(100);
+      item("source").style.removeProperty("align-self");
+      // Armed (and only armed): the host reads the animated value.
+      expect(host.offsetHeight).toBe(240);
+      host.setAttribute("data-height-anim", "");
+      expect(host.offsetHeight).toBe(170);
+      host.removeAttribute("data-height-anim");
+      expect(host.offsetHeight).toBe(240);
+    } finally {
+      restore();
+    }
+  });
+
   // MUT:swap-height-default-off — without the prop the height must stay
   // untouched (no data-height-anim, no inline height) at rest and
   // mid-exchange, AND the release hooks must not clobber a height the
@@ -626,6 +669,25 @@ describe("HkDirectionalSwap", () => {
       await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
       expect(host.style.height).toBe("");
       expect(writes).toEqual(["240px", "100px", ""]);
+      // MUT:swap-height-entersettle-reset — a SECOND exchange in the same
+      // order. The first left `enterSettled` true; `onEnter` must reset
+      // it, or this exchange's after-leave (which settles first here)
+      // reads a stale true and releases while the enter is still parked —
+      // a snap to `auto` mid-tween (R3: deleting the reset in `onEnter`
+      // left the one-swap pins green).
+      key.value = "preview";
+      await nextTick();
+      await nextTick();
+      // Roles swap with the key: the leaving copy is the source pane now.
+      const itemEl = (k: string) => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === k);
+      await vi.waitFor(() => expect(itemEl("source")).toBeUndefined(), { timeout: 1000 });
+      expect(itemEl("preview")?.classList.contains("hk-dswap-enter-active"), "the second enter must still be running for this pin to mean anything").toBe(true);
+      expect(host.hasAttribute("data-height-anim"), "released on a stale enterSettled from the previous exchange").toBe(true);
+      expect(host.style.height).toBe("240px");
+      expect(writes).toEqual(["240px", "100px", "", "100px", "240px"]);
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height).toBe("");
+      expect(writes).toEqual(["240px", "100px", "", "100px", "240px", ""]);
       unspy();
     } finally {
       restore();
@@ -857,6 +919,24 @@ describe("HkDirectionalSwap", () => {
       key.value = "preview";
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(false);
+      expect(host.style.height).toBe("");
+      // Re-enabling the Transition mid-interrupted-exchange and swapping
+      // again must arm and release normally (a real host path: flip
+      // `disabled`, flip it back, toggle). The teardown's settle-state
+      // reset is defensive here — Vue's own leave flow still fires the
+      // interrupted copy's after-leave once its frame callback resolves,
+      // so the counter balances with or without the reset (R3: deleting
+      // the reset lines left the suite green); this pins the path, not
+      // the reset.
+      disabled.value = false;
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-swap-disabled")).toBe(false);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim"), "the re-enabled exchange must arm").toBe(true);
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
       expect(host.style.height).toBe("");
     } finally {
       restore();

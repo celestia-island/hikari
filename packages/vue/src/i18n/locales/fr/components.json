@@ -416,8 +416,10 @@
   "hikari::mdEditor.quote": "Citation",
   "hikari::mdEditor.editorAriaLabel": "Corps du message",
   "hikari::mdEditor.previewLabel": "Aperçu",
-  "hikari::mdEditor.markdown": "Markdown",
-  "hikari::mdEditor.plain": "Texte brut",
+  "hikari::mdEditor.viewBoth": "Les deux",
+  "hikari::mdEditor.viewLabel": "Affichage",
+  "hikari::mdEditor.viewPreview": "Aperçu seul",
+  "hikari::mdEditor.viewText": "Texte seul",
   "hikari::masterDetail.close": "Fermer",
   "hikari::masterDetail.emptyTitle": "Aucune sélection"
 }

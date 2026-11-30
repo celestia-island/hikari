@@ -101,12 +101,19 @@
   outline: none;
   transition: color var(--duration-short) ease, transform var(--duration-short) ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: rgb(var(--color-text));
   }
 
-  &:active {
+  &:active:not(:disabled) {
     transform: scale(0.96);
+  }
+
+  /* A disabled pill reads inert, not live: no hover tint, no press, the
+     muted half-ink every disabled control in the family wears. */
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   &[data-active] {

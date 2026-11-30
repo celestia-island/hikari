@@ -73,21 +73,22 @@ describe("resolveSwapDirection", () => {
 // no test can hand the component a prior inline style.
 describe("readUnstretchedHeight", () => {
   /** A grid item whose height depends on its own `align-self`, the way
-   *  a real cell's does: the row's 100 while stretched, its own 40 under
-   *  `start`. Returns the element. */
+   *  a real cell's does: the row's 100.5 while stretched, its own 40.25
+   *  under `start` — fractional, the way a browser reports
+   *  `getBoundingClientRect`. Returns the element. */
   function gridItem(): HTMLElement {
     const el = document.createElement("div");
     document.body.appendChild(el);
-    Object.defineProperty(el, "offsetHeight", {
+    Object.defineProperty(el, "getBoundingClientRect", {
       configurable: true,
-      get: () => (el.style.alignSelf === "start" ? 40 : 100),
+      value: () => ({ height: el.style.alignSelf === "start" ? 40.25 : 100.5 }) as DOMRect,
     });
     return el;
   }
 
   it("reads the un-stretched height and leaves no inline align-self behind", () => {
     const el = gridItem();
-    expect(readUnstretchedHeight(el)).toBe(40);
+    expect(readUnstretchedHeight(el)).toBe(40.25);
     expect(el.style.getPropertyValue("align-self")).toBe("");
     expect(el.style.getPropertyPriority("align-self")).toBe("");
     expect(el.style.length).toBe(0);
@@ -97,7 +98,7 @@ describe("readUnstretchedHeight", () => {
     const el = gridItem();
     el.style.setProperty("align-self", "center", "important");
     expect(el.style.getPropertyPriority("align-self")).toBe("important"); // precondition
-    expect(readUnstretchedHeight(el)).toBe(40);
+    expect(readUnstretchedHeight(el)).toBe(40.25);
     expect(el.style.getPropertyValue("align-self")).toBe("center");
     expect(el.style.getPropertyPriority("align-self"), "priority must survive the restore").toBe("important");
   });
@@ -210,39 +211,51 @@ describe("HkDirectionalSwap", () => {
   });
 
   // ── animateHeight (opt-in height tween) ─────────────────────────────
-  // happy-dom has no layout engine: every offsetHeight reads 0, so the
+  // happy-dom has no layout engine: every height read is 0, so the
   // tween (freeze a rendered height, step to a target) runs against
   // STUBBED heights — without a stub the unreadable-height guard skips
   // the whole tween and every assertion would pass for the wrong reason.
-  // The tween's writes are SYNCHRONOUS inside the enter hook (no
-  // animation frames by design — frames starve in background tabs and
-  // automation), so armed-and-targeted is observable one tick after the
-  // swap and released after the exchange's settle.
+  // The stubs shadow `getBoundingClientRect` (the read the component
+  // makes — fractional, un-rounded) and NOT `offsetHeight`: a mutant
+  // that reverts ALL the tween's reads to the integer-rounded read hits
+  // the real (0) value, fails the unreadable-height guard, and never
+  // arms — the fractional pin goes red (MUT:swap-height-fractional-targets,
+  // below). (A partial revert of the flush read alone is not observable
+  // through the writes; the flush pin's read-count covers that one —
+  // MUT:swap-height-flush, below.) The tween's writes are SYNCHRONOUS inside the enter
+  // hook (no animation frames by design — frames starve in background
+  // tabs and automation), so armed-and-targeted is observable one tick
+  // after the swap and released after the exchange's settle.
 
-  /** The host's offsetHeight READ COUNT under the current stubLayout —
-   *  reset on every install. The tween's forced layout (the flush between
-   *  its freeze and its target) is one extra host read, so a pin can
-   *  require it: R4's M-no-flush (deleting `void host.offsetHeight`) was
+  /** The host's HEIGHT READ COUNT under the current stub — reset on
+   *  every install. The tween's forced layout (the flush between its
+   *  freeze and its target) is one extra host read, so a pin can
+   *  require it: R4's M-no-flush (deleting the flush read) was
    *  invisible to every read-based pin because a constant stub reads the
    *  same however many times. */
   const hostReads = { count: 0 };
 
-  /** Shadow offsetHeight for the swap's two element kinds (host reads are
-   *  counted into `hostReads`). Returns the restore thunk. */
+  /** A DOMRect-like object carrying just `height` (all `getBoundingClientRect`
+   *  consumers in this component read the height). */
+  const rectOf = (height: number): DOMRect => ({ height }) as DOMRect;
+
+  /** Shadow `getBoundingClientRect` for the swap's two element kinds
+   *  (host reads are counted into `hostReads`). Returns restore. */
   function stubLayout(hostH: () => number, itemH: () => number): () => void {
     const proto = HTMLElement.prototype;
-    const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
+    const shadow = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
     hostReads.count = 0;
-    Object.defineProperty(proto, "offsetHeight", {
+    Object.defineProperty(proto, "getBoundingClientRect", {
       configurable: true,
-      get(this: HTMLElement) {
-        if (!this.classList.contains("hk-dswap-item")) hostReads.count += 1;
-        return this.classList.contains("hk-dswap-item") ? itemH() : hostH();
+      value(this: HTMLElement) {
+        const isItem = this.classList.contains("hk-dswap-item");
+        if (!isItem) hostReads.count += 1;
+        return rectOf(isItem ? itemH() : hostH());
       },
     });
     return () => {
-      if (shadow) Object.defineProperty(proto, "offsetHeight", shadow);
-      else delete (proto as unknown as Record<string, unknown>).offsetHeight;
+      if (shadow) Object.defineProperty(proto, "getBoundingClientRect", shadow);
+      else delete (proto as unknown as Record<string, unknown>).getBoundingClientRect;
     };
   }
 
@@ -300,10 +313,14 @@ describe("HkDirectionalSwap", () => {
    *   - while the host is ARMED (`data-height-anim`), a browser renders
    *     the tween's animated value, not the row: `rendered` supplies it
    *     (null/unset = no armed model, the row stands in).
+   *   - an explicit inline `height` on the item WINS over both the row
+   *     stretch and the content height (the documented host contract) —
+   *     modelled here so the contract case runs through this same model
+   *     instead of a bespoke closure.
    *  Host reads are counted into `hostReads` as above. Returns restore. */
   function stubGrid(natural: Record<string, number>, rendered?: () => number | null): () => void {
     const proto = HTMLElement.prototype;
-    const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
+    const shadow = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
     hostReads.count = 0;
     const row = (el: HTMLElement): number => {
       const cell = el.classList.contains("hk-dswap-item") ? el.parentElement : el;
@@ -313,23 +330,26 @@ describe("HkDirectionalSwap", () => {
       }
       return tallest;
     };
-    Object.defineProperty(proto, "offsetHeight", {
+    Object.defineProperty(proto, "getBoundingClientRect", {
       configurable: true,
-      get(this: HTMLElement) {
+      value(this: HTMLElement) {
         if (this.classList.contains("hk-dswap-item")) {
-          return this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row(this);
+          // The pin wins over both the row and the content height.
+          const pinned = parseFloat(this.style.height);
+          if (!Number.isNaN(pinned)) return rectOf(pinned);
+          return rectOf(this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row(this));
         }
         hostReads.count += 1;
         if (this.hasAttribute("data-height-anim") && rendered) {
           const animated = rendered();
-          if (animated !== null) return animated;
+          if (animated !== null) return rectOf(animated);
         }
-        return row(this);
+        return rectOf(row(this));
       },
     });
     return () => {
-      if (shadow) Object.defineProperty(proto, "offsetHeight", shadow);
-      else delete (proto as unknown as Record<string, unknown>).offsetHeight;
+      if (shadow) Object.defineProperty(proto, "getBoundingClientRect", shadow);
+      else delete (proto as unknown as Record<string, unknown>).getBoundingClientRect;
     };
   }
 
@@ -408,25 +428,55 @@ describe("HkDirectionalSwap", () => {
       const host = container.querySelector<HTMLElement>(".hk-dswap")!;
       const item = (k: string) => [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === k)!;
       // One generation: the host IS that generation's height.
-      expect(host.offsetHeight).toBe(240);
-      expect(item("preview").offsetHeight).toBe(240);
+      expect(host.getBoundingClientRect().height).toBe(240);
+      expect(item("preview").getBoundingClientRect().height).toBe(240);
       // Two generations: the row is the taller one, and the shorter
       // incoming copy reads stretched to it.
       key.value = "source";
       await nextTick();
       await nextTick();
-      expect(host.offsetHeight).toBe(240);
-      expect(item("source").offsetHeight).toBe(240);
+      expect(host.getBoundingClientRect().height).toBe(240);
+      expect(item("source").getBoundingClientRect().height).toBe(240);
       // …until un-stretched, when it reads its own content height.
       item("source").style.alignSelf = "start";
-      expect(item("source").offsetHeight).toBe(100);
+      expect(item("source").getBoundingClientRect().height).toBe(100);
       item("source").style.removeProperty("align-self");
       // Armed (and only armed): the host reads the animated value.
-      expect(host.offsetHeight).toBe(240);
+      expect(host.getBoundingClientRect().height).toBe(240);
       host.setAttribute("data-height-anim", "");
-      expect(host.offsetHeight).toBe(170);
+      expect(host.getBoundingClientRect().height).toBe(170);
       host.removeAttribute("data-height-anim");
-      expect(host.offsetHeight).toBe(240);
+      expect(host.getBoundingClientRect().height).toBe(240);
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-pinned-item-contract — a host that pins `height` on
+  // `.hk-dswap-item` reads its PIN, not its content: the pin wins over both
+  // the row stretch and the content height, so un-stretching cannot recover
+  // the content height and a pin AT THE ROW turns the tween back into the
+  // no-op #1661 fixed. That is why the contract says hosts size the pane.
+  // Driven through `stubGrid` (the same model every other height pin uses)
+  // rather than a bespoke closure, so the citation is re-derivable.
+  it("reads a pinned item's pin, not its content — the documented host contract", async () => {
+    const restore = stubGrid({ preview: 100.5, source: 100.5 });
+    try {
+      const key = ref("source");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({ render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]) });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const item = container.querySelector<HTMLElement>(".hk-dswap-item")!;
+      // Content and row are both 100.5; the pin is 40.25.
+      item.style.height = "40.25px";
+      expect(readUnstretchedHeight(item)).toBe(40.25);
+      // The read restores the item's own inline style (the pin survives).
+      expect(item.style.height).toBe("40.25px");
+      expect(item.style.getPropertyValue("align-self")).toBe("");
+      expect(item.style.getPropertyPriority("align-self")).toBe("");
     } finally {
       restore();
     }
@@ -818,6 +868,167 @@ describe("HkDirectionalSwap", () => {
     } finally {
       restore();
       restoreSlow();
+    }
+  });
+
+  // MUT:swap-height-fractional-targets — the tween writes the FRACTIONAL
+  // layout height, not an integer-rounded figure: at the release the
+  // explicit height comes off and the cell resolves to that same natural
+  // height, so the release frame must land with NO sub-pixel step (the
+  // docs shell shipped a visible 189 → 188.73 jump at release because the
+  // first cut read the rounded `offsetHeight`). A mutant that reverts to
+  // `offsetHeight` reads the un-stubbed real value (0), fails the
+  // unreadable-height guard, never arms — and this pin goes red.
+  it("writes fractional heights so the release lands with no sub-pixel step", async () => {
+    const restore = stubGrid({ preview: 200, source: 188.7265625 }, () => 188.7265625);
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const { writes, restore: unspy } = spyHeightWrites(host);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      // The freeze is the outgoing copy's exact height, the target the
+      // incoming copy's own — both fractional, neither rounded. (The spy
+      // records the set value verbatim; the real style store re-serialises
+      // on read-back, which is exactly the hazard the release guard below
+      // must tolerate.)
+      expect(writes).toEqual(["200px", "188.7265625px"]);
+      // The RELEASE side is what the first cut got wrong: its guard
+      // compared the read-back (re-serialised) height against the write
+      // exactly and never cleared, stranding the host at a fractional
+      // height for good. The guard must come off here — assert the
+      // outcome, not the armed state (MUT:swap-height-fractional-targets,
+      // which is this test's own id).
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height, "the release must come off at a genuine fractional height").toBe("");
+      unspy();
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-no-tolerance — the release guard is an EXACT compare
+  // against the value the store itself reported for our own write at arm
+  // time, so the store's re-serialisation cancels on both sides and a
+  // host's own write is never swallowed. R3 of #1668: a 0.5px tolerance
+  // (a) was still ~20× wider than either serialiser needs and (b) DID
+  // swallow a host's write — at an armed 188.7265625, a host writing
+  // `189px` differs by 0.273 and was silently cleared. This pin sweeps the
+  // window: every offset inside ±0.5px must survive the release.
+  it("keeps a host write inside half a pixel of the armed height", async () => {
+    const natural = 188.7265625;
+    for (const hostWrite of ["189px", "188.5px", "188.25px", "189.25px"]) {
+      const restore = stubGrid({ preview: 200, source: natural }, () => natural);
+      try {
+        const key = ref("preview");
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        const app = createApp({
+          render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+        });
+        app.mount(container);
+        mounts.push({ app, container });
+        await settle();
+        const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+        key.value = "source";
+        await nextTick();
+        await nextTick();
+        expect(host.hasAttribute("data-height-anim")).toBe(true);
+        host.style.height = hostWrite;
+        await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+        expect(host.style.height, `a host write of ${hostWrite} must not be swallowed`).toBe(hostWrite);
+      } finally {
+        restore();
+      }
+    }
+  });
+
+  // MUT:swap-height-readback-nonempty — the arm-time read-back premise,
+  // pinned through its CONSEQUENCE and not through the DOM the component
+  // already wrote: a `""`/stale `armedHeight` makes the release compare
+  // fail silently and keeps the explicit height, so THIS pin arms at a
+  // height happy-dom re-serialises and requires the release to come off.
+  // (Its first cut only asserted the DOM at arm time — never `armedHeight`
+  // — and stayed green under the very mutant it named; R5 caught that.)
+  it("arms with the store's own read-back of our write, not an empty value", async () => {
+    const restore = stubGrid({ preview: 200, source: 188.7265625 }, () => 188.7265625);
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      // The armed value IS the store's report of the write we just made.
+      expect(host.style.height).not.toBe("");
+      expect(host.style.height).toMatch(/^[\d.]+px$/);
+      // …and the premise must SUPPORT the release: a "" / stale
+      // `armedHeight` leaves this explicit height behind for good.
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      expect(host.style.height, "the arm-time read-back must let the release through").toBe("");
+    } finally {
+      restore();
+    }
+  });
+
+  // MUT:swap-height-release-order — "armed" and "carries our explicit
+  // height" must be observable together: the height comes off BEFORE the
+  // armed attribute does. A MutationObserver cannot see this (both writes
+  // land in one synchronous block and the callback is a microtask, so it
+  // only ever sees the end state — measured: the reversed order passed a
+  // MutationObserver pin). The order is therefore pinned at the SEAM: the
+  // attribute removal is observed synchronously via an own-property hook
+  // on `removeAttribute`, and at that instant the inline height must
+  // already be gone.
+  it("clears the height before dropping the armed attribute", async () => {
+    const restore = stubGrid({ preview: 200, source: 188.7265625 });
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const atDisarm: string[] = [];
+      const realRemove = host.removeAttribute.bind(host);
+      Object.defineProperty(host, "removeAttribute", {
+        configurable: true,
+        value(name: string) {
+          if (name === "data-height-anim") atDisarm.push(host.style.height);
+          return realRemove(name);
+        },
+      });
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
+      delete (host as unknown as Record<string, unknown>).removeAttribute;
+      expect(atDisarm.length, "the disarm must be observed").toBeGreaterThan(0);
+      expect(atDisarm, "the height must already be cleared when the armed attribute goes").toEqual([""]);
+      expect(host.style.height).toBe("");
+    } finally {
+      restore();
     }
   });
 

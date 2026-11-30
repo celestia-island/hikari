@@ -72,11 +72,12 @@
  *    the un-stretched read — the read returns the pin, and a pin at the
  *    row is the no-op again (see `readUnstretchedHeight`); hosts size
  *    the pane, the item's child. (b) The host is BORDER-BOX with no
- *    padding or border of its own: `offsetHeight` is a border-box figure
- *    and is written into `height`, which under `box-sizing: content-box`
- *    is the content box — a padded or bordered `.hk-dswap` would offset
- *    the tween by its box extra (the docs shell's host is border-box with
- *    neither, so the target path is exact).
+ *    padding or border of its own: the reads are `getBoundingClientRect`
+ *    figures (border-box, fractional) and are written into `height`,
+ *    which under `box-sizing: content-box` is the content box — a padded
+ *    or bordered `.hk-dswap` would offset the tween by its box extra
+ *    (the docs shell's host is border-box with neither, so the target
+ *    path is exact).
  */
 
 import { defineComponent, onBeforeUnmount, ref, Transition, watch, type PropType, type VNode } from "vue";
@@ -141,13 +142,16 @@ export function resolveSwapDirection(
  * 240px, stretched and un-stretched both read 240 while the content is
  * 100). Hosts size the PANE (the item's child); that is where the docs
  * shell's band-fill lives, and this read runs before its attribute
- * exists.
+ * exists. The read is the FRACTIONAL layout height
+ * (`getBoundingClientRect`), not the integer-rounded `offsetHeight` —
+ * the tween then ends exactly where the released `auto` lands, with no
+ * sub-pixel step at the release frame.
  */
 export function readUnstretchedHeight(item: HTMLElement): number {
   const prior = item.style.getPropertyValue("align-self");
   const priority = item.style.getPropertyPriority("align-self");
   item.style.alignSelf = "start";
-  const height = item.offsetHeight;
+  const height = item.getBoundingClientRect().height;
   if (prior) item.style.setProperty("align-self", prior, priority);
   else item.style.removeProperty("align-self");
   return height;
@@ -244,7 +248,7 @@ export default defineComponent({
      *  the enter hook it is too late: the insertion has already grown
      *  the row to the taller generation (measured live: the host reads
      *  189 at rest and 200 the instant the taller copy lands). With a
-     *  leaving copy still in the cell the host's `offsetHeight` is the
+     *  leaving copy still in the cell the host's rect height is the
      *  ROW (the taller copy), not the rendered height — so this read is
      *  only true while the tween is still ARMED (an interrupted exchange
      *  reads its animated mid-state here) or while the cell holds one
@@ -291,16 +295,29 @@ export default defineComponent({
       // alignment does not move the row (content-sized), so the host
       // read below is unaffected.
       const target = readUnstretchedHeight(item);
-      const from = start ?? host.offsetHeight;
+      const from = start ?? host.getBoundingClientRect().height;
       if (from === 0 || target === 0) return;
       host.style.height = `${from}px`;
       // Flush so the frozen height is the transition's computed start
       // (a same-frame change from auto would jump instead of tween).
-      void host.offsetHeight;
+      void host.getBoundingClientRect().height;
       armedHost = host;
-      armedHeight = `${target}px`;
       host.setAttribute("data-height-anim", "");
-      host.style.height = armedHeight;
+      host.style.height = `${target}px`;
+      // Remember what the STORE says our own write is, not what we passed
+      // it: a style declaration parses and re-serialises at set time, so
+      // `${target}px` need not come back byte-identical (`188.7265625px`
+      // reads back as `188.726563px` under happy-dom; a browser's own
+      // re-serialisation is whatever it is — the point of reading the
+      // value BACK is that this code does not have to know which).
+      // The read is SYNCHRONOUS — a declaration list, not a computed
+      // style — so no layout or frame is involved. Comparing the release
+      // against the read-back puts BOTH sides through the same serialiser:
+      // exact, with no tolerance window a host write could hide in. (The
+      // synchronous read-back is an engine property, not something a
+      // happy-dom pin can prove; the pin below covers the CONSEQUENCE —
+      // that our own write is cleared and a host write is not.)
+      armedHeight = host.style.height;
     }
 
     /** Release the explicit height back to auto and disarm the
@@ -322,11 +339,26 @@ export default defineComponent({
       const host = hostRef.value ?? armedHost;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
+      // ORDER IS LOAD-BEARING: the height comes off BEFORE the armed
+      // attribute does. `data-height-anim` is what the stylesheet keys the
+      // height transition on, and it is also what a host would query to
+      // ask "is the tween running?" — leaving the attribute on for one
+      // extra statement keeps "armed" and "carries our explicit height"
+      // true together, instead of opening a window where the host reads
+      // armed=false while the explicit height is still set (R7).
+      // Exact compare, against the value the STORE itself reported for our
+      // write at arm time (`armedHeight` is read back, not the string we
+      // passed): both sides come out of the same serialiser, so whatever
+      // the store does to our string cancels instead of making our own
+      // write look foreign. (The exact re-serialisation is engine-specific
+      // and unmeasured here by design — this code does not depend on it.) Equality is therefore
+      // the right test — a tolerance would silently swallow a host's own
+      // sub-pixel write. (An unreadable value — `""`, NaN — compares false
+      // and the explicit height stays; that branch is unreachable through
+      // this component's own hooks, since arming requires both ends
+      // non-zero and nothing here writes `height` again.)
+      if (host.style.height === armedHeight) host.style.height = "";
       host.removeAttribute("data-height-anim");
-      // Compared by value: this component writes integer px (offsetHeight
-      // is an integer), and a numeric compare is immune to how a browser
-      // re-serialises either side on read-back.
-      if (parseFloat(host.style.height) === parseFloat(armedHeight)) host.style.height = "";
       armedHost = null;
       armedHeight = "";
     }
@@ -527,7 +559,7 @@ export default defineComponent({
               // The last read before the row changes (see `restHeight`):
               // the rendered height — at rest, or the animated mid-state
               // of an interrupted tween that is still armed.
-              if (props.animateHeight && hostRef.value) restHeight = hostRef.value.offsetHeight;
+              if (props.animateHeight && hostRef.value) restHeight = hostRef.value.getBoundingClientRect().height;
             }}
             onAfterLeave={() => {
               // Vue removes the leaving copy BEFORE this hook runs, so

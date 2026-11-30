@@ -3,7 +3,7 @@
 // 2026-11-09: "做成默认开启但可以禁用注入的 dock 组件，它本身应该首先
 // 独立，然后被列表大组件使用").
 //
-// This module owns four things:
+// This module owns five things:
 // 1. the provide/inject vocabulary — the registration key
 //    (`HK_SCROLL_PROGRESS_REGISTRAR`) a list uses to find the registrar
 //    of the NEAREST enclosing enabled dock (provide/inject scoping is

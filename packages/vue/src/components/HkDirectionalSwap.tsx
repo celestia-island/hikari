@@ -44,14 +44,39 @@
  *    still snaps — taller the moment the exchange starts, shorter the
  *    frame it ends (measured on the docs shell's preview/source card,
  *    2026-11-29: 360px → 278px in ONE frame). With the prop on, the
- *    wrapper freezes at its rendered height, transitions to the incoming
- *    generation's height over the same duration/easing as the travel,
- *    and releases back to auto on settle. Reduced motion (duration 0)
+ *    wrapper tweens from the height it had BEFORE the incoming copy
+ *    inserted (read in the leaving copy's before-hook — by the enter
+ *    hook the row has already grown to the taller generation) to the
+ *    incoming generation's OWN height (read with the item un-stretched:
+ *    a grid item renders at the row's height, i.e. the outgoing copy's),
+ *    over the same duration/easing as the travel, and releases back to
+ *    auto once BOTH the enter has settled AND no leaving copy remains in
+ *    the cell — either alone would jump. Reduced motion (duration 0)
  *    keeps the snap — the instant change IS that preference. A faster
  *    follow-up swap interrupts the running exchange: Vue cancels the
- *    enter (which releases), and the next freeze reads the cell's
- *    CURRENT rendered height — the interrupted tween's mid-state —
- *    never the old start.
+ *    enter, the tween STAYS ARMED at its animated mid-state, the next
+ *    before-leave reads that as its start, and the next enter re-freezes
+ *    from it without a jump. The Transition's own teardown (the host
+ *    flipping to `disabled`, a watchdog sweep, unmount) is what releases
+ *    a stranded tween.
+ *  - The first cut of this tween (2026-11-29) never ran in a browser:
+ *    it read BOTH ends after the insertion, so `from` and `target` were
+ *    the same stretched row height and the whole change happened at the
+ *    release (measured live 2026-11-30: writes 200px → 200px, the host
+ *    flat for the exchange, a 200 → 189 snap the frame it ended). The
+ *    tests were green because happy-dom has no layout and the stubbed
+ *    heights ignored the stretch; they now model the grid (see the
+ *    `stubGrid` pins).
+ *  - Two contracts the tween assumes of its host. (a) Hosts do not pin
+ *    `height`/`min-height` on `.hk-dswap-item`: an explicit box defeats
+ *    the un-stretched read — the read returns the pin, and a pin at the
+ *    row is the no-op again (see `readUnstretchedHeight`); hosts size
+ *    the pane, the item's child. (b) The host is BORDER-BOX with no
+ *    padding or border of its own: `offsetHeight` is a border-box figure
+ *    and is written into `height`, which under `box-sizing: content-box`
+ *    is the content box — a padded or bordered `.hk-dswap` would offset
+ *    the tween by its box extra (the docs shell's host is border-box with
+ *    neither, so the target path is exact).
  */
 
 import { defineComponent, onBeforeUnmount, ref, Transition, watch, type PropType, type VNode } from "vue";
@@ -95,6 +120,37 @@ export function resolveSwapDirection(
   const b = order.indexOf(next);
   if (a < 0 || b < 0) return "forward";
   return b < a ? "back" : "forward";
+}
+
+/**
+ * Read a grid item's OWN content height. Under the cell's geometry a
+ * grid item stretches to the row (the taller generation), so its
+ * rendered height is the outgoing copy's; `align-self: start` sizes it
+ * to its content for the read. The item's inline `align-self` is put
+ * back exactly as it was — value AND priority — so a style the item
+ * arrived with survives. Exported for its own pin: the swap creates the
+ * item in the same tick its enter hook reads it, so no test can hand it
+ * a prior inline style through the component.
+ *
+ * CONTRACT: the item's box belongs to the component — hosts must not pin
+ * `height` or `min-height` on `.hk-dswap-item`. Un-stretching defeats the
+ * ROW, not an explicit box: a pinned item reads its PIN — the explicit
+ * box wins over both the row stretch and the content height — and a pin
+ * at the row turns the tween back into the no-op this component just
+ * fixed (measured, Chrome 155, R5: with the item pinned to the row's
+ * 240px, stretched and un-stretched both read 240 while the content is
+ * 100). Hosts size the PANE (the item's child); that is where the docs
+ * shell's band-fill lives, and this read runs before its attribute
+ * exists.
+ */
+export function readUnstretchedHeight(item: HTMLElement): number {
+  const prior = item.style.getPropertyValue("align-self");
+  const priority = item.style.getPropertyPriority("align-self");
+  item.style.alignSelf = "start";
+  const height = item.offsetHeight;
+  if (prior) item.style.setProperty("align-self", prior, priority);
+  else item.style.removeProperty("align-self");
+  return height;
 }
 
 export default defineComponent({
@@ -182,44 +238,139 @@ export default defineComponent({
     // `hostProps.style` object above — Vue patches style keys it rendered
     // and would silently reset our inline tween height on the next render;
     // these writes live outside the vnode on purpose.
-    /** Freeze the wrapper at its rendered height, arm the height
-     *  transition, and step to the incoming generation's height — the
+    /** The exchange's START height: the host as it stood before the
+     *  incoming copy inserted, read in the leaving copy's before-hook —
+     *  the last moment the cell holds the outgoing generation alone. By
+     *  the enter hook it is too late: the insertion has already grown
+     *  the row to the taller generation (measured live: the host reads
+     *  189 at rest and 200 the instant the taller copy lands). With a
+     *  leaving copy still in the cell the host's `offsetHeight` is the
+     *  ROW (the taller copy), not the rendered height — so this read is
+     *  only true while the tween is still ARMED (an interrupted exchange
+     *  reads its animated mid-state here) or while the cell holds one
+     *  generation (a swap from rest). Null until a leave arms it; a
+     *  leave-less enter (none today — the component renders no `appear`)
+     *  falls back to the host's own height. Consumed by the next begin,
+     *  whatever it then decides; cleared again by the Transition's
+     *  teardown and the watchdog sweep. */
+    let restHeight: number | null = null;
+    /** The running exchange's settled state. The explicit height
+     *  releases only when the enter has settled (the tween is at its
+     *  target) AND no leaving copy remains (the cell's `auto` resolves
+     *  to that target); see `settleHeightAnimation`. */
+    let enterSettled = false;
+    let leaving = 0;
+    /** The element the armed tween lives on and the inline height it
+     *  wrote there (see `endHeightAnimation`). */
+    let armedHost: HTMLElement | null = null;
+    let armedHeight = "";
+
+    /** Arm the tween: freeze the wrapper at the pre-insertion height,
+     *  flush, then step to the incoming generation's own height — the
      *  forced layout between the two writes is what makes them a
      *  before/after pair. No-ops when the prop is off, the effective
      *  duration is zero (reduced motion keeps the snap by design), or
      *  either height is unreadable (a hidden or not-yet-laid-out surface
      *  reports 0 — animating to/from 0 would collapse the card; the snap
-     *  is the safe face there, same as reduced motion). A faster
-     *  follow-up swap arrives after Vue cancelled the interrupted enter
-     *  (the release runs), so its freeze reads the cell's CURRENT layout
-     *  height — the interrupted tween's mid-state — never the old start. */
+     *  is the safe face there, same as reduced motion). */
     function beginHeightAnimation(incoming: Element): void {
+      // Consumed first, unconditionally: a value read for THIS exchange
+      // must never survive into the next one, whatever returns below.
+      const start = restHeight;
+      restHeight = null;
       if (!props.animateHeight) return;
       if (motionDuration() === 0) return;
       const host = hostRef.value;
       if (!host) return;
-      const from = host.offsetHeight;
-      const target = (incoming as HTMLElement).offsetHeight;
+      const item = incoming as HTMLElement;
+      // The cell's grid items STRETCH to the row, and the row is the
+      // taller generation — so the incoming item's rendered height is
+      // the OUTGOING copy's (measured live on the docs shell's card:
+      // both copies read 200 while the incoming pane is 189; the tween
+      // wrote 200px → 200px and never ran). Read it un-stretched; item
+      // alignment does not move the row (content-sized), so the host
+      // read below is unaffected.
+      const target = readUnstretchedHeight(item);
+      const from = start ?? host.offsetHeight;
       if (from === 0 || target === 0) return;
       host.style.height = `${from}px`;
       // Flush so the frozen height is the transition's computed start
       // (a same-frame change from auto would jump instead of tween).
       void host.offsetHeight;
+      armedHost = host;
+      armedHeight = `${target}px`;
       host.setAttribute("data-height-anim", "");
-      host.style.height = `${target}px`;
+      host.style.height = armedHeight;
     }
 
     /** Release the explicit height back to auto and disarm the
      *  transition. Guarded on the armed attribute so it only ever
      *  unwinds THIS component's own writes: an unarmed call (default-off
      *  host, or a second after-hook) must leave a host's own inline
-     *  height alone. */
+     *  height alone — and so must a release that finds the host's
+     *  inline height no longer the value this component wrote (a host
+     *  that sized itself mid-exchange keeps its own number; only the
+     *  arm is undone). Falls back to the element the tween was armed
+     *  on: the component's own unmount nulls `hostRef` on the host vnode
+     *  BEFORE the Transition child's teardown hook runs (Vue's `unmount`
+     *  sets the ref, then unmounts the children), so a release keyed on
+     *  the ref alone is a no-op exactly on that path (R6 measured the
+     *  detached host keeping `data-height-anim` and its inline height).
+     *  A node a host re-inserts (keep-alive, a manual move) must not
+     *  come back frozen. */
     function endHeightAnimation(): void {
-      const host = hostRef.value;
+      const host = hostRef.value ?? armedHost;
       if (!host) return;
       if (!host.hasAttribute("data-height-anim")) return;
       host.removeAttribute("data-height-anim");
-      host.style.height = "";
+      // Compared by value: this component writes integer px (offsetHeight
+      // is an integer), and a numeric compare is immune to how a browser
+      // re-serialises either side on read-back.
+      if (parseFloat(host.style.height) === parseFloat(armedHeight)) host.style.height = "";
+      armedHost = null;
+      armedHeight = "";
+    }
+
+    /** Release once the exchange has fully settled — the incoming
+     *  copy's own transition at its end, and every leaving copy out of
+     *  the cell. Releasing on either settle alone jumps: before the
+     *  enter ends, from the mid-tween height to `auto`; with a leaving
+     *  copy still present, to the taller row it still holds. Whichever
+     *  hook fires LAST does the release. The order is the engine's, not
+     *  this component's to pick — it is deterministic per engine (Vue's
+     *  leave `done` removes the copy BEFORE `onAfterLeave`, and a
+     *  same-length leave resolves first in this Chromium), but nothing
+     *  here may lean on it. One path leans on the ENTER's release: a
+     *  keep-alive deactivation skips the teardown, and the leaving copy's
+     *  after-leave arrives with its element already detached — in the
+     *  measured path it was the entering copy's timer that carried the
+     *  release of a deactivated host (R7); a refactor that drops the
+     *  enter side of this guard could freeze one. */
+    function settleHeightAnimation(): void {
+      if (!enterSettled || leaving > 0) return;
+      endHeightAnimation();
+    }
+
+    /** The Transition itself is going away — the host flipped to the
+     *  `disabled`/suppressed branch, or the whole component unmounts.
+     *  No hook of the exchange will ever run again, so an armed tween
+     *  releases HERE. (R2 of the first cut: keeping the tween armed
+     *  through a cancelled enter is what lets a follow-up freeze read
+     *  the mid-state, and THIS is the other half of that bargain —
+     *  without it a mid-exchange flip to `disabled` would freeze the
+     *  height for good.) The settle-state and `restHeight` resets are
+     *  defensive: Vue's own leave flow still fires an interrupted copy's
+     *  after-leave once its frame callback resolves, so the counter
+     *  balances with or without them (measured: deleting them leaves
+     *  every pin green). They keep the state right if a copy is ever
+     *  swept without that callback, and nothing pins them on their own. */
+    function teardownHeightAnimation(): void {
+      endHeightAnimation();
+      armedHost = null;
+      armedHeight = "";
+      leaving = 0;
+      enterSettled = false;
+      restHeight = null;
     }
 
     function armWatchdog(): void {
@@ -252,7 +403,12 @@ export default defineComponent({
         suppress.value = true;
         // A wedged engine also wedges the height tween: release the
         // explicit height or the surface stays frozen at a stale size.
-        endHeightAnimation();
+        // The settle state resets with it — the swept copies never get
+        // their after-leave. Belt to a brace: `suppress` re-renders
+        // without the Transition, whose teardown (below) does the same
+        // on its own; this call is what keeps the state right if that
+        // flow ever changes, and no test pins it on its own.
+        teardownHeightAnimation();
       }
     }
 
@@ -327,36 +483,73 @@ export default defineComponent({
             host's data attributes; the stylesheet owns the geometry. */}
           <Transition
             name="hk-dswap"
+            // Vue invokes this from `unmount` for ANY vnode, component
+            // included, BEFORE the subtree comes apart — the one signal
+            // that no exchange hook will run again (see
+            // `teardownHeightAnimation`). A cancelled enter is NOT that
+            // signal: the next enter follows in the same tick. (A vnode
+            // hook, typed on `VNodeProps` — not on the JSX props of a
+            // component — hence the spread.)
+            {...({ onVnodeBeforeUnmount: teardownHeightAnimation } as Record<string, unknown>)}
             onBeforeEnter={() => {
               armReport();
               armWatchdog();
             }}
             onEnter={(el: Element) => {
-              // Runs right after the incoming item inserts — the one moment
-              // both heights are readable: the wrapper still renders the
-              // leaving generation, the item carries the incoming one.
+              // Runs right after the incoming item inserts; the start
+              // height was captured in the before-leave hook below.
+              enterSettled = false;
               beginHeightAnimation(el);
             }}
             onAfterEnter={() => {
-              endHeightAnimation();
+              enterSettled = true;
+              settleHeightAnimation();
               settleReport();
             }}
             onEnterCancelled={() => {
-              endHeightAnimation();
+              // An interrupted exchange. Deliberately NOT released: the
+              // tween stays armed at its animated mid-state so the
+              // before-leave hook that follows in this same tick reads
+              // THAT as the next start, and the next enter re-freezes
+              // from it without a jump. Releasing here would drop the
+              // host to `auto` — the row, i.e. the taller copy still in
+              // the cell — and the follow-up would freeze at the row
+              // (R2 of the first cut measured exactly that). The
+              // Transition's own teardown is what releases a stranded
+              // tween.
               settleReport();
             }}
             onBeforeLeave={(el: Element) => {
               setLeavingInert(el, true);
               armReport();
               armWatchdog();
+              leaving += 1;
+              // The last read before the row changes (see `restHeight`):
+              // the rendered height — at rest, or the animated mid-state
+              // of an interrupted tween that is still armed.
+              if (props.animateHeight && hostRef.value) restHeight = hostRef.value.offsetHeight;
             }}
             onAfterLeave={() => {
-              endHeightAnimation();
+              // Vue removes the leaving copy BEFORE this hook runs, so
+              // the cell now holds the incoming generation alone.
+              leaving = Math.max(0, leaving - 1);
+              settleHeightAnimation();
               settleReport();
             }}
             onLeaveCancelled={(el: Element) => {
               setLeavingInert(el, false);
-              endHeightAnimation();
+              leaving = Math.max(0, leaving - 1);
+              // Not reachable with this component's keyed single child
+              // today: Vue only cancels a leave when the SAME element is
+              // re-entered (`beforeEnter`'s `el[leaveCbKey](true)`), and
+              // a keyed swap always mounts a fresh element — a copy whose
+              // key comes back has its leave FINISHED instead (measured:
+              // A→B→A→B fires `enter-cancelled` twice, `leave-cancelled`
+              // zero times). Kept consistent with the cancelled-enter rule
+              // above: no release here, so a following enter would re-freeze
+              // from the armed host's current rendered height. What that
+              // would look like in a browser is unmeasured — the path has
+              // never fired.
               settleReport();
             }}
           >

@@ -1197,20 +1197,89 @@ describe("HkScrollProgressDock jump surface", () => {
     expect(pill.getAttribute("aria-label")).toBe("Jump to row");
     // The old bug shape: the pill was pointer-events:none, so a click on
     // it LANDED on the row underneath (an app copy-toast fired from a
-    // pill click). The pill now targets itself — the row listener is
-    // never reached, and the pill's own toggle runs instead.
-    const row = sc.container.querySelector("tr")!;
-    const rowClick = vi.fn();
-    row.addEventListener("click", rowClick);
+    // pill click). Two layers pin the fix: (a) the pill is a hit target
+    // at all — the `pointer-events: auto` SCSS text pin (happy-dom does
+    // not lay out, so that layer is textual); (b) the pill's own click
+    // handler stops propagation, asserted here against the pill's
+    // PARENT — the teleport HOST, the first ancestor a pill click can
+    // actually reach (the row is never an ancestor of the teleported
+    // pill, so a row-listener canary would be vacuous — R3 M4).
+    const host = pill.parentElement!;
+    const hostClick = vi.fn();
+    host.addEventListener("click", hostClick);
     pill.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await nextTick();
-    expect(rowClick).not.toHaveBeenCalled();
+    expect(hostClick).not.toHaveBeenCalled();
     expect(pill.getAttribute("aria-expanded")).toBe("true");
     // The jump panel mounts in the overlay root (the popover's
     // teleport), never inside the list.
     expect(sc.panel()).not.toBeNull();
     expect(sc.container.contains(sc.panel()!)).toBe(false);
-    row.removeEventListener("click", rowClick);
+    host.removeEventListener("click", hostClick);
+  });
+
+  it("does not open on a synthesized pointerenter without hover capability", async () => {
+    // The touch contract: a touch pointer's synthesized pointerenter
+    // must NOT open the panel — touch opens through click, which pins;
+    // a hover-opened sheet would fight its own synthetic leave. NOTE:
+    // happy-dom's matchMedia answers TRUE for every query, so the
+    // touch-like environment must be stubbed explicitly, not assumed
+    // (R3 M12: the negative side of this gate had no pin).
+    __teardownMediaQueries();
+    const mqlSpy = vi.spyOn(window, "matchMedia").mockImplementation((() => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia);
+    try {
+      const sc = mountInteractive(40, 340);
+      sc.stubGeometry(0);
+      await sc.scrollPass();
+      const pill = sc.pill();
+      pill.dispatchEvent(new PointerEvent("pointerenter"));
+      await nextTick();
+      expect(pill.getAttribute("aria-expanded")).toBe("false");
+      expect(sc.panel()).toBeNull();
+      // The tap itself still opens (pinned): the touch open path.
+      pill.click();
+      await flushSense();
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+    } finally {
+      __teardownMediaQueries();
+      mqlSpy.mockRestore();
+    }
+  });
+
+  it("re-checks ownership when the band moves under an open unpinned panel", async () => {
+    // R3 2026-11-30: a scroll / list reload can strand the pointer off
+    // both surfaces without any enter/leave — the band watch re-arms
+    // the ownership check so the surface does not linger ownerless.
+    __teardownMediaQueries();
+    const mqlSpy = vi.spyOn(window, "matchMedia").mockImplementation(((query: string) => ({
+      matches: query === "(hover: hover) and (pointer: fine)",
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia);
+    try {
+      const sc = mountInteractive(40, 340);
+      sc.stubGeometry(0);
+      await sc.scrollPass();
+      const pill = sc.pill();
+      pill.dispatchEvent(new PointerEvent("pointerenter"));
+      await nextTick();
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+      // The pointer travels into the panel (cancelling the open-edge
+      // timer) and then content moves under it — no leave ever fires.
+      sc.dialog()!.dispatchEvent(new MouseEvent("mouseenter"));
+      sc.viewport.scrollTop = 400;
+      sc.stubGeometry(400);
+      await sc.scrollPass();
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      expect(pill.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      __teardownMediaQueries();
+      mqlSpy.mockRestore();
+    }
   });
 
   it("jumps via the row field + Go button and closes on commit", async () => {
@@ -1425,6 +1494,9 @@ describe("HkScrollProgressDock SCSS contract", () => {
     // its own clicks — the old decorative pass-through let them land on
     // whatever row sat underneath (an app copy-toast fired from a pill
     // click) — and hover must be able to surface it at all.
+    // TEXT PIN (happy-dom does not lay out): the behavioral layer of
+    // this contract is pinned by the host-listener click test in the
+    // jump-surface describe, not here.
     expect(rule).toContain("pointer-events: auto");
     expect(rule).toContain("cursor: pointer");
   });

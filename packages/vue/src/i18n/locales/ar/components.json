@@ -421,5 +421,9 @@
   "hikari::mdEditor.viewPreview": "المعاينة فقط",
   "hikari::mdEditor.viewText": "النص فقط",
   "hikari::masterDetail.close": "إغلاق",
-  "hikari::masterDetail.emptyTitle": "لم يتم تحديد أي شيء"
+  "hikari::masterDetail.emptyTitle": "لم يتم تحديد أي شيء",
+  "hikari::scrollProgress.jumpTitle": "الانتقال إلى صف",
+  "hikari::scrollProgress.jumpGo": "انتقل",
+  "hikari::scrollProgress.jumpRowLabel": "صف",
+  "hikari::scrollProgress.jumpSliderLabel": "موضع التمرير"
 }

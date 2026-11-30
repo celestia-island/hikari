@@ -421,5 +421,9 @@
   "hikari::mdEditor.viewPreview": "미리보기만",
   "hikari::mdEditor.viewText": "텍스트만",
   "hikari::masterDetail.close": "닫기",
-  "hikari::masterDetail.emptyTitle": "선택된 항목 없음"
+  "hikari::masterDetail.emptyTitle": "선택된 항목 없음",
+  "hikari::scrollProgress.jumpTitle": "행으로 이동",
+  "hikari::scrollProgress.jumpGo": "이동",
+  "hikari::scrollProgress.jumpRowLabel": "행",
+  "hikari::scrollProgress.jumpSliderLabel": "스크롤 위치"
 }

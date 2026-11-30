@@ -421,5 +421,9 @@
   "hikari::mdEditor.viewPreview": "Preview only",
   "hikari::mdEditor.viewText": "Text only",
   "hikari::masterDetail.close": "Close",
-  "hikari::masterDetail.emptyTitle": "Nothing selected"
+  "hikari::masterDetail.emptyTitle": "Nothing selected",
+  "hikari::scrollProgress.jumpTitle": "Jump to row",
+  "hikari::scrollProgress.jumpGo": "Go",
+  "hikari::scrollProgress.jumpRowLabel": "Row",
+  "hikari::scrollProgress.jumpSliderLabel": "Scroll position"
 }

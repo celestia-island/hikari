@@ -421,5 +421,9 @@
   "hikari::mdEditor.viewPreview": "Только предпросмотр",
   "hikari::mdEditor.viewText": "Только текст",
   "hikari::masterDetail.close": "Закрыть",
-  "hikari::masterDetail.emptyTitle": "Ничего не выбрано"
+  "hikari::masterDetail.emptyTitle": "Ничего не выбрано",
+  "hikari::scrollProgress.jumpTitle": "Перейти к строке",
+  "hikari::scrollProgress.jumpGo": "Перейти",
+  "hikari::scrollProgress.jumpRowLabel": "Строка",
+  "hikari::scrollProgress.jumpSliderLabel": "Позиция"
 }

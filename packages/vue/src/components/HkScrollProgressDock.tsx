@@ -3,7 +3,7 @@
 // 2026-11-09: "做成默认开启但可以禁用注入的 dock 组件，它本身应该首先
 // 独立，然后被列表大组件使用").
 //
-// This module owns four things:
+// This module owns five things:
 // 1. the provide/inject vocabulary — the registration key
 //    (`HK_SCROLL_PROGRESS_REGISTRAR`) a list uses to find the registrar
 //    of the NEAREST enclosing enabled dock (provide/inject scoping is
@@ -27,7 +27,23 @@
 // 4. the pill itself: head + arrow + tail (the lucide `ArrowRight`
 //    glyph replaces the old tilde/hyphen between the two halves — the
 //    breadcrumb separator precedent — with an RTL scaleX flip) and the
-//    single-row sentence rendered whole with NO icon.
+//    single-row sentence rendered whole with NO icon;
+// 5. the JUMP SURFACE (user direction 2026-11-30): the pill is now a
+//    real control, not pure chrome. Hover (hover-capable pointers) or
+//    click/tap opens — IMMEDIATELY, no delay — a HkPopover anchored
+//    above the pill that shows the current band, a scrub slider (each
+//    tick jumps live) and a row field + 跳转 button; on mobile viewports
+//    the same surface rises from the bottom edge as a sheet
+//    (`sheetOnMobile`). Hover-opened panels stay while the pointer is
+//    over pill or panel; click/tap PINS the panel so it survives the
+//    pointer leaving; Esc, outside click, a second pill click or a
+//    committed jump dismiss it. Jumping puts row N at the TOP of the
+//    viewport band, clamped to the LOADED rows (a declared total larger
+//    than the delivered rows cannot be scrolled to until its rows
+//    exist). The pill capturing its own pointer events also ENDS the
+//    old pass-through: clicks on the pill used to land on whatever row
+//    sat underneath it (app copy-toasts fired from a click on the
+//    pill), because the decorative pill was `pointer-events: none`.
 //
 // Laziness contract: when the dock cannot or may not run (the `disabled`
 // prop, a shell that closed `HK_SCROLL_PROGRESS_ALLOWED`, a nested dock
@@ -52,7 +68,12 @@ import {
 } from "vue";
 
 import { scheduleFrame, type AnimationHandle } from "../runtime/animationBus";
+import { releaseMediaQuery, useMediaQuery } from "../runtime/useMediaQuery";
 import { useI18n } from "../i18n/context";
+import HkPopover from "./HkPopover";
+import HkButton from "./HkButton";
+import HkNumberInput from "./HkNumberInput";
+import HkSlider from "./HkSlider";
 import "./HkScrollProgressDock.scss";
 
 /** What a list hands to the registrar so the pill can describe it:
@@ -116,16 +137,145 @@ export const HK_SCROLL_PROGRESS_ALLOWED: InjectionKey<boolean> =
 export const HK_SCROLL_PROGRESS_DOCK_ACTIVE: InjectionKey<boolean> =
   Symbol("hk-scroll-progress-dock-active");
 
-/** The pill renderer. Three states, mirrored on `data-state` so the SCSS
- *  owns the paint:
+/** Interpolate one locale's range sentence. Each half carries whatever
+ *  placeholders its locale uses (ja's head carries {total}; ko's tail is
+ *  bare) — the missing ones are no-ops. Shared by the pill and the jump
+ *  panel so the two can never disagree about the wording. */
+function fillRange(s: string, from: number, to: number, total: number): string {
+  return s
+    .replace("{from}", String(from))
+    .replace("{to}", String(to))
+    .replace("{total}", String(total));
+}
+
+/** How long (ms) the pointer may be over NEITHER surface before a
+ *  hover-opened panel closes. Short on purpose: the panel is not a
+ *  modal, and the pill↔panel gap is 4px — anything stuck longer reads
+ *  as a stuck tooltip. A pinned (clicked) panel ignores it. */
+const HOVER_GRACE_MS = 120;
+
+/** The jump panel body (the HkPopover slot): the current band sentence,
+ *  a scrub slider (each tick jumps live) and a row field + 跳转 button.
+ *  The component is FRESH per open — the popover unmounts closed
+ *  content, so a reopen re-syncs the field to the live band and clears
+ *  the typed state. */
+const HkScrollProgressDockJumpPanel = defineComponent({
+  name: "HkScrollProgressDockJumpPanel",
+  props: {
+    /** First visible row (1-based) — mirrors into the slider and the
+     *  field until the user types. */
+    from: { type: Number, default: 0 },
+    /** Last visible row (1-based, inclusive). */
+    to: { type: Number, default: 0 },
+    /** Authoritative total — the slider's and field's ceiling. */
+    total: { type: Number, default: 0 },
+  },
+  emits: {
+    /** Slider scrub: jump live, KEEP the surface open (the drag is the
+     *  fast travel; dismissing it under the pointer would fight the
+     *  gesture). */
+    scrub: (_row: number) => true,
+    /** 跳转 confirm: jump, then the host CLOSES the surface so the
+     *  destination is visible (the mobile sheet covers the very list it
+     *  jumped; the anchored panel hides the same rows it names). */
+    commit: (_row: number) => true,
+  },
+  setup(props, { emit }) {
+    const { t } = useI18n();
+    // The field mirrors the live first-visible row until the user types
+    // (dirty). One-way on purpose — once typed, the field is the user's
+    // for the rest of this open (a fresh open re-syncs it); the SLIDER
+    // keeps mirroring the live band either way, so scrub and field can
+    // deliberately disagree after a manual edit.
+    const dirty = ref(false);
+    const jumpValue = ref(props.from);
+    watch(() => props.from, (v) => {
+      if (!dirty.value) jumpValue.value = v;
+    });
+    const ceiling = Math.max(props.total, 1);
+    const clampTarget = (v: number): number => {
+      if (!Number.isFinite(v)) return 1;
+      return Math.min(ceiling, Math.max(1, Math.round(v)));
+    };
+    function commit() {
+      emit("commit", clampTarget(jumpValue.value));
+    }
+    return () => {
+      const degenerate = props.total < 1 || props.from < 1 || props.to < props.from;
+      const single = !degenerate && props.from === props.to;
+      const fill = (s: string) => fillRange(s, props.from, props.to, props.total);
+      return (
+        <div
+          class="hk-scroll-progress-dock-jump"
+          onKeydown={(e: KeyboardEvent) => {
+            // Enter inside the panel (the field included — it has no
+            // Enter semantics of its own) commits; Esc is the popover's
+            // own channel and stays untouched.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit();
+            }
+          }}
+        >
+          <div class="hk-scroll-progress-dock-jump-position" aria-live="polite">
+            {single ? (
+              <span>{fill(t("hikari::scrollProgress.single", "Row {from} of {total}"))}</span>
+            ) : !degenerate ? (
+              <>
+                <span>{fill(t("hikari::scrollProgress.rangeHead", "Rows {from}"))}</span>
+                <ArrowRight class="hk-scroll-progress-dock-arrow" aria-hidden="true" />
+                <span>{fill(t("hikari::scrollProgress.rangeTail", "{to} of {total}"))}</span>
+              </>
+            ) : null}
+          </div>
+          <HkSlider
+            modelValue={Math.min(Math.max(props.from, 1), ceiling)}
+            min={1}
+            max={ceiling}
+            step={1}
+            size="sm"
+            ariaLabel={t("hikari::scrollProgress.jumpSliderLabel", "Scroll position")}
+            onUpdate:modelValue={(n: number) => emit("scrub", n)}
+          />
+          <div class="hk-scroll-progress-dock-jump-row">
+            <HkNumberInput
+              modelValue={jumpValue.value}
+              min={1}
+              max={ceiling}
+              step={1}
+              size="sm"
+              label={t("hikari::scrollProgress.jumpRowLabel", "Row")}
+              onUpdate:modelValue={(n: number) => {
+                dirty.value = true;
+                jumpValue.value = n;
+              }}
+            />
+            <HkButton size="sm" variant="secondary" onClick={commit}>
+              {t("hikari::scrollProgress.jumpGo", "Go")}
+            </HkButton>
+          </div>
+        </div>
+      );
+    };
+  },
+});
+
+/** The pill renderer — now also the jump surface's TRIGGER (user
+ *  direction 2026-11-30; see the module header). States mirrored on
+ *  `data-state` so the SCSS owns the paint:
  *  - "hidden"  — a precondition fails (no registration, no overflow, no
  *    rows): `display: none`, never just transparent;
  *  - "active"  — the scroll offset is changing: opaque;
- *  - "idle"    — scrolling stopped: opacity 0 over the ~200ms fade.
- *  A11y honesty: `aria-hidden` throughout — the pill is DECORATIVE chrome
- *  and nothing announces the row position (HkInfiniteTail's role=status
- *  announces load / end-of-list events only, never a scroll position);
- *  this component adds no announce channel of its own. */
+ *  - "idle"    — scrolling stopped: opacity 0 over the ~200ms fade —
+ *    but still HOVERABLE, so the pointer affordance (reveal + open the
+ *    jump panel) works without a prior scroll; hover/focus/`is-open`
+ *    paint it opaque again.
+ *  A11y honesty, updated: the pill was `aria-hidden` decorative chrome
+ *  while it could not be interacted with; as a trigger it now carries
+ *  `role="button"`, a localized `aria-label` (the jump title) and the
+ *  popover wiring (`aria-haspopup` / `aria-expanded`). The band digits
+ *  stay unnamed chrome INSIDE the button (aria-hidden spans) — the
+ *  accessible name is the jump label, not the numbers. */
 const HkScrollProgressDockPill = defineComponent({
   name: "HkScrollProgressDockPill",
   props: {
@@ -138,23 +288,170 @@ const HkScrollProgressDockPill = defineComponent({
     to: { type: Number, default: 0 },
     /** Authoritative total (the pill's "共 N 条" / "of N"). */
     total: { type: Number, default: 0 },
+    /** The dock's jump executor (put row N at the top of the band).
+     *  The pill owns the SURFACE (open/pin/close); the dock owns the
+     *  MOVEMENT — the split keeps the executor next to the registration
+     *  and row grammar it needs. */
+    onJump: { type: Function as PropType<(row: number) => void>, default: undefined },
   },
   setup(props) {
     const { t } = useI18n();
+    const pillRef = ref<HTMLElement | null>(null);
+    /** The jump panel's wrapper inside the popover slot — the element
+     *  whose live `:hover` state proves the pointer owns the panel. */
+    const panelRootRef = ref<HTMLElement | null>(null);
+    const open = ref(false);
+    /** A click/tap PINS the panel: it survives the pointer leaving pill
+     *  and panel, until Esc / outside click / a second pill click / a
+     *  committed jump. Hover-opened panels are unpinned. */
+    const pinned = ref(false);
+    // Hover-to-open is a hover-capable pointer affordance only — touch
+    // pointers synthesize an enter on the tap that would open a sheet
+    // and then fight its own leave; touch opens through click, which
+    // pins.
+    const hoverCapable = useMediaQuery("(hover: hover) and (pointer: fine)");
+    // The pill↔panel travel is not a hover gap (the panel anchors with
+    // a 4px offset), but a sensing re-render can land mid-travel; the
+    // grace closes only when NO surface owns the pointer after it
+    // elapses. A pinned panel ignores it entirely.
+    let hoverGrace: ReturnType<typeof setTimeout> | null = null;
+    let pointerInPill = false;
+    let pointerInPanel = false;
+    // Freshness gate on the flags: they only update on enter/leave
+    // events, which a STATIONARY pointer never fires — content moving
+    // out from under the pointer (a scroll, a list reload) leaves them
+    // stale with no event to correct them. Live `:hover` is the ground
+    // truth in hover-capable engines; the flags are trusted only while
+    // some pointer event is recent (R2 2026-11-30: the previous
+    // flag-only check admitted an "open, no owner" state that armed
+    // nothing and lingered until the next click).
+    let lastPointerActivity = 0;
+    const POINTER_FRESH_MS = HOVER_GRACE_MS / 2;
+
+    function stampPointer() {
+      lastPointerActivity = Date.now();
+    }
+
+    function cancelHoverGrace() {
+      if (hoverGrace !== null) {
+        clearTimeout(hoverGrace);
+        hoverGrace = null;
+      }
+    }
+    /** Does the pointer currently own either surface? Live `:hover`
+     *  wins whenever it reads true (and resyncs the flags with the
+     *  truth); otherwise recently-stamped flags decide. */
+    function matchesHover(el: HTMLElement | null): boolean {
+      try {
+        return el?.matches(":hover") ?? false;
+      } catch {
+        // An engine without :hover matching keeps the flag path.
+        return false;
+      }
+    }
+    function hoverOwned(): boolean {
+      const pillHover = matchesHover(pillRef.value);
+      const panelHover = matchesHover(panelRootRef.value);
+      if (pillHover || panelHover) {
+        pointerInPill = pillHover;
+        pointerInPanel = panelHover;
+        return true;
+      }
+      const flagsFresh = Date.now() - lastPointerActivity <= POINTER_FRESH_MS;
+      return flagsFresh && (pointerInPill || pointerInPanel);
+    }
+    function scheduleHoverClose() {
+      if (pinned.value) return;
+      cancelHoverGrace();
+      hoverGrace = setTimeout(() => {
+        hoverGrace = null;
+        if (!pinned.value && !hoverOwned()) open.value = false;
+      }, HOVER_GRACE_MS);
+    }
+    onBeforeUnmount(cancelHoverGrace);
+    onBeforeUnmount(() => releaseMediaQuery("(hover: hover) and (pointer: fine)"));
+    // The band updating under an open unpinned panel (a scroll, a list
+    // reload) is exactly the event that can strand the pointer off both
+    // surfaces without any enter/leave — re-check ownership on it.
+    watch([() => props.from, () => props.to], () => {
+      if (open.value && !pinned.value) scheduleHoverClose();
+    });
+
+    function onPillPointerEnter() {
+      pointerInPill = true;
+      stampPointer();
+      cancelHoverGrace();
+      if (!open.value) {
+        pinned.value = false;
+        if (hoverCapable.value) {
+          open.value = true;
+          // Arm the ownership check immediately: the open edge itself
+          // must not outlive the pointer that caused it.
+          scheduleHoverClose();
+        }
+      }
+    }
+    function onPillPointerLeave() {
+      pointerInPill = false;
+      stampPointer();
+      scheduleHoverClose();
+    }
+    function onPanelEnter() {
+      pointerInPanel = true;
+      stampPointer();
+      cancelHoverGrace();
+    }
+    function onPanelLeave() {
+      pointerInPanel = false;
+      stampPointer();
+      scheduleHoverClose();
+    }
+    /** Click / tap / Enter / Space: toggle. Opening from a click pins. */
+    function toggle() {
+      stampPointer();
+      cancelHoverGrace();
+      if (open.value && pinned.value) {
+        open.value = false;
+        pinned.value = false;
+      } else {
+        open.value = true;
+        pinned.value = true;
+      }
+    }
+    function onPillClick(e: MouseEvent) {
+      // The pill owns its clicks: they must not fall through to the
+      // rows underneath (the old decorative pass-through — the app
+      // copy-toasts the user reported) nor bubble into the host's
+      // handlers.
+      e.stopPropagation();
+      toggle();
+    }
+    function onPillKeydown(e: KeyboardEvent) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggle();
+      }
+    }
+    function onJumpUpdate(openValue: boolean) {
+      open.value = openValue;
+      if (!openValue) pinned.value = false;
+    }
+    function onScrub(row: number) {
+      props.onJump?.(row);
+    }
+    function onCommit(row: number) {
+      props.onJump?.(row);
+      open.value = false;
+      pinned.value = false;
+    }
+
     return () => {
       // One visible row collapses the range to the single-row sentence
       // (rendered whole, NO icon); a degenerate band (0 rows) renders no
       // text with the pill itself (its precondition path hides it).
       const degenerate = props.total < 1 || props.from < 1 || props.to < props.from;
       const single = !degenerate && props.from === props.to;
-      // Each half interpolates whatever placeholders its locale uses
-      // (ja's head carries {total}; ko's tail is bare) — the missing
-      // ones are no-ops.
-      const fill = (s: string) =>
-        s
-          .replace("{from}", String(props.from))
-          .replace("{to}", String(props.to))
-          .replace("{total}", String(props.total));
+      const fill = (s: string) => fillRange(s, props.from, props.to, props.total);
       const head = single || degenerate
         ? ""
         : fill(t("hikari::scrollProgress.rangeHead", "Rows {from}"));
@@ -164,22 +461,57 @@ const HkScrollProgressDockPill = defineComponent({
       const sentence = single
         ? fill(t("hikari::scrollProgress.single", "Row {from} of {total}"))
         : "";
+      const jumpTitle = t("hikari::scrollProgress.jumpTitle", "Jump to row");
       return (
-        <span
-          class="hk-scroll-progress-dock"
-          aria-hidden="true"
-          data-state={!props.shown ? "hidden" : props.active ? "active" : "idle"}
-        >
-          {single ? (
-            <span class="hk-scroll-progress-dock-text">{sentence}</span>
-          ) : !degenerate ? (
-            <>
-              <span class="hk-scroll-progress-dock-text">{head}</span>
-              <ArrowRight class="hk-scroll-progress-dock-arrow" />
-              <span class="hk-scroll-progress-dock-text">{tail}</span>
-            </>
-          ) : null}
-        </span>
+        <>
+          <span
+            ref={pillRef}
+            class={open.value ? "hk-scroll-progress-dock is-open" : "hk-scroll-progress-dock"}
+            data-state={!props.shown ? "hidden" : props.active ? "active" : "idle"}
+            role="button"
+            tabindex={props.shown ? 0 : -1}
+            aria-haspopup="dialog"
+            aria-expanded={props.shown && open.value ? "true" : "false"}
+            aria-label={jumpTitle}
+            onPointerenter={onPillPointerEnter}
+            onPointerleave={onPillPointerLeave}
+            onClick={onPillClick}
+            onKeydown={onPillKeydown}
+          >
+            {single ? (
+              <span class="hk-scroll-progress-dock-text" aria-hidden="true">{sentence}</span>
+            ) : !degenerate ? (
+              <>
+                <span class="hk-scroll-progress-dock-text" aria-hidden="true">{head}</span>
+                <ArrowRight class="hk-scroll-progress-dock-arrow" aria-hidden="true" />
+                <span class="hk-scroll-progress-dock-text" aria-hidden="true">{tail}</span>
+              </>
+            ) : null}
+          </span>
+          <HkPopover
+            modelValue={open.value}
+            onUpdate:modelValue={onJumpUpdate}
+            placement="top"
+            anchorRef={pillRef.value ?? null}
+            sheetOnMobile
+            title={jumpTitle}
+            onMouseenter={onPanelEnter}
+            onMouseleave={onPanelLeave}
+          >
+            {/* The wrapper carries the panel-root ref the ownership
+                check reads `:hover` off (the jump panel itself is the
+                slot body; the wrapper adds no chrome). */}
+            <div ref={panelRootRef}>
+              <HkScrollProgressDockJumpPanel
+                from={props.from}
+                to={props.to}
+                total={props.total}
+                onScrub={onScrub}
+                onCommit={onCommit}
+              />
+            </div>
+          </HkPopover>
+        </>
       );
     };
   },
@@ -340,6 +672,46 @@ export const HkScrollProgressDock = defineComponent({
       return firstIntersecting ?? (nearestAbove ? { handle: nearestAbove.handle, root: nearestAbove.root } : null);
     }
 
+    /** The active registration's rows under the CURRENT row grammar —
+     *  the handle's `getRows` wins over the dock selector (HkTable's
+     *  section bands are body `<tr>`s that are not data rows; no
+     *  `getRows` or an undefined return keeps the selector path).
+     *  Shared by the sensing pass AND the jump executor so the two can
+     *  never disagree about what a "row" is. */
+    function activeRows(band: DOMRect): { handle: HkScrollProgressHandle; root: HTMLElement; rows: readonly Element[] } | null {
+      const active = pickActiveProgressRoot(band);
+      if (!active) return null;
+      const rows = active.handle.getRows?.() ?? Array.from(active.root.querySelectorAll(props.selector));
+      return { handle: active.handle, root: active.root, rows };
+    }
+
+    /** Jump the active list so row `target` (1-based) sits at the top
+     *  of the viewport band — the pill's jump surface executor. Clamped
+     *  to the LOADED rows: a declared total larger than the delivered
+     *  rows (a lazy-loading list) cannot be scrolled to until its rows
+     *  exist, so a jump past the end parks at the last loaded row (the
+     *  browser's own clamp at the list end does the rest). Instant, not
+     *  smooth — the slider scrub emits every tick and smooth scrolling
+     *  would lag behind the gesture. */
+    function jumpToRow(target: number): boolean {
+      const vp = currentViewport;
+      if (!vp) return false;
+      // Same overflow precondition as the sensing pass (the pill can be
+      // shown from a stale pass and the page shrink under it): nothing
+      // to travel when there is no overflow.
+      if (vp.scrollHeight <= vp.clientHeight + 1) return false;
+      const band = vp.getBoundingClientRect();
+      const active = activeRows(band);
+      if (!active || active.rows.length === 0) return false;
+      const index = Math.min(Math.max(Math.round(target), 1), active.rows.length) - 1;
+      const row = active.rows[index] as HTMLElement | undefined;
+      if (!row) return false;
+      const rect = row.getBoundingClientRect();
+      if (!Number.isFinite(rect.top) || !Number.isFinite(band.top)) return false;
+      vp.scrollTop += rect.top - band.top;
+      return true;
+    }
+
     /** Pill sensing. Preconditions: a registration, vertical overflow,
      *  and an active list with at least one row; failing any hides the
      *  pill outright. While they hold, the band is the VISIBLE ROW
@@ -359,14 +731,8 @@ export const HkScrollProgressDock = defineComponent({
       }
       syncRootObservers();
       const band = vp.getBoundingClientRect();
-      const active = pickActiveProgressRoot(band);
-      // A list may own the row grammar (HkTable's section bands are body
-      // `<tr>`s that are not data rows); its `getRows` wins over the
-      // dock selector. No `getRows` (or an undefined return) keeps the
-      // selector path byte-for-byte.
-      const rows = active
-        ? active.handle.getRows?.() ?? active.root.querySelectorAll(props.selector)
-        : [];
+      const active = activeRows(band);
+      const rows = active ? active.rows : [];
       if (!active || rows.length === 0 || vp.scrollHeight <= vp.clientHeight + 1) {
         setProgressHidden();
         return;
@@ -509,6 +875,7 @@ export const HkScrollProgressDock = defineComponent({
           from={progressFrom.value}
           to={progressTo.value}
           total={progressDenominator.value}
+          onJump={jumpToRow}
         />
       );
       // The pill TELEPORTS to the container host (the element that is

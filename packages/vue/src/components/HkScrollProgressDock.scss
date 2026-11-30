@@ -3,7 +3,11 @@
 /* ── Scroll-progress dock (HkScrollProgressDock) ──────────────────
    The localized range sentence floating near the bottom-center of a
    scrolling list ("Rows 11 → 20 of 340" with the arrow glyph between
-   the two halves): the visible row band over the total. The pill
+   the two halves): the visible row band over the total. Since the jump
+   surface (2026-11-30) the pill is a real trigger: hover/click opens a
+   HkPopover (mobile: bottom sheet) with the band, a scrub slider and a
+   row field — see the jump panel rules at the bottom of this file. The
+   pill
    TELEPORTS to the container HOST (position: relative), never the
    viewport — viewport-absolute chrome scrolls away with the content,
    the same reason the autotag band and the selection-hint gradients
@@ -33,7 +37,13 @@
   bottom: max(var(--space-10), env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 6;
-  pointer-events: none;
+  /* The pill is the jump surface's TRIGGER now (user direction
+   * 2026-11-30): it captures its own pointer events so clicks no longer
+   * fall through to the row underneath (the decorative pass-through
+   * that fired app copy-toasts from a pill click) — and so hover can
+   * surface it and the jump panel at all. */
+  pointer-events: auto;
+  cursor: pointer;
   @include user-select(none);
   display: inline-flex;
   align-items: center;
@@ -62,11 +72,70 @@
     opacity: 0.85;
   }
 
+  /* Idle stays transparent to the EYE but not to the pointer: hover,
+   * keyboard focus and an open jump panel all reveal the pill — the
+   * trigger must be findable without a prior scroll. */
+  &:hover,
+  &:focus-visible,
+  &.is-open {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--hi-border-color-focus, rgb(var(--color-primary, 122 162 247)));
+    outline-offset: 2px;
+  }
+
   /* A failed precondition (no registered list, no vertical overflow,
    * a list whose rows are empty) removes the box outright — the pill
    * must never linger as dead chrome. */
   &[data-state="hidden"] {
     display: none;
+  }
+}
+
+/* ── Jump panel (the HkPopover slot; desktop anchored above the pill,
+   mobile the sheet body) ──────────────────────────────────────────
+   Width is a readable scrub-strip width, not full-bleed; the sheet form
+   (`.hk-is-sheet` ancestor) spans the viewport instead. */
+.hk-scroll-progress-dock-jump {
+  width: 264px;
+  max-width: calc(100vw - 2 * var(--viewport-gutter, 16px));
+  display: grid;
+  gap: var(--space-12, 12px);
+  padding: var(--space-8, 8px);
+
+  /* The sheet form spans the viewport: the pill-side strip width AND
+   * its viewport clamp must both go, or the sheet body shrinks back to
+   * a centred ≤(100vw−2·gutter) block with dead bands on both sides
+   * (the HkNotificationBell sheet precedent, #1333 round 2). */
+  .hk-is-sheet & {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.hk-scroll-progress-dock-jump-position {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4, 4px);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--hi-color-text-primary, currentColor);
+  white-space: nowrap;
+}
+
+.hk-scroll-progress-dock-jump-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8, 8px);
+
+  /* The field grows, the 跳转 button holds its ink; flex-end lines the
+   * button up with the FIELD row (the label stacks above it). */
+  > .hk-number-input {
+    flex: 1;
+    min-width: 0;
   }
 }
 

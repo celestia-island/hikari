@@ -11,6 +11,7 @@
 - [Font Stacks](./guides/fonts.md)
 - [I18n](./guides/i18n.md)
 - [Static Assets Guide](./guides/static_assets_guide.md)
+- [The Markdown Editor: the View Contract](./guides/markdown-editor.md)
 
 # Design
 - [Overview](./design/overview.md)

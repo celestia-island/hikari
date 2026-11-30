@@ -1116,6 +1116,7 @@ describe("HkScrollProgressDock jump surface", () => {
    *  re-derive from the CURRENT scroll cell on every call. */
   function mountInteractive(rowsCount: number, total?: number) {
     let top = 0;
+    let lastScrollTo: { top?: number; behavior?: string } | null = null;
     const List = makeList({ rows: rowsCount, total });
     const Wrapper = defineComponent({
       setup() {
@@ -1141,6 +1142,25 @@ describe("HkScrollProgressDock jump surface", () => {
           top = v;
         },
       },
+      // The jump executor lands through `vp.scrollTo({ top })` (the
+      // container's own jump shape); happy-dom's builtin is a no-op. The
+      // last call's options are captured so tests can assert the
+      // BEHAVIOR argument too (R4: `"instant"` had no pin — a dropped
+      // behavior arg stayed green).
+      scrollTo: {
+        configurable: true,
+        writable: true,
+        value: (options: { top?: number; behavior?: string }) => {
+          lastScrollTo = options;
+          if (options && typeof options.top === "number") top = options.top;
+        },
+      },
+      // The offset walk (layoutOffset) starts at the frame itself — pin
+      // its layout position so `laidOffsetWithin(row, vp)` sums
+      // deterministically instead of reading happy-dom defaults.
+      offsetTop: { configurable: true, get: () => 0 },
+      offsetLeft: { configurable: true, get: () => 0 },
+      offsetParent: { configurable: true, get: () => null },
     });
     rects.push(vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({
       left: 0, top: 0, right: 300, bottom: 400, width: 300, height: 400, x: 0, y: 0,
@@ -1149,6 +1169,7 @@ describe("HkScrollProgressDock jump surface", () => {
       container,
       viewport,
       top: () => top,
+      lastScrollTo: () => lastScrollTo,
       pill: () => {
         const pill = container.querySelector<HTMLElement>(".hk-scroll-progress-dock");
         if (!pill) throw new Error("pill missing");
@@ -1160,19 +1181,42 @@ describe("HkScrollProgressDock jump surface", () => {
       go: () => document.querySelector<HTMLButtonElement>(".hk-scroll-progress-dock-jump .hk-btn"),
       slider: () => document.querySelector<HTMLElement>(".hk-scroll-progress-dock-jump .hk-slider"),
       /** 40px rows stacked from the content top; the registered root
-       *  (the list's wrapper div) spans the whole content. */
+       *  (the list's wrapper div) spans the whole content. The offset
+       *  chain (row → viewport, layout space) rides the SAME numbers so
+       *  `laidOffsetWithin` — the jump executor's primary path — reads
+       *  the zoom-1 truth happy-dom's non-layout cannot produce. */
       stubGeometry(cur: number) {
         container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {
           const rtop = i * 40 - cur;
           rects.push(vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
             left: 0, top: rtop, right: 100, bottom: rtop + 40, width: 100, height: 40, x: 0, y: rtop,
           } as DOMRect));
+          Object.defineProperties(row, {
+            offsetTop: { configurable: true, get: () => i * 40 },
+            offsetLeft: { configurable: true, get: () => 0 },
+            offsetParent: { configurable: true, get: () => viewport },
+          });
         });
         const table = container.querySelector<HTMLElement>(".probe-table");
         if (!table) throw new Error("probe table missing");
         rects.push(vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue({
           left: 0, top: -cur, right: 100, bottom: 2000 - cur, width: 100, height: 2000, x: 0, y: -cur,
         } as DOMRect));
+      },
+      /** The zoom split layoutGeometry documents: drawn boxes scale by
+       *  `k` (transforms/zoom), the offset chain does not. Rows drawn at
+       *  three× but LAID OUT at 40px — the jump must land by layout
+       *  math, so the drawn boxes are decoys.
+       *  MUT:zoom-naive (naive drawn-box math lands 1320 where 440 is
+       *  correct — replayed red by author and R3/R5). */
+      stubGeometryZoomed(cur: number, k: number) {
+        this.stubGeometry(cur);
+        container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {
+          const rtop = (i * 40 - cur) * k;
+          rects.push(vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+            left: 0, top: rtop, right: 100 * k, bottom: rtop + 40 * k, width: 100 * k, height: 40 * k, x: 0, y: rtop,
+          } as DOMRect));
+        });
       },
       async scrollPass() {
         viewport.dispatchEvent(new Event("scroll"));
@@ -1332,6 +1376,58 @@ describe("HkScrollProgressDock jump surface", () => {
     // Row 400 does not exist: the jump parks at the last loaded row.
     // MUT:M3 (R3: clamp removed → this red)
     expect(sc.top()).toBe(39 * 40);
+  });
+
+  it("jumps in layout space: a drawn-box zoom must not scale the landing", async () => {
+    // The wheel audit (2026-11-30): the drawn-box delta is `k` times too
+    // large at root zoom `k` — the family's layoutGeometry doc states it
+    // verbatim, and HkScrollContainer.scrollToElement targets the layout
+    // offset for exactly this reason. Rows DRAWN at 3× but LAID OUT at
+    // 40px: the landing must be the layout number (the drawn boxes are
+    // decoys — the naive `scrollTop += drawn delta` writes 1320 here).
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometryZoomed(0, 3);
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "12";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    expect(sc.top()).toBe(11 * 40);
+    // The landing is instant, not "auto": a bare dict falls back to the
+    // used `scroll-behavior`, which a consumer stylesheet could set to
+    // smooth — that would animate the scrub's every tick.
+    expect(sc.lastScrollTo()?.behavior).toBe("instant");
+  });
+
+  it("falls back to the drawn-box math when the offset chain cannot be summed", async () => {
+    // An offset walk that cannot be summed (an undefined offset in the
+    // chain — layoutGeometry's `<svg>` boundary analogue) must engage the
+    // drawn-box fallback, not drop the jump. At zoom 1 the fallback lands
+    // the same number the primary path would (R2 2026-11-30: this path
+    // had no pin — a +999999 poison stayed green).
+    const sc = mountInteractive(40, 340);
+    // A non-zero starting offset makes the pin a FORMULA pin, not just a
+    // branch pin (R4): at zoom 1 primary and fallback land identically,
+    // but only the real drawn-box formula — current offset PLUS the
+    // drawn delta — lands 440 from a 137 start. A fallback that ignores
+    // the current offset (absolute rect.top) lands 303; the +999999
+    // poison lands 1000576. Both mutants must read red here.
+    sc.viewport.scrollTop = 137;
+    sc.stubGeometry(137);
+    sc.container.querySelectorAll<HTMLElement>("tr").forEach((row) => {
+      Object.defineProperty(row, "offsetTop", { configurable: true, get: () => undefined });
+    });
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "12";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    expect(sc.top()).toBe(11 * 40);
+    // MUT:fallback-nan (poisoning the fallback with +999999 → this red)
   });
 
   it("jumps live while the slider scrubs and keeps the panel open", async () => {

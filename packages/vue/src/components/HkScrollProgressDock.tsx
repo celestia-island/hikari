@@ -69,6 +69,7 @@ import {
 
 import { scheduleFrame, type AnimationHandle } from "../runtime/animationBus";
 import { releaseMediaQuery, useMediaQuery } from "../runtime/useMediaQuery";
+import { laidOffsetWithin } from "../composables/layoutGeometry";
 import { useI18n } from "../i18n/context";
 import HkPopover from "./HkPopover";
 import HkButton from "./HkButton";
@@ -708,7 +709,23 @@ export const HkScrollProgressDock = defineComponent({
       if (!row) return false;
       const rect = row.getBoundingClientRect();
       if (!Number.isFinite(rect.top) || !Number.isFinite(band.top)) return false;
-      vp.scrollTop += rect.top - band.top;
+      // Zoom/transform-correct placement — the HkScrollContainer.scrollToElement
+      // shape (user direction 2026-11-30, wheel audit): a scroll offset lives
+      // in LAYOUT space, while the drawn-box delta (`rect.top - band.top`) is
+      // `k` times too large at root zoom `k` — the layoutGeometry file doc
+      // says exactly this. Target the row's layout offset inside the viewport
+      // and keep the drawn-box math only as the fallback for a chain that
+      // cannot be summed (an `<svg>` boundary, no layout).
+      const inside = laidOffsetWithin(row, vp);
+      const landing = Number.isFinite(inside.y)
+        ? inside.y
+        : vp.scrollTop + rect.top - band.top;
+      // "instant", not "auto": a dict without an explicit behavior falls
+      // back to the used `scroll-behavior`, so a consumer stylesheet could
+      // turn the scrub's every tick into a compositor animation. The old
+      // `scrollTop =` write was immune; this keeps the doc comment's
+      // promise (R2 2026-11-30).
+      vp.scrollTo({ top: landing, behavior: "instant" as ScrollBehavior });
       return true;
     }
 

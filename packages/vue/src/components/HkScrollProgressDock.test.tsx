@@ -1290,6 +1290,65 @@ describe("HkScrollProgressDock jump surface", () => {
     expect(sc.pill().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("Space toggles the panel from the keyboard too", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    sc.pill().dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    await nextTick();
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("true");
+    expect(sc.panel()).not.toBeNull();
+    // The keyboard path pins (like click): a second toggle closes.
+    sc.pill().dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    await nextTick();
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("leaves no panel behind when unmounted while open", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    expect(sc.panel()).not.toBeNull();
+    mounts[0].app.unmount();
+    await nextTick();
+    // The popover's unmount cleanup (registry handle, overlay panel)
+    // must release with the pill — no dead jump panel may survive it.
+    expect(document.querySelector(".hk-scroll-progress-dock-jump")).toBeNull();
+    expect(document.querySelector(".hk-popover-panel")).toBeNull();
+  });
+
+  it("closes a hover-opened panel that has no pointer owner (no leave event)", async () => {
+    // R2 2026-11-30: the flag-only ownership check admitted an "open,
+    // no owner" state — the open edge armed nothing, so a panel whose
+    // pointer vanished without a leave event (content shifted under a
+    // stationary pointer) lingered until the next click. The open edge
+    // arms the ownership check now, and the freshness gate keeps stale
+    // flags from claiming ownership.
+    __teardownMediaQueries();
+    const mqlSpy = vi.spyOn(window, "matchMedia").mockImplementation(((query: string) => ({
+      matches: query === "(hover: hover) and (pointer: fine)",
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia);
+    try {
+      const sc = mountInteractive(40, 340);
+      sc.stubGeometry(0);
+      await sc.scrollPass();
+      const pill = sc.pill();
+      pill.dispatchEvent(new PointerEvent("pointerenter"));
+      await nextTick();
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+      // No leave ever fires: the grace elapses with no owner and the
+      // panel closes itself.
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      expect(pill.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      __teardownMediaQueries();
+      mqlSpy.mockRestore();
+    }
+  });
+
   it("opens as a bottom sheet on mobile viewports", async () => {
     const prevWidth = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
@@ -1384,9 +1443,13 @@ describe("HkScrollProgressDock SCSS contract", () => {
     const panel = scss.match(/\.hk-scroll-progress-dock-jump\s*{[^}]*}/)?.[0] ?? "";
     expect(panel, "jump panel rule must exist").toBeTruthy();
     expect(panel).toContain("width: 264px");
-    // The mobile sheet spans the viewport — the pill-side strip width
-    // would strand the controls in a narrow column.
-    expect(scss).toContain(".hk-is-sheet &");
+    // The mobile sheet spans the viewport: the strip width AND its
+    // viewport clamp must both reset under `.hk-is-sheet` (the
+    // HkNotificationBell #1333 round-2 precedent — a surviving clamp
+    // shrinks the sheet body into a centred block with dead bands).
+    const sheet = scss.match(/\.hk-is-sheet &\s*{[^}]*}/)?.[0] ?? "";
+    expect(sheet, "sheet override rule must exist").toBeTruthy();
+    expect(sheet).toContain("max-width: none");
     expect(scss).toContain(".hk-scroll-progress-dock-jump-position");
     expect(scss).toContain(".hk-scroll-progress-dock-jump-row");
   });

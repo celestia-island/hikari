@@ -183,8 +183,10 @@ const HkScrollProgressDockJumpPanel = defineComponent({
   setup(props, { emit }) {
     const { t } = useI18n();
     // The field mirrors the live first-visible row until the user types
-    // (dirty), so scrubbing and the field agree without the caret
-    // fighting the sensing pass.
+    // (dirty). One-way on purpose — once typed, the field is the user's
+    // for the rest of this open (a fresh open re-syncs it); the SLIDER
+    // keeps mirroring the live band either way, so scrub and field can
+    // deliberately disagree after a manual edit.
     const dirty = ref(false);
     const jumpValue = ref(props.from);
     watch(() => props.from, (v) => {
@@ -295,6 +297,9 @@ const HkScrollProgressDockPill = defineComponent({
   setup(props) {
     const { t } = useI18n();
     const pillRef = ref<HTMLElement | null>(null);
+    /** The jump panel's wrapper inside the popover slot — the element
+     *  whose live `:hover` state proves the pointer owns the panel. */
+    const panelRootRef = ref<HTMLElement | null>(null);
     const open = ref(false);
     /** A click/tap PINS the panel: it survives the pointer leaving pill
      *  and panel, until Esc / outside click / a second pill click / a
@@ -307,11 +312,25 @@ const HkScrollProgressDockPill = defineComponent({
     const hoverCapable = useMediaQuery("(hover: hover) and (pointer: fine)");
     // The pill↔panel travel is not a hover gap (the panel anchors with
     // a 4px offset), but a sensing re-render can land mid-travel; the
-    // grace closes only when NEITHER surface holds the pointer after it
+    // grace closes only when NO surface owns the pointer after it
     // elapses. A pinned panel ignores it entirely.
     let hoverGrace: ReturnType<typeof setTimeout> | null = null;
     let pointerInPill = false;
     let pointerInPanel = false;
+    // Freshness gate on the flags: they only update on enter/leave
+    // events, which a STATIONARY pointer never fires — content moving
+    // out from under the pointer (a scroll, a list reload) leaves them
+    // stale with no event to correct them. Live `:hover` is the ground
+    // truth in hover-capable engines; the flags are trusted only while
+    // some pointer event is recent (R2 2026-11-30: the previous
+    // flag-only check admitted an "open, no owner" state that armed
+    // nothing and lingered until the next click).
+    let lastPointerActivity = 0;
+    const POINTER_FRESH_MS = HOVER_GRACE_MS / 2;
+
+    function stampPointer() {
+      lastPointerActivity = Date.now();
+    }
 
     function cancelHoverGrace() {
       if (hoverGrace !== null) {
@@ -319,39 +338,77 @@ const HkScrollProgressDockPill = defineComponent({
         hoverGrace = null;
       }
     }
+    /** Does the pointer currently own either surface? Live `:hover`
+     *  wins whenever it reads true (and resyncs the flags with the
+     *  truth); otherwise recently-stamped flags decide. */
+    function matchesHover(el: HTMLElement | null): boolean {
+      try {
+        return el?.matches(":hover") ?? false;
+      } catch {
+        // An engine without :hover matching keeps the flag path.
+        return false;
+      }
+    }
+    function hoverOwned(): boolean {
+      const pillHover = matchesHover(pillRef.value);
+      const panelHover = matchesHover(panelRootRef.value);
+      if (pillHover || panelHover) {
+        pointerInPill = pillHover;
+        pointerInPanel = panelHover;
+        return true;
+      }
+      const flagsFresh = Date.now() - lastPointerActivity <= POINTER_FRESH_MS;
+      return flagsFresh && (pointerInPill || pointerInPanel);
+    }
     function scheduleHoverClose() {
       if (pinned.value) return;
       cancelHoverGrace();
       hoverGrace = setTimeout(() => {
         hoverGrace = null;
-        if (!pinned.value && !pointerInPill && !pointerInPanel) open.value = false;
+        if (!pinned.value && !hoverOwned()) open.value = false;
       }, HOVER_GRACE_MS);
     }
     onBeforeUnmount(cancelHoverGrace);
     onBeforeUnmount(() => releaseMediaQuery("(hover: hover) and (pointer: fine)"));
+    // The band updating under an open unpinned panel (a scroll, a list
+    // reload) is exactly the event that can strand the pointer off both
+    // surfaces without any enter/leave — re-check ownership on it.
+    watch([() => props.from, () => props.to], () => {
+      if (open.value && !pinned.value) scheduleHoverClose();
+    });
 
     function onPillPointerEnter() {
       pointerInPill = true;
+      stampPointer();
       cancelHoverGrace();
       if (!open.value) {
         pinned.value = false;
-        if (hoverCapable.value) open.value = true;
+        if (hoverCapable.value) {
+          open.value = true;
+          // Arm the ownership check immediately: the open edge itself
+          // must not outlive the pointer that caused it.
+          scheduleHoverClose();
+        }
       }
     }
     function onPillPointerLeave() {
       pointerInPill = false;
+      stampPointer();
       scheduleHoverClose();
     }
     function onPanelEnter() {
       pointerInPanel = true;
+      stampPointer();
       cancelHoverGrace();
     }
     function onPanelLeave() {
       pointerInPanel = false;
+      stampPointer();
       scheduleHoverClose();
     }
     /** Click / tap / Enter / Space: toggle. Opening from a click pins. */
     function toggle() {
+      stampPointer();
       cancelHoverGrace();
       if (open.value && pinned.value) {
         open.value = false;
@@ -441,13 +498,18 @@ const HkScrollProgressDockPill = defineComponent({
             onMouseenter={onPanelEnter}
             onMouseleave={onPanelLeave}
           >
-            <HkScrollProgressDockJumpPanel
-              from={props.from}
-              to={props.to}
-              total={props.total}
-              onScrub={onScrub}
-              onCommit={onCommit}
-            />
+            {/* The wrapper carries the panel-root ref the ownership
+                check reads `:hover` off (the jump panel itself is the
+                slot body; the wrapper adds no chrome). */}
+            <div ref={panelRootRef}>
+              <HkScrollProgressDockJumpPanel
+                from={props.from}
+                to={props.to}
+                total={props.total}
+                onScrub={onScrub}
+                onCommit={onCommit}
+              />
+            </div>
           </HkPopover>
         </>
       );
@@ -634,6 +696,10 @@ export const HkScrollProgressDock = defineComponent({
     function jumpToRow(target: number): boolean {
       const vp = currentViewport;
       if (!vp) return false;
+      // Same overflow precondition as the sensing pass (the pill can be
+      // shown from a stale pass and the page shrink under it): nothing
+      // to travel when there is no overflow.
+      if (vp.scrollHeight <= vp.clientHeight + 1) return false;
       const band = vp.getBoundingClientRect();
       const active = activeRows(band);
       if (!active || active.rows.length === 0) return false;

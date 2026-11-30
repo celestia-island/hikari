@@ -105,8 +105,13 @@
   gap: var(--space-12, 12px);
   padding: var(--space-8, 8px);
 
+  /* The sheet form spans the viewport: the pill-side strip width AND
+   * its viewport clamp must both go, or the sheet body shrinks back to
+   * a centred ≤(100vw−2·gutter) block with dead bands on both sides
+   * (the HkNotificationBell sheet precedent, #1333 round 2). */
   .hk-is-sheet & {
-    width: auto;
+    width: 100%;
+    max-width: none;
   }
 }
 

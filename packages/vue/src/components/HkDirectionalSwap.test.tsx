@@ -244,23 +244,29 @@ describe("HkDirectionalSwap", () => {
   /** Model the grid cell's REAL geometry in a DOM with no layout engine
    *  (the stub above returns constants, which is exactly how the first
    *  cut of the tween shipped green and never ran in a browser):
-   *   - the host renders at the ROW's height — the tallest generation
-   *     present in the cell (`natural` by `data-swap-key`; the leaving
-   *     copy counts until Vue removes it);
+   *   - the host renders at its ROW's height — the tallest generation
+   *     present in ITS OWN cell (`natural` by `data-swap-key`; the
+   *     leaving copy counts until Vue removes it), scoped through the
+   *     element's own cell so two instances in one document never see
+   *     each other's items;
    *   - an item renders at that row height too, because grid items
    *     STRETCH (`align-self: normal`) — EXCEPT while its inline
    *     `align-self` is `start`, when it renders at its own content
    *     height. That is the only read that yields the incoming
    *     generation's own height, and the component must take it.
+   *   - while the host is ARMED (`data-height-anim`), a browser renders
+   *     the tween's animated value, not the row: `rendered` supplies it
+   *     (null/unset = no armed model, the row stands in).
    *  Host reads are counted into `hostReads` as above. Returns restore. */
-  function stubGrid(natural: Record<string, number>): () => void {
+  function stubGrid(natural: Record<string, number>, rendered?: () => number | null): () => void {
     const proto = HTMLElement.prototype;
     const shadow = Object.getOwnPropertyDescriptor(proto, "offsetHeight");
     hostReads.count = 0;
-    const row = (): number => {
+    const row = (el: HTMLElement): number => {
+      const cell = el.classList.contains("hk-dswap-item") ? el.parentElement : el;
       let tallest = 0;
-      for (const el of document.querySelectorAll<HTMLElement>(".hk-dswap-item")) {
-        tallest = Math.max(tallest, natural[el.dataset.swapKey ?? ""] ?? 0);
+      for (const it of cell?.querySelectorAll<HTMLElement>(":scope > .hk-dswap-item") ?? []) {
+        tallest = Math.max(tallest, natural[it.dataset.swapKey ?? ""] ?? 0);
       }
       return tallest;
     };
@@ -268,10 +274,14 @@ describe("HkDirectionalSwap", () => {
       configurable: true,
       get(this: HTMLElement) {
         if (this.classList.contains("hk-dswap-item")) {
-          return this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row();
+          return this.style.alignSelf === "start" ? (natural[this.dataset.swapKey ?? ""] ?? 0) : row(this);
         }
         hostReads.count += 1;
-        return row();
+        if (this.hasAttribute("data-height-anim") && rendered) {
+          const animated = rendered();
+          if (animated !== null) return animated;
+        }
+        return row(this);
       },
     });
     return () => {
@@ -295,7 +305,10 @@ describe("HkDirectionalSwap", () => {
    *  moment Vue reads a field the wrapper does not shadow, and Vue's
    *  frame callback dies with it (that side then never settles, and the
    *  1500ms watchdog is what "releases" — a green pin with the wrong
-   *  cause). The duration is written in SECONDS: Vue's `toMs` parses
+   *  cause). The fake mirrors the sheet's property list (`opacity` AND
+   *  `transform`, both transitioned by the real `enter-active` /
+   *  `leave-active` rules) so Vue derives the same `hasTransform` it
+   *  would live. The duration is written in SECONDS: Vue's `toMs` parses
    *  `transitionDuration` by dropping the last character and reading the
    *  rest as a number of seconds (`"0.3s"` → 300), so a `"600ms"` reads
    *  as `NaN` and the side resolves at once — which is also why
@@ -309,7 +322,7 @@ describe("HkDirectionalSwap", () => {
       return {
         transitionDuration: `${ms / 1000}s`,
         transitionDelay: "0s",
-        transitionProperty: "opacity",
+        transitionProperty: "opacity, transform",
         animationDuration: "0s",
         animationDelay: "0s",
       } as unknown as CSSStyleDeclaration;
@@ -418,11 +431,13 @@ describe("HkDirectionalSwap", () => {
       expect(host.hasAttribute("data-height-anim")).toBe(true);
       expect(writes).toEqual(["240px", "100px"]);
       // MUT:swap-height-unstretch-restored — the un-stretch is a read
-      // aid, not a style: the item carries no inline `align-self`
-      // afterwards (a leftover would take the item out of the cell's
-      // stretch for the rest of the exchange and show the band).
+      // aid, not a style: the item is put back exactly as it was (no
+      // inline `align-self` when it arrived with none; a leftover would
+      // take the item out of the cell's stretch for the rest of the
+      // exchange and show the band).
       const incoming = [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "source")!;
       expect(incoming.style.alignSelf).toBe("");
+      expect(incoming.style.getPropertyValue("align-self")).toBe("");
       // MUT:swap-height-flush — the forced layout BETWEEN the two writes
       // is what establishes the freeze as the transition's before-value.
       // The two writes are synchronous neighbours, so nothing else can
@@ -662,15 +677,19 @@ describe("HkDirectionalSwap", () => {
 
   // MUT:swap-height-followup-current — a faster follow-up swap arrives
   // while the first exchange is mid-tween: Vue cancels the interrupted
-  // enter (the release runs), and the fresh exchange must freeze at the
-  // cell's CURRENT rendered height via offsetHeight — never a remembered
-  // start value. The moving `current` stub stands in for the live layout
-  // height this DOM cannot compute; the write sequence pins it exactly:
-  // freeze, target, cancel-release, re-freeze at the current height,
-  // re-target.
+  // enter, and the fresh exchange must freeze at the cell's CURRENT
+  // RENDERED height — the animated mid-state — never the row and never a
+  // remembered start. Under the real grid that read is only true while
+  // the tween is still armed: a cancel that releases drops the host to
+  // `auto`, which is the ROW (the taller copy still in the cell), and
+  // the follow-up freezes there — 240px → 240px, the tween dead (R2 of
+  // the first cut measured exactly that). `stubGrid`'s `rendered` stands
+  // in for the animated value a browser would render while armed; the
+  // write sequence pins it exactly: freeze, target, re-freeze at the
+  // mid-state, re-target — with no release in between.
   it("a follow-up exchange freezes at the current rendered height, not the old start", async () => {
-    let current = 100;
-    const restore = stubLayout(() => current, () => 240);
+    let current: number | null = null;
+    const restore = stubGrid({ preview: 240, source: 100 }, () => current);
     const writes: string[] = [];
     try {
       const key = ref("preview");
@@ -691,22 +710,114 @@ describe("HkDirectionalSwap", () => {
           descSet.call(host.style, v);
         },
       });
-      // First exchange.
+      // First exchange: from rest (240) down to the source pane (100).
       key.value = "source";
       await nextTick();
       await nextTick();
-      // Follow-up swap: Vue cancels the interrupted enter — the release
-      // writes "" — then the before-leave hook reads the CURRENT stubbed
-      // height and the fresh exchange freezes there before its target.
-      // The full sequence pins all of it.
-      current = 150;
+      // Follow-up swap mid-tween: the host is armed and rendering 170.
+      // Vue cancels the interrupted enter (the tween stays armed), the
+      // before-leave hook reads the animated 170, and the fresh exchange
+      // freezes there before its target (the preview pane's own 240).
+      current = 170;
       key.value = "preview";
       await nextTick();
       await nextTick();
       expect(host.hasAttribute("data-height-anim")).toBe(true);
-      expect(writes).toEqual(["100px", "240px", "", "150px", "240px"]);
+      expect(writes).toEqual(["240px", "100px", "170px", "240px"]);
     } finally {
       restore();
+    }
+  });
+
+  // MUT:swap-height-back-and-forth — the reader toggles back to the
+  // pane they just left before the exchange settles. Vue cancels the
+  // interrupted enter, then FINISHES the first copy's leave (a keyed swap
+  // mounts a fresh element for the returning key; its old copy is removed
+  // at once — `leave-cancelled` never fires here, measured) and enters
+  // the fresh one. The cancel must not release: the second freeze has to
+  // read the animated mid-state. `slowSide("enter")` keeps the source
+  // pane's enter running so the exchange is genuinely mid-flight when the
+  // toggle returns; the sequence pins no release between the exchanges.
+  it("a back-and-forth toggle re-freezes at the mid-state through a cancelled enter", async () => {
+    const restoreSlow = slowSide("enter", 600);
+    let current: number | null = null;
+    const restore = stubGrid({ preview: 240, source: 100 }, () => current);
+    try {
+      const key = ref("preview");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      const { writes, restore: unspy } = spyHeightWrites(host);
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(writes).toEqual(["240px", "100px"]);
+      current = 170;
+      key.value = "preview";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim"), "armed across the cancelled leave").toBe(true);
+      expect(writes).toEqual(["240px", "100px", "170px", "240px"]);
+      // The returning pane (a fresh element) is live: never inert, never
+      // hidden — the leaving copy's dead-content marks die with it.
+      const back = [...container.querySelectorAll<HTMLElement>(".hk-dswap-item")].find((el) => el.dataset.swapKey === "preview")!;
+      expect(back.hasAttribute("inert")).toBe(false);
+      expect(back.getAttribute("aria-hidden")).toBeNull();
+      unspy();
+    } finally {
+      restore();
+      restoreSlow();
+    }
+  });
+
+  // MUT:swap-height-teardown-releases — the other half of the bargain:
+  // a tween kept armed through cancelled hooks must release when the
+  // Transition itself goes away, or a host that flips to `disabled`
+  // mid-exchange freezes the height for good (no exchange hook ever
+  // runs again in that branch). Vue's `onVnodeBeforeUnmount` on the
+  // Transition is the signal.
+  it("releases the armed tween when the host flips to disabled mid-exchange", async () => {
+    const restoreSlow = slowSide("enter", 600);
+    const restore = stubGrid({ preview: 240, source: 100 });
+    try {
+      const key = ref("preview");
+      const disabled = ref(false);
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () =>
+          h(HkDirectionalSwap, { swapKey: key.value, animateHeight: true, disabled: disabled.value }, () => [h("p", key.value)]),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      await settle();
+      const host = container.querySelector<HTMLElement>(".hk-dswap")!;
+      key.value = "source";
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(true);
+      expect(host.style.height).toBe("100px");
+      disabled.value = true;
+      await nextTick();
+      await nextTick();
+      expect(host.hasAttribute("data-swap-disabled")).toBe(true);
+      expect(host.hasAttribute("data-height-anim"), "height left armed after the Transition went away").toBe(false);
+      expect(host.style.height).toBe("");
+      // And the disabled branch still swaps synchronously at auto height
+      // (no hooks there, so nothing arms again).
+      key.value = "preview";
+      await nextTick();
+      expect(host.hasAttribute("data-height-anim")).toBe(false);
+      expect(host.style.height).toBe("");
+    } finally {
+      restore();
+      restoreSlow();
     }
   });
 

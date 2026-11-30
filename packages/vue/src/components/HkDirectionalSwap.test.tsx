@@ -345,9 +345,8 @@ describe("HkDirectionalSwap", () => {
    *  moment Vue reads a field the wrapper does not shadow, and Vue's
    *  frame callback dies with it (that side then never settles, and the
    *  1500ms watchdog is what "releases" — a green pin with the wrong
-   *  cause). The fake mirrors the sheet's property list (`opacity` AND
-   *  `transform`, both transitioned by the real `enter-active` /
-   *  `leave-active` rules) so Vue derives the same `hasTransform` it
+   *  cause). The fake lists both properties the sheet transitions
+   *  (`opacity, transform`) so Vue parses the same property list it
    *  would live. The duration is written in SECONDS: Vue's `toMs` parses
    *  `transitionDuration` by dropping the last character and reading the
    *  rest as a number of seconds (`"0.3s"` → 300), so a `"600ms"` reads

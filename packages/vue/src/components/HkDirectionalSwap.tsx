@@ -67,6 +67,16 @@
  *    tests were green because happy-dom has no layout and the stubbed
  *    heights ignored the stretch; they now model the grid (see the
  *    `stubGrid` pins).
+ *  - Two contracts the tween assumes of its host. (a) The item's box is
+ *    the component's: an explicit `height`/`min-height` on
+ *    `.hk-dswap-item` defeats the un-stretched read (see
+ *    `readUnstretchedHeight`) — hosts size the pane, the item's child.
+ *    (b) The host is BORDER-BOX with no padding or border of its own:
+ *    `offsetHeight` is a border-box figure and is written into
+ *    `height`, which under `box-sizing: content-box` is the content box
+ *    — a padded or bordered `.hk-dswap` would offset the tween by its
+ *    box extra (the docs shell's host is border-box with neither, so
+ *    the target path is exact).
  */
 
 import { defineComponent, onBeforeUnmount, ref, Transition, watch, type PropType, type VNode } from "vue";
@@ -121,6 +131,14 @@ export function resolveSwapDirection(
  * arrived with survives. Exported for its own pin: the swap creates the
  * item in the same tick its enter hook reads it, so no test can hand it
  * a prior inline style through the component.
+ *
+ * CONTRACT: the item's box belongs to the component. Un-stretching
+ * defeats the ROW, not an explicit box — a host that pins `height` or
+ * `min-height` on `.hk-dswap-item` itself makes every read the row and
+ * the tween a no-op again (measured, Chrome 155: item `height: 240px` →
+ * stretched 240 / un-stretched 240). Hosts size the PANE (the item's
+ * child); that is where the docs shell's band-fill lives, and the read
+ * runs before its attribute exists.
  */
 export function readUnstretchedHeight(item: HTMLElement): number {
   const prior = item.style.getPropertyValue("align-self");

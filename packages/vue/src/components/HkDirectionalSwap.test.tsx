@@ -219,9 +219,10 @@ describe("HkDirectionalSwap", () => {
   // makes — fractional, un-rounded) and NOT `offsetHeight`: a mutant
   // that reverts ALL the tween's reads to the integer-rounded read hits
   // the real (0) value, fails the unreadable-height guard, and never
-  // arms — the fractional pin goes red. (A partial revert of the flush
-  // read alone is not observable through the writes; the flush pin's
-  // read-count covers that one.) The tween's writes are SYNCHRONOUS inside the enter
+  // arms — the fractional pin goes red (MUT:swap-height-fractional-targets,
+  // below). (A partial revert of the flush read alone is not observable
+  // through the writes; the flush pin's read-count covers that one —
+  // MUT:swap-height-flush, below.) The tween's writes are SYNCHRONOUS inside the enter
   // hook (no animation frames by design — frames starve in background
   // tabs and automation), so armed-and-targeted is observable one tick
   // after the swap and released after the exchange's settle.
@@ -904,8 +905,9 @@ describe("HkDirectionalSwap", () => {
       // The RELEASE side is what the first cut got wrong: its guard
       // compared the read-back (re-serialised) height against the write
       // exactly and never cleared, stranding the host at a fractional
-      // height for good. The half-pixel tolerance must come off here —
-      // assert the outcome, not the armed state.
+      // height for good. The guard must come off here — assert the
+      // outcome, not the armed state (MUT:swap-height-fractional-targets,
+      // which is this test's own id).
       await vi.waitFor(() => expect(host.hasAttribute("data-height-anim")).toBe(false), { timeout: 1000 });
       expect(host.style.height, "the release must come off at a genuine fractional height").toBe("");
       unspy();

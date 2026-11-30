@@ -305,9 +305,11 @@ export default defineComponent({
       host.setAttribute("data-height-anim", "");
       host.style.height = `${target}px`;
       // Remember what the STORE says our own write is, not what we passed
-      // it: a style declaration parses and re-serialises at set time
-      // (Chromium snaps heights to its 1/64px LayoutUnit grid, happy-dom
-      // rounds to 6dp), so `${target}px` can read back as `188.726563px`.
+      // it: a style declaration parses and re-serialises at set time, so
+      // `${target}px` need not come back byte-identical (`188.7265625px`
+      // reads back as `188.726563px` under happy-dom; a browser's own
+      // re-serialisation is whatever it is — the point of reading the
+      // value BACK is that this code does not have to know which).
       // The read is SYNCHRONOUS — a declaration list, not a computed
       // style — so no layout or frame is involved. Comparing the release
       // against the read-back puts BOTH sides through the same serialiser:
@@ -346,9 +348,10 @@ export default defineComponent({
       // armed=false while the explicit height is still set (R7).
       // Exact compare, against the value the STORE itself reported for our
       // write at arm time (`armedHeight` is read back, not the string we
-      // passed): both sides come out of the same serialiser, so the store's
-      // re-serialisation (Chromium's 1/64px grid, happy-dom's 6dp) cancels
-      // instead of making our own write look foreign. Equality is therefore
+      // passed): both sides come out of the same serialiser, so whatever
+      // the store does to our string cancels instead of making our own
+      // write look foreign. (The exact re-serialisation is engine-specific
+      // and unmeasured here by design — this code does not depend on it.) Equality is therefore
       // the right test — a tolerance would silently swallow a host's own
       // sub-pixel write. (An unreadable value — `""`, NaN — compares false
       // and the explicit height stays; that branch is unreachable through

@@ -419,5 +419,9 @@
   "hikari::mdEditor.markdown": "Markdown",
   "hikari::mdEditor.plain": "نص عادي",
   "hikari::masterDetail.close": "إغلاق",
-  "hikari::masterDetail.emptyTitle": "لم يتم تحديد أي شيء"
+  "hikari::masterDetail.emptyTitle": "لم يتم تحديد أي شيء",
+  "hikari::scrollProgress.jumpTitle": "الانتقال إلى صف",
+  "hikari::scrollProgress.jumpGo": "انتقل",
+  "hikari::scrollProgress.jumpRowLabel": "صف",
+  "hikari::scrollProgress.jumpSliderLabel": "موضع التمرير"
 }

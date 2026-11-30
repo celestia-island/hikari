@@ -419,5 +419,9 @@
   "hikari::mdEditor.markdown": "Markdown",
   "hikari::mdEditor.plain": "Klartext",
   "hikari::masterDetail.close": "Schließen",
-  "hikari::masterDetail.emptyTitle": "Nichts ausgewählt"
+  "hikari::masterDetail.emptyTitle": "Nichts ausgewählt",
+  "hikari::scrollProgress.jumpTitle": "Zu Zeile springen",
+  "hikari::scrollProgress.jumpGo": "Springen",
+  "hikari::scrollProgress.jumpRowLabel": "Zeile",
+  "hikari::scrollProgress.jumpSliderLabel": "Scrollposition"
 }

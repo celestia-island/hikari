@@ -25,6 +25,7 @@ import HkScrollProgressDock, {
   type HkScrollProgressRegistrar,
 } from "./HkScrollProgressDock";
 import { setLocale } from "../i18n/context";
+import { __teardownMediaQueries } from "../runtime/useMediaQuery";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 const rects: Array<ReturnType<typeof vi.spyOn>> = [];
@@ -1103,6 +1104,247 @@ describe("HkCardList scroll-progress registration", () => {
 });
 
 
+// ── Jump surface (user direction 2026-11-30) ─────────────────────────
+// The pill is a real trigger now: hover/click opens a popover (mobile:
+// sheet) with the band, a scrub slider and a row field; the pill
+// captures its own clicks (no pass-through to the rows underneath).
+describe("HkScrollProgressDock jump surface", () => {
+  /** Like mountScroller, but the viewport's scrollTop is SETTABLE (the
+   *  jump executor writes it — strict-mode assignment throws on a
+   *  getter-only override) and the helpers target the teleported
+   *  popover panel. Geometry stubs mirror stubRows/stubRootRect but
+   *  re-derive from the CURRENT scroll cell on every call. */
+  function mountInteractive(rowsCount: number, total?: number) {
+    let top = 0;
+    const List = makeList({ rows: rowsCount, total });
+    const Wrapper = defineComponent({
+      setup() {
+        return () =>
+          h(HkScrollContainer, {}, {
+            default: () => h(HkScrollProgressDock, {}, { default: () => h(List) }),
+          });
+      },
+    });
+    const container = mountTree(h(Wrapper));
+    const viewport = container.querySelector<HTMLElement>(".hk-scroll-container-viewport");
+    if (!viewport) throw new Error("container did not render its viewport");
+    Object.defineProperties(viewport, {
+      scrollHeight: { configurable: true, get: () => 2000 },
+      clientHeight: { configurable: true, get: () => 400 },
+      scrollWidth: { configurable: true, get: () => 300 },
+      clientWidth: { configurable: true, get: () => 300 },
+      scrollLeft: { configurable: true, get: () => 0, set: () => {} },
+      scrollTop: {
+        configurable: true,
+        get: () => top,
+        set: (v: number) => {
+          top = v;
+        },
+      },
+    });
+    rects.push(vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, right: 300, bottom: 400, width: 300, height: 400, x: 0, y: 0,
+    } as DOMRect));
+    return {
+      container,
+      viewport,
+      top: () => top,
+      pill: () => {
+        const pill = container.querySelector<HTMLElement>(".hk-scroll-progress-dock");
+        if (!pill) throw new Error("pill missing");
+        return pill;
+      },
+      panel: () => document.querySelector<HTMLElement>(".hk-scroll-progress-dock-jump"),
+      dialog: () => document.querySelector<HTMLElement>(".hk-popover-panel"),
+      field: () => document.querySelector<HTMLInputElement>(".hk-scroll-progress-dock-jump .hk-number-input-field"),
+      go: () => document.querySelector<HTMLButtonElement>(".hk-scroll-progress-dock-jump .hk-btn"),
+      slider: () => document.querySelector<HTMLElement>(".hk-scroll-progress-dock-jump .hk-slider"),
+      /** 40px rows stacked from the content top; the registered root
+       *  (the list's wrapper div) spans the whole content. */
+      stubGeometry(cur: number) {
+        container.querySelectorAll<HTMLElement>("tr").forEach((row, i) => {
+          const rtop = i * 40 - cur;
+          rects.push(vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+            left: 0, top: rtop, right: 100, bottom: rtop + 40, width: 100, height: 40, x: 0, y: rtop,
+          } as DOMRect));
+        });
+        const table = container.querySelector<HTMLElement>(".probe-table");
+        if (!table) throw new Error("probe table missing");
+        rects.push(vi.spyOn(table.parentElement!, "getBoundingClientRect").mockReturnValue({
+          left: 0, top: -cur, right: 100, bottom: 2000 - cur, width: 100, height: 2000, x: 0, y: -cur,
+        } as DOMRect));
+      },
+      async scrollPass() {
+        viewport.dispatchEvent(new Event("scroll"));
+        await flushSense();
+      },
+      async openByClick() {
+        this.pill().click();
+        await flushSense();
+      },
+    };
+  }
+
+  it("is a real trigger: role, aria wiring, and it keeps its own clicks", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    const pill = sc.pill();
+    expect(pill.getAttribute("role")).toBe("button");
+    expect(pill.getAttribute("tabindex")).toBe("0");
+    expect(pill.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(pill.getAttribute("aria-label")).toBe("Jump to row");
+    // The old bug shape: the pill was pointer-events:none, so a click on
+    // it LANDED on the row underneath (an app copy-toast fired from a
+    // pill click). The pill now targets itself — the row listener is
+    // never reached, and the pill's own toggle runs instead.
+    const row = sc.container.querySelector("tr")!;
+    const rowClick = vi.fn();
+    row.addEventListener("click", rowClick);
+    pill.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await nextTick();
+    expect(rowClick).not.toHaveBeenCalled();
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    // The jump panel mounts in the overlay root (the popover's
+    // teleport), never inside the list.
+    expect(sc.panel()).not.toBeNull();
+    expect(sc.container.contains(sc.panel()!)).toBe(false);
+    row.removeEventListener("click", rowClick);
+  });
+
+  it("jumps via the row field + Go button and closes on commit", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    const input = sc.field();
+    expect(input).not.toBeNull();
+    input!.value = "12";
+    input!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    // Row 12's top edge at the viewport top: scrollTop = (12-1)*40.
+    expect(sc.top()).toBe(11 * 40);
+    // The commit closes the surface so the destination is visible.
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Enter in the panel commits the field value too", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "7";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.panel()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
+    expect(sc.top()).toBe(6 * 40);
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("clamps the jump to the loaded rows (a declared total is not scrollable yet)", async () => {
+    const sc = mountInteractive(40, 500);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    sc.field()!.value = "400";
+    sc.field()!.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    sc.go()!.click();
+    await nextTick();
+    // Row 400 does not exist: the jump parks at the last loaded row.
+    expect(sc.top()).toBe(39 * 40);
+  });
+
+  it("jumps live while the slider scrubs and keeps the panel open", async () => {
+    const sc = mountInteractive(40, 40);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    const track = sc.slider();
+    expect(track).not.toBeNull();
+    rects.push(vi.spyOn(track!, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, right: 200, bottom: 18, width: 200, height: 18, x: 0, y: 0,
+    } as DOMRect));
+    track!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 100, pointerId: 1, pointerType: "mouse" }));
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1 }));
+    await nextTick();
+    // The scrub jumped the band (mid-rail press of a 40-row list lands
+    // past the first row) and the panel is STILL open — the drag is the
+    // travel; dismissing it under the pointer would fight the gesture.
+    expect(sc.top()).toBeGreaterThan(0);
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("Escape closes the pinned panel", async () => {
+    const sc = mountInteractive(40, 340);
+    sc.stubGeometry(0);
+    await sc.scrollPass();
+    await sc.openByClick();
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("true");
+    sc.dialog()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(sc.pill().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens as a bottom sheet on mobile viewports", async () => {
+    const prevWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    try {
+      const sc = mountInteractive(40, 340);
+      sc.stubGeometry(0);
+      await sc.scrollPass();
+      await sc.openByClick();
+      const dialog = sc.dialog()!;
+      expect(dialog.classList.contains("hk-is-sheet")).toBe(true);
+      // The sheet carries a scrim (tap to dismiss); the anchored panel
+      // has none.
+      expect(document.querySelector(".hk-popover-scrim")).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: prevWidth });
+    }
+  });
+
+  it("hover opens immediately, survives the pill↔panel trip, closes on leave", async () => {
+    // Reset the shared matchMedia registry, then stub hover-capable for
+    // THIS test (the pill's useMediaQuery("(hover: hover)…") reads it at
+    // setup; happy-dom's default answer is false = touch-like).
+    __teardownMediaQueries();
+    const mqlSpy = vi.spyOn(window, "matchMedia").mockImplementation(((query: string) => ({
+      matches: query === "(hover: hover) and (pointer: fine)",
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia);
+    try {
+      const sc = mountInteractive(40, 340);
+      sc.stubGeometry(0);
+      await sc.scrollPass();
+      const pill = sc.pill();
+      // Enter: opens IMMEDIATELY (no delay), unpinned.
+      pill.dispatchEvent(new PointerEvent("pointerenter"));
+      await nextTick();
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+      expect(sc.panel()).not.toBeNull();
+      // Leaving the pill starts the grace; entering the panel cancels
+      // it — the pointer trip pill→panel never closes the surface.
+      pill.dispatchEvent(new PointerEvent("pointerleave"));
+      sc.dialog()!.dispatchEvent(new MouseEvent("mouseenter"));
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      expect(pill.getAttribute("aria-expanded")).toBe("true");
+      // Leaving both surfaces closes after the grace.
+      sc.dialog()!.dispatchEvent(new MouseEvent("mouseleave"));
+      await new Promise((resolve) => setTimeout(resolve, 220));
+      expect(pill.getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      __teardownMediaQueries();
+      mqlSpy.mockRestore();
+    }
+  });
+});
+
 // ── SCSS contract (textual pins — happy-dom does not lay out) ────────
 // The house style pins sheet claims with readFileSync probes
 // (HkButton.test.tsx icon-only precedent): these guard the paint
@@ -1120,7 +1362,33 @@ describe("HkScrollProgressDock SCSS contract", () => {
     const rule = scss.match(/\.hk-scroll-progress-dock\s*{[^}]*}/)?.[0] ?? "";
     expect(rule, "pill rule must exist").toBeTruthy();
     expect(rule).toContain("transition: opacity 200ms ease");
-    expect(rule).toContain("pointer-events: none");
+    // The pill is the jump surface's trigger (2026-11-30): it captures
+    // its own clicks — the old decorative pass-through let them land on
+    // whatever row sat underneath (an app copy-toast fired from a pill
+    // click) — and hover must be able to surface it at all.
+    expect(rule).toContain("pointer-events: auto");
+    expect(rule).toContain("cursor: pointer");
+  });
+
+  it("reveals the idle pill on hover, keyboard focus and an open panel", () => {
+    // Idle is opacity 0 but must stay findable: the trigger affordance
+    // works without a prior scroll. (The combined selector is matched
+    // directly — the pill rule slice stops at its first nested block.)
+    const reveal = scss.match(/&:hover,\s*&:focus-visible,\s*&\.is-open\s*{[^}]*}/)?.[0] ?? "";
+    expect(reveal, "hover/focus/open reveal rule must exist").toBeTruthy();
+    expect(reveal).toContain("opacity: 1");
+    expect(scss).toContain("&:focus-visible {\n    outline: 2px solid var(--hi-border-color-focus");
+  });
+
+  it("carries the jump panel styles (strip width, sheet-agnostic body)", () => {
+    const panel = scss.match(/\.hk-scroll-progress-dock-jump\s*{[^}]*}/)?.[0] ?? "";
+    expect(panel, "jump panel rule must exist").toBeTruthy();
+    expect(panel).toContain("width: 264px");
+    // The mobile sheet spans the viewport — the pill-side strip width
+    // would strand the controls in a narrow column.
+    expect(scss).toContain(".hk-is-sheet &");
+    expect(scss).toContain(".hk-scroll-progress-dock-jump-position");
+    expect(scss).toContain(".hk-scroll-progress-dock-jump-row");
   });
 
   it("hangs bottom-center with the safe-area inset and the autotag z-tier", () => {

@@ -423,5 +423,9 @@
   "hikari::mdEditor.markdown": "Markdown",
   "hikari::mdEditor.plain": "纯文本",
   "hikari::masterDetail.close": "关闭",
-  "hikari::masterDetail.emptyTitle": "未选择任何内容"
+  "hikari::masterDetail.emptyTitle": "未选择任何内容",
+  "hikari::scrollProgress.jumpTitle": "跳转到指定行",
+  "hikari::scrollProgress.jumpGo": "跳转",
+  "hikari::scrollProgress.jumpRowLabel": "行号",
+  "hikari::scrollProgress.jumpSliderLabel": "滚动位置"
 }

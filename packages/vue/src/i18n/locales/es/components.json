@@ -419,5 +419,9 @@
   "hikari::mdEditor.markdown": "Markdown",
   "hikari::mdEditor.plain": "Texto sin formato",
   "hikari::masterDetail.close": "Cerrar",
-  "hikari::masterDetail.emptyTitle": "Nada seleccionado"
+  "hikari::masterDetail.emptyTitle": "Nada seleccionado",
+  "hikari::scrollProgress.jumpTitle": "Ir a la fila",
+  "hikari::scrollProgress.jumpGo": "Ir",
+  "hikari::scrollProgress.jumpRowLabel": "Fila",
+  "hikari::scrollProgress.jumpSliderLabel": "Posición"
 }

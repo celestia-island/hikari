@@ -63,10 +63,12 @@ bundle partage :
   hub en interne ; la surface publique des hooks ne change pas, les
   consommateurs existants héritent de l'historique et de l'écriture honnête
   sans une ligne modifiée.
-- **Les consommateurs hors Vue** (les gestionnaires délégués au DOM du shell
-  de documentation lagrange) — importent `getClipboardHub` directement.
-  Même instance que chaque hook Vue de la page : un historique, une séquence
-  d'écriture.
+- **Les consommateurs hors Vue** — importent `getClipboardHub` directement
+  et tiennent la même instance que chaque hook Vue de la page : un
+  historique, une séquence d'écriture. (Les gestionnaires délégués au DOM du
+  shell de documentation lagrange atteignent le même singleton via le hook
+  `useClipboardWithToast` — le hub le porte — ; un hôte peut passer par
+  l'une ou l'autre porte.)
 - **Les runtimes vanilla embarqués** (scripts inline incapables d'importer un
   bundle) — embarquent la même séquence d'écriture avec le même contrat, et
   la divergence est documentée aux deux bouts (voir

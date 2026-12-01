@@ -86,7 +86,17 @@ const historyRing: ClipboardEntry[] = [];
 const listeners = new Set<() => void>();
 
 function notify(): void {
-  for (const listener of listeners) listener();
+  // A broken consumer must never take down the shared bus (the pageLifecycle
+  // idiom): one throwing listener must not reject the write promise that
+  // `copy` returned — a landed write would then surface NO feedback at all —
+  // and must not starve the listeners registered after it.
+  for (const listener of listeners) {
+    try {
+      listener();
+    } catch {
+      // Deliberately swallowed: subscriber bugs stay in the subscriber.
+    }
+  }
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   SOLAR_GLOBE_MAP_HEIGHT,
   SOLAR_GLOBE_MAP_WIDTH,
   buildSolarGlobeMapSvg,
+  globePointAt,
   projectToEquirectangular,
   solarGlobeMapDataUrl,
 } from "./solarGlobeMap";
@@ -15,6 +16,36 @@ describe("projectToEquirectangular", () => {
     expect(projectToEquirectangular(90, 180)).toEqual([1024, 0]);
     expect(projectToEquirectangular(-90, -180)).toEqual([0, 512]);
     expect(projectToEquirectangular(31.2, 121.5)[0]).toBeCloseTo(857.6, 0);
+  });
+});
+
+describe("globePointAt", () => {
+  const DEG = Math.PI / 180;
+
+  it("puts longitude 0 at azimuth +90 (the texture's central meridian)", () => {
+    const [x, , z] = globePointAt(0, 0, 1);
+    expect((Math.atan2(x, z) / DEG + 360) % 360).toBeCloseTo(90, 6);
+  });
+
+  it("keeps latitude on the sphere's Y axis", () => {
+    const [, yEq] = globePointAt(0, 0, 1);
+    const [, yN] = globePointAt(45, 0, 1);
+    const [, yS] = globePointAt(-90, 123, 2);
+    expect(yEq).toBeCloseTo(0, 9);
+    expect(yN).toBeCloseTo(Math.SQRT1_2, 6);
+    expect(yS).toBeCloseTo(-2, 9);
+  });
+
+  it("honors the radius (markers ride the given sphere)", () => {
+    const [x, y, z] = globePointAt(18, 73, 1.004);
+    expect(Math.hypot(x, y, z)).toBeCloseTo(1.004, 9);
+  });
+
+  it("clamps latitude to the poles instead of leaving the sphere", () => {
+    const [, yN] = globePointAt(120, 0, 1);
+    const [, yS] = globePointAt(-120, 73, 1);
+    expect(yN).toBeCloseTo(1, 9);
+    expect(yS).toBeCloseTo(-1, 9);
   });
 });
 

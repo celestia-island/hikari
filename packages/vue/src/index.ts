@@ -364,6 +364,18 @@ export {
 export { deriveSemanticPalette, CANONICAL_SEMANTIC, contrastRatio, hueDistance, rgbToOklch, oklchToRgb } from "./theme/semanticPalette";
 export type { SemanticPalette, SemanticFills, OKLCH } from "./theme/semanticPalette";
 
+// The globe base map (the borderless world-plate stencil the solar zone
+// picker rasterizes onto its sphere) + the shared lat/lng → surface
+// conversion. Hosts that build marker content on HkBoard3D (a traffic
+// globe, a fleet map) reuse the SAME map and alignment the picker uses,
+// instead of each shipping its own world image and projection.
+export {
+  SOLAR_GLOBE_MAP_WIDTH,
+  SOLAR_GLOBE_MAP_HEIGHT,
+  solarGlobeMapDataUrl,
+  globePointAt,
+} from "./theme/solarGlobeMap";
+
 // Wallpaper logic layer (ported from shittim-chest). The pack, the brand map
 // and the pipeline registry arrive as host registrations.
 export {

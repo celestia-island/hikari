@@ -195,7 +195,10 @@ export function solarGlobeMapDataUrl(): string {
 /** Surface position [x, y, z] of a geographic point on the base-map
  *  sphere (hikari's own globe renderer and any board page that pins
  *  markers to the map). Pure math — no three import, so callers hand
- *  the tuple to `new THREE.Vector3(...)` themselves.
+ *  the tuple to `new THREE.Vector3(...)` themselves. (No relation to
+ *  the components crate's `globe_point_at` — that one projects a
+ *  lat/lng onto the picker's 2-D orthographic SCREEN disc; this one is
+ *  the sphere's 3-D surface coordinate.)
  *
  *  The convention is THE globe's texture alignment (solarTimeZones.ts,
  *  measured against the installed three by solarGlobeAlignment.test.ts):

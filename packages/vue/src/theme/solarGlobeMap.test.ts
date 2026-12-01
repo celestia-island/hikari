@@ -42,8 +42,10 @@ describe("globePointAt", () => {
   });
 
   it("clamps latitude to the poles instead of leaving the sphere", () => {
-    const [, y] = globePointAt(120, 0, 1);
-    expect(y).toBeCloseTo(1, 9);
+    const [, yN] = globePointAt(120, 0, 1);
+    const [, yS] = globePointAt(-120, 73, 1);
+    expect(yN).toBeCloseTo(1, 9);
+    expect(yS).toBeCloseTo(-1, 9);
   });
 });
 

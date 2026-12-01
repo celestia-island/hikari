@@ -27,7 +27,10 @@ import { HkPlaceholderMarquee } from "./HkPlaceholderMarquee";
  * re-introduced once by an upstreaming wave and reported again on
  * 2026-08-25). The state stays reachable via the tap popover and the
  * compact-mode aria-label; the version rows likewise move into the
- * popover.
+ * popover. `inlineVersions` opts a compact host back INTO the inline
+ * version rows (wide module-page footers): the sheet restores them and
+ * folds them away again below 1024px, so the narrow-screen contract of
+ * `compact` is untouched.
  *
  * Styling rides the shared `s-status-bar*` classes from
  * `styles/admin-tokens.scss` (the `[data-compact]` rules hide the inline
@@ -199,6 +202,14 @@ export const HkStatusBar = defineComponent({
      *  the connection state rides the aria-label, and the version rows
      *  move into the hover/tap popover. */
     compact: { type: Boolean, default: false },
+    /** Keep the version rows INLINE even when `compact` (module-page
+     *  footers that share the band with a centered switcher but are wide
+     *  enough to afford them: the dot stays, the versions come back).
+     *  The shared sheet folds the rows away again below 1024px, where
+     *  the switcher's width wins — so the popover/aria fallback of
+     *  `compact` remains the narrow-screen behavior unchanged. Without
+     *  `compact` this prop is a no-op (the rows already render). */
+    inlineVersions: { type: Boolean, default: false },
     onRetry: { type: Function as PropType<() => void>, default: undefined },
     latencyMs: { type: Number, default: null },
     // The sentinel tier "none" suppresses BOTH the protocol and the
@@ -440,6 +451,7 @@ export const HkStatusBar = defineComponent({
             ref={anchorRef}
             class={tagClass}
             data-compact={props.compact || undefined}
+            data-inline-versions={props.compact && props.inlineVersions ? "true" : undefined}
             role="button"
             tabindex={0}
             aria-label={props.compact

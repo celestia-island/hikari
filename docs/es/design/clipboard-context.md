@@ -60,10 +60,12 @@ llamador del bundle:
   internamente; la superficie pública de los hooks no cambia, y los
   consumidores existentes heredan el historial y la escritura honesta sin
   editar una línea.
-- **Consumidores fuera de Vue** (los manejadores delegados al DOM del shell
-  de documentación de lagrange) — importan `getClipboardHub` directamente.
-  La misma instancia que cada hook Vue de la página: un historial, una
-  secuencia de escritura.
+- **Consumidores fuera de Vue** — importan `getClipboardHub` directamente y
+  obtienen la misma instancia que cada hook Vue de la página: un historial,
+  una secuencia de escritura. (Los manejadores delegados al DOM del shell de
+  documentación de lagrange llegan al mismo singleton a través del hook
+  `useClipboardWithToast` — el hub lo respalda —; un host puede entrar por
+  cualquiera de las dos puertas.)
 - **Runtimes vanilla embebidos** (scripts inline incapaces de importar un
   bundle) — embeben la misma secuencia de escritura con el mismo contrato, y
   la divergencia queda documentada en ambos extremos (véase

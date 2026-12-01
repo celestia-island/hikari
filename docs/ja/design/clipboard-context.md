@@ -56,9 +56,11 @@ falsy な戻り値を無視するフォールバック。両方とも実際に�
 - **Vue ホスト** —— `useClipboard` / `useClipboardWithToast` は内部で hub に
   委譲する。hooks の公開面は変わらないので、既存の消費者は無編集で履歴と正直
   な書き込みを引き継ぐ。
-- **非 Vue の消費者**(lagrange ドキュメントシェルの DOM 委譲ハンドラ)——
-  `getClipboardHub` を直接 import する。ページ上のすべての Vue hook と同じ
-  インスタンス:ひとつの履歴、ひとつの書き込みシーケンス。
+- **非 Vue の消費者** —— `getClipboardHub` を直接 import すれば、ページ上の
+  すべての Vue hook と同じインスタンスを手にする:ひとつの履歴、ひとつの
+  書き込みシーケンス。(lagrange ドキュメントシェルの DOM 委譲ハンドラは
+  `useClipboardWithToast` hook——その背後に hub——を通って同じシングルトンに
+  届く。ホストはどちらの扉からでも入れる。)
 - **組み込み vanilla ランタイム**(bundle を import できない inline
   スクリプト)—— 同じ書き込みシーケンスと同じ契約を埋め込み、分岐は両端に
   記す(lagrange の `src/comments/clipboard.ts` を参照)。

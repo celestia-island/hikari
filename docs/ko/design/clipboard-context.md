@@ -52,9 +52,11 @@ lagrange의 `lagrangeCopy`는 거부된 쓰기에 몇 달을 성공을 보고했
 - **Vue 호스트** — `useClipboard` / `useClipboardWithToast`는 내부에서 hub에
   위임한다. hooks의 공개 면은 변하지 않으므로, 기존 소비자는 편집 없이
   history와 정직한 쓰기를 물려받는다.
-- **비 Vue 소비자**(lagrange 문서 셸의 DOM 위임 핸들러) — `getClipboardHub`를
-  직접 import한다. 페이지 위 모든 Vue hook과 같은 인스턴스: 하나의 history,
-  하나의 쓰기 시퀀스.
+- **비 Vue 소비자** — `getClipboardHub`를 직접 import하면 페이지 위 모든 Vue
+  hook과 같은 인스턴스를 얻는다: 하나의 history, 하나의 쓰기 시퀀스.
+  (lagrange 문서 셸의 DOM 위임 핸들러는 `useClipboardWithToast` hook — 그
+  배후에 hub — 를 통해 같은 싱글턴에 도달한다. 호스트는 어느 문으로든 들어올
+  수 있다.)
 - **내장 vanilla 런타임**(bundle을 import할 수 없는 inline 스크립트) — 같은
   쓰기 시퀀스와 같은 계약을 내장하고, 분기는 양쪽 끝에 적는다(lagrange의
   `src/comments/clipboard.ts` 참조).

@@ -48,9 +48,10 @@ falsy 回傳值的回退。兩者都真實上線過——lagrange 的 `lagrangeC
 
 - **Vue 宿主** —— `useClipboard` / `useClipboardWithToast` 內部委託給 hub;
   hooks 公開面不變,既有消費者零改動繼承歷史與誠實寫入。
-- **非 Vue 消費者**(lagrange 文件殼的 DOM 委託 handler)—— 直接 import
-  `getClipboardHub`。與頁面上的每個 Vue hook 同一實例:一份歷史、一條
-  寫入序列。
+- **非 Vue 消費者** —— 直接 import `getClipboardHub`,即持有與頁面每個
+  Vue hook 相同的實例:一份歷史、一條寫入序列。(lagrange 文件殼的 DOM
+  委託 handler 經 `useClipboardWithToast` hook 到達同一單例——hub 在其
+  背後——宿主兩條路都通。)
 - **內嵌 vanilla runtime**(無法 import bundle 的 inline 腳本)—— 內嵌
   同一寫入序列、同一契約,分叉在兩端都寫明(見 lagrange 的
   `src/comments/clipboard.ts`)。

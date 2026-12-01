@@ -55,9 +55,11 @@ shares:
 - **Vue hosts** — `useClipboard` / `useClipboardWithToast` delegate to the
   hub internally; the hooks' public surface is unchanged, so existing
   consumers inherit the history and the honest write with no edit.
-- **Non-Vue consumers** (the lagrange docs shell's delegated DOM handlers)
-  — import `getClipboardHub` directly. Same instance as every Vue hook on
-  the page, one history, one write sequence.
+- **Non-Vue consumers** — import `getClipboardHub` directly and you hold
+  the same instance as every Vue hook on the page: one history, one write
+  sequence. (The lagrange docs shell's delegated DOM handlers reach the
+  same singleton through the `useClipboardWithToast` hook — the hub backs
+  it — so hosts can take either door.)
 - **Embedded vanilla runtimes** (inline scripts that cannot import a
   bundle) — embed the same write sequence with the same contract, and the
   divergence is documented on both ends (see lagrange's

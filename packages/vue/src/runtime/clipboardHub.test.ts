@@ -54,6 +54,41 @@ describe("writeClipboardText", () => {
     expect(exec).toHaveBeenCalledWith("copy");
   });
 
+  it("MUT: clipboard-hub-fallback-cleanup — the fallback textarea never survives a refused write", async () => {
+    // Mutation-round survivor: deleting the `finally` cleanup kept every
+    // outcome assertion green while leaking an invisible fixed textarea per
+    // refused write. This pins the DOM hygiene directly — the fallback's
+    // textarea must be removed on the success, failure, and throw paths.
+    // The spies WRAP (never replace) the real DOM ops — the textarea must
+    // actually mount for the remove to be meaningful — and the restores run
+    // in a finally so a failed assertion cannot leak the spies into sibling
+    // suites. MUT:clipboard-hub-fallback-cleanup
+    Object.defineProperty(navigator, "clipboard", {
+      value: undefined,
+      configurable: true,
+    });
+    const realAppend = document.body.appendChild.bind(document.body);
+    const appendSpy = vi
+      .spyOn(document.body, "appendChild")
+      .mockImplementation((node: Node) => realAppend(node));
+    const removeSpy = vi.spyOn(document.body, "removeChild");
+    const exec = vi.fn(() => false);
+    document.execCommand = exec as unknown as typeof document.execCommand;
+
+    try {
+      const textareasBefore = document.body.querySelectorAll("textarea").length;
+
+      await expect(writeClipboardText("refused")).resolves.toBe(false);
+
+      expect(appendSpy).toHaveBeenCalledTimes(1);
+      expect(removeSpy).toHaveBeenCalledTimes(1);
+      expect(document.body.querySelectorAll("textarea").length).toBe(textareasBefore);
+    } finally {
+      appendSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
+  });
+
   it("MUT: never reports success for an execCommand falsy return", async () => {
     // The "Copied toast for a write that never landed" defect: the fallback
     // must read execCommand's RETURN value, not just its absence of throw.
@@ -210,6 +245,34 @@ describe("getClipboardHub subscriptions", () => {
     // The unsubscribed listener went quiet; the other one still hears it.
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  it("MUT: clipboard-hub-notify-guard — a throwing listener cannot reject the write or starve the others", async () => {
+    const hub = getClipboardHub();
+    const healthy = vi.fn();
+    let boom: (() => void) | undefined;
+    const unsubscribeBoom = hub.subscribe(() => {
+      if (boom) boom();
+    });
+    hub.subscribe(healthy);
+
+    // Arm the thrower only AFTER the healthy listener has been exercised, so
+    // the healthy side proves delivery both before and after a throw.
+    await hub.copy("pre");
+    expect(healthy).toHaveBeenCalledTimes(1);
+
+    boom = () => {
+      throw new Error("subscriber bug");
+    };
+    // The write still lands, records, and resolves true — the throw stays in
+    // the subscriber.
+    await expect(hub.copy("during")).resolves.toBe(true);
+    expect(hub.history().map((entry) => entry.text)).toEqual(["during", "pre"]);
+    expect(healthy).toHaveBeenCalledTimes(2);
+
+    unsubscribeBoom();
+    await hub.copy("post");
+    expect(healthy).toHaveBeenCalledTimes(3);
   });
 
   it("hands every caller the same instance", () => {

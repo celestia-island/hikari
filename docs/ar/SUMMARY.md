@@ -16,6 +16,7 @@
 - [هيكل الصفحة: قواعد شريط الإجراءات](./design/page-chrome.md)
 - [موضع الالتحام: ‏pin أو ride](./design/dock-placement.md)
 - [مركز الإشعارات: قواعد الإخفاء](./design/notification-center.md)
+- [الحافظة: سياقٌ واحدٌ للعائلة](./design/clipboard-context.md)
 
 # النظام
 - [نظرة عامة](./system/overview.md)

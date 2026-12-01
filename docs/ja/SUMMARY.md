@@ -16,6 +16,7 @@
 - [ページクローム：アクションバーの文法](./design/page-chrome.md)
 - [ドックの配置：pin と ride](./design/dock-placement.md)
 - [通知センター：閉じる文法](./design/notification-center.md)
+- [クリップボード:ファミリー唯一のコンテキスト](./design/clipboard-context.md)
 
 # システム
 - [概要](./system/overview.md)

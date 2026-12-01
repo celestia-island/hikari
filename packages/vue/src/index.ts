@@ -543,6 +543,14 @@ export {
   type HkRuntimeWriteOp,
   type HkRuntimeSnapshot,
   type HkRuntimeSnapshotEntry,
+  configureClipboardHub,
+  clipboardHubConfig,
+  getClipboardHub,
+  writeClipboardText,
+  type ClipboardCopyOptions,
+  type ClipboardEntry,
+  type ClipboardHub,
+  type ClipboardHubConfig,
 } from "./runtime";
 
 // i18n

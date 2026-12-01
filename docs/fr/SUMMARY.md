@@ -16,6 +16,7 @@
 - [Chrome de page : la grammaire de la barre d'actions](./design/page-chrome.md)
 - [Placement des docks : pin ou ride](./design/dock-placement.md)
 - [Centre de notifications : la grammaire du rejet](./design/notification-center.md)
+- [Le presse-papiers : un seul contexte pour la famille](./design/clipboard-context.md)
 
 # Système
 - [Vue d'ensemble](./system/overview.md)

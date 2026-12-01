@@ -1,41 +1,28 @@
 import { ref } from "vue";
 
+import { getClipboardHub } from "./clipboardHub";
 import { useI18n } from "../i18n/context";
 
 export function useClipboard() {
   const copied = ref(false);
+  // Each success reschedules the reset; the previous timer is cancelled so
+  // `copied` flips false 2s after the LAST copy, not the first one that
+  // happened to still be ticking.
+  let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function copy(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
+    // The ONE write path (user direction 2026-12-01): every hook instance
+    // delegates to the page-wide hub, so the write sequence, its fallback
+    // quirks and the history ring live in exactly one place.
+    const ok = await getClipboardHub().copy(text);
+    if (ok) {
       copied.value = true;
-      setTimeout(() => {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
         copied.value = false;
       }, 2000);
-      return true;
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        // execCommand reports failure by RETURNING false (it only throws
-        // on unsupported commands) — treating that as success surfaced
-        // "Copied" toasts for writes that never landed.
-        if (!document.execCommand("copy")) return false;
-        copied.value = true;
-        setTimeout(() => {
-          copied.value = false;
-        }, 2000);
-        return true;
-      } catch {
-        return false;
-      } finally {
-        document.body.removeChild(textarea);
-      }
     }
+    return ok;
   }
 
   return { copied, copy };
@@ -45,10 +32,11 @@ export function useClipboard() {
  * Clipboard copy with a toast on success/failure.
  * (Upstreamed from shittim-chest's plana-legacy layer.)
  *
- * Wraps the base `useClipboard` above (which already falls back to
- * `execCommand` outside secure contexts) and adds toast feedback;
- * `copied` reflects the 2s copied state. The `toast` argument matches
- * hikari's `useToast()` surface (`success` / `error` message pushers).
+ * Wraps the base `useClipboard` above (which now delegates to the shared
+ * clipboard hub — the write sequence and the history ring are family-wide,
+ * not per-hook) and adds toast feedback; `copied` reflects the 2s copied
+ * state. The `toast` argument matches hikari's `useToast()` surface
+ * (`success` / `error` message pushers).
  *
  * Default toast messages come from hikari's own i18n
  * (`hikari::clipboard.copied` / `hikari::clipboard.copyFailed`) so a

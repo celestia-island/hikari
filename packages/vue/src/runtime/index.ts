@@ -127,6 +127,16 @@ export {
 } from "./useScreenIdentify";
 export { useBreakpoint } from "./useBreakpoint";
 export { useClipboard, useClipboardWithToast } from "./useClipboard";
+export {
+  configureClipboardHub,
+  clipboardHubConfig,
+  getClipboardHub,
+  writeClipboardText,
+  type ClipboardCopyOptions,
+  type ClipboardEntry,
+  type ClipboardHub,
+  type ClipboardHubConfig,
+} from "./clipboardHub";
 export { provideScrollWindow, useScrollWindow, type ScrollWindowContext } from "../composables/useScrollWindow";
 export { useReportedTransition, type ReportedTransition, type ReportedTransitionTrack } from "../composables/useReportedTransition";
 export { showProgressDialog, useProgressDialog, type ProgressDialogHandle, type ProgressDialogState } from "../composables/useProgressDialog";

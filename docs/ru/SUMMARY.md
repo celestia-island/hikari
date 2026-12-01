@@ -16,6 +16,7 @@
 - [Каркас страницы: грамматика панели действий](./design/page-chrome.md)
 - [Размещение дока: pin или ride](./design/dock-placement.md)
 - [Центр уведомлений: грамматика исчезновения](./design/notification-center.md)
+- [Буфер обмена: один контекст на всю семью](./design/clipboard-context.md)
 
 # Система
 - [Обзор](./system/overview.md)

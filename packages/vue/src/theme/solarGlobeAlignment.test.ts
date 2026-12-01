@@ -10,6 +10,7 @@ import {
   textureLngToAzimuthDeg,
   wedgePhiStartDeg,
 } from "./solarTimeZones";
+import { globePointAt } from "./solarGlobeMap";
 
 const DEG = Math.PI / 180;
 
@@ -84,5 +85,46 @@ describe("three sphere texture alignment (measured, installed three)", () => {
       const az = azimuthOf(-Math.cos(midPhi), Math.sin(midPhi));
       expect(normDiff(az, textureLngToAzimuthDeg(center))).toBeLessThan(0.001);
     }
+  });
+
+  it("aims globePointAt at the geometry vertex that carries the same texture coordinate", () => {
+    // globePointAt is the shared conversion page markers use to pin chips
+    // onto the base-map sphere; measured here against real geometry so the
+    // conversion can never drift from the picker's wedges (the defect
+    // class is "the marker hovers over the wrong coast").
+    const geo = new THREE.SphereGeometry(1, 96, 48);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    const samples: [number, number][] = [
+      [0, 0],
+      [18, 73],
+      [-34.9, -56.2],
+      [52.4, 4.9],
+      [-27.5, 153],
+      [60, -97],
+    ];
+    for (const [lat, lng] of samples) {
+      const want = globePointAt(lat, lng, 1);
+      // three's sphere UVs: u = (lng + 180) / 360 (uv.x = 0.5 at azimuth
+      // +90, the alignment above) and v = (lat + 90) / 180 — uv.y runs
+      // SOUTH → NORTH (v = 1 at the north pole, the top of the texture
+      // image), the opposite of the raster's pixel-y direction.
+      const u = (lng + 180) / 360;
+      const v = (lat + 90) / 180;
+      let best: { d2: number; p: THREE.Vector3 } | null = null;
+      for (let i = 0; i < uv.count; i++) {
+        const du = Math.abs(uv.getX(i) - u);
+        const dv = Math.abs(uv.getY(i) - v);
+        const d2 = du * du + dv * dv;
+        if (!best || d2 < best.d2) {
+          best = { d2, p: new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)) };
+        }
+      }
+      expect(best).not.toBeNull();
+      const got = new THREE.Vector3(...want);
+      // The nearest-uv vertex sits within the 96×48 lattice (≤ 1 cell away).
+      expect(got.distanceTo(best!.p)).toBeLessThan(0.09);
+    }
+    geo.dispose();
   });
 });

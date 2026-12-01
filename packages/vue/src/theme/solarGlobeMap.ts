@@ -191,3 +191,27 @@ export const SOLAR_GLOBE_MAP_SVG: string = buildSolarGlobeMapSvg();
 export function solarGlobeMapDataUrl(): string {
   return `data:image/svg+xml,${encodeURIComponent(SOLAR_GLOBE_MAP_SVG)}`;
 }
+
+/** Surface position [x, y, z] of a geographic point on the base-map
+ *  sphere (hikari's own globe renderer and any board page that pins
+ *  markers to the map). Pure math — no three import, so callers hand
+ *  the tuple to `new THREE.Vector3(...)` themselves.
+ *
+ *  The convention is THE globe's texture alignment (solarTimeZones.ts,
+ *  measured against the installed three by solarGlobeAlignment.test.ts):
+ *  an equirectangular texture puts longitude L at sphere azimuth
+ *  atan2(x, z) = L + 90°, and latitude runs from the sphere's own +Y.
+ *  This helper is the single place that converts, so a page marker and
+ *  the picker's wedges can never disagree about where a coordinate is.
+ *
+ *  @param latDeg geographic latitude, degrees, north positive.
+ *  @param lngDeg geographic longitude, degrees, east positive.
+ *  @param radius sphere radius (markers ride `radius` exactly; lift a
+ *  chip by scaling the radius up a hair, the way the picker's wedges
+ *  sit above the base sphere). */
+export function globePointAt(latDeg: number, lngDeg: number, radius: number): [number, number, number] {
+  const azimuth = ((lngDeg + 90) * Math.PI) / 180;
+  const lat = (Math.max(-90, Math.min(90, latDeg)) * Math.PI) / 180;
+  const cos = Math.cos(lat);
+  return [radius * cos * Math.sin(azimuth), radius * Math.sin(lat), radius * cos * Math.cos(azimuth)];
+}

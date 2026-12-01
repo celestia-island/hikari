@@ -18,6 +18,7 @@
 - [Page Chrome: The Action-Bar Grammar](./design/page-chrome.md)
 - [Dock Placement: Pin or Ride](./design/dock-placement.md)
 - [Notification Center: The Dismissal Grammar](./design/notification-center.md)
+- [The Clipboard: One Context for the Family](./design/clipboard-context.md)
 
 # System
 - [Overview](./system/overview.md)

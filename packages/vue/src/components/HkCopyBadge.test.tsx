@@ -68,8 +68,11 @@ describe("HkCopyBadge", () => {
   it("copies the rendered text on click and toasts the localized default", async () => {
     const c = mount(() => h(HkCopyBadge, null, () => "#demiurge.132"));
     (c.querySelector(".hk-badge") as HTMLElement).click();
-    await Promise.resolve();
-    await Promise.resolve();
+    // The copy write runs through the shared clipboard hub (user direction
+    // 2026-12-01): more promise hops between the click and the toast —
+    // still zero-milliseconds in real time, so flush to a settled state
+    // instead of counting microtasks.
+    for (let i = 0; i < 10; i++) await Promise.resolve();
 
     expect(writeText).toHaveBeenCalledWith("#demiurge.132");
     const success = useToast().toasts.find((t) => t.type === "success");

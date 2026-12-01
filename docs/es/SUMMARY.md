@@ -16,6 +16,7 @@
 - [Cromo de página: la gramática de la barra de acciones](./design/page-chrome.md)
 - [Ubicación del dock: pin o ride](./design/dock-placement.md)
 - [Centro de notificaciones: la gramática del descarte](./design/notification-center.md)
+- [El portapapeles: un solo contexto para la familia](./design/clipboard-context.md)
 
 # Sistema
 - [Descripción general](./system/overview.md)

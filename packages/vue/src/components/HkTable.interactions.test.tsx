@@ -108,9 +108,12 @@ const PROBE_CSS = sass.compileString("@media (min-width: 600px) { .hk-probe { co
 // happy-dom reports an unset cursor as "" (a browser reports "auto").
 const isAuto = (value: string): boolean => value === "" || value === "auto";
 
+// Flush the copy write to a settled state instead of counting microtasks:
+// the copy path now runs through the shared clipboard hub (user direction
+// 2026-12-01), which adds promise hops between the click and the toast —
+// still zero-milliseconds in real time, but more than the old two ticks.
 async function settle() {
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 }
 
 function bodyCells(c: HTMLElement): HTMLElement[] {

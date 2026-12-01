@@ -14,6 +14,9 @@
 //   footer.s-status-bar                                (standalone only)
 //     span.s-status-bar-tag [.s-status-bar-tag-reconnecting]
 //                           [.s-status-bar-tag-recovered] [data-compact]
+//                           [data-inline-versions]   (compact + opt-in:
+//                             the sheet shows the inline version rows on
+//                             wide footers and folds them back <1024px)
 //          role="button" tabindex="0" [aria-label]
 //          (style: position:relative;z-index:51)
 //       span.s-status-bar-dot (style: background:{mode tone})
@@ -535,6 +538,14 @@ pub struct StatusBarProps {
     #[default]
     pub compact: bool,
 
+    /// Keep the version rows inline even when `compact` — the sheet's
+    /// `[data-compact][data-inline-versions]` rule shows what
+    /// `[data-compact]` alone hides, and folds them back below 1024px
+    /// (the mirrored sheet carries the fold). Vue: the `inlineVersions`
+    /// prop; without `compact` it renders nothing extra.
+    #[default]
+    pub inline_versions: bool,
+
     /// Extra rows appended after the network row.
     #[default]
     pub extra_details: Vec<StatusBarExtraDetail>,
@@ -632,6 +643,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
             span {
                 class: tag_classes,
                 "data-compact": marker_attr(props.compact),
+                "data-inline-versions": marker_attr(props.compact && props.inline_versions),
                 "role": "button",
                 tabindex: 0,
                 "aria-label": aria_label,
@@ -1328,6 +1340,30 @@ mod tests {
             !html.contains("0.1.0 770f625 770f625"),
             "the stamp must not duplicate the commit: {html}"
         );
+    }
+
+    #[test]
+    fn inline_versions_pairs_with_compact_and_nothing_else() {
+        // compact + inline_versions: both markers ride the tag (the
+        // sheet's [data-compact][data-inline-versions] rule then shows
+        // what [data-compact] alone hides).
+        let html = StatusBar(StatusBarProps {
+            compact: true,
+            inline_versions: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("data-compact=\"true\""), "{html}");
+        assert!(html.contains("data-inline-versions=\"true\""), "{html}");
+        // inline_versions WITHOUT compact: no marker — a full tag needs
+        // no opt-in for rows it already shows.
+        let html = StatusBar(StatusBarProps {
+            inline_versions: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("data-compact"), "{html}");
+        assert!(!html.contains("data-inline-versions"), "{html}");
     }
 
     #[test]

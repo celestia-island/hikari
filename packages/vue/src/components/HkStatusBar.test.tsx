@@ -267,6 +267,51 @@ describe("HkStatusBar", () => {
     expect(tag.getAttribute("aria-label")).toBe("Connected · 1.2.3 · 9.8.7");
   });
 
+  it("inlineVersions opts a compact tag back into the visible version rows", async () => {
+    const container = mountBar({
+      version: "1.2.3",
+      engineVersion: "9.8.7",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      compact: true,
+      inlineVersions: true,
+    });
+    await nextTick();
+
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    // Both markers ride the tag: compact keeps the dot-only shape and the
+    // sheet's narrow fold; inline-versions lets the version grid through.
+    expect(tag.getAttribute("data-compact")).toBe("true");
+    expect(tag.getAttribute("data-inline-versions")).toBe("true");
+    // The version rows render into the pill (the sheet's
+    // [data-compact][data-inline-versions] rule shows what [data-compact]
+    // alone hides) — panel row, then engine row, same anatomy as full mode.
+    const values = tag.querySelectorAll<HTMLElement>(".s-status-bar-version");
+    expect(values.length).toBe(2);
+    expect(values[0].textContent).toContain("1.2.3");
+    expect(values[1].textContent).toContain("9.8.7");
+    // The dot still renders: the traffic light is not replaced.
+    expect(tag.querySelector(".s-status-bar-dot"), "traffic-light dot renders").toBeTruthy();
+  });
+
+  it("inlineVersions without compact is a no-op (the rows already render)", async () => {
+    const container = mountBar({
+      version: "1.2.3",
+      engineVersion: "9.8.7",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      inlineVersions: true,
+    });
+    await nextTick();
+
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    expect(tag.hasAttribute("data-compact")).toBe(false);
+    // The marker only ever pairs with compact — a full tag needs no
+    // opt-in for rows it already shows.
+    expect(tag.hasAttribute("data-inline-versions")).toBe(false);
+    expect(tag.querySelectorAll<HTMLElement>(".s-status-bar-version").length).toBe(2);
+  });
+
   it("a touch tap on a disconnected light fires onRetry exactly once and opens the popover", async () => {
     const onRetry = vi.fn();
     const container = mountBar({

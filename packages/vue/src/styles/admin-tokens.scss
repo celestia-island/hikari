@@ -261,6 +261,34 @@
     display: none;
   }
 
+  /* Compact WITH inline versions (module-page footers that share the
+     band with a centered switcher but are wide enough to afford the
+     rows): the dot keeps its touch slop, the version grid comes back.
+     The fold below undoes it again where the switcher's width wins. */
+  &[data-inline-versions] {
+    gap: 10px;
+    padding: 3px 8px;
+    min-height: 24px;
+
+    .s-status-bar-tag-value {
+      display: inline-grid;
+    }
+
+    /* Below 1024px the centered module switcher wins the band's width:
+       the compact dot left ~177px free at an 820px viewport — less than
+       the two-row version block needs — so the rows fold back into the
+       popover and the pill returns to the bare-dot narrow contract. */
+    @media (max-width: 1023px) {
+      gap: 0;
+      padding: 8px;
+      min-height: 28px;
+
+      .s-status-bar-tag-value {
+        display: none;
+      }
+    }
+  }
+
   /* Invisible touch slop around the pill: the visible light is
      intentionally tiny, but its tap target must satisfy the same
      thumb-reach standard as the mobile sheet/confirm controls (the

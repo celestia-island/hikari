@@ -100,6 +100,19 @@ export {
   type BackGuard,
   type BackGuardOptions,
 } from "./backStack";
+// The family's ONE soft-navigation context (client-side MPA router):
+// interception gate, fetch/parse, View-Transition-ordered commit, and the
+// full-navigation fallback ladder — hosts wire unmount/rerun, not their
+// own fetch/swap sequence.
+export {
+  installSoftNavigation,
+  navigateTo,
+  defaultApplyMeta,
+  defaultSelect,
+  type SoftNavigationHost,
+  type SoftNavigationSwap,
+  type SoftNavigationOptions,
+} from "./softNavigation";
 export { useMediaQuery, releaseMediaQuery } from "./useMediaQuery";
 export { useOverlay, closeAll, isOverlayOpen, type OverlayHandle, type UseOverlayOptions } from "./useOverlay";
 export {

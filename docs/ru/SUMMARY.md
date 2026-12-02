@@ -17,6 +17,7 @@
 - [Размещение дока: pin или ride](./design/dock-placement.md)
 - [Центр уведомлений: грамматика исчезновения](./design/notification-center.md)
 - [Буфер обмена: один контекст на всю семью](./design/clipboard-context.md)
+- [Мягкая навигация: один контекст роутера на всю семью](./design/soft-navigation.md)
 
 # Система
 - [Обзор](./system/overview.md)

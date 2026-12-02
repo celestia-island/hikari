@@ -17,6 +17,7 @@
 - [Ubicación del dock: pin o ride](./design/dock-placement.md)
 - [Centro de notificaciones: la gramática del descarte](./design/notification-center.md)
 - [El portapapeles: un solo contexto para la familia](./design/clipboard-context.md)
+- [Navegación suave: un único contexto de router para la familia](./design/soft-navigation.md)
 
 # Sistema
 - [Descripción general](./system/overview.md)

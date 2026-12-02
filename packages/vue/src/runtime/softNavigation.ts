@@ -107,11 +107,10 @@ interface ResolvedHost extends SoftNavigationHost {
 
 let installed = false;
 let navSeq = 0;
-// The host handoff, registered by installSoftNavigation. ONLY navigateTo
-// reads it: the click and popstate listeners close over their own `host`
-// argument, so this module-level copy exists so programmatic navigations
-// (the sidebar's go(), the locale picker) reach the same pipeline without
-// threading the object through every call site.
+// The host handoff, registered by installSoftNavigation. The programmatic
+// `navigateTo` reads it (the click and popstate listeners close over their
+// own `host` argument instead); `registeredSuffix` is the companion
+// module-level knob both shapes read.
 let registeredHost: ResolvedHost | null = null;
 
 // Runtime-registry reporting (the "context of contexts"): reports itself
@@ -173,10 +172,26 @@ async function navigate(
       location.assign(href);
       return;
     }
+    // An in-page anchor is not a navigation at all (the R4 pocket: the
+    // click gate excludes bare-`#` hrefs, but the programmatic entry
+    // arrives here too). Same path + search with only a hash difference
+    // resolves inside the LIVE document — the browser scrolls natively —
+    // and the popstate leg uses this entry as well: a fragment traversal
+    // (a.html#x ⇄ a.html#y) is a same-document scroll the browser
+    // performs itself; fetching and swapping the identical page would be
+    // pure waste.
+    if (
+      url.pathname === location.pathname &&
+      url.search === location.search &&
+      url.hash
+    ) {
+      return;
+    }
     // Fresh navigations with a fragment ride the full navigation too
     // (same R2 reasoning as the click gate: pushState cannot deliver the
     // fragment scroll). The popstate leg skips this — back/forward
-    // entries restore their own scroll through scrollRestoration.
+    // entries restore their own scroll through scrollRestoration (and
+    // same-page fragment traversals already returned above).
     if (push && url.hash) {
       location.assign(href);
       return;
@@ -344,6 +359,10 @@ async function navigate(
  * navigations by design.
  */
 export async function navigateTo(href: string): Promise<void> {
+  // A bare-`#` href is an in-page anchor, not a navigation (R4: the
+  // pre-install assign would reload the page for a scroll the browser
+  // performs natively). Same grace the click gate applies.
+  if (href.startsWith("#")) return;
   if (!registeredHost) {
     // The host has not booted yet — ride the plain navigation.
     location.assign(href);

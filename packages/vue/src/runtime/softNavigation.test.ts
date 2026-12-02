@@ -1,10 +1,14 @@
 // @vitest-environment happy-dom
 // Soft-navigation pipeline tests: interception, exclusions, payload +
-// markup swap, metadata follow, history handoff, stale-navigation drops,
-// and the full-navigation fallback ladder. MUT anchors:
-// MUT:soft-nav-intercept, MUT:soft-nav-exclusions, MUT:soft-nav-fallback,
-// MUT:soft-nav-meta, MUT:soft-nav-mount-fallback. All fixture fetches
-// are stubs — the suite never touches a network.
+// markup swap, metadata follow, history handoff, in-page entries,
+// stale-navigation drops (fetch-phase AND VT-pending), and the
+// full-navigation fallback ladder. MUT anchors:
+// MUT:soft-nav-intercept, MUT:soft-nav-intercept-self,
+// MUT:soft-nav-exclusions, MUT:soft-nav-fragment, MUT:soft-nav-inpage-entry,
+// MUT:soft-nav-meta, MUT:soft-nav-fallback, MUT:soft-nav-mount-fallback,
+// MUT:soft-nav-commit-phase, MUT:soft-nav-vt-order, MUT:soft-nav-vt-throw,
+// MUT:soft-nav-vt-false, MUT:soft-nav-vt-fallback, MUT:soft-nav-vt-stale.
+// All fixture fetches are stubs — the suite never touches a network.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -400,10 +404,53 @@ describe("MUT: soft-nav-exclusions", () => {
   it("never intercepts in-page anchors (same path + hash)", async () => {
     // The gate excludes ANY fragment target (see MUT: soft-nav-fragment);
     // the in-page anchor is that rule's same-page instance. Flushed pin
-    // (R3): fetch silent AND no full-navigation assign.
+    // (R3): the router's footprint stays EMPTY — no fetch, no assign; the
+    // browser's own default action handles the anchor scroll natively.
     const assigned = await clickExcluded("anchored");
     expect(fetchMock).not.toHaveBeenCalled();
     expect(assigned).toEqual([]);
+  });
+
+  it("MUT: soft-nav-inpage-entry — the programmatic entry no-ops on in-page anchors", async () => {
+    // The R4 pocket: navigateTo("#section") used to ride the pre-install
+    // assign — a full reload for a scroll the browser performs natively.
+    // Same grace as the click gate, both before and after install.
+    const stubbed = stubLocation();
+    const { navigateTo } = await import("./softNavigation");
+
+    await navigateTo("#section");
+    expect(stubbed.assigned).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Post-install, a same path + search + hash-only href resolves inside
+    // the live document — no fetch, no assign.
+    await navigateTo("http://localhost:3000/en/here.html#section");
+    expect(stubbed.assigned).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // A REAL cross-page navigation still assigns (the guard is not a
+    // blanket hash veto — the R2 fragment contract stands).
+    await navigateTo("http://localhost:3000/en/other.html#section");
+    expect(stubbed.assigned).toEqual(["http://localhost:3000/en/other.html#section"]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("popstate on a same-page fragment entry is a no-op (the browser scrolled natively)", async () => {
+    // A fragment traversal (a.html#x ⇄ a.html#y) fires popstate as a
+    // same-document scroll; fetching and swapping the identical page
+    // would be pure waste. The gate's same-page check returns early.
+    const stubbed = stubLocation();
+    // Park the page on a same-page fragment entry (the write lands in the
+    // log — clear it so only the ROUTER's footprint is measured).
+    stubbed.href = "http://localhost:3000/en/here.html#section";
+    stubbed.assigned.length = 0;
+
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(callbacks.rerun).not.toHaveBeenCalled();
+    expect(stubbed.assigned).toEqual([]);
   });
 });
 
@@ -811,22 +858,34 @@ describe("installSoftNavigation identity", () => {
   it("a second install is a LOUD no-op (one page, one router)", () => {
     // R2: the silent no-op was indistinguishable from success — a host
     // that double-boots with different options must see why the second
-    // never took effect.
+    // never took effect. R4: BOTH halves are pinned — the second host
+    // carries SPIES, so "the second never wins" is observable, not just
+    // "the first answered".
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    installSoftNavigation({
-      applyPayload: () => false,
-      applyMarkup: () => false,
-      unmountPage: () => {},
-      rerun: async () => {},
-    });
+    const secondHost = {
+      applyPayload: vi.fn(() => false),
+      applyMarkup: vi.fn(() => false),
+      unmountPage: vi.fn(),
+      rerun: vi.fn(async () => {}),
+    };
+    installSoftNavigation(secondHost);
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy.mock.calls[0]?.[0]).toContain("already installed");
     // The ORIGINAL host still answers: a click routes to the first
-    // install's callbacks, not the second's.
+    // install's callbacks, not the second's — and the second's spies
+    // never move.
     click("soft");
-    return vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1)).finally(() => {
-      warnSpy.mockRestore();
-    });
+    return vi
+      .waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1))
+      .then(() => {
+        expect(secondHost.unmountPage).not.toHaveBeenCalled();
+        expect(secondHost.applyPayload).not.toHaveBeenCalled();
+        expect(secondHost.applyMarkup).not.toHaveBeenCalled();
+        expect(secondHost.rerun).not.toHaveBeenCalled();
+      })
+      .finally(() => {
+        warnSpy.mockRestore();
+      });
   });
 });
 

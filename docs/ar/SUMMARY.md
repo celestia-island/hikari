@@ -17,6 +17,7 @@
 - [موضع الالتحام: ‏pin أو ride](./design/dock-placement.md)
 - [مركز الإشعارات: قواعد الإخفاء](./design/notification-center.md)
 - [الحافظة: سياقٌ واحدٌ للعائلة](./design/clipboard-context.md)
+- [التنقّل اللطيف: سياقٌ واحدٌ للراوتر في العائلة](./design/soft-navigation.md)
 
 # النظام
 - [نظرة عامة](./system/overview.md)

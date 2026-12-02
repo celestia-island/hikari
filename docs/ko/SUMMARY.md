@@ -17,6 +17,7 @@
 - [독 배치: pin과 ride](./design/dock-placement.md)
 - [알림 센터: 닫힘 문법](./design/notification-center.md)
 - [클립보드: 패밀리 유일의 컨텍스트](./design/clipboard-context.md)
+- [소프트 내비게이션: 패밀리 유일의 라우터 컨텍스트](./design/soft-navigation.md)
 
 # 시스템
 - [개요](./system/overview.md)

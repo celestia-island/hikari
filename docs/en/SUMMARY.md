@@ -19,6 +19,7 @@
 - [Dock Placement: Pin or Ride](./design/dock-placement.md)
 - [Notification Center: The Dismissal Grammar](./design/notification-center.md)
 - [The Clipboard: One Context for the Family](./design/clipboard-context.md)
+- [Soft Navigation: One Router Context for the Family](./design/soft-navigation.md)
 
 # System
 - [Overview](./system/overview.md)

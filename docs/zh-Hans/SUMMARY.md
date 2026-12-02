@@ -18,6 +18,7 @@
 - [停靠位：pin 与 ride](./design/dock-placement.md)
 - [通知中心：关闭语法](./design/notification-center.md)
 - [剪贴板:全家族唯一上下文](./design/clipboard-context.md)
+- [软导航:全家族唯一路由上下文](./design/soft-navigation.md)
 
 # 系统
 - [概览](./system/overview.md)

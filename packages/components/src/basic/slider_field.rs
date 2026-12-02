@@ -139,6 +139,9 @@ pub fn SliderField(props: SliderFieldProps) -> Element {
         disabled: props.disabled,
         show_ticks: props.show_ticks,
         size: props.size,
+        // `SliderField` is the horizontal form (Vue's `HkSliderField` passes
+        // no `vertical`), so the inner rail stays flat.
+        vertical: false,
         aria_label: props.aria_label.clone(),
         format_value: props.format_value.clone(),
         on_input: props.on_input.clone(),

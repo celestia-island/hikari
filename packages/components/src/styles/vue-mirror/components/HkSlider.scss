@@ -123,6 +123,79 @@
   margin-left: -6px;
 }
 
+// ── Vertical mode ─────────────────────────────────────────────────────
+// The same rail geometry turned 90° (2026-12-02; first host = the 3D
+// minimap's field-of-view column). Values climb bottom→top: the fill keeps
+// its flat cap at the LOW end (the bottom) and its round cap on top, the
+// track's `::before` becomes an upright rail, and every position the
+// component positions inline moves from `left` to `top`. The HOST sizes the
+// height — the control only owns its thickness (the horizontal sizes'
+// heights, re-used as widths).
+.hk-slider.is-vertical {
+  width: 18px;
+  height: 100%;
+}
+
+.hk-slider[data-size="sm"].is-vertical {
+  width: 14px;
+}
+
+.hk-slider.is-vertical::before {
+  inset: var(--hk-slider-rail-inset, 7px) auto var(--hk-slider-rail-inset, 7px) 50%;
+  width: 6px;
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.hk-slider[data-size="sm"].is-vertical::before {
+  width: 4px;
+}
+
+.hk-slider.is-vertical .hk-slider-fill {
+  top: auto;
+  bottom: var(--hk-slider-rail-inset, 7px);
+  left: 50%;
+  // The extent (height) arrives inline from the component.
+  width: 6px;
+  transform: translateX(-50%);
+  // Flat BOTTOM cap (the rail's low edge), rounded top.
+  border-radius: var(--radius-full, 9999px) 0 0 var(--radius-full, 9999px);
+}
+
+.hk-slider[data-size="sm"].is-vertical .hk-slider-fill {
+  width: 4px;
+}
+
+.hk-slider.is-vertical .hk-slider-tick {
+  top: auto;
+  left: 50%;
+  margin-top: -1px;
+  margin-left: -1px;
+  transform: none;
+}
+
+.hk-slider.is-vertical .hk-slider-thumb {
+  // Centered on the inline `top`; no translate, so the hover scale (below)
+  // is a plain center-origin scale.
+  top: auto;
+  left: 50%;
+  margin-top: -7px;
+  margin-left: -7px;
+  transform: none;
+}
+
+.hk-slider[data-size="sm"].is-vertical .hk-slider-thumb {
+  margin-top: -6px;
+  margin-left: -6px;
+}
+
+// The horizontal hover/press rule carries a translateY that would shove an
+// upright thumb off its rail — out-specify it for the vertical form.
+.hk-slider.is-vertical:not(.is-disabled):hover .hk-slider-thumb,
+.hk-slider.is-vertical:not(.is-disabled):active .hk-slider-thumb {
+  transform: scale(1.15);
+}
+
 // Reduced motion: the hover/press scale snaps instead of animating
 // (house pattern: HkProgressBar.scss).
 @media (prefers-reduced-motion: reduce) {

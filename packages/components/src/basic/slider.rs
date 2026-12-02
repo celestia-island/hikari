@@ -9,15 +9,34 @@
 // compiled with `no_hash` so the `.hk-slider*` class names are literal and
 // identical in both forms. DOM contract (mirrors Vue one-to-one):
 //
-//   div.hk-slider[.is-disabled]  data-size={sm|md} role="slider"
-//         tabindex={0|-1} aria-label aria-valuemin aria-valuemax
+//   div.hk-slider[.is-vertical][.is-disabled]  data-size={sm|md} role="slider"
+//         tabindex={0|-1} aria-orientation="vertical" (VERTICAL ONLY)
+//         aria-label aria-valuemin aria-valuemax
 //         aria-valuenow aria-valuetext [aria-disabled]
 //         style="--hk-slider-rail-inset:{inset}px" (the inset rail geometry)
 //         (mousedown/move/up, keydown — see the L88 delta below)
 //     span.hk-slider-tick [data-active] style="left:calc(F% ± Npx)"
+//                          | style="top:calc(F'% ± Npx)"  (vertical)
 //         aria-hidden="true"
 //     div.hk-slider-fill   style="width:calc(F% - Npx)"
+//                          | style="height:calc(F% - Npx)"  (vertical)
 //     div.hk-slider-thumb  style="left:calc(F% ± Npx)"
+//                          | style="top:calc(F'% ± Npx)"  (vertical)
+//
+// The class list is Vue's own order — `hk-slider`, then `is-vertical`, then
+// `is-disabled` — and only those two modifiers ever appear.
+//
+// Vertical mode (2026-12-02, mirrored from Vue): the SAME rail geometry
+// turned 90°. Values climb bottom→top, so the along-axis fraction is `1 - f`
+// for the thumb and the ticks (the fill's EXTENT is still `f` — it is
+// measured from the LOW end, which the sheet pins to the bottom), positions
+// move from `left` to `top`, the fill's extent moves from `width` to
+// `height`, the root announces `aria-orientation="vertical"`, and the
+// pointer maps off the track's BOTTOM edge (`rect.bottom - client_y` over
+// `rect.height`). The HOST sizes the height. The horizontal output is
+// byte-identical to before: no `is-vertical` class, no `aria-orientation`,
+// `left` / `width` inline — pinned by
+// `slider_horizontal_output_is_byte_identical_to_the_pre_vertical_build`.
 //
 // Rail geometry (2026-11-11, mirrored from Vue): the drawable rail is
 // inset by the thumb radius at each end, so a thumb parked on the
@@ -198,6 +217,59 @@ pub fn slider_rail_pos(fraction: f64, inset_px: f64, extra_inset_px: f64) -> Str
     }
 }
 
+/// A position along the rail in Vue's `railPos` form, honouring the
+/// orientation: `f` is always the VALUE fraction (0 = min), and a vertical
+/// rail reads bottom→top, so its along-axis fraction is mirrored here and
+/// nowhere else (Vue: `const along = props.vertical ? 1 - f : f`).
+pub fn slider_rail_along_pos(
+    fraction: f64,
+    inset_px: f64,
+    extra_inset_px: f64,
+    vertical: bool,
+) -> String {
+    let along = if vertical { 1.0 - fraction } else { fraction };
+    slider_rail_pos(along, inset_px, extra_inset_px)
+}
+
+/// The inline `top` / `left` a rail position is pinned with: `top` on the
+/// vertical track, `left` on the horizontal one (Vue: `posStyle`).
+pub fn slider_pos_property(vertical: bool) -> &'static str {
+    if vertical { "top" } else { "left" }
+}
+
+/// The inline property the fill's extent rides: `height` upright, `width`
+/// horizontal (Vue's `fillStyle` computed key).
+pub fn slider_extent_property(vertical: bool) -> &'static str {
+    if vertical { "height" } else { "width" }
+}
+
+/// Vue's `railPos` output for one rail fraction, in the `prop:value` form the
+/// mirror writes inline.
+pub fn slider_pos_style(
+    fraction: f64,
+    inset_px: f64,
+    extra_inset_px: f64,
+    vertical: bool,
+) -> String {
+    format!(
+        "{}:{}",
+        slider_pos_property(vertical),
+        slider_rail_along_pos(fraction, inset_px, extra_inset_px, vertical)
+    )
+}
+
+/// Vue's `fillStyle`: the fill's EXTENT along the track, from the LOW end —
+/// `calc(F% - Npx)` on `width` (horizontal) or `height` (vertical). The
+/// percentage is the VALUE fraction itself in both orientations: the fill
+/// grows away from the low end, which the vertical sheet pins to the bottom.
+pub fn slider_fill_style(fraction: f64, inset_px: f64, vertical: bool) -> String {
+    format!(
+        "{}:{}",
+        slider_extent_property(vertical),
+        slider_rail_width(fraction, inset_px)
+    )
+}
+
 /// The fill width along the inset rail: `railLength·f` as `calc(F% - Npx)`.
 pub fn slider_rail_width(fraction: f64, inset_px: f64) -> String {
     let percent = round4(fraction * 100.0);
@@ -260,12 +332,42 @@ pub fn slider_pointer_ratio(
     Some(((client_x - rect_x - inset_px) / rail).clamp(0.0, 1.0))
 }
 
-/// The DOM seam: the host-provided measurement for the event's
-/// `currentTarget` handle feeds [`slider_pointer_ratio`].
-fn pointer_ratio(client_x: i32, current_target: Option<u64>, inset_px: f64) -> Option<f64> {
+/// The pointer's `0..1` ratio along an UPRIGHT inset rail of `rect_height`
+/// px whose top edge sits at `rect_y` — Vue's vertical `valueFrom()`
+/// mapping minus the DOM lookup. The distance is measured from the track's
+/// BOTTOM edge (`rect.bottom - clientY`), so values climb bottom→top. The
+/// client x is deliberately unused: on an upright rail only the height
+/// decides. `None` for the same degenerate cases the horizontal mapping
+/// refuses (the caller keeps the current value instead of inventing one).
+pub fn slider_pointer_ratio_vertical(
+    client_y: f64,
+    rect_y: f64,
+    rect_height: f64,
+    inset_px: f64,
+) -> Option<f64> {
+    let rail = rect_height - inset_px * 2.0;
+    if rect_height <= 0.0 || rail <= 0.0 {
+        return None;
+    }
+    Some(((rect_y + rect_height - client_y - inset_px) / rail).clamp(0.0, 1.0))
+}
+
+/// The orientation-aware DOM seam: Vue's `valueFrom()` with
+/// `const extent = props.vertical ? rect.height : rect.width` and
+/// `const fromLow = props.vertical ? rect.bottom - clientY : clientX - rect.left`.
+fn pointer_ratio_oriented(
+    event: (i32, i32),
+    current_target: Option<u64>,
+    inset_px: f64,
+    vertical: bool,
+) -> Option<f64> {
     let handle = current_target?;
     let rect = get_bounding_client_rect(DomHandle::from_raw(handle));
-    slider_pointer_ratio(f64::from(client_x), rect.x, rect.width, inset_px)
+    if vertical {
+        slider_pointer_ratio_vertical(f64::from(event.1), rect.y, rect.height, inset_px)
+    } else {
+        slider_pointer_ratio(f64::from(event.0), rect.x, rect.width, inset_px)
+    }
 }
 
 #[define_props]
@@ -294,6 +396,14 @@ pub struct SliderProps {
 
     #[default]
     pub size: SliderSize,
+
+    /// Stand the rail upright (Vue: `vertical`, default `false`): values
+    /// climb bottom→top, the thumb and ticks ride `top`, the fill's extent is
+    /// `height`, the root announces `aria-orientation="vertical"` and the
+    /// pointer maps off the track's bottom edge. The host sizes the height.
+    /// The keyboard is unchanged (`ArrowUp` / `ArrowRight` = more).
+    #[default(false)]
+    pub vertical: bool,
 
     /// `aria-label` (Vue: `ariaLabel`); omitted when `None`.
     pub aria_label: Option<String>,
@@ -328,8 +438,14 @@ pub fn Slider(props: SliderProps) -> Element {
     // The inset-rail geometry (2026-11-11, mirrored from Vue): one number
     // feeds the inline var, the position strings and the pointer mapping.
     let rail_inset = slider_rail_inset_px(props.size);
+    let vertical = props.vertical;
 
+    // Vue's class list, in Vue's own order and .filter(Boolean) spelling:
+    // `hk-slider`, `is-vertical`, `is-disabled`.
     let mut root_classes = String::from("hk-slider");
+    if vertical {
+        root_classes.push_str(" is-vertical");
+    }
     if disabled {
         root_classes.push_str(" is-disabled");
     }
@@ -361,7 +477,12 @@ pub fn Slider(props: SliderProps) -> Element {
             return;
         }
         set_slider_dragging(true);
-        if let Some(ratio) = pointer_ratio(event.client_x, event.current_target, rail_inset) {
+        if let Some(ratio) = pointer_ratio_oriented(
+            (event.client_x, event.client_y),
+            event.current_target,
+            rail_inset,
+            vertical,
+        ) {
             commit_down(slider_value_from_ratio(ratio, min, max, step));
         }
     };
@@ -378,7 +499,12 @@ pub fn Slider(props: SliderProps) -> Element {
             set_slider_dragging(false);
             return;
         }
-        if let Some(ratio) = pointer_ratio(event.client_x, event.current_target, rail_inset) {
+        if let Some(ratio) = pointer_ratio_oriented(
+            (event.client_x, event.client_y),
+            event.current_target,
+            rail_inset,
+            vertical,
+        ) {
             commit_move(slider_value_from_ratio(ratio, min, max, step));
         }
     };
@@ -416,7 +542,7 @@ pub fn Slider(props: SliderProps) -> Element {
                 span {
                     class: "hk-slider-tick",
                     "data-active": if active { Some("true") } else { None },
-                    style: format!("left:{}", slider_rail_pos(left / 100.0, rail_inset, 1.0)),
+                    style: slider_pos_style(left / 100.0, rail_inset, 1.0, vertical),
                     "aria-hidden": "true",
                 }
             }
@@ -434,6 +560,9 @@ pub fn Slider(props: SliderProps) -> Element {
             "data-size": props.size.data_size(),
             "role": "slider",
             tabindex: if disabled { -1_i32 } else { 0 },
+            // Vue: `aria-orientation={props.vertical ? "vertical" : undefined}`
+            // — the horizontal root must not carry the attribute at all.
+            "aria-orientation": if vertical { Some("vertical") } else { None },
             "aria-label": props.aria_label.clone(),
             "aria-valuemin": min,
             "aria-valuemax": max,
@@ -447,11 +576,11 @@ pub fn Slider(props: SliderProps) -> Element {
             {VNode::Fragment(tick_nodes)}
             div {
                 class: "hk-slider-fill",
-                style: format!("width:{}", slider_rail_width(pct / 100.0, rail_inset)),
+                style: slider_fill_style(pct / 100.0, rail_inset, vertical),
             }
             div {
                 class: "hk-slider-thumb",
-                style: format!("left:{}", slider_rail_pos(pct / 100.0, rail_inset, 0.0)),
+                style: slider_pos_style(pct / 100.0, rail_inset, 0.0, vertical),
             }
         }
     }
@@ -579,6 +708,8 @@ mod tests {
         assert!(!props.disabled);
         assert!(!props.show_ticks);
         assert_eq!(props.size, SliderSize::Md);
+        // Vue: `vertical: { type: Boolean, default: false }`.
+        assert!(!props.vertical);
         assert_eq!(props.aria_label, None);
         assert_eq!(props.format_value, None);
         assert_eq!(props.on_input, None);
@@ -705,5 +836,369 @@ mod tests {
             !css.contains("CSS generation failed"),
             "scss compilation failed for the mirrored slider sheet"
         );
+    }
+
+    // ── vertical mode (ported from HkSlider.vertical.test.tsx) ─────────
+
+    /// One inline declaration out of a rendered `style` attribute, as the
+    /// DOM's `style.top` / `style.left` getters would read it (`""` when the
+    /// property is not set inline).
+    fn inline_prop(html: &str, class: &str, prop: &str) -> String {
+        let needle = format!(r#"class="{class}" style=""#);
+        let start = html
+            .find(&needle)
+            .unwrap_or_else(|| panic!("no `{class}` node with an inline style in:\n{html}"))
+            + needle.len();
+        let rest = &html[start..];
+        let end = rest.find('"').expect("a closed style attribute");
+        for decl in rest[..end].split(';') {
+            let mut parts = decl.splitn(2, ':');
+            if parts.next() == Some(prop) {
+                return parts.next().unwrap_or_default().to_string();
+            }
+        }
+        String::new()
+    }
+
+    #[test]
+    fn slider_horizontal_output_is_byte_identical_to_the_pre_vertical_build() {
+        // Captured from `render_to_html()` BEFORE `vertical` existed, so the
+        // horizontal form can never drift while the upright one grows.
+        let plain = Slider(SliderProps {
+            value: 200.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert_eq!(
+            plain,
+            r#"<div aria-valuemax="300" aria-valuemin="100" aria-valuenow="200" aria-valuetext="200" data-size="md" role="slider" tabindex="0" class="hk-slider" style="--hk-slider-rail-inset:7px"><div class="hk-slider-fill" style="width:calc(50% - 7px)"></div><div class="hk-slider-thumb" style="left:calc(50% + 0px)"></div></div>"#
+        );
+        // The same run with ticks, the sm inset, a label and a formatter.
+        let ticked = Slider(SliderProps {
+            value: 30.0,
+            min: 0.0,
+            max: 100.0,
+            step: 25.0,
+            show_ticks: true,
+            size: SliderSize::Sm,
+            aria_label: Some("Volume".to_string()),
+            format_value: Some(Callback::new(|v: f64| format!("{v}%"))),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert_eq!(
+            ticked,
+            r#"<div aria-label="Volume" aria-valuemax="100" aria-valuemin="0" aria-valuenow="25" aria-valuetext="25%" data-size="sm" role="slider" tabindex="0" class="hk-slider" style="--hk-slider-rail-inset:6px"><span aria-hidden="true" data-active="true" class="hk-slider-tick" style="left:calc(0% + 7px)"></span><span aria-hidden="true" data-active="true" class="hk-slider-tick" style="left:calc(25% + 3.5px)"></span><span aria-hidden="true" class="hk-slider-tick" style="left:calc(50% + 0px)"></span><span aria-hidden="true" class="hk-slider-tick" style="left:calc(75% - 3.5px)"></span><span aria-hidden="true" class="hk-slider-tick" style="left:calc(100% - 7px)"></span><div class="hk-slider-fill" style="width:calc(25% - 3px)"></div><div class="hk-slider-thumb" style="left:calc(25% + 3px)"></div></div>"#
+        );
+    }
+
+    #[test]
+    fn slider_vertical_announces_the_orientation_and_moves_every_inline_position_to_top() {
+        // Vue: `h(HkSlider, { modelValue: 200, min: 100, max: 300, step: 25,
+        // vertical: true })`.
+        let html = Slider(SliderProps {
+            value: 200.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        // The root's class list is Vue's, in Vue's order.
+        assert!(html.contains(r#"class="hk-slider is-vertical""#), "{html}");
+        assert!(html.contains(r#"role="slider""#), "{html}");
+        assert!(html.contains(r#"aria-orientation="vertical""#), "{html}");
+        assert!(html.contains(r#"aria-valuenow="200""#), "{html}");
+        assert!(
+            html.contains("--hk-slider-rail-inset:7px"),
+            "the md inset rides the inline var: {html}"
+        );
+        // The thumb rides `top` (mirrored: half way up is still the middle);
+        // nothing is pinned with `left` any more.
+        assert_eq!(
+            inline_prop(&html, "hk-slider-thumb", "top"),
+            "calc(50% + 0px)"
+        );
+        assert_eq!(inline_prop(&html, "hk-slider-thumb", "left"), "");
+        // The fill is an upright bar: its EXTENT is the height, not the width.
+        assert_eq!(
+            inline_prop(&html, "hk-slider-fill", "height"),
+            "calc(50% - 7px)"
+        );
+        assert_eq!(inline_prop(&html, "hk-slider-fill", "width"), "");
+    }
+
+    #[test]
+    fn slider_vertical_parks_the_thumb_on_the_rail_at_both_ends_low_end_at_the_bottom() {
+        let low = Slider(SliderProps {
+            value: 100.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert_eq!(
+            inline_prop(&low, "hk-slider-thumb", "top"),
+            "calc(100% - 7px)",
+            "the low end parks at the BOTTOM"
+        );
+        // The fill is the covered RAIL LENGTH (flat cap at the bottom edge):
+        // nothing at the low end, the whole inset rail at the high end.
+        assert_eq!(
+            inline_prop(&low, "hk-slider-fill", "height"),
+            "calc(0% - 0px)"
+        );
+        let high = Slider(SliderProps {
+            value: 300.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert_eq!(
+            inline_prop(&high, "hk-slider-thumb", "top"),
+            "calc(0% + 7px)"
+        );
+        assert_eq!(
+            inline_prop(&high, "hk-slider-fill", "height"),
+            "calc(100% - 14px)"
+        );
+    }
+
+    #[test]
+    fn slider_vertical_uses_the_small_sizes_inset_when_upright() {
+        // 65 is the exact middle of 10..120.
+        let html = Slider(SliderProps {
+            value: 65.0,
+            min: 10.0,
+            max: 120.0,
+            size: SliderSize::Sm,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"data-size="sm""#), "{html}");
+        assert!(
+            html.contains("--hk-slider-rail-inset:6px"),
+            "the sm inset: {html}"
+        );
+        assert_eq!(
+            inline_prop(&html, "hk-slider-thumb", "top"),
+            "calc(50% + 0px)"
+        );
+        assert_eq!(
+            inline_prop(&html, "hk-slider-fill", "height"),
+            "calc(50% - 6px)"
+        );
+    }
+
+    #[test]
+    fn slider_vertical_stacks_the_tick_dots_bottom_to_top() {
+        let html = Slider(SliderProps {
+            value: 100.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            show_ticks: true,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        // A 200-wide range on a 25 step is eight stops, not five — the same
+        // count the Vue vector reads off `.hk-slider-tick`.
+        let ticks: Vec<&str> = html.split(r#"class="hk-slider-tick""#).skip(1).collect();
+        assert_eq!(ticks.len(), 9, "{html}");
+        // The first stop sits at the rail's BOTTOM edge, the last at its top.
+        assert!(
+            ticks[0].contains(r#"style="top:calc(100% - 8px)""#),
+            "{html}"
+        );
+        assert!(
+            ticks[ticks.len() - 1].contains(r#"style="top:calc(0% + 8px)""#),
+            "{html}"
+        );
+        for (index, tick) in ticks.iter().enumerate() {
+            assert!(
+                !tick.contains("left:"),
+                "tick {index} must not pin `left`: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn slider_vertical_maps_the_pointer_off_the_bottom_edge_on_press_and_while_dragging() {
+        // Vue pins an 18×200 upright track at the origin (md inset 7 ⇒ a
+        // 186 px drawable rail) and drives it with pointer events.
+        let ratio = |client_y: f64| slider_pointer_ratio_vertical(client_y, 0.0, 200.0, 7.0);
+        // x is irrelevant for an upright rail: only the height decides.
+        assert_eq!(ratio(100.0), Some(0.5));
+        // The top edge is the ceiling, `clientY == height` the floor — and a
+        // press past either end saturates rather than extrapolating.
+        assert_eq!(ratio(0.0), Some(1.0));
+        assert_eq!(ratio(200.0), Some(0.0));
+        assert_eq!(ratio(-40.0), Some(1.0));
+        assert_eq!(ratio(260.0), Some(0.0));
+        // A quarter up the rail: the bottom-edge mapping, not the top one.
+        // Vue's vector presses at `clientY = 150` on its pinned 200 px track,
+        // i.e. 50 px above the bottom edge: `(50 - 7) / 186`.
+        let quarter = ratio(150.0).expect("an upright rail");
+        assert!((quarter - 43.0 / 186.0).abs() < 1e-9, "got {quarter}");
+        // At the rail's own quarter — 7 + 0.25 · 186 = 53.5 px from the low
+        // end, i.e. clientY 146.5 — the fraction IS a quarter, and that is
+        // the 150 the Vue vector settles on around (9, 150).
+        let exact = ratio(146.5).expect("an upright rail");
+        assert!((exact - 0.25).abs() < 1e-9, "got {exact}");
+        assert_eq!(slider_value_from_ratio(exact, 100.0, 300.0, 25.0), 150.0);
+        // … and Vue's own press point snaps to the same stop.
+        assert_eq!(slider_value_from_ratio(quarter, 100.0, 300.0, 25.0), 150.0);
+        assert_eq!(
+            slider_value_from_ratio(ratio(100.0).unwrap(), 100.0, 300.0, 25.0),
+            200.0
+        );
+        assert_eq!(
+            slider_value_from_ratio(ratio(0.0).unwrap(), 100.0, 300.0, 25.0),
+            300.0
+        );
+        assert_eq!(
+            slider_value_from_ratio(ratio(200.0).unwrap(), 100.0, 300.0, 25.0),
+            100.0
+        );
+        // Degenerate upright rails keep the current value (None ⇒ no emit).
+        assert_eq!(slider_pointer_ratio_vertical(10.0, 0.0, 0.0, 7.0), None);
+        assert_eq!(slider_pointer_ratio_vertical(10.0, 0.0, 10.0, 7.0), None);
+        // The rect's own offset is taken out first.
+        assert_eq!(
+            slider_pointer_ratio_vertical(100.0, 50.0, 100.0, 7.0),
+            Some(0.5)
+        );
+    }
+
+    #[test]
+    fn slider_vertical_keeps_the_keyboard_contract_upright() {
+        // Vue: ArrowUp is MORE, ArrowDown less — the same table the
+        // horizontal form uses (the orientation never reaches the handler).
+        let html = Slider(SliderProps {
+            value: 150.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            vertical: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"aria-valuemin="100""#), "{html}");
+        assert!(html.contains(r#"aria-valuemax="300""#), "{html}");
+        assert!(html.contains(r#"tabindex="0""#), "{html}");
+        // The step grid the arrows walk is the same one the bar draws with.
+        assert_eq!(slider_snap(150.0 + 25.0, 100.0, 300.0, 25.0), 175.0);
+        assert_eq!(slider_snap(150.0 - 25.0, 100.0, 300.0, 25.0), 125.0);
+        assert_eq!(slider_snap(300.0, 100.0, 300.0, 25.0), 300.0);
+    }
+
+    #[test]
+    fn slider_vertical_stays_inert_while_disabled() {
+        let seen: std::rc::Rc<std::cell::RefCell<Vec<f64>>> = Default::default();
+        let log = std::rc::Rc::clone(&seen);
+        let html = Slider(SliderProps {
+            value: 150.0,
+            min: 100.0,
+            max: 300.0,
+            vertical: true,
+            disabled: true,
+            on_input: Some(EventHandler::new(move |value: f64| {
+                log.borrow_mut().push(value);
+            })),
+            ..Default::default()
+        })
+        .render_to_html();
+        // Vue: `hk-slider is-vertical is-disabled`, aria-disabled, tabindex −1.
+        assert!(
+            html.contains(r#"class="hk-slider is-vertical is-disabled""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"aria-disabled="true""#), "{html}");
+        assert!(html.contains(r#"tabindex="-1""#), "{html}");
+        assert!(
+            seen.borrow().is_empty(),
+            "rendering never emits: {:?}",
+            seen.borrow()
+        );
+    }
+
+    #[test]
+    fn slider_horizontal_leaves_no_vertical_attribute_behind() {
+        let html = Slider(SliderProps {
+            value: 200.0,
+            min: 100.0,
+            max: 300.0,
+            step: 25.0,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"class="hk-slider""#), "{html}");
+        assert!(!html.contains("is-vertical"), "{html}");
+        assert!(
+            !html.contains("aria-orientation"),
+            "the horizontal root must not carry aria-orientation: {html}"
+        );
+        assert_eq!(
+            inline_prop(&html, "hk-slider-thumb", "left"),
+            "calc(50% + 0px)"
+        );
+        assert_eq!(inline_prop(&html, "hk-slider-thumb", "top"), "");
+        assert_eq!(
+            inline_prop(&html, "hk-slider-fill", "width"),
+            "calc(50% - 7px)"
+        );
+        assert_eq!(inline_prop(&html, "hk-slider-fill", "height"), "");
+    }
+
+    #[test]
+    fn slider_ships_the_upright_rail_in_the_sheet_with_the_hover_scale_de_translated() {
+        let css = SliderComponent::styles();
+        // The block helper of the Vue suite, on the compiled sheet.
+        let block = |selector: &str| -> String {
+            let Some(start) = css.find(selector) else {
+                return String::new();
+            };
+            let Some(end) = css[start..].find('}') else {
+                return String::new();
+            };
+            css[start..start + end].to_string()
+        };
+        assert!(
+            block(".hk-slider.is-vertical {").contains("height: 100%"),
+            "{css}"
+        );
+        assert!(
+            block(".hk-slider.is-vertical::before").contains("height: auto"),
+            "{css}"
+        );
+        let fill = block(".hk-slider.is-vertical .hk-slider-fill");
+        assert!(
+            fill.contains(
+                "border-radius: var(--radius-full, 9999px) 0 0 var(--radius-full, 9999px)"
+            ),
+            "the fill keeps its flat LOW cap: {css}"
+        );
+        let thumb = block(".hk-slider.is-vertical .hk-slider-thumb");
+        assert!(thumb.contains("transform: none"), "{css}");
+        // The upright thumb is centered by margins, not by the horizontal
+        // rule's translateY — and the hover rule must not reintroduce it.
+        assert!(thumb.contains("margin-top: -7px"), "{css}");
+        let hover_at = css
+            .find(".hk-slider.is-vertical:not(.is-disabled):hover .hk-slider-thumb")
+            .expect("the vertical hover/press rule exists");
+        let hover = &css[hover_at..hover_at + css[hover_at..].find('}').unwrap()];
+        assert!(hover.contains("transform: scale(1.15)"), "{css}");
+        assert!(!hover.contains("translateY"), "{css}");
     }
 }

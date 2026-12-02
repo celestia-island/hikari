@@ -170,6 +170,26 @@ describe("HkBoard3D", () => {
     expect(container.querySelector(".hk-minimap3d")).toBeNull();
   });
 
+  it("mounts the minimap as the view controller with minimapDefaultMode=gizmo", async () => {
+    mountBoard({ minimapDefaultMode: "gizmo" }, {});
+    await nextTick();
+    await tickFrames();
+    const { container } = mounts[mounts.length - 1];
+    const card = container.querySelector(".hk-minimap3d")!;
+    expect(card.getAttribute("data-minimap-mode")).toBe("gizmo");
+    expect(card.querySelector(".hk-mm3d-gizmo-ball"), "the navigation ball").not.toBeNull();
+    expect(card.querySelector("canvas.hk-minimap3d-canvas"), "no GL map").toBeNull();
+    // The board's renderer, and nothing else: the controller never spins
+    // up the map's second GL surface.
+    expect(H.FakeWebGLRenderer.instances).toHaveLength(1);
+    // The bar's toggle brings the map back.
+    container.querySelector<HTMLButtonElement>(".hk-mm-mode-btn")!.click();
+    await nextTick();
+    await nextTick();
+    expect(container.querySelector("canvas.hk-minimap3d-canvas")).not.toBeNull();
+    expect(H.FakeWebGLRenderer.instances).toHaveLength(2);
+  });
+
   it("setObject registers content into the scene, attaches the CSS2D label", async () => {
     let engine: Board3DEngine | null = null;
     mountBoard({}, { ready: ((e: Board3DEngine) => { engine = e; }) as never });

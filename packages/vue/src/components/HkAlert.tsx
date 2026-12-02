@@ -34,7 +34,7 @@ export default defineComponent({
      *  a container that already owns the live region — e.g. HkAuthHandoff's
      *  failed card, which carries `role="alert"` itself and flips in place
      *  on a status change. Nesting a second assertive region there makes a
-     *  flip announce twice (2026-12-02 review, S2). Default false: the
+     *  flip announce twice (2026-12-02 review, S2). Default true: the
      *  standalone alert keeps its semantics, which every other consumer
      *  relies on.
      *

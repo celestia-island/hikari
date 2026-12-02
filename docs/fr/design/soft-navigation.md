@@ -50,7 +50,8 @@ une validation ratée repasse à l'échelle des replis.
 ## L'unique contexte
 
 `installSoftNavigation(host, options)` installe le pipeline une fois par page
-(une seconde installation est un no-op) :
+(une seconde installation est un no-op bruyant : elle avertit et garde le
+premier hôte enregistré) :
 
 - `applyPayload(payload)` / `applyMarkup(markup)` — les deux écrivains de
   l'échange (les hôtes réels gardent le payload et le markup dans des nœuds
@@ -78,8 +79,11 @@ une validation ratée repasse à l'échelle des replis.
 sélecteurs de langue) : avant l'installation, il passe par `location.assign` ;
 après l'installation, il exécute le même pipeline qu'un clic. L'interception
 exclut les clics modifiés, les boutons non primaires, `target` != `_self`, les
-liens `download`, les ancres dans la page et les href cross-origin /
-non-document.
+liens `download`, **toute cible porteuse de fragment** — un commit par
+pushState ne peut pas produire le défilement vers le fragment (le saut de
+hash du navigateur ne s'exécute que sur une vraie navigation), donc les liens
+à fragment prennent la navigation complète, qui gère le défilement nativement —
+et les href cross-origin / non-document.
 
 Le pipeline se déclare au registre du runtime
 (`readHkRuntime("softNavigation")`) à l'installation et émet une impulsion à

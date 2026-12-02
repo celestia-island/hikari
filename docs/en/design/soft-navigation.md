@@ -48,7 +48,8 @@ failed commit re-hands to the fallback ladder.
 ## The one context
 
 `installSoftNavigation(host, options)` installs the pipeline once per page
-(a second install is a no-op):
+(a second install is a loud no-op: it warns and keeps the FIRST
+registered host):
 
 - `applyPayload(payload)` / `applyMarkup(markup)` — the two swap writers
   (real hosts keep the payload and the markup in different nodes).
@@ -74,8 +75,11 @@ failed commit re-hands to the fallback ladder.
 `navigateTo(href)` is the programmatic entry (sidebar links, locale
 pickers): before install it rides `location.assign`; after install it
 runs the same pipeline as a click. Interception excludes modifier-clicks,
-non-primary buttons, `target` != `_self`, `download` links, in-page
-anchors, and cross-origin / non-document hrefs.
+non-primary buttons, `target` != `_self`, `download` links, ANY fragment
+target — a pushState commit cannot deliver the fragment scroll (the
+browser's hash-jump only runs on a real navigation), so fragment links
+ride the full navigation, which handles the scroll natively — and
+cross-origin / non-document hrefs.
 
 The pipeline reports itself to the runtime registry
 (`readHkRuntime("softNavigation")`) on install and pulses on every soft

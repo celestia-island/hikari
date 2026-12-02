@@ -38,7 +38,7 @@ false。callback 的判詞穿過 await 傳出來,失敗的提交換手給回退�
 ## 唯一上下文
 
 `installSoftNavigation(host, options)` 每頁安裝一次流水線(第二次安裝是
-no-op):
+no-op——會發出警告並保留第一個註冊的宿主):
 
 - `applyPayload(payload)` / `applyMarkup(markup)` —— 兩個換頁寫入器(真實
   宿主把 payload 與 markup 放在不同的節點裡)。回傳 false 報告節點消失;
@@ -56,7 +56,9 @@ no-op):
 
 `navigateTo(href)` 是程式化入口(側欄連結、locale 選擇器):安裝之前走
 `location.assign`;安裝之後跑與點擊相同的流水線。攔截排除修飾鍵點擊、
-非主按鈕、`target` != `_self`、`download` 連結、頁內錨點,以及跨源 /
+非主按鈕、`target` != `_self`、`download` 連結、**任何帶 fragment 的目標**
+(pushState 提交無法觸發錨點捲動——瀏覽器的 hash-jump 只在真實導覽上運行,
+所以 fragment 連結走全頁導覽,由它原生處理捲動),以及跨源 /
 非文件的 href。
 
 流水線在安裝時向 runtime registry(`readHkRuntime("softNavigation")`)自報,

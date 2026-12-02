@@ -116,11 +116,26 @@ function stubLocation(): {
     search: "",
     hash: "",
     assigned: [] as string[],
-    // The router's fallbacks use `location.assign`; the stub records it.
+    // The router's fallbacks use BOTH shapes (`location.assign` and a raw
+    // `location.href =` set — #224's own stub did the same). Recording both
+    // means a fallback-path regression that swaps the shapes still lands in
+    // the log (the toEqual pins survive), while "nothing happened" pins
+    // (commit-phase) stay honest either way.
     assign(v: string) {
       this.assigned.push(String(v));
     },
   };
+  // A plain object cannot observe `href =` writes — route them through a
+  // setter that records them.
+  let href = stubbed.href;
+  Object.defineProperty(stubbed, "href", {
+    configurable: true,
+    get: () => href,
+    set: (v: string) => {
+      href = v;
+      stubbed.assigned.push(v);
+    },
+  });
   vi.stubGlobal("location", stubbed);
   return stubbed;
 }
@@ -146,18 +161,26 @@ function click(
   return event.defaultPrevented;
 }
 
-/** Click an anchor the router should NOT act on, with a capture-stage
- *  preventDefault so happy-dom never starts a REAL navigation for the
- *  un-prevented anchor (a genuine DNS/fetch attempt makes the suite
- *  network-dependent — measured in #224). The pin stays the router's own
- *  footprint: fetchMock must stay silent. */
-function clickExcluded(id: string, modifiers: Record<string, boolean> = {}): void {
-  const anchor = document.getElementById(id)!;
-  anchor.addEventListener("click", (e) => e.preventDefault(), {
-    once: true,
-    capture: true,
-  });
+/** Click an anchor the router should NOT act on — the SAFEST honest shape
+ *  (R3 M9/M1): NO capture-stage preventDefault. The router's own listener
+ *  opens with `if (event.defaultPrevented) return;`, so a capture
+ *  preventDefault swallows the whole router and makes every gate
+ *  assertion underneath vacuous (the entire modifier guard survived
+ *  deletion that way). Here the event reaches the router untouched:
+ *  with the gate intact the router skips AND preventDefaults (no default
+ *  action); with the gate mutated away the router intercepts and drives
+ *  the STUBBED fetch or the STUBBED location — both recorded, both
+ *  observable after the flush (the interception enqueues its fetch on
+ *  the microtask queue, so a synchronous assertion reads vacuously).
+ *  Returns the stub's assign log — assert it stayed EMPTY. */
+async function clickExcluded(
+  id: string,
+  modifiers: Record<string, boolean> = {},
+): Promise<string[]> {
+  const stubbed = stubLocation();
   click(id, modifiers);
+  await new Promise((r) => setTimeout(r, 0));
+  return stubbed.assigned;
 }
 
 describe("MUT: soft-nav-intercept", () => {
@@ -241,9 +264,13 @@ describe("MUT: soft-nav-intercept", () => {
     // browser's hash-jump only runs on a real navigation), so a
     // cross-page `guide.html#section` link soft-navigated to the TOP of
     // the target page. Fragment targets are now excluded at the gate —
-    // the full MPA path handles the scroll natively.
-    clickExcluded("fragment");
+    // the full MPA path handles the scroll natively. BOTH legs are
+    // pinned (R3): the click gate (isSoftNavigable's hash line, flushed —
+    // a synchronous fetch assertion read vacuously) and the programmatic
+    // gate (push && hash inside navigate).
+    const clickAssigned = await clickExcluded("fragment");
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(clickAssigned).toEqual([]);
     // The programmatic entry carries the same contract for fresh
     // navigations (popstate entries restore their own scroll through
     // scrollRestoration and stay soft).
@@ -287,26 +314,53 @@ describe("MUT: soft-nav-intercept", () => {
 });
 
 describe("MUT: soft-nav-exclusions", () => {
-  const excluded: Array<[string]> = [["external"], ["asset"], ["blank"], ["download"]];
+  // Cross-ORIGIN is the one exclusion that cannot ride the honest click
+  // shape above: an un-prevented external anchor click makes happy-dom
+  // attempt a REAL navigation (network-dependent — measured in #224), so
+  // the external leg keeps the capture preventDefault (documenting the
+  // intent; its gate mutations are covered by the programmatic leg —
+  // navigateTo reaches navigate()'s own origin gate with no browser
+  // default involved).
+  const excluded: Array<[string]> = [["asset"], ["blank"], ["download"]];
 
   for (const [id] of excluded) {
-    it(`never intercepts ${id} links`, () => {
-      // The assertion is "the ROUTER did not act" — not "the event was not
-      // default-prevented". A capture-stage preventDefault keeps happy-dom
-      // from starting a REAL navigation for the un-prevented anchor
-      // (a genuine DNS attempt against the RFC-2606 domain makes the suite
-      // network-dependent), so defaultPrevented is trivially true here and
-      // carries no information; the router's own footprint (no fetch) is
-      // the pin. MUT:soft-nav-exclusions
-      const anchor = document.getElementById(id)!;
-      anchor.addEventListener("click", (e) => e.preventDefault(), {
-        once: true,
-        capture: true,
-      });
-      click(id);
+    it(`never intercepts ${id} links`, async () => {
+      // The assertion is "the ROUTER did not act" — not "the event was
+      // not default-prevented". No capture preventDefault: the event
+      // reaches the router untouched (see clickExcluded), and a deleted
+      // gate shows up as a fetch or an assign. MUT:soft-nav-exclusions
+      const assigned = await clickExcluded(id);
       expect(fetchMock).not.toHaveBeenCalled();
+      expect(assigned).toEqual([]);
     });
   }
+
+  it("never intercepts cross-origin links (click leg + programmatic gate)", async () => {
+    // Click leg: the capture preventDefault keeps happy-dom off the
+    // network; the flushed fetch pin documents the intent.
+    const anchor = document.getElementById("external")!;
+    anchor.addEventListener("click", (e) => e.preventDefault(), {
+      once: true,
+      capture: true,
+    });
+    stubLocation();
+    anchor.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Programmatic leg — the origin gate's MUTATION pin (R3): the click
+    // leg above cannot exercise the router (capture preventDefault), so
+    // this leg drives navigate()'s origin gate directly. Deleting the
+    // gate turns this into a fetch of the foreign URL, which the stub
+    // records.
+    const stubbed = stubLocation();
+    const { navigateTo } = await import("./softNavigation");
+    await navigateTo("https://elsewhere.example/page.html");
+    expect(stubbed.assigned).toEqual(["https://elsewhere.example/page.html"]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("MUT: soft-nav-intercept-self — a target=_self link IS intercepted", async () => {
     // The R2 coverage gap: every exclusion asserted "no fetch", which a
@@ -337,18 +391,19 @@ describe("MUT: soft-nav-exclusions", () => {
     ];
     for (const modifiers of matrix) {
       fetchMock.mockClear();
-      clickExcluded("soft", modifiers);
+      const assigned = await clickExcluded("soft", modifiers);
       expect(fetchMock).not.toHaveBeenCalled();
+      expect(assigned).toEqual([]);
     }
   });
 
-  it("never intercepts in-page anchors (same path + hash)", () => {
-    // The same-page check compares against the CURRENT location, so the
-    // stub parks the page on the anchor's own path first. The gate
-    // excludes ANY fragment target (see MUT: soft-nav-fragment).
-    stubLocation();
-    clickExcluded("anchored");
+  it("never intercepts in-page anchors (same path + hash)", async () => {
+    // The gate excludes ANY fragment target (see MUT: soft-nav-fragment);
+    // the in-page anchor is that rule's same-page instance. Flushed pin
+    // (R3): fetch silent AND no full-navigation assign.
+    const assigned = await clickExcluded("anchored");
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(assigned).toEqual([]);
   });
 });
 
@@ -452,6 +507,20 @@ describe("commit-phase errors", () => {
     } finally {
       Object.defineProperty(owner, "href", protoDesc);
     }
+
+    // Second leg (R3): the STUBBED-location shape. The fallbacks use
+    // `location.assign` — a regression swapping an assign for a raw href
+    // set would escape the href-setter spy above on the non-stub path and
+    // slip past the stub's assign-only log. The stub records BOTH shapes,
+    // so a successful commit must leave the log empty on this path too.
+    fixture();
+    const bothShapes = stubLocation();
+    click("soft");
+    await vi.waitFor(() => {
+      expect(document.getElementById("app")!.innerHTML).toContain("new page");
+    });
+    expect(bothShapes.assigned, "a commit-phase navigation happened on the stubbed path").toEqual([]);
+    expect(document.getElementById("app")!.innerHTML).toContain("new page");
   });
 
   it("a vanished shell hands over to a full navigation (no VT leg)", async () => {
@@ -697,6 +766,12 @@ describe("stale navigation", () => {
       return { updateCallbackDone: done };
     };
     const pushSpy = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+    // The location stub is LOAD-BEARING (R3 M3): the post-await seq gate
+    // routes a superseded navigation into the `!committed` fallback, whose
+    // `location.assign(stale-href)` is INVISIBLE without a recording stub —
+    // the assertion suite (push count / rerun count / content) stayed
+    // green with the gate deleted. The stale leg must not assign either.
+    const staleLocation = stubLocation();
 
     // Cleanup is unconditional: a mid-test failure that left the VT stub
     // in place leaked into the next test (measured — the parked callback
@@ -715,7 +790,8 @@ describe("stale navigation", () => {
       });
       expect(pushSpy).toHaveBeenCalledTimes(1);
 
-      // NOW the stale transition fires — it must stand down completely.
+      // NOW the stale transition fires — it must stand down completely:
+      // no swap, no push, and no fallback assign fighting the newer nav.
       pending[0]!.cb();
       pending[0]!.resolve();
       await new Promise((r) => setTimeout(r, 0));
@@ -723,6 +799,7 @@ describe("stale navigation", () => {
       expect(callbacks.rerun).toHaveBeenCalledTimes(1);
       expect(document.getElementById("app")!.innerHTML).toContain("fast page");
       expect(document.getElementById("lagrange-page-data")!.textContent).toContain('"page":3');
+      expect(staleLocation.assigned).toEqual([]);
     } finally {
       pushSpy.mockRestore();
       delete (document as unknown as Record<string, unknown>).startViewTransition;

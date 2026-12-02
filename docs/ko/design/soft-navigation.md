@@ -45,7 +45,7 @@ View Transition 아래에서 update 콜백 — 따라서 DOM swap — 은 **지�
 ## 유일한 컨텍스트
 
 `installSoftNavigation(host, options)`는 페이지마다 한 번 파이프라인을
-설치한다(두 번째 설치는 no-op):
+설치한다(두 번째 설치는 경고를 내고 no-op——첫 번째로 등록된 호스트를 유지한다):
 
 - `applyPayload(payload)` / `applyMarkup(markup)` — 두 개의 swap 라이터(실제
   호스트는 payload와 markup을 서로 다른 노드에 둔다). false를 반환하면 노드
@@ -66,8 +66,11 @@ View Transition 아래에서 update 콜백 — 따라서 DOM swap — 은 **지�
 
 `navigateTo(href)`는 프로그램적 진입점이다(사이드바 링크, 로케일 선택기): 설치
 전에는 `location.assign`을 타고, 설치 후에는 클릭과 같은 파이프라인을 실행한다.
-가로채기는 수식 키 클릭, 비주 버튼, `target` != `_self`, `download` 링크, 페이지
-내 앵커, 교차 오리진 / 비문서 href를 제외한다.
+가로채기는 수식 키 클릭, 비주 버튼, `target` != `_self`, `download` 링크,
+**프래그먼트를 가진 모든 대상**(pushState 커밋은 프래그먼트 스크롤을 전달할 수
+없다——브라우저의 hash-jump는 실제 내비게이션에서만 돋는다. 그래서 프래그먼트
+링크는 완전한 내비게이션을 타고, 스크롤은 네이티브로 처리된다), 교차 오리진 /
+비문서 href를 제외한다.
 
 파이프라인은 설치 시 런타임 레지스트리(`readHkRuntime("softNavigation")`)에
 자신을 보고하고, 모든 소프트 내비게이션과 모든 완전한 내비게이션 폴백마다 맥동을

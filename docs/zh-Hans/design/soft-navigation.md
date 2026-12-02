@@ -38,7 +38,7 @@ fetch/swap/回退序列。
 ## 唯一上下文
 
 `installSoftNavigation(host, options)` 每页安装一次流水线(第二次安装是
-no-op):
+no-op——会发出警告并保留第一个注册的宿主):
 
 - `applyPayload(payload)` / `applyMarkup(markup)` —— 两个换页写入器(真实
   宿主把 payload 与 markup 放在不同的节点里)。返回 false 报告节点消失;
@@ -56,7 +56,9 @@ no-op):
 
 `navigateTo(href)` 是编程式入口(侧栏链接、locale 选择器):安装之前走
 `location.assign`;安装之后跑与点击相同的流水线。拦截排除修饰键点击、
-非主按钮、`target` != `_self`、`download` 链接、页内锚点,以及跨源 /
+非主按钮、`target` != `_self`、`download` 链接、**任何带 fragment 的目标**
+(pushState 提交无法触发锚点滚动——浏览器的 hash-jump 只在真实导航上运行,
+所以 fragment 链接走全页导航,由它原生处理滚动),以及跨源 /
 非文档的 href。
 
 流水线在安装时向 runtime registry(`readHkRuntime("softNavigation")`)自报,

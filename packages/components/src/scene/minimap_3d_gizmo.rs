@@ -1098,6 +1098,13 @@ mod tests {
             minimap_3d_gizmo_hit_test(radius + 6.0, -7.0, &painted),
             GizmoHit::Handle(plus_x)
         );
+        // Where the ring band crosses a handle's slop the HANDLE wins — the
+        // priority order is observable: (47, 3) sits on the ring (r ≈ 47.1,
+        // inside the ±5 band) and 9.5 units from +X.
+        assert_eq!(
+            minimap_3d_gizmo_hit_test(47.0, 3.0, &painted),
+            GizmoHit::Handle(plus_x)
+        );
         // +Y sits at the top of the outline; a press on the ring above it —
         // past the handle's slop — is a roll, not a snap.
         let plus_y = painted

@@ -366,6 +366,10 @@ describe("gizmoHitTest", () => {
     const plusX = painted.findIndex((h) => h.axis === 0 && h.sign > 0);
     expect(gizmoHitTest(R - 2, 2, painted)).toEqual({ kind: "handle", index: plusX });
     expect(gizmoHitTest(R + 6, -7, painted)).toEqual({ kind: "handle", index: plusX });
+    // Where the ring band crosses a handle's slop the HANDLE wins — the
+    // priority order is observable: (47, 3) sits on the ring (r ≈ 47.1,
+    // inside the ±5 band) and 9.5 units from +X.
+    expect(gizmoHitTest(47, 3, painted)).toEqual({ kind: "handle", index: plusX });
     // +Y sits at the top of the outline; a press on the ring above it —
     // past the handle's slop — is a roll, not a snap.
     const plusY = painted.findIndex((h) => h.axis === 1 && h.sign > 0);

@@ -8,6 +8,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readHkRuntime } from "./registry";
 import { installSoftNavigation } from "./softNavigation";
 
 const CURRENT_PAGE_BODY = `
@@ -15,6 +16,8 @@ const CURRENT_PAGE_BODY = `
 <script type="application/json" id="lagrange-page-data">{"page":1}</script>
 <a id="soft" href="/en/other.html">other</a>
 <a id="anchored" href="/en/here.html#section">anchored</a>
+<a id="fragment" href="/en/other.html#section">cross-page fragment</a>
+<a id="self" target="_self" href="/en/other.html">self-targeted</a>
 <a id="external" href="https://elsewhere.example/page.html">external</a>
 <a id="asset" href="/assets/docs/style.css">asset</a>
 <a id="blank" target="_blank" href="/en/other.html">blank</a>
@@ -26,6 +29,11 @@ const NEXT_PAGE = `<html lang="ja"><head><title>Next · Docs</title>
 <meta name="description" content="next page description"></head><body>
 <div id="app"><p>new page</p></div>
 <script type="application/json" id="lagrange-page-data">{"page":2}</script>
+</body></html>`;
+
+const FAST_PAGE = `<html lang="de"><head><title>Fast · Docs</title></head><body>
+<div id="app"><p>fast page</p></div>
+<script type="application/json" id="lagrange-page-data">{"page":3}</script>
 </body></html>`;
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -69,6 +77,11 @@ function fixture(): void {
   document.body.innerHTML = CURRENT_PAGE_BODY;
 }
 
+// Install ONCE at module scope: the host implementation is a stable
+// object and the pipeline registers it idempotently — a per-test install
+// would trip the R2 double-install warning in every test's stderr.
+installSoftNavigation(hostImpl);
+
 beforeEach(() => {
   // mockReset (not mockClear): a mockImplementation set by an earlier test
   // (the vanished-shell test removes #app) would otherwise LEAK into every
@@ -83,7 +96,6 @@ beforeEach(() => {
   }));
   vi.stubGlobal("fetch", fetchMock);
   fixture();
-  installSoftNavigation(hostImpl);
 });
 
 afterEach(() => {
@@ -115,7 +127,12 @@ function stubLocation(): {
 
 function click(
   id: string,
-  modifiers: { ctrlKey?: boolean; metaKey?: boolean } = {},
+  modifiers: {
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    shiftKey?: boolean;
+    altKey?: boolean;
+  } = {},
 ): boolean {
   // Returns whether the event was default-prevented (i.e. intercepted).
   const anchor = document.getElementById(id)!;
@@ -127,6 +144,20 @@ function click(
   });
   anchor.dispatchEvent(event);
   return event.defaultPrevented;
+}
+
+/** Click an anchor the router should NOT act on, with a capture-stage
+ *  preventDefault so happy-dom never starts a REAL navigation for the
+ *  un-prevented anchor (a genuine DNS/fetch attempt makes the suite
+ *  network-dependent — measured in #224). The pin stays the router's own
+ *  footprint: fetchMock must stay silent. */
+function clickExcluded(id: string, modifiers: Record<string, boolean> = {}): void {
+  const anchor = document.getElementById(id)!;
+  anchor.addEventListener("click", (e) => e.preventDefault(), {
+    once: true,
+    capture: true,
+  });
+  click(id, modifiers);
 }
 
 describe("MUT: soft-nav-intercept", () => {
@@ -186,13 +217,72 @@ describe("MUT: soft-nav-intercept", () => {
   });
 
   it("scrolls to the top on a fresh navigation via the default onPush", async () => {
-    const scrollSpy = vi
-      .spyOn(window, "scrollTo")
-      .mockImplementation(() => {});
+    // Ordering pin (R2): the scroll lands AFTER the URL commit and
+    // OUTSIDE the swap — the viewport moves to the page the URL now
+    // names, and a scroll is never baked into the transition frame.
+    const order: string[] = [];
+    const pushSpy = vi
+      .spyOn(window.history, "pushState")
+      .mockImplementation(() => {
+        order.push("push");
+      });
+    const scrollSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {
+      order.push("scroll");
+    });
     click("soft");
     await vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1));
-    expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+    expect(order).toEqual(["push", "scroll"]);
+    pushSpy.mockRestore();
     scrollSpy.mockRestore();
+  });
+
+  it("MUT: soft-nav-fragment — a cross-page fragment link rides the FULL navigation", async () => {
+    // The R2 S1: pushState cannot deliver the fragment scroll (the
+    // browser's hash-jump only runs on a real navigation), so a
+    // cross-page `guide.html#section` link soft-navigated to the TOP of
+    // the target page. Fragment targets are now excluded at the gate —
+    // the full MPA path handles the scroll natively.
+    clickExcluded("fragment");
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The programmatic entry carries the same contract for fresh
+    // navigations (popstate entries restore their own scroll through
+    // scrollRestoration and stay soft).
+    const stubbed = stubLocation();
+    const { navigateTo } = await import("./softNavigation");
+    await navigateTo("http://localhost:3000/en/other.html#section");
+    expect(stubbed.assigned).toEqual(["http://localhost:3000/en/other.html#section"]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports counts to the runtime registry at commit, not at request", async () => {
+    // R2: a superseded or failed navigation is not a soft navigation the
+    // registry should count — the counter pulses at COMMIT. The module
+    // counters persist across this file's tests, so the assertions read
+    // DELTAS around this test's two navigations. readHkRuntime returns an
+    // untyped meta record — the fields are our own shape; Number() makes
+    // the arithmetic honest.
+    const before = readHkRuntime("softNavigation");
+    const softBefore = Number(before?.softNavs ?? 0);
+    const fallbackBefore = Number(before?.fullNavFallbacks ?? 0);
+
+    const stubbed = stubLocation();
+    fetchMock.mockRejectedValue(new Error("network down"));
+
+    click("soft");
+    await vi.waitFor(() => {
+      expect(stubbed.assigned).toEqual(["http://localhost:3000/en/other.html"]);
+    });
+    // The click fell back — the soft counter did NOT move.
+    const afterFail = readHkRuntime("softNavigation");
+    expect(Number(afterFail?.softNavs)).toBe(softBefore);
+    expect(Number(afterFail?.fullNavFallbacks)).toBe(fallbackBefore + 1);
+
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => NEXT_PAGE });
+    click("soft");
+    await vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1));
+    const afterCommit = readHkRuntime("softNavigation");
+    expect(Number(afterCommit?.softNavs)).toBe(softBefore + 1);
+    expect(Number(afterCommit?.fullNavFallbacks)).toBe(fallbackBefore + 1);
   });
 });
 
@@ -218,21 +308,46 @@ describe("MUT: soft-nav-exclusions", () => {
     });
   }
 
-  it("never intercepts modifier-clicks", () => {
-    expect(click("soft", { ctrlKey: true })).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("MUT: soft-nav-intercept-self — a target=_self link IS intercepted", async () => {
+    // The R2 coverage gap: every exclusion asserted "no fetch", which a
+    // gate that rejected everything would also satisfy. The intercepting
+    // side of the target axis: `_self` is the explicit same-frame target
+    // and must soft-navigate like a target-less link.
+    const pushSpy = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+    expect(click("self")).toBe(true);
+    await vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:3000/en/other.html",
+      expect.objectContaining({ headers: { accept: "text/html" } }),
+    );
+    pushSpy.mockRestore();
+  });
+
+  it("never intercepts modifier-clicks (all four modifiers)", async () => {
+    // R2: the guard is one condition over four keys — deleting any one of
+    // meta/shift/alt previously kept the suite green because only ctrlKey
+    // was exercised. Each modifier's un-prevented click is neutralized at
+    // capture stage (real-browser behavior: a modifier-click is a
+    // background-tab/bookmark gesture, never a same-frame navigation).
+    const matrix: Array<Record<string, boolean>> = [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+    ];
+    for (const modifiers of matrix) {
+      fetchMock.mockClear();
+      clickExcluded("soft", modifiers);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
   });
 
   it("never intercepts in-page anchors (same path + hash)", () => {
     // The same-page check compares against the CURRENT location, so the
-    // stub parks the page on the anchor's own path first.
-    const stubbed = stubLocation();
-    stubbed.pathname = "/en/here.html";
-    // The pin is the router's own footprint: an in-page anchor needs no
-    // fetch, and happy-dom's default handling of the un-prevented click
-    // must stay untouched (defaultPrevented carries no information here —
-    // see the exclusion notes above).
-    click("anchored");
+    // stub parks the page on the anchor's own path first. The gate
+    // excludes ANY fragment target (see MUT: soft-nav-fragment).
+    stubLocation();
+    clickExcluded("anchored");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -524,41 +639,117 @@ describe("popstate", () => {
 });
 
 describe("stale navigation", () => {
-  it("drops an older navigation that resolves after a newer one", async () => {
+  it("drops an older navigation whose SLOW fetch resolves after a newer one commits", async () => {
     fixture();
-    let releaseSlow: ((value: unknown) => void) | undefined;
+    // R2 fix: the previous shape stored AND resolved the slow promise in
+    // the same tick, so the slow navigation completed on the same
+    // microtask queue and the test never exercised the seq gate. The slow
+    // leg now stays genuinely PENDING until the newer navigation has
+    // committed — the drop must be observable.
+    let releaseSlow: (() => void) | undefined;
     fetchMock.mockImplementation(async (url: string) => {
       if (String(url).endsWith("other.html")) {
-        return new Promise((resolve) => {
+        await new Promise<void>((resolve) => {
           releaseSlow = resolve;
-          resolve({ ok: true, status: 200, text: async () => NEXT_PAGE });
         });
+        return { ok: true, status: 200, text: async () => NEXT_PAGE };
       }
-      return { ok: true, status: 200, text: async () => NEXT_PAGE };
+      return { ok: true, status: 200, text: async () => FAST_PAGE };
     });
 
-    click("soft"); // slow navigation for other.html
+    click("soft"); // slow navigation for other.html — parks inside fetch
     click("fast"); // a newer navigation: the slow one must lose
     await vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1));
+    // The committed page is the FAST one.
+    expect(document.getElementById("lagrange-page-data")!.textContent).toContain('"page":3');
 
-    releaseSlow?.(undefined);
+    releaseSlow?.();
     await new Promise((r) => setTimeout(r, 0));
+    // The slow leg resolved AFTER the fast one committed: still dropped.
     expect(callbacks.rerun).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("lagrange-page-data")!.textContent).toContain('"page":3');
+  });
+
+  it("MUT: soft-nav-vt-stale — a superseded VT-pending navigation never swaps or pushes", async () => {
+    // The R2-found stale-commit pocket: nothing between the VT request
+    // and the post-await code carried the seq gate, so a navigation
+    // superseded while its transition callback was still pending would
+    // swap STALE markup and pushState the stale URL once the callback
+    // finally fired. Both the callback and the post-await continuation
+    // must yield to the newer navigation.
+    fixture();
+    // Distinct payloads: the slow leg (other.html) carries page 2, the
+    // fast leg (fast.html) page 3 — the final state must be page 3.
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      status: 200,
+      text: async () => (String(url).endsWith("fast.html") ? FAST_PAGE : NEXT_PAGE),
+    }));
+    const pending: Array<{ cb: () => void; resolve: () => void }> = [];
+    (document as unknown as Record<string, unknown>).startViewTransition = (
+      cb: () => void,
+    ) => {
+      let resolveCb!: () => void;
+      const done = new Promise<void>((r) => {
+        resolveCb = r;
+      });
+      pending.push({ cb, resolve: resolveCb });
+      return { updateCallbackDone: done };
+    };
+    const pushSpy = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+
+    // Cleanup is unconditional: a mid-test failure that left the VT stub
+    // in place leaked into the next test (measured — the parked callback
+    // swallowed its click). MUT:soft-nav-vt-stale
+    try {
+      click("soft"); // nav 1 — its VT callback parks
+      await vi.waitFor(() => expect(pending.length).toBe(1));
+      click("fast"); // nav 2 — the newer navigation
+      await vi.waitFor(() => expect(pending.length).toBe(2));
+
+      pending[1]!.cb(); // fast's swap runs inside its callback
+      pending[1]!.resolve(); // fast's updateCallbackDone settles
+      await vi.waitFor(() => {
+        expect(callbacks.rerun).toHaveBeenCalledTimes(1);
+        expect(document.getElementById("app")!.innerHTML).toContain("fast page");
+      });
+      expect(pushSpy).toHaveBeenCalledTimes(1);
+
+      // NOW the stale transition fires — it must stand down completely.
+      pending[0]!.cb();
+      pending[0]!.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(pushSpy).toHaveBeenCalledTimes(1);
+      expect(callbacks.rerun).toHaveBeenCalledTimes(1);
+      expect(document.getElementById("app")!.innerHTML).toContain("fast page");
+      expect(document.getElementById("lagrange-page-data")!.textContent).toContain('"page":3');
+    } finally {
+      pushSpy.mockRestore();
+      delete (document as unknown as Record<string, unknown>).startViewTransition;
+    }
   });
 });
 
 describe("installSoftNavigation identity", () => {
-  it("a second install is a no-op (one page, one router)", () => {
+  it("a second install is a LOUD no-op (one page, one router)", () => {
+    // R2: the silent no-op was indistinguishable from success — a host
+    // that double-boots with different options must see why the second
+    // never took effect.
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     installSoftNavigation({
       applyPayload: () => false,
       applyMarkup: () => false,
       unmountPage: () => {},
       rerun: async () => {},
     });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]?.[0]).toContain("already installed");
     // The ORIGINAL host still answers: a click routes to the first
     // install's callbacks, not the second's.
     click("soft");
-    return vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1));
+    return vi.waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1)).finally(() => {
+      warnSpy.mockRestore();
+    });
   });
 });
 

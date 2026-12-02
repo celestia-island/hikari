@@ -139,13 +139,13 @@ function isSoftNavigable(anchor: HTMLAnchorElement, suffix: string): boolean {
   try {
     const url = new URL(anchor.href, location.href);
     if (url.origin !== location.origin) return false;
-    // In-page anchors and the current page never need a fetch.
-    if (
-      url.pathname === location.pathname &&
-      url.search === location.search &&
-      url.hash
-    )
-      return false;
+    // ANY fragment target rides the full navigation (the R2 fix): a
+    // pushState commit cannot deliver the fragment scroll — the browser's
+    // hash-jump only runs on a real navigation — so a cross-page
+    // `guide.html#section` link soft-navigated to the top of the target
+    // page. In-page anchors are included here by the same token (an
+    // in-page anchor is not a navigation at all).
+    if (url.hash) return false;
     if (!url.pathname.endsWith(suffix)) return false;
     return true;
   } catch {
@@ -162,10 +162,6 @@ async function navigate(
 ): Promise<void> {
   const seq = ++navSeq;
   const { push, host, suffix } = options;
-  if (push) {
-    softNavs++;
-    softNavRuntime?.pulse();
-  }
 
   // Gate: callers must pass soft-navigable URLs — a passthrough shape
   // (external, non-document) rides the plain navigation instead of being
@@ -174,6 +170,14 @@ async function navigate(
   try {
     const url = new URL(href, location.href);
     if (url.origin !== location.origin || !url.pathname.endsWith(suffix)) {
+      location.assign(href);
+      return;
+    }
+    // Fresh navigations with a fragment ride the full navigation too
+    // (same R2 reasoning as the click gate: pushState cannot deliver the
+    // fragment scroll). The popstate leg skips this — back/forward
+    // entries restore their own scroll through scrollRestoration.
+    if (push && url.hash) {
       location.assign(href);
       return;
     }
@@ -226,11 +230,14 @@ async function navigate(
   // a fresh load re-runs the whole boot contract the broken swap cannot
   // satisfy.
   host.unmountPage();
+  // The swap writes the payload and the markup — NOTHING else. Scrolling
+  // is not part of the swap: the default onPush ran here once, INSIDE the
+  // View Transition callback (against the pre-push view, baked into the
+  // captured frame) — R2 moved it next to the pushState below.
   const swap = (): boolean => {
     try {
       if (!host.applyPayload(payload)) return false;
       if (!host.applyMarkup(markup)) return false;
-      if (push) host.onPush();
       return true;
     } catch (err) {
       console.error("soft navigation: swap failed:", err);
@@ -258,14 +265,21 @@ async function navigate(
     let callbackSwapped = false;
     try {
       await documentWithVT.startViewTransition(() => {
+        // A superseded navigation must not swap: the transition was
+        // already requested, so the callback still fires — but the page
+        // belongs to the newer navigation now (the R2-found stale-commit
+        // pocket; nothing below the await would have stopped it).
+        if (seq !== navSeq) return;
         callbackSwapped = swap();
       }).updateCallbackDone;
+      if (seq !== navSeq) return;
       committed = callbackSwapped;
     } catch (err) {
       // `updateCallbackDone` rejected (the update callback threw). The
       // outgoing app is already unmounted, so the page must not be left
       // blank: retry the swap once, and if that also fails, hand over to
       // a plain navigation.
+      if (seq !== navSeq) return;
       console.error("soft navigation: view transition failed, swapping directly:", err);
       committed = swap();
     }
@@ -279,6 +293,12 @@ async function navigate(
     return;
   }
 
+  // The navigation is REAL from here on: counters pulse at commit (R2),
+  // not at request — a superseded or failed navigation is not a soft
+  // navigation the registry should count.
+  softNavs++;
+  softNavRuntime?.pulse();
+
   // Metadata follows the page the reader is now on (the #224 residual:
   // the tab title and `<html lang>` used to stay on the OLD page's
   // values). Applied AFTER the swap is committed, BEFORE the host's
@@ -291,7 +311,17 @@ async function navigate(
     }
   }
 
-  if (push) history.pushState({}, "", href);
+  if (push) {
+    history.pushState({}, "", href);
+    // Scroll AFTER the URL commit and OUTSIDE the transition callback:
+    // the viewport moves to the page the URL now names. A throwing host
+    // onPush is cosmetic — it must not unmount the commit.
+    try {
+      host.onPush();
+    } catch {
+      // Deliberately swallowed: scroll positioning never takes the page down.
+    }
+  }
   try {
     await host.rerun();
   } catch (err) {
@@ -365,7 +395,16 @@ export function installSoftNavigation(
   host: SoftNavigationHost,
   options: SoftNavigationOptions = {},
 ): void {
-  if (installed) return;
+  if (installed) {
+    // A silent no-op is indistinguishable from success: a host that boots
+    // twice (a misplaced re-bootstrap, a dev-mode double mount) must see
+    // WHY its second options never took effect (R2 — the registry's own
+    // re-report warning is the house pattern).
+    console.warn(
+      "soft navigation: already installed on this page; keeping the FIRST registered host",
+    );
+    return;
+  }
   installed = true;
   registeredSuffix = options.documentSuffix ?? ".html";
   const resolved: ResolvedHost = {

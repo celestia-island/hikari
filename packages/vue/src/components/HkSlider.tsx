@@ -25,6 +25,14 @@ import "./HkSlider.scss";
  * `--hk-slider-rail-inset` var (set inline here, mirrored by the
  * constants below — the stylesheet consumes the var for the track/fill
  * edges; keep the numbers in sync).
+ *
+ * Vertical mode (`vertical`, 2026-12-02 — the 3D minimap's field-of-view
+ * column is its first host): the SAME rail geometry turned 90°. Values
+ * climb bottom→top (the slider's convention, so ArrowUp still means "more"
+ * and the fill keeps its flat cap at the LOW end), positions move from
+ * `left` to `top`, and the pointer maps off the track's bottom edge. The
+ * host sizes the height; the horizontal output is byte-identical to before
+ * (no `is-vertical` class, no `aria-orientation`, `left` / `width` inline).
  */
 
 /** Thumb diameter / 2 per size (HkSlider.scss thumb rules). */
@@ -47,6 +55,9 @@ export default defineComponent({
     /** Render one tick dot per stop (kept sane for modest stop counts). */
     showTicks: { type: Boolean, default: false },
     size: { type: String as () => "sm" | "md", default: "md" },
+    /** Stand the rail upright: values climb bottom→top, the thumb rides
+     *  `top`, and the host sizes the track's height. */
+    vertical: { type: Boolean, default: false },
     ariaLabel: { type: String, default: undefined },
     /** Optional aria-valuetext formatter (e.g. `v => `${v}%``). */
     formatValue: { type: Function as PropType<(value: number) => string>, default: undefined },
@@ -92,13 +103,27 @@ export default defineComponent({
 
     /** A position ON the rail (thumb center / tick center); the extra
      *  inset shaves tick centers by the dot radius so the endpoint
-     *  dots stay inside the rail caps. */
+     *  dots stay inside the rail caps. `f` is always the VALUE fraction
+     *  (0 = min): a vertical rail reads bottom→top, so its along-axis
+     *  fraction is mirrored here and nowhere else. */
     function railPos(f: number, extraInsetPx = 0): string {
       const inset = railInset.value + extraInsetPx;
-      const px = round4(inset * (1 - 2 * f));
+      const along = props.vertical ? 1 - f : f;
+      const px = round4(inset * (1 - 2 * along));
       const op = px < 0 ? " - " : " + ";
-      return `calc(${round4(f * 100)}%${op}${Math.abs(px)}px)`;
+      return `calc(${round4(along * 100)}%${op}${Math.abs(px)}px)`;
     }
+
+    /** The inline style that pins a rail position: `left` on the horizontal
+     *  track, `top` on the vertical one. */
+    function posStyle(f: number, extraInsetPx = 0): Record<string, string> {
+      return { [props.vertical ? "top" : "left"]: railPos(f, extraInsetPx) };
+    }
+
+    /** The fill's extent along the track, from the LOW end. */
+    const fillStyle = computed<Record<string, string>>(() => ({
+      [props.vertical ? "height" : "width"]: `calc(${round4(pct.value)}% - ${round4(railInset.value * 2 * (pct.value / 100))}px)`,
+    }));
 
     const tickPositions = computed<number[]>(() => {
       if (!props.showTicks) return [];
@@ -112,16 +137,20 @@ export default defineComponent({
       props.formatValue ? props.formatValue(value.value) : String(value.value),
     );
 
-    function valueFrom(clientX: number): number {
+    /** The value under a pointer: distance from the track's LOW end (its
+     *  left edge, or its bottom edge when vertical) into the inset rail. */
+    function valueFrom(clientX: number, clientY: number): number {
       const el = trackRef.value;
       if (!el) return value.value;
       const rect = el.getBoundingClientRect();
       const inset = railInset.value;
-      const rail = rect.width - inset * 2;
-      // Degenerate rail (hidden / zero-width): keep the current value
+      const extent = props.vertical ? rect.height : rect.width;
+      const fromLow = props.vertical ? rect.bottom - clientY : clientX - rect.left;
+      const rail = extent - inset * 2;
+      // Degenerate rail (hidden / zero-size): keep the current value
       // rather than inventing a position.
-      if (rect.width <= 0 || rail <= 0) return value.value;
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - inset) / rail));
+      if (!(extent > 0) || !(rail > 0)) return value.value;
+      const ratio = Math.max(0, Math.min(1, (fromLow - inset) / rail));
       return snap(props.min + ratio * (props.max - props.min));
     }
 
@@ -133,10 +162,10 @@ export default defineComponent({
       if (props.disabled) return;
       dragging = true;
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-      commit(valueFrom(e.clientX));
+      commit(valueFrom(e.clientX, e.clientY));
     }
     function onMove(e: PointerEvent) {
-      if (dragging && !props.disabled) commit(valueFrom(e.clientX));
+      if (dragging && !props.disabled) commit(valueFrom(e.clientX, e.clientY));
     }
     function onUp() {
       dragging = false;
@@ -188,11 +217,18 @@ export default defineComponent({
     return () => (
       <div
         ref={trackRef}
-        class={["hk-slider", props.disabled && "is-disabled"].filter(Boolean).join(" ")}
+        class={[
+          "hk-slider",
+          props.vertical && "is-vertical",
+          props.disabled && "is-disabled",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         data-size={props.size}
         style={{ "--hk-slider-rail-inset": `${railInset.value}px` }}
         role="slider"
         tabindex={props.disabled ? -1 : 0}
+        aria-orientation={props.vertical ? "vertical" : undefined}
         aria-label={props.ariaLabel}
         aria-valuemin={props.min}
         aria-valuemax={props.max}
@@ -202,22 +238,19 @@ export default defineComponent({
         onPointerdown={onDown}
         onKeydown={onKey}
       >
-        {tickPositions.value.map((left, i) => (
+        {tickPositions.value.map((stop, i) => (
           <span
             key={i}
             class="hk-slider-tick"
-            data-active={left <= pct.value + 0.001 || undefined}
+            data-active={stop <= pct.value + 0.001 || undefined}
             // Tick centers ride the rail span, one dot-radius further
             // inset, so the endpoint dots stay inside the rail caps.
-            style={{ left: railPos(left / 100, TICK_DOT_PX / 2) }}
+            style={posStyle(stop / 100, TICK_DOT_PX / 2)}
             aria-hidden="true"
           />
         ))}
-        <div
-          class="hk-slider-fill"
-          style={{ width: `calc(${round4(pct.value)}% - ${round4(railInset.value * 2 * (pct.value / 100))}px)` }}
-        />
-        <div class="hk-slider-thumb" style={{ left: railPos(pct.value / 100) }} />
+        <div class="hk-slider-fill" style={fillStyle.value} />
+        <div class="hk-slider-thumb" style={posStyle(pct.value / 100)} />
       </div>
     );
   },

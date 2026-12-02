@@ -8,10 +8,14 @@
 // Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
 // VENDORED MIRROR — do not hand-edit here.
 
-// HkMinimap3D — stereoscopic minimap. The card chrome (`.hk-minimap`),
-// zoom bar and slider pop are shared verbatim with the 2D minimap (this
-// component imports HkMinimap.scss; the module graph dedupes it) — only
-// the 3D canvas itself is styled here.
+// HkMinimap3D — stereoscopic minimap + its view-controller mode. The card
+// chrome (`.hk-minimap`), zoom bar and slider pop are shared verbatim with
+// the 2D minimap (this component imports HkMinimap.scss; the module graph
+// dedupes it) — only the surface above the bar is styled here: the 3D
+// canvas in map mode, the SVG navigation ball and the field-of-view column
+// in controller mode.
+
+@use "../styles/polyfill" as *;
 
 .hk-minimap3d-canvas {
   display: block;
@@ -20,4 +24,198 @@
   // Deep-space tint behind the additive markers; the card's blur and
   // border come from the shared .hk-minimap shell.
   background: rgb(var(--color-background) / 0.55);
+}
+
+// ── View controller (the ball replaces the GL canvas) ──────────────────
+// The card is a wide rectangle and the ball is square: the ball takes the
+// left square (the footprint the map canvas paints) and the leftover right
+// column carries the field of view. The block keeps the canvas' own ratio
+// (160 / 110), so toggling modes never changes the card's height.
+.hk-mm3d-gizmo {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  aspect-ratio: 1.4545;
+  background: rgb(var(--color-background) / 0.55);
+}
+
+// The X / Y / Z hues are a convention rather than a theme channel (every
+// 3D tool keys them this way), so they are fixed — chosen to read on both
+// the dark and the light surface.
+.hk-mm3d-gizmo-ball {
+  --hk-mm3d-axis-x: #eb5050;
+  --hk-mm3d-axis-y: #3cbe6e;
+  --hk-mm3d-axis-z: #5a8cf5;
+
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  // The viewBox keeps its own aspect: the ball centres itself in whatever
+  // square the flex box hands it.
+}
+
+.hk-mm3d-gizmo-ring {
+  fill: none;
+  stroke: rgb(var(--color-text) / 26%);
+  stroke-width: 1.5;
+}
+
+// An invisible fat stroke: the ring's grab zone (the 1.5px line alone is
+// too thin a target). The component's hit test agrees on ±5 ball units.
+.hk-mm3d-gizmo-ring-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.hk-minimap[data-dragging] .hk-mm3d-gizmo-ring-hit {
+  cursor: grabbing;
+}
+
+.hk-mm3d-gizmo-outline {
+  fill: none;
+  stroke: rgb(var(--color-text) / 14%);
+  stroke-width: 1;
+}
+
+.hk-mm3d-gizmo-axis {
+  stroke-width: 2;
+  stroke-linecap: round;
+
+  &.is-x {
+    stroke: var(--hk-mm3d-axis-x);
+  }
+
+  &.is-y {
+    stroke: var(--hk-mm3d-axis-y);
+  }
+
+  &.is-z {
+    stroke: var(--hk-mm3d-axis-z);
+  }
+}
+
+.hk-mm3d-gizmo-pivot {
+  fill: rgb(var(--color-text) / 55%);
+}
+
+.hk-mm3d-gizmo-roll-dot {
+  fill: rgb(var(--color-primary));
+  stroke: rgb(var(--color-surface) / 90%);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+// ── Axis ends ──────────────────────────────────────────────────────────
+// Each end is a button. Positive ends are bright discs lettered X / Y / Z
+// (the letter, not the hue, tells them apart for colour-blind users);
+// negative ends are small hollow rings. An end pointing away from the eye
+// recedes (dimmed); side-on and facing ends stay bright. The component
+// paints the six back → front.
+.hk-mm3d-gizmo-handle {
+  cursor: pointer;
+  outline: none;
+
+  &.is-x {
+    --hk-mm3d-tint: var(--hk-mm3d-axis-x);
+  }
+
+  &.is-y {
+    --hk-mm3d-tint: var(--hk-mm3d-axis-y);
+  }
+
+  &.is-z {
+    --hk-mm3d-tint: var(--hk-mm3d-axis-z);
+  }
+
+  &[data-depth="far"] {
+    opacity: 0.62;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+}
+
+.hk-mm3d-gizmo-disc {
+  fill: var(--hk-mm3d-tint);
+  stroke: none;
+  transition: stroke-width var(--duration-fast, 0.15s) ease;
+}
+
+.hk-mm3d-gizmo-handle.is-negative .hk-mm3d-gizmo-disc {
+  fill: rgb(var(--color-surface) / 85%);
+  stroke: var(--hk-mm3d-tint);
+  stroke-width: 1.5;
+}
+
+// Hover and the keyboard focus ring share one outline (focus-visible is
+// drawn only for keyboard focus; HkSlider's ring precedent).
+.hk-mm3d-gizmo-handle:not([aria-disabled="true"]):hover .hk-mm3d-gizmo-disc,
+.hk-mm3d-gizmo-handle:focus-visible .hk-mm3d-gizmo-disc {
+  stroke: rgb(var(--color-text) / 80%);
+  stroke-width: 1.5;
+}
+
+.hk-mm3d-gizmo-letter {
+  fill: #10151c;
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+  // The page's type, not the SVG default.
+  font-family: inherit;
+  pointer-events: none;
+  @include user-select(none);
+}
+
+// ── Field-of-view column ───────────────────────────────────────────────
+.hk-mm3d-fov {
+  flex: 0 0 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border-inline-start: 1px solid var(--border-faint);
+}
+
+// The upright slider is the tall middle child: this column owns its
+// height (the slider's own vertical rule asks for 100%).
+.hk-minimap3d .hk-mm3d-fov .hk-slider {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+
+.hk-mm3d-fov-caption,
+.hk-mm3d-fov-value {
+  flex: none;
+  font-size: var(--text-2xs);
+  line-height: 1.25;
+  text-align: center;
+  color: rgb(var(--color-muted));
+}
+
+.hk-mm3d-fov-caption {
+  max-width: 100%;
+  // A long localized word wraps instead of widening the column.
+  overflow-wrap: anywhere;
+}
+
+.hk-mm3d-fov-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--color-text));
+}
+
+// Reduced motion: the hover outline snaps instead of animating (house
+// pattern: HkSlider.scss).
+@media (prefers-reduced-motion: reduce) {
+  .hk-mm3d-gizmo-disc {
+    transition: none;
+  }
 }

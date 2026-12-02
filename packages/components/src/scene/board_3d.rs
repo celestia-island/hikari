@@ -102,10 +102,11 @@
 //     (`.hk-board3d .hk-minimap3d { z-index: 50 }`, resolved through the
 //     static wrapper). A dock that spelled those classes itself would nest
 //     `div.hk-minimap.hk-minimap3d` inside a same-named div — a DOM Vue
-//     never produces. `minimap_collapsible` / `minimap_default_collapsed`
-//     reach NO DOM attribute here: they are the configuration the host
-//     forwards to its own minimap content (the same no-attribute pattern
-//     `scene::board`'s `viewport` / `minK` / `maxK` props document).
+//     never produces. `minimap_collapsible` / `minimap_default_collapsed` /
+//     `minimap_default_mode` reach NO DOM attribute here: they are the
+//     configuration the host forwards to its own minimap content (the same
+//     no-attribute pattern `scene::board`'s `viewport` / `minK` / `maxK`
+//     props document).
 //   * `lighting` / `autoClipping` / `hoverBox` / `autoClipping`'s clipping
 //     calls / `setGround` / `applyLighting` / `applyEnvironment` / the GLB
 //     `ModelLayer` are ALL renderer state: a WASI host owns them. Only the
@@ -142,6 +143,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::prelude::*;
+use crate::scene::minimap_3d::Minimap3DMode;
 use crate::styled::StyledComponent;
 
 pub struct Board3DComponent;
@@ -931,6 +933,13 @@ pub struct Board3DProps {
     #[default(false)]
     pub minimap_default_collapsed: bool,
 
+    /// Which form the minimap mounts in (Vue: `minimapDefaultMode` — `"map"`
+    /// or `"gizmo"`, the navigation controller). Reaches NO DOM attribute
+    /// here — the host forwards it to its own minimap content as
+    /// `Minimap3DProps::mode` (header's composition delta).
+    #[default(Minimap3DMode::Map)]
+    pub minimap_default_mode: Minimap3DMode,
+
     /// Vertical field of view in degrees; a degenerate value falls back to 45
     /// (Vue's `init()` guard).
     #[default(BOARD3D_DEFAULT_FOV)]
@@ -1390,6 +1399,9 @@ mod tests {
         assert!(props.minimap);
         assert!(!props.minimap_collapsible);
         assert!(!props.minimap_default_collapsed);
+        // Vue: `minimapDefaultMode: { type: String, default: "map" }`.
+        assert_eq!(props.minimap_default_mode, Minimap3DMode::Map);
+        assert_eq!(props.minimap_default_mode.token(), "map");
         assert_eq!(props.fov, BOARD3D_DEFAULT_FOV);
         assert_eq!(props.camera_position, BOARD3D_DEFAULT_POSITION);
         assert_eq!(props.camera_target, BOARD3D_DEFAULT_TARGET);
@@ -1993,7 +2005,8 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // `minimap_default_collapsed` / `minimap_collapsible` reach NO DOM
+        // `minimap_default_collapsed` / `minimap_collapsible` /
+        // `minimap_default_mode` reach NO DOM
         // attribute here — the host forwards them to its own card.
         assert!(!html.contains("data-collapsed"), "{html}");
         assert!(!html.contains("data-collapsible"), "{html}");

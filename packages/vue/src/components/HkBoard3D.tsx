@@ -39,7 +39,10 @@
  *    renderer onto the SAME scene with the main camera glyph, its view
  *    plane and content markers layered in; minimapCollapsible lets the
  *    user fold it into the small map-icon button and
- *    minimapDefaultCollapsed mounts it folded;
+ *    minimapDefaultCollapsed mounts it folded. A button in its bar
+ *    toggles the VIEW CONTROLLER (the navigation ball that steers this
+ *    board's own OrbitControls, rolls the horizon and sets the lens);
+ *    minimapDefaultMode mounts either way;
  *  - THEME: scene background follows --color-background, re-read on
  *    data-mode / data-theme / style mutations; `engine.onTheme` lets the
  *    page re-tone its materials on the same signal. With the
@@ -98,7 +101,7 @@ import {
   isVisibleInHierarchy,
   type HoverBoxHandle,
 } from "./board3dHoverBox";
-import HkMinimap3D from "./HkMinimap3D";
+import HkMinimap3D, { type Minimap3DMode } from "./HkMinimap3D";
 import "./HkBoard3D.scss";
 
 export { BOARD3D_HELPERS_LAYER, BOARD3D_MAIN_LAYER };
@@ -355,6 +358,15 @@ export default defineComponent({
     /** Mount the minimap already folded (with minimapCollapsible the
      *  user can bring it back; the renderer then inits on first expand). */
     minimapDefaultCollapsed: { type: Boolean, default: false },
+    /** Which minimap form the board mounts with: `"map"` (the
+     *  stereoscopic renderer) or `"gizmo"` (the navigation ball — no GL
+     *  surface until the user toggles back). The card's own toggle
+     *  switches at any time. */
+    minimapDefaultMode: {
+      type: String as PropType<Minimap3DMode>,
+      default: "map",
+      validator: (value: unknown): boolean => value === "map" || value === "gizmo",
+    },
     /** Vertical field of view in degrees. STATIC after mount (the
      *  camera is built in init; remount to change it). */
     fov: { type: Number, default: 45 },
@@ -1208,6 +1220,7 @@ export default defineComponent({
             engine={engineRef.value}
             collapsible={props.minimapCollapsible}
             defaultCollapsed={props.minimapDefaultCollapsed}
+            defaultMode={props.minimapDefaultMode}
           />
         ) : null}
         {slots.default ? <div class="hk-board3d-overlay">{slots.default()}</div> : null}

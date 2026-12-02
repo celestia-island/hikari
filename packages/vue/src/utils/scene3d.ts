@@ -9,7 +9,11 @@
  *  - `orbitDelta` — pointer-drag → spherical angles for the 3D minimap
  *    (the minimap eye rides a SPHERE centred on the main camera);
  *  - `fitDistance` / `viewPlaneHalfExtents` / `planeCorners` — camera-fit
- *    and view-plane (frustum footprint) geometry for the minimap overlay.
+ *    and view-plane (frustum footprint) geometry for the minimap overlay;
+ *  - the `gizmo*` / `GIZMO_*` family — the 3D minimap's view-controller
+ *    mode: the world axes projected into the main camera's frame (every
+ *    handle's screen position and depth), the horizon roll, the axis-view
+ *    snap poses and the hit test.
  */
 
 export type Vec3 = [number, number, number];
@@ -239,4 +243,388 @@ export const MINIMAP_MAX_ZOOM_PERCENT = 250;
 export function clampMinimapZoom(percent: number): number {
   if (!Number.isFinite(percent)) return 100;
   return Math.min(MINIMAP_MAX_ZOOM_PERCENT, Math.max(MINIMAP_MIN_ZOOM_PERCENT, percent));
+}
+
+// ── Navigation gizmo (the 3D minimap's view-controller mode) ───────────
+//
+// The gizmo is drawn from the MAIN camera's pose alone: the three world
+// axes expressed in the camera's own frame give every handle's screen
+// position and depth, and the world-up's screen direction gives the roll.
+//
+// Steering deliberately does NOT live here. The gizmo drives the board's
+// own OrbitControls through its public `rotateLeft` / `rotateUp` /
+// `dollyIn` / `dollyOut`, so it inherits the canvas drag's damping, polar
+// and distance windows verbatim — one implementation path for one gesture.
+// Roll is the one pose the controls do not own: it is `camera.up` rotated
+// about the view axis (OrbitControls caches its up→Y frame at construction
+// and re-aims the camera with `lookAt` every frame, so a rolled up vector
+// tilts the horizon while orbit, clamps and flights keep working unchanged).
+
+/** Axis index: 0 = X, 1 = Y, 2 = Z. */
+export type GizmoAxis = 0 | 1 | 2;
+
+/** Handle sign: the positive (+) or negative (−) end of an axis. */
+export type GizmoSign = 1 | -1;
+
+/** The world axes in index order — the gizmo's three labelled directions. */
+export const GIZMO_AXES: readonly Vec3[] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+
+/** The ball's geometry in SVG user units (its viewBox is ±55): the outer
+ *  ring is the roll track, the inner circle the ball outline. */
+export const GIZMO_OUTER_RADIUS = 50;
+export const GIZMO_BALL_RADIUS = 38;
+
+/** Press-to-hit radius around a handle centre (disc + slop), and the
+ *  half-width of the roll ring's grab zone — both in user units. */
+export const GIZMO_HANDLE_HIT_RADIUS = 10;
+export const GIZMO_RING_HALF_WIDTH = 5;
+
+/** Orbit sensitivity. OrbitControls sweeps 2π per canvas height; the ball
+ *  is ~110 px tall, so one full sweep is normalised to this many pixels
+ *  (≈165° across the ball) — the canvas' "grab the scene" pace without
+ *  its twitchiness on a tiny surface. */
+export const GIZMO_ORBIT_PX = 240;
+
+/** The roll ladder: the bar's ± rungs and the slider pop's bounds. */
+export const GIZMO_ROLL_STEP_DEG = 15;
+export const GIZMO_ROLL_MIN_DEG = -180;
+export const GIZMO_ROLL_MAX_DEG = 180;
+
+/** The field-of-view ladder (degrees, vertical). */
+export const GIZMO_FOV_MIN_DEG = 10;
+export const GIZMO_FOV_MAX_DEG = 120;
+
+/** The hair that keeps a pole view off OrbitControls' exact pole — the
+ *  same trick as the board's topdown preset (`ct.z + 0.001`). */
+const GIZMO_POLE_HAIR = 0.001;
+
+/** An end pointing at least this far AWAY from the eye recedes (dimmed);
+ *  a side-on one sits at depth 0, where floating-point noise would
+ *  otherwise flicker it between the two tints. */
+export const GIZMO_RECEDE_DEPTH = -0.05;
+
+/** A polar window that comes this close to an axis view's elevation (in
+ *  radians) still counts as reaching it. */
+export const GIZMO_AXIS_TOLERANCE_RAD = 0.01;
+
+/** OrbitControls' wheel-to-dolly contract: LINE deltas count ×16 and PAGE
+ *  deltas ×100, and the scale is `0.95 ^ (|Δ| · 0.01)` at zoomSpeed 1. */
+const GIZMO_DOLLY_BASE = 0.95;
+
+function gizmoCross(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function gizmoDot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/** `v / |v|`, or `fallback` when the vector is zero or non-finite. */
+function gizmoUnit(v: Vec3, fallback: Vec3): Vec3 {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  if (!(len > 1e-12)) return fallback;
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+/** Rodrigues' rotation of `v` about the unit axis `k` by `angle` radians. */
+function gizmoRotate(v: Vec3, k: Vec3, angle: number): Vec3 {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const kxv = gizmoCross(k, v);
+  const f = (1 - cos) * gizmoDot(k, v);
+  return [
+    v[0] * cos + kxv[0] * sin + k[0] * f,
+    v[1] * cos + kxv[1] * sin + k[1] * f,
+    v[2] * cos + kxv[2] * sin + k[2] * f,
+  ];
+}
+
+/** The main camera's screen frame in world space: `right` / `up` are the
+ *  screen axes (unit, mutually perpendicular), `back` points at the viewer
+ *  (−forward), so a positive dot with it means "towards the eye". */
+export interface GizmoFrame {
+  right: Vec3;
+  up: Vec3;
+  back: Vec3;
+}
+
+/**
+ * Screen frame from the camera's forward axis and up vector. The up is
+ * PROJECTED (a camera's `up` need not be perpendicular to its view — only
+ * its screen-up is), which is what makes a rolled `camera.up` show up as a
+ * tilted frame. Degenerate inputs fall back to the default camera pose.
+ */
+export function gizmoFrame(forward: Vec3, up: Vec3): GizmoFrame {
+  const fwd = gizmoUnit(forward, [0, 0, -1]);
+  const right = gizmoUnit(gizmoCross(fwd, gizmoUnit(up, [0, 1, 0])), [1, 0, 0]);
+  const trueUp = gizmoUnit(gizmoCross(right, fwd), [0, 1, 0]);
+  return { right, up: trueUp, back: [-fwd[0], -fwd[1], -fwd[2]] };
+}
+
+/** One axis end as the gizmo draws it: unit-disc screen coordinates (`y`
+ *  is UP here; the SVG flips it) plus the depth along the view axis. */
+export interface GizmoHandle {
+  axis: GizmoAxis;
+  sign: GizmoSign;
+  x: number;
+  y: number;
+  /** World axis · back: positive = pointing at the viewer. */
+  depth: number;
+}
+
+/**
+ * The six axis ends in index order: +X, −X, +Y, −Y, +Z, −Z. An
+ * orthographic projection of the unit axes, so `x² + y² + depth² = 1` and
+ * a handle facing the eye sits near the centre while a side-on one lands
+ * on the ball outline.
+ */
+export function gizmoHandles(frame: GizmoFrame): GizmoHandle[] {
+  const out: GizmoHandle[] = [];
+  for (let axis = 0; axis < 3; axis += 1) {
+    const world = GIZMO_AXES[axis];
+    for (const sign of [1, -1] as const) {
+      out.push({
+        axis: axis as GizmoAxis,
+        sign,
+        x: sign * gizmoDot(world, frame.right),
+        y: sign * gizmoDot(world, frame.up),
+        depth: sign * gizmoDot(world, frame.back),
+      });
+    }
+  }
+  return out;
+}
+
+/** Handle indices in PAINT order: furthest first, so the end nearest the
+ *  eye is drawn on top. Ties keep index order (the sort is stable). */
+export function gizmoDrawOrder(handles: readonly GizmoHandle[]): number[] {
+  return handles
+    .map((handle, index) => ({ handle, index }))
+    .sort((a, b) => a.handle.depth - b.handle.depth)
+    .map((entry) => entry.index);
+}
+
+/**
+ * Horizon roll in degrees: where the world-up points on screen, measured
+ * clockwise from twelve o'clock and wrapped into (−180, 180]. 0 = level
+ * horizon; the camera rolling CLOCKWISE by θ reads as −θ (tilt your head
+ * right and the world leans left). Undefined at the poles (the world-up
+ * points straight at the viewer), where it reads 0.
+ */
+export function gizmoRollDeg(frame: GizmoFrame): number {
+  // world up (0, 1, 0) · right / · up — the y components of the axes.
+  return wrapRollDeg((Math.atan2(frame.right[1], frame.up[1]) * 180) / Math.PI);
+}
+
+/** An angle wrapped into (−180, 180]; anything non-finite is 0. */
+export function wrapRollDeg(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  const wrapped = ((((deg + 180) % 360) + 360) % 360) - 180;
+  return wrapped === -180 ? 180 : wrapped;
+}
+
+/** An angle held inside [−180, 180] (the stepper / slider ladder — it
+ *  STOPS at the ends instead of wrapping); anything non-finite is 0. */
+export function clampRollDeg(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  return Math.min(GIZMO_ROLL_MAX_DEG, Math.max(GIZMO_ROLL_MIN_DEG, deg));
+}
+
+/** One bar rung: `direction` is +1 (clockwise) or −1. `null` when the
+ *  clamped target does not move (the ladder is already at that end). A
+ *  junk current roll counts as level, so the rung still lands on the grid. */
+export function gizmoStepRoll(rollDeg: number, direction: number): number | null {
+  const current = clampRollDeg(rollDeg);
+  const next = clampRollDeg(current + direction * GIZMO_ROLL_STEP_DEG);
+  return next === current ? null : next;
+}
+
+/** The shortest signed change from one roll to another, in (−180, 180]. */
+export function gizmoRollDelta(fromDeg: number, toDeg: number): number {
+  return wrapRollDeg(toDeg - fromDeg);
+}
+
+/**
+ * +180° and −180° are ONE pose, so a readout picked at the seam would flip
+ * between the two. This keeps whichever sign the bar last showed: a
+ * measurement within half a degree of the seam stays negative when the
+ * previous roll was. Everything else passes through untouched.
+ */
+export function gizmoSeamRoll(measuredDeg: number, previousDeg: number): number {
+  const atSeam = Math.abs(Math.abs(measuredDeg) - GIZMO_ROLL_MAX_DEG) < 0.5;
+  return atSeam && previousDeg < 0 ? -GIZMO_ROLL_MAX_DEG : measuredDeg;
+}
+
+/** `rollDeg` as the bar and the slider read it: a whole number of degrees
+ *  (never a signed zero, never NaN). */
+export function formatRollDeg(rollDeg: number): string {
+  const rounded = Number.isFinite(rollDeg) ? Math.round(rollDeg) : 0;
+  return `${rounded === 0 ? 0 : rounded}°`;
+}
+
+/**
+ * The up vector after the horizon rolls by `rollDeltaDeg` CLOCKWISE (the
+ * ring marker follows the pointer, so the world turns with it). Roll is a
+ * rotation of `up` about the view axis; the sign is the negative of the
+ * marker's because a camera rolling clockwise leans the world the other
+ * way (see `gizmoRollDeg`). The result is a unit vector.
+ */
+export function gizmoRolledUp(up: Vec3, forward: Vec3, rollDeltaDeg: number): Vec3 {
+  const axis = gizmoUnit(forward, [0, 0, -1]);
+  const angle = ((-rollDeltaDeg * Math.PI) / 180);
+  return gizmoUnit(gizmoRotate(gizmoUnit(up, [0, 1, 0]), axis, angle), [0, 1, 0]);
+}
+
+/** A normalised polar window: non-finite bounds are the OrbitControls
+ *  defaults (0 / π), out-of-range bounds are held to the sphere, and a
+ *  reversed window swaps (same discipline as the board's props). */
+function gizmoPolarWindow(
+  minPolar: number,
+  maxPolar: number,
+): { min: number; max: number } {
+  const lo = Number.isFinite(minPolar) ? Math.min(Math.PI, Math.max(0, minPolar)) : 0;
+  const hi = Number.isFinite(maxPolar) ? Math.min(Math.PI, Math.max(0, maxPolar)) : Math.PI;
+  return lo <= hi ? { min: lo, max: hi } : { min: hi, max: lo };
+}
+
+/**
+ * The eye position for the axis view behind a handle — click +X and the
+ * camera looks at the target from the +X side, keeping its orbit distance.
+ * `null` when the board's polar window does not reach that elevation (a
+ * turntable globe never sees a pole view), so the handle stays inert.
+ * The polar ±Y views carry the topdown hair so `lookAt` is never degenerate.
+ */
+export function gizmoAxisView(
+  axis: GizmoAxis,
+  sign: GizmoSign,
+  target: Vec3,
+  distance: number,
+  minPolar: number,
+  maxPolar: number,
+): Vec3 | null {
+  if (!(distance > 0)) return null;
+  if (!target.every(Number.isFinite)) return null;
+  const window = gizmoPolarWindow(minPolar, maxPolar);
+  const world = GIZMO_AXES[axis];
+  const dir: Vec3 = [
+    sign * world[0],
+    sign * world[1],
+    axis === 1 ? GIZMO_POLE_HAIR : sign * world[2],
+  ];
+  // The elevation the window is asked to reach: the ideal axis direction,
+  // poles included (0 / π/2 / π).
+  const reach = Math.acos(Math.min(1, Math.max(-1, sign * world[1])));
+  const reached = window.max >= reach - GIZMO_AXIS_TOLERANCE_RAD && window.min <= reach + GIZMO_AXIS_TOLERANCE_RAD;
+  if (!reached) return null;
+  const unit = gizmoUnit(dir, [0, 0, -1]);
+  return [
+    target[0] + unit[0] * distance,
+    target[1] + unit[1] * distance,
+    target[2] + unit[2] * distance,
+  ];
+}
+
+/** What a press on the ball hit, in priority order: a handle (its index in
+ *  the list given), the roll ring, or the ball itself. */
+export type GizmoHit =
+  | { kind: "handle"; index: number }
+  | { kind: "ring" }
+  | { kind: "ball" };
+
+/**
+ * Hit test in ball units: the origin is the ball centre, `x` right and `y`
+ * DOWN (SVG convention). `handles` arrives in PAINT order (back to front),
+ * so the front-most handle wins when two overlap. Outside the ring is still
+ * the ball — the whole card is a drag surface, exactly like the map.
+ */
+export function gizmoHitTest(
+  x: number,
+  y: number,
+  handles: readonly GizmoHandle[],
+): GizmoHit {
+  for (let i = handles.length - 1; i >= 0; i -= 1) {
+    const handle = handles[i];
+    const dx = x - handle.x * GIZMO_BALL_RADIUS;
+    const dy = y + handle.y * GIZMO_BALL_RADIUS;
+    if (dx * dx + dy * dy <= GIZMO_HANDLE_HIT_RADIUS * GIZMO_HANDLE_HIT_RADIUS) {
+      return { kind: "handle", index: i };
+    }
+  }
+  const radius = Math.hypot(x, y);
+  if (Math.abs(radius - GIZMO_OUTER_RADIUS) <= GIZMO_RING_HALF_WIDTH) {
+    return { kind: "ring" };
+  }
+  return { kind: "ball" };
+}
+
+/** A wheel event as OrbitControls' dolly consumes it: which way to move
+ *  and by how much. `null` for a dead wheel (a zero delta). */
+export interface GizmoDollyRequest {
+  direction: "in" | "out";
+  scale: number;
+}
+
+export function gizmoDollyRequest(deltaY: number, deltaMode: number): GizmoDollyRequest | null {
+  // `> 0` / `< 0` (not truthiness): a NaN delta is no wheel at all.
+  if (!(deltaY > 0) && !(deltaY < 0)) return null;
+  const lines = deltaMode === 1 ? 16 : deltaMode === 2 ? 100 : 1;
+  return {
+    direction: deltaY < 0 ? "in" : "out",
+    scale: Math.pow(GIZMO_DOLLY_BASE, Math.abs(deltaY * lines) * 0.01),
+  };
+}
+
+/** Field of view held inside the ladder; a non-finite value is `fallback`
+ *  (the board's own default — the camera is never left with a broken
+ *  projection, the same rule as `applyCameraConfig`). */
+export function clampGizmoFov(deg: number, fallback: number): number {
+  if (!Number.isFinite(deg)) return fallback;
+  return Math.min(GIZMO_FOV_MAX_DEG, Math.max(GIZMO_FOV_MIN_DEG, deg));
+}
+
+/** A ball-space point (x right, y up, radius 1) in SVG user units:
+ *  (x, −y) scaled by `radius`. */
+export function gizmoSvgPoint(x: number, y: number, radius: number): [number, number] {
+  return [x * radius, -y * radius];
+}
+
+/** A pointer position in BALL units: the origin at the ball's centre, x
+ *  right and y DOWN, one unit = one SVG user unit — so the hit test reads
+ *  the same at any rendered size. `rect` is the ball's own client rect. */
+export function gizmoBallPoint(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; top: number; width: number },
+): { x: number; y: number } {
+  // A zero-width rect (hidden, unmeasured) maps 1:1 rather than dividing
+  // by zero.
+  const unit = rect.width > 0 ? GIZMO_VIEWBOX / rect.width : 1;
+  return {
+    x: (clientX - rect.left) * unit - GIZMO_VIEWBOX / 2,
+    y: (clientY - rect.top) * unit - GIZMO_VIEWBOX / 2,
+  };
+}
+
+/** The ball's viewBox: ±55, centred on the origin. */
+export const GIZMO_VIEWBOX = 110;
+
+/** A ball drag as OrbitControls' own canvas formula — `2π · delta /
+ *  clientHeight` — with the full sweep normalised to GIZMO_ORBIT_PX: the
+ *  `rotateLeft` / `rotateUp` angles the board's controls are fed. A
+ *  non-finite delta is 0: it would poison the controls' spherical
+ *  coordinates for good. */
+export function gizmoOrbitAngles(dxPx: number, dyPx: number): { left: number; up: number } {
+  const radians = (Math.PI * 2) / GIZMO_ORBIT_PX;
+  return {
+    left: Number.isFinite(dxPx) ? dxPx * radians : 0,
+    up: Number.isFinite(dyPx) ? dyPx * radians : 0,
+  };
 }

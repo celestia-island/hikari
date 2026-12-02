@@ -122,9 +122,11 @@ describe("HkConnectionStatus (shell)", () => {
     expect(tag.getAttribute("data-inline-versions")).toBe("true");
     // The version block renders INTO the pill (the sheet's
     // [data-compact][data-inline-versions] rule shows what [data-compact]
-    // alone hides). The engine row needs the injected health source this
-    // shell deliberately has none of, so only the panel row is asserted —
-    // the marker is what proves the passthrough.
+    // alone hides). Only the panel row is asserted: this test does not
+    // provide HK_ENGINE_HEALTH, so the engine row has no source here.
+    // Injection IS available in this file's harness (HK_CONNECTION_PROBE
+    // is provided above) — asserting both rows is a future strengthening,
+    // not a limitation. The marker is what proves the passthrough.
     const values = tag.querySelectorAll<HTMLElement>(".s-status-bar-version");
     expect(values.length).toBe(1);
     expect(values[0].textContent).toContain("1.2.3");

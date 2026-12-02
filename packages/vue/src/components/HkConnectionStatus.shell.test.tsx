@@ -130,17 +130,22 @@ describe("HkConnectionStatus (shell)", () => {
     expect(values[0].textContent).toContain("1.2.3");
   });
 
-  it("leaves a plain status bar alone (no marker without compact)", async () => {
+  it("does not swallow the marker when only compact is asked for", async () => {
+    // The discriminating sibling: `compact` WITHOUT `inlineVersions` must
+    // leave the marker off. (The first version of this test omitted
+    // `compact` too, so the source conjunct was false under EVERY wiring —
+    // it passed for a forward wired to a constant. Review round R1 caught
+    // it; this shape reds if the shell forwards `inlineVersions={true}`.)
     const container = document.createElement("div");
     document.body.appendChild(container);
     const app = createApp({
-      render: () => h(HkConnectionStatus, { standalone: false, inlineVersions: true }),
+      render: () => h(HkConnectionStatus, { standalone: false, compact: true }),
     });
     app.mount(container);
     mounts.push({ app, container });
     await nextTick();
     const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
-    expect(tag.hasAttribute("data-compact")).toBe(false);
+    expect(tag.getAttribute("data-compact")).toBe("true");
     expect(tag.hasAttribute("data-inline-versions")).toBe(false);
   });
 });

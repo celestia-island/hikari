@@ -101,12 +101,12 @@ describe("HkAlert live-region role", () => {
     expect(el.querySelectorAll("[role]").length).toBe(0);
   });
 
-  it("ariaLive={false} drops the region entirely, keeping the visuals", () => {
+  it("ownsLiveRegion={false} drops the region entirely, keeping the visuals", () => {
     // For an alert rendered INSIDE a container that already owns the live
     // region (HkAuthHandoff's failed card declares `role="alert"` on its
     // own div and flips in place on a status change): nesting a second
     // assertive region makes that flip announce twice (2026-12-02 review).
-    // MUT:alert-arialive-ignored — hard-coding the variant split back in
+    // MUT:alert-ownsliveregion-ignored — hard-coding the variant split back in
     // reddens this: the caller's container must be the ONE region.
     for (const variant of ["error", "warning", "info", "success"] as const) {
       const el = mountAlert({ variant, ownsLiveRegion: false });

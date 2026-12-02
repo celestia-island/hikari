@@ -100,4 +100,21 @@ describe("HkAlert live-region role", () => {
     expect(el.querySelector("button.hk-alert-close")).toBeTruthy();
     expect(el.querySelectorAll("[role]").length).toBe(0);
   });
+
+  it("ownsLiveRegion={false} drops the region entirely, keeping the visuals", () => {
+    // For an alert rendered INSIDE a container that already owns the live
+    // region (HkAuthHandoff's failed card declares `role="alert"` on its
+    // own div and flips in place on a status change): nesting a second
+    // assertive region makes that flip announce twice (2026-12-02 review).
+    // MUT:alert-ownsliveregion-ignored — hard-coding the variant split back in
+    // reddens this: the caller's container must be the ONE region.
+    for (const variant of ["error", "warning", "info", "success"] as const) {
+      const el = mountAlert({ variant, ownsLiveRegion: false });
+      expect(el.getAttribute("role")).toBeNull();
+      expect(el.getAttribute("aria-live")).toBeNull();
+      // The visual surface is untouched: icon + message still render.
+      expect(el.querySelector(".hk-alert-icon")).toBeTruthy();
+      expect(el.textContent).toContain("mind the gap");
+    }
+  });
 });

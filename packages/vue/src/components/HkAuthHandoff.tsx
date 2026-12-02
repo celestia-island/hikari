@@ -182,10 +182,12 @@ export const HkAuthHandoff = defineComponent({
                     {description ? (
                       failed ? (
                         // A failed/expired handoff is an ERROR surface: the
-                        // description rides the family's icon-led alert
-                        // (role="alert" below is the semantics; this is the
-                        // matching visuals).
-                        <HkAlert variant="error" message={description} />
+                        // description rides the family's icon-led alert. The
+                        // OUTER div already owns the live region
+                        // (`role="alert"`), so the alert renders VISUALS only
+                        // — a second assertive region here would announce a
+                        // status flip twice (2026-12-02 review, S2).
+                        <HkAlert variant="error" message={description} ownsLiveRegion={false} />
                       ) : (
                         <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
                       )

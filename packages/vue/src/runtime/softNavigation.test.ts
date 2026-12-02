@@ -326,6 +326,7 @@ describe("MUT: soft-nav-exclusions", () => {
   // Cross-ORIGIN is the one exclusion that cannot ride the honest click
   // shape above: an un-prevented external anchor click makes happy-dom
   // attempt a REAL navigation (network-dependent — measured in #224), so
+  // MUT:soft-nav-exclusions
   // the external leg keeps the capture preventDefault (documenting the
   // intent; its gate mutations are covered by the programmatic leg —
   // navigateTo reaches navigate()'s own origin gate with no browser

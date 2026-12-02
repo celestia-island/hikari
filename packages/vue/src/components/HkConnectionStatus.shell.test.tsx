@@ -97,4 +97,50 @@ describe("HkConnectionStatus (shell)", () => {
     expect(panel.textContent).not.toContain("Protocol");
     expect(panel.textContent).not.toContain("unknown");
   });
+
+  it("forwards inlineVersions to the status bar it composes", async () => {
+    // The passthrough exists so a host composing its footer through THIS
+    // component can ask for the wide-screen version rows; without it the
+    // mirrored admin face had no way to reach HkStatusBar's facility.
+    // Mutation: drop the forward → the marker disappears and this reds.
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(HkConnectionStatus, {
+          standalone: false,
+          version: "1.2.3",
+          compact: true,
+          inlineVersions: true,
+        }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    expect(tag.getAttribute("data-compact")).toBe("true");
+    expect(tag.getAttribute("data-inline-versions")).toBe("true");
+    // The version block renders INTO the pill (the sheet's
+    // [data-compact][data-inline-versions] rule shows what [data-compact]
+    // alone hides). The engine row needs the injected health source this
+    // shell deliberately has none of, so only the panel row is asserted —
+    // the marker is what proves the passthrough.
+    const values = tag.querySelectorAll<HTMLElement>(".s-status-bar-version");
+    expect(values.length).toBe(1);
+    expect(values[0].textContent).toContain("1.2.3");
+  });
+
+  it("leaves a plain status bar alone (no marker without compact)", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () => h(HkConnectionStatus, { standalone: false, inlineVersions: true }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    expect(tag.hasAttribute("data-compact")).toBe(false);
+    expect(tag.hasAttribute("data-inline-versions")).toBe(false);
+  });
 });

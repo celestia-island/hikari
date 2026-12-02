@@ -474,8 +474,10 @@ describe("HkMinimap3D controller steers the board's own orbit", () => {
 /** Drive a real OrbitControls the way a pointer would on its canvas:
  *  down at (x0, y0), one move to (x1, y1), up. */
 function driveCanvas(dom: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: number) {
-  // In the document tree, or its events never bubble to the document-level
-  // move/up listeners OrbitControls arms on pointerdown.
+  // In the document tree, or its events never reach the document-level
+  // move/up listeners OrbitControls arms on pointerdown (it binds the down
+  // on the canvas and the move/up on `ownerDocument`). Dispatching on the
+  // CANVAS and letting the events bubble is exactly the browser's path.
   document.body.appendChild(dom);
   Object.defineProperty(dom, "clientHeight", { configurable: true, value: 240 });
   dom.setPointerCapture = () => {};
@@ -889,6 +891,7 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     bp(svg, "pointerup", 50, 0);
     bp(svg, "pointerdown", 38, 0);
     bp(svg, "pointerup", 38, 0);
+    // The keyboard is no side door: Enter on an end does nothing either.
     handle(c, "x", "is-positive").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     svg.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -100 }));
     engine.controls.update();

@@ -23,7 +23,11 @@
 // [`minimap_3d_gizmo_dolly_request`] return the arguments of the controls
 // calls the component would make.
 //
-// Every public item names its Vue counterpart in its own doc comment.
+// Every public item names its Vue counterpart in its own doc comment. The
+// one deliberate deviation from "line for line": Vue's `gizmoUnit` takes
+// `Math.hypot(x, y, z)`, the port the Euclidean norm `(x² + y² + z²).sqrt()`
+// — the same value in the domain these kernels feed it (components of unit
+// vectors); they only part at magnitudes near the float range's ends.
 //
 // New file: the gizmo mode had no Rust mirror.
 

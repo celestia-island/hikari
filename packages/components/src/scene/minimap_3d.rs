@@ -19,7 +19,9 @@
 // alone (so no second GL context is kept alive) plus the field-of-view
 // column, its kernels ported into `scene::minimap_3d_gizmo`.
 //
-// DOM contract (mirrors the Vue render output one-to-one):
+// DOM contract (mirrors the Vue render output one-to-one; the one thing it
+// does NOT carry is the Vue ends' keyboard activation — an inner-HTML SVG
+// takes no per-node listener, see the delta below):
 //
 //   button.hk-minimap.hk-minimap3d.hk-minimap--collapsed[aria-label][title]
 //     span[style="display:contents"] > lucide map svg (16px)

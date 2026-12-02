@@ -97,4 +97,57 @@ describe("HkConnectionStatus (shell)", () => {
     expect(panel.textContent).not.toContain("Protocol");
     expect(panel.textContent).not.toContain("unknown");
   });
+
+  it("forwards inlineVersions to the status bar it composes", async () => {
+    // The passthrough exists so a host composing its footer through THIS
+    // component can ask for the wide-screen version rows; without it the
+    // mirrored admin face had no way to reach HkStatusBar's facility.
+    // Mutation: drop the forward → the marker disappears and this reds.
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(HkConnectionStatus, {
+          standalone: false,
+          version: "1.2.3",
+          compact: true,
+          inlineVersions: true,
+        }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    expect(tag.getAttribute("data-compact")).toBe("true");
+    expect(tag.getAttribute("data-inline-versions")).toBe("true");
+    // The version block renders INTO the pill (the sheet's
+    // [data-compact][data-inline-versions] rule shows what [data-compact]
+    // alone hides). Only the panel row is asserted: this test does not
+    // provide HK_ENGINE_HEALTH, so the engine row has no source here.
+    // Injection IS available in this file's harness (HK_CONNECTION_PROBE
+    // is provided above) — asserting both rows is a future strengthening,
+    // not a limitation. The marker is what proves the passthrough.
+    const values = tag.querySelectorAll<HTMLElement>(".s-status-bar-version");
+    expect(values.length).toBe(1);
+    expect(values[0].textContent).toContain("1.2.3");
+  });
+
+  it("does not swallow the marker when only compact is asked for", async () => {
+    // The discriminating sibling: `compact` WITHOUT `inlineVersions` must
+    // leave the marker off. (The first version of this test omitted
+    // `compact` too, so the source conjunct was false under EVERY wiring —
+    // it passed for a forward wired to a constant. Review round R1 caught
+    // it; this shape reds if the shell forwards `inlineVersions={true}`.)
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () => h(HkConnectionStatus, { standalone: false, compact: true }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+    await nextTick();
+    const tag = container.querySelector<HTMLElement>(".s-status-bar-tag")!;
+    expect(tag.getAttribute("data-compact")).toBe("true");
+    expect(tag.hasAttribute("data-inline-versions")).toBe(false);
+  });
 });

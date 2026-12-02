@@ -79,6 +79,12 @@ export const HkConnectionStatus = defineComponent({
     standalone: { type: Boolean, default: true },
     /** Forwarded to HkStatusBar — collapse to the traffic-light dot. */
     compact: { type: Boolean, default: false },
+    /** Forwarded to HkStatusBar — keep the version rows inline even in a
+     *  compact tag (the sheet folds them back under 1024px). Without this
+     *  passthrough the mirrored shell had no way to reach the facility:
+     *  hosts that compose their footer through THIS component (the
+     *  mirrored admin face) could not ask for it at all. */
+    inlineVersions: { type: Boolean, default: false },
     /** Resting override (2026-10-17 user direction): pins the light and
      *  the status line to the neutral-gray idle state — "the shell is
      *  alive, no session yet" — regardless of what the injected probe
@@ -159,6 +165,7 @@ export const HkConnectionStatus = defineComponent({
               attemptNumber={probe.value.attemptNumber}
               countdown={probe.value.countdown}
               compact={props.compact}
+              inlineVersions={props.inlineVersions}
             >
               {/* Host-appended popover actions (e.g. a manual page
                   refresh) ride the status row's right edge — the only

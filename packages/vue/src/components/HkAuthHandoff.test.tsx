@@ -61,7 +61,10 @@ describe("HkAuthHandoff", () => {
       }),
     );
     expect(c.querySelector(".hk-auth-handoff-title")?.textContent).toBe("Bind failed");
-    expect(c.querySelector(".hk-auth-handoff-description")?.textContent).toBe("Use another account");
+    // A failed handoff renders the description through the icon-led alert
+    // (the standard error surface), so the description's TEXT rides the
+    // alert's message instead of the plain subtitle paragraph.
+    expect(c.querySelector(".hk-alert")?.textContent).toContain("Use another account");
     const logo = c.querySelector<HTMLImageElement>(".hk-auth-handoff-logo");
     expect(logo?.getAttribute("src")).toBe("/logo.svg");
     // MUT:handoff-logo-announced (a decorative logo with a non-empty alt
@@ -103,6 +106,22 @@ describe("HkAuthHandoff", () => {
     const titled = mount(h(HkAuthHandoff, { status: "success", title: "Welcome back" }));
     expect(titled.querySelector(".hk-auth-handoff-title")?.textContent).toBe("Welcome back");
     expect(titled.querySelector(".hk-auth-handoff-state .hk-badge")?.textContent).toContain("Signed in");
+  });
+
+  it("a failed handoff's body carries the actions and NO stray text", () => {
+    // MUT:handoff-leaked-jsx-comment — a bare `//` comment inside the JSX
+    // children rendered VERBATIM on every non-transient handoff screen
+    // (ayane's login failure card, 2026-12-02 user screenshot). The body's
+    // own text content must be exactly the actions' labels; the
+    // button-label lookup table is the only prose the body may carry.
+    const c = mount(h(HkAuthHandoff, { status: "failed", onRetry: vi.fn(), onBack: vi.fn() }));
+    const body = c.querySelector(".hk-auth-handoff-body");
+    expect(body).toBeTruthy();
+    // Two buttons, no loose text nodes between them.
+    const buttons = body!.querySelectorAll("button");
+    expect(buttons.length).toBe(1);
+    expect(body!.textContent!.trim()).toBe(buttons[0]!.textContent!.trim());
+    expect(body!.textContent).not.toContain("With the default title");
   });
 
   it("default actions: back for failed/expired, none otherwise; each emits", async () => {

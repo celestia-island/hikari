@@ -11,6 +11,7 @@ import {
 } from "vue";
 
 import { useI18n } from "../i18n/context";
+import HkAlert from "./HkAlert";
 import HkBadge from "./HkBadge";
 import HkButton from "./HkButton";
 import { HkAuthScreen } from "./HkAuthScreen";
@@ -179,13 +180,19 @@ export const HkAuthHandoff = defineComponent({
                     ) : null}
                     <h1 class="s-auth-title hk-auth-handoff-title">{title}</h1>
                     {description ? (
-                      <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
+                      failed ? (
+                        // A failed/expired handoff is an ERROR surface: the
+                        // description rides the family's icon-led alert
+                        // (role="alert" below is the semantics; this is the
+                        // matching visuals).
+                        <HkAlert variant="error" message={description} />
+                      ) : (
+                        <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
+                      )
                     ) : null}
                   </div>
                   <div class="hk-auth-handoff-body">
                     {transient ? <HkSpinner center /> : null}
-                    // With the default title the heading already names the
-                    // state; the badge repeats it only under a host title.
                     {props.status === "success" && props.title ? (
                       <div class="hk-auth-handoff-state">
                         <HkBadge variant="success" size="md">

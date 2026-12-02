@@ -29,6 +29,15 @@ export default defineComponent({
     /** Shared container-padding override (see runtime/containerPad) —
      *  unset keeps the size's own padding. */
     padding: { type: String as PropType<HkPad>, default: undefined },
+    /** Drop this alert's OWN live region (`role` / `aria-live` stay off
+     *  the root) while keeping the visuals. For an alert rendered INSIDE
+     *  a container that already owns the live region — e.g. HkAuthHandoff's
+     *  failed card, which carries `role="alert"` itself and flips in place
+     *  on a status change. Nesting a second assertive region there makes a
+     *  flip announce twice (2026-12-02 review, S2). Default false: the
+     *  standalone alert keeps its semantics, which every other consumer
+     *  relies on. */
+    ariaLive: { type: Boolean, default: true },
   },
   emits: {
     close: () => true,
@@ -56,11 +65,15 @@ export default defineComponent({
     // in-repo consumers mount the alert conditionally (HkSectionCard
     // error state, HkMfaVerifyCard retry hint). The role rides the
     // ROOT so the whole alert body is one announced region.
-    const a11y = computed(() =>
-      props.variant === "error" || props.variant === "warning"
+    //
+    // `ariaLive={false}` opts OUT of all of it — the caller's surrounding
+    // element is already the one region (HkAuthHandoff's failed card).
+    const a11y = computed(() => {
+      if (!props.ariaLive) return { role: undefined, "aria-live": undefined } as const;
+      return props.variant === "error" || props.variant === "warning"
         ? ({ role: "alert", "aria-live": "assertive" } as const)
-        : ({ role: "status", "aria-live": "polite" } as const),
-    );
+        : ({ role: "status", "aria-live": "polite" } as const);
+    });
 
     function onClose() {
       isDismissed.value = true;

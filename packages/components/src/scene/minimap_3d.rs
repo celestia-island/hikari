@@ -169,7 +169,7 @@
 //     `hikari_i18n::t` (Vue hard-codes `zoomToolbar.*` + `board3d.resetView`
 //     literals). The fallbacks are those same words, so the English DOM is
 //     identical; the six keys are NEW (listed in the wave receipt).
-//   * [D] MOUSE-FAMILY BINDINGS (extended to the controller). Vue's
+//   * [D] THE CONTROLLER'S BINDINGS JOIN THE SAME MOUSE FAMILY. Vue's
 //     controller adds a `pointercancel` arm; the mirror reaches the same
 //     states with `mouseup` + the `buttons == 0` guard + `pointercancel`, so
 //     a cancelled gesture cannot leave a press armed.
@@ -3744,6 +3744,26 @@ mod tests {
         assert_eq!(minimap_3d_pick_roll(-180.0, -90.0), -180.0);
         assert_eq!(minimap_3d_pending_roll(), Some(-180.0));
         minimap_3d_set_pending_roll(None);
+    }
+
+    #[test]
+    fn minimap_3d_controller_composes_a_rung_and_a_pick_in_one_unconfirmed_frame() {
+        minimap_3d_set_pending_roll(None);
+        // A rung with no frame after it: the write is pending against the
+        // prop it was computed from (0), so the next write continues from 15.
+        assert_eq!(minimap_3d_commit_roll(0.0, 15.0), 15.0);
+        assert_eq!(minimap_3d_pending_roll(), Some(15.0));
+        let live = minimap_3d_effective_roll(0.0);
+        assert_eq!(live, 15.0);
+        // A pop pick names 60°: its delta is measured against the LIVE roll,
+        // so the camera lands on 60 — never on 75.
+        assert_eq!(minimap_3d_gizmo_roll_delta(live, 60.0), 45.0);
+        assert_eq!(minimap_3d_pick_roll(60.0, 0.0), 60.0);
+        assert_eq!(minimap_3d_effective_roll(0.0), 60.0);
+        // The frame that re-measures (the echo moves) confirms and drops it.
+        minimap_3d_confirm_roll(60.0);
+        assert_eq!(minimap_3d_pending_roll(), None);
+        assert_eq!(minimap_3d_effective_roll(60.0), 60.0);
     }
 
     #[test]

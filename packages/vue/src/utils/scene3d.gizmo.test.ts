@@ -362,7 +362,7 @@ describe("gizmoHitTest", () => {
     expect(deadCentre).toEqual({ kind: "handle", index: 5 }); // +Z, on top of −Z
   });
 
-  it("hits a handle within its slop and the ring outside the outline", () => {
+  it("hits a handle within its slop, prefers it over the ring, and rolls on the bare ring", () => {
     const plusX = painted.findIndex((h) => h.axis === 0 && h.sign > 0);
     expect(gizmoHitTest(R - 2, 2, painted)).toEqual({ kind: "handle", index: plusX });
     expect(gizmoHitTest(R + 6, -7, painted)).toEqual({ kind: "handle", index: plusX });

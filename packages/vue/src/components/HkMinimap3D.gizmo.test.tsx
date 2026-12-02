@@ -648,6 +648,36 @@ describe("HkMinimap3D controller rolls the horizon", () => {
 });
 
 describe("HkMinimap3D controller's axis ends", () => {
+  it("composes a rung and a pop pick inside one unconfirmed frame", async () => {
+    const { engine, camera, fire } = makeEngine();
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    fire();
+    await nextTick();
+    const buttons = () => Array.from(c.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-bar button"));
+
+    // A rung with no frame after it: the write is pending, the camera has
+    // already moved 15°.
+    buttons()[2]!.click();
+    await nextTick();
+    expect(label(c)).toBe("15°");
+    // Now pick 60° from the pop: the pick's delta is measured against the
+    // LIVE roll (15), so the camera lands on 60 — not on 75.
+    await click(c.querySelector(".hk-mm-zoom-label")!);
+    const slider = c.querySelector<HTMLElement>(".hk-mm-zoom-pop .hk-slider")!;
+    pinTrack(slider, 200, 14);
+    // 60° on the −180…180 rail (sm inset 6 ⇒ 188 px of travel).
+    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 131.33, clientY: 7 }));
+    await nextTick();
+    expect(label(c)).toBe("60°");
+    fire();
+    await nextTick();
+    // The frame's measurement agrees: a 60° clockwise roll of the up axis.
+    expect(label(c)).toBe("60°");
+    const deg = Math.PI / 180;
+    expect(camera.up.x).toBeCloseTo(-Math.sin(60 * deg), 6);
+    expect(camera.up.y).toBeCloseTo(Math.cos(60 * deg), 6);
+  });
+
   it("a tap on +X flies to the side view with a level horizon", async () => {
     const { engine, flyTo, camera, fire } = makeEngine();
     const c = await mountMap(engine, { defaultMode: "gizmo" });
@@ -779,6 +809,27 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     const slider = c.querySelector<HTMLElement>(".hk-mm3d-fov .hk-slider")!;
     expect(slider.getAttribute("aria-valuenow")).toBe("10");
     expect(applyCameraConfig).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the default lens when the page writes a broken one", async () => {
+    const { engine, camera, applyCameraConfig, fire } = makeEngine({ fov: 45 });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    fire();
+    await nextTick();
+
+    // A page that writes a non-finite lens breaks nothing here: the column
+    // is a read-out, so it shows the board's fallback lens instead of NaN.
+    camera.fov = Number.NaN;
+    fire();
+    await nextTick();
+    expect(c.querySelector(".hk-mm3d-fov-value")!.textContent).toBe("45°");
+    expect(c.querySelector<HTMLElement>(".hk-mm3d-fov .hk-slider")!.getAttribute("aria-valuenow")).toBe("45");
+
+    // …and the reset writes that lens back, repairing the projection.
+    applyCameraConfig.mockClear();
+    await click(c.querySelector(".hk-mm-zoom-reset-btn")!);
+    expect(applyCameraConfig).toHaveBeenCalledWith({ fov: 45 });
+    expect(camera.fov).toBe(45);
   });
 
   it("tracks the page's lens and resets to it, not to a stale default", async () => {

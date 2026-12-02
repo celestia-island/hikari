@@ -147,10 +147,12 @@ interface GizmoView {
   steerable: boolean;
 }
 
-/** The ball before its first frame: the board's default pose, read-only. */
-const FRONT_VIEW: GizmoView = (() => {
+/** The ball before its first frame: the board's default pose. Steerability
+ *  is not part of it — that is the board's `interactive` flag, known at
+ *  mount (see `setup`). */
+const FRONT_VIEW: Omit<GizmoView, "steerable"> = (() => {
   const all = gizmoHandles(gizmoFrame([0, 0, -1], [0, 1, 0]));
-  return { handles: gizmoDrawOrder(all).map((i) => all[i]), rollDeg: 0, steerable: false };
+  return { handles: gizmoDrawOrder(all).map((i) => all[i]), rollDeg: 0 };
 })();
 
 /** The gesture in flight on the card. `map` / `orbit` both track the last

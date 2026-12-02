@@ -117,11 +117,26 @@ describe("HkAuthHandoff", () => {
     const c = mount(h(HkAuthHandoff, { status: "failed", onRetry: vi.fn(), onBack: vi.fn() }));
     const body = c.querySelector(".hk-auth-handoff-body");
     expect(body).toBeTruthy();
-    // Two buttons, no loose text nodes between them.
+    // One button, no loose text nodes between them.
     const buttons = body!.querySelectorAll("button");
     expect(buttons.length).toBe(1);
     expect(body!.textContent!.trim()).toBe(buttons[0]!.textContent!.trim());
     expect(body!.textContent).not.toContain("With the default title");
+  });
+
+  it("a failed handoff's HEADER carries title + description and no leaked prose", () => {
+    // The leak was in the header's description block; the body pin above
+    // covers the body — this covers the header's own text.
+    const c = mount(
+      h(HkAuthHandoff, {
+        status: "failed",
+        title: "Bind failed",
+        description: "Use another account",
+      }),
+    );
+    const header = c.querySelector(".hk-auth-handoff-header");
+    expect(header).toBeTruthy();
+    expect(header!.textContent!.trim()).toBe("Bind failedUse another account");
   });
 
   it("default actions: back for failed/expired, none otherwise; each emits", async () => {

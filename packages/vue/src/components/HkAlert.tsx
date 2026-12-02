@@ -36,8 +36,13 @@ export default defineComponent({
      *  on a status change. Nesting a second assertive region there makes a
      *  flip announce twice (2026-12-02 review, S2). Default false: the
      *  standalone alert keeps its semantics, which every other consumer
-     *  relies on. */
-    ariaLive: { type: Boolean, default: true },
+     *  relies on.
+     *
+     *  The name is `ownsLiveRegion`, NOT `ariaLive`: a camelCase prop
+     *  lowercases to `arialive`, which CONSUMES the fallthrough
+     *  `aria-live` attribute — a host's `aria-live="off"` would become an
+     *  interruption instead of a silence request. */
+    ownsLiveRegion: { type: Boolean, default: true },
   },
   emits: {
     close: () => true,
@@ -66,10 +71,10 @@ export default defineComponent({
     // error state, HkMfaVerifyCard retry hint). The role rides the
     // ROOT so the whole alert body is one announced region.
     //
-    // `ariaLive={false}` opts OUT of all of it — the caller's surrounding
+    // `ownsLiveRegion={false}` opts OUT of all of it — the caller's surrounding
     // element is already the one region (HkAuthHandoff's failed card).
     const a11y = computed(() => {
-      if (!props.ariaLive) return { role: undefined, "aria-live": undefined } as const;
+      if (!props.ownsLiveRegion) return { role: undefined, "aria-live": undefined } as const;
       return props.variant === "error" || props.variant === "warning"
         ? ({ role: "alert", "aria-live": "assertive" } as const)
         : ({ role: "status", "aria-live": "polite" } as const);

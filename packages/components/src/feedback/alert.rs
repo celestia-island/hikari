@@ -116,6 +116,14 @@ pub struct AlertProps {
     /// Shared container-padding override (`--hk-pad`; see `utils::pad`).
     pub padding: Option<HkPad>,
 
+    /// Mirror of the Vue `ownsLiveRegion` prop (default `true`): `false`
+    /// drops the root's `role`/`aria-live` pair while keeping the visuals,
+    /// for an alert nested inside a container that already owns the live
+    /// region (the failed `HkAuthHandoff` card). Default keeps the
+    /// variant's assertive/polite split, identical to the Vue default.
+    #[default(true)]
+    pub owns_live_region: bool,
+
     /// Icon slot: replaces the per-variant default icon.
     pub icon: Option<Element>,
 
@@ -133,6 +141,14 @@ pub struct AlertProps {
 
     #[default]
     pub class: String,
+}
+
+/// An empty pair half means the alert opted out (`owns_live_region ==
+/// false`): the attribute is ABSENT, not empty — a serialized `role=""`
+/// reads as a real value to a `[role]` selector (the select_panel
+/// `marker_attr` precedent).
+fn live_region_attr(value: &'static str) -> Option<&'static str> {
+    if value.is_empty() { None } else { Some(value) }
 }
 
 #[component]
@@ -191,13 +207,15 @@ pub fn Alert(props: AlertProps) -> Element {
     // announce assertively (`role="alert"` + assertive), info/success
     // politely (`role="status"` + polite); the attributes ride
     // explicitly, as loading_veil / persistent_toast do.
-    let root_role = match props.variant {
-        AlertVariant::Error | AlertVariant::Warning => "alert",
-        AlertVariant::Info | AlertVariant::Success => "status",
-    };
-    let root_live = match props.variant {
-        AlertVariant::Error | AlertVariant::Warning => "assertive",
-        AlertVariant::Info | AlertVariant::Success => "polite",
+    // `owns_live_region == false` drops the pair entirely: the caller's
+    // surrounding element is already the one announced region.
+    let (root_role, root_live) = if props.owns_live_region {
+        match props.variant {
+            AlertVariant::Error | AlertVariant::Warning => ("alert", "assertive"),
+            AlertVariant::Info | AlertVariant::Success => ("status", "polite"),
+        }
+    } else {
+        ("", "")
     };
 
     rsx! {
@@ -205,8 +223,8 @@ pub fn Alert(props: AlertProps) -> Element {
             div {
                 class: root_classes,
                 style: root_style,
-                "role": root_role,
-                "aria-live": root_live,
+                "role": live_region_attr(root_role),
+                "aria-live": live_region_attr(root_live),
                 span { class: "hk-alert-icon",
                     {icon}
                 }

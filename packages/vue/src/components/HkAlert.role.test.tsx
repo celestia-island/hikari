@@ -109,16 +109,12 @@ describe("HkAlert live-region role", () => {
     // MUT:alert-arialive-ignored — hard-coding the variant split back in
     // reddens this: the caller's container must be the ONE region.
     for (const variant of ["error", "warning", "info", "success"] as const) {
-      const el = mountAlert({ variant, ariaLive: false });
+      const el = mountAlert({ variant, ownsLiveRegion: false });
       expect(el.getAttribute("role")).toBeNull();
       expect(el.getAttribute("aria-live")).toBeNull();
       // The visual surface is untouched: icon + message still render.
       expect(el.querySelector(".hk-alert-icon")).toBeTruthy();
       expect(el.textContent).toContain("mind the gap");
-      for (const { app, container } of mounts.splice(0)) {
-        app.unmount();
-        container.remove();
-      }
     }
   });
 });

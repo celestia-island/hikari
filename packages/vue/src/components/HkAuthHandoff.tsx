@@ -187,7 +187,7 @@ export const HkAuthHandoff = defineComponent({
                         // (`role="alert"`), so the alert renders VISUALS only
                         // — a second assertive region here would announce a
                         // status flip twice (2026-12-02 review, S2).
-                        <HkAlert variant="error" message={description} ariaLive={false} />
+                        <HkAlert variant="error" message={description} ownsLiveRegion={false} />
                       ) : (
                         <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
                       )

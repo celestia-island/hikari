@@ -108,6 +108,16 @@ describe("HkAuthHandoff", () => {
     expect(titled.querySelector(".hk-auth-handoff-state .hk-badge")?.textContent).toContain("Signed in");
   });
 
+  it("the failed description's alert does NOT own a second live region", () => {
+    // The card's own div declares role="alert" (#1682, mutation-pinned);
+    // the nested HkAlert must opt out (ownsLiveRegion={false}) or a
+    // status flip announces twice.
+    const c = mount(
+      h(HkAuthHandoff, { status: "failed", description: "Use another account" }),
+    );
+    expect(c.querySelectorAll("[role='alert']").length).toBe(1);
+  });
+
   it("a failed handoff's body carries the actions and NO stray text", () => {
     // MUT:handoff-leaked-jsx-comment — a bare `//` comment inside the JSX
     // children rendered VERBATIM on every non-transient handoff screen

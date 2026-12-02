@@ -298,4 +298,29 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_alert_ownsliveregion_false_drops_the_pair() {
+        use hikari_components::feedback::{Alert, AlertProps, AlertVariant};
+        // Mirror of the Vue `ownsLiveRegion` prop: `false` drops BOTH
+        // attributes while the visuals stay (icon + message). The
+        // consumer is an alert nested inside a container that already
+        // owns the live region (the failed HkAuthHandoff card).
+        let html = Alert(AlertProps {
+            variant: AlertVariant::Error,
+            message: "mind the gap".to_string(),
+            owns_live_region: false,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("role="), "no role attribute: {html}");
+        assert!(
+            !html.contains("aria-live"),
+            "no aria-live attribute: {html}"
+        );
+        assert!(
+            html.contains("mind the gap"),
+            "the message still renders: {html}"
+        );
+    }
 }

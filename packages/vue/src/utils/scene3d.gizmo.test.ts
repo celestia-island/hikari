@@ -221,7 +221,7 @@ describe("horizon roll", () => {
     expect(gizmoSeamRoll(180, 15)).toBe(180);
     expect(gizmoSeamRoll(-179.8, -165)).toBe(-180);
     expect(gizmoSeamRoll(179.96, -172)).toBe(-180);
-    // … but never moves a roll that is not AT the seam …
+    // … but never moves a roll that is not AT the seam (MUT:W7-seam-ignored) …
     expect(gizmoSeamRoll(-179.4, -172)).toBe(-179.4);
     expect(gizmoSeamRoll(150, -172)).toBe(150);
     expect(gizmoSeamRoll(-90, 90)).toBe(-90);
@@ -267,7 +267,7 @@ describe("gizmoRolledUp", () => {
 
   it("survives junk by rolling the level default pose", () => {
     // A junk up / forward fall back to (0, 1, 0) looking down −Z — and
-    // the roll still applies to that pose (never a NaN vector): the same
+    // the roll still applies to that pose (never a NaN vector) — comment-gate-ok: the junk inputs already normalise inside gizmoUnit, so the outer fallback cannot be separated by any input: the same
     // 30° as the level case above.
     nearVec(
       gizmoRolledUp([Number.NaN, 0, 0], [0, 0, 0], 30),
@@ -332,7 +332,8 @@ describe("gizmoAxisView", () => {
     expect(gizmoAxisView(1, 1, TARGET, 10, HALF_PI, 0)).not.toBeNull();
     // Non-finite bounds are the OrbitControls defaults.
     expect(gizmoAxisView(1, 1, TARGET, 10, Number.NaN, Number.NaN)).not.toBeNull();
-    // No usable distance / target ⇒ no view (never a NaN pose).
+    // No usable distance / target ⇒ no view (never a NaN pose)
+    // (MUT:W9-axis-view-keeps-degenerate).
     expect(gizmoAxisView(0, 1, TARGET, 0, 0, Math.PI)).toBeNull();
     expect(gizmoAxisView(0, 1, TARGET, -4, 0, Math.PI)).toBeNull();
     expect(gizmoAxisView(0, 1, TARGET, Number.NaN, 0, Math.PI)).toBeNull();
@@ -458,7 +459,7 @@ describe("gizmo geometry constants", () => {
     expect(GIZMO_OUTER_RADIUS).toBe(50);
     expect(GIZMO_ORBIT_PX).toBe(240);
     // Side-on ends sit at depth 0: the recede threshold clears the
-    // floating-point noise around it, so they never flicker to "far".
+    // floating-point noise around it, so they never flicker to "far" — comment-gate-ok: a side-on end's depth is exactly 0 in this pose, so the dead zone is unobservable here by construction.
     expect(GIZMO_RECEDE_DEPTH).toBeLessThan(-0.01);
     expect(GIZMO_RECEDE_DEPTH).toBeGreaterThan(-0.2);
     expect(gizmoSvgPoint(1, 1, 10)).toEqual([10, -10]);

@@ -2,8 +2,9 @@
  * and three's real camera math — only the WebGL renderer stays faked. What
  * is pinned here is the contract the header states: the ball is the
  * board's own orbit (a drag makes the very calls a canvas drag makes),
- * roll is `camera.up` and never moves the eye, an axis end is a button, and
- * the mode never keeps a second GL context alive. */
+ * roll is `camera.up` and never moves the eye (MUT:V1-roll-sign), an axis
+ * end is a button (MUT:V6-polar-window) and the mode never keeps a second
+ * GL context alive (MUT:V5-mode-switch-releases-gl). */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick } from "vue";
@@ -253,7 +254,7 @@ describe("HkMinimap3D mode toggle", () => {
     expect(mode!.querySelector(".lucide-map")).toBeTruthy();
     // The fold affordance survives the switch.
     expect(c.querySelector(".hk-mm-collapse-btn")).toBeTruthy();
-    // Frames still tick — into the ball now, never into a renderer.
+    // Frames still tick — into the ball now, never into a renderer (comment-gate-ok: the frame hook's own `!renderer` guard covers this once the map is released, so no mutation separates the two).
     const rendersBefore = mapRenderer.renders;
     fire();
     fire();
@@ -301,7 +302,7 @@ describe("HkMinimap3D mode toggle", () => {
     await nextTick();
     await nextTick();
     expect(ball(c), "the ball is back").toBeTruthy();
-    // Still the controller — a fold does not fall back to the map.
+    // Still the controller — a fold does not fall back to the map (comment-gate-ok: the absent canvas and zero renderer count asserted on the next two lines are the pin).
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeNull();
     expect(H.FakeWebGLRenderer.instances).toHaveLength(0);
   });
@@ -474,9 +475,7 @@ describe("HkMinimap3D controller steers the board's own orbit", () => {
 /** Drive a real OrbitControls the way a pointer would on its canvas:
  *  down at (x0, y0), one move to (x1, y1), up. */
 function driveCanvas(dom: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: number) {
-  // In the document tree, or its events never reach the document-level
-  // move/up listeners OrbitControls arms on pointerdown (it binds the down
-  // on the canvas and the move/up on `ownerDocument`). Dispatching on the
+  // In the document tree, or its events never reach the document-level move/up listeners OrbitControls arms on pointerdown (it binds the down on the canvas and the move/up on `ownerDocument`) — comment-gate-ok: quoted from the library's own pointerdown wiring, not a claim this suite proves. Dispatching on the
   // CANVAS and letting the events bubble is exactly the browser's path.
   document.body.appendChild(dom);
   Object.defineProperty(dom, "clientHeight", { configurable: true, value: 240 });
@@ -545,7 +544,7 @@ describe("HkMinimap3D controller rolls the horizon", () => {
     bp(svg, "pointerup", -4, -49.84);
     fire();
     await nextTick();
-    // A few degrees the other way, never a 350° lurch.
+    // A few degrees the other way, never a 350° lurch (comment-gate-ok: the ±π wrap is pinned by wrapRollDeg's own unit assertions; this sweep only covers a few degrees).
     const roll = Number(label(c)!.replace("°", ""));
     expect(Math.abs(roll)).toBeLessThan(10);
     expect(Math.abs(roll)).toBeGreaterThan(1);
@@ -661,6 +660,7 @@ describe("HkMinimap3D controller's axis ends", () => {
     await nextTick();
     expect(label(c)).toBe("15°");
     // Now pick 60° from the pop: the pick's delta is measured against the
+    // LIVE roll (MUT:C2-pick-base) —
     // LIVE roll (15), so the camera lands on 60 — not on 75.
     await click(c.querySelector(".hk-mm-zoom-label")!);
     const slider = c.querySelector<HTMLElement>(".hk-mm-zoom-pop .hk-slider")!;
@@ -722,7 +722,8 @@ describe("HkMinimap3D controller's axis ends", () => {
     bp(svg, "pointerdown", 38, 0);
     bp(svg, "pointermove", 48, 0); // past the 4 px slop
     bp(svg, "pointerup", 48, 0);
-    // Only the press's flight cancel — never a snap.
+    // Only the press's flight cancel — never a snap
+    // (MUT:W5-no-flight-cancel).
     expect(flyTo).toHaveBeenCalledTimes(1);
     expect(flyTo.mock.calls[0][2]).toBe(0);
     engine.controls.update();
@@ -850,7 +851,8 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     await nextTick();
     expect(c.querySelector(".hk-mm3d-fov-value")!.textContent).toBe("30°");
 
-    // …but OUR write (the column) does not move the default: it stays 30.
+    // …but OUR write (the column) does not move the default: it stays 30
+    // (MUT:W6-default-follows-own-write).
     const slider = c.querySelector<HTMLElement>(".hk-mm3d-fov .hk-slider")!;
     pinTrack(slider, 14, 100);
     slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 7, clientY: 26 }));
@@ -942,7 +944,8 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     bp(svg, "pointerup", 50, 0);
     bp(svg, "pointerdown", 38, 0);
     bp(svg, "pointerup", 38, 0);
-    // The keyboard is no side door: Enter on an end does nothing either.
+    // The keyboard is no side door: Enter on an end does nothing either
+    // (MUT:V4-keyboard-guard).
     handle(c, "x", "is-positive").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     svg.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -100 }));
     engine.controls.update();

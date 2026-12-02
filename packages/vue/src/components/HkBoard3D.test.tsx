@@ -176,11 +176,11 @@ describe("HkBoard3D", () => {
     await tickFrames();
     const { container } = mounts[mounts.length - 1];
     const card = container.querySelector(".hk-minimap3d")!;
-    expect(card.getAttribute("data-minimap-mode")).toBe("gizmo");
+    expect(card.getAttribute("data-minimap-mode")).toBe("gizmo"); // MUT:W1-default-mode-ignored
     expect(card.querySelector(".hk-mm3d-gizmo-ball"), "the navigation ball").not.toBeNull();
     expect(card.querySelector("canvas.hk-minimap3d-canvas"), "no GL map").toBeNull();
     // The board's renderer, and nothing else: the controller never spins
-    // up the map's second GL surface (MUT:W1-default-mode-ignored).
+    // up the map's second GL surface (MUT:V5-mode-switch-releases-gl).
     expect(H.FakeWebGLRenderer.instances).toHaveLength(1);
     // The bar's toggle brings the map back.
     container.querySelector<HTMLButtonElement>(".hk-mm-mode-btn")!.click();

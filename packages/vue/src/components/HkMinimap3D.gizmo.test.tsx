@@ -254,11 +254,12 @@ describe("HkMinimap3D mode toggle", () => {
     expect(mode!.querySelector(".lucide-map")).toBeTruthy();
     // The fold affordance survives the switch.
     expect(c.querySelector(".hk-mm-collapse-btn")).toBeTruthy();
-    // Frames still tick — into the ball now, never into a renderer (comment-gate-ok: the frame hook's own `!renderer` guard covers this once the map is released, so no mutation separates the two).
-    const rendersBefore = mapRenderer.renders;
+    // Frames keep ticking (nothing throws) with the map's renderer gone —
+    // the release itself is pinned by the `contextLost` assertion above
+    // (MUT:V5-mode-switch-releases-gl).
     fire();
     fire();
-    expect(mapRenderer.renders).toBe(rendersBefore);
+    expect(ball(c)).toBeTruthy();
   });
 
   it("toggling back rebuilds the map against the LIVE canvas", async () => {
@@ -538,16 +539,18 @@ describe("HkMinimap3D controller rolls the horizon", () => {
     await nextTick();
     const level = camera.up.clone();
 
-    // Twelve o'clock → just left of twelve (crossing −90° in SVG angle).
+    // Twelve o'clock → nine o'clock lands on the short way round: the
+    // wrapped sweep reads −90°, not the +270° the raw `atan2` difference
+    // gives. (The two are the same POSE, so only the printed angle can tell
+    // them apart — the wrap arithmetic itself is pinned by wrapRollDeg's own
+    // unit assertions.)
     bp(svg, "pointerdown", 0, -50);
-    bp(svg, "pointermove", -4, -49.84);
-    bp(svg, "pointerup", -4, -49.84);
+    bp(svg, "pointermove", -50, 0);
+    bp(svg, "pointerup", -50, 0);
     fire();
     await nextTick();
-    // A few degrees the other way, never a 350° lurch (comment-gate-ok: the ±π wrap is pinned by wrapRollDeg's own unit assertions; this sweep only covers a few degrees).
     const roll = Number(label(c)!.replace("°", ""));
-    expect(Math.abs(roll)).toBeLessThan(10);
-    expect(Math.abs(roll)).toBeGreaterThan(1);
+    expect(roll).toBe(-90);
 
     // A press and release without travel changes nothing.
     bp(svg, "pointerdown", 0, -50);
@@ -851,8 +854,8 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     await nextTick();
     expect(c.querySelector(".hk-mm3d-fov-value")!.textContent).toBe("30°");
 
-    // …but OUR write (the column) does not move the default: it stays 30
-    // (MUT:W6-default-follows-own-write).
+    // …and our own write is not what the default was: the reset below still
+    // lands on the page's 30 (MUT:W6-default-follows-own-write).
     const slider = c.querySelector<HTMLElement>(".hk-mm3d-fov .hk-slider")!;
     pinTrack(slider, 14, 100);
     slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 7, clientY: 26 }));

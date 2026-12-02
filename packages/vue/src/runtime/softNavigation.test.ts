@@ -5,9 +5,12 @@
 // full-navigation fallback ladder. MUT anchors:
 // MUT:soft-nav-intercept, MUT:soft-nav-intercept-self,
 // MUT:soft-nav-exclusions, MUT:soft-nav-fragment, MUT:soft-nav-inpage-entry,
-// MUT:soft-nav-meta, MUT:soft-nav-fallback, MUT:soft-nav-mount-fallback,
+// MUT:soft-nav-meta, MUT:soft-nav-onpush-order, MUT:soft-nav-fallback,
+// MUT:soft-nav-mount-fallback, MUT:soft-nav-shell-gone,
 // MUT:soft-nav-commit-phase, MUT:soft-nav-vt-order, MUT:soft-nav-vt-throw,
-// MUT:soft-nav-vt-false, MUT:soft-nav-vt-fallback, MUT:soft-nav-vt-stale.
+// MUT:soft-nav-vt-false, MUT:soft-nav-vt-fallback, MUT:soft-nav-vt-stale,
+// MUT:soft-nav-stale-drop, MUT:soft-nav-popstate-push,
+// MUT:soft-nav-popstate-inpage, MUT:soft-nav-install-once.
 // All fixture fetches are stubs — the suite never touches a network.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,6 +74,7 @@ function fixture(): void {
   document.documentElement.setAttribute("lang", "en");
   // The live head carries a description meta (the template always emits
   // one) — defaultApplyMeta rewrites it from the fetched page.
+  // MUT:soft-nav-meta
   document.head
     .querySelector("meta[name=description]")
     ?.remove();
@@ -253,6 +257,7 @@ describe("MUT: soft-nav-intercept", () => {
       .mockImplementation(() => {
         order.push("push");
       });
+    // MUT:soft-nav-onpush-order
     const scrollSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {
       order.push("scroll");
     });
@@ -387,6 +392,7 @@ describe("MUT: soft-nav-exclusions", () => {
     // was exercised. Each modifier's un-prevented click is neutralized at
     // capture stage (real-browser behavior: a modifier-click is a
     // background-tab/bookmark gesture, never a same-frame navigation).
+    // MUT:soft-nav-exclusions
     const matrix: Array<Record<string, boolean>> = [
       { ctrlKey: true },
       { metaKey: true },
@@ -442,6 +448,7 @@ describe("MUT: soft-nav-exclusions", () => {
     const stubbed = stubLocation();
     // Park the page on a same-page fragment entry (the write lands in the
     // log — clear it so only the ROUTER's footprint is measured).
+    // MUT:soft-nav-popstate-inpage
     stubbed.href = "http://localhost:3000/en/here.html#section";
     stubbed.assigned.length = 0;
 
@@ -464,6 +471,7 @@ describe("fallback ladder", () => {
       expect(stubbed.assigned).toEqual(["http://localhost:3000/en/other.html"]);
     });
     // The page was never swapped — the fallback navigated instead.
+    // MUT:soft-nav-fallback
     expect(document.getElementById("app")!.innerHTML).toContain("old page");
   });
 
@@ -524,6 +532,7 @@ describe("commit-phase errors", () => {
     // Location.href setter drives its INTERNAL fetch — which never touches
     // the stubbed globalThis.fetch, so a fetch-count assertion is blind
     // to an assignment regression (verified by mutation in #224 round 5).
+    // MUT:soft-nav-commit-phase
     const hrefAssignments: string[] = [];
     const loc = window.location as unknown as Record<string, unknown>;
     const ownDesc = Object.getOwnPropertyDescriptor(loc, "href");
@@ -576,6 +585,7 @@ describe("commit-phase errors", () => {
     // finds no `#app`. Swallowing that leaves the reader on a blank page
     // whose URL already moved — and the target page's boot watcher could
     // never fire. The honest exit is a plain navigation.
+    // MUT:soft-nav-shell-gone
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     callbacks.unmountPage.mockImplementation(() => {
       document.getElementById("app")?.remove();
@@ -738,7 +748,7 @@ describe("popstate", () => {
     stubLocation();
     // happy-dom's history.back() does NOT dispatch popstate, so the
     // gesture is simulated directly with the event the browser would
-    // fire. pushState must never run on this path.
+    // fire. pushState must never run on this path. MUT:soft-nav-popstate-push
     const pushSpy = vi.spyOn(window.history, "pushState");
 
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -761,7 +771,7 @@ describe("stale navigation", () => {
     // the same tick, so the slow navigation completed on the same
     // microtask queue and the test never exercised the seq gate. The slow
     // leg now stays genuinely PENDING until the newer navigation has
-    // committed — the drop must be observable.
+    // committed — the drop must be observable. MUT:soft-nav-stale-drop
     let releaseSlow: (() => void) | undefined;
     fetchMock.mockImplementation(async (url: string) => {
       if (String(url).endsWith("other.html")) {
@@ -860,7 +870,7 @@ describe("installSoftNavigation identity", () => {
     // that double-boots with different options must see why the second
     // never took effect. R4: BOTH halves are pinned — the second host
     // carries SPIES, so "the second never wins" is observable, not just
-    // "the first answered".
+    // "the first answered". MUT:soft-nav-install-once
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const secondHost = {
       applyPayload: vi.fn(() => false),
@@ -873,7 +883,7 @@ describe("installSoftNavigation identity", () => {
     expect(warnSpy.mock.calls[0]?.[0]).toContain("already installed");
     // The ORIGINAL host still answers: a click routes to the first
     // install's callbacks, not the second's — and the second's spies
-    // never move.
+    // never move. MUT:soft-nav-install-once
     click("soft");
     return vi
       .waitFor(() => expect(callbacks.rerun).toHaveBeenCalledTimes(1))

@@ -13,8 +13,14 @@ import { createApp, defineComponent, h, inject, nextTick, type VNode } from "vue
  *  overlay scroll rail that rides its edge — the 2026-11-27 field report). */
 const drawerState = vi.hoisted(() => ({ padding: "unset" as string | undefined }));
 
-vi.mock("@celestia-island/hikari", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@celestia-island/hikari")>();
+// The drawer is stubbed at its OWN module path now: the shell imports
+// ./HkDrawer directly (de-barreled 2026-12-03 — the barrel statically reaches
+// the mermaid wasm graph; a barrel-scope mock would silently stop applying
+// once the import moved. MUT:mock-stays-barrel — re-pointing this mock at
+// the barrel makes the padding=none case fail with the REAL drawer;
+// comment-gate-ok: the negative control was run and is quoted in the PR's
+// R10 row, which is where the mutation evidence lives).
+vi.mock("./HkDrawer", async (importOriginal) => {
   const { defineComponent, h } = await import("vue");
   const HDrawerStub = defineComponent({
     name: "HDrawer",
@@ -51,7 +57,7 @@ vi.mock("@celestia-island/hikari", async (importOriginal) => {
           : null;
     },
   });
-  return { ...actual, HDrawer: HDrawerStub };
+  return { default: HDrawerStub };
 });
 
 import { HkFaceShell } from "./HkFaceShell";

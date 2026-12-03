@@ -1,5 +1,5 @@
 import { defineComponent, onBeforeUnmount, ref, watch, type PropType } from "vue";
-import { Wifi, WifiOff, Globe, Cable, Monitor, Cog, Plug } from "lucide-vue-next";
+import { Activity, Wifi, WifiOff, Globe, Cable, Monitor, Cog, Plug } from "lucide-vue-next";
 
 import { useI18n } from "../i18n/context";
 import { HIKARI_FONT_MONO } from "../theme/fontContext";
@@ -64,6 +64,17 @@ function regionDisplayName(
     // Intl.DisplayNames unsupported, or invalid locale/region code.
   }
   return region;
+}
+
+function fmtClock(epoch: number): string {
+  // Epoch 0 = "never polled successfully": an em dash reads as absence, a
+  // rendered 1970 timestamp would read as a bug.
+  if (!epoch) return "—";
+  try {
+    return new Date(epoch).toLocaleTimeString(undefined, { hour12: false });
+  } catch {
+    return "—";
+  }
 }
 
 function latencyColor(ms: number | null): string {
@@ -235,6 +246,33 @@ export const HkStatusBar = defineComponent({
       >,
       default: undefined,
     },
+    /**
+     * The page's data-freshness verdict, from the freshness store
+     * (`useDataFreshness`) the page's polling lanes report to. `undefined`
+     * (the default) means "no page data verdict" and leaves the light
+     * exactly as the transport says — hosts that pass nothing keep today's
+     * DOM and behaviour.
+     *
+     * `stale` while the link is up paints the dot YELLOW: the 2026-12-03
+     * ruling retired the per-page refresh button, so this light is the one
+     * user-visible signal that a page stopped following its data. The
+     * transport verdict outranks it (a disconnected link is red, a
+     * connecting one yellow) — a stale verdict only ever shows on a
+     * connected light.
+     */
+    dataStatus: {
+      type: String as PropType<"idle" | "fresh" | "stale">,
+      default: undefined,
+    },
+    /** The stale lanes' names, for the popover's detail rows (at most three
+     *  render; the rest fold into a "+N" line). */
+    dataLanes: {
+      type: Array as PropType<Array<{ key: number; label: string; lastOkAt: number }>>,
+      default: undefined,
+    },
+    /** Clicking a YELLOW (stale-data) light re-runs the stale lanes. The
+     *  light itself is the button: there is no second refresh affordance. */
+    onRefreshData: { type: Function as PropType<() => void>, default: undefined },
   },
   setup(props, { slots }) {
     const popupOpen = ref(false);
@@ -250,6 +288,13 @@ export const HkStatusBar = defineComponent({
     // otherwise it would hang open forever on phones.
     const touchOpenedPopover = ref(false);
 
+    /** The page's data verdict. Only a CONNECTED link can wear it: a dead
+     *  link is red, a connecting one amber, and both outrank "my data is
+     *  old" (there is no fresher data to be had over a broken link). */
+    function dataStale(): boolean {
+      return props.dataStatus === "stale";
+    }
+
     const dotColorMap: Record<string, string> = {
       connected: "var(--hi-color-success-fg, rgb(var(--color-success)))",
       connecting: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
@@ -259,6 +304,11 @@ export const HkStatusBar = defineComponent({
       // session — the login page's resting light. Neutral gray, not red:
       // red means FAULT, and "not yet logged in" is not a fault.
       idle: "rgb(var(--color-text-tertiary, var(--color-text-secondary, 128 128 128)))",
+      // Stale page data on a healthy link (2026-12-03): the transport is
+      // fine, the PAGE stopped following — the same warning amber a
+      // connecting link wears, because both mean "do not trust what you
+      // see yet, it is retrying".
+      staleData: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
     };
 
     // ── Recovery flash ─────────────────────────────────────────────
@@ -272,12 +322,20 @@ export const HkStatusBar = defineComponent({
     // mounts while already connected still counts as established and a
     // LATER drop/recover pair flashes.
     const RECOVER_FLASH_MS = 1200;
-    const seenConnected = ref(props.connectionStatus === "connected");
+    // "Green" is the WHOLE verdict: a healthy link AND fresh page data. The
+    // flash therefore acknowledges both kinds of recovery — a dropped
+    // connection coming back, and a stale page catching up. Two consequences
+    // are deliberate: a reconnect that both starts and ends inside a stale
+    // spell never turns green, so it does not flash; and the first-connect
+    // quiet rule reads the same verdict, so a page that is already behind at
+    // mount earns its flash the first time it turns green.
+    const lightGreen = () => props.connectionStatus === "connected" && dataStale() === false;
+    const seenConnected = ref(lightGreen());
     const recovering = ref(false);
     let recoverTimer: ReturnType<typeof setTimeout> | null = null;
 
-    watch(() => props.connectionStatus, (next) => {
-      if (next !== "connected") return;
+    watch(() => lightGreen(), (isGreen) => {
+      if (!isGreen) return;
       const wasEstablished = seenConnected.value;
       seenConnected.value = true;
       if (!wasEstablished) return;
@@ -320,6 +378,16 @@ export const HkStatusBar = defineComponent({
     let touchEchoGuardUntil = 0;
     function onTagClick() {
       if (Date.now() < touchEchoGuardUntil) return;
+      // A YELLOW light on a connected link means the PAGE stopped
+      // following: the click re-runs the stale data lanes (the retired
+      // refresh button's job, now invisible until it is needed) and opens
+      // the popover, so the operator SEES which lane is behind and when it
+      // last followed instead of a dot that appears to ignore them.
+      if (props.connectionStatus === "connected" && dataStale()) {
+        popupOpen.value = true;
+        props.onRefreshData?.();
+        return;
+      }
       // Idle is a SETTLED resting state ("shell alive, no session"), not
       // a fault — clicking the gray light must not fire a silent retry
       // (R3 catch: it looked like a dead control doing invisible work).
@@ -404,7 +472,13 @@ export const HkStatusBar = defineComponent({
       const countdown = props.countdown ?? info?.countdown ?? 0;
 
       const tierLabelKey = `hikari::statusBar.tier.${tier}`;
+      // The stale verdict only paints a CONNECTED light (see dataStale).
+      const stale = mode === "connected" && dataStale();
+      // The dot's colour key: stale data reuses the data table under its
+      // own entry so the transport verdict keeps its own mapping.
+      const dotMode = stale ? "staleData" : mode;
       const statusText = mode === "idle" ? t("hikari::statusBar.idle", "Ready")
+        : stale ? t("hikari::statusBar.staleData", "Connected · data out of date")
         : mode === "connected" ? t("hikari::statusBar.connected", "Connected")
         : mode === "reconnecting" || mode === "connecting" ? t("hikari::statusBar.connecting", "Connecting...")
         : t("hikari::statusBar.disconnected", "Disconnected");
@@ -471,7 +545,7 @@ export const HkStatusBar = defineComponent({
             }}
           >
             <span class="s-status-bar-dot" style={{
-              background: dotColorMap[mode] ?? dotColorMap.disconnected,
+              background: dotColorMap[dotMode] ?? dotColorMap.disconnected,
             }} />
             <span class="s-status-bar-tag-value">
               <span class="s-status-bar-tag-label">{t("hikari::statusBar.panel", "Panel")}</span>
@@ -525,7 +599,7 @@ export const HkStatusBar = defineComponent({
                   the probe has facts to show. */}
               <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", fontWeight: 600, fontSize: "0.8125rem" }}>
                 {qualityIcon(info?.quality || (mode === "connected" ? "good" : "unknown"), tier, info?.isLocalhost ?? false, 14)}
-                <span style={{ color: dotColorMap[mode] ?? dotColorMap.disconnected }}>
+                <span style={{ color: dotColorMap[dotMode] ?? dotColorMap.disconnected }}>
                   {statusText}
                 </span>
                 {latency !== null && (
@@ -562,6 +636,39 @@ export const HkStatusBar = defineComponent({
                     </span>
                   )}
                 </div>
+              )}
+              {stale && (
+                <>
+                  <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7 }}>
+                    {t(
+                      "hikari::statusBar.staleDataHint",
+                      "This page could not follow the latest changes. It keeps retrying — click the light to retry now.",
+                    )}
+                  </div>
+                  {(props.dataLanes ?? []).slice(0, 3).map((lane) => (
+                    // The SAME geometry as the `extraDetails` rows below
+                    // (label column, right-aligned ellipsised value): one
+                    // row style for detail lines, never a second one.
+                    <div
+                      key={lane.key}
+                      data-stale-lane={lane.key}
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", maxWidth: "400px" }}
+                    >
+                      <span style={{ opacity: 0.5, flexShrink: 0, display: "inline-flex" }}>
+                        <Activity size={12} style={{ opacity: 0.5 }} />
+                      </span>
+                      <span style={{ opacity: 0.5, flexShrink: 0, minWidth: "72px", marginRight: "auto" }}>{lane.label}</span>
+                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {t("hikari::statusBar.lastSync", "Last updated {time}").replace("{time}", fmtClock(lane.lastOkAt))}
+                      </span>
+                    </div>
+                  ))}
+                  {(props.dataLanes ?? []).length > 3 && (
+                    <div style={{ opacity: 0.5, fontSize: "0.6875rem" }}>
+                      {`+${(props.dataLanes ?? []).length - 3}`}
+                    </div>
+                  )}
+                </>
               )}
               {mode === "disconnected" && !hasActionsRow && (
                 // Fallback for hosts without a slot action — and a REAL

@@ -7,6 +7,8 @@ import type {
   UsePageSearchOptions,
   UsePageSearchReturn,
 } from "../index";
+import { useAutoRefresh, PAGE_POLL_INTERVAL_MS } from "./useAutoRefresh";
+import { useDataFreshness } from "./useDataFreshness";
 import { usePageCreateAction } from "./usePageCreateAction";
 import { usePageRefresh } from "./usePageRefresh";
 import { usePageSearch } from "./usePageSearch";
@@ -34,5 +36,14 @@ describe("the public barrel", () => {
     expect(barrel.usePageCreateAction).toBe(usePageCreateAction);
     expect(barrel.usePageRefresh).toBe(usePageRefresh);
     expect(barrel.usePageSearch).toBe(usePageSearch);
+  });
+
+  it("exports the refresh's replacement and the freshness store it feeds", () => {
+    // A host migrating off the retired refresh button reaches these two
+    // through the package root, never a deep import.
+    // MUT:barrel-autorefresh-dropped MUT:barrel-freshness-dropped
+    expect(barrel.useAutoRefresh).toBe(useAutoRefresh);
+    expect(barrel.PAGE_POLL_INTERVAL_MS).toBe(PAGE_POLL_INTERVAL_MS);
+    expect(barrel.useDataFreshness).toBe(useDataFreshness);
   });
 });

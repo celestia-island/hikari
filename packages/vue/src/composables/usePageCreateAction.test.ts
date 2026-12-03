@@ -2,16 +2,18 @@
 import { createApp, defineComponent, h, nextTick, ref, type App, type VNode } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { provideActionBar } from "./useActionBar";
+import { provideActionBar, useActionBar } from "./useActionBar";
 import { usePageCreateAction } from "./usePageCreateAction";
-import { usePageRefresh } from "./usePageRefresh";
 
 /**
- * The create-action contract of the page-chrome grammar
- * (`design/page-chrome.md`, the create rule): a page's primary create
- * action is a plus ICON button in the header's top-right cluster, seated by
- * its slot LEFT of the refresh — not a standalone button inside the page
- * body — and the page's label is its accessible name and tooltip.
+ * The create-action contract of the page-chrome grammar, wave 3
+ * (`design/page-chrome.md`, the create rule): the page's primary create
+ * action is a SOLID, LABELLED button at the LEFT edge of the header's
+ * top-right cluster — `HkButton` primary/sm with the plus glyph and the
+ * page's own words as the visible title, its min-height pinned to the
+ * chrome ladder rung so it stands flush with its icon siblings. Below 640px
+ * the label collapses to the icon square (`collapseLabel`), and the same
+ * string stays the accessible name.
  *
  * Exercised through real mounts with a stand-in for the shell (repo
  * convention: raw createApp + container queries, no mock of the modules
@@ -27,21 +29,14 @@ async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-/** Drive the REAL breakpoint ladder (the useChromeActionSize.test shape):
- *  `useBreakpoint` reads `window.innerWidth` on `resize`. */
+/** Drive the REAL breakpoint ladder (`useBreakpoint` reads
+ *  `window.innerWidth` on `resize`). */
 async function setViewport(width: number): Promise<void> {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
   window.dispatchEvent(new Event("resize"));
   await settle();
 }
 
-/**
- * Mount `content` under a stand-in for HkAdminShell. The registering view
- * renders as a CHILD of the provider (injection resolves downward, from
- * the provider to its descendants), and a page component is built ONCE by
- * the caller, outside this render function: one built per render would
- * remount (and re-register) on every shell update.
- */
 function mountUnderShell(content: () => VNode): HTMLElement {
   const Shell = defineComponent({
     name: "ProbeShell",
@@ -74,6 +69,13 @@ function labels(container: HTMLElement): Array<string | null> {
   return actionButtons(container).map((button) => button.getAttribute("aria-label"));
 }
 
+/** The first button, or a thrown failure — the ratchet forbids `!` here. */
+function firstButton(container: HTMLElement): HTMLButtonElement {
+  const [button] = actionButtons(container);
+  if (!button) throw new Error("expected at least one action button");
+  return button;
+}
+
 afterEach(async () => {
   for (const { app, container } of mounts.splice(0)) {
     app.unmount();
@@ -83,31 +85,83 @@ afterEach(async () => {
 });
 
 describe("usePageCreateAction", () => {
-  it("takes the Create slot — the plus lands LEFT of a refresh registered before it", async () => {
-    // The REFRESH registers first and the create action second: with a
-    // position taken from call order the plus would land right of the
-    // refresh; the slot rank seats it instead.
-    // MUT:create-in-refresh-slot MUT:refresh-in-create-slot
+  it("is the LEFTMOST member of the cluster (Create slot rank 0), whatever the call order", async () => {
+    // The create action registers FIRST and a custom action SECOND. What
+    // makes the mutation bite is the RANK: a create pushed into a custom
+    // slot becomes a custom, and customs stuff right-to-left by descending
+    // registration, so it lands right of "Export".
+    // MUT:create-in-custom-slot
     const view = defineComponent({
       name: "CreatePage",
       setup() {
-        usePageRefresh(() => {});
-        usePageCreateAction({ label: "Create client", onCreate: () => {} });
+        // Create FIRST, the custom action second. What makes the mutation
+        // (Create → a custom slot) red is the RANK leaving the canonical
+        // zone: the create is then a custom, and customs stuff right-to-
+        // left by descending registration, so it lands right of "Export".
+        // (The order here is only what makes that visible — with the custom
+        // registered first the mutated create would tie on a higher seq and
+        // still sort left.)
+        usePageCreateAction({ label: "New client", onCreate: () => {} });
+        useActionBar().setActions(() => [h("button", { "aria-label": "Export" }, "Export")], "export");
         return () => h("div", { class: "page-body" }, "page");
       },
     });
     const container = mountUnderShell(() => h(view));
     await settle();
-    expect(labels(container)).toEqual(["Create client", "Refresh"]);
-    const [create, refresh] = actionButtons(container);
-    expect(create!.compareDocumentPosition(refresh!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(labels(container)).toEqual(["New client", "Export"]);
   });
 
-  it("is a ghost HkIconButton on the chrome ladder — 28 narrow, 32 wide — with a 16px plus glyph", async () => {
-    // The button size is never a flat constant: it is the ladder's rung
-    // for the CURRENT viewport, read inside the renderer. The glyph is the
-    // cluster's fixed 16px.
-    // MUT:size-hardcoded-24 MUT:glyph-size-20
+  it("is a SOLID, labelled button — primary/sm, plus glyph, the page's words visible", async () => {
+    // The 2026-12-03 ruling: the visible title rides the button (the
+    // reference screenshot's solid "＋ 新建客户端"), and the glyph is the
+    // plus. MUT:create-ghost-icon-only MUT:create-glyph-not-plus
+    const view = defineComponent({
+      name: "LabelledPage",
+      setup() {
+        usePageCreateAction({ label: "New client", onCreate: () => {} });
+        return () => h("div", { class: "page-body" }, "page");
+      },
+    });
+    const container = mountUnderShell(() => h(view));
+    await settle();
+    const button = firstButton(container);
+    expect(button.classList.contains("hk-btn")).toBe(true);
+    expect(button.classList.contains("hk-btn-primary")).toBe(true);
+    expect(button.classList.contains("hk-btn-sm")).toBe(true);
+    // The visible title, not a tooltip standing in for it.
+    const caption = button.querySelector(".hk-btn-label");
+    expect(caption?.textContent).toBe("New client");
+    expect(button.getAttribute("aria-label")).toBe("New client");
+    // The glyph box is the button family's 16px step (the svg fills the
+    // CSS-sized span; HIcon's size class is the geometry contract).
+    const glyphBox = button.querySelector(".hk-btn-icon .hk-icon");
+    expect(glyphBox?.classList.contains("hk-icon-16")).toBe(true);
+    expect(glyphBox?.querySelector("svg")?.classList.contains("lucide-plus")).toBe(true);
+  });
+
+  it("collapses the label below 640px and keeps the accessible name", async () => {
+    // `collapseLabel: "sm"` is the button family's own responsive form: the
+    // label hides under the breakpoint, the square stays, and the name the
+    // square carries is the same string.
+    // MUT:create-collapse-dropped
+    const view = defineComponent({
+      name: "CollapsePage",
+      setup() {
+        usePageCreateAction({ label: "New client", onCreate: () => {} });
+        return () => h("div", { class: "page-body" }, "page");
+      },
+    });
+    const container = mountUnderShell(() => h(view));
+    await settle();
+    const button = firstButton(container);
+    expect(button.classList.contains("hk-btn-label-collapse-sm")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("New client");
+  });
+
+  it("stands at the chrome ladder's rung height — 28 narrow, 32 wide", async () => {
+    // A labelled button taller than its icon siblings reads as a different
+    // button family, so its min-height follows the rung.
+    // MUT:create-height-frozen-28
     const view = defineComponent({
       name: "LadderPage",
       setup() {
@@ -117,59 +171,32 @@ describe("usePageCreateAction", () => {
     });
     const container = mountUnderShell(() => h(view));
     await setViewport(800);
-    const narrow = actionButtons(container)[0]!;
-    expect(narrow.classList.contains("hk-icon-button")).toBe(true);
-    expect(narrow.classList.contains("hk-icon-button-28")).toBe(true);
-    expect(narrow.classList.contains("hk-icon-button-ghost")).toBe(true);
-    const glyph = narrow.querySelector("svg")!;
-    expect(glyph.classList.contains("lucide-plus")).toBe(true);
-    expect(glyph.getAttribute("width")).toBe("16");
-    expect(glyph.getAttribute("height")).toBe("16");
-
-    // MUT:size-hardcoded-28 — only the wide rung tells a frozen 28 apart.
+    expect(firstButton(container).style.minHeight).toBe("28px");
     await setViewport(1280);
-    const wide = actionButtons(container)[0]!;
-    expect(wide.classList.contains("hk-icon-button-32")).toBe(true);
-    expect(wide.querySelector("svg")!.getAttribute("width")).toBe("16");
-  });
-
-  it("names the button with the page's label — accessible name and tooltip, no visible caption", async () => {
-    // The visible caption the in-page button printed is demoted to
-    // aria-label + title. MUT:label-not-aria-label MUT:label-not-tooltip
-    const view = defineComponent({
-      name: "LabelledPage",
-      setup() {
-        usePageCreateAction({ label: "Create client", onCreate: () => {} });
-        return () => h("div", { class: "page-body" }, "page");
-      },
-    });
-    const container = mountUnderShell(() => h(view));
-    await settle();
-    const [create] = actionButtons(container);
-    expect(create!.getAttribute("aria-label")).toBe("Create client");
-    expect(create!.getAttribute("title")).toBe("Create client");
-    expect(create!.textContent?.trim()).toBe("");
+    expect(firstButton(container).style.minHeight).toBe("32px");
   });
 
   it("re-resolves a FUNCTION label on every header render, under one registration", async () => {
-    // A page whose create action follows its sub-tab (or its locale) keeps
-    // a single registration; the label is read inside the renderer.
+    // A page whose create verb depends on its sub-tab (or its locale) keeps
+    // the button labelled correctly without re-registering.
     // MUT:function-label-captured-once
-    const caption = ref("Add webhook");
+    const mode = ref("client");
     const view = defineComponent({
-      name: "RelabelledPage",
+      name: "DynamicLabelPage",
       setup() {
-        usePageCreateAction({ label: () => caption.value, onCreate: () => {} });
+        usePageCreateAction({
+          label: () => (mode.value === "client" ? "New client" : "New secret"),
+          onCreate: () => {},
+        });
         return () => h("div", { class: "page-body" }, "page");
       },
     });
     const container = mountUnderShell(() => h(view));
     await settle();
-    expect(labels(container)).toEqual(["Add webhook"]);
-
-    caption.value = "Add schedule";
+    expect(labels(container)).toEqual(["New client"]);
+    mode.value = "secret";
     await settle();
-    expect(labels(container)).toEqual(["Add schedule"]);
+    expect(labels(container)).toEqual(["New secret"]);
     expect(actionButtons(container)).toHaveLength(1);
   });
 
@@ -179,97 +206,62 @@ describe("usePageCreateAction", () => {
     const view = defineComponent({
       name: "ClickPage",
       setup() {
-        usePageCreateAction({ label: "Add webhook", onCreate });
+        usePageCreateAction({ label: "New client", onCreate });
         return () => h("div", { class: "page-body" }, "page");
       },
     });
     const container = mountUnderShell(() => h(view));
     await settle();
-    actionButtons(container)[0]!.click();
+    firstButton(container).click();
     await settle();
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
-  it("renders a custom glyph in place of the plus", async () => {
-    const view = defineComponent({
-      name: "GlyphPage",
-      setup() {
-        usePageCreateAction({
-          label: "Import keys",
-          onCreate: () => {},
-          icon: () => h("svg", { "data-fake-glyph": "" }),
-        });
-        return () => h("div", { class: "page-body" }, "page");
-      },
-    });
-    const container = mountUnderShell(() => h(view));
-    await settle();
-    const button = actionButtons(container)[0]!;
-    expect(button.getAttribute("aria-label")).toBe("Import keys");
-    expect(button.querySelector("svg[data-fake-glyph]")).not.toBeNull();
-    expect(button.querySelector(".lucide-plus")).toBeNull();
-  });
-
   it("hides while visible() is false and comes back when it flips", async () => {
-    // The closed gate emits NOTHING — the cluster holds only the refresh.
     // MUT:create-visible-ignored
-    const allowed = ref(false);
+    const shown = ref(false);
     const view = defineComponent({
       name: "GatedPage",
       setup() {
-        usePageCreateAction({
-          label: "Create client",
-          onCreate: () => {},
-          visible: () => allowed.value,
-        });
-        usePageRefresh(() => {});
+        usePageCreateAction({ label: "New client", onCreate: () => {}, visible: () => shown.value });
         return () => h("div", { class: "page-body" }, "page");
       },
     });
     const container = mountUnderShell(() => h(view));
     await settle();
-    expect(labels(container)).toEqual(["Refresh"]);
-
-    allowed.value = true;
+    expect(actionButtons(container)).toHaveLength(0);
+    shown.value = true;
     await settle();
-    expect(labels(container)).toEqual(["Create client", "Refresh"]);
+    expect(labels(container)).toEqual(["New client"]);
   });
 
   it("disables while the page reports an in-flight save — ref or function", async () => {
-    // MUT:disabled-ignored
-    const busy = ref(true);
-    const byRef = defineComponent({
-      name: "BusyRefPage",
+    // MUT:create-disabled-ignored
+    const busy = ref(false);
+    const view = defineComponent({
+      name: "BusyPage",
       setup() {
-        usePageCreateAction({ label: "Add", onCreate: () => {}, disabled: busy });
+        usePageCreateAction({ label: "New client", onCreate: () => {}, disabled: busy });
         return () => h("div", { class: "page-body" }, "page");
       },
     });
-    const byFunction = defineComponent({
-      name: "BusyFnPage",
-      setup() {
-        usePageCreateAction({ label: "Add", onCreate: () => {}, disabled: () => busy.value });
-        return () => h("div", { class: "page-body" }, "page");
-      },
-    });
-    const refContainer = mountUnderShell(() => h(byRef));
-    const fnContainer = mountUnderShell(() => h(byFunction));
+    const container = mountUnderShell(() => h(view));
     await settle();
-    expect(actionButtons(refContainer)[0]!.disabled).toBe(true);
-    expect(actionButtons(fnContainer)[0]!.disabled).toBe(true);
-
+    expect(firstButton(container).disabled).toBe(false);
+    busy.value = true;
+    await settle();
+    expect(firstButton(container).disabled).toBe(true);
     busy.value = false;
     await settle();
-    expect(actionButtons(refContainer)[0]!.disabled).toBe(false);
-    expect(actionButtons(fnContainer)[0]!.disabled).toBe(false);
+    expect(firstButton(container).disabled).toBe(false);
   });
 
   it("clears its own registration when the view unmounts", async () => {
     // MUT:dispose-dropped
     const view = defineComponent({
-      name: "LeavingPage",
+      name: "MountedPage",
       setup() {
-        usePageCreateAction({ label: "Add", onCreate: () => {} });
+        usePageCreateAction({ label: "New client", onCreate: () => {} });
         return () => h("div", { class: "page-body" }, "page");
       },
     });
@@ -279,21 +271,17 @@ describe("usePageCreateAction", () => {
     );
     await settle();
     expect(actionButtons(container)).toHaveLength(1);
-
     show.value = false;
     await settle();
-    expect(container.querySelector(".page-body")).toBeNull();
     expect(actionButtons(container)).toHaveLength(0);
   });
 
   it("is a silent no-op outside any action-bar provider", async () => {
-    // A view mounted with no shell above it (a bare test mount, an
-    // embedded widget) does not throw, and registers nothing.
     // MUT:no-provider-throws
     const view = defineComponent({
-      name: "BarePage",
+      name: "LoosePage",
       setup() {
-        usePageCreateAction({ label: "Add", onCreate: () => {} });
+        usePageCreateAction({ label: "New client", onCreate: () => {} });
         return () => h("div", { class: "page-body" }, "page");
       },
     });

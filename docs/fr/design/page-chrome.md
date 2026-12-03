@@ -11,8 +11,13 @@ Chaque enregistrement déclare un OBJET ; le cluster rend les slots canoniques
 par rang, indépendamment de l'ordre d'enregistrement des vues :
 
 ```text
-[créer][filtrer][rechercher][rafraîchir][fenêtre]
+[créer][filtrer][rechercher][fenêtre]
 ```
+
+Le slot rafraîchir est RETIRÉ (2026-12-03) : plus aucune page n'embarque de
+bouton de rafraîchissement, donc rien ne se rend à ce rang. Un enregistrement
+qui nomme encore Refresh est un reliquat — il se rend dans la zone
+personnalisée.
 
 Les enregistrements dont l'objet n'est pas un slot canonique sont des
 personnalisés : ils se rendent APRÈS la zone canonique, tassés de droite à
@@ -22,19 +27,59 @@ gauche en ordre d'enregistrement inverse — la zone canonique ne bouge jamais.
 
 L'action de création principale d'une page — celle qui crée une nouvelle
 entité de premier niveau (un fournisseur, un canal, un groupe, une règle
-d'accès, un thème sur la ligne partagée) — est un **bouton icône plus dans le
-cluster en haut à droite, à gauche du rafraîchissement**. Ce n'est jamais un
+d'accès, un thème sur la ligne partagée) — est un **bouton plein et libellé**
+(`HkButton` en `primary`, `sm` : glyphe plus et titre visible) au **bord gauche
+du cluster en haut à droite**. Ce n'est jamais une icône plus nue, et jamais un
 bouton isolé dans le corps de la page.
 
-Le libellé visible qu'aurait porté le bouton dans le corps devient le nom
-accessible et l'infobulle du bouton ; la page continue de posséder sa propre
-boîte de dialogue de création.
+Le libellé visible est le nom du bouton, et il reste le nom accessible de la
+forme repliée ; la page continue de posséder sa propre boîte de dialogue de
+création.
+
+Sous 640 px, le libellé se replie en carré d'icône (`collapseLabel`), et le nom
+accessible garde la même chaîne.
 
 **Les ajouts contextuels sont exemptés.** Un plus qui ajoute une ligne à une
 sous-liste dans un éditeur, une boîte de dialogue, un assistant ou une carte
 (« ajouter une ligne de modèle », « ajouter un membre », « ajouter un montage »)
 fait partie de la grammaire locale, pas de l'action de création de la page —
 il reste où il est.
+
+## Rester à jour (pas de bouton de rafraîchissement)
+
+Aucune page de la famille n'embarque de bouton de rafraîchissement.
+
+Une page de liste ou un tableau de bord se maintient à jour tout seul : elle
+appelle `useAutoRefresh` avec `PAGE_POLL_INTERVAL_MS` (30 s), la valeur par
+défaut de la famille. L'interrogation suit la visibilité de l'onglet — parquée
+tant que l'onglet est masqué, une seule passe de rattrapage au retour — et un
+tick est IGNORÉ pendant que le chargement de la page est `loading`, jamais
+empilé par-dessus. Une page de formulaire, de réglages ou d'édition
+**n'interroge jamais** : une interrogation effacerait ce que l'opérateur est en
+train de saisir. Ces pages relisent après une reconnexion et après leurs
+propres enregistrements.
+
+Une interrogation qui échoue, qui dépasse son délai ou qui remonte le signal
+d'erreur de la page fait passer **le voyant d'état en bas à gauche au jaune** —
+alors que la liaison elle-même est intacte. Le popover qu'il ouvre nomme la
+donnée en retard et l'heure de sa dernière mise à jour ; au rétablissement le
+voyant repasse au vert de lui-même, avec un flash de récupération. Cliquer le voyant
+jaune relance aussitôt les canaux de données en retard : le navigateur n'a
+jamais besoin de recharger la page.
+
+## Le centre du pied de page
+
+Un **sélecteur de sujet** de niveau page — un seul contrôle segmenté, ou une
+liste déroulante quand les options sont abondantes — est livré au slot central
+du pied de page de la coque via `useActionBar().setFooterCenter`. Ce n'est
+jamais une colonne ou une liste posée au-dessus du contenu qui le rendrait
+ensuite à nouveau.
+
+Le slot central de l'en-tête reste celui de la mise en page (sous-vues
+sœurs) : un sélecteur de sujet de niveau page ne le dispute pas.
+
+Aux largeurs téléphone, le contrôle garde sa forme adaptative
+(`HkAdaptiveTabs`, ou `HkSelect` avec `sheetOnMobile`).
 
 ## Géométrie
 
@@ -43,6 +88,12 @@ Le cluster est une seule rangée de chrome : chaque bouton icône suit la même
 taille figée entre des voisins à taille d'échelle se lit comme une autre
 famille — assemblez le cluster avec les helpers partagés, jamais de tailles
 clouées à la main.
+
+Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
+
+Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
 
 ## Implémentation de référence
 

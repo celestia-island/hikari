@@ -11,8 +11,12 @@ Cada registro declara un PROPÓSITO; el grupo renderiza los slots canónicos por
 rango, sin importar el orden en que las vistas se registran:
 
 ```text
-[crear][filtrar][buscar][refrescar][ventana]
+[crear][filtrar][buscar][ventana]
 ```
+
+El slot de refrescar está RETIRADO (2026-12-03): ninguna página lleva ya botón
+de refrescar, así que nada se renderiza en ese rango. Un registro que todavía
+se llame Refresh es un resto — se renderiza en la zona personalizada.
 
 Los registros cuyo propósito no es uno de los slots canónicos son
 personalizados: se renderizan DESPUÉS de la zona canónica, compactados de
@@ -23,13 +27,17 @@ mueve.
 
 La acción de creación principal de una página — la que crea una nueva entidad
 de primer nivel (un proveedor, un canal, un grupo, una regla de acceso, un
-tema en la línea compartida) — es un **botón de icono más en el grupo de la
-esquina superior derecha, a la izquierda de la actualización**. Nunca es un botón
-independiente dentro del cuerpo de la página.
+tema en la línea compartida) — es un **botón sólido y rotulado** (`HkButton`
+`primary`, `sm`: glifo más y título visible) en el **borde izquierdo del grupo
+de la esquina superior derecha**. Nunca es un icono más desnudo, ni tampoco un
+botón independiente dentro del cuerpo de la página.
 
-La etiqueta visible que habría llevado el botón del cuerpo se convierte en el
-nombre accesible y el tooltip del botón; la página sigue siendo dueña de su
-propio diálogo de creación.
+La rotulación visible es el nombre del botón, y sigue siendo el nombre
+accesible de la forma replegada; la página sigue siendo dueña de su propio
+diálogo de creación.
+
+Por debajo de 640 px la etiqueta se repliega en cuadro de icono
+(`collapseLabel`), y el nombre accesible conserva la misma cadena.
 
 **Las adiciones en contexto están exentas.** Un más que añade una fila a una
 sublista dentro de un editor, diálogo, asistente o tarjeta («añadir una fila
@@ -37,12 +45,53 @@ de modelo», «añadir un miembro», «añadir un montaje») forma parte de la
 gramática local, no de la acción de creación de la página — se queda donde
 está.
 
+## Mantenerse al día (sin botón de refrescar)
+
+Ninguna página de la familia lleva ya botón de refrescar.
+
+Una página de lista o un panel de control se mantiene al día solo: llama a
+`useAutoRefresh` con `PAGE_POLL_INTERVAL_MS` (30 s), el valor por defecto de la
+familia. El sondeo sigue la visibilidad de la pestaña — aparcado mientras la
+pestaña está oculta, una sola pasada de puesta al día al volver — y un tick se
+SALTA mientras la carga propia de la página está en `loading`, nunca se
+apila encima. Una página de formulario, de ajustes o de edición **nunca
+sondea**: un sondeo borraría lo que el operador está escribiendo. Esas páginas
+releen tras una reconexión y tras sus propios guardados.
+
+Un sondeo que falla, que agota su plazo o que reporta la señal de error de la
+propia página pone **la luz de estado de la esquina inferior izquierda en
+amarillo** — mientras el enlace mismo sigue en pie. El popover que abre nombra
+qué dato va por detrás y cuándo se actualizó por última vez; al recuperarse, la
+luz vuelve a verde sola, con un destello de recuperación. Clicar la luz amarilla
+vuelve a lanzar al momento los canales de datos atrasados: el navegador nunca
+necesita recargar la página.
+
+## El centro del pie
+
+Un **conmutador de sujeto** de nivel de página — un solo control segmentado, o
+un desplegable cuando las opciones son abundantes — se entrega al slot central
+del pie de la carcasa mediante `useActionBar().setFooterCenter`. Nunca es una
+columna ni una lista puesta encima del contenido que luego vuelva a
+renderizarlo.
+
+El slot central de la cabecera sigue siendo de la maqueta (subvistas
+hermanas): un conmutador de sujeto de nivel de página no se lo disputa.
+
+En anchos de teléfono el control conserva su forma adaptativa
+(`HkAdaptiveTabs`, o `HkSelect` con `sheetOnMobile`).
+
 ## Geometría
 
 El grupo es una sola fila de cromo: cada botón de icono sigue la misma escala
 de tamaños (`useChromeActionSize`), con glifos de 16 px. Un botón de tamaño
 fijo entre vecinos de tamaño de escala se lee como otra familia — monta el
 grupo con los helpers compartidos, nunca tamaños clavados a mano.
+
+El botón de creación rotulado queda a la altura de sus hermanos de icono — el
+mismo peldaño de la escala (28 o 32 px) — con un glifo de 16 px.
+
+El botón de creación rotulado queda a la altura de sus hermanos de icono — el
+mismo peldaño de la escala (28 o 32 px) — con un glifo de 16 px.
 
 ## Implementación de referencia
 

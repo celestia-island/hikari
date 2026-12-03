@@ -10,8 +10,12 @@ Every registration declares a PURPOSE; the cluster renders canonical slots by
 rank, regardless of the order the views register them in:
 
 ```text
-[create][filter][search][refresh][window]
+[create][filter][search][window]
 ```
+
+The refresh slot is RETIRED (2026-12-03): no page ships a refresh button any
+more, so nothing renders in that rank. A registration that still names Refresh
+is a leftover — it renders in the custom zone.
 
 Registrations whose purpose is not one of the canonical slots are customs:
 they render AFTER the enum zone, stuffed right-to-left in reverse registration
@@ -21,16 +25,52 @@ order, so the canonical zone never moves.
 
 A page's primary create action — the affordance that creates a new top-level
 entity (a provider, a channel, a group, an access rule, a theme on the shared
-line) — is a **plus icon button in the top-right cluster, left of refresh**.
-It is never a standalone button inside the page body.
+line) — is a **solid labelled button** (`HkButton`, `primary`, `sm`: a plus
+glyph plus a visible title) at the **LEFT edge of the top-right cluster**. It is
+never a bare plus icon, and never a standalone button inside the page body.
 
-The visible label an in-body button would have carried becomes the button's
-accessible name and tooltip; the page keeps owning its own create dialog.
+The visible label is the button's name, and it stays the accessible name of
+the collapsed form; the page keeps owning its own create dialog.
+
+Below 640 px the label collapses into the icon square (`collapseLabel`), and
+the accessible name keeps the same string.
 
 **In-context adds are exempt.** A plus that adds a row to a sub-list inside an
 editor, dialog, wizard, or card ("add a model row", "add a member", "add a
 mount scheme") is part of that local grammar, not the page's create action,
 and stays where it is.
+
+## Keeping current (no refresh button)
+
+No page in the family ships a refresh button.
+
+A list or dashboard page keeps itself current instead: it calls `useAutoRefresh`
+with `PAGE_POLL_INTERVAL_MS` (30 s), the family default. The poll follows the
+tab's visibility — parked while the tab is hidden, one catch-up run when it
+comes back — and a tick is SKIPPED while the page's own fetch is `loading`,
+never stacked on top of it. A form, settings or editor page never polls: a
+poll would wipe what the operator is typing. Those pages instead re-read after
+a reconnect and after their own saves.
+
+A poll that fails, times out, or reports the page's own error signal turns the
+**status light in the bottom-left corner yellow** — while the link itself is
+up. The popover it opens names which data is behind and when it was last
+updated; when the page recovers the light goes back to green by itself, with
+one recovery flash. Clicking the yellow light re-runs the lagging data channels
+immediately: the browser never needs a page reload.
+
+## The footer centre
+
+A page-level **subject switcher** — one segmented control, or a dropdown when
+the options are data-heavy — is delivered to the shell footer's centre slot
+through `useActionBar().setFooterCenter`. It is never a column or list placed
+above the content that re-renders what sits below it.
+
+The header's centre slot stays the layout's (sibling sub-views): a page-level
+subject switcher does not compete for it.
+
+On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
+`HkSelect` with `sheetOnMobile`).
 
 ## Geometry
 
@@ -38,6 +78,9 @@ The cluster is one row of chrome: every icon button steps the same size ladder
 (`useChromeActionSize`), with 16 px glyphs. A flat fixed-size button beside
 ladder-sized neighbors reads as a different button family — compose the
 cluster from the shared helpers, never hand-pinned sizes.
+
+The labelled create button stands at the height of its icon siblings — the
+same rung of the ladder (28 or 32 px) — with a 16 px glyph.
 
 ## Reference implementation
 

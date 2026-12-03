@@ -10,17 +10,20 @@ import { computed, inject, onScopeDispose, provide, ref, type Ref, type VNode } 
  * `useActionBar().setActions(() => [...], slot)` in its setup — the header
  * updates reactively. Registrations are ADDITIVE and render in SLOT order:
  * a page that registers its filter trigger and then its refresh still gets
- * [filter][refresh] left-to-right in the header (the user direction:
- * 筛选在刷新左边；没有刷新就在主题按钮左边).
+ * [filter][search] left-to-right in the header (the user direction's
+ * filter-left rule; the refresh slot it also named was retired 2026-12-03).
  *
  * **Slot ordering (2026-10-11 standardization)**: registrations declare
  * their PURPOSE slot; the cluster renders canonical slots by rank
- * ([create][filter][search][refresh][window]) and customs after them,
- * stuffed right-to-left in join order — see PageActionSlot below. The
+ * ([create][filter][search][window]) and customs after them, stuffed
+ * right-to-left in join order — see PageActionSlot below. The
  * registration CALL ORDER no longer influences the cluster. The grammar's
  * normative home (slot order, ranks, exempt edges) is the design doc
  * `design/page-chrome.md` (nine locales); the rank table below is its
- * runtime mirror.
+ * runtime mirror. The REFRESH slot is retired (2026-12-03 ruling: pages
+ * poll through `useAutoRefresh`, and the bottom-left status light reports
+ * data that stopped following) — `PageActionSlot.Refresh` survives only as
+ * a deprecated enum member so a stale registration names something.
  *
  * **Why a render function, not VNodes?** VNodes are single-use: once Vue
  * patches them into the DOM, re-using the same VNode object on the next
@@ -52,7 +55,7 @@ export type ActionBarRenderer = () => VNode[];
 /**
  * The canonical top-right cluster slots (2026-10-11 standardization, user
  * direction): every button declares its PURPOSE, and the cluster renders
- * by the slot's canonical rank — [create][filter][search][refresh][window]
+ * by the slot's canonical rank — [create][filter][search][window]
  * — regardless of registration order. A button whose purpose is not in
  * the enum is a CUSTOM slot: customs ride AFTER the canonical ranks,
  * stuffed 由右往左 — the zone's right edge (adjacent to the global
@@ -73,7 +76,10 @@ export const PageActionSlot = {
    * canonical since the scaffold landed — the old per-page
    * "Search = refetch" buttons rode custom slots). */
   Search: "search",
-  /** The page's refresh. */
+  /** RETIRED (2026-12-03): the per-page refresh button is gone family-wide.
+   *  Kept as a deprecated member so a stale registration still names its
+   *  purpose; it has no rank, so it renders with the customs.
+   *  @deprecated Use `useAutoRefresh` for a list page, or nothing at all. */
   Refresh: "refresh",
   /** A page's secondary-window opener (2026-11-04 user direction): an
    * icon button that opens a window/panel holding dynamic content the
@@ -95,8 +101,9 @@ const SLOT_RANK: Record<string, number> = {
   [PageActionSlot.Create]: 0,
   [PageActionSlot.Filter]: 1,
   [PageActionSlot.Search]: 2,
-  [PageActionSlot.Refresh]: 3,
-  [PageActionSlot.Window]: 4,
+  // No Refresh rank: the slot is retired (2026-12-03) — a registration that
+  // still names it is a leftover, and it sorts with the customs.
+  [PageActionSlot.Window]: 3,
 };
 
 /** A setActions registration: the renderer plus its declared slot. */
@@ -136,6 +143,10 @@ interface ActionBarContext {
   /** Ordered renderers (what the header renders) — derived. */
   actions: Ref<ActionBarRenderer[]>;
   center: Ref<ActionBarRenderer | null>;
+  /** The renderer for the shell FOOTER's centre slot (a page-level subject
+   *  switcher: a dropdown over the page's own subjects). `null` when the
+   *  page registers none, so the layout hands its footer no dead wrapper. */
+  footerCenter: Ref<ActionBarRenderer | null>;
 }
 
 const KEY = Symbol("action-bar");
@@ -151,6 +162,7 @@ export function provideActionBar() {
       orderActionRegistrations(actionRegistrations.value).map((r) => r.renderer),
     ),
     center: ref<ActionBarRenderer | null>(null),
+    footerCenter: ref<ActionBarRenderer | null>(null),
   };
   provide(KEY, ctx);
   return ctx;
@@ -177,6 +189,38 @@ export function useActionBarCenter(): ActionBarRenderer | undefined {
   return () => ctx.center.value?.() ?? [];
 }
 
+/**
+ * The enclosing bar's FOOTER-CENTRE renderer — the footer twin of
+ * {@link useActionBarCenter}, for the same reason and with the same contract:
+ * a page-level SUBJECT switcher (a dropdown over the page's own subjects —
+ * "which group am I editing", "which module am I in") must not live in a list
+ * above the content that re-renders what is below it. The shell footer's
+ * centre band is where the family puts it (`HkFaceShell`'s footer payload
+ * carries this renderer as `centre`).
+ *
+ * `undefined` when nothing provides a bar: layouts keep the payload field
+ * ABSENT then, instead of handing every face an always-empty wrapper.
+ *
+ * Call in setup — it injects.
+ */
+export interface FooterCentreChannel {
+  /** True while a registration exists. Reading it inside a render collects
+   *  the dependency, which is how the shell decides whether to hand its
+   *  footer slot a `centre` at all (an absent field, not an empty wrapper). */
+  has: () => boolean;
+  /** The registered renderer (fresh VNodes per call — never cache them). */
+  render: () => VNode[];
+}
+
+export function useActionBarFooterCenter(): FooterCentreChannel | undefined {
+  const ctx = inject<ActionBarContext | null>(KEY, null);
+  if (!ctx) return undefined;
+  return {
+    has: () => ctx.footerCenter.value !== null,
+    render: () => ctx.footerCenter.value?.() ?? [],
+  };
+}
+
 export function useActionBar() {
   const ctx = inject<ActionBarContext | null>(KEY, null);
   if (!ctx) {
@@ -190,6 +234,9 @@ export function useActionBar() {
       setCenter: (_renderer: ActionBarRenderer) => {},
       clearCenter: () => {},
       center: ref<ActionBarRenderer | null>(null),
+      setFooterCenter: (_renderer: ActionBarRenderer) => {},
+      clearFooterCenter: () => {},
+      footerCenter: ref<ActionBarRenderer | null>(null),
     };
   }
   return {
@@ -231,5 +278,19 @@ export function useActionBar() {
       ctx.center.value = null;
     },
     center: ctx.center,
+    setFooterCenter: (renderer: ActionBarRenderer) => {
+      // Same per-scope lifetime as setCenter: the switcher disappears with
+      // the view that owns the subjects.
+      ctx.footerCenter.value = renderer;
+      onScopeDispose(() => {
+        if (ctx.footerCenter.value === renderer) {
+          ctx.footerCenter.value = null;
+        }
+      });
+    },
+    clearFooterCenter: () => {
+      ctx.footerCenter.value = null;
+    },
+    footerCenter: ctx.footerCenter,
   };
 }

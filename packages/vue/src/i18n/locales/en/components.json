@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "Go",
   "hikari::scrollProgress.jumpRowLabel": "Row",
   "hikari::scrollProgress.jumpSliderLabel": "Scroll position",
-  "hikari::pageActions.refresh": "Refresh"
+  "hikari::pageActions.refresh": "Refresh",
+  "hikari::statusBar.staleData": "Connected · data out of date",
+  "hikari::statusBar.staleDataHint": "This page could not follow the latest changes. It keeps retrying — click the light to retry now.",
+  "hikari::statusBar.lastSync": "Last updated {time}",
+  "hikari::statusBar.dataLane": "This page"
 }

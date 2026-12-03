@@ -5,8 +5,11 @@ import { renderToString } from "@vue/server-renderer";
 // Same stub shape as HkFaceShell.test.tsx: HDrawer teleports and
 // animates; the desktop rail contract is testable without the overlay
 // runtime.
-vi.mock("@celestia-island/hikari", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@celestia-island/hikari")>();
+// The drawer is stubbed at its OWN module path: the shell imports ./HkDrawer
+// directly (de-barreled 2026-12-03 — the barrel statically reaches the mermaid
+// wasm graph, absent on a clean checkout), so a barrel-scope mock would
+// silently stop applying.
+vi.mock("./HkDrawer", async () => {
   const { defineComponent, h } = await import("vue");
   const HDrawerStub = defineComponent({
     name: "HDrawer",
@@ -29,7 +32,7 @@ vi.mock("@celestia-island/hikari", async (importOriginal) => {
           : null;
     },
   });
-  return { ...actual, HDrawer: HDrawerStub };
+  return { default: HDrawerStub };
 });
 
 import { HkFaceShell } from "./HkFaceShell";

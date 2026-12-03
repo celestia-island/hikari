@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "انتقل",
   "hikari::scrollProgress.jumpRowLabel": "صف",
   "hikari::scrollProgress.jumpSliderLabel": "موضع التمرير",
-  "hikari::pageActions.refresh": "تحديث"
+  "hikari::pageActions.refresh": "تحديث",
+  "hikari::statusBar.staleData": "متصل · البيانات قديمة",
+  "hikari::statusBar.staleDataHint": "لم تتمكن هذه الصفحة من متابعة آخر التغييرات. تواصل المحاولة — انقر على المؤشر لإعادة المحاولة الآن.",
+  "hikari::statusBar.lastSync": "آخر تحديث {time}",
+  "hikari::statusBar.dataLane": "هذه الصفحة"
 }

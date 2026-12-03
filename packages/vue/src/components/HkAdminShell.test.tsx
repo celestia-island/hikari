@@ -3,8 +3,11 @@ import { createApp, h, nextTick } from "vue";
 
 // HDrawer teleports and animates; replace it with an inline passthrough
 // exposing the body/footer split so the drawer contract is testable.
-vi.mock("@celestia-island/hikari", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@celestia-island/hikari")>();
+// The drawer is stubbed at its OWN module path: the shell imports ./HkDrawer
+// directly (de-barreled 2026-12-03 — the barrel statically reaches the mermaid
+// wasm graph, absent on a clean checkout), so a barrel-scope mock would
+// silently stop applying.
+vi.mock("./HkDrawer", async () => {
   const { defineComponent, h } = await import("vue");
   const HDrawerStub = defineComponent({
     name: "HDrawer",
@@ -27,7 +30,7 @@ vi.mock("@celestia-island/hikari", async (importOriginal) => {
           : null;
     },
   });
-  return { ...actual, HDrawer: HDrawerStub };
+  return { default: HDrawerStub };
 });
 
 import { HkAdminShell } from "./HkAdminShell";

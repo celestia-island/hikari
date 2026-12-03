@@ -444,5 +444,9 @@
   "hikari::scrollProgress.jumpGo": "跳转",
   "hikari::scrollProgress.jumpRowLabel": "行号",
   "hikari::scrollProgress.jumpSliderLabel": "滚动位置",
-  "hikari::pageActions.refresh": "刷新"
+  "hikari::pageActions.refresh": "刷新",
+  "hikari::statusBar.staleData": "已连接 · 数据未更新",
+  "hikari::statusBar.staleDataHint": "本页没能跟随最新变化，正在自动重试——点指示灯立即重试。",
+  "hikari::statusBar.lastSync": "上次更新 {time}",
+  "hikari::statusBar.dataLane": "本页"
 }

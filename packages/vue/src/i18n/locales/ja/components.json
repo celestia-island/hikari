@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "移動",
   "hikari::scrollProgress.jumpRowLabel": "行",
   "hikari::scrollProgress.jumpSliderLabel": "スクロール位置",
-  "hikari::pageActions.refresh": "更新"
+  "hikari::pageActions.refresh": "更新",
+  "hikari::statusBar.staleData": "接続済み · データが古い",
+  "hikari::statusBar.staleDataHint": "このページは最新の変更を取得できていません。自動で再試行しています。今すぐ再試行するにはインジケーターをクリックしてください。",
+  "hikari::statusBar.lastSync": "最終更新 {time}",
+  "hikari::statusBar.dataLane": "このページ"
 }

@@ -51,6 +51,7 @@ jobs:
             "hikari-theme:packages/theme"
             "hikari-icons:packages/icons"
             "hikari-components:packages/components"
+            "hikari-surface:packages/surface"
           )
           for ENTRY in "${PACKAGES[@]}"; do
             PKG="${ENTRY%%:*}"

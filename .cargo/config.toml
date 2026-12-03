@@ -42,3 +42,15 @@
 # If you add local-only settings here, keep them out of the committed file --
 # git tracks this one now, and a machine-specific `[patch]` or `rustflags` in it
 # would reach everyone.
+
+# ts-rs writes generated bindings under `TS_RS_EXPORT_DIR` (its default is
+# `./bindings`). Anchor that directory at the workspace root so every
+# `#[ts(export_to = "packages/vue/src/generated/")]` on `hikari-surface` reads
+# as repo-relative and the generated TypeScript lands where `packages/vue`
+# ships it. `relative = true` resolves the value against this file's
+# directory, so it holds in any checkout. The anchor also means a
+# `#[ts(export)]` type written without `export_to` would drop `<TypeName>.ts`
+# at the root instead — the checks workflow fails on any untracked `*.ts`
+# outside the generated directory.
+[env]
+TS_RS_EXPORT_DIR = { value = ".", relative = true }

@@ -20,6 +20,16 @@ name: Surface Bindings
 on:
   push:
     branches: [master]
+    # Only a master push that can change the contract, its bindings, its
+    # consumption, or this check itself. A `workflow_dispatch` run is not
+    # filtered by these paths — it always reconciles.
+    paths:
+      - "packages/surface/**"
+      - "packages/vue/src/generated/**"
+      - "packages/vue/src/index.ts"
+      - ".cargo/config.toml"
+      - "Cargo.lock"
+      - ".github/workflows/surface-bindings.yml"
   workflow_dispatch:
 
 concurrency:
@@ -34,6 +44,12 @@ jobs:
     name: Reconcile generated bindings
     runs-on: [self-hosted, linux, x64, local]
     timeout-minutes: 30
+    env:
+      # Self-contained cargo home for this job. The other lanes rely on the
+      # host default and then cache `${{ env.CARGO_HOME }}`, which is unset —
+      # so their cache entry only ever covers `target/`. Setting it here makes
+      # both the registry download and the cache path real.
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
     steps:
       - uses: actions/checkout@v7
 
@@ -43,9 +59,10 @@ jobs:
           toolchain: stable
 
       - name: Cache cargo
-        # Same shape as the publish lane: the job only touches
-        # `hikari-surface`, so the cache key below is stable across pushes and
-        # a first run is a clean fetch rather than a partial one.
+        # Same shape as the publish lane, plus the `CARGO_HOME` the job sets
+        # above: registry and build output are cached together, so a rebuild
+        # after a master push fetches nothing. The key is scoped to
+        # `hikari-surface` — this job never builds the rest of the workspace.
         uses: actions/cache@v6
         with:
           path: |
@@ -62,9 +79,14 @@ jobs:
 
       - name: Regenerate and diff the bindings
         # A committed binding that lags its declaration — or a new type whose
-        # binding was never committed — fails here. The last check rejects a
-        # type exported without `export_to`, which would land `<TypeName>.ts`
-        # at the workspace root instead of the generated directory.
+        # binding was never committed — fails here. The last check works in two
+        # layers: `export_to` is anchored at the workspace root by
+        # `.cargo/config.toml`, so a declaration that omits it writes
+        # `<TypeName>.ts` at the root; that stray file is what the repo-root
+        # glob catches. The anchor itself is what keeps the other eleven
+        # bindings inside `packages/vue/src/generated/` — losing it would move
+        # every file, and the first two checks would see the whole directory
+        # as deleted and a pile of root-level `.ts` as untracked.
         run: |
           cargo test -p hikari-surface --lib --features ts export_bindings
           git diff --exit-code --stat -- packages/vue/src/generated

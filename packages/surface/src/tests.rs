@@ -627,6 +627,34 @@ enum Generated {
     Wrap,
     /// `Align.ts`.
     Align,
+    /// `ActionableNode.ts` — the flattened node tail.
+    ActionableNode,
+    /// `ButtonNodeView.ts`.
+    ButtonNodeView,
+    /// `CardNodeView.ts`.
+    CardNodeView,
+    /// `ColumnNodeView.ts`.
+    ColumnNodeView,
+    /// `ComponentNodeView.ts`.
+    ComponentNodeView,
+    /// `DividerNodeView.ts`.
+    DividerNodeView,
+    /// `NodeFields.ts` — the bare id/children bundle.
+    NodeFields,
+    /// `PatchComponents.ts`.
+    PatchComponents,
+    /// `PatchData.ts`.
+    PatchData,
+    /// `RowNodeView.ts`.
+    RowNodeView,
+    /// `StatCardNodeView.ts`.
+    StatCardNodeView,
+    /// `SurfaceId.ts`.
+    SurfaceId,
+    /// `TagNodeView.ts`.
+    TagNodeView,
+    /// `TrendChartNodeView.ts`.
+    TrendChartNodeView,
 }
 
 #[cfg(feature = "ts")]
@@ -654,6 +682,77 @@ impl Generated {
             Self::FlexGap => "FlexGap.ts",
             Self::Wrap => "Wrap.ts",
             Self::Align => "Align.ts",
+            Self::ActionableNode => "ActionableNode.ts",
+            Self::ButtonNodeView => "ButtonNodeView.ts",
+            Self::CardNodeView => "CardNodeView.ts",
+            Self::ColumnNodeView => "ColumnNodeView.ts",
+            Self::ComponentNodeView => "ComponentNodeView.ts",
+            Self::DividerNodeView => "DividerNodeView.ts",
+            Self::NodeFields => "NodeFields.ts",
+            Self::PatchComponents => "PatchComponents.ts",
+            Self::PatchData => "PatchData.ts",
+            Self::RowNodeView => "RowNodeView.ts",
+            Self::StatCardNodeView => "StatCardNodeView.ts",
+            Self::SurfaceId => "SurfaceId.ts",
+            Self::TagNodeView => "TagNodeView.ts",
+            Self::TrendChartNodeView => "TrendChartNodeView.ts",
+        }
+    }
+
+    /// The file name without its `.ts` suffix — the generated type's own name.
+    const fn file_stem(self) -> &'static str {
+        match self {
+            Self::SurfaceMessage => "SurfaceMessage",
+            _ => self.file_stem_direct(),
+        }
+    }
+
+    /// `file()` minus the extension, for every binding.
+    const fn file_stem_direct(self) -> &'static str {
+        match self {
+            Self::ActionableNode => "ActionableNode",
+            Self::Align => "Align",
+            Self::ButtonNode => "ButtonNode",
+            Self::ButtonNodeView => "ButtonNodeView",
+            Self::ButtonVariant => "ButtonVariant",
+            Self::CardNode => "CardNode",
+            Self::CardNodeView => "CardNodeView",
+            Self::ColumnNode => "ColumnNode",
+            Self::ColumnNodeView => "ColumnNodeView",
+            Self::ComponentNode => "ComponentNode",
+            Self::ComponentNodeView => "ComponentNodeView",
+            Self::DividerNode => "DividerNode",
+            Self::DividerNodeView => "DividerNodeView",
+            Self::FlexGap => "FlexGap",
+            Self::NodeFields => "NodeFields",
+            Self::PatchComponents => "PatchComponents",
+            Self::PatchData => "PatchData",
+            Self::RowNode => "RowNode",
+            Self::RowNodeView => "RowNodeView",
+            Self::StatCardNode => "StatCardNode",
+            Self::StatCardNodeView => "StatCardNodeView",
+            Self::StatTone => "StatTone",
+            Self::SurfaceId => "SurfaceId",
+            Self::SurfaceMessage => "SurfaceMessage",
+            Self::TagNode => "TagNode",
+            Self::TagNodeView => "TagNodeView",
+            Self::TagVariant => "TagVariant",
+            Self::TrendChartNode => "TrendChartNode",
+            Self::TrendChartNodeView => "TrendChartNodeView",
+            Self::TrendPen => "TrendPen",
+            Self::TrendPoint => "TrendPoint",
+            Self::TrendThresholds => "TrendThresholds",
+            Self::TypedAction => "TypedAction",
+            Self::Wrap => "Wrap",
+        }
+    }
+
+    /// The exported TypeScript type name — the file stem, except that the
+    /// message type is generated as `SurfaceMessage` from its view form.
+    const fn type_name(self) -> &'static str {
+        match self {
+            Self::SurfaceMessage => "SurfaceMessage",
+            other => other.file_stem(),
         }
     }
 
@@ -680,9 +779,64 @@ impl Generated {
             Self::FlexGap => include_str!("../../vue/src/generated/FlexGap.ts"),
             Self::Wrap => include_str!("../../vue/src/generated/Wrap.ts"),
             Self::Align => include_str!("../../vue/src/generated/Align.ts"),
+            Self::ActionableNode => include_str!("../../vue/src/generated/ActionableNode.ts"),
+            Self::ButtonNodeView => include_str!("../../vue/src/generated/ButtonNodeView.ts"),
+            Self::CardNodeView => include_str!("../../vue/src/generated/CardNodeView.ts"),
+            Self::ColumnNodeView => include_str!("../../vue/src/generated/ColumnNodeView.ts"),
+            Self::ComponentNodeView => include_str!("../../vue/src/generated/ComponentNodeView.ts"),
+            Self::DividerNodeView => include_str!("../../vue/src/generated/DividerNodeView.ts"),
+            Self::NodeFields => include_str!("../../vue/src/generated/NodeFields.ts"),
+            Self::PatchComponents => include_str!("../../vue/src/generated/PatchComponents.ts"),
+            Self::PatchData => include_str!("../../vue/src/generated/PatchData.ts"),
+            Self::RowNodeView => include_str!("../../vue/src/generated/RowNodeView.ts"),
+            Self::StatCardNodeView => include_str!("../../vue/src/generated/StatCardNodeView.ts"),
+            Self::SurfaceId => include_str!("../../vue/src/generated/SurfaceId.ts"),
+            Self::TagNodeView => include_str!("../../vue/src/generated/TagNodeView.ts"),
+            Self::TrendChartNodeView => {
+                include_str!("../../vue/src/generated/TrendChartNodeView.ts")
+            }
         }
     }
 }
+
+/// Every binding the crate exports — the single list the content pins walk.
+#[cfg(feature = "ts")]
+const ALL_GENERATED: [Generated; 34] = [
+    Generated::ActionableNode,
+    Generated::Align,
+    Generated::ButtonNode,
+    Generated::ButtonNodeView,
+    Generated::ButtonVariant,
+    Generated::CardNode,
+    Generated::CardNodeView,
+    Generated::ColumnNode,
+    Generated::ColumnNodeView,
+    Generated::ComponentNode,
+    Generated::ComponentNodeView,
+    Generated::DividerNode,
+    Generated::DividerNodeView,
+    Generated::FlexGap,
+    Generated::NodeFields,
+    Generated::PatchComponents,
+    Generated::PatchData,
+    Generated::RowNode,
+    Generated::RowNodeView,
+    Generated::StatCardNode,
+    Generated::StatCardNodeView,
+    Generated::StatTone,
+    Generated::SurfaceId,
+    Generated::SurfaceMessage,
+    Generated::TagNode,
+    Generated::TagNodeView,
+    Generated::TagVariant,
+    Generated::TrendChartNode,
+    Generated::TrendChartNodeView,
+    Generated::TrendPen,
+    Generated::TrendPoint,
+    Generated::TrendThresholds,
+    Generated::TypedAction,
+    Generated::Wrap,
+];
 
 #[cfg(feature = "ts")]
 const fn generated(name: Generated) -> &'static str {
@@ -715,14 +869,42 @@ const SOURCES: [&str; 4] = [
 
 /// How many export attributes `source` carries.
 ///
+/// How many export attributes `source` really carries.
+///
 /// The marker is the clause `ts(export,` — a type that also derives `TS`
 /// spells both in one attribute list, so the export lives inside
 /// `#[cfg_attr(…, derive(ts_rs::TS), ts(export, export_to = …))]` rather than
-/// in an attribute of its own. Prose that merely mentions the attribute is
-/// not a marker: the trailing comma is what separates the two.
+/// in an attribute of its own.
+///
+/// Comments are stripped first, line by line: a commented-out attribute is not
+/// an exporter, and counting it would make the check fail *open* — deleting a
+/// live attribute and leaving its comment behind would keep the count right
+/// while the crate lost a binding (M-E). The two directions are not symmetric
+/// and the asymmetry is deliberate: prose that mentions the attribute is
+/// tolerated (a comment naming `ts(export,` no longer counts, as it should),
+/// while a commented-out exporter is caught. Over-reporting is a nuisance;
+/// under-reporting is the bug this check exists for.
+///
+/// Known limit: only `//` and `///` are stripped. A `/* … */` block comment
+/// is not, so an exporter commented out that way would still count — no such
+/// form exists in this crate, and a future one would need a scanner, not a
+/// matcher.
 #[cfg(feature = "ts")]
 fn export_attributes(source: &str) -> usize {
-    source.matches("ts(export,").count()
+    source
+        .lines()
+        .map(strip_line_comment)
+        .filter(|line| line.contains("ts(export,"))
+        .count()
+}
+
+/// `line` without its `//` comment (docs included) and its trailing newline.
+#[cfg(feature = "ts")]
+fn strip_line_comment(line: &str) -> &str {
+    match line.find("//") {
+        Some(index) => &line[..index],
+        None => line,
+    }
 }
 
 /// The `./generated/X` targets the barrel re-exports, in first-seen order.
@@ -1020,6 +1202,414 @@ fn barrel_reexports_every_generated_binding() {
             BARREL.contains(&expected),
             "packages/vue/src/index.ts must re-export {file}\n  expected: {expected}"
         );
+    }
+}
+
+/// The content pins: every binding is checked for its type name, and its
+/// field-name set is derived from the *real serde behaviour* of the
+/// corresponding Rust value rather than copied out of the .ts file.
+///
+/// A minimal instance of the type is serialized with `serde_json`; the keys
+/// that come out must each appear in the binding. That half cannot rot: if a
+/// Rust field is renamed, added or dropped, the key set moves and the .ts file
+/// no longer matches, with no edit to this table required. The other half is
+/// hand-written type-signature text (e.g. `set: Record<string, unknown>`),
+/// which keeps `ts(as)` / `ts(type)` overrides honest — those change the
+/// rendered type without changing any key. That half *can* age; when it does,
+/// the mechanical half still bites, and CI's `git diff` on the regenerated
+/// directory is the third layer. Layers in that order, on purpose.
+#[cfg(feature = "ts")]
+#[test]
+fn generated_content_matches_the_serde_shape() {
+    fn keys_of<T: serde::Serialize>(value: &T) -> Vec<String> {
+        serde_json::to_value(value)
+            .expect("the probe instance must serialize")
+            .as_object()
+            .expect("every probe instance is a JSON object")
+            .keys()
+            .cloned()
+            .collect()
+    }
+
+    // Every binding must carry its own declaration under the file's own name.
+    for name in ALL_GENERATED {
+        let file = name.file();
+        let text = name.text();
+        let pascal = name.type_name();
+        assert!(
+            text.contains(&format!("export type {pascal} =")),
+            "{file} must declare `export type {pascal} =`:\n{text}"
+        );
+    }
+
+    // The data-model identity type is a plain string alias.
+    assert!(
+        Generated::SurfaceId
+            .text()
+            .contains("export type SurfaceId = string;")
+    );
+
+    // --- message payloads ---------------------------------------------------
+    let patch_components = keys_of(&PatchComponents {
+        surface_id: SurfaceId::new("s"),
+        upserts: Vec::new(),
+        removals: Vec::new(),
+    });
+    for key in &patch_components {
+        assert!(
+            Generated::PatchComponents
+                .text()
+                .contains(&format!("{key}:")),
+            "PatchComponents.ts must carry the serde key {key}:\n{}",
+            Generated::PatchComponents.text()
+        );
+    }
+
+    let patch_data = keys_of(&PatchData {
+        surface_id: SurfaceId::new("s"),
+        set: std::collections::BTreeMap::new(),
+        removals: Vec::new(),
+    });
+    for key in &patch_data {
+        assert!(
+            Generated::PatchData.text().contains(&format!("{key}:")),
+            "PatchData.ts must carry the serde key {key}:\n{}",
+            Generated::PatchData.text()
+        );
+    }
+
+    // --- the four message variants -----------------------------------------
+    let message = keys_of(&SurfaceMessage::CloseSurface {
+        surface_id: SurfaceId::new("s"),
+    });
+    // A map value keeps its keys sorted; both keys are what matters.
+    assert_eq!(message.len(), 2);
+    assert!(message.contains(&"type".to_string()) && message.contains(&"surfaceId".to_string()));
+    let open = keys_of(&SurfaceMessage::OpenSurface {
+        surface_id: SurfaceId::new("s"),
+        catalog_revision: String::new(),
+        components: Vec::new(),
+        data: serde_json::json!({}),
+    });
+    let patch_upserts = keys_of(&SurfaceMessage::PatchComponents {
+        surface_id: SurfaceId::new("s"),
+        upserts: Vec::new(),
+        removals: Vec::new(),
+    });
+    let patch_values = keys_of(&SurfaceMessage::PatchData {
+        surface_id: SurfaceId::new("s"),
+        set: std::collections::BTreeMap::new(),
+        removals: Vec::new(),
+    });
+    // The tag is a quoted discriminant, the payload keys are fields; each
+    // must be present in the right spelling for its variant.
+    for key in open.iter().chain(&patch_upserts).chain(&patch_values) {
+        let text = Generated::SurfaceMessage.text();
+        let present = if key == "type" {
+            text.contains("\"type\": \"openSurface\"")
+                && text.contains("\"type\": \"patchComponents\"")
+                && text.contains("\"type\": \"patchData\"")
+        } else {
+            text.contains(&format!("{key}:"))
+        };
+        assert!(
+            present,
+            "SurfaceMessage.ts must carry the serde key {key}:\n{text}"
+        );
+    }
+
+    // --- node tails ---------------------------------------------------------
+    let actionable = keys_of(&view::ActionableNode {
+        id: String::new(),
+        children: Vec::new(),
+        action: None,
+    });
+    for key in &actionable {
+        assert!(
+            Generated::ActionableNode.text().contains(key.as_str()),
+            "ActionableNode.ts must carry {key}:\n{}",
+            Generated::ActionableNode.text()
+        );
+        assert!(
+            Generated::NodeFields.text().contains(key.as_str()),
+            "NodeFields.ts must carry {key}:\n{}",
+            Generated::NodeFields.text()
+        );
+    }
+
+    // --- one wire node per kind, against its own binding --------------------
+    let nodes = one_node_per_kind();
+    let expected_files = [
+        Generated::CardNode,
+        Generated::RowNode,
+        Generated::ColumnNode,
+        Generated::StatCardNode,
+        Generated::TrendChartNode,
+        Generated::ButtonNode,
+        Generated::TagNode,
+        Generated::DividerNode,
+    ];
+    for (node, file) in nodes.iter().zip(expected_files) {
+        let wire_keys = serde_json::to_value(node).unwrap();
+        let wire_keys = wire_keys.as_object().unwrap();
+        for key in wire_keys.keys() {
+            // `kind` is the enum tag: it lives on the ComponentNode union and
+            // is a quoted literal there, not a field of the per-kind struct.
+            let present = if key == "kind" {
+                Generated::ComponentNode
+                    .text()
+                    .contains(&format!("\"kind\": \"{}\"", node.kind()))
+            } else {
+                file.text().contains(&format!("{key}:"))
+            };
+            assert!(
+                present,
+                "{} must carry the serde key {key}:\n{}",
+                file.file(),
+                file.text()
+            );
+        }
+        // The view twin carries the props (the tail is flattened into it).
+        let view_twin = match file {
+            Generated::CardNode => Generated::CardNodeView,
+            Generated::RowNode => Generated::RowNodeView,
+            Generated::ColumnNode => Generated::ColumnNodeView,
+            Generated::StatCardNode => Generated::StatCardNodeView,
+            Generated::TrendChartNode => Generated::TrendChartNodeView,
+            Generated::ButtonNode => Generated::ButtonNodeView,
+            Generated::TagNode => Generated::TagNodeView,
+            _ => Generated::DividerNodeView,
+        };
+        let view = ComponentNodeView::of(node);
+        let view_keys = keys_of(&view);
+        for key in &view_keys {
+            if key == "kind" {
+                // The tag lives on the `ComponentNodeView` union, not on the
+                // per-kind struct (a `ts(type)` override drops it from serde).
+                assert!(
+                    Generated::ComponentNodeView
+                        .text()
+                        .contains(&format!("\"kind\": \"{}\"", node.kind())),
+                    "ComponentNodeView.ts must carry the discriminant {}",
+                    node.kind()
+                );
+                continue;
+            }
+            // The flattened tail appears as bare names, the props as `name:`.
+            assert!(
+                view_twin.text().contains(key),
+                "{} must carry the view key {key}:\n{}",
+                view_twin.file(),
+                view_twin.text()
+            );
+        }
+    }
+
+    // --- series types ------------------------------------------------------
+    let pen = keys_of(&TrendPen {
+        label: String::new(),
+        data: Vec::new(),
+        thresholds: None,
+    });
+    for key in &pen {
+        assert!(
+            Generated::TrendPen.text().contains(key.as_str()),
+            "TrendPen.ts must carry {key}:\n{}",
+            Generated::TrendPen.text()
+        );
+    }
+    let point = keys_of(&TrendPoint {
+        time: 0.0,
+        value: 0.0,
+    });
+    for key in &point {
+        assert!(
+            Generated::TrendPoint.text().contains(&format!("{key}:")),
+            "TrendPoint.ts must carry {key}:\n{}",
+            Generated::TrendPoint.text()
+        );
+    }
+    let action = keys_of(&TypedAction {
+        event: String::new(),
+        context: std::collections::BTreeMap::new(),
+    });
+    for key in &action {
+        assert!(
+            Generated::TypedAction.text().contains(&format!("{key}:")),
+            "TypedAction.ts must carry {key}:\n{}",
+            Generated::TypedAction.text()
+        );
+    }
+
+    // --- hand-written signatures ------------------------------------------
+    //
+    // These catch the serde *shape* survives only as a type override: a
+    // `ts(as = "Vec<u64>")` on `PatchData::removals` keeps the key `removals`
+    // and changes the rendered type to `Array<bigint>`, which no key-set check
+    // can see (M-H).
+    assert!(
+        Generated::PatchData
+            .text()
+            .contains("set: Record<string, unknown>,"),
+        "PatchData.ts must render `set` as a plain object:\n{}",
+        Generated::PatchData.text()
+    );
+    assert!(
+        Generated::PatchData
+            .text()
+            .contains("removals: Array<string>,"),
+        "PatchData.ts must render `removals` as a string array:\n{}",
+        Generated::PatchData.text()
+    );
+    for (file, fragments) in [
+        (
+            Generated::SurfaceMessage,
+            &[
+                "\"type\": \"openSurface\"",
+                "\"type\": \"closeSurface\"",
+                "surfaceId: SurfaceId,",
+                "catalogRevision: string,",
+                "components: Array<ComponentNodeView>,",
+                "data: unknown,",
+            ][..],
+        ),
+        (
+            Generated::ComponentNode,
+            &[
+                "\"kind\": \"card\"",
+                "\"kind\": \"divider\"",
+                "& CardNode",
+                "& DividerNode",
+            ][..],
+        ),
+        (
+            Generated::ComponentNodeView,
+            &["& CardNodeView", "& DividerNodeView"][..],
+        ),
+        (
+            Generated::NodeFields,
+            &["id: string,", "children: Array<string>,"][..],
+        ),
+        (
+            Generated::ActionableNode,
+            &[
+                "id: string,",
+                "children: Array<string>,",
+                "action?: TypedAction | null,",
+            ][..],
+        ),
+        (
+            Generated::SurfaceId,
+            &["export type SurfaceId = string;"][..],
+        ),
+        (
+            Generated::RowNode,
+            &["gap: FlexGap,", "wrap: Wrap,", "align: Align,"][..],
+        ),
+        (
+            Generated::RowNodeView,
+            &["gap: FlexGap,", "wrap: Wrap,", "align: Align,"][..],
+        ),
+        (
+            Generated::CardNodeView,
+            &["title?: string,", "padded: boolean,"][..],
+        ),
+        (
+            Generated::StatCardNodeView,
+            &[
+                "label: string,",
+                "value: string,",
+                "tone: StatTone,",
+                "hint?: string,",
+                "unit?: string,",
+                "pct?: number,",
+            ][..],
+        ),
+        (
+            Generated::TrendChartNodeView,
+            &[
+                "pens: Array<TrendPen>,",
+                "height: string,",
+                "timeWindowMs: number,",
+                "showThresholds: boolean,",
+            ][..],
+        ),
+        (
+            Generated::ButtonNodeView,
+            &[
+                "label: string,",
+                "variant: ButtonVariant,",
+                "disabled: boolean,",
+            ][..],
+        ),
+        (
+            Generated::TagNodeView,
+            &["label: string,", "variant: TagVariant,"][..],
+        ),
+        (
+            Generated::ColumnNodeView,
+            &["gap: FlexGap,", "align: Align,"][..],
+        ),
+        (
+            Generated::DividerNodeView,
+            &["id: string,", "children: Array<string>,"][..],
+        ),
+        (
+            Generated::TrendPen,
+            &[
+                "label: string,",
+                "data: Array<TrendPoint>,",
+                "thresholds?: TrendThresholds,",
+            ][..],
+        ),
+        (
+            Generated::TrendThresholds,
+            &["hh?: number,", "h?: number,", "l?: number,", "ll?: number,"][..],
+        ),
+        (
+            Generated::TypedAction,
+            &["event: string,", "context: { [key in string]: string },"][..],
+        ),
+        (
+            Generated::StatTone,
+            &[
+                "export type StatTone = \"success\" | \"warning\" | \"error\" | \"info\" | \"primary\" | \"muted\";",
+            ][..],
+        ),
+        (
+            Generated::ButtonVariant,
+            &[
+                "export type ButtonVariant = \"primary\" | \"secondary\" | \"ghost\" | \"danger\" | \"outline\";",
+            ][..],
+        ),
+        (
+            Generated::TagVariant,
+            &[
+                "export type TagVariant = \"default\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"info\";",
+            ][..],
+        ),
+        (
+            Generated::Wrap,
+            &["export type Wrap = \"noWrap\" | \"wrap\" | \"wrapReverse\";"][..],
+        ),
+        (
+            Generated::Align,
+            &["export type Align = \"start\" | \"center\" | \"end\" | \"stretch\" | \"baseline\";"]
+                [..],
+        ),
+        (
+            Generated::FlexGap,
+            &["\"gap1\"", "\"gap8\"", "\"none\""][..],
+        ),
+    ] {
+        for fragment in fragments {
+            assert!(
+                file.text().contains(fragment),
+                "{} must render `{fragment}`:\n{}",
+                file.file(),
+                file.text()
+            );
+        }
     }
 }
 

@@ -1447,6 +1447,7 @@ fn generated_content_matches_the_serde_shape() {
     // `ts(as = "Vec<u64>")` on `PatchData::removals` keeps the key `removals`
     // and changes the rendered type to `Array<bigint>`, which no key-set check
     // can see (M-H).
+    // `PatchData` is pinned right here (the table below does not repeat it).
     assert!(
         Generated::PatchData
             .text()
@@ -1513,6 +1514,68 @@ fn generated_content_matches_the_serde_shape() {
         (
             Generated::CardNodeView,
             &["title?: string,", "padded: boolean,"][..],
+        ),
+        // The wire nodes the views are twins of. Their props are pinned here
+        // too: a `ts(as)` on the wire type is what a view twin inherits, and
+        // the mechanical key check above cannot see a type change.
+        (
+            Generated::TrendChartNode,
+            &[
+                "pens: Array<TrendPen>,",
+                "height: string,",
+                "timeWindowMs: number,",
+                "showThresholds: boolean,",
+            ][..],
+        ),
+        (
+            Generated::TrendPoint,
+            &["time: number,", "value: number,"][..],
+        ),
+        (
+            Generated::ButtonNode,
+            &[
+                "id: string,",
+                "children: Array<string>,",
+                "action?: TypedAction | null,",
+                "label: string,",
+                "variant: ButtonVariant,",
+                "disabled: boolean,",
+            ][..],
+        ),
+        (
+            Generated::CardNode,
+            &["title?: string | null,", "padded: boolean,"][..],
+        ),
+        (
+            Generated::ColumnNode,
+            &["gap: FlexGap,", "align: Align,"][..],
+        ),
+        (
+            Generated::DividerNode,
+            &["id: string,", "children: Array<string>,"][..],
+        ),
+        (
+            Generated::StatCardNode,
+            &[
+                "label: string,",
+                "value: string,",
+                "tone: StatTone,",
+                "hint?: string | null,",
+                "unit?: string | null,",
+                "pct?: number | null,",
+            ][..],
+        ),
+        (
+            Generated::TagNode,
+            &["label: string,", "variant: TagVariant,"][..],
+        ),
+        (
+            Generated::PatchComponents,
+            &[
+                "surfaceId: SurfaceId,",
+                "upserts: Array<ComponentNode>,",
+                "removals: Array<string>,",
+            ][..],
         ),
         (
             Generated::StatCardNodeView,

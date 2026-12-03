@@ -23,14 +23,33 @@ on:
     # Only a master push that can change the contract, its bindings, its
     # consumption, or this check itself. A `workflow_dispatch` run is not
     # filtered by these paths — it always reconciles.
+    #
+    # Why each participates: the root `Cargo.toml` owns the workspace version
+    # (which feeds `CATALOG_REVISION`) and the shared serde/ts-rs dependency
+    # lines `packages/surface` resolves through; `rust-toolchain.toml` pins the
+    # toolchain the bindings are generated with; `.gitignore` is what makes the
+    # reconciliation visible at all — the negation rule that keeps
+    # `packages/vue/src/generated/*.ts` tracked is the precondition for both
+    # the `git diff` and the untracked-file check.
     paths:
       - "packages/surface/**"
       - "packages/vue/src/generated/**"
       - "packages/vue/src/index.ts"
       - ".cargo/config.toml"
       - "Cargo.lock"
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".gitignore"
       - ".github/workflows/surface-bindings.yml"
   workflow_dispatch:
+
+# A cargo home outside the checkout: the generated bindings are diffed against
+# the working tree, so anything the job writes inside it (a `target/` is
+# filtered, an untracked cargo home is not) would read as a reconciliation
+# failure caused by the check itself. `runner.temp` is outside the workspace on
+# every self-hosted runner and is what the cache path below resolves.
+env:
+  CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -44,12 +63,6 @@ jobs:
     name: Reconcile generated bindings
     runs-on: [self-hosted, linux, x64, local]
     timeout-minutes: 30
-    env:
-      # Self-contained cargo home for this job. The other lanes rely on the
-      # host default and then cache `${{ env.CARGO_HOME }}`, which is unset —
-      # so their cache entry only ever covers `target/`. Setting it here makes
-      # both the registry download and the cache path real.
-      CARGO_HOME: ${{ github.workspace }}/.cargo-home
     steps:
       - uses: actions/checkout@v7
 
@@ -59,9 +72,9 @@ jobs:
           toolchain: stable
 
       - name: Cache cargo
-        # Same shape as the publish lane, plus the `CARGO_HOME` the job sets
-        # above: registry and build output are cached together, so a rebuild
-        # after a master push fetches nothing. The key is scoped to
+        # Same shape as the publish lane, plus the workflow-level `CARGO_HOME`
+        # defined above: registry and build output are cached together, so a
+        # rebuild after a master push fetches nothing. The key is scoped to
         # `hikari-surface` — this job never builds the rest of the workspace.
         uses: actions/cache@v6
         with:

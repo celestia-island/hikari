@@ -67,6 +67,21 @@ afterEach(() => {
 });
 
 describe("HkInput affix reservation contract", () => {
+  it("the affix's type matches the field element's triple", () => {
+    // 2026-12-03 ayane report: an affix carrying TEXT (the registration
+    // form's `@domain` suffix) rendered in another family/size than the
+    // handle beside it — the affix rule had no font at all, so its text
+    // inherited along the OUTER chain while the input element carried
+    // hikari's explicit triple. The rule must keep the triple on the
+    // affix itself (MUT:affix-type-triple-dropped — deleting any of the
+    // three lines reddens this).
+    const sheet = readFileSync(join(here, "HkInput.scss"), "utf8");
+    const rule = /\.hk-input-affix \{([^}]*)\}/.exec(sheet)?.[1] ?? "";
+    expect(rule).toContain("font-family: inherit");
+    expect(rule).toContain("font-size: var(--text-base)");
+    expect(rule).toContain("line-height: 1.5");
+  });
+
   it("pins the trailing affix to the right edge", () => {
     const rule = scss.match(/\.hk-input-affix\.hk-input-suffix\s*{[^}]*}/)?.[0] ?? "";
     expect(rule, "suffix rule must exist").toContain("margin-inline-start: auto");

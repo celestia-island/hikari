@@ -42,6 +42,26 @@
 - [HoverRevealAction](./components/hover-reveal-action.md)
 - [AvatarButton](./components/avatar-button.md)
 
+## 文字輸入 {icon=text-cursor-input}
+- [Input](./components/input.md)
+- [Textarea](./components/textarea.md)
+- [SearchInput](./components/search-input.md)
+- [NumberInput](./components/number-input.md)
+- [PhoneInput](./components/phone-input.md)
+- [OtpInput](./components/otp-input.md)
+- [MoneyInput](./components/money-input.md)
+- [TokenInput](./components/token-input.md)
+- [TagInput](./components/tag-input.md)
+- [TemplateField](./components/template-field.md)
+- [TemplateText](./components/template-text.md)
+- [PlaceholderMarquee](./components/placeholder-marquee.md)
+- [PasswordSurface](./components/password-surface.md)
+- [NumberSteppers](./components/number-steppers.md)
+- [InputWrapper](./components/input-wrapper.md)
+- [FormField](./components/form-field.md)
+- [AutoComplete](./components/auto-complete.md)
+- [Search](./components/search.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile 虛線動作塊](./components/layer1/add_tile.md)
 - [Avatar 頭像](./components/layer1/avatar.md)

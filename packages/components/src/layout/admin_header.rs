@@ -1496,7 +1496,8 @@ mod tests {
             frontend < host,
             "the host row must follow the frontend row: {html}"
         );
-        // …and lands BEFORE the logout row.
+        // …and lands BEFORE the logout row. MUT:M5 — spliced after the
+        // logout row, this assertion goes red.
         assert!(
             host < logout,
             "the host row must precede the logout row: {html}"
@@ -1531,6 +1532,9 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
+        // The pending shape has no logout row, hence no splice point:
+        // keying the splice on the LAST row instead puts the host row here.
+        // MUT:M9
         assert!(pending.contains("Sign out"), "{pending}");
         assert!(!pending.contains("data-host-item"), "{pending}");
 

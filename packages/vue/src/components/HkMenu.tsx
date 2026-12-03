@@ -61,9 +61,8 @@ import "./HkMenu.scss";
  *     under the field instead of taking it along (2026-11-27 user report).
  * Cascade levels and mobile sub-sheets carry neither.
  *
- * One more root-level slot seats host rows BETWEEN the built-in ones
- * (DATA-DRIVEN mode only — it is inert in composition mode, where the
- * default slot draws its own rows and there is no item row to precede):
+ * One more slot seats host rows BETWEEN the built-in ones — popup
+ * variant, ROOT level, DATA-DRIVEN mode only:
  *   - `before-item` — scoped, `({ key }) => VNode[]`, invoked right
  *     before EACH root row renders with that row's `HkMenuItem.key`; its
  *     nodes splice into the level as the row's IMMEDIATE predecessors —
@@ -72,8 +71,10 @@ import "./HkMenu.scss";
  *     HkAdminHeader's `user-menu-items` lands directly above the logout
  *     row this way (the `footer` band sits BELOW logout — too late for an
  *     account action). With no slot the level DOM is byte-identical.
- *     Root-only, like `header`: cascade levels and mobile sub-sheets
- *     carry none.
+ *     Inert everywhere else: cascade levels and mobile sub-sheets are not
+ *     the root, the sidebar variant draws its rows through its own
+ *     renderers and never consults the hook, and in composition mode the
+ *     default slot draws its own rows (no item row to precede).
  */
 
 export interface HkMenuItem {

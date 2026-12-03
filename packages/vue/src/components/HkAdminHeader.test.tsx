@@ -65,7 +65,14 @@ vi.mock("./HkMenu", async () => {
           }
         };
         flatten(props.items, true);
-        return h("div", { class: "menu-stub" }, [
+        // The slot KEYS the header handed the menu, sorted — published as an
+        // attribute so a test can pin the slot SET itself (a carrier the
+        // header must not pass unasked), not only what the slots render.
+        const slotKeys = Object.keys(slots)
+          .filter((key) => !key.startsWith("_"))
+          .sort()
+          .join(" ");
+        return h("div", { class: "menu-stub", "data-slots": slotKeys }, [
           ...(slots.header?.() ?? []),
           ...rows,
           ...(slots.footer?.() ?? []),
@@ -591,7 +598,9 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
         "user-menu-extra": () => h("button", { class: "menu-stub-row extra-row", type: "button" }, "Host extra"),
       }),
     );
-    await openMenu(c);
+    const menu = (await openMenu(c))!;
+    // The carrier: the menu receives `before-item` beside the two bands.
+    expect(menu.dataset.slots).toBe("before-item footer header");
     expect(rowOrder(c)).toEqual([
       "avatar",
       "locale",
@@ -645,6 +654,11 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
       "menu-stub-row",
       "menu-stub-row",
     ]);
+    // The slot SET is the exact previous one too: `before-item` travels
+    // only with the host slot, so a header without it adds no carrier —
+    // an always-forwarded hook renders nothing, which is why the DOM
+    // controls above cannot see it. MUT:before-item-unconditional
+    expect(menu.dataset.slots).toBe("footer header");
   });
 
   it("renders no user-menu-items rows in the pending-identity menu", async () => {

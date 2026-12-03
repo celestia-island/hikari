@@ -919,6 +919,39 @@ describe("HkMenu sidebar variant", () => {
     expect(badge?.textContent).toBe("3");
   });
 
+  it("never consults before-item: the splice hook is popup-only", () => {
+    // The sidebar draws its rows through its own renderers — the hook is
+    // root-level AND popup-variant only, so a host passing it here changes
+    // nothing. comment-gate-ok: no mutation targets the sidebar (its
+    // render path never calls renderLevelBody); the pin guards a future
+    // refactor from routing the sidebar through the hook.
+    const calls: string[] = [];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkMenu,
+          { variant: "sidebar", open: true, title: "Navigation", items: navItems },
+          {
+            "before-item": ({ key }: { key: string }) => {
+              calls.push(key);
+              return [h("i", { class: "host-before", "data-key": key })];
+            },
+          },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    expect(calls).toEqual([]);
+    expect(container.querySelector(".host-before")).toBeNull();
+    // The nav itself is what it is without the slot: three rows, one
+    // collapsed group.
+    expect(container.querySelectorAll(".hk-menu-sidebar-row")).toHaveLength(3);
+    expect(container.querySelectorAll(".hk-menu-sidebar-group")).toHaveLength(1);
+  });
+
   it("emits select on leaf rows and toggles groups without selecting", async () => {
     const selected: string[] = [];
     const container = document.createElement("div");

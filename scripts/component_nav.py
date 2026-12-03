@@ -54,6 +54,7 @@ import docs_common as dc
 from docs_common import (
     COMPONENTS_DIRNAME,
     DOCS_DIRNAME,
+    component_slug,
     NAV_END,
     NAV_START,
     SUMMARY_NAME,
@@ -373,10 +374,52 @@ def _item(reg: Registry, locale: str, entry: Entry) -> str:
     return f"- [{reg.title_of(locale, entry.slug)}](./{COMPONENTS_DIRNAME}/{entry.slug}.md)"
 
 
+def _legacy_entries(reg: Registry, locale: str) -> list[tuple[str, str]]:
+    """The locale's UNMANAGED component pages — the pre-rewrite aggregated
+    tree (`components/layer*/…`) plus flat files under another spelling —
+    as `(title, path-relative-to-components/)`. The rewrite lands group by
+    group, and a wave that dropped the old pages from the navigation would
+    strand every component it has not rewritten yet (batch delivery keeps
+    them reachable): each unmanaged page is listed under a trailing Legacy
+    section with its own localized heading, and disappears from the section
+    when its page is rewritten.
+
+    A legacy page whose stem, normalized to kebab-case, is already a managed
+    slug is superseded — the new page lists the component, the old file stays
+    on disk only for the redirect wave. Titles come from the page's own first
+    heading; a heading the SUMMARY grammar cannot carry falls back to the
+    stem. Only pages that exist in THIS locale are listed (a missing
+    translation would be a dead link, and the engine's default-language
+    fallback does not reach entries a locale omits)."""
+    comps = reg.root / DOCS_DIRNAME / locale / COMPONENTS_DIRNAME
+    if not comps.is_dir():
+        return []
+    managed = set(reg.pages.get(locale, {}))
+    sources = sorted(comps.glob("layer*/*.md")) + [
+        path for path in sorted(comps.glob("*.md")) if component_slug(path, reg.root) is None
+    ]
+    out: list[tuple[str, str]] = []
+    for path in sources:
+        stem = path.stem.replace("_", "-")
+        if stem in managed:
+            continue
+        heading = ""
+        for line in path.read_text(encoding="utf-8").split("\n"):
+            if line.startswith("# "):
+                heading = line[2:].strip()
+                break
+        if not heading or any(ch in heading for ch in "[]{}"):
+            heading = stem.replace("-", " ")
+        out.append((heading, str(path.relative_to(comps))))
+    return out
+
+
 def render_nav(reg: Registry, locale: str) -> str:
     """The whole component section, markers included, as it must sit in
     `docs/<locale>/SUMMARY.md`. The structure is identical in every language
-    (it derives from the default language's pages); only the titles differ."""
+    (it derives from the default language's pages); only the titles differ —
+    except for the trailing Legacy section, whose entries are whatever old
+    pages THIS locale still carries (see `_legacy_entries`)."""
     children_of: dict[str, list[str]] = {}
     for slug, page in reg.default_pages.items():
         parent = page.fm.get("parent")
@@ -415,6 +458,13 @@ def render_nav(reg: Registry, locale: str) -> str:
         # A layer heading is followed directly by its first group or page; one
         # blank line closes every list.
         body += f"# {layer.titles[locale]} {{icon={layer.icon}}}\n" + "".join(block + "\n\n" for block in blocks)
+    legacy = _legacy_entries(reg, locale)
+    if legacy:
+        body += (
+            "# Legacy component pages {icon=history}\n"
+            + "".join(f"- [{title}](./components/{href})\n" for title, href in legacy)
+            + "\n"
+        )
     return f"{NAV_START}\n{body}{NAV_END}"
 
 
@@ -528,13 +578,18 @@ def check(root: Path, *, strict_languages: bool = False, check_icons: bool = Tru
         if wanted != text:
             errors.append(f"{rel(path, root)}: the component section is stale — run `python3 scripts/component_nav.py generate`")
         for line_no, _title, href in links:
-            match = _COMPONENT_LINK.match(href)
-            if not match:
-                errors.append(f"{rel(path, root)}:{line_no}: the component section links `{href}`, which is not a component page address")
+            if _COMPONENT_LINK.match(href):
+                slug = href.removeprefix(f"./{COMPONENTS_DIRNAME}/").removesuffix(".md")
+                if slug not in reg.pages[locale] and slug not in reg.default_pages:
+                    errors.append(f"{rel(path, root)}:{line_no}: dead link `{href}` — no such page in {locale} or {site.default}")
                 continue
-            slug = match.group("slug")
-            if slug not in reg.pages[locale] and slug not in reg.default_pages:
-                errors.append(f"{rel(path, root)}:{line_no}: dead link `{href}` — no such page in {locale} or {site.default}")
+            # A Legacy-section address (`components/layer1/avatar.md`, or a
+            # flat pre-rewrite spelling): valid when the file exists in THIS
+            # locale — the engine's default-language fallback does not reach
+            # entries a locale omits, so a missing translation is a dead link.
+            legacy_path = root / DOCS_DIRNAME / locale / COMPONENTS_DIRNAME / href.removeprefix(f"./{COMPONENTS_DIRNAME}/")
+            if not legacy_path.is_file():
+                errors.append(f"{rel(path, root)}:{line_no}: dead link `{href}` — no such page in {locale}")
     if strict_languages:
         for locale in site.others:
             missing = reg.missing(locale)

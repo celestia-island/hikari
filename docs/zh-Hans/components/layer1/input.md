@@ -12,7 +12,7 @@ Input 组件支持三层级 CSS 变量配置架构：
 
 ## 基础用法
 
-```hikari
+```html
 rsx! {
     div { style: "padding:1rem;",
         input { type: "text", placeholder: "Basic input", style: "padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;width:240px;" }
@@ -24,7 +24,7 @@ rsx! {
 
 输入框可以被禁用，禁用状态下不可编辑。
 
-```hikari
+```html
 rsx! {
     div { style: "padding:1rem;",
         input { type: "text", placeholder: "Disabled", disabled: true, style: "padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;width:240px;background:#f5f5f5;color:#999;" }
@@ -36,7 +36,7 @@ rsx! {
 
 `type="number"`（Vue 运行时也可用 `variant="number"`）会用共享的 lucide 上下箭头列——与 [Number Input](./number_input.md) 相同的控件——替换浏览器原生的步进按钮：单击按 `step` 步进，长按连续步进，`min` / `max` / `step` 属性对指针步进的约束与对原生键盘步进的约束完全一致。字段本身仍是原生 `type="number"` 输入框——方向键与表单校验不受影响。
 
-```hikari
+```html
 <HInput type="number" modelValue={value} onUpdate:modelValue={(v: string) => (value = v)} min={60} max={240} step={10} placeholder="Hang" />
 ```
 

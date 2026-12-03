@@ -1,0 +1,317 @@
+"""Tests for `scripts/docs_fences.py` and the fence scanner of `docs_common.py`.
+
+Run:  python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
+
+* identity — the known-answer vectors of SPEC §6;
+* the scanner — every fence body of three markdown files FROZEN FROM THE
+  ENGINE'S OWN PARSER (`fixtures/engine-fences/`, lagrange's parity fixture),
+  byte for byte, plus the inline vectors of lagrange's port;
+* the gates, each with a negative control that is KNOWN TO GO RED:
+  - `check-parity` over a fixture docs tree;
+  - `check-tsx` without a compiler (a fence that lacks `export default`) and,
+    where node and the web package's install exist, with the real `vue-tsc`;
+  - `check-rust`, where cargo and a prepared registry exist, with the real
+    build (a fence that does not compile, a program that panics).
+
+Set `HIKARI_DOCS_SKIP_HEAVY=1` to skip the two compiler-backed controls.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+
+import docs_common as dc
+import docs_fences as df
+
+ROOT = dc.repo_root()
+FIXTURES = SCRIPTS / "tests/fixtures/engine-fences"
+HEAVY_SKIP = bool(os.environ.get("HIKARI_DOCS_SKIP_HEAVY"))
+NODE = shutil.which("node")
+TS_TOOLCHAIN = NODE is not None and (ROOT / df.VUE_TSC).is_file() and (ROOT / df.VUE_PACKAGE / "node_modules/typescript").is_dir()
+CARGO = os.environ.get("CARGO") or shutil.which("cargo")
+# A prepared cargo home means an offline registry is all there is.
+OFFLINE = bool(os.environ.get("CARGO_HOME"))
+
+SITE = """
+[site]
+title = "Fixture"
+[languages]
+default = "en"
+order = ["en", "zh-Hans", "ja"]
+"""
+
+GOOD_TSX = 'import { HkButton } from "@celestia-island/hikari";\n\nexport default () => <HkButton label="Hi" />;\n'
+BAD_TYPE_TSX = 'import { HkButton } from "@celestia-island/hikari";\n\nexport default () => (\n  <div>\n    <HkButton size={123} label="Hi" />\n  </div>\n);\n'
+BAD_DEFAULT_TSX = "export default 42;\n"
+GOOD_RUST = 'rsx! {\n    Button { variant: ButtonVariant::Primary, "Primary" }\n}'
+BAD_TYPE_RUST = 'rsx! {\n    Button { variant: "primary", "Primary" }\n}'
+PANIC_RUST = 'let index: Vec<u8> = Vec::new();\nlet _ = index[1];\nrsx! {\n    div { "never printed" }\n}'
+
+
+def page(*fences: tuple[str, str]) -> str:
+    """A component page whose body is the given `(info, body)` fences."""
+    out = ["---", "title: Demo", "icon: star", "component:", "  layer: layer1", "  group: buttons", "  order: 10", "---", "", "# Demo", ""]
+    for info, body in fences:
+        out += [f"```{info}", body, "```", ""]
+    return "\n".join(out)
+
+
+def opening_line(text: str, ordinal: int) -> int:
+    """1-based line of the `ordinal`-th (1-based) fence's OPENING line (a
+    closing fence line starts with the same three backticks)."""
+    seen = 0
+    inside = False
+    for number, line in enumerate(text.split("\n"), start=1):
+        if line.startswith("```"):
+            if not inside:
+                seen += 1
+                if seen == ordinal:
+                    return number
+            inside = not inside
+    raise AssertionError("no such fence")
+
+
+class Tree:
+    """A throwaway root: `docs/` is written here; `packages/` links to the
+    real repository so the compiler gates resolve the real library."""
+
+    def __init__(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="hikari-fences-test-")
+        self.root = Path(self._tmp.name)
+        (self.root / "docs").mkdir()
+        (self.root / "docs/lagrange.toml").write_text(SITE)
+        for locale in ("en", "zh-Hans", "ja"):
+            (self.root / "docs" / locale / "components").mkdir(parents=True)
+        (self.root / "packages").symlink_to(ROOT / "packages", target_is_directory=True)
+
+    def write(self, locale: str, slug: str, text: str) -> Path:
+        path = self.root / "docs" / locale / "components" / f"{slug}.md"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run(self, *argv: str) -> tuple[int, str]:
+        out = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = df.main([*argv, "--root", str(self.root)])
+        return code, out.getvalue() + err.getvalue()
+
+    def close(self) -> None:
+        (self.root / "packages").unlink()  # the link goes first, by name
+        self._tmp.cleanup()
+
+
+class Identity(unittest.TestCase):
+    def test_spec_vectors(self) -> None:
+        tsx = "export default () => <p>hi</p>;"
+        rust = 'rsx! {\n    Button { variant: ButtonVariant::Primary, "Primary" }\n}'
+        self.assertEqual(dc.tsx_key(tsx), "bd2c999f818e038e")
+        self.assertEqual(dc.rust_key(rust), "40c87bf3a1fd738a")
+        self.assertEqual(dc.demo_id(tsx, rust), "3c385dc6dcf16ae2")
+        self.assertEqual(dc.demo_id(tsx, None), "07256a06c2996d42")
+        self.assertEqual(dc.demo_id(None, rust), "7f096bcfabbb70bb")
+        # The engine's wrapper, byte for byte (SPEC §1.2).
+        self.assertEqual(
+            df.RUST_HEAD + rust + "\n" + df.RUST_TAIL,
+            "use hikari_components::*;\nuse hikari_components::prelude::*;\n\nfn main() {\n    let vnode: VNode = {\n"
+            + rust
+            + "\n    };\n    print!(\"{}\", vnode.render_to_html());\n}\n",
+        )
+        # A body's first line is line 6 of the generated file: the offset a compiler diagnostic refers to.
+        self.assertEqual(df.RUST_HEAD.count("\n") + 1, df.RUST_BODY_FIRST_LINE)
+        self.assertEqual(df.MIRRORED_CRATES, ("tairitsu-vdom", "tairitsu-hooks", "tairitsu-macros"))
+
+
+class Scanner(unittest.TestCase):
+    def test_reproduces_the_engine_parser_byte_for_byte(self) -> None:
+        expected = json.loads((FIXTURES / "engine-fences.json").read_text(encoding="utf-8"))
+        self.assertIn("_provenance", expected)  # the frozen output of lagrange's Rust block scanner
+        crlf = "\ufeff" + (FIXTURES / "crlf.lf.md").read_text(encoding="utf-8").replace("\n", "\r\n")
+        sources = {
+            "cases.md": (FIXTURES / "cases.md").read_text(encoding="utf-8"),
+            "crlf.md": crlf,
+            "more.md": (FIXTURES / "more.md").read_text(encoding="utf-8"),
+        }
+        for name, source in sources.items():
+            with self.subTest(fixture=name):
+                self.assertEqual([fence.code for fence in dc.scan_fences(source)], expected[name])
+        first = dc.scan_fences(sources["cases.md"])[0]
+        self.assertEqual((first.info, first.line), ("rust", 5))
+
+    def test_the_port_own_vectors(self) -> None:
+        # The same cases lagrange's TypeScript port pins against the engine.
+        md = "- item one\n\n  ```hikari tsx\n  export default () => <p>hi</p>;\n      indented twice as far\n  ```\n- item two\n\n"
+        fences = dc.scan_fences(md)
+        self.assertEqual([(f.line, f.code) for f in fences], [(3, "export default () => <p>hi</p>;\n    indented twice as far\n")])
+        fences = dc.scan_fences("intro\n\n```hikari tsx\nexport default () => <p>hi</p>;\nnot closed")
+        self.assertEqual(fences[0].code, "export default () => <p>hi</p>;\nnot closed\n")
+        fences = dc.scan_fences("```hikari tsx\r\nimport { ref } from \"vue\";\r\nexport default () => <p>hi</p>;\r\n```\r\n")
+        self.assertEqual(fences[0].code, 'import { ref } from "vue";\nexport default () => <p>hi</p>;\n')
+        self.assertEqual(dc.live_fence_source("export default () => <p>hi</p>;\n\n\n   \n\t\n"), "export default () => <p>hi</p>;")
+        # Rust's `trim_end` is the Unicode White_Space property: U+001C is not one of them.
+        self.assertEqual(dc.live_fence_source("x\n\u001c"), "x\n\u001c")
+        self.assertEqual(dc.frontmatter_body_line("---\ntitle: x\n---\n```hikari tsx\nT\n```\n"), 3)
+        self.assertEqual(dc.frontmatter_body_line("---\ntitle: x\n\nbody"), 0)  # not frontmatter without a closing fence
+        self.assertEqual(len(dc.scan_fences("---\ntitle: x\n---\n```hikari tsx\nT\n```\n")), 1)
+
+    def test_only_the_routed_info_strings_are_live(self) -> None:
+        self.assertEqual(dc.live_fence_kind("hikari tsx"), "tsx")
+        self.assertEqual(dc.live_fence_kind("hikari:tsx"), "tsx")
+        self.assertEqual(dc.live_fence_kind("hikari rust"), "rust")
+        self.assertEqual(dc.live_fence_kind("hikari:rust"), "rust")
+        self.assertEqual(dc.live_fence_kind("hikari"), "rust")
+        for info in ("hikari  tsx", "hikari tsx title=x", "hikari TSX", "tsx", ""):
+            self.assertIsNone(dc.live_fence_kind(info), info)
+
+
+@unittest.skipIf(HEAVY_SKIP, "HIKARI_DOCS_SKIP_HEAVY=1")
+class ParityGate(unittest.TestCase):
+    def test_a_translation_whose_fence_differs_goes_red(self) -> None:
+        tree = Tree()
+        try:
+            tree.write("en", "demo", page(("hikari tsx", GOOD_TSX), ("hikari rust", GOOD_RUST)))
+            tree.write("zh-Hans", "demo", page(("hikari tsx", GOOD_TSX), ("hikari rust", GOOD_RUST)))
+            tree.write("ja", "demo", page(("hikari tsx", GOOD_TSX), ("hikari rust", 'rsx! {\n    div { "drifted" }\n}')))
+            code, out = tree.run("check-parity")
+            self.assertEqual(code, 1)  # the known-red control
+            self.assertIn("docs/ja/components/demo.md: live example #2 (rust) differs from the en page's #2 (rust) (docs/en/components/demo.md)", out)
+            tree.write("ja", "demo", page(("hikari tsx", GOOD_TSX), ("hikari rust", GOOD_RUST)))
+            code, out = tree.run("check-parity")
+            self.assertEqual(code, 0, out)
+            self.assertIn("check-parity OK", out)
+            # One fence fewer is a drift too.
+            tree.write("zh-Hans", "demo", page(("hikari tsx", GOOD_TSX)))
+            code, out = tree.run("check-parity")
+            self.assertEqual(code, 1)
+            self.assertIn("live example nothing differs from the en page's #2 (rust)", out)
+        finally:
+            tree.close()
+
+
+@unittest.skipIf(HEAVY_SKIP, "HIKARI_DOCS_SKIP_HEAVY=1")
+class TsxGate(unittest.TestCase):
+    def test_a_fence_without_export_default_fails_before_any_compiler(self) -> None:
+        tree = Tree()
+        try:
+            text = page(("hikari tsx", 'import { HkButton } from "@celestia-island/hikari";\n\nconst Demo = () => <HkButton label="Hi" />;'))
+            tree.write("en", "demo", text)
+            code, out = tree.run("check-tsx")
+            self.assertEqual(code, 1)  # the known-red control
+            self.assertIn(f"docs/en/components/demo.md:{opening_line(text, 1)}: the TSX example does not `export default`", out)
+            self.assertNotIn("vue-tsc", out)  # refused before any compiler ran
+            tree.write(
+                "en",
+                "demo",
+                page(("hikari tsx", 'import { HkButton } from "@celestia-island/hikari";\n\nconst Demo = () => <HkButton label="Hi" />;\n\nexport { Demo as default };')),
+            )
+            code = tree.run("check-tsx")[0]  # `as default` counts: the compiler decides from here
+            self.assertEqual(code, 0 if TS_TOOLCHAIN else df._EXIT_ENV)
+        finally:
+            tree.close()
+
+    @unittest.skipUnless(TS_TOOLCHAIN, "node or the web package's install is absent")
+    def test_the_real_vue_tsc_gate_bites(self) -> None:
+        tree = Tree()
+        try:
+            good = dc.tsx_key(GOOD_TSX)
+            text = page(("hikari tsx", GOOD_TSX), ("hikari tsx", BAD_TYPE_TSX), ("hikari tsx", BAD_DEFAULT_TSX))
+            tree.write("en", "demo", text)
+            tree.write("zh-Hans", "demo", text)
+            code, out = tree.run("check-tsx")
+            self.assertEqual(code, 1, out)  # the known-red control: the compiler is the authority
+            # The type error is reported on its own markdown line: the fence's
+            # opening line + the body line (`<HkButton size={123} …>` is body line 5).
+            line = opening_line(text, 2) + 5
+            self.assertIn(f"docs/en/components/demo.md:{line}:", out)
+            self.assertIn("TS2322: Type 'number' is not assignable", out)
+            self.assertIn(f"the same example in docs/zh-Hans/components/demo.md:{opening_line(text, 2)}", out)
+            self.assertIn(
+                "TS2322: (the default export) Type 'Promise<{ default: number; }>' is not assignable to type 'Promise<{ default: Component; }>'",
+                out,
+            )
+            self.assertNotIn(good, out)  # the valid example contributes nothing: the gate is not simply red
+            tree.write("en", "demo", page(("hikari tsx", GOOD_TSX)))
+            tree.write("zh-Hans", "demo", page(("hikari tsx", GOOD_TSX)))
+            code, out = tree.run("check-tsx")
+            self.assertEqual(code, 0, out)
+            self.assertIn("check-tsx OK — 1 TSX example(s) in 2 page(s)", out)
+            # `--files` narrows the gate to the given pages.
+            tree.write("ja", "other", page(("hikari tsx", BAD_TYPE_TSX)))
+            self.assertEqual(tree.run("check-tsx", "--files", str(tree.root / "docs/en/components/demo.md"))[0], 0)
+            self.assertEqual(tree.run("check-tsx")[0], 1)
+        finally:
+            tree.close()
+
+
+@unittest.skipIf(HEAVY_SKIP, "HIKARI_DOCS_SKIP_HEAVY=1")
+class RustGate(unittest.TestCase):
+    @unittest.skipUnless(CARGO, "cargo is not on PATH")
+    def test_the_real_cargo_gate_bites(self) -> None:
+        tree = Tree()
+        cache_parent = Path(os.environ["CARGO_TARGET_DIR"]) / "hikari-docs-selftest" if os.environ.get("CARGO_TARGET_DIR") else None
+        cache_parent.mkdir(parents=True, exist_ok=True) if cache_parent else None
+        cache = cache_parent or Path(tempfile.mkdtemp(prefix="hikari-fences-cache-"))
+        try:
+            text = page(("hikari rust", GOOD_RUST), ("hikari rust", BAD_TYPE_RUST), ("hikari rust", PANIC_RUST))
+            tree.write("en", "demo", text)
+            tree.write("zh-Hans", "demo", text)
+            argv = ["check-rust", "--cache-dir", str(cache)] + (["--offline"] if OFFLINE else [])
+            code, out = tree.run(*argv)
+            if code == df._EXIT_ENV:  # a dependency that does not build: this host is not prepared
+                self.skipTest(out.strip().splitlines()[-1] if out.strip() else "cargo environment not prepared")
+            self.assertEqual(code, 1, out)  # the known-red control
+            # The compile error names the fence and its own line: the offending
+            # statement is body line 2 of the second fence.
+            self.assertIn(f"docs/en/components/demo.md:{opening_line(text, 2) + 2}: [compile] rsx! {{", out)
+            self.assertIn(f"the same example in docs/zh-Hans/components/demo.md:{opening_line(text, 2)}", out)
+            self.assertIn("mismatched types", out)
+            self.assertIn(f"docs/en/components/demo.md:{opening_line(text, 3)}: [run] exited with 101", out)  # the panic
+            self.assertNotIn(dc.rust_key(GOOD_RUST), out)
+            tree.write("en", "demo", page(("hikari rust", GOOD_RUST)))
+            tree.write("zh-Hans", "demo", page(("hikari rust", GOOD_RUST)))
+            code, out = tree.run(*argv)
+            if code == df._EXIT_ENV:
+                self.skipTest("cargo environment not prepared")
+            self.assertEqual(code, 0, out)
+            self.assertIn("check-rust OK — 1 Rust example(s) built and rendered in 2 page(s)", out)
+        finally:
+            tree.close()
+            if cache_parent is None:
+                shutil.rmtree(cache, ignore_errors=True)
+
+
+class Scope(unittest.TestCase):
+    def test_default_scope_is_the_component_pages_and_all_reaches_the_legacy_ones(self) -> None:
+        tree = Tree()
+        try:
+            tree.write("en", "demo", page(("hikari tsx", GOOD_TSX)))
+            legacy = tree.root / "docs/en/components/layer1"
+            legacy.mkdir()
+            (legacy / "old.md").write_text("```hikari:tsx\nexport default () => <p>legacy</p>;\n```\n")
+            (tree.root / "docs/en/components/old_snake.md").write_text("```hikari\nrsx! { div { \"x\" } }\n```\n")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(df.main(["list", "--root", str(tree.root)]), 0)
+            self.assertEqual(len(out.getvalue().splitlines()), 1)  # the flat, kebab-case pages only
+            with redirect_stdout(io.StringIO()) as all_out:
+                self.assertEqual(df.main(["list", "--all", "--root", str(tree.root)]), 0)
+            self.assertEqual(len(all_out.getvalue().splitlines()), 3)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(df.main(["list", "--files", str(tree.root / "docs/en/components/old_snake.md"), "--root", str(tree.root)]), 0)
+        finally:
+            tree.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

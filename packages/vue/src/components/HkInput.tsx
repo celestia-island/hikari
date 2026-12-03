@@ -48,6 +48,13 @@ export default defineComponent({
     autocomplete: { type: String, default: undefined },
     rows: { type: Number, default: 3 },
     autoGrow: { type: Boolean, default: false },
+    /// The height CEILING for the auto-growing textarea, in px. Without
+    /// it the inline `height = scrollHeight` growth is unbounded — a long
+    /// paste stretches the field across its whole container (the chest
+    /// chat dock carried a host-side `max-height: 120px` patch for
+    /// exactly that, standardized here 2026-12-03). When the content
+    /// passes the ceiling the field stops growing and scrolls instead.
+    autoGrowMax: { type: Number, default: undefined },
     size: { type: String as () => "sm" | "md" | "lg", default: "md" },
     /**
      * Suppress the caption above the control while keeping `label`
@@ -417,7 +424,18 @@ export default defineComponent({
       const ta = inputRef.value as HTMLTextAreaElement | null;
       if (!ta) return;
       ta.style.height = "auto";
-      ta.style.height = `${ta.scrollHeight}px`;
+      const next =
+        props.autoGrowMax !== undefined
+          ? Math.min(ta.scrollHeight, props.autoGrowMax)
+          : ta.scrollHeight;
+      ta.style.height = `${next}px`;
+      // At the ceiling the field must SCROLL, not clip: the growth loop
+      // sets overflow on the way up and the box's own overflow-y takes
+      // over past the cap.
+      ta.style.overflowY =
+        props.autoGrowMax !== undefined && ta.scrollHeight > props.autoGrowMax
+          ? "auto"
+          : "hidden";
     }
 
     watch(

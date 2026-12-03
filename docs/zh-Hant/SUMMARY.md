@@ -143,6 +143,18 @@
 - [Breadcrumb (legacy)](./components/breadcrumb-legacy.md)
 - [Sidebar (legacy)](./components/sidebar-legacy.md)
 
+## 選單與標籤頁 {icon=list}
+- [Tabs](./components/tabs.md)
+- [Tabs (legacy)](./components/tabs-legacy.md)
+- [Menu](./components/menu.md)
+- [Menu (legacy)](./components/menu-legacy.md)
+- [MenuPanel](./components/menu-panel.md)
+- [MenuActionItem](./components/menu-action-item.md)
+- [MenuIdentityItem](./components/menu-identity-item.md)
+- [MenuSection](./components/menu-section.md)
+- [AdaptiveTabs](./components/adaptive-tabs.md)
+- [ExpansionPanel](./components/expansion-panel.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile 虛線動作塊](./components/layer1/add_tile.md)
 - [Avatar 頭像](./components/layer1/avatar.md)

@@ -144,6 +144,18 @@
 - [Breadcrumb 面包屑（旧件）](./components/breadcrumb-legacy.md)
 - [Sidebar 侧边栏（旧件）](./components/sidebar-legacy.md)
 
+## 菜单与标签页 {icon=list}
+- [Tabs 标签页](./components/tabs.md)
+- [Tabs 标签页（旧件）](./components/tabs-legacy.md)
+- [Menu 菜单](./components/menu.md)
+- [Menu 菜单（旧件）](./components/menu-legacy.md)
+- [MenuPanel 菜单面板](./components/menu-panel.md)
+- [MenuActionItem 菜单动作项](./components/menu-action-item.md)
+- [MenuIdentityItem 菜单身份项](./components/menu-identity-item.md)
+- [MenuSection 菜单分组](./components/menu-section.md)
+- [AdaptiveTabs 自适应标签组](./components/adaptive-tabs.md)
+- [ExpansionPanel 展开面板](./components/expansion-panel.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)

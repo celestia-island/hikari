@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +26,20 @@ import { describe, expect, it } from "vitest";
 const stylesDir = dirname(fileURLToPath(import.meta.url));
 const srcDir = resolve(stylesDir, "..");
 
-const FREEZE_DURATION = "100000000s";
+/** Every spelling the freeze has ever shipped as (the `1e8s` form is the
+ *  same duration minified — guard both). */
+const FREEZE_SPELLINGS = ["100000000s", "1e8s"];
+
+/** A rule body counts as "frozen" when it carries the freeze duration on a
+ *  color/background transition. */
+function isFrozen(body: string): boolean {
+  return FREEZE_SPELLINGS.some((spelling) => body.includes(spelling));
+}
+
+/** The autofill STATES the freeze is allowed to live in — pseudo-class
+ *  forms, not a bare substring (a class that merely contains the word
+ *  "autofill", like `.promo-autofill-note`, must NOT pass). */
+const AUTOFILL_STATE = /:(-webkit-autofill|-internal-autofill-previewed|-internal-autofill-selected)/i;
 
 interface LeafRule {
   selector: string;
@@ -63,31 +76,56 @@ function sheetRules(relativePath: string): LeafRule[] {
   return leafRules(compile(file, { style: "expanded" }).css);
 }
 
-/** The containment sweep: a freeze may only ride an autofill selector. */
+/** The containment sweep: a freeze may only ride an autofill-state selector. */
 function expectFreezeContained(rules: LeafRule[], label: string, requireFreeze = true): void {
-  const frozen = rules.filter((rule) => rule.body.includes(FREEZE_DURATION));
+  const frozen = rules.filter((rule) => isFrozen(rule.body));
   if (requireFreeze) {
     expect(frozen.length, `${label}: the autofill freeze rules exist`).toBeGreaterThan(0);
   }
   for (const rule of frozen) {
     expect(
-      rule.selector.toLowerCase(),
+      rule.selector,
       `${label}: freeze outside an autofill state leaks into ${JSON.stringify(rule.selector)}`,
-    ).toContain("autofill");
+    ).toMatch(AUTOFILL_STATE);
   }
 }
 
 /** The positive anchor: an autofill block still carries the freeze. */
 function expectAutofillFreeze(rules: LeafRule[], selectorFragment: string, label: string): void {
   const hit = rules.find(
-    (rule) => rule.selector.toLowerCase().includes(selectorFragment) && rule.body.includes(FREEZE_DURATION),
+    (rule) => rule.selector.toLowerCase().includes(selectorFragment) && isFrozen(rule.body),
   );
   expect(hit, `${label}: no autofill rule ${selectorFragment} carries the freeze`).toBeDefined();
 }
 
+/** Every component + style sheet that could carry an input — the sweep is a
+ *  directory cursor, not a hand list, so a NEW sheet with the freeze is
+ *  scanned too (mirrors of these sheets are byte-guarded separately by
+ *  vue_mirror_drift_tests.rs). */
+function sweptSheets(): string[] {
+  const sheets: string[] = [];
+  for (const dir of ["components", "styles"]) {
+    for (const entry of readdirSync(resolve(srcDir, dir))) {
+      if (entry.endsWith(".scss") && !entry.startsWith("_")) {
+        sheets.push(`${dir}/${entry}`);
+      }
+    }
+  }
+  return sheets;
+}
+
 describe("input autofill freeze containment", () => {
+  // The sweep compiles ~40 small sheets; keep the shared parse one-shot.
+  const swept = new Map(sweptSheets().map((sheet) => [sheet, sheetRules(sheet)]));
+
+  it("no sheet carries the freeze outside an autofill state", () => {
+    for (const [sheet, rules] of swept) {
+      expectFreezeContained(rules, sheet, false);
+    }
+  });
+
   it("HkInput.scss keeps the freeze inside the autofill states", () => {
-    const rules = sheetRules("components/HkInput.scss");
+    const rules = swept.get("components/HkInput.scss")!;
     expectFreezeContained(rules, "HkInput");
     expectAutofillFreeze(rules, "hk-input-box input:-webkit-autofill", "HkInput");
     // The historical bug shape: the BASE field selector must not exist
@@ -97,24 +135,24 @@ describe("input autofill freeze containment", () => {
   });
 
   it("admin-tokens.scss keeps the auth-card freeze inside the autofill states", () => {
-    const rules = sheetRules("styles/admin-tokens.scss");
+    const rules = swept.get("styles/admin-tokens.scss")!;
     expectFreezeContained(rules, "admin-tokens");
     expectAutofillFreeze(rules, "s-auth-card input:-webkit-autofill", "admin-tokens");
     const base = rules.find((rule) => rule.selector.replace(/\s+/g, " ") === ".s-auth-card input:not(.hk-otp-cell)");
     expect(base, "the auth-card base input rule exists").toBeDefined();
-    expect(base!.body).not.toContain(FREEZE_DURATION);
+    expect(isFrozen(base!.body), "the auth-card base input rule must not freeze").toBe(false);
     expect(base!.body).not.toContain("transition:");
   });
 
   it("HkPasswordSurface.scss keeps the freeze scoped (already-correct shape, pinned)", () => {
-    expectFreezeContained(sheetRules("components/HkPasswordSurface.scss"), "HkPasswordSurface");
+    expectFreezeContained(swept.get("components/HkPasswordSurface.scss")!, "HkPasswordSurface");
   });
 
   it("HkOtpInput.scss keeps the freeze scoped", () => {
     // The OTP sheet pins autofill with a plain background override and
     // carries no frozen transition today; the sweep only guards against
     // one being introduced outside an autofill state.
-    expectFreezeContained(sheetRules("components/HkOtpInput.scss"), "HkOtpInput", false);
+    expectFreezeContained(swept.get("components/HkOtpInput.scss")!, "HkOtpInput", false);
   });
 
   it("field-autofill-overrides mixin emits the freeze only in autofill states", () => {

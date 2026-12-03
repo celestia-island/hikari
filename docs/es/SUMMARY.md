@@ -128,6 +128,21 @@
 - [Layout](./components/layout.md)
 - [Grid](./components/grid.md)
 
+## Navegación {icon=navigation}
+- [Breadcrumb](./components/breadcrumb.md)
+- [NavItem](./components/nav-item.md)
+- [NavSidebar](./components/nav-sidebar.md)
+- [Sidebar](./components/sidebar.md)
+- [SidebarRailToggle](./components/sidebar-rail-toggle.md)
+- [SidebarRailSwap](./components/sidebar-rail-swap.md)
+- [ModalBreadcrumb](./components/modal-breadcrumb.md)
+- [StepFlow](./components/step-flow.md)
+- [Timeline](./components/timeline.md)
+- [Stepper](./components/stepper.md)
+- [Anchor](./components/anchor.md)
+- [Breadcrumb (legacy)](./components/breadcrumb-legacy.md)
+- [Sidebar (legacy)](./components/sidebar-legacy.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile](./components/layer1/add_tile.md)
 - [Avatar](./components/layer1/avatar.md)

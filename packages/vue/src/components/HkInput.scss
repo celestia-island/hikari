@@ -166,9 +166,22 @@
   resize: none;
 }
 
+// The affix's type MUST match the field element's triple (the input
+// element itself is font-family inherit / font-size var(--text-base) /
+// line-height 1.5). Without this the affix text inherits along the OUTER
+// chain and renders in another family/size than the handle beside it
+// (2026-12-03 ayane report: the registration form's domain suffix did not
+// match the editable local part next to it). inherit here resolves inside
+// the hikari box, so both sides land on the same family. The triple lives
+// INSIDE the rule — HkInput.affix.test pins it there, and a doc comment
+// inside the braces would satisfy a toContain even with the real lines
+// deleted.
 .hk-input-affix {
   display: flex;
   align-items: center;
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: 1.5;
   color: color-mix(in srgb, rgb(var(--color-muted)) 70%, rgb(var(--color-background)));
   flex-shrink: 0;
   position: relative;

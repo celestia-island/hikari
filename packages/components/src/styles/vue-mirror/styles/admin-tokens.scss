@@ -1284,7 +1284,6 @@
 }
 
 .s-auth-card input:not(.hk-otp-cell) {
-  transition: color 100000000s step-end, background-color 100000000s step-end;
   appearance: none;
   -webkit-appearance: none;
   /* 0 radius here was always a visual no-op: the auth card's inputs are
@@ -1295,13 +1294,20 @@
   border-radius: 0;
 }
 
+/* The frozen autofill transition lives ONLY inside the autofill states
+   (same contract as HkInput.scss): hung on every field it pins the
+   painted color at the previous theme's value forever — black text on a
+   freshly dark surface after one theme switch. */
 .s-auth-card input:-webkit-autofill,
 .s-auth-card input:-webkit-autofill:hover,
 .s-auth-card input:-webkit-autofill:focus,
-.s-auth-card input:-webkit-autofill:active {
+.s-auth-card input:-webkit-autofill:active,
+.s-auth-card input:-internal-autofill-previewed,
+.s-auth-card input:-internal-autofill-selected {
   -webkit-text-fill-color: var(--hi-color-text-primary, #333) !important;
   -webkit-box-shadow: 0 0 0 1000px var(--hi-color-surface, #fff) inset !important;
   caret-color: var(--hi-color-text-primary, #333);
+  transition: color 100000000s step-end, background-color 100000000s step-end;
 }
 
 .s-auth-card input:-webkit-autofill::first-line {

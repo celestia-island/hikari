@@ -290,13 +290,17 @@
 }
 
 /* Autofill overrides */
-/* The finite duration (instead of `calc(infinity * 1s)`) keeps this sheet
+/* The frozen autofill transition lives ONLY inside the autofill states.
+   An earlier revision hung it on every field (the "fidelity" port moved it
+   out of this block): a 100000000s step-end transition never completes, so
+   the field's painted `color` stayed at the PREVIOUS theme's value after a
+   theme switch — black text on the freshly dark surface, for the typed
+   value and the native placeholder alike (::placeholder inherits this
+   color). Scoped to the autofill states it still pins Chrome's own
+   autofill/preview paint for exactly as long as that paint exists, while
+   an ordinary field follows the theme instantly.
+   The finite duration (instead of `calc(infinity * 1s)`) keeps this sheet
    compilable by the grass compiler the Rust form shares it with. */
-.hk-input-box input,
-.hk-input-box textarea {
-  transition: color 100000000s step-end, background-color 100000000s step-end;
-}
-
 .hk-input-box input:-webkit-autofill,
 .hk-input-box input:-webkit-autofill:hover,
 .hk-input-box input:-webkit-autofill:focus,
@@ -307,6 +311,7 @@
   -webkit-text-fill-color: rgb(var(--color-text)) !important;
   -webkit-box-shadow: 0 0 0 1000px rgb(var(--color-surface)) inset !important;
   caret-color: rgb(var(--color-text));
+  transition: color 100000000s step-end, background-color 100000000s step-end;
 }
 
 .hk-input-box input:-webkit-autofill::first-line,
@@ -317,10 +322,13 @@
 }
 
 .hk-input-box input:-internal-autofill-previewed,
-.hk-input-box input:-internal-autofill-selected {
+.hk-input-box input:-internal-autofill-selected,
+.hk-input-box textarea:-internal-autofill-previewed,
+.hk-input-box textarea:-internal-autofill-selected {
   -webkit-text-fill-color: rgb(var(--color-text)) !important;
   -webkit-box-shadow: 0 0 0 1000px rgb(var(--color-surface)) inset !important;
   caret-color: rgb(var(--color-text));
+  transition: color 100000000s step-end, background-color 100000000s step-end;
 }
 
 /* The password variant's right-edge affordance (hold-to-reveal eye /

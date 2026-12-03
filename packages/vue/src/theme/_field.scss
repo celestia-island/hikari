@@ -85,11 +85,10 @@
 }
 
 @mixin field-autofill-overrides($box-class) {
-  .#{$box-class} input,
-  .#{$box-class} textarea {
-    transition: color 100000000s step-end, background-color 100000000s step-end;
-  }
-
+  /* The frozen autofill transition lives ONLY inside the autofill states
+     (same contract as HkInput.scss): an unscoped copy pins the field's
+     painted color at the previous theme's value forever, so one theme
+     switch paints black text on the new dark surface. */
   .#{$box-class} input:-webkit-autofill,
   .#{$box-class} input:-webkit-autofill:hover,
   .#{$box-class} input:-webkit-autofill:focus,
@@ -100,6 +99,7 @@
     -webkit-text-fill-color: rgb(var(--color-text)) !important;
     -webkit-box-shadow: 0 0 0 1000px rgb(var(--color-surface)) inset !important;
     caret-color: rgb(var(--color-text));
+    transition: color 100000000s step-end, background-color 100000000s step-end;
   }
 
   .#{$box-class} input:-webkit-autofill::first-line,
@@ -110,9 +110,12 @@
   }
 
   .#{$box-class} input:-internal-autofill-previewed,
-  .#{$box-class} input:-internal-autofill-selected {
+  .#{$box-class} input:-internal-autofill-selected,
+  .#{$box-class} textarea:-internal-autofill-previewed,
+  .#{$box-class} textarea:-internal-autofill-selected {
     -webkit-text-fill-color: rgb(var(--color-text)) !important;
     -webkit-box-shadow: 0 0 0 1000px rgb(var(--color-surface)) inset !important;
     caret-color: rgb(var(--color-text));
+    transition: color 100000000s step-end, background-color 100000000s step-end;
   }
 }

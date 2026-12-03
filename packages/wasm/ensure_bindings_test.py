@@ -18,6 +18,9 @@ Four behaviours are pinned here, one mutation anchor each:
 * ``MUT:descriptor-excluded`` — ``component.toml`` and ``target/`` are outside
   the digest, so a descriptor pin refresh alone cannot flip a component to
   stale.
+* ``MUT:scripts-drop`` — the build-lane scripts (``build.py`` and the shared
+  modules) feed the digest: with the SCRIPTS loop removed, editing a build
+  script would no longer flip already-built components to stale.
 * ``MUT:stale-detected`` — ``stale()`` compares the recorded stamp against a
   fresh walk of the sources (an absent stamp counts as stale); removing the
   comparison leaves only the existence check.
@@ -142,6 +145,23 @@ def test_a_content_change_changes_the_digest(lane: Path) -> None:
     before = ensure.source_digest.digest(crate, wasm(lane))
     (crate / "src" / "lib.rs").write_bytes(b"pub fn run(new_shape: u32) {}\n")
     assert ensure.source_digest.digest(crate, wasm(lane)) != before
+
+
+def test_a_build_script_change_changes_the_digest(lane: Path) -> None:
+    # MUT:scripts-drop -- the SCRIPTS loop feeds build.py and the shared
+    # build-lane modules into the digest. With the loop removed the digest
+    # covers component sources only, this goes red, and editing a build
+    # script would no longer flip already-built components to stale —
+    # exactly the hole the loop exists to close.
+    script = wasm(lane) / "build.py"
+    before = ensure.source_digest.digest(wasm(lane) / "qr", wasm(lane))
+    script.write_bytes(b"# build.py with a changed transpile step\n")
+    changed = ensure.source_digest.digest(wasm(lane) / "qr", wasm(lane))
+    assert changed != before, "mutating a build-lane script must change the digest"
+    script.write_bytes(b"# build-lane script: build.py")  # the fixture's bytes
+    assert ensure.source_digest.digest(wasm(lane) / "qr", wasm(lane)) == before, (
+        "restoring the script must restore the digest"
+    )
 
 
 def test_the_descriptor_and_target_are_excluded(lane: Path) -> None:

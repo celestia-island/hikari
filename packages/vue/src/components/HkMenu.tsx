@@ -60,6 +60,21 @@ import "./HkMenu.scss";
  *     (HkAffixPicker) put their search here so a long catalog scrolls
  *     under the field instead of taking it along (2026-11-27 user report).
  * Cascade levels and mobile sub-sheets carry neither.
+ *
+ * One more slot seats host rows BETWEEN the built-in ones — popup
+ * variant, ROOT level, DATA-DRIVEN mode only:
+ *   - `before-item` — scoped, `({ key }) => VNode[]`, invoked right
+ *     before EACH root row renders with that row's `HkMenuItem.key`; its
+ *     nodes splice into the level as the row's IMMEDIATE predecessors —
+ *     bare (no wrapper, no divider), so the host supplies menu-row markup
+ *     itself and keys the splice on the row key it wants to precede.
+ *     HkAdminHeader's `user-menu-items` lands directly above the logout
+ *     row this way (the `footer` band sits BELOW logout — too late for an
+ *     account action). With no slot the level DOM is byte-identical.
+ *     Inert everywhere else: cascade levels and mobile sub-sheets are not
+ *     the root, the sidebar variant draws its rows through its own
+ *     renderers and never consults the hook, and in composition mode the
+ *     default slot draws its own rows (no item row to precede).
  */
 
 export interface HkMenuItem {
@@ -678,15 +693,32 @@ export default defineComponent({
       ) : null;
     }
 
+    /** One level's body: header slot → rows (or the consumer's
+     *  default-slot rows) → footer slot. On the ROOT level the
+     *  `before-item` slot splices the host's nodes in right before each
+     *  item row (see the component docs); the no-slot branch is the exact
+     *  statement it always was, so a host that passes no slot renders the
+     *  byte-identical level. */
     function renderLevelBody(level: number, list: HkMenuItem[]): VNode[] {
       const out: VNode[] = [];
       const head = level === 0 ? slots.header?.() ?? [] : [];
       const foot = level === 0 ? slots.footer?.() ?? [] : [];
+      // Root-only, like header/footer: cascade levels and mobile
+      // sub-sheets never see the host's splice hook.
+      const beforeItem = level === 0 ? slots["before-item"] : undefined;
       const headWrap = level === 0 ? slotWrapper("head", head) : null;
       const footWrap = slotWrapper("foot", foot);
       if (headWrap) out.push(headWrap);
       if (slots.default) {
         out.push(...slots.default());
+      } else if (beforeItem) {
+        const reserved = checkReserved(list);
+        for (const it of list) {
+          // BARE splice: the host's nodes land as the row's immediate
+          // predecessors — no wrapper, no divider (the host brings the
+          // menu-row markup itself).
+          out.push(...beforeItem({ key: it.key }), renderRow(it, level, reserved));
+        }
       } else {
         const reserved = checkReserved(list);
         out.push(...list.map((it) => renderRow(it, level, reserved)));

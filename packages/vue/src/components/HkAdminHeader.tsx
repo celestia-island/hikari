@@ -36,6 +36,21 @@ export interface HkAdminHeaderUserMenuExtraSlot {
 }
 
 /**
+ * Scoped payload of the `user-menu-items` slot — host-owned account rows
+ * the header seats IMMEDIATELY ABOVE the logout row, inside the dropdown's
+ * row run (no divider): account actions belong ahead of the destructive
+ * exit. `user-menu-extra` is the TAIL band BELOW logout — a change-password
+ * entry passed there reads as an afterthought under "Log out", which is
+ * where it sat while the tail was the only host carrier. Same payload shape
+ * as `user-menu-extra`: `close` dismisses the dropdown so a navigating entry
+ * leaves no orphaned menu behind. Both slots may be supplied at once and
+ * each keeps its own position.
+ */
+export interface HkAdminHeaderUserMenuItemsSlot {
+  close?: () => void;
+}
+
+/**
  * Scoped payload of the `locale-picker` slot — the host-owned locale
  * popup. When the slot is supplied, the menu's Language row becomes a
  * plain trigger for this popup (the built-in children cascade stands
@@ -59,8 +74,9 @@ export interface HkAdminHeaderLocalePickerSlot {
  * static site logo in place of the avatar identity trigger. The mark
  * is an identity, not a control: no href, no button semantics. On that
  * face the account machinery does not mount at all (ZERO ACCOUNT
- * SURFACE): `identity`, `user-menu-extra`, `avatar-modal` and
- * `locale-picker` have no carrier — they all live inside the dropdown.
+ * SURFACE): `identity`, `user-menu-extra`, `user-menu-items`,
+ * `avatar-modal` and `locale-picker` have no carrier — they all live
+ * inside the dropdown.
  * The drawer face never renders the mark — the avatar trigger is the
  * drawer's only opener there, and the drawer path stays untouched.
  * The host that swaps the identity trigger away mounts its own account
@@ -71,6 +87,11 @@ export interface HkAdminHeaderLocalePickerSlot {
  * `locale-picker` (host locale popup replacing the built-in cascade) were
  * consumed as of the L39 ruling-a revival (2026-11-20): the erp bodies
  * that had sat invisible since 0.55.241 now render.
+ *
+ * `user-menu-items` (host account rows seated directly above the logout
+ * row, through HkMenu's `before-item` splice) is the position that slot
+ * could never offer — the tail is below logout. It coexists with
+ * `user-menu-extra`; each keeps its own position.
  */
 export type HkAdminHeaderSlots = SlotsType<{
   brand?: () => VNode[];
@@ -80,6 +101,7 @@ export type HkAdminHeaderSlots = SlotsType<{
   "theme-toggle"?: () => VNode[];
   "avatar-modal"?: (params: HkAdminHeaderAvatarModalSlot) => VNode[];
   "user-menu-extra"?: (params: HkAdminHeaderUserMenuExtraSlot) => VNode[];
+  "user-menu-items"?: (params: HkAdminHeaderUserMenuItemsSlot) => VNode[];
   "locale-picker"?: (params: HkAdminHeaderLocalePickerSlot) => VNode[];
 }>;
 
@@ -169,10 +191,10 @@ export const HkAdminHeader = defineComponent({
      *  Contract, four clauses:
      *  - ZERO ACCOUNT SURFACE: the branded desktop face renders no
      *    account machinery at all — the avatar trigger does not render,
-     *    and the `identity` / `user-menu-extra` / `avatar-modal` /
-     *    `locale-picker` slots have NO carrier on this face (they all
-     *    live inside the dropdown, which is not mounted). A host that
-     *    needs an account face either does not opt into the brand
+     *    and the `identity` / `user-menu-extra` / `user-menu-items` /
+     *    `avatar-modal` / `locale-picker` slots have NO carrier on this
+     *    face (they all live inside the dropdown, which is not mounted).
+     *    A host that needs an account face either does not opt into the brand
      *    (its consumers keep today's header) or mounts its own entries
      *    in the actions wing — the house shape is a ghost HkIconButton
      *    sized on the page-chrome action ladder, NOT a second
@@ -250,9 +272,10 @@ export const HkAdminHeader = defineComponent({
     const brandMounted = computed(() => !!(slots.brand || props.brandSrc));
     // The branded DESKTOP face carries ZERO account machinery: the mark
     // replaces the trigger, so the dropdown (and every slot that lives
-    // inside it — identity, user-menu-extra, avatar-modal, locale-picker)
-    // has no carrier and does not mount at all. On every other face this
-    // is false and the header renders exactly as it always did.
+    // inside it — identity, user-menu-extra, user-menu-items,
+    // avatar-modal, locale-picker) has no carrier and does not mount at
+    // all. On every other face this is false and the header renders
+    // exactly as it always did.
     const brandedMenuFace = computed(
       () => brandMounted.value && props.avatarAction === "menu",
     );
@@ -465,8 +488,9 @@ export const HkAdminHeader = defineComponent({
         </div>
 
         {/* The account dropdown: NOT mounted on the branded desktop face
-         * (zero account surface — identity / user-menu-extra have no
-         * carrier there); every other face mounts it exactly as before.
+         * (zero account surface — identity / user-menu-extra /
+         * user-menu-items have no carrier there); every other face
+         * mounts it exactly as before.
          * In chrome mode it is a caption-band attachment — the header IS
          * the window titlebar there, so the panel must paint ABOVE it
          * (aboveChrome): the same exception the chat face's HeaderLeft
@@ -549,6 +573,27 @@ export const HkAdminHeader = defineComponent({
               slots["user-menu-extra"]?.({
                 close: () => { userMenuOpen.value = false; },
               }) ?? [],
+            /* Host-owned account rows, seated IMMEDIATELY above the
+             * logout row. HkMenu's `before-item` hook fires right before
+             * each root row; the `key === "logout"` guard narrows it to
+             * that one splice point, so the rows join the row run bare —
+             * no wrapper, no divider, DOM order = Tab order = visual
+             * order (the host rows are native buttons). The menu's
+             * pending-identity shape has no logout row and so no splice
+             * point either: host account rows wait for an identity like
+             * every built-in action row. Forwarded only while the host
+             * supplies the slot — a header without it hands the menu the
+             * exact slot set it always did. */
+            ...(slots["user-menu-items"]
+              ? {
+                  "before-item": ({ key }: { key: string }): VNode[] =>
+                    key === "logout"
+                      ? slots["user-menu-items"]?.({
+                          close: () => { userMenuOpen.value = false; },
+                        }) ?? []
+                      : [],
+                }
+              : {}),
           }}
           </HkMenu>
         )}

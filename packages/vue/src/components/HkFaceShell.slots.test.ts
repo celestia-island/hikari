@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import * as barrel from "../index";
 import { asIndexable } from "../utils/typing";
-import type { HkAdminHeaderAvatarModalSlot, HkAdminHeaderLocalePickerSlot, HkAdminHeaderSlots, HkAdminHeaderUserMenuExtraSlot, HkFaceShellHeaderSlot, HkFaceShellSidebarSlot, HkFaceShellSlots, HkFaceShellUserPanelSlot } from "../index";
+import type { HkAdminHeaderAvatarModalSlot, HkAdminHeaderLocalePickerSlot, HkAdminHeaderSlots, HkAdminHeaderUserMenuExtraSlot, HkAdminHeaderUserMenuItemsSlot, HkFaceShellHeaderSlot, HkFaceShellSidebarSlot, HkFaceShellSlots, HkFaceShellUserPanelSlot } from "../index";
 
 /**
  * The L39 slot-type contract pins. The exported slot types are what chest and
@@ -71,6 +71,15 @@ function headerActionsRelay(params: HkFaceShellHeaderSlot) {
   return actions ?? [];
 }
 
+/** erp AdminLayout shape: the user-menu-items destructure (the same
+ * single member as the tail slot; the change-password row calls it before
+ * opening its dialog). */
+function userMenuItemsBody(params: HkAdminHeaderUserMenuItemsSlot) {
+  const { close } = params;
+  close?.();
+  return { close };
+}
+
 describe("the public slot-type contract (L39)", () => {
   it("exports every slot type name from the barrel", () => {
     // Types are erased at runtime; the pin is the module-record presence of
@@ -127,6 +136,41 @@ describe("the public slot-type contract (L39)", () => {
     // A bare face shell's payload: the member is absent and the relay
     // degrades to an empty list.
     expect(headerActionsRelay(base)).toEqual([]);
+    // The rows-above-logout slot carries the same payload — `close` is
+    // its only member too, and a payload without it is still accepted.
+    // comment-gate-ok: a runtime smoke of the destructure only — the
+    // contract gate for this slot is vue-tsc (MUT:M10).
+    let itemsClosed = false;
+    const items = userMenuItemsBody({ close: () => { itemsClosed = true; } });
+    items.close?.();
+    expect(itemsClosed).toBe(true);
+    expect(userMenuItemsBody({})).toEqual({ close: undefined });
+  });
+
+  it("user-menu-items is an optional header slot with the close-only payload", () => {
+    // The compile-time legs bite through the COMPONENT's unwrapped slots
+    // type (the aggregate alias is a symbol-keyed container — see the
+    // brand-slot pin above); vue-tsc --noEmit on THIS file is the gate.
+    // MUT:M10 — all three legs go red when the barrel export, the slot
+    // declaration or the payload shape changes:
+    // - MEMBERSHIP: `HeaderSlots["user-menu-items"]` resolves only while
+    //   the slot stays declared on HkAdminHeaderSlots.
+    // - OPTIONAL: `undefined extends …` holds only while the slot keeps
+    //   its undefined member.
+    // - PAYLOAD: the parameter type must accept `{ close }` and `{}`, and
+    //   stay the tail slot's shape.
+    type HeaderSlots = InstanceType<typeof barrel.HkAdminHeader>["$slots"];
+    type ItemsPayload = Parameters<NonNullable<HeaderSlots["user-menu-items"]>>[0];
+    const itemsStaysOptional: undefined extends HeaderSlots["user-menu-items"] ? true : never = true;
+    expect(itemsStaysOptional).toBe(true);
+    const payloadAcceptsClose: ItemsPayload = { close: () => {} };
+    const payloadRequiresNothing: ItemsPayload = {};
+    const sameShapeAsTheTail: ItemsPayload = { close: () => {} } satisfies HkAdminHeaderUserMenuExtraSlot;
+    expect([
+      typeof payloadAcceptsClose.close,
+      payloadRequiresNothing.close,
+      typeof sameShapeAsTheTail.close,
+    ]).toEqual(["function", undefined, "function"]);
   });
 
   it("the aggregate slot types fit a defineComponent slots declaration", () => {

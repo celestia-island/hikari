@@ -17,6 +17,17 @@ interface MenuItemStub {
 // wiring row clicks to the select handler; the rest of hikari stays
 // real. The select handler reaches the stub through attrs (it is not
 // re-declared as an emit, which would strip it from props).
+//
+// The stub honours HkMenu's root-level `before-item` hook the same way
+// the real menu does (its nodes land right before each ROOT row; child
+// rows live in their own level upstream and never see it), so the
+// header's splice WIRING is observable here (comment-gate-ok: wiring
+// only — the real splice geometry is pinned by MUT:M1/M2/M6 in
+// HkMenu.test.ts and by the real-menu pins in
+// HkAdminHeader.userMenuItems.test.tsx). It mirrors the call
+// convention only — the real splice geometry is pinned in HkMenu.test.ts
+// and, with the real menu under this real header, in
+// HkAdminHeader.userMenuItems.test.tsx.
 vi.mock("./HkMenu", async () => {
   const { defineComponent, h } = await import("vue");
   const { asPropType } = await import("../utils/typing");
@@ -31,8 +42,12 @@ vi.mock("./HkMenu", async () => {
       return () => {
         if (!props.open) return null;
         const rows: ReturnType<typeof h>[] = [];
-        const flatten = (items: MenuItemStub[]) => {
-          for (const item of items ?? []) {
+        const beforeItem = slots["before-item"] as
+          | ((payload: { key: string }) => ReturnType<typeof h>[])
+          | undefined;
+        const flatten = (list: MenuItemStub[], root: boolean) => {
+          for (const item of list ?? []) {
+            if (root && beforeItem) rows.push(...beforeItem({ key: item.key }));
             rows.push(
               h(
                 "button",
@@ -49,11 +64,18 @@ vi.mock("./HkMenu", async () => {
                 item.label,
               ),
             );
-            if (item.children?.length) flatten(item.children);
+            if (item.children?.length) flatten(item.children, false);
           }
         };
-        flatten(props.items);
-        return h("div", { class: "menu-stub" }, [
+        flatten(props.items, true);
+        // The slot KEYS the header handed the menu, sorted — published as an
+        // attribute so a test can pin the slot SET itself (a carrier the
+        // header must not pass unasked), not only what the slots render.
+        const slotKeys = Object.keys(slots)
+          .filter((key) => !key.startsWith("_"))
+          .sort()
+          .join(" ");
+        return h("div", { class: "menu-stub", "data-slots": slotKeys }, [
           ...(slots.header?.() ?? []),
           ...rows,
           ...(slots.footer?.() ?? []),
@@ -78,7 +100,9 @@ import { HkAdminHeader } from "./HkAdminHeader";
  * - an empty identity renders the signing-in placeholder + the
  *   force-sign-out escape row;
  * - Language children carry checked state and emit localeSelect;
- * - the goToFrontend row sits directly above logout.
+ * - the goToFrontend row sits directly above logout;
+ * - host rows from `user-menu-items` sit between the built-in rows and
+ *   logout (the splice wiring), `user-menu-extra` rows stay in the tail.
  *
  * (Repo test convention: raw createApp + container queries, no
  * @vue/test-utils dependency.)
@@ -424,9 +448,14 @@ describe("HkAdminHeader brand slot (opt-in site mark)", () => {
     // The replacement clause, pinned end to end: identity props AND the
     // account carrier slots are ALL supplied, yet the branded header
     // exposes no account trigger, no popup, and none of the slot bodies
-    // — the dropdown (and identity / user-menu-extra / avatar-modal /
-    // locale-picker inside it) does not mount at all. This is the pin
-    // that keeps a future edit from "helpfully" wiring the menu back.
+    // — the dropdown (and identity / user-menu-extra / user-menu-items /
+    // avatar-modal / locale-picker inside it) does not mount at all
+    // (MUT:M4 — a host-supplied user-menu-items row renders, so the
+    // wiring exists; the branded face mounts no menu to carry it).
+    // This is the pin that keeps a future edit from "helpfully" wiring
+    // the menu back. comment-gate-ok: user-menu-items rides that existing
+    // pin — with no dropdown mounted there is no splice carrier, and
+    // wiring the menu back is already red on the `header button` line.
     const c = mount(headerNode({
       title: "Providers",
       username: "alice",
@@ -436,6 +465,7 @@ describe("HkAdminHeader brand slot (opt-in site mark)", () => {
     }, {
       identity: () => h("div", { class: "host-identity" }, "host identity"),
       "user-menu-extra": () => h("div", { class: "host-extra" }, "host extra"),
+      "user-menu-items": () => h("div", { class: "host-items" }, "host items"),
       "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
       "locale-picker": () => h("div", { class: "host-locale" }, "host locale"),
     }));
@@ -447,6 +477,7 @@ describe("HkAdminHeader brand slot (opt-in site mark)", () => {
     // ...and none of the account carrier slots render their bodies.
     expect(c.querySelector(".host-identity")).toBeNull();
     expect(c.querySelector(".host-extra")).toBeNull();
+    expect(c.querySelector(".host-items")).toBeNull();
     expect(c.querySelector(".host-modal")).toBeNull();
     expect(c.querySelector(".host-locale")).toBeNull();
     // The brand mark itself is the only thing the wing gained.
@@ -546,6 +577,108 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // orphaned menu behind.
     await click(rows[rows.length - 1]);
     expect(c.querySelector(".menu-stub")).toBeNull();
+  });
+
+  /** DOM order of the stub menu's rows = Tab order (every row is a native
+   *  button): a built-in row's key, or `#label` for a host row. */
+  const rowOrder = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLButtonElement>(".menu-stub button")].map(
+      (b) => b.dataset.key ?? `#${b.textContent}`,
+    );
+
+  const hostRow = (label: string, onClick?: () => void) =>
+    h("button", { class: "menu-stub-row host-item", type: "button", onClick }, label);
+
+  it("seats user-menu-items rows directly above logout, ahead of the user-menu-extra tail", async () => {
+    // MUT:M1 MUT:M2 MUT:M4: DOM order = Tab order = visual order — Avatar,
+    // Language, Account, <host rows>, Logout, <extra>. Host rows moved
+    // below logout (M1), repeated before every row (M2) or a dropped tail
+    // (M4) each change this list.
+    const c = mount(
+      headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
+        "user-menu-items": ({ close }: { close?: () => void }) => [
+          hostRow("Change password", () => close?.()),
+          hostRow("Account center", () => close?.()),
+        ],
+        "user-menu-extra": () => h("button", { class: "menu-stub-row extra-row", type: "button" }, "Host extra"),
+      }),
+    );
+    const menu = (await openMenu(c))!;
+    // The carrier: the menu receives `before-item` beside the two bands.
+    expect(menu.dataset.slots).toBe("before-item footer header");
+    expect(rowOrder(c)).toEqual([
+      "avatar",
+      "locale",
+      "locale:en",
+      "locale:zh-Hans",
+      "go-to-frontend",
+      "#Change password",
+      "#Account center",
+      "logout",
+      "#Host extra",
+    ]);
+    // The payload's close() dismisses the dropdown on either host row — a
+    // navigating entry leaves no orphaned menu behind. MUT:M3
+    await click(c.querySelector(".host-item"));
+    expect(c.querySelector(".menu-stub")).toBeNull();
+    await openMenu(c);
+    await click(c.querySelectorAll(".host-item")[1]);
+    expect(c.querySelector(".menu-stub")).toBeNull();
+  });
+
+  it("keeps logout the last row when only user-menu-items is supplied", async () => {
+    // MUT:M1 MUT:M2: host rows dropped below logout, or repeated before
+    // every row, both break this list.
+    const c = mount(headerNode({ logoutLabel: "Log out" }, {
+      "user-menu-items": () => hostRow("Change password"),
+    }));
+    await openMenu(c);
+    expect(rowOrder(c)).toEqual(["avatar", "#Change password", "logout"]);
+  });
+
+  it("renders the exact previous rows when user-menu-items is not supplied", async () => {
+    // NEGATIVE CONTROL: a header without the slot hands the menu what it
+    // always did — the same row list with no node in between.
+    // MUT:M12: a stray node on the no-slot path shows up in this shape.
+    const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }));
+    const menu = (await openMenu(c))!;
+    expect(menuRows(c).map((r) => r.dataset.key)).toEqual([
+      "avatar",
+      "locale",
+      "locale:en",
+      "locale:zh-Hans",
+      "go-to-frontend",
+      "logout",
+    ]);
+    expect([...menu.children].map((el) => el.className)).toEqual([
+      "s-user-header s-user-header--profile",
+      "menu-stub-row",
+      "menu-stub-row",
+      "menu-stub-row",
+      "menu-stub-row",
+      "menu-stub-row",
+      "menu-stub-row",
+    ]);
+    // The slot SET is the exact previous one too: `before-item` travels
+    // only with the host slot, so a header without it adds no carrier —
+    // an always-forwarded hook renders nothing, which is why the DOM
+    // controls above cannot see it. MUT:before-item-unconditional
+    expect(menu.dataset.slots).toBe("footer header");
+  });
+
+  it("renders no user-menu-items rows in the pending-identity menu", async () => {
+    // The splice is keyed on the logout ROW, not on "the last row": the
+    // pending menu holds only the force-sign-out escape, and a host
+    // account row must not appear above it — account rows wait for an
+    // identity like every built-in action row. MUT:M13
+    const c = mount(
+      headerNode(
+        { username: "", userEmail: "", signingInLabel: "Signing in…", onForceSignOut: () => {} },
+        { "user-menu-items": () => hostRow("Change password") },
+      ),
+    );
+    const menu = (await openMenu(c))!;
+    expect([...menu.querySelectorAll("button")].map((b) => b.dataset.key)).toEqual(["force-signout"]);
   });
 
   it("renders the locale-picker popup when the Language row is selected", async () => {

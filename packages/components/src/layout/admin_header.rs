@@ -53,6 +53,9 @@
 //               div.s-user-header-email {user_email}
 //               div.s-user-header-groups > span.hk-badge…  (mirrored Badge)
 //         div.hk-menu-level [role="menu"]
+//           … one run per item, in item order:
+//           ── item.key == "logout" && user_menu_items ──
+//           {user_menu_items}                         (host account rows)
 //           button.hk-menu-row [data-checked] [data-danger]
 //             span.hk-menu-check [data-on]             (reserved column)
 //             span.hk-menu-item-icon                   (Icon 16)
@@ -113,6 +116,13 @@
 //     (`props.onForceSignOut !== undefined`); here it is
 //     `on_force_sign_out.is_some()`, so a host that passes only a handler still
 //     gets the trigger.
+//   * Vue's scoped host-row slots are plain `Element`s here (a tairitsu slot
+//     is not a render function). `user_menu_items` mirrors Vue's
+//     `user-menu-items` — HkMenu's root-level `before-item` splice, which the
+//     header narrows to the `logout` row — with no `close` payload: the
+//     dropdown is CONTROLLED, so a host row closes it through
+//     `on_user_menu_change(false)`. Vue's `user-menu-extra` tail band (the
+//     `.hk-menu-slot--foot` wrapper under the rows) has no mirror yet.
 
 use hikari_i18n::t;
 use hikari_icons::{Icon, MdiIcon};
@@ -486,13 +496,29 @@ fn menu_row(
 /// One `hk-menu-level[role=menu]` with its rows (Vue: `levelSurface`). A branch
 /// row's children render as a nested level — the mirror has no cascade panel
 /// (see the file-header delta), so they stay in ONE surface.
-fn menu_level(items: &[AdminHeaderMenuItem], on_select: &Option<EventHandler<String>>) -> Element {
+///
+/// `user_menu_items` is the ROOT level's splice (Vue: HkMenu's `before-item`,
+/// narrowed by the header to the logout row): the host's rows land as the
+/// logout row's IMMEDIATE predecessors — bare, no wrapper and no divider.
+/// The pending-identity item list has no logout row and so no splice point.
+/// Nested levels pass `None`: the hook is root-only, as in Vue.
+fn menu_level(
+    items: &[AdminHeaderMenuItem],
+    user_menu_items: Option<&Element>,
+    on_select: &Option<EventHandler<String>>,
+) -> Element {
     let reserved = admin_header_check_reserved(items);
     let mut rows: Vec<VNode> = Vec::with_capacity(items.len());
     for item in items {
+        // The splice belongs to the logout row alone, so the host's rows
+        // are that row's IMMEDIATE predecessors — bare: no wrapper, no
+        // divider.
+        if let Some(host_items) = user_menu_items.filter(|_| item.key == "logout") {
+            rows.push(host_items.clone());
+        }
         rows.push(menu_row(item, reserved, on_select));
         if !item.children.is_empty() {
-            rows.push(menu_level(&item.children, on_select));
+            rows.push(menu_level(&item.children, None, on_select));
         }
     }
     rsx! {
@@ -649,6 +675,15 @@ pub struct AdminHeaderProps {
 
     /// Host-owned dropdown body; wins over the built-in rows.
     pub user_menu: Option<Element>,
+
+    /// Host-owned account rows seated directly above the logout row (Vue:
+    /// the `user-menu-items` slot, carried by HkMenu's `before-item`
+    /// splice). A tairitsu slot is an `Element`, so there is no `close`
+    /// payload here: a host row closes the CONTROLLED dropdown itself
+    /// through `on_user_menu_change(false)`. Inert while `user_menu` is set
+    /// (the host body replaces the built-in rows) and in the
+    /// pending-identity shape, which has no logout row to precede.
+    pub user_menu_items: Option<Element>,
 
     /// Hamburger pressed (Vue: the `hamburger` emit).
     pub on_hamburger: Option<EventHandler<()>>,
@@ -998,7 +1033,11 @@ pub fn AdminHeader(props: AdminHeaderProps) -> Element {
                         if let Some(custom) = &user_menu {
                             {custom.clone()}
                         } else {
-                            {menu_level(&menu_items, &select_handler)}
+                            {menu_level(
+                                &menu_items,
+                                props.user_menu_items.as_ref(),
+                                &select_handler,
+                            )}
                         }
                     }
                 }
@@ -1106,6 +1145,7 @@ mod tests {
         assert!(props.avatar_modal.is_none());
         assert!(props.menu_identity.is_none());
         assert!(props.user_menu.is_none());
+        assert!(props.user_menu_items.is_none());
         assert!(props.on_hamburger.is_none());
         assert!(props.on_avatar_click.is_none());
         assert!(props.on_user_menu_change.is_none());
@@ -1396,6 +1436,123 @@ mod tests {
         );
         // `data-checked` is presence-only: the unchecked locale rows omit it.
         assert!(!html.contains("data-checked=\"false\""), "{html}");
+    }
+
+    /// A host row the serialized DOM can be located by — the splice is a
+    /// POSITION claim, so its marker must be unique in the html.
+    fn host_menu_items() -> Element {
+        rsx! {
+            button {
+                "type": "button",
+                class: "hk-menu-row",
+                "data-host-item": "change-password",
+                span { class: "hk-menu-label", "Change password" }
+            }
+        }
+    }
+
+    /// The serialized markup of the FIRST `<button>` after the row that
+    /// contains `marker` — i.e. the element that directly follows that row.
+    /// Panics when anything but a button follows it: the splice is bare, so
+    /// no wrapper or divider may sit between two rows.
+    fn button_after<'a>(html: &'a str, marker: &str) -> &'a str {
+        let at = html
+            .find(marker)
+            .unwrap_or_else(|| panic!("{marker:?} missing: {html}"));
+        let after_row = html[at..]
+            .split_once("</button>")
+            .map(|(_, after)| after)
+            .unwrap_or_else(|| panic!("{marker:?} row does not close: {html}"));
+        assert!(
+            after_row.trim_start().starts_with("<button"),
+            "a button must directly follow {marker:?}: {after_row}"
+        );
+        after_row
+            .split_once("</button>")
+            .expect("that button closes")
+            .0
+    }
+
+    #[test]
+    fn admin_header_seats_user_menu_items_directly_above_logout() {
+        // Vue: HkMenu's root-level `before-item` splice, narrowed by the
+        // header to the logout row.
+        let html = AdminHeader(AdminHeaderProps {
+            username: "ada".to_string(),
+            user_email: "ada@example.test".to_string(),
+            locale_options: vec![locale("en")],
+            go_to_frontend_label: Some("Account".to_string()),
+            user_menu_open: true,
+            user_menu_items: Some(host_menu_items()),
+            ..Default::default()
+        })
+        .render_to_html();
+        // Document order is serialization order: the host row follows every
+        // built-in row above logout…
+        let frontend = html.find(">Account<").expect("the frontend row");
+        let host = html.find("data-host-item").expect("the host row");
+        let logout = html.find(">Logout<").expect("the logout row");
+        assert!(
+            frontend < host,
+            "the host row must follow the frontend row: {html}"
+        );
+        // …and lands BEFORE the logout row. MUT:M5 — spliced after the
+        // logout row, this assertion goes red.
+        assert!(
+            host < logout,
+            "the host row must precede the logout row: {html}"
+        );
+        // DIRECTLY above: the logout button is the very next element after
+        // the host row — a bare splice, no wrapper or divider between.
+        let next = button_after(&html, "data-host-item");
+        assert!(next.contains("data-danger=\"true\""), "{next}");
+        assert!(next.contains(">Logout<"), "{next}");
+
+        // Without the prop the level is exactly what it always was: no host
+        // row, and the logout row directly follows the frontend row again.
+        let bare = AdminHeader(AdminHeaderProps {
+            username: "ada".to_string(),
+            user_email: "ada@example.test".to_string(),
+            locale_options: vec![locale("en")],
+            go_to_frontend_label: Some("Account".to_string()),
+            user_menu_open: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!bare.contains("data-host-item"), "{bare}");
+        let next = button_after(&bare, ">Account<");
+        assert!(next.contains(">Logout<"), "{next}");
+
+        // The pending-identity shape has no logout row, so it has no splice
+        // point either: the escape row renders alone.
+        let pending = AdminHeader(AdminHeaderProps {
+            signing_in_label: Some("Restoring session…".to_string()),
+            user_menu_open: true,
+            user_menu_items: Some(host_menu_items()),
+            ..Default::default()
+        })
+        .render_to_html();
+        // The pending shape has no logout row, hence no splice point:
+        // keying the splice on the LAST row instead puts the host row here.
+        // MUT:M9
+        assert!(pending.contains("Sign out"), "{pending}");
+        assert!(!pending.contains("data-host-item"), "{pending}");
+
+        // A host dropdown body replaces the built-in rows entirely: there is
+        // no item row left to splice before.
+        let custom = AdminHeader(AdminHeaderProps {
+            username: "ada".to_string(),
+            user_menu_open: true,
+            user_menu: Some(rsx! {
+                div { "data-custom-body": "1", "custom" }
+            }),
+            user_menu_items: Some(host_menu_items()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(custom.contains("data-custom-body"), "{custom}");
+        assert!(!custom.contains("data-host-item"), "{custom}");
+        assert!(!custom.contains("hk-menu-level"), "{custom}");
     }
 
     #[test]

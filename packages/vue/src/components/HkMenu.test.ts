@@ -54,8 +54,9 @@ interface MountedMenu {
 
 interface MountOptions {
   props?: Record<string, unknown>;
-  /** Slots beyond the default HkMenu props — e.g. header/footer/default. */
-  slots?: Record<string, () => unknown>;
+  /** Slots beyond the default HkMenu props — header/footer/default and
+   *  the scoped ones (`before-item` takes the row key). */
+  slots?: Record<string, (...args: never[]) => unknown>;
 }
 
 /**
@@ -153,6 +154,17 @@ function rowByLabel(label: string): HTMLButtonElement | undefined {
 
 function checkCells(): Element[] {
   return Array.from(document.querySelectorAll(".hk-menu-check"));
+}
+
+/** Every child NODE of a level, comment anchors included, as `TAG.class` —
+ *  the shape a bare splice must leave untouched (a stray wrapper or a
+ *  fragment anchor shows up here even when no element gained a class). */
+function levelShape(level: Element): string[] {
+  return Array.from(level.childNodes).map((node) =>
+    node.nodeType === Node.ELEMENT_NODE
+      ? `${node.nodeName}.${(node as Element).getAttribute("class")}`
+      : node.nodeName,
+  );
 }
 
 async function settle(): Promise<void> {
@@ -560,6 +572,150 @@ describe("HkMenu slots", () => {
     expect(level.querySelectorAll(".hk-menu-row")).toHaveLength(0);
     expect(level.textContent).not.toContain("Language");
   });
+
+  /** Label-only rows: the byte-level control below stays independent of
+   *  icon glyph markup. */
+  const plainRows: HkMenuItem[] = [
+    { key: "a", label: "Alpha" },
+    { key: "b", label: "Beta" },
+  ];
+
+  /** The serialized level DOM of `plainRows` with no `before-item` slot,
+   *  byte for byte (the `<!---->` markers are Vue's placeholders for the
+   *  conditional icon / check / chevron cells of a label-only row).
+   *  MUT:M6 — any stray wrapper on the no-slot path changes this string. */
+  const PLAIN_LEVEL_HTML =
+    "<div class=\"hk-menu-level\" role=\"menu\">" +
+    "<button type=\"button\" class=\"hk-menu-row\"><!----><!----><!---->" +
+    "<span class=\"hk-menu-label\">Alpha</span><!----></button>" +
+    "<button type=\"button\" class=\"hk-menu-row\"><!----><!----><!---->" +
+    "<span class=\"hk-menu-label\">Beta</span><!----></button>" +
+    "</div>";
+
+  /** The level's child NODES with the fragment anchors every level
+   *  carries (the leading/trailing empty text nodes the compiled level
+   *  body renders between) stripped — they are pinned once, in
+   *  `FULL_LEVEL_SHAPE`, and left out of the shorter pins. */
+  const bareShape = (level: Element) => levelShape(level).filter((s) => s !== "#text");
+
+  /** The complete node shape of a level: the two fragment anchors plus
+   *  one node per child. */
+  const FULL_LEVEL_SHAPE = (nodes: string[]) => ["#text", ...nodes, "#text"];
+
+  it("renders the byte-identical level when no before-item is passed (negative control)", () => {
+    mountMenu(ref(true), plainRows);
+    const level = popouts()[0].querySelector(".hk-menu-level")!;
+    expect(level.outerHTML).toBe(PLAIN_LEVEL_HTML);
+    // Node-level too: two rows between the level's fragment anchors, no
+    // wrapper, no extra placeholder. MUT:M6
+    expect(levelShape(level)).toEqual(FULL_LEVEL_SHAPE(["BUTTON.hk-menu-row", "BUTTON.hk-menu-row"]));
+  });
+
+  it("leaves no trace for a before-item that renders nothing", () => {
+    // A slot body with no nodes must not cost a wrapper or a fragment
+    // anchor either: the level equals the no-slot bytes above.
+    // comment-gate-ok: the assertion is the same byte pin as
+    // PLAIN_LEVEL_HTML (MUT:M6), stated here for the empty-body path.
+    mountMenu(ref(true), plainRows, {}, { slots: { "before-item": () => [] } });
+    expect(popouts()[0].querySelector(".hk-menu-level")!.outerHTML).toBe(PLAIN_LEVEL_HTML);
+  });
+
+  it("before-item splices its nodes in right before each ROOT row, bare", async () => {
+    // MUT:M7 MUT:M8: the hook fires once per root row with that row's key
+    // and its nodes land as the row's IMMEDIATE predecessors. Splice them
+    // after the row instead, or let cascade levels see the hook, and the
+    // shape or the call log below changes.
+    const calls: string[] = [];
+    mountMenu(ref(true), items, {}, {
+      slots: {
+        ...slots,
+        "before-item": ({ key }: { key: string }) => {
+          calls.push(key);
+          // Two nodes for one row: the whole array lands before the row,
+          // in order.
+          return key === "logout"
+            ? [
+                h("i", { class: "host-before", "data-key": key }),
+                h("i", { class: "host-before", "data-key": `${key}-2` }),
+              ]
+            : [h("i", { class: "host-before", "data-key": key })];
+        },
+      },
+    });
+    // Payload: the row's own key, root rows only, in row order (the first
+    // render's log — later re-renders append the same keys again).
+    expect(calls.slice(0, 2)).toEqual(["lang", "logout"]);
+    const level = popouts()[0].querySelector(".hk-menu-level")!;
+    // head → (host, row) → (host, host, row) → foot, whole node shape.
+    expect(levelShape(level)).toEqual(FULL_LEVEL_SHAPE([
+      "DIV.hk-menu-slot hk-menu-slot--head",
+      "I.host-before",
+      "BUTTON.hk-menu-row",
+      "I.host-before",
+      "I.host-before",
+      "BUTTON.hk-menu-row",
+      "DIV.hk-menu-slot hk-menu-slot--foot",
+    ]));
+    const host = (key: string) => level.querySelector(`.host-before[data-key="${key}"]`);
+    expect(host("lang")!.nextElementSibling).toBe(rowByLabel("Language"));
+    expect(host("logout-2")!.nextElementSibling).toBe(rowByLabel("Log out"));
+    // BARE: the level gained no band beyond header/footer and no divider.
+    expect(level.querySelectorAll(".hk-menu-slot")).toHaveLength(2);
+    expect(level.querySelector("hr, .hk-menu-divider")).toBeNull();
+
+    // Root-only: opening the Language branch mounts a cascade level and the
+    // hook never fires for it — no child key reaches the log, no host node
+    // lands in the nested level. MUT:M6
+    rowByLabel("Language")!.click();
+    await settle();
+    expect(popouts()[1].querySelector(".host-before")).toBeNull();
+    expect(new Set(calls)).toEqual(new Set(["lang", "logout"]));
+  });
+
+  it("carries before-item into the root sheet only (mobile parity)", async () => {
+    window.innerWidth = 390;
+    mountMenu(ref(true), items, {}, {
+      slots: {
+        "before-item": ({ key }: { key: string }) => [h("i", { class: "host-before", "data-key": key })],
+      },
+    });
+    await settle();
+    // The root sheet is the root level: same splice, same bare shape.
+    // MUT:M7 MUT:M8: nodes landing after the row, or leaking into the
+    // sub-sheet below, both show up here.
+    expect(bareShape(sheets()[0].querySelector(".hk-menu-level")!)).toEqual([
+      "I.host-before",
+      "BUTTON.hk-menu-row",
+      "I.host-before",
+      "BUTTON.hk-menu-row",
+    ]);
+    // A pushed sub-sheet is a nested level: no splice there.
+    rowByLabel("Language")!.click();
+    await settle();
+    expect(sheets().length).toBe(2);
+    expect(sheets()[1].querySelector(".host-before")).toBeNull();
+  });
+
+  it("composition mode: before-item is inert beside a default slot", () => {
+    // Data-driven and composition modes are exclusive — the default slot
+    // draws its own rows, so there is no item row to precede and the hook
+    // is never consulted. MUT:M14: a splice that also fires in composition
+    // mode lands in the call log and in the level.
+    const calls: string[] = [];
+    mountMenu(ref(true), items, {}, {
+      slots: {
+        default: () => h("div", { class: "custom-row" }, "Custom Row"),
+        "before-item": ({ key }: { key: string }) => {
+          calls.push(key);
+          return [h("i", { class: "host-before" })];
+        },
+      },
+    });
+    const level = popouts()[0].querySelector(".hk-menu-level")!;
+    expect(level.querySelector(".custom-row")).toBeTruthy();
+    expect(level.querySelector(".host-before")).toBeNull();
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("HkMenu mobile sheets", () => {
@@ -761,6 +917,40 @@ describe("HkMenu sidebar variant", () => {
 
     const badge = container.querySelector(".hk-menu-sidebar-badge");
     expect(badge?.textContent).toBe("3");
+  });
+
+  it("never consults before-item: the splice hook is popup-only", () => {
+    // The sidebar draws its rows through its own renderers — the hook is
+    // root-level AND popup-variant only, so a host passing it here changes
+    // nothing. comment-gate-ok: the render path never calls
+    // renderLevelBody, so the composition-mode probe MUT:M7 is the nearest
+    // witness; the pin guards a future refactor from routing the sidebar
+    // through the hook.
+    const calls: string[] = [];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkMenu,
+          { variant: "sidebar", open: true, title: "Navigation", items: navItems },
+          {
+            "before-item": ({ key }: { key: string }) => {
+              calls.push(key);
+              return [h("i", { class: "host-before", "data-key": key })];
+            },
+          },
+        ),
+    });
+    mounts.push(app);
+    app.mount(container);
+    expect(calls).toEqual([]);
+    expect(container.querySelector(".host-before")).toBeNull();
+    // The nav itself is what it is without the slot: three rows, one
+    // collapsed group.
+    expect(container.querySelectorAll(".hk-menu-sidebar-row")).toHaveLength(3);
+    expect(container.querySelectorAll(".hk-menu-sidebar-group")).toHaveLength(1);
   });
 
   it("emits select on leaf rows and toggles groups without selecting", async () => {

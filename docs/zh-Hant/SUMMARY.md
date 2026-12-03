@@ -113,6 +113,21 @@
 - [SkeletonList](./components/skeleton-list.md)
 - [EmptyState](./components/empty-state.md)
 
+# 複合元件 {icon=blocks}
+## 捲動與版面 {icon=rows-3}
+- [ScrollContainer](./components/scroll-container.md)
+- [ScrollPin](./components/scroll-pin.md)
+- [ScrollProgressDock](./components/scroll-progress-dock.md)
+- [EdgeGlow](./components/edge-glow.md)
+- [Divider](./components/divider.md)
+- [SectionCard](./components/section-card.md)
+- [SectionHeader](./components/section-header.md)
+- [DockBar](./components/dock-bar.md)
+- [Waterfall](./components/waterfall.md)
+- [Masonry](./components/masonry.md)
+- [Layout](./components/layout.md)
+- [Grid](./components/grid.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile 虛線動作塊](./components/layer1/add_tile.md)
 - [Avatar 頭像](./components/layer1/avatar.md)

@@ -7,7 +7,7 @@ trois formes canoniques.
 
 ## Utilisation de base
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>Aucune source — ajoutez-en une pour commencer</HkAddTile>
 ```
 

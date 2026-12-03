@@ -28,7 +28,7 @@ rsx! {
 
 `HkEditableTable` 은 **`HkTable` 위에 조립한** 인라인 편집 셸입니다. 그리드, 헤더 리듬, 호버, 섹션 밴드, 구조는 `HkTable` 에 남고 셸은 편집 가능한 셀, 추가/삭제 어포던스, 행 단위 검증만 더합니다. 완전히 **제어**되는 컴포넌트로, 행 객체와 배열은 호스트가 소유하며 `add` / `remove(row, index)` 의도를 호스트가 직접 적용합니다. 셸은 행을 절대 변경하지 않으므로 실행 취소 스택이나 서버 초안이 가능합니다.
 
-```hikari:tsx
+```tsx
 <HkEditableTable
   columns={[
     { key: "tier", title: "요금제" },

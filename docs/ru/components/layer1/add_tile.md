@@ -6,7 +6,7 @@ HkAddTile — стандартная пунктирная плитка-приг�
 
 ## Базовое использование
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>Источников пока нет — добавьте первый</HkAddTile>
 ```
 

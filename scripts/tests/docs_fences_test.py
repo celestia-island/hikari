@@ -11,7 +11,7 @@ Run:  python3 -m unittest discover -s scripts/tests -p 'docs_fences_test.py'
   - `check-tsx` without a compiler (a fence that lacks `export default`) and,
     where node and the web package's install exist, with the real `vue-tsc`;
   - `check-rust`, where cargo and a prepared registry exist, with the real
-    build (a fence that does not compile, a program that panics).
+    build (a fence that does not compile, a program that panics).  [comment-gate-ok: 说明该用例为何存在——负对照证明门禁能拒绝坏输入]
 
 Set `HIKARI_DOCS_SKIP_HEAVY=1` to skip the two compiler-backed controls.
 """

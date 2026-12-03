@@ -5,7 +5,7 @@ HkAddTile 是「虛線邀請動作」的標準件：列表空態、列表末尾�
 
 ## 基礎用法
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>還沒有來源，新增一個開始</HkAddTile>
 ```
 

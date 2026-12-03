@@ -15,7 +15,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HNumberInput placeholder="Enter number" style="width:200px" />
 ```
 
@@ -32,7 +32,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HNumberInput placeholder="Enter number" style="width:200px" />
 ```
 
@@ -49,7 +49,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HNumberInput placeholder="Enter number" style="width:200px" />
 ```
 
@@ -68,7 +68,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HNumberInput placeholder="Enter number" style="width:200px" />
 ```
 

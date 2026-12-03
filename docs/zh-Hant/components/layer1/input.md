@@ -38,7 +38,7 @@ rsx! {
 
 輸入框會量測自身盒寬並**自動降級**：預留切換為每側只留實際落在該側的 affix，行、placeholder 與捲動視窗隨即拿回晶片旁的全部空間。文字的對齊語意保持置中——行會在已不對稱的內容盒裡重新置中，視覺上向被釋放的一側偏移；顯式 `align="start"` / `align="end"` 的幾何一字不動；判定隨每次尺寸變化重跑——抽屜拉寬後，同一欄位會自動回到對稱幾何。
 
-```hikari:tsx
+```tsx
 <!-- HInput 會丟棄呼叫方的 class/style：請給外層容器定寬——它才是輸入框量到的那個盒。 -->
 <div style="width:330px">
   <HInput placeholder="儲存庫 URL">
@@ -153,7 +153,7 @@ AnimationBuilder::new()
 
 輸入過程中**絕不重寫輸入框**：可見文字始終等於你鍵入的內容；規範化值在輸入時發出；顯示格式（千分位與幣種精度）只在**失焦**時套用；**聚焦**時再還原為可編輯文字。因此鍵入的 `1.5` 不會在打字過程中變成 `5`。
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="單價"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -178,7 +178,7 @@ AnimationBuilder::new()
 
 `HkCurrency` 是共享值型別：`{ code, symbol?, name?, decimals }`。配套工具函式從套件桶匯出，宿主無須掛載元件即可格式化金額：`formatMoney`、`parseMoney`、`canonicalMoneyText`、`currencyDisplayName`、`normalizeCurrency`、`isValidCurrency`、`currencySymbol`。
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -186,7 +186,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` 刻意與語系無關（千分位 `,`、小數點 `.`），因此格式化後的字串總能解析回同一個數；本地化的部分是幣種**名稱**——先取 `Intl.DisplayNames`，再取呼叫端的備援值，最後回落為代碼。
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="結算幣種"
   currencies={currencies}

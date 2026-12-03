@@ -15,7 +15,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HTag>Default</HTag>
 ```
 
@@ -28,7 +28,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HTag>Default</HTag>
 ```
 

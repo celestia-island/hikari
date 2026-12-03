@@ -6,7 +6,7 @@ HkAddTile는「점선으로 동작을 유도하는」표준 컴포넌트입니�
 
 ## 기본 사용법
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>소스가 없습니다. 하나 추가하여 시작</HkAddTile>
 ```
 

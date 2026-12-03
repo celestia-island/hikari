@@ -15,7 +15,7 @@
 
 ## 用法
 
-```hikari:tsx
+```tsx
 <HkDeleteGateWindow
   v-model:open="open"
   title="删除工作区"

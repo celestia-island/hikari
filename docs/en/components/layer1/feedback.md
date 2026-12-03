@@ -14,7 +14,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HAlert>Info message</HAlert>
 ```
 
@@ -28,7 +28,7 @@ rsx! {
         "Operation succeeded" }
 }
 ```
-```hikari:tsx
+```tsx
 <HAlert>Info message</HAlert>
 ```
 
@@ -44,6 +44,6 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HAlert>Info message</HAlert>
 ```

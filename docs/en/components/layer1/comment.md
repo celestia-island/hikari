@@ -16,7 +16,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HSpinner size="md" />
 ```
 

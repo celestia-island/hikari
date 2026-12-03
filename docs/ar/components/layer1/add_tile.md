@@ -6,7 +6,7 @@ HkAddTile هي البلاطة المنقّطة القياسية لدعوة إل�
 
 ## الاستخدام الأساسي
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>لا مصادر بعد — أضف واحداً للبدء</HkAddTile>
 ```
 

@@ -16,7 +16,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HBadge>Default</HBadge>
 ```
 
@@ -33,7 +33,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HBadge>Default</HBadge>
 ```
 
@@ -49,6 +49,6 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HBadge>Default</HBadge>
 ```

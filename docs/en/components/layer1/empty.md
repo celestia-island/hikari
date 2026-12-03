@@ -11,7 +11,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HEmptyState icon="inbox" title="No items" description="Nothing to show yet" />
 ```
 

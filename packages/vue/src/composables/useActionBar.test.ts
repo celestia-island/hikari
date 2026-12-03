@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, nextTick, ref } from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type Component } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +6,8 @@ import {
   PageActionSlot,
   provideActionBar,
   useActionBar,
+  useActionBarFooterCenter,
+  useActionBarHud,
   type ActionBarRegistration,
 } from "./useActionBar";
 
@@ -21,7 +23,10 @@ import {
  * - canonical slots render by rank regardless of registration order;
  *   customs stuff right-to-left (first-registered = rightmost);
  * - the identity guard keeps a leaving view's dispose from wiping the
- *   entering view's chrome (the crossfade instant).
+ *   entering view's chrome (the crossfade instant);
+ * - the HUD (left-wing readout) zone follows the centre slot's contract:
+ *   one renderer, replaced on re-registration, dropped with its scope —
+ *   read by a layout through the `useActionBarHud` has/render pair.
  */
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
@@ -64,22 +69,54 @@ function makeCenterView(tag: string) {
   });
 }
 
+function makeHudView(tag: string) {
+  return defineComponent({
+    name: `HudView-${tag}`,
+    setup() {
+      const bar = useActionBar();
+      bar.setHud(() => [h("span", { class: "reg-hud" }, tag)]);
+      return () => h("div", { class: `view-body view-${tag}` }, "view");
+    },
+  });
+}
+
 function makeLayout(views: () => unknown[]) {
   return defineComponent({
     name: "Layout",
     setup() {
-      const bar = provideActionBar();
+      const bar = useActionBar();
+      // The channel is `undefined` without a provider; under one the fixture
+      // needs it, so a missing export fails loudly here instead of quietly
+      // rendering an absent band (MUT:hud-channel-undefined).
+      const hud = useActionBarHud();
+      if (!hud) throw new Error("useActionBarHud must resolve under a provider");
       return () => [
         h("div", { class: "layout-actions" }, bar.actions.value.flatMap((r) => r())),
         views(),
         h("div", { class: "layout-center" }, bar.center.value?.() ?? []),
+        // The left-wing readout band, read through the same channel a
+        // layout consumes (has() decides whether the band exists at all).
+        hud.has() ? h("div", { class: "layout-hud" }, hud.render()) : null,
       ];
     },
   });
 }
 
+/** The HOST that owns the bar. Provide and inject cannot meet inside one
+ *  setup (inject walks the parent chain), so the host provides and the
+ *  layout below it consumes — the real HkAdminShell / HkFaceShell split. */
+function makeHost(inner: () => Component) {
+  return defineComponent({
+    name: "Host",
+    setup() {
+      provideActionBar();
+      return () => h(inner());
+    },
+  });
+}
+
 async function mountWithViews(views: () => unknown[]) {
-  const container = mountApp(() => h(makeLayout(views)));
+  const container = mountApp(() => h(makeHost(() => h(makeLayout(views)))));
   await nextTick();
   return container;
 }
@@ -245,6 +282,133 @@ describe("useActionBar", () => {
     await nextTick();
     expect(container.querySelector(".layout-center .reg-center")).toBeNull();
   });
+});
+
+/**
+ * The HUD zone (2026-12-03): the left-wing readout band. Same channel shape
+ * as the footer centre (`useActionBarFooterCenter`: a `has` / `render` pair
+ * read INSIDE the layout's render), one renderer instead of a list — a view
+ * owns its readout, and a later registration replaces it.
+ */
+describe("useActionBar hud zone", () => {
+  it("renders a descendant's registered hud readout in the layout's band", async () => {
+    // MUT:hud-not-delivered
+    const view = makeHudView("62 FPS");
+    const container = await mountWithViews(() => [h(view)]);
+    expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("62 FPS");
+    // The view body renders too — the readout mirrors, never replaces.
+    expect(container.querySelector(".view-body")).not.toBeNull();
+  });
+
+  it("mounts no hud band while nothing registers a readout", async () => {
+    // `has()` is what lets a layout leave the band OUT entirely instead of
+    // rendering an always-empty strip at the end of its left wing.
+    // MUT:hud-always-present
+    const bare = defineComponent({
+      name: "BareView",
+      setup: () => () => h("div", { class: "view-body" }, "view"),
+    });
+    const container = await mountWithViews(() => [h(bare)]);
+    expect(container.querySelector(".view-body")).not.toBeNull();
+    expect(container.querySelector(".layout-hud")).toBeNull();
+  });
+
+  it("lets a later registration REPLACE the hud readout (one per page)", async () => {
+    // The centre rule, inherited: the hud holds ONE renderer, so the page
+    // that registers last owns the band — two live views never interleave
+    // their readouts (that is not what a left-wing band shows).
+    // MUT:hud-additive
+    const showA = ref(true);
+    const showB = ref(true);
+    const viewA = makeHudView("A");
+    const viewB = makeHudView("B");
+    const container = await mountWithViews(() => [
+      showA.value ? h(viewA) : null,
+      showB.value ? h(viewB) : null,
+    ]);
+    expect(container.querySelectorAll(".layout-hud .reg-hud")).toHaveLength(1);
+    expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("B");
+  });
+
+  it("drops the hud readout when the registering view unmounts", async () => {
+    // Per-scope lifetime, exactly like the buttons and the centre group: a
+    // readout must never outlive the page that shows it.
+    // MUT:hud-dispose-dropped
+    const show = ref(true);
+    const view = makeHudView("62 FPS");
+    const container = await mountWithViews(() => (show.value ? [h(view)] : []));
+    expect(container.querySelector(".layout-hud .reg-hud")).not.toBeNull();
+
+    show.value = false;
+    await nextTick();
+    expect(container.querySelector(".layout-hud .reg-hud")).toBeNull();
+    expect(container.querySelector(".layout-hud")).toBeNull();
+  });
+
+  it("keeps the SURVIVING hud readout when an overlapped view unmounts (identity guard)", async () => {
+    // The crossfade instant again: the leaving view (A) disposes AFTER the
+    // entering one (B) took the band. An unconditional clear would blank
+    // the readout of the page that is actually arriving.
+    // MUT:hud-dispose-unconditional
+    const showA = ref(true);
+    const showB = ref(true);
+    const viewA = makeHudView("A");
+    const viewB = makeHudView("B");
+    const container = await mountWithViews(() => [
+      showA.value ? h(viewA) : null,
+      showB.value ? h(viewB) : null,
+    ]);
+    expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("B");
+
+    showA.value = false;
+    await nextTick();
+    expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("B");
+
+    showB.value = false;
+    await nextTick();
+    expect(container.querySelector(".layout-hud")).toBeNull();
+  });
+
+  it("is a silent no-op (and offers no channel) outside any layout provider", async () => {
+    // No provider: registering must neither throw nor render, and the
+    // layout-side channel reports itself ABSENT (`undefined`) so a shell
+    // keeps its band out of the tree rather than mounting an empty one.
+    // MUT:hud-no-provider-throws MUT:hud-channel-without-provider
+    const probe = defineComponent({
+      name: "HudWithoutProvider",
+      setup() {
+        useActionBar().setHud(() => [h("span", { class: "reg-hud" }, "62 FPS")]);
+        return () => h("div", { class: "view-body" }, useActionBarHud() ? "channel" : "no-channel");
+      },
+    });
+    const container = mountApp(() => h(probe));
+    await nextTick();
+    expect(container.querySelector(".view-body")?.textContent).toBe("no-channel");
+    expect(container.querySelector(".reg-hud")).toBeNull();
+  });
+
+  it("picks up a readout that registers AFTER the first render (the channel is a live dependency)", async () => {
+    // A late-mounting surface (a canvas registering its FPS tag once the
+    // engine has booted) lands its registration after the band's first
+    // render. `has()` is read INSIDE the layout's render, so that
+    // registration must repaint the band; a layout that cached the first
+    // (absent) answer would keep the band out of the tree forever.
+    // MUT:hud-read-once
+    // The registering surface is created ONCE, outside the render fn (the
+    // fixture rule above), and only its MOUNT is deferred — so the second
+    // render is the registration's, not a fresh component's.
+    const showReadout = ref(false);
+    const view = makeHudView("62 FPS");
+    const container = await mountWithViews(() => (showReadout.value ? [h(view)] : []));
+    expect(container.querySelector(".reg-hud")).toBeNull();
+    // The band's absent answer is committed before the flip below.
+    expect(container.querySelector(".layout-hud")).toBeNull();
+
+    showReadout.value = true;
+    await nextTick();
+    expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("62 FPS");
+  });
+
 });
 
 describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => {

@@ -48,7 +48,7 @@ rsx! { PortalRender {} }
   error[E0422]: cannot find struct, variant or union type `PortalRenderProps` in this scope
 ```
 
-Both were tried in a live example of this documentation workspace and both failed at compile time (no binary was produced). `PortalProvider` is usable only as a direct call — `PortalProvider(children_element)` — and `PortalRender` as `PortalRender(Some(signal))`, outside any `rsx!` block; neither call can stand as a fence's body, so this page carries no Rust example for them. Treat the code snippets below as call-site shapes, not live demos.
+Both were tried in a live example of this documentation workspace and both failed at compile time (no binary was produced): `rsx!` looks for a `<Name>Props` struct that the macro would have generated, and neither function declares one. `PortalProvider` cannot be called directly either — its parameter is a bare `Element`, while the macro rewrote the callable shape to a props struct that does not exist, so `PortalProvider(children_element)` fails with a type mismatch and `PortalProvider(PortalProviderProps { … })` with a missing-struct error. `PortalRender` is the one that does have a direct shape: `PortalRender(Some(signal))` compiles outside an `rsx!` block. Neither can stand as a fence's body, so this page carries no live Rust example; treat the snippets below as call-site shapes.
 
 ## Rendering the entries
 

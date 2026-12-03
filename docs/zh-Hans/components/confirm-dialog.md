@@ -197,7 +197,7 @@ rsx! {
 - 默认标签经 `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel` 本地化，所以不传标签的确认仍会以页面语言播报；自定义标签会悄悄替换掉那个回落，因此得自己翻译它。
 - **[D]** Rust 框架无条件写 `aria-label`，所以无标题的确认渲染出 `aria-label=""`，而不是像 Vue 那样干脆省掉这个属性。两种情况下对话框都是无名的——区别只在于属性在不在。
 - `loading` 期间取消按钮 `disabled`，✕ 根本不渲染——所以这个对话框是一个真正的死胡同，直到调用方清掉标志。务必让被等待的工作无论如何都把状态落定（失败时也置 `loading: false`，或关掉对话框），否则用户就被困在一个再也关不掉的 Escape 键上。
-- **[D]** 因为 Rust 的窗口控件调 `on_close` 而不是 `on_cancel`，一个只把「被关闭」映射到 `on_cancel` 的 Rust 宿主永远听不到键盘或遮罩方式的关闭。把 `on_close` 接到与 `on_cancel` 相同的处理器上，两种形态对键盘用户才等价。
+- **[D]** Rust 的窗口控件在键盘或遮罩关闭时走的是 `on_cancel`，但从不调用 `on_open_change(false)`，所以把 `on_open_change` 当成唯一关闭通道的宿主看不到它关闭。请用 `on_cancel` 处理关闭；如果还需要打开标志被翻转，这个组件给不了——那就用 `Modal` 自己搭。
 
 ## 相关组件
 

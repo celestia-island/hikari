@@ -111,9 +111,9 @@ rsx! {
 
 > **Rust 差异，源码里写明的。** store 是一个线程本地单例、被每个 `Toast` 宿主共享，所以两个挂载着的宿主渲染同一摞；样式表的 `hk-toast-enter/leave/move` 过渡类与离开几何钉位没有复刻（被移除的槽位在下次渲染时就不在了）；容器就地渲染——`position: fixed` 干活——并失去 overlay 根的层叠栅栏；`error` 用 `MdiIcon::Alert`、`success` 用 `MdiIcon::Check`，因为 lucide 的 `XCircle` / `CheckCircle` 没有打包的 MDI 孪生。
 
-> **Rust 陷阱——数字字面量。** 上面每一段交付的代码都用不带数字分隔符的写法拼出显式时长（`Some(30000)`），类型默认值也是这么读的（`error` / `warning` 30 秒，`success` / `info` 3 秒）。分组写法 `Some(30_000)` 在 `rsx!` 块里编不过：会在 `rsx!` 块处报 `error[E0308]: mismatched types`（块的值是 `()`，不是 `VNode`）。围栏里请让计数保持无分隔符。
+> **数字字面量。** 上面的示例用不带数字分隔符的写法拼出时长（`Some(30000)`），与类型默认值的读法一致（`error` / `warning` 30 秒，`success` / `info` 3 秒）。这是风格而非限制——`Some(30_000)` 这种分组写法也是普通 Rust，能正常编译。
 
-> **Rust 缺口。** `Toast` / `ToastItemView` 在 Rust 里不收 icon prop：`ToastItemViewProps` 是 `slot`、`displayed`、`on_remove`、`on_copy`。在 `rsx!` 块里传 `icon: …` 会以 `error[E0560]: struct 'hikari_components::ToastItemViewProps' has no field named 'icon'` 失败。在文档围栏里渲染 `Toast` 本身也编不过——在示例包装里它以 `error[E0422]: cannot find struct, variant or union type 'ToastProps' in this scope` 失败，prelude 并不导出那个 props 结构体。
+> **Rust 缺口。** `Toast` / `ToastItemView` 在 Rust 里不收 icon prop：`ToastItemViewProps` 是 `slot`、`displayed`、`on_remove`、`on_copy`。在 `rsx!` 块里传 `icon: …` 会以 `error[E0560]: struct 'hikari_components::ToastItemViewProps' has no field named 'icon'` 失败。渲染 `Toast` 本身是能编的——它会挂上线程本地 store 的容器并打印 store 里已有的内容（`Toast {}` 渲染出一个空的 `div.hk-toast-container`），这正是「宿主还没推送任何消息」时的诚实快照。
 
 ```hikari tsx
 import { ref, onMounted } from "vue";

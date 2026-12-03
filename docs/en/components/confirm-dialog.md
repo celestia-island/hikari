@@ -76,7 +76,7 @@ Both cards paint the same 24rem frame with its title bar and the footer pair. In
 **[D]** Vue and Rust disagree on what the window chrome means, and the Vue behaviour is the one the product needs:
 
 - **Vue** — `onModalUpdate` inspects the modal's request. `true` is relayed as `update:open`; `false` goes through `onCancel()`, which emits `cancel` **and** `update:open(false)`. So the ✕, an overlay press and Escape are all a **cancel**: a caller awaiting the answer settles, and the window comes down. This is deliberate — the earlier behaviour relayed the close as `update:open` alone, which left the dialog on screen and the caller's promise pending until unmount (2026-09-11 incident).
-- **Rust** — `on_close` is a **separate third channel**: the chrome calls `on_close` only. `on_cancel` is *not* emitted, and `on_open_change` is *not* called with `false`. A host that only wires `on_open_change` therefore sees a ✕ that looks like a no-op until it wires `on_close` as well.
+- **Rust** — the chrome's dismissal is routed **internally to the modal's `on_close`, which the mirror wires to the same handler as `on_cancel`**. So `on_cancel` fires, and `on_open_change` does *not* get `false`. `ConfirmDialogProps` exposes no `on_close` of its own; a host that listens only to `on_open_change` sees a ✕ that looks like a no-op until it also handles `on_cancel`.
 
 `loading` is mirrored honestly on both sides: `closable: false` on the modal, a disabled dismiss button, a busy confirm button. In Vue the ✕ is gone in that state, so the chrome path is closed off entirely.
 
@@ -201,7 +201,7 @@ A message-only confirmation with the default label pair: "Confirm" and "Cancel" 
 - The default labels are localized through `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel`, so a confirmation that passes no labels is still announced in the page's language; a custom label replaces that fallback silently, so translate it on your side.
 - **[D]** The Rust frame writes `aria-label` unconditionally, so an untitled confirmation renders `aria-label=""` rather than omitting the attribute as Vue does. Either way the dialog is unnamed — the difference is only whether the attribute is present.
 - While `loading`, the dismiss button is `disabled` and the ✕ is not rendered at all — so the dialog is a genuine dead end until the caller clears the flag. Make sure the awaited work always settles the state (`loading: false` on failure too, or close the dialog), otherwise the user is stuck with an Escape key that no longer closes.
-- **[D]** Because the Rust chrome calls `on_close` rather than `on_cancel`, a Rust host that maps "dismissed" to `on_cancel` only will never hear a keyboard or overlay dismissal. Wire `on_close` to the same handler as `on_cancel` to keep the two forms equivalent for a keyboard user.
+- **[D]** The Rust chrome reaches `on_cancel` for a keyboard or overlay dismissal but never calls `on_open_change(false)`, so a host that treats `on_open_change` as the single dismissal channel will not see it close. Handle `on_cancel` for dismissal; a host that needs the open flag flipped as well cannot get that from this component — build the dialog from `Modal` itself if the flag must be authoritative.
 
 ## Related components
 

@@ -48,7 +48,7 @@ rsx! { PortalRender {} }
   error[E0422]: cannot find struct, variant or union type `PortalRenderProps` in this scope
 ```
 
-两个都在这个文档工作区的一个实况示例里试过，两个都在编译期失败（没有产出二进制）。`PortalProvider` 只能作为直接调用使用——`PortalProvider(children_element)`——`PortalRender` 只能作为 `PortalRender(Some(signal))` 使用，都在任何 `rsx!` 块之外；这两个调用都立不住当围栏的主体，所以本页没有它们的 Rust 示例。把下面的代码片段当作调用点形状，而不是实况演示。
+两个都在这个文档工作区的一个实况示例里试过，两个都在编译期失败（没有产出二进制）：`rsx!` 会去找宏本该生成的 `<Name>Props` 结构体，而这两个函数都没有声明它。`PortalProvider` 也不能直接调用——它的参数是裸 `Element`，而宏把可调用的形状改成了一个并不存在的 props 结构体，所以 `PortalProvider(children_element)` 报类型不匹配、`PortalProvider(PortalProviderProps { … })` 报找不到结构体。`PortalRender` 是唯一有直接调用形状的那个：在 `rsx!` 块之外 `PortalRender(Some(signal))` 可以编译。两者都立不住当围栏的主体，所以本页没有活的 Rust 示例；下面的片断请当作调用形状看待。
 
 ## 渲染条目
 

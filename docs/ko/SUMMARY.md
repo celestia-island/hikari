@@ -178,6 +178,23 @@
 - [Pagination](./components/pagination.md)
 - [DragLayer (legacy)](./components/drag-layer.md)
 
+## 트리 {icon=list-tree}
+- [Tree](./components/tree.md)
+- [JsonTree](./components/json-tree.md)
+- [TreeNode (legacy)](./components/tree-node.md)
+- [Collapse (legacy)](./components/collapse.md)
+- [VirtualTree (legacy)](./components/virtual-tree.md)
+- [DragDropTree (legacy)](./components/drag-drop-tree.md)
+
+## 파일 및 복합 필드 {icon=file-input}
+- [File Field](./components/file-field.md)
+- [File Picker Field](./components/file-picker-field.md)
+- [File Browser Dialog](./components/file-browser-dialog.md)
+- [File Upload (legacy)](./components/file-upload.md)
+- [Slider Field](./components/slider-field.md)
+- [Localized Input](./components/localized-input.md)
+- [Image Preview](./components/image-preview.md)
+
 ## 대화상자와 서랍 {icon=panel-top-open}
 - [Modal](./components/modal.md)
 - [AdaptiveDialog](./components/adaptive-dialog.md)
@@ -204,6 +221,16 @@
 - [PersistentToastGroup](./components/persistent-toast-group.md)
 - [TouchHintBar](./components/touch-hint-bar.md)
 - [PortalProvider](./components/portal-provider.md)
+
+## 모션과 전환 {icon=sparkles}
+- [Crossfade](./components/crossfade.md)
+- [DirectionalSwap](./components/directional-swap.md)
+- [TransitionContainer](./components/transition-container.md)
+- [ListTransition](./components/list-transition.md)
+- [PhaseTransition](./components/phase-transition.md)
+- [PaneHolder](./components/pane-holder.md)
+- [Glow](./components/glow.md)
+- [Background](./components/background.md)
 
 # Legacy component pages {icon=history}
 - [추가 타일](./components/layer1/add_tile.md)

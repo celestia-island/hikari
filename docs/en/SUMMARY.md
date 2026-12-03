@@ -180,6 +180,23 @@
 - [Pagination](./components/pagination.md)
 - [DragLayer (legacy)](./components/drag-layer.md)
 
+## Trees {icon=list-tree}
+- [Tree](./components/tree.md)
+- [JsonTree](./components/json-tree.md)
+- [TreeNode (legacy)](./components/tree-node.md)
+- [Collapse (legacy)](./components/collapse.md)
+- [VirtualTree (legacy)](./components/virtual-tree.md)
+- [DragDropTree (legacy)](./components/drag-drop-tree.md)
+
+## File & Composite Fields {icon=file-input}
+- [File Field](./components/file-field.md)
+- [File Picker Field](./components/file-picker-field.md)
+- [File Browser Dialog](./components/file-browser-dialog.md)
+- [File Upload (legacy)](./components/file-upload.md)
+- [Slider Field](./components/slider-field.md)
+- [Localized Input](./components/localized-input.md)
+- [Image Preview](./components/image-preview.md)
+
 ## Dialogs & Drawers {icon=panel-top-open}
 - [Modal](./components/modal.md)
 - [AdaptiveDialog](./components/adaptive-dialog.md)
@@ -207,6 +224,16 @@
 - [TouchHintBar](./components/touch-hint-bar.md)
 - [PortalProvider](./components/portal-provider.md)
 
+## Motion & Transitions {icon=sparkles}
+- [Crossfade](./components/crossfade.md)
+- [DirectionalSwap](./components/directional-swap.md)
+- [TransitionContainer](./components/transition-container.md)
+- [ListTransition](./components/list-transition.md)
+- [PhaseTransition](./components/phase-transition.md)
+- [PaneHolder](./components/pane-holder.md)
+- [Glow](./components/glow.md)
+- [Background](./components/background.md)
+
 # Legacy component pages {icon=history}
 - [Display Components](./components/layer1/display.md)
 - [Empty](./components/layer1/empty.md)
@@ -220,7 +247,6 @@
 - [Navigation Components](./components/layer2/navigation.md)
 - [QRCode](./components/layer2/qrcode.md)
 - [Transfer](./components/layer2/transfer.md)
-- [Tree](./components/layer2/tree.md)
 - [Editor Components](./components/layer3/editor.md)
 - [Login Modes](./components/layer3/login-modes.md)
 - [Media Components](./components/layer3/media.md)

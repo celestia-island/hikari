@@ -10,7 +10,7 @@ component:
 
 # RowSelection 行多选
 
-`RowSelection` 是一处旧件迁移面：Rust crate 中单行的选择控件——一个视觉上隐藏的原生输入框，外面套一只手绘控件，由宿主的 `selected_keys` 决定勾选状态，并在按下时上报该行的键。它是选择列的逐行那一半；画每一行以及全选行的那一列是 [Selection](./selection.md)。
+`RowSelection` 是一处旧件迁移面：Rust crate 中单行的选择控件——一个本应被视觉隐藏的输入框（其类名目前没有任何样式表规则，详见「无障碍」）外面套一只手绘控件，由宿主的 `selected_keys` 决定勾选状态，并在按下时上报该行的键。它是选择列的逐行那一半；画每一行以及全选行的那一列是 [Selection](./selection.md)。
 
 新代码应当使用 `HkTable` 的 `selectable` 列，它为每行渲染一颗复选框及其全选表头，并通过 `v-model:selectedRows` 上报选中的行。与行完全无关的独立复选框是 `HkCheckbox`。
 
@@ -29,7 +29,7 @@ use hikari_components::prelude::*; // RowSelectionProps, rsx!, VNode
 
 ## 一颗复选框
 
-控件是 `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input`（样式表把它藏起来的原生输入框）→ `span.hk-row-selection-custom`，当 `row_key` 在 `selected_keys` 里时它会得到 `hk-row-selection-checked`。被勾选的复选框在那个 span 里加上对勾 SVG；未勾选的让它空着。
+控件是 `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input`（本应被样式表藏起来的输入框——该类名目前无规则）→ `span.hk-row-selection-custom`，当 `row_key` 在 `selected_keys` 里时它会得到 `hk-row-selection-checked`。被勾选的复选框在那个 span 里加上对勾 SVG；未勾选的让它空着。
 
 ```hikari rust
 rsx! {
@@ -46,7 +46,7 @@ rsx! {
 
 `selection_type: SelectionType::Radio` 把手绘控件换成一颗圆点：被选中的单选钮渲染 `span.hk-row-selection-radio-dot` 而不是对勾，并且每个实例共享 `name="hk-selection-radio-group"`，好让浏览器保持它们互斥。
 
-原生输入框本身无论哪种情况都按 `type="checkbox"` 发出。可见形状与共享的 `name` 来自 `selection_type`；输入框的类型并不跟随它。
+输入框发出的属性名是裸标识符 `r#type`（rsx 原样输出），因此 DOM 里根本没有 `type` 属性；可见形状与共享的 `name` 来自 `selection_type`，而「类型」并不跟随它——详见「无障碍」。
 
 ```hikari rust
 rsx! {
@@ -110,10 +110,11 @@ rsx! {
 
 ## 无障碍
 
-- 一个原生 `<input type="checkbox">` 承载状态与键盘操作；可见的盒子是一个兄弟 `span`，而 `<label>` 包住两者，所以按手绘的盒子会切换输入框，辅助技术读到一个带状态的复选框。
+- **这个输入框不是原生复选框。** 镜像把属性名写成裸标识符（`r#type`），rsx 原样输出：标记是 `<input checked="checked" name="" r#type="checkbox" class="hk-row-selection-input">`。DOM 里没有 `type` 属性，所以不会有任何东西把它播报成复选框；而本应隐藏盒子的类名（`hk-row-selection-input`）在任何样式表里都没有规则，于是这个无类型输入还会作为一个可见、未定位的字段渲染出来。此结论由实际渲染该组件验证。
+- 按手绘的盒子仍然会切换行，因为 `<label>` 同时包住输入与 span；状态本身是对的，错的只是它对外暴露的角色。
 - 输入框**没有可访问名**：没有 `<label for>`，label 内部没有文本，也没有 `aria-label`。它的名称是空的，所以行的文本必须提供含义——放在控件之外，如同示例所示。
 - 手绘的 span 是装饰（对勾字形或圆点），但它是一个没有 `aria-hidden` 的裸 `<span>`；没有任何东西把它标记为装饰。
-- 由于即使手绘形状是单选钮，原生输入框仍是 `type="checkbox"`，一个单选钮形状的行会被播报为复选框。凡是「从这些里挑一个」的含义重要之处，请改用真正的单选钮组（`HkRadioGroup`，或 `Selection` 的 `SelectionType::Radio`）。
+- 由于根本没有活的 `type` 属性，单选钮形状的行同样不会被播报成单选钮。凡是「从这些里挑一个」的含义重要之处，请使用宿主的 `HkRadioGroup`——`Selection` 的单选模式带着同一个缺失属性，无法替代它。
 - 没有任何东西在行上写 `aria-selected` 或 `aria-current`；选择状态只活在输入框里。
 
 ## 相关组件

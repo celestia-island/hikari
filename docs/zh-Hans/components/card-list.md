@@ -1,6 +1,6 @@
 ---
 title: CardList 卡片列表
-icon: list
+icon: layout-list
 component:
   layer: layer2
   group: tables-lists
@@ -34,7 +34,7 @@ Rust 形态是两个普通函数，`CardList(CardListProps { … })` 与 `ListRo
 
 `HkListRow` 是行的形状：`icon`（渲染为 `HkIconChip`）、`iconTone`（默认 `primary`，取自 `HkStatCard` 的调色板）、`title`、`subtitle`、用于主列中其余任何内容的默认插槽，以及一个钉在右侧边缘、用来放徽标、开关或小按钮的 `trailing` 插槽。每一部分都是可选的——只有标题的行是合法的，只有默认插槽的行就是自由形式的情形。
 
-行是**列表项，不是按钮**。当整行都要下钻时设 `clickable`：它加上 `tabindex="0"`、`hk-list-row-clickable` 类（光标、焦点与悬停契约），以及一个 `click` 事件——它在指针点击时触发，*也*在行自身获得焦点时按 Enter / Space 触发——从可聚焦子节点冒泡上来的按键不受它干预。在 Vue 形态里，尾部通道内的点击会停在自己的包装器上，所以该通道里的开关或删除按钮自己拥有这次按下，绝不会让行的下钻被触发两次；Rust 镜像没有这种尾部包装器，所以它的尾部控件会冒泡到行处理器。
+行是**列表项，不是按钮**。当整行都要下钻时设 `clickable`：它加上 `tabindex="0"`、`hk-list-row-clickable` 类（光标、焦点与悬停契约），以及一个 `click` 事件——它在指针点击时触发，*也*在行自身获得焦点时按 Enter / Space 触发——从可聚焦子节点冒泡上来的按键不受它干预。在 Vue 形态里，尾部通道内的点击会停在自己的包装器上，所以该通道里的开关或删除按钮自己拥有这次按下，绝不会让行的下钻被触发两次；Rust 镜像同样会包裹这条通道（`div.hk-list-row-trailing`，样式在卡片列表的样式表里），所以尾部控件在这里也与行处理器分离——[ListRow](./list-row.md) 记录了两种形态共享的行契约。
 
 ```hikari tsx
 import { HkCardList, HkListRow, HkBadge } from "@celestia-island/hikari";

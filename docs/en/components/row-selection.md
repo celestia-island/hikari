@@ -29,7 +29,7 @@ use hikari_components::prelude::*; // RowSelectionProps, rsx!, VNode
 
 ## One checkbox
 
-The control is `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input` (the native input the sheet keeps out of sight) → `span.hk-row-selection-custom`, which gets `hk-row-selection-checked` when `row_key` is in `selected_keys`. A checked checkbox adds the tick SVG inside that span; an unchecked one leaves it empty.
+The control is `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input` (the input the sheet would keep out of sight, if a stylesheet covered its class — see Accessibility) → `span.hk-row-selection-custom`, which gets `hk-row-selection-checked` when `row_key` is in `selected_keys`. A checked checkbox adds the tick SVG inside that span; an unchecked one leaves it empty.
 
 ```hikari rust
 rsx! {
@@ -110,10 +110,11 @@ rsx! {
 
 ## Accessibility
 
-- A native `<input type="checkbox">` carries the state and the key press; the visible box is a sibling `span`, and the `<label>` wraps both, so pressing the drawn box toggles the input and assistive technology reads a checkbox with its state.
+- **The input is not a native checkbox.** The mirror writes the attribute as a raw identifier (`r#type`), which rsx emits verbatim: the markup is `<input checked="checked" name="" r#type="checkbox" class="hk-row-selection-input">`. No `type` attribute reaches the DOM, so nothing announces a checkbox — and the class that would hide the box (`hk-row-selection-input`) has no rule in any sheet, so the untyped input also renders as a visible, unpositioned field. Verified by rendering the component.
+- Pressing the drawn box still toggles the row, because the `<label>` wraps both the input and the span; the state itself is correct, only its exposed role is not.
 - The input has **no accessible name**: there is no `<label for>`, no text inside the label, and no `aria-label`. Its name is empty, so the row's text has to supply the meaning — outside the control, as in the samples.
 - The drawn span is decorative (a tick glyph or a dot), but it is a bare `<span>` with no `aria-hidden`; nothing marks it as such.
-- Because the native input is `type="checkbox"` even when the drawn shape is a radio, a radio-shaped row is announced as a checkbox. Pass a real radio group (`HkRadioGroup`, or `Selection`'s `SelectionType::Radio`) wherever the "pick one of these" meaning matters.
+- Because there is no live `type` attribute at all, a radio-shaped row is not announced as a radio either. Host `HkRadioGroup` wherever the "pick one of these" meaning matters — `Selection`'s radio mode carries the same missing attribute and cannot stand in for one.
 - Nothing writes `aria-selected` or `aria-current` on the row; selection state lives only in the input.
 
 ## Related components

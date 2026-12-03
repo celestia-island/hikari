@@ -15,7 +15,7 @@ component:
 New code should not mount it next to a table. `HkTable` carries its own selection: `selectable` adds the leading checkbox column and its select-all header itself, and the chosen rows are reported through `v-model:selectedRows`. Selection over a grid of tiles rather than rows is `HkSelectionGrid` / `HkSelectionWaterfall`.
 
 - Reach for `Selection` while migrating a Rust page that renders this column beside its cells; on a new table use `HkTable`'s `selectable`.
-- Its per-row sibling is [RowSelection](./row-selection.md) — one self-drawn checkbox for one row, where `Selection` draws every row's native input for you.
+- Its per-row sibling is [RowSelection](./row-selection.md) — one self-drawn checkbox for one row, where `Selection` draws the input for every row itself — see the input defect under Accessibility before you rely on it.
 - A lone checkbox with a label is `HkCheckbox`; a filter value chip is [FilterChip](./filter-chip.md).
 
 ## Import
@@ -96,7 +96,9 @@ A snapshot is declarative and runs no handler, so an example only shows the stat
 
 ## Accessibility
 
-- The inputs are native `<input type="checkbox">` / `<input type="radio">` wrapped in `<label>`, so clicking the key text toggles them and a screen reader announces them as checkboxes / radios with the key as their name.
+- **The inputs never become native controls.** The mirror writes the attribute name as a raw identifier (`r#type`), which rsx emits verbatim, so the rendered markup is `<input name="" r#type="checkbox" class="hk-selection-checkbox">` — a `type` attribute never appears and the browser treats the element as a plain text input. Verified by rendering the component: three rows produce three such elements. Until the source writes a literal `"type"` key, do not describe these as checkboxes or radios, and give any real form a host-drawn control instead.
+- Because of that, the key text is clickable only through the `<label>` wrapper the mirror also emits — the click still toggles the row state, but assistive technology announces an untyped input, not a checkbox.
+- The select-all input has **no accessible name at all**
 - The select-all input has **no accessible name at all**: it sits in a `label` with no text, no `aria-label` and no `title`. A screen-reader user hears "checkbox" with nothing attached; give the column a real header cell with text (or a caption on the table) so the meaning is available.
 - There is no `aria-checked="mixed"` on the select-all input: the component tracks an "indeterminate" signal but never writes it to the DOM, so a partial selection is not announced.
 - Nothing is given a group role or a name, and the rows are plain `div`s: the column is not announced as a list, and the names of its rows are only read one by one.

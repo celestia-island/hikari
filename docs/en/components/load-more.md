@@ -11,7 +11,7 @@ component:
 
 # LoadMore
 
-`HkLoadMore` is the unified bottom indicator of a dynamically loaded list: a ruled strip with one control in the middle, and three states that share one height. `idle` is a ghost "Load more" button; `loading` is the same button wearing its own spinner; `end` replaces it with a muted sentence that carries the total. It exists so cruise panels, tables and feeds stop each inventing their own "there is more" line, and so the affordance does not jump when the state changes under the user's finger.
+`HkLoadMore` is the unified bottom indicator of a dynamically loaded list: a ruled strip with one control in the middle, and three states that share one height. `idle` is a ghost "Load more" button; `loading` is the same button wearing its own spinner; `end` replaces it with a muted sentence (a fixed string, no count in it) and keeps the counter beside it. It exists so cruise panels, tables and feeds stop each inventing their own "there is more" line, and so the affordance does not jump when the state changes under the user's finger.
 
 - This is the **indicator**, not the loader. It renders a control and emits `loadMore`; the page state, the request and the item list are yours.
 - The component that turns the indicator into a whole infinite-list tail — skeleton rows while a page is in flight, an invisible sentinel when scrolling decides instead of a button — is [InfiniteTail](./infinite-tail.md). That tail composes this component in its manual mode and in its `end` state, so the two pages describe the same strip from two sides.
@@ -35,7 +35,7 @@ The Rust form is a plain function, `LoadMore(LoadMoreProps { … })`; inside `rs
 
 The state is a prop, not internal: the component never decides to leave `idle`. `idle` renders a ghost `sm`-sized button with a chevron-down glyph and emits `loadMore` on press. `loading` renders the **same** button with its built-in spinner — no second spinner is swapped in, the affordance morphs in place and the strip keeps a stable height. `end` renders no button at all, just the end note, and the note is a `role="status"` region so the change is announced without stealing focus.
 
-`shown` and `total` are the delivered and full item counts. Both must be present for the counter to render — one alone is ignored rather than printed as `3 / undefined`. In the `end` state the counter stands down: the sentence already carries the number, and a second "19 / 19" beside it read as duplication.
+`shown` and `total` are the delivered and full item counts. Both must be present for the counter to render — one alone is ignored rather than printed as `3 / undefined`. In the `end` state the counter stays: the mirror's end sentence is a fixed string, so `19 / 19` renders beside it. Vue folds the total into the sentence instead (`[D]` — see the last section).
 
 ```hikari tsx
 import { HkLoadMore } from "@celestia-island/hikari";

@@ -12,10 +12,10 @@ component:
 
 `Selection` 是一处旧件迁移面：Rust crate 的选择列——由一组键构建的复选框（或单选钮）行列，加上顶部一行「全选」，它由宿主自己那份「所有可选键」的列表驱动。它只渲染这一列：没有表格、没有表头、没有数据行。
 
-新代码不该把它挂到表格旁边。`HkTable` 自带选择：`selectable` 自己加上前置复选框列与它的全选表头，选中的行通过 `v-model:selectedRows` 上报。选择作用在瓷贴网格而不是行上，是 [SelectionGrid](./selection-grid.md) / [SelectionWaterfall](./selection-waterfall.md)。
+新代码不该把它挂到表格旁边。`HkTable` 自带选择：`selectable` 自己加上前置复选框列与它的全选表头，选中的行通过 `v-model:selectedRows` 上报。选择作用在瓷贴网格而不是行上，是 `HkSelectionGrid` / `HkSelectionWaterfall`（尚未成页）。
 
 - 迁移一个把这一列渲染在单元格旁边的 Rust 页面时用它；新表格请用 `HkTable` 的 `selectable`。
-- 它的逐行兄弟是 [RowSelection](./row-selection.md)——一行一颗自己绘制的复选框，而 `Selection` 替你画出每一行的原生输入框。
+- 它的逐行兄弟是 [RowSelection](./row-selection.md)——一行一颗自己绘制的复选框，而 `Selection` 自己画出每一行的输入框——依赖它之前先看「无障碍」一节记录的输入框缺陷。
 - 带标签的孤立复选框是 `HkCheckbox`；筛选值芯片是 [FilterChip](./filter-chip.md)。
 
 ## 导入
@@ -96,7 +96,8 @@ rsx! {
 
 ## 无障碍
 
-- 输入框是包裹在 `<label>` 里的原生 `<input type="checkbox">` / `<input type="radio">`，所以点击键文本就能切换它们，屏幕阅读器把它们播报为以键为名称的复选框 / 单选钮。
+- **这些输入框永远成不了原生控件。** 镜像把属性名写成裸标识符（`r#type`），rsx 会原样输出，所以渲染出来是 `<input name="" r#type="checkbox" class="hk-selection-checkbox">`——`type` 属性从未出现，浏览器把它当普通文本输入。此结论由实际渲染该组件验证：三行产出三个这样的元素。在源码改写字面 `"type"` 键之前，不要把这里描述成复选框或单选钮；真实表单请让宿主自己绘制控件。
+- 也正因如此，键文本的可点击性只来自镜像同时发出的 `<label>` 包裹——点击仍会切换行状态，但辅助技术播报的是一个无类型输入，而不是复选框。
 - 全选输入框**根本没有可访问名**：它坐在一个没有文本、没有 `aria-label`、没有 `title` 的 `label` 里。屏幕阅读器用户听到的是一个空挂着的「checkbox」；请给这一列一个带文本的真正表头单元格（或给表加一个说明文字），好让含义可得。
 - 全选输入框上没有 `aria-checked="mixed"`：组件跟踪一个「不确定」信号，却从不把它写进 DOM，所以部分选中不会被播报。
 - 没有任何东西获得组角色或名称，各行都是普通 `div`：这一列不会被播报为列表，它的行名只能一行一行地读出。
@@ -107,5 +108,5 @@ rsx! {
 - `HkTable`——内置选择列（`selectable` + `v-model:selectedRows`）的 Vue 表格；是手工放置的 `Selection` 的替代品。
 - [RowSelection](./row-selection.md)——自行绘制的单行复选框。
 - [Cell](./cell.md)——坐在这列旁边的数据单元格。
-- [SelectionGrid](./selection-grid.md)——选择作用在瓷贴而不是表格行上。
+- `HkSelectionGrid`——选择作用在瓷贴而不是表格行上。
 - [Table](./table.md)——这一列当初为其编写的 Rust 表格的组件页。

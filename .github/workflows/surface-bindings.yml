@@ -1,0 +1,72 @@
+name: Surface Bindings
+
+# Narrow trunk lane: the generated TypeScript of `hikari-surface` must match
+# its Rust declarations on master.
+#
+# The workspace rule is that compile/test workflows run on
+# `workflow_dispatch` only, and the trigger gate (`_tools/ci_trigger_policy.py`,
+# R2) enforces it for every heavy stem. This workflow is the one ruling-backed
+# exception (user decision, 2026-12-03): it is a bindings reconciliation, not a
+# test lane — its name says what it does, it is the only file whose stem is
+# `surface-bindings` (outside HEAVY_STEMS), and it compiles one crate, not the
+# workspace. The exemption is registered in `_ledger/ci-state.md`, where the
+# measured rejection of the naive form ("test.yml: 编译/测试类 workflow 不允许
+# `push` 触发（R2）") is recorded; that measurement is why this lives in its own
+# workflow instead of as a `push` trigger bolted onto test.yml.
+#
+# The full suite stays manual: test.yml is untouched and still
+# `workflow_dispatch` only.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reconcile:
+    # Single, cheap job on purpose: it builds `hikari-surface` (serde,
+    # serde_json, ts-rs) and nothing else from the workspace, so a master push
+    # never pays for the component tree.
+    name: Reconcile generated bindings
+    runs-on: [self-hosted, linux, x64, local]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Cache cargo
+        # Same shape as the publish lane: the job only touches
+        # `hikari-surface`, so the cache key below is stable across pushes and
+        # a first run is a clean fetch rather than a partial one.
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.CARGO_HOME }}
+            target/
+          key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('Cargo.lock', 'packages/surface/Cargo.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-surface-bindings-
+
+      - name: Run the contract tests
+        # The `ts` feature turns every `#[ts(export)]` into an export test and
+        # keeps the cross-language checks (which read the committed bindings
+        # with `include_str!`) in the same run.
+        run: cargo test -p hikari-surface --lib --features ts
+
+      - name: Regenerate and diff the bindings
+        # A committed binding that lags its declaration — or a new type whose
+        # binding was never committed — fails here. The last check rejects a
+        # type exported without `export_to`, which would land `<TypeName>.ts`
+        # at the workspace root instead of the generated directory.
+        run: |
+          cargo test -p hikari-surface --lib --features ts export_bindings
+          git diff --exit-code --stat -- packages/vue/src/generated
+          test -z "$(git ls-files --others --exclude-standard -- packages/vue/src/generated)"
+          test -z "$(git ls-files --others --exclude-standard -- '*.ts')"

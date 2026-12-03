@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: v0.3.39
+          ref: v0.3.40
           path: lagrange
 
       - uses: pnpm/action-setup@v4
@@ -46,10 +46,27 @@ jobs:
 
       - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
       - run: pnpm --dir lagrange/packages/webui build:docs:all
+        env:
+          LAGRANGE_DOCS_SRC: ${{ github.workspace }}/docs
+      - name: Generate live-example deps
+        run: |
+          cat > "$GITHUB_WORKSPACE/live-deps.toml" <<'TOML'
+          [dependencies]
+          hikari-components = { path = "${{ github.workspace }}/packages/components" }
+          tairitsu-vdom = "^0.6"
+          tairitsu-hooks = "^0.6"
+          tairitsu-macros = "^0.6"
+          TOML
       - name: Build docs through the hikari webui lane
+        env:
+          LAGRANGE_LIVE_STRICT: "1"
+          LAGRANGE_LIVE_DEPS: ${{ github.workspace }}/live-deps.toml
+          LAGRANGE_LIVE_CACHE_DIR: ${{ runner.temp }}/lagrange-live-cache
+          LAGRANGE_WEBUI_DIR: ${{ github.workspace }}/lagrange/packages/webui
+          LAGRANGE_NODE_BIN: node
         run: >
           cd lagrange
-          && LAGRANGE_SKIP_LIVE=1 cargo run --release -- build
+          && cargo run --release -- build
           --src "$GITHUB_WORKSPACE/docs" --out "$GITHUB_WORKSPACE/_site"
 
       - uses: actions/upload-pages-artifact@v3

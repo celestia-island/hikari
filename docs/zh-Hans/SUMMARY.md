@@ -129,6 +129,21 @@
 - [Layout 布局](./components/layout.md)
 - [Grid 栅格](./components/grid.md)
 
+## 导航 {icon=navigation}
+- [Breadcrumb 面包屑](./components/breadcrumb.md)
+- [NavItem 导航项](./components/nav-item.md)
+- [NavSidebar 导航侧栏](./components/nav-sidebar.md)
+- [Sidebar 侧边栏](./components/sidebar.md)
+- [SidebarRailToggle 侧栏轨道开关](./components/sidebar-rail-toggle.md)
+- [SidebarRailSwap 侧栏轨道切换](./components/sidebar-rail-swap.md)
+- [ModalBreadcrumb 模态面包屑](./components/modal-breadcrumb.md)
+- [StepFlow 步骤流](./components/step-flow.md)
+- [Timeline 时间线](./components/timeline.md)
+- [Stepper 步骤条](./components/stepper.md)
+- [Anchor 锚点导航](./components/anchor.md)
+- [Breadcrumb 面包屑（旧件）](./components/breadcrumb-legacy.md)
+- [Sidebar 侧边栏（旧件）](./components/sidebar-legacy.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)
@@ -142,7 +157,6 @@
 - [Pagination 分页](./components/layer2/pagination.md)
 - [QRCode 二维码](./components/layer2/qrcode.md)
 - [Table 表格](./components/layer2/table.md)
-- [Timeline 时间线](./components/layer2/timeline.md)
 - [Transfer 穿梭框](./components/layer2/transfer.md)
 - [Tree 树形](./components/layer2/tree.md)
 - [Editor 编辑器组件](./components/layer3/editor.md)

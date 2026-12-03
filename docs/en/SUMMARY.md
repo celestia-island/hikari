@@ -130,6 +130,21 @@
 - [Layout](./components/layout.md)
 - [Grid](./components/grid.md)
 
+## Navigation {icon=navigation}
+- [Breadcrumb](./components/breadcrumb.md)
+- [NavItem](./components/nav-item.md)
+- [NavSidebar](./components/nav-sidebar.md)
+- [Sidebar](./components/sidebar.md)
+- [SidebarRailToggle](./components/sidebar-rail-toggle.md)
+- [SidebarRailSwap](./components/sidebar-rail-swap.md)
+- [ModalBreadcrumb](./components/modal-breadcrumb.md)
+- [StepFlow](./components/step-flow.md)
+- [Timeline](./components/timeline.md)
+- [Stepper](./components/stepper.md)
+- [Anchor](./components/anchor.md)
+- [Breadcrumb (legacy)](./components/breadcrumb-legacy.md)
+- [Sidebar (legacy)](./components/sidebar-legacy.md)
+
 # Legacy component pages {icon=history}
 - [Display Components](./components/layer1/display.md)
 - [Empty](./components/layer1/empty.md)
@@ -144,7 +159,6 @@
 - [Pagination](./components/layer2/pagination.md)
 - [QRCode](./components/layer2/qrcode.md)
 - [Table](./components/layer2/table.md)
-- [Timeline](./components/layer2/timeline.md)
 - [Transfer](./components/layer2/transfer.md)
 - [Tree](./components/layer2/tree.md)
 - [Editor Components](./components/layer3/editor.md)

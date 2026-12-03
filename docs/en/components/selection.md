@@ -10,7 +10,7 @@ component:
 
 # Selection
 
-`Selection` is a legacy migration surface: the Rust crate's selection column — a stack of checkbox (or radio) rows built from a list of keys, plus a "select all" row on top driven by the host's own list of every selectable key. It renders the column only: no table, no header, no rows of data.
+`Selection` is a legacy migration surface: the Rust crate's selection column — a stack of checkbox-shaped (or radio-shaped) rows built from a list of keys — the drawn shape is real, the native control is not; see Accessibility, plus a "select all" row on top driven by the host's own list of every selectable key. It renders the column only: no table, no header, no rows of data.
 
 New code should not mount it next to a table. `HkTable` carries its own selection: `selectable` adds the leading checkbox column and its select-all header itself, and the chosen rows are reported through `v-model:selectedRows`. Selection over a grid of tiles rather than rows is `HkSelectionGrid` / `HkSelectionWaterfall`.
 
@@ -98,8 +98,7 @@ A snapshot is declarative and runs no handler, so an example only shows the stat
 
 - **The inputs never become native controls.** The mirror writes the attribute name as a raw identifier (`r#type`), which rsx emits verbatim, so the rendered markup is `<input name="" r#type="checkbox" class="hk-selection-checkbox">` — a `type` attribute never appears and the browser treats the element as a plain text input. Verified by rendering the component: three rows produce three such elements. Until the source writes a literal `"type"` key, do not describe these as checkboxes or radios, and give any real form a host-drawn control instead.
 - Because of that, the key text is clickable only through the `<label>` wrapper the mirror also emits — the click still toggles the row state, but assistive technology announces an untyped input, not a checkbox.
-- The select-all input has **no accessible name at all**
-- The select-all input has **no accessible name at all**: it sits in a `label` with no text, no `aria-label` and no `title`. A screen-reader user hears "checkbox" with nothing attached; give the column a real header cell with text (or a caption on the table) so the meaning is available.
+- The select-all input has **no accessible name at all**: it sits in a `label` with no text, no `aria-label` and no `title`. A screen-reader user hears an unnamed field with nothing attached; give the column a real header cell with text (or a caption on the table) so the meaning is available.
 - There is no `aria-checked="mixed"` on the select-all input: the component tracks an "indeterminate" signal but never writes it to the DOM, so a partial selection is not announced.
 - Nothing is given a group role or a name, and the rows are plain `div`s: the column is not announced as a list, and the names of its rows are only read one by one.
 - Rows carry no `aria-selected` / `aria-current`; when the column sits inside a table, the row semantics come from the table, not from this component.

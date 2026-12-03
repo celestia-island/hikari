@@ -50,6 +50,8 @@ rsx! {
 
 `show_total` 前置一个 `div.hk-pagination-total`，以文本承载当前窗口；`show_size_changer` 前置一个 `div.hk-pagination-size-selector`，里面是一个 `select.hk-pagination-size-select`，其选项来自 `page_size_options`。改变尺寸会重算页数，并在页码溢出时钳制它，然后通过 `on_size_change` 上报。
 
+**镜像把上面两处当字面文本打印。** `div.hk-pagination-total` 渲染出的字符串是 `{_start}-{_end} of {total_items}`，每个尺寸选项渲染成 `{size} / page`——混合字符串被原样透传而不做插值，所以读者会看到花括号本身。跳转弹层里的 `Page 1 to {total_pages}` 一行同理，而且它只存在于已展开的省略号分支里，因此永远不会出现在快照中。
+
 省略号按钮不是死文本：它打开一个小弹层，里面有一个数字字段、一颗箭头按钮与一行「Page 1 to n」，确认后跳转。两个省略号锚点在每个实例内共享一份跳转状态，这正是 `instance_id` 存在的原因：两根条若用同一个（默认）id，会写出同样的两个 DOM id 并打开同一层——请给每根条自己的 id。
 
 ```hikari rust

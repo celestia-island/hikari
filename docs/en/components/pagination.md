@@ -50,6 +50,8 @@ rsx! {
 
 `show_total` prepends `div.hk-pagination-total` holding the current window as text; `show_size_changer` prepends `div.hk-pagination-size-selector` holding a `select.hk-pagination-size-select` whose options come from `page_size_options`. Changing the size recomputes the page count and clamps the page if it now overshoots, then reports through `on_size_change`.
 
+**The mirror prints two of those as literal text.** `div.hk-pagination-total` renders the string `{_start}-{_end} of {total_items}` and each size option renders `{size} / page` — a mixed string is passed through verbatim rather than interpolated, so a reader sees the braces. The same applies to the jump popover's `Page 1 to {total_pages}` line, which additionally only exists inside an open ellipsis branch and so never appears in a snapshot.
+
 An ellipsis button is not dead text: it opens a small popover with a number field, an arrow button and a "Page 1 to n" line, and jumps on confirm. The two ellipsis anchors share one jump state per instance, which is why `instance_id` exists: two bars with the same (default) id write the same two DOM ids and open the same layer — give each bar its own.
 
 ```hikari rust

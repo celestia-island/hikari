@@ -29,7 +29,7 @@ use hikari_components::prelude::*; // RowSelectionProps, rsx!, VNode
 
 ## 一颗复选框
 
-控件是 `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input`（本应被样式表藏起来的输入框——该类名目前无规则）→ `span.hk-row-selection-custom`，当 `row_key` 在 `selected_keys` 里时它会得到 `hk-row-selection-checked`。被勾选的复选框在那个 span 里加上对勾 SVG；未勾选的让它空着。
+控件是 `div.hk-row-selection` → `label.hk-row-selection-label` → `input.hk-row-selection-input`（本应被样式表藏起来的输入框——该类名目前无规则，详见「无障碍」）→ `span.hk-row-selection-custom`，当 `row_key` 在 `selected_keys` 里时它会得到 `hk-row-selection-checked`。被勾选的复选框在那个 span 里加上对勾 SVG；未勾选的让它空着。
 
 ```hikari rust
 rsx! {

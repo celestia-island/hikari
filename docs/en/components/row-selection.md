@@ -10,7 +10,7 @@ component:
 
 # RowSelection
 
-`RowSelection` is a legacy migration surface: one row's selection control for the Rust crate — a visually hidden native input under a hand-drawn control, checked from the host's `selected_keys` and reporting the row key on press. It is the per-row half of the selection column; the column that draws every row and the select-all row is [Selection](./selection.md).
+`RowSelection` is a legacy migration surface: one row's selection control for the Rust crate — an input the sheet would keep out of sight under a hand-drawn control (its class has no sheet rule today — see Accessibility), checked from the host's `selected_keys` and reporting the row key on press. It is the per-row half of the selection column; the column that draws every row and the select-all row is [Selection](./selection.md).
 
 New code should use `HkTable`'s `selectable` column, which renders one checkbox per row and its select-all header, and reports the chosen rows through `v-model:selectedRows`. A standalone checkbox that is not about rows at all is `HkCheckbox`.
 
@@ -46,7 +46,7 @@ rsx! {
 
 `selection_type: SelectionType::Radio` swaps the drawn control for a dot: a checked radio renders `span.hk-row-selection-radio-dot` instead of the tick, and every instance shares `name="hk-selection-radio-group"` so the browser keeps them mutually exclusive.
 
-The native input itself is emitted as `type="checkbox"` either way. The visible shape and the shared `name` come from `selection_type`; the input's type does not follow it.
+The input's attribute name is written as a raw identifier (`r#type`), so no `type` attribute ever reaches the DOM whatever the mode. The visible shape and the shared `name` come from `selection_type`; the "type" does not follow it — see Accessibility.
 
 ```hikari rust
 rsx! {

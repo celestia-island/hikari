@@ -182,7 +182,7 @@ The Rust channel is the same shape: `on_files` receives the next selection (a na
 
 Source defect worth knowing before you wire the trigger: the mirror's clear button is the shared `IconButton`, which renders its own `<button>`, and the `hk-file-clear` class is handed to that inner element. The clear affordance therefore arrives wrapped (`span.hk-icon-button-icon > .hk-file-clear`) instead of being the box's sibling button that Vue renders, so a `.hk-file-box > .hk-file-clear` rule of your own will not match it.
 
-A second, smaller one: the present-state markers are written as bare attributes, so the markup reads `data-filled="data-filled"` rather than Vue's boolean `data-filled` — attribute-presence selectors still match, but rules written against an exact value will not.
+A second, smaller one: the present-state markers are written as attribute **values** rather than bare booleans: the renderer writes the key into the value slot, so the markup reads `data-filled="data-filled"` where Vue writes a valueless `data-filled`. Presence selectors (`[data-filled]`) match either way; a rule written against a specific value does not.
 
 ## Accessibility
 
@@ -255,7 +255,3 @@ A second, smaller one: the present-state markers are written as bare attributes,
 | `on_pick` | `Option<EventHandler<()>>` | `None` | Fires on a trigger press: the host opens its picker / mounts the browser dialog (see the header delta; Vue opens one internally). |
 
 <!-- api:end -->
-
-## Related components
-
-- [HkSliderField](./slider-field.md) — a sibling page in the fields family with the same two-sided surface.

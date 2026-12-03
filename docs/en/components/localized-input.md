@@ -246,7 +246,7 @@ export default () => (
 );
 ```
 
-`[D]` The Rust channels are the same three writes (`oninput`, `on_translations_change`, `on_language_change`), plus the picker pass-throughs `picker_open` / `picker_query` / `picker_anchor` and their writers — the mirror cannot own the popup's state, so the host does. The mirror's tag × erases **immediately**: Vue's two-tap arm through `HkMessageBox` is opted out (`confirm_remove: false`), since no dialog service exists on this host. A host that wants the guard interposes its own on the erase edge.
+`[D]` The Rust channels are the same three writes (`oninput`, `on_translations_change`, `on_language_change`), plus the picker pass-throughs `picker_open` / `picker_query` / `picker_anchor` and their writers — the mirror cannot own the popup's state, so the host does. The mirror's tag × erases **immediately**: Vue's × opens a shared `HkMessageBox` confirmation whose Confirm button performs the erase, and that guard is opted out here (`confirm_remove: false`) because no dialog service exists on this host. A host that wants the guard interposes its own on the erase edge.
 
 Source defect worth knowing: the mirror hands `props.placeholder` to the base input as `Some(...)` unconditionally, but Vue's placeholder defaults to an empty string and the base field treats a true string as a real prompt. An unset Rust placeholder therefore wins over the base field's own copy instead of falling back to it — the same shape appears in the localized placeholder fallbacks elsewhere in the family.
 
@@ -255,7 +255,7 @@ Source defect worth knowing: the mirror hands `props.placeholder` to the base in
 - The field is the base input's own shell: the caption is a real `<label>` when `label` is passed, and the field keeps the base input's keyboard behaviour. The leading `Languages` glyph is `aria-hidden` and carries no text alternative — the chip is what names the language.
 - The chip is a button named by the i18n keys `hikari::localizedInput.chooseLanguage` ("Choose editing language") on both sides (`components.hk.localizedInput.*` in the crate bundle); the picker's search field is named "Add language" and its empty state reads "No matching language".
 - A tag's primary text is that language's current translation, and its accessible name carries the autonym and the locale code — so an unfilled language announces itself as "Not set" rather than vanishing.
-- `[D]` Vue's tag × opens a confirmation (first tap arms, second erases); the Rust mirror erases on the first press. Do not document the two-tap guard for Rust hosts, and supply your own if the loss is unacceptable.
+- `[D]` Vue's tag × opens a `HkMessageBox` confirmation — the press itself only asks, and the dialog's Confirm is what erases. The Rust mirror erases on that press with no dialog in between. Do not document the confirmation guard for Rust hosts, and supply your own if the loss is unacceptable.
 - `[D]` Focus is the host's job in Rust: Vue suppresses the chip's mousedown and refocuses the field after a pick, and follows `sourceLang` changes on watch; the mirror does neither (no element handles to focus, no local state to watch), so a host drives the `sourceLang` edge through `localized_input_switch`.
 - The picker popup mounts no scroll region of its own and participates in the shared stacking context in Vue; in Rust it inherits the picker mirror's documented deltas (no list transitions, no popup-manager band).
 

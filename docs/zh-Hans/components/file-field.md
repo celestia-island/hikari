@@ -182,7 +182,7 @@ Rust 那边的通道形状相同：`on_files` 收到下一份选中项（一次�
 
 接线之前值得知道的一处源码缺陷：镜像的清除按钮是共用的 `IconButton`，它自己会渲染一个 `<button>`，而 `hk-file-clear` 类被交给了那个内层元素。于是清除入口是多包了一层的（`span.hk-icon-button-icon > .hk-file-clear`），而不是 Vue 所渲染的、框的兄弟按钮，所以你自己写的 `.hk-file-box > .hk-file-clear` 规则匹配不到它。
 
-第二处小一点：当前状态标记被写成裸属性，所以标记读起来是 `data-filled="data-filled"`，而不是 Vue 的布尔写法 `data-filled`——按属性存在与否选择的选择器仍然匹配，但按精确值写的规则不会。
+第二处小一点：当前状态标记被写成属性的**值**而不是裸布尔：渲染器把键写进了值的位置，所以标记读起来是 `data-filled="data-filled"`，而 Vue 写的是无值的 `data-filled`。存在性选择器（`[data-filled]`）两种写法都能匹配；按特定值写的规则则不能。
 
 ## 无障碍
 
@@ -255,7 +255,3 @@ Rust 那边的通道形状相同：`on_files` 收到下一份选中项（一次�
 | `on_pick` | `Option<EventHandler<()>>` | `None` | Fires on a trigger press: the host opens its picker / mounts the browser dialog (see the header delta; Vue opens one internally). |
 
 <!-- api:end -->
-
-## 相关组件
-
-- [HkSliderField](./slider-field.md) —— fields 家族里的兄弟页面，同样是两侧对称的表面。

@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // TreeNodeProps, TreeNodeArrowProps, TreeNod
 
 ## 行本身，以及它自己保存的状态
 
-`TreeNode` 渲染的 `li` 带 `role="treeitem"`、`data-node-key`、`data-level`（永远是 `"0"`——见下面的缺陷说明），以及三个写成属性的 ARIA 字符串：`aria-expanded`（打开标记，叶子节点为 `"false"`）、`aria-selected` 和 `aria-disabled`。在拿到 `node_children` 时它还会加上 `hk-tree-node-parent`，并根据标记加上 `hk-tree-node-selected` / `hk-tree-node-disabled`。
+`TreeNode` 渲染的 `li` 带 `role="treeitem"`、`data-node-key`、`data-level`（永远是 `"0"`——见下面的缺陷说明），以及三个写成属性的 ARIA 字符串——渲染器会**用下划线**而不是连字符输出它们：`aria_expanded`（打开标记，叶子节点为 `"false"`）、`aria_selected` 和 `aria_disabled`，因此没有任何辅助技术会把它们当作 ARIA（见下面的缺陷说明）。在拿到 `node_children` 时它还会加上 `hk-tree-node-parent`，并根据标记加上 `hk-tree-node-selected` / `hk-tree-node-disabled`。
 
 **两处源码缺陷，在快照里原样保留：** 这三个属性是用**下划线**写的。`rsx!` 的属性位置不会把 snake_case 的键转换成连字符形式，所以标记里实际带的是 `aria_expanded` / `aria_selected` / `aria_disabled`，辅助技术不会读取它们——这个组件因此根本不播报任何状态。`TreeNodeArrow` 的 `aria_hidden` 有同样的问题（渲染出来是 `aria_hidden="true"`）。另外，`data-level` 是从 `usize` 经 `"data-level": level` 写出的，属性写入器对每个值都输出成**字符串下标**，即 `"0"`；真实深度仍然能到达缩进，因为 `level` 同时也以整数形式传给了 `TreeNodeContent`。这两点都不是本页能承诺的行为——请把两者都当作要在组件里修的 bug，而不是契约。
 

@@ -246,7 +246,7 @@ export default () => (
 );
 ```
 
-`[D]` Rust 一侧的通道还是同样三处写入（`oninput`、`on_translations_change`、`on_language_change`），外加挑选器的直通口 `picker_open` / `picker_query` / `picker_anchor` 及其写入器——镜像无法拥有浮层的状态，所以由宿主拥有。镜像的标签 × **立即**删除：Vue 经由 `HkMessageBox` 的两段式预压被关掉了（`confirm_remove: false`），因为这台宿主上并不存在对话框服务。想要这层保护的宿主，在删除这个边上自己插入。
+`[D]` Rust 一侧的通道还是同样三处写入（`oninput`、`on_translations_change`、`on_language_change`），外加挑选器的直通口 `picker_open` / `picker_query` / `picker_anchor` 及其写入器——镜像无法拥有浮层的状态，所以由宿主拥有。镜像的标签 × **立即**删除：Vue 的 × 会打开共享的 `HkMessageBox` 确认框，真正执行删除的是框里的 Confirm；这层保护在此被关掉（`confirm_remove: false`），因为这台宿主上没有对话框服务。想要这层保护的宿主，在删除这个边上自己插入。
 
 值得知道的源码缺陷：镜像无条件地把 `props.placeholder` 以 `Some(...)` 交给基础输入框，但 Vue 的 placeholder 默认是空字符串，而基础字段会把一个真字符串当作真实提示。因此一个未设置的 Rust placeholder 会盖过基础字段自己的文案，而不是回落到它——同一形状也出现在这一族其他地方的本地化 placeholder 回落里。
 
@@ -255,7 +255,7 @@ export default () => (
 - 字段就是基础输入框自己的外壳：传了 `label` 时说明文字是真正的 `<label>`，字段保留基础输入框的键盘行为。打头的 `Languages` 字形是 `aria-hidden` 的，也不带任何替代文本——给语言命名的正是芯片。
 - 芯片是一个按钮，名称来自 i18n 键 `hikari::localizedInput.chooseLanguage`（“Choose editing language”），两侧相同（crate 的 bundle 里是 `components.hk.localizedInput.*`）；挑选器的搜索框名称为“Add language”，它的空状态读作“No matching language”。
 - 标签的主文本是该语言当前的译文，它的可访问名同时携带自称名与语言代码——所以一个未填的语言会把自己播报为“Not set”，而不是凭空消失。
-- `[D]` Vue 的标签 × 会打开一次确认（第一次按下预压，第二次删除）；Rust 镜像第一次按下就删除。不要为 Rust 宿主记录两段式保护；如果这种丢失不可接受，请自己提供。
+- `[D]` Vue 的标签 × 会打开 `HkMessageBox` 确认框——按下本身只是提问，真正删除的是框里的 Confirm。Rust 镜像在这次按下上直接删除，中间没有对话框。不要为 Rust 宿主记录这层确认保护；如果这种丢失不可接受，请自己提供。
 - `[D]` 在 Rust 里焦点是宿主的活：Vue 会抑制芯片的 mousedown，并在拾取后重新聚焦字段，还会用 watch 跟随 `sourceLang` 的变化；镜像两件都不做（没有可聚焦的元素句柄，也没有可 watch 的本地状态），所以宿主通过 `localized_input_switch` 驱动 `sourceLang` 这个边。
 - 挑选器浮层本身不挂载自己的滚动区域，在 Vue 里参与共享的层叠上下文；在 Rust 里它继承挑选器镜像已记录的差异（没有列表过渡，也没有弹层管理器分带）。
 

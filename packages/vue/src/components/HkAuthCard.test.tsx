@@ -287,6 +287,16 @@ describe("HkAuthCard SCSS spacing contract", () => {
     expect(scss).not.toMatch(/\.s-auth-form:has\(\+ \.s-auth-methods\)/);
   });
 
+  it("guards a direct-child button against the container's column flex", () => {
+    // MUT:auth-form-btn-column — deleting the guard rule reddens this.
+    // 2026-12-03 ayane report: a registration card placed the HkButton
+    // directly under .s-auth-form; the container's flex-column stacked
+    // the loading ring above the label. The button keeps its OWN row.
+    const rule = /\.s-auth-form > \.hk-btn \{([^}]*)\}/.exec(scss)?.[1] ?? "";
+    expect(rule).toContain("display: inline-flex");
+    expect(rule).not.toContain("flex-direction: column");
+  });
+
   it("keeps the form's collapsed bottom padding feeding the footer band (sibling pin)", () => {
     // The form→footer distance is composed (8px form padding-bottom via
     // :has + the footer's own margin); losing the collapse would swap in
@@ -314,3 +324,4 @@ describe("HkAuthCard SCSS spacing contract", () => {
     expect(form!.contains(footer)).toBe(false);
   });
 });
+

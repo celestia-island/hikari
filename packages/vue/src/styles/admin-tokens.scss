@@ -1351,6 +1351,16 @@
   gap: var(--space-16, 1rem);
 }
 
+/* A BUTTON placed directly under .s-auth-form (a host building a compact
+ * form body without the inner form element — ayane's registration card,
+ * 2026-12-03) must keep its OWN row: the column above stacked the
+ * loading ring above the label. Specificity (0,2,0) beats `.s-auth-form
+ * > *` (0,1,0); `display` only — the column's gap does not apply to a
+ * single child. */
+.s-auth-form > .hk-btn {
+  display: inline-flex;
+}
+
 .s-auth-form .s-tabs,
 .s-auth-form .hk-tabs {
   margin-bottom: var(--space-12, 0.75rem);

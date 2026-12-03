@@ -18,6 +18,15 @@ import { describe, expect, it } from "vitest";
  * That regression shipped once (the "fidelity" port moved the freeze out
  * of the autofill block) and blackened every login field in the family.
  *
+ * Mutation anchors for the two claims above:
+ * MUT:freeze-leak — re-hanging the freeze on a base-state selector flips
+ *   the sweep and the HkInput/admin-tokens/mixin pins red (verified: the
+ *   historical shape turns `2 failed | 4 passed`);
+ * MUT:autofill-anchor-lost — dropping the freeze from an autofill block
+ *   turns the positive anchors red (`1 failed | 5 passed`);
+ * MUT:mixin-base-leak — the emitted mixin growing an unscoped base rule
+ *   turns the wrapper pin red (`1 failed | 5 passed`).
+ *
  * This pin walks the leaf rules of every sheet that carries the freeze and
  * fails the build if any freeze appears outside an autofill selector —
  * and, positively, that the autofill blocks still carry it (the anti-flash

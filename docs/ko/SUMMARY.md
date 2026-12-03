@@ -113,6 +113,21 @@
 - [SkeletonList](./components/skeleton-list.md)
 - [EmptyState](./components/empty-state.md)
 
+# 복합 컴포넌트 {icon=blocks}
+## 스크롤과 레이아웃 {icon=rows-3}
+- [ScrollContainer](./components/scroll-container.md)
+- [ScrollPin](./components/scroll-pin.md)
+- [ScrollProgressDock](./components/scroll-progress-dock.md)
+- [EdgeGlow](./components/edge-glow.md)
+- [Divider](./components/divider.md)
+- [SectionCard](./components/section-card.md)
+- [SectionHeader](./components/section-header.md)
+- [DockBar](./components/dock-bar.md)
+- [Waterfall](./components/waterfall.md)
+- [Masonry](./components/masonry.md)
+- [Layout](./components/layout.md)
+- [Grid](./components/grid.md)
+
 # Legacy component pages {icon=history}
 - [추가 타일](./components/layer1/add_tile.md)
 - [Avatar](./components/layer1/avatar.md)

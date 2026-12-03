@@ -397,6 +397,24 @@ def read_vue_component(source: str, path: Path, binding: str) -> VueApi:
             local = "default"
         calls.append((brace, close, local))
     chosen = [call for call in calls if call[2] == binding]
+    if not chosen and binding == "default":
+        # `export { default as HkX } from "./HkX"` in the barrel: the page
+        # documents HkX, but the module exports it NAMED and its default
+        # aliases the same local at the bottom (`export default HkX`). The
+        # module ships exactly one publicly exported component, so that one
+        # is the component — resolved by the module's own `export default
+        # <local>` alias, whatever the barrel chose to call it.
+        alias = next(
+            (
+                tokens[i + 2].text
+                for i in range(len(tokens) - 2)
+                if tokens[i].text == "export" and tokens[i + 1].text == "default" and tokens[i + 2].kind == "id"
+            ),
+            None,
+        )
+        aliased = [call for call in calls if alias is not None and call[2] == alias]
+        if len(aliased) == 1:
+            chosen = aliased
     if not chosen:
         if len(calls) == 1:
             chosen = calls

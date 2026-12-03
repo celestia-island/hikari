@@ -114,6 +114,21 @@
 - [SkeletonList 骨架列表](./components/skeleton-list.md)
 - [EmptyState 空状态](./components/empty-state.md)
 
+# 复合组件 {icon=blocks}
+## 滚动与布局 {icon=rows-3}
+- [ScrollContainer 滚动容器](./components/scroll-container.md)
+- [ScrollPin 滚动吸附](./components/scroll-pin.md)
+- [ScrollProgressDock 滚动进度停靠](./components/scroll-progress-dock.md)
+- [EdgeGlow 边缘光晕](./components/edge-glow.md)
+- [Divider 分隔线](./components/divider.md)
+- [SectionCard 分区卡片](./components/section-card.md)
+- [SectionHeader 分区页头](./components/section-header.md)
+- [DockBar 停靠栏](./components/dock-bar.md)
+- [Waterfall 瀑布流](./components/waterfall.md)
+- [Masonry 瀑布式排列](./components/masonry.md)
+- [Layout 布局](./components/layout.md)
+- [Grid 栅格](./components/grid.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)

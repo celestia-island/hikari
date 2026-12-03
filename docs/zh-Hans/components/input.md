@@ -238,6 +238,7 @@ rsx! {
 | `autocomplete` | `String` | `undefined` | — |
 | `rows` | `Number` | `3` | — |
 | `autoGrow` | `Boolean` | `false` | — |
+| `autoGrowMax` | `Number` | `undefined` | — |
 | `size` | <code>String as () =&gt; "sm" &#124; "md" &#124; "lg"</code> | `"md"` | — |
 | `hideLabel` | `Boolean` | `false` | — |
 | `variant` | <code>String as () =&gt; "text" &#124; "password" &#124; "number"</code> | `"text"` | — |

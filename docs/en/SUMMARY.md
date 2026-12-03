@@ -93,6 +93,18 @@
 - [QrCode](./components/qr-code.md)
 - [Comment](./components/comment.md)
 
+## Text & Icons {icon=type}
+- [Icon](./components/icon.md)
+- [Logo](./components/logo.md)
+- [Logo (legacy)](./components/logo-legacy.md)
+- [Kbd](./components/kbd.md)
+- [Label](./components/label.md)
+- [Quote](./components/quote.md)
+- [Typography](./components/typography.md)
+- [Arrow](./components/arrow.md)
+- [Link](./components/link.md)
+- [Image](./components/image.md)
+
 ## Feedback {icon=info}
 - [Alert](./components/alert.md)
 - [ProgressBar](./components/progress-bar.md)
@@ -108,7 +120,6 @@
 - [Empty](./components/layer1/empty.md)
 - [Feedback Components](./components/layer1/feedback.md)
 - [Form Components](./components/layer1/form.md)
-- [Image](./components/layer1/image.md)
 - [Cascader](./components/layer2/cascader.md)
 - [Data Components](./components/layer2/data.md)
 - [Delete Gate Window](./components/layer2/delete_gate_window.md)

@@ -91,6 +91,18 @@
 - [QrCode](./components/qr-code.md)
 - [Comment](./components/comment.md)
 
+## النص والأيقونات {icon=type}
+- [Icon](./components/icon.md)
+- [Logo](./components/logo.md)
+- [Logo (legacy)](./components/logo-legacy.md)
+- [Kbd](./components/kbd.md)
+- [Label](./components/label.md)
+- [Quote](./components/quote.md)
+- [Typography](./components/typography.md)
+- [Arrow](./components/arrow.md)
+- [Link](./components/link.md)
+- [Image](./components/image.md)
+
 ## التغذية الراجعة {icon=info}
 - [Alert](./components/alert.md)
 - [ProgressBar](./components/progress-bar.md)

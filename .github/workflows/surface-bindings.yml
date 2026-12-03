@@ -91,12 +91,13 @@ jobs:
 
       - name: Regenerate and diff the bindings
         # The previous step already ran the suite with `ts`, which renders and
-        # writes every binding, so by the time this step runs the regenerated
-        # files are on disk and the only work left is to compare them: the
-        # `export_bindings` filter below is a no-op by then (the export tests
-        # are already in the run above). It is kept as the standalone
-        # entry point — `cargo test … export_bindings` is what a person runs
-        # to regenerate the directory on its own.
+        # writes every binding, so by the time this step runs the export tests
+        # are idempotent: `export_bindings` below rewrites the same content
+        # that is already on disk (it is not a no-op — the tests still run and
+        # still write — it just cannot change anything unless the tree is
+        # stale). It is kept as the standalone entry point:
+        # `cargo test … export_bindings` is what a person runs to regenerate
+        # the directory on its own.
         #
         # Why the last check works, in two layers: `export_to` is anchored at
         # the workspace root by `.cargo/config.toml`, so a declaration that

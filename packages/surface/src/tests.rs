@@ -274,6 +274,17 @@ fn defaults_apply_when_optional_fields_are_absent() {
     };
     assert!(card.padded, "cards pad their body by default");
 
+    // The view twin must agree on that same default: a host built on the
+    // view shape (the generated TypeScript) and a Rust consumer of the wire
+    // shape must not read a different `padded` for the same node (M-C1).
+    let view: view::CardNodeView =
+        serde_json::from_value(json!({"id": "c", "children": [], "title": null}))
+            .expect("the view twin decodes a node without `padded`");
+    assert!(
+        view.padded,
+        "CardNodeView must default `padded` to true, like CardNode"
+    );
+
     let raw = json!({"kind": "trendChart", "id": "t"});
     let ComponentNode::TrendChart(chart) = serde_json::from_value(raw).unwrap() else {
         panic!("expected a trend chart");
@@ -909,8 +920,6 @@ const SOURCES: [&str; 4] = [
     SOURCE_DATA_REF,
 ];
 
-/// How many export attributes `source` carries.
-///
 /// How many export attributes `source` really carries.
 ///
 /// The marker is the clause `ts(export,` — a type that also derives `TS`
@@ -1502,211 +1511,8 @@ fn generated_content_matches_the_serde_shape() {
     // committed passes (a) and fails (b); a matching pair passes both. Before
     // R6 this test only looked at (b), so a Rust-side override with the
     // bindings left alone stayed green — it was reading frozen pre-edit text.
-    //
-    // `PatchData` is pinned just above rather than repeated here.
-    for (name, fragments) in [
-        (
-            Generated::SurfaceMessage,
-            &[
-                "\"type\": \"openSurface\"",
-                "\"type\": \"closeSurface\"",
-                "surfaceId: SurfaceId,",
-                "catalogRevision: string,",
-                "components: Array<ComponentNodeView>,",
-                "data: unknown,",
-            ][..],
-        ),
-        (
-            Generated::ComponentNode,
-            &[
-                "\"kind\": \"card\"",
-                "\"kind\": \"divider\"",
-                "& CardNode",
-                "& DividerNode",
-            ][..],
-        ),
-        (
-            Generated::ComponentNodeView,
-            &["& CardNodeView", "& DividerNodeView"][..],
-        ),
-        (
-            Generated::NodeFields,
-            &["id: string,", "children: Array<string>,"][..],
-        ),
-        (
-            Generated::ActionableNode,
-            &[
-                "id: string,",
-                "children: Array<string>,",
-                "action?: TypedAction | null,",
-            ][..],
-        ),
-        (
-            Generated::SurfaceId,
-            &["export type SurfaceId = string;"][..],
-        ),
-        (
-            Generated::RowNode,
-            &["gap: FlexGap,", "wrap: Wrap,", "align: Align,"][..],
-        ),
-        (
-            Generated::RowNodeView,
-            &["gap: FlexGap,", "wrap: Wrap,", "align: Align,"][..],
-        ),
-        (
-            Generated::CardNodeView,
-            &["title?: string,", "padded: boolean,"][..],
-        ),
-        // The wire nodes the views are twins of. Their props are pinned here
-        // too: a `ts(as)` on the wire type is what a view twin inherits, and
-        // the mechanical key check above cannot see a type change.
-        (
-            Generated::TrendChartNode,
-            &[
-                "pens: Array<TrendPen>,",
-                "height: string,",
-                "timeWindowMs: number,",
-                "showThresholds: boolean,",
-            ][..],
-        ),
-        (
-            Generated::TrendPoint,
-            &["time: number,", "value: number,"][..],
-        ),
-        (
-            Generated::ButtonNode,
-            &[
-                "id: string,",
-                "children: Array<string>,",
-                "action?: TypedAction | null,",
-                "label: string,",
-                "variant: ButtonVariant,",
-                "disabled: boolean,",
-            ][..],
-        ),
-        (
-            Generated::CardNode,
-            &["title?: string | null,", "padded: boolean,"][..],
-        ),
-        (
-            Generated::ColumnNode,
-            &["gap: FlexGap,", "align: Align,"][..],
-        ),
-        (
-            Generated::DividerNode,
-            &["id: string,", "children: Array<string>,"][..],
-        ),
-        (
-            Generated::StatCardNode,
-            &[
-                "label: string,",
-                "value: string,",
-                "tone: StatTone,",
-                "hint?: string | null,",
-                "unit?: string | null,",
-                "pct?: number | null,",
-            ][..],
-        ),
-        (
-            Generated::TagNode,
-            &["label: string,", "variant: TagVariant,"][..],
-        ),
-        (
-            Generated::PatchComponents,
-            &[
-                "surfaceId: SurfaceId,",
-                "upserts: Array<ComponentNode>,",
-                "removals: Array<string>,",
-            ][..],
-        ),
-        (
-            Generated::StatCardNodeView,
-            &[
-                "label: string,",
-                "value: string,",
-                "tone: StatTone,",
-                "hint?: string,",
-                "unit?: string,",
-                "pct?: number,",
-            ][..],
-        ),
-        (
-            Generated::TrendChartNodeView,
-            &[
-                "pens: Array<TrendPen>,",
-                "height: string,",
-                "timeWindowMs: number,",
-                "showThresholds: boolean,",
-            ][..],
-        ),
-        (
-            Generated::ButtonNodeView,
-            &[
-                "label: string,",
-                "variant: ButtonVariant,",
-                "disabled: boolean,",
-            ][..],
-        ),
-        (
-            Generated::TagNodeView,
-            &["label: string,", "variant: TagVariant,"][..],
-        ),
-        (
-            Generated::ColumnNodeView,
-            &["gap: FlexGap,", "align: Align,"][..],
-        ),
-        (
-            Generated::DividerNodeView,
-            &["id: string,", "children: Array<string>,"][..],
-        ),
-        (
-            Generated::TrendPen,
-            &[
-                "label: string,",
-                "data: Array<TrendPoint>,",
-                "thresholds?: TrendThresholds,",
-            ][..],
-        ),
-        (
-            Generated::TrendThresholds,
-            &["hh?: number,", "h?: number,", "l?: number,", "ll?: number,"][..],
-        ),
-        (
-            Generated::TypedAction,
-            &["event: string,", "context: { [key in string]: string },"][..],
-        ),
-        (
-            Generated::StatTone,
-            &[
-                "export type StatTone = \"success\" | \"warning\" | \"error\" | \"info\" | \"primary\" | \"muted\";",
-            ][..],
-        ),
-        (
-            Generated::ButtonVariant,
-            &[
-                "export type ButtonVariant = \"primary\" | \"secondary\" | \"ghost\" | \"danger\" | \"outline\";",
-            ][..],
-        ),
-        (
-            Generated::TagVariant,
-            &[
-                "export type TagVariant = \"default\" | \"primary\" | \"success\" | \"warning\" | \"danger\" | \"info\";",
-            ][..],
-        ),
-        (
-            Generated::Wrap,
-            &["export type Wrap = \"noWrap\" | \"wrap\" | \"wrapReverse\";"][..],
-        ),
-        (
-            Generated::Align,
-            &["export type Align = \"start\" | \"center\" | \"end\" | \"stretch\" | \"baseline\";"]
-                [..],
-        ),
-        (
-            Generated::FlexGap,
-            &["\"gap1\"", "\"gap8\"", "\"none\""][..],
-        ),
-    ] {
+    for name in ALL_GENERATED {
+        let fragments = fragments_for(name);
         for fragment in fragments {
             // (a) live rendering of the current Rust declaration
             let live = rendered(name);
@@ -1723,6 +1529,131 @@ fn generated_content_matches_the_serde_shape() {
                 name.file()
             );
         }
+    }
+}
+
+/// The hand-written signature fragments each binding must render.
+///
+/// Exhaustive on purpose: every `Generated` variant must name its fragments
+/// here, so adding a binding and forgetting to pin it is a compile error
+/// rather than a quietly thinner test. The R6 regression is what this is for:
+/// `PatchData` had drifted out of a slice-literal table and nothing failed.
+#[cfg(feature = "ts")]
+const fn fragments_for(name: Generated) -> &'static [&'static str] {
+    match name {
+        Generated::PatchData => &[
+            r#"surfaceId: SurfaceId,"#,
+            r#"set: Record<string, unknown>,"#,
+            r#"removals: Array<string>,"#,
+        ],
+        Generated::SurfaceMessage => &[
+            r#""type": "openSurface""#,
+            r#""type": "closeSurface""#,
+            r#"surfaceId: SurfaceId,"#,
+            r#"catalogRevision: string,"#,
+            r#"components: Array<ComponentNodeView>,"#,
+            r#"data: unknown,"#,
+        ],
+        Generated::ComponentNode => &[
+            r#""kind": "card""#,
+            r#""kind": "divider""#,
+            r#"& CardNode"#,
+            r#"& DividerNode"#,
+        ],
+        Generated::ComponentNodeView => &[r#"& CardNodeView"#, r#"& DividerNodeView"#],
+        Generated::NodeFields => &[r#"id: string,"#, r#"children: Array<string>,"#],
+        Generated::ActionableNode => &[
+            r#"id: string,"#,
+            r#"children: Array<string>,"#,
+            r#"action?: TypedAction | null,"#,
+        ],
+        Generated::SurfaceId => &[r#"export type SurfaceId = string;"#],
+        Generated::RowNode => &[r#"gap: FlexGap,"#, r#"wrap: Wrap,"#, r#"align: Align,"#],
+        Generated::RowNodeView => &[r#"gap: FlexGap,"#, r#"wrap: Wrap,"#, r#"align: Align,"#],
+        Generated::CardNodeView => &[r#"title?: string,"#, r#"padded: boolean,"#],
+        Generated::TrendChartNode => &[
+            r#"pens: Array<TrendPen>,"#,
+            r#"height: string,"#,
+            r#"timeWindowMs: number,"#,
+            r#"showThresholds: boolean,"#,
+        ],
+        Generated::TrendPoint => &[r#"time: number,"#, r#"value: number,"#],
+        Generated::ButtonNode => &[
+            r#"id: string,"#,
+            r#"children: Array<string>,"#,
+            r#"action?: TypedAction | null,"#,
+            r#"label: string,"#,
+            r#"variant: ButtonVariant,"#,
+            r#"disabled: boolean,"#,
+        ],
+        Generated::CardNode => &[r#"title?: string | null,"#, r#"padded: boolean,"#],
+        Generated::ColumnNode => &[r#"gap: FlexGap,"#, r#"align: Align,"#],
+        Generated::DividerNode => &[r#"id: string,"#, r#"children: Array<string>,"#],
+        Generated::StatCardNode => &[
+            r#"label: string,"#,
+            r#"value: string,"#,
+            r#"tone: StatTone,"#,
+            r#"hint?: string | null,"#,
+            r#"unit?: string | null,"#,
+            r#"pct?: number | null,"#,
+        ],
+        Generated::TagNode => &[r#"label: string,"#, r#"variant: TagVariant,"#],
+        Generated::PatchComponents => &[
+            r#"surfaceId: SurfaceId,"#,
+            r#"upserts: Array<ComponentNode>,"#,
+            r#"removals: Array<string>,"#,
+        ],
+        Generated::StatCardNodeView => &[
+            r#"label: string,"#,
+            r#"value: string,"#,
+            r#"tone: StatTone,"#,
+            r#"hint?: string,"#,
+            r#"unit?: string,"#,
+            r#"pct?: number,"#,
+        ],
+        Generated::TrendChartNodeView => &[
+            r#"pens: Array<TrendPen>,"#,
+            r#"height: string,"#,
+            r#"timeWindowMs: number,"#,
+            r#"showThresholds: boolean,"#,
+        ],
+        Generated::ButtonNodeView => &[
+            r#"label: string,"#,
+            r#"variant: ButtonVariant,"#,
+            r#"disabled: boolean,"#,
+        ],
+        Generated::TagNodeView => &[r#"label: string,"#, r#"variant: TagVariant,"#],
+        Generated::ColumnNodeView => &[r#"gap: FlexGap,"#, r#"align: Align,"#],
+        Generated::DividerNodeView => &[r#"id: string,"#, r#"children: Array<string>,"#],
+        Generated::TrendPen => &[
+            r#"label: string,"#,
+            r#"data: Array<TrendPoint>,"#,
+            r#"thresholds?: TrendThresholds,"#,
+        ],
+        Generated::TrendThresholds => &[
+            r#"hh?: number,"#,
+            r#"h?: number,"#,
+            r#"l?: number,"#,
+            r#"ll?: number,"#,
+        ],
+        Generated::TypedAction => &[
+            r#"event: string,"#,
+            r#"context: { [key in string]: string },"#,
+        ],
+        Generated::StatTone => &[
+            r#"export type StatTone = "success" | "warning" | "error" | "info" | "primary" | "muted";"#,
+        ],
+        Generated::ButtonVariant => &[
+            r#"export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "outline";"#,
+        ],
+        Generated::TagVariant => &[
+            r#"export type TagVariant = "default" | "primary" | "success" | "warning" | "danger" | "info";"#,
+        ],
+        Generated::Wrap => &[r#"export type Wrap = "noWrap" | "wrap" | "wrapReverse";"#],
+        Generated::Align => {
+            &[r#"export type Align = "start" | "center" | "end" | "stretch" | "baseline";"#]
+        }
+        Generated::FlexGap => &[r#""gap1""#, r#""gap8""#, r#""none""#],
     }
 }
 

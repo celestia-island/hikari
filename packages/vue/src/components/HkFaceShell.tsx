@@ -198,6 +198,22 @@ export interface HkFaceShellHeaderSlot {
    * (or drops) its centre group repaints the header that renders it.
    */
   center?: () => VNode[];
+  /**
+   * The RIGHT cluster — the page action bar: the VNodes of every action the
+   * mounted pages registered (`useActionBar().setActions`), already in slot
+   * order, for the header to render as its top-right group. `HkAdminHeader`
+   * takes this list verbatim as its `actions` prop.
+   *
+   * Supplied by the shell that PROVIDES the bar — `HkAdminShell`, which
+   * owns one and re-reads it on each of its own renders, so a page's
+   * registration repaints the header that shows it. A bare `HkFaceShell`
+   * provides no bar and leaves the field ABSENT: a face whose host owns its
+   * chrome reads its own bar instead. A consumer therefore relays it as
+   * `actions ?? []`, and the optionality is the type-level mirror of the
+   * runtime pins in HkFaceShell.test.tsx ("actions" present under
+   * HkAdminShell, absent under HkFaceShell).
+   */
+  actions?: VNode[];
 }
 
 /**

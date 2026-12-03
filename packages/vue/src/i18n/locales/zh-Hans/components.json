@@ -443,5 +443,6 @@
   "hikari::scrollProgress.jumpTitle": "跳转到指定行",
   "hikari::scrollProgress.jumpGo": "跳转",
   "hikari::scrollProgress.jumpRowLabel": "行号",
-  "hikari::scrollProgress.jumpSliderLabel": "滚动位置"
+  "hikari::scrollProgress.jumpSliderLabel": "滚动位置",
+  "hikari::pageActions.refresh": "刷新"
 }

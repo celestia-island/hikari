@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "행으로 이동",
   "hikari::scrollProgress.jumpGo": "이동",
   "hikari::scrollProgress.jumpRowLabel": "행",
-  "hikari::scrollProgress.jumpSliderLabel": "스크롤 위치"
+  "hikari::scrollProgress.jumpSliderLabel": "스크롤 위치",
+  "hikari::pageActions.refresh": "새로 고침"
 }

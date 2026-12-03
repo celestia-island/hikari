@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "Ir para a linha",
   "hikari::scrollProgress.jumpGo": "Ir",
   "hikari::scrollProgress.jumpRowLabel": "Linha",
-  "hikari::scrollProgress.jumpSliderLabel": "Posição"
+  "hikari::scrollProgress.jumpSliderLabel": "Posição",
+  "hikari::pageActions.refresh": "Atualizar"
 }

@@ -10,7 +10,7 @@ showed nothing — the output directory is gitignored). The gate now compares
 over a component's sources plus the build-lane scripts) against the current
 sources.
 
-Six behaviours are pinned here, one mutation anchor each:
+Seven behaviours are pinned here, one mutation anchor each:
 
 * ``MUT:deterministic`` — the digest walk sorts paths and feeds each path as a
   line before its bytes: identical trees hash equally whatever order the
@@ -30,6 +30,9 @@ Six behaviours are pinned here, one mutation anchor each:
   the build left behind (the lists are recomputed after the failure): a
   component whose transpile cleared its bindings is reported missing, not
   stale, and a component rebuilt before the failure is not reported bad.
+* ``MUT:pattern-line-dropped`` — the suite pins the checked-in
+  ``.gitignore`` pattern line that keeps the generated bindings out of the
+  tree; a degraded glob must fail this test, never slip into ``git status``.
 
 Everything runs against a fake checkout (fixture ``lane``) with
 ``subprocess.run`` replaced: no cargo or jco is spawned, the cases are about
@@ -330,12 +333,12 @@ def test_the_refusal_names_missing_and_stale_separately(
 def test_a_failed_build_explains_the_state_it_left_behind(
     lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # MUT:stale-after-fail -- the refusal must describe the state the FAILED
-    # build left behind, not the snapshot taken at entry: qr's rebuild lands
-    # in full, then mermaid's transpile clears mermaid's bindings and dies,
-    # so mermaid is now missing — the pre-build lists would keep calling it
-    # stale and would keep reporting qr as bad although qr's fresh bindings
-    # and stamp are already in place.
+    # MUT:stale-after-fail -- after a failed rebuild the refusal must
+    # describe what is missing/stale NOW, never the entry snapshot: qr's
+    # rebuild lands in full, then mermaid's transpile clears mermaid's
+    # bindings and dies, so mermaid is now missing — the pre-build lists
+    # would keep calling it stale and would keep reporting qr as bad
+    # although qr's fresh bindings and stamp are already in place.
     build_all(lane)
     (wasm(lane) / "qr" / "src" / "lib.rs").write_bytes(b"changed\n")
     (wasm(lane) / "mermaid" / "src" / "lib.rs").write_bytes(b"changed\n")
@@ -352,3 +355,17 @@ def test_a_failed_build_explains_the_state_it_left_behind(
     assert "missing: " in err and "mermaid" in err, err
     assert "stale: " not in err, err
     assert "qr" not in err, err
+
+
+def test_the_gitignore_still_carries_the_bindings_pattern() -> None:
+    # MUT:pattern-line-dropped -- .gitignore must keep the exact pattern
+    # line `packages/vue/src/wasm/*/`: it is what refuses to track the ~74
+    # files of generated jco output. If the glob degrades (e.g. the trailing
+    # `*/` is dropped), every binding lands untracked in `git status` and
+    # the not-checked-in contract silently dies — so this pins the real
+    # repo file, not a copy, and the assertion must fail the moment the
+    # checked-in line changes.
+    pattern = "packages/vue/src/wasm/*/"
+    root = HERE.parent.parent
+    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert pattern in lines, f".gitignore must keep the exact line {pattern!r}"

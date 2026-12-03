@@ -129,6 +129,29 @@ pub enum FlexGap {
     Gap8,
 }
 
+/// Line wrapping — the values of `Wrap` (`components/src/layout/flex.rs`).
+///
+/// A row wraps only when it says so: the component's `Wrap` default is
+/// `NoWrap`, and the contract follows it (a `bool` cannot say "reverse", and
+/// its `true` default pointed the wrong way).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum Wrap {
+    /// Keep every child on one line (the component default).
+    #[default]
+    NoWrap,
+    /// Let children flow onto new lines.
+    Wrap,
+    /// Let children flow onto new lines, in reverse order.
+    WrapReverse,
+}
+
 /// Cross-axis alignment — the values of `Align` (`components/src/layout/flex.rs`).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 #[cfg_attr(
@@ -281,8 +304,9 @@ pub struct TrendPen {
 // with the shared tail inlined because serde cannot flatten next to an
 // internal tag) and a view struct with the same fields in the same order but
 // the tail flattened, which is what ts-rs turns into the generated binding.
-// The two cannot drift: `tests::view_and_wire_shapes_agree` serializes one of
-// every kind and compares the wire JSON with the view's fields key by key.
+// The two cannot drift: `tests::view_patterns_encode_the_wire_document`
+// serializes one of every kind and compares the wire JSON with the view's
+// re-encoded JSON key by key.
 
 /// The shared `id` / `children` tail of every node.
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -390,9 +414,9 @@ pub struct RowNode {
     /// Spacing between children.
     #[serde(default)]
     pub gap: FlexGap,
-    /// Wrap onto new lines (`Wrap::Wrap` when true).
-    #[serde(default = "default_true")]
-    pub wrap: bool,
+    /// Line wrapping.
+    #[serde(default)]
+    pub wrap: Wrap,
     /// Cross-axis alignment.
     #[serde(default)]
     pub align: Align,
@@ -414,8 +438,8 @@ pub struct RowNodeView {
     pub node: ActionableNode,
     /// Spacing between children.
     pub gap: FlexGap,
-    /// Wrap onto new lines (`Wrap::Wrap` when true).
-    pub wrap: bool,
+    /// Line wrapping.
+    pub wrap: Wrap,
     /// Cross-axis alignment.
     pub align: Align,
 }

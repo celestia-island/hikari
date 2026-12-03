@@ -3,10 +3,9 @@ import type { ComponentNodeView } from "./ComponentNodeView";
 import type { SurfaceId } from "./SurfaceId";
 
 /**
- * The host's reading of a surface message: it is generated as
- * `SurfaceMessage.ts` with the same four tags, field names and payload
- * shapes. The golden test encodes a decoded message through this distinct
- * type, so the two shapes cannot drift apart. The golden test encodes a decoded message again
+ * The host's reading of a surface message: generated as
+ * `SurfaceMessage.ts`, with the same four tags, field names and payload
+ * shapes as [`SurfaceMessage`]. The golden test encodes a decoded message
  * through this distinct type, so the two shapes cannot drift apart.
  */
 export type SurfaceMessage = { "type": "openSurface", 

@@ -39,7 +39,7 @@ fn demo_screen() -> Value {
                 "kind": "row",
                 "id": "kpis",
                 "gap": "gap3",
-                "wrap": true,
+                "wrap": "wrapReverse",
                 "align": "center",
                 "children": ["inlet", "outlet"]
             },
@@ -268,7 +268,7 @@ fn defaults_apply_when_optional_fields_are_absent() {
     };
     assert_eq!(row.gap, FlexGap::None);
     assert_eq!(row.align, Align::Start);
-    assert!(row.wrap, "rows wrap by default");
+    assert_eq!(row.wrap, Wrap::NoWrap, "rows keep one line by default");
     assert!(row.children.is_empty());
     assert!(row.action.is_none());
 
@@ -331,10 +331,102 @@ fn discriminants_are_camel_case_on_the_wire() {
     assert_eq!(open.type_name(), "openSurface");
     assert_eq!(SURFACE_MESSAGE_TYPES.len(), 4);
 
-    for kind in COMPONENT_KINDS {
-        let encoded = serde_json::to_value(json!({"kind": kind})).unwrap();
-        assert_eq!(encoded["kind"], json!(kind));
+    // Per-kind: build one minimal node of each kind, serialize it, and check
+    // the wire discriminant against the literal list *and* the accessor.
+    let nodes = one_node_per_kind();
+    assert_eq!(nodes.len(), COMPONENT_KINDS.len());
+    for (node, expected) in nodes.iter().zip(COMPONENT_KINDS) {
+        assert_eq!(
+            node.kind(),
+            *expected,
+            "the accessor must agree with the list"
+        );
+        let encoded = serde_json::to_value(node).unwrap();
+        assert_eq!(
+            encoded["kind"],
+            json!(expected),
+            "the serde tag must agree with the catalog list"
+        );
     }
+    // The catalog list is exactly the set the constructors produce — a kind
+    // added to the enum without a constructor (or vice versa) is a failure.
+    let mut derived: Vec<&str> = nodes.iter().map(ComponentNode::kind).collect();
+    derived.sort_unstable();
+    let mut listed: Vec<&str> = COMPONENT_KINDS.to_vec();
+    listed.sort_unstable();
+    assert_eq!(derived, listed);
+}
+
+/// One minimal node per catalog kind, in the same order as
+/// [`COMPONENT_KINDS`]. Built by hand, not decoded, so the constructors and
+/// the wire form are pinned together.
+fn one_node_per_kind() -> Vec<ComponentNode> {
+    let tail = || (Vec::new(), None);
+    let (children, action) = tail();
+    vec![
+        ComponentNode::Card(CardNode {
+            id: "c".into(),
+            children: children.clone(),
+            action: action.clone(),
+            title: None,
+            padded: true,
+        }),
+        ComponentNode::Row(RowNode {
+            id: "r".into(),
+            children: children.clone(),
+            action: action.clone(),
+            gap: FlexGap::None,
+            wrap: Wrap::NoWrap,
+            align: Align::Start,
+        }),
+        ComponentNode::Column(ColumnNode {
+            id: "col".into(),
+            children: children.clone(),
+            action: action.clone(),
+            gap: FlexGap::None,
+            align: Align::Start,
+        }),
+        ComponentNode::StatCard(StatCardNode {
+            id: "s".into(),
+            children: children.clone(),
+            action: action.clone(),
+            label: String::new(),
+            value: String::new(),
+            tone: StatTone::Muted,
+            hint: None,
+            unit: None,
+            pct: None,
+        }),
+        ComponentNode::TrendChart(TrendChartNode {
+            id: "t".into(),
+            children: children.clone(),
+            action: action.clone(),
+            pens: Vec::new(),
+            height: "240px".into(),
+            time_window_ms: 300_000.0,
+            show_thresholds: true,
+        }),
+        ComponentNode::Button(ButtonNode {
+            id: "b".into(),
+            children: children.clone(),
+            action: action.clone(),
+            label: String::new(),
+            variant: ButtonVariant::Primary,
+            disabled: false,
+        }),
+        ComponentNode::Tag(TagNode {
+            id: "g".into(),
+            children: children.clone(),
+            action: action.clone(),
+            label: String::new(),
+            variant: TagVariant::Default,
+        }),
+        ComponentNode::Divider(DividerNode {
+            id: "d".into(),
+            children,
+            action,
+        }),
+    ]
 }
 
 #[test]
@@ -485,34 +577,130 @@ fn data_pointer_walks_the_data_model() {
 // Cross-language: the committed TypeScript must say the same thing
 // ---------------------------------------------------------------------------
 
+// The bindings are read with `include_str!`, not at run time.
+//
+// The same libtest process runs these reads and the 33 `export_bindings_*`
+// tests, which *rewrite* `packages/vue/src/generated/`; a reader that opened
+// the files concurrently could see one truncated mid-write (measured: one
+// failure per 40 runs). `include_str!` freezes them at compile time, so there
+// is nothing to race. It also sharpens the check: a stale committed binding
+// no longer matches a changed Rust declaration, because the embedded text is
+// the *pre-regeneration* file.
+
 #[cfg(feature = "ts")]
-fn generated_dir() -> std::path::PathBuf {
-    // `TS_RS_EXPORT_DIR` is anchored at the workspace root by
-    // `.cargo/config.toml`; the export tests write into
-    // `packages/vue/src/generated/`.
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(std::path::Path::parent)
-        .expect("crate lives at <root>/packages/surface");
-    root.join("packages/vue/src/generated")
+/// The one generated binding whose text the checks read, by name.
+#[cfg(feature = "ts")]
+#[derive(Clone, Copy)]
+enum Generated {
+    /// `SurfaceMessage.ts` — the four message variants.
+    SurfaceMessage,
+    /// `ComponentNode.ts` — the eight catalog kinds.
+    ComponentNode,
+    /// `CardNode.ts`.
+    CardNode,
+    /// `RowNode.ts`.
+    RowNode,
+    /// `ColumnNode.ts`.
+    ColumnNode,
+    /// `StatCardNode.ts`.
+    StatCardNode,
+    /// `TrendChartNode.ts`.
+    TrendChartNode,
+    /// `ButtonNode.ts`.
+    ButtonNode,
+    /// `TagNode.ts`.
+    TagNode,
+    /// `DividerNode.ts`.
+    DividerNode,
+    /// `TrendPen.ts`.
+    TrendPen,
+    /// `TrendPoint.ts`.
+    TrendPoint,
+    /// `TrendThresholds.ts`.
+    TrendThresholds,
+    /// `TypedAction.ts`.
+    TypedAction,
+    /// `StatTone.ts`.
+    StatTone,
+    /// `ButtonVariant.ts`.
+    ButtonVariant,
+    /// `TagVariant.ts`.
+    TagVariant,
+    /// `FlexGap.ts`.
+    FlexGap,
+    /// `Wrap.ts`.
+    Wrap,
+    /// `Align.ts`.
+    Align,
 }
 
 #[cfg(feature = "ts")]
-fn generated(name: &str) -> String {
-    let path = generated_dir().join(name);
-    std::fs::read_to_string(&path).unwrap_or_else(|error| {
-        panic!(
-            "missing generated binding {}: {error} — run `cargo test -p hikari-surface \
-             --lib --features ts export_bindings`",
-            path.display()
-        )
-    })
+impl Generated {
+    /// The binding's file name.
+    const fn file(self) -> &'static str {
+        match self {
+            Self::SurfaceMessage => "SurfaceMessage.ts",
+            Self::ComponentNode => "ComponentNode.ts",
+            Self::CardNode => "CardNode.ts",
+            Self::RowNode => "RowNode.ts",
+            Self::ColumnNode => "ColumnNode.ts",
+            Self::StatCardNode => "StatCardNode.ts",
+            Self::TrendChartNode => "TrendChartNode.ts",
+            Self::ButtonNode => "ButtonNode.ts",
+            Self::TagNode => "TagNode.ts",
+            Self::DividerNode => "DividerNode.ts",
+            Self::TrendPen => "TrendPen.ts",
+            Self::TrendPoint => "TrendPoint.ts",
+            Self::TrendThresholds => "TrendThresholds.ts",
+            Self::TypedAction => "TypedAction.ts",
+            Self::StatTone => "StatTone.ts",
+            Self::ButtonVariant => "ButtonVariant.ts",
+            Self::TagVariant => "TagVariant.ts",
+            Self::FlexGap => "FlexGap.ts",
+            Self::Wrap => "Wrap.ts",
+            Self::Align => "Align.ts",
+        }
+    }
+
+    /// The binding's committed text, embedded at compile time.
+    const fn text(self) -> &'static str {
+        match self {
+            Self::SurfaceMessage => include_str!("../../vue/src/generated/SurfaceMessage.ts"),
+            Self::ComponentNode => include_str!("../../vue/src/generated/ComponentNode.ts"),
+            Self::CardNode => include_str!("../../vue/src/generated/CardNode.ts"),
+            Self::RowNode => include_str!("../../vue/src/generated/RowNode.ts"),
+            Self::ColumnNode => include_str!("../../vue/src/generated/ColumnNode.ts"),
+            Self::StatCardNode => include_str!("../../vue/src/generated/StatCardNode.ts"),
+            Self::TrendChartNode => include_str!("../../vue/src/generated/TrendChartNode.ts"),
+            Self::ButtonNode => include_str!("../../vue/src/generated/ButtonNode.ts"),
+            Self::TagNode => include_str!("../../vue/src/generated/TagNode.ts"),
+            Self::DividerNode => include_str!("../../vue/src/generated/DividerNode.ts"),
+            Self::TrendPen => include_str!("../../vue/src/generated/TrendPen.ts"),
+            Self::TrendPoint => include_str!("../../vue/src/generated/TrendPoint.ts"),
+            Self::TrendThresholds => include_str!("../../vue/src/generated/TrendThresholds.ts"),
+            Self::TypedAction => include_str!("../../vue/src/generated/TypedAction.ts"),
+            Self::StatTone => include_str!("../../vue/src/generated/StatTone.ts"),
+            Self::ButtonVariant => include_str!("../../vue/src/generated/ButtonVariant.ts"),
+            Self::TagVariant => include_str!("../../vue/src/generated/TagVariant.ts"),
+            Self::FlexGap => include_str!("../../vue/src/generated/FlexGap.ts"),
+            Self::Wrap => include_str!("../../vue/src/generated/Wrap.ts"),
+            Self::Align => include_str!("../../vue/src/generated/Align.ts"),
+        }
+    }
 }
+
+#[cfg(feature = "ts")]
+const fn generated(name: Generated) -> &'static str {
+    name.text()
+}
+
+#[cfg(feature = "ts")]
+const BARREL: &str = include_str!("../../vue/src/index.ts");
 
 #[cfg(feature = "ts")]
 #[test]
 fn generated_message_tags_match_the_wire_discriminants() {
-    let text = generated("SurfaceMessage.ts");
+    let text = generated(Generated::SurfaceMessage);
     assert!(
         text.contains("export type SurfaceMessage ="),
         "the generated type must be named SurfaceMessage:\n{text}"
@@ -535,7 +723,6 @@ fn generated_message_tags_match_the_wire_discriminants() {
             "SurfaceMessage.ts must carry {field}:\n{text}"
         );
     }
-    // `patchData` carries its pointer map.
     assert!(
         text.contains("set: Record<string, unknown>,") && text.contains("removals: Array<string>,"),
         "SurfaceMessage.ts must carry the patchData payload:\n{text}"
@@ -545,7 +732,7 @@ fn generated_message_tags_match_the_wire_discriminants() {
 #[cfg(feature = "ts")]
 #[test]
 fn generated_node_tags_match_the_catalog() {
-    let text = generated("ComponentNode.ts");
+    let text = generated(Generated::ComponentNode);
     assert!(
         text.contains("export type ComponentNode ="),
         "the generated type must be named ComponentNode:\n{text}"
@@ -561,26 +748,29 @@ fn generated_node_tags_match_the_catalog() {
 #[cfg(feature = "ts")]
 #[test]
 fn generated_node_props_match_the_wire_fields() {
-    // Per-kind props reach their own files under the wire names. A `?`
-    // marks an optional field; either spelling satisfies the pin.
+    // Per-kind props reach their own files under the wire names. A `?` marks
+    // an optional field; either spelling satisfies the pin.
     for (file, fields) in [
         (
-            "CardNode.ts",
+            Generated::CardNode,
             &["id", "children", "action", "title", "padded"][..],
         ),
         (
-            "RowNode.ts",
+            Generated::RowNode,
             &["id", "children", "gap", "wrap", "align"][..],
         ),
-        ("ColumnNode.ts", &["id", "children", "gap", "align"][..]),
         (
-            "StatCardNode.ts",
+            Generated::ColumnNode,
+            &["id", "children", "gap", "align"][..],
+        ),
+        (
+            Generated::StatCardNode,
             &[
                 "id", "children", "label", "value", "tone", "hint", "unit", "pct",
             ][..],
         ),
         (
-            "TrendChartNode.ts",
+            Generated::TrendChartNode,
             &[
                 "id",
                 "children",
@@ -591,39 +781,53 @@ fn generated_node_props_match_the_wire_fields() {
             ][..],
         ),
         (
-            "ButtonNode.ts",
+            Generated::ButtonNode,
             &["id", "children", "label", "variant", "disabled", "action"][..],
         ),
-        ("TagNode.ts", &["id", "children", "label", "variant"][..]),
-        ("DividerNode.ts", &["id", "children"][..]),
+        (
+            Generated::TagNode,
+            &["id", "children", "label", "variant"][..],
+        ),
+        (Generated::DividerNode, &["id", "children"][..]),
     ] {
-        let text = generated(file);
+        let text = file.text();
         for field in fields {
             assert!(
                 text.contains(&format!("{field}: ")) || text.contains(&format!("{field}?: ")),
-                "{file} must carry the field {field}:\n{text}"
+                "{} must carry the field {field}:\n{text}",
+                file.file()
             );
         }
     }
 
     // The series types the chart references carry their own fields.
     for (file, required, optional) in [
-        ("TrendPen.ts", &["label", "data"][..], &["thresholds"][..]),
-        ("TrendPoint.ts", &["time", "value"][..], &[][..]),
-        ("TrendThresholds.ts", &[][..], &["hh", "h", "l", "ll"][..]),
-        ("TypedAction.ts", &["event", "context"][..], &[][..]),
+        (
+            Generated::TrendPen,
+            &["label", "data"][..],
+            &["thresholds"][..],
+        ),
+        (Generated::TrendPoint, &["time", "value"][..], &[][..]),
+        (
+            Generated::TrendThresholds,
+            &[][..],
+            &["hh", "h", "l", "ll"][..],
+        ),
+        (Generated::TypedAction, &["event", "context"][..], &[][..]),
     ] {
-        let text = generated(file);
+        let text = file.text();
         for field in required {
             assert!(
                 text.contains(&format!("{field}: ")),
-                "{file} must carry the field {field}:\n{text}"
+                "{} must carry the field {field}:\n{text}",
+                file.file()
             );
         }
         for field in optional {
             assert!(
                 text.contains(&format!("{field}?: ")),
-                "{file} must carry the optional field {field}:\n{text}"
+                "{} must carry the optional field {field}:\n{text}",
+                file.file()
             );
         }
     }
@@ -634,35 +838,114 @@ fn generated_node_props_match_the_wire_fields() {
 fn generated_vocabularies_match_the_rust_enums() {
     for (file, variants) in [
         (
-            "StatTone.ts",
+            Generated::StatTone,
             &["success", "warning", "error", "info", "primary", "muted"][..],
         ),
         (
-            "ButtonVariant.ts",
+            Generated::ButtonVariant,
             &["primary", "secondary", "ghost", "danger", "outline"][..],
         ),
         (
-            "TagVariant.ts",
+            Generated::TagVariant,
             &["default", "primary", "success", "warning", "danger", "info"][..],
         ),
         (
-            "FlexGap.ts",
+            Generated::FlexGap,
             &[
                 "none", "gap1", "gap2", "gap3", "gap4", "gap5", "gap6", "gap8",
             ][..],
         ),
+        (Generated::Wrap, &["noWrap", "wrap", "wrapReverse"][..]),
         (
-            "Align.ts",
+            Generated::Align,
             &["start", "center", "end", "stretch", "baseline"][..],
         ),
     ] {
-        let text = generated(file);
+        let text = file.text();
         for variant in variants {
             assert!(
                 text.contains(&format!("\"{variant}\"")),
-                "{file} must carry the literal {variant}:\n{text}"
+                "{} must carry the literal {variant}:\n{text}",
+                file.file()
             );
         }
+    }
+}
+
+/// Every generated file is reachable from the package barrel — a binding the
+/// barrel forgets is a binding no consumer can name. `packages/vue/src/index.ts`
+/// cannot re-export five names verbatim (`StatTone`, `ButtonVariant`,
+/// `TagVariant`, `TrendPen`, `TrendPoint` already belong to the Vue
+/// components), so those are re-exported as `Surface*` aliases.
+#[cfg(feature = "ts")]
+#[test]
+fn barrel_reexports_every_generated_binding() {
+    // The 33 files currently committed; the count is pinned so that adding a
+    // type without a barrel line fails here rather than in a host.
+    let files = [
+        "ActionableNode",
+        "Align",
+        "ButtonNode",
+        "ButtonNodeView",
+        "ButtonVariant",
+        "CardNode",
+        "CardNodeView",
+        "ColumnNode",
+        "ColumnNodeView",
+        "ComponentNode",
+        "ComponentNodeView",
+        "DividerNode",
+        "DividerNodeView",
+        "FlexGap",
+        "NodeFields",
+        "PatchComponents",
+        "PatchData",
+        "RowNode",
+        "RowNodeView",
+        "StatCardNode",
+        "StatCardNodeView",
+        "StatTone",
+        "SurfaceId",
+        "SurfaceMessage",
+        "TagNode",
+        "TagNodeView",
+        "TagVariant",
+        "TrendChartNode",
+        "TrendChartNodeView",
+        "TrendPen",
+        "TrendPoint",
+        "TrendThresholds",
+        "TypedAction",
+        "Wrap",
+    ];
+    assert_eq!(
+        files.len(),
+        34,
+        "update the pinned file list with the catalog"
+    );
+
+    let aliased = [
+        ("ButtonVariant", "SurfaceButtonVariant"),
+        ("StatTone", "SurfaceStatTone"),
+        ("TagVariant", "SurfaceTagVariant"),
+        ("TrendPen", "SurfaceTrendPen"),
+        ("TrendPoint", "SurfaceTrendPoint"),
+    ];
+    for file in files {
+        let alias = aliased
+            .iter()
+            .find(|(original, _)| *original == file)
+            .map(|(_, alias)| *alias);
+        let expected = match alias {
+            Some(alias) => {
+                format!("export type {{ {file} as {alias} }} from \"./generated/{file}\";")
+            }
+            None => format!("export type {{ {file} }} from \"./generated/{file}\";"),
+        };
+        assert!(
+            BARREL.contains(&expected),
+            "packages/vue/src/index.ts must re-export {file}\n  expected: {expected}"
+        );
     }
 }
 

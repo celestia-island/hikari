@@ -2,6 +2,7 @@
 import type { Align } from "./Align";
 import type { FlexGap } from "./FlexGap";
 import type { TypedAction } from "./TypedAction";
+import type { Wrap } from "./Wrap";
 
 /**
  * A `row` node — a horizontal layout container.
@@ -24,9 +25,9 @@ action?: TypedAction | null,
  */
 gap: FlexGap, 
 /**
- * Wrap onto new lines (`Wrap::Wrap` when true).
+ * Line wrapping.
  */
-wrap: boolean, 
+wrap: Wrap, 
 /**
  * Cross-axis alignment.
  */

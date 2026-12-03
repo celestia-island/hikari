@@ -7,12 +7,12 @@
 //!
 //! # Wire types and their TypeScript views
 //!
-//! The wire enum carries the full `SurfaceMessage` payload inline, because
-//! serde cannot flatten fields next to an internal tag. The generated binding
-//! is declared by [`SurfaceMessageView`] — the same tags, each variant naming
-//! the payload's own binding instead of repeating it. The two are kept honest
-//! by `tests::view_and_wire_shapes_agree`, which decodes the wire form and
-//! re-encodes the view form of every message kind and compares them.
+//! [`SurfaceMessage`] carries each payload inline, because serde cannot
+//! flatten fields next to an internal tag. The generated binding is declared
+//! by [`SurfaceMessageView`] — the same tags, each variant naming the wire
+//! payload's binding instead of repeating its fields. The two are kept honest
+//! by `tests::view_patterns_encode_the_wire_document`, which decodes the wire
+//! form and re-encodes the view form of every message kind.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
@@ -161,10 +161,9 @@ pub enum SurfaceMessage {
     },
 }
 
-/// The host's reading of a surface message: it is generated as
-/// `SurfaceMessage.ts` with the same four tags, field names and payload
-/// shapes. The golden test encodes a decoded message through this distinct
-/// type, so the two shapes cannot drift apart. The golden test encodes a decoded message again
+/// The host's reading of a surface message: generated as
+/// `SurfaceMessage.ts`, with the same four tags, field names and payload
+/// shapes as [`SurfaceMessage`]. The golden test encodes a decoded message
 /// through this distinct type, so the two shapes cannot drift apart.
 #[derive(Serialize)]
 #[serde(
@@ -241,15 +240,11 @@ impl SurfaceMessage {
 
     /// Borrow this message as its generated-binding view.
     ///
-    /// The view carries the wire payloads (not their view twins): both
-    /// sides decode and encode through serde by the same field names, so
-    /// serializing a view reproduces the wire object byte for byte.
-    /// Borrow this message as its generated-binding view.
-    ///
-    /// The view is owned and is built by *mapping* the payload — node types
-    /// through [`ComponentNodeView::of`], the borrowed action payload through
-    /// the values they serialize to — so the golden test encodes a distinct
-    /// type and a divergence in field names or tags shows up as a diff.
+    /// The view is an owned *re-encode* of the payload: nodes go through
+    /// [`ComponentNodeView::of`], everything else is cloned. Encoding it must
+    /// reproduce the wire object exactly — the golden test asserts that — so a
+    /// divergence in field names or tags shows up as a diff instead of being
+    /// silently carried into the generated TypeScript.
     pub fn view(&self) -> SurfaceMessageView {
         match self {
             Self::OpenSurface {

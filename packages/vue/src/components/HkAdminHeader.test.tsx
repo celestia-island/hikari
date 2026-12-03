@@ -21,7 +21,10 @@ interface MenuItemStub {
 // The stub honours HkMenu's root-level `before-item` hook the same way
 // the real menu does (its nodes land right before each ROOT row; child
 // rows live in their own level upstream and never see it), so the
-// header's splice WIRING is observable here. It mirrors the call
+// header's splice WIRING is observable here (comment-gate-ok: wiring
+// only — the real splice geometry is pinned by MUT:M1/M2/M6 in
+// HkMenu.test.ts and by the real-menu pins in
+// HkAdminHeader.userMenuItems.test.tsx). It mirrors the call
 // convention only — the real splice geometry is pinned in HkMenu.test.ts
 // and, with the real menu under this real header, in
 // HkAdminHeader.userMenuItems.test.tsx.
@@ -446,7 +449,9 @@ describe("HkAdminHeader brand slot (opt-in site mark)", () => {
     // account carrier slots are ALL supplied, yet the branded header
     // exposes no account trigger, no popup, and none of the slot bodies
     // — the dropdown (and identity / user-menu-extra / user-menu-items /
-    // avatar-modal / locale-picker inside it) does not mount at all.
+    // avatar-modal / locale-picker inside it) does not mount at all
+    // (MUT:M4 — a host-supplied user-menu-items row renders, so the
+    // wiring exists; the branded face mounts no menu to carry it).
     // This is the pin that keeps a future edit from "helpfully" wiring
     // the menu back. comment-gate-ok: user-menu-items rides that existing
     // pin — with no dropdown mounted there is no splice carrier, and

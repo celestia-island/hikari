@@ -665,7 +665,7 @@ describe("HkMenu slots", () => {
 
     // Root-only: opening the Language branch mounts a cascade level and the
     // hook never fires for it — no child key reaches the log, no host node
-    // lands in the nested level.
+    // lands in the nested level. MUT:M6
     rowByLabel("Language")!.click();
     await settle();
     expect(popouts()[1].querySelector(".host-before")).toBeNull();
@@ -922,9 +922,10 @@ describe("HkMenu sidebar variant", () => {
   it("never consults before-item: the splice hook is popup-only", () => {
     // The sidebar draws its rows through its own renderers — the hook is
     // root-level AND popup-variant only, so a host passing it here changes
-    // nothing. comment-gate-ok: no mutation targets the sidebar (its
-    // render path never calls renderLevelBody); the pin guards a future
-    // refactor from routing the sidebar through the hook.
+    // nothing. comment-gate-ok: the render path never calls
+    // renderLevelBody, so the composition-mode probe MUT:M7 is the nearest
+    // witness; the pin guards a future refactor from routing the sidebar
+    // through the hook.
     const calls: string[] = [];
     const container = document.createElement("div");
     document.body.appendChild(container);

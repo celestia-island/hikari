@@ -14,7 +14,12 @@ comment-gate-ok: provenance note about a review finding; the enforceable claims 
 
 Mutation anchors for the claims above (each id names the behaviour whose removal
 the listed test covers): MUT:defence-follows-cargo MUT:artifact-present
-MUT:no-inject-remap
+MUT:no-inject-remap MUT:stamp-before-build
+
+The stamp's write timing is pinned too: MUT:stamp-before-build -- the stamp
+(``inputs.sha256``) records the digest of the sources a build used, so ``main``
+may write it only AFTER that component's transpile succeeded; a stamp next to
+an empty output directory must be impossible.
 
 Two independent defences are pinned here:
 
@@ -280,3 +285,101 @@ def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: py
     with pytest.raises(SystemExit) as failure:
         build_lane.build("qr")
     assert "exit 101" in str(failure.value.code), failure.value.code
+
+
+def test_a_built_component_gets_an_inputs_stamp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``write_stamp`` pairs the bindings with the sources that produced them.
+
+    The stamp's content is the digest of the CURRENT sources at write time, so
+    any later source change invalidates it and ``ensure_bindings`` rebuilds
+    (comment-gate-ok: the invalidation *decision* is enforced by
+    MUT:stamp-compared / MUT:stale-detected in ensure_bindings_test.py; this
+    test pins only that build.py records the current digest).
+    """
+    fake_wasm = tmp_path / "packages" / "wasm"
+    (fake_wasm / "qr" / "src").mkdir(parents=True)
+    (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode() {}")
+    for name in build_lane.source_digest.SCRIPTS:
+        (fake_wasm / name).write_bytes(b"# build-lane script: " + name.encode())
+    vue = tmp_path / "packages" / "vue" / "src" / "wasm"
+    monkeypatch.setattr(build_lane, "VUE_DST", vue)
+    monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
+
+    build_lane.write_stamp("qr")
+
+    stamp = vue / "qr" / build_lane.STAMP
+    assert stamp.is_file()
+    current = build_lane.source_digest.component_digest("qr")
+    assert stamp.read_text(encoding="utf-8").strip() == current
+    # A source change after the build must not still match the recorded stamp.
+    (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode(v2: u32) {}")
+    assert build_lane.source_digest.component_digest("qr") != current
+
+
+def _main_env(lane: Path, monkeypatch: pytest.MonkeyPatch, comp: str = "qr") -> Path:
+    """Point ``build.main()`` at a fake checkout: sources, vue output, argv.
+
+    ``main`` reads ``sys.argv`` (it has no parameters), so the argv patch is
+    what selects the single component; the cargo target dir stays the ``lane``
+    fixture's. The real ``write_stamp``/digest code runs, relocated.
+    """
+    fake_wasm = lane / "wasm-src"
+    (fake_wasm / comp / "src").mkdir(parents=True)
+    (fake_wasm / comp / "src" / "lib.rs").write_bytes(b"pub fn run() {}\n")
+    for name in build_lane.source_digest.SCRIPTS:
+        (fake_wasm / name).write_bytes(b"# build-lane script: " + name.encode())
+    monkeypatch.setattr(build_lane, "VUE_DST", lane / "vue-out")
+    monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
+    monkeypatch.setattr(sys, "argv", ["build.py", comp])
+    return (lane / "vue-out" / comp / build_lane.STAMP)
+
+
+def _fake_toolchain(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, comp: str, transpile_ok: bool
+) -> None:
+    """Answer cargo's spawn with an artifact and jco's per ``transpile_ok``."""
+    import subprocess
+
+    def fake_run(cmd, **kwargs):
+        if cmd[0] == "jco":
+            if not transpile_ok:
+                raise subprocess.CalledProcessError(1, cmd)
+            out = build_lane.VUE_DST / comp
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"hikari_wasm_{comp}.js").write_bytes(b"// jco output")
+            return None
+        artifact(lane, comp).write_bytes(b"\0asm")
+        return None
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+
+
+def test_a_failed_transpile_writes_no_stamp(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MUT:stamp-before-build -- main writes the stamp only AFTER the transpile
+    # succeeded. Reordering write_stamp ahead of the jco call leaves a stamp
+    # describing bindings that do not exist, and this is the red assertion
+    # that catches it: a failed transpile must not leave an inputs stamp.
+    stamp = _main_env(lane, monkeypatch)
+    _fake_toolchain(lane, monkeypatch, "qr", transpile_ok=False)
+    with pytest.raises(SystemExit) as failure:
+        build_lane.main()
+    assert "jco transpile failed" in str(failure.value.code), failure.value.code
+    assert not stamp.exists(), "a failed transpile must not leave an inputs stamp"
+
+
+def test_a_successful_main_run_stamps_the_built_component(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The happy path of the same contract: after main() completes, the stamp
+    # exists and records the digest of the sources main() just built.
+    stamp = _main_env(lane, monkeypatch)
+    _fake_toolchain(lane, monkeypatch, "qr", transpile_ok=True)
+    assert build_lane.main() == 0
+    assert stamp.is_file()
+    assert stamp.read_text(encoding="utf-8").strip() == (
+        build_lane.source_digest.component_digest("qr")
+    )

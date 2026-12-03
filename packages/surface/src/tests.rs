@@ -184,13 +184,9 @@ fn golden_patch_data_round_trips() {
         set.get(&DataRef::parse("/temps/inlet/0").unwrap()),
         Some(&json!(12.7))
     );
-    // `BTreeMap` orders pointers; re-encoding is therefore stable.
+    // `BTreeMap` orders pointers, so re-encoding is stable and lossless.
     let encoded = serde_json::to_value(&message).unwrap();
-    assert_eq!(
-        encoded, raw,
-        "openSurface must survive a round trip verbatim"
-    );
-    assert_eq!(encoded, raw);
+    assert_eq!(encoded, raw, "patchData must survive a round trip verbatim");
 }
 
 #[test]
@@ -587,7 +583,6 @@ fn data_pointer_walks_the_data_model() {
 // no longer matches a changed Rust declaration, because the embedded text is
 // the *pre-regeneration* file.
 
-#[cfg(feature = "ts")]
 /// The one generated binding whose text the checks read, by name.
 #[cfg(feature = "ts")]
 #[derive(Clone, Copy)]
@@ -696,6 +691,59 @@ const fn generated(name: Generated) -> &'static str {
 
 #[cfg(feature = "ts")]
 const BARREL: &str = include_str!("../../vue/src/index.ts");
+
+// The crate's own sources, embedded so the export-attribute count is a
+// compile-time fact. Each export attribute produces exactly one binding file,
+// which is what lets the barrel check below pin three independently written
+// lists against each other instead of trusting any one of them.
+#[cfg(feature = "ts")]
+const SOURCE_COMPONENT: &str = include_str!("component.rs");
+#[cfg(feature = "ts")]
+const SOURCE_MESSAGE: &str = include_str!("message.rs");
+#[cfg(feature = "ts")]
+const SOURCE_LIB: &str = include_str!("lib.rs");
+#[cfg(feature = "ts")]
+const SOURCE_DATA_REF: &str = include_str!("data_ref.rs");
+
+#[cfg(feature = "ts")]
+const SOURCES: [&str; 4] = [
+    SOURCE_COMPONENT,
+    SOURCE_MESSAGE,
+    SOURCE_LIB,
+    SOURCE_DATA_REF,
+];
+
+/// How many export attributes `source` carries.
+///
+/// The marker is the clause `ts(export,` — a type that also derives `TS`
+/// spells both in one attribute list, so the export lives inside
+/// `#[cfg_attr(…, derive(ts_rs::TS), ts(export, export_to = …))]` rather than
+/// in an attribute of its own. Prose that merely mentions the attribute is
+/// not a marker: the trailing comma is what separates the two.
+#[cfg(feature = "ts")]
+fn export_attributes(source: &str) -> usize {
+    source.matches("ts(export,").count()
+}
+
+/// The `./generated/X` targets the barrel re-exports, in first-seen order.
+#[cfg(feature = "ts")]
+fn barrel_targets(barrel: &str) -> Vec<&str> {
+    let mut targets = Vec::new();
+    for line in barrel.lines() {
+        let Some(start) = line.find("./generated/") else {
+            continue;
+        };
+        let rest = &line[start + "./generated/".len()..];
+        let Some(end) = rest.find('"') else {
+            continue;
+        };
+        let target = &rest[..end];
+        if !targets.contains(&target) {
+            targets.push(target);
+        }
+    }
+    targets
+}
 
 #[cfg(feature = "ts")]
 #[test]
@@ -880,8 +928,15 @@ fn generated_vocabularies_match_the_rust_enums() {
 #[cfg(feature = "ts")]
 #[test]
 fn barrel_reexports_every_generated_binding() {
-    // The 33 files currently committed; the count is pinned so that adding a
-    // type without a barrel line fails here rather than in a host.
+    // Three independently written lists must agree:
+    //   A. how many `#[ts(export)]` attributes the crate carries (the source
+    //      of truth: one attribute == one generated file),
+    //   B. how many files the committed list names,
+    //   C. how many distinct `./generated/X` targets the barrel re-exports.
+    // Plus B == C as sets, so neither a missing file nor a stale barrel line
+    // can hide behind a matching count.
+    let attributed: usize = SOURCES.iter().map(|source| export_attributes(source)).sum();
+
     let files = [
         "ActionableNode",
         "Align",
@@ -918,12 +973,31 @@ fn barrel_reexports_every_generated_binding() {
         "TypedAction",
         "Wrap",
     ];
+    let targets = barrel_targets(BARREL);
+
     assert_eq!(
+        attributed,
         files.len(),
-        34,
-        "update the pinned file list with the catalog"
+        "the crate carries {attributed} `#[ts(export)]` attributes but the file list names {}",
+        files.len()
+    );
+    assert_eq!(
+        targets.len(),
+        files.len(),
+        "index.ts re-exports {} targets but the file list names {}",
+        targets.len(),
+        files.len()
     );
 
+    let listed: std::collections::BTreeSet<&str> = files.iter().copied().collect();
+    let reexported: std::collections::BTreeSet<&str> = targets.iter().copied().collect();
+    assert_eq!(
+        listed, reexported,
+        "the barrel and the file list must name the same bindings"
+    );
+
+    // Five names already belong to the Vue components, so the barrel aliases
+    // them; everything else keeps its generated name.
     let aliased = [
         ("ButtonVariant", "SurfaceButtonVariant"),
         ("StatTone", "SurfaceStatTone"),

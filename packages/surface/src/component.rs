@@ -9,13 +9,19 @@
 //!
 //! # Why the node types stand alone in TypeScript
 //!
-//! serde cannot combine `#[serde(flatten)]` with an internal tag, so each node
-//! kind inlines the shared `id` / `children` / `action` tail. TypeScript *can*
-//! flatten, so every wire type here also declares its own `#[ts(flatten)]`
-//! view struct — the same fields in the same order, composed with `&` at
-//! generation time. That keeps the shared tail in exactly one Rust place while
-//! the generated bindings still name it once per node (a host that wants the
-//! tail by name imports [`NodeFields`] / [`ActionableNode`]).
+//! serde cannot combine `#[serde(flatten)]` with an internal tag, so each wire
+//! node inlines the shared `id` / `children` / `action` tail. TypeScript *can*
+//! flatten, so each wire node also has a view twin ([`CardNodeView`] …) that
+//! hoists the tail into one `#[ts(flatten)]` field, and the generated binding
+//! composes it with `&`.
+//!
+//! The tail comes in two shapes, and only the second is flattened:
+//!
+//! * [`NodeFields`] (`id` + `children`) is a bare field bundle with no view
+//!   twin. It is exported only so its `NodeFields.ts` reaches
+//!   consumers who want the id/children pair by name; nothing flattens it.
+//! * [`ActionableNode`] (`id` + `children` + `action`) is what the view twins
+//!   actually flatten.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;

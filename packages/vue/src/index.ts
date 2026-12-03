@@ -1450,11 +1450,12 @@ export type { TypedAction } from "./generated/TypedAction";
 export type { FlexGap } from "./generated/FlexGap";
 export type { Wrap } from "./generated/Wrap";
 export type { Align } from "./generated/Align";
-// Five names already belong to the Vue components (`StatTone` and
-// `StatVariant` from `HkStatCard`, `TrendPen` / `TrendPoint` from
-// `trendGeometry`); re-exporting the generated aliases under their own names
-// would be a TS2300 duplicate. They ship under a `Surface` prefix instead —
-// same values, unambiguous owner.
+// Five generated names collide with types the components already own:
+// ButtonVariant (HkButton.tsx:8), TagVariant (HkTag.tsx:8), StatTone
+// (HkStatCard, re-exported at index.ts:1237), and TrendPen / TrendPoint
+// (components/trendGeometry, re-exported at index.ts:310-311). Taking them
+// under their generated names would be a TS2300 duplicate, so they ship with a
+// `Surface` prefix — same values, one unambiguous owner.
 export type { ButtonVariant as SurfaceButtonVariant } from "./generated/ButtonVariant";
 export type { StatTone as SurfaceStatTone } from "./generated/StatTone";
 export type { TagVariant as SurfaceTagVariant } from "./generated/TagVariant";

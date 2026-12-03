@@ -2,9 +2,8 @@
 import { createApp, defineComponent, h, nextTick, ref, type App, type VNode } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { provideActionBar } from "./useActionBar";
+import { PageActionSlot, provideActionBar, useActionBar } from "./useActionBar";
 import { usePageCreateAction } from "./usePageCreateAction";
-import { usePageRefresh } from "./usePageRefresh";
 import {
   usePageSearch,
   type UsePageSearchOptions,
@@ -128,14 +127,19 @@ afterEach(() => {
 });
 
 describe("usePageSearch", () => {
-  it("takes the Search slot — between a create registered after it and a refresh registered before it", async () => {
-    // Call order: refresh, search, then the create LAST; the rank table
-    // seats the cluster [create][search][refresh] whatever the order.
-    // MUT:search-in-refresh-slot
+  it("takes the Search slot — between a create registered after it and a window opener registered before it", async () => {
+    // Call order: the window opener, search, then the create LAST; the rank
+    // table seats the cluster [create][search][window] whatever the order.
+    // The Refresh slot this pin used to ride is retired (2026-12-03), so the
+    // right-hand neighbour is the Window slot instead.
+    // MUT:search-in-window-slot
     const view = defineComponent({
       name: "OrderedPage",
       setup() {
-        usePageRefresh(() => {});
+        useActionBar().setActions(
+          () => [h("button", { "aria-label": "Credentials" }, "Credentials")],
+          PageActionSlot.Window,
+        );
         usePageSearch();
         usePageCreateAction({ label: "Add", onCreate: () => {} });
         return () => h("div", { class: "page-body" }, "page");
@@ -143,7 +147,7 @@ describe("usePageSearch", () => {
     });
     const container = mountUnderShell(() => h(view));
     await settle();
-    expect(labels(container)).toEqual(["Add", "Search", "Refresh"]);
+    expect(labels(container)).toEqual(["Add", "Search", "Credentials"]);
   });
 
   it("registers hikari's HkSearchTrigger under the localized name, and honours a label override", async () => {

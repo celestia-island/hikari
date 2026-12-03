@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "Ir",
   "hikari::scrollProgress.jumpRowLabel": "Linha",
   "hikari::scrollProgress.jumpSliderLabel": "Posição",
-  "hikari::pageActions.refresh": "Atualizar"
+  "hikari::pageActions.refresh": "Atualizar",
+  "hikari::statusBar.staleData": "Conectado · dados desatualizados",
+  "hikari::statusBar.staleDataHint": "Esta página não conseguiu acompanhar as últimas alterações. Continua a tentar — clique na luz para tentar agora.",
+  "hikari::statusBar.lastSync": "Última atualização {time}",
+  "hikari::statusBar.dataLane": "Esta página"
 }

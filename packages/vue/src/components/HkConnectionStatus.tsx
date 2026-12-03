@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/context";
 import type { EngineHealth, EngineNetworkInfo, ProbeResult } from "../composables/engineHealthTypes";
 
 import { HkStatusBar } from "./HkStatusBar";
+import { useDataFreshness } from "../composables/useDataFreshness";
 import {
   useConnectionInfo,
   type ConnectionStateInput,
@@ -123,6 +124,19 @@ export const HkConnectionStatus = defineComponent({
       latencyMs,
     );
 
+    // The page's data verdict (2026-12-03 ruling): the freshness store the
+    // mounted page's polling lanes report to. It is a module store, not a
+    // provider — the page body and this footer have no ancestor relation —
+    // so reading it here is the one wiring every host gets for free.
+    const freshness = useDataFreshness();
+    const staleLanes = computed(() =>
+      freshness.staleLanes.value.map((lane) => ({
+        key: lane.key,
+        label: lane.label,
+        lastOkAt: lane.lastOkAt,
+      })),
+    );
+
     // Overlay the server-reported network context (region/asn) when available;
     // "XX" is the backend's unknown-region sentinel, keep the local guess then.
     const mergedInfo = computed<HkConnectionInfo>(() => {
@@ -166,6 +180,9 @@ export const HkConnectionStatus = defineComponent({
               countdown={probe.value.countdown}
               compact={props.compact}
               inlineVersions={props.inlineVersions}
+              dataStatus={freshness.state.value}
+              dataLanes={staleLanes.value}
+              onRefreshData={freshness.refreshStale}
             >
               {/* Host-appended popover actions (e.g. a manual page
                   refresh) ride the status row's right edge — the only

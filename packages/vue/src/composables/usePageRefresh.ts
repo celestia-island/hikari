@@ -1,74 +1,47 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.4); human-directed.
-import { h, type Ref } from "vue";
-import { RefreshCw } from "lucide-vue-next";
+import type { Ref } from "vue";
 
-import HkIconButton from "../components/HkIconButton";
-import { useI18n } from "../i18n/context";
-import { PageActionSlot, useActionBar } from "./useActionBar";
-import { useChromeActionSize } from "./useChromeActionSize";
-
-/** What a page passes to `usePageRefresh` beside its refresh callback. */
+/**
+ * RETIRED (2026-12-03 user ruling): the per-page refresh button no longer
+ * exists anywhere in the family. A page either keeps itself current
+ * (`useAutoRefresh`, which also turns the status light yellow when its data
+ * stops following), or it shows the data it loaded and says so. The user's
+ * words: "所有刷新按钮统统退役不要了，如果没能跟随更新时左下角指示灯直接就变黄
+ * 了（相当于无感知更新）" — the user never clicks refresh again.
+ *
+ * This module stays exported for exactly two reasons:
+ *
+ *  1. host call sites still import it, and a half-migrated host must keep
+ *     compiling (a removed export would break every consumer at once);
+ *  2. `UsePageRefreshOptions` is still referenced by those call sites.
+ *
+ * The function itself registers NOTHING. Migrating a page:
+ *
+ * - list / dashboard / any page whose data can change under the operator →
+ *   `useAutoRefresh(fetch, { intervalMs: PAGE_POLL_INTERVAL_MS, loading, error })`;
+ * - editor / settings / wizard → DELETE the call. Its data is what the
+ *   operator is editing; a background poll would wipe it. Such a page
+ *   re-reads on reconnect and after its own saves.
+ *
+ * @deprecated The Refresh slot is retired — see the module comment. Do not
+ * add new calls; replace existing ones with `useAutoRefresh` or nothing.
+ */
 export interface UsePageRefreshOptions {
-  /** True while the page's fetch is in flight — the button DISABLES, so a
-   *  second click cannot stack a second fetch, and re-enables when the ref
-   *  clears. */
+  /** True while the page's fetch is in flight. Retained for source
+   *  compatibility only — nothing reads it any more. */
   loading?: Ref<boolean>;
-  /** Accessible label override; defaults to the localized "Refresh"
-   *  (`hikari::pageActions.refresh`). */
+  /** Accessible label override. Retained for source compatibility. */
   label?: string;
-  /** False hides the button entirely (the renderer emits nothing) — for
-   *  views whose refresh belongs to ONE stage/mode of a longer-lived
-   *  component. Evaluated on every header render, so flipping the stage
-   *  shows/hides the button reactively; the per-scope registration
-   *  contract is unchanged. */
+  /** Visibility gate. Retained for source compatibility. */
   visible?: () => boolean;
 }
 
 /**
- * The standard REFRESH affordance of the page-chrome grammar
- * (`design/page-chrome.md`): THE refresh button of a page, registered in
- * the Refresh slot of the shell header's top-right cluster — the same slot
- * the theme toggle lives in, and the same button geometry (an `HkIconButton`
- * on the `useChromeActionSize` ladder with a 16px glyph). A page either
- * has a refresh, and it is HERE, or it has none: an in-body refresh button
- * beside it is a second source for one verb.
- *
- * The slot's canonical rank (the rank table in `useActionBar.ts`) seats the
- * button right of the search and left of the window opener regardless of
- * the order the page registered its affordances in:
- * [create][filter?][search][refresh][window].
- *
- * Call once from a view's setup; the registration dies with the view's
- * scope (`useActionBar`'s per-scope contract), so switching pages clears
- * the button automatically. Outside any action-bar provider the call is a
- * silent no-op.
+ * @deprecated Registers nothing. See {@link UsePageRefreshOptions}.
  */
-export function usePageRefresh(refresh: () => unknown, options?: UsePageRefreshOptions): void {
-  const bar = useActionBar();
-  const chromeSize = useChromeActionSize();
-  const { t } = useI18n();
-  bar.setActions(() => {
-    if (options?.visible?.() === false) return [];
-    // Resolved per render (not captured at setup) so a runtime locale
-    // switch re-labels the button like every other header chrome.
-    const label = options?.label ?? t("hikari::pageActions.refresh", "Refresh");
-    return [
-      h(
-        HkIconButton,
-        {
-          size: chromeSize.value,
-          variant: "ghost",
-          "aria-label": label,
-          title: label,
-          disabled: options?.loading?.value === true,
-          onClick: () => {
-            void refresh();
-          },
-        },
-        // h() instead of JSX: composables stay framework-light .ts, and a
-        // slot object renders a union-typed child fine.
-        { icon: () => h(RefreshCw, { size: 16 }) },
-      ),
-    ];
-  }, PageActionSlot.Refresh);
+export function usePageRefresh(_refresh: () => unknown, _options?: UsePageRefreshOptions): void {
+  // Deliberately empty: the button is retired. Silence beats a warning here —
+  // the call sites are expected to keep compiling while each host migrates,
+  // and a per-page console warning would flood the console of every face in
+  // the family for the length of that migration.
 }

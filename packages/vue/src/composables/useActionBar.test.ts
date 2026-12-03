@@ -137,9 +137,9 @@ describe("useActionBar", () => {
 
   it("renders one page's several affordances in SLOT order, not call order", async () => {
     // The composition contract: a page registering its filter trigger
-    // and then its refresh gets [filter][refresh] left-to-right — and
+    // and then its filter gets [filter][search] left-to-right — and
     // one that registers refresh first and create last still gets the
-    // canonical rank order [create][filter][refresh].
+    // canonical rank order [create][filter][search].
     const view = defineComponent({
       name: "DualView",
       setup() {
@@ -253,19 +253,25 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
   }
 
   it("orders the canonical slots by rank regardless of registration order", () => {
+    // MUT:rank-table-reordered
     const out = orderActionRegistrations([
       reg("refresh", 0),
       reg("custom-x", 1),
       reg("filter", 2),
       reg("create", 3),
     ]);
-    expect(out.map((r) => r.slot)).toEqual(["create", "filter", "refresh", "custom-x"]);
+    // The retired Refresh slot has no rank any more: it sorts with the
+    // customs, which the canonical zone never displaces.
+    expect(out.map((r) => r.slot)).toEqual(["create", "filter", "custom-x", "refresh"]);
   });
 
-  it("ranks the window slot right of the refresh, left of customs", () => {
+  it("ranks the window slot right of the search, left of customs — and gives the retired refresh slot no rank", () => {
     // The secondary-window opener is canonical:
-    // [create][filter][search][refresh][window] — regardless of the
-    // order the page registered them in.
+    // [create][filter][search][window] — regardless of the order the page
+    // registered them in. The Refresh slot was retired on 2026-12-03, so a
+    // registration that still names it sorts WITH the customs (it is a
+    // leftover, not chrome) — the assertion below pins exactly that.
+    // MUT:window-rank-dropped MUT:refresh-rank-restored
     const out = orderActionRegistrations([
       reg("window", 0),
       reg("refresh", 1),
@@ -278,9 +284,9 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
       "create",
       "filter",
       "search",
-      "refresh",
       "window",
       "custom-x",
+      "refresh",
     ]);
   });
 

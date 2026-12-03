@@ -744,7 +744,7 @@ export { provideActionBar, useActionBar, PageActionSlot, orderActionRegistration
 // sits under, without owning one): exported so a bespoke layout hands its
 // header slot the same `center` payload HkFaceShell does instead of
 // re-deriving a second source for the zone.
-export { useActionBarCenter } from "./composables/useActionBar";
+export { useActionBarCenter, useActionBarFooterCenter } from "./composables/useActionBar";
 export type { ActionBarRenderer, PageActionSlotValue, ActionBarRegistration } from "./composables/useActionBar";
 export { useChromeActionSize } from "./composables/useChromeActionSize";
 // The page-level helpers that make a view page-chrome-compliant
@@ -752,8 +752,22 @@ export { useChromeActionSize } from "./composables/useChromeActionSize";
 // action bar through `useActionBar`, on the chrome action ladder.
 export { usePageCreateAction } from "./composables/usePageCreateAction";
 export type { UsePageCreateActionOptions } from "./composables/usePageCreateAction";
+// RETIRED slot, kept for source compatibility: the refresh button is gone
+// family-wide (2026-12-03) and this function registers nothing.
 export { usePageRefresh } from "./composables/usePageRefresh";
 export type { UsePageRefreshOptions } from "./composables/usePageRefresh";
+// The refresh's replacement: visibility-aware polling that reports to the
+// freshness store behind the status light's yellow stale-data state.
+export { useAutoRefresh, PAGE_POLL_INTERVAL_MS } from "./composables/useAutoRefresh";
+export type { UseAutoRefreshOptions } from "./composables/useAutoRefresh";
+export { useDataFreshness } from "./composables/useDataFreshness";
+export type {
+  DataFreshness,
+  DataFreshnessSource,
+  DataLane,
+  DataLaneReason,
+  DataLaneState,
+} from "./composables/useDataFreshness";
 export { usePageSearch } from "./composables/usePageSearch";
 export type { UsePageSearchOptions, UsePageSearchReturn } from "./composables/usePageSearch";
 export { leadingZeroBits, sha256, solvePow, solvePowSync, verifyPow } from "./utils/pow";
@@ -1146,7 +1160,7 @@ export { HkErrorLanding as HkErrorLanding } from "./components/HkErrorLanding";
 export { HkErrorReportingOverlay as HkErrorReportingOverlay } from "./errorReporting";
 export { HkAdminShell as HkAdminShell } from "./components/HkAdminShell";
 export { HkFaceShell as HkFaceShell } from "./components/HkFaceShell";
-export type { HkFaceShellHeaderSlot, HkFaceShellSidebarSlot, HkFaceShellUserPanelSlot, HkFaceShellSlots } from "./components/HkFaceShell";
+export type { HkFaceShellFooterSlot, HkFaceShellHeaderSlot, HkFaceShellSidebarSlot, HkFaceShellUserPanelSlot, HkFaceShellSlots } from "./components/HkFaceShell";
 export { HkAdminHeader as HkAdminHeader } from "./components/HkAdminHeader";
 export type { HkAdminHeaderAvatarModalSlot, HkAdminHeaderLocalePickerSlot, HkAdminHeaderSlots, HkAdminHeaderUserMenuExtraSlot, HkAdminHeaderUserMenuItemsSlot } from "./components/HkAdminHeader";
 export { HkAvatarButton as HkAvatarButton } from "./components/HkAvatarButton";

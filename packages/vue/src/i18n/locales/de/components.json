@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "Springen",
   "hikari::scrollProgress.jumpRowLabel": "Zeile",
   "hikari::scrollProgress.jumpSliderLabel": "Scrollposition",
-  "hikari::pageActions.refresh": "Aktualisieren"
+  "hikari::pageActions.refresh": "Aktualisieren",
+  "hikari::statusBar.staleData": "Verbunden · Daten veraltet",
+  "hikari::statusBar.staleDataHint": "Diese Seite konnte die neuesten Änderungen nicht laden. Sie versucht es weiter — zum sofortigen Wiederholen auf das Licht klicken.",
+  "hikari::statusBar.lastSync": "Zuletzt aktualisiert {time}",
+  "hikari::statusBar.dataLane": "Diese Seite"
 }

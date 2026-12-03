@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "이동",
   "hikari::scrollProgress.jumpRowLabel": "행",
   "hikari::scrollProgress.jumpSliderLabel": "스크롤 위치",
-  "hikari::pageActions.refresh": "새로 고침"
+  "hikari::pageActions.refresh": "새로 고침",
+  "hikari::statusBar.staleData": "연결됨 · 데이터가 오래됨",
+  "hikari::statusBar.staleDataHint": "이 페이지가 최신 변경 사항을 따라가지 못했습니다. 계속 다시 시도합니다. 지금 다시 시도하려면 표시등을 클릭하세요.",
+  "hikari::statusBar.lastSync": "마지막 업데이트 {time}",
+  "hikari::statusBar.dataLane": "이 페이지"
 }

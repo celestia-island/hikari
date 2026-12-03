@@ -440,5 +440,9 @@
   "hikari::scrollProgress.jumpGo": "Перейти",
   "hikari::scrollProgress.jumpRowLabel": "Строка",
   "hikari::scrollProgress.jumpSliderLabel": "Позиция",
-  "hikari::pageActions.refresh": "Обновить"
+  "hikari::pageActions.refresh": "Обновить",
+  "hikari::statusBar.staleData": "Подключено · данные устарели",
+  "hikari::statusBar.staleDataHint": "Страница не смогла получить последние изменения. Она продолжает пытаться — нажмите на индикатор, чтобы повторить сейчас.",
+  "hikari::statusBar.lastSync": "Обновлено {time}",
+  "hikari::statusBar.dataLane": "Эта страница"
 }

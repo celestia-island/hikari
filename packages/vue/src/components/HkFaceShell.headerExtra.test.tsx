@@ -5,8 +5,11 @@ import { createApp, defineComponent, h, nextTick, ref, type VNode } from "vue";
 // band sits outside the body that hosts it), so a deliberately MINIMAL
 // closed-drawer stub is enough: it renders the slot only when open, with
 // none of the `drawer-stub` body/footer classes HkFaceShell.test.tsx needs.
-vi.mock("@celestia-island/hikari", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@celestia-island/hikari")>();
+// The drawer is stubbed at its OWN module path: the shell imports ./HkDrawer
+// directly (de-barreled 2026-12-03 — the barrel statically reaches the mermaid
+// wasm graph, absent on a clean checkout), so a barrel-scope mock would
+// silently stop applying.
+vi.mock("./HkDrawer", async () => {
   const { defineComponent, h } = await import("vue");
   const HDrawerStub = defineComponent({
     name: "HDrawer",
@@ -21,7 +24,7 @@ vi.mock("@celestia-island/hikari", async (importOriginal) => {
       return () => (props.modelValue ? h("div", slots.default?.()) : null);
     },
   });
-  return { ...actual, HDrawer: HDrawerStub };
+  return { default: HDrawerStub };
 });
 
 import { HkFaceShell } from "./HkFaceShell";

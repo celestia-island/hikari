@@ -1,7 +1,19 @@
 import { computed, defineComponent, onMounted, provide, ref, watch, type PropType, type SlotsType, type VNode } from "vue";
-import { HkCrossfade, HDrawer, HScrollContainer, useBreakpoint } from "@celestia-island/hikari";
+// Relative module paths, deliberately NOT the package barrel: the barrel
+// statically reaches the mermaid wasm graph (src/mermaid/wasmEngine.ts →
+// ../wasm/mermaid/…), so every module that imports the barrel presupposes
+// the built bindings (the repo's supported entrypoint, `pnpm test`, builds
+// them via the pretest hook — a bare `vitest` on a bindings-absent checkout
+// is out of contract for the whole tree, master included). Importing the
+// siblings directly keeps the SHELL out of that class: it now loads
+// wherever its own sources do. The names are the module files' real names:
+// HkDrawer.tsx / HkScrollContainer.tsx.
+import HkCrossfade from "./HkCrossfade";
+import HkDrawer from "./HkDrawer";
+import HkScrollContainer from "./HkScrollContainer";
+import { useBreakpoint } from "../runtime/useBreakpoint";
 import { useI18n } from "../i18n/context";
-import { useActionBarCenter } from "../composables/useActionBar";
+import { useActionBarCenter, useActionBarFooterCenter } from "../composables/useActionBar";
 import { useSidebarRail } from "../composables/useSidebarRail";
 import { provideMenuGroupState } from "../composables/useMenuGroupState";
 import HkSidebarRailSwap from "./HkSidebarRailSwap";
@@ -239,10 +251,22 @@ export interface HkFaceShellUserPanelSlot {
   onNavigate: () => void;
 }
 
+/** Scoped payload of the `footer` slot. */
+export interface HkFaceShellFooterSlot {
+  /** The footer CENTRE band's renderer: the page-level subject switcher a
+   *  mounted view registered through `useActionBar().setFooterCenter`
+   *  (a dropdown over the page's own subjects — "which group am I editing",
+   *  "which module am I in"). ABSENT when nothing registered one, so a face
+   *  with no switcher does not mount an empty centre wrapper. */
+  centre?: () => VNode[];
+}
+
 /**
  * The shell's whole slot surface, in `SlotsType` form so a host can type its
  * own wrapper with `slots: Object as HkFaceShellSlots` and get per-slot
- * param checking for free. `content` / `footer` / `overlays` take no params.
+ * param checking for free. `content` / `overlays` take no params; `footer`
+ * receives the shell's footer-centre payload ({@link HkFaceShellFooterSlot}) —
+ * a zero-argument footer function is still assignable and ignores it.
  */
 export type HkFaceShellSlots = SlotsType<{
   header?: (params: HkFaceShellHeaderSlot) => VNode[];
@@ -265,7 +289,7 @@ export type HkFaceShellSlots = SlotsType<{
   sidebar?: (params: HkFaceShellSidebarSlot) => VNode[];
   userPanel?: (params: HkFaceShellUserPanelSlot) => VNode[];
   content?: () => VNode[];
-  footer?: () => VNode[];
+  footer?: (params: HkFaceShellFooterSlot) => VNode[];
   overlays?: () => VNode[];
 }>;
 
@@ -333,7 +357,7 @@ export const HkFaceShell = defineComponent({
     /** Extra class for the mobile nav drawer's panel — a scoping hook for
      *  consumer chrome (theme/surface overrides). It is NOT a padding
      *  lever any more: the shell zeroes the drawer body's padding itself
-     *  so the nav panel fills the drawer (see the HDrawer call below), so
+     *  so the nav panel fills the drawer (see the HkDrawer call below), so
      *  nav rows and the `userPanel` footer already share one left edge. */
     drawerPanelClass: { type: String, default: undefined },
     /** Content host mode (see the component doc): `document` wraps the
@@ -400,7 +424,7 @@ export const HkFaceShell = defineComponent({
     // SSR-BLIND BREAKPOINT (2026-11-24 user report, phone screenshot): the
     // server has no viewport, so it rendered the DESKTOP layout while a
     // phone's first client pass wanted the drawer. The structures differ
-    // (inline aside vs HDrawer), Vue reports a hydration mismatch and keeps
+    // (inline aside vs HkDrawer), Vue reports a hydration mismatch and keeps
     // the SERVER DOM — so the phone kept a 248px inline sidebar squeezing
     // the content to one word per line, and the drawer never appeared. This
     // is the same root as hikari#1531.
@@ -432,6 +456,9 @@ export const HkFaceShell = defineComponent({
     // at setup: the renderer it returns closes over the bar's ref, so the
     // registration stays live without re-injecting on every render.
     const actionBarCenter = useActionBarCenter();
+    // The footer twin: a page-level subject switcher lands in the footer's
+    // centre band instead of a list above the content it re-renders.
+    const footerCentre = useActionBarFooterCenter();
 
     // ── sidebar menu GROUP fold, stable across the rail crossfade ─────
     // The rail swap mounts each density as a FRESH generation, so an
@@ -709,7 +736,7 @@ export const HkFaceShell = defineComponent({
             {props.contentMode === "stage" ? (
               renderContentStage()
             ) : (
-              <HScrollContainer class="s-admin-shell-scroll">
+              <HkScrollContainer class="s-admin-shell-scroll">
                 {/* The shell's FALLBACK dock (2026-11-09): wraps the
                     padded content so unmigrated pages and bare lists
                     still float the pill. A page that mounts its own dock
@@ -725,12 +752,12 @@ export const HkFaceShell = defineComponent({
                       viewport edges. */}
                   <div style={contentStyle.value}>{renderContentStage()}</div>
                 </HkScrollProgressDock>
-              </HScrollContainer>
+              </HkScrollContainer>
             )}
           </main>
 
           {!isDesktop.value && (
-            <HDrawer
+            <HkDrawer
               modelValue={sidebarOpen.value}
               onUpdate:modelValue={(v: boolean) => (sidebarOpen.value = v)}
               side="left"
@@ -739,7 +766,7 @@ export const HkFaceShell = defineComponent({
               panelClass={props.drawerPanelClass}
               // NO BODY PADDING. The slot below is a nav PANEL, not prose:
               // every consumer fills it (`width={inDrawer ? "100%" : …}`) and
-              // the panel brings its own paddings. HDrawer's 1rem body
+              // the panel brings its own paddings. HkDrawer's 1rem body
               // padding would inset that panel — and its overlay scroll rail,
               // which rides the panel's own edge — leaving the rail floating
               // ~20px inside the drawer instead of hugging it (2026-11-27
@@ -763,14 +790,14 @@ export const HkFaceShell = defineComponent({
                   ? () => slots.userPanel!({ onNavigate: closeSidebar })
                   : undefined,
               }}
-            </HDrawer>
+            </HkDrawer>
           )}
         </div>
 
         {slots.footer && (
           <footer class="s-status-bar" style={{ position: "fixed", bottom: 0, left: 0, right: 0, // Footer band (was a bare 40 — the pre-band chrome value).
             zIndex: "var(--hk-z-toolbar)" }}>
-            {slots.footer()}
+            {slots.footer(footerCentre?.has() ? { centre: footerCentre.render } : {})}
           </footer>
         )}
 

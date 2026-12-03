@@ -38,11 +38,23 @@
   --hk-pop-offset: 4px;
 }
 
-[data-mode="dark"] body {
+// ── Native control / canvas / scrollbar mode ──────────────────────────
+// `color-scheme` makes the engine paint its own furniture (form controls,
+// the default canvas, the viewport scrollbar) for the active mode.
+//
+// It hangs on the ROOT element, not on `body`. `data-mode` is written on
+// `<html>` by applyTheme() and by styles/theme-boot.js, and `color-scheme`
+// inherits — one root arm covers body, descendants, the canvas AND the
+// viewport scrollbar. The original `body`-scoped form left `html` at
+// `normal`: native controls followed the mode, but the canvas and the
+// viewport scrollbar stayed light, showing a white track down the side of
+// a dark page. (No rule anywhere resets `color-scheme` on `html`, so the
+// root arm needs no companion rule.)
+[data-mode="dark"] {
   color-scheme: dark;
 }
 
-[data-mode="light"] body {
+[data-mode="light"] {
   color-scheme: light;
 }
 

@@ -73,6 +73,26 @@
 - [ColorPicker](./components/color-picker.md)
 - [PillToggleGroup](./components/pill-toggle-group.md)
 
+## Data Display {icon=eye}
+- [Avatar](./components/avatar.md)
+- [Badge](./components/badge.md)
+- [Card](./components/card.md)
+- [Tag](./components/tag.md)
+- [Tag (legacy)](./components/tag-legacy.md)
+- [CornerBadge](./components/corner-badge.md)
+- [IconChip](./components/icon-chip.md)
+- [TagDotRow](./components/tag-dot-row.md)
+- [StatusPill](./components/status-pill.md)
+- [StatusRow](./components/status-row.md)
+- [DateTag](./components/date-tag.md)
+- [CountdownDigit](./components/countdown-digit.md)
+- [RollingNumber](./components/rolling-number.md)
+- [Price](./components/price.md)
+- [ShareBar](./components/share-bar.md)
+- [CopyBadge](./components/copy-badge.md)
+- [QrCode](./components/qr-code.md)
+- [Comment](./components/comment.md)
+
 ## Feedback {icon=info}
 - [Alert](./components/alert.md)
 - [ProgressBar](./components/progress-bar.md)
@@ -84,14 +104,11 @@
 - [EmptyState](./components/empty-state.md)
 
 # Legacy component pages {icon=history}
-- [Avatar](./components/layer1/avatar.md)
-- [Comment](./components/layer1/comment.md)
 - [Display Components](./components/layer1/display.md)
 - [Empty](./components/layer1/empty.md)
 - [Feedback Components](./components/layer1/feedback.md)
 - [Form Components](./components/layer1/form.md)
 - [Image](./components/layer1/image.md)
-- [Tag](./components/layer1/tag.md)
 - [Cascader](./components/layer2/cascader.md)
 - [Data Components](./components/layer2/data.md)
 - [Delete Gate Window](./components/layer2/delete_gate_window.md)

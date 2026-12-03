@@ -72,6 +72,26 @@
 - [ColorPicker 颜色选择器](./components/color-picker.md)
 - [PillToggleGroup 药丸切换组](./components/pill-toggle-group.md)
 
+## 数据展示 {icon=eye}
+- [Avatar 头像](./components/avatar.md)
+- [Badge 徽标](./components/badge.md)
+- [Card 卡片](./components/card.md)
+- [Tag 标签](./components/tag.md)
+- [Tag 标签（旧件）](./components/tag-legacy.md)
+- [CornerBadge 角标](./components/corner-badge.md)
+- [IconChip 图标芯片](./components/icon-chip.md)
+- [TagDotRow 标签圆点行](./components/tag-dot-row.md)
+- [StatusPill 状态胶囊](./components/status-pill.md)
+- [StatusRow 状态行](./components/status-row.md)
+- [DateTag 日期标签](./components/date-tag.md)
+- [CountdownDigit 倒计时位](./components/countdown-digit.md)
+- [RollingNumber 滚动数字](./components/rolling-number.md)
+- [Price 价格](./components/price.md)
+- [ShareBar 占比条](./components/share-bar.md)
+- [CopyBadge 可复制徽标](./components/copy-badge.md)
+- [QrCode 二维码](./components/qr-code.md)
+- [Comment 评论](./components/comment.md)
+
 ## 反馈 {icon=info}
 - [Alert 警告条](./components/alert.md)
 - [ProgressBar 进度条](./components/progress-bar.md)
@@ -83,14 +103,11 @@
 - [EmptyState 空状态](./components/empty-state.md)
 
 # Legacy component pages {icon=history}
-- [Avatar 头像](./components/layer1/avatar.md)
-- [Comment 评论](./components/layer1/comment.md)
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)
 - [Feedback 反馈组件](./components/layer1/feedback.md)
 - [Form 表单组件](./components/layer1/form.md)
 - [Image 图片](./components/layer1/image.md)
-- [Tag 标签](./components/layer1/tag.md)
 - [Cascader 级联选择](./components/layer2/cascader.md)
 - [Data 数据组件](./components/layer2/data.md)
 - [Feedback 反馈组件](./components/layer2/feedback.md)

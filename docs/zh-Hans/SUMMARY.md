@@ -29,41 +29,18 @@
 - [调色板](./system/palette.md)
 - [主题](./system/theme.md)
 
-# 组件 — 第 1 层
-- [Add Tile 虚线动作块](./components/layer1/add_tile.md)
-- [Avatar 头像](./components/layer1/avatar.md)
-- [Button 按钮](./components/layer1/button.md)
-- [Comment 评论](./components/layer1/comment.md)
-- [Display 展示组件](./components/layer1/display.md)
-- [Empty 空状态](./components/layer1/empty.md)
-- [Feedback 反馈组件](./components/layer1/feedback.md)
-- [Form 表单组件](./components/layer1/form.md)
-- [Image 图片](./components/layer1/image.md)
-- [Input 输入框](./components/layer1/input.md)
-- [Number Input 数字输入框](./components/layer1/number_input.md)
-- [Search 搜索](./components/layer1/search.md)
-- [Switch 开关组件](./components/layer1/switch.md)
-- [Tag 标签](./components/layer1/tag.md)
+<!-- component-nav:start -->
+# 基础组件 {icon=component}
+## 按钮与动作 {icon=pointer}
+- [Button 按钮](./components/button.md)
+- [IconButton 图标按钮](./components/icon-button.md)
+- [IconButtonGroup 图标按钮组](./components/icon-button-group.md)
+- [Fab 悬浮操作按钮](./components/fab.md)
+- [AddTile 虚线添加块](./components/add-tile.md)
+- [SupplementInset 按钮补充插槽](./components/supplement-inset.md)
+- [AuthSubmitButton 认证提交按钮](./components/auth-submit-button.md)
+- [AuthSsoButton 单点登录按钮](./components/auth-sso-button.md)
+- [HoverRevealAction 悬浮显现动作簇](./components/hover-reveal-action.md)
+- [AvatarButton 头像按钮](./components/avatar-button.md)
 
-# 组件 — 第 2 层
-- [Cascader 级联选择](./components/layer2/cascader.md)
-- [Data 数据组件](./components/layer2/data.md)
-- [Feedback 反馈组件](./components/layer2/feedback.md)
-- [删除确认窗](./components/layer2/delete_gate_window.md)
-- [Form 表单组件](./components/layer2/form.md)
-- [Navigation 导航组件](./components/layer2/navigation.md)
-- [Pagination 分页](./components/layer2/pagination.md)
-- [QRCode 二维码](./components/layer2/qrcode.md)
-- [Table 表格](./components/layer2/table.md)
-- [Timeline 时间线](./components/layer2/timeline.md)
-- [Transfer 穿梭框](./components/layer2/transfer.md)
-- [Tree 树形](./components/layer2/tree.md)
-
-# 组件 — 第 3 层
-- [Editor 编辑器组件](./components/layer3/editor.md)
-- [Media 媒体组件](./components/layer3/media.md)
-- [识别屏幕](./components/layer3/screen_identify.md)
-- [UserGuide 用户引导](./components/layer3/user_guide.md)
-- [Visualization 可视化组件](./components/layer3/visualization.md)
-- [ZoomControls 缩放控制](./components/layer3/zoom_controls.md)
-- [登录模式](./components/layer3/login-modes.md)
+<!-- component-nav:end -->

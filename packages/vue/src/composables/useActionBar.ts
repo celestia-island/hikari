@@ -44,9 +44,23 @@ import { computed, inject, onScopeDispose, provide, ref, type Ref, type VNode } 
  * beside `actions`, so a page registers once and the host never touches
  * the composable to render it.
  *
- * Readout-style header zones (a left-wing HUD cluster) are host-side
- * extensions, not part of this contract: this module exposes only the
- * right cluster and the centre slot.
+ * **The hud slot** (2026-12-03, portable from shittim-chest's local copy of
+ * this module): the third zone pages can own — read-only INDICATORS (a
+ * scene's FPS tag, a streaming counter, a queue depth). The channel carries
+ * the registration only; WHERE the band renders is the rendering layout's
+ * business, because only that layout knows what else shares the edge. A
+ * layout with a readout area reads it through {@link useActionBarHud} and
+ * decides — from `has()` inside its own render — whether to mount the band
+ * at all. No shipped layout renders the zone today (`HkFaceShell` has no
+ * readout area and the admin header has no readout slot), so a console page
+ * that needs one extends its header first; the first consumer is a host
+ * layout (chest's chat header, whose placement is chest's own geometry).
+ * Same per-scope lifetime as the other zones: the registering view's
+ * readout lives exactly as long as the view (a later registration REPLACES
+ * it, the `setCenter` rule), so a plugin surface configures its own readout
+ * without touching the layouts. HUD entries are INDICATORS, never controls:
+ * a renderer must not render interactive chrome (buttons belong to
+ * `setActions`).
  */
 
 /** A function that produces fresh VNodes for the action bar on each render. */
@@ -147,6 +161,12 @@ interface ActionBarContext {
    *  switcher: a dropdown over the page's own subjects). `null` when the
    *  page registers none, so the layout hands its footer no dead wrapper. */
   footerCenter: Ref<ActionBarRenderer | null>;
+  /** The hud zone's renderer — the readouts a view shows in the layout's
+   *  readout area (see the module doc's hud slot note). `null` when the page
+   *  registers none, so a layout with a readout area mounts no empty one; a
+   *  view owns exactly one (setting it again REPLACES the previous
+   *  registration). */
+  hud: Ref<ActionBarRenderer | null>;
 }
 
 const KEY = Symbol("action-bar");
@@ -163,6 +183,7 @@ export function provideActionBar() {
     ),
     center: ref<ActionBarRenderer | null>(null),
     footerCenter: ref<ActionBarRenderer | null>(null),
+    hud: ref<ActionBarRenderer | null>(null),
   };
   provide(KEY, ctx);
   return ctx;
@@ -203,21 +224,49 @@ export function useActionBarCenter(): ActionBarRenderer | undefined {
  *
  * Call in setup — it injects.
  */
-export interface FooterCentreChannel {
+/** The `has` / `render` pair a layout reads from a single-renderer action-bar
+ *  zone — the footer centre ({@link useActionBarFooterCenter}) and the hud
+ *  ({@link useActionBarHud}) share this one shape. */
+export interface ActionBarChannel {
   /** True while a registration exists. Reading it inside a render collects
-   *  the dependency, which is how the shell decides whether to hand its
-   *  footer slot a `centre` at all (an absent field, not an empty wrapper). */
+   *  the dependency, which is how the consuming layout decides whether to
+   *  hand its slot a renderer at all (an absent field, not an empty
+   *  wrapper). */
   has: () => boolean;
   /** The registered renderer (fresh VNodes per call — never cache them). */
   render: () => VNode[];
 }
 
-export function useActionBarFooterCenter(): FooterCentreChannel | undefined {
+export function useActionBarFooterCenter(): ActionBarChannel | undefined {
   const ctx = inject<ActionBarContext | null>(KEY, null);
   if (!ctx) return undefined;
   return {
     has: () => ctx.footerCenter.value !== null,
     render: () => ctx.footerCenter.value?.() ?? [],
+  };
+}
+
+/**
+ * The enclosing bar's HUD (readout) channel — the same pair as
+ * {@link useActionBarFooterCenter} (see it for why the pair is `has` +
+ * `render` rather than a bare renderer) applied to the third zone: a mounted
+ * view's read-only indicators (a scene's live FPS tag, a streaming counter),
+ * registered through `useActionBar().setHud`. A layout that owns a readout
+ * area reads it here; `has()` is read INSIDE that layout's render, so a
+ * registration arriving after the first render still repaints the band, and a
+ * layout with no registration renders no empty band.
+ *
+ * `undefined` when nothing provides a bar: such a layout keeps its readout
+ * band ABSENT instead of mounting an always-empty one.
+ *
+ * Call in setup — it injects.
+ */
+export function useActionBarHud(): ActionBarChannel | undefined {
+  const ctx = inject<ActionBarContext | null>(KEY, null);
+  if (!ctx) return undefined;
+  return {
+    has: () => ctx.hud.value !== null,
+    render: () => ctx.hud.value?.() ?? [],
   };
 }
 
@@ -237,6 +286,9 @@ export function useActionBar() {
       setFooterCenter: (_renderer: ActionBarRenderer) => {},
       clearFooterCenter: () => {},
       footerCenter: ref<ActionBarRenderer | null>(null),
+      setHud: (_renderer: ActionBarRenderer) => {},
+      clearHud: () => {},
+      hud: ref<ActionBarRenderer | null>(null),
     };
   }
   return {
@@ -292,5 +344,21 @@ export function useActionBar() {
       ctx.footerCenter.value = null;
     },
     footerCenter: ctx.footerCenter,
+    setHud: (renderer: ActionBarRenderer) => {
+      // Same per-scope lifetime as setCenter: the readout lives exactly as
+      // long as the view that shows it, and the identity guard keeps a
+      // leaving view's dispose from clearing a readout that already
+      // replaced it (the crossfade instant).
+      ctx.hud.value = renderer;
+      onScopeDispose(() => {
+        if (ctx.hud.value === renderer) {
+          ctx.hud.value = null;
+        }
+      });
+    },
+    clearHud: () => {
+      ctx.hud.value = null;
+    },
+    hud: ctx.hud,
   };
 }

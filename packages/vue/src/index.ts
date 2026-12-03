@@ -740,12 +740,21 @@ export {
 } from "./components/HkMfaVerifyCard";
 export { usePageTitle, useRouteTitle } from "./composables/usePageTitle";
 export { provideActionBar, useActionBar, PageActionSlot, orderActionRegistrations } from "./composables/useActionBar";
-// The centre channel's LAYOUT-side read (a shell that relays the bar it
-// sits under, without owning one): exported so a bespoke layout hands its
-// header slot the same `center` payload HkFaceShell does instead of
-// re-deriving a second source for the zone.
-export { useActionBarCenter, useActionBarFooterCenter } from "./composables/useActionBar";
-export type { ActionBarRenderer, PageActionSlotValue, ActionBarRegistration } from "./composables/useActionBar";
+// The other zones' LAYOUT-side reads (a shell or face that relays the bar
+// it sits under, without owning one): exported so a bespoke layout renders
+// the zones from the same source a shipped layout does instead of
+// re-deriving them — the header centre, the footer centre, and the hud.
+export {
+  useActionBarCenter,
+  useActionBarFooterCenter,
+  useActionBarHud,
+} from "./composables/useActionBar";
+export type {
+  ActionBarRenderer,
+  ActionBarChannel,
+  PageActionSlotValue,
+  ActionBarRegistration,
+} from "./composables/useActionBar";
 export { useChromeActionSize } from "./composables/useChromeActionSize";
 // The page-level helpers that make a view page-chrome-compliant
 // (design/page-chrome.md): each registers ONE purpose-declared slot of the

@@ -179,6 +179,23 @@
 - [Pagination 分页](./components/pagination.md)
 - [DragLayer 拖拽图层（旧件）](./components/drag-layer.md)
 
+## 树形 {icon=list-tree}
+- [Tree 树形](./components/tree.md)
+- [JsonTree JSON 树](./components/json-tree.md)
+- [TreeNode 树节点](./components/tree-node.md)
+- [Collapse 折叠面板](./components/collapse.md)
+- [VirtualTree 虚拟树](./components/virtual-tree.md)
+- [DragDropTree 拖拽排序树](./components/drag-drop-tree.md)
+
+## 文件与复合字段 {icon=file-input}
+- [FileField 文件字段](./components/file-field.md)
+- [FilePickerField 文件路径字段](./components/file-picker-field.md)
+- [FileBrowserDialog 文件浏览对话框](./components/file-browser-dialog.md)
+- [FileUpload 文件上传](./components/file-upload.md)
+- [SliderField 滑块字段](./components/slider-field.md)
+- [LocalizedInput 多语言输入框](./components/localized-input.md)
+- [ImagePreview 图片预览](./components/image-preview.md)
+
 ## 对话框与抽屉 {icon=panel-top-open}
 - [Modal 对话框](./components/modal.md)
 - [AdaptiveDialog 自适应对话框](./components/adaptive-dialog.md)
@@ -206,6 +223,16 @@
 - [TouchHintBar 触摸提示条](./components/touch-hint-bar.md)
 - [PortalProvider 传送门宿主](./components/portal-provider.md)
 
+## 动效与过渡 {icon=sparkles}
+- [Crossfade 交叉淡入](./components/crossfade.md)
+- [DirectionalSwap 定向切换](./components/directional-swap.md)
+- [TransitionContainer 过渡容器](./components/transition-container.md)
+- [ListTransition 列表过渡](./components/list-transition.md)
+- [PhaseTransition 相位过渡](./components/phase-transition.md)
+- [PaneHolder 面板保持器](./components/pane-holder.md)
+- [Glow 光晕](./components/glow.md)
+- [Background 背景](./components/background.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)
@@ -218,7 +245,6 @@
 - [Navigation 导航组件](./components/layer2/navigation.md)
 - [QRCode 二维码](./components/layer2/qrcode.md)
 - [Transfer 穿梭框](./components/layer2/transfer.md)
-- [Tree 树形](./components/layer2/tree.md)
 - [Editor 编辑器组件](./components/layer3/editor.md)
 - [登录模式](./components/layer3/login-modes.md)
 - [Media 媒体组件](./components/layer3/media.md)

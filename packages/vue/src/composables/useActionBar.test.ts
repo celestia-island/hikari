@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { createApp, defineComponent, h, nextTick, ref, type Component } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 
+import * as actionBarModule from "./useActionBar";
 import {
   orderActionRegistrations,
   PageActionSlot,
@@ -24,7 +29,7 @@ import {
  *   customs stuff right-to-left (first-registered = rightmost);
  * - the identity guard keeps a leaving view's dispose from wiping the
  *   entering view's chrome (the crossfade instant);
- * - the HUD (left-wing readout) zone follows the centre slot's contract:
+ * - the HUD (readout) zone follows the centre slot's contract:
  *   one renderer, replaced on re-registration, dropped with its scope —
  *   read by a layout through the `useActionBarHud` has/render pair.
  */
@@ -84,27 +89,57 @@ function makeLayout(views: () => unknown[]) {
   return defineComponent({
     name: "Layout",
     setup() {
-      const bar = useActionBar();
-      // The channel is `undefined` without a provider; under one the fixture
-      // needs it, so a missing export fails loudly here instead of quietly
-      // rendering an absent band (MUT:hud-channel-undefined).
-      const hud = useActionBarHud();
-      if (!hud) throw new Error("useActionBarHud must resolve under a provider");
+      const bar = provideActionBar();
       return () => [
         h("div", { class: "layout-actions" }, bar.actions.value.flatMap((r) => r())),
         views(),
         h("div", { class: "layout-center" }, bar.center.value?.() ?? []),
-        // The left-wing readout band, read through the same channel a
-        // layout consumes (has() decides whether the band exists at all).
+      ];
+    },
+  });
+}
+
+async function mountWithViews(views: () => unknown[]) {
+  const container = mountApp(() => h(makeLayout(views)));
+  await nextTick();
+  return container;
+}
+
+/**
+ * The hud band, read the way a LAYOUT consumes it: `useActionBarHud()`'s
+ * `has` / `render` pair, with `has()` consulted inside the render so a
+ * late registration repaints the band.
+ *
+ * This is NOT the general fixture. `makeLayout` above provides the bar and
+ * renders `actions` / `center` straight off the returned context, and it
+ * serves every pre-existing case — the nine centre and action ones — exactly
+ * as it did before this change. Only the HUD cases use this fixture, and they
+ * must: `useActionBarHud()` is an `inject`, and `inject` cannot see a
+ * `provide` made in the same setup (it walks the parent chain). So the bar's
+ * owner (`makeHost`) sits one level up and this layout consumes it — which is
+ * also the family's own split, HkAdminShell owning the bar and HkFaceShell
+ * below it reading the zones.
+ */
+function makeHudLayout(views: () => unknown[]) {
+  return defineComponent({
+    name: "HudLayout",
+    setup() {
+      const bar = useActionBar();
+      const hud = useActionBarHud();
+      if (!hud) throw new Error("useActionBarHud must resolve under a provider");
+      return () => [
+        h("div", { class: "layout-actions" }, bar.actions.value.flatMap((r) => r())),
+        h("div", { class: "layout-center" }, bar.center.value?.() ?? []),
+        views(),
+        // The readout band, read through the channel a real layout uses
+        // (`has()` decides whether the band exists at all).
         hud.has() ? h("div", { class: "layout-hud" }, hud.render()) : null,
       ];
     },
   });
 }
 
-/** The HOST that owns the bar. Provide and inject cannot meet inside one
- *  setup (inject walks the parent chain), so the host provides and the
- *  layout below it consumes — the real HkAdminShell / HkFaceShell split. */
+/** The bar's OWNER, above the hud layout — the HkAdminShell seat. */
 function makeHost(inner: () => Component) {
   return defineComponent({
     name: "Host",
@@ -115,8 +150,8 @@ function makeHost(inner: () => Component) {
   });
 }
 
-async function mountWithViews(views: () => unknown[]) {
-  const container = mountApp(() => h(makeHost(() => h(makeLayout(views)))));
+async function mountHudWithViews(views: () => unknown[]) {
+  const container = mountApp(() => h(makeHost(() => h(makeHudLayout(views)))));
   await nextTick();
   return container;
 }
@@ -285,7 +320,7 @@ describe("useActionBar", () => {
 });
 
 /**
- * The HUD zone (2026-12-03): the left-wing readout band. Same channel shape
+ * The HUD zone (2026-12-03): the readout band. Same channel shape
  * as the footer centre (`useActionBarFooterCenter`: a `has` / `render` pair
  * read INSIDE the layout's render), one renderer instead of a list — a view
  * owns its readout, and a later registration replaces it.
@@ -294,7 +329,7 @@ describe("useActionBar hud zone", () => {
   it("renders a descendant's registered hud readout in the layout's band", async () => {
     // MUT:hud-not-delivered
     const view = makeHudView("62 FPS");
-    const container = await mountWithViews(() => [h(view)]);
+    const container = await mountHudWithViews(() => [h(view)]);
     expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("62 FPS");
     // The view body renders too — the readout mirrors, never replaces.
     expect(container.querySelector(".view-body")).not.toBeNull();
@@ -302,13 +337,13 @@ describe("useActionBar hud zone", () => {
 
   it("mounts no hud band while nothing registers a readout", async () => {
     // `has()` is what lets a layout leave the band OUT entirely instead of
-    // rendering an always-empty strip at the end of its left wing.
+    // rendering an always-empty readout strip.
     // MUT:hud-always-present
     const bare = defineComponent({
       name: "BareView",
       setup: () => () => h("div", { class: "view-body" }, "view"),
     });
-    const container = await mountWithViews(() => [h(bare)]);
+    const container = await mountHudWithViews(() => [h(bare)]);
     expect(container.querySelector(".view-body")).not.toBeNull();
     expect(container.querySelector(".layout-hud")).toBeNull();
   });
@@ -316,13 +351,13 @@ describe("useActionBar hud zone", () => {
   it("lets a later registration REPLACE the hud readout (one per page)", async () => {
     // The centre rule, inherited: the hud holds ONE renderer, so the page
     // that registers last owns the band — two live views never interleave
-    // their readouts (that is not what a left-wing band shows).
+    // their readouts (a readout area shows one).
     // MUT:hud-additive
     const showA = ref(true);
     const showB = ref(true);
     const viewA = makeHudView("A");
     const viewB = makeHudView("B");
-    const container = await mountWithViews(() => [
+    const container = await mountHudWithViews(() => [
       showA.value ? h(viewA) : null,
       showB.value ? h(viewB) : null,
     ]);
@@ -336,7 +371,7 @@ describe("useActionBar hud zone", () => {
     // MUT:hud-dispose-dropped
     const show = ref(true);
     const view = makeHudView("62 FPS");
-    const container = await mountWithViews(() => (show.value ? [h(view)] : []));
+    const container = await mountHudWithViews(() => (show.value ? [h(view)] : []));
     expect(container.querySelector(".layout-hud .reg-hud")).not.toBeNull();
 
     show.value = false;
@@ -354,7 +389,7 @@ describe("useActionBar hud zone", () => {
     const showB = ref(true);
     const viewA = makeHudView("A");
     const viewB = makeHudView("B");
-    const container = await mountWithViews(() => [
+    const container = await mountHudWithViews(() => [
       showA.value ? h(viewA) : null,
       showB.value ? h(viewB) : null,
     ]);
@@ -399,7 +434,7 @@ describe("useActionBar hud zone", () => {
     // render is the registration's, not a fresh component's.
     const showReadout = ref(false);
     const view = makeHudView("62 FPS");
-    const container = await mountWithViews(() => (showReadout.value ? [h(view)] : []));
+    const container = await mountHudWithViews(() => (showReadout.value ? [h(view)] : []));
     expect(container.querySelector(".reg-hud")).toBeNull();
     // The band's absent answer is committed before the flip below.
     expect(container.querySelector(".layout-hud")).toBeNull();
@@ -409,6 +444,79 @@ describe("useActionBar hud zone", () => {
     expect(container.querySelector(".layout-hud .reg-hud")?.textContent).toBe("62 FPS");
   });
 
+});
+
+/**
+ * The package-root EMISSION pin, read WITHOUT importing the barrel.
+ *
+ * What this measures, stated plainly: the barrel's export statement for this
+ * module carries the names a consumer needs. That is barrel EMISSION — the
+ * text of `index.ts` — not end-to-end delivery: a consumer that imports the
+ * package root still goes through the module graph this suite deliberately
+ * avoids (see below). Delivery across the zones is pinned where it actually
+ * happens, by the suites that render through the seams:
+ * `HkFaceShell.footerCentre.test.tsx` (the footer slot's `centre`) and
+ * `HkFaceShell.hud.test.tsx` (a face rendering the readout band). Those two
+ * plus this emission pin are what H8 stands on.
+ *
+ * Why not import the barrel: `import * as barrel from "../index"` drags its
+ * whole static graph into this suite — including the mermaid engine, which
+ * imports the gitignored jco bindings — so the composable's own suite could
+ * not load on a checkout that has not built them (a clean clone). Reading
+ * index.ts as SOURCE keeps that suite runnable everywhere.
+ */
+describe("the package root re-exports the chrome", () => {
+  const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const source = readFileSync(join(srcDir, "index.ts"), "utf-8");
+
+  /** Every `export { a, b } from "<subpath>"` statement in the barrel, as
+   *  { subpath, names }. */
+  function reExportBlocks(): Array<{ subpath: string; names: string[] }> {
+    const blocks: Array<{ subpath: string; names: string[] }> = [];
+    const statement = /export\s*(?:type\s*)?\{([^}]*)\}\s*from\s*"([^"]+)"/g;
+    for (const match of source.matchAll(statement)) {
+      blocks.push({
+        subpath: match[2],
+        names: match[1]
+          .split(",")
+          .map((entry) => entry.trim().split(/\s+as\s+/)[0].trim())
+          .filter(Boolean),
+      });
+    }
+    return blocks;
+  }
+
+  /** The names the barrel's statement for this module carries. */
+  function emittedNames(): string[] {
+    return reExportBlocks()
+      .filter((b) => b.subpath === "./composables/useActionBar")
+      .flatMap((b) => b.names);
+  }
+
+  it("emits the hud channel and the two centre reads through the package root", () => {
+    // A host reads these through the package root (`@celestia-island/hikari`),
+    // never a deep import — so the name must be on the barrel line.
+    // MUT:hud-barrel-dropped
+    const names = emittedNames();
+    expect(names.length).toBeGreaterThan(0);
+    for (const exported of ["useActionBarHud", "useActionBarFooterCenter", "useActionBarCenter"]) {
+      expect(names, `${exported} must be exported from the package root`).toContain(exported);
+    }
+    // And they name the very same functions the module ships — a barrel line
+    // that renames or re-sources them would break consumers.
+    const moduleExports: Record<string, unknown> = actionBarModule;
+    expect(moduleExports.useActionBarHud).toBe(useActionBarHud);
+    expect(moduleExports.useActionBarFooterCenter).toBe(useActionBarFooterCenter);
+  });
+
+  it("emits the channel TYPE through the package root (typed consumers need it)", () => {
+    // The hud and the footer centre share one return type; a host annotating
+    // its own layout helper with it needs the type exported too — dropping
+    // the type line leaves every consumer that names it red under vue-tsc
+    // while the value exports above stay green.
+    // MUT:channel-type-barrel-dropped
+    expect(emittedNames()).toContain("ActionBarChannel");
+  });
 });
 
 describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => {

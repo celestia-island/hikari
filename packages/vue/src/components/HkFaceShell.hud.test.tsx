@@ -6,7 +6,7 @@ import { HkFaceShell, type HkFaceShellHeaderSlot } from "./HkFaceShell";
 import { provideActionBar, useActionBar, useActionBarHud } from "../composables/useActionBar";
 
 /**
- * The hud (left-wing readout) channel, in the shape a FACE uses it: the host
+ * The hud (readout) channel, in the shape a FACE uses it: the host
  * provides the bar, the face reads it through `useActionBarHud()` and renders
  * the band INSIDE its own render — the same delivery `HkFaceShell`'s footer
  * centre uses (`HkFaceShell.footerCentre.test.tsx`), so the two channels are
@@ -59,8 +59,8 @@ function harness(options: { show?: Ref<boolean> } = {}) {
         HkFaceShell,
         { sidebarWidth: "120px" },
         {
-          // The readout band rides the END of the left wing: `has()` is read
-          // inside this render, on every pass.
+          // The readout band: `has()` is read inside this render, on every
+          // pass, so a late registration repaints it.
           header: (_params: HkFaceShellHeaderSlot) => [
             h("span", { class: "header-left-marker" }, "left"),
             self.hudHas()
@@ -114,14 +114,14 @@ afterEach(() => {
 });
 
 describe("HkFaceShell hud channel", () => {
-  it("delivers a view's readout to the face's left-wing band", async () => {
+  it("delivers a view's readout to the face's readout band", async () => {
     // MUT:hud-not-delivered
     const container = mountShell();
     await flush();
     const band = container.querySelector(".header-hud");
     expect(band).not.toBeNull();
     expect(band?.querySelector(".fps-tag")?.textContent).toBe("62 FPS");
-    // The rest of the left wing keeps flowing around it.
+    // The header's own chrome keeps flowing around it.
     expect(container.querySelector(".header-left-marker")).not.toBeNull();
     // And it sits AFTER the wing's own chrome, not before it.
     const header = container.querySelector(".header-hud")?.parentElement;
@@ -131,7 +131,7 @@ describe("HkFaceShell hud channel", () => {
 
   it("leaves the band ABSENT (no empty wrapper) when nothing registered", async () => {
     // A face with no readout must not gain a dead band at the end of its
-    // left wing: `has()` answers false and the face renders nothing there.
+    // readout area: `has()` answers false and the face renders nothing there.
     // MUT:hud-always-present
     const container = mountShell({ show: ref(false) });
     await flush();

@@ -741,10 +741,9 @@ export {
 export { usePageTitle, useRouteTitle } from "./composables/usePageTitle";
 export { provideActionBar, useActionBar, PageActionSlot, orderActionRegistrations } from "./composables/useActionBar";
 // The other zones' LAYOUT-side reads (a shell or face that relays the bar
-// it sits under, without owning one): exported so a bespoke layout hands
-// its slots the same payloads HkFaceShell does instead of re-deriving a
-// second source for the zone — the header centre, the footer centre, and
-// the left-wing hud readouts.
+// it sits under, without owning one): exported so a bespoke layout renders
+// the zones from the same source a shipped layout does instead of
+// re-deriving them — the header centre, the footer centre, and the hud.
 export {
   useActionBarCenter,
   useActionBarFooterCenter,
@@ -752,7 +751,7 @@ export {
 } from "./composables/useActionBar";
 export type {
   ActionBarRenderer,
-  FooterCentreChannel,
+  ActionBarChannel,
   PageActionSlotValue,
   ActionBarRegistration,
 } from "./composables/useActionBar";

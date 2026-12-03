@@ -72,32 +72,40 @@ subject switcher does not compete for it.
 On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
 `HkSelect` with `sheetOnMobile`).
 
-## The left-wing hud
+## The hud zone
 
-A page's live **readout** — a scene's frames-per-second tag, a streaming
-counter, a job's queue depth — is delivered to the left wing of the face's
-header through `useActionBar().setHud`, and a face that owns a readout band
-reads it back through `useActionBarHud()`. It is the third header zone, and it
-sits beside the two centre slots rather than competing with them:
+A view's live **readout** — a scene's frames-per-second tag, a streaming
+counter, a job's queue depth — is a third action-bar zone, registered through
+`useActionBar().setHud` and read by the layout that renders it through
+`useActionBarHud()`. It sits beside the two centre slots rather than competing
+with them:
 
-| zone | who owns it | seam |
-|---|---|---|
-| header centre | the layout (sibling sub-views) | `useActionBarCenter` |
-| footer centre | the page (its subject switcher) | `useActionBarFooterCenter` |
-| left-wing hud | the mounted surface (its readout) | `useActionBarHud` |
+| zone | who registers it | who renders it | seam |
+|---|---|---|---|
+| header centre | the layout's sibling sub-views | the layout | `useActionBarCenter` |
+| footer centre | the page (its subject switcher) | the shell footer band | `useActionBarFooterCenter` |
+| hud | the mounted view (its readout) | the layout's own readout area | `useActionBarHud` |
 
-The band renders at the **end of the left wing**, after the workspace chip,
-and it exists only while something registers a readout: the channel's `has()`
-is read inside the face's own render, so a readout that registers after the
-first render still repaints the band, and a face with no registration mounts
-no empty strip. The registration lives exactly as long as the view that made
-it — a later registration replaces it, never stacks with it.
+**The layout owns the geometry, not this grammar.** hikari supplies the
+channel; where the band goes is the rendering layout's business, because only
+the layout knows what else shares that edge. No shipped hikari layout has a
+readout area yet (`HkFaceShell` renders no readout zone of its own, and the
+admin header has none), so a console page that needs a readout extends that
+header first instead of putting the readout in its body. The channel's first
+consumer is a host layout — shittim-chest's chat header mounts the readout
+cluster beside its other left-edge chrome; that geometry belongs to chest,
+and hikari copies the CHANNEL, not the placement.
+
+The band exists only while something registers a readout: `has()` is read
+inside the rendering layout's own render, so a readout that registers after
+the first render still repaints the band, and a layout with no registration
+renders no empty strip. The registration lives exactly as long as the view
+that made it, and a later registration REPLACES the earlier one rather than
+stacking with it.
 
 A hud entry is an **indicator**, never a control: buttons, menus and anything
 else the operator clicks belong in the right-hand cluster (`setActions`), and
-a readout is never the only way to reach an action. Today the chat face is the
-consumer; the admin header has no readout band, so a console page that needs
-one extends that header first instead of rendering the readout in its body.
+a readout is never the only way to reach an action.
 
 ## Geometry
 

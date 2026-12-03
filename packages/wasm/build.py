@@ -15,6 +15,15 @@ bindings for real; without them vitest and ``vue-tsc`` fail on a missing
 module). ``packages/vue/package.json`` wires that into ``pretest`` /
 ``prebuild`` / ``prelint``.
 
+After each component's transpile succeeds this script also writes an input
+digest stamp — ``packages/vue/src/wasm/<c>/inputs.sha256``, from
+``source_digest.component_digest`` — next to the bindings. It is what lets
+``ensure_bindings`` tell "present" from "current": bindings built from older
+sources used to look exactly as healthy as fresh ones (ledger L14388), and
+now they are detected as stale and rebuilt. The bindings directory is
+gitignored and shipped, so the stamp riding along in the shipped package is
+harmless.
+
 Usage: python3 packages/wasm/build.py [component ...]
 
 Environment:
@@ -47,10 +56,16 @@ import subprocess
 import sys
 
 import component_reproducibility
+import source_digest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 VUE_DST = ROOT / "packages" / "vue" / "src" / "wasm"
+
+#: Name of the per-component input-digest stamp this script writes into the
+#: bindings directory after a successful transpile; ``ensure_bindings`` reads
+#: it back to decide "current" vs "stale".
+STAMP = "inputs.sha256"
 
 #: ``--base64-cutoff``: inline the core wasm into the JS instead of emitting a
 #: sibling ``.core.wasm``. The Vue package ships these files verbatim and its
@@ -230,6 +245,20 @@ def build(comp: str) -> pathlib.Path:
     return wasm
 
 
+def write_stamp(comp: str) -> None:
+    """Record the input digest next to the bindings just written for ``comp``.
+
+    Called only after the transpile succeeded, so a stamp can never describe
+    bindings that are not there. It pairs the digest of the sources THIS build
+    used with the bytes they produced — that pairing is the whole contract
+    ``ensure_bindings`` checks against when it decides current vs stale.
+    """
+    (VUE_DST / comp).mkdir(parents=True, exist_ok=True)
+    (VUE_DST / comp / STAMP).write_text(
+        source_digest.component_digest(comp) + "\n", encoding="utf-8"
+    )
+
+
 def main() -> int:
     comps = sys.argv[1:] or [d.name for d in HERE.iterdir() if (d / "Cargo.toml").exists()]
     # Refuse before compiling anything: an unnormalized environment does not
@@ -278,6 +307,7 @@ def main() -> int:
                 f"       fix the cause, then re-run: python3 packages/wasm/build.py {comp}"
             ) from None
         size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+        write_stamp(comp)
         print(f"── {comp} → {out} ({size // 1024}KB)", flush=True)
     print("done")
     return 0

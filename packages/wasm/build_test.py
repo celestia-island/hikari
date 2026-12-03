@@ -280,3 +280,34 @@ def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: py
     with pytest.raises(SystemExit) as failure:
         build_lane.build("qr")
     assert "exit 101" in str(failure.value.code), failure.value.code
+
+
+def test_a_built_component_gets_an_inputs_stamp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``write_stamp`` pairs the bindings with the sources that produced them.
+
+    The stamp's content is the digest of the CURRENT sources at write time, so
+    any later source change invalidates it and ``ensure_bindings`` rebuilds
+    (comment-gate-ok: the invalidation *decision* is enforced by
+    MUT:stamp-compared / MUT:stale-detected in ensure_bindings_test.py; this
+    test pins only that build.py records the current digest).
+    """
+    fake_wasm = tmp_path / "packages" / "wasm"
+    (fake_wasm / "qr" / "src").mkdir(parents=True)
+    (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode() {}")
+    for name in build_lane.source_digest.SCRIPTS:
+        (fake_wasm / name).write_bytes(b"# build-lane script: " + name.encode())
+    vue = tmp_path / "packages" / "vue" / "src" / "wasm"
+    monkeypatch.setattr(build_lane, "VUE_DST", vue)
+    monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
+
+    build_lane.write_stamp("qr")
+
+    stamp = vue / "qr" / build_lane.STAMP
+    assert stamp.is_file()
+    current = build_lane.source_digest.component_digest("qr")
+    assert stamp.read_text(encoding="utf-8").strip() == current
+    # A source change after the build must not still match the recorded stamp.
+    (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode(v2: u32) {}")
+    assert build_lane.source_digest.component_digest("qr") != current

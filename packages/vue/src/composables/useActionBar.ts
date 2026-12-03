@@ -44,9 +44,21 @@ import { computed, inject, onScopeDispose, provide, ref, type Ref, type VNode } 
  * beside `actions`, so a page registers once and the host never touches
  * the composable to render it.
  *
- * Readout-style header zones (a left-wing HUD cluster) are host-side
- * extensions, not part of this contract: this module exposes only the
- * right cluster and the centre slot.
+ * **The hud readout channel** (the third header zone; designed in the
+ * chest fork — its `useActionBar.ts` hud slot note, shipped 2026-10-02 —
+ * and upstreamed here so the chest swap becomes a pure import swap):
+ * read-only indicators rendered at the END of a chat-style header's left
+ * wing, after the workspace chip. Registration is the same additive,
+ * per-scope contract as the right wing — `setHud` / `clearHud`, a view may
+ * register several readouts — but hud is its OWN channel: no slot, no
+ * rank, never ordered through `orderActionRegistrations`. The first
+ * registrant in the family was the 3D twin's live FPS tag: the scene
+ * frames its own tag for exactly as long as it is mounted, instead of the
+ * layout hardcoding a surface check. HUD entries are INDICATORS: a
+ * renderer must not render interactive controls (they have `setActions`).
+ * Only chat-style layouts render `hud` today — the admin shell does not,
+ * so an admin page registering hud registers INVISIBLY (extend the admin
+ * header first if a console page ever needs a readout there).
  */
 
 /** A function that produces fresh VNodes for the action bar on each render. */
@@ -147,6 +159,12 @@ interface ActionBarContext {
    *  switcher: a dropdown over the page's own subjects). `null` when the
    *  page registers none, so the layout hands its footer no dead wrapper. */
   footerCenter: Ref<ActionBarRenderer | null>;
+  /** Registered read-only header indicators (the left-wing hud readout
+   *  channel), in registration order. Its own channel — same additive,
+   *  per-scope contract as the right wing's actions, but no slot, no
+   *  rank, never ordered through `orderActionRegistrations`; entries are
+   *  indicators, not interactive chrome. */
+  hud: Ref<ActionBarRenderer[]>;
 }
 
 const KEY = Symbol("action-bar");
@@ -163,6 +181,7 @@ export function provideActionBar() {
     ),
     center: ref<ActionBarRenderer | null>(null),
     footerCenter: ref<ActionBarRenderer | null>(null),
+    hud: ref<ActionBarRenderer[]>([]),
   };
   provide(KEY, ctx);
   return ctx;
@@ -221,6 +240,32 @@ export function useActionBarFooterCenter(): FooterCentreChannel | undefined {
   };
 }
 
+/**
+ * The enclosing bar's HUD READOUTS — the left-wing indicator cluster —
+ * for LAYOUTS that render the readouts but do not own the bar themselves
+ * (HkFaceShell, and any chat-style shell that relays the bar above it):
+ * whoever provides the bar above the layout — a chat layout's own
+ * `provideActionBar()`, or a host's bespoke one — is the single source,
+ * and the read stays a FUNCTION so it happens inside the consumer's own
+ * render effect (a registration or disposal therefore repaints exactly
+ * the header that renders the readouts).
+ *
+ * Entries are INDICATORS (page-chrome.md's hud readout channel): the
+ * renderers arriving here must not mount interactive controls — those
+ * belong to `setActions`.
+ *
+ * `undefined` when nothing provides a bar above: layouts keep the payload
+ * field ABSENT then, instead of handing every header an always-empty
+ * readout wrapper.
+ *
+ * Call in setup — it injects.
+ */
+export function useHudReadouts(): (() => VNode[]) | undefined {
+  const ctx = inject<ActionBarContext | null>(KEY, null);
+  if (!ctx) return undefined;
+  return () => ctx.hud.value.flatMap((renderer) => renderer());
+}
+
 export function useActionBar() {
   const ctx = inject<ActionBarContext | null>(KEY, null);
   if (!ctx) {
@@ -237,6 +282,9 @@ export function useActionBar() {
       setFooterCenter: (_renderer: ActionBarRenderer) => {},
       clearFooterCenter: () => {},
       footerCenter: ref<ActionBarRenderer | null>(null),
+      setHud: (_renderer: ActionBarRenderer) => {},
+      clearHud: () => {},
+      hud: ref<ActionBarRenderer[]>([]),
     };
   }
   return {
@@ -292,5 +340,24 @@ export function useActionBar() {
       ctx.footerCenter.value = null;
     },
     footerCenter: ctx.footerCenter,
+    setHud: (renderer: ActionBarRenderer) => {
+      // Same additive + identity-guard contract as setActions: a view may
+      // register several readouts, the guard keeps a crossfade overlap
+      // from double-registering (the entering view's setHud runs while
+      // the leaving view's is still registered), and the per-scope
+      // dispose removes ONLY this renderer — never the entering view's
+      // tag. The channel is its own: no slot, no rank, nothing flows
+      // into `actionRegistrations` or `orderActionRegistrations`.
+      if (!ctx.hud.value.includes(renderer)) {
+        ctx.hud.value = [...ctx.hud.value, renderer];
+      }
+      onScopeDispose(() => {
+        ctx.hud.value = ctx.hud.value.filter((r) => r !== renderer);
+      });
+    },
+    clearHud: () => {
+      ctx.hud.value = [];
+    },
+    hud: ctx.hud,
   };
 }

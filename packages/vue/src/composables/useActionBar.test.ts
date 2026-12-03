@@ -6,6 +6,7 @@ import {
   PageActionSlot,
   provideActionBar,
   useActionBar,
+  useHudReadouts,
   type ActionBarRegistration,
 } from "./useActionBar";
 
@@ -64,6 +65,17 @@ function makeCenterView(tag: string) {
   });
 }
 
+function makeHudView(tag: string) {
+  return defineComponent({
+    name: `HudView-${tag}`,
+    setup() {
+      const bar = useActionBar();
+      bar.setHud(() => [h("span", { class: `reg-hud reg-hud-${tag}` }, tag)]);
+      return () => h("div", { class: `view-body view-${tag}` }, "view");
+    },
+  });
+}
+
 function makeLayout(views: () => unknown[]) {
   return defineComponent({
     name: "Layout",
@@ -73,6 +85,7 @@ function makeLayout(views: () => unknown[]) {
         h("div", { class: "layout-actions" }, bar.actions.value.flatMap((r) => r())),
         views(),
         h("div", { class: "layout-center" }, bar.center.value?.() ?? []),
+        h("div", { class: "layout-hud" }, bar.hud.value.flatMap((r) => r())),
       ];
     },
   });
@@ -86,6 +99,12 @@ async function mountWithViews(views: () => unknown[]) {
 
 function registeredButtons(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll<HTMLElement>(".layout-actions .reg-action")).map(
+    (b) => b.textContent ?? "",
+  );
+}
+
+function hudTags(container: HTMLElement): string[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(".layout-hud .reg-hud")).map(
     (b) => b.textContent ?? "",
   );
 }
@@ -244,6 +263,185 @@ describe("useActionBar", () => {
     showB.value = false;
     await nextTick();
     expect(container.querySelector(".layout-center .reg-center")).toBeNull();
+  });
+});
+
+describe("useActionBar hud readouts (the left-wing indicator channel)", () => {
+  it("registers readouts ADDITIVELY, both present in registration order", async () => {
+    // One view may register several readouts (the chest contract: the
+    // channel is a registration list, not a single slot) — and the header
+    // renders them in registration order.
+    // comment-gate-ok: plain append semantics; the guard/lifetime edges
+    // of the same chain carry the dedicated mutations below.
+    const view = defineComponent({
+      name: "DualHudView",
+      setup() {
+        const bar = useActionBar();
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-fps" }, "fps")]);
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-clock" }, "clock")]);
+        return () => h("div", { class: "view-body" }, "view");
+      },
+    });
+    const container = await mountWithViews(() => [h(view)]);
+    expect(hudTags(container)).toEqual(["fps", "clock"]);
+  });
+
+  it("registers a repeated renderer ONCE (identity guard)", async () => {
+    // The crossfade shape: a view's setHud may run twice for the same
+    // renderer (re-setup under an overlap) — the identity guard keeps the
+    // channel from double-registering it. MUT:hud-identity-guard-dropped
+    const renderer = () => [h("span", { class: "reg-hud reg-hud-fps" }, "fps")];
+    const view = defineComponent({
+      name: "RepeatHudView",
+      setup() {
+        const bar = useActionBar();
+        bar.setHud(renderer);
+        bar.setHud(renderer);
+        return () => h("div", { class: "view-body" }, "view");
+      },
+    });
+    const container = await mountWithViews(() => [h(view)]);
+    expect(hudTags(container)).toEqual(["fps"]);
+  });
+
+  it("keeps the SURVIVING readout when an overlapped view unmounts (dispose removes only its own)", async () => {
+    // The crossfade instant, hud edition: the entering and leaving views
+    // are alive together, so the leaving view's scope dispose must remove
+    // ONLY ITS OWN renderer — an unconditional wipe would take the
+    // entering view's tag with it. MUT:hud-dispose-wipes-all
+    const showA = ref(true);
+    const showB = ref(true);
+    const viewA = makeHudView("a");
+    const viewB = makeHudView("b");
+    const container = await mountWithViews(() => [
+      showA.value ? h(viewA) : null,
+      showB.value ? h(viewB) : null,
+    ]);
+    // Both alive (the crossfade instant): additive — both tags render,
+    // registration order.
+    expect(hudTags(container)).toEqual(["a", "b"]);
+
+    // The LEAVING view (a) unmounts after b registered: b's tag survives.
+    showA.value = false;
+    await nextTick();
+    expect(hudTags(container)).toEqual(["b"]);
+
+    // Then b leaves too: only now does the channel go empty.
+    showB.value = false;
+    await nextTick();
+    expect(hudTags(container)).toEqual([]);
+  });
+
+  it("clearHud wipes the channel", async () => {
+    // comment-gate-ok: trivial setter; the channel's shape and lifetime
+    // are pinned by the additive / guard / dispose tests above.
+    const view = defineComponent({
+      name: "ClearingHudView",
+      setup() {
+        const bar = useActionBar();
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-fps" }, "fps")]);
+        bar.clearHud();
+        return () => h("div", { class: "view-body" }, "view");
+      },
+    });
+    const container = await mountWithViews(() => [h(view)]);
+    expect(hudTags(container)).toEqual([]);
+  });
+
+  it("is a silent no-op outside any layout provider", async () => {
+    // Views render without a layout all the time: setHud/clearHud must
+    // neither throw nor surface anything, and the inert `hud` ref stays
+    // empty. comment-gate-ok: mirrors the existing actions no-op test;
+    // the channel's real contract break (a non-inert fallback) is pinned
+    // on the getter below (MUT:hud-readouts-fallback-renders).
+    const container = mountApp(() => h(makeHudView("fps")));
+    await nextTick();
+    expect(container.querySelector(".reg-hud")).toBeNull();
+    expect(container.querySelector(".view-body")).not.toBeNull();
+  });
+
+  it("leaves the actions ordering UNTOUCHED: hud is its own channel, no slot, no rank", async () => {
+    // Registering hud must not disturb `actions` and vice versa: hud
+    // flows through NEITHER `actionRegistrations` NOR
+    // `orderActionRegistrations` — no rank, no custom slot, the action
+    // cluster renders by slot rank exactly as if no readout existed, and
+    // no action renderer ever leaks into the readout channel.
+    // MUT:hud-folds-into-actions
+    const view = defineComponent({
+      name: "MixedView",
+      setup() {
+        const bar = useActionBar();
+        bar.setActions(
+          () => [h("button", { class: "reg-action reg-create" }, "create")],
+          PageActionSlot.Create,
+        );
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-fps" }, "fps")]);
+        bar.setActions(
+          () => [h("button", { class: "reg-action reg-filter" }, "filter")],
+          PageActionSlot.Filter,
+        );
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-clock" }, "clock")]);
+        return () => h("div", { class: "view-body" }, "view");
+      },
+    });
+    const container = await mountWithViews(() => [h(view)]);
+    // Actions keep the canonical rank order [create][filter] even though
+    // hud registrations interleave them; the readouts keep registration
+    // order in their own channel. The cluster pin is by FULL child set,
+    // not by the button probe alone: a hud registration that leaked into
+    // the actions computed would render a non-button node there.
+    expect(registeredButtons(container)).toEqual(["create", "filter"]);
+    expect(
+      Array.from(container.querySelectorAll<HTMLElement>(".layout-actions > *")).map(
+        (el) => el.className,
+      ),
+    ).toEqual(["reg-action reg-create", "reg-action reg-filter"]);
+    expect(hudTags(container)).toEqual(["fps", "clock"]);
+  });
+});
+
+describe("useHudReadouts (the layout-side read)", () => {
+  it("is undefined outside any provider (payload stays ABSENT, not an empty wrapper)", async () => {
+    // A layout under no bar must not receive a readouts function — it
+    // keeps the payload field absent instead of mounting an always-empty
+    // wrapper for nothing. MUT:hud-readouts-fallback-renders
+    let readouts: unknown = "unset";
+    const bare = defineComponent({
+      name: "BareFace",
+      setup() {
+        readouts = useHudReadouts();
+        return () => h("div", { class: "face-body" }, "face");
+      },
+    });
+    const container = mountApp(() => h(bare));
+    await nextTick();
+    expect(readouts).toBeUndefined();
+    expect(container.querySelector(".face-body")).not.toBeNull();
+  });
+
+  it("returns a FUNCTION that reads inside the consumer's render effect", async () => {
+    // A chat-style face sits UNDER the provider and renders the left wing
+    // itself (the HkFaceShell relay shape): registration from a view
+    // below is reactive from the face's own render, without the face
+    // touching the composable again, and disposal clears it. Ordering is
+    // registration order, additive.
+    // comment-gate-ok: reactivity/order contract — the lifetime edges
+    // carry the dedicated mutations in the registration suite above.
+    const show = ref(true);
+    const view = makeHudView("fps");
+    const face = defineComponent({
+      name: "ChatFace",
+      setup() {
+        const readouts = useHudReadouts();
+        return () => h("div", { class: "face-hud" }, readouts ? readouts() : []);
+      },
+    });
+    const container = await mountWithViews(() => [h(face), show.value ? h(view) : null]);
+    expect(container.querySelector(".face-hud .reg-hud")?.textContent).toBe("fps");
+
+    show.value = false;
+    await nextTick();
+    expect(container.querySelector(".face-hud .reg-hud")).toBeNull();
   });
 });
 

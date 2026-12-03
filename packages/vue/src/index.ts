@@ -743,8 +743,9 @@ export { provideActionBar, useActionBar, PageActionSlot, orderActionRegistration
 // The centre channel's LAYOUT-side read (a shell that relays the bar it
 // sits under, without owning one): exported so a bespoke layout hands its
 // header slot the same `center` payload HkFaceShell does instead of
-// re-deriving a second source for the zone.
-export { useActionBarCenter, useActionBarFooterCenter } from "./composables/useActionBar";
+// re-deriving a second source for the zone. `useHudReadouts` is the same
+// discipline for the left-wing hud readout channel (chat-style layouts).
+export { useActionBarCenter, useActionBarFooterCenter, useHudReadouts } from "./composables/useActionBar";
 export type { ActionBarRenderer, PageActionSlotValue, ActionBarRegistration } from "./composables/useActionBar";
 export { useChromeActionSize } from "./composables/useChromeActionSize";
 // The page-level helpers that make a view page-chrome-compliant

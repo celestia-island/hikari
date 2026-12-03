@@ -59,6 +59,18 @@
 手机宽度下，该控件采用自适应形态（`HkAdaptiveTabs`，或 `HkSelect` 的
 `sheetOnMobile`）。
 
+## HUD 读出通道
+
+聊天式布局在页眉左翼的**末端**渲染一组只读指示器（`useActionBar().hud` /
+`useHudReadouts()`；家族第一位注册者是 3D 孪生的实时 FPS 标签）。它是一条注册
+通道，不是动作槽：视图经 `useActionBar().setHud` 注册，同样的累加 + 随作用域
+消失的契约；通道按注册次序渲染，不进 `SLOT_RANK`。
+
+条目是**指示器**：注册的渲染函数不得渲染可交互控件——交互归 `setActions`。
+
+今天只有聊天式布局渲染这条通道（管理壳不渲染）：管理页面注册 hud 是**隐形
+注册**——管理页头需要读出位时先扩页头，而不是指望通道已经在那里。
+
 ## 几何
 
 动作区是一整排 chrome：每个图标按钮都走同一套尺寸阶梯（`useChromeActionSize`），

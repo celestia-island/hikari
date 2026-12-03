@@ -72,6 +72,24 @@ subject switcher does not compete for it.
 On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
 `HkSelect` with `sheetOnMobile`).
 
+## The hud readout channel
+
+Chat-style layouts render a strip of read-only indicators at the END of the
+header's left wing (`useActionBar().hud` / `useHudReadouts()`; the family's
+first registrant is the 3D twin's live FPS tag). It is a registration
+channel, not an action slot: a view registers through
+`useActionBar().setHud` under the same additive, per-scope contract as the
+right wing; entries render in registration order and never touch
+`SLOT_RANK`.
+
+Entries are INDICATORS: a registered renderer must not mount interactive
+controls — those belong to `setActions`.
+
+Only chat-style layouts render the channel today (the admin shell does not):
+an admin page registering hud registers INVISIBLY — extend the admin header
+first when a console page needs a readout there, instead of counting on the
+channel already being rendered.
+
 ## Geometry
 
 The cluster is one row of chrome: every icon button steps the same size ladder

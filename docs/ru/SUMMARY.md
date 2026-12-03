@@ -178,6 +178,33 @@
 - [Pagination](./components/pagination.md)
 - [DragLayer (legacy)](./components/drag-layer.md)
 
+## Диалоги и панели {icon=panel-top-open}
+- [Modal](./components/modal.md)
+- [AdaptiveDialog](./components/adaptive-dialog.md)
+- [ConfirmDialog](./components/confirm-dialog.md)
+- [Drawer](./components/drawer.md)
+- [ProgressDialog](./components/progress-dialog.md)
+- [MessageBox](./components/message-box.md)
+- [ImageLightbox](./components/image-lightbox.md)
+- [ProtocolModal](./components/protocol-modal.md)
+- [KeywordSearchModal](./components/keyword-search-modal.md)
+- [SecretRevealModal](./components/secret-reveal-modal.md)
+
+## Всплывающие элементы и тосты {icon=message-square}
+- [Popover](./components/popover.md)
+- [Tooltip](./components/tooltip.md)
+- [ContextMenuProvider](./components/context-menu-provider.md)
+- [FloatingLayer](./components/floating-layer.md)
+- [AmbientLayer](./components/ambient-layer.md)
+- [SelectPanel](./components/select-panel.md)
+- [PopupSelect](./components/popup-select.md)
+- [Toast](./components/toast.md)
+- [BlockingToast](./components/blocking-toast.md)
+- [PersistentToast](./components/persistent-toast.md)
+- [PersistentToastGroup](./components/persistent-toast-group.md)
+- [TouchHintBar](./components/touch-hint-bar.md)
+- [PortalProvider](./components/portal-provider.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile](./components/layer1/add_tile.md)
 - [Аватар](./components/layer1/avatar.md)

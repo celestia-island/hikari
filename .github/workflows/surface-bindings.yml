@@ -36,7 +36,6 @@ on:
       - "packages/vue/src/generated/**"
       - "packages/vue/src/index.ts"
       - ".cargo/config.toml"
-      - "Cargo.lock"
       - "Cargo.toml"
       - "rust-toolchain.toml"
       - ".gitignore"
@@ -81,7 +80,7 @@ jobs:
           path: |
             ${{ env.CARGO_HOME }}
             target/
-          key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('Cargo.lock', 'packages/surface/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('packages/surface/Cargo.toml', '.cargo/config.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-surface-bindings-
 
       - name: Run the contract tests
@@ -91,15 +90,22 @@ jobs:
         run: cargo test -p hikari-surface --lib --features ts
 
       - name: Regenerate and diff the bindings
-        # A committed binding that lags its declaration — or a new type whose
-        # binding was never committed — fails here. The last check works in two
-        # layers: `export_to` is anchored at the workspace root by
-        # `.cargo/config.toml`, so a declaration that omits it writes
-        # `<TypeName>.ts` at the root; that stray file is what the repo-root
-        # glob catches. The anchor itself is what keeps the other eleven
-        # bindings inside `packages/vue/src/generated/` — losing it would move
-        # every file, and the first two checks would see the whole directory
-        # as deleted and a pile of root-level `.ts` as untracked.
+        # The previous step already ran the suite with `ts`, which renders and
+        # writes every binding, so by the time this step runs the regenerated
+        # files are on disk and the only work left is to compare them: the
+        # `export_bindings` filter below is a no-op by then (the export tests
+        # are already in the run above). It is kept as the standalone
+        # entry point — `cargo test … export_bindings` is what a person runs
+        # to regenerate the directory on its own.
+        #
+        # Why the last check works, in two layers: `export_to` is anchored at
+        # the workspace root by `.cargo/config.toml`, so a declaration that
+        # omits it writes `<TypeName>.ts` at the root, and that stray file is
+        # what the repo-root glob catches. The anchor itself is what keeps the
+        # other thirty-four bindings inside `packages/vue/src/generated/` —
+        # losing it would move every file, and the first two checks would see
+        # the whole directory as deleted and a pile of root-level `.ts` as
+        # untracked.
         run: |
           cargo test -p hikari-surface --lib --features ts export_bindings
           git diff --exit-code --stat -- packages/vue/src/generated

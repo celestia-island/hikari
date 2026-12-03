@@ -702,14 +702,6 @@ impl Generated {
     /// The file name without its `.ts` suffix — the generated type's own name.
     const fn file_stem(self) -> &'static str {
         match self {
-            Self::SurfaceMessage => "SurfaceMessage",
-            _ => self.file_stem_direct(),
-        }
-    }
-
-    /// `file()` minus the extension, for every binding.
-    const fn file_stem_direct(self) -> &'static str {
-        match self {
             Self::ActionableNode => "ActionableNode",
             Self::Align => "Align",
             Self::ButtonNode => "ButtonNode",
@@ -747,13 +739,9 @@ impl Generated {
         }
     }
 
-    /// The exported TypeScript type name — the file stem, except that the
-    /// message type is generated as `SurfaceMessage` from its view form.
+    /// The exported TypeScript type name — the file stem, by construction.
     const fn type_name(self) -> &'static str {
-        match self {
-            Self::SurfaceMessage => "SurfaceMessage",
-            other => other.file_stem(),
-        }
+        self.file_stem()
     }
 
     /// The binding's committed text, embedded at compile time.
@@ -839,8 +827,62 @@ const ALL_GENERATED: [Generated; 34] = [
 ];
 
 #[cfg(feature = "ts")]
+fn rendered(name: Generated) -> String {
+    use ts_rs::TS;
+    name.render(|cfg| match name {
+        Generated::ActionableNode => view::ActionableNode::export_to_string(cfg),
+        Generated::Align => Align::export_to_string(cfg),
+        Generated::ButtonNode => ButtonNode::export_to_string(cfg),
+        Generated::ButtonNodeView => view::ButtonNodeView::export_to_string(cfg),
+        Generated::ButtonVariant => ButtonVariant::export_to_string(cfg),
+        Generated::CardNode => CardNode::export_to_string(cfg),
+        Generated::CardNodeView => view::CardNodeView::export_to_string(cfg),
+        Generated::ColumnNode => ColumnNode::export_to_string(cfg),
+        Generated::ColumnNodeView => view::ColumnNodeView::export_to_string(cfg),
+        Generated::ComponentNode => ComponentNode::export_to_string(cfg),
+        Generated::ComponentNodeView => view::ComponentNodeView::export_to_string(cfg),
+        Generated::DividerNode => DividerNode::export_to_string(cfg),
+        Generated::DividerNodeView => view::DividerNodeView::export_to_string(cfg),
+        Generated::FlexGap => FlexGap::export_to_string(cfg),
+        Generated::NodeFields => view::NodeFields::export_to_string(cfg),
+        Generated::PatchComponents => PatchComponents::export_to_string(cfg),
+        Generated::PatchData => PatchData::export_to_string(cfg),
+        Generated::RowNode => RowNode::export_to_string(cfg),
+        Generated::RowNodeView => view::RowNodeView::export_to_string(cfg),
+        Generated::StatCardNode => StatCardNode::export_to_string(cfg),
+        Generated::StatCardNodeView => view::StatCardNodeView::export_to_string(cfg),
+        Generated::StatTone => StatTone::export_to_string(cfg),
+        Generated::SurfaceId => SurfaceId::export_to_string(cfg),
+        Generated::SurfaceMessage => view::SurfaceMessageView::export_to_string(cfg),
+        Generated::TagNode => TagNode::export_to_string(cfg),
+        Generated::TagNodeView => view::TagNodeView::export_to_string(cfg),
+        Generated::TagVariant => TagVariant::export_to_string(cfg),
+        Generated::TrendChartNode => TrendChartNode::export_to_string(cfg),
+        Generated::TrendChartNodeView => view::TrendChartNodeView::export_to_string(cfg),
+        Generated::TrendPen => TrendPen::export_to_string(cfg),
+        Generated::TrendPoint => TrendPoint::export_to_string(cfg),
+        Generated::TrendThresholds => TrendThresholds::export_to_string(cfg),
+        Generated::TypedAction => TypedAction::export_to_string(cfg),
+        Generated::Wrap => Wrap::export_to_string(cfg),
+    })
+}
+
+#[cfg(feature = "ts")]
 const fn generated(name: Generated) -> &'static str {
     name.text()
+}
+
+#[cfg(feature = "ts")]
+impl Generated {
+    /// Render this type from the CURRENT Rust declaration — the same
+    /// `TS::export_to_string` machinery the export tests use, minus the file.
+    fn render(
+        &self,
+        f: impl FnOnce(&ts_rs::Config) -> Result<String, ts_rs::ExportError>,
+    ) -> String {
+        let cfg = ts_rs::Config::from_env();
+        f(&cfg).unwrap_or_else(|error| panic!("{} failed to render: {error}", self.file()))
+    }
 }
 
 #[cfg(feature = "ts")]
@@ -1443,26 +1485,26 @@ fn generated_content_matches_the_serde_shape() {
 
     // --- hand-written signatures ------------------------------------------
     //
-    // These catch the serde *shape* survives only as a type override: a
-    // `ts(as = "Vec<u64>")` on `PatchData::removals` keeps the key `removals`
-    // and changes the rendered type to `Array<bigint>`, which no key-set check
-    // can see (M-H).
-    // `PatchData` is pinned right here (the table below does not repeat it).
-    assert!(
-        Generated::PatchData
-            .text()
-            .contains("set: Record<string, unknown>,"),
-        "PatchData.ts must render `set` as a plain object:\n{}",
-        Generated::PatchData.text()
-    );
-    assert!(
-        Generated::PatchData
-            .text()
-            .contains("removals: Array<string>,"),
-        "PatchData.ts must render `removals` as a string array:\n{}",
-        Generated::PatchData.text()
-    );
-    for (file, fragments) in [
+    // These catch the case where a field's *rendered* type changes while its
+    // key stays put: a `ts(as = "Vec<u64>")` on `PatchData::removals` keeps
+    // the key `removals` and only rewrites the type to `Array<bigint>`, which
+    // no key-set check can see (M-H, M-J).
+    //
+    // Each fragment is asserted against TWO targets:
+    //
+    //   (a) the live rendering, `rendered(name)` — what the CURRENT Rust
+    //       declarations produce right now, via `TS::export_to_string`
+    //       (in memory, no file: nothing to race with the export tests);
+    //   (b) the committed text, `name.text()` — what the repository ships.
+    //
+    // Both are needed and neither covers the other: a `ts(as)` edit with no
+    // regeneration passes (b) and fails (a); a regeneration that was never
+    // committed passes (a) and fails (b); a matching pair passes both. Before
+    // R6 this test only looked at (b), so a Rust-side override with the
+    // bindings left alone stayed green — it was reading frozen pre-edit text.
+    //
+    // `PatchData` is pinned just above rather than repeated here.
+    for (name, fragments) in [
         (
             Generated::SurfaceMessage,
             &[
@@ -1666,11 +1708,19 @@ fn generated_content_matches_the_serde_shape() {
         ),
     ] {
         for fragment in fragments {
+            // (a) live rendering of the current Rust declaration
+            let live = rendered(name);
             assert!(
-                file.text().contains(fragment),
-                "{} must render `{fragment}`:\n{}",
-                file.file(),
-                file.text()
+                live.contains(fragment),
+                "{}: the live Rust declaration must render `{fragment}`\n--- current rendering ---\n{live}",
+                name.file()
+            );
+            // (b) the binding as committed
+            let committed = name.text();
+            assert!(
+                committed.contains(fragment),
+                "{} must render `{fragment}`\n--- committed ---\n{committed}",
+                name.file()
             );
         }
     }

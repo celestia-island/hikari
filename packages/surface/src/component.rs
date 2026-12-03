@@ -396,6 +396,7 @@ pub struct CardNodeView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     /// Body padding (`CardProps::padded`, default `true`).
+    #[serde(default = "default_true")]
     pub padded: bool,
 }
 

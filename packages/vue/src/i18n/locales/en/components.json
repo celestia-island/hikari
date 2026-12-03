@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "Jump to row",
   "hikari::scrollProgress.jumpGo": "Go",
   "hikari::scrollProgress.jumpRowLabel": "Row",
-  "hikari::scrollProgress.jumpSliderLabel": "Scroll position"
+  "hikari::scrollProgress.jumpSliderLabel": "Scroll position",
+  "hikari::pageActions.refresh": "Refresh"
 }

@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "Перейти к строке",
   "hikari::scrollProgress.jumpGo": "Перейти",
   "hikari::scrollProgress.jumpRowLabel": "Строка",
-  "hikari::scrollProgress.jumpSliderLabel": "Позиция"
+  "hikari::scrollProgress.jumpSliderLabel": "Позиция",
+  "hikari::pageActions.refresh": "Обновить"
 }

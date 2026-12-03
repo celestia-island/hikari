@@ -747,6 +747,15 @@ export { provideActionBar, useActionBar, PageActionSlot, orderActionRegistration
 export { useActionBarCenter } from "./composables/useActionBar";
 export type { ActionBarRenderer, PageActionSlotValue, ActionBarRegistration } from "./composables/useActionBar";
 export { useChromeActionSize } from "./composables/useChromeActionSize";
+// The page-level helpers that make a view page-chrome-compliant
+// (design/page-chrome.md): each registers ONE purpose-declared slot of the
+// action bar through `useActionBar`, on the chrome action ladder.
+export { usePageCreateAction } from "./composables/usePageCreateAction";
+export type { UsePageCreateActionOptions } from "./composables/usePageCreateAction";
+export { usePageRefresh } from "./composables/usePageRefresh";
+export type { UsePageRefreshOptions } from "./composables/usePageRefresh";
+export { usePageSearch } from "./composables/usePageSearch";
+export type { UsePageSearchOptions, UsePageSearchReturn } from "./composables/usePageSearch";
 export { leadingZeroBits, sha256, solvePow, solvePowSync, verifyPow } from "./utils/pow";
 export type { PowChallenge, PowSolution } from "./utils/pow";
 export { HkLocalePicker as HLocalePicker } from "./components/HkLocalePicker";

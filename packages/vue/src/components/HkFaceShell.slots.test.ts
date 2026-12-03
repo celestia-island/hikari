@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { h } from "vue";
 import * as barrel from "../index";
 import { asIndexable } from "../utils/typing";
 import type { HkAdminHeaderAvatarModalSlot, HkAdminHeaderLocalePickerSlot, HkAdminHeaderSlots, HkAdminHeaderUserMenuExtraSlot, HkFaceShellHeaderSlot, HkFaceShellSidebarSlot, HkFaceShellSlots, HkFaceShellUserPanelSlot } from "../index";
@@ -62,6 +63,14 @@ function userMenuExtraBody(params: HkAdminHeaderUserMenuExtraSlot) {
   return { close };
 }
 
+/** erp AdminLayout shape: relay the page's registered actions into the
+ *  header. HkAdminShell injects the member; a bare HkFaceShell leaves it
+ *  absent, so the relay falls back to an empty list. */
+function headerActionsRelay(params: HkFaceShellHeaderSlot) {
+  const { actions } = params;
+  return actions ?? [];
+}
+
 describe("the public slot-type contract (L39)", () => {
   it("exports every slot type name from the barrel", () => {
     // Types are erased at runtime; the pin is the module-record presence of
@@ -107,6 +116,17 @@ describe("the public slot-type contract (L39)", () => {
     const extra = userMenuExtraBody({ close: () => { closed = true; } });
     extra.close?.();
     expect(closed).toBe(true);
+    // The right cluster rides the same payload: HkAdminShell hands the
+    // page's registered actions as a flat VNode list, and the relay below
+    // is the erp AdminLayout shape (destructure, then hand the list on).
+    // Removing the `actions` member from the payload type goes red on THIS
+    // file's vue-tsc (TS2339 at the destructure). MUT:actions-field-removed
+    const base = { isDesktop: true, showHamburger: false, compact: false, onHamburger: () => {}, onOpenDrawer: () => {} };
+    const pageAction = h("button", { class: "page-action" }, "refresh");
+    expect(headerActionsRelay({ ...base, actions: [pageAction] })).toEqual([pageAction]);
+    // A bare face shell's payload: the member is absent and the relay
+    // degrades to an empty list.
+    expect(headerActionsRelay(base)).toEqual([]);
   });
 
   it("the aggregate slot types fit a defineComponent slots declaration", () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref, type VNode } from "vue";
+import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import { HkAdminShell } from "./HkAdminShell";
 import { HkAdminHeader } from "./HkAdminHeader";
@@ -60,9 +60,11 @@ afterEach(() => {
   setWidth(1280);
 });
 
-/** The payload HkAdminShell hands its header slot: the shell's own params
- *  plus the `actions` flat list it injects. */
-type ShellHeaderParams = HkFaceShellHeaderSlot & { actions: VNode[] };
+// The payload HkAdminShell hands its header slot is the EXPORTED
+// `HkFaceShellHeaderSlot`, `actions` included. That member is optional on
+// the type because a bare face shell leaves it absent (HkFaceShell.test.tsx
+// pins both presences); under the admin shell each render carries it, so
+// the relays below read `actions ?? []`.
 
 describe("HkAdminShell — the header centre channel", () => {
   it("delivers the page's centre group to the header slot and clears it on unmount", async () => {
@@ -83,10 +85,10 @@ describe("HkAdminShell — the header centre channel", () => {
       h(HkAdminShell, {}, {
         // The host shape this contract exists for: hand the shell-provided
         // renderer straight to HkAdminHeader's own `center` slot.
-        header: (params: ShellHeaderParams) =>
+        header: (params: HkFaceShellHeaderSlot) =>
           h(
             HkAdminHeader,
-            { title: "Page", actions: params.actions },
+            { title: "Page", actions: params.actions ?? [] },
             params.center ? { center: params.center } : {},
           ),
         content: () =>
@@ -117,10 +119,10 @@ describe("HkAdminShell — the header centre channel", () => {
     // (The ABSENT case belongs to HkFaceShell with no bar above it:
     // pinned in HkFaceShell.test.tsx.)
     setWidth(1024);
-    const seen: ShellHeaderParams[] = [];
+    const seen: HkFaceShellHeaderSlot[] = [];
     const c = mount(
       h(HkAdminShell, {}, {
-        header: (params: ShellHeaderParams) => {
+        header: (params: HkFaceShellHeaderSlot) => {
           seen.push(params);
           return null;
         },
@@ -150,10 +152,10 @@ describe("HkAdminShell — the header centre channel", () => {
     const title = ref("Page");
     const c = mount(
       h(HkAdminShell, {}, {
-        header: (params: ShellHeaderParams) =>
+        header: (params: HkFaceShellHeaderSlot) =>
           h(
             HkAdminHeader,
-            { title: title.value, actions: params.actions },
+            { title: title.value, actions: params.actions ?? [] },
             params.center ? { center: params.center } : {},
           ),
         content: () => h(Page),

@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "行へ移動",
   "hikari::scrollProgress.jumpGo": "移動",
   "hikari::scrollProgress.jumpRowLabel": "行",
-  "hikari::scrollProgress.jumpSliderLabel": "スクロール位置"
+  "hikari::scrollProgress.jumpSliderLabel": "スクロール位置",
+  "hikari::pageActions.refresh": "更新"
 }

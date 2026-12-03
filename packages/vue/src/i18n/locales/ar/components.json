@@ -439,5 +439,6 @@
   "hikari::scrollProgress.jumpTitle": "الانتقال إلى صف",
   "hikari::scrollProgress.jumpGo": "انتقل",
   "hikari::scrollProgress.jumpRowLabel": "صف",
-  "hikari::scrollProgress.jumpSliderLabel": "موضع التمرير"
+  "hikari::scrollProgress.jumpSliderLabel": "موضع التمرير",
+  "hikari::pageActions.refresh": "تحديث"
 }

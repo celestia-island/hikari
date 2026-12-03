@@ -179,6 +179,33 @@
 - [Pagination 分页](./components/pagination.md)
 - [DragLayer 拖拽图层（旧件）](./components/drag-layer.md)
 
+## 对话框与抽屉 {icon=panel-top-open}
+- [Modal 对话框](./components/modal.md)
+- [AdaptiveDialog 自适应对话框](./components/adaptive-dialog.md)
+- [ConfirmDialog 确认对话框](./components/confirm-dialog.md)
+- [Drawer 抽屉](./components/drawer.md)
+- [ProgressDialog 进度对话框](./components/progress-dialog.md)
+- [MessageBox 消息框](./components/message-box.md)
+- [ImageLightbox 图片灯箱](./components/image-lightbox.md)
+- [ProtocolModal 协议对话框](./components/protocol-modal.md)
+- [KeywordSearchModal 关键字搜索对话框](./components/keyword-search-modal.md)
+- [SecretRevealModal 密钥揭示对话框](./components/secret-reveal-modal.md)
+
+## 浮层与轻提示 {icon=message-square}
+- [Popover 气泡](./components/popover.md)
+- [Tooltip 文字提示](./components/tooltip.md)
+- [ContextMenuProvider 右键菜单宿主](./components/context-menu-provider.md)
+- [FloatingLayer 浮动层](./components/floating-layer.md)
+- [AmbientLayer 环境标注层](./components/ambient-layer.md)
+- [SelectPanel 下拉面板](./components/select-panel.md)
+- [PopupSelect 弹出选择器](./components/popup-select.md)
+- [Toast 轻提示](./components/toast.md)
+- [BlockingToast 阻塞提示](./components/blocking-toast.md)
+- [PersistentToast 常驻提示](./components/persistent-toast.md)
+- [PersistentToastGroup 常驻提示组](./components/persistent-toast-group.md)
+- [TouchHintBar 触摸提示条](./components/touch-hint-bar.md)
+- [PortalProvider 传送门宿主](./components/portal-provider.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)

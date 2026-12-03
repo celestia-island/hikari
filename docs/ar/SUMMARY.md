@@ -62,6 +62,25 @@
 - [AutoComplete](./components/auto-complete.md)
 - [Search](./components/search.md)
 
+## عناصر الاختيار {icon=circle-check}
+- [Checkbox](./components/checkbox.md)
+- [Radio](./components/radio.md)
+- [Switch](./components/switch.md)
+- [Slider](./components/slider.md)
+- [Select](./components/select.md)
+- [ColorPicker](./components/color-picker.md)
+- [PillToggleGroup](./components/pill-toggle-group.md)
+
+## التغذية الراجعة {icon=info}
+- [Alert](./components/alert.md)
+- [ProgressBar](./components/progress-bar.md)
+- [ProgressRing](./components/progress-ring.md)
+- [Spinner](./components/spinner.md)
+- [LoadingVeil](./components/loading-veil.md)
+- [Skeleton](./components/skeleton.md)
+- [SkeletonList](./components/skeleton-list.md)
+- [EmptyState](./components/empty-state.md)
+
 # Legacy component pages {icon=history}
 - [إضافة بلاطة](./components/layer1/add_tile.md)
 - [الصورة الرمزية](./components/layer1/avatar.md)

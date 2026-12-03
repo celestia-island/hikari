@@ -62,6 +62,25 @@
 - [AutoComplete](./components/auto-complete.md)
 - [Search](./components/search.md)
 
+## Controles de selección {icon=circle-check}
+- [Checkbox](./components/checkbox.md)
+- [Radio](./components/radio.md)
+- [Switch](./components/switch.md)
+- [Slider](./components/slider.md)
+- [Select](./components/select.md)
+- [ColorPicker](./components/color-picker.md)
+- [PillToggleGroup](./components/pill-toggle-group.md)
+
+## Retroalimentación {icon=info}
+- [Alert](./components/alert.md)
+- [ProgressBar](./components/progress-bar.md)
+- [ProgressRing](./components/progress-ring.md)
+- [Spinner](./components/spinner.md)
+- [LoadingVeil](./components/loading-veil.md)
+- [Skeleton](./components/skeleton.md)
+- [SkeletonList](./components/skeleton-list.md)
+- [EmptyState](./components/empty-state.md)
+
 # Legacy component pages {icon=history}
 - [Add Tile](./components/layer1/add_tile.md)
 - [Avatar](./components/layer1/avatar.md)

@@ -64,6 +64,25 @@
 - [AutoComplete](./components/auto-complete.md)
 - [Search](./components/search.md)
 
+## Choice Controls {icon=circle-check}
+- [Checkbox](./components/checkbox.md)
+- [Radio](./components/radio.md)
+- [Switch](./components/switch.md)
+- [Slider](./components/slider.md)
+- [Select](./components/select.md)
+- [ColorPicker](./components/color-picker.md)
+- [PillToggleGroup](./components/pill-toggle-group.md)
+
+## Feedback {icon=info}
+- [Alert](./components/alert.md)
+- [ProgressBar](./components/progress-bar.md)
+- [ProgressRing](./components/progress-ring.md)
+- [Spinner](./components/spinner.md)
+- [LoadingVeil](./components/loading-veil.md)
+- [Skeleton](./components/skeleton.md)
+- [SkeletonList](./components/skeleton-list.md)
+- [EmptyState](./components/empty-state.md)
+
 # Legacy component pages {icon=history}
 - [Avatar](./components/layer1/avatar.md)
 - [Comment](./components/layer1/comment.md)
@@ -72,7 +91,6 @@
 - [Feedback Components](./components/layer1/feedback.md)
 - [Form Components](./components/layer1/form.md)
 - [Image](./components/layer1/image.md)
-- [Switch Components](./components/layer1/switch.md)
 - [Tag](./components/layer1/tag.md)
 - [Cascader](./components/layer2/cascader.md)
 - [Data Components](./components/layer2/data.md)

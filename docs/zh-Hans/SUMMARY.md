@@ -63,6 +63,25 @@
 - [AutoComplete 自动补全](./components/auto-complete.md)
 - [Search 搜索](./components/search.md)
 
+## 选择控件 {icon=circle-check}
+- [Checkbox 复选框](./components/checkbox.md)
+- [Radio 单选按钮](./components/radio.md)
+- [Switch 开关](./components/switch.md)
+- [Slider 滑块](./components/slider.md)
+- [Select 下拉选择](./components/select.md)
+- [ColorPicker 颜色选择器](./components/color-picker.md)
+- [PillToggleGroup 药丸切换组](./components/pill-toggle-group.md)
+
+## 反馈 {icon=info}
+- [Alert 警告条](./components/alert.md)
+- [ProgressBar 进度条](./components/progress-bar.md)
+- [ProgressRing 进度环](./components/progress-ring.md)
+- [Spinner 加载指示](./components/spinner.md)
+- [LoadingVeil 加载遮罩](./components/loading-veil.md)
+- [Skeleton 骨架屏](./components/skeleton.md)
+- [SkeletonList 骨架列表](./components/skeleton-list.md)
+- [EmptyState 空状态](./components/empty-state.md)
+
 # Legacy component pages {icon=history}
 - [Avatar 头像](./components/layer1/avatar.md)
 - [Comment 评论](./components/layer1/comment.md)
@@ -71,7 +90,6 @@
 - [Feedback 反馈组件](./components/layer1/feedback.md)
 - [Form 表单组件](./components/layer1/form.md)
 - [Image 图片](./components/layer1/image.md)
-- [Switch 开关组件](./components/layer1/switch.md)
 - [Tag 标签](./components/layer1/tag.md)
 - [Cascader 级联选择](./components/layer2/cascader.md)
 - [Data 数据组件](./components/layer2/data.md)

@@ -351,13 +351,27 @@ describe("useActionBar hud readouts (the left-wing indicator channel)", () => {
   it("is a silent no-op outside any layout provider", async () => {
     // Views render without a layout all the time: setHud/clearHud must
     // neither throw nor surface anything, and the inert `hud` ref stays
-    // empty. comment-gate-ok: mirrors the existing actions no-op test;
-    // the channel's real contract break (a non-inert fallback) is pinned
-    // on the getter below (MUT:hud-readouts-fallback-renders).
-    const container = mountApp(() => h(makeHudView("fps")));
+    // empty — the fallback setters must not write the exposed ref.
+    // MUT:inert-ref-mutation (a fallback setHud that pushes into the
+    // fallback ref leaves `fps` readable on `bar.hud.value`)
+    let bar: ReturnType<typeof useActionBar> | undefined;
+    const bare = defineComponent({
+      name: "InertHudView",
+      setup() {
+        bar = useActionBar();
+        bar.setHud(() => [h("span", { class: "reg-hud reg-hud-fps" }, "fps")]);
+        return () => h("div", { class: "view-body" }, "view");
+      },
+    });
+    const container = mountApp(() => h(bare));
     await nextTick();
     expect(container.querySelector(".reg-hud")).toBeNull();
     expect(container.querySelector(".view-body")).not.toBeNull();
+    expect(bar?.hud.value).toEqual([]);
+    // The inert clearHud is a silent no-op too: callable anywhere, throws
+    // never, leaves the ref untouched.
+    expect(() => bar?.clearHud()).not.toThrow();
+    expect(bar?.hud.value).toEqual([]);
   });
 
   it("leaves the actions ordering UNTOUCHED: hud is its own channel, no slot, no rank", async () => {
@@ -485,6 +499,31 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
       "window",
       "custom-x",
       "refresh",
+    ]);
+  });
+
+  it("treats a registration slotted \"hud\" as a CUSTOM slot: the hud channel name never gains a rank", () => {
+    // The hud readout channel is its OWN channel (useActionBar().hud) —
+    // the NAME "hud" must never enter the rank table: a registration
+    // slotted "hud" sorts as a custom, AFTER the canonical zone, stuffed
+    // right-to-left (first-registered = rightmost). MUT:hud-rank-added
+    // (a `hud: 4` rank would pull the entries INTO the canonical zone,
+    // ascending by seq, and displace the customs.)
+    const out = orderActionRegistrations([
+      reg("hud", 0),
+      reg("search", 1),
+      reg("hud", 2),
+      reg("custom-x", 3),
+      reg("filter", 4),
+      reg("create", 5),
+    ]);
+    expect(out.map((r) => `${r.slot}:${r.seq}`)).toEqual([
+      "create:5",
+      "filter:4",
+      "search:1",
+      "custom-x:3",
+      "hud:2",
+      "hud:0",
     ]);
   });
 

@@ -369,7 +369,8 @@ describe("useActionBar hud readouts (the left-wing indicator channel)", () => {
     expect(container.querySelector(".view-body")).not.toBeNull();
     expect(bar?.hud.value).toEqual([]);
     // The inert clearHud is a silent no-op too: callable anywhere, throws
-    // never, leaves the ref untouched.
+    // never, leaves the ref untouched. MUT:inert-ref-mutation proves the
+    // inert setHud never touches the exposed ref.
     expect(() => bar?.clearHud()).not.toThrow();
     expect(bar?.hud.value).toEqual([]);
   });

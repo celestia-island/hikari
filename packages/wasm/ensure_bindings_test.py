@@ -10,7 +10,7 @@ showed nothing — the output directory is gitignored). The gate now compares
 over a component's sources plus the build-lane scripts) against the current
 sources.
 
-Four behaviours are pinned here, one mutation anchor each:
+Six behaviours are pinned here, one mutation anchor each:
 
 * ``MUT:deterministic`` — the digest walk sorts paths and feeds each path as a
   line before its bytes: identical trees hash equally whatever order the
@@ -26,6 +26,10 @@ Four behaviours are pinned here, one mutation anchor each:
   comparison leaves only the existence check.
 * ``MUT:stamp-compared`` — ``ensure_built`` acts on ``stale()`` and rebuilds
   exactly the flagged components; a stale stamp must not look healthy.
+* ``MUT:stale-after-fail`` — a failed build's refusal describes the state
+  the build left behind (the lists are recomputed after the failure): a
+  component whose transpile cleared its bindings is reported missing, not
+  stale, and a component rebuilt before the failure is not reported bad.
 
 Everything runs against a fake checkout (fixture ``lane``) with
 ``subprocess.run`` replaced: no cargo or jco is spawned, the cases are about
@@ -321,3 +325,30 @@ def test_the_refusal_names_missing_and_stale_separately(
     err = capsys.readouterr().err
     assert "missing: " in err and "qr" in err, err
     assert "stale: " in err and "mermaid" in err, err
+
+
+def test_a_failed_build_explains_the_state_it_left_behind(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # MUT:stale-after-fail -- the refusal must describe the state the FAILED
+    # build left behind, not the snapshot taken at entry: qr's rebuild lands
+    # in full, then mermaid's transpile clears mermaid's bindings and dies,
+    # so mermaid is now missing — the pre-build lists would keep calling it
+    # stale and would keep reporting qr as bad although qr's fresh bindings
+    # and stamp are already in place.
+    build_all(lane)
+    (wasm(lane) / "qr" / "src" / "lib.rs").write_bytes(b"changed\n")
+    (wasm(lane) / "mermaid" / "src" / "lib.rs").write_bytes(b"changed\n")
+
+    def lands_qr_then_fails(cmd, **kwargs):
+        fake_build(["qr"])  # qr's transpile completes ...
+        for leftover in (bindings(lane) / "mermaid").iterdir():
+            leftover.unlink()  # ... then mermaid's clears its output and fails
+        return type("Done", (), {"returncode": 1})()
+
+    monkeypatch.setattr(ensure.subprocess, "run", lands_qr_then_fails)
+    assert ensure.ensure_built() == 1
+    err = capsys.readouterr().err
+    assert "missing: " in err and "mermaid" in err, err
+    assert "stale: " not in err, err
+    assert "qr" not in err, err

@@ -46,6 +46,9 @@ packages/*/generated/
 # of ~11 MB that changed on every toolchain bump, and nothing forced them to
 # match the WIT they were generated from. Rebuild with
 # `python3 packages/wasm/build.py`; `pnpm test` / `pnpm lint` do it for you.
+# Each directory also carries a per-component `inputs.sha256` stamp — the
+# input digest build.py records at build time. A stale or missing stamp
+# (the sources changed) makes `ensure_bindings.py` trigger the same rebuild.
 packages/vue/src/wasm/*/
 
 # Node.js

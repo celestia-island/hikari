@@ -150,6 +150,12 @@ def ensure_built() -> int:
         explain(absent, outdated)
         return 127
     if result.returncode != 0:
+        # absent/outdated were taken before the build; a partial run moves
+        # components between the two lists — a transpile that cleared its
+        # bindings then failed is now missing, one rebuilt before the
+        # failure is now fine — so explain the state the failed build left
+        # behind. The FIX command still repairs every component either way.
+        absent, outdated = missing(), stale()
         explain(absent, outdated)
         return result.returncode
     absent, outdated = missing(), stale()

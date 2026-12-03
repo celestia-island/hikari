@@ -20,9 +20,13 @@ What is hashed, and the two deliberate exclusions:
   descriptor pins the OUTPUT digest; feeding it into the input digest would
   make every pin refresh force a pointless rebuild of the bytes the pin
   describes);
-* plus the build lane's own scripts — ``build.py`` and the shared
-  ``packages/wasm/*.py`` modules it drives — because a script change changes
-  what the next build writes even though no component source moved.
+* plus the build lane's own scripts. ``SCRIPTS`` is a fixed defensive list
+  hashed wholesale: a change to any of the four forces a rebuild even if
+  that script does not currently feed the bytes. Today ``build.py`` imports
+  ``component_reproducibility`` and ``source_digest``; the other two,
+  ``component_descriptor`` and ``inline_wasm``, have no importer in the
+  current build lane and are included defensively, so a future import still
+  cannot build from stale bytes.
 
 The walk is deterministic by construction: relative POSIX paths in sorted
 order, each fed as a line before its file's bytes, so the same tree hashes to
@@ -37,9 +41,15 @@ import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 
-#: The build-lane scripts whose bytes decide what a build writes. Listed by
-#: name rather than discovered from an import graph so the set is stable and
-#: readable; a new build-lane module has to be added here to take effect.
+#: A fixed defensive list, hashed wholesale: a change to ANY of these
+#: scripts forces a rebuild even if that script does not currently feed the
+#: bytes. Listed by name rather than discovered from an import graph so the
+#: set is stable and readable. Today the build lane import-feeds only
+#: ``build.py``, ``component_reproducibility`` and ``source_digest``;
+#: ``component_descriptor`` and ``inline_wasm`` have no importer in the
+#: current build lane and are kept defensively, so re-enabling either
+#: cannot build from stale bytes. A new build-lane module has to be added
+#: here to take effect.
 SCRIPTS = (
     "build.py",
     "component_descriptor.py",

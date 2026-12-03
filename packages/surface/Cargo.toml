@@ -1,0 +1,25 @@
+[package]
+name = "hikari-surface"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license-file.workspace = true
+description = "Wire contract for model-free Hikari surfaces: the SurfaceMessage tree, its closed component catalog and the TypeScript bindings generated from them"
+keywords = ["design-system", "wire-contract", "serde", "surface", "ui"]
+categories = ["gui", "wasm"]
+
+[lib]
+doctest = false
+
+[features]
+# TypeScript bindings for the wire contract types (generated; never
+# hand-written). Same shape as kirino's `ts` feature: `cargo test -p
+# hikari-surface --lib --features ts export_bindings` rewrites
+# `packages/vue/src/generated/*.ts`, and the checks workflow fails when a
+# committed binding lags its declaration.
+ts = ["dep:ts-rs"]
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+ts-rs = { version = "^12", optional = true }

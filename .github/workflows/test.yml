@@ -55,3 +55,18 @@ jobs:
         # `tauri` in packages/host), and the old recipe ran `cargo test --workspace`
         # (default features only). One lane, but the widest one.
         run: cargo test --workspace --all-features
+
+
+      - name: Generated TypeScript bindings are up to date
+        # The `ts` feature of `hikari-surface` turns every `#[ts(export)]` into an
+        # export test that rewrites `packages/vue/src/generated/*.ts` from the
+        # Rust declarations. A committed binding that lags its declaration — or a
+        # new type whose binding was never committed — shows up here. Mirrors
+        # kirino's checks workflow: regenerate, diff, reject untracked files, and
+        # reject a type exported without `export_to` (which would land at the
+        # workspace root instead of the generated directory).
+        run: |
+          cargo test -p hikari-surface --lib --features ts export_bindings
+          git diff --exit-code --stat -- packages/vue/src/generated
+          test -z "$(git ls-files --others --exclude-standard -- packages/vue/src/generated)"
+          test -z "$(git ls-files --others --exclude-standard -- '*.ts')"

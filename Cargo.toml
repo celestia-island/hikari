@@ -8,6 +8,7 @@ members = [
     "packages/theme",
     "packages/animation",
     "packages/components",
+    "packages/surface",
     "packages/icons",
     "packages/builder",
     "packages/host",

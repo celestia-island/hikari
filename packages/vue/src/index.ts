@@ -1424,3 +1424,49 @@ export {
   parseBeianLines,
 } from "./siteMeta";
 export type { SiteBeianLine, SiteMeta } from "./siteMeta";
+
+// Surface wire contract — generated from the `hikari-surface` crate
+// (`cargo test -p hikari-surface --lib --features ts export_bindings`), never
+// hand-written. `SurfaceMessage` / `ComponentNode` are the types a model-free
+// surface producer sends and a host renders; the `*NodeView` twins are the
+// same nodes with the shared `id`/`children`/`action` tail factored out.
+export type { SurfaceMessage } from "./generated/SurfaceMessage";
+export type { SurfaceId } from "./generated/SurfaceId";
+export type { PatchComponents } from "./generated/PatchComponents";
+export type { PatchData } from "./generated/PatchData";
+export type { ComponentNode } from "./generated/ComponentNode";
+export type { ComponentNodeView } from "./generated/ComponentNodeView";
+export type { ActionableNode } from "./generated/ActionableNode";
+export type { NodeFields } from "./generated/NodeFields";
+export type { CardNode } from "./generated/CardNode";
+export type { CardNodeView } from "./generated/CardNodeView";
+export type { RowNode } from "./generated/RowNode";
+export type { RowNodeView } from "./generated/RowNodeView";
+export type { ColumnNode } from "./generated/ColumnNode";
+export type { ColumnNodeView } from "./generated/ColumnNodeView";
+export type { StatCardNode } from "./generated/StatCardNode";
+export type { StatCardNodeView } from "./generated/StatCardNodeView";
+export type { TrendChartNode } from "./generated/TrendChartNode";
+export type { TrendChartNodeView } from "./generated/TrendChartNodeView";
+export type { TrendThresholds } from "./generated/TrendThresholds";
+export type { ButtonNode } from "./generated/ButtonNode";
+export type { ButtonNodeView } from "./generated/ButtonNodeView";
+export type { TagNode } from "./generated/TagNode";
+export type { TagNodeView } from "./generated/TagNodeView";
+export type { DividerNode } from "./generated/DividerNode";
+export type { DividerNodeView } from "./generated/DividerNodeView";
+export type { TypedAction } from "./generated/TypedAction";
+export type { FlexGap } from "./generated/FlexGap";
+export type { Wrap } from "./generated/Wrap";
+export type { Align } from "./generated/Align";
+// Five generated names collide with types the components already own:
+// ButtonVariant (HkButton.tsx:8), TagVariant (HkTag.tsx:8), StatTone
+// (HkStatCard, re-exported at index.ts:1237), and TrendPen / TrendPoint
+// (components/trendGeometry, re-exported at index.ts:310-311). Taking them
+// under their generated names would be a TS2300 duplicate, so they ship with a
+// `Surface` prefix — same values, one unambiguous owner.
+export type { ButtonVariant as SurfaceButtonVariant } from "./generated/ButtonVariant";
+export type { StatTone as SurfaceStatTone } from "./generated/StatTone";
+export type { TagVariant as SurfaceTagVariant } from "./generated/TagVariant";
+export type { TrendPen as SurfaceTrendPen } from "./generated/TrendPen";
+export type { TrendPoint as SurfaceTrendPoint } from "./generated/TrendPoint";

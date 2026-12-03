@@ -71,6 +71,26 @@
 - [ColorPicker](./components/color-picker.md)
 - [PillToggleGroup](./components/pill-toggle-group.md)
 
+## Visualización de datos {icon=eye}
+- [Avatar](./components/avatar.md)
+- [Badge](./components/badge.md)
+- [Card](./components/card.md)
+- [Tag](./components/tag.md)
+- [Tag (legacy)](./components/tag-legacy.md)
+- [CornerBadge](./components/corner-badge.md)
+- [IconChip](./components/icon-chip.md)
+- [TagDotRow](./components/tag-dot-row.md)
+- [StatusPill](./components/status-pill.md)
+- [StatusRow](./components/status-row.md)
+- [DateTag](./components/date-tag.md)
+- [CountdownDigit](./components/countdown-digit.md)
+- [RollingNumber](./components/rolling-number.md)
+- [Price](./components/price.md)
+- [ShareBar](./components/share-bar.md)
+- [CopyBadge](./components/copy-badge.md)
+- [QrCode](./components/qr-code.md)
+- [Comment](./components/comment.md)
+
 ## Retroalimentación {icon=info}
 - [Alert](./components/alert.md)
 - [ProgressBar](./components/progress-bar.md)

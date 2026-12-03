@@ -6,7 +6,7 @@ HkAddTile は「点線でアクションを招く」標準コンポーネント�
 
 ## 基本的な使い方
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>ソースが未登録です。追加して開始</HkAddTile>
 ```
 

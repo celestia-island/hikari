@@ -28,7 +28,21 @@
 - [パレット](./system/palette.md)
 - [テーマ](./system/theme.md)
 
-# コンポーネント — レイヤー 1
+<!-- component-nav:start -->
+# 基本コンポーネント {icon=component}
+## ボタンとアクション {icon=pointer}
+- [Button](./components/button.md)
+- [IconButton](./components/icon-button.md)
+- [IconButtonGroup](./components/icon-button-group.md)
+- [Fab](./components/fab.md)
+- [AddTile](./components/add-tile.md)
+- [SupplementInset](./components/supplement-inset.md)
+- [AuthSubmitButton](./components/auth-submit-button.md)
+- [AuthSsoButton](./components/auth-sso-button.md)
+- [HoverRevealAction](./components/hover-reveal-action.md)
+- [AvatarButton](./components/avatar-button.md)
+
+# Legacy component pages {icon=history}
 - [追加タイル](./components/layer1/add_tile.md)
 - [アバター](./components/layer1/avatar.md)
 - [Button](./components/layer1/button.md)
@@ -43,8 +57,6 @@
 - [Search](./components/layer1/search.md)
 - [スイッチコンポーネント](./components/layer1/switch.md)
 - [タグ](./components/layer1/tag.md)
-
-# コンポーネント — レイヤー 2
 - [カスケード](./components/layer2/cascader.md)
 - [データコンポーネント](./components/layer2/data.md)
 - [フィードバックコンポーネント](./components/layer2/feedback.md)
@@ -56,12 +68,12 @@
 - [タイムライン](./components/layer2/timeline.md)
 - [トランスファー](./components/layer2/transfer.md)
 - [ツリー](./components/layer2/tree.md)
-
-# コンポーネント — レイヤー 3
 - [エディタコンポーネント](./components/layer3/editor.md)
+- [ログインモード](./components/layer3/login-modes.md)
 - [メディアコンポーネント](./components/layer3/media.md)
 - [画面の識別](./components/layer3/screen_identify.md)
 - [ユーザーガイド](./components/layer3/user_guide.md)
 - [ビジュアライゼーションコンポーネント](./components/layer3/visualization.md)
 - [ズームコントロール](./components/layer3/zoom_controls.md)
-- [ログインモード](./components/layer3/login-modes.md)
+
+<!-- component-nav:end -->

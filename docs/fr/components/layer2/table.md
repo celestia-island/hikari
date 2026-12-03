@@ -28,7 +28,7 @@ rsx! {
 
 `HkEditableTable` est une coque d'édition en ligne **composée sur `HkTable`** : la grille, le rythme d'en-tête, le survol, les bandes de section et la structure restent dans `HkTable` ; la coque ajoute les cellules éditables, les affordances d'ajout/suppression et la validation ligne par ligne. Le composant est entièrement **contrôlé** : les objets de ligne et le tableau appartiennent à l'hôte, qui applique lui-même les intentions `add` / `remove(row, index)`. La coque ne modifie jamais une ligne, ce qui préserve un historique d'annulation ou un brouillon côté serveur.
 
-```hikari:tsx
+```tsx
 <HkEditableTable
   columns={[
     { key: "tier", title: "Offre" },

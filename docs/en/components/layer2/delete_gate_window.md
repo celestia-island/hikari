@@ -15,7 +15,7 @@ A reviewer reading the slot must be able to answer "what exactly am I deleting?"
 
 ## Usage
 
-```hikari:tsx
+```tsx
 <HkDeleteGateWindow
   v-model:open="open"
   title="删除工作区"

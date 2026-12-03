@@ -7,7 +7,7 @@ formas canónicas.
 
 ## Uso Básico
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>Aún no hay fuentes — añade una para empezar</HkAddTile>
 ```
 

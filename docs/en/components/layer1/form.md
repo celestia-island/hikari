@@ -13,7 +13,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Name" style="width:250px" />
 ```
 
@@ -32,7 +32,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Name" style="width:250px" />
 ```
 
@@ -52,7 +52,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Name" style="width:250px" />
 ```
 
@@ -70,6 +70,6 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Name" style="width:250px" />
 ```

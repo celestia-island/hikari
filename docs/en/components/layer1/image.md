@@ -11,7 +11,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HIcon name="heart" :size="32" />
 ```
 
@@ -24,7 +24,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HIcon name="heart" :size="32" />
 ```
 

@@ -11,7 +11,7 @@ rsx! {
     div { style: "padding:1rem;color:#999;", "Component preview: pages/system/css#display" }
 }
 ```
-```hikari:tsx
+```tsx
 <div style="display:flex;gap:8px"><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 1</div><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 2</div></div>
 ```
 
@@ -24,7 +24,7 @@ rsx! {
     div { style: "padding:1rem;color:#999;", "Component preview: pages/system/css#flex" }
 }
 ```
-```hikari:tsx
+```tsx
 <div style="display:flex;gap:8px"><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 1</div><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 2</div></div>
 ```
 
@@ -37,7 +37,7 @@ rsx! {
     div { style: "padding:1rem;color:#999;", "Component preview: pages/system/css#spacing" }
 }
 ```
-```hikari:tsx
+```tsx
 <div style="display:flex;gap:8px"><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 1</div><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 2</div></div>
 ```
 
@@ -50,7 +50,7 @@ rsx! {
     div { style: "padding:1rem;color:#999;", "Component preview: pages/system/css#typography" }
 }
 ```
-```hikari:tsx
+```tsx
 <div style="display:flex;gap:8px"><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 1</div><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 2</div></div>
 ```
 
@@ -63,6 +63,6 @@ rsx! {
     div { style: "padding:1rem;color:#999;", "Component preview: pages/system/css#colors" }
 }
 ```
-```hikari:tsx
+```tsx
 <div style="display:flex;gap:8px"><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 1</div><div style="padding:1rem;background:#e8edf3;border-radius:4px;color:#333">Flex 2</div></div>
 ```

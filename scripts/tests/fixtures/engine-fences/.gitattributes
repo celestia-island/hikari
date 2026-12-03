@@ -1,0 +1,4 @@
+# Fixture bytes are the test: fences end without a newline, lines carry
+# trailing spaces and tabs, and the CRLF file is rebuilt byte-exactly from
+# crlf.lf.md. No end-of-line conversion on any platform.
+* -text

@@ -28,7 +28,21 @@
 - [調色板系統](./system/palette.md)
 - [主題系統](./system/theme.md)
 
-# 元件 — 第 1 層
+<!-- component-nav:start -->
+# 基礎元件 {icon=component}
+## 按鈕與動作 {icon=pointer}
+- [Button](./components/button.md)
+- [IconButton](./components/icon-button.md)
+- [IconButtonGroup](./components/icon-button-group.md)
+- [Fab](./components/fab.md)
+- [AddTile](./components/add-tile.md)
+- [SupplementInset](./components/supplement-inset.md)
+- [AuthSubmitButton](./components/auth-submit-button.md)
+- [AuthSsoButton](./components/auth-sso-button.md)
+- [HoverRevealAction](./components/hover-reveal-action.md)
+- [AvatarButton](./components/avatar-button.md)
+
+# Legacy component pages {icon=history}
 - [Add Tile 虛線動作塊](./components/layer1/add_tile.md)
 - [Avatar 頭像](./components/layer1/avatar.md)
 - [Button 按鈕](./components/layer1/button.md)
@@ -43,8 +57,6 @@
 - [Search 搜尋](./components/layer1/search.md)
 - [Switch 開關元件](./components/layer1/switch.md)
 - [Tag 標籤](./components/layer1/tag.md)
-
-# 元件 — 第 2 層
 - [Cascader 級聯選擇](./components/layer2/cascader.md)
 - [Data 資料元件](./components/layer2/data.md)
 - [Feedback 回饋元件](./components/layer2/feedback.md)
@@ -56,12 +68,12 @@
 - [Timeline 時間軸](./components/layer2/timeline.md)
 - [Transfer 穿梭框](./components/layer2/transfer.md)
 - [Tree 樹形](./components/layer2/tree.md)
-
-# 元件 — 第 3 層
 - [Editor 編輯器元件](./components/layer3/editor.md)
+- [登入模式](./components/layer3/login-modes.md)
 - [Media 媒體元件](./components/layer3/media.md)
 - [辨識螢幕](./components/layer3/screen_identify.md)
 - [UserGuide 使用者引導](./components/layer3/user_guide.md)
 - [Visualization 視覺化元件](./components/layer3/visualization.md)
 - [ZoomControls 縮放控制](./components/layer3/zoom_controls.md)
-- [登入模式](./components/layer3/login-modes.md)
+
+<!-- component-nav:end -->

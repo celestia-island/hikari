@@ -18,7 +18,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HButton variant="primary">Primary</HButton>
 ```
 
@@ -34,7 +34,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HButton variant="primary">Primary</HButton>
 ```
 
@@ -51,7 +51,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HButton variant="primary">Primary</HButton>
 ```
 
@@ -70,7 +70,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HButton variant="primary">Primary</HButton>
 ```
 

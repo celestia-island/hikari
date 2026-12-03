@@ -12,7 +12,7 @@ Input 组件支持三层级 CSS 变量配置架构：
 
 ## 基础用法
 
-```hikari
+```html
 rsx! {
     div { style: "padding:1rem;",
         input { type: "text", placeholder: "Basic input", style: "padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;width:240px;" }
@@ -24,7 +24,7 @@ rsx! {
 
 输入框可以被禁用，禁用状态下不可编辑。
 
-```hikari
+```html
 rsx! {
     div { style: "padding:1rem;",
         input { type: "text", placeholder: "Disabled", disabled: true, style: "padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:14px;width:240px;background:#f5f5f5;color:#999;" }
@@ -36,7 +36,7 @@ rsx! {
 
 `type="number"`（Vue 运行时也可用 `variant="number"`）会用共享的 lucide 上下箭头列——与 [Number Input](./number_input.md) 相同的控件——替换浏览器原生的步进按钮：单击按 `step` 步进，长按连续步进，`min` / `max` / `step` 属性对指针步进的约束与对原生键盘步进的约束完全一致。字段本身仍是原生 `type="number"` 输入框——方向键与表单校验不受影响。
 
-```hikari
+```html
 <HInput type="number" modelValue={value} onUpdate:modelValue={(v: string) => (value = v)} min={60} max={240} step={10} placeholder="Hang" />
 ```
 
@@ -46,7 +46,7 @@ rsx! {
 
 输入框会量测自身盒宽并**自动降级**：预留切换为每侧只留实际落在该侧的 affix，行、placeholder 与滚动窗口随即拿回芯片旁的全部空间。文字的对齐语义保持居中——行会在已不对称的内容盒里重新居中，视觉上向被释放的一侧偏移；显式 `align="start"` / `align="end"` 的几何一字不动；判定随每次尺寸变化重跑——抽屉拉宽后，同一字段会自动回到对称几何。
 
-```hikari:tsx
+```tsx
 <!-- HInput 会丢弃调用方的 class/style：请给外层容器定宽——它才是输入框量到的那个盒。 -->
 <div style="width:330px">
   <HInput placeholder="仓库 URL">
@@ -161,7 +161,7 @@ AnimationBuilder::new()
 
 输入过程中**绝不重写输入框**：可见文本始终等于你键入的内容；规范化值在输入时发出；显示格式（千分位与币种精度）只在**失焦**时应用；**聚焦**时再还原为可编辑文本。因此键入的 `1.5` 不会在敲字过程中被截成 `5`。
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="单价"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -186,7 +186,7 @@ AnimationBuilder::new()
 
 `HkCurrency` 是共享值类型：`{ code, symbol?, name?, decimals }`。配套工具函数从包桶导出，宿主无需挂载组件即可格式化金额：`formatMoney`、`parseMoney`、`canonicalMoneyText`、`currencyDisplayName`、`normalizeCurrency`、`isValidCurrency`、`currencySymbol`。
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -194,7 +194,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` 刻意与语言环境无关（千分位 `,`、小数点 `.`），因此格式化后的字符串总能解析回同一个数；本地化的部分是币种**名称**——先取 `Intl.DisplayNames`，再取调用方的回退值，最后回落为代码。
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="结算币种"
   currencies={currencies}

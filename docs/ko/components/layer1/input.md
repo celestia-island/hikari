@@ -38,7 +38,7 @@ rsx! {
 
 입력 필드는 자신의 박스 너비를 측정하여 **자동으로 다운그레이드**합니다: 예약이 "실제 그 쪽에 놓인 affix만 각 측이 예약"하는 방식으로 전환되어, 행·placeholder·스크롤 윈도우가 칩 옆 공간을 모두 되찾습니다. 텍스트는 중앙 정렬 속성 그대로이며—행은 비대칭이 된 콘텐츠 박스 안에서 다시 중앙 정렬되어 해방된 쪽으로 시각적으로 이동합니다—명시적인 `align="start"` / `align="end"` 지오메트리는 그대로 유지됩니다. 판정은 리사이즈마다 다시 수행되므로, 시트가 넓어지면 같은 필드가 자동으로 대칭 지오메트리로 돌아옵니다.
 
-```hikari:tsx
+```tsx
 <!-- HInput은 호출자의 class/style을 버립니다: 바깥 컨테이너에 너비를 지정하세요 — 그 컨테이너가 입력 필드가 측정하는 박스입니다. -->
 <div style="width:330px">
   <HInput placeholder="저장소 URL">
@@ -153,7 +153,7 @@ AnimationBuilder::new()
 
 입력 중에는 **필드를 다시 쓰지 않습니다**. 화면 텍스트는 입력한 그대로 유지되고, 정규화된 값은 입력 시 전송되며, 표시 형식(천 단위 구분과 통화 정밀도)은 **블러 시**에만 적용되고, **포커스 시** 편집용 텍스트로 되돌아갑니다. 그래서 입력한 `1.5` 가 타이핑 도중 `5` 로 무너지지 않습니다.
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="단가"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -178,7 +178,7 @@ AnimationBuilder::new()
 
 `HkCurrency` 는 공용 값 타입입니다: `{ code, symbol?, name?, decimals }`. 헬퍼는 패키지 배럴에서 내보내므로 컨트롤을 마운트하지 않고도 금액을 서식화할 수 있습니다: `formatMoney`, `parseMoney`, `canonicalMoneyText`, `currencyDisplayName`, `normalizeCurrency`, `isValidCurrency`, `currencySymbol`.
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -186,7 +186,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` 는 의도적으로 로케일과 무관합니다(천 단위 `,`, 소수점 `.`). 서식화된 문자열은 언제나 같은 숫자로 되돌아갑니다. 현지화되는 부분은 통화 **이름**이며 `Intl.DisplayNames` → 호출자의 대체값 → 코드 순으로 해석합니다.
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="결제 통화"
   currencies={currencies}

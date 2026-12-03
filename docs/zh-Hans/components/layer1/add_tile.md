@@ -5,7 +5,7 @@ HkAddTile 是「虚线邀请动作」的标准件：列表空态、列表末尾�
 
 ## 基础用法
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>还没有来源，添加一个开始</HkAddTile>
 ```
 

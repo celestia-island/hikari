@@ -38,7 +38,7 @@ El valor centrado por defecto reserva la anchura del affix más ancho en AMBOS l
 
 El campo mide su propia caja y se **degrada automáticamente**: la reserva pasa al modo por lado — cada lado reserva solo el affix que realmente está en él — y la línea, su placeholder y la ventana deslizante recuperan todo el espacio junto al chip. El texto conserva su alineación centrada — la línea se recentra dentro de la caja de contenido, ahora asimétrica, desplazándose ópticamente hacia el lado liberado —, los campos con `align="start"` / `align="end"` explícitos conservan su geometría intacta, y el criterio se reevalúa en cada redimensionado: el mismo campo vuelve a la geometría simétrica cuando el panel se ensancha.
 
-```hikari:tsx
+```tsx
 <!-- HInput descarta los class/style del llamador: dimensione el CONTENEDOR — es la caja que el campo mide. -->
 <div style="width:330px">
   <HInput placeholder="URL del repositorio">
@@ -153,7 +153,7 @@ AnimationBuilder::new()
 
 El campo **nunca se reescribe mientras escribes**: el texto visible sigue siendo exactamente lo que has introducido, el valor canónico se emite al escribir, el formato de visualización (separador de miles y precisión de la divisa) se aplica al **perder el foco** y el texto vuelve a su forma editable al **enfocar**. Por eso un `1.5` tecleado sigue siendo `1.5` en lugar de colapsar a `5` a mitad de pulsación.
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="Precio unitario"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -178,7 +178,7 @@ El campo **nunca se reescribe mientras escribes**: el texto visible sigue siendo
 
 `HkCurrency` es el tipo de valor compartido: `{ code, symbol?, name?, decimals }`. Sus utilidades se exportan desde el barril del paquete, de modo que un host puede formatear un importe sin montar un control: `formatMoney`, `parseMoney`, `canonicalMoneyText`, `currencyDisplayName`, `normalizeCurrency`, `isValidCurrency` y `currencySymbol`.
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -186,7 +186,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` es deliberadamente independiente del idioma (separador `,`, decimal `.`) para que una cadena con formato siempre vuelva a dar el mismo número; lo localizado es el **nombre** de la divisa: `Intl.DisplayNames`, luego el valor de reserva del llamador y por último el código.
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="Divisa de facturación"
   currencies={currencies}

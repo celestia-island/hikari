@@ -11,7 +11,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HSearchInput placeholder="Search..." style="width:280px" />
 ```
 
@@ -30,7 +30,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HSearchInput placeholder="Search..." style="width:280px" />
 ```
 

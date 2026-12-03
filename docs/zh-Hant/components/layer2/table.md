@@ -28,7 +28,7 @@ rsx! {
 
 `HkEditableTable` 是**組合在 `HkTable` 之上**的內聯編輯外殼——網格、表頭節奏、懸停、分組帶與結構仍歸 `HkTable`；外殼只增加可編輯儲存格、新增／移除入口與逐列驗證。它是完全**受控**的：宿主擁有列物件與陣列，並自行套用 `add` / `remove(row, index)` 意圖。外殼從不修改任何列，因此復原堆疊或伺服器端草稿始終可行。
 
-```hikari:tsx
+```tsx
 <HkEditableTable
   columns={[
     { key: "tier", title: "方案" },

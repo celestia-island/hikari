@@ -1,0 +1,338 @@
+# Layers and functional groups of the component docs sidebar.
+#
+# A page's own frontmatter is the single source of truth for WHICH layer and
+# group a component belongs to. This file only defines the layers (id, icon,
+# nine-language titles, order) and the functional groups of layers 1 and 2.
+# Layer 3 is flat (no groups); a composite's heading is taken from its main
+# page, never repeated here.
+#
+# Layer meanings: docs/<locale>/guides/layer-component-plan.md (layer 1 =
+# basic, layer 2 = composite, layer 3 = business). `icon` is a lucide icon
+# name (kebab-case), identical in every language. Titles follow the language
+# set and order of `languages.order` in docs/lagrange.toml.
+
+# ───────────────────────── layers ─────────────────────────
+
+[[layer]]
+id = "layer1"
+order = 10
+icon = "component"
+
+[layer.titles]
+en = "Basic Components"
+"zh-Hans" = "基础组件"
+"zh-Hant" = "基礎元件"
+ja = "基本コンポーネント"
+ko = "기본 컴포넌트"
+fr = "Composants de base"
+es = "Componentes básicos"
+ru = "Базовые компоненты"
+ar = "المكوّنات الأساسية"
+
+[[layer]]
+id = "layer2"
+order = 20
+icon = "blocks"
+
+[layer.titles]
+en = "Composite Components"
+"zh-Hans" = "复合组件"
+"zh-Hant" = "複合元件"
+ja = "複合コンポーネント"
+ko = "복합 컴포넌트"
+fr = "Composants composites"
+es = "Componentes compuestos"
+ru = "Составные компоненты"
+ar = "المكوّنات المركّبة"
+
+[[layer]]
+id = "layer3"
+order = 30
+icon = "briefcase"
+
+[layer.titles]
+en = "Business Components"
+"zh-Hans" = "业务组件"
+"zh-Hant" = "業務元件"
+ja = "業務コンポーネント"
+ko = "업무 컴포넌트"
+fr = "Composants métier"
+es = "Componentes de negocio"
+ru = "Бизнес-компоненты"
+ar = "مكوّنات الأعمال"
+
+# ───────────────────── functional groups ─────────────────────
+
+# `layer` is the owning layer's id; groups sort by `order` inside a layer.
+
+[[group]]
+id = "buttons"
+layer = "layer1"
+order = 10
+icon = "pointer"
+
+[group.titles]
+en = "Buttons & Actions"
+"zh-Hans" = "按钮与动作"
+"zh-Hant" = "按鈕與動作"
+ja = "ボタンとアクション"
+ko = "버튼과 동작"
+fr = "Boutons et actions"
+es = "Botones y acciones"
+ru = "Кнопки и действия"
+ar = "الأزرار والإجراءات"
+
+[[group]]
+id = "text-inputs"
+layer = "layer1"
+order = 20
+icon = "text-cursor-input"
+
+[group.titles]
+en = "Text Inputs"
+"zh-Hans" = "文本输入"
+"zh-Hant" = "文字輸入"
+ja = "テキスト入力"
+ko = "텍스트 입력"
+fr = "Saisie de texte"
+es = "Entrada de texto"
+ru = "Текстовый ввод"
+ar = "إدخال النص"
+
+[[group]]
+id = "choice-controls"
+layer = "layer1"
+order = 30
+icon = "circle-check"
+
+[group.titles]
+en = "Choice Controls"
+"zh-Hans" = "选择控件"
+"zh-Hant" = "選擇控制項"
+ja = "選択コントロール"
+ko = "선택 컨트롤"
+fr = "Contrôles de choix"
+es = "Controles de selección"
+ru = "Элементы выбора"
+ar = "عناصر الاختيار"
+
+[[group]]
+id = "data-display"
+layer = "layer1"
+order = 40
+icon = "eye"
+
+[group.titles]
+en = "Data Display"
+"zh-Hans" = "数据展示"
+"zh-Hant" = "資料展示"
+ja = "データ表示"
+ko = "데이터 표시"
+fr = "Affichage de données"
+es = "Visualización de datos"
+ru = "Отображение данных"
+ar = "عرض البيانات"
+
+[[group]]
+id = "typography"
+layer = "layer1"
+order = 50
+icon = "type"
+
+[group.titles]
+en = "Text & Icons"
+"zh-Hans" = "文本与图标"
+"zh-Hant" = "文字與圖示"
+ja = "テキストとアイコン"
+ko = "텍스트와 아이콘"
+fr = "Texte et icônes"
+es = "Texto e iconos"
+ru = "Текст и значки"
+ar = "النص والأيقونات"
+
+[[group]]
+id = "feedback"
+layer = "layer1"
+order = 60
+icon = "info"
+
+[group.titles]
+en = "Feedback"
+"zh-Hans" = "反馈"
+"zh-Hant" = "回饋"
+ja = "フィードバック"
+ko = "피드백"
+fr = "Retour d'information"
+es = "Retroalimentación"
+ru = "Обратная связь"
+ar = "التغذية الراجعة"
+
+[[group]]
+id = "scroll-layout"
+layer = "layer2"
+order = 10
+icon = "rows-3"
+
+[group.titles]
+en = "Scroll & Layout"
+"zh-Hans" = "滚动与布局"
+"zh-Hant" = "捲動與版面"
+ja = "スクロールとレイアウト"
+ko = "스크롤과 레이아웃"
+fr = "Défilement et mise en page"
+es = "Desplazamiento y diseño"
+ru = "Прокрутка и макет"
+ar = "التمرير والتخطيط"
+
+[[group]]
+id = "navigation"
+layer = "layer2"
+order = 20
+icon = "navigation"
+
+[group.titles]
+en = "Navigation"
+"zh-Hans" = "导航"
+"zh-Hant" = "導覽"
+ja = "ナビゲーション"
+ko = "내비게이션"
+fr = "Navigation"
+es = "Navegación"
+ru = "Навигация"
+ar = "التنقّل"
+
+[[group]]
+id = "menus-tabs"
+layer = "layer2"
+order = 30
+icon = "list"
+
+[group.titles]
+en = "Menus & Tabs"
+"zh-Hans" = "菜单与标签页"
+"zh-Hant" = "選單與標籤頁"
+ja = "メニューとタブ"
+ko = "메뉴와 탭"
+fr = "Menus et onglets"
+es = "Menús y pestañas"
+ru = "Меню и вкладки"
+ar = "القوائم وعلامات التبويب"
+
+[[group]]
+id = "tables-lists"
+layer = "layer2"
+order = 40
+icon = "table"
+
+[group.titles]
+en = "Tables & Lists"
+"zh-Hans" = "表格与列表"
+"zh-Hant" = "表格與清單"
+ja = "テーブルとリスト"
+ko = "테이블과 목록"
+fr = "Tableaux et listes"
+es = "Tablas y listas"
+ru = "Таблицы и списки"
+ar = "الجداول والقوائم"
+
+[[group]]
+id = "trees"
+layer = "layer2"
+order = 50
+icon = "list-tree"
+
+[group.titles]
+en = "Trees"
+"zh-Hans" = "树形"
+"zh-Hant" = "樹狀"
+ja = "ツリー"
+ko = "트리"
+fr = "Arborescences"
+es = "Árboles"
+ru = "Деревья"
+ar = "الأشجار"
+
+[[group]]
+id = "pickers"
+layer = "layer2"
+order = 60
+icon = "mouse-pointer-click"
+
+[group.titles]
+en = "Pickers"
+"zh-Hans" = "选择器"
+"zh-Hant" = "選擇器"
+ja = "ピッカー"
+ko = "피커"
+fr = "Sélecteurs"
+es = "Selectores"
+ru = "Средства выбора"
+ar = "أدوات الاختيار"
+
+[[group]]
+id = "fields"
+layer = "layer2"
+order = 70
+icon = "file-input"
+
+[group.titles]
+en = "File & Composite Fields"
+"zh-Hans" = "文件与复合字段"
+"zh-Hant" = "檔案與複合欄位"
+ja = "ファイルと複合フィールド"
+ko = "파일 및 복합 필드"
+fr = "Champs fichier et composés"
+es = "Campos de archivo y compuestos"
+ru = "Файловые и составные поля"
+ar = "حقول الملفات والحقول المركّبة"
+
+[[group]]
+id = "dialogs"
+layer = "layer2"
+order = 80
+icon = "panel-top-open"
+
+[group.titles]
+en = "Dialogs & Drawers"
+"zh-Hans" = "对话框与抽屉"
+"zh-Hant" = "對話框與抽屜"
+ja = "ダイアログとドロワー"
+ko = "대화상자와 서랍"
+fr = "Dialogues et tiroirs"
+es = "Diálogos y cajones"
+ru = "Диалоги и панели"
+ar = "مربعات الحوار والأدراج"
+
+[[group]]
+id = "popovers"
+layer = "layer2"
+order = 90
+icon = "message-square"
+
+[group.titles]
+en = "Popovers & Toasts"
+"zh-Hans" = "浮层与轻提示"
+"zh-Hant" = "浮層與輕提示"
+ja = "ポップオーバーとトースト"
+ko = "팝오버와 토스트"
+fr = "Infobulles et notifications"
+es = "Emergentes y avisos"
+ru = "Всплывающие элементы и тосты"
+ar = "النوافذ المنبثقة والتنبيهات"
+
+[[group]]
+id = "motion"
+layer = "layer2"
+order = 100
+icon = "sparkles"
+
+[group.titles]
+en = "Motion & Transitions"
+"zh-Hans" = "动效与过渡"
+"zh-Hant" = "動效與過渡"
+ja = "モーションとトランジション"
+ko = "모션과 전환"
+fr = "Mouvement et transitions"
+es = "Movimiento y transiciones"
+ru = "Анимация и переходы"
+ar = "الحركة والانتقالات"

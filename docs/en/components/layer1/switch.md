@@ -18,7 +18,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 
@@ -36,7 +36,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 
@@ -54,7 +54,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 
@@ -74,7 +74,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 
@@ -91,7 +91,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 
@@ -106,7 +106,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <div><HSwitch v-model:model-value="true" label="Toggle me" /></div>
 ```
 

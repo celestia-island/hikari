@@ -28,7 +28,21 @@
 - [팔레트](./system/palette.md)
 - [테마](./system/theme.md)
 
-# 컴포넌트 — 레이어 1
+<!-- component-nav:start -->
+# 기본 컴포넌트 {icon=component}
+## 버튼과 동작 {icon=pointer}
+- [Button](./components/button.md)
+- [IconButton](./components/icon-button.md)
+- [IconButtonGroup](./components/icon-button-group.md)
+- [Fab](./components/fab.md)
+- [AddTile](./components/add-tile.md)
+- [SupplementInset](./components/supplement-inset.md)
+- [AuthSubmitButton](./components/auth-submit-button.md)
+- [AuthSsoButton](./components/auth-sso-button.md)
+- [HoverRevealAction](./components/hover-reveal-action.md)
+- [AvatarButton](./components/avatar-button.md)
+
+# Legacy component pages {icon=history}
 - [추가 타일](./components/layer1/add_tile.md)
 - [Avatar](./components/layer1/avatar.md)
 - [Button](./components/layer1/button.md)
@@ -43,8 +57,6 @@
 - [Search](./components/layer1/search.md)
 - [스위치 컴포넌트](./components/layer1/switch.md)
 - [Tag](./components/layer1/tag.md)
-
-# 컴포넌트 — 레이어 2
 - [Cascader](./components/layer2/cascader.md)
 - [Data 컴포넌트](./components/layer2/data.md)
 - [Feedback 컴포넌트](./components/layer2/feedback.md)
@@ -56,12 +68,12 @@
 - [Timeline](./components/layer2/timeline.md)
 - [Transfer](./components/layer2/transfer.md)
 - [Tree](./components/layer2/tree.md)
-
-# 컴포넌트 — 레이어 3
 - [에디터 컴포넌트](./components/layer3/editor.md)
+- [로그인 모드](./components/layer3/login-modes.md)
 - [Media 컴포넌트](./components/layer3/media.md)
 - [화면 식별](./components/layer3/screen_identify.md)
 - [UserGuide](./components/layer3/user_guide.md)
 - [Visualization 컴포넌트](./components/layer3/visualization.md)
 - [ZoomControls](./components/layer3/zoom_controls.md)
-- [Login Modes](./components/layer3/login-modes.md)
+
+<!-- component-nav:end -->

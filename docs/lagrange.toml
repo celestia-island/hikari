@@ -6,3 +6,8 @@ cname = "hikari.docs.celestia.world"
 [languages]
 default = "en"
 order = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "es", "ru", "ar"]
+
+[layout]
+# The component section lists 280+ pages: open only the chain of the current
+# page, collapse every other group (the docs shell honours the choice).
+sidebar_expand = "auto"

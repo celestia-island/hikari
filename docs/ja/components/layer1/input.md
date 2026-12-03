@@ -38,7 +38,7 @@ rsx! {
 
 入力は自身のボックス幅を計測し、**自動的に縮退**します：予約は「実際にその側に載っている affix だけを各側が予約する」方式へ切り替わり、行・placeholder・スクロール ウィンドウがチップの脇の空間をすべて取り戻します。テキストは中央揃えのまま——行は非対称になったコンテンツ ボックス内で再度中央揃えされ、解放された側へ視覚的に寄ります——明示的な `align="start"` / `align="end"` の幾何は一切変わりません。判定はリサイズのたびに再実行されるため、シートが広がれば同じフィールドは自動的に対称幾何へ戻ります。
 
-```hikari:tsx
+```tsx
 <!-- HInput は呼び出し側の class/style を捨てます: 外側のコンテナに幅を指定してください——それが入力が計測するボックスです。 -->
 <div style="width:330px">
   <HInput placeholder="リポジトリ URL">
@@ -153,7 +153,7 @@ AnimationBuilder::new()
 
 入力中に**フィールドが書き換えられることはありません**。表示テキストは入力した内容のまま残り、正規化された値は入力時に送出され、表示整形（桁区切りと通貨の精度）は**ブラー時**にだけ適用され、**フォーカス時**に編集用テキストへ戻されます。だからこそ入力した `1.5` が途中で `5` に潰れることはありません。
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="単価"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -178,7 +178,7 @@ AnimationBuilder::new()
 
 `HkCurrency` は共有の値型です：`{ code, symbol?, name?, decimals }`。ヘルパーはパッケージのバレルからエクスポートされるため、コントロールをマウントせずに金額を整形できます：`formatMoney`、`parseMoney`、`canonicalMoneyText`、`currencyDisplayName`、`normalizeCurrency`、`isValidCurrency`、`currencySymbol`。
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -186,7 +186,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` は意図的にロケール非依存です（桁区切り `,`、小数点 `.`）。整形後の文字列は常に同じ数値へ戻せます。ローカライズされるのは通貨**名**の部分で、`Intl.DisplayNames` → 呼び出し側のフォールバック → コードの順に解決します。
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="請求通貨"
   currencies={currencies}

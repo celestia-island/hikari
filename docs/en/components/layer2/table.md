@@ -28,7 +28,7 @@ rsx! {
 
 `HkEditableTable` is an inline-editing shell **composed on `HkTable`** — the grid, header rhythm, hover, section bands and structure stay in `HkTable`; the shell adds editable cells, the add/remove affordances and per-row validation. It is fully **controlled**: the host owns the row objects and the array and applies the `add` / `remove(row, index)` intents itself. The shell never mutates a row, so an undo stack or a server draft stays possible.
 
-```hikari:tsx
+```tsx
 <HkEditableTable
   columns={[
     { key: "tier", title: "Tier" },

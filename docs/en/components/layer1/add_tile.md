@@ -6,7 +6,7 @@ drop-files zone. One anatomy, three blessed forms.
 
 ## Basic Usage
 
-```hikari:tsx
+```tsx
 <HkAddTile onClick={openAdd}>No sources yet — add one to begin</HkAddTile>
 ```
 

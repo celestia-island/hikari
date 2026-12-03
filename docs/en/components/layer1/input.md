@@ -19,7 +19,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Type something..." style="width:280px" />
 ```
 
@@ -34,7 +34,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HInput placeholder="Type something..." style="width:280px" />
 ```
 
@@ -42,7 +42,7 @@ rsx! {
 
 `type="number"` (or `variant="number"` in the Vue runtime) replaces the browser's native spin buttons with the shared lucide stepper column — the same affordance [Number Input](./number_input.md) draws: a click steps by `step`, press-and-hold repeats, and the `min` / `max` / `step` attributes constrain pointer stepping exactly as they constrain the native keyboard stepping. The field itself stays a native `type="number"` input — arrow keys and form validation are untouched.
 
-```hikari:tsx
+```tsx
 <HInput type="number" modelValue={value} onUpdate:modelValue={(v: string) => (value = v)} min={60} max={240} step={10} placeholder="Hang" />
 ```
 
@@ -52,7 +52,7 @@ The centered default reserves the widest affix on BOTH sides of the line so icon
 
 The input measures its own box and degrades automatically: the reservation switches to per-side — each side reserves only the affix actually sitting on it — so the line, its placeholder and the scrolling window reclaim the space beside the chip. The element keeps `text-align: center` — the line re-centers inside the now-asymmetric content box, shifting optically toward the freed side —, explicit `align="start"` / `align="end"` fields keep their geometry untouched, and the judgment re-runs on every resize: as the drawer widens, the same field returns to the symmetric geometry.
 
-```hikari:tsx
+```tsx
 <!-- HInput drops caller class/style: size the WRAPPER — the wrapper is the box the input measures. -->
 <div style="width:330px">
   <HInput placeholder="Repository URL">
@@ -167,7 +167,7 @@ AnimationBuilder::new()
 
 The field is **never rewritten while you type**: the visible text stays exactly what you entered, the canonical value is emitted on input, display formatting (grouping and the currency's precision) is applied on **blur**, and the text is de-formatted back for editing on **focus**. That is why a typed `1.5` stays `1.5` instead of collapsing to `5` mid-keystroke.
 
-```hikari:tsx
+```tsx
 <HkMoneyInput
   label="Unit price"
   currency={{ code: "USD", symbol: "$", decimals: 2 }}
@@ -192,7 +192,7 @@ The field is **never rewritten while you type**: the visible text stays exactly 
 
 `HkCurrency` is the shared value type: `{ code, symbol?, name?, decimals }`. Its helpers are exported from the package barrel, so a host can format an amount without mounting a control: `formatMoney`, `parseMoney`, `canonicalMoneyText`, `currencyDisplayName`, `normalizeCurrency`, `isValidCurrency` and `currencySymbol`.
 
-```hikari:tsx
+```tsx
 formatMoney(1234.5, { code: "USD", decimals: 2 }); // "1,234.50"
 parseMoney("1,234.50", 2);                          // 1234.5
 currencyDisplayName("USD", "en");                   // "US Dollar"
@@ -200,7 +200,7 @@ currencyDisplayName("USD", "en");                   // "US Dollar"
 
 `formatMoney` is deliberately locale-independent (grouping `,`, decimal `.`) so a formatted string always parses back to the same number; the localized part is the currency **name** — `Intl.DisplayNames`, then the caller's fallback, then the code.
 
-```hikari:tsx
+```tsx
 <HkCurrencySelect
   label="Billing currency"
   currencies={currencies}

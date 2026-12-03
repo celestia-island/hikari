@@ -28,7 +28,7 @@ rsx! {
 
 `HkEditableTable` es un armazón de edición en línea **compuesto sobre `HkTable`**: la rejilla, el ritmo de cabecera, el hover, las bandas de sección y la estructura permanecen en `HkTable`; el armazón añade celdas editables, los accesos de añadir/quitar y la validación por fila. Es totalmente **controlado**: el host es dueño de los objetos de fila y del array, y aplica él mismo las intenciones `add` / `remove(row, index)`. El armazón nunca muta una fila, así que un historial de deshacer o un borrador en servidor siguen siendo posibles.
 
-```hikari:tsx
+```tsx
 <HkEditableTable
   columns={[
     { key: "tier", title: "Plan" },

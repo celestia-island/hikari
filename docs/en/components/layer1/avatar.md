@@ -17,7 +17,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HAvatar name="Hikari" size="md" />
 ```
 
@@ -34,7 +34,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HAvatar name="Hikari" size="md" />
 ```
 
@@ -49,7 +49,7 @@ rsx! {
     }
 }
 ```
-```hikari:tsx
+```tsx
 <HAvatar name="Hikari" size="md" />
 ```
 

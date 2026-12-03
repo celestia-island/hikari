@@ -92,6 +92,18 @@
 - [QrCode 二维码](./components/qr-code.md)
 - [Comment 评论](./components/comment.md)
 
+## 文本与图标 {icon=type}
+- [Icon 图标](./components/icon.md)
+- [Logo 标志](./components/logo.md)
+- [Logo 标志（旧件）](./components/logo-legacy.md)
+- [Kbd 键盘按键](./components/kbd.md)
+- [Label 标签文本](./components/label.md)
+- [Quote 引用块](./components/quote.md)
+- [Typography 排版](./components/typography.md)
+- [Arrow 箭头](./components/arrow.md)
+- [Link 链接](./components/link.md)
+- [Image 图片](./components/image.md)
+
 ## 反馈 {icon=info}
 - [Alert 警告条](./components/alert.md)
 - [ProgressBar 进度条](./components/progress-bar.md)
@@ -107,7 +119,6 @@
 - [Empty 空状态](./components/layer1/empty.md)
 - [Feedback 反馈组件](./components/layer1/feedback.md)
 - [Form 表单组件](./components/layer1/form.md)
-- [Image 图片](./components/layer1/image.md)
 - [Cascader 级联选择](./components/layer2/cascader.md)
 - [Data 数据组件](./components/layer2/data.md)
 - [Feedback 反馈组件](./components/layer2/feedback.md)

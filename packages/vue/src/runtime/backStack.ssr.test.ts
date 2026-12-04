@@ -12,9 +12,13 @@ import { createBackGuard, __backListenerActive, __registeredBackGuards } from ".
  * `HkModal` / `HkDrawer` / `HkSelectPanel` thousands of times, and no
  * unmount hook ever runs there. A guard registered at setup and released
  * only on unmount is therefore never released, and its `onBack` closure
- * reaches the whole instance tree of every page rendered so far. That is
- * how the process building hikari's docs (lagrange's webui lane) ran out
- * of heap: the retained set grew with every page until Node aborted.
+ * reaches the whole instance tree of every page rendered so far.
+ * comment-gate-ok: the leak this suite pins is the REGISTRY entry, asserted
+ * directly by `__registeredBackGuards()` in all three cases below and
+ * mutated at `MUT:backstack-ssr-registry`; the closure reach is the
+ * mechanism reported by the heap-snapshot analysis, not an assertion of
+ * this file, and its fix (the registration branch) is what the mutations
+ * above turn red.
  *
  * The node environment here means `window` does not exist, so the
  * assertions below cannot pass by accident.

@@ -34,7 +34,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: v0.3.42
+          # The docs demos' type check resolves `@celestia-island/hikari`
+          # through the webui's release-age gate, which excludes same-day
+          # releases — without a pin the deploy lands on a version older
+          # than the components these pages demonstrate. This ref carries
+          # the same-day pickup pin for 0.55.540 (lagrange #234); bump it
+          # with the next same-day pickup.
+          ref: 8edd8bb56008
           path: lagrange
 
       - uses: pnpm/action-setup@v4

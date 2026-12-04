@@ -13,4 +13,4 @@ kind = "wasm.component"
 
 [resources.payload.File]
 path = "target/wasm32-wasip2/release/hikari_wasm_mermaid.wasm"
-sha256 = "76212bf103bc3132314feb38b916d959b42c2987327aa3080db5d78b0c8eeb26"
+sha256 = "73f2dfe44c138d8c6805b983bad6dc18b102ea8d16978e2d24b049e986219ee9"

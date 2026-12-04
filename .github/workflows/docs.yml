@@ -48,6 +48,13 @@ jobs:
         with:
           node-version: 22
 
+      # This repo commits no lockfile on the lagrange side: the resolution is
+      # whatever the dependency spec plus the release-age gate and its
+      # same-day pins produce NOW. pnpm keeps an existing install (and its
+      # virtual-store lock) when the spec is unchanged, so a stale runner
+      # work dir would pin the deploy to the PREVIOUS pickup — the same
+      # silent-staleness class this workflow exists to catch. Clean install.
+      - run: rm -rf lagrange/packages/webui/node_modules lagrange/packages/webui/pnpm-lock.yaml
       - run: pnpm --dir lagrange/packages/webui install --no-frozen-lockfile
       - run: pnpm --dir lagrange/packages/webui build:docs:all
         env:

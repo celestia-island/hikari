@@ -59,12 +59,61 @@ updated; when the page recovers the light goes back to green by itself, with
 one recovery flash. Clicking the yellow light re-runs the lagging data channels
 immediately: the browser never needs a page reload.
 
+## Status messages
+
+The status corner is not only a traffic light. A page — a form above all —
+also needs to TELL the operator something there ("unsaved changes", "saved at
+14:02", "save failed — retry"), and that is a different thing from a verdict
+about the link. The 2026-12-03 ruling put it on the network context: the
+family already injects its transport facts (`HK_CONNECTION_PROBE`,
+`HK_ENGINE_HEALTH`), so the message lane is the third member of that family,
+not a new provider system.
+
+A page posts with `useStatusMessage(source, initial?)`, which returns
+`set({ state, text, retry? })` and `clear()`:
+
+```text
+const status = useStatusMessage("invoice-form")
+dirty  -> status.set({ state: "warning", text: <the page's own localized wording> })
+saved  -> status.set({ state: "success", text: <…> })
+failed -> status.set({ state: "error", text: String(err), retry: save })
+```
+
+- **One row per source.** A source that reports again REPLACES its own row;
+  two saves never stack two lines.
+- **It dies with the scope.** The row leaves when the setup scope that
+  reported it goes (the same per-scope lifetime as `useAutoRefresh`'s lanes
+  and `setFooterCenter`), so a navigating page leaves nothing behind.
+- **It never paints the light.** The light's colour stays the transport
+  verdict plus the page's data freshness. A form saying "unsaved changes" or
+  "save failed" must not turn a healthy link amber: the link is fine. A lane
+  that really is a link-level fault is a probe fact — report it through
+  `HK_CONNECTION_PROBE`, never through this lane.
+- **Where it renders.** The messages are rows in the status bar's popover,
+  after the stale-data rows: a state dot, the reporter's own localized text,
+  and the optional recovery action inline. A compact pill (mobile) names the
+  loudest message in its accessible name so the corner is not silent on a
+  touched screen — it still does not repaint the dot.
+- **Read side.** `useStatusMessages()` publishes a read-only `messages` view
+  for a host that renders its own chrome; `HkConnectionStatus` reads it for
+  the bar it composes. Hosts that pass nothing keep today's DOM exactly.
+
 ## The footer centre
 
 A page-level **subject switcher** — one segmented control, or a dropdown when
 the options are data-heavy — is delivered to the shell footer's centre slot
 through `useActionBar().setFooterCenter`. It is never a column or list placed
 above the content that re-renders what sits below it.
+
+`HkConnectionStatus` carries a `centre` slot that renders into the bar's own
+centre band (`s-status-bar-center`), for a centred lane that is not a
+switcher — a site identity line, a filing number. Put it there rather than in
+`left`, whose band grows to fill the row and left-aligns whatever it holds.
+The slot is spelled `centre` to match `HkFaceShellFooterSlot.centre`; the
+CSS band keeps its own `center` spelling. Reading
+`useActionBarFooterCenter()` in the same scope that just ran
+`provideActionBar()` returns `undefined` — the footer band must be a child of
+whoever provides the bar, never its sibling.
 
 The header's centre slot stays the layout's (sibling sub-views): a page-level
 subject switcher does not compete for it.

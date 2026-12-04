@@ -13,7 +13,7 @@
  *
  * This module is the single dictionary for both. The RFC 6749 §4.1.2.1 set
  * (plus the OpenID Connect Core §3.1.2.6 extensions) is the normative base;
- * the family's own hand-off reasons (the fourteen values ayane's backend
+ * the family's own hand-off reasons (the fifteen values ayane's backend
  * writes into `?oauth_error=`) share the same table, because a user sees one
  * failure and should read one kind of sentence whatever layer produced it.
  *
@@ -145,7 +145,7 @@ export const BEARER_ERROR_CODES = [
  *
  *  This is the WIRE vocabulary, not one front end's subset: it is ayane's
  *  `OAuthError::as_str` (crates/core/src/auth.rs) emitted verbatim into a
- *  302 — all fourteen reasons, including the ones ayane's own SPA happened
+ *  302 — all fifteen reasons, including the ones ayane's own SPA happened
  *  to fold into a shared sentence (`code`, `mismatch_provider`, `token`,
  *  `identity`, `link_failed`, `store`). A host that deletes its local
  *  dictionary in favour of this table must not lose the ability to read a

@@ -332,6 +332,22 @@ describe("oauth error codes / catalogue", () => {
     // distinct sentences than codes, something above did not read the bundle.
     expect(seen.size).toBe(standards.length);
     expect(standards.length).toBe(22);
+
+    // The sentence table has TWO English sources: the `en` bundle (read above
+    // through `messageOf`) and the private `EN` map `oauthErrorText(code)`
+    // falls back to when no translator is passed. They are independent
+    // literals, so a sentence can be fixed in one and not the other and the
+    // uniqueness check above — which only reads the bundle — stays green
+    // (measured in R3: editing only `EN` left 40/40 green). The no-translator
+    // read IS the `EN` value, so comparing the two read paths per code pins
+    // the two sources together without exporting `EN`.
+    // MUT: oauth-en-and-bundle-drift (changing one code's sentence in `EN`
+    // only) reds this and names the code.
+    for (const code of KNOWN_OAUTH_ERROR_CODES) {
+      expect(oauthErrorText(code), `EN vs en bundle drift at ${code}`).toBe(
+        messageOf("en", `hikari::oauthError.${code}`),
+      );
+    }
   });
 
   it("every widened code has readable copy in all 11 locales, none of it English", () => {

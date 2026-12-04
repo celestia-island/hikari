@@ -1,6 +1,6 @@
 {
   "name": "@celestia-island/hikari",
-  "version": "0.55.540",
+  "version": "0.55.541",
   "private": false,
   "type": "module",
   "description": "Hikari UI library, Vue 3 runtime — one design system for Vue 3 and Rust/WASM applications",
@@ -37,8 +37,14 @@
     },
     "./styles/*": "./src/styles/*",
     "./theme/*": "./src/theme/*",
-    "./components/*": "./src/components/*",
-    "./composables/*": "./src/composables/*",
+    "./components/*": {
+      "types": "./dist/types/components/*.d.ts",
+      "default": "./src/components/*"
+    },
+    "./composables/*": {
+      "types": "./dist/types/composables/*.d.ts",
+      "default": "./src/composables/*"
+    },
     "./plugins": {
       "import": "./src/plugins/index.ts",
       "types": "./src/plugins/index.ts"

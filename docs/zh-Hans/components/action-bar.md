@@ -135,17 +135,17 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `gap` | `String` | `"0.5rem"` | — |
 
 ### Rust
 
-**Props** — `ActionBar`
+**属性** — `ActionBar`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `gap` | `String` | `"0.5rem".to_string()` | Row gutter between the slotted actions (Vue default `"0.5rem"`). |
 | `children` | `Element` | `(empty)` | The actions themselves (Vue: the default slot). |

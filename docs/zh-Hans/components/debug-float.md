@@ -107,9 +107,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `open` | `Boolean` | `undefined` | — |
 | `title` | `String` | `undefined` | — |
@@ -126,9 +126,9 @@ export default () => (
 | `visibleSections` | `Array as PropType<string[]>` | `undefined` | — |
 | `zIndex` | `Number` | `HK_DEBUG_FLOAT_DOCUMENT_Z` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:open` | `boolean` |
 | `update:visibleSections` | `string[]` |

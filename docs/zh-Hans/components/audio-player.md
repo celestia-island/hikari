@@ -111,7 +111,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `AudioPlayer`
+**属性** — `AudioPlayer`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

@@ -182,9 +182,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
@@ -192,9 +192,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `ThemeDecor`
+**属性** — `ThemeDecor`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `slot` | `String` | `""` | The decor slot to resolve (Vue: required, e.g. `status.tray`). |
 | `theme_id` | `String` | `""` | The ambient theme id (Vue: `useTheme().currentTheme`). |

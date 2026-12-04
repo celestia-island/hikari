@@ -176,9 +176,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `logo` | `String` | `""` | — |
 | `title` | `String` | `""` | — |
@@ -188,9 +188,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `Splash`
+**属性** — `Splash`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `logo` | `Option<String>` | `None` | Logo image source; `None`/empty skips the `img` entirely. |
 | `title` | `Option<String>` | `None` | Heading text; wins over the `title` slot (Vue: <code>props.title &#124;&#124;</code>). |

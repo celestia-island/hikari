@@ -155,16 +155,16 @@ rsx! {
 | `attempt` | `Number` | `0` | — |
 | `disabled` | `Boolean` | `false` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `verify` | `string` |
 | `error` | `string` |
 
 ### Rust
 
-**Props** — `CaptchaWidget`
+**属性** — `CaptchaWidget`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

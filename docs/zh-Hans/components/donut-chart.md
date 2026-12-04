@@ -207,15 +207,15 @@ rsx! {
 | `ariaLabel` | `String` | `null` | — |
 | `emptyText` | `String` | `"No data"` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `select` | `string` |
 
 ### Rust
 
-**Props** — `DonutChart`
+**属性** — `DonutChart`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

@@ -91,7 +91,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `ZoomControls`
+**属性** — `ZoomControls`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

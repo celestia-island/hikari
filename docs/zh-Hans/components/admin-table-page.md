@@ -338,9 +338,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | — |
 | `subtitle` | `String` | `undefined` | — |
@@ -360,18 +360,18 @@ rsx! {
 | `countReadout` | `Boolean` | `true` | — |
 | `progressDock` | `Boolean` | `true` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `reorder` | `number, number` |
 | `manage` | `Record<string, unknown>, HTMLElement` |
 
 ### Rust
 
-**Props** — `AdminTablePage`
+**属性** — `AdminTablePage`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title; empty hides the page header (see `AdminTablePageProps::actions`). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (forwarded to `PageHeader`). |

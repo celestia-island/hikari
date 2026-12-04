@@ -245,18 +245,18 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `powerPreference` | `String as PropType<WebGLPowerPreference>` | `"high-performance"` | — |
 | `createSurface` | <code>Function as PropType&lt;HkWallpaperSurfaceFactory &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
-**Props** — `WallpaperBackdrop`
+**属性** — `WallpaperBackdrop`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `kind` | `WallpaperSourceKind` | `WallpaperSourceKind::Solid` | What the wallpaper state's source is (Vue: `isSolid` / `isPipeline` / `isVideo` from `useWallpaper()`). |
 | `media_url` | `Option<String>` | `None` | The active media url (Vue: `mediaUrl`); empty = no media. |

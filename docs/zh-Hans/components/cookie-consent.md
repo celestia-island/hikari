@@ -145,7 +145,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `CookieConsent`
+**属性** — `CookieConsent`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

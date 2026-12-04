@@ -167,9 +167,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `nodes` | `Array as PropType<HkTreemapNode[]>` | `() => []` | — |
 | `height` | `[String, Number]` | `"320px"` | — |
@@ -180,9 +180,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `Treemap`
+**属性** — `Treemap`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `nodes` | `Vec<TreemapNode>` | `[]` | Caller-supplied tree (Vue: `nodes`, default `[]`). |
 | `width` | `f64` | `320.0` | Plot canvas WIDTH in px. |

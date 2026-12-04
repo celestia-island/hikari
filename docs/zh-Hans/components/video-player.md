@@ -96,7 +96,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `VideoPlayer`
+**属性** — `VideoPlayer`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

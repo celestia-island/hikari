@@ -343,9 +343,9 @@ export default () => {
 | `respectReducedMotion` | `Boolean` | `true` | — |
 | `pointerScale` | <code>Function as PropType&lt;(() =&gt; { x: number; y: number }) &#124; undefined&gt;</code> | `undefined` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:camera` | — |
 | `edge-hover` | — |
@@ -354,7 +354,7 @@ export default () => {
 
 ### Rust
 
-**Props** — `NodeCanvas`
+**属性** — `NodeCanvas`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

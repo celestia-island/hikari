@@ -208,9 +208,9 @@ Rust 卡片刻意不带任何字形：`MdiIcon` 的集合里没有 download 或 
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `items` | `Array as PropType<StepGuideItem[]>` | — | ✓ |
 | `doneIds` | `Array as PropType<string[]>` | `() => []` | — |
@@ -219,9 +219,9 @@ Rust 卡片刻意不带任何字形：`MdiIcon` 的集合里没有 download 或 
 
 ### Rust
 
-**Props** — `StepGuide`
+**属性** — `StepGuide`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `items` | `Vec<StepGuideItem>` | `[]` | The steps in render order (Vue: `items`, required there; the Rust default renders NOTHING, exactly like Vue's empty-array `null`). |
 | `done_ids` | `Vec<String>` | `[]` | Steps whose ids appear here render as completed (check, success edge) so the guide doubles as a checklist. |

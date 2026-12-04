@@ -169,9 +169,9 @@ rsx! {
 | `title` | `String` | `undefined` | — |
 | `width` | `String as PropType<ModalWidth>` | `"30rem"` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `verify` | `string` |
@@ -179,7 +179,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `CaptchaModal`
+**属性** — `CaptchaModal`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

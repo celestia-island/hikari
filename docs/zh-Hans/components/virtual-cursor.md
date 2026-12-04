@@ -165,9 +165,9 @@ export default () => (
 | `buttons` | `Number` | `0` | — |
 | `label` | `String` | `""` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `press` | `number, boolean` |
 

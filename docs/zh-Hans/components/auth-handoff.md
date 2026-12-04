@@ -139,9 +139,9 @@ export default () => (
 | `delayMs` | `Number` | `0` | — |
 | `actions` | `Array as PropType<readonly HkAuthHandoffAction[]>` | `undefined` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `redirect` | `string` |
 | `retry` | — |

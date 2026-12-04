@@ -1,0 +1,116 @@
+---
+title: SolarLocationEditor 太阳能位置编辑器
+icon: sunrise
+component:
+  layer: layer3
+  order: 655
+  parent: theme-toggle
+  vue: HkSolarLocationEditor
+---
+
+# SolarLocationEditor 太阳能位置编辑器
+
+`HkSolarLocationEditor` 是日照位置策略模态框，从 [SolarLocationSetting](./solar-location-setting.md) 的主体里抽出来，好让任何宿主都能从自己的可供性打开它。它属于 theme-toggle 组合件：面板的自动选项与设置卡片都在这里收尾。
+
+模态框草拟一个策略——一条分段的 Clock / Globe / MapPin 条——在条下方一行里陈述该策略的原理，并对两个非手动档跟随一个检测值读数。OK 应用草稿、刷新主题时钟、关闭并发出 `applied`。
+
+本页**仅 Vue**：`packages/components/src` 里没有声明 `#[component] pub fn SolarLocationEditor`，所以这个面没有 Rust 快照。Rust crate 把同一个模态框折进它的 [SolarLocationSetting](./solar-location-setting.md) 镜像，作为那张卡片上的状态，并把读数当 finished prop 收下而不是推导它。因此下面每个示例都是 TSX 围栏。
+
+### 何时使用
+
+- 从面板的自动选项（[ThemePanelContent](./theme-panel-content.md) 上的 `solarEditor`）或卡片的 Edit 按钮（[SolarLocationSetting](./solar-location-setting.md)）打开它；两个入口都不合适时直接挂载它。
+- 与卡片不同，编辑器**不带自动模式闸门**——给可供性把门（置灰还是隐藏）是宿主的决定，因为这个组件本身就是编辑表面。
+
+## 导入
+
+```tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+```
+
+```rust
+// No Rust counterpart: `packages/components/src` declares no
+// `#[component] pub fn SolarLocationEditor`. See the crate's
+// `theme::SolarLocationSetting` for the folded equivalent.
+```
+
+可见导出名是 `HkSolarLocationEditor`，barrel 里也把它写成 `HSolarLocationEditor`。`modelValue` 驱动打开状态；`update:modelValue` 上报来自任何路径的关闭，而 `applied` 携带被提交的那个策略。
+
+## 策略条与原理行
+
+条是块模式下的分段 `HkTabs`，三个选项：timezone（时钟字形）、ip（地球字形）与 manual（地图钉字形）。选中它们只改**草稿**——OK 之前什么都不应用。条下方的原理行随草稿切换，所以模态框永远说的是所选策略会做什么，而不是当前策略已经在做什么。
+
+整个模态框是一扇 `sm` 宽、标题为 "Daylight location" 的窗口，带 Cancel / Apply 页脚。Cancel 关闭且不应用并丢弃草稿；下一次打开重新播种它。
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
+);
+```
+
+## 检测值读数
+
+**timezone** 档的读数是设备时区 id，外加——当该时区的整点标准偏移是 24 个轮盘扇区之一时——翻译过的带名与它的示例城市；轮盘之外的时区——`Asia/Kolkata` 这类半小时时区，或 +13 的 `Pacific/Apia` 这类整点时区——回退到精确的 UTC 偏移（`UTC+05:30`、`UTC`），而不是被标成最近的带。那个回退是刻意的正确性选择，不是截断。
+
+**ip** 档在进入标签页时探测引擎，只上报查询实际返回的字段：IP、自治系统、组织、一条区域链以及该 IP 的时区。**第一次**探测失败显示失败行；**刷新**失败保留最后已知的值并如此说明，而不是与之矛盾。探测在飞时这一行显示紧凑转圈，待定句子搭在视觉隐藏节点上，所以区域仍然宣告正在发生什么，而文本不会一闪一灭。
+
+每个值都是复制徽标：点击即复制，悬停会说明。技术 id（时区 id、IP、ASN）用等宽字面；长散文值（城市列表、区域链）渲染成软换行的 chip 而不是药丸。
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+);
+```
+
+## 手动面板：地球与半球
+
+manual 档把读数换成 IANA 地球选择器——一个旋转、无边框的世界板球体上 24 个等分时区扇区，带常亮的上中读数——外加一个显式的半球分段组。地球惰性加载：只有宿主真的打开手动面板之后，Three.js 地球与它的画板才进入打包图。
+
+**半球从不从时区推断。** 挑时区只移动时区；半球保持用户的显式选择，默认为北半球值。这一对下方是一行由引擎喂太阳时钟的同一个解析器算出的解析坐标，所以用户在这里读到的纬度与经度正是驱动主题的那两个数字。
+
+应用时按固定顺序调用引擎：手动位置只为 manual 档存储，然后设置策略，然后 `refreshThemeClock()` 重新解析，然后模态框关闭并发出 `applied`。setter 会丢掉引擎的记忆，但不会自己重新解析，这就是为什么显式刷新是组件的一部分而不是宿主的职责。
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**属性**
+
+| 名称 | 类型 | 默认值 | 必填 |
+| --- | --- | --- | --- |
+| `modelValue` | `Boolean` | `false` | — |
+
+**事件**
+
+| 事件 | 载荷 |
+| --- | --- |
+| `update:modelValue` | `boolean` |
+| `applied` | `SolarLocationStrategy` |
+
+<!-- api:end -->
+
+## 无障碍
+
+- 模态框是带名称的对话框（"Daylight location"）；里面的策略条带 `ariaLabel` = 同一个标题，所以 radiogroup 永远不会是带名称弹层里的无名组。
+- 条是由带 `aria-checked` 与轮转 tabindex 的 `radio` 按钮组成的 `radiogroup`，所以三个策略是一个 Tab 停靠点、用方向键可达——与库中其他每条分段条相同的契约。
+- 探测的在飞行是 `role="status"`，带 `aria-live="polite"`：转圈是装饰，解释它的那句话是视觉隐藏而不是缺席，所以读屏用户先被告知探测在运行，然后被告知结果。
+- 失败行是真正 "Retry" 按钮旁边的可见文本，所以恢复路径不必读状态区域就够得到。
+- 复制徽标通过自己的悬停文案宣告复制意图，并且是真正的按钮；等宽与换行变体只改字面，不改语义。
+- 半球组是带标签的分段条（"Hemisphere"），而解析坐标行是普通散文——它是读数，不是控件，不带 role。
+- 地球选择器是交互式三维表面；它是手动面板里的指针仪器，它写入的时区与国际化的时区列表会写入的是同一个值，所以需要纯键盘路径的宿主应提供自己的列表，而不是依赖地球。
+
+## 相关组件
+
+- [SolarLocationSetting](./solar-location-setting.md) — 其 Edit 按钮打开这个模态框的设置卡片，也是不渲染主题面板的宿主唯一的入口。

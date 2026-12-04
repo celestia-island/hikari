@@ -258,15 +258,15 @@ rsx! {
 | `dockTailClearance` | `Boolean` | `false` | — |
 | `dockMode` | <code>String as PropType&lt;"pin" &#124; "ride"&gt;</code> | `"pin"` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `move` | — |
 
 ### Rust
 
-**Props** — `Kanban`
+**属性** — `Kanban`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

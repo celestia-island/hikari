@@ -117,9 +117,9 @@ Rust 的 `Terminal` 是**一个你往里递行的屏幕**，而它的差异清�
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `cols` | `Number` | `80` | — |
 | `rows` | `Number` | `24` | — |
@@ -130,18 +130,18 @@ Rust 的 `Terminal` 是**一个你往里递行的屏幕**，而它的差异清�
 | `scrollback` | `Number` | `2000` | — |
 | `cursorBlink` | `Boolean` | `true` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `data` | `string` |
 | `resize` | `{ cols: number; rows: number }` |
 
 ### Rust
 
-**Props** — `Terminal`
+**属性** — `Terminal`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `lines` | `Vec<String>` | `[]` | Committed screen lines (the counterpart of Vue's `write`; feed raw chunks through `terminal_split_chunk` first when needed). |
 | `cols` | `usize` | `TERMINAL_DEFAULT_COLS (80)` | Grid columns; hard-wraps the painted lines (Vue default 80). |

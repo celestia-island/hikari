@@ -13,6 +13,7 @@ import {
   useActionBar,
   useActionBarFooterCenter,
   useActionBarHud,
+  type ActionBarChannel,
   type ActionBarRegistration,
 } from "./useActionBar";
 
@@ -516,6 +517,48 @@ describe("the package root re-exports the chrome", () => {
     // while the value exports above stay green.
     // MUT:channel-type-barrel-dropped
     expect(emittedNames()).toContain("ActionBarChannel");
+  });
+});
+
+describe("useActionBarFooterCenter's own-scope rule", () => {
+  it("reads UNDEFINED in the same scope that just provided the bar", () => {
+    // The S3 catch (0721 #77 R2), pinned so the JSDoc constraint cannot
+    // quietly become false: `provide` is visible to DESCENDANTS only, so a
+    // layout that provides the bar and then reads the footer channel in its
+    // own setup gets nothing — the footer band must be a child of the
+    // provider. A regression that made the read self-visible (e.g. reading
+    // a module-level context instead of the injection) reds here.
+    // MUT:footer-centre-self-visible
+    const Descendant = defineComponent({
+      name: "FooterBand",
+      setup() {
+        descendantReading = useActionBarFooterCenter();
+        return () => h("div");
+      },
+    });
+    let reading: ActionBarChannel | undefined;
+    let descendantReading: ActionBarChannel | undefined;
+    let provided: ReturnType<typeof provideActionBar> | undefined;
+    const Comp = defineComponent({
+      name: "SelfProvidingLayout",
+      setup() {
+        provided = provideActionBar();
+        reading = useActionBarFooterCenter();
+        return () => h(Descendant);
+      },
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(Comp) });
+    app.mount(container);
+    mounts.push({ app, container });
+    expect(provided).toBeDefined();
+    expect(reading).toBeUndefined();
+    // The descendant still sees it — the rule is "descendants only", not
+    // "nobody"; a context that leaked into its own provider would also show
+    // up here, so both halves must hold at once.
+    expect(descendantReading).toBeDefined();
+    expect(descendantReading?.has()).toBe(false);
   });
 });
 

@@ -274,7 +274,8 @@
     "hikari::zoomToolbar.reset": "Réinitialiser le zoom",
     "hikari::zoomToolbar.zoomIn": "Agrandir",
     "hikari::zoomToolbar.zoomOut": "Réduire",
-    "hikari::zoomToolbar.zoomSlider": "Niveau de zoom"
+    "hikari::zoomToolbar.zoomSlider": "Niveau de zoom",
+    "hikari::statusBar.messageRetry": "Réessayer"
   },
   "hikari::affixPicker.unset": "Non défini",
   "hikari::affixPicker.title": "Options",

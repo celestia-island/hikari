@@ -222,6 +222,13 @@ export function useActionBarCenter(): ActionBarRenderer | undefined {
  * `undefined` when nothing provides a bar: layouts keep the payload field
  * ABSENT then, instead of handing every face an always-empty wrapper.
  *
+ * Read it in a component BELOW the provider. Called in the SAME scope that
+ * just ran `provideActionBar()`, this returns `undefined` on that scope's own
+ * read — the registration is visible to descendants only, so the footer band
+ * must be a CHILD of whoever provides the bar (the page registers, the shell
+ * renders). A page that needs its own centre payload therefore provides the
+ * bar above the layout that renders it, never beside it.
+ *
  * Call in setup — it injects.
  */
 /** The `has` / `render` pair a layout reads from a single-renderer action-bar

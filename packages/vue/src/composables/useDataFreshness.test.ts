@@ -1,4 +1,8 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.4); human-directed.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { createApp, defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,5 +145,52 @@ describe("useDataFreshness", () => {
     expect(lane?.lastOkAt).toBe(1_700_000_000_000);
     expect(lane?.lastFailedAt).toBe(1_700_000_060_000);
     expect(lane?.reason).toBe("error");
+  });
+});
+
+/**
+ * The STATUS-MESSAGE lane's emission pin (2026-12-03 ruling): the composable
+ * pair and its types must be reachable from the package root.
+ *
+ * Why not import the barrel: `import * as barrel from "../index"` drags its
+ * whole static graph in — including the mermaid engine, which imports the
+ * gitignored jco bindings — so this suite could not load on a checkout that
+ * has not built them (a clean clone, R8/#1689). Reading index.ts as SOURCE
+ * keeps it runnable everywhere.
+ *
+ * Mutation table: `status-barrel-dropped` (delete the lane's export
+ * statements from index.ts) — this case reds and nothing else in the package
+ * moves, because nothing here imports the barrel.
+ */
+describe("the package root emits the status-message lane", () => {
+  const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const source = readFileSync(join(srcDir, "index.ts"), "utf-8");
+
+  function reExportNames(subpath: string): string[] {
+    const names: string[] = [];
+    const statement = /export\s*(?:type\s*)?\{([^}]*)\}\s*from\s*"([^"]+)"/g;
+    for (const match of source.matchAll(statement)) {
+      if (match[2] !== subpath) continue;
+      for (const entry of match[1].split(",")) {
+        const name = entry.trim().split(/\s+as\s+/)[0].trim();
+        if (name) names.push(name);
+      }
+    }
+    return names;
+  }
+
+  it("emits useStatusMessage / useStatusMessages and their types", () => {
+    // MUT:status-barrel-dropped
+    const names = reExportNames("./composables/useStatusMessages");
+    for (const exported of [
+      "useStatusMessage",
+      "useStatusMessages",
+      "StatusMessage",
+      "StatusMessageHandle",
+      "StatusMessagesSource",
+      "StatusMessageState",
+    ]) {
+      expect(names, `${exported} must be exported from the package root`).toContain(exported);
+    }
   });
 });

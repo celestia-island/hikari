@@ -777,6 +777,16 @@ export type {
   DataLaneReason,
   DataLaneState,
 } from "./composables/useDataFreshness";
+// The status-message lane (2026-12-03 ruling): a page — a form above all —
+// posts status messages to the bottom-left corner through this handle; the
+// status bar renders them as popover rows and they NEVER colour the light.
+export { useStatusMessage, useStatusMessages } from "./composables/useStatusMessages";
+export type {
+  StatusMessage,
+  StatusMessageHandle,
+  StatusMessagesSource,
+  StatusMessageState,
+} from "./composables/useStatusMessages";
 export { usePageSearch } from "./composables/usePageSearch";
 export type { UsePageSearchOptions, UsePageSearchReturn } from "./composables/usePageSearch";
 export { leadingZeroBits, sha256, solvePow, solvePowSync, verifyPow } from "./utils/pow";

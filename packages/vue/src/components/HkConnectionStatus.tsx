@@ -5,6 +5,7 @@ import type { EngineHealth, EngineNetworkInfo, ProbeResult } from "../composable
 
 import { HkStatusBar } from "./HkStatusBar";
 import { useDataFreshness } from "../composables/useDataFreshness";
+import { useStatusMessages } from "../composables/useStatusMessages";
 import {
   useConnectionInfo,
   type ConnectionStateInput,
@@ -67,6 +68,14 @@ const backendStateColor: Record<HkBackendStatus["state"], string> = {
  * without an injection the shell renders an inert unknown state and
  * NEVER touches the network (pinned). Slots:
  * - `left`    — extras after the status tags (e.g. a mock badge)
+ * - `centre`  — extras in the footer's CENTRE band (a site identity line, a
+ *               filing number). The slot name follows the family's spelling
+ *               (`HkFaceShellFooterSlot.centre`); the container it renders
+ *               into is the bar's existing `s-status-bar-center` band. A
+ *               host that put a centred lane in `left` (where `flex: 1`
+ *               left-aligns it) moves it here and it is centred again.
+ *               Do not introduce a `center` slot: the family spells it
+ *               `centre` for slots and `center` for that CSS class only.
  * - `right`   — extras on the far right (e.g. an engine version tag)
  * - `actions` — forwarded to HkStatusBar's status-row cluster (e.g. the
  *               hosts' single manual page refresh, 2026-10-11 direction)
@@ -129,6 +138,11 @@ export const HkConnectionStatus = defineComponent({
     // provider — the page body and this footer have no ancestor relation —
     // so reading it here is the one wiring every host gets for free.
     const freshness = useDataFreshness();
+    // The message lane (2026-12-03 ruling): page-owned status messages that
+    // the status bar renders as POPOVER ROWS. Same module-store wiring as
+    // the freshness lane above, and — deliberately — the messages are NOT
+    // an input to `connectionStatus` below: words never paint the light.
+    const statusMessages = useStatusMessages();
     const staleLanes = computed(() =>
       freshness.staleLanes.value.map((lane) => ({
         key: lane.key,
@@ -182,6 +196,7 @@ export const HkConnectionStatus = defineComponent({
               inlineVersions={props.inlineVersions}
               dataStatus={freshness.state.value}
               dataLanes={staleLanes.value}
+              statusMessages={statusMessages.messages.value}
               onRefreshData={freshness.refreshStale}
             >
               {/* Host-appended popover actions (e.g. a manual page
@@ -204,7 +219,9 @@ export const HkConnectionStatus = defineComponent({
             )}
             {slots.left?.()}
           </div>
-          <div class="s-status-bar-center" />
+          <div class="s-status-bar-center">
+            {slots.centre?.()}
+          </div>
           <div class="s-status-bar-right">
             {slots.right?.()}
           </div>

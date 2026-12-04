@@ -59,6 +59,59 @@ updated; when the page recovers the light goes back to green by itself, with
 one recovery flash. Clicking the yellow light re-runs the lagging data channels
 immediately: the browser never needs a page reload.
 
+## Status messages
+
+The status corner is not only a traffic light. A page — a form above all —
+also needs to TELL the operator something there ("unsaved changes", "saved at
+14:02", "save failed — retry"), and that is a different thing from a verdict
+about the link. The 2026-12-03 ruling put it on the network context: the
+family already injects its transport facts (`HK_CONNECTION_PROBE`,
+`HK_ENGINE_HEALTH`), so the message lane is the third member of that family,
+not a new provider system.
+
+A page posts with `useStatusMessage(source, initial?)`, which returns
+`set({ state, text, retry? })` and `clear()`:
+
+```text
+const status = useStatusMessage("invoice-form")
+dirty  -> status.set({ state: "warning", text: <the page's own localized wording> })
+saved  -> status.set({ state: "success", text: <…> })
+failed -> status.set({ state: "error", text: String(err), retry: save })
+```
+
+- **One row per source.** A source that reports again REPLACES its own row;
+  two saves never stack two lines.
+- **It dies with the scope.** The row leaves when the setup scope that
+  reported it goes (the same per-scope lifetime as `useAutoRefresh`'s lanes
+  and `setFooterCenter`), so a navigating page leaves nothing behind.
+- **It never paints the light.** The light's colour stays the transport
+  verdict plus the page's data freshness. A form saying "unsaved changes" or
+  "save failed" must not turn a healthy link amber: the link is fine. A lane
+  that really is a link-level fault is a probe fact — report it through
+  `HK_CONNECTION_PROBE`, never through this lane.
+- **Ownership is per registration, not per source.** If a page remounts (an
+  out-in transition, a re-keyed route) while the outgoing page's row is still
+  up, the INCOMING registration owns the source: the outgoing scope's
+  disposal cannot delete the new row. A handle whose scope has ended is
+  inert — `set()` and `clear()` are silent no-ops, never a throw — so an
+  async continuation that settles after its page left posts no ghost row.
+- **Where it renders.** The messages are rows in the status bar's popover,
+  after the stale-data rows: a state dot, the reporter's own localized text
+  (capped in width, the full text on hover), and the optional recovery action
+  inline. A compact pill (mobile) names the LOUDEST message in its accessible
+  name so the corner is not silent on a touched screen — it still does not
+  repaint the light. Loudness has one fixed order, `error` > `warning` >
+  `success` > `info` (`STATUS_MESSAGE_RANK`); an equal-ranked tie goes to the
+  earlier row.
+- **Who reads the store.** `HkStatusBar` reads the message store ITSELF, so a
+  host that mounts the bar directly (no `HkConnectionStatus` in between) also
+  receives page messages; `HkConnectionStatus` reads the same store for the
+  bar it composes. A host with its own message source passes
+  `statusMessages` — those rows ADD to the store's and WIN on a same-source
+  collision. `useStatusMessages()` publishes the read-only view for a host
+  that renders bespoke chrome. With an empty store and no prop, today's DOM
+  is unchanged.
+
 ## The footer centre
 
 A page-level **subject switcher** — one segmented control, or a dropdown when
@@ -66,11 +119,57 @@ the options are data-heavy — is delivered to the shell footer's centre slot
 through `useActionBar().setFooterCenter`. It is never a column or list placed
 above the content that re-renders what sits below it.
 
+`HkConnectionStatus` carries a `centre` slot that renders into the bar's own
+centre band (`s-status-bar-center`), for a lane that is not a switcher — a
+site identity line, a filing number. The slot is the only supported way to
+put anything in that band; it fills a container the bar already renders and
+changes no geometry.
+
+**Read the band's geometry off the sheet, not off the word "centre".** Where
+a `centre` payload actually lands depends on the side bands, which the
+footer's own sheet owns (this page documents the slot, it does not change
+the band):
+
+- With both side bands EMPTY — the usual single-lane footer — `left` and
+  `right` both grow (`flex: 1`) and the centre band is content-width, so the
+  payload sits on the row's midpoint.
+- With SIDE CONTENT of unequal width, the side bands grow equally instead:
+  the payload is centred inside the space BETWEEN them, not on the row's
+  midpoint. A footer whose left side is much wider than its right puts the
+  centre payload right of the row's midpoint.
+- Below 767 px the bands switch to a shrink layout (`left` and `center`
+  shrink, `right` stays at its content width) for the tab strip's own
+  collapse, so the payload follows that geometry there.
+- A payload that must be midpoint-centred under side content as well needs a
+  band-layout change of its own, with measured evidence, rather than the
+  `centre` slot.
+- The band has no width budget of its own: a payload wider than the space the
+  side bands leave is clipped inside the band — the row itself never
+  overflows. On a 320 px viewport with both side bands empty the centre band
+  is about 296 px of the row, so a longer filing line (a 338 px one, say)
+  loses its tail instead of pushing the light or the right cluster aside.
+  Keep a `centre` payload to one short atom, or give the band a wrap/scroll
+  contract as a separate slice.
+
+The slot is spelled `centre` to match `HkFaceShellFooterSlot.centre`; the
+CSS band keeps its own `center` spelling. Reading
+`useActionBarFooterCenter()` in the same scope that just ran
+`provideActionBar()` returns `undefined` — the footer band must be a child of
+whoever provides the bar, never its sibling.
+
 The header's centre slot stays the layout's (sibling sub-views): a page-level
 subject switcher does not compete for it.
 
 On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
 `HkSelect` with `sheetOnMobile`).
+
+## Known docs debt
+
+- `page-chrome.md` is authored in English first. **Status messages** and **The
+  footer centre** are not yet translated into the other eight locales the docs
+  tree ships; until the doc-sync slice lands, the non-English pages describe
+  the footer without these sections. (The live code fences of this page carry
+  no examples, so the parity gate has nothing to hold them to.)
 
 ## The hud zone
 

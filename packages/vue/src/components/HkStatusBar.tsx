@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, onBeforeUnmount, ref, watch, type DeepReadonly, type PropType } from "vue";
 import { Activity, Wifi, WifiOff, Globe, Cable, Monitor, Cog, Plug } from "lucide-vue-next";
 
 import { useI18n } from "../i18n/context";
@@ -6,8 +6,19 @@ import { HIKARI_FONT_MONO } from "../theme/fontContext";
 
 import HPopover from "./HkPopover";
 import type { HkConnectionInfo } from "./HkConnectionInfo";
+import { useStatusMessages, type StatusMessage } from "../composables/useStatusMessages";
 import { HkCountdownDigit } from "./HkCountdownDigit";
 import { HkPlaceholderMarquee } from "./HkPlaceholderMarquee";
+
+/** The rows a host feeds the bar: the reporter's mutable messages OR the
+ *  store's read-only view (exactly what `useStatusMessages()` publishes), so
+ *  a host never has to copy the list just to hand it over. */
+export type HkStatusMessageRow = StatusMessage | DeepReadonly<StatusMessage>;
+
+/** Ceiling for one row's text: the popover sizes the card to its content, so
+ *  a pasted stack trace must not grow it past the viewport. The full text
+ *  stays reachable through the row's `title`. */
+const MESSAGE_TEXT_MAX_PX = 260;
 
 /**
  * HkStatusBar — connection + version status pill for app footers.
@@ -84,6 +95,53 @@ function latencyColor(ms: number | null): string {
   return "var(--hi-color-danger-fg, rgb(var(--color-error)))";
 }
 
+/**
+ * How loud each message state is, for the compact pill's accessible name:
+ * `error` outranks `warning` outranks `success` outranks `info`. Ties resolve
+ * to the EARLIER row (a source that has already spoken keeps the mic).
+ *
+ * This ranking is display only. It never reaches the traffic light — a
+ * message's state is row detail, never a verdict about the link (see the
+ * `statusMessages` prop). */
+export const STATUS_MESSAGE_RANK: Record<StatusMessage["state"], number> = {
+  info: 0,
+  success: 1,
+  warning: 2,
+  error: 3,
+};
+
+/** The dot colour of one status-message state. A message's state is a row
+ *  detail — the traffic light's own colour never reads this map (see the
+ *  `statusMessages` prop). */
+const messageStateColor: Record<StatusMessage["state"], string> = {
+  info: "rgb(var(--color-text-tertiary, var(--color-text-secondary, 128 128 128)))",
+  success: "var(--hi-color-success-fg, rgb(var(--color-success)))",
+  warning: "var(--hi-color-warning-fg, rgb(var(--color-warning)))",
+  error: "var(--hi-color-danger-fg, rgb(var(--color-error)))",
+};
+
+/**
+ * The popover rows for this render: the store's rows, then the host's own
+ * (a same-source host row REPLACES the store's, so one source is one row).
+ * A pure function of both inputs, so the rule is testable without a mount.
+ */
+export function mergeStatusMessages(
+  stored: readonly StatusMessage[],
+  extra: readonly HkStatusMessageRow[] | undefined,
+): HkStatusMessageRow[] {
+  if (!extra || extra.length === 0) return stored.slice();
+  const bySource = new Map<string, HkStatusMessageRow>();
+  // A host row REPLACES the store's row in PLACE (a Map keeps the first
+  // insertion position), so the array order stays registration order — which
+  // is what the tie rule in the compact name reads. Appending the host row
+  // instead would let a host's message jump ahead of a store row it tied
+  // with.
+  for (const row of stored) bySource.set(row.source, row);
+  for (const row of extra) bySource.set(row.source, row);
+  return Array.from(bySource.values());
+}
+
+/** The row's own state dot colour — the row's marker, never the light's. */
 function qualityIcon(quality: string, tier: string, isLocalhost: boolean, size: number) {
   if (isLocalhost) return <Cable size={size} />;
   if (quality === "excellent" || quality === "good" || quality === "fair") return <Wifi size={size} />;
@@ -273,8 +331,47 @@ export const HkStatusBar = defineComponent({
     /** Clicking a YELLOW (stale-data) light re-runs the stale lanes. The
      *  light itself is the button: there is no second refresh affordance. */
     onRefreshData: { type: Function as PropType<() => void>, default: undefined },
+    /**
+     * EXTRA status messages for the popover rows AFTER the stale-lane rows:
+     * one state dot, the reporter's own localized text, and — when the
+     * reporter supplied one — an inline recovery action.
+     *
+     * The bar reads the `useStatusMessage` store ITSELF (a page body posts
+     * into a module store; this footer has no ancestor relation to it), so a
+     * host that mounts `HkStatusBar` directly needs to pass nothing at all.
+     * This prop exists to ADD rows the store does not hold — a host with its
+     * own message source — and it wins over the store on a same-source
+     * collision. `undefined` (the default) renders only the store's rows;
+     * with an empty store that is today's DOM exactly.
+     *
+     * These rows NEVER touch the traffic light. A message is words, not a
+     * verdict (2026-12-03 ruling): an `error` message from a form ("save
+     * failed") must leave a healthy link GREEN, because the link is fine.
+     * A genuine link-level fault belongs to the probe, not to this lane.
+     * The compact pill's accessible name names the loudest message so the
+     * corner is not silent on a touched screen — still without repainting.
+     */
+    statusMessages: {
+      type: Array as PropType<readonly HkStatusMessageRow[] | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { slots }) {
+    // The message lane lives in a module store, not in the tree: a page body
+    // posts through `useStatusMessage` and this footer (owned by the shell)
+    // has no ancestor relation to that page. Reading it HERE is what makes a
+    // host that mounts HkStatusBar directly receive messages at all — the
+    // host-mounts-the-bar-alone shape. `HkConnectionStatus` reads the same store
+    // for the bar it composes; a host passing `statusMessages` adds rows on
+    // top (its row wins for the same source).
+    const statusStore = useStatusMessages();
+    /** The popover rows for this render: the store's, plus the host's own
+     *  (a same-source host row replaces the store's). Both the rows and the
+     *  compact pill's accessible name read THIS one list, so the name can
+     *  never speak a row the popover does not show. */
+    const statusRows = computed<readonly HkStatusMessageRow[]>(() =>
+      mergeStatusMessages(statusStore.messages.value, props.statusMessages),
+    );
     const popupOpen = ref(false);
     const anchorRef = ref<HTMLElement | null>(null);
     let closeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -406,6 +503,31 @@ export const HkStatusBar = defineComponent({
       }
     }
 
+    // A status message's inline recovery action. It runs the REPORTER's own
+    // callback (a form re-running its save), never the transport retry: the
+    // message lane carries no verdict about the link, so a stranded row's
+    // fix belongs to the page that posted it. Same echo guard as above.
+    function onMessageRetryClick(retry: (() => void) | undefined) {
+      if (Date.now() < touchEchoGuardUntil) return;
+      retry?.();
+    }
+
+    /** The loudest message's state, for the compact pill's accessible name:
+     *  an operator on a phone never sees the popover body without a tap, and
+     *  a corner that is completely silent about a failed save is a defect.
+     *  This only SPEAKS the message — it never reaches the dot's colour. */
+    function loudestMessageState(): StatusMessage["state"] | null {
+      let loudest: StatusMessage["state"] | null = null;
+      // Strictly greater: an equal-ranked later row does NOT take over, so
+      // the first of the ties speaks (the earlier reporter's wording).
+      for (const message of statusRows.value) {
+        if (loudest === null || STATUS_MESSAGE_RANK[message.state] > STATUS_MESSAGE_RANK[loudest]) {
+          loudest = message.state;
+        }
+      }
+      return loudest;
+    }
+
     // ── Touch activation ────────────────────────────────────────────
     // Mobile tap-to-retry used to ride the SYNTHESIZED mouse chain
     // (touchend → mouseenter → click → mouseleave), which browsers may
@@ -483,6 +605,15 @@ export const HkStatusBar = defineComponent({
         : mode === "reconnecting" || mode === "connecting" ? t("hikari::statusBar.connecting", "Connecting...")
         : t("hikari::statusBar.disconnected", "Disconnected");
 
+      // The page's posted status messages (useStatusMessage): the STORE's
+      // rows (a page body posts into a module store this footer has no
+      // ancestor relation to) merged with the host-supplied prop, which wins
+      // on a same-source collision. They are POPOVER ROWS ONLY: none of them
+      // ever reaches dotMode, the status word or the stale verdict below — a
+      // form's failure is not a statement about the link (2026-12-03).
+      const statusMessages = statusRows.value;
+      const loudest = loudestMessageState();
+
       const connecting = mode === "reconnecting" || mode === "connecting";
       // Recovery actions (2026-10-11 user direction): the old bottom
       // hairline row stacked a built-in "Reconnect now" button beside the
@@ -529,7 +660,7 @@ export const HkStatusBar = defineComponent({
             role="button"
             tabindex={0}
             aria-label={props.compact
-              ? `${statusText} · ${pv}${ev ? ` · ${hkMergeVersionDisplay(ev, props.engineBuildHash)}` : ""}`
+              ? `${statusText} · ${pv}${ev ? ` · ${hkMergeVersionDisplay(ev, props.engineBuildHash)}` : ""}${loudest ? ` · ${statusMessages.find((m) => m.state === loudest)?.text ?? ""}` : ""}`
               : undefined}
             onMouseenter={onTagEnter}
             onMouseleave={onTagLeave}
@@ -670,6 +801,56 @@ export const HkStatusBar = defineComponent({
                   )}
                 </>
               )}
+              {statusMessages.length > 0 && statusMessages.map((message) => (
+                // One message row, in the SAME geometry family as the
+                // stale-lane and `extraDetails` rows: state dot, the
+                // reporter's text, then its own recovery action. The row
+                // is a MESSAGE, not a verdict — see the `statusMessages`
+                // prop for why none of this paints the light.
+                <div
+                  key={message.source}
+                  data-status-message={message.source}
+                  style={{ display: "flex", alignItems: "center", gap: "6px", maxWidth: "400px" }}
+                >
+                  <span
+                    class="s-status-bar-dot"
+                    data-status-message-state={message.state}
+                    style={{
+                      width: "6px", height: "6px", borderRadius: "50%", flexShrink: 0,
+                      background: messageStateColor[message.state],
+                    }}
+                  />
+                  <span
+                    title={message.text}
+                    style={{
+                      minWidth: 0, maxWidth: `${MESSAGE_TEXT_MAX_PX}px`, overflow: "hidden",
+                      textOverflow: "ellipsis", whiteSpace: "nowrap",
+                    }}
+                  >
+                    {message.text}
+                  </span>
+                  {message.retry && (
+                    <span
+                      role="button"
+                      tabindex={0}
+                      data-status-message-retry={message.source}
+                      onClick={() => { onMessageRetryClick(message.retry); }}
+                      onKeydown={(e: KeyboardEvent) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onMessageRetryClick(message.retry);
+                        }
+                      }}
+                      style={{
+                        marginLeft: "auto", flexShrink: 0, cursor: "pointer",
+                        color: "var(--hi-color-link-fg, rgb(var(--color-primary)))",
+                      }}
+                    >
+                      {t("hikari::statusBar.messageRetry", "Retry")}
+                    </span>
+                  )}
+                </div>
+              ))}
               {mode === "disconnected" && !hasActionsRow && (
                 // Fallback for hosts without a slot action — and a REAL
                 // control this time: the original hint was retired

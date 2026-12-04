@@ -45,8 +45,10 @@ describe("HkAuthHandoff", () => {
     const c = mount(h(HkAuthHandoff, { status: "completing" }));
     expect(c.querySelector(".hk-auth-screen-stage .s-auth-card.hk-auth-handoff-card")).not.toBeNull();
     // MUT:handoff-title-key (wiring the wrong status key shows the wrong
-    // line on the completing screen).
-    expect(c.querySelector(".hk-auth-handoff-title")?.textContent).toBe("Completing sign-in…");
+    // line on the completing screen). No trailing ellipsis: an in-progress
+    // screen already shows a live spinner, and the three dots read as
+    // decoration on top of it (2026-12-03 user review).
+    expect(c.querySelector(".hk-auth-handoff-title")?.textContent).toBe("Completing sign-in");
     expect(c.querySelector(".hk-auth-handoff-description")).toBeNull();
     expect(c.querySelector(".hk-auth-handoff-logo")).toBeNull();
   });

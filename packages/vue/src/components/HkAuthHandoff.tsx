@@ -36,8 +36,8 @@ const COPY_KEY: Record<HkAuthHandoffStatus, string> = {
 };
 
 const COPY_FALLBACK: Record<HkAuthHandoffStatus, string> = {
-  redirecting: "Redirecting to sign-in…",
-  completing: "Completing sign-in…",
+  redirecting: "Redirecting to sign-in",
+  completing: "Completing sign-in",
   success: "Signed in",
   failed: "Sign-in could not be completed",
   expired: "Your session expired. Sign in to continue.",

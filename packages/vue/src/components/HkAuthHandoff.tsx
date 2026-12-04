@@ -72,6 +72,8 @@ const REFUSED = new Set<HkAuthHandoffStatus>(["failed", "expired", "forbidden"])
  * auth card's grammar (logo, title, description). A CONTROLLED component:
  * it builds no URLs and reads no token — the host passes `href` (or
  * navigates itself on `redirect`) and decides what `retry` / `back` mean.
+ * `screen={false}` renders the card alone, for a host that already owns
+ * the screen (see the prop's own note).
  *
  * `forbidden` is the one state that is not about an exchange: the caller is
  * signed in, the surface is one this account may not open. It is the same
@@ -112,6 +114,26 @@ export const HkAuthHandoff = defineComponent({
       type: Array as PropType<readonly HkAuthHandoffAction[]>,
       default: undefined,
     },
+    /** Whether the component brings its OWN screen. Default `true` — the
+     *  hand-off mounts itself on `HkAuthScreen` (header strip, stage,
+     *  footer, `min-height: 100dvh`) and the `header` / `footer` slots
+     *  feed that shell, exactly as every earlier release rendered it.
+     *
+     *  `false` renders the CARD ONLY: the same state root
+     *  (`.hk-auth-handoff--<status>`, `role="status"` / `role="alert"`,
+     *  the polite region, the spinner, the badge, the actions) with no
+     *  shell around it and — the point of the prop — no `<main>`. Hosts
+     *  that already own the screen (erp's `UserShell`, a login page that
+     *  wraps the card in its own `HkAuthScreen`) pass `false` and drop the
+     *  card into their own stage; the `header` / `footer` slots are not
+     *  rendered, because there is no shell to feed.
+     *
+     *  Why it exists: a hand-off mounted inside another screen nested two
+     *  `min-height: 100dvh` shells and stretched the host's page past the
+     *  viewport (celestia-erp #403 R2/R3: 996px of content in a 900px
+     *  viewport), so the host had to rebuild the status semantics on a
+     *  bare `HkAuthCard`. This prop is those semantics without the screen. */
+    screen: { type: Boolean, default: true },
   },
   emits: {
     /** The redirect fired: `href` is the target (an empty string when the
@@ -180,70 +202,83 @@ export const HkAuthHandoff = defineComponent({
         back: t("hikari::authHandoff.back", "Back to sign in"),
       };
 
+      // The hand-off itself: the state root (the ONE live region of the
+      // card, whichever shell it ends up in) over the shared card grammar.
+      // A plain `<div>` — never a landmark: the screen, when there is one,
+      // is the only `<main>` on the page.
+      function card() {
+        return (
+          <div
+            class={[
+              "hk-auth-handoff",
+              `hk-auth-handoff--${props.status}`,
+              transient && "is-transient",
+            ]}
+            role={refused ? "alert" : "status"}
+            aria-live={transient ? "polite" : undefined}
+          >
+            <div class="s-auth-card hk-auth-handoff-card">
+              <div class="s-auth-header hk-auth-handoff-header">
+                {props.logoSrc ? (
+                  <img class="hk-auth-handoff-logo" src={props.logoSrc} alt="" aria-hidden="true" />
+                ) : null}
+                <h1 class="s-auth-title hk-auth-handoff-title">{title}</h1>
+                {description ? (
+                  refused ? (
+                    // A refused handoff (failed / expired / forbidden) is
+                    // an ERROR surface: the description rides the
+                    // family's icon-led alert. The OUTER div already owns
+                    // the live region (`role="alert"`), so the alert
+                    // renders VISUALS only — a second assertive region
+                    // here would announce a status flip twice (2026-12-02
+                    // review, S2).
+                    <HkAlert variant="error" message={description} ownsLiveRegion={false} />
+                  ) : (
+                    <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
+                  )
+                ) : null}
+              </div>
+              <div class="hk-auth-handoff-body">
+                {transient ? <HkSpinner center /> : null}
+                {props.status === "success" && props.title ? (
+                  <div class="hk-auth-handoff-state">
+                    <HkBadge variant="success" size="md">
+                      {t(COPY_KEY[props.status], COPY_FALLBACK[props.status])}
+                    </HkBadge>
+                  </div>
+                ) : null}
+                {slots.actions ? (
+                  <div class="hk-auth-handoff-actions">{slots.actions()}</div>
+                ) : actions.length > 0 ? (
+                  <div class="hk-auth-handoff-actions">
+                    {actions.map((action, index) => (
+                      <HkButton
+                        key={action}
+                        variant={index === 0 && action === "back" && refused ? "primary" : "secondary"}
+                        onClick={() => run(action)}
+                      >
+                        {buttonLabel[action]}
+                      </HkButton>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // `screen: false` returns the very same vnode the default shell
+      // wraps — no extra element, no second `<main>`, and the state root
+      // (with its live region) stays the host screen's only one.
+      if (!props.screen) return card();
+
       return (
         <HkAuthScreen>
           {{
             header: slots.header,
             footer: slots.footer,
-            default: () => (
-              <div
-                class={[
-                  "hk-auth-handoff",
-                  `hk-auth-handoff--${props.status}`,
-                  transient && "is-transient",
-                ]}
-                role={refused ? "alert" : "status"}
-                aria-live={transient ? "polite" : undefined}
-              >
-                <div class="s-auth-card hk-auth-handoff-card">
-                  <div class="s-auth-header hk-auth-handoff-header">
-                    {props.logoSrc ? (
-                      <img class="hk-auth-handoff-logo" src={props.logoSrc} alt="" aria-hidden="true" />
-                    ) : null}
-                    <h1 class="s-auth-title hk-auth-handoff-title">{title}</h1>
-                    {description ? (
-                      refused ? (
-                        // A refused handoff (failed / expired / forbidden) is
-                        // an ERROR surface: the description rides the
-                        // family's icon-led alert. The OUTER div already owns
-                        // the live region (`role="alert"`), so the alert
-                        // renders VISUALS only — a second assertive region
-                        // here would announce a status flip twice (2026-12-02
-                        // review, S2).
-                        <HkAlert variant="error" message={description} ownsLiveRegion={false} />
-                      ) : (
-                        <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
-                      )
-                    ) : null}
-                  </div>
-                  <div class="hk-auth-handoff-body">
-                    {transient ? <HkSpinner center /> : null}
-                    {props.status === "success" && props.title ? (
-                      <div class="hk-auth-handoff-state">
-                        <HkBadge variant="success" size="md">
-                          {t(COPY_KEY[props.status], COPY_FALLBACK[props.status])}
-                        </HkBadge>
-                      </div>
-                    ) : null}
-                    {slots.actions ? (
-                      <div class="hk-auth-handoff-actions">{slots.actions()}</div>
-                    ) : actions.length > 0 ? (
-                      <div class="hk-auth-handoff-actions">
-                        {actions.map((action, index) => (
-                          <HkButton
-                            key={action}
-                            variant={index === 0 && action === "back" && refused ? "primary" : "secondary"}
-                            onClick={() => run(action)}
-                          >
-                            {buttonLabel[action]}
-                          </HkButton>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            ),
+            default: () => card(),
           }}
         </HkAuthScreen>
       );

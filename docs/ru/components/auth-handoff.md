@@ -143,6 +143,48 @@ export default () => (
 );
 ```
 
+## The screen is optional
+
+The component brings its own screen by default: `HkAuthScreen` around the card, which is where the `min-height: 100dvh`, the header strip and the footer come from. A host that **already** owns the page — an app shell with its own `<main>`, a login page that wraps the card in its own `AuthScreen`, a stage that swaps hand-off states in place — passes `screen={false}`; leaving the default on nests two shells, which is two `100dvh` rows and a second `<main>` landmark in one document (celestia-erp #403 R2/R3: 996px of page in a 900px viewport).
+
+`screen={false}` renders the card and nothing else:
+
+- the same state root — `hk-auth-handoff--<status>`, the `is-transient` class, `role="status"` / `role="alert"` and the polite live region — so every status, action and announcement behaves exactly as it does on the full screen;
+- **no** `HkAuthScreen`, therefore **no** `<main>`, no header strip, no footer and no `100dvh` of its own; the card is the only element the component renders;
+- the `header` and `footer` slots are not rendered — there is no shell to feed, so that chrome belongs on your screen. The `actions` slot still lands, because it belongs to the card.
+
+The live region stays the card's own: the card is the element that changes when `status` changes, so the host screen needs none — and must not wrap a second one around it, or every flip is announced twice.
+
+```hikari tsx
+import { HkAuthHandoff, HkAuthScreen } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const status = ref<"failed" | "expired" | "forbidden">("failed");
+
+export default () => (
+  <HkAuthScreen>
+    {{
+      header: () => <strong>Workspace</strong>,
+      default: () => (
+        <HkAuthHandoff status={status.value} screen={false} onBack={() => { /* route away */ }} />
+      ),
+    }}
+  </HkAuthScreen>
+);
+```
+
+The same shape inside a host shell that brings its OWN landmark is the erp case — the host's `<main>` is the only one on the page:
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <main class="app-stage">
+    <HkAuthHandoff status="forbidden" screen={false} description="This page needs the admin role." />
+  </main>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -159,6 +201,7 @@ export default () => (
 | `href` | `String` | `undefined` | — |
 | `delayMs` | `Number` | `0` | — |
 | `actions` | `Array as PropType<readonly HkAuthHandoffAction[]>` | `undefined` | — |
+| `screen` | `Boolean` | `true` | — |
 
 **События**
 

@@ -1154,6 +1154,19 @@ def generate(root: Path, files: list[Path] | None = None, *, check_only: bool = 
             else:
                 try:
                     vue = read_vue_component(source.read_text(encoding="utf-8"), source, export.local)
+                    # A directory-style module (`foo/index.ts`) usually only
+                    # re-exports; the component is declared beside it. When the
+                    # entry yields a bare "no defineComponent" problem, follow
+                    # the entry's own re-exports for the same local name.
+                    if vue.problems and vue.problems == ["the module has no `defineComponent({ … })` call"]:
+                        for follow in _follow_reexports(root, source, export.local):
+                            try:
+                                candidate = read_vue_component(follow.read_text(encoding="utf-8"), follow, export.local)
+                            except OSError:
+                                continue
+                            if not candidate.problems:
+                                vue = candidate
+                                break
                 except OSError as exc:
                     errors.append(f"{rel(page.path, root)}: cannot read {rel(source, root)}: {exc}")
         for part in [fm.get("rust")] + list(fm.get("rust_parts") or []):
@@ -1202,6 +1215,28 @@ def generate(root: Path, files: list[Path] | None = None, *, check_only: bool = 
         f"{written} block(s) rewritten, {stale} stale"
     )
     return 0
+
+
+def _follow_reexports(root: Path, entry: Path, local: str) -> list[Path]:
+    """Files an entry module re-exports `local` (or `*`) from, in source order.
+
+    Only used when the entry itself declares no component: a `foo/index.ts`
+    that says `export { X } from "./X"` leaves the actual `defineComponent`
+    call one hop away."""
+    try:
+        text = entry.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out: list[Path] = []
+    for match in re.finditer(r'export\s*(?:\*|\{[^}]*\})\s*from\s*"(\./[^"]+)"', text):
+        spec = match.group(1)
+        base = entry.parent / spec
+        for candidate in (base, *(base.with_suffix(ext) for ext in (".ts", ".tsx"))):
+            if candidate.is_file() and candidate not in out:
+                out.append(candidate)
+        if (base / "index.ts").is_file() and (base / "index.ts") not in out:
+            out.append(base / "index.ts")
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:

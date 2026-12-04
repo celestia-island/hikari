@@ -5,10 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { useI18n } from "../i18n/context";
 import {
+  BEARER_ERROR_CODES,
   HIKARI_HANDOFF_ERROR_CODES,
+  JAR_ERROR_CODES,
   KNOWN_OAUTH_ERROR_CODES,
   OAUTH_ERROR_CODES,
   OIDC_ERROR_CODES,
+  OIDC_REQUEST_NOT_SUPPORTED_CODE,
+  TOKEN_ENDPOINT_ERROR_CODES,
   isKnownOAuthErrorCode,
   oauthErrorCodeFromQuery,
   oauthErrorCodeLabel,
@@ -16,6 +20,15 @@ import {
   oauthErrorLine,
   oauthErrorText,
 } from "./oauthErrorCodes";
+
+/** The four sets this PR widened the table with, in table order — the
+ *  "new codes" every per-code guard below iterates. */
+const WIDENED_CODES = [
+  ...TOKEN_ENDPOINT_ERROR_CODES,
+  ...JAR_ERROR_CODES,
+  ...BEARER_ERROR_CODES,
+  OIDC_REQUEST_NOT_SUPPORTED_CODE,
+] as const;
 
 /** The `hikari::oauthError.*` family exactly as i18n/usageSurface.test.ts
  *  spells it out (CONSTRUCTED_FAMILY_KEYS). Kept in sync BY TEST, not by
@@ -32,6 +45,17 @@ const FAMILY_LITERAL = [
   "consent_required",
   "interaction_required",
   "account_selection_required",
+  "invalid_client",
+  "invalid_grant",
+  "unsupported_grant_type",
+  "invalid_request_uri",
+  "invalid_request_object",
+  "request_not_supported",
+  "request_uri_not_supported",
+  "registration_not_supported",
+  "request_not_supported_oidc",
+  "invalid_token",
+  "insufficient_scope",
   "denied",
   "state",
   "code",
@@ -100,11 +124,18 @@ describe("oauth error codes / catalogue", () => {
   it("the OpenID Connect §3.1.2.6 additions are present", () => {
     // MUT: oauth-oidc-set-dropped (dropping login_required/consent_required/
     // interaction_required/account_selection_required) turns this red.
+    // `registration_not_supported` belongs HERE, not in RFC 9101: OIDC Core
+    // §3.1.2.6 defines it as "the OP does not support use of the
+    // `registration` REQUEST PARAMETER (§7.2.1)" — not RFC 7591's dynamic
+    // client registration. RFC 9101 does not define it at all.
+    // MUT: oauth-registration-not-supported-misfiled (moving it back to
+    // JAR_ERROR_CODES) reds this and the JAR set test below.
     expect([...OIDC_ERROR_CODES]).toEqual([
       "login_required",
       "consent_required",
       "interaction_required",
       "account_selection_required",
+      "registration_not_supported",
     ]);
   });
 
@@ -163,11 +194,194 @@ describe("oauth error codes / catalogue", () => {
     }
   });
 
+  it("every relay-forwarded RFC code resolves to its own sentence", () => {
+    // MUT: oauth-wire-code-not-in-table — dropping any one of the three sets
+    // from KNOWN_OAUTH_ERROR_CODES reds a named code below (the assertion
+    // message carries the code, so the report names the set).
+    //
+    // The same family as the hand-off case above, widened: a server-side
+    // relay does not only forward hand-off reasons — a code a provider handed
+    // IT (§5.2 on the token exchange), a code a resource endpoint returned on
+    // a bearer-protected call (§6750), and the JAR set (§9101) all arrive on
+    // the relay's own `error` field.
+    //
+    // The `request_not_supported_oidc` member is deliberately NOT here: no
+    // server writes that spelling. It is a table member (see the two-key
+    // case above), and its copy is pinned by the narrowed-code guards.
+    const forwarded = [
+      ...TOKEN_ENDPOINT_ERROR_CODES,
+      ...JAR_ERROR_CODES,
+      ...BEARER_ERROR_CODES,
+    ];
+    // Guard against a silently-empty list (a filter that stopped matching
+    // reads as green): nine codes across the three sets (3 + 4 + 2 —
+    // `registration_not_supported` is OIDC Core's, not RFC 9101's).
+    expect(forwarded.length).toBe(9);
+    for (const code of forwarded) {
+      expect(isKnownOAuthErrorCode(code), code).toBe(true);
+      const text = oauthErrorText(code);
+      expect(text, code).not.toContain("Unknown sign-in error");
+      expect(text.trim(), code).not.toBe(code);
+      // …and the real translator path, with the same guarantee.
+      const { t } = useI18n();
+      expect(oauthErrorText(code, t), code).not.toContain("Unknown sign-in error");
+    }
+  });
+
   it("KNOWN_OAUTH_ERROR_CODES is the union without duplicates", () => {
     expect(KNOWN_OAUTH_ERROR_CODES.length).toBe(
-      OAUTH_ERROR_CODES.length + OIDC_ERROR_CODES.length + HIKARI_HANDOFF_ERROR_CODES.length,
+      OAUTH_ERROR_CODES.length +
+        OIDC_ERROR_CODES.length +
+        1 + // OIDC_REQUEST_NOT_SUPPORTED_CODE
+        TOKEN_ENDPOINT_ERROR_CODES.length +
+        JAR_ERROR_CODES.length +
+        BEARER_ERROR_CODES.length +
+        HIKARI_HANDOFF_ERROR_CODES.length,
     );
     expect(new Set(KNOWN_OAUTH_ERROR_CODES).size).toBe(KNOWN_OAUTH_ERROR_CODES.length);
+  });
+
+  it("RFC 6749 §5.2 token-endpoint set is complete and correctly spelled", () => {
+    // MUT: oauth-token-endpoint-set-dropped (removing invalid_grant from
+    // TOKEN_ENDPOINT_ERROR_CODES) reds this. A relay reports invalid_grant
+    // after a replayed code or an expired refresh token — dropping it turns
+    // the user's most common retry reason into "Unknown sign-in error".
+    expect([...TOKEN_ENDPOINT_ERROR_CODES]).toEqual([
+      "invalid_client",
+      "invalid_grant",
+      "unsupported_grant_type",
+    ]);
+  });
+
+  it("RFC 9101 JAR set is complete and correctly spelled", () => {
+    // RFC 9101 §7 defines exactly four request-object errors. It does NOT
+    // define `registration_not_supported` — that is OIDC Core's (see the OIDC
+    // set test). A copy of the JAR list is what someone would add it to by
+    // pattern-matching the name, so this pins the spec's actual membership.
+    // MUT: oauth-jar-set-dropped (removing any member) reds this.
+    expect([...JAR_ERROR_CODES]).toEqual([
+      "invalid_request_uri",
+      "invalid_request_object",
+      "request_not_supported",
+      "request_uri_not_supported",
+    ]);
+  });
+
+  it("RFC 6750 bearer set is complete and correctly spelled", () => {
+    // MUT: oauth-bearer-set-dropped (removing insufficient_scope) reds this.
+    expect([...BEARER_ERROR_CODES]).toEqual(["invalid_token", "insufficient_scope"]);
+  });
+
+  it("RFC 9101 and OIDC both carry `request_not_supported`, under two keys", () => {
+    // The one code two standards spell the same way. The dictionary has to
+    // hold BOTH vocabularies, and one `hikari::oauthError.*` family cannot
+    // hold one key twice — so the RFC 9101 spelling keeps the bare name and
+    // the OIDC copy is namespaced. Carrying only one of them would silently
+    // drop a real code from one of the two standards.
+    // MUT: oauth-request-not-supported-oidc-dropped (deleting the namespaced
+    // member) reds both assertions below.
+    expect(JAR_ERROR_CODES).toContain("request_not_supported");
+    expect(OIDC_REQUEST_NOT_SUPPORTED_CODE).toBe("request_not_supported_oidc");
+    expect(KNOWN_OAUTH_ERROR_CODES).toContain("request_not_supported");
+    expect(KNOWN_OAUTH_ERROR_CODES).toContain(OIDC_REQUEST_NOT_SUPPORTED_CODE);
+    // Two distinct keys, not one key read twice.
+    expect(oauthErrorKey("request_not_supported")).toBe(
+      "hikari::oauthError.request_not_supported",
+    );
+    expect(oauthErrorKey(OIDC_REQUEST_NOT_SUPPORTED_CODE)).toBe(
+      "hikari::oauthError.request_not_supported_oidc",
+    );
+  });
+
+  it("no two RFC-derived codes share an English sentence", () => {
+    // A code whose sentence is a verbatim copy of another code's sentence is
+    // a code nobody wrote: the reader is told the wrong reason and sent to the
+    // wrong fix. This is exactly how `request_not_supported_oidc` shipped as a
+    // duplicate of `interaction_required` — the "none of it English" guard
+    // below could not see it, because that guard compares each locale against
+    // the en value and the en value itself was the wrong one.
+    //
+    // SCOPE: the RFC-derived sets only. Three hand-off reasons
+    // (`unconfigured` / `unknown_provider` / `not_configured`) share one
+    // sentence ON PURPOSE — they are one deployment-side misconfiguration the
+    // server names three ways — and they predate this table's widening. A
+    // repo-wide uniqueness rule would have to either fail on them or whitelist
+    // them; scoping to the standards sets states the invariant without a
+    // carve-out that someone later deletes.
+    // MUT: oauth-two-codes-one-sentence (copying any RFC-derived code's en
+    // sentence onto another) reds this and names both codes.
+    const standards = [
+      ...OAUTH_ERROR_CODES,
+      ...OIDC_ERROR_CODES,
+      OIDC_REQUEST_NOT_SUPPORTED_CODE,
+      ...TOKEN_ENDPOINT_ERROR_CODES,
+      ...JAR_ERROR_CODES,
+      ...BEARER_ERROR_CODES,
+    ];
+    const seen = new Map<string, string>();
+    const dupes: string[] = [];
+    for (const code of standards) {
+      const english = messageOf("en", `hikari::oauthError.${code}`);
+      expect(english, `en lacks hikari::oauthError.${code}`).toBeTruthy();
+      const previous = seen.get(english!);
+      if (previous !== undefined) dupes.push(`${previous} === ${code}`);
+      else seen.set(english!, code);
+    }
+    expect(dupes, "RFC-derived codes sharing one English sentence").toEqual([]);
+    // The count assertion is what makes the map meaningful: with fewer
+    // distinct sentences than codes, something above did not read the bundle.
+    expect(seen.size).toBe(standards.length);
+    expect(standards.length).toBe(22);
+  });
+
+  it("every widened code has readable copy in all 11 locales, none of it English", () => {
+    // Per-code, per-locale: this is the guard a key-parity check cannot be —
+    // parity only says the key exists somewhere, not that its value is a
+    // translation. A locale that received the English sentence as a
+    // placeholder passes every existence check and ships English to a
+    // Japanese reader.
+    //
+    // The non-English proof is "the value differs from the en value". It is
+    // checked per locale rather than per code so that a code whose ten
+    // translations all collapsed to one string still reds.
+    // MUT: oauth-widened-locale-placeholder (copying the en sentence into
+    // one locale's bundle) reds this.
+    const en = (code: string) => messageOf("en", `hikari::oauthError.${code}`);
+    for (const code of WIDENED_CODES) {
+      const english = en(code);
+      expect(english, `en lacks hikari::oauthError.${code}`).toBeTruthy();
+      for (const locale of EXPECTED_LOCALES) {
+        const message = messageOf(locale, `hikari::oauthError.${code}`);
+        expect(message, `${locale} lacks hikari::oauthError.${code}`).toBeTruthy();
+        expect(message, `${locale} ${code} echoes the code`).not.toBe(code);
+        if (locale === "en") continue;
+        expect(message, `${locale} ${code} is the English placeholder`).not.toBe(english);
+      }
+    }
+  });
+
+  it("every widened code reads as its own sentence, never the generic one", () => {
+    // The whole point of widening: a forwarded §5.2 / 9101 / 6750 code must
+    // not land in the "Unknown sign-in error (…)" branch.
+    // MUT: oauth-widened-codes-fall-through (dropping a set from
+    // KNOWN_OAUTH_ERROR_CODES while keeping its constant) reds this.
+    const generic = oauthErrorText("no-such-code");
+    for (const code of WIDENED_CODES) {
+      expect(isKnownOAuthErrorCode(code), code).toBe(true);
+      const text = oauthErrorText(code);
+      expect(text, code).not.toBe(generic);
+      expect(text, code).not.toContain("Unknown sign-in error");
+      expect(text.trim(), code).not.toBe(code);
+    }
+    // And through the REAL translator, which is the path a host actually
+    // takes (hikari's `t()` cannot interpolate, so a placeholder would leak).
+    const { t } = useI18n();
+    for (const code of WIDENED_CODES) {
+      const line = oauthErrorText(code, t);
+      expect(line, code).not.toContain("Unknown sign-in error");
+      expect(line, code).not.toContain("{code}");
+      expect(line, code).not.toContain("hikari::");
+    }
   });
 
   it("every known code reads as a sentence, in all 11 locales", () => {

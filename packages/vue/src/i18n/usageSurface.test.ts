@@ -149,8 +149,9 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
   // The pad is a closed three-button set inside hikari; the concrete
   // keys must exist in every locale.
   "hikari::remoteInput.btn.": ["left", "middle", "right"],
-  // The sign-in error table is a closed set inside hikari (RFC 6749 §4.1.2.1
-  // + OIDC Core §3.1.2.6 + the family hand-off reasons), so its concrete keys
+  // The sign-in error table is a closed set inside hikari (RFC 6749
+  // §4.1.2.1 + §5.2 + OIDC Core §3.1.2.6 + RFC 9101 + RFC 6750 + the family
+  // hand-off reasons), so its concrete keys
   // must exist in every locale. Written out literally on purpose: importing
   // the table here would let this audit agree with whatever the table says,
   // including a table that lost a code. The reverse direction (the table vs
@@ -171,6 +172,17 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
     "consent_required",
     "interaction_required",
     "account_selection_required",
+    "invalid_client",
+    "invalid_grant",
+    "unsupported_grant_type",
+    "invalid_request_uri",
+    "invalid_request_object",
+    "request_not_supported",
+    "request_uri_not_supported",
+    "registration_not_supported",
+    "request_not_supported_oidc",
+    "invalid_token",
+    "insufficient_scope",
     "denied",
     "state",
     "code",

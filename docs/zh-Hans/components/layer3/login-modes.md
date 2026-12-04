@@ -122,13 +122,20 @@ const text = oauthErrorText(code, t);                           // 应用当前�
 | 导出 | 结果 |
 | --- | --- |
 | `OAUTH_ERROR_CODES` | RFC 6749 §4.1.2.1 的规范集：`invalid_request`、`unauthorized_client`、`access_denied`、`unsupported_response_type`、`invalid_scope`、`server_error`、`temporarily_unavailable` |
-| `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 的补充：`login_required`、`consent_required`、`interaction_required`、`account_selection_required` |
+| `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 的补充：`login_required`、`consent_required`、`interaction_required`、`account_selection_required`、`registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | RFC 6749 §5.2 的令牌端点集——中转层在服务端完成换取，再由它自己把结果转发出来：`invalid_client`、`invalid_grant`、`unsupported_grant_type` |
+| `JAR_ERROR_CODES` | RFC 9101 §7 的签名请求对象集——恰好四个，该节只定义这四个：`invalid_request_uri`、`invalid_request_object`、`request_not_supported`、`request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | RFC 6750 中受 Bearer 保护的资源在跳转过程中返回的集：`invalid_token`、`insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc`——OpenID Connect 对 RFC 9101 的 `request_not_supported` 的同名拼写。两条都进表；OIDC 这条加了命名空间，因为 `hikari::oauthError.*` 家族放不下两个同名键 |
 | `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的跳转原因——ayane 后端写进 `?oauth_error=` 的**全部**线上取值：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | 以上全部并集——37 个码，无重复 |
 | `oauthErrorText(code, t?)` | 可读句子；不传翻译器时给英文。宽松的线上拼写（`" access_denied "`、`"Access_Denied"`）会折叠到对应码 |
 | `oauthErrorLine(code, t?)` | 与 `oauthErrorText` 同一句（别名；宿主要打日志时可从 `oauthErrorCodeLabel` 取原始值） |
 | `oauthErrorKey(code)` | 句子背后的 `hikari::oauthError.*` 键 |
 | `oauthErrorCodeLabel(code)` | 屏幕上应打印的原始码（`""` / `null` / `undefined` 为空白） |
 | `oauthErrorCodeFromQuery(query)` | 从回调 URL 取码：先 `error`，再 `oauth_error` |
+
+重定向背后的这三组 RFC 码之所以在表里，是因为服务端中转会**转发**它们：中转层自己换取令牌，所以身份提供方的 §5.2 结论从不会以重定向形式到达浏览器——中转层改用它自己的 `error` 字段再发一次。JAR 被拒（§9101）以及跳转过程中受 Bearer 保护的调用（§6750）同理。这样到达的码是真实的线上取值，不是服务端怪癖，所以这三组都读作句子，而不是"未知登录错误"。
 
 每个码在 11 语里都有自己的句子。**未知码 fail-open 但不吞掉**：渲染通用句并**保留原码**——"未知登录错误（xyz123）"——因为报得出码的工单可诊断，"它就是失败了"的工单不可诊断。任何一句文案都不带 `{code}` 占位符：原码由函数自己拼上去，所以即使 `t` 不做具名插值（hikari 自己的 `useI18n().t` 就不做）也不会在屏幕上露出花括号。在跳转屏幕上把它作为 `description` 渲染即可：
 

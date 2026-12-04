@@ -122,13 +122,20 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 | Export | Result |
 | --- | --- |
 | `OAUTH_ERROR_CODES` | the RFC 6749 §4.1.2.1 set: `invalid_request`, `unauthorized_client`, `access_denied`, `unsupported_response_type`, `invalid_scope`, `server_error`, `temporarily_unavailable` |
-| `OIDC_ERROR_CODES` | the OpenID Connect Core §3.1.2.6 additions: `login_required`, `consent_required`, `interaction_required`, `account_selection_required` |
+| `OIDC_ERROR_CODES` | the OpenID Connect Core §3.1.2.6 additions: `login_required`, `consent_required`, `interaction_required`, `account_selection_required`, `registration_not_supported` |
+| `TOKEN_ENDPOINT_ERROR_CODES` | the RFC 6749 §5.2 set a relay forwards from the token exchange it performs server-side: `invalid_client`, `invalid_grant`, `unsupported_grant_type` |
+| `JAR_ERROR_CODES` | the RFC 9101 §7 set for signed request objects — exactly four, which is all that section defines: `invalid_request_uri`, `invalid_request_object`, `request_not_supported`, `request_uri_not_supported` |
+| `BEARER_ERROR_CODES` | the RFC 6750 set a bearer-protected resource returns during the hand-off: `invalid_token`, `insufficient_scope` |
+| `OIDC_REQUEST_NOT_SUPPORTED_CODE` | `request_not_supported_oidc` — OpenID Connect's spelling of RFC 9101's `request_not_supported`. Both are in the table; the OIDC one is namespaced because the `hikari::oauthError.*` family cannot hold one key twice |
 | `HIKARI_HANDOFF_ERROR_CODES` | the family's own hand-off reasons — the **whole** wire vocabulary ayane's backend writes into `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
+| `KNOWN_OAUTH_ERROR_CODES` | the union of all of the above — 37 codes, no duplicates |
 | `oauthErrorText(code, t?)` | the readable sentence; English when no translator is passed. Sloppy wire spellings (`" access_denied "`, `"Access_Denied"`) fold to their code |
 | `oauthErrorLine(code, t?)` | the same sentence as `oauthErrorText` (an alias — the raw spelling is available from `oauthErrorCodeLabel` for hosts that want to log it) |
 | `oauthErrorKey(code)` | the `hikari::oauthError.*` key behind the sentence |
 | `oauthErrorCodeLabel(code)` | the raw code as the screen should print it (blank for `""` / `null` / `undefined`) |
 | `oauthErrorCodeFromQuery(query)` | the code off a callback URL: `error` first, then `oauth_error` |
+
+The three RFC sets behind the redirect are there because a server-side relay **forwards** them: it exchanges the code itself, so the provider's §5.2 answer never reaches the browser as a redirect — the relay re-emits it on its own `error` field. The same holds for a JAR rejection (§9101) and for a bearer-protected call made during the hand-off (§6750). A code that arrives that way is a real wire value, not a server quirk, so all three read as sentences rather than as "Unknown sign-in error".
 
 Every code has its own sentence in all 11 locales. **An unknown code fails open but is not swallowed**: it renders the generic sentence *with the code kept* — "Unknown sign-in error (xyz123)" — because a support call that repeats a code is diagnosable and one that says "it failed" is not. No sentence carries a `{code}` placeholder: the code is appended by the function, so it works with hikari's own `t()`, which does not interpolate. Render it on a hand-off screen by passing it as the `description`:
 

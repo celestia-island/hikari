@@ -11,6 +11,7 @@ flowchart LR
   R -->|callback| C[HkAuthHandoff status=completing]
   C -->|ok| O[HkAuthHandoff status=success]
   C -->|error| X[HkAuthHandoff status=failed / expired]
+  C -->|signed in, no access| F[HkAuthHandoff status=forbidden]
 ```
 
 ## The three modes
@@ -18,7 +19,7 @@ flowchart LR
 | Mode | Password form | Provider rows | What the host mounts |
 | --- | --- | --- | --- |
 | `local` | One credentials channel | Every non-`oauth` kind of entrance (today `passkey`, `custom`) | `HkLoginFlow` with a single channel — no segment group |
-| `federated`, `password: true` | One credentials channel | Every method (`oauth`, `passkey`, `custom`) under the form | `HkLoginFlow` with a single channel |
+| `federated`, `password: true` | One credentials channel | Every method (`oauth`, `passkey`, `custom`) becomes its own `sso` channel, beside the credentials one — nothing is stacked under a form | `HkLoginFlow` with one channel per method, the credentials channel first |
 | `federated`, `password: false` | None | Every method becomes its own `sso` channel | `HkLoginFlow` with one channel per method |
 | `relay` | None | None | **No `HkLoginFlow`** — `HkAuthHandoff` redirects to the central sign-in |
 
@@ -28,17 +29,25 @@ flowchart LR
 
 ```tsx
 import {
-  hkLoginPlanFromDiscovery, hkRelayEntryHref,
-  HkAuthHandoff, HkLoginFlow,
-} from "@celestia-island/hikari/vue";
+  hkLoginPlanFromDiscovery,
+  type HkLoginDiscovery,
+  type HkLoginPlan,
+} from "@celestia-island/hikari";
 
-const plan = hkLoginPlanFromDiscovery(policy, {
-  credentialsKey: "cloud",          // default "cloud"
-  credentialsLabel: "Celestia",     // optional segment label
-  divider: "Other ways to sign in", // optional; omitted when not given
+// Whatever the server sent: version, mode, password, methods[], relay?.
+declare const policy: HkLoginDiscovery;
+
+const plan: HkLoginPlan = hkLoginPlanFromDiscovery(policy, {
+  credentialsKey: "cloud",      // default "cloud"
+  credentialsLabel: "Celestia", // optional segment label
 });
-const channel = ref(plan.defaultChannel ?? "");
+const channel = plan.defaultChannel ?? "";
 ```
+
+`plan.channels` is the `v-model` seed the host feeds to `HkLoginFlow`; the mount itself is
+`<HkLoginFlow channels={plan.channels} modelValue={channel} … />`.
+
+`copy` has exactly two fields. There is no `divider`: the divider facility retired with the 2026-11-26 method-selection grammar, and passing it is a type error — the alternative sign-in rows are channels, not a section under the form.
 
 | Export | Result |
 | --- | --- |
@@ -54,7 +63,7 @@ Unknown method kinds and methods with an empty `id` are ignored — the adapter 
 
 ```tsx
 <HkAuthHandoff
-  status={state}                 // "redirecting" | "completing" | "success" | "failed" | "expired"
+  status={state}                 // "redirecting" | "completing" | "success" | "failed" | "expired" | "forbidden"
   logoSrc="/logo.svg"
   href={entryHref ?? undefined}  // redirecting: the navigation target
   delayMs={600}
@@ -66,14 +75,80 @@ Unknown method kinds and methods with an empty `id` are ignored — the adapter 
 
 | Prop | Default | Effect |
 | --- | --- | --- |
-| `status` | required | Spinner and a polite live region for `redirecting` / `completing`; `role="alert"` for `failed` / `expired` |
+| `status` | required | Spinner and a polite live region for `redirecting` / `completing`; `role="alert"` for `failed` / `expired` / `forbidden` |
 | `title` / `description` | `undefined` | Override the status copy from `hikari::authHandoff.*`; no description by default |
 | `logoSrc` | `undefined` | No logo |
 | `href` | `undefined` | With it the component navigates after `delayMs`; without it the host navigates on `redirect` |
 | `delayMs` | `0` | How long the splash shows before navigating |
-| `actions` | `["back"]` for `failed` / `expired`, `[]` otherwise | Built-in buttons; the `actions` slot replaces them |
+| `actions` | `["back"]` for `failed` / `expired` / `forbidden`, `[]` otherwise | Built-in buttons; the `actions` slot replaces them. A host that wants a retry passes it: `failed` never renders one by default |
 
 Events: `redirect(href)`, `retry()`, `back()`. Slots: `header`, `footer` (forwarded to `HkAuthScreen`), `actions`.
+
+### When the caller is signed in but may not be here
+
+`forbidden` is the sixth status and the only one that is not about an exchange: the user IS signed in, and this surface is one the account may not open (an admin-only page, a tenant it does not belong to, a feature the plan does not include). It uses the same shell and card grammar as `failed` — deliberately no separate component — and differs in three ways a host can rely on:
+
+- **copy** — `hikari::authHandoff.forbidden` ("You do not have access to this page", all 11 locales); `title` / `description` override it as usual.
+- **announcement** — `role="alert"` on the root, and a `description` renders as the icon-led error alert, exactly like `failed`.
+- **recovery** — the default action set is `["back"]` and nothing else. A retry cannot grant a permission, so the component does not offer one; a host whose refusal is transient (say, a tenant switch the user can complete) passes `actions={["retry", "back"]}` itself.
+
+```tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAuthHandoff
+    status="forbidden"
+    title="Administrators only"
+    description="This page needs the admin role. Ask a workspace owner to grant it."
+    onBack={() => router.push("/")}
+  />
+);
+```
+
+Statuses in one sentence, so a host can pick without reading the component: `redirecting` / `completing` = work in progress (spinner, polite region); `success` = done, no actions; `failed` / `expired` / `forbidden` = refused (alert region, `back` only by default).
+
+## Sign-in error codes
+
+Every front end that finishes an OAuth / OIDC round-trip receives an error code on the wire — the provider's (`access_denied`, `invalid_scope`, …) or the relay's own (`unlinked`, `already_linked`, …). hikari ships one table for both, so a user reads one kind of sentence whatever layer produced the failure:
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // reads `error`, then `oauth_error`
+const text = oauthErrorText(code, t);                           // a sentence, in the app's locale
+```
+
+| Export | Result |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | the RFC 6749 §4.1.2.1 set: `invalid_request`, `unauthorized_client`, `access_denied`, `unsupported_response_type`, `invalid_scope`, `server_error`, `temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | the OpenID Connect Core §3.1.2.6 additions: `login_required`, `consent_required`, `interaction_required`, `account_selection_required` |
+| `HIKARI_HANDOFF_ERROR_CODES` | the family's own hand-off reasons — the **whole** wire vocabulary ayane's backend writes into `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
+| `oauthErrorText(code, t?)` | the readable sentence; English when no translator is passed. Sloppy wire spellings (`" access_denied "`, `"Access_Denied"`) fold to their code |
+| `oauthErrorLine(code, t?)` | the same sentence as `oauthErrorText` (an alias — the raw spelling is available from `oauthErrorCodeLabel` for hosts that want to log it) |
+| `oauthErrorKey(code)` | the `hikari::oauthError.*` key behind the sentence |
+| `oauthErrorCodeLabel(code)` | the raw code as the screen should print it (blank for `""` / `null` / `undefined`) |
+| `oauthErrorCodeFromQuery(query)` | the code off a callback URL: `error` first, then `oauth_error` |
+
+Every code has its own sentence in all 11 locales. **An unknown code fails open but is not swallowed**: it renders the generic sentence *with the code kept* — "Unknown sign-in error (xyz123)" — because a support call that repeats a code is diagnosable and one that says "it failed" is not. No sentence carries a `{code}` placeholder: the code is appended by the function, so it works with hikari's own `t()`, which does not interpolate. Render it on a hand-off screen by passing it as the `description`:
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+While the table does not know a code, report the raw value from `oauthErrorCodeLabel(code)` (or send `code` to your error reporter) — that is the half the generic sentence cannot supply.
 
 ## Link rows
 

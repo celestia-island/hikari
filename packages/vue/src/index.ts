@@ -231,6 +231,25 @@ export { type BadgeVariant } from "./components/HkBadge";
 export { type CornerBadgePlacement, type CornerBadgeVariant } from "./components/HkCornerBadge";
 export { type BoardNodeInput, type BoardEdgeInput } from "./components/HkBoard";
 export { isSafeHref, safeHref } from "./utils/safeHref";
+// Provider sign-in error codes, readable (RFC 6749 §4.1.2.1 + OIDC Core
+// §3.1.2.6 + the family's hand-off reasons). One table for every front end:
+// an unknown code does not vanish — it falls back to a generic sentence that
+// KEEPS the code, so a support call stays diagnosable.
+export {
+  OAUTH_ERROR_CODES,
+  OIDC_ERROR_CODES,
+  HIKARI_HANDOFF_ERROR_CODES,
+  KNOWN_OAUTH_ERROR_CODES,
+  OAUTH_ERROR_CODE_DELIMITER,
+  isKnownOAuthErrorCode,
+  oauthErrorKey,
+  oauthErrorText,
+  oauthErrorCodeLabel,
+  oauthErrorLine,
+  oauthErrorCodeFromQuery,
+  type OAuthErrorCode,
+  type OAuthErrorTranslate,
+} from "./utils/oauthErrorCodes";
 export { type BoardAnchorMode, type BoardEdgeStyle, type BoardPoint } from "./utils/boardEdges";
 export { type BoardCamera, type BoardRect, type BoardViewport } from "./utils/boardCamera";
 export { type ModalAction } from "./components/HkModal";

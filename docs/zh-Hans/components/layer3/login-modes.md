@@ -11,6 +11,7 @@ flowchart LR
   R -->|回调| C[HkAuthHandoff status=completing]
   C -->|成功| O[HkAuthHandoff status=success]
   C -->|失败| X[HkAuthHandoff status=failed / expired]
+  C -->|已登录但无权| F[HkAuthHandoff status=forbidden]
 ```
 
 ## 三种模式
@@ -18,7 +19,7 @@ flowchart LR
 | 模式 | 密码表单 | 提供方行 | 宿主挂载的内容 |
 | --- | --- | --- | --- |
 | `local` | 一个凭据频道 | `oauth` 以外的所有入口类型（目前为 `passkey`、`custom`） | 单频道的 `HkLoginFlow`，没有分段组 |
-| `federated`，`password: true` | 一个凭据频道 | 表单下方是全部方法（`oauth`、`passkey`、`custom`） | 单频道的 `HkLoginFlow` |
+| `federated`，`password: true` | 一个凭据频道 | 全部方法（`oauth`、`passkey`、`custom`）各自成为一个 `sso` 频道，与凭据频道并列——**不在表单下方堆叠任何行** | 每个方法一个频道、凭据频道在首位 |
 | `federated`，`password: false` | 无 | 每个方法各自成为一个 `sso` 频道 | 每个方法一个频道的 `HkLoginFlow` |
 | `relay` | 无 | 无 | **不挂载 `HkLoginFlow`**——由 `HkAuthHandoff` 跳转到中央登录 |
 
@@ -28,17 +29,25 @@ flowchart LR
 
 ```tsx
 import {
-  hkLoginPlanFromDiscovery, hkRelayEntryHref,
-  HkAuthHandoff, HkLoginFlow,
-} from "@celestia-island/hikari/vue";
+  hkLoginPlanFromDiscovery,
+  type HkLoginDiscovery,
+  type HkLoginPlan,
+} from "@celestia-island/hikari";
 
-const plan = hkLoginPlanFromDiscovery(policy, {
-  credentialsKey: "cloud",          // 默认 "cloud"
-  credentialsLabel: "Celestia",     // 可选的分段标签
-  divider: "其他方式登录",           // 可选；不传则不渲染
+// 服务端给什么就是什么：version、mode、password、methods[]、relay?。
+declare const policy: HkLoginDiscovery;
+
+const plan: HkLoginPlan = hkLoginPlanFromDiscovery(policy, {
+  credentialsKey: "cloud",      // 默认 "cloud"
+  credentialsLabel: "Celestia", // 可选的分段标签
 });
-const channel = ref(plan.defaultChannel ?? "");
+const channel = plan.defaultChannel ?? "";
 ```
+
+`plan.channels` 就是主机传给 `HkLoginFlow` 的 `v-model` 种子；挂载本身是
+`<HkLoginFlow channels={plan.channels} modelValue={channel} … />`。
+
+`copy` 只有这两个字段。**没有 `divider`**：分割线设施随 2026-11-26 的方法选择语法一并退役，传入即为类型错误——其它登录方式是频道，不是表单下面的一段。
 
 | 导出 | 结果 |
 | --- | --- |
@@ -54,7 +63,7 @@ const channel = ref(plan.defaultChannel ?? "");
 
 ```tsx
 <HkAuthHandoff
-  status={state}                 // "redirecting" | "completing" | "success" | "failed" | "expired"
+  status={state}                 // "redirecting" | "completing" | "success" | "failed" | "expired" | "forbidden"
   logoSrc="/logo.svg"
   href={entryHref ?? undefined}  // redirecting：跳转目标
   delayMs={600}
@@ -66,14 +75,80 @@ const channel = ref(plan.defaultChannel ?? "");
 
 | 属性 | 默认值 | 效果 |
 | --- | --- | --- |
-| `status` | 必填 | `redirecting` / `completing`：加载指示器与礼貌的实时区域；`failed` / `expired`：`role="alert"` |
+| `status` | 必填 | `redirecting` / `completing`：加载指示器与礼貌的实时区域；`failed` / `expired` / `forbidden`：`role="alert"` |
 | `title` / `description` | `undefined` | 覆盖 `hikari::authHandoff.*` 中的状态文案；默认没有描述 |
 | `logoSrc` | `undefined` | 不显示 logo |
 | `href` | `undefined` | 传入时组件在 `delayMs` 后跳转；不传时由宿主在 `redirect` 时跳转 |
 | `delayMs` | `0` | 启动页展示多久后再跳转 |
-| `actions` | `failed` / `expired` 为 `["back"]`，其余为 `[]` | 内置按钮；`actions` 插槽会替换它们 |
+| `actions` | `failed` / `expired` / `forbidden` 为 `["back"]`，其余为 `[]` | 内置按钮；`actions` 插槽会替换它们。需要「重试」的宿主自己传——`failed` 默认永不渲染重试 |
 
 事件：`redirect(href)`、`retry()`、`back()`。插槽：`header`、`footer`（转发给 `HkAuthScreen`）、`actions`。
+
+### 已登录，但无权进入这一面
+
+`forbidden` 是第六个状态，也是唯一一个与「交换」无关的状态：用户**已经登录**，但这一面对该账号不开放（仅管理员可见的页面、不属于他的租户、套餐里没有的功能）。它刻意复用 `failed` 的外壳与卡片语法——不新建组件——宿主可以依赖的差别只有三处：
+
+- **文案** — `hikari::authHandoff.forbidden`（"你没有访问此页面的权限"，11 语齐全）；`title` / `description` 照常覆盖。
+- **播报** — 根节点 `role="alert"`；传了 `description` 就渲染成图标引导的错误 alert，与 `failed` 完全一致。
+- **恢复** — 默认动作只有 `["back"]`。重试不能授予权限，所以组件不提供重试；拒绝是暂时性的宿主（比如用户还能自己切租户）自己传 `actions={["retry", "back"]}`。
+
+```tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAuthHandoff
+    status="forbidden"
+    title="仅管理员可见"
+    description="本页需要管理员角色，请联系工作区所有者授予。"
+    onBack={() => router.push("/")}
+  />
+);
+```
+
+六个状态一句话分清：`redirecting` / `completing` = 进行中（加载指示器 + 礼貌实时区域）；`success` = 完成，无动作；`failed` / `expired` / `forbidden` = 被拒绝（alert 区域，默认只有「返回」）。
+
+## 登录错误码
+
+每个走完 OAuth / OIDC 往返的前端都会在线上拿到一个错误码：要么是身份提供方的（`access_denied`、`invalid_scope`……），要么是 relay 自己的（`unlinked`、`already_linked`……）。hikari 为两者提供**同一张表**，用户不管失败出在哪一层，读到的都是同一类句子：
+
+```tsx
+import { oauthErrorCodeFromQuery, oauthErrorLine, oauthErrorText, useI18n } from "@celestia-island/hikari";
+
+const { t } = useI18n();
+const code = oauthErrorCodeFromQuery(window.location.search);   // 先读 `error`，再读 `oauth_error`
+const text = oauthErrorText(code, t);                           // 应用当前语言的可读句子
+```
+
+| 导出 | 结果 |
+| --- | --- |
+| `OAUTH_ERROR_CODES` | RFC 6749 §4.1.2.1 的规范集：`invalid_request`、`unauthorized_client`、`access_denied`、`unsupported_response_type`、`invalid_scope`、`server_error`、`temporarily_unavailable` |
+| `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 的补充：`login_required`、`consent_required`、`interaction_required`、`account_selection_required` |
+| `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的跳转原因——ayane 后端写进 `?oauth_error=` 的**全部**线上取值：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
+| `oauthErrorText(code, t?)` | 可读句子；不传翻译器时给英文。宽松的线上拼写（`" access_denied "`、`"Access_Denied"`）会折叠到对应码 |
+| `oauthErrorLine(code, t?)` | 与 `oauthErrorText` 同一句（别名；宿主要打日志时可从 `oauthErrorCodeLabel` 取原始值） |
+| `oauthErrorKey(code)` | 句子背后的 `hikari::oauthError.*` 键 |
+| `oauthErrorCodeLabel(code)` | 屏幕上应打印的原始码（`""` / `null` / `undefined` 为空白） |
+| `oauthErrorCodeFromQuery(query)` | 从回调 URL 取码：先 `error`，再 `oauth_error` |
+
+每个码在 11 语里都有自己的句子。**未知码 fail-open 但不吞掉**：渲染通用句并**保留原码**——"未知登录错误（xyz123）"——因为报得出码的工单可诊断，"它就是失败了"的工单不可诊断。任何一句文案都不带 `{code}` 占位符：原码由函数自己拼上去，所以即使 `t` 不做具名插值（hikari 自己的 `useI18n().t` 就不做）也不会在屏幕上露出花括号。在跳转屏幕上把它作为 `description` 渲染即可：
+
+```tsx
+import { HkAuthHandoff, oauthErrorCodeFromQuery, oauthErrorLine, useI18n } from "@celestia-island/hikari";
+
+export default () => {
+  const { t } = useI18n();
+  const code = oauthErrorCodeFromQuery(window.location.search);
+  return (
+    <HkAuthHandoff
+      status="failed"
+      description={oauthErrorLine(code, t)}
+      onBack={() => { window.location.assign("/login"); }}
+    />
+  );
+};
+```
+
+表里还没有的码，请把 `oauthErrorCodeLabel(code)` 的原始值一起上报（或送进错误上报）——那是通用句给不了的那一半。
 
 ## 链接行
 

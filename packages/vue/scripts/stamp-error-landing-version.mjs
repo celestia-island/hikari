@@ -48,7 +48,7 @@
 // is about to publish, and why the drift test names the
 // `gen:error-landing` command in its failure message.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -171,9 +171,12 @@ async function main() {
   );
 }
 
+// `realpath` so a symlinked invocation still runs: comparing the raw argv
+// path against `import.meta.url` (the real path) would silently no-op — the
+// same "looks wired, does nothing" failure this script exists to remove.
 const invokedDirectly =
   process.argv[1] !== undefined &&
-  import.meta.url === new URL(`file://${resolve(process.argv[1])}`).href;
+  import.meta.url === new URL(`file://${realpathSync(resolve(process.argv[1]))}`).href;
 
 if (invokedDirectly) {
   await main();

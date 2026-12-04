@@ -191,7 +191,13 @@ describe("release lane hooks: the names the workflow and npm call are declared",
   it("declares every npm script the release workflow invokes", () => {
     const scripts = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).scripts;
     const workflow = readFileSync(WORKFLOW_PATH, "utf8");
-    const invoked = [...workflow.matchAll(/npm run ([\w:.-]+)/g)].map((match) => match[1]);
+    // `npm run-script X`, `npm exec X` and a doubled space are all ways the
+    // same invocation gets written; matching only the literal `npm run X`
+    // would let a rewrite disable this guard without turning it red.
+    const invoked = [
+      ...workflow.matchAll(/\bnpm\s+(?:run-script|run)\s+([\w:.-]+)/g),
+      ...workflow.matchAll(/\bnpm\s+exec\s+(?:--\s+)?([\w:.-]+)/g),
+    ].map((match) => match[1]);
     expect(invoked.length, "the workflow invokes at least one package script").toBeGreaterThan(0);
     for (const name of invoked) {
       expect(scripts, `npm-release.yml runs \`npm run ${name}\``).toHaveProperty([name]);

@@ -227,10 +227,10 @@ describe("release lane hooks: the names the workflow and npm call are declared",
 // provenance test after ~10 minutes. These pins drive the swap on the
 // committed artifact: the edit must be exactly the version field, and a
 // marker that is missing or duplicated in any shape must fail loudly (a
-// silent no-op would leave the release lane to catch it instead).
-// (comment-gate-ok: the swap pin directly below IS the mutation proof —
-// round-nine's duplicate-marker probe reddens it, and round-eight's gutted-
-// check probe reddens the exit-code tests in this file's last block.)
+// silent no-op would leave the release lane to catch it instead)
+// (MUT:restamp-swap-field-only — the swap pin below reddens on a duplicated
+// or malformed marker; MUT:check-script-exit-codes — the child-process tests
+// at the end of this file redden when the check itself is gutted).
 describe("standalone error-landing artifact: version restamp", () => {
   it("swaps only the version field of the committed artifact's provenance marker", () => {
     const html = committed();
@@ -440,6 +440,8 @@ describe("the check script itself is wired and honest", () => {
   // gutting it left the whole suite green. These two drive the REAL script
   // as a child process and assert its exit codes, so a broken or gutted
   // check reddens here instead of only in the release lane.
+  // (MUT:check-script-gutted — the child-process tests at the end of this
+  // file redden when the check itself is gutted.)
   const committedArtifact = () => readFileSync(ARTIFACT_PATH, "utf8");
 
   it("exits 0 when the committed artifact agrees with the tree's version", () => {

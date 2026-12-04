@@ -30,7 +30,14 @@ output), so the bytes checked here are the bytes the site compiles.
   site.
 * `check-parity` — every language variant of a page carries the SAME sequence
   of live fences as the default language's page, byte for byte (the engine
-  reuses one compiled example for all nine translations).
+  reuses one compiled example for all nine translations). PROSE IS NOT IN THE
+  CONTRACT: when a slice adds a live fence to the default page it must land
+  on all nine language pages at once, and the honest way to do that before
+  the translations exist is the default language's PROSE alongside the fence
+  on the pages that are still English anyway — not a translated fence (which
+  would put one language's text inside a byte-compared block), and not a
+  translated page with the fence missing (which fails parity). Precedent:
+  the `HkAuthHandoff` `screen` section, PR #1754.
 
 Scope
 -----

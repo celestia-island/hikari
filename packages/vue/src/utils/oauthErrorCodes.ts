@@ -13,9 +13,18 @@
  *
  * This module is the single dictionary for both. The RFC 6749 §4.1.2.1 set
  * (plus the OpenID Connect Core §3.1.2.6 extensions) is the normative base;
- * the family's own hand-off reasons (the fourteen values ayane's backend
+ * the family's own hand-off reasons (the fifteen values ayane's backend
  * writes into `?oauth_error=`) share the same table, because a user sees one
  * failure and should read one kind of sentence whatever layer produced it.
+ *
+ * Three more RFC sets ride along, because a relay forwards them through its
+ * own `error` field and a forwarded code must not read as "unknown": RFC 6749
+ * §5.2 (token endpoint), RFC 9101 (JAR request objects) and RFC 6750 (bearer
+ * tokens). See {@link TOKEN_ENDPOINT_ERROR_CODES}, {@link JAR_ERROR_CODES}
+ * and {@link BEARER_ERROR_CODES}. OIDC Core's own `registration_not_supported`
+ * sits in {@link OIDC_ERROR_CODES}; its copy of RFC 9101's
+ * `request_not_supported` is carried as
+ * {@link OIDC_REQUEST_NOT_SUPPORTED_CODE}.
  *
  * The two rules a code table has to keep:
  *
@@ -54,12 +63,81 @@ export const OAUTH_ERROR_CODES = [
   "temporarily_unavailable",
 ] as const;
 
-/** OpenID Connect Core §3.1.2.6 additions to the RFC 6749 error set. */
+/** OpenID Connect Core §3.1.2.6 additions to the RFC 6749 error set.
+ *
+ *  `registration_not_supported` lives here, not in RFC 9101: OIDC Core
+ *  §3.1.2.6 defines it as "the OP does not support use of the `registration`
+ *  request parameter (§7.2.1)" — a REQUEST PARAMETER, not RFC 7591's dynamic
+ *  client registration. Different failure, different fix, so the copy says
+ *  "registration parameter" rather than "dynamic registration". */
 export const OIDC_ERROR_CODES = [
   "login_required",
   "consent_required",
   "interaction_required",
   "account_selection_required",
+  "registration_not_supported",
+] as const;
+
+/** OpenID Connect Core §3.1.2.6's copy of RFC 9101's `request_not_supported`.
+ *
+ *  Both standards say "the server does not support the `request` parameter",
+ *  but they are different servers and different parameters in the flow: RFC
+ *  9101's OAuth error is the AUTHORIZATION SERVER refusing a JAR request
+ *  object, while OIDC Core's is the PROVIDER refusing the `request` parameter
+ *  (OIDC Core §6.1). Same remedy, same spelling — and one
+ *  `hikari::oauthError.*` family cannot hold one key twice — so the OIDC
+ *  member is namespaced as `request_not_supported_oidc` while the RFC 9101
+ *  spelling stays the bare `request_not_supported` carved into
+ *  {@link JAR_ERROR_CODES}.
+ *
+ *  The namespaced form is a TABLE member, not a wire value: no provider
+ *  writes `request_not_supported_oidc` into `?error=`. It is kept because a
+ *  host that deletes its local dictionary in favour of this one must be able
+ *  to read BOTH vocabularies — and because {@link isKnownOAuthErrorCode}
+ *  folding it to the generic sentence would be a silent regression for any
+ *  host that already normalises the OIDC spelling. */
+export const OIDC_REQUEST_NOT_SUPPORTED_CODE = "request_not_supported_oidc" as const;
+
+/** RFC 6749 §5.2 token-endpoint errors.
+ *
+ *  A relay that exchanges the code server-side never puts these on the
+ *  redirect itself — it surfaces them through its own `error` field — but
+ *  providers do forward them, and a forwarded §5.2 code must read as a
+ *  sentence rather than as "unknown". `invalid_grant` in particular is the
+ *  one a relay reports after a code was replayed or a refresh token expired,
+ *  which is exactly the case a user needs a recovery instruction for. */
+export const TOKEN_ENDPOINT_ERROR_CODES = [
+  "invalid_client",
+  "invalid_grant",
+  "unsupported_grant_type",
+] as const;
+
+/** RFC 9101 (JAR — JWT-Secured Authorization Request) request-object errors.
+ *
+ *  RFC 9101 §7 defines exactly four of these — the three below plus
+ *  `invalid_request_uri`. They describe a *signed request object* the client
+ *  handed the authorization endpoint: one fetched from `request_uri`, one
+ *  passed inline, or the server's refusal to take either. They are
+ *  configuration diagnoses, not user mistakes — the copy says so.
+ *
+ *  `registration_not_supported` is NOT here: RFC 9101 does not define it
+ *  (it appears nowhere in that document). It belongs to OpenID Connect Core
+ *  and is carried in {@link OIDC_ERROR_CODES}. */
+export const JAR_ERROR_CODES = [
+  "invalid_request_uri",
+  "invalid_request_object",
+  "request_not_supported",
+  "request_uri_not_supported",
+] as const;
+
+/** RFC 6750 (bearer tokens) errors a resource endpoint returns.
+ *
+ *  A sign-in flow only meets these when a host redeems a bearer-protected
+ *  resource during the hand-off; they ride on the same table because the
+ *  screen is the same screen. */
+export const BEARER_ERROR_CODES = [
+  "invalid_token",
+  "insufficient_scope",
 ] as const;
 
 /** The family hand-off reasons: what the relay layer writes into
@@ -67,7 +145,7 @@ export const OIDC_ERROR_CODES = [
  *
  *  This is the WIRE vocabulary, not one front end's subset: it is ayane's
  *  `OAuthError::as_str` (crates/core/src/auth.rs) emitted verbatim into a
- *  302 — all fourteen reasons, including the ones ayane's own SPA happened
+ *  302 — all fifteen reasons, including the ones ayane's own SPA happened
  *  to fold into a shared sentence (`code`, `mismatch_provider`, `token`,
  *  `identity`, `link_failed`, `store`). A host that deletes its local
  *  dictionary in favour of this table must not lose the ability to read a
@@ -92,10 +170,21 @@ export const HIKARI_HANDOFF_ERROR_CODES = [
 ] as const;
 
 /** Every code {@link oauthErrorText} names; anything else takes the
- *  keep-the-code generic sentence. */
+ *  keep-the-code generic sentence.
+ *
+ *  The RFC-derived members are carved by the spec that produces them — the
+ *  §4.1.2.1 base, the OpenID Connect Core §3.1.2.6 additions (its own
+ *  `registration_not_supported` plus the namespaced copy of RFC 9101's
+ *  `request_not_supported`), then the three sets a relay forwards from the
+ *  layers behind the redirect: §5.2 (token endpoint), RFC 9101 (request
+ *  objects) and RFC 6750 (bearer). */
 export const KNOWN_OAUTH_ERROR_CODES = [
   ...OAUTH_ERROR_CODES,
   ...OIDC_ERROR_CODES,
+  OIDC_REQUEST_NOT_SUPPORTED_CODE,
+  ...TOKEN_ENDPOINT_ERROR_CODES,
+  ...JAR_ERROR_CODES,
+  ...BEARER_ERROR_CODES,
   ...HIKARI_HANDOFF_ERROR_CODES,
 ] as const;
 
@@ -138,6 +227,28 @@ const EN: Record<OAuthErrorCode, string> = {
     "The provider needs more information from you before the sign-in can finish. Sign in again to continue.",
   account_selection_required:
     "Choose the account the provider should sign you in with.",
+  invalid_client:
+    "The provider did not accept this application's client credentials. Ask an administrator to check the client registration and its secret.",
+  invalid_grant:
+    "The provider rejected the grant this sign-in used — it is expired, already used, or was never issued for this application. Start the sign-in again.",
+  unsupported_grant_type:
+    "This application asked for a grant type the provider does not support. This is a configuration problem on our side.",
+  invalid_request_uri:
+    "The provider could not fetch this sign-in's request object from the address it was given. Start the sign-in again.",
+  invalid_request_object:
+    "The provider could not read this sign-in's signed request object. This is a configuration problem on our side.",
+  request_not_supported:
+    "The provider does not accept signed request objects at all. This is a configuration problem on our side.",
+  request_uri_not_supported:
+    "The provider does not fetch request objects from a URL. This is a configuration problem on our side.",
+  registration_not_supported:
+    "The provider does not accept the registration request parameter. This is a configuration problem on our side.",
+  request_not_supported_oidc:
+    "The provider does not accept the way this sign-in carried its request. This is a configuration problem on our side.",
+  invalid_token:
+    "The provider rejected the access token for this sign-in. Start the sign-in again.",
+  insufficient_scope:
+    "The access token does not cover what this sign-in asked for. Sign in again and approve the requested permissions.",
   denied: "The sign-in was declined. Try again, or use another account.",
   state:
     "This sign-in response is no longer valid, usually because it took too long. Start the sign-in again.",

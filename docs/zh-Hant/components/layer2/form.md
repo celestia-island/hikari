@@ -40,7 +40,7 @@ rsx! {
 }
 ```
 
-## Collapse 折疊面板
+## Collapse 摺疊面板
 
 ```hikari
 rsx! {

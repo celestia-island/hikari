@@ -2,7 +2,7 @@
 
 資料視覺化和使用者引導元件。參考 Prism.js、Driver.js。
 
-## DragLayer 拖曳層
+## DragLayer 拖拽層
 
 ```hikari
 rsx! {
@@ -12,7 +12,7 @@ rsx! {
 }
 ```
 
-## Timeline 時間軸
+## Timeline 時間線
 
 ```hikari
 rsx! {

@@ -28,8 +28,8 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
 | children | 標籤內容 | Element | - |
 | closable | 可關閉 | bool | false |
-| on_close | 關閉回調 | Option\<EventHandler\> | None |
+| on_close | 關閉回呼 | Option\<EventHandler\> | None |

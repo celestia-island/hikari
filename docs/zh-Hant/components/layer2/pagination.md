@@ -17,8 +17,8 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
 | total | 總條數 | usize | 0 |
 | page_size | 每頁條數 | usize | 10 |
-| current | 目前頁 | usize | 1 |
+| current | 當前頁 | usize | 1 |

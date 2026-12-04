@@ -16,8 +16,8 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
 | options | 選項資料 | Vec\<CascaderOption\> | - |
-| value | 目前值 | Option\<String\> | None |
-| on_change | 變化回調 | EventHandler\<String\> | - |
+| value | 當前值 | Option\<String\> | None |
+| on_change | 變化回呼 | EventHandler\<String\> | - |

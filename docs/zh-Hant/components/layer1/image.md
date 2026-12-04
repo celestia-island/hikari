@@ -24,9 +24,9 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
-| src | 圖片位址 | String | - |
+| src | 圖片地址 | String | - |
 | alt | 替代文字 | String | - |
 | width | 寬度 | Option\<String\> | None |
 | height | 高度 | Option\<String\> | None |

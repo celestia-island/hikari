@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,7 @@ const VUE_DIR = resolve(HERE, "../..");
 const ENTRY_DIR = resolve(VUE_DIR, "src/errorLandingStandalone");
 const ARTIFACT_PATH = resolve(ENTRY_DIR, "error-landing.html");
 const BUILDER_PATH = resolve(VUE_DIR, "scripts/build-error-landing.mjs");
+const CHECK_SCRIPT = resolve(VUE_DIR, "scripts/check-error-landing-version.mjs");
 const WORKFLOW_PATH = resolve(VUE_DIR, "../../.github/workflows/npm-release.yml");
 const PKG_VERSION = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).version;
 
@@ -428,5 +429,47 @@ describe("standalone boot logic (the behavior the artifact ships)", () => {
     } finally {
       if (original) Object.defineProperty(Navigator.prototype, "language", original);
     }
+  });
+});
+
+describe("the check script itself is wired and honest", () => {
+  // R8: the check script was the one defense with NO regression guard —
+  // gutting it left the whole suite green. These two drive the REAL script
+  // as a child process and assert its exit codes, so a broken or gutted
+  // check reddens here instead of only in the release lane.
+  const committedArtifact = () => readFileSync(ARTIFACT_PATH, "utf8");
+
+  it("exits 0 when the committed artifact agrees with the tree's version", () => {
+    const run = spawnSync(process.execPath, [CHECK_SCRIPT], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+    });
+    expect(
+      run.status,
+      `the check must pass on a consistent tree (stderr: ${run.stderr})`,
+    ).toBe(0);
+  });
+
+  it("exits 1 and names the fix when the artifact lags the tree's version", () => {
+    const committed = committedArtifact();
+    const drifted = committed.replace(
+      /content="v1 [^"]+"/,
+      'content="v1 0.0.1-drifted"',
+    );
+    expect(drifted).not.toBe(committed, "the drift edit must change the bytes");
+    try {
+      writeFileSync(ARTIFACT_PATH, drifted);
+      const run = spawnSync(process.execPath, [CHECK_SCRIPT], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+      });
+      expect(run.status, "a lagging artifact must fail the check").toBe(1);
+      expect(run.stdout + run.stderr).toContain("gen:error-landing");
+    } finally {
+      // Restore regardless of outcome: a corrupted committed artifact must
+      // never outlive this test (parallel shards read the same file).
+      writeFileSync(ARTIFACT_PATH, committed);
+    }
+    expect(committedArtifact()).toBe(committed, "the artifact is restored");
   });
 });

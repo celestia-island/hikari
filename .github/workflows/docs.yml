@@ -40,7 +40,7 @@ jobs:
           # than the components these pages demonstrate. This ref carries
           # the same-day pickup pin for 0.55.540 (lagrange #234); bump it
           # with the next same-day pickup.
-          ref: 36ddf202425bd2818d6a5c07a33f2f02246c92ac
+          ref: 36ddf202425b95fb9651fcdbc81d067bd6d7266b
           path: lagrange
 
       - uses: pnpm/action-setup@v4

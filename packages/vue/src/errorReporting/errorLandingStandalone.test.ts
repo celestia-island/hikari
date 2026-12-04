@@ -473,6 +473,8 @@ describe("the check script itself is wired and honest", () => {
     } finally {
       // Restore regardless of outcome: a corrupted committed artifact must
       // never outlive this test (parallel shards read the same file).
+      // (MUT:revision-three-way — R9 probe ② reddened the exit-1 test under a
+      // gutted comparison, proving this restore-and-assert pair has teeth.)
       writeFileSync(ARTIFACT_PATH, committed);
     }
     expect(committedArtifact()).toBe(committed, "the artifact is restored");

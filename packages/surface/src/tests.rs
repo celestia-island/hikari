@@ -453,6 +453,76 @@ fn catalog_revision_is_version_derived() {
     assert!(parts.iter().all(|part| part.parse::<u64>().is_ok()));
 }
 
+/// Write the revision handshake source — the TypeScript twin of
+/// [`CATALOG_REVISION`].
+///
+/// `CATALOG_REVISION` is a `concat!` of the crate version, so no ts-rs
+/// attribute can emit it: it is a value, not a type. A host that renders a
+/// surface still has to know which revision it speaks, and a web host holds the
+/// npm package rather than the crate — so the constant ships as one generated
+/// line next to the bindings, and the barrel re-exports it as a value.
+///
+/// The `export_bindings_` prefix is load-bearing: the checks workflow runs
+/// `cargo test … export_bindings`, so this test regenerates the file in CI and
+/// the `git diff` / untracked steps right after it fail if the committed copy
+/// lags the constant.
+///
+/// The root is anchored on the crate's own manifest directory, two levels above
+/// it — the same base the ts-rs export tests use for their `export_to` paths,
+/// so both land in one `packages/vue/src/generated/`. The contents are a crate
+/// constant rather than an environment read, which is what keeps this file
+/// identical no matter which of the two anchors a run resolves.
+#[cfg(feature = "ts")]
+#[test]
+fn export_bindings_catalog_revision() {
+    const PATH: &str = "packages/vue/src/generated/CatalogRevision.ts";
+    let declaration = format!("export const SURFACE_CATALOG_REVISION = \"{CATALOG_REVISION}\";\n");
+
+    let workspace_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("the crate lives two levels below the workspace root");
+    let path = std::path::absolute(workspace_root.join(PATH))
+        .unwrap_or_else(|error| panic!("{PATH} cannot be resolved: {error}"));
+
+    // Idempotent: an identical file is left untouched, so a no-op
+    // regeneration does not churn the mtime of a tracked file.
+    if std::fs::read(&path).ok().as_deref() != Some(declaration.as_bytes()) {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)
+                .unwrap_or_else(|error| panic!("{} cannot be created: {error}", parent.display()));
+        }
+        std::fs::write(&path, &declaration)
+            .unwrap_or_else(|error| panic!("{} cannot be written: {error}", path.display()));
+    }
+}
+
+/// The committed revision source says the same thing as the constant.
+///
+/// Read with `include_str!` for the same reason as the bindings above: the
+/// export test in this process rewrites the file, and a concurrent open could
+/// see it truncated mid-write. Freezing it at compile time also makes the pin
+/// *bite* — the embedded text is the pre-regeneration file, so editing
+/// `CATALOG_REVISION` (or the packaging version) without committing the
+/// regenerated file fails here.
+#[cfg(feature = "ts")]
+#[test]
+fn generated_catalog_revision_matches_the_constant() {
+    const COMMITTED: &str = include_str!("../../vue/src/generated/CatalogRevision.ts");
+    assert_eq!(
+        COMMITTED,
+        format!("export const SURFACE_CATALOG_REVISION = \"{CATALOG_REVISION}\";\n"),
+        "packages/vue/src/generated/CatalogRevision.ts must carry the crate's CATALOG_REVISION \
+         ({CATALOG_REVISION}); regenerate with `cargo test -p hikari-surface --lib \
+         --features ts export_bindings`"
+    );
+    assert!(
+        BARREL
+            .contains("export { SURFACE_CATALOG_REVISION } from \"./generated/CatalogRevision\";"),
+        "packages/vue/src/index.ts must re-export SURFACE_CATALOG_REVISION as a value"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // DataRef
 // ---------------------------------------------------------------------------
@@ -586,7 +656,7 @@ fn data_pointer_walks_the_data_model() {
 
 // The bindings are read with `include_str!`, not at run time.
 //
-// The same libtest process runs these reads and the 33 `export_bindings_*`
+// The same libtest process runs these reads and the 34 `export_bindings_*`
 // tests, which *rewrite* `packages/vue/src/generated/`; a reader that opened
 // the files concurrently could see one truncated mid-write (measured: one
 // failure per 40 runs). `include_str!` freezes them at compile time, so there
@@ -959,10 +1029,23 @@ fn strip_line_comment(line: &str) -> &str {
 }
 
 /// The `./generated/X` targets the barrel re-exports, in first-seen order.
+///
+/// Scoped to the contract's own re-export lines — `export type { … }` and its
+/// value sibling — rather than every line naming `./generated/`: the counts
+/// this list feeds are compared against the crate's `#[ts(export)]` attribute
+/// count, which only describes the ts-rs *types*. `CatalogRevision.ts` is a
+/// generated value with no attribute, so a comment or a line of any other
+/// shape naming it must not move the count. Reading arbitrary lines was how
+/// the first draft of that file broke this check.
 #[cfg(feature = "ts")]
 fn barrel_targets(barrel: &str) -> Vec<&str> {
+    const MARKERS: [&str; 2] = ["export type {", "export {"];
     let mut targets = Vec::new();
     for line in barrel.lines() {
+        let line = strip_line_comment(line);
+        if !MARKERS.iter().any(|marker| line.starts_with(marker)) {
+            continue;
+        }
         let Some(start) = line.find("./generated/") else {
             continue;
         };
@@ -1153,6 +1236,14 @@ fn generated_vocabularies_match_the_rust_enums() {
     }
 }
 
+/// The count is the crate's `#[ts(export)]` attribute count, and the barrel
+/// additionally re-exports one generated *value* — `CatalogRevision`, which has
+/// no attribute because a `concat!` constant cannot be a ts-rs type. Pinned
+/// separately rather than folded into `files`: dropping it from the expected
+/// list would let a removed line pass unnoticed.
+#[cfg(feature = "ts")]
+const BARREL_VALUE_TARGETS: [&str; 1] = ["CatalogRevision"];
+
 /// Every generated file is reachable from the package barrel — a binding the
 /// barrel forgets is a binding no consumer can name. `packages/vue/src/index.ts`
 /// cannot re-export five names verbatim (`StatTone`, `ButtonVariant`,
@@ -1165,7 +1256,8 @@ fn barrel_reexports_every_generated_binding() {
     //   A. how many `#[ts(export)]` attributes the crate carries (the source
     //      of truth: one attribute == one generated file),
     //   B. how many files the committed list names,
-    //   C. how many distinct `./generated/X` targets the barrel re-exports.
+    //   C. how many distinct `./generated/X` targets the barrel re-exports,
+    //      minus the value targets of `BARREL_VALUE_TARGETS`.
     // Plus B == C as sets, so neither a missing file nor a stale barrel line
     // can hide behind a matching count.
     let attributed: usize = SOURCES.iter().map(|source| export_attributes(source)).sum();
@@ -1207,6 +1299,11 @@ fn barrel_reexports_every_generated_binding() {
         "Wrap",
     ];
     let targets = barrel_targets(BARREL);
+    let value_targets: Vec<&str> = targets
+        .iter()
+        .copied()
+        .filter(|target| BARREL_VALUE_TARGETS.contains(target))
+        .collect();
 
     assert_eq!(
         attributed,
@@ -1215,15 +1312,26 @@ fn barrel_reexports_every_generated_binding() {
         files.len()
     );
     assert_eq!(
-        targets.len(),
+        value_targets.len(),
+        BARREL_VALUE_TARGETS.len(),
+        "index.ts must re-export every generated value {BARREL_VALUE_TARGETS:?}, found \
+         {value_targets:?} among {targets:?}"
+    );
+    assert_eq!(
+        targets.len() - value_targets.len(),
         files.len(),
-        "index.ts re-exports {} targets but the file list names {}",
+        "index.ts re-exports {} type targets ({}) but the file list names {}",
+        targets.len() - value_targets.len(),
         targets.len(),
         files.len()
     );
 
     let listed: std::collections::BTreeSet<&str> = files.iter().copied().collect();
-    let reexported: std::collections::BTreeSet<&str> = targets.iter().copied().collect();
+    let reexported: std::collections::BTreeSet<&str> = targets
+        .iter()
+        .copied()
+        .filter(|target| !BARREL_VALUE_TARGETS.contains(target))
+        .collect();
     assert_eq!(
         listed, reexported,
         "the barrel and the file list must name the same bindings"

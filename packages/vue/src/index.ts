@@ -1470,3 +1470,9 @@ export type { StatTone as SurfaceStatTone } from "./generated/StatTone";
 export type { TagVariant as SurfaceTagVariant } from "./generated/TagVariant";
 export type { TrendPen as SurfaceTrendPen } from "./generated/TrendPen";
 export type { TrendPoint as SurfaceTrendPoint } from "./generated/TrendPoint";
+
+// The host side of the revision handshake: a value, not a type — the one
+// revision string a host compiles in and compares against each
+// `openSurface`'s `catalogRevision`. Same generator, same directory; unlike
+// the bindings it is not a ts-rs type, so it ships as a plain constant.
+export { SURFACE_CATALOG_REVISION } from "./generated/CatalogRevision";

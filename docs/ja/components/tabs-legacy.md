@@ -39,7 +39,7 @@ TabsContext not found
 
 この panic は、コンテナをフェンスの唯一のノードにしても、`<Signal<String>>` のコンテキストを手で入れて seed しても、手書きの `main` でも再現し、2 度の走査のあいだで子を分割することだけがこれを避けられますが、フェンスはそれができません。したがってこのページは旧式コンポーネントのフェンスを**持ちません**。呼び出しの形と生成されるマークアップは、下の散文とインラインのコードで説明します。
 
-コンテナが描画するもの
+## コンテナが描画するもの
 
 `Tabs` はルートに 1 つのクラスリストを書きます。`hk-tabs`、位置のクラス（`hk-tabs-top` / `hk-tabs-right` / `hk-tabs-bottom` / `hk-tabs-left`）、`animated` が真なら `hk-tabs-animated`、そして `class` です。それ以外でプロップから導かれるものはありません。
 
@@ -50,7 +50,7 @@ TabsContext not found
 
 内容の領域が nav と同じ子のリストであるため、ペインが `TabPane` である `Tabs` は、すべてのペインのトリガーの組とすべてのペインの本体を**両方の**領域に持ちます。コンテナの中にペインごとの表示の規則はありません。ペインの開閉を決めるのは `TabPane` 自身の `aria-hidden` / アクティブのクラスだけで、内容の領域は `children` が生んだものを何でも描画します。パネルをちょうど 1 つ見せたいなら、2 つの領域は自分でレイアウトしてください。
 
-`TabPane` と、それが必要とするコンテキスト
+## `TabPane` と、それが必要とするコンテキスト
 
 `TabPane` は自己充足的ではありません。`use_context::<Signal<String>>()` を呼び、何も提供していなければ **panic** します。
 
@@ -70,7 +70,7 @@ TabsContext not found
 
 意図された呼び出しの形は、コンテナにそのプロップ（`default_active`、`tab_position`、`animated`、`class`、`on_change`）を与え、ペインを保持する **bare の** `children` ブロックを 1 つ置くものです。各ペインは `item_key`、`tab`、`disabled`、`icon`、bare の `children` ブロック、`class` を運びます。
 
-動かないプロップ
+## 動かないプロップ
 
 `TabPosition::Right` / `Bottom` / `Left` はルートの位置のクラスだけを変えます。nav はスタイルシートが位置のクラスから作るものになり、インクのバーは常に空で、内容の領域は常に nav に従うので、3 つの変種はレイアウトではなくクラス名で異なります。
 

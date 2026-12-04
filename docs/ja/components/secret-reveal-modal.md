@@ -31,8 +31,8 @@ use hikari_components::prelude::*;               // SecretRevealModalProps, rsx!
 Rust 側ではインポートに関する 2 つの事実が重要です。第一に、**ミラーは `theme` モジュールの中にあり**、設定とテーマのダイアログの隣にあります。クレートルートの `pub use theme::*` は明示的な `pub use theme::{…}` のリスト（プロバイダー、パレット、フックを挙げており、ダイアログは含みません）に隠されているので、クレートルートの glob では `SecretRevealModal` は入らず、名前付きのパスが必要です。第二に、`rsx!` のコンポーネントブロックは素の識別子を取るので、ブロックレベルの `use hikari_components::theme::SecretRevealModal;` がマクロの中で `SecretRevealModal { … }` を解決させます。フェンスのゲートに対して 3 つの形式を試し、下の 3 つの結果はどれも実際のものです。
 
 - `use hikari_components::theme::SecretRevealModal;`（ブロックレベル）と `SecretRevealModal { … }` — **コンパイルが通ります**。ここのフェンスが使っている形です（`SecretRevealModalProps` は prelude から来ます）。
-- `rsx! { theme::SecretRevealModal { … } }` — **fails**: ``error: unexpected token`` with the caret under the `::` of the tag. A component block takes a bare identifier.
-- `theme::SecretRevealModal(theme::SecretRevealModalProps { … })` as an ordinary function call, its vnode rendered as `{node}` — **compiles**: the fully qualified path is fine in Rust, just not inside a component block. `use hikari_components::theme::*;` also works, at the cost of pulling the whole theme module's names into the fence.
+- `rsx! { theme::SecretRevealModal { … } }` — **失敗**: ``error: unexpected token`` がタグの `::` の下に表示される。コンポーネントブロックが取るのは裸の識別子です。
+- `theme::SecretRevealModal(theme::SecretRevealModalProps { … })` を通常の関数呼び出しとして使い、その vnode を `{node`
 
 `SecretRevealModalProps` は prelude に*あります*（他の theme のプロップとともに再エクスポートされています）。したがって型のためには 2 行目で足り、1 行目の名前付きの `use` はコンポーネント関数自体のためだけのものです。
 

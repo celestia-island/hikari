@@ -34,7 +34,7 @@ use hikari_components::prelude::*; // CrossfadeProps, rsx!, VNode
 
 교환은 `swapKey`라는 하나의 항목 정체성을 기본 모드 `<Transition>` 안에서 다른 것으로 바꾸는 것입니다. **`mode`가 없습니다** — 그 생략이 곧 컴포넌트 전부입니다: `out-in`은 세대 사이에 떠나기 빈 박자를 되돌려 놓을 것이고, `in-out`은 완전 불투명 사본 둘을 겹쳐 쌓을 것입니다. 항목 래퍼는 `data-crossfade-key`를 지닌 평범한 `div.hk-crossfade-item`이고, 양쪽 모두 ease-out 곡선의 `--duration-normal`으로 실행되며, 떠나가는 사본은 교환 동안 포인터 이벤트도 잃고 `inert` / `aria-hidden`으로 표시됩니다.
 
-`appear`는 마운트 시 присут한 항목을 디졸브합니다. 기본값은 꺼져 있습니다 — 첫 페인트(셸, 복원된 뷰)는 결코 애니메이션되어서는 안 되기 때문입니다. `tag`는 호스트 요소(기본값 `div`)를 고르고 Vue에서는 그대로 적용됩니다. 미러는 빈 문자열을 `div`로 대체하므로 망가진 요소 이름이 렌더링될 수 없습니다.
+`appear`는 마운트 시 있는 항목을 디졸브합니다. 기본값은 꺼져 있습니다 — 첫 페인트(셸, 복원된 뷰)는 결코 애니메이션되어서는 안 되기 때문입니다. `tag`는 호스트 요소(기본값 `div`)를 고르고 Vue에서는 그대로 적용됩니다. 미러는 빈 문자열을 `div`로 대체하므로 망가진 요소 이름이 렌더링될 수 없습니다.
 
 ```hikari tsx
 import { HkCrossfade } from "@celestia-island/hikari";

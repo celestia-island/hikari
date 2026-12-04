@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,11 @@ import {
   IDENTITY_MODULES,
 } from "../../scripts/build-error-landing.mjs";
 
+import {
+  provenanceVersion,
+  restampProvenance,
+} from "../../scripts/stamp-error-landing-version.mjs";
+
 import { bootErrorLandingPage } from "../errorLandingStandalone/boot";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -33,6 +38,8 @@ const VUE_DIR = resolve(HERE, "../..");
 const ENTRY_DIR = resolve(VUE_DIR, "src/errorLandingStandalone");
 const ARTIFACT_PATH = resolve(ENTRY_DIR, "error-landing.html");
 const BUILDER_PATH = resolve(VUE_DIR, "scripts/build-error-landing.mjs");
+const CHECK_SCRIPT = resolve(VUE_DIR, "scripts/check-error-landing-version.mjs");
+const WORKFLOW_PATH = resolve(VUE_DIR, "../../.github/workflows/npm-release.yml");
 const PKG_VERSION = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).version;
 
 interface BuildResult {
@@ -105,10 +112,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The fix instruction every staleness failure carries (see the file header). */
+const RESTAMP_HINT =
+  "the committed error-landing artifact is out of date: run `npm run gen:error-landing` " +
+  "from packages/vue/ and commit src/errorLandingStandalone/error-landing.html. A version " +
+  "bump through `npm version` restamps it by itself (package.json's `version` hook); a " +
+  "version that reached the tree by hand edit needs it too.";
+
 describe("standalone error-landing artifact: rebuild contract", () => {
   it("keeps the committed artifact byte-identical to a fresh rebuild", async () => {
     const built = await getBuild();
-    expect(committed()).toBe(built.html);
+    expect(committed(), RESTAMP_HINT).toBe(built.html);
   }, 240_000);
 
   it("stamps the provenance marker with the island-contract version, package version and build sha", async () => {
@@ -120,7 +134,7 @@ describe("standalone error-landing artifact: rebuild contract", () => {
     // parses — this pin is what forces that change through both files.
     expect(SERVER_ERROR_LANDING_VERSION).toBe(1);
     expect(built.html).toContain(expected);
-    expect(committed()).toContain(expected);
+    expect(committed(), RESTAMP_HINT).toContain(expected);
   }, 240_000);
 
   it("makes zero external requests: no src/href attributes, links or remote URLs in the markup", async () => {
@@ -166,6 +180,88 @@ describe("standalone error-landing artifact: rebuild contract", () => {
     expect(gzipBytes).toBeLessThan(70 * 1024);
     expect(gzipBytes).toBeGreaterThan(0);
   }, 240_000);
+});
+
+// The release lane reaches these scripts BY NAME (`npm run check:error-
+// landing`), and the npm `version` hook by the name npm reserves
+// (`version`). A rename applied to the workflow or the docstrings but not
+// to package.json fails the release lane — before the Vitest shards on the
+// tag lane, right after the bump on the dispatch lane — so the names are
+// pinned against each other here, where a one-sided rename is red in
+// milliseconds.
+describe("release lane hooks: the names the workflow and npm call are declared", () => {
+  it("declares every npm script the release workflow invokes", () => {
+    const scripts = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).scripts;
+    const workflow = readFileSync(WORKFLOW_PATH, "utf8");
+    // `npm run-script X`, `npm exec X` and a doubled space are all ways the
+    // same invocation gets written; matching only the literal `npm run X`
+    // would let a rewrite disable this guard without turning it red.
+    const invoked = [
+      ...workflow.matchAll(/\bnpm\s+(?:run-script|run)\s+([\w:.-]+)/g),
+      ...workflow.matchAll(/\bnpm\s+exec\s+(?:--\s+)?([\w:.-]+)/g),
+    ].map((match) => match[1]);
+    expect(invoked.length, "the workflow invokes at least one package script").toBeGreaterThan(0);
+    for (const name of invoked) {
+      expect(scripts, `npm-release.yml runs \`npm run ${name}\``).toHaveProperty([name]);
+    }
+  });
+
+  it("wires the error-landing scripts under the names npm and the workflow use", () => {
+    const scripts = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).scripts;
+    // `version` is npm's own lifecycle name: `npm version` runs it, and no
+    // other spelling would ever fire.
+    expect(scripts.version).toContain("stamp-error-landing-version.mjs");
+    expect(scripts["check:error-landing"]).toContain("check-error-landing-version.mjs");
+    expect(scripts["gen:error-landing"]).toContain("build-error-landing.mjs");
+    // The retired name of the check — a stale reference would be a no-op.
+    expect(scripts, "the check is not left under its retired name").not.toHaveProperty(
+      "ready:error-landing",
+    );
+  });
+});
+
+// The mechanical half of the bump: `npm version` runs
+// `scripts/stamp-error-landing-version.mjs` through package.json's `version`
+// hook, which swaps the marker's version field — twice (npm 0.55.534 and
+// 0.55.538) a bump skipped that, and the release lane went red on the
+// provenance test after ~10 minutes. These pins drive the swap on the
+// committed artifact: the edit must be exactly the version field, and a
+// marker that is missing or duplicated in any shape must fail loudly (a
+// silent no-op would leave the release lane to catch it instead)
+// (MUT:restamp-swap-field-only — the swap pin below reddens on a duplicated
+// or malformed marker; MUT:check-script-exit-codes — the child-process tests
+// at the end of this file redden when the check itself is gutted).
+describe("standalone error-landing artifact: version restamp", () => {
+  it("swaps only the version field of the committed artifact's provenance marker", () => {
+    const html = committed();
+    const before = provenanceVersion(html);
+    expect(before, "the committed artifact carries a readable marker").toBe(PKG_VERSION);
+    const pushed = restampProvenance(html, "9.9.9");
+    expect(provenanceVersion(pushed)).toBe("9.9.9");
+    // Exactly the version field changed — a restamp that rewrote anything
+    // else (a rebuild in disguise) would diverge here.
+    expect(pushed).toBe(html.replace(`content="v1 ${PKG_VERSION} `, 'content="v1 9.9.9 '));
+    // Round trip: restamping to the package version is the identity.
+    expect(restampProvenance(pushed, PKG_VERSION)).toBe(html);
+  });
+
+  it("refuses an artifact whose provenance marker is missing rather than passing silently", () => {
+    expect(() => restampProvenance("<!doctype html><html><head></head></html>", PKG_VERSION)).toThrow(
+      /0 hk-error-landing markers, expected exactly one/,
+    );
+  });
+
+  it("refuses a second marker in any shape — not just one that looks like the shape it rewrites", () => {
+    // MUT:hk-error-landing-marker-uniqueness — the restamp rewrites the ONE
+    // marker shape this generator emits. A duplicate in another shape (a
+    // hand-added legacy tag, a merge accident) would be invisible to that
+    // rewrite and would survive it stale, so uniqueness is counted by the
+    // marker NAME. Drop the name-level count and this assertion goes red.
+    const sameShape = `${committed()}<meta name="hk-error-landing" content="v1 0.0.0 <dev>">`;
+    expect(() => restampProvenance(sameShape, PKG_VERSION)).toThrow(/2 hk-error-landing markers/);
+    const otherShape = `${committed()}<meta name="hk-error-landing" content="0.0.0">`;
+    expect(() => restampProvenance(otherShape, PKG_VERSION)).toThrow(/2 hk-error-landing markers/);
+  });
 });
 
 describe("standalone error-landing artifact: import identity", () => {
@@ -336,5 +432,51 @@ describe("standalone boot logic (the behavior the artifact ships)", () => {
     } finally {
       if (original) Object.defineProperty(Navigator.prototype, "language", original);
     }
+  });
+});
+
+describe("the check script itself is wired and honest", () => {
+  // R8: the check script was the one defense with NO regression guard —
+  // gutting it left the whole suite green. These two drive the REAL script
+  // as a child process and assert its exit codes, so a broken or gutted
+  // check reddens here instead of only in the release lane.
+  // (MUT:check-script-gutted — the child-process tests at the end of this
+  // file redden when the check itself is gutted.)
+  const committedArtifact = () => readFileSync(ARTIFACT_PATH, "utf8");
+
+  it("exits 0 when the committed artifact agrees with the tree's version", () => {
+    const run = spawnSync(process.execPath, [CHECK_SCRIPT], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+    });
+    expect(
+      run.status,
+      `the check must pass on a consistent tree (stderr: ${run.stderr})`,
+    ).toBe(0);
+  });
+
+  it("exits 1 and names the fix when the artifact lags the tree's version", () => {
+    const committed = committedArtifact();
+    const drifted = committed.replace(
+      /content="v1 [^"]+"/,
+      'content="v1 0.0.1-drifted"',
+    );
+    expect(drifted).not.toBe(committed, "the drift edit must change the bytes");
+    try {
+      writeFileSync(ARTIFACT_PATH, drifted);
+      const run = spawnSync(process.execPath, [CHECK_SCRIPT], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+      });
+      expect(run.status, "a lagging artifact must fail the check").toBe(1);
+      expect(run.stdout + run.stderr).toContain("gen:error-landing");
+    } finally {
+      // Restore regardless of outcome: a corrupted committed artifact must
+      // never outlive this test (parallel shards read the same file).
+      // (MUT:revision-three-way — R9 probe ② reddened the exit-1 test under a
+      // gutted comparison, proving this restore-and-assert pair has teeth.)
+      writeFileSync(ARTIFACT_PATH, committed);
+    }
+    expect(committedArtifact()).toBe(committed, "the artifact is restored");
   });
 });

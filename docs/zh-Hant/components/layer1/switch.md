@@ -19,9 +19,9 @@ rsx! {
 }
 ```
 
-## Switch 圖標變體
+## Switch 圖示變體
 
-帶有圖標的開關，預設提供 ✓ 和 ✗ 符號。
+帶有圖示的開關，預設提供 ✓ 和 ✗ 符號。
 
 ```hikari
 rsx! {
@@ -80,9 +80,9 @@ rsx! {
 }
 ```
 
-## Slider 滑塊
+## Slider 滑桿
 
-用於數值選擇的滑塊元件。
+用於數值選擇的滑桿元件。
 
 ```hikari
 rsx! {
@@ -96,13 +96,13 @@ rsx! {
 
 ### SwitchProps
 
-| 屬性 | 類型 | 預設值 | 說明 |
+| 屬性 | 型別 | 預設值 | 說明 |
 |------|------|--------|------|
 | checked | `bool` | `false` | 是否選中 |
-| on_change | `EventEmitter<bool>` | - | 狀態變化回調 |
-| disabled | `bool` | `false` | 是否禁用 |
+| on_change | `EventEmitter<bool>` | - | 狀態變化回呼 |
+| disabled | `bool` | `false` | 是否停用 |
 | size | `SwitchSize` | `Medium` | 尺寸 |
-| variant | `SwitchVariant` | `Default` | 變體類型 |
+| variant | `SwitchVariant` | `Default` | 變體型別 |
 | color | `SwitchColor` | `Success` | 選中時的顏色 |
 | checked_content | `Option<SwitchContent>` | `None` | 選中時顯示的內容 |
 | unchecked_content | `Option<SwitchContent>` | `None` | 未選中時顯示的內容 |
@@ -113,7 +113,7 @@ rsx! {
 |------|------|
 | `Default` | 預設樣式（圓點） |
 | `Text` | 文字變體 |
-| `Icon` | 圖標變體 |
+| `Icon` | 圖示變體 |
 | `Custom` | 自訂變體 |
 
 ### SwitchColor
@@ -123,7 +123,7 @@ rsx! {
 | `Success` | 成功/開啟（蔥倩綠，預設） |
 | `Primary` | 主色（藍色） |
 | `Secondary` | 次要色（寶藍） |
-| `Danger` | 危險（朱紅） |
+| `Danger` | 危險（硃紅） |
 | `Warning` | 警告（杏黃） |
 | `Info` | 資訊（靛藍） |
 
@@ -132,15 +132,15 @@ rsx! {
 | 值 | 說明 |
 |------|------|
 | `Text(String)` | 文字內容 |
-| `Icon(SwitchIcon)` | 圖標內容 |
+| `Icon(SwitchIcon)` | 圖示內容 |
 | `Image(String)` | 圖片 URL |
 
 ### SwitchIcon
 
 | 值 | 說明 |
 |------|------|
-| `Check` | 勾選圖標 |
-| `Close` | 關閉圖標 |
-| `Plus` | 加號圖標 |
-| `Minus` | 減號圖標 |
+| `Check` | 勾選圖示 |
+| `Close` | 關閉圖示 |
+| `Plus` | 加號圖示 |
+| `Minus` | 減號圖示 |
 | `Custom(&'static str)` | 自訂 SVG path |

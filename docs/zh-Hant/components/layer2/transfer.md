@@ -24,7 +24,7 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
-| source | 來源資料 | Vec\<TransferItem\> | - |
+| source | 源資料 | Vec\<TransferItem\> | - |
 | target | 目標資料 | Vec\<String\> | - |

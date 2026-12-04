@@ -2,7 +2,7 @@
 
 生產級媒體播放元件。參考 Video.js、Howler.js。
 
-## VideoPlayer 視訊播放器
+## VideoPlayer 影片播放器
 
 ```hikari
 rsx! {

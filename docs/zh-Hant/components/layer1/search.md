@@ -30,10 +30,10 @@ rsx! {
 
 ## API
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
 | placeholder | 佔位文字 | String | "搜尋..." |
-| on_search | 搜尋回調 | Option\<EventHandler\<String\>\> | None |
+| on_search | 搜尋回呼 | Option\<EventHandler\<String\>\> | None |
 | suggestions | 建議列表 | Vec\<String> | [] |
 | allow_clear | 顯示清除按鈕 | bool | true |
 | loading | 顯示載入狀態 | bool | false |

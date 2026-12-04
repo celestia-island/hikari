@@ -1,6 +1,6 @@
 # Avatar 頭像
 
-Avatar 元件用於展示使用者或實體的頭像影像。
+Avatar 元件用於展示使用者或實體的頭像影象。
 
 ## 尺寸
 
@@ -32,7 +32,7 @@ rsx! {
 }
 ```
 
-## 文字後備
+## 文字回退
 
 當沒有圖片時，顯示首字母或自訂文字。
 
@@ -48,10 +48,10 @@ rsx! {
 
 ### Props
 
-| 屬性 | 說明 | 類型 | 預設值 |
+| 屬性 | 說明 | 型別 | 預設值 |
 |------|------|------|--------|
-| src | 圖片位址 | Option\<String\> | None |
+| src | 圖片地址 | Option\<String\> | None |
 | alt | 替代文字 | String | - |
 | size | 尺寸 | AvatarSize | Md |
 | variant | 形狀變體 | AvatarVariant | Circular |
-| fallback | 後備文字 | Option\<String\> | None |
+| fallback | 回退文字 | Option\<String\> | None |

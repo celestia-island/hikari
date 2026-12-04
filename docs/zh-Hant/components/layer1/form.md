@@ -30,7 +30,7 @@ rsx! {
 }
 ```
 
-## Checkbox 複選框
+## Checkbox 核取方塊
 
 多選框元件。
 

@@ -200,9 +200,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `detailOpen` | `Boolean` | `false` | — |
 | `detailTitle` | `String` | — | ✓ |
@@ -213,9 +213,9 @@ export default () => (
 | `splitAt` | `Number` | `768` | — |
 | `closeLabel` | `String` | `undefined` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `close` | — |
 

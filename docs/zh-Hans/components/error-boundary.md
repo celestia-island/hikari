@@ -217,7 +217,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `ErrorBoundary`
+**属性** — `ErrorBoundary`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

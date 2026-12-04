@@ -287,6 +287,68 @@
 - [DiffViewer](./components/diff-viewer.md)
 - [CodeHighlight](./components/code-highlight.md)
 
+## LoginFlow {icon=log-in}
+- [LoginFlow](./components/login-flow.md)
+- [SignInCard](./components/sign-in-card.md)
+- [MfaVerifyCard](./components/mfa-verify-card.md)
+- [AuthChannelList](./components/auth-channel-list.md)
+
+## DeleteGateWindow {icon=trash}
+- [DeleteGateWindow](./components/delete-gate-window.md)
+- [DeleteFact](./components/delete-fact.md)
+- [SerpentineUnlock](./components/serpentine-unlock.md)
+
+## MediaPlayer {icon=play}
+- [MediaPlayer](./components/media-player.md)
+- [MediaControlBar](./components/media-control-bar.md)
+- [MediaSlider](./components/media-slider.md)
+- [MediaVisualizer](./components/media-visualizer.md)
+
+## ImageViewer {icon=scan-eye}
+- [ImageViewer](./components/image-viewer.md)
+- [Minimap](./components/minimap.md)
+
+## MarkdownEditor {icon=file-pen}
+- [MarkdownEditor](./components/markdown-editor.md)
+- [MarkdownRenderer](./components/markdown-renderer.md)
+- [MermaidDiagram](./components/mermaid-diagram.md)
+- [RichTextEditor](./components/rich-text-editor.md)
+- [MarkdownEditor (legacy)](./components/markdown-editor-legacy.md)
+
+## ThemeToggle {icon=palette}
+- [ThemeToggle](./components/theme-toggle.md)
+- [ThemePanelContent](./components/theme-panel-content.md)
+- [ColorSchemeDialog](./components/color-scheme-dialog.md)
+- [ColorSchemeEditor](./components/color-scheme-editor.md)
+- [SolarLocationSetting](./components/solar-location-setting.md)
+- [SolarLocationEditor](./components/solar-location-editor.md)
+
+## Board3D {icon=boxes}
+- [Board3D](./components/board-3d.md)
+- [Minimap3D](./components/minimap-3d.md)
+- [StarSystem](./components/star-system.md)
+
+## AboutModal {icon=info}
+- [AboutModal](./components/about-modal.md)
+- [AboutBody](./components/about-body.md)
+
+## SettingsDialog {icon=settings}
+- [SettingsDialog](./components/settings-dialog.md)
+- [SettingsBody](./components/settings-body.md)
+- [SettingsGroup](./components/settings-group.md)
+- [SettingsSub](./components/settings-sub.md)
+- [SettingsHint](./components/settings-hint.md)
+
+## ScreenIdentifyHost {icon=scan-line}
+- [ScreenIdentifyHost](./components/screen-identify.md)
+- [ScreenIdentifyCard](./components/screen-identify-card.md)
+
+## AdminShell {icon=layout-panel-left}
+- [AdminShell](./components/admin-shell.md)
+- [FaceShell](./components/face-shell.md)
+- [AdminHeader](./components/admin-header.md)
+- [StatusBar](./components/status-bar.md)
+
 # Legacy component pages {icon=history}
 - [추가 타일](./components/layer1/add_tile.md)
 - [Avatar](./components/layer1/avatar.md)

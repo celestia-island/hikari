@@ -219,16 +219,16 @@ rsx! {
 | `showValues` | `Boolean` | `false` | — |
 | `activeIndex` | <code>Number as PropType&lt;number &#124; null&gt;</code> | `null` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `select` | `number` |
 | `hover` | <code>number &#124; null</code> |
 
 ### Rust
 
-**Props** — `BarChart`
+**属性** — `BarChart`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

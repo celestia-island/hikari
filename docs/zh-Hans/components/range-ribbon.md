@@ -164,9 +164,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `lanes` | `Array as PropType<RibbonLane[]>` | — | ✓ |
 | `segments` | `Array as PropType<RibbonSegment[]>` | — | ✓ |
@@ -178,9 +178,9 @@ export default () => (
 | `headroom` | `Number` | `0` | — |
 | `minimal` | `Boolean` | `false` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `select` | `string` |
 | `windowChange` | <code>WindowRange &#124; null</code> |

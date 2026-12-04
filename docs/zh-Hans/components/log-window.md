@@ -177,9 +177,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `modelValue` | `Boolean` | `false` | — |
 | `tabs` | `Array as PropType<HLogTab[]>` | — | ✓ |
@@ -188,9 +188,9 @@ rsx! {
 | `title` | `String` | `undefined` | — |
 | `width` | `String as PropType<ModalWidth>` | `"60rem"` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `update:paused` | `boolean` |
@@ -198,9 +198,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `LogWindow`
+**属性** — `LogWindow`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `model_value` | `bool` | `false` | Window open state (Vue `modelValue`); closed renders nothing. |
 | `tabs` | `Vec<LogTab>` | `[]` | The tabs, each an ordered list of log lines (Vue: required). |

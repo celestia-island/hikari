@@ -187,7 +187,7 @@ Vue 的 `BlankCanvasSize` 值在到达回调之前已经取整，所以存了原
 
 ### Rust
 
-**Props** — `BlankCanvas`
+**属性** — `BlankCanvas`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

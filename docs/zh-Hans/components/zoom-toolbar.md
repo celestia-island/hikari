@@ -211,9 +211,9 @@ export default () => {
 | `canZoomOut` | `Boolean` | — | ✓ |
 | `isZoomed` | `Boolean` | — | ✓ |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `zoomIn` | — |
 | `zoomOut` | — |
@@ -221,7 +221,7 @@ export default () => {
 
 ### Rust
 
-**Props** — `ZoomToolbar`
+**属性** — `ZoomToolbar`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

@@ -212,7 +212,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `ErrorLanding`
+**属性** — `ErrorLanding`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

@@ -158,9 +158,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `diff` | `String` | — | ✓ |
 | `language` | `String` | `""` | — |
@@ -168,17 +168,17 @@ rsx! {
 | `contextChunk` | `Number` | `40` | — |
 | `loadContext` | `Function` | `null` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `scroll-map` | <code>OverlayScrollMapSegment[] &#124; null</code> |
 
 ### Rust
 
-**Props** — `DiffViewer`
+**属性** — `DiffViewer`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `diff` | `String` | `""` | Unified-diff text (file headers allowed; they are skipped). |
 | `total_lines` | `Option<usize>` | `None` | Current (new-side) line count; enables the trailing collapsed region. |

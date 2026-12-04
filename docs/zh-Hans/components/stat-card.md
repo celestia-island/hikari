@@ -168,9 +168,9 @@ Rust 卡片**被渲染成 `role="button"`、`tabindex="0"` 且没有 `aria-label
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `variant` | `String as PropType<StatVariant>` | `"plain"` | — |
 | `padding` | `String as PropType<HkPad>` | `undefined` | — |
@@ -183,17 +183,17 @@ Rust 卡片**被渲染成 `role="button"`、`tabindex="0"` 且没有 `aria-label
 | `pct` | `Number` | `undefined` | — |
 | `unit` | `String` | `undefined` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `click` | <code>MouseEvent &#124; KeyboardEvent</code> |
 
 ### Rust
 
-**Props** — `StatCard`
+**属性** — `StatCard`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `variant` | `StatVariant` | `StatVariant::Plain` | — |
 | `padding` | `Option<HkPad>` | `None` | Shared container-padding override (`--hk-pad`). |

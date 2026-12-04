@@ -174,9 +174,9 @@ i18n 键遵循本层其余部分的同一套模式：Vue 读 `hikari::treemap.dr
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `nodes` | `Array as PropType<HkTreemapNode[]>` | `() => []` | — |
 | `valueFormatter` | `Function as PropType<HkTreemapValueFormatter>` | `undefined` | — |
@@ -185,9 +185,9 @@ i18n 键遵循本层其余部分的同一套模式：Vue 读 `hikari::treemap.dr
 | `zoomPercent` | `Number` | `undefined` | — |
 | `minimapCollapsed` | `Boolean` | `undefined` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:zoomPercent` | `number` |
 | `update:minimapCollapsed` | `boolean` |
@@ -195,9 +195,9 @@ i18n 键遵循本层其余部分的同一套模式：Vue 读 `hikari::treemap.dr
 
 ### Rust
 
-**Props** — `TreemapStage`
+**属性** — `TreemapStage`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `nodes` | `Vec<TreemapNode>` | `[]` | Caller-supplied tree (Vue: `nodes`, default `[]`). |
 | `width` | `f64` | `320.0` | Canvas WIDTH in px (Vue measures the canvas; see the header). |

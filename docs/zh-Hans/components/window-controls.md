@@ -113,17 +113,17 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `variant` | `String as PropType<WindowControlsVariant>` | — | ✓ |
 
 ### Rust
 
-**Props** — `WindowControls`
+**属性** — `WindowControls`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `variant` | `Option<WindowControlsVariant>` | `None` | REQUIRED — no default. |
 | `maximized` | `bool` | `false` | Controlled maximized state (Vue: the local ref fed by `isMaximized` / `onResized`). |

@@ -151,9 +151,9 @@ export default () => (
 | `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
 | `hidden` | `Boolean` | `false` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `update:mode` | <code>"direct" &#124; "virtual"</code> |
 

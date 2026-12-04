@@ -148,9 +148,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `UserGuide`
+**属性** — `UserGuide`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `steps` | `Vec<GuideStep>` | `[]` | — |
 | `current` | `usize` | `0` | — |

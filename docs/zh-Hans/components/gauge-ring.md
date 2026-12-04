@@ -161,9 +161,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `rings` | `Array as () => RingData[]` | — | ✓ |
 | `size` | `Number` | `140` | — |
@@ -175,9 +175,9 @@ export default () => (
 
 ### Rust
 
-**Props** — `GaugeRing`
+**属性** — `GaugeRing`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `rings` | `Option<Vec<GaugeRingData>>` | `None` | The rings, outermost first (Vue: `rings`, required there). |
 | `size` | `f64` | `GAUGE_RING_SIZE (140.0)` | Outer diameter in px (Vue default 140). |

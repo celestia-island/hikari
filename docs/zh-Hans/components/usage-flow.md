@@ -138,9 +138,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `rows` | `asPropType<readonly HkUsageFlowRow[]>(Array)` | — | ✓ |
 | `models` | <code>asPropType&lt;readonly HkUsageFlowRosterEntry[] &#124; null&gt;(Array)</code> | `null` | — |

@@ -247,9 +247,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `days` | `Array as PropType<HkCalendarHeatmapDay[]>` | — | ✓ |
 | `first` | <code>String as PropType&lt;string &#124; null&gt;</code> | `null` | — |
@@ -261,9 +261,9 @@ export default () => (
 
 ### Rust
 
-**Props** — `CalendarHeatmap`
+**属性** — `CalendarHeatmap`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `days` | `Vec<HeatmapDay>` | `[]` | The dense daily series, oldest → newest, inclusive of today. |
 | `first` | `Option<String>` | `None` | The account's first activity date (Vue: `first`, null = never). |

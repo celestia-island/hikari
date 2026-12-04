@@ -115,9 +115,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | — |
 | `subtitle` | `String` | `""` | — |
@@ -128,9 +128,9 @@ rsx! {
 | `showClose` | `Boolean` | `true` | — |
 | `customActions` | `Array as () => { id: string; label: string; icon?: unknown }[]` | `() => []` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `minimize` | — |
 | `toggle-maximize` | — |
@@ -139,9 +139,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `TitleBar`
+**属性** — `TitleBar`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | Caption text (Vue default `""`). |
 | `subtitle` | `String` | `""` | Secondary caption text (Vue default `""`; empty omits the span). |

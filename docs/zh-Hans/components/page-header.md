@@ -176,9 +176,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `title` | `String` | — | ✓ |
 | `subtitle` | `String` | `undefined` | — |
@@ -187,9 +187,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `PageHeader`
+**属性** — `PageHeader`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `title` | `String` | `""` | The page title (`h1.hk-page-header-title`; Vue: required). |
 | `subtitle` | `Option<String>` | `None` | Secondary line under the title (`p.hk-page-header-subtitle`). |

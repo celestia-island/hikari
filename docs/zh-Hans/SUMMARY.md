@@ -288,6 +288,68 @@
 - [DiffViewer 差异查看器](./components/diff-viewer.md)
 - [CodeHighlight 代码高亮](./components/code-highlight.md)
 
+## LoginFlow 登录流程 {icon=log-in}
+- [LoginFlow 登录流程](./components/login-flow.md)
+- [SignInCard 登录卡片](./components/sign-in-card.md)
+- [MfaVerifyCard 多因素验证卡片](./components/mfa-verify-card.md)
+- [AuthChannelList 登录渠道列表](./components/auth-channel-list.md)
+
+## DeleteGateWindow 删除确认窗 {icon=trash}
+- [DeleteGateWindow 删除确认窗](./components/delete-gate-window.md)
+- [DeleteFact 删除关键事实](./components/delete-fact.md)
+- [SerpentineUnlock 蛇形解锁](./components/serpentine-unlock.md)
+
+## MediaPlayer 媒体播放器 {icon=play}
+- [MediaPlayer 媒体播放器](./components/media-player.md)
+- [MediaControlBar 媒体控制栏](./components/media-control-bar.md)
+- [MediaSlider 媒体滑块](./components/media-slider.md)
+- [MediaVisualizer 媒体可视化](./components/media-visualizer.md)
+
+## ImageViewer 图片查看器 {icon=scan-eye}
+- [ImageViewer 图片查看器](./components/image-viewer.md)
+- [Minimap 小地图](./components/minimap.md)
+
+## MarkdownEditor Markdown 编辑器 {icon=file-pen}
+- [MarkdownEditor Markdown 编辑器](./components/markdown-editor.md)
+- [MarkdownRenderer Markdown 渲染器](./components/markdown-renderer.md)
+- [MermaidDiagram Mermaid 图表](./components/mermaid-diagram.md)
+- [RichTextEditor 富文本编辑器](./components/rich-text-editor.md)
+- [MarkdownEditor Markdown 编辑器（旧件）](./components/markdown-editor-legacy.md)
+
+## ThemeToggle 主题切换 {icon=palette}
+- [ThemeToggle 主题切换](./components/theme-toggle.md)
+- [ThemePanelContent 主题面板内容](./components/theme-panel-content.md)
+- [ColorSchemeDialog 配色方案对话框](./components/color-scheme-dialog.md)
+- [ColorSchemeEditor 配色方案编辑器](./components/color-scheme-editor.md)
+- [SolarLocationSetting 太阳能位置设置](./components/solar-location-setting.md)
+- [SolarLocationEditor 太阳能位置编辑器](./components/solar-location-editor.md)
+
+## Board3D 三维画板 {icon=boxes}
+- [Board3D 三维画板](./components/board-3d.md)
+- [Minimap3D 三维小地图](./components/minimap-3d.md)
+- [StarSystem 星系](./components/star-system.md)
+
+## AboutModal 关于对话框 {icon=info}
+- [AboutModal 关于对话框](./components/about-modal.md)
+- [AboutBody 关于内容](./components/about-body.md)
+
+## SettingsDialog 设置对话框 {icon=settings}
+- [SettingsDialog 设置对话框](./components/settings-dialog.md)
+- [SettingsBody 设置内容](./components/settings-body.md)
+- [SettingsGroup 设置分组](./components/settings-group.md)
+- [SettingsSub 设置子项](./components/settings-sub.md)
+- [SettingsHint 设置提示](./components/settings-hint.md)
+
+## ScreenIdentify 屏幕标识 {icon=scan-line}
+- [ScreenIdentify 屏幕标识](./components/screen-identify.md)
+- [ScreenIdentifyCard 屏幕标识卡片](./components/screen-identify-card.md)
+
+## AdminShell 管理外壳 {icon=layout-panel-left}
+- [AdminShell 管理外壳](./components/admin-shell.md)
+- [FaceShell 面部外壳](./components/face-shell.md)
+- [AdminHeader 管理页头](./components/admin-header.md)
+- [StatusBar 状态栏](./components/status-bar.md)
+
 # Legacy component pages {icon=history}
 - [Display 展示组件](./components/layer1/display.md)
 - [Empty 空状态](./components/layer1/empty.md)
@@ -303,8 +365,6 @@
 - [Editor 编辑器组件](./components/layer3/editor.md)
 - [登录模式](./components/layer3/login-modes.md)
 - [Media 媒体组件](./components/layer3/media.md)
-- [识别屏幕](./components/layer3/screen_identify.md)
 - [Visualization 可视化组件](./components/layer3/visualization.md)
-- [删除确认窗（Delete Gate Window）](./components/delete_gate_window.md)
 
 <!-- component-nav:end -->

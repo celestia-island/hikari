@@ -114,9 +114,9 @@ rsx! {
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `version` | `String` | `"0.1.0"` | — |
 | `panelBuildHash` | <code>String as PropType&lt;string &#124; undefined&gt;</code> | `undefined` | — |
@@ -128,9 +128,9 @@ rsx! {
 
 ### Rust
 
-**Props** — `ConnectionStatus`
+**属性** — `ConnectionStatus`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `version` | `String` | `"0.1.0".to_string()` | The served panel version line (Vue default `"0.1.0"`). |
 | `panel_build_hash` | `Option<String>` | `None` | — |

@@ -235,9 +235,9 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `pens` | `Array as PropType<TrendPen[]>` | `() => []` | — |
 | `height` | `String` | `"240px"` | — |
@@ -255,9 +255,9 @@ export default () => (
 
 ### Rust
 
-**Props** — `TrendChart`
+**属性** — `TrendChart`
 
-| Prop | Type | Default | Description |
+| 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `pens` | `Vec<TrendPen>` | `[]` | The labelled series (Vue: `pens`, default `[]`). |
 | `height` | `String` | `"240px".to_string()` | Vue's inline height on the root div (default `"240px"`); its px value also sizes the viewBox. |

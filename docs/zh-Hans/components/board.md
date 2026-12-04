@@ -272,9 +272,9 @@ rsx! {
 | `animated` | `Boolean` | `true` | — |
 | `fitOnMount` | `Boolean` | `true` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `nodeClick` | `BoardNodeInput` |
 | `nodeMove` | `BoardNodeInput, number, number` |
@@ -282,7 +282,7 @@ rsx! {
 
 ### Rust
 
-**Props** — `Board`
+**属性** — `Board`
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

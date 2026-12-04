@@ -137,18 +137,18 @@ export default () => (
 
 ### Vue
 
-**Props**
+**属性**
 
-| Name | Type | Default | Required |
+| 名称 | 类型 | 默认值 | 必填 |
 | --- | --- | --- | --- |
 | `tier` | `String as PropType<ModelCardTier>` | `undefined` | — |
 | `disabled` | `Boolean` | `false` | — |
 | `hoverable` | `Boolean` | `true` | — |
 | `interactive` | `Boolean` | `false` | — |
 
-**Emits**
+**事件**
 
-| Event | Payload |
+| 事件 | 载荷 |
 | --- | --- |
 | `click` | `MouseEvent` |
 

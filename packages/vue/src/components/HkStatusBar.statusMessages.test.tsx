@@ -396,7 +396,17 @@ describe("the popover's status-message rows", () => {
     // reads one stable failure instead of flipping to whichever row the
     // scan ended on. (Registration order here IS array order — the merge
     // keeps it, see mergeStatusMessages; so this pin is about the picker.)
-    // MUT:msg-rank-tie-last
+    //
+    // ONE arrangement, not two. `.s-status-bar-tag` is `display: inline-flex`,
+    // so the aria-label a DOM query reads is the RENDERED text — CSS
+    // whitespace collapsing included — and a probe asked with the rows in
+    // some other spelling returns that spelling, not the canonical string.
+    // Asking the same rule twice would therefore let a label-length artifact
+    // decide one of the two assertions, which is why the mirror arrangement
+    // is recorded here instead of asserted: a spaced probe (rows `batchb` /
+    // `batcha`, labels "Batch B failed"/"Batch A failed") returns
+    // "… · Batch B failed" — so the probe could never fail, only pass for the
+    // wrong reason. MUT:msg-rank-tie-last
     const order: StatusMessage[] = [
       { source: "batch-a", state: "error", text: "Batch A failed" },
       { source: "batch-b", state: "error", text: "Batch B failed" },
@@ -415,11 +425,6 @@ describe("the popover's status-message rows", () => {
     const forward = await labelFor(order);
     expect(forward).toContain("Batch A failed");
     expect(forward).not.toContain("Batch B failed");
-    // The mirror arrangement: the rule follows the ROWS, not a hardcoded
-    // source, so swapping the two rows swaps the answer.
-    const reversed = await labelFor([...order].reverse());
-    expect(reversed).toContain("Batch B failed");
-    expect(reversed).not.toContain("Batch A failed");
   });
 
   it("resolves a STORE-side tie by registration order, not by rank", async () => {

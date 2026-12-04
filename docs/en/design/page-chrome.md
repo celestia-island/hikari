@@ -143,6 +143,13 @@ the band):
 - A payload that must be midpoint-centred under side content as well needs a
   band-layout change of its own, with measured evidence, rather than the
   `centre` slot.
+- The band has no width budget of its own: a payload wider than the space the
+  side bands leave is clipped inside the band — the row itself never
+  overflows. On a 320 px viewport with both side bands empty the centre band
+  is about 296 px of the row, so a longer filing line (a 338 px one, say)
+  loses its tail instead of pushing the light or the right cluster aside.
+  Keep a `centre` payload to one short atom, or give the band a wrap/scroll
+  contract as a separate slice.
 
 The slot is spelled `centre` to match `HkFaceShellFooterSlot.centre`; the
 CSS band keeps its own `center` spelling. Reading

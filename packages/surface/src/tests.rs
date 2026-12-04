@@ -994,10 +994,15 @@ const SOURCES: [&str; 4] = [
 /// This file's own source, so the barrel test can pin the hand-written
 /// writer tests by name (see the value-target loop in
 /// `barrel_reexports_every_generated_binding`).
+#[cfg(feature = "ts")]
 const TESTS_SOURCE: &str = include_str!("tests.rs");
 
-/// `PascalCase` → `snake_case`, mirroring how this file names the generator
-/// tests for each generated binding (`CatalogRevision` → `catalog_revision`).
+/// `PascalCase` → `snake_case`, this file's own convention for naming the
+/// hand writer test of a generated binding (`CatalogRevision` →
+/// `catalog_revision`). Note: ts-rs' own generated test names lowercase the
+/// type name without underscores — these hand writers are named by this
+/// helper, not by ts-rs.
+#[cfg(feature = "ts")]
 fn snake_case(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 8);
     for (index, ch) in name.chars().enumerate() {

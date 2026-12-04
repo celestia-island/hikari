@@ -1,0 +1,179 @@
+---
+title: RemoteInputDock Ancrage de saisie distante
+icon: gamepad-2
+component:
+  layer: layer3
+  order: 140
+  vue: HkRemoteInputDock
+---
+
+# RemoteInputDock Ancrage de saisie distante
+
+`HkRemoteInputDock` est le cadran de télécommande : un bouton flottant épinglé dans un coin au-dessus d'une surface de session distante qui s'étend en carte de contrôle d'entrée distante — une bascule de mode de pointeur (contact direct ou souris virtuelle), un pavé de boutons de maintien gauche / milieu / droit, des tapes molette haut et molette bas, et un slot pour les contrôles de vue propres à l'hôte.
+
+C'est la réponse téléphone-et-bureau à une seule interaction : maintenir un bouton du pavé d'un pouce pendant que l'autre travaille le canevas. L'ancrage ne possède aucun état de pointeur et aucun transport — elle rapporte les bits de bouton et les crans de molette dans un objet `actions` que fournit l'hôte, et c'est l'hôte qui décide de leur sens.
+
+- Recourez-y chaque fois que la surface sous l'ancrage est un écran distant piloté par une session : un bureau distant, une console de nœud, un panneau média avec un pointeur.
+- L'ancrage est une surface de contrôle, pas une session : rien ici n'ouvre de connexion ni ne rend une image.
+- Ce composant est **Vue uniquement** — la crate Rust n'a aucune surface d'entrée distante.
+
+## Importation
+
+```tsx
+import {
+  HkRemoteInputDock,
+  MASK_LEFT,
+  MASK_MIDDLE,
+  MASK_RIGHT,
+  type RemoteButtonActions,
+} from "@celestia-island/hikari";
+```
+
+`HkRemoteInputDock` prend trois props et un v-model :
+
+- `mode` (`"direct"` ou `"virtual"`, `"direct"` par défaut) est `v-model:mode` — le composant émet `update:mode` et ne le change jamais lui-même ;
+- `actions` (`RemoteButtonActions | null`, `null` par défaut) est la fermeture de transport de l'hôte. Quand elle est absente, le pavé se rend **désactivé** ;
+- `hidden` (`false` par défaut) cache tout le cadran, par exemple quand il n'y a aucune session vivante.
+
+Le slot par défaut, ce sont les contrôles de vue propres à l'hôte (ajuster / remplir, un verrouillage en paysage), rendus comme une rangée dans la carte sous le pavé.
+
+## Le contrat de transport
+
+`RemoteButtonActions` a exactement deux méthodes, et les deux sont délibérément naïves :
+
+- `setButtons(padHeldMask)` reçoit les **bits tenus par le pavé lui-même** — le masque absolu de ce que le pavé tient maintenant — à chaque transition. Ce n'est *pas* l'ensemble global des boutons pressés. Un hôte doit l'unir avec tout autre détenteur (l'état tenu propre à un pointeur virtuel, le maintien d'une autre surface) avant d'envoyer une image sur le fil ; le transmettre tel quel relâche le bit d'un détenteur cohabitant.
+- `wheel(units)` reçoit des crans verticaux à la position de pointeur courante de l'hôte ; positif défile vers le haut, en s'éloignant de l'opérateur.
+
+La convention de masque est le masque d'interface que parle déjà le canevas de la console de nœud : bit 0 gauche, bit 1 **milieu**, bit 2 droite — exportés comme `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`. Ce n'est délibérément *pas* le masque VNC (où le bit 1 est la droite) ; un hôte qui chevauche un transport de forme VNC remappe à sa propre frontière.
+
+```hikari tsx
+import { HkRemoteInputDock, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const wire = ref("idle");
+const actions: RemoteButtonActions = {
+  setButtons: (mask: number) => {
+    const held = [MASK_LEFT, MASK_MIDDLE, MASK_RIGHT].filter((bit) => (mask & bit) !== 0).length;
+    wire.value = `${held} button(s) held (mask ${mask})`;
+  },
+  wheel: (units: number) => { wire.value = `wheel ${units > 0 ? "up" : "down"}`; },
+};
+
+const surface: CSSProperties = { position: "relative", height: "280px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{wire.value}</p>
+    <HkRemoteInputDock actions={actions} />
+  </div>
+);
+```
+
+L'exemple peint une « surface de session » sombre et délibérément sans dimensions parce que l'ancre se positionne en `absolute` par rapport à son bloc conteneur : c'est la boîte en `position: relative` à laquelle elle s'ancre, et sans une telle boîte elle s'envolerait vers le plus proche ancêtre positionné.
+
+## Sémantique du maintien : le pavé, la molette et la fermeture
+
+Les trois boutons du pavé ne répondent qu'au pointeur : `pointerdown` presse, et `pointerup`, `pointerleave` et `pointercancel` relâchent tous. Chaque transition envoie le masque tenu courant du pavé par `setButtons`, si bien qu'un déplacement hors du bouton le relâche — le distant ne garde jamais un bouton verrouillé parce que le pointeur a quitté l'élément.
+
+Maintenir une touche du pavé garde la carte ouverte : la fermeture sur `pointerdown` extérieur **s'efface** tant qu'un bit du pavé est tenu. C'est le flux téléphone emblématique — un pouce maintient, l'autre travaille le canevas — et c'est pourquoi la fermeture n'est pas un simple gestionnaire de `click` extérieur.
+
+Chaque chemin de démontage force la relâche : Échap, le passage de `hidden` à vrai alors que la carte est ouverte, et le démontage mettent tous les bits tenus à zéro et envoient `setButtons(0)`. Un bouton retiré ne peut donc jamais laisser le distant verrouillé. L'objet `actions` qui disparaît en plein geste (une session perdue) relâche aussi, parce que le pavé désactivé avalerait sinon le `pointerup` qui termine le maintien.
+
+Les boutons de molette sont des clics ordinaires : `↑` envoie `wheel(1)` et `↓` envoie `wheel(-1)`.
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const live = ref(true);
+const log = ref<string[]>([]);
+const actions = ref<RemoteButtonActions | null>({
+  setButtons: (mask: number) => { log.value = [...log.value, `buttons ${mask}`]; },
+  wheel: (units: number) => { log.value = [...log.value, `wheel ${units}`]; },
+});
+
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <button type="button" style={{ margin: "12px" }} onClick={() => { live.value = !live.value; actions.value = live.value ? actions.value : null; }}>
+      {live.value ? "drop the session" : "restore the session"}
+    </button>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{log.value.join(" · ") || "nothing wired yet"}</p>
+    <HkRemoteInputDock actions={actions.value} />
+  </div>
+);
+```
+
+Perdre la session met `actions` à null ; le pavé passe en désactivé et tout maintien est relâché avec un `buttons 0` final dans le journal. C'est le chemin d'échec de session vivante, rendu visible.
+
+## Modes, le cadran caché et le slot d'hôte
+
+La bascule de mode est un vrai `radiogroup` : deux boutons avec `role="radio"`, `aria-checked`, un tabindex mobile (seul l'actif est une étape de tabulation) et une gestion des flèches — Gauche et Droite basculent entre les deux modes et appellent `update:mode`. Le composant ne stocke jamais le choix, donc le `v-model` de l'hôte est la vérité.
+
+`hidden` ne rend rien du tout (le composant renvoie `null`), et le basculer à vrai alors que la carte est ouverte ferme d'abord la carte — en relâchant chaque bit tenu et en désarmant les écouteurs de document, pour qu'un ancrage invisible ne puisse pas continuer d'avaler Échap pour toute l'application.
+
+Les écouteurs d'`Escape` et de `pointerdown` extérieur sont sur `document` en phase de **capture**, ce qui permet à l'ancrage de se fermer avant qu'un ancêtre modal ne réagisse ; Échap appelle `preventDefault` et `stopPropagation` tant que l'ancrage est ouverte et non cachée.
+
+Le slot par défaut se rend dans la rangée propre à la carte, sous le pavé — la place pour ajuster / remplir, un verrouillage en paysage ou tout autre contrôle de vue que la surface propriétaire ajoute.
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const mode = ref<"direct" | "virtual">("direct");
+const actions: RemoteButtonActions = { setButtons: () => {}, wheel: () => {} };
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>mode: {mode.value}</p>
+    <HkRemoteInputDock
+      actions={actions}
+      mode={mode.value}
+      onUpdate:mode={(next: "direct" | "virtual") => { mode.value = next; }}
+    >
+      <button type="button" style={{ fontSize: "12px" }}>Fit</button>
+    </HkRemoteInputDock>
+  </div>
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propriétés**
+
+| Nom | Type | Défaut | Obligatoire |
+| --- | --- | --- | --- |
+| `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
+| `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
+| `hidden` | `Boolean` | `false` | — |
+
+**Événements**
+
+| Événement | Argument |
+| --- | --- |
+| `update:mode` | <code>"direct" &#124; "virtual"</code> |
+
+<!-- api:end -->
+
+## Accessibilité
+
+- Le cadran est un `<button>` avec `aria-expanded` et le nom accessible « Remote input ». Les boutons de mode ne portent que `aria-checked` (le contrat `role="radio"`), donc le nom du mode choisi atteint les technologies d'assistance par le radiogroup (« Pointer mode »), pas par une ligne de statut séparée.
+- Le radiogroup de mode annonce un comportement aux flèches Gauche / Droite mais n'implémente ni Début / Fin ni de gestion de touche au-delà de la bascule ; les deux touches se contentent de basculer le mode courant.
+- Les boutons du pavé ne répondent **qu'au pointeur** : ils réagissent à `pointerdown` / `pointerup`, pas à un `click` ni à une pression clavier. Un utilisateur au clavier peut les focaliser (ce sont de vrais boutons) mais l'activation ne fait rien, ce qui est une limite honnête d'un geste de maintien plutôt qu'un oubli. Les boutons de molette, en revanche, sont des gestionnaires `onClick` ordinaires et fonctionnent au clavier.
+- Le pavé et le groupe de mode sont deux `group` libellés dans la carte, si bien que la carte annonce « Remote input controls » et ses deux groupes avec leurs propres noms.
+- Quand `actions` est absent, les boutons du pavé sont `disabled`, ce qui les retire de l'ordre de tabulation et les annonce comme indisponibles — l'ancrage n'a pas seulement l'air inerte.
+- Échap ferme la carte et appelle `preventDefault` + `stopPropagation` tant que l'écouteur d'arrière-plan est armé ; une ancre cachée n'avale rien. Le chemin de focus est celui du navigateur par défaut : rien n'est piégé et rien n'est restauré.
+- L'ancrage est en `position: absolute` avec un z-index de 3, au-dessus de la surface de session et au-dessus du curseur virtuel — c'est de l'habillage par-dessus la surface, donc elle prend les événements de pointeur qui, sinon, piloteraient la session sous sa propre zone.
+
+## Composants associés
+
+- [DockBar](./dock-bar.md) — la barre d'outils flottante générale d'une surface de session, quand les contrôles ne sont pas un pavé d'entrée distante.
+- [Fab](./fab.md) — la grammaire de bouton d'action flottant que suit le cadran de cette ancre.

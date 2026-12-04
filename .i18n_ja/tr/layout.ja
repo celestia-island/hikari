@@ -1,0 +1,29 @@
+#T Layout レイアウト
+#t インポート
+#t フレーム（Layout、Header、Aside、Footer）
+#t Header と Aside
+#t Content と Footer
+#t アクセシビリティ
+#t 関連コンポーネント
+#h `Layout` は Rust 専用のアプリケーション骨格です。固定の背景、全幅のヘッダー、アサイドとスクロールするメイン領域を収める本体行、そして全幅のフッターを備えます。これが配置する 4 つの部品——`Header`、`Aside`、`Content`、`Footer`——には専用のページがありません。このページはそれらを、それを並べるフレームと一緒に文書化します。
+#h このページは**レガシー移行面**を文書化しています。`Layout` はコンポーネントページが存在する前に Rust クレートで固まり、`packages/vue/src` は `HkLayout` を出荷していないので、Vue の双子も共有スタイルシートのミラーもありません。その形は家のパターンではなく凍結されたものとして扱ってください。新しい作業では、ホスト自身のページ骨格（ページの実領域を囲む CSS グリッドか flex の殻）が `Layout` を置き換えます。コンポーネントは `100vh` の箱、64px ヘッダーにもかかわらず `calc(100vh - 60px)` の本体、そしてあらゆるツリーへの `Background` レイヤーをハードコードしており、すでにレイアウトを所有しているページと衝突します。そうした殻の中では `Header` / `Aside` / `Footer` は今も単体で使えます。
+#h - ページやキャンバスの上に浮かぶバーは [DockBar](./dock-bar.md) です。ページ骨格はホスト自身のマークアップです。
+#h - フレームの後は、中身は普通のセクションです。見出し付きのブロックには `Section`、隙間には `Space`、罫線には [Divider](./divider.md) を使います。
+#h - レスポンシブな列システムは [Grid](./grid.md) です。
+#h どれもプロップを直接受け取る通常の関数です。`Layout(LayoutProps { … })`、`Header(HeaderProps { … })` のように呼びます。`Layout` / `Header` / `Content` / `Aside` はインラインの引数リストで宣言されているので、それらの `*Props` 構造体は prelude から再エクスポートされません。ホストが型を名指す必要があるなら明示的にインポートしてください。`FooterProps` を宣言しているのは `Footer` だけで、それは prelude にあります。`Grid` / `Row` / `Col` も同じ分け方に従います（[Grid](./grid.md) を参照）。`rsx!` の中では、必須の `children` スロット以外のどのプロップも省略できます。`children` は 5 つどれにもデフォルトがありません（省略すると `` `children` is required but was not provided `` でパニックします）。これらの例では `children` を、`Layout`、`Header`、`Aside` ではこのマクロが受け付ける形である `children: Some(rsx! { … })` として、`Footer` と `Content` のブロックが取る素の `children: rsx! { … }` として書いています。`header`、`aside`、`right_content` は `Some(rsx! { … })` と書く `Option` スロットです。
+#h `Layout` は 3 つのスロットプロップと 1 つのデフォルトスロットを持ちます。`header` は上部に全幅で描画され、`aside` はサイドバーになって `hk-layout-has-sidebar` クラスを有効にし（メイン領域の脇の 260px の固定列）、`footer` は下部に全幅で描画され、子は `<main class="hk-layout-content">` を埋めます。これがフレームの唯一のスクロール領域です。`glassmorphism` と `background_color` は宣言されていますがシートはどちらも無視します。ルートは `transparent` で `hk-layout-light` が自前の背景を上書きするので、フレームの背後に塗られるのは、コンポーネントが常に最初に出す `Background` 要素だけです。
+#h フレームは `height: 100vh` と `overflow: hidden` なので、どこにマウントしてもビューポート全体を確保します。したがって文書の例の中では、ステージに箱詰めされるのではなくステージを埋めます。
+#h `Header` は粘着する上部バーです。高さ 64px、`top: 0` の `position: sticky`、`z-index: 100`、下部境界線付きで、`bordered: false` にすると透明バリアントへ切り替わります。子が先頭のまとまりで、`right_content` は反対側の端に固定される末尾の要素です。`show_menu_toggle` はハンバーガーを加えます。768px より上では `display: none` で、狭いビューポートでだけ到達可能になり、`on_menu_toggle` がそれに対するホストのハンドラです。
+#h `Aside` はサイドバーの列です。`width` は `sm` / `md` / `lg` のいずれか（シート自身の値では 200 / 260 / 320px ですが、`Layout` が並べる列には 260px をハードコードしています）、`variant` は `light`、それ以外は `dark` になり、`header` / `footer` はスクロールするコンテンツ領域を囲む任意の要素スロットです。`rtl` はこのインスタンスのためにテーマのレイアウト方向を上書きします。2 つのプロップは宣言だけで不活性です。`collapsible` と `initial_open` はローカルの `use_signal` を初期化しますが、シート内のどの規則もそれを読まないので、ドロワーがパネルの周りで実際に閉じることはありません。折りたたみが要るホストは自前の側で持ちます。
+#h `Content` はメイン領域のラッパーです。`background_color` は `var(--hi-background, #f5f5f5)` にデフォルトし、`padding` は文字列 `"p-6 lg:p-10"` にデフォルトします。コンポーネントはこれをそのまま `style="padding: …"` に書くので、このデフォルトは CSS 値としてのパディング宣言でしか機能しません。意図された内側の余白が欲しいホストは実際の長さを渡してください。`scrollable`（デフォルト）は `overflow-y-auto` を加えます。
+#h `Footer` は上部境界線付きの、中央揃えで 24px パディングの帯で、子が唯一の中身です。`Header` と `Aside` はフレームの本体行の中にあり、`Content` はメイン領域がフレーム自身の `<main>` でないときに手を伸ばすラッパーです。
+#h - フレームは本物の `header`、`main`、`footer` 要素を描画するので、支援技術はタグ名から `banner` と `contentinfo` のランドマークを得ます。ただしフレームがページの最上位レイアウトである場合だけです。別の article / section の中に入れ子にすると、それらはスコープ付きのランドマークになります。
+#h - `Aside` は素の `<aside>` を描画し、これは名前を付けたときだけ complementary ランドマークになります。ヘッダースロットに本物の見出し（`h2`）を与えてください。そうすればランドマークや見出しのジャンプでその列を飛ばせます。
+#h - スクロール領域は `<main class="hk-layout-content">` です。キーボードユーザーがそこに届くのは、フォーカスされたときのフォーカス可能なスクロールボックスとしてだけなので、領域自体を停止点として当てにせず、フォーカスされた内容をその中に保ってください。
+#h - `Header` が出せるメニューのトグルは `aria-label="Toggle menu"` をハードコードしていて、768px より上では CSS で隠されます。`on_menu_toggle` をドロワーに向けるのは、そのドロワーが存在する間だけボタンを正直に保ちます。
+#h - `Layout` はあらゆるツリーに `Background` 要素を塗り、それにテキストを与えません。装飾であって、名前を持ちません。
+#h - [DockBar](./dock-bar.md) — フレームの中ではなく、ページやキャンバスの上に住むドックのための浮かぶバー。
+#h - [Grid](./grid.md) — ホストが自前の骨格を組むのに使える列システム。
+#h - `Section` — 見出し付きのコンテンツブロック。隙間には `Spacer` を使います。
+#h - `Container` — ページ内容のためのレスポンシブな最大幅ラッパー。
+#h - [Divider](./divider.md) — 手組みの骨格の領域間の罫線。

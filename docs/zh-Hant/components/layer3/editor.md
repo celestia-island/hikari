@@ -26,7 +26,7 @@ rsx! {
 }
 ```
 
-## RichTextEditor 富文本編輯器
+## RichTextEditor 富文字編輯器
 
 ```hikari
 rsx! {

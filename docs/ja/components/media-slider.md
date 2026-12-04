@@ -1,0 +1,193 @@
+---
+title: MediaSlider メディアスライダー
+icon: audio-lines
+component:
+  layer: layer3
+  order: 622
+  vue: HkMediaSlider
+  rust: MediaSlider
+  parent: media-player
+---
+
+# MediaSlider
+
+- 値が時刻上の位置やレベルであり、視覚的な文法をプレーヤーに合わせたいときは、これを直接使ってください。サーバー側のストリームカーソルの上に重ねるスクラバー、固定比率でのプレビュー、読み取り専用の塗りなどです。
+- フォームのラベルとキーボードの矢印操作を備えた汎用の数値スライダーには、ライブラリ独自のスライダーがあります。このトラックはメディア向けに調整されています。ラベルの行も目盛りもなく、12px のつまみを中心としたレールのジオメトリを持ちます。
+- これを組み立てるバーは [MediaControlBar](./media-control-bar.md) で、音声プレーヤーの上に載るビジュアライザーは [MediaVisualizer](./media-visualizer.md) です。
+
+## インポート
+
+```tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+```
+
+```rust
+use hikari_components::*;          // MediaSlider, MediaSliderSize
+use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
+```
+
+Vue では `ratio` が必須で、`buffered`、`disabled`、`ariaLabel`、`size` は任意です。Rust の形式はプレーンな関数 `MediaSlider(MediaSliderProps { … })` で、`size` は `MediaSliderSize::{Md, Sm}`（md がデフォルト）、`ratio` のデフォルトは `0.0` です。Rust のプロップはすべて引数なしで構築できなければならないからです。
+
+## レールと 2 つの塗り
+
+描画可能なレールは両端がつまみの半径だけ内側に寄ります（6px です。つまみはどのサイズでも 12px だからです）。インラインの `--hk-media-slider-rail-inset` 変数を通じて行われます。これによって 0 や 1 にあるつまみがレールからはみ出さず**レールの端の上**に静止し、塗りもレールの縁で平らに始まります。細くて彩度の高いバーの丸い端は、尖ったペン先に見えてしまうからです。
+
+塗りとバッファのレーンは `calc(F% - Npx)` として、つまみは `calc(F% ± Npx)` として描画されます。`inset + (100% - 2·inset)·f` の線形な展開で、レイアウトの読み取りなしにジオメトリを正確に保ちます。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", width: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkMediaSlider ratio={0.42} buffered={0.6} ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.42} ariaLabel="Seek" />
+    <HkMediaSlider ratio={1} ariaLabel="Seek" />
+    <HkMediaSlider ratio={0} ariaLabel="Seek" />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:24px;width:420px",
+        MediaSlider { ratio: 0.42, buffered: 0.6, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.42, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 1.0, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.0, aria_label: Some("Seek".to_string()) }
+    }
+}
+```
+
+上の 4 つのトラックは両端と中間の 1 点を表します。バッファ済みかつ再生済み、再生済みのみ、終端で静止、先端で静止です。レンダリング時にクランプは行われません。Vue は `ratio * 100`% をそのまま描画し、クランプはポインタ経路とそれを所有するプレーヤーに任せます。そのため `0..1` の範囲外の比率は、このコンポーネントではなく呼び出し側が直す必要があります。
+
+## サイズ、無効化、アクセシブルな値
+
+`size` は `"md"`（シークバーの高さ）または `"sm"`（ボリュームラダーの高さ）で、ルートの `data-size` として現れ、残りはスタイルシートが行います。`disabled` は `is-disabled` を加え、すべてのポインタハンドラーを不活性にします。`ariaLabel` はトラックを名付け（バーは「Seek」または「Volume」を渡します）、値は常にパーセントとして公開されます。`aria-valuenow` は `aria-valuemin="0"` と `aria-valuemax="100"` の間の `Math.round(ratio * 100)` です。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", width: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkMediaSlider ratio={0.35} size="md" ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.35} size="sm" ariaLabel="Volume" />
+    <HkMediaSlider ratio={0.35} disabled ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.5} ariaLabel="Stream position" />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:24px;width:420px",
+        MediaSlider { ratio: 0.35, size: MediaSliderSize::Md, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.35, size: MediaSliderSize::Sm, aria_label: Some("Volume".to_string()) }
+        MediaSlider { ratio: 0.35, disabled: true, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.5, instance_key: "stream-position".to_string(), aria_label: Some("Stream position".to_string()) }
+    }
+}
+```
+
+`[D]` Rust のトラックは Vue にはないプロップを 1 つ加えます。`instance_key` はドラッグをモジュールレベルのセットに登録するので、1 つのページ上の 2 つのスライダーがドラッグを共有することはありません。シークのドラッグがボリュームバーの上を滑っても、ボリュームの比率を emit してはいけないからです。Vue では各インスタンスがクロージャの中に独自のフラグを持つため、これは不要です。
+
+## ドラッグと、ポインタが行ける場所
+
+Vue は押下時にポインタをキャプチャし、`window` 上で `pointermove` / `pointerup` / `pointercancel` を追跡するので、トラックを離れるドラッグもリリースまで emit し続けます。ミラーはルートに**マウス**ファミリー（`mousedown` / `mousemove` / `mouseup`）をバインドします。そちらのコンポーネントは window のリスナーを所有できないからです。その結果は隠さずに明記します。トラックを離れるドラッグはポインタが戻るまで emit を止め、トラック外でのリリースはボタンの状態から復帰し（`buttons == 0` でドラッグが終わります）、タッチスクリーンでは `mousemove` のシーケンスが発生しないため**タッチでのドラッグは使えません**。タップは引き続きシークできます。
+
+得られる比率は、要素の幅の比率ではなく、計測されたレールから計算されます。Vue では `ratioFrom(clientX)`、Rust では `media_slider_ratio_from_pointer` で、どちらも `0..1` にクランプし、退化したレールに対しては位置を捏造せず現在値（Vue）または何も返さない（Rust）のどちらかになります。
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+import { ref } from "vue";
+
+const wrap: CSSProperties = { display: "grid", gap: "12px", width: "420px" };
+const position = ref(0.25);
+
+export default () => (
+  <div style={wrap}>
+    <HkMediaSlider
+      ratio={position.value}
+      buffered={0.8}
+      ariaLabel="Stream position"
+      onUpdate:ratio={(ratio: number) => { position.value = ratio; }}
+    />
+    <p style={{ margin: 0, fontSize: "13px" }}>{Math.round(position.value * 100)}%</p>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;width:420px",
+        MediaSlider {
+            instance_key: "stream-position".to_string(),
+            ratio: 0.25,
+            buffered: 0.8,
+            aria_label: Some("Stream position".to_string()),
+            on_update_ratio: Some(event_handler(move |ratio: f64| { let _ = ratio; })),
+        }
+        p { style: "margin:0;font-size:13px", "25%" }
+    }
+}
+```
+
+`update:ratio` は押下そのもので発火し、その後はドラッグ中に継続的に発火するので、ホストはライブにスクラブできます。`ratio` はどちらの形式でも制御されます。スライダーが自分の塗りを動かすことはなく、比率を報告してホストがそれを書き戻します。Rust の組の上の `on_update_ratio` がインタラクションの契約のすべてであるのも、これが理由です。
+
+**スナップショットの制約。** Rust のフェンスは渡された比率の静止フレームを描画して何も実行しません。上の組の `on_update_ratio` クロージャーは決して呼ばれず、スナップショットは進行中のドラッグを表示できません。
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `ratio` | `Number` | — | ✓ |
+| `buffered` | `Number` | `0` | — |
+| `disabled` | `Boolean` | `false` | — |
+| `ariaLabel` | `String` | `undefined` | — |
+| `size` | <code>String as () =&gt; "md" &#124; "sm"</code> | `"md"` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `update:ratio` | `number` |
+
+### Rust
+
+**プロップ** — `MediaSlider`
+
+| プロップ | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
+| `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
+| `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `disabled` | `bool` | `false` | — |
+| `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
+| `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
+| `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
+| `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+
+<!-- api:end -->
+
+## アクセシビリティ
+
+- ルートは `role="slider"` で、`aria-valuemin="0"`、`aria-valuemax="100"`、比率から導かれた `aria-valuenow` を持ち、`ariaLabel` が渡されればそれで名付けられ、そうでなければ名前を持ちません。ラベルは必ず渡してください。
+- `tabindex` はどちらの形式でも `-1` です。トラックはポインタ用のサーフェスであり、Tab の停止点では**なく**、矢印キーによるステップもありません。キーボードユーザーは、それを所有するバーのボタンか、ホスト自身のコントロールを通じて同じ意図に到達します。
+- `disabled` は `is-disabled` クラスと不活性なハンドラーで表現されます。`div` にはネイティブの無効状態がなく、コンポーネントは `aria-disabled` も設定しないため、スクリーンリーダーはトラックを有効として聞きます。トラックを無効にするホストは、その隣で理由も説明してください。
+- バッファのレーンは装飾です。テキストもロールもアクセシブル名も持たないので、スクリーンリーダーが聞くのは再生位置だけです。それはユーザーが操作する位置そのものです。
+- つまみはスタイルシートが描画する `aria-hidden` の装飾です。ユーザーが聞く値は、ピクセルのジオメトリではなく `aria-valuenow` のパーセントです。
+
+## 関連コンポーネント
+
+- [MediaControlBar](./media-control-bar.md) — このトラックをシークバーとして、またボリュームラダーとして 2 回マウントするトランスポートです。

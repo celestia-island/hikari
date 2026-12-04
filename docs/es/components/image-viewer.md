@@ -1,0 +1,236 @@
+---
+title: ImageViewer Visor de imagen
+icon: scan-eye
+component:
+  layer: layer3
+  order: 630
+  vue: HkImageViewer
+  rust: ImageViewer
+---
+
+# ImageViewer Visor de imagen
+
+- el cromo de visión general y zoom es [Minimap](./minimap.md), montado bajo el lienzo en cuanto la imagen ha cargado y cambiado a su forma solo de barra de herramientas mientras la vista está en ajuste;
+- el modelo de cámara en sí (ajuste, suelo de zoom, fijado del desplazamiento, cursor) es el contrato que comparten ambos lados, y el espejo de Rust lo exporta como funciones puras;
+- [HkImageLightbox](./image-lightbox.md) aloja este visor para el caso de ventana completa, y [HkImagePreview](./image-preview.md) es el mosaico que abre uno.
+
+- Recurra a él cuando importen los píxeles y el contenedor sea más pequeño que la imagen: una captura, un escaneo, un diagrama, una foto que haya que inspeccionar.
+- Para una imagen que simplemente forma parte de la disposición, un `<img>` es el elemento correcto; el visor se gana el sitio con el zoom y el desplazamiento.
+- Arrancar un visor cuesta el casco: mediciones, gestos, un minimapa. Una cuadrícula de miniaturas no debería montar uno por celda.
+
+## Importación
+
+```tsx
+import { HkImageViewer } from "@celestia-island/hikari";
+```
+
+```rust
+use hikari_components::*;          // ImageViewer, image_viewer_fit_scale, image_viewer_center_pan
+use hikari_components::prelude::*; // ImageViewerProps, rsx!, VNode
+```
+
+Vue requiere `src`; `alt` vale `""` por defecto. La forma en Rust es una función simple, `ImageViewer(ImageViewerProps { … })` y, a diferencia de la mayoría de espejos, toma toda la cámara como props, porque no posee estado.
+
+## La cámara: ajuste, zoom y desplazamiento
+
+`fit = min(1, cw / iw, ch / ih)` —nunca un aumento— es a la vez el zoom de reposo y el suelo de zoom; `MAX_ZOOM` (8) es el techo. El desplazamiento se fija de modo que una imagen dibujada más grande que la ventana nunca pueda exponer un hueco (puede moverse entre `viewport - drawn` y `0`), mientras una que cabe se centra. El estado de reposo es ese ajuste centrado, y la colocación inicial de ajuste y centrado nunca anima: el deslizamiento de la transformación se queda desarmado hasta que se ha confirmado cada colocación impulsada por la carga.
+
+Los gestos propios de Vue: la rueda hace zoom sobre el cursor, un doble clic salta entre el ajuste y `min(MAX_ZOOM, fit * 3)`, arrastrar desplaza, y un pellizco táctil de dos dedos hace zoom sobre el punto medio. Todos ellos escriben los mismos tres números de cámara.
+
+```hikari tsx
+import { HkImageViewer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", width: "520px" };
+
+export default () => (
+  <div style={column}>
+    <div style={{ width: "520px", height: "320px" }}>
+      <HkImageViewer src="https://example.com/screenshot.png" alt="Build dashboard" />
+    </div>
+    <div style={{ width: "260px", height: "160px" }}>
+      <HkImageViewer src="https://example.com/scan.png" alt="Scanned page" />
+    </div>
+  </div>
+);
+```
+
+```hikari rust
+let fit = image_viewer_fit_scale(1600.0, 900.0, 520.0, 320.0, 0);
+rsx! {
+    div { style: "display:grid;gap:24px;width:520px",
+        ImageViewer {
+            src: "https://example.com/screenshot.png".to_string(),
+            alt: "Build dashboard".to_string(),
+            content_width: 1600.0,
+            content_height: 900.0,
+            viewport_width: 520.0,
+            viewport_height: 320.0,
+            loading: false,
+            style: "width:520px;height:320px".to_string(),
+        }
+        ImageViewer {
+            src: "https://example.com/scan.png".to_string(),
+            alt: "Scanned page".to_string(),
+            content_width: 1600.0,
+            content_height: 900.0,
+            viewport_width: 260.0,
+            viewport_height: 160.0,
+            loading: false,
+            style: "width:260px;height:160px".to_string(),
+        }
+    }
+}
+```
+
+`[D]` El espejo toma la cámara como props porque no posee estado: `scale` es un `Option<f64>` donde `None` (el predeterminado) significa «la cámara en reposo de Vue» (la escala de ajuste) y `Some(zoom)` es una petición explícita, fijada a `[fit, 8]` en tiempo de renderizado. `loading` es el `loaded` de Vue **invertido**, porque una prop de Rust no puede valer `true` por defecto sin mentir sobre el primer renderizado: `loading: true` (el predeterminado) es el estado inicial de Vue. Las cajas de ventana y de contenido también son props: Vue mide `clientWidth` y `naturalWidth`, que un componente no puede hacer en ese host, y un cero en cualquiera de los dos lados significa tamaño desconocido.
+
+## Cargar, cursores y rotación
+
+El `<img>` se monta de inmediato y lleva `.is-loading` hasta que se dispara su propio `load`; mientras tanto hay un indicador encima. El cursor en línea de la región de imagen se deriva, no se estiliza a mano: `zoom-in` en ajuste, `grab` una vez ampliado, `grabbing` mientras se arrastra. El texto `alt` se reenvía tal cual, así que un visor sobre una galería da a cada fotograma su propia descripción.
+
+```hikari tsx
+import { HkImageViewer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { width: "400px", height: "300px" };
+
+export default () => (
+  <div style={frame}>
+    <HkImageViewer src="https://example.com/diagram.svg" alt="Deployment topology" />
+  </div>
+);
+```
+
+```hikari rust
+let fit = image_viewer_fit_scale(2400.0, 1200.0, 400.0, 300.0, 0);
+let zoomed = image_viewer_clamp_scale(fit * 2.0, fit);
+let (pan_x, pan_y) = image_viewer_clamp_pan(
+    2400.0 * zoomed,
+    1200.0 * zoomed,
+    400.0,
+    300.0,
+    0.0,
+    0.0,
+);
+rsx! {
+    ImageViewer {
+        src: "https://example.com/diagram.svg".to_string(),
+        alt: "Deployment topology".to_string(),
+        content_width: 2400.0,
+        content_height: 1200.0,
+        viewport_width: 400.0,
+        viewport_height: 300.0,
+        scale: Some(zoomed),
+        offset_x: pan_x,
+        offset_y: pan_y,
+        loading: false,
+        style: "width:400px;height:300px".to_string(),
+    }
+}
+```
+
+El par de Rust calcula la cámara como lo harían `setZoom` + `clampPan`, así que el fotograma muestra una vista a 2× anclada en la esquina ya fijada en lugar de un desplazamiento arbitrario. `rotation_turns` es una extensión del lado de Rust: `0` (el predeterminado) produce la cadena de transformación de Vue byte a byte, y un cuarto de vuelta distinto de cero gira la imagen dibujada **y** la caja de ajuste y desplazamiento con ella, que es lo que necesita una foto con etiqueta EXIF o un cambio de orientación. Vue no tiene prop de rotación.
+
+## Controles del host y el minimapa
+
+En Vue el visor renderiza [Minimap](./minimap.md) bajo el lienzo en cuanto la imagen ha cargado, le pasa la cámara y los límites del contenido, y pone el mapa en modo solo de barra de herramientas mientras la vista está en ajuste: en ajuste el rectángulo de la ventana no dice nada que merezca dibujarse, pero el cromo de zoom debe seguir siendo alcanzable.
+
+El espejo de Rust no compone el minimapa él mismo (ese cableado es de Vue, y lee el contenedor con mediciones en vivo que un componente sin estado no puede tomar), así que expone en su lugar un slot `controls`: el host monta ahí el navegador que quiera. La matemática de cámara que el host necesita se exporta —`image_viewer_wheel_scale`, `image_viewer_anchor_pan`, `image_viewer_double_click_target`, `image_viewer_transform`— para que un host pueda implementar los gestos y devolver números.
+
+```hikari tsx
+import { HkImageViewer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { width: "520px", height: "360px" };
+
+export default () => (
+  <div style={frame}>
+    <HkImageViewer src="https://example.com/blueprint.png" alt="Floor plan" />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    ImageViewer {
+        src: "https://example.com/blueprint.png".to_string(),
+        alt: "Floor plan".to_string(),
+        content_width: 1920.0,
+        content_height: 1080.0,
+        viewport_width: 520.0,
+        viewport_height: 360.0,
+        loading: false,
+        style: "width:520px;height:360px".to_string(),
+        controls: Some(rsx! {
+            Minimap {
+                zoom_percent: 100.0,
+                toolbar_only: true,
+                show_reset: true,
+            }
+        }),
+    }
+}
+```
+
+El par de Rust monta el espejo de **[Minimap](./minimap.md)** en el slot `controls` —el único navegador que sí tiene gemelo en Rust—, que es exactamente lo que haría un host para reproducir la composición de Vue. `[D]` El manejo de puntero difiere en un punto que conviene conocer: el espejo vincula la cadena real `pointerdown` / `pointermove` / `pointerup` / `pointercancel` y reenvía el evento tipado, pero una suelta **fuera** del lienzo no tiene `pointerup` ahí (no hay captura del lado del componente), así que se recupera del primer `pointermove` que informe `buttons == 0`, y solo mientras el host mantenga `dragging: true`, que es el contrato que hace posible esa recuperación.
+
+**Límite de instantánea.** Un fence de Rust renderiza la cámara fija que se le ha dado: el `<img>` está presente con su transformación y su cursor, el indicador falta cuando `loading: false`, y ningún manejador de gesto corre nunca en la instantánea.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `src` | `String` | — | ✓ |
+| `alt` | `String` | `""` | — |
+
+### Rust
+
+**Propiedades** — `ImageViewer`
+
+| Propiedad | Tipo | Predeterminado | Descripción |
+| --- | --- | --- | --- |
+| `src` | `String` | `""` | Image URL (Vue: `src`, required there; Rust props must be `Default`-constructible, so an empty string is the "unset" value). |
+| `alt` | `String` | `""` | Alternate text (Vue default `""`). |
+| `scale` | `Option<f64>` | `None` | Camera zoom (Vue's `zoom`). |
+| `offset_x` | `f64` | `0.0` | Camera pan X in container px (Vue's `panX`), clamped at render time. |
+| `offset_y` | `f64` | `0.0` | Camera pan Y in container px (Vue's `panY`), clamped at render time. |
+| `rotation_turns` | `u8` | `0` | Quarter turns of host-side rotation (&#91;D&#93; extension; `0` = Vue). |
+| `loading` | `bool` | `true` | Vue's `!loaded`: render the spinner, fade the image in and report "not zoomed" while the load is pending. |
+| `animatable` | `bool` | `false` | Vue's `.is-animatable`: arm the transform glide (see the header &#91;D&#93;). |
+| `dragging` | `bool` | `false` | Vue's `dragging` flag. |
+| `content_width` | `f64` | `0.0` | Natural image width in px (Vue: `naturalWidth`). |
+| `content_height` | `f64` | `0.0` | Natural image height in px (Vue: `naturalHeight`). |
+| `viewport_width` | `f64` | `0.0` | Container width in px (Vue: `clientWidth`). |
+| `viewport_height` | `f64` | `0.0` | Container height in px (Vue: `clientHeight`). |
+| `class` | `String` | `""` | Host class appended after `hk-image-viewer`. |
+| `style` | `String` | `""` | Host style attribute (Vue attribute fallthrough; omitted when empty). |
+| `controls` | `Option<Element>` | `None` | Host control surface (&#91;D&#93; stand-in for Vue's `HkMinimap`), rendered inside the canvas once the load has settled. |
+| `on_load` | `Option<EventHandler<()>>` | `None` | The image finished loading (Vue's `load` handler) — the host flips `loading` from here. |
+| `on_error` | `Option<EventHandler<()>>` | `None` | The image failed (Vue surfaces no error UI; see the header). |
+| `on_wheel` | `Option<EventHandler<WheelEvent>>` | `None` | Wheel pass-through (Vue: `passive:false` + `preventDefault` + zoom). |
+| `on_pointer_down` | `Option<EventHandler<PointerEvent>>` | `None` | Pointerdown pass-through (Vue: registers the pointer + captures it). |
+| `on_pointer_move` | `Option<EventHandler<PointerEvent>>` | `None` | Pointermove pass-through (Vue: panned / pinch frames). |
+| `on_pointer_up` | `Option<EventHandler<PointerEvent>>` | `None` | Pointerup pass-through (Vue: retires the pointer). |
+| `on_pointer_cancel` | `Option<EventHandler<PointerEvent>>` | `None` | Pointercancel pass-through (Vue: retires the pointer). |
+| `on_lost_pointer_capture` | `Option<EventHandler<PointerEvent>>` | `None` | Capture-loss pass-through. |
+| `on_double_click` | `Option<EventHandler<MouseEvent>>` | `None` | Double-click pass-through (Vue: `setZoom` to `image_viewer_double_click_target`, anchored at the pointer). |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- El `<img>` lleva `alt` tal cual, así que el contenido accesible del visor es exactamente la descripción que escribió el host: un `alt` vacío lo hace decorativo, que es la decisión correcta dentro de un lightbox que ya nombra la imagen en otro sitio.
+- El lienzo no es enfocable y los gestos los impulsa el puntero: un usuario de teclado no puede desplazarlo ni hacer zoom. Los botones del minimapa ([Minimap](./minimap.md)) son la vía de zoom alcanzable con teclado, y un host que necesite desplazamiento por teclado tiene que añadir sus propios controles.
+- El indicador de carga no tiene etiqueta de texto; que la imagen se anuncie todavía sin píxeles es el estado honesto, y un error tampoco se renderiza como superficie distinta: el manejador `error` informa del fallo y el host decide qué mostrar.
+- El cursor derivado es solo un recurso visual (nunca pasa a ser el nombre accesible de nada), así que nada del gesto cambia lo que lee un lector de pantalla.
+- El zoom se expresa visualmente y en la lectura de porcentaje del minimapa; no hay `aria-valuenow` en el lienzo mismo, así que un usuario de lector de pantalla aprende el nivel de zoom por la etiqueta del navegador, no por la imagen.
+
+## Componentes relacionados
+
+- [Minimap](./minimap.md) — el cromo de visión general y zoom que este visor monta bajo su lienzo, y el único camino de zoom accesible con teclado.

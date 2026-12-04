@@ -1,0 +1,116 @@
+---
+title: SolarLocationEditor Editor de ubicación solar
+icon: sunrise
+component:
+  layer: layer3
+  order: 655
+  parent: theme-toggle
+  vue: HkSolarLocationEditor
+---
+
+# SolarLocationEditor Editor de ubicación solar
+
+`HkSolarLocationEditor` es el modal de estrategia de ubicación diurna, extraído del cuerpo de [SolarLocationSetting](./solar-location-setting.md) para que cualquier host pueda abrirlo desde su propio recurso. Pertenece al compuesto del conmutador de tema: la opción automática del panel y la tarjeta de ajustes terminan ambas aquí.
+
+El modal redacta una estrategia —una franja segmentada Reloj / Globo / Marcador de mapa—, enuncia el principio de esa estrategia en una línea bajo la franja y, para los dos peldaños no manuales, lo sigue con una lectura de valor detectado. Aceptar aplica el borrador, refresca el reloj del tema, cierra y dispara `applied`.
+
+Esta página es **solo de Vue**: `packages/components/src` no declara ningún `#[component] pub fn SolarLocationEditor`, así que no hay instantánea de Rust para esta superficie. El crate de Rust pliega el mismo modal en su espejo [SolarLocationSetting](./solar-location-setting.md) como estado de esa tarjeta, y recibe la lectura como una prop terminada en lugar de derivarla. Todo ejemplo de abajo es por lo tanto un fence TSX.
+
+### Cuándo usarlo
+
+- Ábralo desde la opción automática del panel (`solarEditor` en [ThemePanelContent](./theme-panel-content.md)) o desde el botón Editar de la tarjeta ([SolarLocationSetting](./solar-location-setting.md)); móntelo directamente cuando ninguno de los dos puntos de entrada encaje.
+- A diferencia de la tarjeta, el editor **no lleva puerta de modo automático**: decidir si el recurso se ve gris o se oculta es cosa del host, porque este componente es la superficie de edición misma.
+
+## Importación
+
+```tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+```
+
+```rust
+// No Rust counterpart: `packages/components/src` declares no
+// `#[component] pub fn SolarLocationEditor`. See the crate's
+// `theme::SolarLocationSetting` for the folded equivalent.
+```
+
+El nombre de exportación visible es `HkSolarLocationEditor`, y el barrel también lo escribe `HSolarLocationEditor`. `modelValue` gobierna el estado abierto; `update:modelValue` informa de un cierre por cualquier vía, y `applied` transporta la estrategia confirmada.
+
+## La franja de estrategia y la línea de principio
+
+La franja es el `HkTabs` segmentado en modo bloque, con tres opciones: timezone (glifo de reloj), ip (glifo de globo) y manual (glifo de marcador de mapa). Seleccionar una cambia solo el **borrador**: nada se aplica hasta Aceptar. La línea de principio bajo la franja cambia con el borrador, así que el modal siempre dice qué haría la estrategia seleccionada y no qué hace ya la estrategia actual.
+
+Todo el modal es una ventana de ancho `sm` titulada «Daylight location», con un pie Cancelar / Aplicar. Cancelar cierra sin aplicar y descarta el borrador; la siguiente apertura lo vuelve a sembrar.
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
+);
+```
+
+## La lectura del valor detectado
+
+Para el peldaño **timezone** la lectura muestra el id de zona del dispositivo y, cuando el desplazamiento estándar en horas enteras de la zona es uno de los 24 sectores de la rueda, el nombre traducido de la banda y sus ciudades de ejemplo; las zonas fuera de esa rueda —zonas de media hora como `Asia/Kolkata`, o zonas de hora entera como `Pacific/Apia` en +13— recurren al desplazamiento UTC exacto (`UTC+05:30`, `UTC`) en lugar de etiquetarse como la banda más cercana. Esa reserva es una decisión deliberada de corrección, no un recorte.
+
+Para el peldaño **ip** el modal sondea el motor al entrar en la pestaña e informa solo de los campos que la consulta devolvió realmente: IP, sistema autónomo, organización, una cadena de regiones y la zona horaria de la IP. Un **primer** sondeo fallido muestra la línea de fallo; un **refresco** fallido conserva los últimos valores conocidos y lo dice, en lugar de contradecirlos. Mientras un sondeo está en curso la fila muestra un indicador compacto y la frase pendiente viaja en un nodo visualmente oculto, así que la región sigue anunciando lo que ocurre sin que el texto parpadee.
+
+Todo valor es una insignia de copia: haga clic para copiar, el hover lo dice. Los ids técnicos (ids de zona, IPs, ASN) usan la tipografía monoespaciada; los valores de prosa largos (listas de ciudades, cadenas de regiones) se renderizan como chip con ajuste suave en lugar de píldora.
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
+);
+```
+
+## El panel manual: globo y hemisferio
+
+El peldaño manual sustituye la lectura por el selector de globo IANA —24 cuñas iguales de sector horario sobre una esfera de placas continentales sin bordes y en rotación, con una lectura siempre visible en el centro superior— más un grupo segmentado explícito de hemisferio. El globo carga de forma diferida: el globo de Three.js y su tablero solo entran en el grafo del bundle cuando un host abre realmente el panel manual.
+
+**El hemisferio nunca se infiere de la zona.** Elegir una zona mueve solo la zona; el hemisferio sigue siendo la elección explícita del usuario, que por defecto toma el valor norte. Bajo el par hay una línea de coordenadas resueltas calculada por el mismo resolvedor que el motor alimenta al reloj solar, así que la latitud y la longitud que se leen aquí son los números que mueven el tema.
+
+Aplicar llama al motor en un orden fijo: la ubicación manual se guarda solo para el peldaño manual, luego se establece la estrategia, luego `refreshThemeClock()` vuelve a resolver, luego el modal se cierra y se dispara `applied`. Los setters descartan la memo del motor pero no vuelven a resolver por sí mismos, y por eso el refresco explícito forma parte del componente y no es tarea del host.
+
+```hikari tsx
+import { HkSolarLocationEditor } from "@celestia-island/hikari";
+
+export default () => (
+  <HkSolarLocationEditor modelValue onUpdate:modelValue={() => {}} onApplied={() => {}} />
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `modelValue` | `Boolean` | `false` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update:modelValue` | `boolean` |
+| `applied` | `SolarLocationStrategy` |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- El modal es un diálogo con nombre («Daylight location»); la franja de estrategia de dentro lleva `ariaLabel` = el mismo título, así que el radiogroup nunca es un grupo sin nombre dentro de un popover con nombre.
+- La franja es un `radiogroup` de botones `radio` con `aria-checked` y un tabindex móvil, así que las tres estrategias son una sola parada de tabulación alcanzable con las teclas de flecha: el mismo contrato que cualquier otra franja segmentada de la biblioteca.
+- La fila en curso del sondeo es `role="status"` con `aria-live="polite"`: el indicador es decorativo y la frase que lo explica está visualmente oculta en lugar de ausente, así que a un usuario de lector de pantalla se le dice que el sondeo está corriendo y después se le da el resultado.
+- La línea de fallo es texto visible junto a un botón real «Retry», así que la vía de recuperación es alcanzable sin leer la región de estado.
+- Las insignias de copia anuncian una intención de copiar mediante su propio texto de hover y son botones reales; las variantes mono y de ajuste solo cambian la tipografía, no la semántica.
+- El grupo de hemisferio es una franja segmentada con etiqueta («Hemisphere»), y la línea de coordenadas resueltas es prosa simple: es una lectura, no un control, y no lleva rol.
+- El selector de globo es una superficie 3D interactiva; es un instrumento de puntero dentro del panel manual, y la zona que escribe es el mismo valor que escribiría una lista de zonas internacionalizada, así que un host que necesite una ruta solo de teclado debería ofrecer su propia lista en lugar de depender del globo.
+
+## Componentes relacionados
+
+- [SolarLocationSetting](./solar-location-setting.md) — la tarjeta de ajustes cuyo botón Editar abre este modal, y la única entrada para los hosts que no renderizan el panel de tema.

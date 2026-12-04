@@ -526,12 +526,12 @@ graph TB
 
 ## 技術說明
 
-### 圖標系統更新
+### 圖示系統更新
 
 Hikari 使用 Material Design Icons (MDI) 而非 Lucide Icons。
 
 **原因**：
-- MDI 提供更豐富的圖標集（7000+ 圖標）
+- MDI 提供更豐富的圖示集（7000+ 圖示）
 - 與 Material Design 規範一致
 - 更適合 +  設計風格
 

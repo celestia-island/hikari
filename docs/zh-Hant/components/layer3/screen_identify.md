@@ -1,6 +1,6 @@
-# 辨識螢幕
+# 識別螢幕
 
-辨識螢幕元件族回答多螢幕情境裡最常見的一個問題：**這塊螢幕是幾號？** 應用負責螢幕探索與編號；hikari 負責閃爍本身——大號數字卡、帶倒數的短暫駐留，以及它所在的階層（蓋過所有彈窗，含遮罩）。
+識別螢幕元件族回答多屏場景裡最常見的一個問題：**這塊螢幕是幾號？** 應用負責螢幕發現與編號；hikari 負責閃爍本身——大號數字卡、帶倒計時的短暫駐留，以及它所在的層級（蓋過所有彈窗，含遮罩）。
 
 ## 基礎用法
 
@@ -57,11 +57,11 @@ popups.
 
 - 預設駐留 **3000 ms**；`duration_ms: Some(0)` 表示常駐，直到呼叫 `dismiss()`。
 - 再次 `show` 會重啟閃爍，不會疊卡，也不會繼承舊截止時間。
-- 卡片用共享的滾動數字列印整秒（3 → 2 → 1）；駐留超過 9 秒會裁掉十位，辨識是「一眼」動作，請保持個位數。
-- tick 只回報剩餘時間；跨越截止時間的那次 tick 結束閃爍——永遠不會畫出「剩餘 0」的一幀。
-- 卡片是 HUD：不攔截指標（`pointer-events: none`）；RTL 下左右角位鏡像（邏輯角位），上下角位維持物理邊。
+- 卡片用共享的滾動數字列印整秒（3 → 2 → 1）；駐留超過 9 秒會讓十位被裁掉，識別是「一眼」動作，請保持個位數。
+- tick 只報告剩餘時間；跨過截止時間的那次 tick 結束閃爍——永遠不會畫出「剩餘 0」的一幀。
+- 卡片是 HUD：不攔截指標（`pointer-events: none`）；RTL 下左右角位映象（邏輯角位），上下角位保持物理邊。
 - 每個視窗只掛一次 `ScreenIdentifyHost`；其他任何位置用 `show_screen_identify()` 驅動（模組單例，與 Vue 相同）。
 
 ## 與 Vue 形態的關係
 
-本族鏡像 Vue 的 `useScreenIdentify` / `HkScreenIdentifyCard` / `HkScreenIdentifyHost` / `HkAmbientLayer`，編譯**同一份** vendored 樣式表（`HkScreenIdentifyCard.scss`、`HkAmbientLayer.scss`），兩種形態的卡片語法與 HUD 帶完全一致。Vue 形態用 `#hk-hud-root` 承載階層；Rust 形態沒有 Teleport，由 `AmbientLayer` 的 wrapper 自己攜帶階層帶（`calc(var(--hk-z-hud, 90050) + (zIndex - 1))`）。
+本族映象 Vue 的 `useScreenIdentify` / `HkScreenIdentifyCard` / `HkScreenIdentifyHost` / `HkAmbientLayer`，編譯**同一份** vendored 樣式表（`HkScreenIdentifyCard.scss`、`HkAmbientLayer.scss`），兩種形態的卡片語法與 HUD 帶完全一致。Vue 形態用 `#hk-hud-root` 承載層級；Rust 形態沒有 Teleport，由 `AmbientLayer` 的 wrapper 自己攜帶層級帶（`calc(var(--hk-z-hud, 90050) + (zIndex - 1))`）。

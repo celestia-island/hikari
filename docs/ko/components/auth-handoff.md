@@ -1,0 +1,169 @@
+---
+title: AuthHandoff 인증 핸드오프
+icon: log-out
+component:
+  layer: layer3
+  order: 30
+  vue: HkAuthHandoff
+---
+
+# AuthHandoff 인증 핸드오프
+
+`HkAuthHandoff`는 폼이 **아닌** 로그인 화면입니다. 브라우저가 중앙 로그인으로 떠나기 전의 릴레이 스플래시, 콜백을 교환하는 동안의 "완료 중" 상태, 그리고 세 가지 종료 상태(성공, 실패, 만료)입니다. [AuthScreen](./auth-screen.md) 위에 마운트된 auth 카드의 문법(로고, 제목, 설명)이고, `status` prop 하나로 전적으로 구동됩니다.
+
+- 로그인 단계에 필드가 전혀 없을 때마다 쓰십시오. SSO 리디렉트, OAuth 콜백 핸들러, 토큰 교환이 이미 끝난 뒤 사용자가 도착하는 페이지입니다.
+- **제어** 컴포넌트입니다. URL을 만들지 않고 토큰을 읽지도 않습니다. 호스트가 `href`를 넘기거나 `redirect` 이벤트에서 스스로 이동하고, `retry`와 `back`이 무엇을 뜻하는지 결정합니다.
+- 필드가 있는 표면은 [AuthCard](./auth-card.md)입니다. 이 컴포넌트는 오직 상태만 그립니다.
+
+이 컴포넌트는 **Vue 전용**입니다. Rust 크레이트에는 `AuthHandoff` 미러가 없습니다.
+
+## 임포트
+
+```tsx
+import {
+  HkAuthHandoff,
+  type HkAuthHandoffAction,
+  type HkAuthHandoffStatus,
+} from "@celestia-island/hikari";
+```
+
+`status`가 유일한 필수 prop이고 나머지는 모두 기본값이 있으며, 그 기본값이 컴포넌트를 자족적으로 만듭니다. `title`은 `hikari::authHandoff.*` 번들의 상태 문구로 대체되고, `delayMs`는 `0`, `actions`는 `failed` / `expired`에서 `["back"]`으로, 나머지 세 상태에서는 버튼 없음으로 대체됩니다.
+
+## 다섯 가지 상태
+
+`status`는 `"redirecting" | "completing" | "success" | "failed" | "expired"`이며, 세 가지를 독립적으로 결정합니다:
+
+- **문구**: 기본 제목은 번들에서 옵니다("Redirecting to sign-in…", "Completing sign-in…", "Signed in", "Sign-in could not be completed", "Your session expired. Sign in to continue."). `title`을 넘기면 그것을 전적으로 덮어쓰고, `description`을 넘기면 그 아래에 한 줄을 더합니다.
+- **라이브 영역**: `redirecting`과 `completing`은 일시적입니다. 루트가 `aria-live="polite"`를 가진 `role="status"`이고 `is-transient` 클래스를 지니며, 본문에 가운데 정렬된 스피너가 그려집니다. `success`, `failed`, `expired`는 종료 상태입니다. 스피너가 없고, `failed` / `expired`는 루트를 `role="alert"`로 바꿉니다.
+- **본문**: 일시적 상태에는 스피너, `success`에는 성공 배지(같은 번들 문구로 레이블이 붙고, `title`도 함께 넘겼을 때만), 그 밖에는 액션 행입니다.
+
+루트는 `hk-auth-handoff--<status>`도 지니므로 호스트 스타일시트가 단일 상태를 겨냥할 수 있습니다. 실패 또는 만료의 description은 부제목으로 렌더링되지 않고 라이브 영역을 끈 오류 [Alert](./alert.md)로 렌더링됩니다. 루트가 이미 낭독을 소유하기 때문입니다.
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const stack: CSSProperties = { display: "grid", gap: "16px" };
+
+export default () => (
+  <div style={stack}>
+    <HkAuthHandoff status="redirecting" title="Redirecting to sign-in…" />
+    <HkAuthHandoff status="completing" title="Completing sign-in…" />
+  </div>
+);
+```
+
+셸이 `min-height: 100dvh`를 주장하므로 그 열의 각 카드는 페이지 크기의 블록입니다. 호스트는 한 번에 정확히 하나만 마운트하며, 이 문서처럼 쌓기만 합니다.
+
+## 리디렉트 계약
+
+`redirecting`은 스스로 행동하는 유일한 상태입니다. 마운트 시 — 그리고 `status`, `href`, `delayMs`가 바뀔 때마다 — 컴포넌트는 `delayMs` 밀리초의 타이머를 걸고 나서:
+
+1. 대상(`href`, 주어지지 않았으면 빈 문자열)과 함께 `redirect`를 발생시킵니다.
+2. 핸들러가 반환한 값을 읽습니다. `emit()`은 반환값을 돌려줄 수 없으므로 원본 리스너가 컴포넌트의 vnode에서 직접 호출되며 **`false`는 거부**입니다 — 취소하려면 핸들러가 `return false`해야 합니다.
+3. 아무것도 거부하지 않았고 `href`가 설정되었다면 `window.location`을 할당합니다.
+
+`href`가 없으면 컴포넌트는 아무 곳으로도 이동하지 않고 호스트가 자기의 `redirect` 핸들러에서 이동을 수행합니다. 타이머는 언마운트 시 해제되므로 다른 곳으로 이동해 버린 스플래시가 나중에 발동하지 않습니다.
+
+`[D]` `redirect`의 거부는 직접 반환된 `false`에서만 작동합니다: 블록 본문을 가진 화살표 함수로 쓴 핸들러가 아무것도 반환하지 않으면 거부하지 않으며, 반환값을 삼키는 래퍼로 등록한 핸들러도 거부 권한을 잃습니다.
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const target = ref("/login");
+const note = ref("Navigation is vetoed below, so this panel stays put.");
+
+export default () => (
+  <div style={{ display: "grid", gap: "12px" }}>
+    <HkAuthHandoff
+      status="redirecting"
+      href={target.value}
+      delayMs={60000}
+      description={note.value}
+      onRedirect={(href: string) => {
+        note.value = `Would have navigated to ${href}`;
+        return false;
+      }}
+    />
+  </div>
+);
+```
+
+예제는 읽는 도중에 미리보기가 이동하지 않도록 긴 `delayMs`를 씁니다. 타이머가 발화한 뒤에도 화면을 지키는 것은 거부권입니다.
+
+## 액션, 슬롯, retry/back 동사
+
+`actions`는 렌더 순서대로의 내장 버튼 목록이며 `"retry" | "back"`에서 가져옵니다. 각각 번들 문구("Try again" / "Back to sign in")로 레이블이 붙은 [Button](./button.md)이 되고, 첫 번째 것은 실패/만료 기본 형태에서만 `primary`로 읽히며 나머지는 모두 `secondary`입니다.
+
+`actions` 슬롯이 완전히 이깁니다. 호스트가 제공하면 내장 목록은 아예 렌더링되지 않습니다. `header`와 `footer`는 셸로 전달되며, 브랜드 스트립이나 링크 모음이 핸드오프 페이지에 합류하는 길입니다.
+
+`retry`와 `back`은 평범한 이벤트입니다. 무엇을 뜻하는지는 전적으로 호스트의 판단입니다. 보통 재시도는 교환을 다시 실행하고, 돌아가기는 로그인 페이지로 라우팅합니다.
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const status = ref<"failed" | "expired">("failed");
+const trail = ref("no action yet");
+
+export default () => (
+  <div style={{ display: "grid", gap: "12px" }}>
+    <div style={{ display: "flex", gap: "8px" }}>
+      <button type="button" onClick={() => { status.value = "failed"; }}>failed</button>
+      <button type="button" onClick={() => { status.value = "expired"; }}>expired</button>
+      <span>{trail.value}</span>
+    </div>
+    <HkAuthHandoff
+      status={status.value}
+      description="The provider did not return a usable assertion."
+      onRetry={() => { trail.value = "retry"; }}
+      onBack={() => { trail.value = "back"; }}
+    />
+  </div>
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**속성**
+
+| 이름 | 타입 | 기본값 | 필수 |
+| --- | --- | --- | --- |
+| `status` | `String as PropType<HkAuthHandoffStatus>` | — | ✓ |
+| `title` | `String` | `undefined` | — |
+| `description` | `String` | `undefined` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `href` | `String` | `undefined` | — |
+| `delayMs` | `Number` | `0` | — |
+| `actions` | `Array as PropType<readonly HkAuthHandoffAction[]>` | `undefined` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `redirect` | `string` |
+| `retry` | — |
+| `back` | — |
+
+<!-- api:end -->
+
+## 접근성
+
+- 라이브 영역은 카드의 루트에 있고, 그 정중도는 상태를 따릅니다. 일시적일 때는 `polite`, 성공에는 추가가 없고, 실패와 만료에는 `role="alert"`(암묵적으로 assertive)입니다. 실패의 description은 일부러 두 번째 라이브 영역을 열지 않는데, 그 안의 오류 알림이 `ownsLiveRegion={false}`이기 때문입니다. 그래서 상태 전환은 한 번만 낭독됩니다.
+- `role="status"`와 `role="alert"` 모두 상태에 걸쳐 같은 요소에서 나오므로, 상태 변화는 요소의 role과 텍스트가 동시에 바뀌는 일입니다. 마운트된 인스턴스에서 `status`를 바꾸는 호스트는 변화마다 한 번의 낭독을 얻고, 상태마다 다시 마운트하는 호스트는 매번 새 영역을 얻습니다.
+- 로고는 구조상 장식입니다. `alt=""`와 `aria-hidden="true"`를 가진 `<img>`이므로 카드의 접근 가능한 이름을 두고 제목과 다투는 일이 결코 없습니다.
+- 성공 배지는 라이브 영역이 아니라 카드 안의 일반 텍스트이므로, 포커스나 읽기 순서가 거기에 닿을 때 카드 본문의 일부로만 낭독됩니다.
+- 액션 버튼은 본문 뒤 읽기 순서에 있는 평범한 버튼입니다. 포커스 관리가 없습니다. 마운트 시 아무것도 포커스되지 않고 언마운트 시 아무것도 복원되지 않으므로, 명령형으로 이동하는 호스트는 이동할 페이지에서 포커스가 어디에 놓일지 고려해야 합니다.
+- 일시적 상태가 그리는 스피너는 role도 텍스트도 없는 `<div>`입니다. 장식이며, 낭독은 카드 자체의 라이브 영역에서 옵니다. 리디렉트가 대기 중인 동안 카드에는 "busy" 상태가 없습니다.
+- 리디렉트 타이머는 보조 기술에 보이지 않습니다. "N초 뒤 이동합니다"를 낭독하는 것은 없습니다. 그것을 원하는 호스트는 자체 카운트다운을 `description`으로 렌더링하고 `delayMs`를 그것에 맞춰 두어야 합니다.
+
+## 관련 컴포넌트
+
+- [AuthScreen](./auth-screen.md) — 이 화면이 올라가 있는 셸입니다.
+- [AuthCard](./auth-card.md) — 필드가 있는 표면을 위한 같은 카드 문법입니다.
+- [Alert](./alert.md) — 실패 또는 만료 핸드오프가 그 설명을 위해 렌더링하는 오류 줄입니다.
+- [Button](./button.md) — 내장 `retry` / `back` 액션이 되는 버튼입니다.

@@ -1,0 +1,206 @@
+---
+title: Minimap3D Трёхмерная мини-карта
+icon: map-pinned
+component:
+  layer: layer3
+  order: 661
+  parent: board-3d
+  vue: HkMinimap3D
+  rust: Minimap3D
+---
+
+# Minimap3D Трёхмерная мини-карта
+
+`HkMinimap3D` — стереоскопическая угловая мини-карта [Board3D](./board-3d.md): небольшой второй вид сцены, показывающий глиф главной камеры, рамку плоскости взгляда и маркер на каждый объект, с полосой масштаба, всплывающим ползунком и аффордансом сворачивания. Она принадлежит композиту board-3d, и доска монтирует её по умолчанию.
+
+У карточки два режима, и это разные инструменты. `mode="map"` — описанный выше рендерер. `mode="gizmo"` — **контроллер вида**: навигационный шар, нарисованный в SVG по одной позе главной камеры, плюс колонка поля зрения, — поэтому второй контекст GL не живёт; переключатель на полосе меняет их в любой момент.
+
+### Когда её использовать
+
+- Вы редко монтируете её сами: [Board3D](./board-3d.md) причаливает её в правом нижнем углу, когда `ready` и не `failed`, и пропускает через собственное свойство `minimap`.
+- Двухмерная мини-карта над графом узлов — другой компонент в родительском семействе: `Minimap` под [Board](./board.md).
+- Зеркало Rust владеет хромом карточки и математикой контроллера; камера карты, меши маркеров и поверхность GL — за хостом (см. третий раздел).
+
+## Импорт
+
+
+```tsx
+import { HkMinimap3D, type Board3DEngine } from "@celestia-island/hikari";
+```
+
+```rust
+use hikari_components::*;          // Minimap3D, Minimap3DMode, Minimap3DCamera, Minimap3DBallRect
+use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, EventHandler
+```
+`HkMinimap3D` принимает обязательный `engine` — `Board3DEngine`, который [Board3D](./board-3d.md) порождает из `ready`, — и ничего больше обязательного. Это требование настоящее: настройка сразу читает `engine.camera`, `engine.controls` и `engine.objects()`, поэтому объект-заглушка бросит исключение при монтировании. Хост, которому нужна карточка, монтирует доску и передаёт вниз порождённый движок; формы компонента Vue без движка нет. Зеркало Rust вообще не принимает движок: рендерер, граф сцены, элементы управления и поверхность GL — состояние хоста, поэтому камера карты приходит контролируемыми свойствами вместо этого.
+
+`collapsible` выращивает кнопку сворачивания на полосе масштаба; `defaultCollapsed` монтирует сразу в свёрнутое состояние со значком карты, и в этом случае рендерер инициализируется лениво при первом разворачивании — свёрнутая при монтировании карта вовсе не строит поверхность GL. `defaultMode` выбирает стартовый режим.
+
+```hikari tsx
+import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
+import { shallowRef } from "vue";
+import type { CSSProperties } from "vue";
+
+const stage: CSSProperties = { width: "480px", height: "280px", position: "relative" };
+const engine = shallowRef<Board3DEngine | null>(null);
+
+export default () => (
+  <div style={stage}>
+    <HkBoard3D
+      minimap
+      minimapCollapsible
+      onReady={(next: Board3DEngine) => { engine.value = next; }}
+    />
+  </div>
+);
+```
+## Режим карты: лестница масштаба, ползунок и сброс
+
+Лестница масштаба идёт от 50% до 250% шагами по 15%, где 100% означает «всё вписывается», а больше — ближе; `zoomPercent` зажимается в этот диапазон, а не конечное значение читается как 100. На полосе есть кнопка шага наружу, подпись процента, кнопка шага внутрь, кнопка сброса и переключатель режима. Нажатие на подпись процента открывает всплывающий ползунок, чьи концы подписаны границами лестницы, а сам ползунок — тот же sm-ползунок, что использует остальное семейство.
+
+Камера карты вращается по сфере вокруг главной камеры, и её начальное положение задано так, чтобы первый кадр уже показывал полезный угол; перетаскивание проводит её, а вписывание ограничено 300 ms, чтобы движущаяся сцена не вписывалась в каждом кадре. Глиф главной камеры и рамка плоскости взгляда едут на вспомогательном слое, поэтому маркеры разрешаются относительно сцены, а глифы остаются читаемыми сверху.
+
+`[D]` **Колесо не двигает лестницу** на стороне Rust, хотя событие типизировано и несёт настоящий `deltaY`: привязка существует лишь для того, чтобы остановить прокрутку страницы и удержать жест от доски. Масштаб двигает хост через `zoom_percent` и `on_zoom_to`, а кнопки и ползунок всё равно его шагают. `[D]` Кнопка сброса сообщает три факта Vue тремя вызовами: `on_reset`, `on_zoom_to(100)` и `on_slider_open_change(false)`.
+
+```hikari tsx
+import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const stage: CSSProperties = { width: "480px", height: "280px", position: "relative" };
+
+export default () => (
+  <div style={stage}>
+    <HkBoard3D
+      minimap
+      minimapDefaultCollapsed
+      onReady={(engine: Board3DEngine) => { void engine; }}
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:320px",
+        Minimap3D {
+            canvas: None,
+            zoom_percent: 100.0,
+            collapsible: true,
+        }
+    }
+}
+```
+## Режим gizmo: навигационный шар и колонка поля зрения
+
+Контроллер — шар с кольцом, контуром, тремя осями и шестью ручками — по одной на конец оси, рисуемыми от дальних к ближним, — плюс точка крена. Ручки — `role="button"` с `aria-disabled` и доступным именем; кольцо — поверхность перетаскивания для крена горизонта. Колонка поля зрения рядом с шаром несёт текущий FOV с вертикальным ползунком, а кнопки полосы меняют смысл: две ступени становятся креном по часовой и против часовой, подпись показывает угол крена вместо процента, а кнопка режима становится «Show minimap».
+
+Показание крена сохраняет знак, на который смотрит пользователь, потому что +180° и −180° — одна поза; две ступени полосы, нажатые в одном кадре, проходят две ступени, а не обе ложатся на одно текущее значение. `steerable` — то, что отражает шар: когда доска не принимает управления, контроллер вырождается в показание — без жестов, без зоны захвата кольца, все ступени и колонка FOV отключены.
+
+`[D]` Управление **сообщается, но никогда не выполняется**: Vue меняет собственные `OrbitControls` доски, `camera.up` и полёты движка на месте; зеркало выдаёт уже разрешённые числа, которые принял бы вызов элементов управления (`on_steer` для `rotateLeft` / `rotateUp`, `on_dolly` для колеса, `on_fov` для `applyCameraConfig`, `on_axis_view` для нажатия на конец оси, `on_roll` / `on_roll_to` для кольца и ступеней). Хост держит полярное окно и решает, достижим ли вид по оси.
+
+```hikari tsx
+import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const stage: CSSProperties = { width: "480px", height: "280px", position: "relative" };
+
+export default () => (
+  <div style={stage}>
+    <HkBoard3D
+      minimap
+      minimapDefaultMode="gizmo"
+      onReady={(engine: Board3DEngine) => { void engine; }}
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "width:320px",
+        Minimap3D {
+            canvas: None,
+            mode: Minimap3DMode::Gizmo,
+            steerable: true,
+            roll_deg: 0.0,
+        }
+    }
+}
+```
+## Сворачивание, контракт хрома и принадлежащая хосту поверхность
+
+Сворачивание рендерит небольшой значок карты на месте карточки; нажатие его разворачивает. Полоса скрывается, пока идёт перетаскивание, а хром масштаба помечает свои жесты, чтобы нажатие на полосе никогда не взводило орбиту.
+
+`[D]` Каждый 3D-API принадлежит хосту, по одному: вторая `PerspectiveCamera` (fov 48, near 0.1, far 10000), глифы вспомогательного слоя, рамка плоскости взгляда, меши маркеров на объект и их цвет, `addPostRender` / `removePostRender` и `dispose()` + `forceContextLoss()` при размонтировании. Зеркало рендерит голую оболочку `canvas.hk-minimap3d-canvas` из Vue с теми же атрибутами `width`/`height`, когда хост не внедряет холст, поэтому хост, находящий элемент по классу, всё равно его находит.
+
+`[D]` Подписи различаются источником, но не формулировкой: Vue жёстко зашивает литералы `zoomToolbar.*` и `board3d.resetView`, а зеркало читает `components.hk.minimap3d.*` через `t()` с теми же словами как откатами, поэтому английский DOM идентичен. `[D]` На стороне Rust нет ни закрытия всплывающего элемента на уровне документа, ни захвата указателя: Escape и клик вне для всплывающего ползунка принадлежат хосту, а перетаскивание, покинувшее карточку, останавливается, пока указатель не вернётся.
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;width:320px",
+        Minimap3D { canvas: None, collapsed: true, collapsible: true }
+        Minimap3D { canvas: None, slider_open: true, zoom_percent: 115.0 }
+    }
+}
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Свойства**
+
+| Имя | Тип | По умолчанию | Обязательный |
+| --- | --- | --- | --- |
+| `engine` | `Object as PropType<Board3DEngine>` | — | ✓ |
+| `collapsible` | `Boolean` | `false` | — |
+| `defaultCollapsed` | `Boolean` | `false` | — |
+| `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
+
+### Rust
+
+**Свойства** — `Minimap3D`
+
+| Свойство | Тип | По умолчанию | Описание |
+| --- | --- | --- | --- |
+| `canvas` | `Option<Element>` | `None` | The HOST's render canvas (see the header). |
+| `collapsed` | `bool` | `false` | The folded state (Vue: the local `collapsed` ref seeded by `defaultCollapsed`); controlled here. |
+| `collapsible` | `bool` | `false` | Grow the minimize button in the zoom bar (Vue: `collapsible`). |
+| `slider_open` | `bool` | `false` | Whether the slider pop is open (Vue's local `sliderOpen`); controlled here (see the header). |
+| `zoom_percent` | `f64` | `MINIMAP_3D_DEFAULT_ZOOM_PERCENT (100.0)` | The map ladder's current rung (Vue's local `zoomPercent` ref). |
+| `theta` | `f64` | `0.0` | The map eye's azimuth on the sphere centred on the main camera (Vue's local `theta`; seed it with `minimap_3d_seed_angles`). |
+| `phi` | `f64` | `MINIMAP_3D_DEFAULT_POLAR (1.1)` | The map eye's polar angle (Vue's local `phi`, seeded at `1.1`). |
+| `on_zoom_to` | `Option<EventHandler<f64>>` | `None` | Zoom request with an already clamped percent (Vue: the wheel / ± / slider writes into `zoomPercent`). |
+| `on_orbit` | `Option<EventHandler<(f64, f64)>>` | `None` | Orbit request with the running `(theta, phi)` (Vue: the drag mutation). |
+| `on_reset` | `Option<EventHandler<MouseEvent>>` | `None` | Reset intent (Vue's `resetView`: `seeded = false`; the zoom and the pop arrive through their own channels, see the header). |
+| `on_collapsed_change` | `Option<EventHandler<bool>>` | `None` | Collapse intent (Vue's `toggleCollapsed`). |
+| `on_slider_open_change` | `Option<EventHandler<bool>>` | `None` | Slider-pop open/close intent (Vue's local `sliderOpen` writes). |
+| `mode` | `Minimap3DMode` | `Minimap3DMode::Map` | Which form the card is in (Vue's local `mode` ref, seeded by `defaultMode`); controlled here — echo `on_mode_change` back. |
+| `on_mode_change` | `Option<EventHandler<Minimap3DMode>>` | `None` | Mode-switch intent with the mode being switched TO (Vue's `toggleMode`). |
+| `camera` | `Minimap3DCamera` | `Default::default()` | The main camera's pose — the controller draws the ball and the FOV read-out from it (Vue reads `engine.camera` every frame). |
+| `steerable` | `bool` | `true` | Whether the board accepts steering (Vue: `controls.enabled !== false`). |
+| `roll_deg` | `f64` | `0.0` | The horizon roll in degrees, as the bar prints it. |
+| `ball_rect` | `Option<Minimap3DBallRect>` | `None` | The navigation ball's client rect, so a press maps into ball units (Vue: `ballRef.getBoundingClientRect()`). |
+| `on_steer` | `Option<EventHandler<(f64, f64)>>` | `None` | A ball drag, in CSS px (Vue: `controls.rotateLeft` / `rotateUp` via `minimap_3d_gizmo_orbit_angles`). |
+| `on_roll` | `Option<EventHandler<f64>>` | `None` | A ring drag's swept angle in degrees, already wrapped (Vue: `rollBy`). |
+| `on_roll_to` | `Option<EventHandler<f64>>` | `None` | An absolute roll target, already clamped to the ladder (Vue: the bar rungs' `rollTo` and the pop slider's `pickRoll`). |
+| `on_axis_view` | `Option<EventHandler<(u8, i8)>>` | `None` | An axis-end tap: <code>(axis 0&#124;1&#124;2, sign ±1)</code>. |
+| `on_fov` | `Option<EventHandler<f64>>` | `None` | A clamped field-of-view target (Vue: `applyCameraConfig({ fov })`). |
+| `on_dolly` | `Option<EventHandler<GizmoDollyRequest>>` | `None` | A wheel dolly request (Vue: `controls.dollyIn` / `dollyOut`). |
+| `on_cancel_flight` | `Option<EventHandler<()>>` | `None` | The engine's tween cancel, fired once per press (Vue: `cancelFlight` — `flyTo(current pose, 0)`). |
+
+<!-- api:end -->
+## Доступность
+
+- Каждая кнопка полосы несёт доступное имя и совпадающий `title`, и имена меняются с режимом: «Zoom out» / «Zoom in» в режиме карты становятся «Roll counterclockwise» / «Roll clockwise» в контроллере, а кнопка режима читается как «Show view controller» или «Show minimap» соответственно.
+- Подпись процента — кнопка с `aria-haspopup="dialog"` и `aria-expanded`, следящим за всплывающим ползунком, поэтому всплывающий элемент объявляется как раскрытие, а не появляется из ниоткуда.
+- Подписи шкалы на обоих концах всплывающего ползунка — `aria-hidden`, потому что значение и диапазон несёт сам ползунок; они лишь визуальный контекст.
+- Свёрнутое состояние — одна кнопка с именем «Show minimap»: в этом состоянии ровно один элемент управления, и он делает одно.
+- Навигационный шар выдаёт на каждую ручку `role="button"`, `tabindex` и `aria-disabled`, поэтому концы осей выставлены вспомогательным технологиям. `[D]` Они **не активируются с клавиатуры на стороне Rust**: шар приходит одной доверенной строкой разметки, поэтому слушатель клавиш на узел не повесить. Нажатие и отпускание внутри допуска ручки порождает `on_axis_view`; хост, которому нужен паритет клавиатуры, владеет обработкой клавиш у SVG, который он заново выдаёт.
+- Панорамирование обзора, перетаскивание шара и перетаскивание кольца — жесты перетаскивания без клавиатурного эквивалента с обеих сторон; кнопки полосы — подмножество, достижимое с клавиатуры, поэтому они и несут имена.
+- Карточка — инструмент указателя внутри большего инструмента указателя: сама доска не фокусируется, поэтому здесь ничто не достижимо без указателя, если хост не предоставит собственные элементы управления в оверлее доски.
+
+## Связанные компоненты
+
+- [Board3D](./board-3d.md) — поверхность сцены, которой принадлежит эта мини-карта, и компонент, который причаливает её по умолчанию.

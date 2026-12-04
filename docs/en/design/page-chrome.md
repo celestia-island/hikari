@@ -122,15 +122,28 @@ above the content that re-renders what sits below it.
 `HkConnectionStatus` carries a `centre` slot that renders into the bar's own
 centre band (`s-status-bar-center`), for a lane that is not a switcher — a
 site identity line, a filing number. The slot is the only supported way to
-put anything in that band.
+put anything in that band; it fills a container the bar already renders and
+changes no geometry.
 
-**That band owns the row's slack.** The footer is three bands: `left` and
-`right` hug their content (`flex: 0 0 auto`), and `center` takes every spare
-pixel (`flex: 1 1 auto`) with its content centred inside — so a `centre`
-payload lands on the row's true midpoint, and a payload in `left` sits at the
-left edge instead of being stretched by a growing band. Below the sheet's
-value-forced breakpoint the three bands switch to content widths so the tab
-strip keeps its own collapse behaviour.
+**Read the band's geometry off the sheet, not off the word "centre".** Where
+a `centre` payload actually lands depends on the side bands, which the
+footer's own sheet owns (this page documents the slot, it does not change
+the band):
+
+- With both side bands EMPTY — the usual single-lane footer — `left` and
+  `right` both grow (`flex: 1`) and the centre band is content-width, so the
+  payload sits on the row's midpoint.
+- With SIDE CONTENT of unequal width, the side bands grow equally instead:
+  the payload is centred inside the space BETWEEN them, not on the row's
+  midpoint. A footer whose left side is much wider than its right puts the
+  centre payload right of the row's midpoint.
+- Below 767 px the bands switch to a shrink layout (`left` and `center`
+  shrink, `right` stays at its content width) for the tab strip's own
+  collapse, so the payload follows that geometry there.
+- A payload that must be midpoint-centred under side content as well needs a
+  band-layout change of its own, with measured evidence, rather than the
+  `centre` slot.
+
 The slot is spelled `centre` to match `HkFaceShellFooterSlot.centre`; the
 CSS band keeps its own `center` spelling. Reading
 `useActionBarFooterCenter()` in the same scope that just ran
@@ -145,12 +158,11 @@ On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
 
 ## Known docs debt
 
-- `page-chrome.md` is authored in English first. **Status messages**, **The
-  footer centre** and **Known docs debt** are not yet translated into the
-  other eight locales the docs tree ships; until the doc-sync slice lands, the
-  non-English pages describe the footer without these sections. (The live
-  code fences of this page carry no examples, so the parity gate has nothing
-  to hold them to.)
+- `page-chrome.md` is authored in English first. **Status messages** and **The
+  footer centre** are not yet translated into the other eight locales the docs
+  tree ships; until the doc-sync slice lands, the non-English pages describe
+  the footer without these sections. (The live code fences of this page carry
+  no examples, so the parity gate has nothing to hold them to.)
 
 ## The hud zone
 

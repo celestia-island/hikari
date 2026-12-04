@@ -131,6 +131,11 @@ export function mergeStatusMessages(
 ): HkStatusMessageRow[] {
   if (!extra || extra.length === 0) return stored.slice();
   const bySource = new Map<string, HkStatusMessageRow>();
+  // A host row REPLACES the store's row in PLACE (a Map keeps the first
+  // insertion position), so the array order stays registration order — which
+  // is what the tie rule in the compact name reads. Appending the host row
+  // instead would let a host's message jump ahead of a store row it tied
+  // with.
   for (const row of stored) bySource.set(row.source, row);
   for (const row of extra) bySource.set(row.source, row);
   return Array.from(bySource.values());

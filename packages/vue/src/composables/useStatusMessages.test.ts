@@ -127,13 +127,16 @@ describe("useStatusMessages", () => {
     expect(reader.messages.value).toEqual([]);
   });
 
-  it("leaves the NEWER registration's row alone when the older scope disposes late", async () => {
-    // The out-in transition shape: page A unmounts WHILE page B (same source,
-    // a remount) has already registered. A's disposal must not delete B's
-    // row — ownership is per registration, not per source. The probe here is
-    // the ORDER: B registers first, then A's scope is disposed, then the
-    // store is read.
-    // MUT:msg-leaks-index
+  it("leaves the NEWER registration's row alone when the older scope disposes", async () => {
+    // The out-in transition shape, driven in the order that makes the bug
+    // visible WITHOUT depending on when a disposal callback happens to run:
+    // A registers, B registers the same source, then A's scope is unmounted
+    // while B is still mounted. A's disposal must not delete B's row —
+    // ownership is per registration, not per source.
+    //
+    // The bite is the FINAL step: B posts again — a wrongly cleared store
+    // makes B's own unmount the only remaining proof that the row that is
+    // present is B's. This case reds on that clear rule. MUT:msg-leaks-index
     const reader = useStatusMessages();
     const a = sourceInScope("invoice-form");
     a.handle().set({ state: "warning", text: "Unsaved changes (A)" });
@@ -146,6 +149,12 @@ describe("useStatusMessages", () => {
     a.app.unmount();
     await nextTick();
     expect(reader.messages.value.map((m) => m.text)).toEqual(["Saved (B)"]);
+    // B posts again: with A's clear wrongly applied this lands on an empty
+    // store, and the one-row-per-source assertion below would already hold
+    // only by accident — the count is asserted first for that reason.
+    b.handle().set({ state: "success", text: "Saved again (B)" });
+    await nextTick();
+    expect(reader.messages.value.map((m) => m.text)).toEqual(["Saved again (B)"]);
     // …and B's own disposal still removes it (the guard is ownership, not
     // "never clear").
     b.app.unmount();

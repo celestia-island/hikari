@@ -391,24 +391,55 @@ describe("the popover's status-message rows", () => {
     expect(warningFirst).not.toContain("Saved");
   });
 
-  it("gives an equal-ranked tie to the EARLIER row", async () => {
-    // Two `error` rows: the first reporter keeps the mic, so the name is
-    // stable while rows register and settle.
+  it("gives an equal-ranked tie to the FIRST row, not the last", async () => {
+    // Two `error` rows: the first reporter keeps the mic, so the corner
+    // reads one stable failure instead of flipping to whichever row the
+    // scan ended on. (Registration order here IS array order — the merge
+    // keeps it, see mergeStatusMessages; so this pin is about the picker.)
     // MUT:msg-rank-tie-last
+    const order: StatusMessage[] = [
+      { source: "batch-a", state: "error", text: "Batch A failed" },
+      { source: "batch-b", state: "error", text: "Batch B failed" },
+    ];
+    const labelFor = async (messages: StatusMessage[]): Promise<string> => {
+      const container = mountBar({
+        version: "1.2.3",
+        compact: true,
+        connectionStatus: "connected",
+        connectionInfo: INFO,
+        statusMessages: messages,
+      });
+      await nextTick();
+      return tagOf(container).getAttribute("aria-label") ?? "";
+    };
+    const forward = await labelFor(order);
+    expect(forward).toContain("Batch A failed");
+    expect(forward).not.toContain("Batch B failed");
+    // The mirror arrangement: the rule follows the ROWS, not a hardcoded
+    // source, so swapping the two rows swaps the answer.
+    const reversed = await labelFor([...order].reverse());
+    expect(reversed).toContain("Batch B failed");
+    expect(reversed).not.toContain("Batch A failed");
+  });
+
+  it("resolves a STORE-side tie by registration order, not by rank", async () => {
+    // The same rule driven the way a page actually posts: two `error`
+    // messages registered through the store. The name must speak the one
+    // registered FIRST (the earlier reporter), whatever the rank loop does.
+    // MUT:msg-rank-tie-last
+    reportInScope({ source: "sink-one", state: "error", text: "Sink one failed" });
+    reportInScope({ source: "sink-two", state: "error", text: "Sink two failed" });
+    await nextTick();
     const container = mountBar({
       version: "1.2.3",
       compact: true,
       connectionStatus: "connected",
       connectionInfo: INFO,
-      statusMessages: [
-        { source: "batch-a", state: "error", text: "Batch A failed" },
-        { source: "batch-b", state: "error", text: "Batch B failed" },
-      ],
     });
     await nextTick();
     const label = tagOf(container).getAttribute("aria-label") ?? "";
-    expect(label).toContain("Batch A failed");
-    expect(label).not.toContain("Batch B failed");
+    expect(label).toContain("Sink one failed");
+    expect(label).not.toContain("Sink two failed");
   });
 
   it("names the loudest message in the compact pill's accessible name", async () => {

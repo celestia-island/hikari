@@ -346,10 +346,11 @@ function scheduleRewind(record: GuardRecord): void {
  * `destroy()`ed on unmount; `onBack` fires only for user gestures that
  * this guard — as the topmost window — should consume.
  *
- * Where there is no window the guard is an inert handle: it owns no
- * history, registers nothing, and every method is a no-op. `destroy()` is
- * then optional — which is what makes it safe in a server render, where
- * no unmount hook ever runs.
+ * Where there is no window the guard owns no history: it registers
+ * nothing, `entries` stays `0`, and no method touches `window` or any
+ * shared state, so nothing a caller does with it is observable — which is
+ * what makes `destroy()` optional there, in a server render, where no
+ * unmount hook ever runs.
  */
 export function createBackGuard(options: BackGuardOptions): BackGuard {
   const id = `hk-back-${Math.random().toString(36).slice(2, 10)}`;

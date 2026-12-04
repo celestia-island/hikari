@@ -12,9 +12,9 @@ import { createBackGuard, __backListenerActive, __registeredBackGuards } from ".
  * `HkModal` / `HkDrawer` / `HkSelectPanel` thousands of times, and no
  * unmount hook ever runs there. A guard registered at setup and released
  * only on unmount is therefore never released, and its `onBack` closure
- * reaches the whole instance tree of every page rendered so far. That
- * leaked the docs site's build dry (2026-12-05): the heap grew with every
- * page until Node aborted.
+ * reaches the whole instance tree of every page rendered so far. That is
+ * how the process building hikari's docs (lagrange's webui lane) ran out
+ * of heap: the retained set grew with every page until Node aborted.
  *
  * The node environment here means `window` does not exist, so the
  * assertions below cannot pass by accident.
@@ -27,8 +27,11 @@ describe("createBackGuard on a server", () => {
     createBackGuard({ onBack: vi.fn() });
 
     // MUT:backstack-ssr-registry — restoring the unconditional
-    // `guards.push(record)` turns both assertions red; the listener one
-    // stays green on its own (it was already a no-op), so it is not the pin.
+    // `guards.push(record)` turns the registry assertions of all three
+    // cases red (`expected 1 to be +0`, `expected 201 to be +0`). The
+    // listener assertion below is a secondary pin only: under that
+    // mutation it stays green, since `ensureListener` itself returns early
+    // without a window.
     expect(__registeredBackGuards()).toBe(0);
     expect(__backListenerActive()).toBe(false);
   });

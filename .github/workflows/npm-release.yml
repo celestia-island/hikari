@@ -135,7 +135,16 @@ jobs:
       # files accumulates past 6 GB. Raising the heap alone does not help —
       # the runner has 4 vCPUs and 16 GB, so 4 workers x 8 GB cannot fit and
       # the run still dies inside `Ineffective mark-compacts` (it did, with
-      # the OOM then corrupting a focus-trap assertion in another worker).
+      - name: Check the error-landing artifact carries the tree version
+        # Tag-push lane: the version freeze means nothing restamps the
+        # artifact here, so a committed stamp lagging the tree's version
+        # fails HERE, in seconds — the same check runs again after the
+        # dispatch lane's bump (the hook restamps, the check verifies).
+        run: |
+          cd packages/vue
+          npm run check:error-landing
+
+      # The two vitest shards halve what any single worker walks (the OOM
       # Two sequential shards halve what any single worker walks, which is
       # the only shape that fits this box. The gate is unchanged: every
       # shard must pass, and the union is the same 581 files / 6904 tests
@@ -175,20 +184,16 @@ jobs:
           npm version "${{ steps.ver.outputs.version }}" --no-git-tag-version --allow-same-version
 
       # The bump above is the one place a release version moves, and it drags
-      # a committed artifact with it: packages/vue/src/errorLandingStandalone/
-      # error-landing.html carries `<meta name="hk-error-landing" content=
-      # "v1 <version> <dev>">`, which `errorLandingStandalone.test.ts` pins to
-      # package.json's version. `npm version` runs package.json's `version`
-      # hook (scripts/stamp-error-landing-version.mjs), which restamps the
-      # artifact by itself; this step fails closed on the cases the hook
+      # a committed artifact with it: `npm version` runs the `version` hook
+      # (scripts/stamp-error-landing-version.mjs), which restamps the
+      # artifact by itself. This step fails closed on the cases the hook
       # cannot see — the version reaching the tree some other way (`npm
-      # version --ignore-scripts`, a hand edit, another tool) — and it fails
-      # in seconds here instead of ~10 minutes into the Vitest stage, naming
-      # the one command that fixes it. A stale-artifact release is not
-      # auto-healed: the corrected tree lands through a release PR, the way
-      # 0.55.534 and 0.55.538 needed a separate stamping PR after their red
-      # runs.
-      - name: Check the error-landing artifact carries the release version
+      # version --ignore-scripts`, a hand edit, another tool) — naming the one
+      # command that fixes it. The tag-push lane checked the same thing
+      # before the shards above; a stale-artifact release is not auto-healed:
+      # the corrected tree lands through a release PR, the way 0.55.534 and
+      # 0.55.538 needed a separate stamping PR after their red runs.
+      - name: Check the error-landing artifact carries the bumped version
         run: |
           cd packages/vue
           npm run check:error-landing

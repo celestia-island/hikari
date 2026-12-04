@@ -1,0 +1,122 @@
+---
+title: Logo (legacy) ロゴ（旧）
+icon: gem
+component:
+  layer: layer1
+  group: typography
+  order: 30
+  rust: Logo
+---
+
+# Logo (legacy)
+
+`Logo` は旧式の移行用サーフェスです。Rust クレート最初のロゴで、固定の高さ、最大幅、`object-fit: contain` を持つ素の `<img class="hk-logo">` です。画像 URL を唯一の必須プロップとして受け取り、その周りに `contain` のボックスを置くので、横長のワードマークも正方形のアイコンも同じスロットに収まります。既存の Rust ページをビルドできるまま保つもので、新しいコードでは [Logo](./logo.md) で説明している Vue マークの写し `theme::logo::Logo` を優先してください。
+
+- 名前を共有しているにもかかわらず、両者は互いの写しでは**ありません**。このコンポーネントはクレートルートの `Logo` という名前を所有し、1 つの `<img>` をレンダリングします。計装されたロゴは `theme::logo::Logo` で、アンカーまたは div の中に画像*または*プレースホルダー面を、名前付きサイズ、クリックイベント、プレースホルダーグリフとともにレンダリングします。同じ名前が 2 つのモジュールにあるということは 2 つの異なるコンポーネントがあるということで、このクレートにしては珍しく、*古い*方が短い名前を得ています。
+- すでにこの形をレンダリングしている Rust ページを移行するあいだはこれを使い、そのページがヘッダー / スプラッシュのマークを必要とするようになったら `theme::logo::Logo` に切り替えてください。名前付きサイズ、頭文字またはグリフの面、`href` リンクが得られます。
+- Vue の面のロゴは [HkLogo](./logo.md) です。このコンポーネントは独自の Vue 形式を持ちません。
+
+## インポート
+
+```rust
+use hikari_components::*;          // the crate root: `Logo` here is THIS component
+use hikari_components::prelude::*; // rsx!, VNode
+use hikari_components::basic::image::{Logo as LegacyLogo, LogoProps as LegacyLogoProps};
+```
+
+Rust の形式は通常の関数 `Logo(LogoProps { … })` です。そのインポートブロックには重要な点が 2 つあり、どちらもフェンスをコンパイルして確かめたものです。
+
+- `use hikari_components::*;` already brings this `Logo` in. But a fence also glob-imports the prelude, and the *theme* mirror's `LogoProps` arrives through the prelude's theme re-export, so a plain `Logo { … }` block reports `` error[E0659]: `LogoProps` is ambiguous ``. The explicit `LogoProps as LegacyLogoProps` import settles it.
+- The rsx macro composes the props name from the component's tag spelling (`LegacyLogo` → `LegacyLogoProps`) and does not follow an alias back to the original, so the samples alias **both** names together and write `LegacyLogo { … }`.
+
+## 高さと最大幅
+
+`height` はボックスの高さを画素で指定し（デフォルト 40）、`max_width` はその上限です（デフォルト 160）。画像は `width: auto` と `object-fit: contain` に設定されるので、横長のワードマークは幅で、縦長のマークは高さで制限されます。どちらも CSS の長さではなく数値です。2rem のボックスが必要なホストは `32` を指定します。
+
+どちらのフィールドもインラインスタイルに無条件で書き込まれるので、それらを省略したブロックは何も描かない 40×0 のボックス（`max-width: 0`）になり、自然な大きさの画像にはなりません。以下のサンプルでは、各ブロックが必要な 2 つの値を明示しています。
+
+```hikari rust
+use hikari_components::basic::image::{Logo as LegacyLogo, LogoProps as LegacyLogoProps};
+rsx! {
+    div { style: "display:flex;gap:20px;align-items:center;flex-wrap:wrap",
+        LegacyLogo { src: Some("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237aa2f7'/%3E%3C/svg%3E".to_string()),
+            height: 32,
+            max_width: 32
+        }
+        LegacyLogo {
+            src: Some("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'%3E%3Crect width='120' height='32' rx='8' fill='%237aa2f7'/%3E%3C/svg%3E".to_string()),
+            height: 40
+        }
+        LegacyLogo {
+            src: Some("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'%3E%3Crect width='120' height='32' rx='8' fill='%237aa2f7'/%3E%3C/svg%3E".to_string()),
+            height: 48,
+            max_width: 120
+        }
+    }
+}
+```
+
+サンプルはインラインの `data:` 画像を使っているので、ページに外部アセットは要りません。フェンスが自己記述的であるのも同じ理由です。同じ URL リテラルが各ブロックに現れます。
+
+## alt テキストとホストのクラス
+
+`alt` は画像にそのまま書き込まれます。その `#[props(default = "Logo")]` は呼び出し側に決して届きません。`#[component]` マクロが `String` パラメーターを `Option<String>` フィールドに書き換えるので、`alt` を省略すると `alt=""` がレンダリングされ、マークは何も読まれません。空の alt を持つ画像は装飾的です。マークに意味があるときは常に名前を明示的に渡してください。`class` はコンポーネント自身のクラスの後に追加され、1 回限りのマージンやホストのフックのための逃げ道になります。スタイルはインラインなので、ホストは自前のクラスでボックスを着色し直すことはできません。
+
+```hikari rust
+use hikari_components::basic::image::{Logo as LegacyLogo, LogoProps as LegacyLogoProps};
+rsx! {
+    div { style: "display:flex;gap:20px;align-items:center;flex-wrap:wrap",
+        LegacyLogo { src: Some("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'%3E%3Crect width='120' height='32' rx='8' fill='%237aa2f7'/%3E%3C/svg%3E".to_string()),
+            alt: "Celestia".to_string(),
+            height: 40
+        }
+        LegacyLogo {
+            src: Some("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'%3E%3Crect width='120' height='32' rx='8' fill='%237aa2f7'/%3E%3C/svg%3E".to_string()),
+            alt: "Celestia".to_string(),
+            class: "host-logo".to_string(),
+            height: 40,
+            max_width: 120
+        }
+    }
+}
+```
+
+<!-- api:start -->
+## API
+
+### Rust
+
+**プロップ** — `Logo`
+
+| プロップ | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `src` | `String` | — | — |
+| `alt` | `String` | `"Logo".to_string()` | — |
+| `height` | `u32` | `40` | — |
+| `max_width` | `u32` | `160` | — |
+| `class` | `String` | `""` | — |
+
+<!-- api:end -->
+
+**2 つの `Logo` 名の差分。** この表はクレートルートのコンポーネントで、ページの `component.rust: Logo` が解決される先のものす。テーマの写しは別のフィールド群（`src: Option<String>`、`alt`、`size: LogoSize`、`href`、`onclick`）を持ち、[Logo](./logo.md) に一覧があります。
+
+## 注意事項
+
+- `height` と `max_width` は `u32` の画素数で `Option` ではないので、「自然な大きさ」を言う方法はありません。実用上の最小値は、そのコンテキストの行の高さに収まる値です。`0` を渡すのは合法で、ボックスは潰れます。
+- `src` は必須で、スキームの検査はありません。テーマの写しが `href` をライブラリの許可リストに通すのとは違います。サーバーのペイロードから来る `src` の値はホストが検証してください。
+- ボックスはインラインスタイル（`height`、`max-width`、`width:auto`、`object-fit:contain`）なので、別のフィットモードを望むホストのスタイルシートは、ルールではなくインラインスタイルを上書きする必要があります。
+- 新しいサーフェスには Vue のマーク [HkLogo](./logo.md) が好ましい綴りです。画素ではなく名前付きサイズ、画像がないときのプレースホルダー面、許可リスト付きの `href` リンク、`click` イベントを備えます。
+- テーマの写しは [`theme::logo::Logo`](./logo.md) として参照できます。マークを Vue ライブラリと同じ見た目にしたいときに選ぶべきコンポーネントです。
+
+## アクセシビリティ
+
+- マークは名前が `alt` である単一の `<img>` です。宣言されたデフォルト `"Logo"` はコンポーネントマクロを生き延びない（上の `alt` に関する注意を参照）ので、`alt` を省略すると空の alt がレンダリングされ、マークはアクセシビリティツリーから外れます。ロゴがユーザーの見ているものを名指す唯一のものなら、必ずプロダクト名を渡してください。
+- URL の読み込みに失敗した画像は、ボックスの大きさでブラウザの画像なし表示が出ます。ここにはフォールバック面を用意するものが何もなく、テーマの写しが存在する理由の 1 つです。
+- 要素はフォーカスできず、画像自身のロール以外は持ちません。装飾的なブランドマークとしては正しいですが、クリックできるロゴはホストが本物のリンクやボタンで包む必要があるということでもあります。
+
+## 関連コンポーネント
+
+- [Logo](./logo.md) — Vue マークの写し。新しいページにはこれが好ましく、`theme::logo::Logo` として参照できます。
+- [HkIcon](./icon.md) — 名前で指定する単一のグリフ。ブランド以外のマークに使います。
+- [HkAvatar](./avatar.md) — プレースホルダー面を備えた画像スロット。
+

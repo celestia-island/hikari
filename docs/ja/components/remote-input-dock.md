@@ -1,0 +1,179 @@
+---
+title: RemoteInputDock リモート入力ドック
+icon: gamepad-2
+component:
+  layer: layer3
+  order: 140
+  vue: HkRemoteInputDock
+---
+
+# RemoteInputDock
+
+`HkRemoteInputDock` はリモコンのダイヤルです。共有、リモート入力ドックはリモートセッションのサーフェスの上にコーナーへ固定されたまま浮かぶボタンで、展開するとリモート入力のコントロールカードになります。ポインターモードの切り替え（直接タッチか仮想マウス）、左／中／右の押し続け用ボタンのパッド、ホイールの上げ下げのタップ、そしてホスト自身のビューコントロール用のスロットからなります。
+
+これは「片方の親指でパッドのボタンを押したまま、もう片方でキャンバスを操作する」という 1 つのインタラクションに対するスマートフォンとデスクトップの答えです。ドックはポインターの状態もトランスポートも所有しません。ボタンのビットとホイールのノッチを、ホストが用意する `actions` オブジェクトへ報告するだけで、それが何を意味するかはホストが決めます。
+
+- ドックの下のサーフェスがセッションに駆動されるリモート画面であるときは常に使います。リモートデスクトップ、ノードコンソール、ポインター付きのメディアパネルなどです。
+- ドックはコントロールのサーフェスであって、セッションそのものではありません。ここでは接続も開かず、フレームも描画しません。
+- このコンポーネントは **Vue 専用** です。Rust クレートにリモート入力のサーフェスはありません。
+
+## インポート
+
+```tsx
+import {
+  HkRemoteInputDock,
+  MASK_LEFT,
+  MASK_MIDDLE,
+  MASK_RIGHT,
+  type RemoteButtonActions,
+} from "@celestia-island/hikari";
+```
+
+`HkRemoteInputDock` は 3 つのプロップと 1 つの v-model を取ります。
+
+- `mode`（`"direct"` または `"virtual"`、既定 `"direct"`）は `v-model:mode` です。コンポーネントは `update:mode` を発行し、自分では決して変更しません。
+- `actions`（`RemoteButtonActions | null`、既定 `null`）はホストのトランスポートのクロージャです。存在しないときパッドは **無効** として描画されます。
+- `hidden`（既定 `false`）はダイヤル全体を隠します。ライブなセッションがないときなどです。
+
+デフォルトスロットはホスト自身のビューコントロール（フィット／フィル、横向きロック）で、パッドの下のカードの行として描画されます。
+
+## トランスポートの契約
+
+`RemoteButtonActions` のメソッドはちょうど 2 つで、どちらも意図的に素朴です。
+
+- `setButtons(padHeldMask)` は **パッド自身が保持しているビット**（その時点でパッドが押しているものの絶対マスク）を、遷移のたびに受け取ります。グローバルに押された集合 *ではありません*。ホストはワイヤーにフレームを送る前に、他のすべての保持者（仮想ポインター自身の保持状態、別のサーフェスの保持）とこの値を合成する必要があります。そのまま転送すると、同居する保持者のビットを解放してしまいます。
+- `wheel(units)` はホストの現在のポインター位置で縦方向のノッチを受け取ります。正の値は操作者から見て上方向へのスクロールです。
+
+マスクの慣習はノードコンソールのキャンバスがすでに話している UI のマスクです。ビット 0 が左、ビット 1 が **中**、ビット 2 が右で、`MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT` としてエクスポートされています。意図的に VNC のマスク（ビット 1 が右）とは異なります。VNC 的なトランスポートに乗るホストは自分の境界で読み替えます。
+
+```hikari tsx
+import { HkRemoteInputDock, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const wire = ref("idle");
+const actions: RemoteButtonActions = {
+  setButtons: (mask: number) => {
+    const held = [MASK_LEFT, MASK_MIDDLE, MASK_RIGHT].filter((bit) => (mask & bit) !== 0).length;
+    wire.value = `${held} button(s) held (mask ${mask})`;
+  },
+  wheel: (units: number) => { wire.value = `wheel ${units > 0 ? "up" : "down"}`; },
+};
+
+const surface: CSSProperties = { position: "relative", height: "280px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{wire.value}</p>
+    <HkRemoteInputDock actions={actions} />
+  </div>
+);
+```
+
+例が暗く、意図的に寸法のない「セッションサーフェス」を描いているのは、ドックが包含ブロックに対して `absolute` で位置を決めるからです。アンカーになるのは `position: relative` を持つ箱で、それがなければ最も近い位置指定の祖先へ飛んでしまいます。
+
+## 押し続けの意味論 — パッド、ホイール、閉じる操作
+
+3 つのパッドのボタンはポインター専用です。`pointerdown` が押し、`pointerup`、`pointerleave`、`pointercancel` がすべて解放します。遷移のたびにパッドの現在の保持マスクを `setButtons` へ送るので、ボタンからドラッグして外れると解放されます。ポインターが要素を離れたからといってリモート側がボタンを押したままにすることはありません。
+
+パッドを押し続けるとカードは開いたままです。パッドのビットが 1 つでも保持されているあいだ、外側 `pointerdown` による閉じは **待機します**。これが目玉のスマートフォンのフロー（片方の親指で押し、もう片方でキャンバスを操作）であり、閉じが単純な外側 `click` ハンドラーではない理由です。
+
+すべての解体経路が強制的に解放します。Escape、開いているあいだの `hidden` の真への反転、アンマウントのいずれも保持ビットをゼロにし、`setButtons(0)` を送ります。したがって取り除かれたボタンがリモートを押しっぱなしのままにすることはあり得ません。ジェスチャの途中で `actions` オブジェクトが消える場合（セッションの切断）も解放します。無効なパッドはそうでなければ保持を終わらせる `pointerup` を飲み込んでしまうからです。
+
+ホイールのボタンは普通のクリックです。`↑` は `wheel(1)` を、`↓` は `wheel(-1)` を送ります。
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const live = ref(true);
+const log = ref<string[]>([]);
+const actions = ref<RemoteButtonActions | null>({
+  setButtons: (mask: number) => { log.value = [...log.value, `buttons ${mask}`]; },
+  wheel: (units: number) => { log.value = [...log.value, `wheel ${units}`]; },
+});
+
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <button type="button" style={{ margin: "12px" }} onClick={() => { live.value = !live.value; actions.value = live.value ? actions.value : null; }}>
+      {live.value ? "drop the session" : "restore the session"}
+    </button>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{log.value.join(" · ") || "nothing wired yet"}</p>
+    <HkRemoteInputDock actions={actions.value} />
+  </div>
+);
+```
+
+セッションを落とすと `actions` が null になり、パッドは無効になり、保持はログに最後の `buttons 0` を残して解放されます。それがライブセッションの失敗経路で、目に見える形にしたものです。
+
+## モード、隠れたダイヤル、ホストのスロット
+
+モードの切り替えは本物の `radiogroup` です。`role="radio"` と `aria-checked` を持つ 2 つのボタン、ロービング tabindex（Tab の停止点はアクティブなものだけ）、そして矢印キーの処理を持ち、Left と Right が 2 つのモードを切り替えて `update:mode` を呼びます。コンポーネントは選択を保存しないので、ホストの `v-model` が真実です。
+
+`hidden` は何も描画せず（コンポーネントは `null` を返します）、カードを開いているあいだに真へ反転するとまずカードを閉じます。保持ビットをすべて解放し、document のリスナーを待機させるので、見えないドックがアプリ全体の Escape を飲み込み続けることはありません。
+
+`Escape` と外側 `pointerdown` のリスナーは `document` の **キャプチャ** フェーズにあります。これにより祖先のモーダルが反応する前にドックが閉じられます。ドックが開いていて隠れていないあいだ、Escape は `preventDefault` と `stopPropagation` を呼びます。
+
+デフォルトスロットはカード自身の行の中でパッドの下に描画されます。フィット／フィル、横向きロック、あるいは所有するサーフェスが加えるその他のビューコントロールの置き場所です。
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const mode = ref<"direct" | "virtual">("direct");
+const actions: RemoteButtonActions = { setButtons: () => {}, wheel: () => {} };
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>mode: {mode.value}</p>
+    <HkRemoteInputDock
+      actions={actions}
+      mode={mode.value}
+      onUpdate:mode={(next: "direct" | "virtual") => { mode.value = next; }}
+    >
+      <button type="button" style={{ fontSize: "12px" }}>Fit</button>
+    </HkRemoteInputDock>
+  </div>
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
+| `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
+| `hidden` | `Boolean` | `false` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `update:mode` | <code>"direct" &#124; "virtual"</code> |
+
+<!-- api:end -->
+
+## アクセシビリティ
+
+- ダイヤルは `aria-expanded` とアクセシブルな名前「Remote input」を持つ `<button>` です。モードのボタンは `aria-checked` だけを運ぶ（`role="radio"` の契約）ので、選ばれたモードの名前は別のステータス行ではなく radiogroup（「Pointer mode」）を通して支援技術に届きます。
+- モードの radiogroup は Left / Right 矢印の挙動を宣伝しますが、Home / End は実装しておらず、切り替え以外のラップのキー処理もありません。どちらのキーも現在のモードを反転させるだけです。
+- パッドのボタンは **ポインター専用** です。`click` やキーボードの押下ではなく `pointerdown` / `pointerup` に応答します。キーボード利用者はフォーカスできますが（本物のボタンです）、アクティベーションは何もしません。これは見落としではなく、押し続けるジェスチャの正直な限界です。一方ホイールのボタンは普通の `onClick` ハンドラーで、キーボードから動きます。
+- パッドとモードのグループはカードの中のラベル付きの 2 つの `group` なので、カードは「Remote input controls」と、それぞれ自前の名前を持つ 2 つのクラスタをアナウンスします。
+- `actions` がないときパッドのボタンは `disabled` になり、タブ順から外され、利用不能として読み上げられます。ドックは不活性に見えるだけでなく、本当に不活性です。
+- Escape はカードを閉じ、背景のリスナーが有効なあいだは `preventDefault` と `stopPropagation` を呼びます。隠れたドックは何も飲み込みません。フォーカスの経路はブラウザーの既定で、閉じ込めも復元もしません。
+- ドックは z-index 3 の `position: absolute` で、セッションサーフェスより上、仮想カーソルより上にあります。サーフェスの上に載るクロームなので、自分の領域の下でセッションを駆動するはずだったポインターイベントを取ります。
+
+## 関連コンポーネント
+
+- [DockBar](./dock-bar.md) — コントロールがリモート入力のパッドではないときの、セッションサーフェス用の汎用フローティングツールバー。
+- [Fab](./fab.md) — このドックのダイヤルが従うフローティングアクションボタンの文法。

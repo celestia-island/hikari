@@ -1,0 +1,123 @@
+---
+title: VideoPlayer (legacy) ビデオプレーヤー（旧）
+icon: video
+component:
+  layer: layer3
+  order: 170
+  rust: VideoPlayer
+---
+
+# ビデオプレーヤー（旧）
+
+`VideoPlayer` はネイティブの HTML5 video 要素を包む Rust 専用のカードです。枠線と影のある箱の中で、動画は黒い下地の上に全幅で置かれ、その下にブラウザー自身のコントロールが付きます。再生操作のうちライブラリのものは何もありません。
+
+このページは **旧来の移行用サーフェス** を扱います。`VideoPlayer` はコンポーネントページができる前に Rust クレートへ定着したもので、**Vue の双子はありません**。`packages/vue/src` は `HkVideoPlayer` を出荷しておらず、Vue のバレルからエクスポートされることもないので、他のページが説明しているシートのミラーの慣習にもここには対応物がありません。Rust ホストが使い続けられるように、また置き換えが移行元として明示的な契約を持てるように、ここで文書化しています。その形は凍結されたものとして扱い、新しいビデオ UI の標準パターンとは見なさないでください。
+
+- ファイル自身のヘッダーもページと同じことを述べています。これはネイティブ要素を平坦かつ最小限に包むもので、カスタムのコントロールはホストかサードパーティのプレーヤーに属します。チャプターマーク付きのスクラバー、ピクチャーインピクチャーの切り替え、画質のラダーが必要なページでは、素の video 要素を囲むホストの作業です。
+- 読み込みとエラーの状態を内蔵した静止画像は [ImagePreview](./image-preview.md)、ページの上に全画面で開く静止画像は [ImageLightbox](./image-lightbox.md) です。どちらもメディアを再生しません。
+- 同じ旧来の対のオーディオ側は [AudioPlayer (legacy)](./audio-player.md) です。
+
+## インポート
+
+```rust
+use hikari_components::*;          // VideoPlayer
+use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
+```
+
+`VideoPlayer` は通常の関数 `VideoPlayer(VideoPlayerProps { … })` で、`rsx!` の中では要素形式 `VideoPlayer { … }` になります。既定値のないフィールドは `src` だけで、他のフィールドは要素形式で省略でき、その `Default` を取ります。
+
+## 枠と動画
+
+ルートは `div.hk-video-player` 1 つで、動画がその唯一の子です。シートはルートにコンテナの背景、1px の枠線、8px の角丸、`overflow: hidden`（動画の角が枠に合わせて切り取られるように）、そして柔らかなドロップシャドウを与えます。動画は `width: 100%`、`display: block` で `#000` の上に描画されるので、左右にレターボックスが入ったクリップは、中にフィルムストリップが入った 1 本の暗い帯として読まれます。アスペクト比のプロップはありません。要素はファイル自身の比率を取るので、同じ列に 16:9 と 4:3 のクリップを置くと高さが変わります。
+
+```hikari rust
+rsx! {
+    VideoPlayer {
+        src: "https://example.com/video/product-tour.mp4".to_string(),
+        poster: "https://example.com/video/product-tour.jpg".to_string(),
+    }
+}
+```
+
+## 再生フラグ
+
+4 つのフラグはそのままネイティブの属性に載ります。`autoplay`（`false`）、`controls`（`true`）、`muted`（`false`）、`loop_`（`false`。末尾のアンダースコアが Rust のキーワードを識別子から遠ざけ、それが給餌する属性は `loop` です）。`controls: false` ではサーフェスはポスターか最初のフレームだけを表示します。コンポーネントは自前の再生の手がかりを描画しないので、ポスターのないファイルでコントロールを切ると静止画像のように見えます。
+
+`muted` はオーディオよりもここで重要です。`autoplay` の動画はブラウザーがミュートのとき（またはユーザーが再生を許可したとき）にしか再生されません。実用的な自動再生の組は `autoplay` と `muted` で、ユーザーがネイティブのコントロールからミュートを解除します。
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:16px;max-width:520px",
+        VideoPlayer {
+            src: "https://example.com/video/ambient-loop.mp4".to_string(),
+            autoplay: true,
+            muted: true,
+            loop_: true,
+        }
+        VideoPlayer {
+            src: "https://example.com/video/poster-only.mp4".to_string(),
+            poster: "https://example.com/video/poster-only.jpg".to_string(),
+            controls: false,
+        }
+    }
+}
+```
+
+## コンテナの逃げ道と、シートの範囲
+
+`class` は `hk-video-player` のあとに追加され、`style` はコンテナに書き込まれるので、ホストはシートを分岐させずに幅の上限を設けたり、ラッパー経由で枠に固定のアスペクト比を与えたり、独自のマージンを加えたりできます。シートにはさらに WebKit 専用の規則が 2 つあり、ネイティブのコントロールパネル（`::-webkit-media-controls-panel`）と 2 つの時間表示の色を `--hi-color-bg-elevated` と `--hi-color-text-primary` で塗り替えます。Firefox と、これらの擬似要素が公開される前の Safari では、コントロールはブラウザー自身の色のままで、塗り替えは単に効きません。
+
+```hikari rust
+rsx! {
+    div { style: "display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap",
+        VideoPlayer {
+            src: "https://example.com/video/clip-a.mp4".to_string(),
+            class: "host-video".to_string(),
+            style: "max-width:240px".to_string(),
+        }
+        VideoPlayer {
+            src: "https://example.com/video/clip-b.mp4".to_string(),
+            style: "max-width:240px;border-radius:16px".to_string(),
+        }
+    }
+}
+```
+
+## 知っておくべきソースの不具合
+
+- **「no video support」の注記はテキストではありません。** 描画は video 要素の中に `// Your browser does not support the video tag.` というコメントを持ちますが、これは何も描画しません。古いブラウザーで読者が目にするはずのフォールバックの文言が、マークアップではなくソースのコメントになっているのです。そのフォールバックが必要ならホストが書きます。
+- **`title` はプロップではなく、アクセシブルな名前もありません。** コンポーネントはラベルのチャネルを一切公開しないので、動画のアクセシブルな名前はホストのラッパーの `aria-label` から来ます。要素自体はブラウザーによって名前のない「video」として読み上げられます。
+- **`poster` は `Option<String>` ではなく `String` です。** 既定の空文字列でも属性は書かれる（`poster=""`）ので、ほとんどのブラウザーは「ポスターなし」と扱いますが、描画されたマークアップを読むホストには、属性がないのではなく空の属性が見えます。
+
+これらは特徴ではなく不具合です。置き換え先に持ち込まないでください。
+
+<!-- api:start -->
+## API
+
+### Rust
+
+**プロップ** — `VideoPlayer`
+
+| プロップ | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `src` | `String` | `""` | — |
+| `poster` | `String` | `String::default()` | — |
+| `autoplay` | `bool` | `false` | — |
+| `controls` | `bool` | `true` | — |
+| `loop_` | `bool` | `false` | — |
+| `muted` | `bool` | `false` | — |
+| `class` | `String` | `String::default()` | — |
+| `style` | `String` | `String::default()` | — |
+
+<!-- api:end -->
+
+## アクセシビリティ
+
+- トランスポートはブラウザーのものです。`controls` はキーボードで操作でき、読み上げられ、ローカライズされたウィジェットを与え、このコンポーネントはラベルも、キャプションのトラックも、文字起こしも加えません。キャプションは `<track>` の子として書く必要がありますが、このコンポーネントは子を受け取りません。
+- `controls: false` では動画はフォーカスできず、キーボードから再生を始める方法もありません。その組み合わせが適切なのは装飾的な `autoplay` + `muted` のループだけです。
+- `autoplay` + `muted` のループは「予期しない音を出さない」という期待を満たします。音付きの `autoplay` はブラウザーにブロックされ、ブロックされないとしてもその期待に反します。ループするアニメーションも動き続けるモーションなので、ホストのレベルでユーザーのモーション低減設定を守ってください。コンポーネントにそのスイッチはありません。
+- 枠はロールを持たないただの div なので、ランドマークを加えません。したがってクリップのギャラリーは、ホストが与えない限りグループ化されません。
+
+## 関連コンポーネント
+
+- [AudioPlayer (legacy)](./audio-player.md) — 同じ旧来のメディアの対のオーディオ側で、同じやり方で組まれています。

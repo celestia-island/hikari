@@ -345,12 +345,28 @@ function scheduleRewind(record: GuardRecord): void {
  * Create a back-guard for one window-like surface. The guard must be
  * `destroy()`ed on unmount; `onBack` fires only for user gestures that
  * this guard — as the topmost window — should consume.
+ *
+ * Where there is no window the guard is an inert handle: it owns no
+ * history, registers nothing, and every method is a no-op. `destroy()` is
+ * then optional — which is what makes it safe in a server render, where
+ * no unmount hook ever runs.
  */
 export function createBackGuard(options: BackGuardOptions): BackGuard {
   const id = `hk-back-${Math.random().toString(36).slice(2, 10)}`;
   const record: GuardRecord = { id, options, count: shallowRef(0), desired: 0 };
-  guards.push(record);
-  ensureListener();
+  // A guard exists to own browser history, and `push()` below is already a
+  // no-op without a window — but a record registered here would never
+  // leave: its release is the owner's unmount hook, and Vue's server
+  // renderer registers and runs none. Every surface a server render mounts
+  // with a guard (HkModal, HkDrawer, HkSelectPanel) stayed registered for
+  // the life of the process, each record reaching its whole instance tree
+  // through the `onBack` closure — a build that renders thousands of pages
+  // ran out of heap (hikari's docs, 2026-12-05). Register only where there
+  // is a history to guard.
+  if (hasWindow) {
+    guards.push(record);
+    ensureListener();
+  }
 
   function ownsCurrent(): boolean {
     return readState()?.[BACK_GUARD_MARKER] === id;

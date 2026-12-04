@@ -472,6 +472,15 @@ fn catalog_revision_is_version_derived() {
 /// so both land in one `packages/vue/src/generated/`. The contents are a crate
 /// constant rather than an environment read, which is what keeps this file
 /// identical no matter which of the two anchors a run resolves.
+///
+/// The committed revision source says the same thing as the constant.
+///
+/// Read with `include_str!` for the same reason as the bindings above: the
+/// export test in this process rewrites the file, and a concurrent open could
+/// see it truncated mid-write. Freezing it at compile time also makes the pin
+/// *bite* — the embedded text is the pre-regeneration file, so editing
+/// `CATALOG_REVISION` (or the packaging version) without committing the
+/// regenerated file fails here.
 #[cfg(feature = "ts")]
 #[test]
 fn export_bindings_catalog_revision() {
@@ -497,14 +506,6 @@ fn export_bindings_catalog_revision() {
     }
 }
 
-/// The committed revision source says the same thing as the constant.
-///
-/// Read with `include_str!` for the same reason as the bindings above: the
-/// export test in this process rewrites the file, and a concurrent open could
-/// see it truncated mid-write. Freezing it at compile time also makes the pin
-/// *bite* — the embedded text is the pre-regeneration file, so editing
-/// `CATALOG_REVISION` (or the packaging version) without committing the
-/// regenerated file fails here.
 #[cfg(feature = "ts")]
 #[test]
 fn generated_catalog_revision_matches_the_constant() {
@@ -990,6 +991,28 @@ const SOURCES: [&str; 4] = [
     SOURCE_DATA_REF,
 ];
 
+/// This file's own source, so the barrel test can pin the hand-written
+/// writer tests by name (see the value-target loop in
+/// `barrel_reexports_every_generated_binding`).
+const TESTS_SOURCE: &str = include_str!("tests.rs");
+
+/// `PascalCase` → `snake_case`, mirroring how this file names the generator
+/// tests for each generated binding (`CatalogRevision` → `catalog_revision`).
+fn snake_case(name: &str) -> String {
+    let mut out = String::with_capacity(name.len() + 8);
+    for (index, ch) in name.chars().enumerate() {
+        if ch.is_ascii_uppercase() {
+            if index > 0 {
+                out.push('_');
+            }
+            out.extend(ch.to_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// How many export attributes `source` really carries.
 ///
 /// The marker is the clause `ts(export,` — a type that also derives `TS`
@@ -1317,6 +1340,21 @@ fn barrel_reexports_every_generated_binding() {
         "index.ts must re-export every generated value {BARREL_VALUE_TARGETS:?}, found \
          {value_targets:?} among {targets:?}"
     );
+    // Every VALUE target must have a hand-written GENERATOR: an
+    // `export_bindings_<name>` test in THIS file that rewrites it. The type
+    // files regenerate from their `#[ts(export)]` attributes (pinned by
+    // `attributed == files.len()` above), but a value constant is written by
+    // hand — delete its writer and a future `CATALOG_REVISION` bump would
+    // leave the committed file behind with nothing self-healing (round-three
+    // M2: deleting the writer left 55/56 green).
+    for target in &value_targets {
+        let generator = format!("fn export_bindings_{}", snake_case(target));
+        assert!(
+            TESTS_SOURCE.contains(&generator),
+            "{target} is re-exported but nothing regenerates it: expected \
+             `{generator}` in this file"
+        );
+    }
     assert_eq!(
         targets.len() - value_targets.len(),
         files.len(),

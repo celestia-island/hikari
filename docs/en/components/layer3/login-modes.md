@@ -125,7 +125,7 @@ const text = oauthErrorText(code, t);                           // a sentence, i
 | `OIDC_ERROR_CODES` | the OpenID Connect Core §3.1.2.6 additions: `login_required`, `consent_required`, `interaction_required`, `account_selection_required` |
 | `HIKARI_HANDOFF_ERROR_CODES` | the family's own hand-off reasons — the **whole** wire vocabulary ayane's backend writes into `?oauth_error=`: `denied`, `state`, `code`, `binding`, `mismatch_provider`, `token`, `identity`, `unreachable`, `unlinked`, `already_linked`, `link_failed`, `store`, `unconfigured`, `unknown_provider`, `not_configured` |
 | `oauthErrorText(code, t?)` | the readable sentence; English when no translator is passed. Sloppy wire spellings (`" access_denied "`, `"Access_Denied"`) fold to their code |
-| `oauthErrorLine(code, t?)` | the same, plus the raw spelling when it differs from the code (a folded or unknown code keeps what actually arrived) |
+| `oauthErrorLine(code, t?)` | the same sentence as `oauthErrorText` (an alias — the raw spelling is available from `oauthErrorCodeLabel` for hosts that want to log it) |
 | `oauthErrorKey(code)` | the `hikari::oauthError.*` key behind the sentence |
 | `oauthErrorCodeLabel(code)` | the raw code as the screen should print it (blank for `""` / `null` / `undefined`) |
 | `oauthErrorCodeFromQuery(query)` | the code off a callback URL: `error` first, then `oauth_error` |

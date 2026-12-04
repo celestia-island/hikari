@@ -125,7 +125,7 @@ const text = oauthErrorText(code, t);                           // 应用当前�
 | `OIDC_ERROR_CODES` | OpenID Connect Core §3.1.2.6 的补充：`login_required`、`consent_required`、`interaction_required`、`account_selection_required` |
 | `HIKARI_HANDOFF_ERROR_CODES` | 家族自己的跳转原因——ayane 后端写进 `?oauth_error=` 的**全部**线上取值：`denied`、`state`、`code`、`binding`、`mismatch_provider`、`token`、`identity`、`unreachable`、`unlinked`、`already_linked`、`link_failed`、`store`、`unconfigured`、`unknown_provider`、`not_configured` |
 | `oauthErrorText(code, t?)` | 可读句子；不传翻译器时给英文。宽松的线上拼写（`" access_denied "`、`"Access_Denied"`）会折叠到对应码 |
-| `oauthErrorLine(code, t?)` | 同上，且当原始拼写与码不同（折叠过或未知码）时附上原始值 |
+| `oauthErrorLine(code, t?)` | 与 `oauthErrorText` 同一句（别名；宿主要打日志时可从 `oauthErrorCodeLabel` 取原始值） |
 | `oauthErrorKey(code)` | 句子背后的 `hikari::oauthError.*` 键 |
 | `oauthErrorCodeLabel(code)` | 屏幕上应打印的原始码（`""` / `null` / `undefined` 为空白） |
 | `oauthErrorCodeFromQuery(query)` | 从回调 URL 取码：先 `error`，再 `oauth_error` |

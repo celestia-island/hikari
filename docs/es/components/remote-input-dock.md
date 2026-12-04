@@ -1,0 +1,179 @@
+---
+title: RemoteInputDock Acople de entrada remota
+icon: gamepad-2
+component:
+  layer: layer3
+  order: 140
+  vue: HkRemoteInputDock
+---
+
+# RemoteInputDock Acople de entrada remota
+
+`HkRemoteInputDock` es el dial de mando remoto: un botón flotante fijado a una esquina sobre una superficie de sesión remota que se expande en la tarjeta de control de entrada remota: un conmutador de modo de puntero (toque directo o ratón virtual), un pad de botones de mantener izquierdo / central / derecho, toques de rueda arriba y rueda abajo, y un hueco para los controles de vista del host.
+
+Es la respuesta para teléfono y escritorio a una interacción: mantener un botón del pad con un pulgar mientras el otro trabaja el lienzo. El acople no posee estado de puntero ni transporte: informa de bits de botón y muescas de rueda en un objeto `actions` que aporta el host, y el host decide qué significan.
+
+- Recurra a él siempre que la superficie bajo el acople sea una pantalla remota impulsada por una sesión: un escritorio remoto, una consola de nodo, un panel multimedia con un puntero.
+- El acople es una superficie de control, no una sesión: nada de aquí abre una conexión ni renderiza un fotograma.
+- Este componente es **solo de Vue**: el crate de Rust no tiene superficie de entrada remota.
+
+## Importación
+
+```tsx
+import {
+  HkRemoteInputDock,
+  MASK_LEFT,
+  MASK_MIDDLE,
+  MASK_RIGHT,
+  type RemoteButtonActions,
+} from "@celestia-island/hikari";
+```
+
+`HkRemoteInputDock` toma tres props y un v-model:
+
+- `mode` (`"direct"` o `"virtual"`, `"direct"` por defecto) es `v-model:mode`: el componente emite `update:mode` y nunca lo cambia él mismo;
+- `actions` (`RemoteButtonActions | null`, `null` por defecto) es el cierre de transporte del host. Cuando falta, el pad se renderiza **deshabilitado**;
+- `hidden` (`false` por defecto) oculta el dial entero, por ejemplo cuando no hay sesión viva.
+
+El slot predeterminado son los controles de vista del host (ajustar/llenar, un bloqueo de horizontal), renderizados como una fila dentro de la tarjeta bajo el pad.
+
+## El contrato de transporte
+
+`RemoteButtonActions` tiene exactamente dos métodos, y ambos son deliberadamente simples:
+
+- `setButtons(padHeldMask)` recibe los **bits mantenidos por el propio pad** —la máscara absoluta de lo que el pad mantiene ahora mismo— en cada transición. *No* es el conjunto global de pulsados. Un host debe unirlo con todo otro mantenedor (el estado mantenido propio de un puntero virtual, la retención de otra superficie) antes de enviar un fotograma por el cable; reenviarlo tal cual suelta el bit de un mantenedor coexistente.
+- `wheel(units)` recibe muescas verticales en la posición actual del puntero del host; positivo desplaza hacia arriba, alejándose del operador.
+
+La convención de máscara es la máscara de UI que el lienzo de la consola de nodo ya habla: bit 0 izquierdo, bit 1 **central**, bit 2 derecho, exportada como `MASK_LEFT` / `MASK_MIDDLE` / `MASK_RIGHT`. Deliberadamente *no* es la máscara VNC (donde el bit 1 es derecho); un host que monte un transporte con forma VNC remapea en su propio límite.
+
+```hikari tsx
+import { HkRemoteInputDock, MASK_LEFT, MASK_MIDDLE, MASK_RIGHT, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const wire = ref("idle");
+const actions: RemoteButtonActions = {
+  setButtons: (mask: number) => {
+    const held = [MASK_LEFT, MASK_MIDDLE, MASK_RIGHT].filter((bit) => (mask & bit) !== 0).length;
+    wire.value = `${held} button(s) held (mask ${mask})`;
+  },
+  wheel: (units: number) => { wire.value = `wheel ${units > 0 ? "up" : "down"}`; },
+};
+
+const surface: CSSProperties = { position: "relative", height: "280px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{wire.value}</p>
+    <HkRemoteInputDock actions={actions} />
+  </div>
+);
+```
+
+El ejemplo pinta una «superficie de sesión» oscura y deliberadamente sin dimensiones porque el acople se posiciona `absolute` contra su bloque contenedor: la caja con `position: relative` es a la que se ancla, y sin una se iría al ancestro posicionado más cercano.
+
+## Semántica de mantener: el pad, la rueda y el descarte
+
+Los tres botones del pad son solo de puntero: `pointerdown` pulsa, y `pointerup`, `pointerleave` y `pointercancel` sueltan todos. Cada transición envía la máscara mantenida actual del pad a través de `setButtons`, así que arrastrar fuera del botón lo suelta: el remoto nunca deja un botón enganchado porque el puntero salió del elemento.
+
+Mantener un botón del pad mantiene la tarjeta abierta: el descarte por `pointerdown` exterior **se aparta** mientras haya un bit del pad mantenido. Ese es el flujo emblemático del teléfono —un pulgar mantiene, el otro trabaja el lienzo— y es la razón por la que el descarte no es un manejador simple de clic exterior.
+
+Toda vía de desmontaje suelta a la fuerza: Escape, que `hidden` pase a verdadero mientras está abierto, y desmontar ponen a cero los bits mantenidos y envían `setButtons(0)`. Un botón eliminado no puede por lo tanto dejar nunca el remoto enganchado. El objeto `actions` que desaparece a mitad de gesto (una sesión caída) también suelta, porque el pad deshabilitado se tragaría de otro modo el `pointerup` que termina la retención.
+
+Los botones de rueda son clics normales: `↑` envía `wheel(1)` y `↓` envía `wheel(-1)`.
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const live = ref(true);
+const log = ref<string[]>([]);
+const actions = ref<RemoteButtonActions | null>({
+  setButtons: (mask: number) => { log.value = [...log.value, `buttons ${mask}`]; },
+  wheel: (units: number) => { log.value = [...log.value, `wheel ${units}`]; },
+});
+
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <button type="button" style={{ margin: "12px" }} onClick={() => { live.value = !live.value; actions.value = live.value ? actions.value : null; }}>
+      {live.value ? "drop the session" : "restore the session"}
+    </button>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>{log.value.join(" · ") || "nothing wired yet"}</p>
+    <HkRemoteInputDock actions={actions.value} />
+  </div>
+);
+```
+
+Al soltar la sesión, `actions` pasa a nulo; el pad se deshabilita y cualquier retención se suelta con un último `buttons 0` en el registro. Ese es el camino de fallo de sesión viva, hecho visible.
+
+## Modos, el dial oculto y el slot del host
+
+El conmutador de modo es un `radiogroup` real: dos botones con `role="radio"`, `aria-checked`, un tabindex móvil (solo el activo es una parada de Tab) y manejo de teclas de flecha; Izquierda y Derecha alternan entre los dos modos y llaman a `update:mode`. El componente nunca almacena la elección, así que el `v-model` del host es la verdad.
+
+`hidden` no renderiza nada en absoluto (el componente devuelve `null`), y cambiarlo a verdadero mientras la tarjeta está abierta cierra primero la tarjeta: suelta todos los bits mantenidos y aparta los escuchas de documento, así que un acople invisible no puede seguir tragándose Escape de toda la aplicación.
+
+Los escuchas de `Escape` y de `pointerdown` exterior están en `document` en la fase de **captura**, que es lo que permite al acople cerrarse antes de que reaccione un modal ancestro; Escape llama a `preventDefault` y `stopPropagation` mientras el acople está abierto y no oculto.
+
+El slot predeterminado se renderiza dentro de la fila propia de la tarjeta, bajo el pad: el sitio para ajustar/llenar, un bloqueo de horizontal o cualquier otro control de vista que añada la superficie dueña.
+
+```hikari tsx
+import { HkRemoteInputDock, type RemoteButtonActions } from "@celestia-island/hikari";
+import { ref } from "vue";
+import type { CSSProperties } from "vue";
+
+const mode = ref<"direct" | "virtual">("direct");
+const actions: RemoteButtonActions = { setButtons: () => {}, wheel: () => {} };
+const surface: CSSProperties = { position: "relative", height: "300px", border: "1px solid #ccc", borderRadius: "8px", background: "#0d1117" };
+
+export default () => (
+  <div style={surface}>
+    <p style={{ color: "#e6edf3", margin: "12px" }}>mode: {mode.value}</p>
+    <HkRemoteInputDock
+      actions={actions}
+      mode={mode.value}
+      onUpdate:mode={(next: "direct" | "virtual") => { mode.value = next; }}
+    >
+      <button type="button" style={{ fontSize: "12px" }}>Fit</button>
+    </HkRemoteInputDock>
+  </div>
+);
+```
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `mode` | <code>String as PropType&lt;"direct" &#124; "virtual"&gt;</code> | `"direct"` | — |
+| `actions` | <code>Object as PropType&lt;RemoteButtonActions &#124; null&gt;</code> | `null` | — |
+| `hidden` | `Boolean` | `false` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update:mode` | <code>"direct" &#124; "virtual"</code> |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- El dial es un `<button>` con `aria-expanded` y el nombre accesible «Remote input». Los botones de modo solo llevan `aria-checked` (el contrato `role="radio"`), así que el nombre del modo elegido llega a la tecnología de asistencia por el radiogroup («Pointer mode»), no por una línea de estado aparte.
+- El radiogroup de modo anuncia comportamiento de flechas Izquierda / Derecha pero no implementa Inicio / Fin ni manejo de tecla de envoltura más allá del intercambio; ambas teclas simplemente cambian el modo actual.
+- Los botones del pad son **solo de puntero**: responden a `pointerdown` / `pointerup`, no a `click` ni a una pulsación de teclado. Un usuario de teclado puede enfocarlos (son botones reales) pero la activación no hace nada, que es una limitación honesta de un gesto de mantener y no un descuido. Los botones de rueda, en cambio, son manejadores `onClick` ordinarios y sí funcionan desde el teclado.
+- El pad y el grupo de modo son dos `group`s etiquetados dentro de la tarjeta, así que la tarjeta anuncia «Remote input controls» y sus dos conjuntos con sus propios nombres.
+- Cuando falta `actions`, los botones del pad están `disabled`, lo que los retira del orden de Tab y los anuncia como no disponibles: el acople no solo parece inerte.
+- Escape cierra la tarjeta y llama a `preventDefault` + `stopPropagation` mientras el escucha del telón está armado; un acople oculto no se traga nada. La vía de foco es la predeterminada del navegador: nada se atrapa y nada se restaura.
+- El acople es `position: absolute` con un z-index de 3, por encima de la superficie de sesión y por encima del cursor virtual: es cromo sobre la superficie, así que toma eventos de puntero que de otro modo conducirían la sesión bajo su propia área.
+
+## Componentes relacionados
+
+- [DockBar](./dock-bar.md) — la barra de herramientas flotante general para una superficie de sesión, cuando los controles no son un pad de entrada remota.
+- [Fab](./fab.md) — la gramática de botón de acción flotante que sigue el dial de este acople.

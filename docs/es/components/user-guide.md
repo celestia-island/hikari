@@ -1,0 +1,177 @@
+---
+title: UserGuide (heredado)
+icon: graduation-cap
+component:
+  layer: layer3
+  order: 350
+  rust: UserGuide
+---
+
+# UserGuide (heredado)
+
+`UserGuide` es la superposición de recorrido guiado del crate de Rust: una capa oscurecida a toda la pantalla más una tarjeta de información sobre herramientas que muestra el paso actual de un onboarding guionizado —título, contador, descripción, un botón Saltar, navegación Atrás / Siguiente y una fila de puntos de progreso—. Mantiene compilando las páginas de Rust existentes; las superficies nuevas deberían usar [StepGuide](./step-guide.md) en su lugar.
+
+- Esta página documenta una **superficie de migración heredada**. Es solo de Rust, no tiene gemelo en Vue, ni hoja de estilos espejada, ni hoja propia de Hikari: su CSS es un literal de cadena dentro de `display::user_guide`, y sus nombres de clase vienen del `UserGuideClass` de `hikari_palette`, no de una hoja de componente.
+- Nada de ella está anclado: `GuideStep.target` viaja en la estructura y **nunca se lee** en el renderizado, así que la tarjeta es `position: fixed` en una esquina y `placement` solo voltea de qué lado se sienta la decoración de flecha. Un recorrido que deba señalar un elemento es el popover propio del host más una lista de pasos.
+- Una secuencia de pasos ilustrados pertenece a [StepGuide](./step-guide.md): semántica real de `<ol>`, disposición por consulta de contenedor y una lista de comprobación final, y se renderiza en ambos lados.
+
+## Importación
+
+```rust
+use hikari_components::*;          // UserGuide, GuideStep, GuidePlacement
+use hikari_components::prelude::*; // UserGuideProps, EventHandler, rsx!, VNode
+```
+
+`UserGuide` es una función simple, `UserGuide(UserGuideProps { … })`. `GuideStep` y `GuidePlacement` vienen de la raíz del crate (`display::user_guide` reexporta ambos, y `pub use display::*` los sube); `UserGuideProps` está en el prelude. Dentro de `rsx!` toda prop puede omitirse, y el renderizado predeterminado es **nada en absoluto**: `visible` vale `true` por defecto pero `steps` vale vacío, y una lista vacía devuelve un vnode vacío.
+
+## Pasos, el índice actual y el fijado
+
+Un paso es `{ target, title, description, placement }`. Solo se pintan `title` y `description`; `target` es inerte y `placement` (`top` / `bottom` / `left` / `right`) elige la clase de colocación.
+
+`current` es un `usize` simple, y se **fija** al último paso antes de usarse: pase `99` con tres pasos y obtiene el tercero. Ese fijado es la única protección: no hay error ni advertencia, así que un host que posea el índice debe fijarlo él mismo si quiere conocer la diferencia entre «último paso» y «fuera de rango».
+
+```hikari rust
+let steps = vec![
+    GuideStep {
+        target: "sidebar".to_string(),
+        title: "Your sidebar".to_string(),
+        description: "Every project lives here.".to_string(),
+        placement: GuidePlacement::Right,
+    },
+    GuideStep {
+        target: "toolbar".to_string(),
+        title: "The toolbar".to_string(),
+        description: "Create, filter and search.".to_string(),
+        placement: GuidePlacement::Bottom,
+    },
+    GuideStep {
+        target: "footer".to_string(),
+        title: "The footer".to_string(),
+        description: "Instance status and the build number.".to_string(),
+        placement: GuidePlacement::Top,
+    },
+];
+rsx! {
+    UserGuide { steps, current: 1 }
+}
+```
+
+## Saltar, siguiente, terminar y el índice controlado
+
+La tarjeta está completamente controlada: nunca avanza sola. Los dos botones devuelven la llamada y nada más.
+
+- **Siguiente / Terminar** llama a `on_step_change(current + 1)` en todos los pasos salvo el último, y a `on_finish(())` en el último: la etiqueta cambia a «Finish» y el cheurón final desaparece en ese paso final.
+- **Atrás** llama a `on_step_change(current - 1)` y simplemente no se renderiza en el primer paso.
+- **Saltar** se renderiza cuando `skippable` (verdadero por defecto) y llama a `on_skip(())` incondicionalmente; no oculta la guía: el host reacciona volteando `visible` o desmontando.
+
+### Qué conmutan las dos marcas
+
+`show_progress` (verdadero por defecto) hace dos cosas: añade el contador (`1 / 3`) junto al título y renderiza la fila de puntos: los puntos solo aparecen cuando hay más de un paso. `visible: false` o un `steps` vacío devuelven un vnode vacío, así que «oculto» y «aún no construido» son el mismo DOM.
+
+```hikari rust
+let steps = vec![
+    GuideStep {
+        target: "sidebar".to_string(),
+        title: "Your sidebar".to_string(),
+        description: "Every project lives here.".to_string(),
+        placement: GuidePlacement::Right,
+    },
+    GuideStep {
+        target: "toolbar".to_string(),
+        title: "The toolbar".to_string(),
+        description: "Create, filter and search.".to_string(),
+        placement: GuidePlacement::Bottom,
+    },
+];
+// A controlled tour: the host owns the index and the visibility, and the
+// component only reports what the reader pressed. Both closures get their
+// own clone of the signal — one per `on_*` prop.
+let step_index = use_signal(|| 0_usize);
+let visible = use_signal(|| true);
+let step_sink = step_index.clone();
+let finish_sink = step_index.clone();
+let skip_sink = visible.clone();
+rsx! {
+    UserGuide {
+        steps,
+        current: step_index.read(),
+        visible: visible.read(),
+        show_progress: true,
+        skippable: true,
+        on_step_change: Some(event_handler(move |next: usize| step_sink.set(next))),
+        on_finish: Some(event_handler(move |_unit: ()| finish_sink.set(0))),
+        on_skip: Some(event_handler(move |_unit: ()| skip_sink.set(false))),
+    }
+}
+```
+
+## Qué renderiza de verdad el espejo, y sus defectos conocidos
+
+El marcado impreso es un fragmento con dos hijos: un `div.hk-user-guide-overlay` vacío y la tarjeta `div.hk-user-guide-container` que lleva la clase de colocación. La superposición es `pointer-events: none` y no lleva manejador, así que no oscurece nada sobre la página ni se traga ningún clic: es decoración.
+
+Cuatro cosas de este componente se registran aquí como defectos en lugar de funciones, porque una página en migración no debería construirse sobre ellas:
+
+- **La lista de clases de colocación termina en un espacio suelto.** `ClassesBuilder` empuja `class` incluso cuando vale `""`, así que el contenedor renderiza `class="hk-user-guide-container hk-user-guide-placement-right "` con un espacio final. Inofensivo en el DOM, pero significa que un host no puede casar el atributo class exactamente.
+- **Los puntos de progreso nunca salen redondos.** `.hk-user-guide-progress-dot` se escribe con `border-radius: 50%`, pero la hoja es una cadena CSS en crudo en lugar de una hoja compilada, así que el estilo impreso pierde el porcentaje: los puntos se pintan como una cuña recortada, no como círculos.
+- **`GuidePlacement` discrepa consigo mismo.** La implementación `Default` escrita a mano dice `Bottom`; el valor predeterminado derivado dice `Top`. Como `#[define_props]` usa el derivado para el literal predeterminado de la estructura de props mientras un `GuideStep { ..Default::default() }` hecho a mano usa el escrito, el mismo paso puede apuntar arriba o abajo según cómo se construyó.
+- **`target` es peso muerto.** Está en la estructura pública y se documenta como el ancla, y ningún camino de código lo lee. Anclar es trabajo del host.
+
+Ponga `show_progress` en `false` y el contador «1 / 3» desaparece junto con los puntos: los dos son un solo conmutador, no dos.
+
+```hikari rust
+let steps = vec![
+    GuideStep {
+        target: "canvas".to_string(),
+        title: "Start here".to_string(),
+        description: "Draw your first region.".to_string(),
+        placement: GuidePlacement::Top,
+    },
+    GuideStep {
+        target: "canvas".to_string(),
+        title: "Then refine".to_string(),
+        description: "Drag any edge to reshape it.".to_string(),
+        placement: GuidePlacement::Top,
+    },
+];
+rsx! {
+    div { style: "display:grid;gap:12px",
+        UserGuide { steps: steps.clone(), current: 0, show_progress: false }
+        UserGuide { steps, current: 5, skippable: false, class: "host-guide".to_string() }
+    }
+}
+```
+
+La segunda tarjeta es el fijado y la clase del sitio de llamada en un solo golpe: `current: 5` renderiza el último paso («Then refine», «Finish», sin cheurón), `skippable: false` quita el botón Saltar, y la clase del host se añade tras la clase de colocación, espacio final incluido.
+
+<!-- api:start -->
+## API
+
+### Rust
+
+**Propiedades** — `UserGuide`
+
+| Propiedad | Tipo | Predeterminado | Descripción |
+| --- | --- | --- | --- |
+| `steps` | `Vec<GuideStep>` | `[]` | — |
+| `current` | `usize` | `0` | — |
+| `visible` | `bool` | `true` | — |
+| `show_progress` | `bool` | `true` | — |
+| `skippable` | `bool` | `true` | — |
+| `class` | `String` | `""` | — |
+| `on_step_change` | `Option<EventHandler<usize>>` | `None` | — |
+| `on_finish` | `Option<EventHandler<()>>` | `None` | — |
+| `on_skip` | `Option<EventHandler<()>>` | `None` | — |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- La tarjeta **no tiene rol ni nombre accesible**, y nada de ella se anuncia como un todo: la superposición es un `div` desnudo, el título es un `span`, la descripción un `div`. Un lector de pantalla que llega a la tarjeta lee tres tiradas de texto sin relación.
+- Nada atrapa el foco ni mueve el foco a la tarjeta cuando aparece, así que un usuario de teclado puede no llegar nunca a ella; y como la superposición es `pointer-events: none`, la página de debajo sigue plenamente operable, que es lo contrario de lo que quiere un recorrido.
+- Saltar / Siguiente / Terminar son elementos `<button>` reales con texto visible, así que son la única parte operable; en el primer paso los únicos botones son Saltar y Siguiente, y en el último Saltar y Terminar.
+- Los puntos de progreso son `div`s decorativos sin etiqueta y sin `aria-current`, así que el lector no obtiene ningún «paso 2 de 3» de ellos; el contador textual (`show_progress`) es la única señal de progreso que un lector de pantalla puede oír.
+- Las etiquetas de saltar y siguiente están codificadas en inglés («Skip», «Next», «Finish»): no hay ninguna clave de i18n en el componente, así que una página localizada tiene que traducir alrededor de él o sustituirlo.
+
+## Componentes relacionados
+
+- [StepGuide](./step-guide.md) — el sustituto: tarjetas de paso ilustradas con semántica de lista real y una lista de comprobación final opcional, en ambos lados.

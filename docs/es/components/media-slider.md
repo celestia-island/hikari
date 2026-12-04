@@ -1,0 +1,193 @@
+---
+title: MediaSlider Deslizador de medios
+icon: audio-lines
+component:
+  layer: layer3
+  order: 622
+  vue: HkMediaSlider
+  rust: MediaSlider
+  parent: media-player
+---
+
+# MediaSlider Deslizador de medios
+
+- Recurra a él directamente cuando un valor sea una posición en el tiempo o un nivel, y la gramática visual deba coincidir con la del reproductor: un depurador sobre un cursor de flujo del lado del servidor, una vista previa a una ratio fija, un relleno de solo lectura.
+- Para un deslizador numérico de propósito general con etiqueta de formulario y flechas de teclado, la biblioteca tiene su propio deslizador; esta pista está afinada para medios: sin fila de etiqueta, sin marcas de paso, y una geometría de carril pensada en torno a un pulgar de 12px.
+- La barra que lo compone es [MediaControlBar](./media-control-bar.md); el visualizador que se sitúa sobre el reproductor de audio es [MediaVisualizer](./media-visualizer.md).
+
+## Importación
+
+```tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+```
+
+```rust
+use hikari_components::*;          // MediaSlider, MediaSliderSize
+use hikari_components::prelude::*; // MediaSliderProps, rsx!, VNode
+```
+
+Vue requiere `ratio`; `buffered`, `disabled`, `ariaLabel` y `size` son opcionales. La forma en Rust es una función simple, `MediaSlider(MediaSliderProps { … })`, donde `size` es `MediaSliderSize::{Md, Sm}` (md es el predeterminado) y `ratio` vale `0.0` por defecto porque toda prop de Rust debe ser construible sin argumentos.
+
+## El carril y los dos rellenos
+
+El carril dibujable está sangrado por el radio del pulgar —6px, porque el pulgar mide 12px en todos los tamaños— en cada extremo, mediante la variable en línea `--hk-media-slider-rail-inset`. Eso es lo que hace que un pulgar aparcado en 0 o en 1 descanse **sobre** el tope del carril en lugar de colgar de él, y lo que hace que el relleno empiece plano en el borde del carril: un tope redondeado en una barra fina y saturada se lee como una pluma puntiaguda.
+
+El relleno y el carril de búfer se dibujan como `calc(F% - Npx)` y el pulgar como `calc(F% ± Npx)`: una expansión lineal de `inset + (100% - 2·inset)·f` que mantiene la geometría exacta sin lecturas de disposición.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", width: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkMediaSlider ratio={0.42} buffered={0.6} ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.42} ariaLabel="Seek" />
+    <HkMediaSlider ratio={1} ariaLabel="Seek" />
+    <HkMediaSlider ratio={0} ariaLabel="Seek" />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:24px;width:420px",
+        MediaSlider { ratio: 0.42, buffered: 0.6, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.42, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 1.0, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.0, aria_label: Some("Seek".to_string()) }
+    }
+}
+```
+
+Las cuatro pistas de arriba son los extremos y un punto interior: con búfer y reproducido, solo reproducido, aparcado al final, aparcado al principio. Nada se fija en el renderizado —Vue pinta `ratio * 100`% tal cual y deja el fijado a la vía del puntero y al reproductor propietario—, así que una ratio fuera de `0..1` la debe corregir quien llama, no este componente.
+
+## Tamaño, deshabilitado y el valor accesible
+
+`size` es `"md"` (la altura de la barra de búsqueda) o `"sm"` (la de la escalera de volumen); recae como `data-size` en la raíz y la hoja hace el resto. `disabled` añade `is-disabled` y deja inertes todos los manejadores de puntero. `ariaLabel` nombra la pista: la barra pasa «Seek» o «Volume»; y el valor siempre se expone como porcentaje: `aria-valuenow` es `Math.round(ratio * 100)` entre `aria-valuemin="0"` y `aria-valuemax="100"`.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", width: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkMediaSlider ratio={0.35} size="md" ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.35} size="sm" ariaLabel="Volume" />
+    <HkMediaSlider ratio={0.35} disabled ariaLabel="Seek" />
+    <HkMediaSlider ratio={0.5} ariaLabel="Stream position" />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:24px;width:420px",
+        MediaSlider { ratio: 0.35, size: MediaSliderSize::Md, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.35, size: MediaSliderSize::Sm, aria_label: Some("Volume".to_string()) }
+        MediaSlider { ratio: 0.35, disabled: true, aria_label: Some("Seek".to_string()) }
+        MediaSlider { ratio: 0.5, instance_key: "stream-position".to_string(), aria_label: Some("Stream position".to_string()) }
+    }
+}
+```
+
+`[D]` La pista de Rust añade una prop que Vue no tiene: `instance_key` registra el arrastre en un conjunto a nivel de módulo, así que dos deslizadores en una página nunca comparten un arrastre: un arrastre de búsqueda que se desliza sobre la barra de volumen no debe emitir ratios de volumen. Vue no lo necesita porque cada instancia guarda su propio indicador en un cierre.
+
+## Arrastrar, y adónde puede ir el puntero
+
+Vue captura el puntero al pulsar y sigue `pointermove` / `pointerup` / `pointercancel` en `window`, así que un arrastre que sale de la pista sigue emitiendo hasta soltar. El espejo vincula la familia **mouse** en la raíz (`mousedown` / `mousemove` / `mouseup`), porque un componente allí no puede poseer escuchas de ventana; las consecuencias se dice, no se ocultan: un arrastre que sale de la pista deja de emitir hasta que el puntero vuelve, una suelta fuera de la pista se recupera del estado del botón (`buttons == 0` termina el arrastre), y una pantalla táctil no produce ninguna secuencia de `mousemove`, así que **el arrastre táctil no está disponible**: un toque sigue buscando.
+
+La ratio resultante se calcula a partir del carril medido, no de la ratio del ancho del elemento: `ratioFrom(clientX)` en Vue, `media_slider_ratio_from_pointer` en Rust, ambos fijando a `0..1` y ambos respondiendo el valor actual (Vue) o nada (Rust) para un carril degenerado en lugar de inventar una posición.
+
+```hikari tsx
+import { HkMediaSlider } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+import { ref } from "vue";
+
+const wrap: CSSProperties = { display: "grid", gap: "12px", width: "420px" };
+const position = ref(0.25);
+
+export default () => (
+  <div style={wrap}>
+    <HkMediaSlider
+      ratio={position.value}
+      buffered={0.8}
+      ariaLabel="Stream position"
+      onUpdate:ratio={(ratio: number) => { position.value = ratio; }}
+    />
+    <p style={{ margin: 0, fontSize: "13px" }}>{Math.round(position.value * 100)}%</p>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;width:420px",
+        MediaSlider {
+            instance_key: "stream-position".to_string(),
+            ratio: 0.25,
+            buffered: 0.8,
+            aria_label: Some("Stream position".to_string()),
+            on_update_ratio: Some(event_handler(move |ratio: f64| { let _ = ratio; })),
+        }
+        p { style: "margin:0;font-size:13px", "25%" }
+    }
+}
+```
+
+`update:ratio` se dispara en la propia pulsación y después de forma continua mientras se arrastra, así que el host puede depurar en vivo. `ratio` es controlada en ambas formas: el deslizador nunca mueve su propio relleno, informa la ratio y el host la vuelve a escribir, que es también por lo que el `on_update_ratio` del par de Rust de arriba es todo el contrato de interacción.
+
+**Límite de la instantánea.** Un fence de Rust dibuja el fotograma fijo de la ratio que se le da y no ejecuta nada; el cierre `on_update_ratio` del par de arriba nunca se invoca, y una instantánea no puede mostrar un arrastre en curso.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `ratio` | `Number` | — | ✓ |
+| `buffered` | `Number` | `0` | — |
+| `disabled` | `Boolean` | `false` | — |
+| `ariaLabel` | `String` | `undefined` | — |
+| `size` | <code>String as () =&gt; "md" &#124; "sm"</code> | `"md"` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update:ratio` | `number` |
+
+### Rust
+
+**Propiedades** — `MediaSlider`
+
+| Propiedad | Tipo | Predeterminado | Descripción |
+| --- | --- | --- | --- |
+| `instance_key` | `String` | `""` | Registry slot for the drag flag — one entry per slider instance (see the module header's state contract). |
+| `ratio` | `f64` | `0.0` | Controlled position across the track, `0..1` (required upstream; `0.0` here because Rust props need a `Default`). |
+| `buffered` | `f64` | `0.0` | Secondary (buffered) fill behind the played fill, `0..1`; the bar is only rendered above zero, exactly like Vue. |
+| `disabled` | `bool` | `false` | — |
+| `aria_label` | `Option<String>` | `None` | `aria-label` (Vue: `ariaLabel`); omitted when `None`. |
+| `size` | `MediaSliderSize` | `MediaSliderSize::Md` | — |
+| `class` | `String` | `""` | Vue attribute fallthrough onto the root `<div>`: the control bar's `.hk-media-controls-seek` / `.hk-media-controls-vol` hooks ride here. |
+| `on_update_ratio` | `Option<EventHandler<f64>>` | `None` | Emitted continuously while dragging (Vue: `update:ratio`). |
+
+<!-- api:end -->
+
+## Accesibilidad
+
+- La raíz es `role="slider"` con `aria-valuemin="0"`, `aria-valuemax="100"` y un `aria-valuenow` derivado de la ratio, nombrada por `ariaLabel` cuando se pasa y sin nombre en caso contrario: pase siempre una etiqueta.
+- `tabindex` es `-1` en ambas formas: la pista es una superficie de puntero, **no** una parada de tabulación, y no tiene pasos con teclas de flecha. Un usuario de teclado alcanza la misma intención mediante los botones de la barra propietaria, o mediante los controles propios del host.
+- `disabled` se expresa con la clase `is-disabled` más manejadores inertes; un `div` no tiene estado deshabilitado nativo y el componente no fija ningún `aria-disabled`, así que un lector de pantalla oye la pista como habilitada: un host que deshabilite una pista debería explicar también por qué a su lado.
+- El carril de búfer es decorativo: no lleva texto, ni rol, ni nombre accesible, así que un lector de pantalla oye solo la posición reproducida, que es la posición que el usuario controla.
+- El pulgar es decoración `aria-hidden` dibujada por la hoja; el valor que el usuario oye es el porcentaje de `aria-valuenow`, no la geometría en píxeles.
+
+## Componentes relacionados
+
+- [MediaControlBar](./media-control-bar.md) — el transporte que monta esta pista dos veces, como barra de búsqueda y como escalera de volumen.

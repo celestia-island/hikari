@@ -18,10 +18,17 @@ import { HkAuthScreen } from "./HkAuthScreen";
 import HkSpinner from "./HkSpinner";
 import "./HkAuthHandoff.scss";
 
-/** The five states a hand-off screen can be in:
- *  `redirecting` (about to leave for the sign-in entry), `completing`
- *  (the callback is being exchanged), `success`, `failed` and `expired`. */
-export type HkAuthHandoffStatus = "redirecting" | "completing" | "success" | "failed" | "expired";
+/** The six states a hand-off screen can be in: `redirecting` (about to
+ *  leave for the sign-in entry), `completing` (the callback is being
+ *  exchanged), `success`, `failed`, `expired`, and `forbidden` (the caller
+ *  IS signed in but may not open this surface). */
+export type HkAuthHandoffStatus =
+  | "redirecting"
+  | "completing"
+  | "success"
+  | "failed"
+  | "expired"
+  | "forbidden";
 
 /** The built-in actions: `retry` restarts the hand-off, `back` returns to
  *  the sign-in page. */
@@ -33,6 +40,7 @@ const COPY_KEY: Record<HkAuthHandoffStatus, string> = {
   success: "hikari::authHandoff.success",
   failed: "hikari::authHandoff.failed",
   expired: "hikari::authHandoff.expired",
+  forbidden: "hikari::authHandoff.forbidden",
 };
 
 const COPY_FALLBACK: Record<HkAuthHandoffStatus, string> = {
@@ -41,21 +49,35 @@ const COPY_FALLBACK: Record<HkAuthHandoffStatus, string> = {
   success: "Signed in",
   failed: "Sign-in could not be completed",
   expired: "Your session expired. Sign in to continue.",
+  forbidden: "You do not have access to this page",
 };
 
 /** States that are in progress: a spinner, a polite live region. */
 const TRANSIENT = new Set<HkAuthHandoffStatus>(["redirecting", "completing"]);
 
+/** Terminal states that are a REFUSAL, not a success: the root is an alert
+ *  and the description rides the icon-led error alert. `forbidden` belongs
+ *  here — a signed-in user who may not open the surface needs the same
+ *  assertive announcement a failed exchange gets, and the same default
+ *  `["back"]` action set (a retry cannot grant a permission). */
+const REFUSED = new Set<HkAuthHandoffStatus>(["failed", "expired", "forbidden"]);
+
 /**
  * HkAuthHandoff — the sign-in screens that are NOT a form: the relay-mode
  * splash before the browser leaves for the central login, the "completing"
  * state while a callback is exchanged, and the terminal success / failed /
- * expired states.
+ * expired / forbidden states.
  *
  * Built on `HkAuthScreen` (header strip, centred stage, footer) with the
  * auth card's grammar (logo, title, description). A CONTROLLED component:
  * it builds no URLs and reads no token — the host passes `href` (or
  * navigates itself on `redirect`) and decides what `retry` / `back` mean.
+ *
+ * `forbidden` is the one state that is not about an exchange: the caller is
+ * signed in, the surface is one this account may not open. It is the same
+ * shell and the same card grammar, a separate DEFAULT (`["back"]`): a
+ * permission is not something a retry can grant, so the host that wants a
+ * second action passes `actions` itself.
  *
  * ```tsx
  * <HkAuthHandoff
@@ -85,7 +107,7 @@ export const HkAuthHandoff = defineComponent({
      *  Default 0 — navigate as soon as the screen mounts. */
     delayMs: { type: Number, default: 0 },
     /** Built-in buttons in render order. Default undefined — `["back"]` for
-     *  `failed` / `expired`, none for the other states. */
+     *  `failed` / `expired` / `forbidden`, none for the other states. */
     actions: {
       type: Array as PropType<readonly HkAuthHandoffAction[]>,
       default: undefined,
@@ -143,10 +165,10 @@ export const HkAuthHandoff = defineComponent({
 
     return () => {
       const transient = TRANSIENT.has(props.status);
-      const failed = props.status === "failed" || props.status === "expired";
+      const refused = REFUSED.has(props.status);
       const title = props.title ?? t(COPY_KEY[props.status], COPY_FALLBACK[props.status]);
       const description = props.description;
-      const actions = props.actions ?? (failed ? ["back"] : []);
+      const actions = props.actions ?? (refused ? ["back"] : []);
 
       function run(action: HkAuthHandoffAction): void {
         if (action === "retry") emit("retry");
@@ -170,7 +192,7 @@ export const HkAuthHandoff = defineComponent({
                   `hk-auth-handoff--${props.status}`,
                   transient && "is-transient",
                 ]}
-                role={failed ? "alert" : "status"}
+                role={refused ? "alert" : "status"}
                 aria-live={transient ? "polite" : undefined}
               >
                 <div class="s-auth-card hk-auth-handoff-card">
@@ -180,13 +202,14 @@ export const HkAuthHandoff = defineComponent({
                     ) : null}
                     <h1 class="s-auth-title hk-auth-handoff-title">{title}</h1>
                     {description ? (
-                      failed ? (
-                        // A failed/expired handoff is an ERROR surface: the
-                        // description rides the family's icon-led alert. The
-                        // OUTER div already owns the live region
-                        // (`role="alert"`), so the alert renders VISUALS only
-                        // — a second assertive region here would announce a
-                        // status flip twice (2026-12-02 review, S2).
+                      refused ? (
+                        // A refused handoff (failed / expired / forbidden) is
+                        // an ERROR surface: the description rides the
+                        // family's icon-led alert. The OUTER div already owns
+                        // the live region (`role="alert"`), so the alert
+                        // renders VISUALS only — a second assertive region
+                        // here would announce a status flip twice (2026-12-02
+                        // review, S2).
                         <HkAlert variant="error" message={description} ownsLiveRegion={false} />
                       ) : (
                         <p class="s-auth-subtitle hk-auth-handoff-description">{description}</p>
@@ -209,7 +232,7 @@ export const HkAuthHandoff = defineComponent({
                         {actions.map((action, index) => (
                           <HkButton
                             key={action}
-                            variant={index === 0 && action === "back" && failed ? "primary" : "secondary"}
+                            variant={index === 0 && action === "back" && refused ? "primary" : "secondary"}
                             onClick={() => run(action)}
                           >
                             {buttonLabel[action]}

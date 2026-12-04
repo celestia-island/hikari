@@ -129,6 +129,7 @@ const DYNAMIC_KEY_FAMILIES: Record<string, string> = {
   "hikari::theme.groups.": "Registry type: group/slot ids are registered by downstream apps; t() resolves via a resolveLocalizedText fallback, never a hikari bundle.",
   "hikari::theme.tokens.": "HkColorSchemeEditor token enum — closed set defined in platform.json locales.",
   "hikari::remoteInput.btn.": "HkRemoteInputDock — the button pad's per-button labels (left/middle/right).",
+  "hikari::oauthError.": "utils/oauthErrorCodes — the code table names each entry's key from its code (`hikari::oauthError.${code}`); the closed set is KNOWN_OAUTH_ERROR_CODES plus `unknown`.",
 };
 
 /** Concrete suffixes each constructed family resolves to, for families whose
@@ -148,6 +149,45 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
   // The pad is a closed three-button set inside hikari; the concrete
   // keys must exist in every locale.
   "hikari::remoteInput.btn.": ["left", "middle", "right"],
+  // The sign-in error table is a closed set inside hikari (RFC 6749 §4.1.2.1
+  // + OIDC Core §3.1.2.6 + the family hand-off reasons), so its concrete keys
+  // must exist in every locale. Written out literally on purpose: importing
+  // the table here would let this audit agree with whatever the table says,
+  // including a table that lost a code. The reverse direction (the table vs
+  // the bundles, and the no-`{code}` rule) is pinned in
+  // utils/oauthErrorCodes.test.ts, where the literals above and the table's
+  // own constants are compared.
+  // MUT: oauth-family-audit-drift-two-sided (removing a code from this list
+  // alone reds oauth-error-codes' family-equality case).
+  "hikari::oauthError.": [
+    "invalid_request",
+    "unauthorized_client",
+    "access_denied",
+    "unsupported_response_type",
+    "invalid_scope",
+    "server_error",
+    "temporarily_unavailable",
+    "login_required",
+    "consent_required",
+    "interaction_required",
+    "account_selection_required",
+    "denied",
+    "state",
+    "code",
+    "binding",
+    "mismatch_provider",
+    "token",
+    "identity",
+    "unreachable",
+    "unlinked",
+    "already_linked",
+    "link_failed",
+    "store",
+    "unconfigured",
+    "unknown_provider",
+    "not_configured",
+    "unknown",
+  ],
 };
 
 describe("t() usage surface vs locale bundles", () => {

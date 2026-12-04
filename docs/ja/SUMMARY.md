@@ -349,4 +349,21 @@
 - [AdminHeader 管理ヘッダー](./components/admin-header.md)
 - [StatusBar ステータスバー](./components/status-bar.md)
 
+# Legacy component pages {icon=history}
+- [表示コンポーネント](./components/layer1/display.md)
+- [空状態](./components/layer1/empty.md)
+- [フィードバックコンポーネント](./components/layer1/feedback.md)
+- [フォームコンポーネント](./components/layer1/form.md)
+- [カスケード](./components/layer2/cascader.md)
+- [データコンポーネント](./components/layer2/data.md)
+- [フィードバックコンポーネント](./components/layer2/feedback.md)
+- [フォームコンポーネント](./components/layer2/form.md)
+- [ナビゲーションコンポーネント](./components/layer2/navigation.md)
+- [QRコード](./components/layer2/qrcode.md)
+- [トランスファー](./components/layer2/transfer.md)
+- [エディタコンポーネント](./components/layer3/editor.md)
+- [ログインモード](./components/layer3/login-modes.md)
+- [メディアコンポーネント](./components/layer3/media.md)
+- [ビジュアライゼーションコンポーネント](./components/layer3/visualization.md)
+
 <!-- component-nav:end -->

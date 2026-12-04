@@ -9,7 +9,7 @@ component:
 
 # AuthHandoff تسليم المصادقة
 
-`HkAuthHandoff` هو شاشة تسجيل الدخول التي **ليست** نموذجاً: شاشة التتابع قبل أن يغادر المتصفح إلى تسجيل دخول مركزي، وحالة "الاكتمال" أثناء تبادل رد النداء، والحالات الثلاث النهائية — نجاح، وفشل، وانتهاء. وهو قواعد بطاقة المصادقة (شعار، عنوان، وصف) مركّبة على [AuthScreen](./auth-screen.md)، ومقادة بالكامل بخاصية `status` واحدة.
+`HkAuthHandoff` هو شاشة تسجيل الدخول التي **ليست** نموذجاً: شاشة التتابع قبل أن يغادر المتصفح إلى تسجيل دخول مركزي، وحالة "الاكتمال" أثناء تبادل رد النداء، والحالات النهائية الأربع — نجاح، وفشل، وانتهاء، ومنع. وهو قواعد بطاقة المصادقة (شعار، عنوان، وصف) مركّبة على [AuthScreen](./auth-screen.md)، ومقادة بالكامل بخاصية `status` واحدة.
 
 - استعمله كلما خلا خطوة تسجيل دخول من الحقول: إعادة توجيه تسجيل الدخول الموحّد، أو معالج رد نداء OAuth، أو صفحة يهبط عليها المستخدم بعد أن يكون تبادل الرمز قد انتهى أصلاً.
 - وهو **مكوّن خاضع للتحكم**: لا يبني عناوين URL ولا يقرأ رمزاً. فالمضيف يمرّر `href` (أو يتنقّل بنفسه عند حدث `redirect`) ويقرّر ماذا يعني `retry` و`back`.
@@ -27,17 +27,36 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`status` هي الخاصية المطلوبة الوحيدة؛ وكل ما عداها له افتراض، والافتراضات هي التي تجعل المكوّن مكتفياً بذاته: فيعود `title` إلى نص الحالة من حزمة `hikari::authHandoff.*`، و`delayMs` هي `0`، و`actions` تعود إلى `["back"]` في `failed` / `expired` وإلى بلا أزرار في الحالات الثلاث الأخرى.
+`status` هي الخاصية المطلوبة الوحيدة؛ وكل ما عداها له افتراض، والافتراضات هي التي تجعل المكوّن مكتفياً بذاته: فيعود `title` إلى نص الحالة من حزمة `hikari::authHandoff.*`، و`delayMs` هي `0`، و`actions` تعود إلى `["back"]` في `failed` / `expired` / `forbidden` وإلى بلا أزرار في الحالات الثلاث الأخرى.
 
-## الحالات الخمس
+## الحالات الست
 
-`status` هي `"redirecting" | "completing" | "success" | "failed" | "expired"`، وهي تقرّر ثلاثة أشياء مستقلة:
+`status` هي `"redirecting" | "completing" | "success" | "failed" | "expired" | "forbidden"`، وهي تقرّر ثلاثة أشياء مستقلة:
 
-- **النص** — العنوان الافتراضي من الحزمة ("Redirecting to sign-in…"، "Completing sign-in…"، "Signed in"، "Sign-in could not be completed"، "Your session expired. Sign in to continue."). وتمرير `title` يتجاوزه كلياً؛ وتمرير `description` يضيف سطراً تحته.
-- **المنطقة الحيّة** — `redirecting` و`completing` عابرتان: فالجذر `role="status"` بـ `aria-live="polite"` ويحمل صنف `is-transient`، وتُرسم دوّارة موسّطة في المتن. أما `success` و`failed` و`expired` فنهائية: لا دوّارة، ويقلب `failed` / `expired` الجذر إلى `role="alert"`.
+- **النص** — العنوان الافتراضي من الحزمة ("Redirecting to sign-in…"، "Completing sign-in…"، "Signed in"، "Sign-in could not be completed"، "Your session expired. Sign in to continue."، "You do not have access to this page"). وتمرير `title` يتجاوزه كلياً؛ وتمرير `description` يضيف سطراً تحته.
+- **المنطقة الحيّة** — `redirecting` و`completing` عابرتان: فالجذر `role="status"` بـ `aria-live="polite"` ويحمل صنف `is-transient`، وتُرسم دوّارة موسّطة في المتن. أما `success` و`failed` و`expired` و`forbidden` فنهائية: لا دوّارة، وحالات الرفض الثلاث تقلب الجذر إلى `role="alert"`.
 - **المتن** — دوّارة للحالتين العابرتين؛ وشعار نجاح (مسمّى بالنص نفسه من الحزمة) في `success`، وحينها فقط يكون `title` قد مُرّر أيضاً؛ وصف الإجراءات فيما عدا ذلك.
 
-ويحمل الجذر أيضاً `hk-auth-handoff--<status>`، فتستطيع أوراق أنماط المضيف استهداف حالة واحدة. ووصف الفشل أو الانتهاء لا يُرسم عنواناً فرعياً: بل يُرسم [Alert](./alert.md) خطأً والمنطقة الحيّة معطّلة فيه، لأن الجذر يملك الإعلان بالفعل.
+ويحمل الجذر أيضاً `hk-auth-handoff--<status>`، فتستطيع أوراق أنماط المضيف استهداف حالة واحدة. ووصف الرفض (فشل، أو انتهاء، أو منع) لا يُرسم عنواناً فرعياً: بل يُرسم [Alert](./alert.md) خطأً والمنطقة الحيّة معطّلة فيه، لأن الجذر يملك الإعلان بالفعل.
+
+### `forbidden` — مسجَّل الدخول، لكن لا يُسمح له هنا
+
+`forbidden` هي الحالة لمن **هو مسجَّل الدخول** ورغم ذلك لا يجوز له فتح هذا السطح: صفحة مقصورة على المسؤولين، أو مستأجِر آخر، أو ميزة لا تشملها الخطة. وهي تتعمّد استخدام الصدَف نفسه وقواعد البطاقة نفسها التي في `failed` (مكوّن واحد، ولا سطح ثانٍ لرفض الوصول)، وتتبع قواعد الخطأ في العائلة: عنوان، وسطر مقروء، وإجراء تعافٍ. ومجموعة إجراءاتها الافتراضية `["back"]` — فإعادة المحاولة لا تمنح إذناً، لذا فإعادة المحاولة اختيار صريح من المضيف (`actions={["retry", "back"]}`) للرفوضات التي تستطيع محاولة ثانية أن تزيلها فعلاً.
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAuthHandoff
+    status="forbidden"
+    title="Administrators only"
+    description="This page needs the admin role. Ask a workspace owner to grant it."
+    onBack={() => { window.location.assign("/"); }}
+  />
+);
+```
+
+الرفض الذي يعود في صورة رمز من المزوّد يُقرأ أفضل مع الجدول المشترك: `description={oauthErrorLine(code, t)}` (انظر [أوضاع تسجيل الدخول](./layer3/login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -66,7 +85,6 @@ export default () => (
 وبلا `href` لا ينتقل المكوّن بأي مكان ويقوم المضيف بالحركة في معالج `redirect` الخاص به. والمؤقّت يُلغى عند فك التركيب، فشاشة التتابع التي يُنتقل بعيداً عنها لا تطلق لاحقاً.
 
 `[D]` نقض `redirect` لا يعمل إلا بإعادة `false` مباشرةً من دالة: فالمعالج المكتوب كدالة سهمية بجسم كتلة لا يُرجع شيئاً لا ينقض، ومن يسجّله عبر غلاف يبتلع القيمة المعادة يفقد النقض أيضاً.
-
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
@@ -94,9 +112,9 @@ export default () => (
 
 ## الإجراءات والفتحات وأفعال إعادة المحاولة والرجوع
 
-`actions` قائمة الأزرار المدمجة، بترتيب الرسم، مأخوذة من `"retry" | "back"`. وكل واحدة تصير [Button](./button.md) مسمّى من الحزمة ("Try again" / "Back to sign in")؛ والأولى تُقرأ `primary` في شكل الفشل والانتهاء الافتراضي وحده، وكل ما عدا ذلك `secondary`.
+`actions` قائمة الأزرار المدمجة، بترتيب الرسم، مأخوذة من `"retry" | "back"`. وكل واحدة تصير [Button](./button.md) مسمّى من الحزمة ("Try again" / "Back to sign in")؛ والأولى تُقرأ `primary` في شكل الفشل والانتهاء والمنع الافتراضي وحده، وكل ما عدا ذلك `secondary`.
 
-وفتحة `actions` تغلب كلياً: فحين يزوّدها المضيف لا تُرسم القائمة المدمجة إطلاقاً. و`header` و`footer` تُمرَّران إلى الصدَف، وهي الطريقة التي ينضم بها شريط علامة أو مجموعة روابط إلى صفحة التسليم.
+وفتحة `actions` تغلب كلياً: فحين يزوّدها المضيف لا تُرسم القائمة المدمجة إطلاقاً. و`header` و`footer` تُمرَّران إلى الصدَف، وهي الطريقة التي تنضم بها شريط علامة أو مجموعة روابط إلى صفحة التسليم.
 
 و`retry` و`back` حدثان عاديان. ومعناهما قرار المضيف بالكامل — فإعادة المحاولة تعيد عادةً تشغيل التبادل، والرجوع يوجّه عادةً إلى صفحة تسجيل الدخول.
 
@@ -104,7 +122,7 @@ export default () => (
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const status = ref<"failed" | "expired">("failed");
+const status = ref<"failed" | "expired" | "forbidden">("failed");
 const trail = ref("no action yet");
 
 export default () => (
@@ -112,6 +130,7 @@ export default () => (
     <div style={{ display: "flex", gap: "8px" }}>
       <button type="button" onClick={() => { status.value = "failed"; }}>failed</button>
       <button type="button" onClick={() => { status.value = "expired"; }}>expired</button>
+      <button type="button" onClick={() => { status.value = "forbidden"; }}>forbidden</button>
       <span>{trail.value}</span>
     </div>
     <HkAuthHandoff
@@ -153,7 +172,7 @@ export default () => (
 
 ## إمكانية الوصول
 
-- المنطقة الحيّة على جذر البطاقة، ودرجة لطفها تتبع الحالة: `polite` أثناء العبور، ولا شيء إضافياً عند النجاح، و`role="alert"` (حادّ ضمنياً) للفشل والانتهاء. ووصف الفشل **لا** يفتح منطقة حيّة ثانية عن قصد — فتنبيه الخطأ بالداخل `ownsLiveRegion={false}` — كي يُعلَن قلب الحالة مرة واحدة.
+- المنطقة الحيّة على جذر البطاقة، ودرجة لطفها تتبع الحالة: `polite` أثناء العبور، ولا شيء إضافياً عند النجاح، و`role="alert"` (حادّ ضمنياً) للفشل والانتهاء والمنع. ووصف الفشل **لا** يفتح منطقة حيّة ثانية عن قصد — فتنبيه الخطأ بالداخل `ownsLiveRegion={false}` — كي يُعلَن قلب الحالة مرة واحدة.
 - `role="status"` و`role="alert"` كلاهما من العنصر نفسه عبر الحالات، فتغيّر الحالة تغيّر لدور العنصر ونصه معاً. والمضيفون الذين يبدّلون `status` على مثال مركَّب ينالون إعلاناً واحداً لكل تغيير؛ ومن يعيد التركيب لكل حالة ينال منطقة جديدة كل مرة.
 - الشعار زخرفي بالبناء: فهو `<img>` بـ `alt=""` و`aria-hidden="true"`، فلا ينافس العنوان أبداً على الاسم الميسَّر للبطاقة.
 - شعار النجاح نص عادي داخل البطاقة، لا منطقة حيّة، فيُعلَن كجزء من متن البطاقة فقط حين يصل إليه التركيز أو ترتيب القراءة.
@@ -165,5 +184,6 @@ export default () => (
 
 - [AuthScreen](./auth-screen.md) — الصدَف الذي تُبنى عليه هذه الشاشة.
 - [AuthCard](./auth-card.md) — قواعد البطاقة نفسها لسطح فيه حقول.
-- [Alert](./alert.md) — سطر الخطأ الذي يرسمه تسليم فاشل أو منتهٍ لوصفه.
+- [Alert](./alert.md) — سطر الخطأ الذي يرسمه تسليم فاشل أو منتهٍ أو ممنوع لوصفه.
+- [أوضاع تسجيل الدخول](./layer3/login-modes.md#sign-in-error-codes) — جدول رموز أخطاء RFC 6749 / OIDC و`oauthErrorText`.
 - [Button](./button.md) — الزر الذي تصير إليه إجراءات `retry` / `back` المدمجة.

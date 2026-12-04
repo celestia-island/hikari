@@ -9,7 +9,7 @@ component:
 
 # AuthHandoff Traspaso de autenticación
 
-`HkAuthHandoff` es la pantalla de inicio de sesión que **no** es un formulario: la pantalla de relevo antes de que el navegador salga hacia un inicio de sesión central, el estado «completando» mientras se intercambia una llamada de vuelta, y los tres estados terminales: éxito, fallo y caducado. Es la gramática de la tarjeta de autenticación (logotipo, título, descripción) montada sobre [AuthScreen](./auth-screen.md), gobernada por completo por una sola prop `status`.
+`HkAuthHandoff` es la pantalla de inicio de sesión que **no** es un formulario: la pantalla de relevo antes de que el navegador salga hacia un inicio de sesión central, el estado «completando» mientras se intercambia una llamada de vuelta, y los cuatro estados terminales: éxito, fallo, caducado y prohibido. Es la gramática de la tarjeta de autenticación (logotipo, título, descripción) montada sobre [AuthScreen](./auth-screen.md), gobernada por completo por una sola prop `status`.
 
 - Recurra a ella en cualquier paso de inicio de sesión que no tenga campos: una redirección de inicio de sesión único, un manejador de retorno OAuth, una página a la que el usuario llega cuando el intercambio de token ya ha terminado.
 - Es un componente **controlado**: no construye URLs ni lee ningún token. El host pasa `href` (o navega él mismo con el evento `redirect`) y decide qué significan `retry` y `back`.
@@ -27,17 +27,36 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`status` es la única prop obligatoria; todo lo demás tiene un valor predeterminado, y los valores predeterminados son lo que hace autosuficiente al componente: `title` recurre al copy de estado del bundle `hikari::authHandoff.*`, `delayMs` es `0`, y `actions` recurre a `["back"]` para `failed` / `expired` y a ningún botón para los otros tres estados.
+`status` es la única prop obligatoria; todo lo demás tiene un valor predeterminado, y los valores predeterminados son lo que hace autosuficiente al componente: `title` recurre al copy de estado del bundle `hikari::authHandoff.*`, `delayMs` es `0`, y `actions` recurre a `["back"]` para `failed` / `expired` / `forbidden` y a ningún botón para los otros tres estados.
 
-## Los cinco estados
+## Los seis estados
 
-`status` es `"redirecting" | "completing" | "success" | "failed" | "expired"`, y decide tres cosas independientes:
+`status` es `"redirecting" | "completing" | "success" | "failed" | "expired" | "forbidden"`, y decide tres cosas independientes:
 
-- **el copy**: el título predeterminado viene del bundle («Redirecting to sign-in…», «Completing sign-in…», «Signed in», «Sign-in could not be completed», «Your session expired. Sign in to continue.»). Pasar `title` lo anula por completo; pasar `description` añade una línea bajo él.
-- **la región viva**: `redirecting` y `completing` son transitorios: la raíz es `role="status"` con `aria-live="polite"` y lleva la clase `is-transient`, y en el cuerpo se pinta un indicador centrado. `success`, `failed` y `expired` son terminales: sin indicador, y `failed` / `expired` cambian la raíz a `role="alert"`.
+- **el copy**: el título predeterminado viene del bundle («Redirecting to sign-in…», «Completing sign-in…», «Signed in», «Sign-in could not be completed», «Your session expired. Sign in to continue.», «You do not have access to this page»). Pasar `title` lo anula por completo; pasar `description` añade una línea bajo él.
+- **la región viva**: `redirecting` y `completing` son transitorios: la raíz es `role="status"` con `aria-live="polite"` y lleva la clase `is-transient`, y en el cuerpo se pinta un indicador centrado. `success`, `failed`, `expired` y `forbidden` son terminales: sin indicador, y los tres estados de rechazo cambian la raíz a `role="alert"`.
 - **el cuerpo**: un indicador para los estados transitorios; una insignia de éxito (etiquetada con el mismo copy del bundle) para `success`, y solo cuando también se pasó un `title`; la fila de acciones en el resto de casos.
 
-La raíz lleva además `hk-auth-handoff--<status>`, para que las hojas del host puedan apuntar a un solo estado. Una descripción de fallo o caducidad no se renderiza como subtítulo: se renderiza como una [Alert](./alert.md) de error con la región viva desactivada, porque la raíz ya posee el anuncio.
+La raíz lleva además `hk-auth-handoff--<status>`, para que las hojas del host puedan apuntar a un solo estado. Una descripción de rechazo (fallo, caducidad o prohibición) no se renderiza como subtítulo: se renderiza como una [Alert](./alert.md) de error con la región viva desactivada, porque la raíz ya posee el anuncio.
+
+### `forbidden` — con sesión iniciada, pero sin acceso aquí
+
+`forbidden` es el estado para quien SÍ ha iniciado sesión y aun así no puede abrir esta superficie: una página solo para administradores, otro inquilino, una función que el plan no cubre. Comparte deliberadamente el mismo shell y la misma gramática de tarjeta que `failed` (un solo componente, sin una segunda superficie de acceso denegado), y sigue la gramática de error de la familia: título, una línea legible, una acción de recuperación. Su conjunto de acciones predeterminado es `["back"]`: un reintento no puede conceder un permiso, así que el reintento es la elección explícita del host (`actions={["retry", "back"]}`) para los rechazos que un segundo intento sí puede despejar.
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAuthHandoff
+    status="forbidden"
+    title="Administrators only"
+    description="This page needs the admin role. Ask a workspace owner to grant it."
+    onBack={() => { window.location.assign("/"); }}
+  />
+);
+```
+
+Un rechazo que llega como código de proveedor se lee mejor con la tabla compartida: `description={oauthErrorLine(code, t)}` (véase [modos de inicio de sesión](./layer3/login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -66,7 +85,6 @@ Como el shell reclama `min-height: 100dvh`, cada tarjeta de esa columna es un bl
 Sin `href`, el componente no navega nada y el host hace el movimiento en su manejador `redirect`. El temporizador se limpia al desmontar, así que una pantalla de relevo de la que se navega fuera no se dispara más tarde.
 
 `[D]` El veto de `redirect` solo funciona desde un `false` devuelto directamente: un manejador escrito como función flecha con cuerpo de bloque que no devuelve nada no veta, y uno registrado por un envoltorio que se traga el valor devuelto también pierde el veto.
-
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
@@ -94,7 +112,7 @@ El ejemplo usa un `delayMs` largo para que la vista previa no navegue fuera a mi
 
 ## Acciones, slots y los verbos de reintentar y volver
 
-`actions` es la lista de botones incorporados, en orden de renderizado, tomada de `"retry" | "back"`. Cada uno pasa a ser un [Button](./button.md) etiquetado desde el bundle («Try again» / «Back to sign in»); el primero se lee como `primary` solo en la forma predeterminada de fallo/caducidad, todo lo demás es `secondary`.
+`actions` es la lista de botones incorporados, en orden de renderizado, tomada de `"retry" | "back"`. Cada uno pasa a ser un [Button](./button.md) etiquetado desde el bundle («Try again» / «Back to sign in»); el primero se lee como `primary` solo en la forma predeterminada de fallo/caducidad/prohibición, todo lo demás es `secondary`.
 
 El slot `actions` gana de plano: cuando el host lo aporta, la lista incorporada no se renderiza en absoluto. `header` y `footer` se reenvían al shell, que es como una tira de marca o un conjunto de enlaces se une a la página de traspaso.
 
@@ -104,7 +122,7 @@ El slot `actions` gana de plano: cuando el host lo aporta, la lista incorporada 
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const status = ref<"failed" | "expired">("failed");
+const status = ref<"failed" | "expired" | "forbidden">("failed");
 const trail = ref("no action yet");
 
 export default () => (
@@ -112,6 +130,7 @@ export default () => (
     <div style={{ display: "flex", gap: "8px" }}>
       <button type="button" onClick={() => { status.value = "failed"; }}>failed</button>
       <button type="button" onClick={() => { status.value = "expired"; }}>expired</button>
+      <button type="button" onClick={() => { status.value = "forbidden"; }}>forbidden</button>
       <span>{trail.value}</span>
     </div>
     <HkAuthHandoff
@@ -153,7 +172,7 @@ export default () => (
 
 ## Accesibilidad
 
-- La región viva está en la raíz de la tarjeta, y su cortesía sigue al estado: `polite` mientras es transitorio, nada extra en éxito, y `role="alert"` (implícitamente asertivo) para fallo y caducidad. La descripción de fallo deliberadamente **no** abre una segunda región viva: la alerta de error de dentro tiene `ownsLiveRegion={false}`.
+- La región viva está en la raíz de la tarjeta, y su cortesía sigue al estado: `polite` mientras es transitorio, nada extra en éxito, y `role="alert"` (implícitamente asertivo) para fallo, caducidad y prohibición. La descripción de fallo deliberadamente **no** abre una segunda región viva: la alerta de error de dentro tiene `ownsLiveRegion={false}`.
 - `role="status"` y `role="alert"` vienen ambos del mismo elemento en todos los estados, así que un cambio de estado es un cambio de rol y de texto del elemento a la vez. Los hosts que cambian `status` en una instancia montada obtienen un anuncio por cambio; un host que remonta por estado obtiene una región nueva cada vez.
 - El logotipo es decorativo por construcción: es un `<img>` con `alt=""` y `aria-hidden="true"`, así que nunca compite con el título por el nombre accesible de la tarjeta.
 - La insignia de éxito es texto plano dentro de la tarjeta, no una región viva, así que solo se anuncia como parte del cuerpo de la tarjeta cuando el foco o el orden de lectura llegan a ella.
@@ -165,5 +184,6 @@ export default () => (
 
 - [AuthScreen](./auth-screen.md) — el shell sobre el que se construye esta pantalla.
 - [AuthCard](./auth-card.md) — la misma gramática de tarjeta para una superficie que tiene campos.
-- [Alert](./alert.md) — la línea de error que un traspaso fallido o caducado renderiza en su lugar.
+- [Alert](./alert.md) — la línea de error que un traspaso fallido, caducado o prohibido renderiza en su lugar.
+- [modos de inicio de sesión](./layer3/login-modes.md#sign-in-error-codes) — la tabla de códigos de error RFC 6749 / OIDC y `oauthErrorText`.
 - [Button](./button.md) — el botón en que se convierten las acciones incorporadas `retry` / `back`.

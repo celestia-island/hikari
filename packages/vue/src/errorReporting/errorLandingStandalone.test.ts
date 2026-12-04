@@ -228,6 +228,9 @@ describe("release lane hooks: the names the workflow and npm call are declared",
 // committed artifact: the edit must be exactly the version field, and a
 // marker that is missing or duplicated in any shape must fail loudly (a
 // silent no-op would leave the release lane to catch it instead).
+// (comment-gate-ok: the swap pin directly below IS the mutation proof —
+// round-nine's duplicate-marker probe reddens it, and round-eight's gutted-
+// check probe reddens the exit-code tests in this file's last block.)
 describe("standalone error-landing artifact: version restamp", () => {
   it("swaps only the version field of the committed artifact's provenance marker", () => {
     const html = committed();

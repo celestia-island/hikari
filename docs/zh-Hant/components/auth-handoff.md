@@ -9,7 +9,7 @@ component:
 
 # AuthHandoff 認證交接
 
-`HkAuthHandoff` 是那個**不是**表單的登入畫面：瀏覽器離開去中央登入前的轉接啟動屏、回呼交換時的「完成中」狀態，以及三個終端狀態——成功、失敗、已過期。它是認證卡片的文法（標誌、標題、說明），掛在 [AuthScreen](./auth-screen.md) 上，完全由一個 `status` prop 驅動。
+`HkAuthHandoff` 是那個**不是**表單的登入畫面：瀏覽器離開去中央登入前的轉接啟動屏、回呼交換時的「完成中」狀態，以及四個終端狀態——成功、失敗、已過期、無權進入。它是認證卡片的文法（標誌、標題、說明），掛在 [AuthScreen](./auth-screen.md) 上，完全由一個 `status` prop 驅動。
 
 - 只要某個登入步驟沒有欄位，就用它：單一登入轉向、OAuth 回呼處理、使用者在 token 交換早已完成後落地的那一頁。
 - 它是**受控**元件：不組 URL、不讀 token。宿主傳 `href`（或在 `redirect` 事件時自己導覽），並決定 `retry` 與 `back` 意味著什麼。
@@ -27,17 +27,36 @@ import {
 } from "@celestia-island/hikari";
 ```
 
-`status` 是唯一的必填 prop；其餘都有預設值，而正是這些預設值讓元件自足：`title` 回落到 `hikari::authHandoff.*` bundle 的狀態文案，`delayMs` 為 `0`，而 `actions` 在 `failed` / `expired` 時回落到 `["back"]`，其他三種狀態則回落到沒有按鈕。
+`status` 是唯一的必填 prop；其餘都有預設值，而正是這些預設值讓元件自足：`title` 回落到 `hikari::authHandoff.*` bundle 的狀態文案，`delayMs` 為 `0`，而 `actions` 在 `failed` / `expired` / `forbidden` 時回落到 `["back"]`，其他三種狀態則回落到沒有按鈕。
 
-## 五種狀態
+## 六種狀態
 
-`status` 是 `"redirecting" | "completing" | "success" | "failed" | "expired"`，它決定三件彼此獨立的事：
+`status` 是 `"redirecting" | "completing" | "success" | "failed" | "expired" | "forbidden"`，它決定三件彼此獨立的事：
 
-- **文案** —— 預設標題來自 bundle（「Redirecting to sign-in…」、「Completing sign-in…」、「Signed in」、「Sign-in could not be completed」、「Your session expired. Sign in to continue.」）。傳 `title` 會整個取代它；傳 `description` 會在它底下加一行。
-- **即時區域** —— `redirecting` 與 `completing` 是過渡態：根是 `role="status"` 配 `aria-live="polite"`，帶 `is-transient` 類別，內容體裡畫一個置中的轉圈。`success`、`failed` 與 `expired` 是終端態：沒有轉圈，而 `failed` / `expired` 把根切換成 `role="alert"`。
+- **文案** —— 預設標題來自 bundle（「Redirecting to sign-in…」、「Completing sign-in…」、「Signed in」、「Sign-in could not be completed」、「Your session expired. Sign in to continue.」、「You do not have access to this page」）。傳 `title` 會整個取代它；傳 `description` 會在它底下加一行。
+- **即時區域** —— `redirecting` 與 `completing` 是過渡態：根是 `role="status"` 配 `aria-live="polite"`，帶 `is-transient` 類別，內容體裡畫一個置中的轉圈。`success`、`failed`、`expired` 與 `forbidden` 是終端態：沒有轉圈，而三個拒絕狀態把根切換成 `role="alert"`。
 - **內容體** —— 過渡態是轉圈；`success` 是成功徽章（以同一段 bundle 文案標示），且只在同時傳了 `title` 時才有；其餘則是動作列。
 
-根同時帶 `hk-auth-handoff--<status>`，所以宿主樣式表可以針對單一狀態。失敗或過期的 description 不會渲染成副標題：它渲染成關掉即時區域的錯誤 [Alert](./alert.md)，因為根已經擁有這次播報。
+根同時帶 `hk-auth-handoff--<status>`，所以宿主樣式表可以針對單一狀態。被拒絕的 description（失敗、已過期、無權進入）不會渲染成副標題：它渲染成關掉即時區域的錯誤 [Alert](./alert.md)，因為根已經擁有這次播報。
+
+### `forbidden`——已登入，但無權進入這一頁
+
+`forbidden` 是給**已經登入**、卻仍然不能開啟這個表面的呼叫者的狀態：僅限管理員的頁面、別人的租戶、方案沒有涵蓋的功能。它刻意與 `failed` 共用同一個外殼與同一套卡片文法（一個元件，不另造第二個拒絕存取的表面），並遵循家族既有的錯誤文法：標題、一行可讀的說明、一個復原動作。它的預設動作集是 `["back"]`——重試無法授予權限，所以對「再試一次真的能過」的拒絕，重試要由宿主顯式選擇（`actions={["retry", "back"]}`）。
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <HkAuthHandoff
+    status="forbidden"
+    title="Administrators only"
+    description="This page needs the admin role. Ask a workspace owner to grant it."
+    onBack={() => { window.location.assign("/"); }}
+  />
+);
+```
+
+以供應商錯誤碼形式回來的拒絕，搭配共用的對照表讀起來更順：`description={oauthErrorLine(code, t)}`（見 [登入模式](./layer3/login-modes.md#sign-in-error-codes)）。
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -66,7 +85,6 @@ export default () => (
 沒有 `href` 時，元件不導覽任何東西，由宿主在自己的 `redirect` 處理器裡完成移動。計時器在卸載時清除，所以被導覽走的啟動屏不會稍後才觸發。
 
 `[D]` `redirect` 的否決只對直接回傳的 `false` 有效：寫成區塊主體箭頭函式、什麼都不回傳的處理器不會否決，而經由吞掉回傳值的包裝註冊的處理器也失去否決權。
-
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
@@ -94,7 +112,7 @@ export default () => (
 
 ## 動作、插槽與 retry/back 動詞
 
-`actions` 是內建按鈕的清單，依渲染順序，取自 `"retry" | "back"`。每個都變成一個 [Button](./button.md)，標籤來自 bundle（「Try again」/「Back to sign in」）；只有失敗／過期的預設形狀裡，第一個讀起來是 `primary`，其餘都是 `secondary`。
+`actions` 是內建按鈕的清單，依渲染順序，取自 `"retry" | "back"`。每個都變成一個 [Button](./button.md)，標籤來自 bundle（「Try again」/「Back to sign in」）；只有失敗／過期／無權進入的預設形狀裡，第一個讀起來是 `primary`，其餘都是 `secondary`。
 
 `actions` 插槽完全優先：宿主提供它時，內建清單完全不渲染。`header` 與 `footer` 轉發給外殼，品牌條或一組連結就是這樣加入交接頁的。
 
@@ -104,7 +122,7 @@ export default () => (
 import { HkAuthHandoff } from "@celestia-island/hikari";
 import { ref } from "vue";
 
-const status = ref<"failed" | "expired">("failed");
+const status = ref<"failed" | "expired" | "forbidden">("failed");
 const trail = ref("no action yet");
 
 export default () => (
@@ -112,6 +130,7 @@ export default () => (
     <div style={{ display: "flex", gap: "8px" }}>
       <button type="button" onClick={() => { status.value = "failed"; }}>failed</button>
       <button type="button" onClick={() => { status.value = "expired"; }}>expired</button>
+      <button type="button" onClick={() => { status.value = "forbidden"; }}>forbidden</button>
       <span>{trail.value}</span>
     </div>
     <HkAuthHandoff
@@ -153,7 +172,7 @@ export default () => (
 
 ## 無障礙
 
-- 即時區域在卡片的根上，它的禮貌等級跟隨狀態：過渡態是 `polite`，成功時不加額外的東西，失敗與過期則是 `role="alert"`（隱含強制）。失敗的 description 刻意**不**開啟第二個即時區域——裡面的錯誤警告帶 `ownsLiveRegion={false}`——所以一次狀態翻轉只播報一次。
+- 即時區域在卡片的根上，它的禮貌等級跟隨狀態：過渡態是 `polite`，成功時不加額外的東西，失敗、已過期與無權進入則是 `role="alert"`（隱含強制）。失敗的 description 刻意**不**開啟第二個即時區域——裡面的錯誤警告帶 `ownsLiveRegion={false}`——所以一次狀態翻轉只播報一次。
 - `role="status"` 與 `role="alert"` 在各種狀態下都來自同一個元素，所以狀態變更是該元素角色與文字同時的變更。在已掛載的實例上交換 `status` 的宿主，每次變更得到一次播報；每個狀態都重新掛載的宿主，每次都得到一個新的區域。
 - 標誌依構造就是裝飾：它是帶 `alt=""` 與 `aria-hidden="true"` 的 `<img>`，所以它永遠不會與標題競爭卡片的無障礙名稱。
 - 成功徽章是卡片內的純文字，不是即時區域，所以只有在焦點或閱讀順序到達它時，才作為卡片內容體的一部分被播報。
@@ -165,5 +184,6 @@ export default () => (
 
 - [AuthScreen](./auth-screen.md) —— 這個畫面所建於其上的外殼。
 - [AuthCard](./auth-card.md) —— 同樣的卡片文法，用於有欄位的表面。
-- [Alert](./alert.md) —— 失敗或過期的交接為其 description 所渲染的錯誤行。
+- [Alert](./alert.md) —— 失敗、已過期或無權進入的交接為其 description 所渲染的錯誤行。
+- [登入模式](./layer3/login-modes.md#sign-in-error-codes) —— RFC 6749 / OIDC 錯誤碼對照表與 `oauthErrorText`。
 - [Button](./button.md) —— 內建的 `retry` / `back` 動作所變成的按鈕。

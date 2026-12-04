@@ -24,23 +24,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The old recipe (hosted runner + cargo install --branch dev) has failed
-      # on every run since 2026-07-28: the lagrange dev branch no longer
-      # builds. Use the preinstalled binary on the self-hosted pool instead
-      # (crates.io 0.2.6 == git master), with a cargo-install fallback.
-      # The hikari webui lane needs lagrange's SOURCES beside this repo (the
-      # SSR renderer renders every page through this repo's component tree,
-      # diagrams included) — a `cargo install` binary cannot serve them.
+      # The hikari webui lane: the SSR renderer draws every page through
+      # this repo's component tree, and the webui resolves hikari through
+      # its release-age gate. This ref has to carry, together:
+      #   - the lane fixes (client-only examples keep their no-JS fallback,
+      #     WASM guests stay out of the bundle, a finished render exits) —
+      #     lagrange #237;
+      #   - the same-day pickup pin for the hikari release that carries the
+      #     back-guard fix (hikari #1756) — without it a render of this site
+      #     leaks until the process dies (lagrange #238).
+      # Bump the ref with every lagrange change the deployed site should
+      # get; it must be a full SHA on lagrange master.
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          # The docs demos' type check resolves `@celestia-island/hikari`
-          # through the webui's release-age gate, which excludes same-day
-          # releases — without a pin the deploy lands on a version older
-          # than the components these pages demonstrate. This ref carries
-          # the same-day pickup pin for 0.55.540 (lagrange #234); bump it
-          # with the next same-day pickup.
-          ref: 36ddf202425b95fb9651fcdbc81d067bd6d7266b
+          ref: d972aa25bd48e467b7848e3d83b36adb68c02651
           path: lagrange
 
       - uses: pnpm/action-setup@v4
@@ -63,9 +61,14 @@ jobs:
           tairitsu-hooks = "^0.6"
           tairitsu-macros = "^0.6"
           TOML
+      # LAGRANGE_WEBUI_STRICT: this site's surface is the hikari shell. A
+      # lane that is skipped or fails must fail the build — on 2026-12-04
+      # one live example the renderer could not render failed the lane, the
+      # build stayed green, and the whole site shipped the legacy chrome.
       - name: Build docs through the hikari webui lane
         env:
           LAGRANGE_LIVE_STRICT: "1"
+          LAGRANGE_WEBUI_STRICT: "1"
           LAGRANGE_LIVE_DEPS: ${{ github.workspace }}/live-deps.toml
           LAGRANGE_LIVE_CACHE_DIR: ${{ runner.temp }}/lagrange-live-cache
           LAGRANGE_WEBUI_DIR: ${{ github.workspace }}/lagrange/packages/webui
@@ -74,7 +77,52 @@ jobs:
           cd lagrange
           && cargo run --release -- build
           --src "$GITHUB_WORKSPACE/docs" --out "$GITHUB_WORKSPACE/_site"
+      # The belt to that brace, readable without the engine's log: the site
+      # that is about to be uploaded is the hikari shell, page for page.
+      - name: Assert the artifact is the hikari shell
+        run: |
+          python3 - "$GITHUB_WORKSPACE/_site" <<'PY'
+          import json, pathlib, sys
 
+          site = pathlib.Path(sys.argv[1])
+          problems = []
+
+          status = json.loads((site / "build_status.json").read_text(encoding="utf-8"))
+          if status.get("ok") is not True:
+              problems.append(f"build_status.json says the build did not succeed: {status.get('error')!r}")
+          if status.get("lane") != "webui":
+              problems.append(f"build_status.json says lane={status.get('lane')!r}, expected 'webui'")
+
+          # One page per script family and per kind: a component page, the
+          # page whose open-dialog examples are client-only, and a guide.
+          probes = [
+              ("en", "components/button.html"),
+              ("zh-Hans", "components/modal.html"),
+              ("ja", "components/about-modal.html"),
+              ("ar", "components/table.html"),
+              ("ru", "guides/index.html"),
+          ]
+          for lang, path in probes:
+              page = site / lang / path
+              if not page.is_file():
+                  problems.append(f"{lang}/{path} was not written")
+                  continue
+              html = page.read_text(encoding="utf-8")
+              if f'<html lang="{lang}">' not in html:
+                  problems.append(f"{lang}/{path} is not a {lang} shell page")
+              if 'id="lagrange-page-data"' not in html or "/assets/docs/" not in html:
+                  problems.append(f"{lang}/{path} does not carry the shell's payload and assets")
+
+          # The pre-existing flat URL is a language-negotiated redirect now,
+          # not a second copy of the page.
+          flat = site / "components" / "button.html"
+          if not flat.is_file() or "location.replace(" not in flat.read_text(encoding="utf-8"):
+              problems.append("components/button.html is not a language-negotiated redirect stub")
+
+          if problems:
+              sys.exit("the artifact is not the hikari shell:\n  " + "\n  ".join(problems))
+          print(f"artifact OK: lane=webui, {len(probes)} shell pages carry the hikari chrome, flat pages redirect")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -90,3 +138,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      # The deploy step reports what GitHub accepted, not what a reader gets.
+      # Ask the live site for the shell itself.
+      - name: The live site serves the hikari shell
+        run: |
+          url="${{ steps.deployment.outputs.page_url }}en/components/button.html"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            body="$(curl -fsS --max-time 30 "$url" || true)"
+            if printf '%s' "$body" | grep -q '/assets/docs/'; then
+              echo "live site serves the hikari shell: $url"
+              exit 0
+            fi
+            echo "attempt $attempt: the shell is not visible yet"
+            sleep 15
+          done
+          echo "::error::the deployed site does not serve the hikari shell at $url"
+          exit 1

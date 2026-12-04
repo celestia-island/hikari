@@ -68,7 +68,16 @@ interface MessageRecord {
   state: StatusMessageState;
   text: string;
   retry?: () => void;
+  /** The handle that owns this row. A mounted source can register twice in
+   *  a row (an out-in transition, a re-keyed page): only the handle whose
+   *  token still owns the record may clear it, so the OUTGOING scope's
+   *  disposal can never wipe the INCOMING scope's row. */
+  token: number;
 }
+
+/** Tokens are per handle, not per source: two registrations of one source
+ *  (a leaving page and an entering one) are two different owners. */
+let nextToken = 1;
 
 const records = new Map<string, MessageRecord>();
 
@@ -125,17 +134,38 @@ const readonlyMessages = readonly(messages);
  * ```
  *
  * The message dies with the scope (`onScopeDispose`), so a navigating page
- * never leaves a stale row behind. Called outside any effect scope the
- * handle still works — its message lives until `clear()` — because a host's
- * own module-level helper should not crash; setup is the contract, though,
- * and only there does the automatic lifetime exist.
+ * never leaves a stale row behind.
+ *
+ * Lifetime contract, in full:
+ *
+ * - **Ownership is per registration, not per source.** Two registrations of
+ *   one source (a leaving page and an entering one) are different owners;
+ *   the older handle's `clear()` — including the automatic one its scope
+ *   runs on unmount — leaves the newer registration's row alone.
+ * - **A disposed handle is inert.** After its scope ended, `set()` and
+ *   `clear()` are silent no-ops (never a throw: a late timer must not become
+ *   an unhandled rejection in the host). A page that wants to report again
+ *   after a remount registers a new handle — which is exactly what setup
+ *   does on mount.
+ * - Called outside any effect scope the handle works with NO automatic
+ *   lifetime: its message lives until `clear()`, and nothing ever disposes
+ *   it. Setup is the contract; only there does the automatic lifetime exist.
  */
 export function useStatusMessage(
   source: string,
   initial?: Omit<StatusMessage, "source">,
 ): StatusMessageHandle {
+  const token = nextToken++;
+  // A disposed handle is INERT: the scope that created it is gone, so a late
+  // `set` (an async continuation that outlived its view, a host that kept the
+  // handle) must not put a row up that nothing will ever take down. Both
+  // `set` and `clear` are silent no-ops after disposal — a throw would turn
+  // a stale timer into an unhandled rejection in the host.
+  let alive = true;
+
   const write = (next: Omit<StatusMessage, "source">): void => {
-    const record: MessageRecord = { state: next.state, text: next.text };
+    if (!alive) return;
+    const record: MessageRecord = { state: next.state, text: next.text, token };
     if (next.retry) record.retry = next.retry;
     records.set(source, record);
     sync();
@@ -146,7 +176,13 @@ export function useStatusMessage(
   const handle: StatusMessageHandle = {
     set: write,
     clear() {
-      if (!records.delete(source)) return;
+      // Only the row this handle PUT UP is this handle's to remove: a source
+      // re-registered by a newer scope owns the record now, and the older
+      // handle's clear must leave it alone.
+      if (!alive) return;
+      const mine = records.get(source);
+      if (!mine || mine.token !== token) return;
+      records.delete(source);
       sync();
     },
   };
@@ -155,6 +191,8 @@ export function useStatusMessage(
   if (getCurrentScope()) {
     onScopeDispose(() => {
       handle.clear();
+      // Disposal ends the handle even when it no longer owned the row.
+      alive = false;
     });
   }
 

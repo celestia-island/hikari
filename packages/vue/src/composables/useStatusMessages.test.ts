@@ -20,10 +20,11 @@ import {
  * rendering, and the "words never paint the light" rule, are pinned by
  * `HkStatusBar.statusMessages.test.tsx` (mutation `msg-paints-light`).
  *
- * Mutation table: `msg-stacks`, `msg-leaks`, `messages-view-writable`,
- * `msg-source-collapsed`, `msg-retry-dropped`, `msg-initial-ignored`,
- * `msg-clear-noop`, `msg-registry-silent` — each run for real in the PR's
- * mutation table.
+ * Mutation table: `msg-stacks`, `msg-leaks`, `msg-leaks-index`,
+ * `messages-view-writable`, `msg-source-collapsed`, `msg-retry-dropped`,
+ * `msg-initial-ignored`, `msg-clear-noop`, `msg-registry-silent`,
+ * `msg-ghost-after-dispose`, `msg-stale-handle-writes` — each run for real
+ * in the PR's mutation table.
  */
 
 const mounts: Array<{ app: App; container: HTMLElement }> = [];
@@ -124,6 +125,65 @@ describe("useStatusMessages", () => {
     scoped.app.unmount();
     await nextTick();
     expect(reader.messages.value).toEqual([]);
+  });
+
+  it("leaves the NEWER registration's row alone when the older scope disposes late", async () => {
+    // The out-in transition shape: page A unmounts WHILE page B (same source,
+    // a remount) has already registered. A's disposal must not delete B's
+    // row — ownership is per registration, not per source. The probe here is
+    // the ORDER: B registers first, then A's scope is disposed, then the
+    // store is read.
+    // MUT:msg-leaks-index
+    const reader = useStatusMessages();
+    const a = sourceInScope("invoice-form");
+    a.handle().set({ state: "warning", text: "Unsaved changes (A)" });
+    await nextTick();
+    const b = sourceInScope("invoice-form");
+    b.handle().set({ state: "success", text: "Saved (B)" });
+    await nextTick();
+    expect(reader.messages.value.map((m) => m.text)).toEqual(["Saved (B)"]);
+    // A's scope ends AFTER B took the source over.
+    a.app.unmount();
+    await nextTick();
+    expect(reader.messages.value.map((m) => m.text)).toEqual(["Saved (B)"]);
+    // …and B's own disposal still removes it (the guard is ownership, not
+    // "never clear").
+    b.app.unmount();
+    await nextTick();
+    expect(reader.messages.value).toEqual([]);
+  });
+
+  it("keeps a handle INERT after its scope ended — a late set() leaves no ghost row", async () => {
+    // An async continuation (a save that settles after the page left) must
+    // not put up a row nothing will ever take down: the disposed handle's
+    // set()/clear() are silent no-ops, never a throw.
+    // MUT:msg-ghost-after-dispose
+    const reader = useStatusMessages();
+    const scoped = sourceInScope("invoice-form");
+    scoped.handle().set({ state: "info", text: "Draft" });
+    await nextTick();
+    const late = scoped.handle();
+    scoped.app.unmount();
+    await nextTick();
+    expect(reader.messages.value).toEqual([]);
+    expect(() => { late.set({ state: "success", text: "Ghost row after unmount" }); }).not.toThrow();
+    expect(reader.messages.value).toEqual([]);
+    expect(() => { late.clear(); }).not.toThrow();
+    expect(reader.messages.value).toEqual([]);
+  });
+
+  it("refuses a STALE handle's clear once a newer registration owns the source", async () => {
+    // The mirror of the disposal case, driven by hand: an old handle that a
+    // host kept must not clear the row its successor put up.
+    // MUT:msg-stale-handle-writes
+    const scoped = sourceInScope("invoice-form");
+    const stale = scoped.handle();
+    const fresh = sourceInScope("invoice-form");
+    fresh.handle().set({ state: "success", text: "Saved (fresh)" });
+    await nextTick();
+    stale.clear();
+    await nextTick();
+    expect(useStatusMessages().messages.value.map((m) => m.text)).toEqual(["Saved (fresh)"]);
   });
 
   it("publishes a READ-ONLY view — a reader cannot move another page's row", async () => {

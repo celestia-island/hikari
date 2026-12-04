@@ -118,7 +118,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  flex: 1;
+  /* Hug the content: the centre band owns the slack (see below), so this
+     side never "centres" a payload by accident and never leaves a gap. */
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -126,10 +128,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Shrinkable with a floor so a wide tab strip hands its overflow to
-     the HTabs scroller (scrollable mode) instead of pushing the footer
-     past the viewport. No effect while the strip fits. */
-  flex-shrink: 1;
+  /* The band is the row's ONLY flexible item (left/right hug their content;
+     see their flex: 0 0 auto): it takes every spare pixel, so a centred
+     payload — a subject switcher, a site's filing number — lands on the
+     row's true midpoint instead of hugging whatever the right cluster
+     happens to be wide. Until now the band was content-width and the two
+     side bands split the slack, which put every "centred" payload left of
+     the midpoint whenever the right cluster was narrower than the left.
+     Shrinkable with a floor so a wide tab strip hands its overflow to the
+     HTabs scroller (scrollable mode) instead of pushing the footer past the
+     viewport. */
+  flex: 1 1 auto;
   min-width: 0;
 
   .s-tabs,
@@ -139,7 +148,7 @@
 }
 
 .s-status-bar-right {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
 }

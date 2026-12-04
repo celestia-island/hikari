@@ -89,14 +89,28 @@ failed -> status.set({ state: "error", text: String(err), retry: save })
   "save failed" must not turn a healthy link amber: the link is fine. A lane
   that really is a link-level fault is a probe fact — report it through
   `HK_CONNECTION_PROBE`, never through this lane.
+- **Ownership is per registration, not per source.** If a page remounts (an
+  out-in transition, a re-keyed route) while the outgoing page's row is still
+  up, the INCOMING registration owns the source: the outgoing scope's
+  disposal cannot delete the new row. A handle whose scope has ended is
+  inert — `set()` and `clear()` are silent no-ops, never a throw — so an
+  async continuation that settles after its page left posts no ghost row.
 - **Where it renders.** The messages are rows in the status bar's popover,
-  after the stale-data rows: a state dot, the reporter's own localized text,
-  and the optional recovery action inline. A compact pill (mobile) names the
-  loudest message in its accessible name so the corner is not silent on a
-  touched screen — it still does not repaint the dot.
-- **Read side.** `useStatusMessages()` publishes a read-only `messages` view
-  for a host that renders its own chrome; `HkConnectionStatus` reads it for
-  the bar it composes. Hosts that pass nothing keep today's DOM exactly.
+  after the stale-data rows: a state dot, the reporter's own localized text
+  (capped in width, the full text on hover), and the optional recovery action
+  inline. A compact pill (mobile) names the LOUDEST message in its accessible
+  name so the corner is not silent on a touched screen — it still does not
+  repaint the light. Loudness has one fixed order, `error` > `warning` >
+  `success` > `info` (`STATUS_MESSAGE_RANK`); an equal-ranked tie goes to the
+  earlier row.
+- **Who reads the store.** `HkStatusBar` reads the message store ITSELF, so a
+  host that mounts the bar directly (no `HkConnectionStatus` in between) also
+  receives page messages; `HkConnectionStatus` reads the same store for the
+  bar it composes. A host with its own message source passes
+  `statusMessages` — those rows ADD to the store's and WIN on a same-source
+  collision. `useStatusMessages()` publishes the read-only view for a host
+  that renders bespoke chrome. With an empty store and no prop, today's DOM
+  is unchanged.
 
 ## The footer centre
 
@@ -106,9 +120,17 @@ through `useActionBar().setFooterCenter`. It is never a column or list placed
 above the content that re-renders what sits below it.
 
 `HkConnectionStatus` carries a `centre` slot that renders into the bar's own
-centre band (`s-status-bar-center`), for a centred lane that is not a
-switcher — a site identity line, a filing number. Put it there rather than in
-`left`, whose band grows to fill the row and left-aligns whatever it holds.
+centre band (`s-status-bar-center`), for a lane that is not a switcher — a
+site identity line, a filing number. The slot is the only supported way to
+put anything in that band.
+
+**That band owns the row's slack.** The footer is three bands: `left` and
+`right` hug their content (`flex: 0 0 auto`), and `center` takes every spare
+pixel (`flex: 1 1 auto`) with its content centred inside — so a `centre`
+payload lands on the row's true midpoint, and a payload in `left` sits at the
+left edge instead of being stretched by a growing band. Below the sheet's
+value-forced breakpoint the three bands switch to content widths so the tab
+strip keeps its own collapse behaviour.
 The slot is spelled `centre` to match `HkFaceShellFooterSlot.centre`; the
 CSS band keeps its own `center` spelling. Reading
 `useActionBarFooterCenter()` in the same scope that just ran
@@ -120,6 +142,15 @@ subject switcher does not compete for it.
 
 On phone widths the control keeps its adaptive form (`HkAdaptiveTabs`, or
 `HkSelect` with `sheetOnMobile`).
+
+## Known docs debt
+
+- `page-chrome.md` is authored in English first. **Status messages**, **The
+  footer centre** and **Known docs debt** are not yet translated into the
+  other eight locales the docs tree ships; until the doc-sync slice lands, the
+  non-English pages describe the footer without these sections. (The live
+  code fences of this page carry no examples, so the parity gate has nothing
+  to hold them to.)
 
 ## The hud zone
 

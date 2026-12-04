@@ -25,8 +25,12 @@ import type { ProbeResult } from "../composables/engineHealthTypes";
  * meaning "the link is in trouble" (mutation `msg-paints-light`).
  *
  * Mutation table: `msg-row-dropped`, `msg-retry-dead`, `msg-always-renders`,
- * `msg-paints-light`, `msg-repairs-stale-light`, `msg-aria-dropped` — each
- * run for real in the PR's mutation table.
+ * `msg-store-unread`, `msg-prop-loses`, `msg-paints-light`,
+ * `msg-paints-light-status-word`, `msg-paints-light-class`,
+ * `msg-paints-light-data`, `msg-paints-light-flash`, `msg-repairs-stale-light`,
+ * `msg-aria-dropped`, `msg-aria-all-rows`, `msg-aria-first-row`,
+ * `msg-rank-inverted`, `msg-rank-tie-last` — each run for real in the PR's
+ * mutation table.
  */
 
 const mounts: Array<{ app: App; container: HTMLElement }> = [];
@@ -261,6 +265,150 @@ describe("the popover's status-message rows", () => {
     reportInScope({ source: "invoice-form", state: "success", text: "Saved" });
     await nextTick();
     expect(dotOf(container).style.background).toContain("warning");
+  });
+
+  it("renders the STORE's messages with no prop at all — the direct-mount host", async () => {
+    // A host that mounts HkStatusBar directly (it has no
+    // HkConnectionStatus); a page body posts into the module store. The bar
+    // must read that store itself, or every such host posts into a void.
+    // MUT:msg-store-unread
+    const container = mountBar({
+      version: "1.2.3",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+    });
+    reportInScope({ source: "invoice-form", state: "warning", text: "Unsaved changes" });
+    await nextTick();
+    const panel = await openPopover(container);
+    const row = panel.querySelector("[data-status-message]");
+    expect(row).not.toBeNull();
+    expect(row?.textContent).toContain("Unsaved changes");
+  });
+
+  it("lets a host-supplied row WIN over the store for the same source (one source, one row)", async () => {
+    // A host with its own message source passes `statusMessages`; on a
+    // same-source collision the prop wins (the host speaks for that source),
+    // and the row count stays one per source.
+    // MUT:msg-prop-loses
+    reportInScope({ source: "invoice-form", state: "info", text: "Store wording" });
+    await nextTick();
+    const container = mountBar({
+      version: "1.2.3",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      statusMessages: [{ source: "invoice-form", state: "error", text: "Host wording" }],
+    });
+    await nextTick();
+    const panel = await openPopover(container);
+    const rows = panel.querySelectorAll<HTMLElement>("[data-status-message]");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Host wording");
+  });
+
+  it("changes NO visible face of the light when a message arrives", async () => {
+    // The rule, widened from the dot's fill: a message must leave the tag's
+    // classes, its data attributes and the recovery flash exactly as a
+    // message-less bar has them. A message is a POPOVER row — nothing about
+    // the light itself may move.
+    // MUT:msg-paints-light-class MUT:msg-paints-light-data MUT:msg-paints-light-flash
+    const base = {
+      version: "1.2.3",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+    };
+    const plain = mountBar(base);
+    await nextTick();
+    const plainTag = tagOf(plain);
+    const plainSnapshot = {
+      className: plainTag.className,
+      attrs: Array.from(plainTag.attributes).map((a) => `${a.name}=${a.value}`).sort(),
+    };
+    document.body.insertAdjacentHTML("beforeend", "<hr>");
+    // A second bar in the same document, now WITH messages (a store post is
+    // invisible to it, so this uses the prop to make the message the only
+    // difference).
+    const louder = mountBar({
+      ...base,
+      statusMessages: [
+        { source: "invoice-form", state: "error", text: "Save failed" },
+        { source: "upload-panel", state: "warning", text: "Upload paused" },
+      ],
+    });
+    await nextTick();
+    await settle();
+    const louderTag = tagOf(louder);
+    expect(louderTag.className).toBe(plainSnapshot.className);
+    expect(Array.from(louderTag.attributes).map((a) => `${a.name}=${a.value}`).sort())
+      .toEqual(plainSnapshot.attrs);
+    expect(dotOf(louder).style.background).toBe(dotOf(plain).style.background);
+  });
+
+  it("does not let a message drive the recovery flash", async () => {
+    // The flash is the light acknowledging a link that went down and came
+    // back (`s-status-bar-tag-recovered`). A message arriving — or leaving —
+    // must not arm it, and must not suppress a real one.
+    // MUT:msg-paints-light-flash
+    const container = mountBar({
+      version: "1.2.3",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+    });
+    await nextTick();
+    reportInScope({ source: "invoice-form", state: "error", text: "Save failed" });
+    await nextTick();
+    await settle();
+    expect(tagOf(container).className).not.toContain("recovered");
+  });
+
+  it("ranks one way only: error first, then warning, success, info", async () => {
+    // Two-way: a `success` row placed BEFORE an `error` row must still lose
+    // to it (the ranking is a fixed order, not the row order), and a
+    // `warning` must beat a `success`. The tie rule is separate and pinned
+    // below.
+    // MUT:msg-rank-inverted
+    const label = async (messages: StatusMessage[]): Promise<string> => {
+      const container = mountBar({
+        version: "1.2.3",
+        compact: true,
+        connectionStatus: "connected",
+        connectionInfo: INFO,
+        statusMessages: messages,
+      });
+      await nextTick();
+      return tagOf(container).getAttribute("aria-label") ?? "";
+    };
+    const successFirst = await label([
+      { source: "ok", state: "success", text: "Saved" },
+      { source: "bad", state: "error", text: "Save failed" },
+    ]);
+    expect(successFirst).toContain("Save failed");
+    expect(successFirst).not.toContain("Saved");
+    const warningFirst = await label([
+      { source: "warn", state: "warning", text: "Unsaved" },
+      { source: "ok", state: "success", text: "Saved" },
+    ]);
+    expect(warningFirst).toContain("Unsaved");
+    expect(warningFirst).not.toContain("Saved");
+  });
+
+  it("gives an equal-ranked tie to the EARLIER row", async () => {
+    // Two `error` rows: the first reporter keeps the mic, so the name is
+    // stable while rows register and settle.
+    // MUT:msg-rank-tie-last
+    const container = mountBar({
+      version: "1.2.3",
+      compact: true,
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      statusMessages: [
+        { source: "batch-a", state: "error", text: "Batch A failed" },
+        { source: "batch-b", state: "error", text: "Batch B failed" },
+      ],
+    });
+    await nextTick();
+    const label = tagOf(container).getAttribute("aria-label") ?? "";
+    expect(label).toContain("Batch A failed");
+    expect(label).not.toContain("Batch B failed");
   });
 
   it("names the loudest message in the compact pill's accessible name", async () => {

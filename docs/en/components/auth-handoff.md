@@ -144,6 +144,48 @@ export default () => (
 );
 ```
 
+## The screen is optional
+
+The component brings its own screen by default: `HkAuthScreen` around the card, which is where the `min-height: 100dvh`, the header strip and the footer come from. A host that **already** owns the page — an app shell with its own `<main>`, a login page that wraps the card in its own `AuthScreen`, a stage that swaps hand-off states in place — passes `screen={false}`; leaving the default on nests two shells, which is two `100dvh` rows and a second `<main>` landmark in one document (celestia-erp #403 R2/R3: 996px of page in a 900px viewport).
+
+`screen={false}` renders the card and nothing else:
+
+- the same state root — `hk-auth-handoff--<status>`, the `is-transient` class, `role="status"` / `role="alert"` and the polite live region — so every status, action and announcement behaves exactly as it does on the full screen;
+- **no** `HkAuthScreen`, therefore **no** `<main>`, no header strip, no footer and no `100dvh` of its own; the card is the only element the component renders;
+- the `header` and `footer` slots are not rendered — there is no shell to feed, so that chrome belongs on your screen. The `actions` slot still lands, because it belongs to the card.
+
+The live region stays the card's own: the card is the element that changes when `status` changes, so the host screen needs none — and must not wrap a second one around it, or every flip is announced twice.
+
+```hikari tsx
+import { HkAuthHandoff, HkAuthScreen } from "@celestia-island/hikari";
+import { ref } from "vue";
+
+const status = ref<"failed" | "expired" | "forbidden">("failed");
+
+export default () => (
+  <HkAuthScreen>
+    {{
+      header: () => <strong>Workspace</strong>,
+      default: () => (
+        <HkAuthHandoff status={status.value} screen={false} onBack={() => { /* route away */ }} />
+      ),
+    }}
+  </HkAuthScreen>
+);
+```
+
+The same shape inside a host shell that brings its OWN landmark is the erp case — the host's `<main>` is the only one on the page:
+
+```hikari tsx
+import { HkAuthHandoff } from "@celestia-island/hikari";
+
+export default () => (
+  <main class="app-stage">
+    <HkAuthHandoff status="forbidden" screen={false} description="This page needs the admin role." />
+  </main>
+);
+```
+
 <!-- api:start -->
 ## API
 
@@ -160,6 +202,7 @@ export default () => (
 | `href` | `String` | `undefined` | — |
 | `delayMs` | `Number` | `0` | — |
 | `actions` | `Array as PropType<readonly HkAuthHandoffAction[]>` | `undefined` | — |
+| `screen` | `Boolean` | `true` | — |
 
 **Emits**
 
@@ -174,6 +217,7 @@ export default () => (
 ## Accessibility
 
 - The live region is on the root of the card, and its politeness follows the status: `polite` while transient, nothing extra on success, and `role="alert"` (implicitly assertive) for failed, expired and forbidden. The failed description deliberately does **not** open a second live region — the error alert inside it has `ownsLiveRegion={false}` — so a state flip is announced once.
+- `screen={false}` keeps that very region: the card is still what changes with `status`, so a host screen adds none around it (and the component adds none of its own beyond the card's).
 - `role="status"` and `role="alert"` both come from the same element across statuses, so a status change is a change of the element's role and text at once. Hosts that swap `status` on a mounted instance get one announcement per change; a host that remounts per status gets a fresh region each time.
 - The logo is decorative by construction: it is an `<img>` with `alt=""` and `aria-hidden="true"`, so it never competes with the title for the accessible name of the card.
 - The success badge is plain text inside the card, not a live region, so it is announced only as part of the card body when focus or reading order reaches it.
@@ -183,7 +227,7 @@ export default () => (
 
 ## Related components
 
-- [AuthScreen](./auth-screen.md) — the shell this screen is built on.
+- [AuthScreen](./auth-screen.md) — the shell this screen is built on, and the screen a `screen={false}` host supplies itself.
 - [AuthCard](./auth-card.md) — the same card grammar for a surface that has fields.
 - [Alert](./alert.md) — the error line a failed, expired or forbidden hand-off renders for its description.
 - [login modes](./layer3/login-modes.md#sign-in-error-codes) — the RFC 6749 / OIDC error-code table and `oauthErrorText`.

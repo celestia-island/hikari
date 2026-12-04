@@ -1,10 +1,24 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.4),
 // directed and reviewed by the lead agent — SySL-1.0 §2.3 disclosure.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick } from "vue";
 
 import HkAuthHandoff, { type HkAuthHandoffStatus } from "./HkAuthHandoff";
+import HkAuthScreen from "./HkAuthScreen";
+import HkCrossfade from "./HkCrossfade";
+
+// The byte-exact golden: `HkAuthHandoff`'s DEFAULT (`screen` omitted) tree
+// inside the host node, per fixture, captured from master 068b2ffd
+// (0.55.541, before the `screen` prop existed). Records are `label`,
+// then the markup, joined with `\n---\n`. Regenerate ONLY from a
+// deliberate rendering change; the reviewer must see every byte in the
+// PR diff.
+const GOLDEN_DEFAULT_HTML = "redirecting\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--redirecting is-transient\" role=\"status\" aria-live=\"polite\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Redirecting to sign-in</h1><!----></div><div class=\"hk-auth-handoff-body\"><div class=\"hk-spinner-wrapper hk-spinner-centered\"><div class=\"hk-spinner hk-spinner-md\"></div><!----></div><!----><!----></div></div></div></main><!----></div>\n---\ncompleting\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--completing is-transient\" role=\"status\" aria-live=\"polite\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Completing sign-in</h1><!----></div><div class=\"hk-auth-handoff-body\"><div class=\"hk-spinner-wrapper hk-spinner-centered\"><div class=\"hk-spinner hk-spinner-md\"></div><!----></div><!----><!----></div></div></div></main><!----></div>\n---\nsuccess\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--success\" role=\"status\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Signed in</h1><!----></div><div class=\"hk-auth-handoff-body\"><!----><!----><!----></div></div></div></main><!----></div>\n---\nsuccess+titled\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--success\" role=\"status\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Welcome back</h1><!----></div><div class=\"hk-auth-handoff-body\"><!----><div class=\"hk-auth-handoff-state\"><span class=\"hk-badge hk-badge-success\" data-size=\"md\"><!---->Signed in</span></div><!----></div></div></div></main><!----></div>\n---\nfailed\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--failed\" role=\"alert\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Sign-in could not be completed</h1><!----></div><div class=\"hk-auth-handoff-body\"><!----><!----><div class=\"hk-auth-handoff-actions\"><button type=\"button\" class=\"hk-btn hk-btn-primary hk-btn-md\"><!----><!---->Back to sign in<!----><!----></button></div></div></div></div></main><!----></div>\n---\nfailed+description+logo\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--failed\" role=\"alert\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><img class=\"hk-auth-handoff-logo\" src=\"/logo.svg\" alt=\"\" aria-hidden=\"true\"><h1 class=\"s-auth-title hk-auth-handoff-title\">Sign-in could not be completed</h1><div class=\"hk-alert hk-alert-error hk-alert-md hk-alert-no-title\"><span class=\"hk-alert-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-triangle-alert-icon lucide-triangle-alert\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg></span><div class=\"hk-alert-body\"><!----><p class=\"hk-alert-text\">Use another account</p></div><!----></div></div><div class=\"hk-auth-handoff-body\"><!----><!----><div class=\"hk-auth-handoff-actions\"><button type=\"button\" class=\"hk-btn hk-btn-primary hk-btn-md\"><!----><!---->Back to sign in<!----><!----></button></div></div></div></div></main><!----></div>\n---\nexpired\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--expired\" role=\"alert\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Your session expired. Sign in to continue.</h1><div class=\"hk-alert hk-alert-error hk-alert-md hk-alert-no-title\"><span class=\"hk-alert-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-triangle-alert-icon lucide-triangle-alert\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg></span><div class=\"hk-alert-body\"><!----><p class=\"hk-alert-text\">Session gone</p></div><!----></div></div><div class=\"hk-auth-handoff-body\"><!----><!----><div class=\"hk-auth-handoff-actions\"><button type=\"button\" class=\"hk-btn hk-btn-primary hk-btn-md\"><!----><!---->Back to sign in<!----><!----></button></div></div></div></div></main><!----></div>\n---\nforbidden\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--forbidden\" role=\"alert\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Admin only</h1><div class=\"hk-alert hk-alert-error hk-alert-md hk-alert-no-title\"><span class=\"hk-alert-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-triangle-alert-icon lucide-triangle-alert\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg></span><div class=\"hk-alert-body\"><!----><p class=\"hk-alert-text\">Ask an owner.</p></div><!----></div></div><div class=\"hk-auth-handoff-body\"><!----><!----><div class=\"hk-auth-handoff-actions\"><button type=\"button\" class=\"hk-btn hk-btn-primary hk-btn-md\"><!----><!---->Back to sign in<!----><!----></button></div></div></div></div></main><!----></div>\n---\nactions\n<div class=\"hk-auth-screen\"><!----><main class=\"hk-auth-screen-stage\"><div class=\"hk-auth-handoff hk-auth-handoff--failed\" role=\"alert\"><div class=\"s-auth-card hk-auth-handoff-card\"><div class=\"s-auth-header hk-auth-handoff-header\"><!----><h1 class=\"s-auth-title hk-auth-handoff-title\">Sign-in could not be completed</h1><!----></div><div class=\"hk-auth-handoff-body\"><!----><!----><div class=\"hk-auth-handoff-actions\"><button type=\"button\" class=\"hk-btn hk-btn-secondary hk-btn-md\"><!----><!---->Try again<!----><!----></button><button type=\"button\" class=\"hk-btn hk-btn-secondary hk-btn-md\"><!----><!---->Back to sign in<!----><!----></button></div></div></div></div></main><!----></div>";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 
@@ -348,6 +362,193 @@ describe("HkAuthHandoff", () => {
     expect(c.querySelector(".hk-auth-screen-footer i")?.textContent).toBe("F");
   });
 
+  it("screen={false} renders NO screen: no shell, no landmark, no extra element", () => {
+    // MUT:handoff-screen-false-ignored (`screen` not wired into the render
+    // leaves the HkAuthScreen shell around the card: the host that already
+    // owns a screen nests a second `min-height: 100dvh` shell and a second
+    // `<main>` — celestia-erp #403 R2/R3: 996px of page in a 900px viewport).
+    const c = mount(h(HkAuthHandoff, { status: "failed", screen: false }));
+    expect(c.querySelector(".hk-auth-screen")).toBeNull();
+    expect(c.querySelector(".hk-auth-screen-stage")).toBeNull();
+    expect(c.querySelectorAll("main").length).toBe(0);
+    expect(c.querySelectorAll("[role='main']").length).toBe(0);
+    // The state root is the container's ONLY element: the card body is
+    // returned bare, not wrapped in anything (a wrapper would be a second
+    // geometry box in the host's stage and re-open the same bug).
+    const roots = Array.from(c.children);
+    expect(roots.length).toBe(1);
+    expect(roots[0]!.classList.contains("hk-auth-handoff")).toBe(true);
+    expect(roots[0]!.querySelector(".s-auth-card.hk-auth-handoff-card")).not.toBeNull();
+    // Same card grammar, same title: going bare drops the screen; the
+    // status semantics above are what the role/class assertions pinned.
+    expect(c.querySelector(".hk-auth-handoff-title")?.textContent).toBe(
+      "Sign-in could not be completed",
+    );
+  });
+
+  it("screen={false}: role=alert and the status class are the same in both shapes", () => {
+    const ALL: HkAuthHandoffStatus[] = [
+      "redirecting",
+      "completing",
+      "success",
+      "failed",
+      "expired",
+      "forbidden",
+    ];
+    const refused = new Set<HkAuthHandoffStatus>(["failed", "expired", "forbidden"]);
+    const transient = new Set<HkAuthHandoffStatus>(["redirecting", "completing"]);
+    for (const status of ALL) {
+      const bare = mount(h(HkAuthHandoff, { status, screen: false, href: "", delayMs: 1e9 }));
+      const screened = mount(h(HkAuthHandoff, { status, href: "", delayMs: 1e9 }));
+      const bareRoot = bare.querySelector<HTMLElement>(".hk-auth-handoff")!;
+      const screenedRoot = screened.querySelector<HTMLElement>(".hk-auth-handoff")!;
+      // MUT:handoff-bare-role-dropped (a bare card that loses `role="alert"`
+      // is a refusal no screen reader interrupts for — the whole reason a
+      // host cannot just mount HkAuthCard itself).
+      expect(bareRoot.getAttribute("role"), status).toBe(
+        screenedRoot.getAttribute("role"),
+      );
+      expect(bareRoot.getAttribute("role"), status).toBe(refused.has(status) ? "alert" : "status");
+      expect(bareRoot.getAttribute("aria-live"), status).toBe(
+        transient.has(status) ? "polite" : null,
+      );
+      expect(bareRoot.classList.contains(`hk-auth-handoff--${status}`), status).toBe(true);
+      expect(bareRoot.classList.contains(`hk-auth-handoff--${status}`), status).toBe(
+        screenedRoot.classList.contains(`hk-auth-handoff--${status}`),
+      );
+      expect(bareRoot.classList.contains("is-transient"), status).toBe(transient.has(status));
+      expect(bare.querySelector(".hk-spinner") !== null, status).toBe(transient.has(status));
+    }
+  });
+
+  it("screen={false}: one live region under the host's screen, and it is the card's", () => {
+    // The host owns the screen, so the card is the only live region in the
+    // stage — a refused hand-off must not add a second assertive region on
+    // top of its own (the HkAlert inside opts out) and must not defer to a
+    // region it cannot see.
+    const c = mount(
+      h(HkAuthScreen, null, {
+        default: () =>
+          h(HkAuthHandoff, {
+            status: "failed",
+            screen: false,
+            description: "Use another account",
+          }),
+      }),
+    );
+    // MUT:handoff-bare-nested-main (dropping `screen` from the hand-off here
+    // nests HkAuthScreen inside HkAuthScreen: two `<main>` landmarks and two
+    // `min-height: 100dvh` shells in one document).
+    expect(c.querySelectorAll("main").length).toBe(1);
+    expect(c.querySelectorAll(".hk-auth-screen").length).toBe(1);
+    const regions = Array.from(c.querySelectorAll<HTMLElement>("[role='alert'],[role='status']"));
+    expect(regions.length).toBe(1);
+    expect(regions[0]!.classList.contains("hk-auth-handoff")).toBe(true);
+    expect(regions[0]!.getAttribute("role")).toBe("alert");
+    // The refusal description rides the SAME rule in the bare shape: an
+    // alert with the live region off, so the flip is announced once.
+    expect(c.querySelector(".hk-alert")?.getAttribute("role")).toBeNull();
+  });
+
+  it("screen={false}: the header/footer slots have no screen to feed and render nothing", () => {
+    const c = mount(
+      h(HkAuthHandoff, { status: "success", screen: false }, {
+        header: () => h("b", "H"),
+        footer: () => h("i", "F"),
+      }),
+    );
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+    expect(c.querySelector("b")).toBeNull();
+    expect(c.querySelector("i")).toBeNull();
+    // The `actions` slot still lands: it belongs to the card, not the shell.
+    const slotted = mount(
+      h(HkAuthHandoff, { status: "failed", screen: false }, {
+        actions: () => h("button", { class: "mine" }, "Mine"),
+      }),
+    );
+    expect(slotted.querySelector(".hk-auth-handoff-actions .mine")?.textContent).toBe("Mine");
+  });
+
+  it("screen={false} keeps the redirect contract and both actions", async () => {
+    const onRedirect = vi.fn();
+    const onBack = vi.fn();
+    const onRetry = vi.fn();
+    mount(h(HkAuthHandoff, { status: "redirecting", href: "/relay/begin", delayMs: 10, screen: false, onRedirect }));
+    vi.advanceTimersByTime(10);
+    // MUT:handoff-bare-redirect-lost (a bare card that never arms the timer
+    // is a splash that never leaves, silently, only in the new shape).
+    expect(assign).toHaveBeenCalledWith("/relay/begin");
+    expect(onRedirect).toHaveBeenCalledWith("/relay/begin");
+
+    const c = mount(
+      h(HkAuthHandoff, { status: "expired", actions: ["retry", "back"], screen: false, onRetry, onBack }),
+    );
+    const buttons = c.querySelectorAll<HTMLButtonElement>(".hk-auth-handoff-actions button");
+    expect(Array.from(buttons).map((b) => b.textContent?.trim())).toEqual([
+      "Try again",
+      "Back to sign in",
+    ]);
+    buttons[1]!.click();
+    await nextTick();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("screen={false}: screen-level styling moves to the host, the card keeps the width contract", () => {
+    // The 100dvh lives in HkAuthScreen.scss; the hand-off sheet carries no
+    // screen-level geometry, so a bare card cannot re-introduce the nesting
+    // bug from hikari's own CSS.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sheet = readFileSync(join(here, "HkAuthHandoff.scss"), "utf8");
+    // MUT:handoff-bare-dvh-bleed (a `min-height: 100dvh` on
+    // `.hk-auth-handoff` makes every bare card page-sized, which is exactly
+    // the double-dvh the prop exists to remove; MUT:handoff-bare-width-dropped
+    // removes the width contract line and reds the second pin).
+    expect(sheet).not.toMatch(/\b100d?vh\b/);
+    expect(sheet).toMatch(/max-width:\s*var\(--hk-auth-card-max-width/);
+  });
+
+  it("screen={false} inside the host's own crossfade keeps ONE main", () => {
+    // The shape celestia-erp actually needs: its view shell owns the
+    // `<main>` and dissolves hand-off states inside it.
+    const c = mount(
+      h("main", { class: "host-stage" }, [
+        h(
+          HkCrossfade,
+          { swapKey: "failed", disabled: true },
+          { default: () => h(HkAuthHandoff, { status: "failed", screen: false }) },
+        ),
+      ]),
+    );
+    // MUT:handoff-bare-screen-default-flip (making `screen` default to false
+    // would flip every existing host to the bare card — an allowed but
+    // silent geometry change; the default is pinned by the golden below).
+    expect(c.querySelectorAll("main").length).toBe(1);
+    expect(c.querySelector("main.host-stage .hk-auth-handoff--failed")).not.toBeNull();
+    expect(c.querySelector(".hk-auth-screen")).toBeNull();
+  });
+
+  it("a crossfade swap keeps one live region and one main", () => {
+    // The erp-verified shape, one host landmark, two states.
+    // MUT:handoff-bare-region-duplicated (a second state root per card
+    // trips the count pins below).
+    const render = (status: HkAuthHandoffStatus) =>
+      mount(
+        h("main", { class: "host-stage" }, [
+          h(HkAuthHandoff, { status, screen: false }),
+        ]),
+      );
+    const first = render("failed");
+    expect(first.querySelectorAll("[role='alert']").length).toBe(1);
+    const swapped = render("expired");
+    // MUT:handoff-bare-region-duplicated (a bare card rendering its state
+    // root twice — e.g. the shell kept alongside the card — announces every
+    // refusal twice and nests a second 100dvh page).
+    expect(swapped.querySelectorAll("main").length).toBe(1);
+    expect(swapped.querySelectorAll("[role='alert'],[role='status']").length).toBe(1);
+    expect(swapped.querySelector(".hk-auth-handoff--expired")).not.toBeNull();
+  });
+
   it("redirecting with href navigates after delayMs and emits redirect first", () => {
     const onRedirect = vi.fn();
     mount(h(HkAuthHandoff, { status: "redirecting", href: "/relay/begin", delayMs: 500, onRedirect }));
@@ -396,5 +597,97 @@ describe("HkAuthHandoff", () => {
     mount(h(HkAuthHandoff, { status: "completing", href: "/relay/begin", delayMs: 0 }));
     vi.runAllTimers();
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+/** A host screen of the kind the `screen={false}` shape is for: its own
+ *  landmark, then the card. Used as the "host screen count" both golden
+ *  shapes are held to. */
+function hostScreen(card: ReturnType<typeof h>) {
+  return h("main", { class: "host-stage" }, [card]);
+}
+
+/** The fixtures the byte-exact golden walks: every status, with the two
+ *  optional branches (a description, and a logo) in play, plus a host title
+ *  so the success badge renders. */
+/** The props the fixtures exercise — the component's own prop surface, minus
+ *  the emits (a fixture may add a `screen: false`, which the prop carries). */
+type HkAuthHandoffProps = Omit<
+  InstanceType<typeof HkAuthHandoff>["$props"],
+  `on${string}`
+>;
+
+const GOLDEN_FIXTURES: Array<{ label: string; props: HkAuthHandoffProps }> = [
+  { label: "redirecting", props: { status: "redirecting", href: "" } },
+  { label: "completing", props: { status: "completing", href: "" } },
+  { label: "success", props: { status: "success" } },
+  { label: "success+titled", props: { status: "success", title: "Welcome back" } },
+  { label: "failed", props: { status: "failed" } },
+  {
+    label: "failed+description+logo",
+    props: { status: "failed", description: "Use another account", logoSrc: "/logo.svg" },
+  },
+  { label: "expired", props: { status: "expired", description: "Session gone" } },
+  {
+    label: "forbidden",
+    props: { status: "forbidden", title: "Admin only", description: "Ask an owner." },
+  },
+  { label: "actions", props: { status: "failed", actions: ["retry", "back"] } },
+];
+
+/** Renders one fixture and returns the host's `innerHTML`. hikari carries
+ *  no snapshot files: the golden is the STRING BELOW, so a rendering change
+ *  has to be seen and re-approved in the diff instead of silently landing
+ *  as a refreshed `.snap`.
+ *
+ *  The host node's own wrapper is stripped so a shape's record is the tree
+ *  INSIDE it (the screen wrapper differs between the two shapes; the host
+ *  page does not — each shape gets its own host element; the additive test
+ *  below is the pin for that wrapper strip, MUT:handoff-default-tree-drift
+ *  covers a record that drifts). */
+function renderGolden(props: HkAuthHandoffProps): string {
+  const c = mount(hostScreen(h(HkAuthHandoff, props)));
+  const text = c.innerHTML;
+  const wrapper = "<main class=\"host-stage\">";
+  expect(text.startsWith(wrapper), `${String(props.status)} host wrapper`).toBe(true);
+  expect(text.endsWith("</main>"), `${String(props.status)} host wrapper`).toBe(true);
+  return text.slice(wrapper.length, -"</main>".length);
+}
+
+describe("HkAuthHandoff screen invariant", () => {
+  it("the DEFAULT rendering is the pre-`screen` rendering, byte for byte", () => {
+    // The golden below was CAPTURED FROM master 068b2ffd (the 0.55.541
+    // source, i.e. before `screen` existed) with an empty `screen` line in
+    // each record, then pasted here verbatim. A `screen` prop that changed
+    // the default tree in ANY way — an extra wrapper, a moved attribute, a
+    // re-ordered child — fails on the first differing byte.
+    //
+    // MUT:handoff-default-tree-drift (any structural touch of the default
+    // shape; the empty-record guard catches a golden that lost a fixture).
+    const GOLDEN = GOLDEN_DEFAULT_HTML;
+    const live: string[] = [];
+    for (const fixture of GOLDEN_FIXTURES) {
+      // Record format: label + a line per line of the rendered tree, so a
+      // diff points at the exact line that moved.
+      const html = renderGolden(fixture.props);
+      live.push(`${fixture.label}\n${html}`);
+    }
+    expect(live.join("\n---\n")).toBe(GOLDEN);
+  });
+
+  it("`screen` is additive: every status's default shape wraps the bare shape", () => {
+    // The one structural relation the prop promises — the shell is the ONLY
+    // difference between the two shapes, and it is exactly one HkAuthScreen
+    // around the very same card bytes. This is what makes `screen={false}`
+    // safe to adopt: a host loses the screen and nothing else.
+    for (const fixture of GOLDEN_FIXTURES) {
+      const screened = renderGolden(fixture.props);
+      const bare = renderGolden({ ...fixture.props, screen: false });
+      expect(screened, fixture.label).toContain(bare);
+      expect(screened, fixture.label).toBe(
+        `<div class="hk-auth-screen"><!---->` +
+          `<main class="hk-auth-screen-stage">${bare}</main><!----></div>`,
+      );
+    }
   });
 });

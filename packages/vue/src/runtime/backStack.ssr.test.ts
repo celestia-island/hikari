@@ -28,10 +28,10 @@ describe("createBackGuard on a server", () => {
 
     // MUT:backstack-ssr-registry — restoring the unconditional
     // `guards.push(record)` turns the registry assertions of all three
-    // cases red (`expected 1 to be +0`, `expected 201 to be +0`). The
-    // listener assertion below is a secondary pin only: under that
-    // mutation it stays green, since `ensureListener` itself returns early
-    // without a window.
+    // cases red: `expected 1 to be +0` in the first two, `expected 201 to
+    // be +0` in the third. The listener assertion below is a secondary pin
+    // only: under that mutation it stays green, since `ensureListener`
+    // itself returns early without a window.
     expect(__registeredBackGuards()).toBe(0);
     expect(__backListenerActive()).toBe(false);
   });

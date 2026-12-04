@@ -347,10 +347,12 @@ function scheduleRewind(record: GuardRecord): void {
  * this guard — as the topmost window — should consume.
  *
  * Where there is no window the guard owns no history: it registers
- * nothing, `entries` stays `0`, and no method touches `window` or any
- * shared state, so nothing a caller does with it is observable — which is
- * what makes `destroy()` optional there, in a server render, where no
- * unmount hook ever runs.
+ * nothing, `push` / `pop` / `release` return before touching anything,
+ * `entries` stays `0`, and nothing a caller does with it is observable —
+ * which is what makes `destroy()` optional there, in a server render, where
+ * no unmount hook ever runs. (`abandon()` and `forget()` still write the
+ * record's own counters and ask the rewind queue to drop a record that was
+ * never queued.)
  */
 export function createBackGuard(options: BackGuardOptions): BackGuard {
   const id = `hk-back-${Math.random().toString(36).slice(2, 10)}`;
@@ -362,8 +364,8 @@ export function createBackGuard(options: BackGuardOptions): BackGuard {
   // with a guard (HkModal, HkDrawer, HkSelectPanel) stayed registered for
   // the life of the process, each record reaching its whole instance tree
   // through the `onBack` closure — a build that renders thousands of pages
-  // ran out of heap (hikari's docs, 2026-12-05). Register only where there
-  // is a history to guard.
+  // ran out of heap (hikari's docs build, December 2026). Register only
+  // where there is a history to guard.
   if (hasWindow) {
     guards.push(record);
     ensureListener();

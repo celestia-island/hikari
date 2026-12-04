@@ -126,6 +126,17 @@ jobs:
           command -v jco >/dev/null || npm install --global @bytecodealliance/jco@1
           python3 packages/wasm/build.py
 
+      # The tree-version check runs BEFORE the shards: on the tag-push lane
+      # nothing restamps the artifact under the version freeze, so a
+      # committed stamp lagging the tree's version fails HERE, in seconds.
+      # It runs again after the dispatch lane's bump below (the `version`
+      # hook restamps, this verifies) — naming the one command that fixes a
+      # stamp that reached the tree some other way.
+      - name: Check the error-landing artifact carries the tree version
+        run: |
+          cd packages/vue
+          npm run check:error-landing
+
       # The Vue package ships as source; its Vitest suite (happy-dom) is the
       # only automated behavioral gate for it, so a release must never go out
       # with a red suite. Type check runs via prepublishOnly on `npm publish`.
@@ -135,16 +146,7 @@ jobs:
       # files accumulates past 6 GB. Raising the heap alone does not help —
       # the runner has 4 vCPUs and 16 GB, so 4 workers x 8 GB cannot fit and
       # the run still dies inside `Ineffective mark-compacts` (it did, with
-      - name: Check the error-landing artifact carries the tree version
-        # Tag-push lane: the version freeze means nothing restamps the
-        # artifact here, so a committed stamp lagging the tree's version
-        # fails HERE, in seconds — the same check runs again after the
-        # dispatch lane's bump (the hook restamps, the check verifies).
-        run: |
-          cd packages/vue
-          npm run check:error-landing
-
-      # The two vitest shards halve what any single worker walks (the OOM
+      # the HkModal tipping file — the shard split is the fix).
       # Two sequential shards halve what any single worker walks, which is
       # the only shape that fits this box. The gate is unchanged: every
       # shard must pass, and the union is the same 581 files / 6904 tests
@@ -177,22 +179,20 @@ jobs:
             --package @celestia-island/hikari \
             --version "${{ steps.ver.outputs.version }}"
 
+      # The bump above is the one place a release version moves, and it drags
+      # a committed artifact with it: `npm version` runs the `version` hook
+      # (scripts/stamp-error-landing-version.mjs), which restamps the
+      # artifact by itself. This second check fails closed on the cases the
+      # hook cannot see — the version reaching the tree some other way (`npm
+      # version --ignore-scripts`, a hand edit, another tool) — naming the
+      # one command that fixes it. The first check above covers the tag-push
+      # lane; this one covers the dispatch lane after its bump.
       - name: Bump version
         shell: bash
         run: |
           cd packages/vue
           npm version "${{ steps.ver.outputs.version }}" --no-git-tag-version --allow-same-version
 
-      # The bump above is the one place a release version moves, and it drags
-      # a committed artifact with it: `npm version` runs the `version` hook
-      # (scripts/stamp-error-landing-version.mjs), which restamps the
-      # artifact by itself. This step fails closed on the cases the hook
-      # cannot see — the version reaching the tree some other way (`npm
-      # version --ignore-scripts`, a hand edit, another tool) — naming the one
-      # command that fixes it. The tag-push lane checked the same thing
-      # before the shards above; a stale-artifact release is not auto-healed:
-      # the corrected tree lands through a release PR, the way 0.55.534 and
-      # 0.55.538 needed a separate stamping PR after their red runs.
       - name: Check the error-landing artifact carries the bumped version
         run: |
           cd packages/vue

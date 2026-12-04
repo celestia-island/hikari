@@ -14,9 +14,9 @@
 // direct `npm version` outside the hook (the lane's own "Bump version" step
 // is `--no-git-tag-version`, which the tag lane never even needs), or any
 // tool that rewrites the field skips the hook silently. This check closes
-// that gap where it matters: the release lane runs it BEFORE the ~10-minute
-// Vitest stage, so a tree that would go red there instead fails in seconds
-// with the one command that fixes it.
+// that gap on BOTH release lanes: the tag lane runs it before the Vitest
+// shards (a stale stamp fails in seconds), and the dispatch lane runs it
+// again after its bump (the hook restamps; this verifies).
 //
 // It reads the declared version, not a hint: the lane calls it after its own
 // bump step, so it judges the tree exactly as it is about to be published —

@@ -184,9 +184,10 @@ describe("standalone error-landing artifact: rebuild contract", () => {
 // The release lane reaches these scripts BY NAME (`npm run check:error-
 // landing`), and the npm `version` hook by the name npm reserves
 // (`version`). A rename applied to the workflow or the docstrings but not
-// to package.json fails the release lane after both Vitest shards — so the
-// names are pinned against each other here, where a one-sided rename is red
-// in milliseconds.
+// to package.json fails the release lane — before the Vitest shards on the
+// tag lane, right after the bump on the dispatch lane — so the names are
+// pinned against each other here, where a one-sided rename is red in
+// milliseconds.
 describe("release lane hooks: the names the workflow and npm call are declared", () => {
   it("declares every npm script the release workflow invokes", () => {
     const scripts = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).scripts;

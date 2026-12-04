@@ -141,7 +141,8 @@ describe("oauth error codes / catalogue", () => {
 
   it("the family hand-off reasons are the whole WIRE vocabulary (ayane's 14 + unconfigured)", () => {
     // ayane's `OAuthError::as_str` (crates/core/src/auth.rs) writes these
-    // straight into `?oauth_error=` on a 302 — all fourteen, including the
+    // straight into `?oauth_error=` on a 302 — all fifteen (the fourteen
+    // `OAuthError::as_str` values plus `unconfigured`), including the
     // six its own SPA happened to fold into shared sentences. A host that
     // deletes its local dictionary for this table would otherwise turn a
     // real server reason ("store", "link_failed") into "Unknown".
@@ -337,10 +338,12 @@ describe("oauth error codes / catalogue", () => {
     // through `messageOf`) and the private `EN` map `oauthErrorText(code)`
     // falls back to when no translator is passed. They are independent
     // literals, so a sentence can be fixed in one and not the other and the
-    // uniqueness check above — which only reads the bundle — stays green
-    // (measured in R3: editing only `EN` left 40/40 green). The no-translator
-    // read IS the `EN` value, so comparing the two read paths per code pins
-    // the two sources together without exporting `EN`.
+    // uniqueness check above — which only reads the bundle — stays green.
+    // The no-translator read IS the `EN` value, so comparing the two read
+    // paths per code pins the two sources together without exporting `EN`.
+    // SCOPE: this pins the two ENGLISH sources only. Sentence uniqueness
+    // across the eleven non-English bundles is a separate pin (they are all
+    // distinct today, raw and normalised, but nothing here asserts it).
     // MUT: oauth-en-and-bundle-drift (changing one code's sentence in `EN`
     // only) reds this and names the code.
     for (const code of KNOWN_OAUTH_ERROR_CODES) {

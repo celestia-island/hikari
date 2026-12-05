@@ -1308,6 +1308,11 @@ describe("HkMenu sidebar nested-group indent", () => {
     // by identity to the row it belongs to. A wiring removal (the toggle's
     // style binding deleted, the shared formula bypassed) silences the
     // nested toggle's entry and this test goes red.
+    // MUT:sidebar-indent-toggle-style (deleting the toggle's
+    // style={sidebarDepthStyle(depth)} binding leaves writesOn(nestedToggle)
+    // empty and the nested-toggle assertion below goes red — witnessed by
+    // M-wiring in the PR's mutation evidence and reproduced by two
+    // independent reviewers).
     const writes: { style: CSSStyleDeclaration; value: string }[] = [];
     const spy = vi.spyOn(CSSStyleDeclaration.prototype, "paddingLeft", "set")
       .mockImplementation(function (this: CSSStyleDeclaration, value: string) {

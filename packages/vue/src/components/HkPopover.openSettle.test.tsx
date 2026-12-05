@@ -20,17 +20,18 @@
  *
  * The load-bearing pin is the TransitionGroup one: happy-dom does no
  * layout, so the rig STUBS the geometry the FLIP machinery reads
- * (row rects derived from the host's CURRENT inline left, and the
- * computed transition answer that `hasCSSTransform` probes the move
- * clone with). HkNotificationBell itself is deliberately NOT mounted
- * here — the rig emulates the geometry its rows present to
- * TransitionGroup (a keyed row in a move-enabled group inside the
- * popover slot), which is the whole interface the defect runs
- * through. With the fix, the group never sees the host move — no
- * move class is ever stamped. With the direct write rolled back, the
- * group measures the provisional→final delta and stamps the row with
- * the move class (which lingers here, since happy-dom never fires
- * transitionend) — the test goes red.
+ * (row rects derived from the host's CURRENT inline left AND top —
+ * gated on `position: fixed`, since a real browser ignores offsets on
+ * a static box — and the computed transition answer that
+ * `hasCSSTransform` probes the move clone with). HkNotificationBell
+ * itself is deliberately NOT mounted here — the rig emulates the
+ * geometry its rows present to TransitionGroup (a keyed row in a
+ * move-enabled group inside the popover slot), which is the whole
+ * interface the defect runs through. With the fix, the group never
+ * sees the host move — no move class is ever stamped. With the direct
+ * write rolled back, the group measures the provisional→final delta
+ * and stamps the row with the move class (which lingers here, since
+ * happy-dom never fires transitionend) — the test goes red.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
@@ -332,29 +333,28 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       mounts.push(app);
       app.mount(container);
 
-      // The mounting patch has applied the sheet binding's shape; from
-      // here on, the host's style keys must never be written again.
+      // The mounting patch applies the sheet binding's shape; from here
+      // on the host's style attribute must not change again. This is a
+      // STATE assertion against a post-mount baseline, deliberately not
+      // an interception: `Object.defineProperty(host.style, …)` shadows
+      // only the named-property accessor (it misses `setProperty` /
+      // `cssText` writers and swallows same-name writes into the
+      // shadow), and a MutationObserver installed here is too late for
+      // a writer that ran in the SAME nextTick flush as the mounting
+      // patch — both shapes were caught by review as inert. Equality
+      // against the settled baseline is writer- and timing-agnostic:
+      // any write that leaves a trace (a computed coordinate, a
+      // different z-index, a cleared pointer-events) moves the
+      // attribute and goes red. Only a write restoring the identical
+      // value is invisible, and that is a no-op by definition.
       await nextTick();
       const panels = document.body.querySelectorAll<HTMLElement>(".hk-popover-panel");
       const host = panels[panels.length - 1]!.parentElement!;
-      const styleWrites: { prop: string; value: string }[] = [];
-      for (const prop of ["top", "left", "right", "bottom", "position", "pointerEvents", "zIndex"]) {
-        let current = (host.style as unknown as Record<string, string>)[prop];
-        Object.defineProperty(host.style, prop, {
-          configurable: true,
-          get: () => current,
-          set: (v: string) => {
-            styleWrites.push({ prop, value: String(v) });
-            current = v;
-          },
-        });
-      }
+      const settledStyle = host.getAttribute("style") ?? "";
 
       await settle();
 
-      // Nothing — neither the direct write nor any coords-driven
-      // reposition — may have restyled the flush-docked host.
-      expect(styleWrites).toEqual([]);
+      expect(host.getAttribute("style") ?? "").toBe(settledStyle);
 
       // The sheet binding's own docking keys, unchanged by anything
       // settle-shaped. (happy-dom's CSSOM drops the `bottom:
@@ -366,6 +366,14 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       expect(host.style.top).toBe("auto");
       // No computed anchored coordinate ever landed.
       expect(/^\d+(\.\d+)?px$/.test(host.style.top)).toBe(false);
+      // Every key the anchored write or a coords-driven reposition
+      // could touch stays at the sheet binding's own value — the
+      // whole-slot assertion, so a writer that ran before the baseline
+      // (the sheet arm's own nextTick) cannot slip through.
+      expect(host.style.position).toBe("fixed");
+      expect(host.style.bottom).toBe("");
+      expect(host.style.pointerEvents).toBe("auto");
+      expect(Number(host.style.zIndex)).toBeLessThan(100);
     } finally {
       setViewportWidth(1200);
     }

@@ -72,13 +72,12 @@ describe("HkTable singleLine columns", () => {
     expect(countTd.getAttribute("style")).toBe(null);
     expect(countTd.getAttribute("title")).toBe(null);
 
-    // The header shares the class and the floor, keeps its width.
+    // The header carries the floor and keeps its width. (No per-column
+    // nowrap class: every header cell is already nowrap.)
     const nameTh = container.querySelector("thead th")!;
-    expect(nameTh.className).toContain("hk-table-header-singleline");
     expect(nameTh.getAttribute("style")).toContain("width: 200px");
     expect(nameTh.getAttribute("style")).toContain("min-width: 96px");
     const countTh = container.querySelectorAll("thead th")[1]!;
-    expect(countTh.className).not.toContain("hk-table-header-singleline");
     expect(countTh.getAttribute("style")).toBe(null);
   });
 

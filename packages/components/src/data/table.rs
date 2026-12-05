@@ -27,8 +27,8 @@
 //                   span[style="display:contents"]         (✓ svg markup)
 //             th.hk-table-header-cell [.hk-text-{align}]
 //                 [.hk-table-header-sortable] [.hk-table-header-sorted]
-//                 [.hk-table-header-singleline] (singleLine: nowrap label)
-//                 (style: width | singleLine: width+min-width declarations)
+//                 (singleLine: width+min-width declarations; nowrap is
+//                  every header cell's baseline)
 //               span.hk-table-header-label {title}
 //               span[style="display:contents"]             (▲ sort svg markup)
 //             th.hk-table-header-cell.hk-table-manage-head (manageable; width 36px)
@@ -848,11 +848,10 @@ pub fn Table(props: TableProps) -> Element {
         if is_sorted {
             header_classes.push_str(" hk-table-header-sorted");
         }
-        // singleLine (2026-12-05 ruling): the header label stays on one
-        // line and shares the column's minWidth floor.
-        if column.single_line {
-            header_classes.push_str(" hk-table-header-singleline");
-        }
+        // singleLine (2026-12-05 ruling): the header shares the column's
+        // minWidth floor. (No nowrap class: `.hk-table-header-cell`
+        // already sets white-space: nowrap for every column — the
+        // emission would be inert decoration.)
         let header_style = table_singleline_header_style(column);
 
         // Vue renders the indicator only while this column OWNS the sort.
@@ -1565,6 +1564,18 @@ mod tests {
             .collect()
     }
 
+    /// Same per-element attribute slicing for HEADER cells: a
+    /// whole-document substring assert cannot say WHICH element carries
+    /// a marker — the body's `max-width`/`min-width` would satisfy a
+    /// header claim for free (the mutation-review masking shape). Header
+    /// assertions go through this slice.
+    fn ths(html: &str) -> Vec<&str> {
+        html.split("<th")
+            .skip(1)
+            .map(|cell| cell.split("</th>").next().unwrap_or(""))
+            .collect()
+    }
+
     #[test]
     fn table_marks_only_the_cells_whose_background_click_copies() {
         // Three columns so each positive/negative pair isolates ONE clause:
@@ -1658,7 +1669,6 @@ mod tests {
         .render_to_html();
 
         assert!(html.contains("hk-table-cell-singleline"), "{html}");
-        assert!(html.contains("hk-table-header-singleline"), "{html}");
         let cells = tds(&html);
         assert!(
             cells[0].contains("hk-table-cell-singleline"),
@@ -1676,11 +1686,18 @@ mod tests {
         assert!(!cells[1].contains("singleline"), "{}", cells[1]);
         assert!(!cells[1].contains("style="), "{}", cells[1]);
         assert!(!cells[1].contains("title="), "{}", cells[1]);
-        // The header shares the floor and keeps its width bound.
+        // The header carries the composed style — asserted on the TH
+        // SLICE (a whole-document substring would be satisfied by the
+        // body's own max-width/min-width, the mutation-review masking
+        // shape). The nowrap class was dropped: `.hk-table-header-cell`
+        // already sets white-space: nowrap for EVERY column.
+        let headers = ths(&html);
         assert!(
-            html.contains("width:200px") && html.contains("min-width:96px"),
-            "{html}"
+            headers[0].contains("width:200px") && headers[0].contains("min-width:96px"),
+            "{}",
+            headers[0]
         );
+        assert!(!headers[1].contains("style="), "{}", headers[1]);
     }
 
     #[test]

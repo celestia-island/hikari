@@ -1203,8 +1203,9 @@ export default defineComponent({
               )}
               {props.columns.map((col) => {
                 const canSort = props.sortable || col.sortable;
-                // singleLine (2026-12-05 ruling): the header label stays on
-                // one line and shares the column's minWidth floor.
+                // singleLine (2026-12-05 ruling): the header shares the
+                // column's minWidth floor. (No nowrap class: the header
+                // cell is already nowrap for every column.)
                 const singleLine = Boolean(col.singleLine);
                 return (
                   <th
@@ -1215,7 +1216,6 @@ export default defineComponent({
                       col.align ? `hk-text-${col.align}` : "",
                       canSort ? "hk-table-header-sortable" : "",
                       canSort && sortKey.value === col.key ? "hk-table-header-sorted" : "",
-                      singleLine ? "hk-table-header-singleline" : "",
                     ]}
                     style={{ width: col.width, minWidth: singleLine ? col.minWidth : undefined }}
                     onClick={() => canSort && toggleSort(col.key)}

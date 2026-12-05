@@ -1269,6 +1269,91 @@ describe("HkMenu sidebar defaultExpandGroups", () => {
   });
 });
 
+describe("HkMenu sidebar nested-group indent", () => {
+  // The docs-shell shape: layer → group → page. Before the shared depth
+  // grammar reached group toggles, the middle group's toggle row sat at
+  // the root group's exact left edge — the tree READ as two levels.
+  const tree: HkMenuItem[] = [
+    {
+      key: "components",
+      label: "Components",
+      children: [
+        {
+          key: "buttons",
+          label: "Buttons",
+          children: [{ key: "button", label: "Button" }],
+        },
+      ],
+    },
+  ];
+
+  function mountIndentedSidebar(items: HkMenuItem[]): HTMLElement {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      render: () =>
+        h(HkMenu, { variant: "sidebar", open: true, items, defaultExpandGroups: true }),
+    });
+    mounts.push(app);
+    app.mount(container);
+    return container;
+  }
+
+  it("indents a nested group toggle with the same depth grammar as leaf rows", () => {
+    // happy-dom silently drops style values bearing var(), so the inline
+    // `padding-left: calc(var(--space-12, 12px) + Npx)` never lands in
+    // this DOM — the pin rides the property SETTER instead: record every
+    // paddingLeft assignment with its receiving style object, then match
+    // by identity to the row it belongs to. A wiring removal (the toggle's
+    // style binding deleted, the shared formula bypassed) silences the
+    // nested toggle's entry and this test goes red.
+    // MUT:sidebar-indent-toggle-style (deleting the toggle's
+    // style={sidebarDepthStyle(depth)} binding leaves writesOn(nestedToggle)
+    // empty and the nested-toggle assertion below goes red — witnessed by
+    // M-wiring in the PR's mutation evidence and reproduced by two
+    // independent reviewers).
+    const writes: { style: CSSStyleDeclaration; value: string }[] = [];
+    const spy = vi.spyOn(CSSStyleDeclaration.prototype, "paddingLeft", "set")
+      .mockImplementation(function (this: CSSStyleDeclaration, value: string) {
+        writes.push({ style: this, value });
+      });
+    try {
+      const root = mountIndentedSidebar(tree);
+
+      const toggles = Array.from(
+        root.querySelectorAll(".hk-menu-sidebar-group-toggle"),
+      ) as HTMLButtonElement[];
+      expect(toggles).toHaveLength(2); // root group + the nested one, document order
+      const [rootToggle, nestedToggle] = toggles;
+      const leaf = Array.from(root.querySelectorAll(".hk-menu-sidebar-row")).find(
+        (r) =>
+          !r.classList.contains("hk-menu-sidebar-group-toggle") &&
+          r.textContent?.includes("Button"),
+      ) as HTMLButtonElement;
+
+      const writesOn = (row: HTMLElement): string[] =>
+        writes.filter((w) => w.style === row.style).map((w) => w.value);
+
+      // The root toggle keeps the grammar's own padding — no depth marker,
+      // no indent write at all.
+      expect(rootToggle.getAttribute("data-depth")).toBeNull();
+      expect(writesOn(rootToggle)).toEqual([]);
+
+      // The nested toggle carries the SAME one-step shift a depth-1 leaf
+      // row gets — shared formula, not a coincidental equal value.
+      expect(nestedToggle.getAttribute("data-depth")).toBe("1");
+      expect(writesOn(nestedToggle)).toEqual(["calc(var(--space-12, 12px) + 16px)"]);
+
+      // The leaf two levels down: two steps, same grammar.
+      expect(leaf.getAttribute("data-depth")).toBe("2");
+      expect(writesOn(leaf)).toEqual(["calc(var(--space-12, 12px) + 32px)"]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe("HkMenu close linger (leave-transition window)", () => {
   it("keeps the panel tree mounted briefly after close, then unmounts", async () => {
     const openRef = ref(true);

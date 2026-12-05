@@ -461,7 +461,7 @@ describe("the check script itself is wired and honest", () => {
       /content="v1 [^"]+"/,
       'content="v1 0.0.1-drifted"',
     );
-    expect(drifted).not.toBe(committed, "the drift edit must change the bytes");
+    expect(drifted, "the drift edit must change the bytes").not.toBe(committed);
     try {
       writeFileSync(ARTIFACT_PATH, drifted);
       const run = spawnSync(process.execPath, [CHECK_SCRIPT], {
@@ -477,6 +477,6 @@ describe("the check script itself is wired and honest", () => {
       // gutted comparison, proving this restore-and-assert pair has teeth.)
       writeFileSync(ARTIFACT_PATH, committed);
     }
-    expect(committedArtifact()).toBe(committed, "the artifact is restored");
+    expect(committedArtifact(), "the artifact is restored").toBe(committed);
   });
 });

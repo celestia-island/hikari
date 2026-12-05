@@ -1,6 +1,19 @@
 # Version-gate overrides and exemptions (celestia-devtools verify-versions).
 # The npm baseline stays the @celestia-island/hikari line (packages/vue).
 
+[exempt.cargo]
+# The four wasm build inputs are INTERNAL (publish = false, consumed by
+# `packages/wasm/build.py` → jco → the npm package's `src/wasm/*`), and
+# deliberately stay on their own 0.1.0 line: their version is not a
+# distribution identity, so they neither track nor constrain the
+# workspace's 0.6.4 line. Enumerated, not globbed: a future crate under
+# packages/wasm/ then lands IN the gate instead of silently inheriting
+# the exemption.
+"packages/wasm/highlight" = "internal wasm build inputs, publish = false"
+"packages/wasm/mermaid" = "internal wasm build inputs, publish = false"
+"packages/wasm/qr" = "internal wasm build inputs, publish = false"
+"packages/wasm/scene3d" = "internal wasm build inputs, publish = false"
+
 [exempt.npm]
 # The reference BUILT-IN standard theme plugin (akivili conventions):
 # compiled into the host at build time, private, never distributed on

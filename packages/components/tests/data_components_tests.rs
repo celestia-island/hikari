@@ -44,6 +44,8 @@ mod tests {
             sortable: true,
             align: Some(ColumnAlign::Right),
             copyable: false,
+            single_line: false,
+            min_width: None,
         };
         assert_eq!(column.key, "name");
         assert!(column.sortable);

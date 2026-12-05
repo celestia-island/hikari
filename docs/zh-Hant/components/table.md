@@ -32,7 +32,7 @@ Rust 形態是普通函式 `Table(TableProps { … })`，而它是**同一個元
 
 ## 欄與列
 
-Vue 的欄是 `{ key, title }` 加五個選填欄位（下表），而列那一側是函式庫裡最樸素的形狀：`rows` 是任何物件陣列（`HkTableRow = object`，所以介面也行——索引它是元件的事；只有外送方向的負載（`update:selectedRows`、`manage`）交給你 `Record<string, unknown>`）。格讀作 `row[column.key]`，而**值原樣渲染**：字串或數字印出，其他一切遵循 Vue 尋常的子節點規則（`false` / `null` / `undefined` 格什麼都不印）。要渲染結構化的東西——徽章、晶片、按鈕——請用 `cell-<key>` 插槽接管那一欄；它的負載是 `{ row, value, index }`，其中 `index` 是當前內容體裡的**顯示**索引（分組模式下是區段內）。
+Vue 的欄是 `{ key, title }` 加七個選填欄位（下表），而列那一側是函式庫裡最樸素的形狀：`rows` 是任何物件陣列（`HkTableRow = object`，所以介面也行——索引它是元件的事；只有外送方向的負載（`update:selectedRows`、`manage`）交給你 `Record<string, unknown>`）。格讀作 `row[column.key]`，而**值原樣渲染**：字串或數字印出，其他一切遵循 Vue 尋常的子節點規則（`false` / `null` / `undefined` 格什麼都不印）。要渲染結構化的東西——徽章、晶片、按鈕——請用 `cell-<key>` 插槽接管那一欄；它的負載是 `{ row, value, index }`，其中 `index` 是當前內容體裡的**顯示**索引（分組模式下是區段內）。
 
 | 欄位 | 它做什麼 |
 | --- | --- |
@@ -43,6 +43,8 @@ Vue 的欄是 `{ key, title }` 加五個選填欄位（下表），而列那一�
 | `sortable` | 即使表格層級 `sortable` 關著，也為這一欄上膛點擊排序 |
 | `align` | `left` / `center` / `right`；在頁首與格兩處發出樣式表的 `hk-text-*` 輔助類 |
 | `copyable` | `false` 讓這一欄退出點擊複製層（純控制項欄、可編輯預覽） |
+| `singleLine` | 標識/名稱欄只佔一行——超出 `width` 的部分以省略號截斷而不是換行——懸停 title 始終攜帶完整值（未截斷時也無害）；請與 `width` 搭配給出截斷邊界。Rust 鏡像還接受把欄 `width` 寫成完整宣告（`"width:12rem"`——舊式直傳拼法），並會歸一化為裸值。 |
+| `minWidth` | `singleLine` 欄的下限（表頭與儲存格的 `min-width`），短值也保住欄的可讀寬度 |
 
 鏡像的列是**位置式字串格**，不是物件：`TableRow::new(vec!["Ada", "36"])` 依索引與欄清單配對，而短的列就讓尾端格空著。Vue 在列上攜帶的欄位有兩個建構子：`.key("…")` 是 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 是後面列動作一節所切換的逐列判定。
 
@@ -294,7 +296,7 @@ rsx! {
 
 `copyCells`（預設**開**）是 2026-10-18 的「格不是散文」契約：點格的純文字經由函式庫的剪貼板加輕提示路徑複製它，而表格上的拖曳大量選取是死的（`data-copy-cells` 界定不可選樣式）。它只複製**文字葉節點**——點晶片周圍的版面包裝什麼都不做，而不是掃掉每個後代的文字——而互動後代（按鈕、連結、input、`[data-no-copy]`）保有自己的點擊。
 
-鏡像忠實攜帶欄旗標（`copyable`、`align`、`width`、`sortable`）與 `data-copy-cell` / `title` 標記，但它的 `copy_cells` 開關**預設 `false`**，因為這一波沒有剪貼板執行期接到 Rust 一側：`True` 給宿主 Vue 的可負擔性（不可選的格與 `title` 提示），而實際的複製行為於是歸宿主。`cell-<key>` 插槽也沒有對應物；只有 `empty` 插槽被鏡像。
+鏡像忠實攜帶欄旗標（`copyable`、`align`、`width`、`sortable`、`singleLine`、`minWidth`）與 `data-copy-cell` / `title` 標記，但它的 `copy_cells` 開關**預設 `false`**，因為這一波沒有剪貼板執行期接到 Rust 一側：`True` 給宿主 Vue 的可負擔性（不可選的格與 `title` 提示），而實際的複製行為於是歸宿主。`cell-<key>` 插槽也沒有對應物；只有 `empty` 插槽被鏡像。
 
 鏡像裡的 ⋯ 觸發器是鏡像 `IconButton`（ghost、size 28、`DotsHorizontal`）——`HkRowActions` 所渲染的同一顆按鈕——而 `on_manage` 交給宿主的是解析後的列 **key** 而不是列物件加 opener。**指標**拖曳引擎（提起的鬼影複製、鄰居的 FLIP 位移、活的條帶量測）沒有鏡像：它依賴逐實例 refs 與框架在此表達不了的版量測，所以 Rust 握把欄只含鍵盤那一半。Vue 的閘——逐列*函式*——也不能是 props 欄位，因此判定移到列上。
 
@@ -463,7 +465,7 @@ rsx! {
 上面生成的表展示不了的三件事，因為它們不是 prop 宣告：
 
 - **插槽。** `cell-<key>`（負載 `{ row, value, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
-- **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
+- **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
 - **沒有 `selectedRows` prop。** 元件在 `emits` 只宣告 `update:selectedRows`，所以支援的綁定是 `v-model:selectedRows`；字面的 `selectedRows` / `onUpdate:selectedRows` 對在型別檢查以 `TS2322` 失敗（對本頁自己的範例探測過）。
 
 ## 無障礙

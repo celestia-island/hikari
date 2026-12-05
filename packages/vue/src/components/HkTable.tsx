@@ -28,6 +28,21 @@ interface Column {
   width?: string;
   sortable?: boolean;
   align?: "left" | "center" | "right";
+  /** 2026-12-05 user ruling (chest console screenshots): identity/label
+   *  columns never wrap. The cell renders ONE line — text past the
+   *  column's `width` clips to an ellipsis (the full value rides the
+   *  cell's hover title) instead of growing the row, and the header
+   *  label stays on one line too. Pair it with `width`: without that
+   *  bound there is nothing to clip against and the flag only stops
+   *  wrapping. Slot cells take the same td containment (overflow never
+   *  leaves the cell); their inner truncation and tooltips stay the
+   *  slot's own job — the auto hover title rides DEFAULT text cells
+   *  only. */
+  singleLine?: boolean;
+  /** Floor for a `singleLine` column (`min-width` on the column's th and
+   *  td) so short values keep the column legible. Read only together
+   *  with `singleLine` — wrapping columns size to content. */
+  minWidth?: string;
   /** 2026-10-18 table-interaction contract: cells are not prose — a
    *  click on a cell's plain text copies it (shared clipboard-with-toast
    *  path). Set `copyable: false` to opt one column out (controls-only
@@ -1111,17 +1126,31 @@ export default defineComponent({
             // BARE text is the one case where the td surface
             // does copy and still stays unmarked: the slot owns
             // its own hints.
+            // ONE renderedText per cell (the copy predicate and the
+            // singleLine hover title share it).
+            const text = renderedText(value);
             const cellCopies =
               props.copyCells &&
               col.copyable !== false &&
               !isSlotCell &&
-              renderedText(value) !== "";
+              text !== "";
+            // singleLine (2026-12-05 ruling): the td clips — nowrap +
+            // hidden + ellipsis via the sheet class, bounded by the
+            // column's `width` (max-width) with `minWidth` as the floor.
+            // The hover title carries the FULL value (unconditional —
+            // harmless when nothing clips) so a clipped name is still
+            // readable; the copy hint keeps priority (one title
+            // attribute, the affordance that owns the click wins).
+            const singleLine = Boolean(col.singleLine);
+            const singleLineTitle =
+              singleLine && !isSlotCell && text !== "" ? text : undefined;
             return (
               <td
                 key={col.key}
-                class={["hk-table-cell", col.align ? `hk-text-${col.align}` : ""]}
+                class={["hk-table-cell", col.align ? `hk-text-${col.align}` : "", singleLine ? "hk-table-cell-singleline" : ""]}
+                style={singleLine ? { maxWidth: col.width, minWidth: col.minWidth } : undefined}
                 data-copy-cell={cellCopies ? "" : undefined}
-                title={cellCopies ? copyHint.value : undefined}
+                title={cellCopies ? copyHint.value : singleLineTitle}
                 onClick={(e: MouseEvent) =>
                   onCellClick(e, col, e.currentTarget as HTMLElement)
                 }
@@ -1177,6 +1206,10 @@ export default defineComponent({
               )}
               {props.columns.map((col) => {
                 const canSort = props.sortable || col.sortable;
+                // singleLine (2026-12-05 ruling): the header shares the
+                // column's minWidth floor. (No nowrap class: the header
+                // cell is already nowrap for every column.)
+                const singleLine = Boolean(col.singleLine);
                 return (
                   <th
                     key={col.key}
@@ -1187,7 +1220,7 @@ export default defineComponent({
                       canSort ? "hk-table-header-sortable" : "",
                       canSort && sortKey.value === col.key ? "hk-table-header-sorted" : "",
                     ]}
-                    style={{ width: col.width }}
+                    style={{ width: col.width, minWidth: singleLine ? col.minWidth : undefined }}
                     onClick={() => canSort && toggleSort(col.key)}
                   >
                     <span class="hk-table-header-label">{col.title}</span>

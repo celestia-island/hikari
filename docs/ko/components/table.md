@@ -32,7 +32,7 @@ Rust 형태는 일반 함수, `Table(TableProps { … })`이며, 제어형 모�
 
 ## 칼럼과 행
 
-Vue 칼럼은 `{ key, title }`에 선택 필드 다섯 개를 더한 것(아래 표)이고, 행 쪽은 라이브러리에서 가장 단순한 모양입니다. `rows`는 객체의 어떤 배열이든 됩니다(`HkTableRow = object`라서 인터페이스도 됩니다. 그것을 인덱싱하는 것은 컴포넌트의 일입니다. 바깥으로 나가는 페이로드 `update:selectedRows`, `manage`만 `Record<string, unknown>`을 넘겨 줍니다). 셀은 `row[column.key]`로 읽고, **값은 그대로 렌더링됩니다**. 문자열이나 숫자는 출력되고 그 밖의 것은 Vue의 평범한 자식 규칙을 따릅니다(`false` / `null` / `undefined` 셀은 아무것도 출력하지 않습니다). 배지, 칩, 버튼 같은 구조화된 내용을 렌더링하려면 `cell-<key>` 슬롯으로 그 칼럼을 넘겨받으십시오. 그 페이로드는 `{ row, value, index }`이며, `index`는 현재 본문 안의 **표시** 인덱스입니다(그룹 모드에서는 섹션 로컬).
+Vue 칼럼은 `{ key, title }`에 선택 필드 일곱 개를 더한 것(아래 표)이고, 행 쪽은 라이브러리에서 가장 단순한 모양입니다. `rows`는 객체의 어떤 배열이든 됩니다(`HkTableRow = object`라서 인터페이스도 됩니다. 그것을 인덱싱하는 것은 컴포넌트의 일입니다. 바깥으로 나가는 페이로드 `update:selectedRows`, `manage`만 `Record<string, unknown>`을 넘겨 줍니다). 셀은 `row[column.key]`로 읽고, **값은 그대로 렌더링됩니다**. 문자열이나 숫자는 출력되고 그 밖의 것은 Vue의 평범한 자식 규칙을 따릅니다(`false` / `null` / `undefined` 셀은 아무것도 출력하지 않습니다). 배지, 칩, 버튼 같은 구조화된 내용을 렌더링하려면 `cell-<key>` 슬롯으로 그 칼럼을 넘겨받으십시오. 그 페이로드는 `{ row, value, index }`이며, `index`는 현재 본문 안의 **표시** 인덱스입니다(그룹 모드에서는 섹션 로컬).
 
 | 필드 | 하는 일 |
 | --- | --- |
@@ -43,6 +43,8 @@ Vue 칼럼은 `{ key, title }`에 선택 필드 다섯 개를 더한 것(아래 
 | `sortable` | 테이블 수준 `sortable`이 꺼져 있어도 이 열의 클릭 정렬을 켜둡니다 |
 | `align` | `left` / `center` / `right`이고, 헤더와 셀 모두에 시트의 `hk-text-*` 헬퍼를 발생시킵니다 |
 | `copyable` | `false`면 이 열을 클릭 복사 레이어에서 제외합니다(컨트롤 전용 열, 편집 가능한 미리보기) |
+| `singleLine` | 식별·이름 열은 한 줄만 — `width`를 넘는 부분은 말줄임표로 잘리고 줄바꿈하지 않습니다 — hover title에는 항상 전체 값이 들어갑니다(잘림이 없어도 무해). `width`와 함께 지정해 잘림 경계를 주세요. Rust 미러는 열 `width`를 완전한 선언(`"width:12rem"` — 구식 패스스루 표기)으로 써도 받아들이며, 벗은 값으로 정규화합니다. |
+| `minWidth` | `singleLine` 열의 하한(헤더와 셀의 `min-width`)으로 짧은 값에서도 열의 가독 폭을 유지합니다 |
 
 미러의 행은 객체가 아니라 **위치 기반 문자열 셀**입니다. `TableRow::new(vec!["Ada", "36"])`은 칼럼 리스트와 인덱스대로 짝지어지고, 짧은 행은 후행 셀을 그냥 비웁니다. Vue가 행에 나르는 필드를 위한 빌더가 둘 있습니다. `.key("…")`은 Vue의 `rowKey` 값이고 `.manage(TableManageMode::Disabled)`는 뒤의 행 동작 절이 다루는 행별 판정입니다.
 
@@ -294,7 +296,7 @@ rsx! {
 
 `copyCells`(기본값 **켜짐**)는 2026-10-18 "셀은 산문이 아니다" 계약입니다. 셀의 일반 텍스트를 클릭하면 라이브러리의 클립보드+토스트 경로로 복사되고, 테이블 위에서의 드래그 대량 선택은 죽어 있습니다(`data-copy-cells`가 no-select 스타일을 한정합니다). **텍스트 잎**만 복사합니다. 칩을 감싼 레이아웃 래퍼를 클릭하면 모든 하위 요소의 텍스트를 쓸어 담지 않고 아무 일도 하지 않습니다. 그리고 상호작용하는 하위 요소(버튼, 링크, input, `[data-no-copy]`)는 자체 클릭을 유지합니다.
 
-미러는 칼럼 플래그(`copyable`, `align`, `width`, `sortable`)와 `data-copy-cell` / `title` 표식을 충실히 나르지만, `copy_cells` 스위치는 **기본값이 `false`**입니다. 이번 웨이브에서 Rust 쪽에 배선된 클립보드 런타임이 없기 때문입니다. `True`를 주면 호스트가 Vue의 편의(no-select 셀과 `title` 힌트)를 얻고, 실제 복사 동작은 호스트의 몫이 됩니다. `cell-<key>` 슬롯도 대응물이 없으며, 미러된 것은 `empty` 슬롯뿐입니다.
+미러는 칼럼 플래그(`copyable`, `align`, `width`, `sortable`, `singleLine`, `minWidth`)와 `data-copy-cell` / `title` 표식을 충실히 나르지만, `copy_cells` 스위치는 **기본값이 `false`**입니다. 이번 웨이브에서 Rust 쪽에 배선된 클립보드 런타임이 없기 때문입니다. `True`를 주면 호스트가 Vue의 편의(no-select 셀과 `title` 힌트)를 얻고, 실제 복사 동작은 호스트의 몫이 됩니다. `cell-<key>` 슬롯도 대응물이 없으며, 미러된 것은 `empty` 슬롯뿐입니다.
 
 미러의 ⋯ 트리거는 미러된 `IconButton`(ghost, 크기 28, `DotsHorizontal`)입니다. `HkRowActions`가 렌더링하는 그 버튼이며, `on_manage`는 행 객체와 opener가 아니라 해석된 행 **키**를 호스트에 넘깁니다. **포인터** 드래그 엔진(들어 올린 고스트 복제, 이웃의 FLIP 이동, 실시간 스트립 측정)은 미러되지 않습니다. 인스턴스별 ref와 레이아웃 측정에 의존하는데 프레임워크가 이곳에서 표현할 수 없으므로, Rust 그립 칼럼은 키보드 쪽 절반뿐입니다. Vue의 게이트(행별 *함수*)도 props 필드가 될 수 없으므로 판정이 행으로 옮겨 갔습니다.
 
@@ -463,7 +465,7 @@ rsx! {
 위의 생성된 표들이 보여 줄 수 없는 세 가지가 있습니다. prop 선언이 아니기 때문입니다:
 
 - **슬롯.** `cell-<key>`(페이로드 `{ row, value, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
-- **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
+- **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
 - **`selectedRows` prop 없음.** 컴포넌트는 `emits`에 `update:selectedRows`만 선언하므로 지원되는 바인딩은 `v-model:selectedRows`입니다. 리터럴 `selectedRows` / `onUpdate:selectedRows` 쌍은 타입 검사에서 `TS2322`로 실패합니다(이 페이지 자체 예제로 확인했습니다).
 
 ## 접근성

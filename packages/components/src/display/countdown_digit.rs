@@ -178,7 +178,7 @@ pub fn CountdownDigit(props: CountdownDigitProps) -> Element {
         .style(COUNTDOWN_DIGIT_SLOT_STYLE)
         // Vue's `:key` bump: a new key makes the diff drop the old slot and
         // mount a fresh one, restarting both keyframes from 0%.
-        .key(&frame.generation.to_string())
+        .key(frame.generation.to_string())
         .child(VNode::Element(Box::new(
             VElement::new("span")
                 .class("hk-flip-out")

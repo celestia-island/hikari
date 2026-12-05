@@ -13,6 +13,13 @@ import {
   GIZMO_AXES,
   GIZMO_AXIS_TOLERANCE_RAD,
   GIZMO_BALL_RADIUS,
+  GIZMO_CENTER_X,
+  GIZMO_CENTER_Y,
+  GIZMO_FOV_ARC_END_DEG,
+  GIZMO_FOV_ARC_RADIUS,
+  GIZMO_FOV_ARC_START_DEG,
+  GIZMO_FOV_HIT_INNER_RADIUS,
+  GIZMO_FOV_HIT_OUTER_RADIUS,
   GIZMO_FOV_MAX_DEG,
   GIZMO_FOV_MIN_DEG,
   GIZMO_ORBIT_PX,
@@ -21,11 +28,17 @@ import {
   GIZMO_ROLL_MAX_DEG,
   GIZMO_ROLL_MIN_DEG,
   GIZMO_ROLL_STEP_DEG,
-  GIZMO_VIEWBOX,
+  GIZMO_VIEWBOX_HEIGHT,
+  GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
   gizmoBallPoint,
   gizmoDollyRequest,
   gizmoDrawOrder,
+  gizmoFovArcHitPath,
+  gizmoFovArcPath,
+  gizmoFovArcPoint,
+  gizmoFovFromPoint,
+  gizmoFovKeyValue,
   gizmoFrame,
   gizmoHandles,
   gizmoHitTest,
@@ -367,10 +380,9 @@ describe("gizmoHitTest", () => {
     const plusX = painted.findIndex((h) => h.axis === 0 && h.sign > 0);
     expect(gizmoHitTest(R - 2, 2, painted)).toEqual({ kind: "handle", index: plusX });
     expect(gizmoHitTest(R + 6, -7, painted)).toEqual({ kind: "handle", index: plusX });
-    // Where the ring band crosses a handle's slop the HANDLE wins — the
-    // priority order is observable: (47, 3) sits on the ring (r ≈ 47.1,
-    // inside the ±5 band) and 9.5 units from +X.
-    expect(gizmoHitTest(47, 3, painted)).toEqual({ kind: "handle", index: plusX });
+    // MUT:arc-hit-priority — (41, 3) is on the ring band (r ≈ 41.1)
+    // and 8.5 units from +X: the handle must win over the ring.
+    expect(gizmoHitTest(41, 3, painted)).toEqual({ kind: "handle", index: plusX });
     // +Y sits at the top of the outline; a press on the ring above it —
     // past the handle's slop — is a roll, not a snap.
     const plusY = painted.findIndex((h) => h.axis === 1 && h.sign > 0);
@@ -419,24 +431,73 @@ describe("FOV ladder", () => {
     expect(clampGizmoFov(Number.NaN, 60)).toBe(60);
     expect(clampGizmoFov(Number.POSITIVE_INFINITY, 38)).toBe(38);
   });
+
+  it("draws a 120° right arc whose value grows upwards", () => {
+    expect(GIZMO_FOV_ARC_START_DEG).toBe(30);
+    expect(GIZMO_FOV_ARC_END_DEG).toBe(150);
+    expect(GIZMO_FOV_ARC_RADIUS).toBe(52);
+    nearVec(gizmoFovArcPoint(0), [26, 52 * Math.cos(Math.PI / 6)]);
+    nearVec(gizmoFovArcPoint(0.5), [52, 0]);
+    nearVec(gizmoFovArcPoint(1), [26, -52 * Math.cos(Math.PI / 6)]);
+    expect(gizmoFovArcPath(0)).toBe("");
+    expect(gizmoFovArcPath(1)).toBe("M 26 45.03 A 52 52 0 0 0 26 -45.03");
+    expect(GIZMO_FOV_HIT_INNER_RADIUS).toBe(50);
+    expect(GIZMO_FOV_HIT_OUTER_RADIUS).toBe(60);
+    // MUT:arc-ring-hit-gap — the FOV target starts outside the roll band.
+    expect(GIZMO_FOV_HIT_INNER_RADIUS).toBeGreaterThan(GIZMO_OUTER_RADIUS + 5);
+    expect(gizmoFovArcHitPath()).toBe(
+      "M 30 51.96 A 60 60 0 0 0 30 -51.96 L 25 -43.3 A 50 50 0 0 1 25 43.3 Z",
+    );
+  });
+
+  it("maps the arc to whole degrees and saturates at the nearest end", () => {
+    // MUT:arc-pointer-direction — mid-arc is 65°, top 120°, bottom 10°.
+    expect(gizmoFovFromPoint(52, 0, 45)).toBe(65);
+    expect(gizmoFovFromPoint(26, -45.033, 45)).toBe(120);
+    expect(gizmoFovFromPoint(26, 45.033, 45)).toBe(10);
+    expect(gizmoFovFromPoint(-52, -52, 45)).toBe(120);
+    expect(gizmoFovFromPoint(-52, 52, 45)).toBe(10);
+    expect(gizmoFovFromPoint(0, -52, 45)).toBe(120);
+    expect(gizmoFovFromPoint(0, 52, 45)).toBe(10);
+    expect(gizmoFovFromPoint(0, 0, 45)).toBe(45);
+    expect(gizmoFovFromPoint(Number.NaN, 0, 45)).toBe(45);
+  });
+
+  it("keeps the linear keyboard contract on the arc", () => {
+    expect(gizmoFovKeyValue(45, "ArrowUp")).toBe(46);
+    expect(gizmoFovKeyValue(45, "ArrowRight")).toBe(46);
+    expect(gizmoFovKeyValue(45, "ArrowDown")).toBe(44);
+    expect(gizmoFovKeyValue(45, "ArrowLeft")).toBe(44);
+    expect(gizmoFovKeyValue(45, "PageUp")).toBe(49);
+    expect(gizmoFovKeyValue(45, "PageDown")).toBe(41);
+    expect(gizmoFovKeyValue(45, "Home")).toBe(10);
+    expect(gizmoFovKeyValue(45, "End")).toBe(120);
+    expect(gizmoFovKeyValue(120, "ArrowUp")).toBe(120);
+    expect(gizmoFovKeyValue(10, "ArrowDown")).toBe(10);
+    expect(gizmoFovKeyValue(45, "Enter")).toBeNull();
+  });
 });
 
 describe("gizmo pointer mapping", () => {
-  it("maps a pointer into ball units whatever the rendered size", () => {
-    // 1:1 at the intrinsic size: the centre is the origin, y is down.
-    expect(gizmoBallPoint(55, 55, { left: 0, top: 0, width: 110 })).toEqual({ x: 0, y: 0 });
-    expect(gizmoBallPoint(55, 5, { left: 0, top: 0, width: 110 })).toEqual({ x: 0, y: -50 });
-    expect(gizmoBallPoint(93, 55, { left: 0, top: 0, width: 110 })).toEqual({ x: 38, y: 0 });
-    // Doubled on screen (a 2x card): the same client offset is half the
-    // ball units — (93, 55) at 1x is (38, 0); (186, 100) at 2x is (38, −5).
-    expect(gizmoBallPoint(186, 110, { left: 0, top: 0, width: 220 })).toEqual({ x: 38, y: 0 });
-    expect(gizmoBallPoint(186, 100, { left: 0, top: 0, width: 220 })).toEqual({ x: 38, y: -5 });
-    // The rect's own offset is taken out first.
-    expect(gizmoBallPoint(400, 300, { left: 345, top: 245, width: 110 })).toEqual({ x: 0, y: 0 });
-    // An unmeasurable rect maps 1:1 instead of dividing by zero.
-    const flat = gizmoBallPoint(55, 55, { left: 0, top: 0, width: 0 });
+  it("maps a pointer around the inset ball at any rendered size", () => {
+    const intrinsic = { left: 0, top: 0, width: 160, height: 110 };
+    expect(gizmoBallPoint(52, 55, intrinsic)).toEqual({ x: 0, y: 0 });
+    expect(gizmoBallPoint(52, 11, intrinsic)).toEqual({ x: 0, y: -44 });
+    expect(gizmoBallPoint(85, 55, intrinsic)).toEqual({ x: 33, y: 0 });
+    const doubled = { left: 0, top: 0, width: 320, height: 220 };
+    expect(gizmoBallPoint(170, 110, doubled)).toEqual({ x: 33, y: 0 });
+    expect(gizmoBallPoint(170, 100, doubled)).toEqual({ x: 33, y: -5 });
+    // MUT:arc-ball-letterbox — a wider host centres the 160×110 drawing.
+    const letterboxed = { left: 0, top: 0, width: 200, height: 110 };
+    expect(gizmoBallPoint(72, 55, letterboxed)).toEqual({ x: 0, y: 0 });
+    const offset = { left: 345, top: 245, width: 160, height: 110 };
+    expect(gizmoBallPoint(397, 300, offset)).toEqual({ x: 0, y: 0 });
+    const flat = gizmoBallPoint(52, 55, { left: 0, top: 0, width: 0, height: 0 });
     expect(Number.isFinite(flat.x) && Number.isFinite(flat.y)).toBe(true);
-    expect(GIZMO_VIEWBOX).toBe(110);
+    expect(GIZMO_VIEWBOX_WIDTH).toBe(160);
+    expect(GIZMO_VIEWBOX_HEIGHT).toBe(110);
+    expect(GIZMO_CENTER_X).toBe(52);
+    expect(GIZMO_CENTER_Y).toBe(55);
   });
 
   it("turns a drag into the controls' own angles, and drops a broken delta", () => {
@@ -455,8 +516,8 @@ describe("gizmo geometry constants", () => {
       [0, 1, 0],
       [0, 0, 1],
     ]);
-    expect(GIZMO_BALL_RADIUS).toBe(38);
-    expect(GIZMO_OUTER_RADIUS).toBe(50);
+    expect(GIZMO_BALL_RADIUS).toBe(33);
+    expect(GIZMO_OUTER_RADIUS).toBe(44);
     expect(GIZMO_ORBIT_PX).toBe(240);
     // Side-on ends sit at depth 0: the recede threshold clears the
     // floating-point noise around it, so they never flicker to "far" — comment-gate-ok: a side-on end's depth is exactly 0 in this pose, so the dead zone is unobservable here by construction.

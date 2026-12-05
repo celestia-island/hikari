@@ -104,7 +104,10 @@ describe("HkTable singleLine columns", () => {
 
   it("gives slot cells the containment class but never an auto hover title", () => {
     // copyCells stays ON: with it off, dropping either `!isSlotCell`
-    // clause would be invisible (the copy branch never fires anyway).
+    // clause would be invisible (the copy branch never fires anyway) —
+    // comment-gate-ok: that is precisely WHY copyCells stays on here; the
+    // load-bearing pins are MUT:slot-is-slot-cell and MUT:title-ternary
+    // below, both mutation-proven in the PR's mutation record.
     // With it on, both isSlotCell sites are pinned below with distinct
     // received values.
     const container = mountTable(() =>

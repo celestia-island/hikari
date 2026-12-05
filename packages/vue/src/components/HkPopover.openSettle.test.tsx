@@ -22,7 +22,11 @@
  * layout, so the rig STUBS the geometry the FLIP machinery reads
  * (row rects derived from the host's CURRENT inline left, and the
  * computed transition answer that `hasCSSTransform` probes the move
- * clone with). With the fix, the group never sees the host move — no
+ * clone with). HkNotificationBell itself is deliberately NOT mounted
+ * here — the rig emulates the geometry its rows present to
+ * TransitionGroup (a keyed row in a move-enabled group inside the
+ * popover slot), which is the whole interface the defect runs
+ * through. With the fix, the group never sees the host move — no
  * move class is ever stamped. With the direct write rolled back, the
  * group measures the provisional→final delta and stamps the row with
  * the move class (which lingers here, since happy-dom never fires
@@ -96,8 +100,12 @@ function currentRow(): HTMLElement {
  *  row's viewport left is derived from the host's CURRENT inline left
  *  (the emulation of "the container moved under the row"), and a move
  *  clone answers the transition probe `hasCSSTransform` runs on it —
- *  without that answer the FLIP machinery never arms in this DOM. */
-function stubLayout(anchor: HTMLElement) {
+ *  without that answer the FLIP machinery never arms in this DOM.
+ *  `rootZoom` reports a standardized CSS zoom on the document element
+ *  (the chest DPI-scale shape): the anchored writes divide the visual
+ *  coords by it, so a divergent direct write shows up as a host move
+ *  the moment zoom ≠ 1. */
+function stubLayout(anchor: HTMLElement, rootZoom?: string) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
     if (this === anchor) return rect(100, 20, 80, 32);
     if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
@@ -114,6 +122,9 @@ function stubLayout(anchor: HTMLElement) {
       const decl = original(el, pseudo ?? undefined);
       return new Proxy(decl, {
         get(target, prop, recv) {
+          if (rootZoom !== undefined && prop === "zoom" && el === document.documentElement) {
+            return rootZoom;
+          }
           if (
             el.classList.contains("hk-list-pop-move") &&
             (prop === "transitionProperty" || prop === "transitionDuration" || prop === "transitionDelay")
@@ -156,7 +167,12 @@ describe("HkPopover open-settle direct write", () => {
     // clears it again right away and lets the CSS transition play, so
     // neither the final inline value nor the move class — which a
     // following FLIP cycle's callPendingCbs also clears — is a reliable
-    // observable; the WRITE is).
+    // observable; the WRITE is). The interception necessarily starts
+    // AFTER the opening flush (the row only exists once it has run);
+    // that is sound because the only writer this pin hunts —
+    // TransitionGroup's move pass — runs in the post-flush queue of a
+    // LATER flush (it needs a previous render to compare positions
+    // against), never inside the opening flush itself.
     await nextTick();
     const row = currentRow();
     const transformWrites: string[] = [];
@@ -187,6 +203,43 @@ describe("HkPopover open-settle direct write", () => {
     expect(row.style.transform).toBe("");
   });
 
+  it("keeps the direct write zoom-consistent with the binding (a divergent write moves the host)", async () => {
+    // Zoom 2 (chest's DPI-scale shape): both writers divide the visual
+    // coords by the root zoom, so the settled left is 16/2 = 8px. At
+    // zoom 1 a direct write that skipped the division would be
+    // indistinguishable from the binding's — under zoom it moves the
+    // host (16px vs 8px), the row's emulated rect moves with it, and
+    // TransitionGroup stamps the FLIP: the same zero-transform-write
+    // assertion catches a zoom-divergent write here.
+    window.innerWidth = 1200;
+    window.innerHeight = 800;
+    const anchor = document.createElement("button");
+    stubLayout(anchor, "2");
+    const open = mountRig(anchor);
+
+    open.value = true;
+    await nextTick();
+    const row = currentRow();
+    const transformWrites: string[] = [];
+    let current = "";
+    Object.defineProperty(row.style, "transform", {
+      configurable: true,
+      get: () => current,
+      set: (v: string) => {
+        transformWrites.push(v);
+        current = v;
+      },
+    });
+
+    await settle();
+
+    const host = currentHost();
+    expect(host.style.left).toBe("8px");
+    expect(host.style.top).toBe("28px");
+    expect(transformWrites).toEqual([]);
+    expect(row.style.transform).toBe("");
+  });
+
   it("keeps the reactive style and the direct write in exact agreement after settling", async () => {
     window.innerWidth = 1200;
     window.innerHeight = 800;
@@ -209,3 +262,66 @@ describe("HkPopover open-settle direct write", () => {
     expect(parseInt(props[4]!.split(": ")[1]!, 10)).toBeGreaterThan(0);
   });
 });
+
+describe("HkPopover sheet mode never receives the anchored direct write", () => {
+  it("keeps the flush-docked sheet style through the open settle", async () => {
+    // The direct write is guarded on the anchored branch, and sheet
+    // mode never reaches computePosition (the sheet arm of openingFrom
+    // anchors nothing; a viewport crossing mid-flight CLOSES the
+    // surface). This pin holds the contract from the outside: a sheet
+    // popover's host must carry exactly the sheet binding's flush-docked
+    // shape after the settle — any future wiring of the anchored write
+    // (or a coords-driven reposition) into the sheet path lands a
+    // computed top/left px here and turns this red.
+    window.innerWidth = 375;
+    window.innerHeight = 700;
+    window.dispatchEvent(new Event("resize"));
+    try {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      containers.push(container);
+      const anchor = document.createElement("button");
+      anchor.textContent = "anchor";
+      container.appendChild(anchor);
+      const open = ref(true);
+      const Wrapper = defineComponent({
+        setup() {
+          return () =>
+            h(HkPopover, {
+              modelValue: open.value,
+              "onUpdate:modelValue": (v: boolean) => { open.value = v; },
+              anchorRef: anchor,
+              sheetOnMobile: true,
+            }, { default: () => h("div", { class: "pop-content" }, "content") });
+        },
+      });
+      const app = createApp(Wrapper);
+      mounts.push(app);
+      app.mount(container);
+
+      await settle();
+
+      const panels = document.body.querySelectorAll<HTMLElement>(".hk-popover-panel");
+      const host = panels[panels.length - 1]!.parentElement!;
+      // The sheet binding's own docking keys, unchanged by anything
+      // settle-shaped. (happy-dom's CSSOM drops the `bottom:
+      // var(--hk-sheet-bottom-gap, 0px)` declaration entirely, so the
+      // var key cannot be asserted here — `right: 0` is the second
+      // docking key the sheet branch carries.)
+      expect(host.style.left).toBe("0px");
+      expect(host.style.right).toBe("0px");
+      expect(host.style.top).toBe("auto");
+      // No computed anchored coordinate ever landed.
+      expect(/^\d+(\.\d+)?px$/.test(host.style.top)).toBe(false);
+    } finally {
+      setViewportWidth(1200);
+    }
+  });
+});
+
+/** The sheet branch keys off the live viewport; restore it for the next
+ *  test file the way HkPopoverSheet.test.tsx does. */
+function setViewportWidth(width: number) {
+  window.innerWidth = width;
+  window.dispatchEvent(new Event("resize"));
+}

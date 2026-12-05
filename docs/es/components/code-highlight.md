@@ -98,6 +98,7 @@ La segunda tarjeta muestra todos los slots de cabecera a la vez: la etiqueta es 
 | `framed` | `bool` | `true` | Standalone cards keep their border/radius/shadow. |
 | `copyable` | `bool` | `true` | — |
 | `copy_as_icon` | `bool` | `false` | Render the copy control as an `IconButton` (the family's standard icon button) instead of the text button. |
+| `copy_icon_size` | `IconButtonSize` | `IconButtonSize::S28` | Icon size for the `Self::copy_as_icon` face. |
 | `palette` | `CodePalette` | `CodePalette::TokyoNight` | Syntax highlighting palette. |
 | `max_height` | `Option<String>` | `None` | — |
 | `class` | `String` | `"".to_string()` | — |

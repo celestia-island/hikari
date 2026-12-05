@@ -246,6 +246,16 @@ pub struct CodeHighlightProps {
     #[default(false)]
     pub copy_as_icon: bool,
 
+    /// Icon size for the [`Self::copy_as_icon`] face. The compact 28px form
+    /// is the component default; a host whose code cards sit beside headers
+    /// whose action rows render 32px controls (the docs code cards next to
+    /// the diagram cards' 32px ghost buttons — measured 2026-12-06, a 4px
+    /// mismatch between two adjacent cards' corner controls) passes
+    /// [`IconButtonSize::S32`] so the corner controls read as one family.
+    /// No effect while [`Self::copy_as_icon`] is `false`.
+    #[default(IconButtonSize::S28)]
+    pub copy_icon_size: IconButtonSize,
+
     /// Syntax highlighting palette. See [`CodePalette`].
     #[default(CodePalette::TokyoNight)]
     pub palette: CodePalette,
@@ -356,7 +366,7 @@ pub fn CodeHighlight(props: CodeHighlightProps) -> Element {
         Some(IconButton(IconButtonProps {
             icon: Some(MdiIcon::ContentCopy),
             variant: IconButtonVariant::Ghost,
-            size: IconButtonSize::S28,
+            size: props.copy_icon_size,
             aria_label: Some(label.clone()),
             title: Some(label),
             onclick: Some(event_handler(move |_event: MouseEvent| {

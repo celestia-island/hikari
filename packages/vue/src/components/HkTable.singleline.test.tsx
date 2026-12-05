@@ -52,7 +52,10 @@ describe("HkTable singleLine columns", () => {
         },
         { key: "count", title: "Count" },
       ],
-      rows: [{ name: "newapi-sc-test", count: 2 }],
+      // Padded on purpose: the hover title must carry the TRIMMED value
+      // while the cell renders the raw one (the trim pin at Vue level —
+      // the Rust suite has its own padded fixture).
+      rows: [{ name: "  newapi-sc-test  ", count: 2 }],
       rowKey: "name",
       // Off so the cell's ONLY title is the singleLine full-value one.
       copyCells: false,
@@ -63,10 +66,13 @@ describe("HkTable singleLine columns", () => {
     expect(nameTd.getAttribute("style")).toContain("max-width: 200px");
     expect(nameTd.getAttribute("style")).toContain("min-width: 96px");
     // The full value stays reachable — the clip never eats the name.
-    // MUT:title-ternary — dropping the ternary's singleLine branch (or
-    // the trim behind renderedText) turns this pin red.
+    // MUT:title-ternary — dropping the ternary's singleLine branch
+    // turns this pin red; the padding makes the .trim() inside
+    // renderedText load-bearing for THIS pin too (a dropped trim leaks
+    // the padding into the title).
     expect(nameTd.getAttribute("title")).toBe("newapi-sc-test");
-    expect(nameTd.textContent).toBe("newapi-sc-test");
+    // The cell renders the RAW value; only the title trims.
+    expect(nameTd.textContent).toBe("  newapi-sc-test  ");
 
     // The neighbour column carries none of it.
     const countTd = container.querySelectorAll("tbody td")[1]!;
@@ -97,12 +103,9 @@ describe("HkTable singleLine columns", () => {
   });
 
   it("gives slot cells the containment class but never an auto hover title", () => {
-    // copyCells stays ON: with it off, dropping the guard's `!isSlotCell`
+    // copyCells stays ON: with it off, dropping either `!isSlotCell`
     // clause would be invisible (the copy branch never fires anyway).
-    // MUT:slot-is-slot-cell — with it on, a slot cell must carry NEITHER
-    // the copy hint (dropping the predicate's clause → 'Click to copy')
-    // NOR the auto full-value title (dropping the guard's clause → the
-    // value text); both isSlotCell sites are pinned with distinct
+    // With it on, both isSlotCell sites are pinned below with distinct
     // received values.
     const container = mountTable(() =>
       h(
@@ -122,8 +125,10 @@ describe("HkTable singleLine columns", () => {
     const td = container.querySelector("tbody td")!;
     expect(td.className).toContain("hk-table-cell-singleline");
     expect(td.querySelector(".slot-chip")).not.toBeNull();
-    // The slot owns its tooltips — the auto full-value title is a DEFAULT
-    // text cell feature only.
+    // MUT:slot-is-slot-cell — the slot owns its tooltips; dropping
+    // EITHER isSlotCell site turns this pin red with a distinct value
+    // (predicate site → 'Click to copy', guard site → the value text).
+    // The auto full-value title is a DEFAULT text cell feature only.
     expect(td.getAttribute("title")).toBe(null);
   });
 

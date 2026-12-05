@@ -1776,10 +1776,19 @@ mod tests {
     fn table_singleline_leaves_wrapping_columns_untouched() {
         // The legacy passthrough must survive byte-for-byte: a column
         // without the flag emits no singleline marker, no composed style,
-        // and keeps the verbatim width string on its header.
+        // and keeps the verbatim width string on its header. The
+        // BARE-width column is the sensitive witness for the header: a
+        // single-colon wrapped spelling composes to the SAME bytes as the
+        // passthrough, but composed vs passthrough differ byte-for-byte
+        // on a bare value (`style="width:12rem"` vs `style="12rem"`) —
+        // deleting the passthrough early-return is invisible for the
+        // wrapped column and RED here.
         let html = Table(TableProps {
-            columns: vec![TableColumn::new("name", "Name").width("width:12rem")],
-            rows: vec![TableRow::new(vec!["Ada"]).key("r1")],
+            columns: vec![
+                TableColumn::new("name", "Name").width("width:12rem"),
+                TableColumn::new("count", "Count").width("12rem"),
+            ],
+            rows: vec![TableRow::new(vec!["Ada", "12"]).key("r1")],
             ..Default::default()
         })
         .render_to_html();
@@ -1809,6 +1818,14 @@ mod tests {
             headers[0]
         );
         assert!(!headers[0].contains("min-width"), "{}", headers[0]);
+        // The bare-width passthrough renders NO style attribute at all —
+        // the renderer drops a colonless style string, so that is (and
+        // always was) the legacy behavior for a bare value. The
+        // sensitive direction still holds: the composed path WOULD emit
+        // `style="width:12rem"` here, so deleting the passthrough
+        // early-return turns this pin red.
+        assert!(!headers[1].contains("style="), "{}", headers[1]);
+        assert!(!tds(&html)[1].contains("style="), "{}", tds(&html)[1]);
     }
 
     #[test]

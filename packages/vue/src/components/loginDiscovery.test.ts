@@ -3,12 +3,18 @@
 
 import { describe, expect, it } from "vitest";
 
+import type {
+  LoginMethodDescriptor,
+  LoginPolicy,
+} from "@celestia-island/kirino";
+
 import {
   hkIsSameOriginPath,
   hkLoginPlanFromDiscovery,
   hkRelayEntryHref,
   type HkLoginDiscovery,
   type HkLoginMethod,
+  type HkLoginMode,
 } from "./loginDiscovery";
 
 const oauth: HkLoginMethod = {
@@ -202,4 +208,58 @@ describe("hkRelayEntryHref", () => {
     // part of the first value — the relay never sees it).
     expect(hkRelayEntryHref(d, "/console")).toBe("/begin?tenant=a&next=%2Fconsole");
   });
+
+/**
+ * MUT:login-discovery-readonly — a document that came off the wire is
+ * unwritable: neither an element nor the whole array. `@ts-expect-error`
+ * inverts the assertion, so REMOVING the `readonly` makes this file fail
+ * to compile (the directive becomes unused), which is the only way a
+ * type-level guarantee can be pinned — dropping it kept vitest green
+ * (`loginDiscovery.test.ts:229`).
+ */
+it("types a wire document as unwritable", () => {
+  const doc = {
+    version: 1,
+    mode: "local",
+    password: true,
+    methods: [],
+  } as const;
+  const d: import("./loginDiscovery").HkLoginDiscovery = doc;
+  // @ts-expect-error an element is read-only
+  d.methods[0] = { kind: "passkey", id: "x", label: "x", href: "/x" };
+  // @ts-expect-error the array itself is read-only
+  d.methods = [];
+  expect(d.methods).toEqual([]);
+});
+
+/**
+ * MUT:login-discovery-alias — the three names ARE kirino's generated
+ * bindings. A type-level equality is the only way to pin that: a
+ * hand-written mirror of the old shape compiles and passes every runtime
+ * test (R4-wb1-b M1), so nothing else would notice it coming back.
+ * `Equals` is the standard invariant check; it catches any structural
+ * drift, and `Assert` turns a false into a compile error under `vue-tsc`
+ * (MUT:login-discovery-alias in this file's own pins).
+ */
+it("types the three names as kirino's bindings, not as mirrors", () => {
+  type Assert<T extends true> = T;
+  type Equals<A, B> =
+    (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+
+  // The document minus the narrowed `methods` must be EXACTLY LoginPolicy's.
+  type _doc = Assert<Equals<Omit<HkLoginDiscovery, "methods">, Omit<LoginPolicy, "methods">>>;
+  type _method = Assert<Equals<HkLoginMethod, LoginMethodDescriptor>>;
+  type _mode = Assert<Equals<HkLoginMode, LoginPolicy["mode"]>>;
+
+  const doc: LoginPolicy = {
+    version: 1,
+    mode: "local",
+    password: true,
+    methods: [],
+  };
+  // A generated document flows INTO the alias without a cast — the direction
+  // that must hold (the reverse is narrower by design).
+  const narrow: HkLoginDiscovery = doc;
+  expect(narrow.version).toBe(1);
+});
 });

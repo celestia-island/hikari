@@ -93,6 +93,7 @@
   },
   "dependencies": {
     "@bytecodealliance/preview2-shim": "^0.31",
+    "@celestia-island/kirino": "^0.13",
     "@celestia-island/tairitsu-host-client": "^0.1",
     "@celestia-island/tairitsu-transport": "^0.2",
     "@xterm/addon-fit": "^0.11",

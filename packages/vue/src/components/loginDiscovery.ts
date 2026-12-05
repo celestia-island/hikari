@@ -1,6 +1,8 @@
 // AI-generated: developed with the DeepSeek Harness agent (model GLM-5.4),
 // directed and reviewed by the lead agent — SySL-1.0 §2.3 disclosure.
 
+import type { LoginMethodDescriptor, LoginPolicy } from "@celestia-island/kirino";
+
 import type { HkLoginChannel, HkLoginCredentialsChannel } from "./HkLoginFlow";
 
 /**
@@ -9,31 +11,31 @@ import type { HkLoginChannel, HkLoginCredentialsChannel } from "./HkLoginFlow";
  * reactivity, no endpoint, no URL building: hosts fetch the document and
  * call `hkLoginPlanFromDiscovery`.
  *
- * The structural types mirror the wire document field-for-field. hikari
- * never validates it and never throws on a foreign document — unknown
- * methods are ignored; the SERVER stays the authority.
+ * The wire types are kirino's generated bindings (WP-B1), so the SHAPE is
+ * the server's, not ours. What stays here is the runtime guard: hikari
+ * never throws on a foreign document — an unknown method kind is skipped,
+ * never trusted (R3-wb1-a S2: "never validates" understated that guard).
  */
 
-/** Where the password form (if any) and the provider rows live. */
-export type HkLoginMode = "local" | "federated" | "relay";
-
-/** One non-password entrance announced by the server. */
-export type HkLoginMethod =
-  | { kind: "oauth"; id: string; label: string; href: string; provider: string; icon?: string }
-  | { kind: "passkey"; id: string; label: string; href: string; icon?: string }
-  | { kind: "custom"; id: string; label: string; href: string; icon?: string };
-
-/** The login-policy wire document (see `kirino::auth::mode::LoginPolicy`). */
-export interface HkLoginDiscovery {
-  version: number;
-  mode: HkLoginMode;
-  password: boolean;
-  methods: readonly HkLoginMethod[];
-  /** Present in `relay` mode: the central sign-in entry and the query
-   *  parameter it reads the return address from. */
-  relay?: { entry: string; return_param: string };
-}
-
+/** The wire document is kirino's, not ours (WP-B1).
+ *
+ *  These three names used to be hand-written mirrors of
+ *  `kirino::auth::mode::{LoginPolicy, AuthMode, LoginMethodDescriptor}`.
+ *  A hand-written mirror of a generated type is the exact defect the
+ *  「类型单向」rule forbids: the server generates the binding, and the UI
+ *  either imports it or drifts. They are aliases now, so every existing
+ *  import in this package keeps working while the SOURCE moves upstream. */
+export type HkLoginMode = LoginPolicy["mode"];
+export type HkLoginMethod = LoginMethodDescriptor;
+/** `methods` stays `readonly`, property and elements: the hand-written
+ *  mirror declared it so, and the generated struct declares
+ *  `Array<…>`. Keeping the narrower reading costs nothing and makes a
+ *  document that came off the wire unwritable — neither an element nor the
+ *  whole array (R2-wb1 S1: an element-only `readonly` still allowed
+ *  `doc.methods = [...]`). */
+export type HkLoginDiscovery = Omit<LoginPolicy, "methods"> & {
+  readonly methods: readonly LoginMethodDescriptor[];
+};
 /** What a host mounts for the discovered policy. */
 export interface HkLoginPlan {
   mode: HkLoginMode;

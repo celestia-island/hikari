@@ -214,7 +214,8 @@ describe("hkRelayEntryHref", () => {
  * unwritable: neither an element nor the whole array. `@ts-expect-error`
  * inverts the assertion, so REMOVING the `readonly` makes this file fail
  * to compile (the directive becomes unused), which is the only way a
- * type-level guarantee can be pinned (R4-wb1: dropping it kept vitest green).
+ * type-level guarantee can be pinned — dropping it kept vitest green
+ * (`loginDiscovery.test.ts:229`).
  */
 it("types a wire document as unwritable", () => {
   const doc = {
@@ -237,7 +238,8 @@ it("types a wire document as unwritable", () => {
  * hand-written mirror of the old shape compiles and passes every runtime
  * test (R4-wb1-b M1), so nothing else would notice it coming back.
  * `Equals` is the standard invariant check — it is false for any structural
- * drift, and `Assert` turns a false into a compile error under `vue-tsc`.
+ * drift, and `Assert` turns a false into a compile error under `vue-tsc`
+ * (MUT:login-discovery-alias in this file's own pins).
  */
 it("types the three names as kirino's bindings, not as mirrors", () => {
   type Assert<T extends true> = T;

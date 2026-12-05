@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { useI18n } from "../i18n/context";
+import { HK_LOCALE_CATALOG } from "../i18n/localeCatalog";
 import {
   BEARER_ERROR_CODES,
   HIKARI_HANDOFF_ERROR_CODES,
@@ -74,9 +75,14 @@ const FAMILY_LITERAL = [
   "unknown",
 ];
 
-const EXPECTED_LOCALES = [
-  "ar", "de", "en", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans", "zh-Hant",
-];
+/** The languages to check, taken from the ONE catalog instead of spelled out
+ *  here: a 12th language widens these checks without anyone editing this file
+ *  (`localeCatalog.parity.test.ts` pins the catalog to the bundles, so a
+ *  catalog entry without a bundle is caught there). The per-locale wording
+ *  map below keeps its own explicit order — a table read in catalog order
+ *  would renumber every row when the catalog moves — and the test case
+ *  asserts that map covers exactly this list (`MUT: locale-catalog-shrunk`). */
+const EXPECTED_LOCALES: readonly string[] = HK_LOCALE_CATALOG.map((entry) => entry.code);
 
 /** Fold a sentence to the form the per-locale uniqueness case compares:
  *  surrounding whitespace off, Unicode composed (NFC), case down. Deliberately
@@ -84,7 +90,7 @@ const EXPECTED_LOCALES = [
  *  the case flags exactly "two codes read the same", not a pair a reader
  *  would call different (two codes whose normalised forms are distinct stay
  *  distinct here). Case folding matters where a re-keyed sentence keeps every
- *  word (de nouns, ru / ar word order) — MUT: oauth-locale-sentence-duplicated. */
+ *  word (de nouns, ru / ar word order) — MUT: oauth-locale-sentence-duplicated]. */
 function normaliseSentence(text: string): string {
   return text.trim().normalize("NFC").toLowerCase();
 }
@@ -385,7 +391,7 @@ describe("oauth error codes / catalogue", () => {
     // hand-off reasons (`unconfigured` / `unknown_provider` / `not_configured`)
     // share one sentence on purpose — one deployment-side misconfiguration the
     // server names three ways.
-    // MUT: oauth-locale-sentence-duplicated (copying invalid_client's ja
+    // MUT: oauth-locale-sentence-duplicated] (copying invalid_client's ja
     // sentence onto invalid_grant) reds this and names ja, both codes and the
     // sentence.
     const standards = [...WIDENED_CODES, ...OAUTH_ERROR_CODES, ...OIDC_ERROR_CODES];

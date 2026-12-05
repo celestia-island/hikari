@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 // fell behind" from a silent green into a named type error; see
 // OAUTH_AUDIT_SUFFIX_TABLE.
 import type { OAuthErrorCode } from "../utils/oauthErrorCodes";
+import { HK_LOCALE_CATALOG } from "./localeCatalog";
 
 /**
  * t() usage-surface audit (2026-09-19, follow-up to the #599 incident):
@@ -46,9 +47,16 @@ const modules = import.meta.glob<{ default: Record<string, unknown> }>(
   { eager: true },
 );
 
-const EXPECTED_LOCALES = [
-  "ar", "de", "en", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans", "zh-Hant",
-];
+/** Every language hikari ships bundles for, from the one catalog (not
+ *  spelled out here — a 12th language must not need this file edited). */
+const EXPECTED_LOCALES: readonly string[] = HK_LOCALE_CATALOG.map((entry) => entry.code);
+
+/** The suite-wide floor. Pinned as a literal ON PURPOSE: this case is the
+ *  guard against a catalogue that silently shrank, so it must not read its
+ *  own expectation from the catalogue. Grow it deliberately with a language
+ *  (MUT: locale-catalog-shrunk] — deleting an entry from the catalog reds
+ *  this case and nothing else in this file). */
+const EXPECTED_LOCALE_COUNT = 11;
 
 /** The loader's own merge (i18n/context.ts buildLocaleMessages): per locale
  *  directory, the union over every *.json of top-level flat string keys plus
@@ -150,17 +158,17 @@ const DYNAMIC_KEY_FAMILIES: Record<string, string> = {
  *  (measured). Each case carries its own MUT id:
  *
  *  - the type ANNOTATION here (`: readonly (OAuthErrorCode | "unknown")[]`),
- *    under MUT: oauth-audit-suffix-stray: a suffix the code table does not
- *    know is TS2322 and names it. The annotation, not `satisfies`, is what
- *    makes the guard bite — `satisfies` on an `as const` list reports nothing,
- *    for a stray or a deleted entry alike (probe result: `vue-tsc --noEmit`
- *    exit 0 on both variants);
+ *    under MUT: oauth-audit-suffix-stray]: a suffix the code table does not
+ *    know is TS2322 and names it. The annotation is what makes the guard
+ *    bite; `satisfies` on the same `as const` list would ALSO catch a stray
+ *    (TS2322, measured) but stays silent when an entry is missing — one
+ *    direction is not enough for this file, so the annotation is kept;
  *  - the mapped literal below, built by hand from the same 38 strings: a
  *    code missing from BOTH copies is TS2741, named. Delete a suffix here
  *    only and the COMPILER stays silent (both copies then lack it; a literal
  *    cannot be closed over its own contents at compile time) — the run-time
- *    case below is that fixed point, and it names the omission (MUT
- *    oauth-audit-list-only). */
+ *    case below is that fixed point, and it names the omission
+ *    (MUT: oauth-audit-list-only]). */
 const OAUTH_AUDIT_SUFFIXES: readonly (OAuthErrorCode | "unknown")[] = [
   "invalid_request",
   "unauthorized_client",
@@ -228,7 +236,7 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
   // the bundles, and the no-`{code}` rule) is pinned in
   // utils/oauthErrorCodes.test.ts, where the literals above and the table's
   // own constants are compared.
-  // MUT: oauth-family-audit-drift-two-sided (removing a code from the list
+  // MUT: oauth-family-audit-drift-two-sided] (removing a code from the list
   // alone reds oauth-error-codes' family-equality case; omitting it from both
   // copies reds the audit case below, and from the mapped literal alone reds
   // `vue-tsc` — see OAUTH_AUDIT_SUFFIX_TABLE).
@@ -244,7 +252,7 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
  *  names it; a member the table does not have is TS2353. That is the "the
  *  audit literal fell behind the table" case #1753 R2 reported, and vitest
  *  cannot see it at all (a green suite with a shorter list is this file's
- *  original blind spot). MUT: oauth-audit-suffix-omitted.
+ *  original blind spot). MUT: oauth-audit-suffix-omitted].
  *
  *  Why the same strings appear twice, measured shape by shape: `satisfies`
  *  on an array only checks MEMBERSHIP, so a missing entry is silent; a
@@ -254,17 +262,17 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
  *  deriving the table from the list makes a deleted entry invisible (measured:
  *  still typechecks clean). So one literal is the list, the other is the
  *  mapped object, and the run-time case below pins the two copies to each
- *  other (MUT: oauth-audit-suffix-list-only is the disagreement it catches;
- *  MUT: oauth-audit-suffix-omitted is the delete-this-literal case).
+ *  other (MUT: oauth-audit-suffix-list-only] is the disagreement it catches;
+ *  MUT: oauth-audit-suffix-omitted] is the delete-this-literal case).
  *
  *  The values are never read, only the key set; `0` keeps the literal inert.
  *  No `// eslint-disable` on the unused binding: hikari ships no eslint
  *  config, so such a directive would suppress nothing.
  *
- *  MUT: oauth-audit-suffix-omitted (delete "link_failed" from this literal)
+ *  MUT: oauth-audit-suffix-omitted] (delete "link_failed" from this literal)
  *  reds `vue-tsc` with TS2741 naming link_failed; that row also reds the
- *  run-time case, since the copies then disagree. MUT: oauth-audit-suffix-
- *  both (delete it from both copies) reds the run-time size assertion. */
+ *  run-time case, since the copies then disagree. MUT: oauth-audit-suffix-both-copies]
+ *  (delete it from both copies) reds the run-time size assertion. */
 const OAUTH_AUDIT_SUFFIX_TABLE: { readonly [K in OAuthErrorCode | "unknown"]: 0 } = {
   invalid_request: 0,
   unauthorized_client: 0,
@@ -316,7 +324,7 @@ describe("the audit literal and the error table agree, by type", () => {
     // silently shrank. A green here with a green compiler is the only state
     // in which both copies are known to be the table's whole key set.
     //
-    // MUT: oauth-audit-suffix-omitted (delete "link_failed" from both copies)
+    // MUT: oauth-audit-suffix-omitted] (delete "link_failed" from both copies)
     // reds this `it`, naming the size and the two sides; deleting it from the
     // mapped literal alone reds `vue-tsc` (TS2741) and this case too, since
     // the two copies then disagree.
@@ -340,13 +348,16 @@ describe("t() usage surface vs locale bundles", () => {
   const universes = new Map(EXPECTED_LOCALES.map((l) => [l, buildLocaleUniverse(l)]));
   const { statics, constructed } = scanSources();
 
-  it("covers all 11 locales in the merged bundle universe", () => {
+  it("covers every catalogued locale in the merged bundle universe", () => {
+    expect(EXPECTED_LOCALES.length, "the catalog is the documented language set").toBe(
+      EXPECTED_LOCALE_COUNT,
+    );
     const found = new Set(
       Object.keys(modules)
         .map((p) => p.match(/locales\/([^/]+)\//)?.[1])
         .filter((l): l is string => Boolean(l)),
     );
-    expect([...found].sort()).toEqual(EXPECTED_LOCALES);
+    expect([...found].sort()).toEqual([...EXPECTED_LOCALES].sort());
   });
 
   it("scanner self-proof: the extraction actually extracts (no vacuous pass)", () => {

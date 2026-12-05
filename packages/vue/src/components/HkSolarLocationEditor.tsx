@@ -120,8 +120,8 @@ export function solarTimezoneDetectedRows(
  *
  *  1. "timezone" (default, highest priority) — fully offline: derive
  *     the longitude from the device's IANA time zone;
- *  2. "ip" — the classic web cascade (granted geolocation → ipapi
- *     lookup → time-zone estimate fallback);
+ *  2. "ip" — the classic web cascade (granted geolocation → the host's
+ *     configured IP lookup sources → time-zone estimate fallback);
  *  3. "manual" — an explicitly picked IANA time zone plus hemisphere.
  *
  * The modal drafts a strategy (segmented Clock/Globe2/MapPin tabs).
@@ -130,10 +130,12 @@ export function solarTimezoneDetectedRows(
  * info item per line as HkCopyBadge tags (click copies, hover says
  * so): timezone shows the device zone id + its translated band and
  * example cities; ip probes the lookup engine on tab entry and shows
- * IP / autonomous system / organization / network region / IP time
- * zone, with a retry affordance when the probe fails. The manual pane
- * exposes the IANA globe picker and an explicit hemisphere segmented
- * group — hemisphere is NEVER inferred from the zone.
+ * IP / the source that answered / autonomous system / organization /
+ * network region / IP time zone, with a retry affordance when the probe
+ * fails — or an explanation instead when the host registered no lookup
+ * source at all (nothing to retry, nothing was requested). The manual
+ * pane exposes the IANA globe picker and an explicit hemisphere
+ * segmented group — hemisphere is NEVER inferred from the zone.
  *
  * OK applies setSolarManualLocation (manual only) →
  * setSolarLocationStrategy → refreshThemeClock() (the setters drop the
@@ -235,6 +237,14 @@ export const HkSolarLocationEditor = defineComponent({
         const rows: SolarDetectedRow[] = [
           { label: t("hikari::theme.solar.detectedIp"), badges: [{ text: insight.ip, mono: true }] },
         ];
+        // Which configured source answered — the readout is honest about
+        // provenance when the registry holds more than one entry.
+        if (insight.source) {
+          rows.push({
+            label: t("hikari::theme.solar.detectedSource"),
+            badges: [{ text: insight.source, mono: true }],
+          });
+        }
         if (insight.asn) {
           rows.push({
             label: t("hikari::theme.solar.detectedAsn"),
@@ -276,12 +286,21 @@ export const HkSolarLocationEditor = defineComponent({
     );
 
     /** The probe's status line (IP pane only): a muted progress note
-     *  while nothing has been detected yet, or the failure line with its
-     *  retry affordance. A visible readout stays quiet while a refresh
-     *  probe is in flight. */
-    const probeStatus = computed<{ kind: "probing" | "failed"; text: string } | null>(() => {
+     *  while nothing has been detected yet, the failure line with its
+     *  retry affordance, or — when the host configured no lookup source —
+     *  the honest "not configured" note. A visible readout stays quiet
+     *  while a refresh probe is in flight. */
+    const probeStatus = computed<{ kind: "probing" | "failed" | "unconfigured"; text: string } | null>(() => {
       if (draftStrategy.value !== "ip") return null;
       const state = solarIpProbeState.value;
+      if (state === "unconfigured") {
+        // No source registered: no request was made, so a retry button
+        // would promise something the engine cannot deliver.
+        return {
+          kind: "unconfigured",
+          text: t("hikari::theme.solar.detectedUnconfigured"),
+        };
+      }
       if (state === "failed") {
         // A failed FIRST probe has nothing to show but the failure; a
         // failed REFRESH leaves the last known values on the rows — the
@@ -357,16 +376,20 @@ export const HkSolarLocationEditor = defineComponent({
               <span class="hk-solar-detected-sr">{probeStatus.value.text}</span>
             </div>
           ) : (
-            <div class="hk-solar-detected-status" data-state="failed">
+            <div class="hk-solar-detected-status" data-state={probeStatus.value.kind}>
               <span>{probeStatus.value.text}</span>
-              <HkButton
-                size="sm"
-                variant="ghost"
-                class="hk-solar-detected-retry"
-                onClick={retryProbe}
-              >
-                {t("hikari::theme.solar.detectedRetry")}
-              </HkButton>
+              {/* The unconfigured row carries NO retry: with an empty
+                  registry a retry would issue nothing. */}
+              {probeStatus.value.kind === "failed" && (
+                <HkButton
+                  size="sm"
+                  variant="ghost"
+                  class="hk-solar-detected-retry"
+                  onClick={retryProbe}
+                >
+                  {t("hikari::theme.solar.detectedRetry")}
+                </HkButton>
+              )}
             </div>
           ))}
         </div>

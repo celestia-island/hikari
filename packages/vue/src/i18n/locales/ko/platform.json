@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "확인에 실패했습니다. 네트워크를 확인 후 다시 시도하세요",
     "hikari::theme.solar.detectedRefreshFailed": "새로 고침에 실패했습니다. 이전 확인 결과를 표시합니다",
     "hikari::theme.solar.detectedRetry": "다시 확인",
+    "hikari::theme.solar.detectedUnconfigured": "이 환경에는 IP 조회 소스가 구성되어 있지 않아 위치를 확인할 수 없습니다. 시간대 추정 또는 수동 선택을 이용하세요.",
+    "hikari::theme.solar.detectedSource": "감지 출처",
     "hikari::theme.solar.hemisphere": "반구",
     "hikari::theme.solar.north": "북반구",
     "hikari::theme.solar.south": "남반구",

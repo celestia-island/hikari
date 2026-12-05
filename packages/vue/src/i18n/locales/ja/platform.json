@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "検出に失敗しました。ネットワークを確認して再試行してください",
     "hikari::theme.solar.detectedRefreshFailed": "更新に失敗しました。前回の検出結果を表示しています",
     "hikari::theme.solar.detectedRetry": "再検出",
+    "hikari::theme.solar.detectedUnconfigured": "この環境では IP 検出ソースが未設定のため、位置を取得できません。タイムゾーン推定または手動選択をご利用ください。",
+    "hikari::theme.solar.detectedSource": "検出元",
     "hikari::theme.solar.hemisphere": "半球",
     "hikari::theme.solar.north": "北半球",
     "hikari::theme.solar.south": "南半球",

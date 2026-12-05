@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "Не удалось определить — проверьте сеть и повторите попытку",
     "hikari::theme.solar.detectedRefreshFailed": "Не удалось обновить — показаны последние известные значения",
     "hikari::theme.solar.detectedRetry": "Повторить",
+    "hikari::theme.solar.detectedUnconfigured": "В этом окружении не настроен источник определения по IP; используйте оценку по часовому поясу или выберите вручную.",
+    "hikari::theme.solar.detectedSource": "Источник",
     "hikari::theme.solar.hemisphere": "Полушарие",
     "hikari::theme.solar.north": "Северное",
     "hikari::theme.solar.south": "Южное",

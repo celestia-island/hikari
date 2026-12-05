@@ -48,7 +48,8 @@ let nextSolarReasonId = 0;
  *     longitude from the device's IANA time zone. No network request and
  *     no permission prompt, ever;
  *  2. "ip" — the classic web cascade (already-granted browser
- *     geolocation → ipapi lookup → time-zone estimate fallback);
+ *     geolocation → the host's configured IP lookup sources → time-zone
+ *     estimate fallback);
  *  3. "manual" — an explicitly picked IANA time zone plus hemisphere,
  *     for users who want the sun clock pinned regardless of device or
  *     network.

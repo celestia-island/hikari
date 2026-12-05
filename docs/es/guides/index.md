@@ -170,7 +170,7 @@ AnimationBuilder::new(&elements)
 
 ## Contribuir
 
-¡Las contribuciones son bienvenidas! Por favor, lee [CONTRIBUTING.md](../../en/guides/CONTRIBUTING.md) para más detalles.
+¡Las contribuciones son bienvenidas! Por favor, lee [CONTRIBUTING.md](../../guides/CONTRIBUTING.md) para más detalles.
 
 ## Licencia
 

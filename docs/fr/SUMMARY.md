@@ -22,8 +22,6 @@
 # Système
 - [Vue d'ensemble](./system/overview.md)
 - [Animation](./system/animation.md)
-- [CSS](./system/css.md)
-- [I18n](./system/i18n.md)
 - [Icônes](./system/icons.md)
 - [Palette](./system/palette.md)
 - [Thème](./system/theme.md)
@@ -350,20 +348,6 @@
 - [StatusBar Barre d'état](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [Composants d'affichage](./components/layer1/display.md)
-- [Empty](./components/layer1/empty.md)
-- [Composants de retour](./components/layer1/feedback.md)
-- [Composants de Formulaire](./components/layer1/form.md)
-- [Cascadeur](./components/layer2/cascader.md)
-- [Composants de données](./components/layer2/data.md)
-- [Composants de retour](./components/layer2/feedback.md)
-- [Composants de formulaire](./components/layer2/form.md)
-- [Composants de navigation](./components/layer2/navigation.md)
-- [QRCode](./components/layer2/qrcode.md)
-- [Transfert](./components/layer2/transfer.md)
-- [Composants Éditeur](./components/layer3/editor.md)
 - [Modes de connexion](./components/layer3/login-modes.md)
-- [Composants média](./components/layer3/media.md)
-- [Composants de visualisation](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

@@ -12,7 +12,6 @@ Rust/WASM (built on the Tairitsu framework).
 
 ## Components
 
-- [Button](components/layer1/button.md) · [Avatar](components/layer1/avatar.md) · [Tag](components/layer1/tag.md)
-- [Input](components/layer1/input.md) · [Switch](components/layer1/switch.md) · [Search](components/layer1/search.md)
-- [Table](components/layer2/table.md) · [Tree](components/layer2/tree.md) · [Timeline](components/layer2/timeline.md)
-- [Editor](components/layer3/editor.md) · [Media](components/layer3/media.md)
+- [Button](components/button.md) · [Avatar](components/avatar.md) · [Tag](components/tag.md)
+- [Input](components/input.md) · [Switch](components/switch.md) · [Search](components/search.md)
+- [Table](components/table.md) · [Tree](components/tree.md) · [Timeline](components/timeline.md)

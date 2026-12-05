@@ -22,8 +22,6 @@
 # 系統
 - [總覽](./system/overview.md)
 - [動畫系統](./system/animation.md)
-- [CSS](./system/css.md)
-- [i18n 國際化](./system/i18n.md)
 - [圖示系統](./system/icons.md)
 - [調色板系統](./system/palette.md)
 - [主題系統](./system/theme.md)
@@ -350,20 +348,6 @@
 - [StatusBar 狀態列](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [Display 展示元件](./components/layer1/display.md)
-- [Empty 空狀態](./components/layer1/empty.md)
-- [Feedback 反饋元件](./components/layer1/feedback.md)
-- [Form 表單元件](./components/layer1/form.md)
-- [Cascader 級聯選擇](./components/layer2/cascader.md)
-- [Data 資料元件](./components/layer2/data.md)
-- [Feedback 反饋元件](./components/layer2/feedback.md)
-- [Form 表單元件](./components/layer2/form.md)
-- [Navigation 導航元件](./components/layer2/navigation.md)
-- [QRCode 二維碼](./components/layer2/qrcode.md)
-- [Transfer 穿梭框](./components/layer2/transfer.md)
-- [Editor 編輯器元件](./components/layer3/editor.md)
 - [登入模式](./components/layer3/login-modes.md)
-- [Media 媒體元件](./components/layer3/media.md)
-- [Visualization 視覺化元件](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

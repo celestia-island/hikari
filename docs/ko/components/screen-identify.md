@@ -123,6 +123,36 @@ export default () => (
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 <!-- api:end -->
 
 ## 접근성

@@ -12,7 +12,6 @@ Vue 3 و Rust/WASM (البيئة الأصلية مبنية على إطار عم�
 
 ## Components
 
-- [Button](components/layer1/button.md) · [Avatar](components/layer1/avatar.md) · [Tag](components/layer1/tag.md)
-- [Input](components/layer1/input.md) · [Switch](components/layer1/switch.md) · [Search](components/layer1/search.md)
-- [Table](components/layer2/table.md) · [Tree](components/layer2/tree.md) · [Timeline](components/layer2/timeline.md)
-- [Editor](components/layer3/editor.md) · [Media](components/layer3/media.md)
+- [Button زر](components/button.md) · [Avatar صورة رمزية](components/avatar.md) · [Tag وسم](components/tag.md)
+- [Input حقل الإدخال](components/input.md) · [Switch مفتاح](components/switch.md) · [Search حقل البحث](components/search.md)
+- [Table جدول](components/table.md) · [Tree شجرة](components/tree.md) · [Timeline خط زمني](components/timeline.md)

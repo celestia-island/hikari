@@ -22,8 +22,6 @@
 # النظام
 - [نظرة عامة](./system/overview.md)
 - [التحريك](./system/animation.md)
-- [CSS](./system/css.md)
-- [I18n](./system/i18n.md)
 - [الأيقونات](./system/icons.md)
 - [لوحة الألوان](./system/palette.md)
 - [السمة](./system/theme.md)
@@ -350,20 +348,6 @@
 - [StatusBar شريط الحالة](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [مكونات العرض](./components/layer1/display.md)
-- [فارغ](./components/layer1/empty.md)
-- [مكونات التغذية الراجعة](./components/layer1/feedback.md)
-- [مكونات النموذج](./components/layer1/form.md)
-- [المتتالي](./components/layer2/cascader.md)
-- [مكونات البيانات](./components/layer2/data.md)
-- [مكونات التغذية الراجعة](./components/layer2/feedback.md)
-- [مكونات النموذج](./components/layer2/form.md)
-- [مكونات التنقل](./components/layer2/navigation.md)
-- [رمز الاستجابة](./components/layer2/qrcode.md)
-- [النقل](./components/layer2/transfer.md)
-- [مكونات المحرر](./components/layer3/editor.md)
 - [أوضاع تسجيل الدخول](./components/layer3/login-modes.md)
-- [مكونات الوسائط](./components/layer3/media.md)
-- [مكونات التصور](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

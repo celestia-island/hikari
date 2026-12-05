@@ -3813,6 +3813,25 @@ mod tests {
     }
 
     #[test]
+    fn minimap_3d_controller_fov_pointercancel_releases() {
+        minimap_3d_gizmo_drag_end();
+        let scene = GizmoScene::default();
+        let mounted = Mounted::new(gizmo_props(&scene));
+        mounted.fire_with_on_class("hk-mm3d-fov", "mousedown", Box::new(mouse(104, 55)));
+        mounted.fire("mousedown", mouse(104, 55));
+        assert!(matches!(
+            minimap_3d_gizmo_drag(),
+            Some(Minimap3DGizmoDrag::Fov)
+        ));
+        // MUT:arc-mirror-pointercancel — cancellation must end the armed Fov drag.
+        mounted.fire_with("pointercancel", Box::new(mouse(104, 55)));
+        assert!(minimap_3d_gizmo_drag().is_none());
+        mounted.fire("mousemove", mouse(78, 10));
+        assert_eq!(scene.fov.seen(), vec![65.0]);
+        minimap_3d_gizmo_drag_end();
+    }
+
+    #[test]
     fn minimap_3d_mode_toggle_dismisses_the_pop_and_reports_the_target() {
         minimap_3d_set_pending_roll(None);
         minimap_3d_gizmo_drag_begin(Minimap3DGizmoDrag::Fov);

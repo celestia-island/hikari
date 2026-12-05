@@ -888,9 +888,10 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     expect(camera.fov).toBe(65);
     // MUT:arc-mode-release — the old arc cannot keep steering after a switch.
     await click(toggle(c));
+    expect(slider.releasePointerCapture).toHaveBeenCalledWith(7);
+    expect(slider.hasAttribute("data-dragging")).toBe(false);
     fovEvent(window, "pointermove", 30, 1);
     expect(camera.fov).toBe(65);
-    expect(slider.hasAttribute("data-dragging")).toBe(false);
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeTruthy();
   });
 

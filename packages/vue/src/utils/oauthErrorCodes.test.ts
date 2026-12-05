@@ -78,6 +78,17 @@ const EXPECTED_LOCALES = [
   "ar", "de", "en", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans", "zh-Hant",
 ];
 
+/** Fold a sentence to the form the per-locale uniqueness case compares:
+ *  surrounding whitespace off, Unicode composed (NFC), case down. Deliberately
+ *  the whole of it — no punctuation stripping, no whitespace collapsing — so
+ *  the case flags exactly "two codes read the same", not a pair a reader
+ *  would call different (two codes whose normalised forms are distinct stay
+ *  distinct here). Case folding matters where a re-keyed sentence keeps every
+ *  word (de nouns, ru / ar word order) — MUT: oauth-locale-sentence-duplicated. */
+function normaliseSentence(text: string): string {
+  return text.trim().normalize("NFC").toLowerCase();
+}
+
 const modules = import.meta.glob<{ default: Record<string, unknown> }>(
   "../i18n/locales/*/components.json",
   { eager: true },
@@ -342,8 +353,8 @@ describe("oauth error codes / catalogue", () => {
     // The no-translator read IS the `EN` value, so comparing the two read
     // paths per code pins the two sources together without exporting `EN`.
     // SCOPE: this pins the two ENGLISH sources only. Sentence uniqueness
-    // across the eleven non-English bundles is a separate pin (they are all
-    // distinct today, raw and normalised, but nothing here asserts it).
+    // across all eleven bundles is the sibling case below; this one covers
+    // the no-translator `EN` fallback, which the bundle case cannot see.
     // MUT: oauth-en-and-bundle-drift (changing one code's sentence in `EN`
     // only) reds this and names the code.
     for (const code of KNOWN_OAUTH_ERROR_CODES) {
@@ -351,6 +362,68 @@ describe("oauth error codes / catalogue", () => {
         messageOf("en", `hikari::oauthError.${code}`),
       );
     }
+  });
+
+  it("no two RFC-derived codes share a sentence in any of the 11 locales", () => {
+    // The English case above only reads `en`. The other ten bundles were
+    // recorded as distinct (raw and normalised) in #1753 R3/R4 with nothing
+    // asserting it, so a translator could copy one code's sentence onto
+    // another in one locale and every existing case would stay green: the
+    // "none of it English" case only asks whether each value differs from
+    // the en one.
+    //
+    // One `it`, a loop over locales rather than eleven cases, on purpose: the
+    // failure report names the locale, both codes and the shared sentence
+    // either way, and one case lets the "every locale was actually read"
+    // count sit in the same breath. Eleven cases could be half-deleted and
+    // every survivor would still pass.
+    //
+    // Two rounds per locale, because a copy can be exact (raw) or "the same
+    // words, re-keyed" (normalised) — both are one code reading as another.
+    //
+    // SCOPE: the RFC-derived sets only, exactly like the English case: three
+    // hand-off reasons (`unconfigured` / `unknown_provider` / `not_configured`)
+    // share one sentence on purpose — one deployment-side misconfiguration the
+    // server names three ways.
+    // MUT: oauth-locale-sentence-duplicated (copying invalid_client's ja
+    // sentence onto invalid_grant) reds this and names ja, both codes and the
+    // sentence.
+    const standards = [...WIDENED_CODES, ...OAUTH_ERROR_CODES, ...OIDC_ERROR_CODES];
+    // The RFC-derived sets, in the same order as the English case. Built from
+    // the exported constants, with the count asserted below so a set that
+    // silently stopped contributing cannot shorten the scan.
+    expect(new Set(standards).size).toBe(22);
+    const colliding: string[] = [];
+    const read: string[] = [];
+    for (const locale of EXPECTED_LOCALES) {
+      read.push(locale);
+      const round = (fold: (text: string) => string): void => {
+        const seen = new Map<string, string>();
+        const found: string[] = [];
+        for (const code of standards) {
+          const message = messageOf(locale, `hikari::oauthError.${code}`);
+          expect(message, `${locale} lacks hikari::oauthError.${code}`).toBeTruthy();
+          const key = fold(message!);
+          const previous = seen.get(key);
+          if (previous !== undefined) found.push(`${previous} === ${code}`);
+          else seen.set(key, code);
+        }
+        // Report the pair BEFORE the count, and in the assertion message
+        // rather than only in the aggregate list: the count assertion is the
+        // one that fires first, and "expected 21 to be 22" alone tells the
+        // reader nothing about which two codes collided.
+        expect(found, `${locale} codes sharing one sentence`).toEqual([]);
+        colliding.push(...found.map((pair) => `${locale}: ${pair}`));
+        // Same count discipline as the English case: a map shorter than the
+        // set means the bundle was not read (or a duplicate slipped past the
+        // assertion above, which cannot happen for a Map).
+        expect(seen.size, `${locale} distinct sentences`).toBe(standards.length);
+      };
+      round((text) => text);
+      round(normaliseSentence);
+    }
+    expect(colliding, "RFC-derived codes sharing one sentence, per locale").toEqual([]);
+    expect(read, "every locale was read, not a subset").toEqual(EXPECTED_LOCALES);
   });
 
   it("every widened code has readable copy in all 11 locales, none of it English", () => {

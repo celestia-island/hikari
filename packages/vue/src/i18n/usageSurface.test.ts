@@ -2,6 +2,15 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// Type-only, so it is erased: nothing here reaches the emitted declarations
+// (this file is outside tsconfig.build.json anyway) and nothing reaches the
+// bundle. At RUNTIME this audit still knows nothing about the code table —
+// the literal below is an independent copy on purpose. What the import buys
+// is the compiler's view of the table's union, which is what turns "the copy
+// fell behind" from a silent green into a named type error; see
+// OAUTH_AUDIT_SUFFIX_TABLE.
+import type { OAuthErrorCode } from "../utils/oauthErrorCodes";
+
 /**
  * t() usage-surface audit (2026-09-19, follow-up to the #599 incident):
  * flatKeyParity.test.ts proves the locale bundles AGREE with en, but both
@@ -132,6 +141,64 @@ const DYNAMIC_KEY_FAMILIES: Record<string, string> = {
   "hikari::oauthError.": "utils/oauthErrorCodes — the code table names each entry's key from its code (`hikari::oauthError.${code}`); the closed set is KNOWN_OAUTH_ERROR_CODES plus `unknown`.",
 };
 
+/** The suffixes of `hikari::oauthError.` as a named list: the record entry
+ *  above points at it, so the record is written exactly once. Written out by
+ *  hand on purpose — a VALUE import of the code table would let this audit
+ *  agree with whatever the table says, including a table that lost a code.
+ *
+ *  Two guards keep the copy honest, and each names the two cases it covers
+ *  (measured). MUT: oauth-audit-suffix-omitted reds the mapped literal below;
+ *  MUT: oauth-audit-suffix-stray reds the annotation here; MUT:
+ *  oauth-audit-list-only reds the run-time case at the bottom of this file.
+ *
+ *  - the annotation here: a suffix the code table does not know is TS2322,
+ *    named;
+ *  - the mapped literal below, built by hand from the same 38 strings: a
+ *    code missing from BOTH copies is TS2741, named. Delete a suffix here
+ *    only and the compiler stays silent (both copies then lack it; a literal
+ *    cannot be closed over its own contents at compile time) — the run-time
+ *    case below is that fixed point, and it names the omission. */
+const OAUTH_AUDIT_SUFFIXES: readonly (OAuthErrorCode | "unknown")[] = [
+  "invalid_request",
+  "unauthorized_client",
+  "access_denied",
+  "unsupported_response_type",
+  "invalid_scope",
+  "server_error",
+  "temporarily_unavailable",
+  "login_required",
+  "consent_required",
+  "interaction_required",
+  "account_selection_required",
+  "invalid_client",
+  "invalid_grant",
+  "unsupported_grant_type",
+  "invalid_request_uri",
+  "invalid_request_object",
+  "request_not_supported",
+  "request_uri_not_supported",
+  "registration_not_supported",
+  "request_not_supported_oidc",
+  "invalid_token",
+  "insufficient_scope",
+  "denied",
+  "state",
+  "code",
+  "binding",
+  "mismatch_provider",
+  "token",
+  "identity",
+  "unreachable",
+  "unlinked",
+  "already_linked",
+  "link_failed",
+  "store",
+  "unconfigured",
+  "unknown_provider",
+  "not_configured",
+  "unknown",
+];
+
 /** Concrete suffixes each constructed family resolves to, for families whose
  *  enum is closed INSIDE hikari (the whitelist reason records which). Each
  *  listed key is asserted to exist, non-empty, in every locale — that is
@@ -158,49 +225,110 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
   // the bundles, and the no-`{code}` rule) is pinned in
   // utils/oauthErrorCodes.test.ts, where the literals above and the table's
   // own constants are compared.
-  // MUT: oauth-family-audit-drift-two-sided (removing a code from this list
-  // alone reds oauth-error-codes' family-equality case).
-  "hikari::oauthError.": [
-    "invalid_request",
-    "unauthorized_client",
-    "access_denied",
-    "unsupported_response_type",
-    "invalid_scope",
-    "server_error",
-    "temporarily_unavailable",
-    "login_required",
-    "consent_required",
-    "interaction_required",
-    "account_selection_required",
-    "invalid_client",
-    "invalid_grant",
-    "unsupported_grant_type",
-    "invalid_request_uri",
-    "invalid_request_object",
-    "request_not_supported",
-    "request_uri_not_supported",
-    "registration_not_supported",
-    "request_not_supported_oidc",
-    "invalid_token",
-    "insufficient_scope",
-    "denied",
-    "state",
-    "code",
-    "binding",
-    "mismatch_provider",
-    "token",
-    "identity",
-    "unreachable",
-    "unlinked",
-    "already_linked",
-    "link_failed",
-    "store",
-    "unconfigured",
-    "unknown_provider",
-    "not_configured",
-    "unknown",
-  ],
+  // MUT: oauth-family-audit-drift-two-sided (removing a code from the list
+  // alone reds oauth-error-codes' family-equality case; omitting it from both
+  // copies reds the audit case below, and from the mapped literal alone reds
+  // `vue-tsc` — see OAUTH_AUDIT_SUFFIX_TABLE).
+  "hikari::oauthError.": [...OAUTH_AUDIT_SUFFIXES],
 };
+
+/** The compiler half of the audit: a mapped type over the code table's OWN
+ *  union, spelled as a hand-written literal of the same 38 suffix strings as
+ *  the list at the top of this file.
+ *
+ *  Why the shape is a mapped type (and not `satisfies` on the list): the
+ *  object is checked for COMPLETENESS — a missing member is TS2741, which
+ *  names it; a member the table does not have is TS2353. That is the "the
+ *  audit literal fell behind the table" case #1753 R2 reported, and vitest
+ *  cannot see it at all (a green suite with a shorter list is this file's
+ *  original blind spot). MUT: oauth-audit-suffix-omitted.
+ *
+ *  Why the same strings therefore appear twice: a mapped type needs a literal
+ *  to measure, and a TypeScript program cannot close a literal over its own
+ *  contents at compile time — an `as const` list's element type is inferred
+ *  at the END of the file, so any mapped type in this file that mentions the
+ *  list would be inferred FROM that list instead of checking it (measured:
+ *  deleting an entry then typechecks clean). The duplication is the price of
+ *  a compile-time check, and the run-time case below pins the two copies to
+ *  each other.
+ *
+ *  The values are never read, only the key set; `0` keeps the literal inert.
+ *  No `// eslint-disable` on the unused binding: hikari ships no eslint
+ *  config, so such a directive would suppress nothing.
+ *
+ *  MUT: oauth-audit-suffix-omitted (delete "link_failed" from this literal)
+ *  reds `vue-tsc` with TS2741 naming link_failed; deleting it from both
+ *  copies stays green here and reds the run-time case by name. */
+const OAUTH_AUDIT_SUFFIX_TABLE: { readonly [K in OAuthErrorCode | "unknown"]: 0 } = {
+  invalid_request: 0,
+  unauthorized_client: 0,
+  access_denied: 0,
+  unsupported_response_type: 0,
+  invalid_scope: 0,
+  server_error: 0,
+  temporarily_unavailable: 0,
+  login_required: 0,
+  consent_required: 0,
+  interaction_required: 0,
+  account_selection_required: 0,
+  invalid_client: 0,
+  invalid_grant: 0,
+  unsupported_grant_type: 0,
+  invalid_request_uri: 0,
+  invalid_request_object: 0,
+  request_not_supported: 0,
+  request_uri_not_supported: 0,
+  registration_not_supported: 0,
+  request_not_supported_oidc: 0,
+  invalid_token: 0,
+  insufficient_scope: 0,
+  denied: 0,
+  state: 0,
+  code: 0,
+  binding: 0,
+  mismatch_provider: 0,
+  token: 0,
+  identity: 0,
+  unreachable: 0,
+  unlinked: 0,
+  already_linked: 0,
+  link_failed: 0,
+  store: 0,
+  unconfigured: 0,
+  unknown_provider: 0,
+  not_configured: 0,
+  unknown: 0,
+};
+
+describe("the audit literal and the error table agree, by type", () => {
+  it("the two literals name the same suffixes, and both list each one once", () => {
+    // The fixed point between the two compile-time guards above (see the
+    // mapped-type comment). Two copies of the same 38 strings exist because
+    // neither compile-time check can see everything; what they CAN see is a
+    // disagreement, so the run-time job is to make every disagreement loud:
+    // a suffix in one copy and not the other, a repeat, or a length that
+    // silently shrank. A green here with a green compiler is the only state
+    // in which both copies are known to be the table's whole key set.
+    //
+    // MUT: oauth-audit-suffix-omitted (delete "link_failed" from both copies)
+    // reds this `it`, naming the size and the two sides; deleting it from the
+    // mapped literal alone reds `vue-tsc` (TS2741) and this case too, since
+    // the two copies then disagree.
+    const listed = [...new Set(OAUTH_AUDIT_SUFFIXES)].sort();
+    const tabled = Object.keys(OAUTH_AUDIT_SUFFIX_TABLE).sort();
+    expect(listed, "the list and the mapped literal name different suffixes").toEqual(tabled);
+    expect(new Set(OAUTH_AUDIT_SUFFIXES).size, "a suffix appears twice in the list").toBe(
+      OAUTH_AUDIT_SUFFIXES.length,
+    );
+    expect(OAUTH_AUDIT_SUFFIXES.length, "the family is 22 standards codes + 15 hand-off + unknown").toBe(
+      38,
+    );
+    expect(
+      [...(CONSTRUCTED_FAMILY_KEYS["hikari::oauthError."] as readonly string[])].sort(),
+      "the record entry reads the list, not a copy of it",
+    ).toEqual(listed);
+  });
+});
 
 describe("t() usage surface vs locale bundles", () => {
   const universes = new Map(EXPECTED_LOCALES.map((l) => [l, buildLocaleUniverse(l)]));

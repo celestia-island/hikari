@@ -111,8 +111,13 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
     if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
     if (this.classList.contains("demo-row")) {
       const host = this.closest(".hk-popover-panel")?.parentElement;
+      // Both axes derive from the host's CURRENT inline style, so a
+      // formatting divergence in ANY coordinate key the formatter
+      // emits moves the emulated row and stamps a FLIP — not just the
+      // horizontal one the video happens to show.
       const left = host ? parseFloat(host.style.left || "0") + 6 : 0;
-      return rect(left, 80, 188, 32);
+      const top = host ? parseFloat(host.style.top || "0") + 80 : 80;
+      return rect(left, top, 188, 32);
     }
     return rect(0, 0, 0, 0);
   });
@@ -208,9 +213,13 @@ describe("HkPopover open-settle direct write", () => {
     // coords by the root zoom, so the settled left is 16/2 = 8px. At
     // zoom 1 a direct write that skipped the division would be
     // indistinguishable from the binding's — under zoom it moves the
-    // host (16px vs 8px), the row's emulated rect moves with it, and
-    // TransitionGroup stamps the FLIP: the same zero-transform-write
-    // assertion catches a zoom-divergent write here.
+    // host (16px vs 8px) and two assertions catch it together: the
+    // settled `left: 8px` check (the binding's value wins at settle, so
+    // the DIVIDED value here is what proves the write divided) and the
+    // zero-transform-write check (the host move between the divergent
+    // write and the confirming patch is FLIP-stamped, translate(8px)).
+    // Mutation-checked: `anchoredHostStyle(1, c)` turns this red on the
+    // transform writes while the zoom-1 test stays green.
     window.innerWidth = 1200;
     window.innerHeight = 800;
     const anchor = document.createElement("button");
@@ -265,22 +274,38 @@ describe("HkPopover open-settle direct write", () => {
 
 describe("HkPopover sheet mode never receives the anchored direct write", () => {
   it("keeps the flush-docked sheet style through the open settle", async () => {
-    // The direct write is guarded on the anchored branch, and sheet
-    // mode never reaches computePosition (the sheet arm of openingFrom
-    // anchors nothing; a viewport crossing mid-flight CLOSES the
-    // surface). This pin holds the contract from the outside: a sheet
-    // popover's host must carry exactly the sheet binding's flush-docked
-    // shape after the settle — any future wiring of the anchored write
-    // (or a coords-driven reposition) into the sheet path lands a
-    // computed top/left px here and turns this red.
+    // The direct write is guarded on the anchored branch, and the sheet
+    // arm of `openingFrom` never enters computePosition (it anchors
+    // nothing; a viewport crossing mid-flight CLOSES the surface), so
+    // in the steady-state open NOTHING may restyle the sheet host after
+    // the mounting patch. This pin holds that contract DIRECTLY: from
+    // the frame after mount, every write to a host style key is
+    // intercepted, and the settle must produce zero of them. It bites
+    // the dangerous future combination — positioning wired into the
+    // sheet path with the guard dropped — because the wired
+    // computePosition runs, the unguarded write lands a computed
+    // top/left, and the interceptor sees it (mutation-checked; see the
+    // PR's untested-and-why section). The settled-value assertions
+    // below are the belt for the shape itself.
     window.innerWidth = 375;
     window.innerHeight = 700;
     window.dispatchEvent(new Event("resize"));
     try {
+      // The wiring shape this pin hunts (positioning called for a sheet
+      // surface) needs computePosition to survive its zero-size early
+      // return, so the rig answers the two rects that path reads — the
+      // same emulation the anchored pins use. Without it, happy-dom's
+      // zero rects make computePosition bail before any write, and the
+      // pin would pass for reasons unrelated to the guard.
+      const anchor = document.createElement("button");
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        if (this === anchor) return rect(100, 20, 80, 32);
+        if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
+        return rect(0, 0, 0, 0);
+      });
       const container = document.createElement("div");
       document.body.appendChild(container);
       containers.push(container);
-      const anchor = document.createElement("button");
       anchor.textContent = "anchor";
       container.appendChild(anchor);
       const open = ref(true);
@@ -299,10 +324,30 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       mounts.push(app);
       app.mount(container);
 
-      await settle();
-
+      // The mounting patch has applied the sheet binding's shape; from
+      // here on, the host's style keys must never be written again.
+      await nextTick();
       const panels = document.body.querySelectorAll<HTMLElement>(".hk-popover-panel");
       const host = panels[panels.length - 1]!.parentElement!;
+      const styleWrites: { prop: string; value: string }[] = [];
+      for (const prop of ["top", "left", "right", "bottom", "position", "pointerEvents", "zIndex"]) {
+        let current = (host.style as unknown as Record<string, string>)[prop];
+        Object.defineProperty(host.style, prop, {
+          configurable: true,
+          get: () => current,
+          set: (v: string) => {
+            styleWrites.push({ prop, value: String(v) });
+            current = v;
+          },
+        });
+      }
+
+      await settle();
+
+      // Nothing — neither the direct write nor any coords-driven
+      // reposition — may have restyled the flush-docked host.
+      expect(styleWrites).toEqual([]);
+
       // The sheet binding's own docking keys, unchanged by anything
       // settle-shaped. (happy-dom's CSSOM drops the `bottom:
       // var(--hk-sheet-bottom-gap, 0px)` declaration entirely, so the

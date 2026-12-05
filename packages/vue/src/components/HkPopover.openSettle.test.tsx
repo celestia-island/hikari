@@ -350,17 +350,25 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       // before the baseline is then overwritten by the confirming
       // reactive patch, and the baseline ends up comparing the repaired
       // state with itself (round-6 finding: the wired-positioning
-      // mutation ran green under exactly that shape). Sampling the
-      // whole history instead makes the check writer- and
-      // timing-agnostic — a transient anchored coordinate is caught
-      // even when a later patch repairs it.
+      // Sampling the history instead of the final state makes the check
+      // independent of WHAT repaired a value and of when the repair ran.
       // The record carries the PRE-mutation value (`oldValue`), not a
       // live read: reading `getAttribute` inside the callback samples the
-      // attribute as it is when the microtask drains, so a transient
-      // repaired within the same task — exactly how the anchored direct
-      // write is corrected by its confirming patch — is invisible
-      // (reviewed and measured: a `left: 40px` → `left: 0px` pair
-      // delivered together keeps the leak ONLY in `oldValue`).
+      // attribute as it is when the microtask drains, so a value replaced
+      // between the mutation and its delivery would otherwise never be
+      // seen at all.
+      // Stated precisely, so the claim matches what is enforced:
+      //  - a record whose `oldValue` is null is the attribute's FIRST
+      //    appearance (the mounting patch) and carries no earlier shape,
+      //    so it is skipped — the mounting write is exempt;
+      //  - what the pin therefore proves is that no leak SURVIVES into a
+      //    later style mutation, not that none ever occurred inside the
+      //    mount task: a leak written and repaired within that one task
+      //    leaves no retrievable prior value and is out of range
+      //    (reviewed and measured, recorded as a boundary rather than
+      //    papered over);
+      //  - the settled-value assertions below catch a leak that outlives
+      //    the mount task.
       const styleHistory: string[] = [];
       const styleObserver = new MutationObserver((records) => {
         for (const r of records) {

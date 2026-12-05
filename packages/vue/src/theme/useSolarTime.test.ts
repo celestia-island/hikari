@@ -1094,12 +1094,16 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
   });
 
   it("a geo resolution joining a probe's scan writes nothing after a swap", async () => {
-    // The scan carries its own generation: a caller that JOINS an in-flight
-    // scan (the geo leg joining a probe's scan here) inherits that scan's
-    // era instead of stamping its own, so a swap after the join cannot let
-    // the joined scan's retired-source data through a freshly captured
-    // gate. (Review S2: this exact interleaving was probed out-of-tree and
-    // was correct but unpinned.)
+    // HONEST SCOPE (review-verified): the failure this title describes — a
+    // joined scan's retired data passing a freshly captured gate — is NOT
+    // reachable through any public path. A swap nulls the in-flight slots
+    // (a post-swap caller starts a fresh scan over the new registry), and
+    // the scan's own era gates every write; reintroducing caller-side
+    // capture stays green through public paths. This pin therefore
+    // DOCUMENTS the era-travel invariant (the outcome carries the
+    // generation it read) on the join interleaving; it is not an
+    // independent defense line — the defense is the scan-generation gate,
+    // pinned separately.
     let releaseOld!: () => void;
     const gated = new Promise<unknown>((resolve) => {
       releaseOld = () => resolve({ ...LOOKUP_BODY });
@@ -1114,11 +1118,12 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
     const probePromise = mod.probeSolarIpInsight(); // starts the scan (old registry)
     mod.setSolarLocationStrategy("ip");
     const geoPromise = mod.getGeolocation();
-    // Flush the await chain until the geo leg has actually JOINED the
-    // probe's scan: getGeolocation parks at browserGeolocation for a few
-    // microtasks before reaching the ip stage, and a synchronous swap would
-    // otherwise hand it a FRESH post-swap scan (which correctly stores the
-    // new source — a different scenario than the join this pin pins).
+    // Flush the await chain so the geo leg reaches the ip stage BEFORE the
+    // swap (otherwise it starts a fresh post-swap scan — a different
+    // scenario than the join this pin exercises). The condition waits for
+    // the probe's fetch to have fired; the exact join moment is not
+    // externally observable, and the scan pointer exists before the fetch,
+    // so this bounds the wait rather than proving the join.
     for (let i = 0; i < 50 && fetchMock.mock.calls.length < 1; i += 1) {
       await Promise.resolve();
     }

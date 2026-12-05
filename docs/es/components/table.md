@@ -32,7 +32,7 @@ La forma de Rust es una función simple, `Table(TableProps { … })`, y es el **
 
 ## Columnas y filas
 
-Una columna de Vue es `{ key, title }` más cinco campos opcionales (la tabla de abajo), y el lado de la fila es la forma más simple de la biblioteca: `rows` es cualquier array de objetos (`HkTableRow = object`, así que una interfaz vale; indexarlo sigue siendo cosa del componente; solo las cargas de salida (`update:selectedRows`, `manage`) entregan `Record<string, unknown>`). Una celda se lee como `row[column.key]`, y **el valor se renderiza tal cual**: una cadena o un número se imprimen, cualquier otra cosa sigue las reglas normales de hijos de Vue (una celda `false` / `null` / `undefined` no imprime nada). Para renderizar algo estructurado —una insignia, un chip, botones— tome el control de esa columna con un slot `cell-<key>`; su carga es `{ row, value, index }` donde `index` es el índice de **visualización** dentro del cuerpo actual (local a la sección en modo agrupado).
+Una columna de Vue es `{ key, title }` más siete campos opcionales (la tabla de abajo), y el lado de la fila es la forma más simple de la biblioteca: `rows` es cualquier array de objetos (`HkTableRow = object`, así que una interfaz vale; indexarlo sigue siendo cosa del componente; solo las cargas de salida (`update:selectedRows`, `manage`) entregan `Record<string, unknown>`). Una celda se lee como `row[column.key]`, y **el valor se renderiza tal cual**: una cadena o un número se imprimen, cualquier otra cosa sigue las reglas normales de hijos de Vue (una celda `false` / `null` / `undefined` no imprime nada). Para renderizar algo estructurado —una insignia, un chip, botones— tome el control de esa columna con un slot `cell-<key>`; su carga es `{ row, value, index }` donde `index` es el índice de **visualización** dentro del cuerpo actual (local a la sección en modo agrupado).
 
 | Campo | Qué hace |
 | --- | --- |
@@ -43,6 +43,8 @@ Una columna de Vue es `{ key, title }` más cinco campos opcionales (la tabla de
 | `sortable` | arma el clic para ordenar en esta columna aunque el `sortable` de nivel de tabla esté desactivado |
 | `align` | `left` / `center` / `right`; emite el ayudante `hk-text-*` de la hoja tanto en la cabecera como en las celdas |
 | `copyable` | `false` saca esta columna de la capa de clic para copiar (columnas solo de controles, vistas previas editables) |
+| `singleLine` | las columnas de identidad/nombre ocupan UNA línea: lo que excede `width` se recorta con puntos suspensivos (el valor completo va en el title al pasar el ratón) en vez de partirse; combínala con `width`, que acota el recorte |
+| `minWidth` | suelo de una columna `singleLine` (`min-width` en su cabecera y sus celdas) para que los valores cortos mantengan la columna legible |
 
 Las filas del espejo son **celdas de cadena posicionales**, no objetos: `TableRow::new(vec!["Ada", "36"])` se empareja por índice con la lista de columnas, y una fila corta simplemente deja vacías sus celdas finales. Hay dos constructores para los campos que Vue lleva en la fila: `.key("…")` es el valor de `rowKey` de Vue y `.manage(TableManageMode::Disabled)` es el veredicto por fila al que cambia la sección posterior de acciones de fila.
 
@@ -294,7 +296,7 @@ rsx! {
 
 `copyCells` (activo por defecto) es el contrato del 2026-10-18 de «las celdas no son prosa»: un clic en el texto plano de una celda lo copia por la vía de portapapeles con toast de la biblioteca, y la selección masiva arrastrando sobre la tabla está muerta (`data-copy-cells` delimita el estilo de no selección). Solo copia **hojas de texto** —un clic sobre un envoltorio de disposición alrededor de chips no hace nada en lugar de barrer el texto de cada descendiente— y los descendientes interactivos (botones, enlaces, inputs, `[data-no-copy]`) conservan sus propios clics.
 
-El espejo lleva las marcas de columna (`copyable`, `align`, `width`, `sortable`) y los marcadores `data-copy-cell` / `title` fielmente, pero su interruptor `copy_cells` vale **`false` por defecto** porque no hay ningún tiempo de ejecución de portapapeles cableado en el lado de Rust en esta ola: `True` da al host el recurso de Vue (las celdas sin selección y la pista `title`), y el comportamiento real de copia es entonces del host. Los slots `cell-<key>` tampoco tienen contrapartida; solo se espejó el slot `empty`.
+El espejo lleva las marcas de columna (`copyable`, `align`, `width`, `sortable`, `singleLine`, `minWidth`) y los marcadores `data-copy-cell` / `title` fielmente, pero su interruptor `copy_cells` vale **`false` por defecto** porque no hay ningún tiempo de ejecución de portapapeles cableado en el lado de Rust en esta ola: `True` da al host el recurso de Vue (las celdas sin selección y la pista `title`), y el comportamiento real de copia es entonces del host. Los slots `cell-<key>` tampoco tienen contrapartida; solo se espejó el slot `empty`.
 
 El disparador ⋯ del espejo es el `IconButton` espejado (fantasma, tamaño 28, `DotsHorizontal`) —el mismo botón que renderiza `HkRowActions`— y `on_manage` entrega al host la **clave** resuelta de la fila en lugar del objeto de fila más el abridor. El motor de arrastre de **puntero** (el clon fantasma elevado, el desplazamiento FLIP de los vecinos, la medición viva de la tira) no está espejado: se apoya en refs por instancia y medición de disposición que el framework no puede expresar aquí, así que la columna de agarradera de Rust es solo la mitad de teclado. La puerta de Vue —una *función* por fila— tampoco puede ser un campo de props, de ahí que el veredicto se mueva a la fila.
 
@@ -463,7 +465,7 @@ Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda lar
 Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son declaraciones de props:
 
 - **Slots.** `cell-<key>` (carga `{ row, value, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
-- **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
+- **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
 - **Ninguna prop `selectedRows`.** El componente solo declara `update:selectedRows` en `emits`, así que el enlace soportado es `v-model:selectedRows`; un par literal `selectedRows` / `onUpdate:selectedRows` falla la comprobación de tipos con `TS2322` (probado contra el ejemplo propio de esta página).
 
 ## Accesibilidad

@@ -27,7 +27,8 @@
 //                   span[style="display:contents"]         (✓ svg markup)
 //             th.hk-table-header-cell [.hk-text-{align}]
 //                 [.hk-table-header-sortable] [.hk-table-header-sorted]
-//                 (style: width)
+//                 [.hk-table-header-singleline] (singleLine: nowrap label)
+//                 (style: width | singleLine: width+min-width declarations)
 //               span.hk-table-header-label {title}
 //               span[style="display:contents"]             (▲ sort svg markup)
 //             th.hk-table-header-cell.hk-table-manage-head (manageable; width 36px)
@@ -42,6 +43,8 @@
 //             td.hk-table-cell                             (selectable; width 40px)
 //               label.hk-table-checkbox-label …            (same checkbox shape)
 //             td.hk-table-cell [.hk-text-{align}] [data-copy-cell] [title={copy hint}] {cell text}
+//                 singleLine columns: [.hk-table-cell-singleline]
+//                 (style: max-width/min-width) [title={full value}]
 //             td.hk-table-cell.hk-table-manage-cell        (manageable)
 //               button.hk-icon-button …                    (⋯ trigger)
 //           ── or, with no rows ──
@@ -230,6 +233,17 @@ pub struct TableColumn {
     /// Whether a text cell participates in the click-to-copy layer (Vue
     /// default true; only consulted while `TableProps::copy_cells` is on).
     pub copyable: bool,
+
+    /// 2026-12-05 user ruling (Vue: `singleLine`): identity/label columns
+    /// never wrap. The cell renders ONE line — text past `width` clips to
+    /// an ellipsis (the full value rides the cell's hover `title`) and the
+    /// header label stays on one line too. Pair with `width`: without that
+    /// bound there is nothing to clip against.
+    pub single_line: bool,
+
+    /// Floor for a `singleLine` column (`min-width` on the column's th and
+    /// td; Vue: `minWidth`). Read only together with `single_line`.
+    pub min_width: Option<String>,
 }
 
 impl Default for TableColumn {
@@ -242,6 +256,8 @@ impl Default for TableColumn {
             align: None,
             // Vue's `copyable` default is true, so it cannot be derived.
             copyable: true,
+            single_line: false,
+            min_width: None,
         }
     }
 }
@@ -257,6 +273,16 @@ impl TableColumn {
 
     pub fn width(mut self, width: impl Into<String>) -> Self {
         self.width = Some(width.into());
+        self
+    }
+
+    pub fn single_line(mut self, single_line: bool) -> Self {
+        self.single_line = single_line;
+        self
+    }
+
+    pub fn min_width(mut self, min_width: impl Into<String>) -> Self {
+        self.min_width = Some(min_width.into());
         self
     }
 
@@ -288,6 +314,8 @@ impl From<ColumnDef> for TableColumn {
             sortable: column.sortable,
             align: Some(column.align),
             copyable: true,
+            single_line: false,
+            min_width: None,
         }
     }
 }
@@ -407,6 +435,46 @@ pub fn table_cell_align_class(align: Option<ColumnAlign>) -> Option<&'static str
         Some(ColumnAlign::Right) => Some("hk-text-right"),
         None => None,
     }
+}
+
+/// The header `style` attribute for one column. Columns without
+/// `single_line` keep the legacy passthrough (the `width` string as the
+/// whole attribute, exactly as before this helper existed); a
+/// `singleLine` column composes its clip bound and floor the way Vue's
+/// style object does — `width` stays the header's `width` declaration,
+/// `min_width` appends `min-width`, and absent members drop out.
+fn table_singleline_header_style(column: &TableColumn) -> Option<String> {
+    if !column.single_line {
+        return column.width.clone();
+    }
+    let mut declarations: Vec<String> = Vec::new();
+    if let Some(width) = non_empty(column.width.as_deref()) {
+        declarations.push(format!("width:{width}"));
+    }
+    if let Some(min_width) = non_empty(column.min_width.as_deref()) {
+        declarations.push(format!("min-width:{min_width}"));
+    }
+    (!declarations.is_empty()).then(|| declarations.join(";"))
+}
+
+/// The body-cell `style` attribute for one column (singleLine clip:
+/// `max-width` bound + `min-width` floor; `None` keeps the td styleless).
+fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
+    if !column.single_line {
+        return None;
+    }
+    let mut declarations: Vec<String> = Vec::new();
+    if let Some(width) = non_empty(column.width.as_deref()) {
+        declarations.push(format!("max-width:{width}"));
+    }
+    if let Some(min_width) = non_empty(column.min_width.as_deref()) {
+        declarations.push(format!("min-width:{min_width}"));
+    }
+    (!declarations.is_empty()).then(|| declarations.join(";"))
+}
+
+fn non_empty(value: Option<&str>) -> Option<&str> {
+    value.filter(|candidate| !candidate.trim().is_empty())
 }
 
 /// Vue's `sortedRows` comparator, cell by cell.
@@ -764,6 +832,12 @@ pub fn Table(props: TableProps) -> Element {
         if is_sorted {
             header_classes.push_str(" hk-table-header-sorted");
         }
+        // singleLine (2026-12-05 ruling): the header label stays on one
+        // line and shares the column's minWidth floor.
+        if column.single_line {
+            header_classes.push_str(" hk-table-header-singleline");
+        }
+        let header_style = table_singleline_header_style(column);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {
@@ -784,7 +858,7 @@ pub fn Table(props: TableProps) -> Element {
         header_cells.push(rsx! {
             th {
                 class: header_classes,
-                style: column.width.clone(),
+                style: header_style,
                 onclick: move |_event: MouseEvent| {
                     if !can_sort {
                         return;
@@ -938,11 +1012,25 @@ pub fn Table(props: TableProps) -> Element {
                 } else {
                     None
                 };
+                // singleLine (2026-12-05 ruling): the td clips one line via
+                // the sheet class; the hover title carries the FULL value so
+                // a clipped name stays readable. One title attribute — the
+                // copy affordance keeps priority, matching Vue.
+                let singleline_title = if column.single_line && !cell_text.trim().is_empty() {
+                    Some(cell_text.clone())
+                } else {
+                    None
+                };
                 cells.push(rsx! {
                     td {
-                        class: cell_classes,
+                        class: if column.single_line {
+                            format!("{cell_classes} hk-table-cell-singleline")
+                        } else {
+                            cell_classes
+                        },
+                        style: table_singleline_cell_style(column),
                         "data-copy-cell": cell_copies.then_some(""),
-                        title: copy_hint,
+                        title: copy_hint.or(singleline_title),
                         {cell_text}
                     }
                 });
@@ -1530,5 +1618,107 @@ mod tests {
         .render_to_html();
         assert!(!off.contains("data-copy-cell"), "{off}");
         assert!(!off.contains("Click to copy"), "{off}");
+    }
+
+    #[test]
+    fn table_singleline_columns_clip_the_cell_and_carry_the_full_value_title() {
+        // 2026-12-05 user ruling: identity/label columns render ONE line —
+        // the td clips (sheet class + max-width bound + min-width floor)
+        // and the hover title keeps the FULL value readable.
+        let html = Table(TableProps {
+            columns: vec![
+                TableColumn::new("name", "Name")
+                    .single_line(true)
+                    .width("200px")
+                    .min_width("96px"),
+                TableColumn::new("age", "Age"),
+            ],
+            rows: vec![TableRow::new(vec!["Ada", "36"]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(html.contains("hk-table-cell-singleline"), "{html}");
+        assert!(html.contains("hk-table-header-singleline"), "{html}");
+        let cells = tds(&html);
+        assert!(
+            cells[0].contains("hk-table-cell-singleline"),
+            "{}",
+            cells[0]
+        );
+        assert!(
+            cells[0].contains("max-width:200px") && cells[0].contains("min-width:96px"),
+            "{}",
+            cells[0]
+        );
+        assert!(cells[0].contains("title=\"Ada\""), "{}", cells[0]);
+        // The neighbour column carries none of it — no class, no style, no
+        // auto title (the copy layer is off).
+        assert!(!cells[1].contains("singleline"), "{}", cells[1]);
+        assert!(!cells[1].contains("style="), "{}", cells[1]);
+        assert!(!cells[1].contains("title="), "{}", cells[1]);
+        // The header shares the floor and keeps its width bound.
+        assert!(
+            html.contains("width:200px") && html.contains("min-width:96px"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn table_singleline_members_drop_out_when_absent() {
+        let html = Table(TableProps {
+            columns: vec![TableColumn::new("name", "Name").single_line(true)],
+            rows: vec![TableRow::new(vec!["Ada"]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        let cells = tds(&html);
+        assert!(
+            cells[0].contains("hk-table-cell-singleline"),
+            "{}",
+            cells[0]
+        );
+        // No width, no min-width → no style attribute at all (no dangling
+        // "undefined"/empty declaration list).
+        assert!(!cells[0].contains("style="), "{}", cells[0]);
+    }
+
+    #[test]
+    fn table_singleline_leaves_wrapping_columns_untouched() {
+        // The legacy passthrough must survive byte-for-byte: a column
+        // without the flag emits no singleline marker, no composed style,
+        // and keeps the verbatim width string on its header.
+        let html = Table(TableProps {
+            columns: vec![TableColumn::new("name", "Name").width("width:12rem")],
+            rows: vec![TableRow::new(vec!["Ada"]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(!html.contains("singleline"), "{html}");
+        assert!(html.contains("style=\"width:12rem\""), "{html}");
+    }
+
+    #[test]
+    fn table_singleline_copy_hint_keeps_title_priority() {
+        // One title attribute: the affordance that owns the click wins,
+        // matching Vue's copyCells behavior.
+        let html = Table(TableProps {
+            columns: vec![
+                TableColumn::new("name", "Name")
+                    .single_line(true)
+                    .width("200px"),
+            ],
+            rows: vec![TableRow::new(vec!["Ada"]).key("r1")],
+            copy_cells: true,
+            ..Default::default()
+        })
+        .render_to_html();
+
+        let cells = tds(&html);
+        assert!(cells[0].contains("data-copy-cell"), "{}", cells[0]);
+        assert!(cells[0].contains("Click to copy"), "{}", cells[0]);
+        assert!(!cells[0].contains("title=\"Ada\""), "{}", cells[0]);
     }
 }

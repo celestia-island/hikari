@@ -32,7 +32,7 @@ Rust 形态是普通函数 `Table(TableProps { … })`，而且它是**同一个
 
 ## 列与行
 
-Vue 的一列是 `{ key, title }` 加上五个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
+Vue 的一列是 `{ key, title }` 加上七个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
 
 | 字段 | 作用 |
 | --- | --- |
@@ -43,6 +43,8 @@ Vue 的一列是 `{ key, title }` 加上五个可选字段（见下表），行�
 | `sortable` | 即使表格级的 `sortable` 关着，也为这一列启用点击排序 |
 | `align` | `left` / `center` / `right`；在列头与单元格上都输出表格样式表的 `hk-text-*` 辅助类 |
 | `copyable` | 设为 `false` 让这一列退出点击复制层（纯控件列、可编辑预览列） |
+| `singleLine` | 标识/名称列只占一行——超出 `width` 的部分以省略号截断（完整值挂在悬停 title 上）而不是换行；请与 `width` 搭配给出截断边界 |
+| `minWidth` | `singleLine` 列的下限（表头与单元格的 `min-width`），短值也保住列的可读宽度 |
 
 镜像的行是**按位置排列的字符串单元格**，而不是对象：`TableRow::new(vec!["Ada", "36"])` 按下标与列清单配对，较短的一行只是让它尾部的单元格留空。对于 Vue 挂在行上的字段，有两个构建器：`.key("…")` 即 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 即后面「行操作」一节会切换到的逐行裁决。
 
@@ -294,7 +296,7 @@ rsx! {
 
 `copyCells`（默认**开启**）是 2026-10-18 那条「单元格不是散文」的契约：点击单元格的纯文本会经由本库带提示条的剪贴板路径复制它，而在表格上拖拽框选被禁用（`data-copy-cells` 限定了不选中样式）。它只复制**文本叶子**——点击芯片外面的布局包装器什么也不做，而不是把每个后代的文字都扫一遍——而交互式后代（按钮、链接、输入框、`[data-no-copy]`）保留自己的点击。
 
-镜像忠实携带了列标志（`copyable`、`align`、`width`、`sortable`）与 `data-copy-cell` / `title` 标记，但它的 `copy_cells` 开关**默认为 `false`**，因为这一波 Rust 一侧没有接入任何剪贴板运行时：设成 `True` 会给出宿主一套 Vue 的能力（不选中的单元格与 `title` 提示），实际的复制行为则由宿主负责。`cell-<key>` 插槽同样没有对应物；只有 `empty` 插槽被镜像了。
+镜像忠实携带了列标志（`copyable`、`align`、`width`、`sortable`、`singleLine`、`minWidth`）与 `data-copy-cell` / `title` 标记，但它的 `copy_cells` 开关**默认为 `false`**，因为这一波 Rust 一侧没有接入任何剪贴板运行时：设成 `True` 会给出宿主一套 Vue 的能力（不选中的单元格与 `title` 提示），实际的复制行为则由宿主负责。`cell-<key>` 插槽同样没有对应物；只有 `empty` 插槽被镜像了。
 
 镜像里的 ⋯ 触发器是镜像版 `IconButton`（ghost、尺寸 28、`DotsHorizontal`）——与 `HkRowActions` 渲染的是同一个按钮——而 `on_manage` 交给宿主的是解析后的行 **key**，而不是行对象加 opener。**指针**拖拽引擎（抬起的幽灵克隆、相邻行的 FLIP 位移、实时的条带测量）没有镜像：它依赖逐实例 ref 与布局测量，框架在这里表达不了，所以 Rust 的抓手列只有键盘那一半。Vue 的闸门——一个逐行的*函数*——同样无法成为 props 字段，因此裁决挪到了行上。
 
@@ -463,7 +465,7 @@ rsx! {
 上面生成的表格有三件事无法展示，因为它们不是 prop 声明：
 
 - **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
-- **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
+- **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
 - **没有 `selectedRows` prop。** 组件在 `emits` 里只声明了 `update:selectedRows`，所以受支持的绑定是 `v-model:selectedRows`；字面写一对 `selectedRows` / `onUpdate:selectedRows` 会以 `TS2322` 通不过类型检查（已针对本页自己的示例实测）。
 
 ## 无障碍

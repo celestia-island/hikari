@@ -136,6 +136,25 @@
   vertical-align: middle;
 }
 
+/* singleLine columns (2026-12-05 user ruling): identity/label cells
+   render ONE line — the td recipe is the classic table clip (nowrap +
+   hidden + ellipsis); the clipping BOUND comes from the column's
+   `width` riding the td's `max-width` (see HkTable.tsx), and `minWidth`
+   is the legibility floor. Table cells honor max-width in every
+   engine's auto layout, so no fixed-layout switch is needed — a
+   table-layout flip would re-scope every other column's sizing. Slot
+   cells get the same containment; their inner truncation is their own
+   contract (see the Column.singleLine doc). */
+.hk-table-cell-singleline {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hk-table-header-singleline {
+  white-space: nowrap;
+}
+
 /* Size variants */
 .hk-table-sm {
   .hk-table-header-cell,

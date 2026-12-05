@@ -32,7 +32,7 @@ The Rust form is a plain function, `Table(TableProps { … })`, and it is the **
 
 ## Columns and rows
 
-A Vue column is `{ key, title }` plus five optional fields (the table below), and the row side is the plainest shape in the library: `rows` is any array of objects (`HkTableRow = object`, so an interface works — indexing it stays the component's business; only the out-direction payloads (`update:selectedRows`, `manage`) hand you `Record<string, unknown>`). A cell is read as `row[column.key]`, and **the value is rendered as-is**: a string or number prints, anything else follows Vue's normal child rules (a `false` / `null` / `undefined` cell prints nothing). To render something structured — a badge, a chip, buttons — take over that column with a `cell-<key>` slot; its payload is `{ row, value, index }` where `index` is the **display** index inside the current body (section-local in grouped mode).
+A Vue column is `{ key, title }` plus seven optional fields (the table below), and the row side is the plainest shape in the library: `rows` is any array of objects (`HkTableRow = object`, so an interface works — indexing it stays the component's business; only the out-direction payloads (`update:selectedRows`, `manage`) hand you `Record<string, unknown>`). A cell is read as `row[column.key]`, and **the value is rendered as-is**: a string or number prints, anything else follows Vue's normal child rules (a `false` / `null` / `undefined` cell prints nothing). To render something structured — a badge, a chip, buttons — take over that column with a `cell-<key>` slot; its payload is `{ row, value, index }` where `index` is the **display** index inside the current body (section-local in grouped mode).
 
 | Field | What it does |
 | --- | --- |
@@ -43,6 +43,8 @@ A Vue column is `{ key, title }` plus five optional fields (the table below), an
 | `sortable` | arms click-to-sort for this column even when the table-level `sortable` is off |
 | `align` | `left` / `center` / `right`; emits the sheet's `hk-text-*` helper on both header and cells |
 | `copyable` | `false` opts this column out of the click-to-copy layer (controls-only columns, editable previews) |
+| `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis (the full value rides the hover title) instead of wrapping; pair it with `width`, which bounds the clip |
+| `minWidth` | floor for a `singleLine` column (`min-width` on its header and cells) so short values keep the column legible |
 
 The mirror's rows are **positional string cells**, not objects: `TableRow::new(vec!["Ada", "36"])` pairs index-wise with the column list, and a short row simply leaves its trailing cells empty. Two builders exist for the fields Vue carries on the row: `.key("…")` is Vue's `rowKey` value and `.manage(TableManageMode::Disabled)` is the per-row verdict the later row-actions section switches to.
 
@@ -294,7 +296,7 @@ rsx! {
 
 `copyCells` (default **on**) is the 2026-10-18 "cells are not prose" contract: a click on a cell's plain text copies it through the library's clipboard-with-toast path, and drag mass-selection over the table is dead (`data-copy-cells` scopes the no-select style). It only copies **text leaves** — a click on a layout wrapper around chips does nothing rather than sweeping every descendant's text — and interactive descendants (buttons, links, inputs, `[data-no-copy]`) keep their own clicks.
 
-The mirror carries the column flags (`copyable`, `align`, `width`, `sortable`) and the `data-copy-cell` / `title` markers faithfully, but its `copy_cells` switch **defaults to `false`** because no clipboard runtime is wired into the Rust side this wave: `True` gives a host Vue's affordance (the no-select cells and the `title` hint), and the actual copy behaviour is then the host's. `cell-<key>` slots have no counterpart either; only the `empty` slot was mirrored.
+The mirror carries the column flags (`copyable`, `align`, `width`, `sortable`, `singleLine`, `minWidth`) and the `data-copy-cell` / `title` markers faithfully, but its `copy_cells` switch **defaults to `false`** because no clipboard runtime is wired into the Rust side this wave: `True` gives a host Vue's affordance (the no-select cells and the `title` hint), and the actual copy behaviour is then the host's. `cell-<key>` slots have no counterpart either; only the `empty` slot was mirrored.
 
 The ⋯ trigger in the mirror is the mirrored `IconButton` (ghost, size 28, `DotsHorizontal`) — the same button `HkRowActions` renders — and `on_manage` hands the host the resolved row **key** rather than the row object plus opener. The **pointer** drag engine (the lifted ghost clone, the FLIP shift of the neighbours, live strip measurement) is not mirrored: it relies on per-instance refs and layout measurement the framework cannot express here, so the Rust grip column is the keyboard half only. Vue's gate — a per-row *function* — cannot be a props field either, hence the verdict moved onto the row.
 
@@ -463,7 +465,7 @@ The two cards differ only in the density flags, and the long first cell is what 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
 - **Slots.** `cell-<key>` (payload `{ row, value, index }`), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
-- **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
+- **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 
 ## Accessibility

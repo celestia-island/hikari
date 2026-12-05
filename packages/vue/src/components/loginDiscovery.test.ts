@@ -237,7 +237,7 @@ it("types a wire document as unwritable", () => {
  * bindings. A type-level equality is the only way to pin that: a
  * hand-written mirror of the old shape compiles and passes every runtime
  * test (R4-wb1-b M1), so nothing else would notice it coming back.
- * `Equals` is the standard invariant check — it is false for any structural
+ * `Equals` is the standard invariant check; it catches any structural
  * drift, and `Assert` turns a false into a compile error under `vue-tsc`
  * (MUT:login-discovery-alias in this file's own pins).
  */

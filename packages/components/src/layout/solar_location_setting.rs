@@ -1499,7 +1499,20 @@ mod tests {
             !html.contains(r#"class="hk-solar-detected-retry""#),
             "{html}"
         );
-        assert!(!html.contains("<button"), "no button on an unconfigured line: {html}");
+        // "No button" is a claim about the detected LINE, not the modal —
+        // the modal legitimately carries the tab radios and the footer.
+        let detected = html
+            .find(r#"data-test="hk-solar-detected""#)
+            .expect("detected block in render");
+        let line_end = html[detected..]
+            .find(r#"class="hk-modal-footer""#)
+            .map(|i| detected + i)
+            .unwrap_or(html.len());
+        let line = &html[detected..line_end];
+        assert!(
+            !line.contains("<button"),
+            "no button on an unconfigured line: {line}"
+        );
         // The probing grammar (centered circle + hidden announcement) is
         // not reused for this state.
         assert!(!html.contains("hk-spinner"), "{html}");

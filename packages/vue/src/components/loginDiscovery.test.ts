@@ -202,4 +202,26 @@ describe("hkRelayEntryHref", () => {
     // part of the first value — the relay never sees it).
     expect(hkRelayEntryHref(d, "/console")).toBe("/begin?tenant=a&next=%2Fconsole");
   });
+
+/**
+ * MUT:login-discovery-readonly — a document that came off the wire is
+ * unwritable: neither an element nor the whole array. `@ts-expect-error`
+ * inverts the assertion, so REMOVING the `readonly` makes this file fail
+ * to compile (the directive becomes unused), which is the only way a
+ * type-level guarantee can be pinned (R4-wb1: dropping it kept vitest green).
+ */
+it("types a wire document as unwritable", () => {
+  const doc = {
+    version: 1,
+    mode: "local",
+    password: true,
+    methods: [],
+  } as const;
+  const d: import("./loginDiscovery").HkLoginDiscovery = doc;
+  // @ts-expect-error an element is read-only
+  d.methods[0] = { kind: "passkey", id: "x", label: "x", href: "/x" };
+  // @ts-expect-error the array itself is read-only
+  d.methods = [];
+  expect(d.methods).toEqual([]);
+});
 });

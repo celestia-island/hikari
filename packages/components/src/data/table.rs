@@ -437,6 +437,22 @@ pub fn table_cell_align_class(align: Option<ColumnAlign>) -> Option<&'static str
     }
 }
 
+/// A column `width`/`min_width` value may arrive as a bare CSS value
+/// (`"200px"` — the Vue contract, what `style="width: …"` means) or as a
+/// full declaration (`"width:12rem"` — the crate's legacy passthrough
+/// convention, which the flag-less th path emits verbatim). A singleLine
+/// composition WRAPS the value into a declaration, so a wrapped input
+/// must be stripped to its value side first — otherwise the emitted
+/// attribute nests declarations and silently parses as garbage (no clip
+/// bound). Everything after the first colon is the value; bare values
+/// carry no colon and pass through untouched.
+fn singleline_style_value(raw: &str) -> &str {
+    match raw.split_once(':') {
+        Some((_declaration, value)) => value.trim(),
+        None => raw,
+    }
+}
+
 /// The header `style` attribute for one column. Columns without
 /// `single_line` keep the legacy passthrough (the `width` string as the
 /// whole attribute, exactly as before this helper existed); a
@@ -449,10 +465,10 @@ fn table_singleline_header_style(column: &TableColumn) -> Option<String> {
     }
     let mut declarations: Vec<String> = Vec::new();
     if let Some(width) = non_empty(column.width.as_deref()) {
-        declarations.push(format!("width:{width}"));
+        declarations.push(format!("width:{}", singleline_style_value(width)));
     }
     if let Some(min_width) = non_empty(column.min_width.as_deref()) {
-        declarations.push(format!("min-width:{min_width}"));
+        declarations.push(format!("min-width:{}", singleline_style_value(min_width)));
     }
     (!declarations.is_empty()).then(|| declarations.join(";"))
 }
@@ -465,10 +481,10 @@ fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
     }
     let mut declarations: Vec<String> = Vec::new();
     if let Some(width) = non_empty(column.width.as_deref()) {
-        declarations.push(format!("max-width:{width}"));
+        declarations.push(format!("max-width:{}", singleline_style_value(width)));
     }
     if let Some(min_width) = non_empty(column.min_width.as_deref()) {
-        declarations.push(format!("min-width:{min_width}"));
+        declarations.push(format!("min-width:{}", singleline_style_value(min_width)));
     }
     (!declarations.is_empty()).then(|| declarations.join(";"))
 }
@@ -1682,6 +1698,38 @@ mod tests {
         // No width, no min-width → no style attribute at all (no dangling
         // "undefined"/empty declaration list).
         assert!(!cells[0].contains("style="), "{}", cells[0]);
+    }
+
+    #[test]
+    fn table_singleline_accepts_the_legacy_wrapped_width_form() {
+        // The legacy passthrough convention writes `width` as a full
+        // declaration ("width:12rem"); a singleLine column must strip it
+        // to the bare value — a nested declaration inside max-width would
+        // silently parse as garbage and drop the clip bound. The bare
+        // (Vue-contract) form stays equally valid, and the attribute
+        // text lands IDENTICAL to the legacy passthrough's own spelling.
+        let html = Table(TableProps {
+            columns: vec![
+                TableColumn::new("name", "Name")
+                    .single_line(true)
+                    .width("width:12rem")
+                    .min_width("min-width:96px"),
+                TableColumn::new("age", "Age"),
+            ],
+            rows: vec![TableRow::new(vec!["Ada", "36"]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(
+            html.contains("style=\"width:12rem;min-width:96px\""),
+            "{html}"
+        );
+        assert!(html.contains("max-width:12rem"), "{html}");
+        assert!(
+            !html.contains("width:width:12rem") && !html.contains("max-width:width"),
+            "{html}"
+        );
     }
 
     #[test]

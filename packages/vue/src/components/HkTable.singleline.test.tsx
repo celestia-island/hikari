@@ -95,6 +95,10 @@ describe("HkTable singleLine columns", () => {
   });
 
   it("gives slot cells the containment class but never an auto hover title", () => {
+    // copyCells stays ON: with it off, dropping the guard's `!isSlotCell`
+    // clause would be invisible (the copy branch never fires anyway).
+    // With it on, a slot cell must carry NEITHER the copy hint NOR the
+    // auto full-value title — both isSlotCell sites are pinned.
     const container = mountTable(() =>
       h(
         HkTable,
@@ -102,7 +106,7 @@ describe("HkTable singleLine columns", () => {
           columns: [{ key: "name", title: "Provider", singleLine: true, width: "200px" }],
           rows: [{ name: "newapi-sc-test" }],
           rowKey: "name",
-          copyCells: false,
+          copyCells: true,
         },
         {
           "cell-name": () => h("span", { class: "slot-chip" }, "newapi-sc-test"),

@@ -1784,7 +1784,13 @@ mod tests {
         })
         .render_to_html();
 
-        assert!(!html.contains("singleline"), "{html}");
+        // The absence is asserted per ELEMENT SLICE (a whole-document
+        // negation would stay vacuously true the day any singleLine
+        // column joins the fixture); the legacy passthrough's own
+        // verbatim spelling carries the mechanism.
+        for slice in ths(&html).into_iter().chain(tds(&html)) {
+            assert!(!slice.contains("singleline"), "{slice}");
+        }
         assert!(html.contains("style=\"width:12rem\""), "{html}");
     }
 

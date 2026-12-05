@@ -26,12 +26,14 @@ import type { HkLoginChannel, HkLoginCredentialsChannel } from "./HkLoginFlow";
  *  import in this package keeps working while the SOURCE moves upstream. */
 export type HkLoginMode = LoginPolicy["mode"];
 export type HkLoginMethod = LoginMethodDescriptor;
-/** `methods` stays `readonly`: the hand-written mirror declared it so, and
- *  the generated struct declares `Array<…>`. Keeping the narrower reading
- *  in the UI costs nothing and stops a consumer from mutating a document
- *  that came off the wire (R1-wb1 S1). */
+/** `methods` stays `readonly`, property and elements: the hand-written
+ *  mirror declared it so, and the generated struct declares
+ *  `Array<…>`. Keeping the narrower reading costs nothing and makes a
+ *  document that came off the wire unwritable — neither an element nor the
+ *  whole array (R2-wb1 S1: an element-only `readonly` still allowed
+ *  `doc.methods = [...]`). */
 export type HkLoginDiscovery = Omit<LoginPolicy, "methods"> & {
-  methods: readonly LoginMethodDescriptor[];
+  readonly methods: readonly LoginMethodDescriptor[];
 };
 /** What a host mounts for the discovered policy. */
 export interface HkLoginPlan {

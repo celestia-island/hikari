@@ -63,6 +63,8 @@ describe("HkTable singleLine columns", () => {
     expect(nameTd.getAttribute("style")).toContain("max-width: 200px");
     expect(nameTd.getAttribute("style")).toContain("min-width: 96px");
     // The full value stays reachable — the clip never eats the name.
+    // MUT:title-ternary — dropping the ternary's singleLine branch (or
+    // the trim behind renderedText) turns this pin red.
     expect(nameTd.getAttribute("title")).toBe("newapi-sc-test");
     expect(nameTd.textContent).toBe("newapi-sc-test");
 
@@ -97,8 +99,11 @@ describe("HkTable singleLine columns", () => {
   it("gives slot cells the containment class but never an auto hover title", () => {
     // copyCells stays ON: with it off, dropping the guard's `!isSlotCell`
     // clause would be invisible (the copy branch never fires anyway).
-    // With it on, a slot cell must carry NEITHER the copy hint NOR the
-    // auto full-value title — both isSlotCell sites are pinned.
+    // MUT:slot-is-slot-cell — with it on, a slot cell must carry NEITHER
+    // the copy hint (dropping the predicate's clause → 'Click to copy')
+    // NOR the auto full-value title (dropping the guard's clause → the
+    // value text); both isSlotCell sites are pinned with distinct
+    // received values.
     const container = mountTable(() =>
       h(
         HkTable,

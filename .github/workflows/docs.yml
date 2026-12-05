@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: d972aa25bd48e467b7848e3d83b36adb68c02651
+          ref: 8003860e9f5f35b6c4a9e64c74a29f1d1e6a5a29
           path: lagrange
 
       - uses: pnpm/action-setup@v4
@@ -68,14 +68,14 @@ jobs:
           tairitsu-hooks = "^0.6"
           tairitsu-macros = "^0.6"
           TOML
-      # LAGRANGE_WEBUI_STRICT: this site's surface is the hikari shell. A
-      # lane that is skipped or fails must fail the build — on 2026-12-04
-      # one live example the renderer could not render failed the lane, the
-      # build stayed green, and the whole site shipped the legacy chrome.
+      # The renderer is a build input, not an optional extra (lagrange
+      # #240 retired the fallback chrome): a build whose renderer is
+      # missing or fails publishes nothing — on 2026-12-04 a lane whose
+      # live example failed stayed green and the whole site shipped the
+      # legacy chrome; that lane is now the only lane, and it fails hard.
       - name: Build docs through the hikari webui lane
         env:
           LAGRANGE_LIVE_STRICT: "1"
-          LAGRANGE_WEBUI_STRICT: "1"
           LAGRANGE_LIVE_DEPS: ${{ github.workspace }}/live-deps.toml
           LAGRANGE_LIVE_CACHE_DIR: ${{ runner.temp }}/lagrange-live-cache
           LAGRANGE_WEBUI_DIR: ${{ github.workspace }}/lagrange/packages/webui
@@ -97,8 +97,6 @@ jobs:
           status = json.loads((site / "build_status.json").read_text(encoding="utf-8"))
           if status.get("ok") is not True:
               problems.append(f"build_status.json says the build did not succeed: {status.get('error')!r}")
-          if status.get("lane") != "webui":
-              problems.append(f"build_status.json says lane={status.get('lane')!r}, expected 'webui'")
 
           # One page per script family and per kind: a component page, the
           # page whose open-dialog examples are client-only, and a guide.
@@ -128,7 +126,7 @@ jobs:
 
           if problems:
               sys.exit("the artifact is not the hikari shell:\n  " + "\n  ".join(problems))
-          print(f"artifact OK: lane=webui, {len(probes)} shell pages carry the hikari chrome, flat pages redirect")
+          print(f"artifact OK: {len(probes)} shell pages carry the hikari chrome, flat pages redirect")
           PY
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -609,14 +609,27 @@ function ipwhoTimeZone(body: object): string | undefined {
  *  contribute one without the other. */
 function parseLookupBody(
   body: unknown,
-  shape: SolarIpLookupShape,
+  // Deliberately `unknown`, NOT `SolarIpLookupShape`: this guard is the
+  // second line of defense behind the setter's normalization, and typing
+  // the parameter as the union would make the guard unreachable through
+  // every public path (a review mutation proved exactly that). Callers
+  // hand whatever the registry held; a value that is not one of the three
+  // adapters parses NOTHING.
+  shape: unknown,
 ): { insight: Omit<SolarIpInsight, "fetchedAt"> | null; geo: GeoLocation | null } {
   if (body === null || typeof body !== "object") return { insight: null, geo: null };
   // An unknown shape parses NOTHING: the field ternaries below would
   // otherwise degrade an unrecognized shape to celestia-ish reads and let
-  // a smuggling regression (the setter's normalization dropped) parse a
-  // body the host never asked to have parsed.
-  if (shape !== "celestia" && shape !== "ipapi" && shape !== "ipwho") {
+  // a smuggling regression parse a body the host never asked to have
+  // parsed. Independence, stated honestly: with the `unknown` parameter
+  // this guard is load-bearing ON ITS OWN — dropping the setter's
+  // normalization alone turns the smuggled-shape pin red, because this
+  // guard then rejects the body. Dropping BOTH is NOT observable through
+  // any public path (an unnormalized shape falls through to the same
+  // celestia-ish ternaries either way), so the pin covers one layer at a
+  // time and the pair is defence-in-depth, not two independently pinned
+  // layers.
+  if (!isIpLookupShape(shape)) {
     return { insight: null, geo: null };
   }
   const record = body as Record<string, unknown>;

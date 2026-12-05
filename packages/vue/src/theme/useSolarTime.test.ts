@@ -1225,10 +1225,17 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
   });
 
   it("an unknown shape falls back to celestia and still parses a celestia body", async () => {
-    // P2's survived mutation (setter normalization dropped) is only
-    // observable because parseLookupBody now REJECTS unknown shapes —
-    // otherwise the field ternaries silently degraded "nonsense" into
-    // celestia-ish reads and both worlds parsed identically.
+    // One pin per layer, and the layers are not both observable at once:
+    //  - drop the SETTER's normalization alone (shape stays "nonsense") →
+    //    parseLookupBody rejects it and this pin goes red;
+    //  - drop the PARSER guard alone → the setter has already normalized,
+    //    so behavior is unchanged (that layer is unreachable through any
+    //    public path, which is why the parameter is typed `unknown` to
+    //    make the guard independently meaningful);
+    //  - drop BOTH → an unnormalized shape degrades into the celestia-ish
+    //    ternaries and the body parses exactly as it does here, so NO
+    //    public-path pin can distinguish it (review mutation 4b). The
+    //    pair is defence-in-depth, not two separately pinned layers.
     const smuggled = {
       id: "x",
       url: "https://x.test/self",

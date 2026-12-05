@@ -909,6 +909,14 @@ pub fn SolarLocationSetting(props: SolarLocationSettingProps) -> Element {
                 .class("hk-solar-detected-status")
                 .attr("data-state", status.status.token());
             if status.status == SolarProbeStatus::Probing {
+                // The live region is load-bearing here (review parity
+                // finding): the probing row renders ONLY the hidden `sr`
+                // announcement, so without role="status"/aria-live a
+                // screen reader announces nothing at all — the exact job
+                // that span exists to do. Vue emits both on the probing
+                // row and neither on failed/unconfigured (their messages
+                // are visible, not transient); the mirror matches one-to-one.
+                line = line.attr("role", "status").attr("aria-live", "polite");
                 // In-flight probe (2026-11-26 user direction, the same
                 // change as the Vue editor): a fast probe made the visible
                 // sentence read as a flicker, so the in-flight state renders
@@ -1440,6 +1448,11 @@ mod tests {
         .render_to_html();
         assert!(html.contains(r#"class="hk-solar-detected""#), "{html}");
         assert!(html.contains(r#"data-state="probing""#), "{html}");
+        // The probing row is the live region (parity with Vue's
+        // role="status" aria-live="polite"): it renders only the hidden
+        // announcement, so AT would have nothing to say without it.
+        assert!(html.contains(r#"role="status""#), "{html}");
+        assert!(html.contains(r#"aria-live="polite""#), "{html}");
         // The in-flight grammar is the centered circle (mirrored Spinner);
         // the probing sentence rides in the hidden announcement span.
         assert!(html.contains("hk-spinner-sm"), "{html}");
@@ -1501,6 +1514,9 @@ mod tests {
         );
         // "No button" is a claim about the detected LINE, not the modal —
         // the modal legitimately carries the tab radios and the footer.
+        // Nor is the unconfigured line a live region: its message is
+        // visible and static, exactly Vue's unconfigured row (no
+        // role/aria-live).
         let detected = html
             .find(r#"data-test="hk-solar-detected""#)
             .expect("detected block in render");
@@ -1513,6 +1529,11 @@ mod tests {
             !line.contains("<button"),
             "no button on an unconfigured line: {line}"
         );
+        assert!(
+            !line.contains(r#"role="status""#),
+            "not a live region: {line}"
+        );
+        assert!(!line.contains("aria-live"), "not a live region: {line}");
         // The probing grammar (centered circle + hidden announcement) is
         // not reused for this state.
         assert!(!html.contains("hk-spinner"), "{html}");

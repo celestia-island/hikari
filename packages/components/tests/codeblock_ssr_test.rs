@@ -6,6 +6,7 @@
 //! documented SSR path (`VNode::render_to_html`) actually produces, so the
 //! consumer can call the component instead of hand-writing the markup.
 
+use hikari_components::basic::IconButtonSize;
 use hikari_components::prelude::*;
 use hikari_components::production::{CodeHighlight, CodeHighlightProps};
 
@@ -101,6 +102,48 @@ fn the_header_slots_render_through_ssr() {
     assert!(
         html.contains("hk-icon-button"),
         "icon copy button missing: {html}"
+    );
+}
+
+/// The icon face's SIZE is a host choice: the default stays the compact
+/// 28px form (every existing embedding keeps its geometry byte-for-byte),
+/// and a host whose neighbours render 32px corner controls (the docs code
+/// cards beside the diagram cards' 32px ghost buttons) opts into S32 so the
+/// two read as one family.
+///
+/// MUT: hard-coding S28 in the branch (ignoring the prop) turns the S32
+/// assertion red; defaulting to S32 turns the default assertion red.
+#[test]
+fn the_copy_icon_size_follows_the_host() {
+    let default = render(CodeHighlight(CodeHighlightProps {
+        language: "toml".to_string(),
+        code: "rustls = 1".to_string(),
+        copy_as_icon: true,
+        ..Default::default()
+    }));
+    assert!(
+        default.contains("hk-icon-button-28"),
+        "default icon size must stay compact 28: {default}"
+    );
+    assert!(
+        !default.contains("hk-icon-button-32"),
+        "default must not leak the 32px form: {default}"
+    );
+
+    let large = render(CodeHighlight(CodeHighlightProps {
+        language: "toml".to_string(),
+        code: "rustls = 1".to_string(),
+        copy_as_icon: true,
+        copy_icon_size: IconButtonSize::S32,
+        ..Default::default()
+    }));
+    assert!(
+        large.contains("hk-icon-button-32") && large.contains("hk-icon-button-ghost"),
+        "explicit 32px icon size missing: {large}"
+    );
+    assert!(
+        !large.contains("hk-icon-button-28"),
+        "explicit 32px must not keep the 28px class: {large}"
     );
 }
 

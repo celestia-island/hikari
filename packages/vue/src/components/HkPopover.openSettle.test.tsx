@@ -300,20 +300,19 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
     // style attribute, captured by a pre-mount observer, must already
     // be the docked shape — no computed `top`/`left`/`bottom`/`right`
     // in px, and no non-fixed `position`; (b) the settled shape is
-    // asserted key by key. Stated precisely, since a review measured
-    // it: wiring positioning into the sheet arm's OWN nextTick does NOT
-    // reach the write — at that point the host and panel refs are still
-    // unset (the host mounts on the same render), so computePosition
-    // returns at its `if (!anchor || !panel)` guard before either the
-    // branch guard or the write is reached. That shape passes with the
-    // guard kept AND with it dropped. What (a) does catch is the
-    // combination that runs AFTER mount — a re-call once the refs
-    // exist, or any later reposition — where the unguarded write lands
-    // a computed left that the pre-write history preserves even though
-    // the confirming patch repairs it (mutation-checked in that shape;
-    // wiring alone, guard kept, stays green either way). Its
-    // non-vacuity rests on the pre-write history and the settled-value
-    // assertions above, not on intercepting the write itself. Known boundary: the rig's
+    // asserted key by key. The dangerous future combination —
+    // positioning wired into the sheet path, with the branch guard
+    // dropped — is caught by (a): measured directly, a call placed in
+    // the sheet arm's own nextTick DOES reach the write with the host
+    // and panel refs set and `activeBranch === "sheet"`, so the guard
+    // is load-bearing rather than cosmetic — it is the only thing
+    // standing between that call and an anchored write onto the sheet
+    // host. With the guard kept nothing is written (green); with it
+    // dropped the unguarded write lands a computed left that the
+    // pre-write history preserves even though the confirming patch
+    // repairs it (red, five drifted entries). Its non-vacuity rests on
+    // the pre-write history and the settled-value assertions above, not
+    // on intercepting the write itself. Known boundary: the rig's
     // viewport and rects match the anchored emulation, so a host move
     // repaired within the SAME task is invisible — the pin sees leaks
     // that survive into a later mutation delivery.

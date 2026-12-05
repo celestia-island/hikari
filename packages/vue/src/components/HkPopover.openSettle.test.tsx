@@ -112,14 +112,17 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
     if (this.classList.contains("hk-popover-panel")) return rect(0, 0, 200, 100);
     if (this.classList.contains("demo-row")) {
       const host = this.closest(".hk-popover-panel")?.parentElement;
-      // Both axes derive from the host's CURRENT inline style, so a
-      // formatting divergence in ANY coordinate key the formatter
-      // emits moves the emulated row and stamps a FLIP — not just the
-      // horizontal one the video happens to show. And the derivation
-      // is POSITION-GATED the way a real browser is: left/top do not
-      // apply to a static box, so a host that lost `position: fixed`
-      // parks the row at the unpositioned flow spot instead of
-      // following the stale inline coords.
+      // Both axes the `bottom`/`end` family emits derive from the
+      // host's CURRENT inline style, so a formatting divergence in
+      // `left` or `top` moves the emulated row and stamps a FLIP — not
+      // just the horizontal one the video happens to show. Scope, in
+      // the honest form: the emulation reads `left` and `top` only, so
+      // a divergence confined to `bottom`/`right` (the `top`/`right`
+      // placement arms, which reach no test at all) is invisible here.
+      // And the derivation is POSITION-GATED the way a real browser
+      // is: left/top do not apply to a static box, so a host that lost
+      // `position: fixed` parks the row at the unpositioned flow spot
+      // instead of following the stale inline coords.
       const positioned = host ? host.style.position === "fixed" : false;
       const left = host && positioned ? parseFloat(host.style.left || "0") + 6 : 6;
       const top = host && positioned ? parseFloat(host.style.top || "0") + 80 : 86;
@@ -283,19 +286,20 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
     // The direct write is guarded on the anchored branch, and the sheet
     // arm of `openingFrom` never enters computePosition (it anchors
     // nothing; a viewport crossing mid-flight CLOSES the surface), so
-    // in the steady-state open NOTHING may restyle the sheet host after
-    // the mounting patch. This pin holds that contract DIRECTLY: from
-    // the frame after mount, every write to a host style key is
-    // intercepted, and the settle must produce zero of them. The
-    // dangerous future combination — positioning wired into the sheet
-    // path with the guard dropped — is caught by the observed style
-    // history below: the wired computePosition runs during the sheet
-    // arm's own nextTick, the unguarded write lands a computed left on
-    // the host, and that transient value is in the history even though
-    // the confirming patch repairs it (mutation-checked; wiring ALONE,
-    // guard kept, is harmless and green — the pair is the dangerous
-    // shape). Any restyle that leaves a trace, before or after the
-    // baseline, appears in the same history.
+    // in the steady-state open the sheet host must not be restyled
+    // after the mounting patch. This pin holds that contract from the
+    // OUTSIDE, with two arms: (a) every PRIOR value of the host's
+    // style attribute, captured by a pre-mount observer, must already
+    // be the docked shape — no computed `top`/`left`/`bottom`/`right`
+    // in px, and no non-fixed `position`; (b) the settled shape is
+    // asserted key by key. The dangerous future combination —
+    // positioning wired into the sheet path with the guard dropped —
+    // is caught by (a): the wired computePosition runs during the
+    // sheet arm's own nextTick, the unguarded write lands a computed
+    // left on the host, and that value is preserved as the pre-write
+    // `oldValue` even though the confirming patch repairs it
+    // (mutation-checked; wiring ALONE, guard kept, is harmless and
+    // green — the pair is the dangerous shape).
     window.innerWidth = 375;
     window.innerHeight = 700;
     window.dispatchEvent(new Event("resize"));
@@ -343,16 +347,27 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       // whole history instead makes the check writer- and
       // timing-agnostic — a transient anchored coordinate is caught
       // even when a later patch repairs it.
+      // The record carries the PRE-mutation value (`oldValue`), not a
+      // live read: reading `getAttribute` inside the callback samples the
+      // attribute as it is when the microtask drains, so a transient
+      // repaired within the same task — exactly how the anchored direct
+      // write is corrected by its confirming patch — is invisible
+      // (reviewed and measured: a `left: 40px` → `left: 0px` pair
+      // delivered together keeps the leak ONLY in `oldValue`).
       const styleHistory: string[] = [];
       const styleObserver = new MutationObserver((records) => {
         for (const r of records) {
           if (r.attributeName === "style") {
-            styleHistory.push((r.target as HTMLElement).getAttribute("style") ?? "");
+            const before = r.oldValue;
+            // `null` = the attribute did not exist before this write;
+            // there is no earlier shape to judge.
+            if (before !== null) styleHistory.push(before);
           }
         }
       });
       styleObserver.observe(document.body, {
         attributes: true,
+        attributeOldValue: true,
         attributeFilter: ["style"],
         subtree: true,
       });
@@ -364,9 +379,10 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       }
 
       // The mounting patch applies the sheet binding's shape; from here
-      // on the host's style attribute must not change again. This is a
-      // STATE assertion against a post-mount baseline, deliberately not
-      // an interception: `Object.defineProperty(host.style, …)` shadows
+      // on the host's style attribute must not leave that shape. This is
+      // neither a baseline comparison nor an interception of the write
+      // itself — a post-mount baseline compares the repaired state with
+      // itself, and `Object.defineProperty(host.style, …)` shadows
       // only the named-property accessor (it misses `setProperty` /
       // `cssText` writers and swallows same-name writes into the
       // shadow), and a MutationObserver installed after the mounting
@@ -385,17 +401,21 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
 
       expect(host.getAttribute("style") ?? "").toBe(settledStyle);
 
-      // Every style write the host ever received must be one of the
-      // sheet binding's own mounting writes — i.e. the attribute never
-      // carried a computed anchored coordinate (`top`/`left`/`bottom`/
-      // `right` in px) and never carried a non-docked `position`. The
-      // binding appends keys incrementally as it patches, so the
-      // growing shapes are legitimate; a transient anchored value is
-      // not, even when a later patch repairs it.
+      // The PRE-write value of every style mutation on this host must
+      // already be the sheet binding's own superset-or-subset shape: a
+      // computed anchored coordinate (`top`/`left`/`bottom`/`right` in
+      // px) means a reposition had landed there before, and a
+      // non-docked `position` means the host was not fixed. Both are
+      // leaks even when a later patch repairs them. Property names are
+      // matched with an explicit `;`-or-start boundary and `\s*:` so
+      // that a legitimate `position: fixed` in the middle of a
+      // declaration list is never mistaken for `position:` + space
+      // (review finding: the earlier `;\s*` separator consumed the
+      // space and reddened on the docked shape itself).
+      const ANCHORED_COORD = /(?:^|;)\s*(?:top|left|bottom|right)\s*:\s*-?\d+(\.\d+)?px/;
+      const NON_FIXED_POSITION = /(?:^|;)\s*position\s*:\s*(?!fixed)/;
       const leaked = styleHistory.filter(
-        (style) =>
-          /(?:^|;\s*)(?:top|left|bottom|right):\s*-?\d+(\.\d+)?px/.test(style) ||
-          /(?:^|;\s*)position:\s*(?!fixed)/.test(style),
+        (style) => ANCHORED_COORD.test(style) || NON_FIXED_POSITION.test(style),
       );
       expect(leaked).toEqual([]);
 

@@ -1212,6 +1212,8 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
   });
 
   it("a numeric ASN must be a positive safe integer — junk magnitudes yield no row", async () => {
+    // MUT:asn-safe-integer-relaxed — widening the guard back to isFinite
+    // turns the assertions below red (review-verified mutation).
     // P1-S2: `String(Math.trunc(1e24))` printed "AS1.2345678901234569e+23"
     // and MAX_SAFE_INTEGER+10 silently corrupted digits. Master's string
     // arm never had this path; the number arm brought it, so it carries
@@ -1240,6 +1242,8 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
   });
 
   it("an unresolvable region code yields no row — the 'Unknown Region' artifact is not a name", async () => {
+    // MUT:region-fallback-suppression-removed — deleting the unknownRegionName
+    // probe turns the assertions below red (review-verified mutation).
     // P1-S2: Intl.DisplayNames answers unknown codes with a localized
     // fallback STRING ("Unknown Region"), not an exception, so the catch
     // never fired and the readout rendered the artifact as a country.
@@ -1286,6 +1290,8 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
   });
 
   it("only absolute http(s) URLs are registered", async () => {
+    // MUT:url-protocol-gate-dropped — deleting isFetchableLookupUrl turns
+    // the ids assertion below red (review-verified mutation).
     // Host config, not user input — but a `javascript:` or relative entry
     // is a deployment mistake that must never reach fetch.
     mod.setSolarIpLookupSources([

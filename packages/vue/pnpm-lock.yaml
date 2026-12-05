@@ -47,25 +47,25 @@ importers:
         version: 3.5.40(typescript@6.0.3)
     devDependencies:
       '@types/node':
-        specifier: ^*
-        version: 26.2.0
+        specifier: ^24
+        version: 24.19.4
       '@types/three':
         specifier: ^0.185
         version: 0.185.4
       '@vitejs/plugin-vue':
-        specifier: ^*
-        version: 6.0.8(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))
+        specifier: ^6
+        version: 6.0.8(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))
       '@vitejs/plugin-vue-jsx':
-        specifier: ^*
-        version: 5.1.6(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))
+        specifier: ^5
+        version: 5.1.6(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))
       '@vue/server-renderer':
-        specifier: ^*
+        specifier: ^3
         version: 3.5.40
       happy-dom:
-        specifier: ^*
+        specifier: ^20
         version: 20.11.2
       sass:
-        specifier: ^*
+        specifier: ^1
         version: 1.102.0
       three:
         specifier: ^0.185
@@ -74,11 +74,11 @@ importers:
         specifier: ~6.0
         version: 6.0.3
       vite:
-        specifier: ^*
-        version: 8.2.0(@types/node@26.2.0)(sass@1.102.0)
+        specifier: ^8
+        version: 8.2.0(@types/node@24.19.4)(sass@1.102.0)
       vitest:
-        specifier: ^*
-        version: 4.1.10(@types/node@26.2.0)(happy-dom@20.11.2)(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))
+        specifier: ^4
+        version: 4.1.10(@types/node@24.19.4)(happy-dom@20.11.2)(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))
       vue-tsc:
         specifier: ~3.3.9
         version: 3.3.9(typescript@6.0.3)
@@ -501,6 +501,9 @@ packages:
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
+
+  '@types/node@24.19.4':
+    resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
   '@types/node@26.2.0':
     resolution: {integrity: sha512-5IviulTZeRNp2vAJ514cc/HUlY5nZ9fCbq9DMyC52BrhFZACo3nI0R7qBxhQmo/d27NFe96ur/b7Wwxklda+kg==}
@@ -998,6 +1001,9 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
+  undici-types@7.24.6:
+    resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
+
   undici-types@8.3.0:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
 
@@ -1341,6 +1347,7 @@ snapshots:
       '@bytecodealliance/jco-node-fs': 0.3.2
 
   '@celestia-island/tairitsu-host-client@0.1.0': {}
+
   '@celestia-island/tairitsu-transport@0.2.0': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
@@ -1515,6 +1522,10 @@ snapshots:
 
   '@types/estree@1.0.9': {}
 
+  '@types/node@24.19.4':
+    dependencies:
+      undici-types: 7.24.6
+
   '@types/node@26.2.0':
     dependencies:
       undici-types: 8.3.0
@@ -1541,22 +1552,22 @@ snapshots:
     dependencies:
       '@types/node': 26.2.0
 
-  '@vitejs/plugin-vue-jsx@5.1.6(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))':
+  '@vitejs/plugin-vue-jsx@5.1.6(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/plugin-syntax-typescript': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-transform-typescript': 7.29.7(@babel/core@7.29.7)
       '@rolldown/pluginutils': 1.0.1
       '@vue/babel-plugin-jsx': 2.0.1(@babel/core@7.29.7)
-      vite: 8.2.0(@types/node@26.2.0)(sass@1.102.0)
+      vite: 8.2.0(@types/node@24.19.4)(sass@1.102.0)
       vue: 3.5.40(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@6.0.8(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.0.8(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))(vue@3.5.40(typescript@6.0.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 8.2.0(@types/node@26.2.0)(sass@1.102.0)
+      vite: 8.2.0(@types/node@24.19.4)(sass@1.102.0)
       vue: 3.5.40(typescript@6.0.3)
 
   '@vitest/expect@4.1.10':
@@ -1568,13 +1579,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.10(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))':
+  '@vitest/mocker@4.1.10(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))':
     dependencies:
       '@vitest/spy': 4.1.10
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.2.0(@types/node@26.2.0)(sass@1.102.0)
+      vite: 8.2.0(@types/node@24.19.4)(sass@1.102.0)
 
   '@vitest/pretty-format@4.1.10':
     dependencies:
@@ -2009,6 +2020,8 @@ snapshots:
 
   typescript@6.0.3: {}
 
+  undici-types@7.24.6: {}
+
   undici-types@8.3.0: {}
 
   update-browserslist-db@1.2.3(browserslist@4.28.7):
@@ -2017,7 +2030,7 @@ snapshots:
       escalade: 3.2.0
       picocolors: 1.1.1
 
-  vite@8.2.0(@types/node@26.2.0)(sass@1.102.0):
+  vite@8.2.0(@types/node@24.19.4)(sass@1.102.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.5
@@ -2025,14 +2038,14 @@ snapshots:
       rolldown: 1.2.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.2.0
+      '@types/node': 24.19.4
       fsevents: 2.3.3
       sass: 1.102.0
 
-  vitest@4.1.10(@types/node@26.2.0)(happy-dom@20.11.2)(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0)):
+  vitest@4.1.10(@types/node@24.19.4)(happy-dom@20.11.2)(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0)):
     dependencies:
       '@vitest/expect': 4.1.10
-      '@vitest/mocker': 4.1.10(vite@8.2.0(@types/node@26.2.0)(sass@1.102.0))
+      '@vitest/mocker': 4.1.10(vite@8.2.0(@types/node@24.19.4)(sass@1.102.0))
       '@vitest/pretty-format': 4.1.10
       '@vitest/runner': 4.1.10
       '@vitest/snapshot': 4.1.10
@@ -2049,10 +2062,10 @@ snapshots:
       tinyexec: 1.3.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 8.2.0(@types/node@26.2.0)(sass@1.102.0)
+      vite: 8.2.0(@types/node@24.19.4)(sass@1.102.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 26.2.0
+      '@types/node': 24.19.4
       happy-dom: 20.11.2
     transitivePeerDependencies:
       - msw

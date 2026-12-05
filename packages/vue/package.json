@@ -104,18 +104,18 @@
     "marked": "^18"
   },
   "devDependencies": {
-    "@types/node": "^*",
+    "@types/node": "^24",
     "@types/three": "^0.185",
-    "@vitejs/plugin-vue": "^*",
-    "@vitejs/plugin-vue-jsx": "^*",
-    "@vue/server-renderer": "^*",
-    "happy-dom": "^*",
-    "sass": "^*",
+    "@vitejs/plugin-vue": "^6",
+    "@vitejs/plugin-vue-jsx": "^5",
+    "@vue/server-renderer": "^3",
+    "happy-dom": "^20",
+    "sass": "^1",
     "three": "^0.185",
-    "typescript": "^*",
-    "vite": "^*",
-    "vitest": "^*",
-    "vue-tsc": "^*"
+    "typescript": "^6",
+    "vite": "^8",
+    "vitest": "^4",
+    "vue-tsc": "^3"
   },
   "sideEffects": [
     "**/*.scss",

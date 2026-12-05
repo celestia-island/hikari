@@ -1138,10 +1138,9 @@ export default defineComponent({
             // is still readable; the copy hint keeps priority (one
             // title attribute, the affordance that owns the click wins).
             const singleLine = Boolean(col.singleLine);
+            const text = renderedText(value);
             const singleLineTitle =
-              singleLine && !isSlotCell && renderedText(value) !== ""
-                ? renderedText(value)
-                : undefined;
+              singleLine && !isSlotCell && text !== "" ? text : undefined;
             return (
               <td
                 key={col.key}

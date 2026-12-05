@@ -368,12 +368,49 @@ function isIpLookupShape(v: unknown): v is SolarIpLookupShape {
 
 let ipLookupSources: SolarIpLookupSource[] = [];
 
+/** Registry GENERATION — bumped by every `setSolarIpLookupSources` call.
+ *
+ *  A scan captures the generation it started under and may only write its
+ *  result back while that generation is still current (`ipScanIsCurrent`).
+ *  Without it a scan racing a registry swap would land a retired source's
+ *  insight (with its `source` id) in the dialog, and the geo leg's write
+ *  could overwrite the state of a probe that the swap had started afresh.
+ *  Nulling the shared in-flight pointer alone is NOT enough: the old
+ *  promise is still held by its joiners and still settles. */
+let ipRegistryGeneration = 0;
+
+/** Is a scan that started under `generation` still allowed to write? */
+function ipScanIsCurrent(generation: number): boolean {
+  return generation === ipRegistryGeneration;
+}
+
+/** Absolute http(s) URL only — a source URL is host configuration, but a
+ *  `javascript:` or relative entry is a mistake that must never reach
+ *  `fetch` (and a relative one would resolve against the host page). */
+function isFetchableLookupUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 /** Replace the host's IP lookup source registry. Same validation family
- *  as `setSolarLocationStrategy`: only non-empty string ids / urls are
- *  kept, an unknown `shape` falls back to "celestia", a duplicate id is
- *  dropped (first one wins), and `null` / omitted clears the registry.
- *  Any change drops the geo memo — a new registry must be re-resolved,
- *  exactly like a strategy switch. */
+ *  as `setSolarLocationStrategy`: only non-empty string ids / absolute
+ *  http(s) urls are kept, an unknown `shape` falls back to "celestia", a
+ *  duplicate id is dropped (first one wins), and `null` / omitted clears
+ *  the registry.
+ *
+ *  Every call bumps the registry generation, drops the geo memo and the
+ *  stored insight, and resets the probe state to "idle":
+ *    - the memo, because a new registry must be re-resolved;
+ *    - the insight, because it belongs to the OLD registry — keeping it
+ *      would answer the next non-forced probe from a stale 10-minute TTL
+ *      window and never touch the new sources;
+ *    - "idle" (not "ok") so the IP pane re-probes on its next visit;
+ *    - the generation, so every scan already in flight is discarded on
+ *      settle instead of writing a retired source's data. */
 export function setSolarIpLookupSources(
   sources: readonly SolarIpLookupSource[] | null | undefined,
 ): void {
@@ -385,6 +422,7 @@ export function setSolarIpLookupSources(
       const id = typeof source.id === "string" ? source.id.trim() : "";
       const url = typeof source.url === "string" ? source.url.trim() : "";
       if (!id || !url || seen.has(id)) continue;
+      if (!isFetchableLookupUrl(url)) continue;
       seen.add(id);
       const timeoutMs =
         typeof source.timeoutMs === "number" && Number.isFinite(source.timeoutMs) && source.timeoutMs > 0
@@ -399,10 +437,18 @@ export function setSolarIpLookupSources(
     }
   }
   ipLookupSources = next;
+  ipRegistryGeneration += 1;
   geoMemo = null;
   // An in-flight scan belongs to the OLD registry — the next consumer
-  // must start a scan over the new one.
+  // must start a scan over the new one, and whatever the old one settles
+  // with is discarded by the generation check.
   ipLookupInflight = null;
+  // The probe WRAPPER is dropped too: a joiner arriving after the swap
+  // must start a fresh probe over the new registry, not inherit the
+  // abandoned probe's (generation-discarded, state-silent) promise.
+  ipProbeInflight = null;
+  solarIpInsight.value = null;
+  solarIpProbeState.value = "idle";
 }
 
 /** The ids of the sources actually in effect (a copy — callers cannot
@@ -436,7 +482,14 @@ export interface SolarIpInsight {
   city?: string;
   /** The zone id the service attributes to this network. */
   timeZone?: string;
-  /** The lookup source id that produced this snapshot. */
+  /** The lookup source id that produced this snapshot — the REGISTRY
+   *  ENTRY id (`setSolarIpLookupSources`'s `id`), stamped by the scan.
+   *  It is NOT a pass-through of a `source` field in the response body:
+   *  a family `/geo/self` body may also carry a top-level `source` naming
+   *  the offline database that answered, and that value is deliberately
+   *  ignored here (same key, different meaning). Downstream hosts must not
+   *  read it as the vendor's provenance — register the vendor as a
+   *  source id instead. */
   source?: string;
   /** When this snapshot was taken (epoch ms) — the probe TTL reads it. */
   fetchedAt: number;
@@ -464,26 +517,54 @@ const IP_INSIGHT_TTL_MS = 10 * 60 * 1000;
 let ipProbeInflight: Promise<void> | null = null;
 
 /** The ASN label the readout shows ("AS4134"): the celestia and ipwho
- *  shapes report a NUMBER, ipapi reports an already-labeled string. */
+ *  shapes report a NUMBER, ipapi reports an already-labeled string. An
+ *  ASN is a 32-bit-ish integer — a numeric field that is not a POSITIVE
+ *  SAFE integer (a float, 0, or a junk 1e24 that would print as
+ *  "AS1.2345678901234569e+23") is not an ASN and yields no row. */
 function asnField(value: unknown): string | undefined {
   if (typeof value === "number") {
-    return Number.isFinite(value) && value > 0 ? "AS" + String(Math.trunc(value)) : undefined;
+    return Number.isSafeInteger(value) && value > 0 ? "AS" + String(value) : undefined;
   }
   const text = insightField(value);
   if (!text) return undefined;
   return /^\d+$/.test(text) ? "AS" + text : text;
 }
 
-/** Upgrade a bare ISO 3166-1 alpha-2 country code ("CN") to its English
- *  short name ("China"); every other value (a name, missing, junk) passes
- *  through as-is. */
+/** The string `Intl.DisplayNames` returns for a code it does not know —
+ *  the "Unknown Region" artifact. Probed once against an always-unknown
+ *  code ("ZZ") and cached; "-1" is the pre-probe state. */
+let regionNameFallback: string | null | "-1" = "-1";
+
+function unknownRegionName(): string | null {
+  if (regionNameFallback === "-1") {
+    try {
+      // No explicit locale: the display name follows the RUNTIME UI
+      // locale, the same locale the bundle-side names (an ip2region city
+      // list, say) arrive in — pinning "en" here made the same visitor
+      // read English names in one deployment and Chinese in another.
+      regionNameFallback = new Intl.DisplayNames(undefined, { type: "region" }).of("ZZ") ?? null;
+    } catch {
+      regionNameFallback = null;
+    }
+  }
+  return regionNameFallback;
+}
+
+/** Upgrade a bare ISO 3166-1 alpha-2 country code ("CN") to its localized
+ *  short name ("China" / "中国"); every other value (a name, missing,
+ *  junk) passes through as-is, and a code Intl cannot actually resolve
+ *  yields undefined — rendering its "Unknown Region" fallback artifact as
+ *  a country name would be a lie. */
 function countryNameFor(name: string | undefined): string | undefined {
   if (!name || !/^[A-Za-z]{2}$/.test(name)) return name;
+  const code = name.toUpperCase();
   try {
-    const region = new Intl.DisplayNames(["en"], { type: "region" }).of(name.toUpperCase());
-    return region && region !== name.toUpperCase() ? region : name;
+    const region = new Intl.DisplayNames(undefined, { type: "region" }).of(code);
+    if (!region || region === code) return undefined;
+    if (region === unknownRegionName()) return undefined;
+    return region;
   } catch {
-    return name;
+    return undefined;
   }
 }
 
@@ -531,6 +612,13 @@ function parseLookupBody(
   shape: SolarIpLookupShape,
 ): { insight: Omit<SolarIpInsight, "fetchedAt"> | null; geo: GeoLocation | null } {
   if (body === null || typeof body !== "object") return { insight: null, geo: null };
+  // An unknown shape parses NOTHING: the field ternaries below would
+  // otherwise degrade an unrecognized shape to celestia-ish reads and let
+  // a smuggling regression (the setter's normalization dropped) parse a
+  // body the host never asked to have parsed.
+  if (shape !== "celestia" && shape !== "ipapi" && shape !== "ipwho") {
+    return { insight: null, geo: null };
+  }
   const record = body as Record<string, unknown>;
   const ip = insightField(record.ip);
   const base: Omit<SolarIpInsight, "ip" | "fetchedAt"> = {
@@ -661,16 +749,24 @@ export async function probeSolarIpInsight(force = false): Promise<void> {
     solarIpProbeState.value = "ok";
     return;
   }
+  // Ownership token for the probe slot: a scan that settles after a
+  // registry swap is discarded by the generation check, and must not
+  // clear an in-flight slot it no longer owns either.
+  const generation = ipRegistryGeneration;
   const probe = (async () => {
     solarIpProbeState.value = "probing";
     try {
       const { insight } = await scanIpLookupSourcesShared();
       if (!insight) throw new Error("ip insight unavailable");
-      storeIpInsight(insight);
+      // The registry may have been swapped while the scan ran: a result
+      // from a retired generation is DROPPED whole — no insight, no state
+      // (the swap already reset it to "idle", and a newer probe may own
+      // the slot by now).
+      if (ipScanIsCurrent(generation)) storeIpInsight(insight);
     } catch {
-      solarIpProbeState.value = "failed";
+      if (ipScanIsCurrent(generation)) solarIpProbeState.value = "failed";
     } finally {
-      ipProbeInflight = null;
+      if (ipScanIsCurrent(generation)) ipProbeInflight = null;
     }
   })();
   ipProbeInflight = probe;
@@ -721,12 +817,16 @@ async function ipGeolocation(): Promise<GeoLocation> {
     // honoring the zero-network default.
     throw new Error("no ip lookup source configured");
   }
+  const generation = ipRegistryGeneration;
   const { insight, geo } = await scanIpLookupSourcesShared();
   // The same scan feeds the dialog's insight readout — record what the
   // sources said even when no coordinate survived (a city-level insight
-  // is still valid display data for the readout).
-  if (insight) storeIpInsight(insight);
-  if (geo) return geo;
+  // is still valid display data for the readout). A retired generation
+  // writes NOTHING: its sources are gone and its data would also flip a
+  // probe's "probing" to "ok" behind the newer scan's back.
+  const current = ipScanIsCurrent(generation);
+  if (current && insight) storeIpInsight(insight);
+  if (current && geo) return geo;
   throw new Error("ip geolocation unavailable");
 }
 

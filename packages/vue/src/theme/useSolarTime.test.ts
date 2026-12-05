@@ -1037,4 +1037,215 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
       fetchedAt: expect.any(Number),
     });
   });
+
+  it("a scan settling after a registry swap writes nothing — the retired source stays retired", async () => {
+    // S1 generation discipline: nulling the shared in-flight pointer does
+    // NOT stop the old scan; only the generation check does. Releasing the
+    // old fetch after the swap must not land its insight (with its source
+    // id) in the dialog.
+    let releaseOld!: () => void;
+    const gated = new Promise<unknown>((resolve) => {
+      releaseOld = () => resolve({ ...LOOKUP_BODY });
+    });
+    mod.setSolarIpLookupSources([{ ...IPAPI, url: "https://old.test/self" }]);
+    const fetchMock = routedFetch({
+      "https://old.test/self": () => gated,
+      "https://new.test/self": { ...LOOKUP_BODY },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = mod.probeSolarIpInsight();
+    mod.setSolarIpLookupSources([{ ...IPAPI, id: "new", url: "https://new.test/self" }]);
+    expect(mod.solarIpInsight.value).toBeNull();
+    expect(mod.solarIpProbeState.value).toBe("idle");
+    releaseOld();
+    await pending;
+    // MUT: a stale-generation scan must not write module state.
+    expect(mod.solarIpInsight.value).toBeNull();
+    expect(mod.solarIpProbeState.value).toBe("idle");
+
+    // The swap also cleared the 10-minute TTL window: the next (non-forced)
+    // probe goes to the NEW registry (the old URL was contacted once, by
+    // the abandoned scan).
+    await mod.probeSolarIpInsight();
+    expect(fetchedUrls(fetchMock)).toEqual(["https://old.test/self", "https://new.test/self"]);
+    expect(mod.solarIpInsight.value?.source).toBe("new");
+  });
+
+  it("a failed scan settling after a swap does not brand the dialog as failed", async () => {
+    // The dual-writer guard: the swap reset the probe state to "idle"; the
+    // abandoned scan's failure must not overwrite that.
+    let releaseOld!: () => void;
+    const gated = new Promise<unknown>((resolve) => {
+      releaseOld = () => resolve({ ok: false, status: 500 });
+    });
+    mod.setSolarIpLookupSources([{ ...IPAPI, url: "https://old.test/self" }]);
+    const fetchMock = routedFetch({ "https://old.test/self": () => gated });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = mod.probeSolarIpInsight();
+    mod.setSolarIpLookupSources([{ ...IPAPI, id: "new", url: "https://new.test/self" }]);
+    releaseOld();
+    await pending;
+    expect(mod.solarIpProbeState.value).toBe("idle");
+    expect(mod.solarIpInsight.value).toBeNull();
+  });
+
+  it("a geo resolution racing a swap falls to the estimate, then re-resolves from the new registry", async () => {
+    // The geo leg obeys the same generation: its stale scan writes nothing
+    // and lands on the (unpinned) timezone estimate; the next resolution
+    // reads the new registry.
+    mod.setSolarLocationStrategy("ip");
+    let releaseOld!: () => void;
+    const gated = new Promise<unknown>((resolve) => {
+      releaseOld = () => resolve({
+        ip: "203.0.113.9",
+        latitude: 10.5,
+        longitude: 20.25,
+        country: "Oldland",
+      });
+    });
+    mod.setSolarIpLookupSources([{ id: "old", url: "https://old.test/self" }]);
+    const fetchMock = routedFetch({
+      "https://old.test/self": () => gated,
+      "https://new.test/self": {
+        ip: "203.0.113.10",
+        latitude: -33.87,
+        longitude: 151.21,
+        country: "Newland",
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pending = mod.getGeolocation();
+    // Flush the await chain until the old scan has actually STARTED (the
+    // fetch fired): the resolution walks provider → permission → ip leg in
+    // microtasks, and a synchronous swap would otherwise beat the scan and
+    // make the "race" test the new registry instead.
+    for (let i = 0; i < 50 && fetchMock.mock.calls.length === 0; i += 1) {
+      await Promise.resolve();
+    }
+    expect(fetchMock.mock.calls.length).toBe(1);
+    mod.setSolarIpLookupSources([{ id: "new", url: "https://new.test/self" }]);
+    releaseOld();
+    const first = await pending;
+    expect(first.lat).toBe(mod.DEFAULT_GEO_LOCATION.lat);
+    expect(first.lng).toBeCloseTo(-new Date().getTimezoneOffset() / 4);
+    expect(mod.solarIpInsight.value).toBeNull();
+
+    const second = await mod.getGeolocation();
+    expect(second).toEqual({ lat: -33.87, lng: 151.21 });
+    expect(mod.solarIpInsight.value?.source).toBe("new");
+  });
+
+  it("a numeric ASN must be a positive safe integer — junk magnitudes yield no row", async () => {
+    // P1-S2: `String(Math.trunc(1e24))` printed "AS1.2345678901234569e+23"
+    // and MAX_SAFE_INTEGER+10 silently corrupted digits. Master's string
+    // arm never had this path; the number arm brought it, so it carries
+    // the guard.
+    mod.setSolarIpLookupSources([{ id: "cele", url: "https://cele.test/self" }]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://cele.test/self": {
+        ip: "203.0.113.11",
+        latitude: 10.5,
+        longitude: 20.25,
+        asn: Number.MAX_SAFE_INTEGER + 10,
+      },
+    }));
+    await mod.probeSolarIpInsight();
+    expect(mod.solarIpInsight.value?.asn).toBeUndefined();
+
+    await mod.probeSolarIpInsight(true);
+    expect(mod.solarIpInsight.value?.asn).toBeUndefined();
+
+    mod.setSolarIpLookupSources([{ id: "cele2", url: "https://cele2.test/self" }]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://cele2.test/self": { ip: "203.0.113.12", latitude: 10.5, longitude: 20.25, asn: 4134 },
+    }));
+    await mod.probeSolarIpInsight(true);
+    expect(mod.solarIpInsight.value?.asn).toBe("AS4134");
+  });
+
+  it("an unresolvable region code yields no row — the 'Unknown Region' artifact is not a name", async () => {
+    // P1-S2: Intl.DisplayNames answers unknown codes with a localized
+    // fallback STRING ("Unknown Region"), not an exception, so the catch
+    // never fired and the readout rendered the artifact as a country.
+    // Probed against "ZZ" and suppressed; user-assigned "XX" resolves to
+    // its own code, which is equally not a name.
+    mod.setSolarIpLookupSources([{ id: "cele", url: "https://cele.test/self" }]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://cele.test/self": {
+        ip: "203.0.113.13",
+        latitude: 10.5,
+        longitude: 20.25,
+        country: "ZZ",
+      },
+    }));
+    await mod.probeSolarIpInsight();
+    expect(mod.solarIpInsight.value?.countryName).toBeUndefined();
+
+    mod.setSolarIpLookupSources([{ id: "cele2", url: "https://cele2.test/self" }]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://cele2.test/self": {
+        ip: "203.0.113.14",
+        latitude: 10.5,
+        longitude: 20.25,
+        country: "XX",
+      },
+    }));
+    await mod.probeSolarIpInsight(true);
+    expect(mod.solarIpInsight.value?.countryName).toBeUndefined();
+
+    // A REAL code upgrades to the UI locale's display name (the vitest
+    // runtime defaults to en → "China"); a Chinese-named service string
+    // would pass through untouched instead.
+    mod.setSolarIpLookupSources([{ id: "cele3", url: "https://cele3.test/self" }]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://cele3.test/self": {
+        ip: "203.0.113.15",
+        latitude: 10.5,
+        longitude: 20.25,
+        country: "CN",
+      },
+    }));
+    await mod.probeSolarIpInsight(true);
+    expect(mod.solarIpInsight.value?.countryName).not.toBe("CN");
+  });
+
+  it("only absolute http(s) URLs are registered", async () => {
+    // Host config, not user input — but a `javascript:` or relative entry
+    // is a deployment mistake that must never reach fetch.
+    mod.setSolarIpLookupSources([
+      { id: "bad1", url: "javascript:alert(1)" },
+      { id: "bad2", url: "/relative/path" },
+      { id: "bad3", url: "ftp://old.test/self" },
+      { id: "good", url: "https://good.test/self" },
+    ]);
+    expect(mod.solarIpLookupSourceIds()).toEqual(["good"]);
+  });
+
+  it("an unknown shape falls back to celestia and still parses a celestia body", async () => {
+    // P2's survived mutation (setter normalization dropped) is only
+    // observable because parseLookupBody now REJECTS unknown shapes —
+    // otherwise the field ternaries silently degraded "nonsense" into
+    // celestia-ish reads and both worlds parsed identically.
+    const smuggled = {
+      id: "x",
+      url: "https://x.test/self",
+      shape: "nonsense",
+    } as unknown as SolarIpLookupSource;
+    mod.setSolarIpLookupSources([smuggled]);
+    vi.stubGlobal("fetch", routedFetch({
+      "https://x.test/self": {
+        ip: "203.0.113.16",
+        latitude: 10.5,
+        longitude: 20.25,
+        country: "Celestia",
+      },
+    }));
+    await mod.probeSolarIpInsight();
+    expect(mod.solarIpProbeState.value).toBe("ok");
+    expect(mod.solarIpInsight.value?.source).toBe("x");
+    expect(mod.solarIpInsight.value?.countryName).toBe("Celestia");
+  });
 });

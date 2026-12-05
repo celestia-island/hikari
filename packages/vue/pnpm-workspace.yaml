@@ -17,6 +17,10 @@ minimumReleaseAgeExclude:
   # instance tree-wide (chest already rides ^0.2; hikari joining kills
   # the 0.1/0.2 dual install).
   - '@celestia-island/tairitsu-transport@0.2.0'
+  # 0.13.0: the auth composition layer — the login-discovery wire types are
+  # consumed from the generated bindings now (WP-B1), so the UI joins the
+  # same-day line rather than hand-mirroring it.
+  - '@celestia-island/kirino@0.13.0'
 overrides:
   typescript: ~6.0
   vue-tsc: ~3.3.9

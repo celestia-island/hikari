@@ -1784,15 +1784,17 @@ mod tests {
         })
         .render_to_html();
 
-        // The absence is asserted per ELEMENT SLICE (a whole-document
-        // negation would stay vacuously true the day any singleLine
-        // column joins the fixture); the legacy passthrough's own
-        // verbatim spelling carries the mechanism. Non-flag TDS stay
-        // styleless (the td path returns None), and the non-flag TH's
-        // style is EXACTLY the passthrough — the composed singleLine
-        // declarations (min-width et al) must never leak onto it (a
-        // `header_style`-applied-to-all mutation would otherwise
-        // survive the suite).
+        // Three SEPARATE mechanisms, three separate pins (a
+        // whole-document negation would stay vacuously true the day any
+        // singleLine column joins the fixture, and the body's own
+        // max-width would satisfy a whole-document style claim):
+        // 1. this loop — no non-flag cell carries the singleline class;
+        // 2. the td loop — non-flag tds stay STYLELESS (the td path
+        //    returns None);
+        // 3. the header asserts — the non-flag TH's style is EXACTLY the
+        //    verbatim passthrough (`style="width:12rem"`, no composed
+        //    members): the exact-equality is what would catch a
+        //    composed-style leak onto non-flag columns.
         for slice in ths(&html).into_iter().chain(tds(&html)) {
             assert!(!slice.contains("singleline"), "{slice}");
         }

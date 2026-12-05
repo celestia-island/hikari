@@ -160,8 +160,10 @@
 // south, resolvedAt. Of these only
 // title/edit/editAutoOnly/apply/cancel + cardTitle/summary*/strategy*/hints/
 // hemisphere/north/south + resolvedAt are t()ed HERE (18 call sites); the detected*
-// keys are BUNDLE-SIDE — hosts building the readout rows localize them —
-// the crate itself never t()s them.
+// keys are BUNDLE-SIDE — hosts building the readout rows localize them — the
+// crate itself never t()s them in its RENDER. (Its TESTS do feed pre-localized
+// text into `message` fields and assert it renders; that is fixture data, not
+// the crate translating.)
 
 // These kernels are line-for-line ports of the upstream JS math: the negated
 // comparisons, manual clamps and inline tuple types keep the port auditable

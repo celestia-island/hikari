@@ -1093,6 +1093,53 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
     expect(mod.solarIpInsightFresh()).toBe(false);
   });
 
+  it("a geo resolution joining a probe's scan writes nothing after a swap", async () => {
+    // The scan carries its own generation: a caller that JOINS an in-flight
+    // scan (the geo leg joining a probe's scan here) inherits that scan's
+    // era instead of stamping its own, so a swap after the join cannot let
+    // the joined scan's retired-source data through a freshly captured
+    // gate. (Review S2: this exact interleaving was probed out-of-tree and
+    // was correct but unpinned.)
+    let releaseOld!: () => void;
+    const gated = new Promise<unknown>((resolve) => {
+      releaseOld = () => resolve({ ...LOOKUP_BODY });
+    });
+    mod.setSolarIpLookupSources([{ ...IPAPI, url: "https://old.test/self" }]);
+    const fetchMock = routedFetch({
+      "https://old.test/self": () => gated,
+      "https://new.test/self": { ...LOOKUP_BODY, latitude: -33.87, longitude: 151.21 },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const probePromise = mod.probeSolarIpInsight(); // starts the scan (old registry)
+    mod.setSolarLocationStrategy("ip");
+    const geoPromise = mod.getGeolocation();
+    // Flush the await chain until the geo leg has actually JOINED the
+    // probe's scan: getGeolocation parks at browserGeolocation for a few
+    // microtasks before reaching the ip stage, and a synchronous swap would
+    // otherwise hand it a FRESH post-swap scan (which correctly stores the
+    // new source — a different scenario than the join this pin pins).
+    for (let i = 0; i < 50 && fetchMock.mock.calls.length < 1; i += 1) {
+      await Promise.resolve();
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    mod.setSolarIpLookupSources([{ ...IPAPI, id: "new", url: "https://new.test/self" }]);
+    releaseOld();
+    await probePromise;
+    const geo = await geoPromise;
+    // MUT: the joined scan's retired data must not land anywhere.
+    expect(mod.solarIpInsight.value).toBeNull();
+    expect(mod.solarIpProbeState.value).toBe("idle");
+    expect(geo.lat).toBe(mod.DEFAULT_GEO_LOCATION.lat);
+    expect(geo.lng).toBeCloseTo(-new Date().getTimezoneOffset() / 4);
+
+    // The next resolution reads the NEW registry.
+    const next = await mod.getGeolocation();
+    expect(next).toEqual({ lat: -33.87, lng: 151.21 });
+    expect(mod.solarIpInsight.value?.source).toBe("new");
+  });
+
   it("a failed scan settling after a swap does not brand the dialog as failed", async () => {
     // The dual-writer guard: the swap reset the probe state to "idle"; the
     // abandoned scan's failure must not overwrite that.

@@ -11,9 +11,10 @@ import type { HkLoginChannel, HkLoginCredentialsChannel } from "./HkLoginFlow";
  * reactivity, no endpoint, no URL building: hosts fetch the document and
  * call `hkLoginPlanFromDiscovery`.
  *
- * The wire types are kirino's generated bindings (WP-B1); hikari
- * never validates it and never throws on a foreign document — unknown
- * methods are ignored; the SERVER stays the authority.
+ * The wire types are kirino's generated bindings (WP-B1), so the SHAPE is
+ * the server's, not ours. What stays here is the runtime guard: hikari
+ * never throws on a foreign document — an unknown method kind is skipped,
+ * never trusted (R3-wb1-a S2: "never validates" understated that guard).
  */
 
 /** The wire document is kirino's, not ours (WP-B1).

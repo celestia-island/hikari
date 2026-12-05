@@ -97,10 +97,10 @@ function currentRow(): HTMLElement {
 }
 
 /** Geometry rig: the anchor and the panel answer fixed rects; a list
- *  row's viewport left is derived from the host's CURRENT inline left
- *  (the emulation of "the container moved under the row"), and a move
- *  clone answers the transition probe `hasCSSTransform` runs on it —
- *  without that answer the FLIP machinery never arms in this DOM.
+ *  row's viewport position is derived from the host's CURRENT inline
+ *  style (the emulation of "the container moved under the row"), and a
+ *  move clone answers the transition probe `hasCSSTransform` runs on
+ *  it — without that answer the FLIP machinery never arms in this DOM.
  *  `rootZoom` reports a standardized CSS zoom on the document element
  *  (the chest DPI-scale shape): the anchored writes divide the visual
  *  coords by it, so a divergent direct write shows up as a host move
@@ -114,9 +114,14 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
       // Both axes derive from the host's CURRENT inline style, so a
       // formatting divergence in ANY coordinate key the formatter
       // emits moves the emulated row and stamps a FLIP — not just the
-      // horizontal one the video happens to show.
-      const left = host ? parseFloat(host.style.left || "0") + 6 : 0;
-      const top = host ? parseFloat(host.style.top || "0") + 80 : 80;
+      // horizontal one the video happens to show. And the derivation
+      // is POSITION-GATED the way a real browser is: left/top do not
+      // apply to a static box, so a host that lost `position: fixed`
+      // parks the row at the unpositioned flow spot instead of
+      // following the stale inline coords.
+      const positioned = host ? host.style.position === "fixed" : false;
+      const left = host && positioned ? parseFloat(host.style.left || "0") + 6 : 6;
+      const top = host && positioned ? parseFloat(host.style.top || "0") + 80 : 86;
       return rect(left, top, 188, 32);
     }
     return rect(0, 0, 0, 0);
@@ -280,13 +285,16 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
     // in the steady-state open NOTHING may restyle the sheet host after
     // the mounting patch. This pin holds that contract DIRECTLY: from
     // the frame after mount, every write to a host style key is
-    // intercepted, and the settle must produce zero of them. It bites
-    // the dangerous future combination — positioning wired into the
-    // sheet path with the guard dropped — because the wired
-    // computePosition runs, the unguarded write lands a computed
-    // top/left, and the interceptor sees it (mutation-checked; see the
-    // PR's untested-and-why section). The settled-value assertions
-    // below are the belt for the shape itself.
+    // intercepted, and the settle must produce zero of them. The
+    // dangerous future combination — positioning wired into the sheet
+    // path with the guard dropped — is caught by the settled-value
+    // assertions below: the wired computePosition runs during the
+    // sheet arm's own nextTick (before this test's interception
+    // installs), lands a computed left on the host, and the settle
+    // observes `left: 40px` where the binding docks `0px`
+    // (mutation-checked; the interceptor arm additionally catches any
+    // post-mount restyle from OTHER sources — an explicit style write
+    // after mount goes red on the interceptor).
     window.innerWidth = 375;
     window.innerHeight = 700;
     window.dispatchEvent(new Event("resize"));

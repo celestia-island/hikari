@@ -1791,10 +1791,11 @@ mod tests {
         // 1. this loop — no non-flag cell carries the singleline class;
         // 2. the td loop — non-flag tds stay STYLELESS (the td path
         //    returns None);
-        // 3. the header asserts — the non-flag TH's style is EXACTLY the
-        //    verbatim passthrough (`style="width:12rem"`, no composed
-        //    members): the exact-equality is what would catch a
-        //    composed-style leak onto non-flag columns.
+        // 3. the header assert — the non-flag TH's style needle
+        //    `style="width:12rem"` is a SUBSTRING assert whose needle
+        //    includes the terminating quote, so a composed-style leak
+        //    (appended or prepended members) makes it false: that is
+        //    what catches a leak onto non-flag columns.
         for slice in ths(&html).into_iter().chain(tds(&html)) {
             assert!(!slice.contains("singleline"), "{slice}");
         }

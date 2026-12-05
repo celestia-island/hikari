@@ -10,6 +10,7 @@ import {
   manualLocationOf,
   probeSolarIpInsight,
   resetSolarIpInsight,
+  setSolarIpLookupSources,
   setSolarLocationStrategy,
   setSolarManualLocation,
   solarLocationStrategy,
@@ -69,6 +70,9 @@ function resetEngineState(): void {
   setSolarLocationStrategy("timezone");
   setSolarManualLocation(null);
   resetSolarIpInsight();
+  // The IP lookup registry is host configuration, not a user preference:
+  // no built-in endpoint exists any more. Each IP case registers its own.
+  setSolarIpLookupSources(null);
   // The card's Edit gate reads the singleton theme mode; every case starts
   // in AUTO ("system") so the action is enabled by default.
   useTheme().setMode("system");
@@ -490,6 +494,11 @@ describe("HkSolarLocationSetting editor", () => {
   });
 
   it("the ip pane probes on entry, shows a retry affordance on failure, and lists the insight", async () => {
+    // A registered source whose endpoint answers non-2xx — a real,
+    // retryable failure (an empty registry would read as "unconfigured").
+    setSolarIpLookupSources([
+      { id: "test-source", url: "https://geo.test/self", shape: "ipapi" },
+    ]);
     const container = mountSetting();
     await openEditor(container);
     clickStrategy("ip");
@@ -524,6 +533,10 @@ describe("HkSolarLocationSetting editor", () => {
     });
     const rows = detectedRows();
     expect(rows.get("IP address")).toContain("203.0.113.7");
+    // Which configured source answered — the readout's provenance row,
+    // right after the address.
+    expect(rows.get("Source")).toContain("test-source");
+    expect([...rows.keys()].slice(0, 2)).toEqual(["IP address", "Source"]);
     expect(rows.get("Autonomous system")).toContain("AS4134");
     expect(rows.get("Organization")).toContain("Chinanet");
     expect(rows.get("Network region")).toContain("China · Shanghai · Shanghai");
@@ -548,11 +561,41 @@ describe("HkSolarLocationSetting editor", () => {
     expect(detectedSection().querySelector(".hk-solar-detected-retry")).toBeTruthy();
   });
 
+  it("an unconfigured registry shows the honest state row and no retry", async () => {
+    // Host configuration, not user preference: with NO registered source
+    // the engine makes no request, so the pane explains the situation
+    // instead of promising a retry the engine cannot deliver.
+    expect(document.body.querySelector(".hk-solar-editor")).toBeNull();
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const container = mountSetting();
+    await openEditor(container);
+    clickStrategy("ip");
+    await settle();
+
+    await vi.waitFor(() => {
+      expect(detectedSection().querySelector('[data-state="unconfigured"]')).toBeTruthy();
+    });
+    const status = detectedSection().querySelector<HTMLElement>('[data-state="unconfigured"]')!;
+    // MUT: unconfigured is NOT a failure — it must not borrow the failed
+    // row's shape (data-state) nor its retry affordance.
+    expect(status.getAttribute("data-state")).toBe("unconfigured");
+    expect(status.querySelector(".hk-solar-detected-retry")).toBeNull();
+    expect(status.querySelector("button")).toBeNull();
+    expect(status.textContent).toContain(
+      "No IP lookup source is configured in this environment",
+    );
+    // The readout has no values to show — nothing was detected.
+    expect(detectedSection().querySelectorAll(".hk-solar-detected-row")).toHaveLength(0);
+    // And the zero-network promise holds through the whole pane visit.
+    expect(fetchMock, "an unconfigured registry issues no request").toHaveBeenCalledTimes(0);
+  });
+
   it("an in-flight probe reads as a centered spinner, not a flashing sentence", async () => {
     // 2026-11-26 user direction: the probing state was a text sentence, and
     // a fast probe made it read as a flicker — the in-flight state renders
     // the family's centered loading circle instead; the i18n probing line
     // stays only as the status region's hidden announcement.
+    setSolarIpLookupSources([{ id: "test-source", url: "https://geo.test/self" }]);
     const container = mountSetting();
     await openEditor(container);
     resetSolarIpInsight();

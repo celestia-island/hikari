@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "Abfrage fehlgeschlagen — bitte Netzwerk prüfen und erneut versuchen",
     "hikari::theme.solar.detectedRefreshFailed": "Aktualisierung fehlgeschlagen — die letzten bekannten Werte werden angezeigt",
     "hikari::theme.solar.detectedRetry": "Erneut versuchen",
+    "hikari::theme.solar.detectedUnconfigured": "In dieser Umgebung ist keine IP-Quelle konfiguriert; bitte Zeitzonenschätzung oder manuelle Auswahl verwenden.",
+    "hikari::theme.solar.detectedSource": "Quelle",
     "hikari::theme.solar.hemisphere": "Hemisphäre",
     "hikari::theme.solar.north": "Nördlich",
     "hikari::theme.solar.south": "Südlich",

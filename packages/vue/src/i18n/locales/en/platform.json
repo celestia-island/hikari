@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "Detection failed — check the network and retry",
     "hikari::theme.solar.detectedRefreshFailed": "Refresh failed — showing the last known values",
     "hikari::theme.solar.detectedRetry": "Retry",
+    "hikari::theme.solar.detectedUnconfigured": "No IP lookup source is configured in this environment; use the timezone estimate or pick manually.",
+    "hikari::theme.solar.detectedSource": "Source",
     "hikari::theme.solar.hemisphere": "Hemisphere",
     "hikari::theme.solar.north": "Northern",
     "hikari::theme.solar.south": "Southern",

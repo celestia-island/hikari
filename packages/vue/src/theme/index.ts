@@ -38,10 +38,13 @@ export {
   solarLocationStrategy, setSolarLocationStrategy,
   solarManualLocation, setSolarManualLocation, manualLocationOf,
   listTimeZones, systemTimeZoneId,
+  setSolarIpLookupSources, solarIpLookupSourceIds,
+  solarIpInsight, solarIpProbeState, probeSolarIpInsight, solarIpInsightFresh, resetSolarIpInsight,
 } from "./useSolarTime";
 export type {
   GeoLocation, GeoLocationProvider,
   SolarLocationStrategy, SolarHemisphere, SolarManualLocation,
+  SolarIpLookupSource, SolarIpLookupShape, SolarIpInsight, SolarIpProbeState,
 } from "./useSolarTime";
 export { refreshThemeClock, stopThemeClock } from "./useTheme";
 export {

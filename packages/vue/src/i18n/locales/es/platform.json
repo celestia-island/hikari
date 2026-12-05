@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "La consulta falló; comprueba la red e inténtalo de nuevo",
     "hikari::theme.solar.detectedRefreshFailed": "La actualización falló; se muestran los últimos valores conocidos",
     "hikari::theme.solar.detectedRetry": "Reintentar",
+    "hikari::theme.solar.detectedUnconfigured": "No hay fuente de localización por IP configurada en este entorno; usa la estimación por zona horaria o elige manualmente.",
+    "hikari::theme.solar.detectedSource": "Fuente",
     "hikari::theme.solar.hemisphere": "Hemisferio",
     "hikari::theme.solar.north": "Norte",
     "hikari::theme.solar.south": "Sur",

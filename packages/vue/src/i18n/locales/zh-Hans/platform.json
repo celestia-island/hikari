@@ -67,6 +67,8 @@
     "hikari::theme.solar.detectedFailed": "检测失败，请检查网络后重试",
     "hikari::theme.solar.detectedRefreshFailed": "刷新失败，仍显示上次检测的结果",
     "hikari::theme.solar.detectedRetry": "重新检测",
+    "hikari::theme.solar.detectedUnconfigured": "当前环境未配置 IP 检测源，无法联网定位；可改用时区估算或手动选择。",
+    "hikari::theme.solar.detectedSource": "检测来源",
     "hikari::theme.solar.hemisphere": "半球",
     "hikari::theme.solar.north": "北半球",
     "hikari::theme.solar.south": "南半球",

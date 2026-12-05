@@ -62,9 +62,12 @@
 //         div.hk-solar-detected-value
 //           {mirrored CopyBadge}…                         (click-to-copy tags)
 //       div.hk-solar-detected-status [data-state]?        (probe note:
-//         probing = mirrored Spinner, centered + hidden announcement)
+//         probing = mirrored Spinner, centered + hidden announcement;
+//         failed / unconfigured = the visible message)
 //         span {message}
-//         button.hk-btn…hk-solar-detected-retry?          (retry affordance)
+//         button.hk-btn…hk-solar-detected-retry?          (retry affordance —
+//                              FAILED ONLY; with no lookup source
+//                              registered there is nothing to retry)
 //     ── manual only ──
 //     div.hk-solar-manual
 //       {mirrored TimeZoneGlobe}                         (the band picker)
@@ -152,12 +155,15 @@
 // summaryIp, strategyTimezone, strategyIp, strategyManual, timezoneHint,
 // ipHint, manualHint, detectedZone, detectedBand, detectedOffset,
 // detectedCities, detectedIp, detectedAsn, detectedOrg, detectedRegion,
-// detectedIpZone, detectedProbing, detectedRefreshFailed, detectedFailed,
-// detectedRetry, hemisphere, north, south, resolvedAt. Of these only
+// detectedIpZone, detectedSource, detectedProbing, detectedRefreshFailed,
+// detectedFailed, detectedRetry, detectedUnconfigured, hemisphere, north,
+// south, resolvedAt. Of these only
 // title/edit/editAutoOnly/apply/cancel + cardTitle/summary*/strategy*/hints/
 // hemisphere/north/south + resolvedAt are t()ed HERE (18 call sites); the detected*
-// keys are BUNDLE-SIDE — hosts building the readout rows localize them —
-// the crate itself never t()s them.
+// keys are BUNDLE-SIDE — hosts building the readout rows localize them — the
+// crate itself never t()s them in its RENDER. (Its TESTS do feed pre-localized
+// text into `message` fields and assert it renders; that is fixture data, not
+// the crate translating.)
 
 // These kernels are line-for-line ports of the upstream JS math: the negated
 // comparisons, manual clamps and inline tuple types keep the port auditable
@@ -538,11 +544,16 @@ pub struct SolarDetectedRow {
 /// button's label. The retry EDGE rides the top-level
 /// [`SolarLocationSettingProps::on_retry_probe`] prop (the standard
 /// edge-prop seam, not the payload).
+///
+/// `Unconfigured` is Vue's "no IP lookup source is configured" state: the
+/// host registered no lookup source, so nothing was requested and there is
+/// nothing to retry.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub enum SolarProbeStatus {
     #[default]
     Probing,
     Failed,
+    Unconfigured,
 }
 
 impl SolarProbeStatus {
@@ -551,6 +562,7 @@ impl SolarProbeStatus {
         match self {
             SolarProbeStatus::Probing => "probing",
             SolarProbeStatus::Failed => "failed",
+            SolarProbeStatus::Unconfigured => "unconfigured",
         }
     }
 }
@@ -899,6 +911,14 @@ pub fn SolarLocationSetting(props: SolarLocationSettingProps) -> Element {
                 .class("hk-solar-detected-status")
                 .attr("data-state", status.status.token());
             if status.status == SolarProbeStatus::Probing {
+                // The live region is load-bearing here (review parity
+                // finding): the probing row renders ONLY the hidden `sr`
+                // announcement, so without role="status"/aria-live a
+                // screen reader announces nothing at all — the exact job
+                // that span exists to do. Vue emits both on the probing
+                // row and neither on failed/unconfigured (their messages
+                // are visible, not transient); the mirror matches one-to-one.
+                line = line.attr("role", "status").attr("aria-live", "polite");
                 // In-flight probe (2026-11-26 user direction, the same
                 // change as the Vue editor): a fast probe made the visible
                 // sentence read as a flicker, so the in-flight state renders
@@ -924,17 +944,24 @@ pub fn SolarLocationSetting(props: SolarLocationSettingProps) -> Element {
                 line = line.child(VNode::Element(Box::new(
                     VElement::new("span").child(VNode::Text(VText::new(&status.message))),
                 )));
-                if let Some(label) = &status.retry_label {
-                    let handler = props.on_retry_probe.clone();
-                    line = line.child(Button(ButtonProps {
-                        variant: ButtonVariant::Ghost,
-                        size: ButtonSize::Sm,
-                        class: "hk-solar-detected-retry".to_string(),
-                        label: Some(label.clone()),
-                        onclick: handler
-                            .map(|h| EventHandler::new(move |_event: MouseEvent| h.call(()))),
-                        ..Default::default()
-                    }));
+                // The retry affordance pairs with FAILED only — exactly
+                // Vue's `probeStatus.kind === "failed" && <HkButton …>`.
+                // An unconfigured line (or a probing one) carries no retry
+                // even when a label is supplied: there is nothing to
+                // retry, and a button that issues no request would lie.
+                if status.status == SolarProbeStatus::Failed {
+                    if let Some(label) = &status.retry_label {
+                        let handler = props.on_retry_probe.clone();
+                        line = line.child(Button(ButtonProps {
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            class: "hk-solar-detected-retry".to_string(),
+                            label: Some(label.clone()),
+                            onclick: handler
+                                .map(|h| EventHandler::new(move |_event: MouseEvent| h.call(()))),
+                            ..Default::default()
+                        }));
+                    }
                 }
             }
             block = block.child(VNode::Element(Box::new(line)));
@@ -1423,6 +1450,11 @@ mod tests {
         .render_to_html();
         assert!(html.contains(r#"class="hk-solar-detected""#), "{html}");
         assert!(html.contains(r#"data-state="probing""#), "{html}");
+        // The probing row is the live region (parity with Vue's
+        // role="status" aria-live="polite"): it renders only the hidden
+        // announcement, so AT would have nothing to say without it.
+        assert!(html.contains(r#"role="status""#), "{html}");
+        assert!(html.contains(r#"aria-live="polite""#), "{html}");
         // The in-flight grammar is the centered circle (mirrored Spinner);
         // the probing sentence rides in the hidden announcement span.
         assert!(html.contains("hk-spinner-sm"), "{html}");
@@ -1433,6 +1465,81 @@ mod tests {
         // No retry affordance, no rows.
         assert!(!html.contains("hk-solar-detected-retry"), "{html}");
         assert!(!html.contains(r#"class="hk-solar-detected-row""#), "{html}");
+    }
+
+    #[test]
+    fn solar_detected_status_tokens_match_the_vue_union() {
+        assert_eq!(SolarProbeStatus::Probing.token(), "probing");
+        assert_eq!(SolarProbeStatus::Failed.token(), "failed");
+        assert_eq!(SolarProbeStatus::Unconfigured.token(), "unconfigured");
+        // The default stays the progress state, exactly Vue's `probing`.
+        assert_eq!(SolarProbeStatus::default(), SolarProbeStatus::Probing);
+    }
+
+    #[test]
+    fn solar_detected_status_unconfigured_renders_without_a_retry() {
+        // Vue's honest "no IP lookup source is configured" line: a visible
+        // message under data-state="unconfigured" and NO retry affordance
+        // (nothing was requested, so nothing can be retried). A host that
+        // still supplies a label gets it as plain text — never a Button
+        // and never the retry button's class.
+        let message = "No IP lookup source is configured in this environment; use the timezone estimate or pick manually."
+            .to_string();
+        let html = SolarLocationSetting(SolarLocationSettingProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Ip,
+            detected: Some(SolarDetectedReadout {
+                rows: Vec::new(),
+                status: Some(SolarDetectedStatus {
+                    status: SolarProbeStatus::Unconfigured,
+                    message: message.clone(),
+                    retry_label: Some("Retry".to_string()),
+                }),
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        for needle in [
+            r#"class="hk-solar-detected-status""#,
+            r#"data-state="unconfigured""#,
+            "No IP lookup source is configured in this environment",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The retry affordance is structurally absent: no mirrored Button
+        // (ghost face) and no retry-classed button anywhere on the line.
+        assert!(!html.contains("hk-btn-ghost"), "{html}");
+        assert!(
+            !html.contains(r#"class="hk-solar-detected-retry""#),
+            "{html}"
+        );
+        // "No button" is a claim about the detected LINE, not the modal —
+        // the modal legitimately carries the tab radios and the footer.
+        // Nor is the unconfigured line a live region: its message is
+        // visible and static, exactly Vue's unconfigured row (no
+        // role/aria-live).
+        let detected = html
+            .find(r#"data-test="hk-solar-detected""#)
+            .expect("detected block in render");
+        let line_end = html[detected..]
+            .find(r#"class="hk-modal-footer""#)
+            .map(|i| detected + i)
+            .unwrap_or(html.len());
+        let line = &html[detected..line_end];
+        assert!(
+            !line.contains("<button"),
+            "no button on an unconfigured line: {line}"
+        );
+        assert!(
+            !line.contains(r#"role="status""#),
+            "not a live region: {line}"
+        );
+        assert!(!line.contains("aria-live"), "not a live region: {line}");
+        // The probing grammar (centered circle + hidden announcement) is
+        // not reused for this state.
+        assert!(!html.contains("hk-spinner"), "{html}");
+        assert!(!html.contains("hk-solar-detected-sr"), "{html}");
     }
 
     #[test]

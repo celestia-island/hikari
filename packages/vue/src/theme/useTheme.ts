@@ -123,11 +123,11 @@ function startThemeClock() {
 
 /** Refresh sequence token — LAST WRITE WINS. Every refresh applies whatever
  *  it resolved, and the ip strategy can stay in flight for seconds (the
- *  browser-permission probe, then the ipapi lookup). Without the guard, a
- *  slow refresh started BEFORE a strategy switch would land AFTER it and
- *  overwrite the clock with the stale basis. Each call bumps the token and
- *  applies only while it is still the newest; the returned promise keeps
- *  its own resolution either way. */
+ *  browser-permission probe, then the configured IP lookup sources).
+ *  Without the guard, a slow refresh started BEFORE a strategy switch
+ *  would land AFTER it and overwrite the clock with the stale basis.
+ *  Each call bumps the token and applies only while it is still the
+ *  newest; the returned promise keeps its own resolution either way. */
 let refreshSeq = 0;
 
 /** Re-run the geolocation resolution (and re-apply in system mode). For

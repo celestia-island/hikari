@@ -60,7 +60,7 @@ export default defineComponent({
     // can forward a uniform "the panel finished leaving" signal.
     afterLeave: () => true,
   },
-  setup(props, { emit, slots }) {
+  setup(props, { emit, slots, expose }) {
     const { t } = useI18n();
     const manager = usePopupManager();
     // Open/close motion reported into the unified animation context
@@ -106,6 +106,23 @@ export default defineComponent({
       onBack: () => {
         if (backGuardEnabled()) close();
       },
+    });
+
+    /**
+     * Cancel this drawer's pending back-guard rewind. Menu-like hosts
+     * (HkFaceShell's mobile drawer) call it when a row selection INSIDE
+     * the drawer itself starts an async navigation: the drawer then
+     * unmounts mid-navigation (the page app that owns it is torn down by
+     * the swap), and the guard's destroy()-time rewind would fire a
+     * synchronous `history.go(-n)` that yanks the reader back onto the
+     * pre-drawer entry — silently discarding the navigation the row
+     * started (2026-12-05: every mobile-drawer nav row tap on the docs
+     * site did exactly that). The markers stay buried as inert; released
+     * in place by the popstate cleanup if a later traversal lands on
+     * them. Plain close flows keep the default release() rewind.
+     */
+    expose({
+      abandonBackGuard: () => backGuard.abandon(),
     });
 
     // ── Surface lifecycle machine ─────────────────────────────────────

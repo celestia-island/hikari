@@ -49,11 +49,20 @@ use crate::scene::board_3d::{board3d_v3_cross, board3d_v3_dot};
 pub const MINIMAP_3D_GIZMO_AXES: [[f64; 3]; 3] =
     [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
+/// The controller's viewBox, matching the map canvas (Vue:
+/// `GIZMO_VIEWBOX_WIDTH` / `GIZMO_VIEWBOX_HEIGHT`).
+pub const MINIMAP_3D_GIZMO_VIEWBOX_WIDTH: f64 = 160.0;
+pub const MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT: f64 = 110.0;
+
+/// The inset ball's centre inside that viewBox (Vue: `GIZMO_CENTER_X/Y`).
+pub const MINIMAP_3D_GIZMO_CENTER_X: f64 = 52.0;
+pub const MINIMAP_3D_GIZMO_CENTER_Y: f64 = 55.0;
+
 /// The ball's outer ring radius — the roll track (Vue: `GIZMO_OUTER_RADIUS`).
-pub const MINIMAP_3D_GIZMO_OUTER_RADIUS: f64 = 50.0;
+pub const MINIMAP_3D_GIZMO_OUTER_RADIUS: f64 = 44.0;
 
 /// The ball outline's radius (Vue: `GIZMO_BALL_RADIUS`).
-pub const MINIMAP_3D_GIZMO_BALL_RADIUS: f64 = 38.0;
+pub const MINIMAP_3D_GIZMO_BALL_RADIUS: f64 = 33.0;
 
 /// Press-to-hit radius around a handle centre (Vue:
 /// `GIZMO_HANDLE_HIT_RADIUS`).
@@ -65,10 +74,6 @@ pub const MINIMAP_3D_GIZMO_RING_HALF_WIDTH: f64 = 5.0;
 /// Orbit sensitivity: one full `2π` sweep per this many px (Vue:
 /// `GIZMO_ORBIT_PX`).
 pub const MINIMAP_3D_GIZMO_ORBIT_PX: f64 = 240.0;
-
-/// The ball's viewBox edge: `±55`, centred on the origin (Vue:
-/// `GIZMO_VIEWBOX`).
-pub const MINIMAP_3D_GIZMO_VIEWBOX: f64 = 110.0;
 
 /// One bar rung of roll (Vue: `GIZMO_ROLL_STEP_DEG`).
 pub const MINIMAP_3D_GIZMO_ROLL_STEP_DEG: f64 = 15.0;
@@ -84,6 +89,22 @@ pub const MINIMAP_3D_GIZMO_FOV_MIN_DEG: f64 = 10.0;
 
 /// The field-of-view ladder's ceiling (Vue: `GIZMO_FOV_MAX_DEG`).
 pub const MINIMAP_3D_GIZMO_FOV_MAX_DEG: f64 = 120.0;
+
+/// The visible FOV arc's radius and its independent pointer-target band
+/// (Vue: `GIZMO_FOV_ARC_RADIUS` / `GIZMO_FOV_HIT_*`).
+pub const MINIMAP_3D_GIZMO_FOV_ARC_RADIUS: f64 = 52.0;
+pub const MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS: f64 = 50.0;
+pub const MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS: f64 = 60.0;
+
+/// The arc's angular endpoints, clockwise from twelve (Vue:
+/// `GIZMO_FOV_ARC_START_DEG` / `GIZMO_FOV_ARC_END_DEG`).
+pub const MINIMAP_3D_GIZMO_FOV_ARC_START_DEG: f64 = 30.0;
+pub const MINIMAP_3D_GIZMO_FOV_ARC_END_DEG: f64 = 150.0;
+
+/// The FOV caption/read-out positions in the shared viewBox.
+pub const MINIMAP_3D_GIZMO_FOV_TEXT_X: f64 = 132.0;
+pub const MINIMAP_3D_GIZMO_FOV_CAPTION_Y: f64 = 30.0;
+pub const MINIMAP_3D_GIZMO_FOV_VALUE_Y: f64 = 84.0;
 
 /// The hair that keeps a pole view off OrbitControls' exact pole (Vue:
 /// the private `GIZMO_POLE_HAIR`).
@@ -541,6 +562,66 @@ pub fn clamp_gizmo_fov(deg: f64, fallback: f64) -> f64 {
         .max(MINIMAP_3D_GIZMO_FOV_MIN_DEG)
 }
 
+/// Vue's `gizmoFovArcPoint` at an explicit radius. Fraction 0 is the lower,
+/// narrow-lens end; fraction 1 is the upper, wide-lens end.
+pub fn minimap_3d_gizmo_fov_arc_point_on(fraction: f64, radius: f64) -> (f64, f64) {
+    let f = if fraction.is_finite() {
+        fraction.min(1.0).max(0.0)
+    } else {
+        0.0
+    };
+    let deg = MINIMAP_3D_GIZMO_FOV_ARC_END_DEG
+        - (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - MINIMAP_3D_GIZMO_FOV_ARC_START_DEG) * f;
+    let angle = deg * std::f64::consts::PI / 180.0;
+    (radius * angle.sin(), -radius * angle.cos())
+}
+
+/// Vue's `gizmoFovArcPoint` on the visible rail.
+pub fn minimap_3d_gizmo_fov_arc_point(fraction: f64) -> (f64, f64) {
+    minimap_3d_gizmo_fov_arc_point_on(fraction, MINIMAP_3D_GIZMO_FOV_ARC_RADIUS)
+}
+
+/// Vue's `gizmoFovFromPoint`: a pointer in ball-centred units to a whole
+/// degree. Outside the arc the nearest endpoint wins; the centre itself is
+/// undefined and leaves the current value alone.
+pub fn minimap_3d_gizmo_fov_from_point(x: f64, y: f64, current: f64) -> f64 {
+    let fallback = clamp_gizmo_fov(current, MINIMAP_3D_GIZMO_FOV_MIN_DEG);
+    if !x.is_finite() || !y.is_finite() || (x * x + y * y).sqrt() < 1e-6 {
+        return fallback;
+    }
+    let measured = x.atan2(-y) * 180.0 / std::f64::consts::PI;
+    let angle = if measured < MINIMAP_3D_GIZMO_FOV_ARC_START_DEG {
+        if measured < -90.0 {
+            MINIMAP_3D_GIZMO_FOV_ARC_END_DEG
+        } else {
+            MINIMAP_3D_GIZMO_FOV_ARC_START_DEG
+        }
+    } else {
+        measured.min(MINIMAP_3D_GIZMO_FOV_ARC_END_DEG)
+    };
+    let fraction = (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - angle)
+        / (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - MINIMAP_3D_GIZMO_FOV_ARC_START_DEG);
+    minimap_3d_gizmo_js_round(
+        MINIMAP_3D_GIZMO_FOV_MIN_DEG
+            + fraction * (MINIMAP_3D_GIZMO_FOV_MAX_DEG - MINIMAP_3D_GIZMO_FOV_MIN_DEG),
+    )
+}
+
+/// Vue's `gizmoFovKeyValue`: the linear slider's keyboard contract on the arc.
+pub fn minimap_3d_gizmo_fov_key_value(current: f64, key: &str) -> Option<f64> {
+    let value = clamp_gizmo_fov(current, MINIMAP_3D_GIZMO_FOV_MIN_DEG);
+    let next = match key {
+        "ArrowRight" | "ArrowUp" => value + 1.0,
+        "ArrowLeft" | "ArrowDown" => value - 1.0,
+        "PageUp" => value + 4.0,
+        "PageDown" => value - 4.0,
+        "Home" => return Some(MINIMAP_3D_GIZMO_FOV_MIN_DEG),
+        "End" => return Some(MINIMAP_3D_GIZMO_FOV_MAX_DEG),
+        _ => return None,
+    };
+    Some(clamp_gizmo_fov(next, MINIMAP_3D_GIZMO_FOV_MIN_DEG))
+}
+
 // ── the pointer mapping (pure) ─────────────────────────────────────────
 
 /// Vue's `gizmoSvgPoint`: a ball-space point (x right, y up, radius 1) in
@@ -556,25 +637,27 @@ pub struct Minimap3DBallRect {
     pub left: f64,
     pub top: f64,
     pub width: f64,
+    pub height: f64,
 }
 
-/// Vue's `gizmoBallPoint`: a pointer position in BALL units — the origin at
-/// the ball's centre, x right and y DOWN, one unit = one SVG user unit — so
-/// the hit test reads the same at any rendered size. A zero-width rect
-/// (hidden, unmeasured) maps 1:1 rather than dividing by zero.
+/// Vue's `gizmoBallPoint`: invert the shared viewBox's `xMidYMid meet`
+/// mapping, including letterboxing, and return ball-centred user units.
 pub fn minimap_3d_gizmo_ball_point(
     client_x: f64,
     client_y: f64,
     rect: &Minimap3DBallRect,
 ) -> (f64, f64) {
-    let unit = if rect.width > 0.0 {
-        MINIMAP_3D_GIZMO_VIEWBOX / rect.width
+    let scale = if rect.width > 0.0 && rect.height > 0.0 {
+        (rect.width / MINIMAP_3D_GIZMO_VIEWBOX_WIDTH)
+            .min(rect.height / MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT)
     } else {
         1.0
     };
+    let left = rect.left + (rect.width - MINIMAP_3D_GIZMO_VIEWBOX_WIDTH * scale) / 2.0;
+    let top = rect.top + (rect.height - MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT * scale) / 2.0;
     (
-        (client_x - rect.left) * unit - MINIMAP_3D_GIZMO_VIEWBOX / 2.0,
-        (client_y - rect.top) * unit - MINIMAP_3D_GIZMO_VIEWBOX / 2.0,
+        (client_x - left) / scale - MINIMAP_3D_GIZMO_CENTER_X,
+        (client_y - top) / scale - MINIMAP_3D_GIZMO_CENTER_Y,
     )
 }
 
@@ -1098,11 +1181,10 @@ mod tests {
             minimap_3d_gizmo_hit_test(radius + 6.0, -7.0, &painted),
             GizmoHit::Handle(plus_x)
         );
-        // Where the ring band crosses a handle's slop the HANDLE wins — the
-        // priority order is observable: (47, 3) sits on the ring (r ≈ 47.1,
-        // inside the ±5 band) and 9.5 units from +X.
+        // MUT:arc-hit-priority — (41, 3) is on the ring band (r ≈ 41.1)
+        // and 8.5 units from +X: the handle must win over the ring.
         assert_eq!(
-            minimap_3d_gizmo_hit_test(47.0, 3.0, &painted),
+            minimap_3d_gizmo_hit_test(41.0, 3.0, &painted),
             GizmoHit::Handle(plus_x)
         );
         // +Y sits at the top of the outline; a press on the ring above it —
@@ -1203,62 +1285,115 @@ mod tests {
         assert_eq!(clamp_gizmo_fov(f64::INFINITY, 38.0), 38.0);
     }
 
+    #[test]
+    fn gizmo_fov_arc_points_grow_up_the_right_hand_sweep() {
+        assert_eq!(MINIMAP_3D_GIZMO_FOV_ARC_START_DEG, 30.0);
+        assert_eq!(MINIMAP_3D_GIZMO_FOV_ARC_END_DEG, 150.0);
+        assert_eq!(MINIMAP_3D_GIZMO_FOV_ARC_RADIUS, 52.0);
+        let low = minimap_3d_gizmo_fov_arc_point(0.0);
+        let mid = minimap_3d_gizmo_fov_arc_point(0.5);
+        let high = minimap_3d_gizmo_fov_arc_point(1.0);
+        near(low.0, 26.0);
+        near(low.1, 52.0 * (std::f64::consts::PI / 6.0).cos());
+        near(mid.0, 52.0);
+        near(mid.1, 0.0);
+        near(high.0, 26.0);
+        near(high.1, -52.0 * (std::f64::consts::PI / 6.0).cos());
+        assert_eq!(MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS, 50.0);
+        assert_eq!(MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS, 60.0);
+    }
+
+    #[test]
+    fn gizmo_fov_pointer_and_keyboard_mapping_match_the_vue_arc() {
+        // MUT:arc-pointer-direction — mid-arc is 65°, top 120°, bottom 10°.
+        assert_eq!(minimap_3d_gizmo_fov_from_point(52.0, 0.0, 45.0), 65.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(26.0, -45.033, 45.0), 120.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(26.0, 45.033, 45.0), 10.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(-52.0, -52.0, 45.0), 120.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(-52.0, 52.0, 45.0), 10.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(0.0, 0.0, 45.0), 45.0);
+        assert_eq!(minimap_3d_gizmo_fov_from_point(f64::NAN, 0.0, 45.0), 45.0);
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "ArrowUp"), Some(46.0));
+        assert_eq!(
+            minimap_3d_gizmo_fov_key_value(45.0, "ArrowDown"),
+            Some(44.0)
+        );
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "PageUp"), Some(49.0));
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "PageDown"), Some(41.0));
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "Home"), Some(10.0));
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "End"), Some(120.0));
+        assert_eq!(minimap_3d_gizmo_fov_key_value(45.0, "Enter"), None);
+    }
+
     // ── gizmo pointer mapping ──────────────────────────────────────────
 
     #[test]
-    fn gizmo_ball_point_maps_a_pointer_into_ball_units_whatever_the_rendered_size() {
+    fn gizmo_ball_point_maps_a_pointer_around_the_inset_ball_at_any_rendered_size() {
         let intrinsic = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
-            width: 110.0,
+            width: 160.0,
+            height: 110.0,
         };
-        // 1:1 at the intrinsic size: the centre is the origin, y is down.
         assert_eq!(
-            minimap_3d_gizmo_ball_point(55.0, 55.0, &intrinsic),
+            minimap_3d_gizmo_ball_point(52.0, 55.0, &intrinsic),
             (0.0, 0.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(55.0, 5.0, &intrinsic),
-            (0.0, -50.0)
+            minimap_3d_gizmo_ball_point(52.0, 11.0, &intrinsic),
+            (0.0, -44.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(93.0, 55.0, &intrinsic),
-            (38.0, 0.0)
+            minimap_3d_gizmo_ball_point(85.0, 55.0, &intrinsic),
+            (33.0, 0.0)
         );
-        // Doubled on screen (a 2x card): the same client offset is half the
-        // ball units — (93, 55) at 1x is (38, 0); (186, 100) at 2x is (38, −5).
         let doubled = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
-            width: 220.0,
+            width: 320.0,
+            height: 220.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(186.0, 110.0, &doubled),
-            (38.0, 0.0)
+            minimap_3d_gizmo_ball_point(170.0, 110.0, &doubled),
+            (33.0, 0.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(186.0, 100.0, &doubled),
-            (38.0, -5.0)
+            minimap_3d_gizmo_ball_point(170.0, 100.0, &doubled),
+            (33.0, -5.0)
         );
-        // The rect's own offset is taken out first.
+        // MUT:arc-ball-letterbox — a wider host centres the 160×110 drawing.
+        let letterboxed = Minimap3DBallRect {
+            left: 0.0,
+            top: 0.0,
+            width: 200.0,
+            height: 110.0,
+        };
+        assert_eq!(
+            minimap_3d_gizmo_ball_point(72.0, 55.0, &letterboxed),
+            (0.0, 0.0)
+        );
         let offset = Minimap3DBallRect {
             left: 345.0,
             top: 245.0,
-            width: 110.0,
+            width: 160.0,
+            height: 110.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(400.0, 300.0, &offset),
+            minimap_3d_gizmo_ball_point(397.0, 300.0, &offset),
             (0.0, 0.0)
         );
-        // An unmeasurable rect maps 1:1 instead of dividing by zero.
         let flat = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
             width: 0.0,
+            height: 0.0,
         };
-        let (x, y) = minimap_3d_gizmo_ball_point(55.0, 55.0, &flat);
+        let (x, y) = minimap_3d_gizmo_ball_point(52.0, 55.0, &flat);
         assert!(x.is_finite() && y.is_finite());
-        assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX, 110.0);
+        assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX_WIDTH, 160.0);
+        assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT, 110.0);
+        assert_eq!(MINIMAP_3D_GIZMO_CENTER_X, 52.0);
+        assert_eq!(MINIMAP_3D_GIZMO_CENTER_Y, 55.0);
     }
 
     #[test]
@@ -1290,8 +1425,8 @@ mod tests {
             MINIMAP_3D_GIZMO_AXES,
             [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
         );
-        assert_eq!(MINIMAP_3D_GIZMO_BALL_RADIUS, 38.0);
-        assert_eq!(MINIMAP_3D_GIZMO_OUTER_RADIUS, 50.0);
+        assert_eq!(MINIMAP_3D_GIZMO_BALL_RADIUS, 33.0);
+        assert_eq!(MINIMAP_3D_GIZMO_OUTER_RADIUS, 44.0);
         assert_eq!(MINIMAP_3D_GIZMO_ORBIT_PX, 240.0);
         // Side-on ends sit at depth 0: the recede threshold clears the
         // floating-point noise around it, so they never flicker to "far".

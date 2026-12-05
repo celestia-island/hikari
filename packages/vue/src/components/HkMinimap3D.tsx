@@ -46,17 +46,18 @@
  *    polar window cannot reach is inert — a globe pinned to its equator
  *    never offers a pole view;
  *  - WHEEL → `controls.dollyIn / dollyOut` with the canvas wheel's scale;
- *  - the RIGHT column (the card is wide, the ball is square) is the field
- *    of view, 10°–120°, through `applyCameraConfig`.
+ *  - the RIGHT arc is concentric with the ball: field of view, 10°–120°,
+ *    through `applyCameraConfig`, with its own pointer capture and keyboard
+ *    slider contract so it never becomes an orbit/roll gesture;
  *
  * The controller STEERS only while the board is interactive — an
  * externally driven camera is never fought (it still reads out its
- * orientation and lens). Its reset is the real thing: level horizon, the
- * board's lens and `frameAll`, where the map's reset only reseeds the
- * map eye.
+ * orientation and lens). Its fourth toolbar slot is deliberately inert:
+ * only the map keeps its reset, and every other slot stays put on a mode
+ * switch.
  */
 
-import { Axis3D, Focus, Map as MapIcon, Minimize2, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-vue-next";
+import { Axis3D, Map as MapIcon, Minimize2, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-vue-next";
 import {
   computed,
   defineComponent,
@@ -82,17 +83,28 @@ import {
   fitDistance,
   formatRollDeg,
   GIZMO_BALL_RADIUS,
+  GIZMO_CENTER_X,
+  GIZMO_CENTER_Y,
+  GIZMO_FOV_CAPTION_Y,
   GIZMO_FOV_MAX_DEG,
   GIZMO_FOV_MIN_DEG,
+  GIZMO_FOV_TEXT_X,
+  GIZMO_FOV_VALUE_Y,
   GIZMO_OUTER_RADIUS,
   GIZMO_RECEDE_DEPTH,
   GIZMO_ROLL_MAX_DEG,
   GIZMO_ROLL_MIN_DEG,
-  GIZMO_VIEWBOX,
+  GIZMO_VIEWBOX_HEIGHT,
+  GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
   gizmoBallPoint,
   gizmoDollyRequest,
   gizmoDrawOrder,
+  gizmoFovArcHitPath,
+  gizmoFovArcPath,
+  gizmoFovArcPoint,
+  gizmoFovFromPoint,
+  gizmoFovKeyValue,
   gizmoFrame,
   gizmoHandles,
   gizmoHitTest,
@@ -132,9 +144,8 @@ const REFIT_MS = 300;
 /** Press→release travel (Manhattan px) that still counts as a tap on an
  *  axis end rather than the start of a drag (HkBoard3D's click slop). */
 const CLICK_SLOP_PX = 4;
-/** The flights the controller issues: an axis-end snap, and the reset. */
+/** The flights the controller issues: an axis-end snap. */
 const GIZMO_SNAP_MS = 450;
-const GIZMO_RESET_MS = 500;
 
 const AXIS_CLASS = ["x", "y", "z"] as const;
 const AXIS_LETTER = ["X", "Y", "Z"] as const;
@@ -189,6 +200,7 @@ export default defineComponent({
     const canvasRef = ref<HTMLCanvasElement | null>(null);
     const ballRef = ref<SVGSVGElement | null>(null);
     const dragging = ref(false);
+    const fovDragging = ref(false);
     const sliderOpen = ref(false);
     const zoomPercent = ref(100);
     const collapsed = ref(props.defaultCollapsed);
@@ -205,6 +217,8 @@ export default defineComponent({
     let lastRefit = 0;
     let drag: Drag | null = null;
     let gestureEl: HTMLElement | null = null;
+    let fovPointer: number | null = null;
+    let fovCapture: HTMLElement | null = null;
 
     // Helper layer objects (main-camera glyph + view-plane frame).
     let glyph: THREE.Group | null = null;
@@ -240,7 +254,7 @@ export default defineComponent({
     if (Number.isFinite(mountFov)) {
       defaultFov = mountFov;
       fovWritten = mountFov;
-      fovDeg.value = mountFov;
+      fovDeg.value = clampGizmoFov(mountFov, defaultFov);
     }
 
     const scene = computed(() => props.engine.scene);
@@ -622,11 +636,85 @@ export default defineComponent({
       props.engine.applyCameraConfig({ fov });
       // Read back: applyCameraConfig ignores a value it cannot use.
       fovWritten = camera.fov;
+      fovDeg.value = clampGizmoFov(fovWritten, defaultFov);
+    }
+
+    function fovFromPointer(e: PointerEvent): void {
+      const p = ballPoint(e);
+      setFov(gizmoFovFromPoint(p.x, p.y, fovDeg.value));
+    }
+
+    /** End only the FOV gesture, and release the capture it owns. Clearing
+     *  the pointer id first makes the ensuing lostpointercapture a no-op. */
+    function endFovDrag(pointerId?: number): void {
+      if (fovPointer === null || (pointerId !== undefined && pointerId !== fovPointer)) return;
+      const el = fovCapture;
+      const id = fovPointer;
+      fovPointer = null;
+      fovCapture = null;
+      fovDragging.value = false;
+      try {
+        if (el?.hasPointerCapture?.(id)) el.releasePointerCapture(id);
+      } catch {
+        // Capture can already be gone after a browser-side cancel.
+      }
+    }
+
+    function onFovDown(e: PointerEvent): void {
+      if (!steerable.value || e.button !== 0 || fovPointer !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      sliderOpen.value = false;
+      fovPointer = e.pointerId;
+      fovCapture = e.currentTarget as HTMLElement;
+      fovDragging.value = true;
+      try {
+        fovCapture.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Window listeners are the fallback for synthetic / older events.
+      }
+      fovFromPointer(e);
+    }
+
+    function onFovMove(e: PointerEvent): void {
+      if (e.pointerId !== fovPointer) return;
+      // A move with no button is the missed-release fallback.
+      if (e.buttons === 0) {
+        endFovDrag(e.pointerId);
+        return;
+      }
+      fovFromPointer(e);
+    }
+
+    function onFovUp(e: PointerEvent): void {
+      endFovDrag(e.pointerId);
+    }
+
+    function onFovLostCapture(e: PointerEvent): void {
+      endFovDrag(e.pointerId);
+    }
+
+    function onWindowBlur(): void {
+      endFovDrag();
+    }
+
+    function onFovKey(e: KeyboardEvent): void {
+      if (!steerable.value) return;
+      const next = gizmoFovKeyValue(fovDeg.value, e.key);
+      if (next === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setFov(next);
     }
 
     function onDown(e: PointerEvent): void {
-      const target = e.target as HTMLElement;
-      if (target.closest(".hk-mm-zoom-bar") || target.closest(".hk-mm-zoom-pop")) return;
+      const target = e.target as Element;
+      if (
+        target.closest(".hk-mm-zoom-bar") ||
+        target.closest(".hk-mm-zoom-pop") ||
+        target.closest(".hk-mm3d-fov")
+      )
+        return;
       sliderOpen.value = false;
       // A controller on a non-interactive board is a read-out only (the
       // press is still swallowed: a drag must not select the read-out).
@@ -748,28 +836,19 @@ export default defineComponent({
     }
     function resetView(): void {
       sliderOpen.value = false;
-      // The controller's reset moves the MAIN camera — never on a board
-      // whose camera the page drives.
-      if (isGizmo.value && !steerable.value) return;
-      if (isGizmo.value) {
-        // The controller's reset is the board's view, not the map's eye:
-        // level horizon, the board's lens, every content object framed.
-        props.engine.camera.up.set(0, 1, 0);
-        rollShown = 0;
-        rollPending.value = 0;
-        setFov(defaultFov);
-        props.engine.frameAll(undefined, GIZMO_RESET_MS);
-        return;
-      }
+      // The controller's fourth slot is an inert placeholder, not a reset.
+      if (isGizmo.value) return;
       seeded = false;
       zoomPercent.value = 100;
     }
     function toggleCollapsed(next: boolean): void {
+      endFovDrag();
       collapsed.value = next;
       if (next) sliderOpen.value = false;
     }
     function toggleMode(): void {
       // An open pop or a mid-gesture belongs to the mode being left.
+      endFovDrag();
       drag = null;
       dragging.value = false;
       sliderOpen.value = false;
@@ -837,6 +916,10 @@ export default defineComponent({
     onMounted(() => {
       removePostRender = props.engine.addPostRender(onFrame);
       bindGestures();
+      window.addEventListener("pointermove", onFovMove);
+      window.addEventListener("pointerup", onFovUp);
+      window.addEventListener("pointercancel", onFovUp);
+      window.addEventListener("blur", onWindowBlur);
       if (!collapsed.value) initRenderer();
     });
     watch(collapsed, (folded) => {
@@ -853,8 +936,13 @@ export default defineComponent({
     });
 
     onBeforeUnmount(() => {
+      endFovDrag();
       removePostRender?.();
       unbindGestures();
+      window.removeEventListener("pointermove", onFovMove);
+      window.removeEventListener("pointerup", onFovUp);
+      window.removeEventListener("pointercancel", onFovUp);
+      window.removeEventListener("blur", onWindowBlur);
       document.removeEventListener("pointerdown", onDocPointerDown, true);
       document.removeEventListener("keydown", onDocKeydown, true);
       releaseRenderer();
@@ -888,92 +976,122 @@ export default defineComponent({
       snapToAxis(handle.axis, handle.sign);
     }
 
-    /** The navigation ball and, beside it, the field-of-view column. */
+    /** The inset navigation ball with its concentric FOV arc. */
     function renderGizmo(): VNode {
       const view = gizmoView.value;
       const canSteer = view.steerable;
       const radius = GIZMO_BALL_RADIUS;
       const rollRad = (rollDeg.value * Math.PI) / 180;
       const [markerX, markerY] = gizmoSvgPoint(Math.sin(rollRad), Math.cos(rollRad), GIZMO_OUTER_RADIUS);
+      const viewBox = `0 0 ${GIZMO_VIEWBOX_WIDTH} ${GIZMO_VIEWBOX_HEIGHT}`;
+      const centre = `translate(${GIZMO_CENTER_X} ${GIZMO_CENTER_Y})`;
+      const fovFraction =
+        (fovDeg.value - GIZMO_FOV_MIN_DEG) / (GIZMO_FOV_MAX_DEG - GIZMO_FOV_MIN_DEG);
+      const fovTrack = gizmoFovArcPath(1);
+      const fovHit = gizmoFovArcHitPath();
+      const fovFill = gizmoFovArcPath(fovFraction);
+      const [fovThumbX, fovThumbY] = gizmoFovArcPoint(fovFraction);
+      const fovShown = Math.round(fovDeg.value);
       return (
         <div class="hk-mm3d-gizmo">
           <svg
             ref={ballRef}
             class="hk-mm3d-gizmo-ball"
-            viewBox={`-${GIZMO_VIEWBOX / 2} -${GIZMO_VIEWBOX / 2} ${GIZMO_VIEWBOX} ${GIZMO_VIEWBOX}`}
+            viewBox={viewBox}
             role="group"
             aria-label={t("hikari::minimap3d.ball", "Drag to orbit the view")}
           >
-            <circle class="hk-mm3d-gizmo-ring" r={GIZMO_OUTER_RADIUS} />
-            {canSteer && (
-              <circle class="hk-mm3d-gizmo-ring-hit" r={GIZMO_OUTER_RADIUS}>
-                <title>{t("hikari::minimap3d.ring", "Drag to roll the view")}</title>
-              </circle>
-            )}
-            <circle class="hk-mm3d-gizmo-outline" r={radius} />
-            {view.handles.map((handle) => {
-              if (handle.sign < 0) return null;
-              const [x2, y2] = gizmoSvgPoint(handle.x, handle.y, radius);
-              return (
-                <line
-                  key={`axis-${AXIS_CLASS[handle.axis]}`}
-                  class={`hk-mm3d-gizmo-axis is-${AXIS_CLASS[handle.axis]}`}
-                  x1={0}
-                  y1={0}
-                  x2={x2}
-                  y2={y2}
-                />
-              );
-            })}
-            <circle class="hk-mm3d-gizmo-pivot" r={2} />
-            {view.handles.map((handle) => {
-              const [cx, cy] = gizmoSvgPoint(handle.x, handle.y, radius);
-              const positive = handle.sign > 0;
-              return (
-                <g
-                  key={`end-${AXIS_CLASS[handle.axis]}-${handle.sign > 0 ? "p" : "n"}`}
-                  class={[
-                    "hk-mm3d-gizmo-handle",
-                    `is-${AXIS_CLASS[handle.axis]}`,
-                    positive ? "is-positive" : "is-negative",
-                  ].join(" ")}
-                  role="button"
-                  tabindex={canSteer ? 0 : -1}
-                  aria-disabled={!canSteer || undefined}
-                  aria-label={axisViewLabel(handle.axis, handle.sign)}
-                  data-axis={AXIS_CLASS[handle.axis]}
-                  data-sign={handle.sign > 0 ? "1" : "-1"}
-                  // Only an end pointing AWAY recedes; a side-on one is as
-                  // bright as one facing the eye.
-                  data-depth={handle.depth < GIZMO_RECEDE_DEPTH ? "far" : "near"}
-                  onKeydown={(e: KeyboardEvent) => onHandleKey(e, handle)}
-                >
-                  <circle class="hk-mm3d-gizmo-disc" cx={cx} cy={cy} r={positive ? 6 : 3.5} />
-                  {positive && (
-                    <text class="hk-mm3d-gizmo-letter" x={cx} y={cy + 2.4}>
-                      {AXIS_LETTER[handle.axis]}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-            <circle class="hk-mm3d-gizmo-roll-dot" cx={markerX} cy={markerY} r={3.5} />
+            <g transform={centre}>
+              <circle class="hk-mm3d-gizmo-ring" r={GIZMO_OUTER_RADIUS} />
+              {canSteer && (
+                <circle class="hk-mm3d-gizmo-ring-hit" r={GIZMO_OUTER_RADIUS}>
+                  <title>{t("hikari::minimap3d.ring", "Drag to roll the view")}</title>
+                </circle>
+              )}
+              <circle class="hk-mm3d-gizmo-outline" r={radius} />
+              {view.handles.map((handle) => {
+                if (handle.sign < 0) return null;
+                const [x2, y2] = gizmoSvgPoint(handle.x, handle.y, radius);
+                return (
+                  <line
+                    key={`axis-${AXIS_CLASS[handle.axis]}`}
+                    class={`hk-mm3d-gizmo-axis is-${AXIS_CLASS[handle.axis]}`}
+                    x1={0}
+                    y1={0}
+                    x2={x2}
+                    y2={y2}
+                  />
+                );
+              })}
+              <circle class="hk-mm3d-gizmo-pivot" r={2} />
+              {view.handles.map((handle) => {
+                const [cx, cy] = gizmoSvgPoint(handle.x, handle.y, radius);
+                const positive = handle.sign > 0;
+                return (
+                  <g
+                    key={`end-${AXIS_CLASS[handle.axis]}-${handle.sign > 0 ? "p" : "n"}`}
+                    class={[
+                      "hk-mm3d-gizmo-handle",
+                      `is-${AXIS_CLASS[handle.axis]}`,
+                      positive ? "is-positive" : "is-negative",
+                    ].join(" ")}
+                    role="button"
+                    tabindex={canSteer ? 0 : -1}
+                    aria-disabled={!canSteer || undefined}
+                    aria-label={axisViewLabel(handle.axis, handle.sign)}
+                    data-axis={AXIS_CLASS[handle.axis]}
+                    data-sign={handle.sign > 0 ? "1" : "-1"}
+                    // Only an end pointing AWAY recedes; a side-on one is as
+                    // bright as one facing the eye.
+                    data-depth={handle.depth < GIZMO_RECEDE_DEPTH ? "far" : "near"}
+                    onKeydown={(e: KeyboardEvent) => onHandleKey(e, handle)}
+                  >
+                    <circle class="hk-mm3d-gizmo-disc" cx={cx} cy={cy} r={positive ? 6 : 3.5} />
+                    {positive && (
+                      <text class="hk-mm3d-gizmo-letter" x={cx} y={cy + 2.4}>
+                        {AXIS_LETTER[handle.axis]}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              <circle class="hk-mm3d-gizmo-roll-dot" cx={markerX} cy={markerY} r={3.5} />
+            </g>
           </svg>
-          <div class="hk-mm3d-fov">
-            <span class="hk-mm3d-fov-caption">{t("hikari::minimap3d.fovShort", "FOV")}</span>
-            <HSlider
-              vertical
-              size="sm"
-              modelValue={fovDeg.value}
-              min={GIZMO_FOV_MIN_DEG}
-              max={GIZMO_FOV_MAX_DEG}
-              step={1}
-              disabled={!canSteer}
-              ariaLabel={t("hikari::minimap3d.fov", "Field of view")}
-              formatValue={(v: number) => `${v}°`}
-              onUpdate:modelValue={setFov}
-            />
-            <span class="hk-mm3d-fov-value">{Math.round(fovDeg.value)}°</span>
+          <div
+            class="hk-mm3d-fov"
+            role="slider"
+            tabindex={canSteer ? 0 : -1}
+            aria-orientation="vertical"
+            aria-label={t("hikari::minimap3d.fov", "Field of view")}
+            aria-valuemin={GIZMO_FOV_MIN_DEG}
+            aria-valuemax={GIZMO_FOV_MAX_DEG}
+            aria-valuenow={fovShown}
+            aria-valuetext={`${fovShown}°`}
+            aria-disabled={!canSteer || undefined}
+            data-dragging={fovDragging.value ? "" : undefined}
+            onPointerdown={onFovDown}
+            onLostpointercapture={onFovLostCapture}
+            onKeydown={onFovKey}
+          >
+            <svg class="hk-mm3d-fov-arc" viewBox={viewBox} aria-hidden="true">
+              <g transform={centre}>
+                <path class="hk-mm3d-fov-track" d={fovTrack} />
+                {fovFill && <path class="hk-mm3d-fov-fill" d={fovFill} />}
+                {canSteer && (
+                  <path class="hk-mm3d-fov-hit" d={fovHit}>
+                    <title>{t("hikari::minimap3d.fov", "Field of view")}</title>
+                  </path>
+                )}
+                <circle class="hk-mm3d-fov-thumb" cx={fovThumbX} cy={fovThumbY} r={4.5} />
+              </g>
+              <text class="hk-mm3d-fov-caption" x={GIZMO_FOV_TEXT_X} y={GIZMO_FOV_CAPTION_Y}>
+                {t("hikari::minimap3d.fovShort", "FOV")}
+              </text>
+              <text class="hk-mm3d-fov-value" x={GIZMO_FOV_TEXT_X} y={GIZMO_FOV_VALUE_Y}>
+                {fovShown}°
+              </text>
+            </svg>
           </div>
         </div>
       );
@@ -1064,16 +1182,19 @@ export default defineComponent({
             >
               {gizmo ? <RotateCw size={12} /> : <ZoomIn size={12} />}
             </button>
-            <button
-              class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
-              type="button"
-              onClick={resetView}
-              disabled={gizmo && !canSteer}
-              aria-label={t("hikari::board3d.resetView", "Reset view")}
-              title={t("hikari::board3d.resetView", "Reset view")}
-            >
-              {gizmo ? <Focus size={12} /> : <RotateCcw size={11} />}
-            </button>
+            {gizmo ? (
+              <span class="hk-mm-zoom-btn hk-mm-zoom-reset-btn hk-mm-slot-placeholder" aria-hidden="true" />
+            ) : (
+              <button
+                class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
+                type="button"
+                onClick={resetView}
+                aria-label={t("hikari::board3d.resetView", "Reset view")}
+                title={t("hikari::board3d.resetView", "Reset view")}
+              >
+                <RotateCcw size={11} />
+              </button>
+            )}
             <button
               class="hk-mm-zoom-btn hk-mm-mode-btn"
               type="button"

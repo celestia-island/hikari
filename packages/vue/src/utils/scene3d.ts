@@ -273,10 +273,15 @@ export const GIZMO_AXES: readonly Vec3[] = [
   [0, 0, 1],
 ];
 
-/** The ball's geometry in SVG user units (its viewBox is ±55): the outer
- *  ring is the roll track, the inner circle the ball outline. */
-export const GIZMO_OUTER_RADIUS = 50;
-export const GIZMO_BALL_RADIUS = 38;
+/** The ball's geometry in SVG user units. The whole controller keeps the
+ *  map canvas' 160×110 footprint; the ball itself is inset at (52, 55), so
+ *  its roll ring has breathing room on every side. */
+export const GIZMO_VIEWBOX_WIDTH = 160;
+export const GIZMO_VIEWBOX_HEIGHT = 110;
+export const GIZMO_CENTER_X = 52;
+export const GIZMO_CENTER_Y = 55;
+export const GIZMO_OUTER_RADIUS = 44;
+export const GIZMO_BALL_RADIUS = 33;
 
 /** Press-to-hit radius around a handle centre (disc + slop), and the
  *  half-width of the roll ring's grab zone — both in user units. */
@@ -294,9 +299,19 @@ export const GIZMO_ROLL_STEP_DEG = 15;
 export const GIZMO_ROLL_MIN_DEG = -180;
 export const GIZMO_ROLL_MAX_DEG = 180;
 
-/** The field-of-view ladder (degrees, vertical). */
+/** The field-of-view ladder and the right-hand arc it rides. Angles are
+ *  clockwise from twelve o'clock: 30° is the upper (wide-lens) end, 150°
+ *  the lower (narrow-lens) end. */
 export const GIZMO_FOV_MIN_DEG = 10;
 export const GIZMO_FOV_MAX_DEG = 120;
+export const GIZMO_FOV_ARC_RADIUS = 52;
+export const GIZMO_FOV_HIT_INNER_RADIUS = 50;
+export const GIZMO_FOV_HIT_OUTER_RADIUS = 60;
+export const GIZMO_FOV_ARC_START_DEG = 30;
+export const GIZMO_FOV_ARC_END_DEG = 150;
+export const GIZMO_FOV_TEXT_X = 132;
+export const GIZMO_FOV_CAPTION_Y = 30;
+export const GIZMO_FOV_VALUE_Y = 84;
 
 /** The hair that keeps a pole view off OrbitControls' exact pole — the
  *  same trick as the board's topdown preset (`ct.z + 0.001`). */
@@ -590,31 +605,115 @@ export function clampGizmoFov(deg: number, fallback: number): number {
   return Math.min(GIZMO_FOV_MAX_DEG, Math.max(GIZMO_FOV_MIN_DEG, deg));
 }
 
+/** A point on the FOV arc relative to the ball's centre. Fraction 0 is the
+ *  lower, narrow-lens end; fraction 1 is the upper, wide-lens end. */
+export function gizmoFovArcPoint(fraction: number, radius = GIZMO_FOV_ARC_RADIUS): [number, number] {
+  const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  const deg = GIZMO_FOV_ARC_END_DEG - (GIZMO_FOV_ARC_END_DEG - GIZMO_FOV_ARC_START_DEG) * f;
+  const angle = (deg * Math.PI) / 180;
+  return [radius * Math.sin(angle), -radius * Math.cos(angle)];
+}
+
+function gizmoArcNumber(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded === 0 ? 0 : rounded;
+}
+
+/** SVG path from the narrow-lens end to `fraction`. An empty path at zero
+ *  keeps the fill from painting a round dot at the ladder's floor. */
+export function gizmoFovArcPath(fraction: number): string {
+  const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  if (f <= 0) return "";
+  const [x0, y0] = gizmoFovArcPoint(0);
+  const [x1, y1] = gizmoFovArcPoint(f);
+  const r = GIZMO_FOV_ARC_RADIUS;
+  return `M ${gizmoArcNumber(x0)} ${gizmoArcNumber(y0)} A ${r} ${r} 0 0 0 ${gizmoArcNumber(x1)} ${gizmoArcNumber(y1)}`;
+}
+
+/** A filled annular sector for the arc's pointer target. Its inner edge is
+ *  outside the roll ring's grab band; only the visible rail is concentric. */
+export function gizmoFovArcHitPath(): string {
+  const inner = GIZMO_FOV_HIT_INNER_RADIUS;
+  const outer = GIZMO_FOV_HIT_OUTER_RADIUS;
+  const [ox0, oy0] = gizmoFovArcPoint(0, outer);
+  const [ox1, oy1] = gizmoFovArcPoint(1, outer);
+  const [ix0, iy0] = gizmoFovArcPoint(0, inner);
+  const [ix1, iy1] = gizmoFovArcPoint(1, inner);
+  return [
+    `M ${gizmoArcNumber(ox0)} ${gizmoArcNumber(oy0)}`,
+    `A ${outer} ${outer} 0 0 0 ${gizmoArcNumber(ox1)} ${gizmoArcNumber(oy1)}`,
+    `L ${gizmoArcNumber(ix1)} ${gizmoArcNumber(iy1)}`,
+    `A ${inner} ${inner} 0 0 1 ${gizmoArcNumber(ix0)} ${gizmoArcNumber(iy0)}`,
+    "Z",
+  ].join(" ");
+}
+
+/** Resolve a pointer in ball-centred units to a whole-degree lens. Outside
+ *  the arc the nearest endpoint wins; the centre itself is undefined and
+ *  leaves the current value alone. */
+export function gizmoFovFromPoint(x: number, y: number, current: number): number {
+  const fallback = clampGizmoFov(current, GIZMO_FOV_MIN_DEG);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.hypot(x, y) < 1e-6) return fallback;
+  const measured = (Math.atan2(x, -y) * 180) / Math.PI;
+  const angle =
+    measured < GIZMO_FOV_ARC_START_DEG
+      ? measured < -90
+        ? GIZMO_FOV_ARC_END_DEG
+        : GIZMO_FOV_ARC_START_DEG
+      : Math.min(GIZMO_FOV_ARC_END_DEG, measured);
+  const fraction =
+    (GIZMO_FOV_ARC_END_DEG - angle) / (GIZMO_FOV_ARC_END_DEG - GIZMO_FOV_ARC_START_DEG);
+  return Math.round(GIZMO_FOV_MIN_DEG + fraction * (GIZMO_FOV_MAX_DEG - GIZMO_FOV_MIN_DEG));
+}
+
+/** The linear slider's keyboard contract, unchanged on the arc. */
+export function gizmoFovKeyValue(current: number, key: string): number | null {
+  const value = clampGizmoFov(current, GIZMO_FOV_MIN_DEG);
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowUp":
+      return clampGizmoFov(value + 1, GIZMO_FOV_MIN_DEG);
+    case "ArrowLeft":
+    case "ArrowDown":
+      return clampGizmoFov(value - 1, GIZMO_FOV_MIN_DEG);
+    case "PageUp":
+      return clampGizmoFov(value + 4, GIZMO_FOV_MIN_DEG);
+    case "PageDown":
+      return clampGizmoFov(value - 4, GIZMO_FOV_MIN_DEG);
+    case "Home":
+      return GIZMO_FOV_MIN_DEG;
+    case "End":
+      return GIZMO_FOV_MAX_DEG;
+    default:
+      return null;
+  }
+}
+
 /** A ball-space point (x right, y up, radius 1) in SVG user units:
  *  (x, −y) scaled by `radius`. */
 export function gizmoSvgPoint(x: number, y: number, radius: number): [number, number] {
   return [x * radius, -y * radius];
 }
 
-/** A pointer position in BALL units: the origin at the ball's centre, x
- *  right and y DOWN, one unit = one SVG user unit — so the hit test reads
- *  the same at any rendered size. `rect` is the ball's own client rect. */
+/** A pointer position relative to the ball's centre, in SVG user units.
+ *  `preserveAspectRatio="xMidYMid meet"` is inverted explicitly, including
+ *  any letterboxing when a host changes the card's aspect ratio. */
 export function gizmoBallPoint(
   clientX: number,
   clientY: number,
-  rect: { left: number; top: number; width: number },
+  rect: { left: number; top: number; width: number; height: number },
 ): { x: number; y: number } {
-  // A zero-width rect (hidden, unmeasured) maps 1:1 rather than dividing
-  // by zero.
-  const unit = rect.width > 0 ? GIZMO_VIEWBOX / rect.width : 1;
+  const scale =
+    rect.width > 0 && rect.height > 0
+      ? Math.min(rect.width / GIZMO_VIEWBOX_WIDTH, rect.height / GIZMO_VIEWBOX_HEIGHT)
+      : 1;
+  const left = rect.left + (rect.width - GIZMO_VIEWBOX_WIDTH * scale) / 2;
+  const top = rect.top + (rect.height - GIZMO_VIEWBOX_HEIGHT * scale) / 2;
   return {
-    x: (clientX - rect.left) * unit - GIZMO_VIEWBOX / 2,
-    y: (clientY - rect.top) * unit - GIZMO_VIEWBOX / 2,
+    x: (clientX - left) / scale - GIZMO_CENTER_X,
+    y: (clientY - top) / scale - GIZMO_CENTER_Y,
   };
 }
-
-/** The ball's viewBox: ±55, centred on the origin. */
-export const GIZMO_VIEWBOX = 110;
 
 /** A ball drag as OrbitControls' own canvas formula — `2π · delta /
  *  clientHeight` — with the full sweep normalised to GIZMO_ORBIT_PX: the

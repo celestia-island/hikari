@@ -288,7 +288,7 @@ pub fn Crossfade(props: CrossfadeProps) -> Element {
             .attr("data-crossfade-key", previous_key.clone())
             .attr("inert", "")
             .attr("aria-hidden", "true")
-            .key(&format!("{previous_key}:leave"))
+            .key(format!("{previous_key}:leave"))
             .child(props.previous.clone().unwrap_or_else(empty_vnode));
         root = root.child(VNode::Element(Box::new(ghost)));
     }

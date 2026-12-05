@@ -12,7 +12,6 @@ Rust/WASM (네이티브 런타임은 Tairitsu 프레임워크 기반).
 
 ## Components
 
-- [Button](components/layer1/button.md) · [Avatar](components/layer1/avatar.md) · [Tag](components/layer1/tag.md)
-- [Input](components/layer1/input.md) · [Switch](components/layer1/switch.md) · [Search](components/layer1/search.md)
-- [Table](components/layer2/table.md) · [Tree](components/layer2/tree.md) · [Timeline](components/layer2/timeline.md)
-- [Editor](components/layer3/editor.md) · [Media](components/layer3/media.md)
+- [Button 버튼](components/button.md) · [Avatar 아바타](components/avatar.md) · [Tag 태그](components/tag.md)
+- [Input 입력 필드](components/input.md) · [Switch 스위치](components/switch.md) · [Search 검색](components/search.md)
+- [Table 테이블](components/table.md) · [Tree 트리](components/tree.md) · [Timeline 타임라인](components/timeline.md)

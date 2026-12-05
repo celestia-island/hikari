@@ -12,7 +12,6 @@ Rust/WASM（原生运行时基于 Tairitsu 框架构建）。
 
 ## Components
 
-- [Button](components/layer1/button.md) · [Avatar](components/layer1/avatar.md) · [Tag](components/layer1/tag.md)
-- [Input](components/layer1/input.md) · [Switch](components/layer1/switch.md) · [Search](components/layer1/search.md)
-- [Table](components/layer2/table.md) · [Tree](components/layer2/tree.md) · [Timeline](components/layer2/timeline.md)
-- [Editor](components/layer3/editor.md) · [Media](components/layer3/media.md)
+- [Button 按钮](components/button.md) · [Avatar 头像](components/avatar.md) · [Tag 标签](components/tag.md)
+- [Input 输入框](components/input.md) · [Switch 开关](components/switch.md) · [Search 搜索](components/search.md)
+- [Table 表格](components/table.md) · [Tree 树形](components/tree.md) · [Timeline 时间线](components/timeline.md)

@@ -22,8 +22,6 @@
 # Система
 - [Обзор](./system/overview.md)
 - [Анимация](./system/animation.md)
-- [CSS](./system/css.md)
-- [I18n](./system/i18n.md)
 - [Иконки](./system/icons.md)
 - [Палитра](./system/palette.md)
 - [Темы](./system/theme.md)
@@ -350,20 +348,6 @@
 - [StatusBar Строка состояния](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [Компоненты отображения](./components/layer1/display.md)
-- [Пусто](./components/layer1/empty.md)
-- [Компоненты обратной связи](./components/layer1/feedback.md)
-- [Компоненты форм](./components/layer1/form.md)
-- [Каскадер](./components/layer2/cascader.md)
-- [Компоненты данных](./components/layer2/data.md)
-- [Компоненты обратной связи](./components/layer2/feedback.md)
-- [Компоненты формы](./components/layer2/form.md)
-- [Компоненты навигации](./components/layer2/navigation.md)
-- [QR-код](./components/layer2/qrcode.md)
-- [Трансфер](./components/layer2/transfer.md)
-- [Компоненты редакторов](./components/layer3/editor.md)
 - [Режимы входа](./components/layer3/login-modes.md)
-- [Медиа компоненты](./components/layer3/media.md)
-- [Компоненты визуализации](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

@@ -12,7 +12,6 @@ Vue 3 et Rust/WASM (le runtime natif repose sur le framework Tairitsu).
 
 ## Components
 
-- [Button](components/layer1/button.md) · [Avatar](components/layer1/avatar.md) · [Tag](components/layer1/tag.md)
-- [Input](components/layer1/input.md) · [Switch](components/layer1/switch.md) · [Search](components/layer1/search.md)
-- [Table](components/layer2/table.md) · [Tree](components/layer2/tree.md) · [Timeline](components/layer2/timeline.md)
-- [Editor](components/layer3/editor.md) · [Media](components/layer3/media.md)
+- [Button Bouton](components/button.md) · [Avatar Avatar](components/avatar.md) · [Tag Étiquette](components/tag.md)
+- [Input Champ de saisie](components/input.md) · [Switch Interrupteur](components/switch.md) · [Search Recherche](components/search.md)
+- [Table Tableau](components/table.md) · [Tree Arborescence](components/tree.md) · [Timeline Chronologie](components/timeline.md)

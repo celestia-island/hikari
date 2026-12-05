@@ -170,7 +170,7 @@ AnimationBuilder::new(&elements)
 
 ## コントリビュート
 
-コントリビュートは大歓迎です！詳細は [CONTRIBUTING.md](../../en/guides/CONTRIBUTING.md) をお読みください。
+コントリビュートは大歓迎です！詳細は [CONTRIBUTING.md](../../guides/CONTRIBUTING.md) をお読みください。
 
 ## ライセンス
 

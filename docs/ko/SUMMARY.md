@@ -22,8 +22,6 @@
 # 시스템
 - [개요](./system/overview.md)
 - [애니메이션](./system/animation.md)
-- [CSS](./system/css.md)
-- [I18n](./system/i18n.md)
 - [아이콘](./system/icons.md)
 - [팔레트](./system/palette.md)
 - [테마](./system/theme.md)
@@ -350,20 +348,6 @@
 - [StatusBar 상태 바](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [Display 컴포넌트](./components/layer1/display.md)
-- [Empty](./components/layer1/empty.md)
-- [Feedback 컴포넌트](./components/layer1/feedback.md)
-- [폼 컴포넌트](./components/layer1/form.md)
-- [Cascader](./components/layer2/cascader.md)
-- [Data 컴포넌트](./components/layer2/data.md)
-- [Feedback 컴포넌트](./components/layer2/feedback.md)
-- [Form 컴포넌트](./components/layer2/form.md)
-- [Navigation 컴포넌트](./components/layer2/navigation.md)
-- [QRCode](./components/layer2/qrcode.md)
-- [Transfer](./components/layer2/transfer.md)
-- [에디터 컴포넌트](./components/layer3/editor.md)
 - [로그인 모드](./components/layer3/login-modes.md)
-- [Media 컴포넌트](./components/layer3/media.md)
-- [Visualization 컴포넌트](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

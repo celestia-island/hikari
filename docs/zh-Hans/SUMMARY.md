@@ -23,8 +23,6 @@
 # 系统
 - [概览](./system/overview.md)
 - [动画](./system/animation.md)
-- [CSS](./system/css.md)
-- [I18n](./system/i18n.md)
 - [图标](./system/icons.md)
 - [调色板](./system/palette.md)
 - [主题](./system/theme.md)
@@ -351,20 +349,6 @@
 - [StatusBar 状态栏](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
-- [Display 展示组件](./components/layer1/display.md)
-- [Empty 空状态](./components/layer1/empty.md)
-- [Feedback 反馈组件](./components/layer1/feedback.md)
-- [Form 表单组件](./components/layer1/form.md)
-- [Cascader 级联选择](./components/layer2/cascader.md)
-- [Data 数据组件](./components/layer2/data.md)
-- [Feedback 反馈组件](./components/layer2/feedback.md)
-- [Form 表单组件](./components/layer2/form.md)
-- [Navigation 导航组件](./components/layer2/navigation.md)
-- [QRCode 二维码](./components/layer2/qrcode.md)
-- [Transfer 穿梭框](./components/layer2/transfer.md)
-- [Editor 编辑器组件](./components/layer3/editor.md)
 - [登录模式](./components/layer3/login-modes.md)
-- [Media 媒体组件](./components/layer3/media.md)
-- [Visualization 可视化组件](./components/layer3/visualization.md)
 
 <!-- component-nav:end -->

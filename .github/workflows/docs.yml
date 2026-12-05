@@ -33,12 +33,14 @@ jobs:
       #   - the same-day pickup pin for the hikari release that carries the
       #     back-guard fix (hikari #1756) — without it a render of this site
       #     leaks until the process dies (lagrange #238).
-      # Bump the ref with every lagrange change the deployed site should
-      # get; it must be a full SHA on lagrange master.
+      # The raw-SHA era is over: every one of those fixes is inside the
+      # released tag now, so the pin goes back to a tag literal like the
+      # other lanes' (v0.3.44 contains 79bd71a and 702204e — verified by
+      # `git merge-base --is-ancestor` when the pin was cut).
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: 79bd71a95fca14ad6543ccee9e84222b8b47278b
+          ref: v0.3.44
           path: lagrange
 
       - uses: pnpm/action-setup@v4

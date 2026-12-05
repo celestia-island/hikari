@@ -412,10 +412,23 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       // declaration list is never mistaken for `position:` + space
       // (review finding: the earlier `;\s*` separator consumed the
       // space and reddened on the docked shape itself).
-      const ANCHORED_COORD = /(?:^|;)\s*(?:top|left|bottom|right)\s*:\s*-?\d+(\.\d+)?px/;
+      const COORD = /(?:^|;)\s*(?:top|left|bottom|right)\s*:\s*(-?\d+(?:\.\d+)?)px/g;
       const NON_FIXED_POSITION = /(?:^|;)\s*position\s*:\s*(?!fixed)/;
+      /** A computed off-origin coordinate. The docked sheet legitimately
+       *  carries `left: 0px` / `right: 0px`, so a bare px match would
+       *  flag the docked shape itself — the value, not the unit, is the
+       *  signal (reviewed: a filter that matched any px reddened on
+       *  clean runs). Non-zero is what only a reposition can produce. */
+      function offOrigin(style: string): boolean {
+        COORD.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = COORD.exec(style)) !== null) {
+          if (Number.parseFloat(m[1]) !== 0) return true;
+        }
+        return false;
+      }
       const leaked = styleHistory.filter(
-        (style) => ANCHORED_COORD.test(style) || NON_FIXED_POSITION.test(style),
+        (style) => offOrigin(style) || NON_FIXED_POSITION.test(style),
       );
       expect(leaked).toEqual([]);
 

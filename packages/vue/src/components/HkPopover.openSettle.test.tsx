@@ -117,8 +117,10 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
       // `left` or `top` moves the emulated row and stamps a FLIP — not
       // just the horizontal one the video happens to show. Scope, in
       // the honest form: the emulation reads `left` and `top` only, so
-      // a divergence confined to `bottom`/`right` (the `top`/`right`
-      // placement arms, which reach no test at all) is invisible here.
+      // a divergence confined to `bottom`/`right` is invisible here:
+      // `bottom` is emitted by the `top` placement arm and `right` by
+      // the `left` one (HkPopover.tsx:479-487), and neither arm reaches
+      // any test at all.
       // And the derivation is POSITION-GATED the way a real browser
       // is: left/top do not apply to a static box, so a host that lost
       // `position: fixed` parks the row at the unpositioned flow spot
@@ -299,7 +301,12 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
     // left on the host, and that value is preserved as the pre-write
     // `oldValue` even though the confirming patch repairs it
     // (mutation-checked; wiring ALONE, guard kept, is harmless and
-    // green — the pair is the dangerous shape).
+    // green — the pair is the dangerous shape). Its non-vacuity rests
+    // on the pre-write history and the settled-value assertions above,
+    // not on intercepting the write itself. Known boundary: the rig's
+    // viewport and rects match the anchored emulation, so a host move
+    // repaired within the SAME task is invisible — the pin sees leaks
+    // that survive into a later mutation delivery.
     window.innerWidth = 375;
     window.innerHeight = 700;
     window.dispatchEvent(new Event("resize"));

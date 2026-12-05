@@ -147,17 +147,20 @@ const DYNAMIC_KEY_FAMILIES: Record<string, string> = {
  *  agree with whatever the table says, including a table that lost a code.
  *
  *  Two guards keep the copy honest, and each names the two cases it covers
- *  (measured). MUT: oauth-audit-suffix-omitted reds the mapped literal below;
- *  MUT: oauth-audit-suffix-stray reds the annotation here; MUT:
- *  oauth-audit-list-only reds the run-time case at the bottom of this file.
+ *  (measured). Each case carries its own MUT id:
  *
- *  - the annotation here: a suffix the code table does not know is TS2322,
- *    named;
+ *  - the type ANNOTATION here (`: readonly (OAuthErrorCode | "unknown")[]`),
+ *    under MUT: oauth-audit-suffix-stray: a suffix the code table does not
+ *    know is TS2322 and names it. The annotation, not `satisfies`, is what
+ *    makes the guard bite — `satisfies` on an `as const` list reports nothing,
+ *    for a stray or a deleted entry alike (probe result: `vue-tsc --noEmit`
+ *    exit 0 on both variants);
  *  - the mapped literal below, built by hand from the same 38 strings: a
  *    code missing from BOTH copies is TS2741, named. Delete a suffix here
- *    only and the compiler stays silent (both copies then lack it; a literal
+ *    only and the COMPILER stays silent (both copies then lack it; a literal
  *    cannot be closed over its own contents at compile time) — the run-time
- *    case below is that fixed point, and it names the omission. */
+ *    case below is that fixed point, and it names the omission (MUT
+ *    oauth-audit-list-only). */
 const OAUTH_AUDIT_SUFFIXES: readonly (OAuthErrorCode | "unknown")[] = [
   "invalid_request",
   "unauthorized_client",
@@ -243,22 +246,25 @@ const CONSTRUCTED_FAMILY_KEYS: Record<string, string[]> = {
  *  cannot see it at all (a green suite with a shorter list is this file's
  *  original blind spot). MUT: oauth-audit-suffix-omitted.
  *
- *  Why the same strings therefore appear twice: a mapped type needs a literal
- *  to measure, and a TypeScript program cannot close a literal over its own
- *  contents at compile time — an `as const` list's element type is inferred
- *  at the END of the file, so any mapped type in this file that mentions the
- *  list would be inferred FROM that list instead of checking it (measured:
- *  deleting an entry then typechecks clean). The duplication is the price of
- *  a compile-time check, and the run-time case below pins the two copies to
- *  each other.
+ *  Why the same strings appear twice, measured shape by shape: `satisfies`
+ *  on an array only checks MEMBERSHIP, so a missing entry is silent; a
+ *  mapped-type literal is the only shape here that pins completeness. But a
+ *  mapped object needs a literal to measure, and a VALUE-DERIVED table
+ *  (`Object.fromEntries(...) as { [K in Code]: 0 }`) pins neither direction —
+ *  deriving the table from the list makes a deleted entry invisible (measured:
+ *  still typechecks clean). So one literal is the list, the other is the
+ *  mapped object, and the run-time case below pins the two copies to each
+ *  other (MUT: oauth-audit-suffix-list-only is the disagreement it catches;
+ *  MUT: oauth-audit-suffix-omitted is the delete-this-literal case).
  *
  *  The values are never read, only the key set; `0` keeps the literal inert.
  *  No `// eslint-disable` on the unused binding: hikari ships no eslint
  *  config, so such a directive would suppress nothing.
  *
  *  MUT: oauth-audit-suffix-omitted (delete "link_failed" from this literal)
- *  reds `vue-tsc` with TS2741 naming link_failed; deleting it from both
- *  copies stays green here and reds the run-time case by name. */
+ *  reds `vue-tsc` with TS2741 naming link_failed; that row also reds the
+ *  run-time case, since the copies then disagree. MUT: oauth-audit-suffix-
+ *  both (delete it from both copies) reds the run-time size assertion. */
 const OAUTH_AUDIT_SUFFIX_TABLE: { readonly [K in OAuthErrorCode | "unknown"]: 0 } = {
   invalid_request: 0,
   unauthorized_client: 0,

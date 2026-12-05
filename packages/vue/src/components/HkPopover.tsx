@@ -499,6 +499,34 @@ export default defineComponent({
       }
 
       coords.value = c;
+      // ── Synchronous host write (the open-settle direct write) ────────
+      // The reactive patch that carries these coords lands in a LATER
+      // flush. Between the mounting patch (which positions the host at
+      // computeInitialCoords's provisional — for `align: end` that is
+      // the ANCHOR'S EDGE, because the unmounted panel measures 0 wide)
+      // and that patch, any HkListTransition inside the slot measures
+      // its rows across the host's move: TransitionGroup's render
+      // closure records the row at the provisional spot, the patch
+      // lands the final spot, and the group's onUpdated reads the pair
+      // as a FLIP move — the notification bell's rows flew in sideways
+      // from the anchor's edge on every open (chest, 2026-12-06 user
+      // video; dx = anchor.right − final.left, transform-only 0.3s —
+      // exactly what the recording shows). Writing the same values into
+      // the host NOW, synchronously in this same task (microtasks drain
+      // before the browser paints or any later render can measure),
+      // makes every later measurement and the confirming reactive patch
+      // agree — the provisional position never survives past this
+      // statement. Values must byte-match the reactive binding
+      // (anchoredHostStyle) or the confirming patch would move the
+      // panel again. Sheet panels ignore coords reactively; never write
+      // over their flush-docked layout here.
+      const host = panelHostRef.value;
+      if (host && activeBranch.value === "anchored") {
+        const style = anchoredHostStyle(ancestorZoom(host), c);
+        for (const [key, value] of Object.entries(style)) {
+          (host.style as unknown as Record<string, string>)[key] = String(value);
+        }
+      }
       observePanel();
     }
 
@@ -691,6 +719,27 @@ export default defineComponent({
     const backdropZ = computed(() => (handle.value?.zIndex ?? 0));
     const panelZ = computed(() => (handle.value?.zIndex ?? 0) + 1);
 
+    /** The anchored host style for one coords snapshot — the single
+     *  formatting that BOTH the reactive style binding and the
+     *  synchronous direct write in computePosition speak. They must
+     *  produce IDENTICAL values: the direct write exists so the panel
+     *  never sits at the provisional coords any longer than one task
+     *  (see computePosition), and if the confirming reactive patch
+     *  disagreed by a byte it would MOVE the panel again — measurable
+     *  by any HkListTransition inside the slot and painted as a jump. */
+    function anchoredHostStyle(z: number, c: typeof coords.value) {
+      const localPx = (v: number) => `${v / z}px`;
+      return {
+        ...(c.top != null ? { top: localPx(c.top) } : {}),
+        ...(c.left != null ? { left: localPx(c.left) } : {}),
+        ...(c.bottom != null ? { bottom: localPx(c.bottom) } : {}),
+        ...(c.right != null ? { right: localPx(c.right) } : {}),
+        position: "fixed" as const,
+        pointerEvents: "auto" as const,
+        zIndex: panelZ.value,
+      };
+    }
+
     const panelStyle = computed(() => {
       if (activeBranch.value === "sheet") {
         // Bottom sheet: sits flush on the viewport bottom edge (the
@@ -723,18 +772,10 @@ export default defineComponent({
       // none. Known limit: nothing observes a root-zoom change while the
       // popover is open (resize/RO/reopen all recompute) — transient
       // surfaces reopen correct, so no zoom watcher is wired.
-      const z = ancestorZoom(panelHostRef.value ?? document.body);
-      const c = coords.value;
-      const localPx = (v: number) => `${v / z}px`;
-      return {
-        ...(c.top != null ? { top: localPx(c.top) } : {}),
-        ...(c.left != null ? { left: localPx(c.left) } : {}),
-        ...(c.bottom != null ? { bottom: localPx(c.bottom) } : {}),
-        ...(c.right != null ? { right: localPx(c.right) } : {}),
-        position: "fixed" as const,
-        pointerEvents: "auto" as const,
-        zIndex: panelZ.value,
-      };
+      return anchoredHostStyle(
+        ancestorZoom(panelHostRef.value ?? document.body),
+        coords.value,
+      );
     });
 
     return () => {

@@ -28,10 +28,13 @@
  * geometry its rows present to TransitionGroup (a keyed row in a
  * move-enabled group inside the popover slot), which is the whole
  * interface the defect runs through. With the fix, the group never
- * sees the host move — no move class is ever stamped. With the direct
- * write rolled back, the group measures the provisional→final delta
- * and stamps the row with the move class (which lingers here, since
- * happy-dom never fires transitionend) — the test goes red.
+ * sees the host move — no move class is ever stamped and no translation
+ * is ever applied to the row. With the direct write rolled back, the
+ * group measures the provisional→final delta and applies a translation
+ * to the row. The pin watches that transform WRITE, not the move
+ * class: a later FLIP cycle's `callPendingCbs` clears the class, and
+ * happy-dom never fires transitionend, so only the write is a reliable
+ * observable — the test goes red.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
@@ -119,8 +122,8 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
       // the honest form: the emulation reads `left` and `top` only, so
       // a divergence confined to `bottom`/`right` is invisible here:
       // `bottom` is emitted by the `top` placement arm and `right` by
-      // the `left` one (HkPopover.tsx:479-487), and neither arm reaches
-      // any test at all.
+      // the `left` one (the emit block at HkPopover.tsx:468-481), and
+      // neither arm reaches any test at all.
       // And the derivation is POSITION-GATED the way a real browser
       // is: left/top do not apply to a static box, so a host that lost
       // `position: fixed` parks the row at the unpositioned flow spot

@@ -88,7 +88,7 @@ Una columna de Vue es `{ key, title }` más siete campos opcionales (la tabla de
 
 | `copyable` | `false` saca esta columna de la capa de clic para copiar (columnas solo de controles, vistas previas editables) |
 
-| `singleLine` | las columnas de identidad/nombre ocupan UNA línea: lo que excede `width` se recorta con puntos suspensivos (el valor completo va en el title al pasar el ratón) en vez de partirse; combínala con `width`, que acota el recorte | El espejo de Rust también acepta una `width` de columna escrita como declaración completa (`"width:12rem"` — la grafía legacy del passthrough) y la normaliza al valor desnudo.
+| `singleLine` | las columnas de identidad/nombre ocupan UNA línea: lo que excede `width` se recorta con puntos suspensivos en vez de partirse — el title al pasar el ratón lleva siempre el valor completo (inofensivo cuando nada se recorta); combínala con `width`, que acota el recorte | El espejo de Rust también acepta una `width` de columna escrita como declaración completa (`"width:12rem"` — la grafía legacy del passthrough) y la normaliza al valor desnudo.
 
 | `minWidth` | suelo de una columna `singleLine` (`min-width` en su cabecera y sus celdas) para que los valores cortos mantengan la columna legible |
 

@@ -88,7 +88,7 @@ Une colonne Vue est `{ key, title }` plus sept champs facultatifs (le tableau ci
 
 | `copyable` | `false` exclut cette colonne de la couche cliquer-pour-copier (colonnes de contrôles seuls, aperçus modifiables) |
 
-| `singleLine` | les colonnes d'identité/nom tiennent sur UNE ligne — ce qui dépasse `width` est tronqué par des points de suspension (la valeur complète est dans le title au survol) au lieu de revenir à la ligne ; à associer à `width`, qui borne la troncature | Le miroir Rust accepte aussi une `width` de colonne écrite comme déclaration complète (`"width:12rem"` — l'orthographe legacy du passthrough) et la normalise en valeur nue.
+| `singleLine` | les colonnes d'identité/nom tiennent sur UNE ligne — ce qui dépasse `width` est tronqué par des points de suspension au lieu de revenir à la ligne — le title au survol porte toujours la valeur complète (sans effet quand rien ne tronque) ; à associer à `width`, qui borne la troncature | Le miroir Rust accepte aussi une `width` de colonne écrite comme déclaration complète (`"width:12rem"` — l'orthographe legacy du passthrough) et la normalise en valeur nue.
 
 | `minWidth` | plancher d'une colonne `singleLine` (`min-width` sur son en-tête et ses cellules) pour que des valeurs courtes gardent la colonne lisible |
 

@@ -1126,19 +1126,22 @@ export default defineComponent({
             // BARE text is the one case where the td surface
             // does copy and still stays unmarked: the slot owns
             // its own hints.
+            // ONE renderedText per cell (the copy predicate and the
+            // singleLine hover title share it).
+            const text = renderedText(value);
             const cellCopies =
               props.copyCells &&
               col.copyable !== false &&
               !isSlotCell &&
-              renderedText(value) !== "";
+              text !== "";
             // singleLine (2026-12-05 ruling): the td clips — nowrap +
             // hidden + ellipsis via the sheet class, bounded by the
             // column's `width` (max-width) with `minWidth` as the floor.
-            // The hover title carries the FULL value so a clipped name
-            // is still readable; the copy hint keeps priority (one
-            // title attribute, the affordance that owns the click wins).
+            // The hover title carries the FULL value (unconditional —
+            // harmless when nothing clips) so a clipped name is still
+            // readable; the copy hint keeps priority (one title
+            // attribute, the affordance that owns the click wins).
             const singleLine = Boolean(col.singleLine);
-            const text = renderedText(value);
             const singleLineTitle =
               singleLine && !isSlotCell && text !== "" ? text : undefined;
             return (

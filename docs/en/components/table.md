@@ -88,7 +88,7 @@ A Vue column is `{ key, title }` plus seven optional fields (the table below), a
 
 | `copyable` | `false` opts this column out of the click-to-copy layer (controls-only columns, editable previews) |
 
-| `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis (the full value rides the hover title) instead of wrapping; pair it with `width`, which bounds the clip | The Rust mirror also accepts a column `width` written as a full declaration (`"width:12rem"` — the legacy passthrough spelling) and normalizes it to the bare value.
+| `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis instead of wrapping — the hover title always carries the full value (harmless when nothing clips); pair it with `width`, which bounds the clip | The Rust mirror also accepts a column `width` written as a full declaration (`"width:12rem"` — the legacy passthrough spelling) and normalizes it to the bare value.
 
 | `minWidth` | floor for a `singleLine` column (`min-width` on its header and cells) so short values keep the column legible |
 

@@ -1787,11 +1787,25 @@ mod tests {
         // The absence is asserted per ELEMENT SLICE (a whole-document
         // negation would stay vacuously true the day any singleLine
         // column joins the fixture); the legacy passthrough's own
-        // verbatim spelling carries the mechanism.
+        // verbatim spelling carries the mechanism. Non-flag TDS stay
+        // styleless (the td path returns None), and the non-flag TH's
+        // style is EXACTLY the passthrough — the composed singleLine
+        // declarations (min-width et al) must never leak onto it (a
+        // `header_style`-applied-to-all mutation would otherwise
+        // survive the suite).
         for slice in ths(&html).into_iter().chain(tds(&html)) {
             assert!(!slice.contains("singleline"), "{slice}");
         }
-        assert!(html.contains("style=\"width:12rem\""), "{html}");
+        for cell in tds(&html) {
+            assert!(!cell.contains("style="), "{cell}");
+        }
+        let headers = ths(&html);
+        assert!(
+            headers[0].contains("style=\"width:12rem\""),
+            "{}",
+            headers[0]
+        );
+        assert!(!headers[0].contains("min-width"), "{}", headers[0]);
     }
 
     #[test]

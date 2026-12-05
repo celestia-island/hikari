@@ -1072,6 +1072,27 @@ describe("solar IP insight (the strategy dialog's readout)", () => {
     expect(mod.solarIpInsight.value?.source).toBe("new");
   });
 
+  it("a swap clears an already-stored insight synchronously", async () => {
+    // The generation gates stop RETIRED SCANS from writing; this pin is
+    // about a snapshot that was already ACCEPTED. Without the setter's
+    // clear, the stale snapshot would sit in its 10-minute TTL window and
+    // answer the next non-forced probe without ever touching the new
+    // registry — so this line is load-bearing on its own.
+    mod.setSolarIpLookupSources([IPAPI]);
+    vi.stubGlobal("fetch", lookupFetch());
+    await mod.probeSolarIpInsight();
+    expect(mod.solarIpInsight.value?.source).toBe("ipapi");
+    expect(mod.solarIpProbeState.value).toBe("ok");
+    expect(mod.solarIpInsightFresh()).toBe(true);
+
+    mod.setSolarIpLookupSources([{ ...IPAPI, id: "next", url: "https://next.test/self" }]);
+    // MUT: the swap must clear the stored snapshot synchronously — the TTL
+    // window must not answer for sources that no longer exist.
+    expect(mod.solarIpInsight.value).toBeNull();
+    expect(mod.solarIpProbeState.value).toBe("idle");
+    expect(mod.solarIpInsightFresh()).toBe(false);
+  });
+
   it("a failed scan settling after a swap does not brand the dialog as failed", async () => {
     // The dual-writer guard: the swap reset the probe state to "idle"; the
     // abandoned scan's failure must not overwrite that.

@@ -671,7 +671,13 @@ interface SolarIpScanOutcome {
  *  geo resolution and the dialog's insight probe): a probe and an apply's
  *  resolution racing each other issue ONE sequence of requests, and a
  *  failure propagates to every joiner. */
-let ipLookupInflight: Promise<SolarIpScanOutcome> | null = null;
+/** One settled scan, tagged with the registry generation it READ. */
+interface SolarIpScan {
+  outcome: SolarIpScanOutcome;
+  generation: number;
+}
+
+let ipLookupInflight: Promise<SolarIpScan> | null = null;
 
 /** GET one source with its own abort timeout. Throws on a transport
  *  error, an abort or a non-2xx response — the caller falls through to
@@ -699,7 +705,13 @@ async function fetchLookupSource(source: SolarIpLookupSource): Promise<unknown> 
  *  With an empty registry this resolves immediately with `{ null, null }`
  *  and issues no request — the zero-network promise of the "unconfigured"
  *  state. */
-async function scanIpLookupSources(): Promise<SolarIpScanOutcome> {
+async function scanIpLookupSources(): Promise<SolarIpScan> {
+  // The generation is captured HERE, travels with the outcome, and is the
+  // only generation its writes may be gated on: a caller that JOINS a scan
+  // started by someone else inherits that scan's era instead of stamping
+  // its own, so no interleaving of joins and swaps can land a retired
+  // registry's data through a freshly captured gate.
+  const generation = ipRegistryGeneration;
   const outcome: SolarIpScanOutcome = { insight: null, geo: null };
   for (const source of [...ipLookupSources]) {
     if (outcome.insight && outcome.geo) break;
@@ -715,10 +727,10 @@ async function scanIpLookupSources(): Promise<SolarIpScanOutcome> {
     }
     if (!outcome.geo && parsed.geo) outcome.geo = parsed.geo;
   }
-  return outcome;
+  return { outcome, generation };
 }
 
-function scanIpLookupSourcesShared(): Promise<SolarIpScanOutcome> {
+function scanIpLookupSourcesShared(): Promise<SolarIpScan> {
   if (ipLookupInflight) return ipLookupInflight;
   const scan = scanIpLookupSources();
   ipLookupInflight = scan;
@@ -762,24 +774,27 @@ export async function probeSolarIpInsight(force = false): Promise<void> {
     solarIpProbeState.value = "ok";
     return;
   }
-  // Ownership token for the probe slot: a scan that settles after a
-  // registry swap is discarded by the generation check, and must not
-  // clear an in-flight slot it no longer owns either.
-  const generation = ipRegistryGeneration;
+  // Slot-release token: the slot was created in this probe's era, and only
+  // a swap (which nulls it and starts a newer era) can take ownership away —
+  // a stale settle must not release a slot a newer probe re-armed. The DATA
+  // writes below use the SCAN's generation instead; see SolarIpScan.
+  const started = ipRegistryGeneration;
   const probe = (async () => {
     solarIpProbeState.value = "probing";
     try {
-      const { insight } = await scanIpLookupSourcesShared();
-      if (!insight) throw new Error("ip insight unavailable");
-      // The registry may have been swapped while the scan ran: a result
-      // from a retired generation is DROPPED whole — no insight, no state
-      // (the swap already reset it to "idle", and a newer probe may own
-      // the slot by now).
-      if (ipScanIsCurrent(generation)) storeIpInsight(insight);
-    } catch {
-      if (ipScanIsCurrent(generation)) solarIpProbeState.value = "failed";
+      const { outcome, generation } = await scanIpLookupSourcesShared();
+      // The registry may have been swapped while the scan ran: a scan from
+      // a retired generation is DROPPED whole — no insight, no state (the
+      // swap already reset it to "idle", and a newer probe may own the
+      // slot by now).
+      if (!ipScanIsCurrent(generation)) return;
+      if (!outcome.insight) {
+        solarIpProbeState.value = "failed";
+        return;
+      }
+      storeIpInsight(outcome.insight);
     } finally {
-      if (ipScanIsCurrent(generation)) ipProbeInflight = null;
+      if (ipScanIsCurrent(started)) ipProbeInflight = null;
     }
   })();
   ipProbeInflight = probe;
@@ -830,16 +845,18 @@ async function ipGeolocation(): Promise<GeoLocation> {
     // honoring the zero-network default.
     throw new Error("no ip lookup source configured");
   }
-  const generation = ipRegistryGeneration;
-  const { insight, geo } = await scanIpLookupSourcesShared();
-  // The same scan feeds the dialog's insight readout — record what the
-  // sources said even when no coordinate survived (a city-level insight
-  // is still valid display data for the readout). A retired generation
-  // writes NOTHING: its sources are gone and its data would also flip a
-  // probe's "probing" to "ok" behind the newer scan's back.
+  // No caller-side capture: the scan carries the generation it read, and
+  // joining a scan started by someone else inherits that scan's era — the
+  // retired data can never pass a freshly captured gate it was never
+  // gated on. The same scan feeds the dialog's insight readout — record
+  // what the sources said even when no coordinate survived (a city-level
+  // insight is still valid display data for the readout). A retired
+  // generation writes NOTHING: its sources are gone and its data would
+  // also flip a probe's "probing" to "ok" behind the newer scan's back.
+  const { outcome, generation } = await scanIpLookupSourcesShared();
   const current = ipScanIsCurrent(generation);
-  if (current && insight) storeIpInsight(insight);
-  if (current && geo) return geo;
+  if (current && outcome.insight) storeIpInsight(outcome.insight);
+  if (current && outcome.geo) return outcome.geo;
   throw new Error("ip geolocation unavailable");
 }
 

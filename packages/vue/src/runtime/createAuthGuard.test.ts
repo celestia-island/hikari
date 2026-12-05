@@ -127,13 +127,14 @@ describe("createAuthGuard identity hydration", () => {
   });
 });
 
-
 /** The face-split contract, upstreamed from the ERP adopter's fork: an
  *  authenticated visitor on a public route of one face belongs on the
  *  other face, a full-page hop must carry the return address across, and
  *  the raw `?redirect=` parameter is never trusted by the guard itself.
- *  MUT:guard-face-split — every case below reddens when the public-route
- *  branch loses the target/hook wiring. */
+ *  MUT:guard-face-split — the four wiring cases (the loop fix, the
+ *  return-address round-trip, the hop argument, the raw-parameter
+ *  refusal) redden when the public-route branch loses the target/hook
+ *  wiring; the remaining cases pin the surrounding contract. */
 describe("createAuthGuard face split", () => {
   const unsafeAddresses: Array<[string, unknown]> = [
     ["a protocol-relative address", "//evil.example/x"],

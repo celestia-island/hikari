@@ -44,11 +44,36 @@ export interface AuthGuardOptions {
     has: (perm: string) => boolean;
     hasAny: (perms: string[]) => boolean;
   } | undefined;
+  /**
+   * Face-split hook, called when an AUTHENTICATED visitor reaches a
+   * public route (login/setup). Resolve true when the browser was sent
+   * elsewhere (full-page hop — the guard cancels navigation); false
+   * renders the return target in-router as before. It receives the
+   * target the guard is about to send the visitor to, so a split
+   * deployment's hop can carry the return address along. Optional;
+   * omitted behaves exactly like the pre-split guard. Upstreamed from
+   * the ERP adopter's fork (the split face lives there by deployment).
+   */
+  onAuthenticatedPublicRoute?: (target: string) => Promise<boolean>;
+  /**
+   * Where an authenticated visitor on a public route is sent — the
+   * "you are already signed in, go back to what you were doing"
+   * address. Receives the route (its `query.redirect` is the login
+   * page's return parameter); return a validated same-origin path, or
+   * null/undefined for the home route. The guard does NOT trust the
+   * parameter itself: the host resolves it through its own validator,
+   * because a raw `?redirect=` can leave the origin or name the funnel.
+   * Optional; omitted keeps the historical home-route return.
+   */
+  publicRouteTarget?: (to: GuardRoute) => string | null | undefined;
 }
 
 interface GuardRoute {
   name?: string | symbol | null;
   fullPath?: string;
+  // Read by the host's `publicRouteTarget` resolver: the login page's
+  // `?redirect=` is where a signed-in visitor was sent from.
+  query?: Record<string, unknown>;
   meta?: Record<string, unknown>;
 }
 
@@ -121,7 +146,31 @@ export function createAuthGuard(router: GuardRouter, opts: AuthGuardOptions) {
     const publicRoutes = [opts.loginRoute, opts.setupRoute];
     if (opts.registerRoute) publicRoutes.push(opts.registerRoute);
     if (publicRoutes.includes(to.name as string) && auth.isAuthenticated) {
-      return "/";
+      // Face split: an authenticated visitor on a public route of the AUTH
+      // face belongs on the other face. A plain in-router `return "/"` would
+      // render the admin SPA on the auth origin, where every authed API call
+      // is 307'd cross-origin and browsers strip the Authorization header on
+      // cross-origin redirects — a guaranteed 401 → logout → /login →
+      // cookie hand-off → "/" loop. Give the host hook the chance to perform
+      // the full-page hop; when it declines (single-origin deployment,
+      // already on the target face, health hiccup) fall back to the in-router
+      // return target.
+      //
+      // The return address is decided BEFORE the hook runs, and handed to
+      // it: a signed-in visitor who lands on /login?redirect=<page> was sent
+      // away from that page by a 401, and "where they were" must survive
+      // both exits — the split hop carries it across, the in-router return
+      // renders it. Only the host's validated target is ever returned
+      // (never `to.query.redirect` read here): the parameter is
+      // attacker-craftable. No target → the home route.
+      const target = opts.publicRouteTarget?.(to) || null;
+      if (
+        opts.onAuthenticatedPublicRoute &&
+        (await opts.onAuthenticatedPublicRoute(target ?? "/"))
+      ) {
+        return false;
+      }
+      return target ?? "/";
     }
 
     if (auth.isAuthenticated && !auth.user) {

@@ -288,14 +288,14 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
     // the frame after mount, every write to a host style key is
     // intercepted, and the settle must produce zero of them. The
     // dangerous future combination — positioning wired into the sheet
-    // path with the guard dropped — is caught by the settled-value
-    // assertions below: the wired computePosition runs during the
-    // sheet arm's own nextTick (before this test's interception
-    // installs), lands a computed left on the host, and the settle
-    // observes `left: 40px` where the binding docks `0px`
-    // (mutation-checked; the interceptor arm additionally catches any
-    // post-mount restyle from OTHER sources — an explicit style write
-    // after mount goes red on the interceptor).
+    // path with the guard dropped — is caught by the observed style
+    // history below: the wired computePosition runs during the sheet
+    // arm's own nextTick, the unguarded write lands a computed left on
+    // the host, and that transient value is in the history even though
+    // the confirming patch repairs it (mutation-checked; wiring ALONE,
+    // guard kept, is harmless and green — the pair is the dangerous
+    // shape). Any restyle that leaves a trace, before or after the
+    // baseline, appears in the same history.
     window.innerWidth = 375;
     window.innerHeight = 700;
     window.dispatchEvent(new Event("resize"));
@@ -331,7 +331,37 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       });
       const app = createApp(Wrapper);
       mounts.push(app);
-      app.mount(container);
+      // ── Timing-agnostic style observation ─────────────────────────
+      // Attached to the teleport root BEFORE the mount, on the mutation
+      // record list, so it sees EVERY style write the surface makes —
+      // the mounting patch's own included. A comparison against a
+      // post-mount baseline alone is not enough: a leak that lands
+      // before the baseline is then overwritten by the confirming
+      // reactive patch, and the baseline ends up comparing the repaired
+      // state with itself (round-6 finding: the wired-positioning
+      // mutation ran green under exactly that shape). Sampling the
+      // whole history instead makes the check writer- and
+      // timing-agnostic — a transient anchored coordinate is caught
+      // even when a later patch repairs it.
+      const styleHistory: string[] = [];
+      const styleObserver = new MutationObserver((records) => {
+        for (const r of records) {
+          if (r.attributeName === "style") {
+            styleHistory.push((r.target as HTMLElement).getAttribute("style") ?? "");
+          }
+        }
+      });
+      styleObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["style"],
+        subtree: true,
+      });
+      try {
+        app.mount(container);
+      } catch (err) {
+        styleObserver.disconnect();
+        throw err;
+      }
 
       // The mounting patch applies the sheet binding's shape; from here
       // on the host's style attribute must not change again. This is a
@@ -339,22 +369,35 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       // an interception: `Object.defineProperty(host.style, …)` shadows
       // only the named-property accessor (it misses `setProperty` /
       // `cssText` writers and swallows same-name writes into the
-      // shadow), and a MutationObserver installed here is too late for
-      // a writer that ran in the SAME nextTick flush as the mounting
-      // patch — both shapes were caught by review as inert. Equality
-      // against the settled baseline is writer- and timing-agnostic:
-      // any write that leaves a trace (a computed coordinate, a
-      // different z-index, a cleared pointer-events) moves the
-      // attribute and goes red. Only a write restoring the identical
-      // value is invisible, and that is a no-op by definition.
+      // shadow), and a MutationObserver installed after the mounting
+      // patch is too late for a writer that runs in the sheet arm's own
+      // nextTick — both shapes were caught by review as inert. The
+      // observation above is installed BEFORE the mount for that
+      // reason; what remains is to separate the binding's own mounting
+      // writes from a leak.
       await nextTick();
       const panels = document.body.querySelectorAll<HTMLElement>(".hk-popover-panel");
       const host = panels[panels.length - 1]!.parentElement!;
       const settledStyle = host.getAttribute("style") ?? "";
 
       await settle();
+      styleObserver.disconnect();
 
       expect(host.getAttribute("style") ?? "").toBe(settledStyle);
+
+      // Every style write the host ever received must be one of the
+      // sheet binding's own mounting writes — i.e. the attribute never
+      // carried a computed anchored coordinate (`top`/`left`/`bottom`/
+      // `right` in px) and never carried a non-docked `position`. The
+      // binding appends keys incrementally as it patches, so the
+      // growing shapes are legitimate; a transient anchored value is
+      // not, even when a later patch repairs it.
+      const leaked = styleHistory.filter(
+        (style) =>
+          /(?:^|;\s*)(?:top|left|bottom|right):\s*-?\d+(\.\d+)?px/.test(style) ||
+          /(?:^|;\s*)position:\s*(?!fixed)/.test(style),
+      );
+      expect(leaked).toEqual([]);
 
       // The sheet binding's own docking keys, unchanged by anything
       // settle-shaped. (happy-dom's CSSOM drops the `bottom:
@@ -373,7 +416,14 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       expect(host.style.position).toBe("fixed");
       expect(host.style.bottom).toBe("");
       expect(host.style.pointerEvents).toBe("auto");
-      expect(Number(host.style.zIndex)).toBeLessThan(100);
+      // A stacking value the sheet family would never choose: below the
+      // page content (a negative z drops the panel behind the document)
+      // or above the overlay band. The binding stacks the sheet at the
+      // popup handle's z or above, so the pin brackets rather than
+      // upper-bounds it — an upper bound alone let `z-index: -1` through
+      // (round-6 calibration).
+      expect(Number(host.style.zIndex)).toBeGreaterThan(0);
+      expect(Number(host.style.zIndex)).toBeLessThan(1000);
     } finally {
       setViewportWidth(1200);
     }

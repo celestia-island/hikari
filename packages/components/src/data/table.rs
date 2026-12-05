@@ -1032,8 +1032,11 @@ pub fn Table(props: TableProps) -> Element {
                 // the sheet class; the hover title carries the FULL value so
                 // a clipped name stays readable. One title attribute — the
                 // copy affordance keeps priority, matching Vue.
+                // Vue titles `renderedText()` — the TRIMMED text (the
+                // trim() gate settles emptiness; the payload is trimmed
+                // to match, so a padded cell never hovertips padding).
                 let singleline_title = if column.single_line && !cell_text.trim().is_empty() {
-                    Some(cell_text.clone())
+                    Some(cell_text.trim().to_string())
                 } else {
                     None
                 };
@@ -1730,6 +1733,26 @@ mod tests {
             !html.contains("width:width:12rem") && !html.contains("max-width:width"),
             "{html}"
         );
+    }
+
+    #[test]
+    fn table_singleline_titles_the_trimmed_text_like_vue() {
+        // Vue's renderedText() trims; the Rust title payload trims to
+        // match — a padded cell hovertips the VALUE, never the padding.
+        let html = Table(TableProps {
+            columns: vec![
+                TableColumn::new("name", "Name")
+                    .single_line(true)
+                    .width("200px"),
+            ],
+            rows: vec![TableRow::new(vec!["  Ada  "]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        let cells = tds(&html);
+        assert!(cells[0].contains("title=\"Ada\""), "{}", cells[0]);
+        assert!(!cells[0].contains("title=\"  Ada  \""), "{}", cells[0]);
     }
 
     #[test]

@@ -6,6 +6,7 @@ import {
   ref,
   watch,
   type Component,
+  type CSSProperties,
   type PropType,
   type VNode,
   Transition,
@@ -1035,6 +1036,19 @@ export default defineComponent({
       recordGroupChoice(key, !wasExpanded);
     }
 
+    /** The ONE depth-indent grammar for expanded-sidebar rows: every row
+     *  one level deep or more — LEAF or GROUP TOGGLE alike — shifts its
+     *  start edge by a fixed step per level. Depth 0 renders no style so
+     *  the mixin's own padding stands. Sharing the formula is the point:
+     *  leaf rows and group toggles computed it separately once, and a
+     *  nested group toggle sat at its parent's left edge — a three-level
+     *  nav tree read as two levels (docs-shell field report, 2026-12-06). */
+    function sidebarDepthStyle(depth: number): CSSProperties | undefined {
+      return depth > 0
+        ? { paddingLeft: `calc(var(--space-12, 12px) + ${16 * depth}px)` }
+        : undefined;
+    }
+
     function renderSidebarRow(item: HkMenuItem, depth: number) {
       const active = item.key === props.activeKey;
       return (
@@ -1047,11 +1061,7 @@ export default defineComponent({
           data-checked={item.checked || undefined}
           data-danger={item.danger || undefined}
           data-disabled={item.disabled || undefined}
-          style={
-            depth > 0
-              ? { paddingLeft: `calc(var(--space-12, 12px) + ${16 * depth}px)` }
-              : undefined
-          }
+          style={sidebarDepthStyle(depth)}
           onClick={() => {
             if (item.disabled) return;
             emit("select", item.key, item);
@@ -1097,9 +1107,11 @@ export default defineComponent({
           <button
             type="button"
             class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
+            data-depth={depth || undefined}
             data-disabled={item.disabled || undefined}
             aria-expanded={expanded}
             aria-haspopup="true"
+            style={sidebarDepthStyle(depth)}
             onClick={() => {
               if (item.disabled) return;
               toggleGroup(item.key);

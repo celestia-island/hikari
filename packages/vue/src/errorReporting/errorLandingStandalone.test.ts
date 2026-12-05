@@ -461,6 +461,9 @@ describe("the check script itself is wired and honest", () => {
       /content="v1 [^"]+"/,
       'content="v1 0.0.1-drifted"',
     );
+    // The message rides expect(), which vitest accepts and DELIVERS on
+    // failure; toBe takes exactly one argument, so the chai-shaped form
+    // silently dropped it (MUT:error-landing-message).
     expect(drifted, "the drift edit must change the bytes").not.toBe(committed);
     try {
       writeFileSync(ARTIFACT_PATH, drifted);
@@ -477,6 +480,8 @@ describe("the check script itself is wired and honest", () => {
       // gutted comparison, proving this restore-and-assert pair has teeth.)
       writeFileSync(ARTIFACT_PATH, committed);
     }
+    // Same slot for the restore guard: the message CATCHES a stale
+    // artifact only if expect() carries it (MUT:error-landing-message).
     expect(committedArtifact(), "the artifact is restored").toBe(committed);
   });
 });

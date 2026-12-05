@@ -447,6 +447,9 @@ export const HkFaceShell = defineComponent({
       () => !mounted.value || viewportWidth.value >= props.mobileBreakpoint,
     );
     const sidebarOpen = ref(false);
+    /** The mobile drawer instance — reached for `abandonBackGuard()` when
+     *  a drawer row starts a navigation (see `navigateFromDrawer`). */
+    const drawerRef = ref<{ abandonBackGuard: () => void } | null>(null);
     // ── the header's CENTRE channel, read from the bar above ─────────
     // This shell provides NO bar of its own (whoever provides, provides
     // closest to the pages — see the component doc), so the read is an
@@ -597,6 +600,23 @@ export const HkFaceShell = defineComponent({
 
     const closeSidebar = () => {
       sidebarOpen.value = false;
+    };
+
+    /** The drawer copy's `onNavigate`: a row INSIDE the drawer started an
+     *  async navigation. Abandon the drawer's back-guard rewind BEFORE the
+     *  navigation's swap unmounts the drawer — the guard's destroy()-time
+     *  `history.go(-n)` would otherwise fire mid-navigation and yank the
+     *  reader back onto the pre-drawer entry, silently discarding the row's
+     *  navigation (every mobile-drawer nav row tap on the docs site,
+     *  2026-12-05). Optional-called on the method too: a host whose drawer
+     *  stub does not expose the API (tests, older forks) still gets its
+     *  plain close. The abandoned markers turn inert in place; released by
+     *  the popstate cleanup if a later traversal ever lands on them.
+     *  Plain close flows (X / Escape / overlay / back gesture) keep the
+     *  default release() rewind. */
+    const navigateFromDrawer = () => {
+      drawerRef.value?.abandonBackGuard?.();
+      closeSidebar();
     };
 
     /** The content stage: the keyed crossfade when a face opts in, the
@@ -758,6 +778,7 @@ export const HkFaceShell = defineComponent({
 
           {!isDesktop.value && (
             <HkDrawer
+              ref={drawerRef}
               modelValue={sidebarOpen.value}
               onUpdate:modelValue={(v: boolean) => (sidebarOpen.value = v)}
               side="left"
@@ -785,9 +806,9 @@ export const HkFaceShell = defineComponent({
                   instead of leaving it hovering over the new page. */}
               {{
                 default: () =>
-                  slots.sidebar?.({ collapsed: false, onNavigate: closeSidebar, inDrawer: true }),
+                  slots.sidebar?.({ collapsed: false, onNavigate: navigateFromDrawer, inDrawer: true }),
                 footer: slots.userPanel
-                  ? () => slots.userPanel!({ onNavigate: closeSidebar })
+                  ? () => slots.userPanel!({ onNavigate: navigateFromDrawer })
                   : undefined,
               }}
             </HkDrawer>

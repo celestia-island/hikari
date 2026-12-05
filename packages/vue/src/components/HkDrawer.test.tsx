@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -67,6 +67,64 @@ describe("HkDrawer back-guard (window-first back priority)", () => {
     await until(() => open.value === false);
     await until(() => window.history.state === null);
     app.unmount();
+  });
+
+  it("MUT:drawer-abandon-on-navigate — the exposed abandonBackGuard cancels the unmount rewind so a row's own navigation survives", async () => {
+    // The drawer-row defect on the docs site (2026-12-05): a row's select
+    // handler starts an async navigation, the page app unmounts the drawer
+    // mid-navigation, and the guard's destroy()-time `history.go(-n)` yanked
+    // the reader back onto the pre-drawer entry — discarding the row's
+    // navigation. The guard must NEVER own that close: the host calls
+    // `abandonBackGuard()` (exposed on the drawer) BEFORE the unmount, the
+    // abandoned markers turn inert, and the navigation always lands.
+    // MUT: replacing the expose with a no-op makes the unmount fire
+    // `history.go(-1)` — this test does not pass when that happens, and
+    // only when: a drawer closed WITHOUT a pending navigation still
+    // rewinds and this pin stays out of its way.
+    const goSpy = vi.spyOn(window.history, "go").mockImplementation(() => {});
+    const open = ref(true);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const host: { abandonBackGuard: () => void } = { abandonBackGuard: () => {} };
+    const app = createApp({
+      setup(_, { expose }) {
+        expose(host);
+        return () =>
+          h(HkDrawer, {
+            modelValue: open.value,
+            ref: (el: unknown) => {
+              const inst = el as { abandonBackGuard?: () => void } | null;
+              const ab = inst?.abandonBackGuard;
+              if (ab) host.abandonBackGuard = () => ab();
+            },
+          }, { default: () => h("div", "content") });
+      },
+    });
+    app.mount(container);
+    await settle();
+
+    expect(back()).toBe(true); // the drawer pushed exactly one history level
+
+    function back(): boolean {
+      return (window.history.state as Record<string, unknown> | null)?.__hkBack !== undefined;
+    }
+
+    // The host announces "this close is the consequence of a navigation".
+    host.abandonBackGuard();
+    app.unmount(); // destroy() runs here — with the entries abandoned
+    await settle();
+
+    try {
+      expect(goSpy).not.toHaveBeenCalled();
+    } finally {
+      goSpy.mockRestore();
+      // The abandoned markers stay buried in the shared history — release
+      // ownership in place so later tests see a clean base entry, even when
+      // the assertion above fails (a leaking marker turns the sibling
+      // non-closable-drawer test red for the wrong reason).
+      window.history.replaceState(null, "");
+    }
   });
 
   it("renders the unified icon-button close with the X glyph when titled", async () => {

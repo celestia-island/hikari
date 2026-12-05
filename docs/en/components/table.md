@@ -43,7 +43,7 @@ A Vue column is `{ key, title }` plus seven optional fields (the table below), a
 | `sortable` | arms click-to-sort for this column even when the table-level `sortable` is off |
 | `align` | `left` / `center` / `right`; emits the sheet's `hk-text-*` helper on both header and cells |
 | `copyable` | `false` opts this column out of the click-to-copy layer (controls-only columns, editable previews) |
-| `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis instead of wrapping — the hover title always carries the full value (harmless when nothing clips); pair it with `width`, which bounds the clip |
+| `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis instead of wrapping — the hover title always carries the full value (harmless when nothing clips); pair it with `width`, which bounds the clip. The Rust mirror also accepts a column `width` written as a full declaration (`"width:12rem"` — the legacy passthrough spelling) and normalizes it to the bare value. |
 | `minWidth` | floor for a `singleLine` column (`min-width` on its header and cells) so short values keep the column legible |
 
 The mirror's rows are **positional string cells**, not objects: `TableRow::new(vec!["Ada", "36"])` pairs index-wise with the column list, and a short row simply leaves its trailing cells empty. Two builders exist for the fields Vue carries on the row: `.key("…")` is Vue's `rowKey` value and `.manage(TableManageMode::Disabled)` is the per-row verdict the later row-actions section switches to.

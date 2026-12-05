@@ -43,7 +43,7 @@ Vue 的一列是 `{ key, title }` 加上七个可选字段（见下表），行�
 | `sortable` | 即使表格级的 `sortable` 关着，也为这一列启用点击排序 |
 | `align` | `left` / `center` / `right`；在列头与单元格上都输出表格样式表的 `hk-text-*` 辅助类 |
 | `copyable` | 设为 `false` 让这一列退出点击复制层（纯控件列、可编辑预览列） |
-| `singleLine` | 标识/名称列只占一行——超出 `width` 的部分以省略号截断而不是换行——悬停 title 始终携带完整值（未截断时也无害）；请与 `width` 搭配给出截断边界 |
+| `singleLine` | 标识/名称列只占一行——超出 `width` 的部分以省略号截断而不是换行——悬停 title 始终携带完整值（未截断时也无害）；请与 `width` 搭配给出截断边界。Rust 镜像还接受把列 `width` 写成完整声明（`"width:12rem"`——旧式直传拼法），并会归一化为裸值。 |
 | `minWidth` | `singleLine` 列的下限（表头与单元格的 `min-width`），短值也保住列的可读宽度 |
 
 镜像的行是**按位置排列的字符串单元格**，而不是对象：`TableRow::new(vec!["Ada", "36"])` 按下标与列清单配对，较短的一行只是让它尾部的单元格留空。对于 Vue 挂在行上的字段，有两个构建器：`.key("…")` 即 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 即后面「行操作」一节会切换到的逐行裁决。

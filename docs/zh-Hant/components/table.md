@@ -43,7 +43,7 @@ Vue 的欄是 `{ key, title }` 加七個選填欄位（下表），而列那一�
 | `sortable` | 即使表格層級 `sortable` 關著，也為這一欄上膛點擊排序 |
 | `align` | `left` / `center` / `right`；在頁首與格兩處發出樣式表的 `hk-text-*` 輔助類 |
 | `copyable` | `false` 讓這一欄退出點擊複製層（純控制項欄、可編輯預覽） |
-| `singleLine` | 標識/名稱欄只佔一行——超出 `width` 的部分以省略號截斷而不是換行——懸停 title 始終攜帶完整值（未截斷時也無害）；請與 `width` 搭配給出截斷邊界 |
+| `singleLine` | 標識/名稱欄只佔一行——超出 `width` 的部分以省略號截斷而不是換行——懸停 title 始終攜帶完整值（未截斷時也無害）；請與 `width` 搭配給出截斷邊界。Rust 鏡像還接受把欄 `width` 寫成完整宣告（`"width:12rem"`——舊式直傳拼法），並會歸一化為裸值。 |
 | `minWidth` | `singleLine` 欄的下限（表頭與儲存格的 `min-width`），短值也保住欄的可讀寬度 |
 
 鏡像的列是**位置式字串格**，不是物件：`TableRow::new(vec!["Ada", "36"])` 依索引與欄清單配對，而短的列就讓尾端格空著。Vue 在列上攜帶的欄位有兩個建構子：`.key("…")` 是 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 是後面列動作一節所切換的逐列判定。

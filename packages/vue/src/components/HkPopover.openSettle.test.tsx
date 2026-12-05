@@ -120,10 +120,13 @@ function stubLayout(anchor: HTMLElement, rootZoom?: string) {
       // `left` or `top` moves the emulated row and stamps a FLIP — not
       // just the horizontal one the video happens to show. Scope, in
       // the honest form: the emulation reads `left` and `top` only, so
-      // a divergence confined to `bottom`/`right` is invisible here:
-      // `bottom` is emitted by the `top` placement arm and `right` by
-      // the `left` one (the emit block at HkPopover.tsx:468-481), and
-      // neither arm reaches any test at all.
+      // a divergence confined to the OTHER two keys is invisible here.
+      // `bottom` is emitted by the `top` placement arm (HkPopover.tsx
+      // emit block, 468-481): this rig never opens that arm, and the
+      // only suite that does — rootzoom — asserts the binding's
+      // zoom-scaled annotations rather than a settle, so no open-settle
+      // pin covers it. `right` comes from the `left` arm, which no
+      // suite exercises at all.
       // And the derivation is POSITION-GATED the way a real browser
       // is: left/top do not apply to a static box, so a host that lost
       // `position: fixed` parks the row at the unpositioned flow spot

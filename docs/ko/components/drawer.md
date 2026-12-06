@@ -158,7 +158,7 @@ rsx! {
 
 ## 상호작용
 
-상호작용 카드는 `modelValue`를 `ref`에 둡니다: ✕, 오버레이 누름, Escape가 모두 `false`를 발생시키고, 호스트가 그것을 되쓴다. Vue는 또한 열 때 `backGuard` 히스토리 항목을 밀어 넣어(기본 켜짐, `closable`에 게이트됨) 시스템 뒤로 가기 제스처가 페이지를 탐색하는 대신 서랍을 닫게 하고, 떠나기 후 열어 준 요소로 포커스를 복원합니다. Rust 형태에는 둘 다 없습니다 — `on_close`가 유일한 닫기 채널이고 스냅샷은 그것을 결코 실행하지 않습니다.
+상호작용 카드는 `modelValue`를 `ref`에 둡니다: ✕, 오버레이 누름, Escape가 모두 `false`를 발생시키고, 호스트가 그것을 되쓴다. Vue는 또한 열 때 `backGuard` 히스토리 항목을 밀어 넣어(기본 켜짐, `closable`에 게이트됨) 시스템 뒤로 가기 제스처가 페이지를 탐색하는 대신 서랍을 닫게 하고, 떠나기 후 열어 준 요소로 포커스를 복원합니다. Rust 형태에는 둘 다 없습니다 — `on_close`가 유일한 닫기 채널이고 스냅샷은 그것을 결코 실행하지 않습니다. 터치 기기에서는 왼쪽/오른쪽 드로어가 수평 드래그도 따라옵니다. 패널 폭의 35%를 넘겨 드래그하거나 빠른 플릭으로 닫히며, 그보다 짧은 드래그는 되돌아옵니다.
 
 ```hikari tsx
 import { HkDrawer } from "@celestia-island/hikari";
@@ -197,6 +197,7 @@ export default () => (
 | `closable` | `Boolean` | `true` | — |
 | `overlay` | `Boolean` | `true` | — |
 | `size` | `String` | `"320px"` | — |
+| `headerless` | `Boolean` | `false` | — |
 | `padding` | `String as PropType<HkPad>` | `undefined` | — |
 | `panelClass` | `String` | `undefined` | — |
 | `backGuard` | `Boolean` | `true` | — |
@@ -221,6 +222,7 @@ export default () => (
 | `overlay` | `bool` | `true` | Render the dim overlay (Vue default true). |
 | `mask_closable` | `bool` | `true` | Let an overlay click dismiss the drawer (needs `closable` too; see the header note — Vue derives this from `closable`, the default keeps Vue's behaviour). |
 | `size` | `String` | `"320px".to_string()` | Docked-axis length: `width` on the vertical sides, `height` on the horizontal ones (Vue's `size`, default `"320px"`). |
+| `headerless` | `bool` | `false` | Suppress the visible header ROW — no title span, no ✕ — even when `title` is set (Vue's `headerless`). |
 | `padding` | `Option<HkPad>` | `None` | Body container-padding override (`--hk-pad`; see `utils::pad`). |
 | `panel_class` | `String` | `""` | Extra classes for the panel (Vue: `panelClass`). |
 | `header` | `Option<Element>` | `None` | Header slot content; replaces the title span when provided. |
@@ -238,6 +240,7 @@ export default () => (
 - 휴대폰에서 하단 도킹은 전체 화면 페이지가 아니라 시트입니다: 상단 인셋 아래로 상한이 유지되어 그 위의 창 스택 크롬이 계속 보이고, 푸터는 홈 바 안전 영역을 비워 둡니다.
 - **[D]** Rust 패널은 `aria-label`을 *무조건* 씁니다 — 서랍에 제목이 없으면 `aria-label=""`입니다 — rsx 속성을 조건부로 생략할 수 없기 때문입니다. 호스트가 그 속성에 닿아 하나를 추가할 수는 없습니다. 헤더 슬롯만 있는 서랍은 그 콘텐츠 안에서 레이블을 붙이십시오. 보조 기술은 빈 레이블을 무시하므로, 실제 결과는 잘못 이름 붙은 대화 상자가 아니라 이름 없는 대화 상자입니다.
 - Rust 패널에는 Tab 트랩도 포커스 복원도 없으며, Escape는 포커스가 패널 안에 있을 때만 닿습니다 — Rust 전용 페이지는 서랍을 연 뒤 포커스를 그 안으로 옮겨야 합니다(패널은 `tabindex="-1"`로 포커스 가능합니다).
+- 터치 기기에서 왼쪽/오른쪽 패널은 드래그로 닫는 면이 되기도 합니다(폭의 35%, 또는 빠른 플릭). 오버레이와 마찬가지로 포인터 전용이며, 키보드로 닫는 경로는 여전히 Escape입니다. 이 제스처는 `closable`의 영향을 받습니다.
 
 ## 관련 컴포넌트
 

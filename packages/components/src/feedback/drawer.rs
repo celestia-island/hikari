@@ -14,7 +14,8 @@
 //       [.{panel_class}] [.hk-drawer-{side}-enter-active]
 //       role="dialog" [aria-label] aria-modal tabindex=-1
 //       style: docked-axis size + --hk-pad override
-//     div.hk-drawer-header                    (when title or header slot)
+//     div.hk-drawer-header                    (when not `headerless` and
+//                                              title or header slot)
 //       span.hk-drawer-title                  (or the header slot)
 //       button.hk-window-close.hk-drawer-close  (when `closable`)
 //     div.hk-drawer-body-wrap
@@ -205,6 +206,13 @@ pub struct DrawerProps {
     #[default("320px".to_string())]
     pub size: String,
 
+    /// Suppress the visible header ROW — no title span, no ✕ — even when
+    /// `title` is set (Vue's `headerless`). `title` keeps serving the
+    /// accessible name (`aria-label`, below) and the breadcrumb label;
+    /// only the rendering is gated.
+    #[default]
+    pub headerless: bool,
+
     /// Body container-padding override (`--hk-pad`; see `utils::pad`).
     pub padding: Option<HkPad>,
 
@@ -289,9 +297,10 @@ pub fn Drawer(props: DrawerProps) -> Element {
         }
     };
 
-    // Vue: `header` renders when `title` OR the header slot is present, and the
-    // slot replaces the title span.
-    let header_shown = props.title.is_some() || props.header.is_some();
+    // Vue: `header` renders when `title` OR the header slot is present, the
+    // slot replaces the title span — and `headerless` suppresses the whole
+    // row regardless (the accessible name below still carries the title).
+    let header_shown = !props.headerless && (props.title.is_some() || props.header.is_some());
     let aria_modal = if overlay { "true" } else { "false" };
     // rsx attributes are unconditional, so the label is always emitted with the
     // title (empty for a header-slot-only drawer — see the header delta note).
@@ -450,11 +459,43 @@ mod tests {
         // crate-side gate defaults to true as well.
         assert!(props.mask_closable);
         assert_eq!(props.size, "320px");
+        assert!(!props.headerless);
         assert!(props.padding.is_none());
         assert_eq!(props.panel_class, "");
         assert!(props.header.is_none());
         assert!(props.footer.is_none());
         assert!(props.on_close.is_none());
+    }
+
+    #[test]
+    fn drawer_headerless_keeps_the_accessible_name_and_drops_the_row() {
+        // Vue: `headerless` removes the whole .hk-drawer-header row (title
+        // span AND the ✕) while the panel's aria-label still carries the
+        // title — the semantic shifts from "visible heading" to "accessible
+        // name" (2026-12-06 user ruling, the shell's nav drawer).
+        let html = Drawer(DrawerProps {
+            open: true,
+            title: Some("Navigation".to_string()),
+            headerless: true,
+            children: rsx! { nav { "links" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("hk-drawer-header"), "{html}");
+        assert!(!html.contains("hk-drawer-title"), "{html}");
+        assert!(!html.contains("hk-drawer-close"), "{html}");
+        assert!(html.contains("aria-label=\"Navigation\""), "{html}");
+
+        // The default keeps the row exactly as before.
+        let html = Drawer(DrawerProps {
+            open: true,
+            title: Some("Inspector".to_string()),
+            children: rsx! { div { "content" } },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("hk-drawer-header"), "{html}");
+        assert!(html.contains("hk-drawer-title"), "{html}");
     }
 
     #[test]

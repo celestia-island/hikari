@@ -189,7 +189,7 @@ La tarjeta opta a una página tipo lienzo en el sangrado de teléfono y reserva 
 | `mobile_breakpoint` | `f64` | `1024.0` | Viewport width at which the desktop layout takes over (Vue default 1024). |
 | `viewport_width` | `f64` | `0.0` | Live viewport width, fed by the host (`0.0` = not measured yet). |
 | `footer_height` | `Option<String>` | `None` | Height reserved under the scroll body for a fixed status-bar band (injection-driven, see `FaceShellProps::footer_height`). |
-| `nav_title` | `Option<String>` | `None` | Mobile nav drawer title. |
+| `nav_title` | `Option<String>` | `None` | Accessible name for the mobile nav drawer (NOT a visible title — the drawer renders headerless; this feeds `aria-label` and the back-stack breadcrumb, mirroring HkFaceShell's `nav_title`). |
 | `drawer_panel_class` | `Option<String>` | `None` | Extra class for the mobile nav drawer's panel. |
 | `content_padding` | `String` | `"1.5rem".to_string()` | Content-area padding inside the scroll viewport (Vue default `"1.5rem"`). |
 | `content_key` | `Option<String>` | `None` | Identity of the content page on stage (`Some` runs the crossfade). |

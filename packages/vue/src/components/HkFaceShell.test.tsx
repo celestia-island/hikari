@@ -10,8 +10,16 @@ import { createApp, defineComponent, h, inject, nextTick, type VNode } from "vue
 /** Records what the shell hands its mobile drawer. `padding` is the
  *  contract this file pins: a nav PANEL brings its own paddings, so the
  *  drawer body must add none (a 1rem body padding insets the panel and the
- *  overlay scroll rail that rides its edge — the 2026-11-27 field report). */
-const drawerState = vi.hoisted(() => ({ padding: "unset" as string | undefined }));
+ *  overlay scroll rail that rides its edge — the 2026-11-27 field report).
+ *  `size` / `headerless` / `title` pin the 2026-12-06 ruling: the drawer
+ *  width resolves to HkDrawer's own default (no shell-level pin), and the
+ *  nav drawer renders headerless with `title` as the accessible name. */
+const drawerState = vi.hoisted(() => ({
+  padding: "unset" as string | undefined,
+  size: "unset" as string | undefined,
+  headerless: "unset" as boolean | "unset",
+  title: "unset" as string | undefined,
+}));
 
 // The drawer is stubbed at its OWN module path now: the shell imports
 // ./HkDrawer directly (de-barreled 2026-12-03 — the barrel statically reaches
@@ -27,8 +35,11 @@ vi.mock("./HkDrawer", async (importOriginal) => {
     props: {
       modelValue: { type: Boolean, default: false },
       side: { type: String, default: "left" },
-      size: { type: String, default: "280px" },
+      // The real HkDrawer's default — the shell passes NO size, so the
+      // resolved width below IS the drawer default (2026-12-06 ruling).
+      size: { type: String, default: "320px" },
       title: { type: String, default: undefined },
+      headerless: { type: Boolean, default: false },
       panelClass: { type: String, default: undefined },
       padding: { type: String, default: undefined },
     },
@@ -36,6 +47,9 @@ vi.mock("./HkDrawer", async (importOriginal) => {
       return () =>
         props.modelValue
           ? ((drawerState.padding = props.padding),
+            (drawerState.size = props.size),
+            (drawerState.headerless = props.headerless),
+            (drawerState.title = props.title),
             h("div", { class: ["drawer-stub", props.panelClass] }, [
               h(
                 "div",
@@ -376,9 +390,15 @@ describe("the contentMode attrs leak (R2 S2)", () => {
  * the content box, and the shared overlay rail — attached to the panel's
  * body band — rode the PANEL's edge, not the drawer's. Zeroing the drawer
  * body's padding makes the panel fill it: rail right edge moved 260 → 276
- * against a 280px panel (the engine's own 4px inset).
+ * against a 320px panel (the engine's own 4px inset).
  *
  * MUT: dropping `padding="none"` from the shell's HDrawer turns this RED.
+ *
+ * The same describe pins the 2026-12-06 ruling: the shell passes NO `size`
+ * (the drawer resolves to HkDrawer's own 320px default — the same source
+ * the front-site drawers use) and passes `headerless` with `title` kept as
+ * the accessible name. MUT: re-pinning `size="280px"` or dropping
+ * `headerless`/`title` turns those pins RED.
  */
 describe("mobile drawer: the nav panel fills it", () => {
   it("passes padding=none so the panel (and its scroll rail) reaches the drawer edge", async () => {
@@ -388,6 +408,9 @@ describe("mobile drawer: the nav panel fills it", () => {
       let openDrawer: (() => void) | null = null;
       let drawerSidebarParams: Record<string, unknown> | null = null;
       drawerState.padding = "unset";
+      drawerState.size = "unset";
+      drawerState.headerless = "unset";
+      drawerState.title = "unset";
       const c = mount(
         h(
           HkFaceShell,
@@ -416,6 +439,14 @@ describe("mobile drawer: the nav panel fills it", () => {
       expect(stub, "the drawer opens below the breakpoint").not.toBeNull();
       // THE contract: no body padding, so the panel fills the drawer.
       expect(drawerState.padding).toBe("none");
+      // 2026-12-06: one width source — the shell pins nothing, so the
+      // drawer resolves to its own default (the stub mirrors the real
+      // drawer's default), the same 320px the front-site drawers get.
+      expect(drawerState.size).toBe("320px");
+      // …and the nav drawer has no visible title row: `headerless` rides
+      // along, `title` stays as the accessible name + breadcrumb label.
+      expect(drawerState.headerless).toBe(true);
+      expect(drawerState.title).toBe("Navigation");
       // …and the panel is told it is in the drawer, which is what makes the
       // consumers render `width: 100%`. Both halves must hold: padding alone
       // would shrink a panel that still sizes itself to a fixed width.

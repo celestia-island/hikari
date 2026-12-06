@@ -1,5 +1,6 @@
 [site]
 title = "Hikari"
+logo = "https://celestia.world/logos/hikari.webp"
 description = "A next-generation UI library — one design system for Vue 3 and Rust/WASM"
 
 cname = "hikari.docs.celestia.world"

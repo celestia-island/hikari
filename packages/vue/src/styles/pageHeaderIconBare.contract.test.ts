@@ -325,11 +325,12 @@ describe("the page-header icon renders as a bare glyph", () => {
       // family's own theme-vars sheet does exactly this shape), and a
       // definition on an ancestor applies to the icon the same way.
       // Resolution is recursive with a cycle guard; the at-keyword is
-      // case-insensitive (`VAR(`). A var() that SURVIVES resolution
-      // (depth exhausted) is REFUSED — it could name anything, so the
-      // guard fails closed. (A var() with an undefined name and no
-      // fallback is genuinely inert — invalid at computed-value time
-      // paints nothing — and a defined fallback resolves above.)
+      // case-insensitive (`VAR(`). Three terminal shapes, each honest:
+      // an undefined name with no fallback is genuinely inert (invalid
+      // at computed-value time paints nothing — green); a defined
+      // fallback resolves above; and a chain TOO DEEP for the guard
+      // fails CLOSED — the browser would have resolved it, so every
+      // keyframes block that paints is asserted against (C29 probe).
       const customProps = new Map<string, string>();
       for (const [, body] of styleRules(css)) {
         for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
@@ -348,6 +349,20 @@ describe("the page-header icon renders as a bare glyph", () => {
         ...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/gi),
       ].map((m) => resolveVar(m[1] ?? ""));
       for (const animation of animations) {
+        // Depth exhaustion carries the \u0000 sentinel: fail CLOSED —
+        // assert against every keyframes block that paints, because the
+        // browser WOULD have resolved the chain.
+        if (animation.includes("\u0000")) {
+          for (const [name, frameBodies] of keyframes) {
+            for (const frames of frameBodies) {
+              expect(
+                frames,
+                `depth-exhausted animation on "${selector}" must not reference painting keyframes ("${name}")`,
+              ).not.toMatch(/background(?:-color|-image)?\s*:/i);
+            }
+          }
+          continue;
+        }
         const tokens = animationTokens(animation);
         for (const [name, frameBodies] of keyframes) {
           if (!tokens.includes(name)) continue;

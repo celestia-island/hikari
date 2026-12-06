@@ -1,0 +1,82 @@
+# A compile signal on Rust pull requests.
+#
+# The 2026-11-06 trigger policy keeps CI off pull requests, so a Rust change
+# meets no compiler until it lands on master. This lane is the narrow, ruled
+# exception (user decision, 2026-12-06; registered in `_ledger/ci-state.md`):
+# it fires only on a pull request that touches Rust sources or the manifests
+# that resolve them. It is an ADVISORY check, not a required one: nothing can
+# deadlock on it (the family keeps its "no required status checks" rule), and
+# a fork's run is skipped outright.
+#
+# What it cannot replace: `workflow_dispatch` lanes (test.yml, clippy.yml,
+# fmt.yml) are still the full carriage. This one answers exactly one question
+# — "does the tree still typecheck?" — and only on a change that can change
+# the answer.
+#
+# The trigger is narrow on purpose: Rust sources and Cargo manifests anywhere
+# in `packages/`, plus the workspace manifest and lockfile. A Cargo.lock edit
+# that is not accompanied by one of those is a lock-only change — the lanes
+# that own `.cargo/`, the toolchain and the workspace stay the ones to run for
+# it; this one compiles a single crate and speaks only for that crate.
+name: Rust check
+
+on:
+  pull_request:
+    # Push events only: the title and description of a pull request say
+    # nothing about whether it compiles, and an `edited` run is the shape that
+    # cancels its own predecessor (ci-ops 8.3.3).
+    types: [opened, synchronize, reopened]
+    paths:
+      - "packages/**/*.rs"
+      - "packages/**/Cargo.toml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Fork pull requests pay for their own CI: this job compiles code from a
+    # pull request on a shared runner. The lint lanes get away with it because
+    # they are sub-minute and hold no secrets; a compiler run is neither, so a
+    # fork is skipped and the branch's own CI stays its signal.
+    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'workflow_dispatch'
+    name: Check the component crate
+    runs-on: [self-hosted, linux, x64, local]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Cache cargo
+        # The same recipe as the surface-bindings lane: registry and build
+        # output in one entry, keyed on the manifests and the lockfile. The
+        # cached registry is also what makes the `tairitsu-style` build script
+        # work here: that crate must be UNPACKED into this job's own
+        # `$CARGO_HOME/registry/src` for the build script to write its
+        # generated file (see known-env-exempt, 2026-11-05), so the lane uses
+        # the job's default CARGO_HOME and never a relative-path override.
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/
+          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/components/Cargo.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-check-components-
+
+      - name: Check the component crate
+        # No `--offline`: a pull request may ADD a dependency, and that change
+        # must be checkable before it lands. `--locked` still refuses a tree
+        # whose lockfile disagrees with its manifests.
+        run: cargo check -p hikari-components --all-targets --locked

@@ -7,6 +7,13 @@
 # prop that changed without regenerating its page fails here, not on a
 # reader's screen.
 #
+# The same page also carries the generated tables' contract with the Rust
+# half: `scripts/component_parity.py check` reads both sides with the very
+# readers above and fails when a Vue prop has lost its Rust field. Its frozen
+# baseline (`scripts/component_parity_baseline.json`) is a ratchet — a gap may
+# close and never open — so this gate can only tighten while the parity work
+# lands behind it.
+#
 # Sub-minute, no compile: this is the trunk "basic check" class (CI trigger
 # policy: non-heavy stem, filtered push, hosted runner).
 name: Component API docs gate
@@ -33,3 +40,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check every component page's API table
         run: python3 scripts/component_api.py check
+
+      - name: Check Vue props against the Rust components
+        # Same lane, same trigger, same reader: the tables are current AND the
+        # two halves agree about which props exist. A new gap names its page
+        # and prop (`+ <slug>.<prop>`) and fails; a closed gap only prints
+        # `ratchet:` and waits for a human `--tighten`.
+        run: python3 scripts/component_parity.py check

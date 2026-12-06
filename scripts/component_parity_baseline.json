@@ -1,0 +1,363 @@
+{
+  "adaptive-dialog": [
+    "draggable"
+  ],
+  "admin-header": [
+    "actions",
+    "brandAlt",
+    "brandSrc"
+  ],
+  "admin-shell": [
+    "contentMode",
+    "sidebarPeekDelay",
+    "sidebarPeekGrace"
+  ],
+  "admin-table-page": [
+    "countReadout",
+    "progressDock",
+    "rowKey",
+    "total"
+  ],
+  "auth-submit-button": [
+    "doSubmit",
+    "onCaptcha",
+    "onGetChallenge",
+    "solver"
+  ],
+  "badge": [
+    "pulse"
+  ],
+  "bar-chart": [
+    "activeIndex",
+    "showValues"
+  ],
+  "blank-canvas": [
+    "onMount",
+    "onResize",
+    "onUnmount"
+  ],
+  "board": [
+    "fitEndReserve",
+    "minimapCollapsible",
+    "pan",
+    "zoomLadder",
+    "zoomStepPercent"
+  ],
+  "board-3d": [
+    "initialPosition",
+    "initialTarget",
+    "lighting"
+  ],
+  "calendar-heatmap": [
+    "anchor"
+  ],
+  "captcha-modal": [
+    "scriptUrl"
+  ],
+  "captcha-widget": [
+    "scriptUrl"
+  ],
+  "card-list": [
+    "total"
+  ],
+  "checkbox": [
+    "type"
+  ],
+  "color-scheme-dialog": [
+    "initialDark",
+    "initialGroups",
+    "initialLight"
+  ],
+  "color-scheme-editor": [
+    "initialDark",
+    "initialGroups",
+    "initialLight",
+    "initialName",
+    "initialNameI18n",
+    "localeOptions"
+  ],
+  "connection-status": [
+    "inlineVersions"
+  ],
+  "context-menu-provider": [
+    "defaults"
+  ],
+  "crossfade": [
+    "appear"
+  ],
+  "date-tag": [
+    "seconds"
+  ],
+  "diff-viewer": [
+    "contextChunk",
+    "language",
+    "loadContext"
+  ],
+  "dock-bar": [
+    "gap"
+  ],
+  "draggable-list": [
+    "axis"
+  ],
+  "drawer": [
+    "backGuard"
+  ],
+  "expansion-panel": [
+    "defaultOpen"
+  ],
+  "fab": [
+    "layer"
+  ],
+  "face-shell": [
+    "scrollProgress",
+    "sidebarPeekDelay",
+    "sidebarPeekGrace",
+    "sidebarRailStyle"
+  ],
+  "file-browser-dialog": [
+    "adapter",
+    "initialPath"
+  ],
+  "file-field": [
+    "adapter",
+    "dialogTitle",
+    "initialPath",
+    "quickLinks"
+  ],
+  "file-picker-field": [
+    "adapter",
+    "backend",
+    "dialogTitle",
+    "initialPath",
+    "pick",
+    "quickLinks"
+  ],
+  "filter-chip": [
+    "closeOnBackdrop",
+    "padding",
+    "renderChipTrailing",
+    "renderPillTrailing"
+  ],
+  "filter-trigger": [
+    "aboveChrome"
+  ],
+  "hover-reveal-action": [
+    "as"
+  ],
+  "input": [
+    "autoGrowMax",
+    "passwordTrailing",
+    "placeholderVariant",
+    "revealAutoHideMs",
+    "revealStrategy",
+    "revealTrigger",
+    "strengthEvaluator",
+    "type"
+  ],
+  "json-tree": [
+    "editable"
+  ],
+  "kanban": [
+    "cardKeyOf",
+    "cardsOf",
+    "dockMode",
+    "laneKeyOf"
+  ],
+  "keyword-search-modal": [
+    "fieldsOf",
+    "keyOf",
+    "semanticSearch"
+  ],
+  "list-row": [
+    "actions",
+    "actionsLabel",
+    "actionsMenuLabel",
+    "actionsMode"
+  ],
+  "list-transition": [
+    "appear",
+    "duration",
+    "enterDuration",
+    "leaveDuration",
+    "move"
+  ],
+  "log-window": [
+    "title",
+    "width"
+  ],
+  "logo": [
+    "href",
+    "size"
+  ],
+  "markdown-editor": [
+    "disabled",
+    "imageDrop",
+    "view"
+  ],
+  "markdown-renderer": [
+    "linkContext"
+  ],
+  "media-player": [
+    "type"
+  ],
+  "media-visualizer": [
+    "mediaRef"
+  ],
+  "message-box": [
+    "onSettled",
+    "resolve"
+  ],
+  "mfa-verify-card": [
+    "autofocus",
+    "bare",
+    "factors",
+    "logoSrc",
+    "passkeyRetryHint",
+    "proven",
+    "showFactorPicker"
+  ],
+  "minimap-3d": [
+    "defaultCollapsed",
+    "defaultMode",
+    "engine"
+  ],
+  "modal": [
+    "autoFollow",
+    "backGuard",
+    "closeLabel",
+    "draggable",
+    "overscanScreens",
+    "windowed"
+  ],
+  "modal-breadcrumb": [
+    "appRootId",
+    "headerFallbackHeight",
+    "headerSelector"
+  ],
+  "nav-sidebar": [
+    "navItems"
+  ],
+  "node-canvas": [
+    "onFrame"
+  ],
+  "otp-input": [
+    "autofocus"
+  ],
+  "persistent-toast": [
+    "iconOnly"
+  ],
+  "phase-transition": [
+    "state"
+  ],
+  "popover": [
+    "aboveChrome",
+    "anchorRef",
+    "autoFlip"
+  ],
+  "progress-bar": [
+    "overValue",
+    "overspendLabel",
+    "overspendTone"
+  ],
+  "search-input": [
+    "role"
+  ],
+  "select": [
+    "aboveChrome"
+  ],
+  "select-panel": [
+    "aboveChrome",
+    "anchorRef",
+    "autoFlip"
+  ],
+  "sign-in-card": [
+    "bare",
+    "initialUsername"
+  ],
+  "solar-location-setting": [
+    "title"
+  ],
+  "star-system": [
+    "makeCoreLabel",
+    "makeLabel"
+  ],
+  "status-bar": [
+    "connectionInfo",
+    "dataLanes",
+    "dataStatus",
+    "onRefreshData",
+    "statusMessages"
+  ],
+  "step-flow": [
+    "modelValue"
+  ],
+  "table": [
+    "rowKey",
+    "sections",
+    "total"
+  ],
+  "tabs": [
+    "block",
+    "disabled",
+    "endAction",
+    "mergeKeys",
+    "modelValue",
+    "renderPanels",
+    "scrollable",
+    "scrollbar",
+    "startAction",
+    "tabs",
+    "variant"
+  ],
+  "terminal": [
+    "autoFit",
+    "enableImages"
+  ],
+  "theme-decor": [
+    "decorProps"
+  ],
+  "theme-panel-content": [
+    "solarEditor"
+  ],
+  "theme-toggle": [
+    "itemActions"
+  ],
+  "toast": [
+    "teleport"
+  ],
+  "tooltip": [
+    "allowBandOverlap",
+    "trigger"
+  ],
+  "tree": [
+    "defaultExpandAll"
+  ],
+  "trend-chart": [
+    "guides",
+    "preserveAspectRatio",
+    "xTickCount",
+    "xTickFormat",
+    "yAxisClearancePx",
+    "yAxisFormat",
+    "yDomain"
+  ],
+  "wallpaper-backdrop": [
+    "createSurface"
+  ],
+  "waterfall": [
+    "activeBucket",
+    "activeThreshold",
+    "animate",
+    "backTopHide",
+    "backTopShow",
+    "bucketOf",
+    "estimatedItemHeight",
+    "estimatedItemHeightOf",
+    "itemKeyOf",
+    "items",
+    "overscanScreens"
+  ],
+  "windowed-item": [
+    "as"
+  ]
+}

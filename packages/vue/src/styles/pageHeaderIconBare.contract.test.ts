@@ -35,8 +35,43 @@ function compileIconSheet(): string {
   // Sass keeps comments in its output. A comment sitting between two rules
   // would prefix the next rule's header (the authCardWidth guard hit the
   // same glue) and here it would hide a conditional at-rule behind a
-  // leading `/*`, so strip them before the structural walk.
-  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // leading `/*`, so strip them before the structural walk. The stripper
+  // is QUOTE-AWARE: a `/*` inside a string literal (`content: "x/*"`) is
+  // TEXT, not a comment — a naive regex would swallow everything from
+  // that fake opener to a later real closer, hiding the declarations
+  // between them from the guard while the browser paints them.
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < css.length) {
+    const ch = css[i]!;
+    if (quote !== null) {
+      out += ch;
+      if (ch === "\\") {
+        out += css[i + 1] ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && css[i + 1] === "*") {
+      const end = css.indexOf("*/", i + 2);
+      i = end === -1 ? css.length : end + 2;
+      out += " ";
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
 }
 
 /** Every style rule of a compiled sheet: `[selector, body]` pairs. sass
@@ -123,7 +158,7 @@ function keyframesBodies(css: string): Map<string, string> {
         const inner = body;
         header = "";
         inBody = false;
-        const named = /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(head);
+        const named = /^@(?:-webkit-)?keyframes\s+([\w-]+)/i.exec(head);
         if (named) {
           blocks.set(named[1], inner);
         } else if (CONDITIONAL_AT_RULES.some((name) => head.startsWith(name))) {
@@ -181,19 +216,29 @@ describe("the page-header icon renders as a bare glyph", () => {
     const keyframes = keyframesBodies(css);
     for (const [selector, body] of rules) {
       expect(body, `rule "${selector}" must not paint the icon box`).not.toMatch(
-        /background(?:-color|-image)?\s*:/,
+        /background(?:-color|-image)?\s*:/i,
       );
       // The animation channel: an icon rule that animates with a
       // background-painting keyframes block repaints the plate every
       // cycle. Fail-closed name match — any keyframes whose NAME appears
       // as a token in the rule's animation value is checked.
-      const animation = /animation(?:-name)?\s*:\s*([^;]+);/.exec(body)?.[1] ?? "";
-      for (const [name, frames] of keyframes) {
-        if (!new RegExp(`\\b${name}\\b`).test(animation)) continue;
-        expect(
-          frames,
-          `keyframes "${name}" (animated by "${selector}") must not paint the icon box`,
-        ).not.toMatch(/background(?:-color|-image)?\s*:/);
+      // EVERY animation declaration is checked (CSS cascade keeps the
+      // LAST one — checking only the first would let a painted later
+      // declaration hide behind an innocent earlier one), and the name
+      // match is TOKEN-based so a leading-dash keyframes name (legal
+      // CSS, where \b fails) still matches.
+      const animations = [
+        ...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/gi),
+      ].map((m) => m[1] ?? "");
+      for (const animation of animations) {
+        const tokens = animation.split(/[\s,]+/).filter(Boolean);
+        for (const [name, frames] of keyframes) {
+          if (!tokens.includes(name)) continue;
+          expect(
+            frames,
+            `keyframes "${name}" (animated by "${selector}") must not paint the icon box`,
+          ).not.toMatch(/background(?:-color|-image)?\s*:/i);
+        }
       }
     }
   });

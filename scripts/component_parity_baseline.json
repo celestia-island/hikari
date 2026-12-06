@@ -246,11 +246,6 @@
     "anchorRef",
     "autoFlip"
   ],
-  "progress-bar": [
-    "overValue",
-    "overspendLabel",
-    "overspendTone"
-  ],
   "search-input": [
     "role"
   ],

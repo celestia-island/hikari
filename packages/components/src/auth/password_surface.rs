@@ -1288,12 +1288,23 @@ impl PasswordPublish {
         self.reveal_press();
         // A toggled reveal must not linger forgotten on screen — Vue's
         // `scheduleCronAfter(endReveal, revealAutoHideMs)` in `startReveal`.
-        // Armed off the GATE (`toggle` is the trigger mode resolved there), so
-        // a hold reveal can never be armed by arithmetic or by a raw `trigger`.
-        // `hold` disarms: a reveal can flip `hold` → `toggle` mid-press (the
-        // props are per-instance configuration and Vue ends the reveal on that
-        // change), and the next toggle must start from a clean clock.
-        if self.gate.toggle {
+        //
+        // Armed off the GATE, and only when the gate actually STARTED a reveal:
+        // Vue arms the clock inside `startReveal` after its `!value || disabled`
+        // early return, so a press that reveals nothing schedules nothing.
+        // Reading `toggle` alone would arm a clock over no reveal (an empty
+        // toggle field, a disabled one), and the host's timer would then fire
+        // against a state it never entered. `can_reveal` is exactly that early
+        // return, so:
+        //
+        //   toggle + can_reveal  → `Some(delay)` (or `None` when disabled by 0)
+        //   anything else        → `None` (disarm: hold never had a clock; a
+        //                          refused press must not leave one armed, e.g.
+        //                          when `hold` → `toggle` flipped mid-press)
+        //
+        // MUT:F2 — arming on `self.gate.toggle` alone (without `can_reveal`)
+        // MUT:F2 — publishes `Some(..)` for the empty-value arm below.
+        if self.gate.toggle && self.gate.can_reveal {
             self.publish_auto_hide(self.auto_hide_ms());
         } else {
             self.publish_auto_hide(None);
@@ -1444,19 +1455,25 @@ pub struct PasswordSurfaceProps {
     #[default]
     pub class: String,
 
-    /// Host attributes set on `.hk-pwd-box` by name, after the component's own
-    /// (Vue: the `{...restAttrs}` spread on the input). The BOX is the spread
-    /// target because it is the control Vue's spread lands on.
+    /// Host attributes set on the invisible `<input class="hk-pwd-input">` by
+    /// name, after the component's own — this is Vue's `{...restAttrs}` landing
+    /// spot (`HkPasswordSurface.tsx`: the spread sits on the input, after
+    /// `class="hk-pwd-input"`), and it is the element that must carry them: an
+    /// `aria-label` on the box `div` names nothing, a textbox is named on the
+    /// textbox.
     ///
-    /// The surface's return is a FRAGMENT — the box plus the `.hk-pwd-hints`
-    /// lane — so a caller holding the whole node has no single root to bind to;
-    /// the box inside it is an ordinary element (the fragment comes from the
-    /// sibling lane, not from anything about the box). A typed prop is
-    /// therefore how the spread reaches the box: it keeps the host's attributes
-    /// in the props where every other host-facing input lives, and it binds to
-    /// the box rather than to whichever element happens to be first.
+    /// A typed prop rather than a root spread because the surface's return is a
+    /// FRAGMENT (the box plus the `.hk-pwd-hints` lane), so a caller holding the
+    /// node has no single root to bind to.
     /// A name the surface renders itself takes the host's value; `class` /
     /// `style` merge — `crate::utils::passthrough` semantics.
+    #[default]
+    pub input_attrs: Vec<(String, String)>,
+
+    /// Host attributes set on the BOX (`.hk-pwd-box`) — the mirror's own
+    /// affordance for styling hooks that belong to the surface chrome
+    /// (`data-*`, `title`). Vue has no equivalent: its spread only ever reaches
+    /// the input, so a caller that wants the box must style it through `class`.
     #[default]
     pub attrs: Vec<(String, String)>,
 
@@ -1686,6 +1703,32 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
     let reveal_strategy = props.reveal_strategy.token();
     let placeholder_variant = props.placeholder_variant.token();
 
+    // Vue: `{...restAttrs}` sits ON THE INPUT (`HkPasswordSurface.tsx`), so the
+    // host attributes — `aria-label` above all — are set here, after the
+    // element's own, exactly like a spread attribute.
+    let field_node = rsx! {
+        input {
+            class: "hk-pwd-input",
+            "type": "password",
+            "value": value.clone(),
+            "name": props.name.clone(),
+            "id": props.id.clone(),
+            "autocomplete": autocomplete,
+            "data-1p-ignore": Some(""),
+            "data-lpignore": Some("true"),
+            disabled: disabled,
+            readonly: readonly,
+            required: required,
+            oninput: oninput,
+            onfocus: onfocus,
+            onblur: onblur,
+            onkeydown: onkeydown,
+            oncompositionstart: composition_start,
+            oncompositionend: composition_end,
+        }
+    };
+    let field_node = crate::utils::passthrough::onto_root(field_node, &props.input_attrs);
+
     let box_node = rsx! {
         div {
             class: box_classes,
@@ -1747,25 +1790,7 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
                     {node}
                 }
             }
-            input {
-                class: "hk-pwd-input",
-                "type": "password",
-                "value": value.clone(),
-                "name": props.name.clone(),
-                "id": props.id.clone(),
-                "autocomplete": autocomplete,
-                "data-1p-ignore": Some(""),
-                "data-lpignore": Some("true"),
-                disabled: disabled,
-                readonly: readonly,
-                required: required,
-                oninput: oninput,
-                onfocus: onfocus,
-                onblur: onblur,
-                onkeydown: onkeydown,
-                oncompositionstart: composition_start,
-                oncompositionend: composition_end,
-            }
+            {field_node}
             if let Some(node) = strength_content {
                 {node}
             }
@@ -2596,6 +2621,10 @@ mod tests {
     /// disarms it (nothing is ever auto-hidden in hold mode). The gate refuses
     /// an empty value either way, so no reveal (and no clock) is announced.
     ///
+    /// The arm is gated on `can_reveal` too (F2): an empty or disabled field
+    /// publishes `None`, because Vue arms its auto-hide clock inside
+    /// `startReveal`, after that early return.
+    ///
     /// MUT:1b — arming off the raw `trigger` instead of the gate, or arming in
     /// MUT:1b — hold mode, publishes `Some(..)` where this expects `None`.
     /// MUT:1b — dropping the `auto_hide_ms` plumbing (the hardcoded default
@@ -2649,6 +2678,30 @@ mod tests {
         assert!(crate::testing::press_on(&hold, "button", "hk-pwd-eye"));
         assert_eq!(*seen.borrow(), vec![None]);
 
+        // An EMPTY toggle field cannot reveal (Vue's `startReveal` early
+        // return), so the press arms NOTHING — the host is told `None`, not a
+        // delay for a reveal that never started. F2: the gate, not the trigger
+        // mode alone, decides the arm.
+        seen.borrow_mut().clear();
+        let empty = PasswordSurface(PasswordSurfaceProps {
+            reveal_trigger: PasswordRevealTrigger::Toggle,
+            reveal_auto_hide_ms: 2500,
+            on_auto_hide: Some(EventHandler::new({
+                let sink = Rc::clone(&seen);
+                move |delay: Option<u32>| sink.borrow_mut().push(delay)
+            })),
+            ..Default::default()
+        });
+        assert!(
+            crate::testing::press_on(&empty, "button", "hk-pwd-eye"),
+            "the eye renders without a value (only the reveal is gated)"
+        );
+        assert_eq!(
+            *seen.borrow(),
+            vec![None],
+            "an empty toggle field must not arm a clock"
+        );
+
         // A disabled field renders no eye at all, so no clock can be armed.
         seen.borrow_mut().clear();
         let gone = PasswordSurface(PasswordSurfaceProps {
@@ -2668,46 +2721,39 @@ mod tests {
         assert!(seen.borrow().is_empty());
     }
 
-    /// Host attributes land on `.hk-pwd-box` — the box, not the hint lane
-    /// beside it, and never on the invisible input.
+    /// Host attributes land where Vue's spread puts them — ON THE INPUT — and
+    /// the box's own `attrs` prop stays a separate, cosmetic channel.
     ///
-    /// MUT:16 — dropping `onto_root(box_node, &props.attrs)` leaves every host
-    /// MUT:16 — attribute off the render and this test fails.
+    /// MUT:16 — dropping `onto_root(field_node, &props.input_attrs)` leaves the
+    /// MUT:16 — input unnamed and this test fails.
     #[test]
-    fn host_attributes_land_on_the_password_box() {
+    fn host_attributes_land_on_the_password_input() {
         let html = PasswordSurface(PasswordSurfaceProps {
             value: "hunter2".to_string(),
             class: "host".to_string(),
-            attrs: vec![
-                ("title".to_string(), "Needs 10 characters".to_string()),
-                ("data-testid".to_string(), "pwd".to_string()),
+            input_attrs: vec![
                 ("aria-label".to_string(), "Password".to_string()),
+                ("maxlength".to_string(), "64".to_string()),
             ],
+            attrs: vec![("data-testid".to_string(), "pwd-box".to_string())],
             ..Default::default()
         })
         .render_to_html();
-        let pwd_box = html
-            .split('<')
-            .find(|tag| tag.contains("hk-pwd-box"))
-            .unwrap_or_else(|| panic!("no box in {html}"));
-        for needle in [
-            r#"title="Needs 10 characters""#,
-            r#"data-testid="pwd""#,
-            r#"aria-label="Password""#,
-            r#"class="hk-pwd-box hk-pwd-box-md host""#,
-        ] {
-            assert!(
-                pwd_box.contains(needle),
-                "missing {needle} on the box: {pwd_box}"
-            );
-        }
-        // The input stays free of them: the spread is the box's.
         let field = html
             .split('<')
             .find(|tag| tag.contains("hk-pwd-input"))
             .unwrap_or_else(|| panic!("no input in {html}"));
-        assert!(!field.contains("Needs 10 characters"), "{field}");
-        assert!(!field.contains(r#"data-testid="pwd""#), "{field}");
+        assert!(field.contains(r#"aria-label="Password""#), "{field}");
+        assert!(field.contains(r#"maxlength="64""#), "{field}");
+        assert!(field.contains(r#"type="password""#), "{field}");
+        // The box carries its own channel only, never the input's entries.
+        let pwd_box = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-box"))
+            .unwrap_or_else(|| panic!("no box in {html}"));
+        assert!(pwd_box.contains(r#"data-testid="pwd-box""#), "{pwd_box}");
+        assert!(!pwd_box.contains("aria-label"), "{pwd_box}");
+        assert!(!pwd_box.contains("maxlength"), "{pwd_box}");
         // `class` merges into the box's own class list (passthrough rule).
         assert!(pwd_box.contains("hk-pwd-box-md host"), "{pwd_box}");
     }

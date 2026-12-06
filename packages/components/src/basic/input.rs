@@ -633,13 +633,20 @@ pub fn Input(props: InputProps) -> Element {
     // message itself is the shell's, the ink is the box's.
     let error_flag = error_text.is_some();
 
-    // The spread the password surface receives (Vue: `aria-label` first, then
-    // `{...filteredAttrs}`, `class` already hoisted to the shell wrapper).
-    let mut surface_attrs: Vec<(String, String)> = Vec::new();
+    // The spread the password surface's INPUT receives. Vue sets
+    // `aria-label={hideLabel ? label : undefined}` on the surface, whose own
+    // `inheritAttrs: false` forwards it to the `<input class="hk-pwd-input">`
+    // together with `{...restAttrs}` (`HkPasswordSurface.tsx`: the spread sits
+    // on the input). The mirror lands both on the input through `input_attrs`
+    // — a label on the box `div` would name nothing, since only the textbox
+    // takes an accessible name. `class` is already hoisted to the shell
+    // wrapper, and the label goes FIRST so a caller's own `aria-label` (later
+    // in the spread) wins, exactly as `mergeProps` orders them.
+    let mut surface_input_attrs: Vec<(String, String)> = Vec::new();
     if let Some(label) = aria_label.clone() {
-        surface_attrs.push(("aria-label".to_string(), label));
+        surface_input_attrs.push(("aria-label".to_string(), label));
     }
-    surface_attrs.extend(props.attrs.iter().cloned());
+    surface_input_attrs.extend(props.attrs.iter().cloned());
 
     // The password surface, assembled ONCE for both arms: `bare` renders it
     // alone, the shell below renders it as the content. One construction means
@@ -675,17 +682,10 @@ pub fn Input(props: InputProps) -> Element {
         prefix_icon: password_prefix_icon.clone(),
         suffix: password_suffix.clone(),
         suffix_icon: password_suffix_icon.clone(),
-        // Vue: `{...filteredAttrs}` on the control, `aria-label={hideLabel ?
-        // label : undefined}` first so a caller's own aria-label (later in the
-        // spread) wins. The surface takes the spread as a TYPED prop that it
-        // applies to its own `.hk-pwd-box` (see `PasswordSurfaceProps::attrs`)
-        // — typed because the spread is a prop like every other host-facing
-        // input here, and boxed because that is the element Vue's spread lands
-        // on (`.hk-pwd-box`, the control). (It is NOT because `onto_root`
-        // cannot reach a box from outside: the surface's whole return is a
-        // fragment — box + hint lane — but the box itself is an element, so a
-        // spread could reach it if the surface took one.)
-        attrs: surface_attrs,
+        // Vue: `aria-label` + `{...filteredAttrs}` on the surface, which
+        // forwards both to its INPUT. `input_attrs` is that landing spot (see
+        // `PasswordSurfaceProps::input_attrs`).
+        input_attrs: surface_input_attrs,
         class,
         on_value_change: props.oninput.clone(),
         on_focus: props.onfocus.clone(),
@@ -714,15 +714,17 @@ pub fn Input(props: InputProps) -> Element {
     // markup byte for byte.
     //
     // Attrs: Vue's `{...filteredAttrs}` (class / style stripped) lands on the
-    // CONTROL — `hk-input-element` on the native arms, the surface's root
-    // (`.hk-pwd-box`) on the password arm, since `HkPasswordSurface`'s own
-    // `inheritAttrs: false` forwards them to its box. `onto_root` is the
-    // mirror's spread: a name the control already renders takes the host's
-    // value, `class` / `style` merge.
+    // CONTROL — `hk-input-element` on the native arms, and the
+    // `<input class="hk-pwd-input">` on the password arm: `HkPasswordSurface`
+    // has `inheritAttrs: false` and spreads `restAttrs` onto its INPUT, not its
+    // box (`HkPasswordSurface.tsx`). `onto_root` is the mirror's spread on the
+    // native arms; the password arm hands the entries to the surface's
+    // `input_attrs` rather than binding them from the outside.
     //
     // `aria-label`: the shared binding above is the `hideLabel ? label :
-    // undefined` Vue hands every control (HkInput.tsx spells it out for the
-    // password surface), so the surface's root receives it through `onto_root`.
+    // undefined` Vue hands every control, and `HkInput.tsx` spells the password
+    // case out — "the password surface forwards it to its input" — so it rides
+    // the same `input_attrs` spread and reaches the textbox that must carry it.
     //
     // State: Vue's surface owns its local `revealing` / `focused` /
     // `pendingClear` refs. The Rust surface is the CONTROLLED form of the same
@@ -1359,14 +1361,16 @@ mod tests {
         assert!(hidden.contains(r#"class="hk-pwd-dots""#), "{hidden}");
     }
 
-    /// S0-C: the password arm shares the SHELL, and the host's attrs /
-    /// `aria-label` reach the surface's root the way Vue's `{...filteredAttrs}`
-    /// spread does — a `title`, a `data-*` hook and a `maxlength` all land on
-    /// `.hk-pwd-box`, and `hideLabel` forwards the caption as `aria-label`
-    /// (Vue: `aria-label={hideLabel ? label : undefined}`).
+    /// S0-C + F1: the password arm shares the SHELL, and the host's attrs reach
+    /// the element Vue's spread names — the `<input class="hk-pwd-input">`
+    /// (`HkPasswordSurface.tsx`: `{...restAttrs}` sits on the input). The
+    /// `aria-label` from `hideLabel` rides the same spread, because a label on
+    /// the box `div` names nothing while a textbox is named on the textbox.
     ///
-    /// MUT:8b — dropping `onto_root(labelled, &props.attrs)` on the shell arm
-    /// MUT:8b — loses every host attribute: the `title`/`data-*` arms fail.
+    /// MUT:8b — dropping `surface_input_attrs.extend(..)` loses every host
+    /// MUT:8b — attribute; MUT:F1 — putting `aria-label` back on the box
+    /// MUT:8b — (`attrs` instead of `input_attrs`) fails the input-arm
+    /// MUT:8b — assertions below, which read the INPUT element specifically.
     #[test]
     fn the_password_variant_keeps_the_shells_attrs_and_aria_label() {
         let html = Input(InputProps {
@@ -1380,22 +1384,27 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
-        assert!(html.contains(r#"title="Needs 10 characters""#), "{html}");
-        assert!(html.contains(r#"data-testid="signin-password""#), "{html}");
-        // `hideLabel` keeps the caption semantic: no visible label, the name
-        // rides the surface root.
+        // The label and the caller's attrs land on the INPUT.
+        let field = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-input"))
+            .unwrap_or_else(|| panic!("no password input in {html}"));
+        assert!(field.contains(r#"aria-label="Password""#), "{field}");
+        assert!(field.contains(r#"title="Needs 10 characters""#), "{field}");
+        assert!(
+            field.contains(r#"data-testid="signin-password""#),
+            "{field}"
+        );
+        assert!(field.contains(r#"type="password""#), "{field}");
+        // `hideLabel` keeps the caption semantic: no visible label.
         assert!(!html.contains("hk-input-label"), "{html}");
-        assert!(html.contains(r#"aria-label="Password""#), "{html}");
-        // The attrs land on the surface's box, not on the wrapper...
+        // …and the BOX div does not carry the name: an aria-label on a plain
+        // div is not a name for the field.
         let pwd_box = html
             .split('<')
             .find(|tag| tag.contains("hk-pwd-box"))
             .unwrap_or_else(|| panic!("no password box in {html}"));
-        assert!(
-            pwd_box.contains(r#"title="Needs 10 characters""#),
-            "{pwd_box}"
-        );
-        assert!(!pwd_box.contains("hk-input-wrapper"), "{pwd_box}");
+        assert!(!pwd_box.contains("aria-label"), "{pwd_box}");
 
         // Without `hideLabel` the caption renders and no aria-label is
         // invented (Vue passes undefined).

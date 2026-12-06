@@ -49,17 +49,17 @@
 //     never fires on the real target (ledger L88). The chain is re-based on
 //     the pointer family, the same paradigm `board` / `draggable_list` /
 //     `draggable_grid` use: the card's `dragstart` → its `pointerdown` (the
-//     press is PUBLISHED, not claimed). The card's `preventDefault` there
-//     suppresses the COMPATIBILITY MOUSE EVENTS the browser derives from a
-//     `pointerdown` (the `mousedown` sequence), and with them the text
-//     selection a drag would otherwise paint across the board. It does NOT
-//     suppress the native drag-and-drop — a `preventDefault` on `pointerdown`
-//     does not, per the Pointer Events spec — and this surface does not need
-//     it to: Vue never calls one on the card either (`HkKanban.tsx` binds only
-//     `onDragstart` / `onDragend`). The native gesture is carried by the
-//     `draggable` attribute plus the drop side's `preventDefault`, in the
-//     mirror exactly as in Vue;
-//     the lane's `dragover` → its `mouseenter` (the browser's own hit test,
+//     press is PUBLISHED, not claimed). Cancelling `pointerdown` suppresses the
+//     compatibility mouse events — the `mousedown` sequence, and with it the
+//     mousedown default actions, which per the Pointer Events spec
+//     (compatibility-mapping section) include *beginning a drag/drop
+//     interaction* and *text selection*. For this mirror both effects are
+//     wanted: text selection stays off during a drag, and the browser's own
+//     drag ghost never starts, so it cannot compete with the pointer chain
+//     (`pointerdown` arms, lane `pointerup` commits). The `draggable`
+//     attribute survives only so the sheet's `cursor: grab` rule matches (see
+//     [`kanban_card_draggable`]).
+//     The lane's `dragover` → its `mouseenter` (the browser's own hit test,
 //     still gated on `draggable && dragging` exactly like Vue's handler —
 //     `mouseenter` is a HOVER pair member, not part of the gesture chain, so
 //     it stays on the mouse family); the lane's `dragleave` → its
@@ -490,12 +490,13 @@ pub fn Kanban(props: KanbanProps) -> Element {
             // Vue: `onDragstart` arms `dragging` for every non-draggable board
             // too, but then early-returns; only a draggable board reports.
             // The press is PUBLISHED from `pointerdown` (the gesture chain's
-            // own family, tairitsu-web ≥ 0.6.0). `preventDefault` here drops
-            // the COMPATIBILITY MOUSE EVENTS derived from this `pointerdown`
-            // (`mousedown` and its sequence), and with them the text selection
-            // the press would otherwise start; it does not and cannot suppress
-            // the native drag-and-drop (see the header delta — Vue's card has
-            // no `preventDefault` either).
+            // own family, tairitsu-web ≥ 0.6.0). Cancelling it suppresses the
+            // compatibility mouse events — the `mousedown` sequence, and with
+            // it the mousedown default actions, which the Pointer Events spec
+            // lists as including *beginning a drag/drop interaction* and *text
+            // selection*. Both are wanted here: no text selection during a
+            // drag, and no browser drag ghost competing with the pointer chain.
+            // `draggable` survives only for the sheet's `cursor: grab`.
             let start_handler = props.on_card_drag_start.clone();
             let start_payload = KanbanDrag {
                 lane_key: lane_key.clone(),

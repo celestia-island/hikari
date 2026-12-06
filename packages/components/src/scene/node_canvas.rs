@@ -2495,8 +2495,11 @@ mod tests {
     /// ABORT-PIN FOR THE PAN: a blur drops the armed pan, not just the tracked
     /// pointers.
     ///
-    /// `node_canvas_blur` is Vue's `loseFocus`: it clears `activePointers`,
-    /// `pinchSnapshot` AND `panning`. Dropping only the pointer set would leave
+    /// `node_canvas_blur` holds the body of Vue's `loseFocus` — it clears
+    /// `activePointers`, `pinchSnapshot` AND `panning`; the mirror wires it to
+    /// the root's `pointercancel`, because 0.6.x has no blur op — so a window
+    /// blur that never dispatches `pointercancel` relies on the two fallbacks
+    /// in the header. Dropping only the pointer set would leave
     /// an armed pan whose `pointer_id` matches nothing — and `move_pointer`
     /// does not require the id to be tracked, so the very next move would
     /// re-capture it and start panning the camera with no press behind it.
@@ -2562,10 +2565,14 @@ mod tests {
     /// zoom baseline stays where the pinch began. Re-arming it would reset the
     /// baseline mid-gesture — the scale the host applies would jump.
     ///
-    /// MUT: delete `&& instance.pinch.is_none()` from
+    /// MUT (two layers, both required): drop the live-pinch early return in
+    /// MUT: `pointer_down` **and** delete `&& instance.pinch.is_none()` from
     /// MUT: `node_canvas_begin_pointer`'s freeze condition → the re-press on
     /// MUT: pointer 2 freezes a NEW snapshot at the moved distance and this
-    /// MUT: test reads `200` instead of `100`.
+    /// MUT: test reads `200` instead of `100`. Applied ALONE, each layer is a
+    /// MUT: false survivor: the early return makes the freeze branch
+    /// MUT: unreachable (this test stays green), and without it the
+    /// MUT: `is_none()` guard keeps the original snapshot (also green).
     #[test]
     fn node_canvas_press_while_pinching_keeps_the_snapshot() {
         let key = "nc-pinch-snapshot";

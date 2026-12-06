@@ -1490,8 +1490,9 @@ mod tests {
 
         // A release from a DIFFERENT pointer ends nothing it did not start:
         // the board holds one press, so a second pointer's press replaces the
-        // first — matches Vue `HkBoard3D.onPointerUp`, where the last press
-        // wins — and that second pointer's own release is the one that clicks.
+        // first — matches Vue `HkBoard3D.onPointerUp`, where the latest press
+        // replaces the earlier one and the stale release is rejected — and
+        // that second pointer's own release is the one that clicks.
         board3d_cancel_press(key);
         fire("pointerdown", board3d_pointer(7, 10, 10));
         fire("pointerdown", board3d_pointer(8, 50, 50));

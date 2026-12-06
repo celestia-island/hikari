@@ -15,6 +15,7 @@ import { useI18n } from "../i18n/context";
 import { laidOffsetWithin } from "../composables/layoutGeometry";
 import "./HkScrollContainer.scss";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle, type OverlayScrollMapSegment, type OverlayScrollbarMarker } from "../composables/useOverlayScrollbar";
+import { useScrollScope, type ScrollRole } from "../composables/useScrollScope";
 import { useApproachEnd, type ApproachEndHandle } from "../composables/useApproachEnd";
 import { provideScrollWindow } from "../composables/useScrollWindow";
 import { SCROLL_HOST_CLASS } from "./HkScrollPin";
@@ -125,6 +126,13 @@ export default defineComponent({
      *  streaming content — "log"/"feed" carry implicit live semantics and
      *  would announce every appended line. Omitted = no role attribute. */
     scrollRole: { type: String, default: undefined },
+    /** Scroll-scope role (useScrollScope, 2026-12): forwarded to the
+     *  overlay engine's attach so this viewport joins the nearest scroll
+     *  scope under that role. Omitted = "overlay" — registered, never
+     *  arbitrated, byte-identical to the pre-scope behaviour. The shell
+     *  passes "primary" for its document-mode content viewport (the
+     *  arbiter's redirect target). Not the ARIA `scrollRole` above. */
+    scopeRole: { type: String as PropType<ScrollRole>, default: undefined },
     /** Accessible name for the viewport (announced with the role). */
     scrollLabel: { type: String, default: undefined },
     overscanScreens: { type: Number, default: 1 },
@@ -483,6 +491,32 @@ export default defineComponent({
   emits: { approachEnd: () => true, "update:backTopVisible": (_v: boolean) => true },
   setup(props, { slots, expose, emit }) {
     const { t } = useI18n();
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // mountScrollbars re-fires from WATCHER callbacks (axis/scrollbar
+    // flips), where inject has no component instance to read — the
+    // captured value has to carry the scope membership across re-attaches.
+    const scrollScope = useScrollScope();
+    // One-character-misfire guard (R2-c review): `scrollRole` is the ARIA
+    // attribute, `scopeRole` is the scroll-scope role — one letter apart,
+    // free strings from every template, and "primary"/"panel"/"overlay"
+    // are plausible ARIA words. A host that means the scope role but
+    // types the ARIA prop would silently degrade twice: an invalid ARIA
+    // role attribute on the viewport AND a viewport that never becomes
+    // the arbiter's redirect target. Warn once per instance in dev when
+    // the ARIA prop carries a scope-only value the scopeRole slot left
+    // empty (contract-pinned in useScrollScope.test.ts).
+    if (
+      import.meta.env.DEV
+      && props.scopeRole === undefined
+      && (props.scrollRole === "primary" || props.scrollRole === "panel" || props.scrollRole === "overlay")
+    ) {
+      // eslint-disable-next-line no-console -- dev-only misfire alarm
+      console.warn(
+        `[hikari] HkScrollContainer: scrollRole is the ARIA attribute; did you mean scopeRole? `
+        + `(received scrollRole="${props.scrollRole}", scopeRole unset — the viewport will NOT `
+        + `join its scroll scope as a primary/panel)`,
+      );
+    }
     // `null`, not `undefined`: a template ref is reset to null on unmount
     // and both consumers below declare `Ref<HTMLElement | null …>`, so the
     // null form is the shared contract (no cast at either call site).
@@ -720,7 +754,7 @@ export default defineComponent({
       const vp = viewportRef.value;
       if (!vp) return;
       overlay?.detach();
-      overlay = attachOverlayScrollbars(vp, { axis: props.axis, markers: props.markers, markersWidth: props.markersWidth, mapSegments: props.mapSegments });
+      overlay = attachOverlayScrollbars(vp, { axis: props.axis, markers: props.markers, markersWidth: props.markersWidth, mapSegments: props.mapSegments, scopeRole: props.scopeRole, scope: scrollScope });
     }
 
     /** Swap the fold state's map without rebuilding the chrome: expanding

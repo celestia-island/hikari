@@ -4,6 +4,7 @@ import HSpinner from "./HkSpinner";
 import HkMermaidDiagram from "./HkMermaidDiagram";
 import { applyInlineChipsToBody } from "./inlineChips";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { getMermaidEngine } from "../mermaid/engine";
 import { isDangerousHref, openHyperlink } from "../runtime/hyperlink";
 import { asIndexable } from "../utils/typing";
@@ -234,6 +235,12 @@ export default defineComponent({
     linkContext: { type: String, default: undefined },
   },
   setup(props) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const renderedHtml = ref("");
     const parseError = ref(false);
     // Monotonic parse counter: `renderedHtml` does not change when the
@@ -426,7 +433,7 @@ export default defineComponent({
       }
       for (const el of bodyRef.value?.querySelectorAll<HTMLElement>(".hk-md-code, .hk-md-table-scroll") ?? []) {
         if (overlayScrollbars.some((c) => c.el === el)) continue;
-        overlayScrollbars.push({ el, handle: attachOverlayScrollbars(el, { axis: "horizontal" }) });
+        overlayScrollbars.push({ el, handle: attachOverlayScrollbars(el, { axis: "horizontal", scope: scrollScope }) });
       }
     }
 

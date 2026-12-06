@@ -17,6 +17,7 @@ import {
   attachOverlayScrollbars,
   type OverlayScrollbarHandle,
 } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import HkEmptyState from "./HkEmptyState";
 import HkIconButton from "./HkIconButton";
 import HkModal from "./HkModal";
@@ -149,6 +150,12 @@ export const HkMasterDetail = defineComponent({
     close: () => true,
   },
   setup(props, { emit, slots }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     // The shared viewport-width composable (HkAdaptiveDialog / the shells
     // use the same one): a reactive `window.innerWidth`, so the split
@@ -218,6 +225,7 @@ export const HkMasterDetail = defineComponent({
       rail = attachOverlayScrollbars(scrollRef.value, {
         axis: "vertical",
         host: paneRef.value,
+        scope: scrollScope,
       });
     }
     watch([paneRef, scrollRef], syncRail, { flush: "post" });

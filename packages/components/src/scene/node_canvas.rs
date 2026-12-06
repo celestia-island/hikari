@@ -2368,8 +2368,13 @@ mod tests {
             (260.0, 320.0),
             "the second press moves the tracked contact to its own coordinates"
         );
-        // One finger is never a pinch.
-        assert!(!gesture_flags(key).0, "one pointer cannot freeze a pinch");
+        // One pointer is never a pinch — not even after pressing twice. The
+        // in-place update is what keeps `len()` at 1; an append would make one
+        // finger look like two and arm a snapshot against a phantom contact.
+        assert!(
+            !gesture_flags(key).0,
+            "a re-press from one pointer must not arm a pinch"
+        );
         node_canvas_reset_gesture(key);
     }
 
@@ -2427,6 +2432,157 @@ mod tests {
             gesture_flags(key),
             (false, Some(3)),
             "the press after a cancelled gesture arms its own pan"
+        );
+        node_canvas_reset_gesture(key);
+    }
+
+    // ── the ending rules (Vue's endPan / endPointerTracking / loseFocus) ──
+
+    /// PAN-OWNERSHIP PIN: only the pointer that IS the pan may end it.
+    ///
+    /// Vue's `endPan` bails at `event.pointerId !== panning.pointerId`, so a
+    /// release from an untracked pointer — a wire glitch, a cancelled pointer
+    /// whose id was recycled — cannot disarm the drag that is actually in
+    /// flight. The mirror keeps that gate on the pan slot itself.
+    ///
+    /// MUT: disable the gate (`if false && pan.pointer_id != pointer_id`) →
+    /// MUT: the foreign release disarms the pan, the follow-up move stops
+    /// MUT: reporting `Pan`, and this test fails on its first assertion.
+    #[test]
+    fn node_canvas_end_pointer_keeps_a_pan_only_its_own_pointer_can_end() {
+        let key = "nc-pan-owner";
+        node_canvas_reset_gesture(key);
+        node_canvas_begin_pointer(key, 1, 100.0, 100.0, 1.0, true, false);
+        // Past the slop: the pan is CAPTURED.
+        let captured = node_canvas_move_pointer(key, 1, 200.0, 200.0);
+        assert!(
+            matches!(
+                captured,
+                NodeCanvasPointerMove::Pan { dx, dy } if dx == 100.0 && dy == 100.0
+            ),
+            "a move past the slop captures the pan: {captured:?}"
+        );
+
+        // A pointer that never pressed ends nothing.
+        assert_eq!(
+            node_canvas_end_pointer(key, 9),
+            None,
+            "a release from a pointer that never pressed must not report a pan"
+        );
+        assert!(
+            matches!(
+                node_canvas_move_pointer(key, 1, 220.0, 220.0),
+                NodeCanvasPointerMove::Pan { .. }
+            ),
+            "the real press must still own the pan after a foreign release"
+        );
+        node_canvas_reset_gesture(key);
+    }
+
+    /// ABORT-PIN FOR THE PAN: a blur drops the armed pan, not just the tracked
+    /// pointers.
+    ///
+    /// `node_canvas_blur` is Vue's `loseFocus`: it clears `activePointers`,
+    /// `pinchSnapshot` AND `panning`. Dropping only the pointer set would leave
+    /// an armed pan whose `pointer_id` matches nothing — and `move_pointer`
+    /// does not require the id to be tracked, so the very next move would
+    /// re-capture it and start panning the camera with no press behind it.
+    ///
+    /// MUT: delete `instance.pan = None;` from `node_canvas_blur` → the move
+    /// MUT: after the blur reports `Pan` instead of `Idle` and this test fails.
+    #[test]
+    fn node_canvas_blur_disarms_the_pan() {
+        let key = "nc-blur-pan";
+        node_canvas_reset_gesture(key);
+        node_canvas_begin_pointer(key, 1, 100.0, 100.0, 1.0, true, false);
+        // Armed but not yet captured (still inside the slop).
+        assert_eq!(
+            node_canvas_move_pointer(key, 1, 101.0, 101.0),
+            NodeCanvasPointerMove::Idle
+        );
+
+        node_canvas_blur(key);
+        assert_eq!(
+            node_canvas_move_pointer(key, 1, 200.0, 200.0),
+            NodeCanvasPointerMove::Idle,
+            "a move after a blur must not resume a gesture the blur ended"
+        );
+        node_canvas_reset_gesture(key);
+    }
+
+    /// LIVE-PINCH PIN: while a pinch is in flight, a further press is NOT
+    /// tracked.
+    ///
+    /// Vue's `onPointerDown` returns at `if (pinchSnapshot !== null)` BEFORE
+    /// `trackPointer(event)`, so a third finger landing mid-pinch never enters
+    /// `activePointers` — the tracked set stays exactly the two contacts the
+    /// snapshot was frozen from.
+    ///
+    /// MUT: disable the early return (`if false && node_canvas_pinch_live(&key)`)
+    /// MUT: → the third press is tracked and the set reads `[1, 2, 3]`, so
+    /// MUT: this test fails.
+    #[test]
+    fn node_canvas_press_during_a_live_pinch_is_not_tracked() {
+        let key = "nc-pinch-guard";
+        node_canvas_reset_gesture(key);
+        let root = rendered_root(key);
+
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(1, 10, 10)));
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(2, 90, 10)));
+        assert!(gesture_flags(key).0, "two contacts freeze a pinch");
+
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(3, 50, 50)));
+        assert_eq!(
+            tracked_ids(key),
+            vec![1, 2],
+            "a press during a live pinch is not registered as a new contact"
+        );
+        assert!(gesture_flags(key).0, "the pinch survives the extra press");
+        node_canvas_reset_gesture(key);
+    }
+
+    /// PINCH-SNAPSHOT PIN: a press landing while a pinch is already live must
+    /// NOT re-freeze the snapshot.
+    ///
+    /// Vue's `trackPointer` guards the freeze on `pinchSnapshot === null`, so
+    /// the start distance survives every further press of the gesture and the
+    /// zoom baseline stays where the pinch began. Re-arming it would reset the
+    /// baseline mid-gesture — the scale the host applies would jump.
+    ///
+    /// MUT: delete `&& instance.pinch.is_none()` from
+    /// MUT: `node_canvas_begin_pointer`'s freeze condition → the re-press on
+    /// MUT: pointer 2 freezes a NEW snapshot at the moved distance and this
+    /// MUT: test reads `200` instead of `100`.
+    #[test]
+    fn node_canvas_press_while_pinching_keeps_the_snapshot() {
+        let key = "nc-pinch-snapshot";
+        node_canvas_reset_gesture(key);
+        let root = rendered_root(key);
+
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(1, 0, 0)));
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(2, 100, 0)));
+        let armed = node_canvas_with_instance(key, |instance| instance.pinch);
+        assert_eq!(
+            armed.map(|pinch| pinch.start_dist),
+            Some(100.0),
+            "two contacts freeze the pinch at their initial distance"
+        );
+
+        // The second finger travels: the LIVE distance becomes 200 while the
+        // frozen baseline stays 100.
+        let moved = node_canvas_move_pointer(key, 2, 200.0, 0.0);
+        match moved {
+            NodeCanvasPointerMove::Pinch { distance, .. } => assert_eq!(distance, 200.0),
+            other => panic!("a live pinch reports a distance, got {other:?}"),
+        }
+
+        // The SAME pointer presses again, mid-pinch.
+        fire_bound(root, "pointerdown", Box::new(ndc_finger(2, 200, 0)));
+        let after = node_canvas_with_instance(key, |instance| instance.pinch);
+        let after = after.expect("the pinch is still live after a re-press");
+        assert_eq!(
+            after.start_dist, 100.0,
+            "a press during a live pinch must not re-freeze the snapshot"
         );
         node_canvas_reset_gesture(key);
     }

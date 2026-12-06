@@ -49,9 +49,16 @@
 //     never fires on the real target (ledger L88). The chain is re-based on
 //     the pointer family, the same paradigm `board` / `draggable_list` /
 //     `draggable_grid` use: the card's `dragstart` → its `pointerdown` (the
-//     press is PUBLISHED, not claimed, and `preventDefault` suppresses the
-//     native drag-and-drop that would otherwise swallow the pointer events
-//     this chain rides on — Vue rides the native DnD, the mirror cannot);
+//     press is PUBLISHED, not claimed). The card's `preventDefault` there
+//     suppresses the COMPATIBILITY MOUSE EVENTS the browser derives from a
+//     `pointerdown` (the `mousedown` sequence), and with them the text
+//     selection a drag would otherwise paint across the board. It does NOT
+//     suppress the native drag-and-drop — a `preventDefault` on `pointerdown`
+//     does not, per the Pointer Events spec — and this surface does not need
+//     it to: Vue never calls one on the card either (`HkKanban.tsx` binds only
+//     `onDragstart` / `onDragend`). The native gesture is carried by the
+//     `draggable` attribute plus the drop side's `preventDefault`, in the
+//     mirror exactly as in Vue;
 //     the lane's `dragover` → its `mouseenter` (the browser's own hit test,
 //     still gated on `draggable && dragging` exactly like Vue's handler —
 //     `mouseenter` is a HOVER pair member, not part of the gesture chain, so
@@ -483,10 +490,12 @@ pub fn Kanban(props: KanbanProps) -> Element {
             // Vue: `onDragstart` arms `dragging` for every non-draggable board
             // too, but then early-returns; only a draggable board reports.
             // The press is PUBLISHED from `pointerdown` (the gesture chain's
-            // own family, tairitsu-web ≥ 0.6.0), and `preventDefault` keeps
-            // the browser from starting the native drag-and-drop that would
-            // swallow the pointer events the rest of the chain rides on (Vue
-            // rides that native gesture instead).
+            // own family, tairitsu-web ≥ 0.6.0). `preventDefault` here drops
+            // the COMPATIBILITY MOUSE EVENTS derived from this `pointerdown`
+            // (`mousedown` and its sequence), and with them the text selection
+            // the press would otherwise start; it does not and cannot suppress
+            // the native drag-and-drop (see the header delta — Vue's card has
+            // no `preventDefault` either).
             let start_handler = props.on_card_drag_start.clone();
             let start_payload = KanbanDrag {
                 lane_key: lane_key.clone(),
@@ -698,8 +707,8 @@ mod tests {
     /// THE PRESS PIN, through the LITERAL card binding.
     ///
     /// The card's `pointerdown` is the whole press chain: it gates on
-    /// `draggable`, claims the default (so the browser's native drag-and-drop
-    /// cannot swallow the pointer events the chain rides on) and publishes
+    /// `draggable`, claims the default (dropping the compatibility `mousedown`
+    /// sequence and with it the press's text selection) and publishes
     /// `on_card_drag_start`. This test reaches the card element in the RENDERED
     /// tree and fires its `pointerdown` on a draggable board and on a
     /// read-only one, which pins the gate and the publish order.

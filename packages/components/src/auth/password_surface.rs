@@ -1279,10 +1279,11 @@ impl PasswordPublish {
     /// historical binding; the pointer family is typed on this wire since
     /// tairitsu 0.5.24 (ledger L88's window is closed).
     ///
-    /// MUT:0 — a toggle reveal must be armed with [`PasswordRevealGate::toggle`];
-    /// MUT:0 — a press that slipped through arms or disarmed unconditionally,
-    /// MUT:0 — or by the raw `trigger` instead of the gate, fails
-    /// MUT:0 — `a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold`.
+    /// MUT:F2 / MUT:10 — a toggle reveal must be armed with
+    /// [`PasswordRevealGate::toggle`]; a press that slipped through arms or
+    /// disarmed unconditionally, or by the raw `trigger` instead of the gate,
+    /// fails
+    /// `a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold`.
     fn eye_press(&self, event: MouseEvent) {
         event.prevent_default();
         self.reveal_press();
@@ -1407,9 +1408,13 @@ pub struct PasswordSurfaceProps {
     #[default]
     pub reveal_strategy: PasswordRevealStrategy,
 
-    /// The placeholder's overflow strategy (Vue: `placeholderVariant`, shipped
-    /// through `HkInput` on the password path). Default `truncate` = the sheet's
-    /// own ellipsis; `marquee` marks the lane but cannot scroll ([D8], see
+    /// The placeholder's overflow strategy (Vue: `placeholderVariant`). The
+    /// default is `Marquee`, following `HkInput` — the shell every password
+    /// field arrives through, and this surface is reached through it. Vue's
+    /// `HkPasswordSurface` prop default is `truncate`, so that spelling is
+    /// what a host takes only when it drives the surface DIRECTLY, outside
+    /// `HkInput`. Its rendered line is the sheet's own hard-cut ellipsis;
+    /// `marquee` marks the lane but cannot scroll ([D8], see
     /// [`PasswordPlaceholderVariant`]).
     #[default]
     pub placeholder_variant: PasswordPlaceholderVariant,

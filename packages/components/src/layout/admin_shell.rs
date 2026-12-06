@@ -19,7 +19,8 @@
 //       main.s-admin-shell-main [data-content-mode="document"]
 //         div.s-admin-shell-scroll [style="overflow:auto"]
 //           div [style="padding:{content_padding}"]   (content / crossfade)
-//       <Drawer side=left size=280px>                 (mobile only)
+//       <Drawer side=left size=320px headerless>      (mobile only; mirrors
+//                                                     HkFaceShell's nav drawer)
 //     footer.s-status-bar                             (footer slot)
 //     {overlays slot}
 //
@@ -126,7 +127,9 @@ pub struct AdminShellProps {
     /// (injection-driven, see [`FaceShellProps::footer_height`]).
     pub footer_height: Option<String>,
 
-    /// Mobile nav drawer title.
+    /// Accessible name for the mobile nav drawer (NOT a visible title — the
+    /// drawer renders headerless; this feeds `aria-label` and the back-stack
+    /// breadcrumb, mirroring HkFaceShell's `nav_title`).
     pub nav_title: Option<String>,
 
     /// Extra class for the mobile nav drawer's panel.

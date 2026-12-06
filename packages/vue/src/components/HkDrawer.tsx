@@ -39,6 +39,15 @@ type DrawerSide = "left" | "right" | "top" | "bottom";
 /** Pointer travel (either axis) that must be exceeded before the axis
  *  lock reads an intent at all. */
 export const DRAG_INTENT_PX = 8;
+
+/** Type predicate consolidating the side-dock test (one spelling — the
+ *  inline `side !== "left" && side !== "right"` re-spelling used to exist at
+ *  three gesture sites; S2 fix, 2026-12-06 review round) AND its narrowing:
+ *  a computed boolean cannot narrow `props.side` for the callers below. */
+function isSideDock(side: DrawerSide): side is "left" | "right" {
+  return side === "left" || side === "right";
+}
+
 /** Signed closing travel a flick needs (on top of velocity). */
 export const DRAG_FLICK_PX = 24;
 /** Closing velocity a flick needs, px/ms. */
@@ -274,9 +283,7 @@ export default defineComponent({
       },
     });
 
-    const isVertical = computed(
-      () => props.side === "left" || props.side === "right",
-    );
+    const isVertical = computed(() => isSideDock(props.side));
 
     // ── Touch drag-to-close (finger-follow) ─────────────────────────
     // Direct manipulation for the left/right docks on touch/pen: the
@@ -391,7 +398,7 @@ export default defineComponent({
 
     function drag_pointer_move(e: PointerEvent): void {
       if (e.pointerId !== drag.pointerId) return;
-      if (props.side !== "left" && props.side !== "right") return;
+      if (!isSideDock(props.side)) return;
       if (drag.active) {
         drag_sample(e);
         drag_apply_frame(drag_clamped_dx(e.clientX - drag.startX, drag.width, props.side));
@@ -418,7 +425,7 @@ export default defineComponent({
 
     function drag_pointer_up(e: PointerEvent): void {
       if (e.pointerId !== drag.pointerId) return;
-      if (props.side !== "left" && props.side !== "right") return;
+      if (!isSideDock(props.side)) return;
       const decision: DragReleaseDecision = drag.active
         ? drag_release_decision(drag.dx, drag.width, drag.velocity, props.side)
         : "reset";

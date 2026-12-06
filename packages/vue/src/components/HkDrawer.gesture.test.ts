@@ -32,7 +32,21 @@ import HkDrawer, {
 
 describe("drag_release_decision (pure table)", () => {
   const W = 320;
-  const threshold = W * DRAG_DISMISS_FRACTION; // 112
+
+  it("pins the exported thresholds to the audited values", () => {
+    // MUT: retuning any of these constants turns this case red.
+    expect(DRAG_DISMISS_FRACTION).toBe(0.35);
+    expect(DRAG_FLICK_PX).toBe(24);
+    expect(DRAG_FLICK_VELOCITY).toBe(0.5);
+    expect(DRAG_INTENT_PX).toBe(8);
+  });
+
+  // 0.35 × 320px pinned as a LITERAL (112): deriving it from
+  // `DRAG_DISMISS_FRACTION` would co-drift with the constant under test and
+  // make a quiet retune (0.35 → 0.40) invisible to this table —
+  // mutation-round M1 evidence (2026-12-06).
+  // MUT: retuning DRAG_DISMISS_FRACTION or this literal turns this case red.
+  const threshold = 112;
 
   it("dismisses past the 0.35 width fraction, and ONLY past it", () => {
     // The strict boundary: exactly 0.35 is a snap-back, one pixel more is

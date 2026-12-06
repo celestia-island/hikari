@@ -1,5 +1,5 @@
 ---
-title: StarSystem 星系場景
+title: 星系場景
 icon: orbit
 component:
   layer: layer3

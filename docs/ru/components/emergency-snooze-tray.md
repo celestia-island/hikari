@@ -1,5 +1,5 @@
 ---
-title: EmergencySnoozeTray Лоток отложенных предупреждений
+title: Лоток отложенных предупреждений
 icon: alarm-clock-off
 component:
   layer: layer3

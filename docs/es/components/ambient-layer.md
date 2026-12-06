@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer Capa ambiental
+title: Capa ambiental
 icon: scan
 component:
   layer: layer2

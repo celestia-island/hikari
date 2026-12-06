@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow Ventana de puerta de eliminación
+title: Ventana de puerta de eliminación
 icon: trash
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: LoadMore Charger plus
+title: Charger plus
 icon: chevrons-down
 component:
   layer: layer2

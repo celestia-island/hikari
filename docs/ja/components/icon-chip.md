@@ -1,5 +1,5 @@
 ---
-title: IconChip アイコンチップ
+title: アイコンチップ
 icon: square-round-corner
 component:
   layer: layer1

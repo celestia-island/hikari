@@ -1,5 +1,5 @@
 ---
-title: AdminHeader Шапка административной панели
+title: Шапка административной панели
 icon: panel-top
 component:
   layer: layer3

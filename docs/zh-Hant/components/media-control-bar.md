@@ -1,5 +1,5 @@
 ---
-title: MediaControlBar 媒體控制列
+title: 媒體控制列
 icon: skip-forward
 component:
   layer: layer3

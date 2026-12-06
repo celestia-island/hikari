@@ -1,5 +1,5 @@
 ---
-title: CodeHighlight Подсветка кода
+title: Подсветка кода
 icon: code
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal 캡차 모달
+title: 캡차 모달
 icon: shield-check
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ProgressDialog 進度對話框
+title: 進度對話框
 icon: loader-circle
 component:
   layer: layer2

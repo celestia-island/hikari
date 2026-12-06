@@ -1,5 +1,5 @@
 ---
-title: MediaSlider 미디어 슬라이더
+title: 미디어 슬라이더
 icon: audio-lines
 component:
   layer: layer3

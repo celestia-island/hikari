@@ -1,5 +1,5 @@
 ---
-title: PageHeader 頁頭
+title: 頁頭
 icon: heading-1
 component:
   layer: layer3

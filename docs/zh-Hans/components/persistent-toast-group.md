@@ -1,5 +1,5 @@
 ---
-title: PersistentToastGroup 常驻提示组
+title: 常驻提示组
 icon: messages-square
 component:
   layer: layer2

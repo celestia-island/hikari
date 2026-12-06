@@ -1,5 +1,5 @@
 ---
-title: DebugFloat 除錯浮窗
+title: 除錯浮窗
 icon: wrench
 component:
   layer: layer3

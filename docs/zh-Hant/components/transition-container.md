@@ -1,5 +1,5 @@
 ---
-title: TransitionContainer 過渡容器
+title: 過渡容器
 icon: replace
 component:
   layer: layer2

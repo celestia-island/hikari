@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock Змеевидный разблокировщик
+title: Змеевидный разблокировщик
 icon: spline
 component:
   layer: layer3

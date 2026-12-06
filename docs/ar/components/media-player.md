@@ -1,5 +1,5 @@
 ---
-title: MediaPlayer مشغّل وسائط
+title: مشغّل وسائط
 icon: play
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor (legacy) 마크다운 편집기 (레거시)
+title: 마크다운 편집기 (레거시)
 icon: file-pen-line
 component:
   layer: layer3

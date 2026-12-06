@@ -1,5 +1,5 @@
 ---
-title: PhaseTransition 단계 전환
+title: 단계 전환
 icon: iteration-ccw
 component:
   layer: layer2

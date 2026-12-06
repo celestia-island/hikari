@@ -1,5 +1,5 @@
 ---
-title: MoneyInput Поле ввода денежной суммы
+title: Поле ввода денежной суммы
 icon: wallet
 component:
   layer: layer1

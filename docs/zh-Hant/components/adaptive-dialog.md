@@ -1,5 +1,5 @@
 ---
-title: AdaptiveDialog 自適應對話框
+title: 自適應對話框
 icon: panel-top-close
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Menu メニュー
+title: メニュー
 icon: menu
 component:
   layer: layer2

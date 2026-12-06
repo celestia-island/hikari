@@ -1,5 +1,5 @@
 ---
-title: Canvas (legacy) 캔버스 (레거시)
+title: 캔버스 (레거시)
 icon: brush
 component:
   layer: layer3

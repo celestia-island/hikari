@@ -1,5 +1,5 @@
 ---
-title: WindowControls أدوات النافذة
+title: أدوات النافذة
 icon: app-window-mac
 component:
   layer: layer3

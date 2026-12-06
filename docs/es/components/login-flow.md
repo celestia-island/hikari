@@ -1,5 +1,5 @@
 ---
-title: LoginFlow Flujo de inicio de sesión
+title: Flujo de inicio de sesión
 icon: log-in
 component:
   layer: layer3

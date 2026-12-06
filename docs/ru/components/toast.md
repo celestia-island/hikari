@@ -1,5 +1,5 @@
 ---
-title: Toast Тост
+title: Тост
 icon: bell
 component:
   layer: layer2

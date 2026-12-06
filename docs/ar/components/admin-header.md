@@ -1,5 +1,5 @@
 ---
-title: AdminHeader ترويسة الإدارة
+title: ترويسة الإدارة
 icon: panel-top
 component:
   layer: layer3

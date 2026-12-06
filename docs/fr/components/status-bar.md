@@ -1,5 +1,5 @@
 ---
-title: StatusBar Barre d'état
+title: Barre d'état
 icon: activity
 component:
   layer: layer3

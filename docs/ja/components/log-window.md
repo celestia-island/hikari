@@ -1,5 +1,5 @@
 ---
-title: LogWindow ログウィンドウ
+title: ログウィンドウ
 icon: logs
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb パンくずリスト
+title: パンくずリスト
 icon: route
 component:
   layer: layer2

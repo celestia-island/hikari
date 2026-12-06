@@ -1,5 +1,5 @@
 ---
-title: NotificationBell جرس الإشعارات
+title: جرس الإشعارات
 icon: bell-dot
 component:
   layer: layer3

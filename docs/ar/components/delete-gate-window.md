@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow نافذة بوابة الحذف
+title: نافذة بوابة الحذف
 icon: trash
 component:
   layer: layer3

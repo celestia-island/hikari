@@ -1,5 +1,5 @@
 ---
-title: SearchTrigger 검색 트리거
+title: 검색 트리거
 icon: search-check
 component:
   layer: layer2

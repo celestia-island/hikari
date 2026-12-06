@@ -1,5 +1,5 @@
 ---
-title: WindowedItem Элемент оконного списка
+title: Элемент оконного списка
 icon: frame
 component:
   layer: layer2

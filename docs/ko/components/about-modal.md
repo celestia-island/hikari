@@ -1,5 +1,5 @@
 ---
-title: AboutModal 정보 모달
+title: 정보 모달
 icon: info
 component:
   layer: layer3

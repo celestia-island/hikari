@@ -1,5 +1,5 @@
 ---
-title: AuthScreen Écran d'authentification
+title: Écran d'authentification
 icon: monitor
 component:
   layer: layer3

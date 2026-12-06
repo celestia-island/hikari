@@ -1,5 +1,5 @@
 ---
-title: LoadMore Загрузить ещё
+title: Загрузить ещё
 icon: chevrons-down
 component:
   layer: layer2

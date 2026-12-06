@@ -1,5 +1,5 @@
 ---
-title: StatCard بطاقة إحصاء
+title: بطاقة إحصاء
 icon: chart-column
 component:
   layer: layer3

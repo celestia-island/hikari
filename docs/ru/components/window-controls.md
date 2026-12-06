@@ -1,5 +1,5 @@
 ---
-title: WindowControls Управление окном
+title: Управление окном
 icon: app-window-mac
 component:
   layer: layer3

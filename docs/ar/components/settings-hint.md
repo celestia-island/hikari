@@ -1,5 +1,5 @@
 ---
-title: SettingsHint تلميح إعدادات
+title: تلميح إعدادات
 icon: lightbulb
 component:
   layer: layer3

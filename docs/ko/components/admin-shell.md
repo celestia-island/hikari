@@ -1,5 +1,5 @@
 ---
-title: AdminShell 관리자 셸
+title: 관리자 셸
 icon: layout-panel-left
 component:
   layer: layer3

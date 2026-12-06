@@ -1,5 +1,5 @@
 ---
-title: NotificationBell 알림 종
+title: 알림 종
 icon: bell-dot
 component:
   layer: layer3

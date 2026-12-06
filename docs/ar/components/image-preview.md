@@ -1,5 +1,5 @@
 ---
-title: Image Preview معاينة الصورة
+title: معاينة الصورة
 icon: images
 component:
   layer: layer2

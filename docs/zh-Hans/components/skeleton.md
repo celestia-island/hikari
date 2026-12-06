@@ -1,5 +1,5 @@
 ---
-title: Skeleton 骨架屏
+title: 骨架屏
 icon: bone
 component:
   layer: layer1

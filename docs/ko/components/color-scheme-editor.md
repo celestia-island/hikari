@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor 색 구성표 편집기
+title: 색 구성표 편집기
 icon: paintbrush
 component:
   layer: layer3

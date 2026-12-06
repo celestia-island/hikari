@@ -1,5 +1,5 @@
 ---
-title: ZoomToolbar Панель масштабирования
+title: Панель масштабирования
 icon: zoom-in
 component:
   layer: layer3

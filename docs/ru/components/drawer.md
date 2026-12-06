@@ -1,5 +1,5 @@
 ---
-title: Drawer Панель (выдвижная)
+title: Панель (выдвижная)
 icon: panel-right
 component:
   layer: layer2

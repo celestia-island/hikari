@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle Bascule de thème
+title: Bascule de thème
 icon: palette
 component:
   layer: layer3

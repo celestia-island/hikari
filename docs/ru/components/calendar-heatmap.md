@@ -1,5 +1,5 @@
 ---
-title: CalendarHeatmap Календарная тепловая карта
+title: Календарная тепловая карта
 icon: calendar-range
 component:
   layer: layer3

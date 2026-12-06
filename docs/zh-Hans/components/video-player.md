@@ -1,5 +1,5 @@
 ---
-title: VideoPlayer 视频播放器
+title: 视频播放器
 icon: video
 component:
   layer: layer3

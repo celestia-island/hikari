@@ -1,5 +1,5 @@
 ---
-title: Treemap 트리맵
+title: 트리맵
 icon: layout-dashboard
 component:
   layer: layer3

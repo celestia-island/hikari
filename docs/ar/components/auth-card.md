@@ -1,5 +1,5 @@
 ---
-title: AuthCard بطاقة المصادقة
+title: بطاقة المصادقة
 icon: id-card-lanyard
 component:
   layer: layer3

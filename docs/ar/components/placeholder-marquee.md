@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee نص نائب متحرك
+title: نص نائب متحرك
 icon: type-outline
 component:
   layer: layer1

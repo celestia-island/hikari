@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer Conteneur de défilement
+title: Conteneur de défilement
 icon: scroll
 component:
   layer: layer2

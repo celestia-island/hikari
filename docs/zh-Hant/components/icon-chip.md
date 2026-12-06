@@ -1,5 +1,5 @@
 ---
-title: IconChip 圖示芯片
+title: 圖示芯片
 icon: square-round-corner
 component:
   layer: layer1

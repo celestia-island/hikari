@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal حوار التحقّق
+title: حوار التحقّق
 icon: shield-check
 component:
   layer: layer3

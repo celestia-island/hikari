@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle Conmutador de tema
+title: Conmutador de tema
 icon: palette
 component:
   layer: layer3

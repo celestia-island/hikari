@@ -1,5 +1,5 @@
 ---
-title: MoneyInput 金額入力
+title: 金額入力
 icon: wallet
 component:
   layer: layer1

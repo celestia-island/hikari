@@ -1,5 +1,5 @@
 ---
-title: SecretRevealModal 秘密値表示モーダル
+title: 秘密値表示モーダル
 icon: eye-off
 component:
   layer: layer2

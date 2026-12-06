@@ -1,5 +1,5 @@
 ---
-title: TitleBar 제목 표시줄
+title: 제목 표시줄
 icon: panel-top
 component:
   layer: layer3

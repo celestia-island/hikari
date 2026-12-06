@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal Modal de captcha
+title: Modal de captcha
 icon: shield-check
 component:
   layer: layer3

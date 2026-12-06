@@ -1,5 +1,5 @@
 ---
-title: CornerText Texto de esquina
+title: Texto de esquina
 icon: pilcrow-left
 component:
   layer: layer3

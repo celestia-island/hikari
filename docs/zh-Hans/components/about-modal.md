@@ -1,5 +1,5 @@
 ---
-title: AboutModal 关于对话框
+title: 关于对话框
 icon: info
 component:
   layer: layer3

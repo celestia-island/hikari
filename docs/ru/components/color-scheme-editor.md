@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor Редактор цветовой схемы
+title: Редактор цветовой схемы
 icon: paintbrush
 component:
   layer: layer3

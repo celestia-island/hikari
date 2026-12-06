@@ -1,5 +1,5 @@
 ---
-title: MfaVerifyCard Tarjeta de verificación MFA
+title: Tarjeta de verificación MFA
 icon: shield-user
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: AuthScreen Pantalla de autenticación
+title: Pantalla de autenticación
 icon: monitor
 component:
   layer: layer3

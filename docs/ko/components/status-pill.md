@@ -1,5 +1,5 @@
 ---
-title: StatusPill 상태 필
+title: 상태 필
 icon: activity
 component:
   layer: layer1

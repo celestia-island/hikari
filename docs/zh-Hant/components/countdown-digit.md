@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit 倒數位
+title: 倒數位
 icon: timer
 component:
   layer: layer1

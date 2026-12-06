@@ -1,5 +1,5 @@
 ---
-title: Tabs تبويبات
+title: تبويبات
 icon: panel-top
 component:
   layer: layer2

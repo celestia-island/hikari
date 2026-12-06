@@ -1,5 +1,5 @@
 ---
-title: ProgressBar Barre de progression
+title: Barre de progression
 icon: arrow-right-to-line
 component:
   layer: layer1

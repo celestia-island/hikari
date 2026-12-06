@@ -1,5 +1,5 @@
 ---
-title: TransitionContainer 전환 컨테이너
+title: 전환 컨테이너
 icon: replace
 component:
   layer: layer2

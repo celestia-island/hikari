@@ -1,5 +1,5 @@
 ---
-title: StarSystem Sistema estelar
+title: Sistema estelar
 icon: orbit
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: StepGuide 步骤引导
+title: 步骤引导
 icon: book-open
 component:
   layer: layer3

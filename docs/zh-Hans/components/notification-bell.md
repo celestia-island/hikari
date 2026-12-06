@@ -1,5 +1,5 @@
 ---
-title: NotificationBell 通知铃铛
+title: 通知铃铛
 icon: bell-dot
 component:
   layer: layer3

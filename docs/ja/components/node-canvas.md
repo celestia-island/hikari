@@ -1,5 +1,5 @@
 ---
-title: NodeCanvas ノードキャンバス
+title: ノードキャンバス
 icon: waypoints
 component:
   layer: layer3

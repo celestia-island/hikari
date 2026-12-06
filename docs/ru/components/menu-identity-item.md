@@ -1,5 +1,5 @@
 ---
-title: MenuIdentityItem Строка идентичности меню
+title: Строка идентичности меню
 icon: id-card
 component:
   layer: layer2

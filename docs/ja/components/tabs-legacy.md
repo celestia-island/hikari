@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) タブ（旧）
+title: タブ（旧）
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

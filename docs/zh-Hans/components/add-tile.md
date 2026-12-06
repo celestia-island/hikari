@@ -1,5 +1,5 @@
 ---
-title: AddTile 虚线添加块
+title: 虚线添加块
 icon: square-dashed
 component:
   layer: layer1

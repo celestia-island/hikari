@@ -1,5 +1,5 @@
 ---
-title: MediaVisualizer Визуализатор медиа
+title: Визуализатор медиа
 icon: audio-waveform
 component:
   layer: layer3

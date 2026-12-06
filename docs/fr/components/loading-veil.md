@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil Voile de chargement
+title: Voile de chargement
 icon: loader-pinwheel
 component:
   layer: layer1

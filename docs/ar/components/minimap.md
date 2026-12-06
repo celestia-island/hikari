@@ -1,5 +1,5 @@
 ---
-title: Minimap خريطة مصغّرة
+title: خريطة مصغّرة
 icon: map
 component:
   layer: layer3

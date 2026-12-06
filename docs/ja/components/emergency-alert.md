@@ -1,5 +1,5 @@
 ---
-title: EmergencyAlert 緊急アラート
+title: 緊急アラート
 icon: siren
 component:
   layer: layer3

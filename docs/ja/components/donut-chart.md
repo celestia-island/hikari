@@ -1,5 +1,5 @@
 ---
-title: DonutChart ドーナツグラフ
+title: ドーナツグラフ
 icon: chart-pie
 component:
   layer: layer3

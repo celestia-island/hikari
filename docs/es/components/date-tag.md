@@ -1,5 +1,5 @@
 ---
-title: DateTag Etiqueta de fecha
+title: Etiqueta de fecha
 icon: calendar
 component:
   layer: layer1

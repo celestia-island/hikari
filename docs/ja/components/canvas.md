@@ -1,5 +1,5 @@
 ---
-title: Canvas (legacy) キャンバス
+title: キャンバス
 icon: brush
 component:
   layer: layer3

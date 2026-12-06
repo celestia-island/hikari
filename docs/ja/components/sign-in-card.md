@@ -1,5 +1,5 @@
 ---
-title: SignInCard サインインカード
+title: サインインカード
 icon: user
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: TitleBar شريط العنوان
+title: شريط العنوان
 icon: panel-top
 component:
   layer: layer3

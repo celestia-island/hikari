@@ -1,5 +1,5 @@
 ---
-title: ErrorReportingOverlay 错误上报覆盖层
+title: 错误上报覆盖层
 icon: bug
 component:
   layer: layer3

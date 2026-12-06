@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup Groupe de bascules en pastilles
+title: Groupe de bascules en pastilles
 icon: pill
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: CalendarHeatmap خريطة تقويم حرارية
+title: خريطة تقويم حرارية
 icon: calendar-range
 component:
   layer: layer3

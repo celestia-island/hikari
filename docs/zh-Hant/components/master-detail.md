@@ -1,5 +1,5 @@
 ---
-title: MasterDetail 主從視圖
+title: 主從視圖
 icon: columns-2
 component:
   layer: layer3

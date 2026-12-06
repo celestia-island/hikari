@@ -1,5 +1,5 @@
 ---
-title: CornerText 모서리 텍스트
+title: 모서리 텍스트
 icon: pilcrow-left
 component:
   layer: layer3

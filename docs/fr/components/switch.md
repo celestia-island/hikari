@@ -1,5 +1,5 @@
 ---
-title: Switch Interrupteur
+title: Interrupteur
 icon: toggle-right
 component:
   layer: layer1

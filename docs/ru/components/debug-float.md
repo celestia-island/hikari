@@ -1,5 +1,5 @@
 ---
-title: DebugFloat Отладочный оверлей
+title: Отладочный оверлей
 icon: wrench
 component:
   layer: layer3

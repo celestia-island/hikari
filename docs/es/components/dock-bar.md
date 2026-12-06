@@ -1,5 +1,5 @@
 ---
-title: DockBar Barra de acople
+title: Barra de acople
 icon: dock
 component:
   layer: layer2

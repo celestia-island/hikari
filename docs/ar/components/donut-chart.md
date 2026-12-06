@@ -1,5 +1,5 @@
 ---
-title: DonutChart مخطط دائري
+title: مخطط دائري
 icon: chart-pie
 component:
   layer: layer3

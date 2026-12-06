@@ -1,5 +1,5 @@
 ---
-title: Kanban 칸반
+title: 칸반
 icon: kanban
 component:
   layer: layer3

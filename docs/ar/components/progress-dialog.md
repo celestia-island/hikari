@@ -1,5 +1,5 @@
 ---
-title: ProgressDialog حوار التقدّم
+title: حوار التقدّم
 icon: loader-circle
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: MediaSlider Curseur multimédia
+title: Curseur multimédia
 icon: audio-lines
 component:
   layer: layer3

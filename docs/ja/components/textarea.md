@@ -1,5 +1,5 @@
 ---
-title: Textarea テキストエリア
+title: テキストエリア
 icon: text-align-start
 component:
   layer: layer1

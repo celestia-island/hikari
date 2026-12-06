@@ -1,5 +1,5 @@
 ---
-title: PageHeader ترويسة صفحة
+title: ترويسة صفحة
 icon: heading-1
 component:
   layer: layer3

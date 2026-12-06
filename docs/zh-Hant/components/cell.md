@@ -1,5 +1,5 @@
 ---
-title: Cell 儲存格
+title: 儲存格
 icon: grid-2x2
 component:
   layer: layer2

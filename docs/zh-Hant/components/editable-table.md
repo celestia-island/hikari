@@ -1,5 +1,5 @@
 ---
-title: EditableTable 可編輯表格
+title: 可編輯表格
 icon: table-properties
 component:
   layer: layer2

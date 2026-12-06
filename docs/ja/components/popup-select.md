@@ -1,5 +1,5 @@
 ---
-title: PopupSelect ポップアップセレクト
+title: ポップアップセレクト
 icon: square-chevron-down
 component:
   layer: layer2

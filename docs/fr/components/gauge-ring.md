@@ -1,5 +1,5 @@
 ---
-title: GaugeRing Anneau de jauge
+title: Anneau de jauge
 icon: circle-gauge
 component:
   layer: layer3

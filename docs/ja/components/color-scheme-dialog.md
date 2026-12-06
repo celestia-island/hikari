@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog カラースキームダイアログ
+title: カラースキームダイアログ
 icon: swatch-book
 component:
   layer: layer3

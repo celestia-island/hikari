@@ -1,5 +1,5 @@
 ---
-title: ProgressBar شريط التقدّم
+title: شريط التقدّم
 icon: arrow-right-to-line
 component:
   layer: layer1

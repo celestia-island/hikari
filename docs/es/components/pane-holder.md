@@ -1,5 +1,5 @@
 ---
-title: PaneHolder Contenedor de panel
+title: Contenedor de panel
 icon: square-stack
 component:
   layer: layer2

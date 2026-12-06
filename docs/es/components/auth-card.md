@@ -1,5 +1,5 @@
 ---
-title: AuthCard Tarjeta de autenticación
+title: Tarjeta de autenticación
 icon: id-card-lanyard
 component:
   layer: layer3

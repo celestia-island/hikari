@@ -1,5 +1,5 @@
 ---
-title: Drawer Tiroir
+title: Tiroir
 icon: panel-right
 component:
   layer: layer2

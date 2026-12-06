@@ -1,5 +1,5 @@
 ---
-title: ActionBar 动作栏
+title: 动作栏
 icon: bolt
 component:
   layer: layer3

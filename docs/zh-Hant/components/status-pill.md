@@ -1,5 +1,5 @@
 ---
-title: StatusPill 狀態藥丸
+title: 狀態藥丸
 icon: activity
 component:
   layer: layer1

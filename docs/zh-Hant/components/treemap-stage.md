@@ -1,5 +1,5 @@
 ---
-title: TreemapStage 矩形樹圖舞台
+title: 矩形樹圖舞台
 icon: scaling
 component:
   layer: layer3

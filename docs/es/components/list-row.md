@@ -1,5 +1,5 @@
 ---
-title: ListRow Fila de lista
+title: Fila de lista
 icon: list-ordered
 component:
   layer: layer2

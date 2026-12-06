@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow 削除ゲートウィンドウ
+title: 削除ゲートウィンドウ
 icon: trash
 component:
   layer: layer3

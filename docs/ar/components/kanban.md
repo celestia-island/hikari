@@ -1,5 +1,5 @@
 ---
-title: Kanban لوحة كانبان
+title: لوحة كانبان
 icon: kanban
 component:
   layer: layer3

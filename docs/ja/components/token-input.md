@@ -1,5 +1,5 @@
 ---
-title: TokenInput トークン入力
+title: トークン入力
 icon: circuit-board
 component:
   layer: layer1

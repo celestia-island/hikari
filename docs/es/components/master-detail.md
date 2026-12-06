@@ -1,5 +1,5 @@
 ---
-title: MasterDetail Maestro-detalle
+title: Maestro-detalle
 icon: columns-2
 component:
   layer: layer3

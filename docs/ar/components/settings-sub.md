@@ -1,5 +1,5 @@
 ---
-title: SettingsSub كتلة إعدادات فرعية
+title: كتلة إعدادات فرعية
 icon: folder-dot
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: DeleteFact Dato de eliminación
+title: Dato de eliminación
 icon: highlighter
 component:
   layer: layer3

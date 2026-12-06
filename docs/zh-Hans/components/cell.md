@@ -1,5 +1,5 @@
 ---
-title: Cell 单元格
+title: 单元格
 icon: grid-2x2
 component:
   layer: layer2

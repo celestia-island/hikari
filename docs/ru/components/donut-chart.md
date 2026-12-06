@@ -1,5 +1,5 @@
 ---
-title: DonutChart Кольцевая диаграмма
+title: Кольцевая диаграмма
 icon: chart-pie
 component:
   layer: layer3

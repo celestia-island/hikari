@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal 验证码对话框
+title: 验证码对话框
 icon: shield-check
 component:
   layer: layer3

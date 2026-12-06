@@ -1,5 +1,5 @@
 ---
-title: TagDotRow صف نقاط الوسوم
+title: صف نقاط الوسوم
 icon: rainbow
 component:
   layer: layer1

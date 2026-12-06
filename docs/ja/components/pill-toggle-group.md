@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup ピル切替グループ
+title: ピル切替グループ
 icon: pill
 component:
   layer: layer1

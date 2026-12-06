@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer 앰비언트 레이어
+title: 앰비언트 레이어
 icon: scan
 component:
   layer: layer2

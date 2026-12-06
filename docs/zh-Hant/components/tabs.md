@@ -1,5 +1,5 @@
 ---
-title: Tabs 標籤頁
+title: 標籤頁
 icon: panel-top
 component:
   layer: layer2

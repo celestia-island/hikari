@@ -1,5 +1,5 @@
 ---
-title: NavSidebar Боковая панель навигации
+title: Боковая панель навигации
 icon: panel-left
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: RemoteInputDock Acople de entrada remota
+title: Acople de entrada remota
 icon: gamepad-2
 component:
   layer: layer3

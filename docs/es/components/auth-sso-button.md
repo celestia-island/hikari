@@ -1,5 +1,5 @@
 ---
-title: AuthSsoButton Botón de inicio de sesión SSO
+title: Botón de inicio de sesión SSO
 icon: key-round
 component:
   layer: layer1

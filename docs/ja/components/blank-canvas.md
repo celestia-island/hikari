@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas ブランクキャンバス
+title: ブランクキャンバス
 icon: eraser
 component:
   layer: layer3

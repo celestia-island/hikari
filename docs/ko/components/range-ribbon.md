@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon 범위 리본
+title: 범위 리본
 icon: waves
 component:
   layer: layer3

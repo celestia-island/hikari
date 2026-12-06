@@ -1,5 +1,5 @@
 ---
-title: WallpaperBackdrop Фон обоев
+title: Фон обоев
 icon: wallpaper
 component:
   layer: layer3

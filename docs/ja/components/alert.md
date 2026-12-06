@@ -1,5 +1,5 @@
 ---
-title: Alert アラート
+title: アラート
 icon: triangle-alert
 component:
   layer: layer1

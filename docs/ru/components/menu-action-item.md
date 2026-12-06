@@ -1,5 +1,5 @@
 ---
-title: MenuActionItem Строка действия меню
+title: Строка действия меню
 icon: square-mouse-pointer
 component:
   layer: layer2

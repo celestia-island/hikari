@@ -1,5 +1,5 @@
 ---
-title: NavSidebar شريط تنقّل جانبي
+title: شريط تنقّل جانبي
 icon: panel-left
 component:
   layer: layer2

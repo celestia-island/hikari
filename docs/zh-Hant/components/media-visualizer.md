@@ -1,5 +1,5 @@
 ---
-title: MediaVisualizer 媒體可視化
+title: 媒體可視化
 icon: audio-waveform
 component:
   layer: layer3

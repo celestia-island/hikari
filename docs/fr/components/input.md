@@ -1,5 +1,5 @@
 ---
-title: Input Champ de saisie
+title: Champ de saisie
 icon: text-cursor-input
 component:
   layer: layer1

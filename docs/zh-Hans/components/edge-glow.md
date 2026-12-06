@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow 边缘光晕
+title: 边缘光晕
 icon: zap
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: AdminShell Административная оболочка
+title: Административная оболочка
 icon: layout-panel-left
 component:
   layer: layer3

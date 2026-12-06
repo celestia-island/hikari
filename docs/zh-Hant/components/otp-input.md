@@ -1,5 +1,5 @@
 ---
-title: OtpInput 驗證碼輸入框
+title: 驗證碼輸入框
 icon: asterisk
 component:
   layer: layer1

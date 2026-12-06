@@ -1,5 +1,5 @@
 ---
-title: Kbd مفتاح
+title: مفتاح
 icon: keyboard
 component:
   layer: layer1

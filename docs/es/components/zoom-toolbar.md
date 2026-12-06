@@ -1,5 +1,5 @@
 ---
-title: ZoomToolbar Barra de zoom
+title: Barra de zoom
 icon: zoom-in
 component:
   layer: layer3

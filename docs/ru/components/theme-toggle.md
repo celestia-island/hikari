@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle Переключатель темы
+title: Переключатель темы
 icon: palette
 component:
   layer: layer3

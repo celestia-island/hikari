@@ -1,5 +1,5 @@
 ---
-title: ZoomToolbar شريط التكبير
+title: شريط التكبير
 icon: zoom-in
 component:
   layer: layer3

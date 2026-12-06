@@ -1,5 +1,5 @@
 ---
-title: Crossfade Fondu enchaîné
+title: Fondu enchaîné
 icon: blend
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ContextMenuProvider 컨텍스트 메뉴 프로바이더
+title: 컨텍스트 메뉴 프로바이더
 icon: square-dashed-mouse-pointer
 component:
   layer: layer2

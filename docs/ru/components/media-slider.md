@@ -1,5 +1,5 @@
 ---
-title: MediaSlider Дорожка медиа
+title: Дорожка медиа
 icon: audio-lines
 component:
   layer: layer3

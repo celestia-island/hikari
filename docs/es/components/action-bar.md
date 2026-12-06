@@ -1,5 +1,5 @@
 ---
-title: ActionBar Barra de acciones
+title: Barra de acciones
 icon: bolt
 component:
   layer: layer3

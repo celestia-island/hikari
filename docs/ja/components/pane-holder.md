@@ -1,5 +1,5 @@
 ---
-title: PaneHolder ペインホルダー
+title: ペインホルダー
 icon: square-stack
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: CaptchaWidget أداة التحقّق الصامت
+title: أداة التحقّق الصامت
 icon: shield-question-mark
 component:
   layer: layer3

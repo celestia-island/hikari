@@ -1,5 +1,5 @@
 ---
-title: ProgressRing Кольцо прогресса
+title: Кольцо прогресса
 icon: circle-dot-dashed
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: EmergencyAlert Экстренное предупреждение
+title: Экстренное предупреждение
 icon: siren
 component:
   layer: layer3

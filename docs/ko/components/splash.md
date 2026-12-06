@@ -1,5 +1,5 @@
 ---
-title: Splash 스플래시
+title: 스플래시
 icon: rocket
 component:
   layer: layer3

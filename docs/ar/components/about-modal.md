@@ -1,5 +1,5 @@
 ---
-title: AboutModal حوار التعريف
+title: حوار التعريف
 icon: info
 component:
   layer: layer3

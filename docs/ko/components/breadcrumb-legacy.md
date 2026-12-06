@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb (legacy) 브레드크럼 (레거시)
+title: 브레드크럼 (레거시)
 icon: route
 component:
   layer: layer2

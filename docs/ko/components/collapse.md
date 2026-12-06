@@ -1,5 +1,5 @@
 ---
-title: Collapse (legacy) 접기 (레거시)
+title: 접기 (레거시)
 icon: fold-vertical
 component:
   layer: layer2

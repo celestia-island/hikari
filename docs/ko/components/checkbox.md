@@ -1,5 +1,5 @@
 ---
-title: Checkbox 체크박스
+title: 체크박스
 icon: square-check-big
 component:
   layer: layer1

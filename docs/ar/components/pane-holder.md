@@ -1,5 +1,5 @@
 ---
-title: PaneHolder حامل ألواح
+title: حامل ألواح
 icon: square-stack
 component:
   layer: layer2

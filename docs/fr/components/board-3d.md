@@ -1,5 +1,5 @@
 ---
-title: Board3D Tableau 3D
+title: Tableau 3D
 icon: boxes
 component:
   layer: layer3

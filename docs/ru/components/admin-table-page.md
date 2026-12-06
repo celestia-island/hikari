@@ -1,5 +1,5 @@
 ---
-title: AdminTablePage Административная табличная страница
+title: Административная табличная страница
 icon: table-2
 component:
   layer: layer3

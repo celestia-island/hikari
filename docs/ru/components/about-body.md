@@ -1,5 +1,5 @@
 ---
-title: AboutBody Содержимое «О программе»
+title: Содержимое «О программе»
 icon: notebook-text
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: UserGuide (legacy) دليل المستخدم (قديم)
+title: دليل المستخدم (قديم)
 icon: graduation-cap
 component:
   layer: layer3

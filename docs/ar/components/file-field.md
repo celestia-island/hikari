@@ -1,5 +1,5 @@
 ---
-title: FileField حقل ملف
+title: حقل ملف
 icon: file
 component:
   layer: layer2

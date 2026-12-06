@@ -1,5 +1,5 @@
 ---
-title: SectionCard 섹션 카드
+title: 섹션 카드
 icon: square
 component:
   layer: layer2

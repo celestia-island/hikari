@@ -1,5 +1,5 @@
 ---
-title: Splash Заставка
+title: Заставка
 icon: rocket
 component:
   layer: layer3

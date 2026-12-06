@@ -1,5 +1,5 @@
 ---
-title: AdminHeader Cabecera de administración
+title: Cabecera de administración
 icon: panel-top
 component:
   layer: layer3

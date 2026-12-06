@@ -1,5 +1,5 @@
 ---
-title: Splash Écran de démarrage
+title: Écran de démarrage
 icon: rocket
 component:
   layer: layer3

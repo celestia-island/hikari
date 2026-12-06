@@ -1,5 +1,5 @@
 ---
-title: Tag وسم
+title: وسم
 icon: tag
 component:
   layer: layer1

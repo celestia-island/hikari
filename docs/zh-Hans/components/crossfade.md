@@ -1,5 +1,5 @@
 ---
-title: Crossfade 交叉淡入
+title: 交叉淡入
 icon: blend
 component:
   layer: layer2

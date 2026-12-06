@@ -1,5 +1,5 @@
 ---
-title: Minimap ミニマップ
+title: ミニマップ
 icon: map
 component:
   layer: layer3

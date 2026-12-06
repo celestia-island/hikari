@@ -1,5 +1,5 @@
 ---
-title: TreemapStage مسرح الخريطة الشجرية
+title: مسرح الخريطة الشجرية
 icon: scaling
 component:
   layer: layer3

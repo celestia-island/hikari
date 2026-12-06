@@ -1,5 +1,5 @@
 ---
-title: SettingsSub Subbloque de ajustes
+title: Subbloque de ajustes
 icon: folder-dot
 component:
   layer: layer3

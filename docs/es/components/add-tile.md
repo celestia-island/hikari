@@ -1,5 +1,5 @@
 ---
-title: AddTile Mosaico de añadir
+title: Mosaico de añadir
 icon: square-dashed
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: FileField 文件字段
+title: 文件字段
 icon: file
 component:
   layer: layer2

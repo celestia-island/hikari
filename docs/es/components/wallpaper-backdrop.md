@@ -1,5 +1,5 @@
 ---
-title: WallpaperBackdrop Fondo de pantalla
+title: Fondo de pantalla
 icon: wallpaper
 component:
   layer: layer3

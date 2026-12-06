@@ -1,5 +1,5 @@
 ---
-title: CaptchaWidget 验证码组件
+title: 验证码组件
 icon: shield-question-mark
 component:
   layer: layer3

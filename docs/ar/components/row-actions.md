@@ -1,5 +1,5 @@
 ---
-title: RowActions إجراءات الصف
+title: إجراءات الصف
 icon: ellipsis
 component:
   layer: layer2

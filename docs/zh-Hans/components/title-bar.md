@@ -1,5 +1,5 @@
 ---
-title: TitleBar 标题栏
+title: 标题栏
 icon: panel-top
 component:
   layer: layer3

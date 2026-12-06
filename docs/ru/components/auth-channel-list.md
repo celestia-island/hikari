@@ -1,5 +1,5 @@
 ---
-title: AuthChannelList Список каналов входа
+title: Список каналов входа
 icon: rows-2
 component:
   layer: layer3

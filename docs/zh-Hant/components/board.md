@@ -1,5 +1,5 @@
 ---
-title: Board 畫板
+title: 畫板
 icon: share-2
 component:
   layer: layer3

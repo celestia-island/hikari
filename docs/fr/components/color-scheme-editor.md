@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor Éditeur de jeu de couleurs
+title: Éditeur de jeu de couleurs
 icon: paintbrush
 component:
   layer: layer3

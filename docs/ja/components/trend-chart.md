@@ -1,5 +1,5 @@
 ---
-title: TrendChart トレンドチャート
+title: トレンドチャート
 icon: chart-line
 component:
   layer: layer3

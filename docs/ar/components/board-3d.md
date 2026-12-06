@@ -1,5 +1,5 @@
 ---
-title: Board3D لوحة ثلاثية الأبعاد
+title: لوحة ثلاثية الأبعاد
 icon: boxes
 component:
   layer: layer3

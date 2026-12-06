@@ -1,5 +1,5 @@
 ---
-title: BlockingToast تنبيه حاجب
+title: تنبيه حاجب
 icon: octagon-alert
 component:
   layer: layer2

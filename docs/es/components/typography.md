@@ -1,5 +1,5 @@
 ---
-title: Typography Tipografía
+title: Tipografía
 icon: case-sensitive
 component:
   layer: layer1

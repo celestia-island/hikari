@@ -1,5 +1,5 @@
 ---
-title: ThemeDecor زخرفة السمة
+title: زخرفة السمة
 icon: shapes
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Fab 부유형 동작 버튼
+title: 부유형 동작 버튼
 icon: plus
 component:
   layer: layer1

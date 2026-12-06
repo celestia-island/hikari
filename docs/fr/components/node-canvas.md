@@ -1,5 +1,5 @@
 ---
-title: NodeCanvas Canevas de nœuds
+title: Canevas de nœuds
 icon: waypoints
 component:
   layer: layer3

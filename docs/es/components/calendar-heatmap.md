@@ -1,5 +1,5 @@
 ---
-title: CalendarHeatmap Mapa de calor de calendario
+title: Mapa de calor de calendario
 icon: calendar-range
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: DiffViewer Просмотрщик диффов
+title: Просмотрщик диффов
 icon: file-diff
 component:
   layer: layer3

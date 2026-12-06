@@ -1,5 +1,5 @@
 ---
-title: ShareBar شريط النسب
+title: شريط النسب
 icon: chart-gantt
 component:
   layer: layer1

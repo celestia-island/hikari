@@ -1,5 +1,5 @@
 ---
-title: SignInCard بطاقة الدخول
+title: بطاقة الدخول
 icon: user
 component:
   layer: layer3

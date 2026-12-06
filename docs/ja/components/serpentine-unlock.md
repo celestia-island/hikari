@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock 蛇行アンロック
+title: 蛇行アンロック
 icon: spline
 component:
   layer: layer3

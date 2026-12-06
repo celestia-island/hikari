@@ -1,5 +1,5 @@
 ---
-title: WallpaperBackdrop خلفية جدارية
+title: خلفية جدارية
 icon: wallpaper
 component:
   layer: layer3

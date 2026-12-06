@@ -1,5 +1,5 @@
 ---
-title: RemoteInputDock Док удалённого ввода
+title: Док удалённого ввода
 icon: gamepad-2
 component:
   layer: layer3

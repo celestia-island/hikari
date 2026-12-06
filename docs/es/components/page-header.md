@@ -1,5 +1,5 @@
 ---
-title: PageHeader Cabecera de página
+title: Cabecera de página
 icon: heading-1
 component:
   layer: layer3

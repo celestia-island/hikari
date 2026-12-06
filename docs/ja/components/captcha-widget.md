@@ -1,5 +1,5 @@
 ---
-title: CaptchaWidget CAPTCHA ウィジェット
+title: CAPTCHA ウィジェット
 icon: shield-question-mark
 component:
   layer: layer3

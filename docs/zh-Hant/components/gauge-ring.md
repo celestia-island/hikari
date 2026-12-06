@@ -1,5 +1,5 @@
 ---
-title: GaugeRing 儀表環
+title: 儀表環
 icon: circle-gauge
 component:
   layer: layer3

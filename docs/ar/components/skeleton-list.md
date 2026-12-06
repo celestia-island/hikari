@@ -1,5 +1,5 @@
 ---
-title: SkeletonList قائمة هياكل التحميل
+title: قائمة هياكل التحميل
 icon: list-start
 component:
   layer: layer1

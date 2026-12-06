@@ -1,5 +1,5 @@
 ---
-title: CopyBadge 可复制徽标
+title: 可复制徽标
 icon: copy
 component:
   layer: layer1

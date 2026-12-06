@@ -1,5 +1,5 @@
 ---
-title: Tabs タブ
+title: タブ
 icon: panel-top
 component:
   layer: layer2

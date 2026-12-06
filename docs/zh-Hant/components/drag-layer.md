@@ -1,5 +1,5 @@
 ---
-title: DragLayer 拖拽圖層（舊件）
+title: 拖拽圖層（舊件）
 icon: move
 component:
   layer: layer2

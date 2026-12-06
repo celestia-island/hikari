@@ -1,5 +1,5 @@
 ---
-title: SearchTrigger 搜尋觸發器
+title: 搜尋觸發器
 icon: search-check
 component:
   layer: layer2

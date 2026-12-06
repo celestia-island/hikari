@@ -1,5 +1,5 @@
 ---
-title: SettingsBody 设置内容
+title: 设置内容
 icon: settings-2
 component:
   layer: layer3

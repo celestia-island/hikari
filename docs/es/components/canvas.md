@@ -1,5 +1,5 @@
 ---
-title: Canvas (legacy) Lienzo (heredado)
+title: Lienzo (heredado)
 icon: brush
 component:
   layer: layer3

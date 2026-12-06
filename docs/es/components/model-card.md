@@ -1,5 +1,5 @@
 ---
-title: ModelCard Tarjeta de modelo
+title: Tarjeta de modelo
 icon: bot
 component:
   layer: layer3

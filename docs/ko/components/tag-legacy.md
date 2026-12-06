@@ -1,5 +1,5 @@
 ---
-title: Tag (legacy) 태그 (레거시)
+title: 태그 (레거시)
 icon: tag
 component:
   layer: layer1

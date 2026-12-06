@@ -1,5 +1,5 @@
 ---
-title: MermaidDiagram Mermaid 圖表
+title: Mermaid 圖表
 icon: chart-spline
 component:
   layer: layer3

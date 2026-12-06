@@ -1,5 +1,5 @@
 ---
-title: TreemapStage ツリーマップステージ
+title: ツリーマップステージ
 icon: scaling
 component:
   layer: layer3

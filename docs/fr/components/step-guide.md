@@ -1,5 +1,5 @@
 ---
-title: StepGuide Guide par étapes
+title: Guide par étapes
 icon: book-open
 component:
   layer: layer3

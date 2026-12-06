@@ -1,5 +1,5 @@
 ---
-title: SettingsHint 設定提示
+title: 設定提示
 icon: lightbulb
 component:
   layer: layer3

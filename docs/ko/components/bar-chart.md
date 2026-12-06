@@ -1,5 +1,5 @@
 ---
-title: BarChart 막대 차트
+title: 막대 차트
 icon: chart-bar
 component:
   layer: layer3

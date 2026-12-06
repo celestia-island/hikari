@@ -1,5 +1,5 @@
 ---
-title: TreeNode (legacy) 트리 노드 (레거시)
+title: 트리 노드 (레거시)
 icon: folder-tree
 component:
   layer: layer2

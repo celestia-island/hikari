@@ -1,5 +1,5 @@
 ---
-title: Slider Field スライダーフィールド
+title: スライダーフィールド
 icon: move-horizontal
 component:
   layer: layer2

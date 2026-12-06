@@ -1,5 +1,5 @@
 ---
-title: ActionBar Панель действий
+title: Панель действий
 icon: bolt
 component:
   layer: layer3

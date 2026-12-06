@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow 게이트 창
+title: 게이트 창
 icon: trash
 component:
   layer: layer3

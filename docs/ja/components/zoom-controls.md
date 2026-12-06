@@ -1,5 +1,5 @@
 ---
-title: ZoomControls (legacy) ズームコントロール（旧）
+title: ズームコントロール（旧）
 icon: maximize-2
 component:
   layer: layer3

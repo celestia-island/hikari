@@ -1,5 +1,5 @@
 ---
-title: ScreenIdentifyHost Host de identificación de pantalla
+title: Host de identificación de pantalla
 icon: scan-line
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Minimap3D 3차원 미니맵
+title: 3차원 미니맵
 icon: map-pinned
 component:
   layer: layer3

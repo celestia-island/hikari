@@ -1,5 +1,5 @@
 ---
-title: ScreenIdentifyCard بطاقة تعريف الشاشة
+title: بطاقة تعريف الشاشة
 icon: monitor-smartphone
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: SignInCard 登录卡片
+title: 登录卡片
 icon: user
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: NodeCanvas 節點畫布
+title: 節點畫布
 icon: waypoints
 component:
   layer: layer3

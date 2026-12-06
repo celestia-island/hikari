@@ -1,5 +1,5 @@
 ---
-title: ErrorReportingOverlay 에러 보고 오버레이
+title: 에러 보고 오버레이
 icon: bug
 component:
   layer: layer3

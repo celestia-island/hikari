@@ -1,5 +1,5 @@
 ---
-title: VideoPlayer (legacy) Lecteur vidéo
+title: Lecteur vidéo
 icon: video
 component:
   layer: layer3

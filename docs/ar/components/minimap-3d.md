@@ -1,5 +1,5 @@
 ---
-title: Minimap3D خريطة مصغّرة ثلاثية الأبعاد
+title: خريطة مصغّرة ثلاثية الأبعاد
 icon: map-pinned
 component:
   layer: layer3

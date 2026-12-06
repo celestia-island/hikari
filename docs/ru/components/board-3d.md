@@ -1,5 +1,5 @@
 ---
-title: Board3D Трёхмерная доска
+title: Трёхмерная доска
 icon: boxes
 component:
   layer: layer3

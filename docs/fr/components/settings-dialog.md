@@ -1,5 +1,5 @@
 ---
-title: SettingsDialog Dialogue de réglages
+title: Dialogue de réglages
 icon: settings
 component:
   layer: layer3

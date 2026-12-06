@@ -1,5 +1,5 @@
 ---
-title: Grid شبكة
+title: شبكة
 icon: grid-3x3
 component:
   layer: layer2

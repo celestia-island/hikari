@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal Модальное окно поиска по ключевым словам
+title: Модальное окно поиска по ключевым словам
 icon: file-search
 component:
   layer: layer2

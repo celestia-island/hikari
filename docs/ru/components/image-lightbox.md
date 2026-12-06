@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox Просмотр изображения
+title: Просмотр изображения
 icon: expand
 component:
   layer: layer2

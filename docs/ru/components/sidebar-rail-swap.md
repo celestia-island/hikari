@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap Переключение рейки панели
+title: Переключение рейки панели
 icon: arrow-left-right
 component:
   layer: layer2

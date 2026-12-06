@@ -1,5 +1,5 @@
 ---
-title: AboutBody 정보 본문
+title: 정보 본문
 icon: notebook-text
 component:
   layer: layer3

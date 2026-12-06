@@ -1,5 +1,5 @@
 ---
-title: IconButtonGroup 图标按钮组
+title: 图标按钮组
 icon: columns-3
 component:
   layer: layer1

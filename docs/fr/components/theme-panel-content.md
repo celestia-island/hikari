@@ -1,5 +1,5 @@
 ---
-title: ThemePanelContent Contenu du panneau de thème
+title: Contenu du panneau de thème
 icon: palette
 component:
   layer: layer3

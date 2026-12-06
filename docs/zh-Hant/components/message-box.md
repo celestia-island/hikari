@@ -1,5 +1,5 @@
 ---
-title: MessageBox 消息框
+title: 消息框
 icon: message-square-warning
 component:
   layer: layer2

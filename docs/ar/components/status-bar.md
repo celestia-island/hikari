@@ -1,5 +1,5 @@
 ---
-title: StatusBar شريط الحالة
+title: شريط الحالة
 icon: activity
 component:
   layer: layer3

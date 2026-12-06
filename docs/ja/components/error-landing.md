@@ -1,5 +1,5 @@
 ---
-title: ErrorLanding エラー着地点
+title: エラー着地点
 icon: octagon-x
 component:
   layer: layer3

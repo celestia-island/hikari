@@ -1,5 +1,5 @@
 ---
-title: Sort ترتيب
+title: ترتيب
 icon: arrow-down-wide-narrow
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap 사이드바 레일 스왑
+title: 사이드바 레일 스왑
 icon: arrow-left-right
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: PhaseTransition フェーズトランジション
+title: フェーズトランジション
 icon: iteration-ccw
 component:
   layer: layer2

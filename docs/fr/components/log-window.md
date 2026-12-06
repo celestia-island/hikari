@@ -1,5 +1,5 @@
 ---
-title: LogWindow Fenêtre de journal
+title: Fenêtre de journal
 icon: logs
 component:
   layer: layer3

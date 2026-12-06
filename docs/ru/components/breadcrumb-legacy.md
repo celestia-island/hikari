@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb (legacy) Хлебные крошки (устаревшие)
+title: Хлебные крошки (устаревшие)
 icon: route
 component:
   layer: layer2

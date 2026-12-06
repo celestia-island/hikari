@@ -1,5 +1,5 @@
 ---
-title: PaneHolder 面板保持器
+title: 面板保持器
 icon: square-stack
 component:
   layer: layer2

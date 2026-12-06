@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer Couche flottante
+title: Couche flottante
 icon: picture-in-picture
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle 테마 토글
+title: 테마 토글
 icon: palette
 component:
   layer: layer3

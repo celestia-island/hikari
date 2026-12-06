@@ -1,5 +1,5 @@
 ---
-title: DragLayer (legacy) ドラッグレイヤー（旧）
+title: ドラッグレイヤー（旧）
 icon: move
 component:
   layer: layer2

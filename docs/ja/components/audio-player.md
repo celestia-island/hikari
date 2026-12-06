@@ -1,5 +1,5 @@
 ---
-title: AudioPlayer (legacy) オーディオプレーヤー
+title: オーディオプレーヤー
 icon: music
 component:
   layer: layer3

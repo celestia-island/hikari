@@ -1,5 +1,5 @@
 ---
-title: TransitionContainer حاوية الانتقال
+title: حاوية الانتقال
 icon: replace
 component:
   layer: layer2

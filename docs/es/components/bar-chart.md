@@ -1,5 +1,5 @@
 ---
-title: BarChart Gráfico de barras
+title: Gráfico de barras
 icon: chart-bar
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: GaugeRing حلقة القياس
+title: حلقة القياس
 icon: circle-gauge
 component:
   layer: layer3

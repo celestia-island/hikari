@@ -1,5 +1,5 @@
 ---
-title: SolarLocationSetting 日光位置設定
+title: 日光位置設定
 icon: sun
 component:
   layer: layer3

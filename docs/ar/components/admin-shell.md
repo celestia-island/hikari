@@ -1,5 +1,5 @@
 ---
-title: AdminShell صدَف الإدارة
+title: صدَف الإدارة
 icon: layout-panel-left
 component:
   layer: layer3

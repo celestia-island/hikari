@@ -1,5 +1,5 @@
 ---
-title: InputWrapper Contenedor de campo
+title: Contenedor de campo
 icon: text-wrap
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: DockBar شريط رصيف
+title: شريط رصيف
 icon: dock
 component:
   layer: layer2

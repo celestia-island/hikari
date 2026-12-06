@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid Grille déplaçable
+title: Grille déplaçable
 icon: grid-3x2
 component:
   layer: layer2

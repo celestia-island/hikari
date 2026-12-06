@@ -1,5 +1,5 @@
 ---
-title: AuthHandoff Passation d'authentification
+title: Passation d'authentification
 icon: log-out
 component:
   layer: layer3

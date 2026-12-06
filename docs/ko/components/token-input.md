@@ -1,5 +1,5 @@
 ---
-title: TokenInput 토큰 입력 필드
+title: 토큰 입력 필드
 icon: circuit-board
 component:
   layer: layer1

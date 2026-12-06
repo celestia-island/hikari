@@ -1,5 +1,5 @@
 ---
-title: Editable Table Tabla editable
+title: Tabla editable
 icon: table-properties
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: DockBar 독 바
+title: 독 바
 icon: dock
 component:
   layer: layer2

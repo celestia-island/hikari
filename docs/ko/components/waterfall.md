@@ -1,5 +1,5 @@
 ---
-title: Waterfall 워터폴
+title: 워터폴
 icon: gallery-vertical
 component:
   layer: layer2

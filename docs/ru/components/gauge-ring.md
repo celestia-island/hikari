@@ -1,5 +1,5 @@
 ---
-title: GaugeRing Кольцевой индикатор
+title: Кольцевой индикатор
 icon: circle-gauge
 component:
   layer: layer3

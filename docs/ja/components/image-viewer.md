@@ -1,5 +1,5 @@
 ---
-title: ImageViewer イメージビューアー
+title: イメージビューアー
 icon: scan-eye
 component:
   layer: layer3

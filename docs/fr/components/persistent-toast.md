@@ -1,5 +1,5 @@
 ---
-title: PersistentToast Notification persistante
+title: Notification persistante
 icon: bell-ring
 component:
   layer: layer2

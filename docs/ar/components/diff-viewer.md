@@ -1,5 +1,5 @@
 ---
-title: DiffViewer عارض الاختلافات
+title: عارض الاختلافات
 icon: file-diff
 component:
   layer: layer3

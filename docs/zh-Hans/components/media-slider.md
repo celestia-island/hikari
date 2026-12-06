@@ -1,5 +1,5 @@
 ---
-title: MediaSlider 媒体滑块
+title: 媒体滑块
 icon: audio-lines
 component:
   layer: layer3

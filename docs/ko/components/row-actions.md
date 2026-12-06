@@ -1,5 +1,5 @@
 ---
-title: RowActions 행 동작
+title: 행 동작
 icon: ellipsis
 component:
   layer: layer2

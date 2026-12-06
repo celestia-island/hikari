@@ -1,5 +1,5 @@
 ---
-title: TokenInput Token 计数输入框
+title: Token 计数输入框
 icon: circuit-board
 component:
   layer: layer1

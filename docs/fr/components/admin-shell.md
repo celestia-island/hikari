@@ -1,5 +1,5 @@
 ---
-title: AdminShell Coquille d'administration
+title: Coquille d'administration
 icon: layout-panel-left
 component:
   layer: layer3

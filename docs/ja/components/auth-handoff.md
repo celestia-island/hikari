@@ -1,5 +1,5 @@
 ---
-title: AuthHandoff 認証ハンドオフ
+title: 認証ハンドオフ
 icon: log-out
 component:
   layer: layer3

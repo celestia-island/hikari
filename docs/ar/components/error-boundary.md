@@ -1,5 +1,5 @@
 ---
-title: ErrorBoundary حدّ الأخطاء
+title: حدّ الأخطاء
 icon: shield-alert
 component:
   layer: layer3

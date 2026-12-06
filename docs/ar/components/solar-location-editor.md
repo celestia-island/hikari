@@ -1,5 +1,5 @@
 ---
-title: SolarLocationEditor محرر موقع الشمس
+title: محرر موقع الشمس
 icon: sunrise
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: MarkdownRenderer عارض markdown
+title: عارض markdown
 icon: file-text
 component:
   layer: layer3

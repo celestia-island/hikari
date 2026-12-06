@@ -1,5 +1,5 @@
 ---
-title: StepFlow Flux par étapes
+title: Flux par étapes
 icon: flag
 component:
   layer: layer2

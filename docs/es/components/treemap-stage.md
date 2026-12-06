@@ -1,5 +1,5 @@
 ---
-title: TreemapStage Escenario de mapa de árbol
+title: Escenario de mapa de árbol
 icon: scaling
 component:
   layer: layer3

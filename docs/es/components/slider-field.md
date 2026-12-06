@@ -1,5 +1,5 @@
 ---
-title: SliderField Campo deslizador
+title: Campo deslizador
 icon: move-horizontal
 component:
   layer: layer2

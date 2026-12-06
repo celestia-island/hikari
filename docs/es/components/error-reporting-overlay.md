@@ -1,5 +1,5 @@
 ---
-title: ErrorReportingOverlay Superposición de reporte de errores
+title: Superposición de reporte de errores
 icon: bug
 component:
   layer: layer3

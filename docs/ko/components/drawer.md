@@ -1,5 +1,5 @@
 ---
-title: Drawer 서랍
+title: 서랍
 icon: panel-right
 component:
   layer: layer2

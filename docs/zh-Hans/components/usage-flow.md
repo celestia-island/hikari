@@ -1,5 +1,5 @@
 ---
-title: UsageFlow 用量分布
+title: 用量分布
 icon: chart-network
 component:
   layer: layer3

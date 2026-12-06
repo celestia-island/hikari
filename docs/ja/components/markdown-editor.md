@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor マークダウンエディター
+title: マークダウンエディター
 icon: file-pen
 component:
   layer: layer3

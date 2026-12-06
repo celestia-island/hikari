@@ -1,5 +1,5 @@
 ---
-title: SettingsGroup 设置分组
+title: 设置分组
 icon: square-library
 component:
   layer: layer3

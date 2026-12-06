@@ -1,5 +1,5 @@
 ---
-title: NumberInput Числовое поле
+title: Числовое поле
 icon: hash
 component:
   layer: layer1

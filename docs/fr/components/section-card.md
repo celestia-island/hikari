@@ -1,5 +1,5 @@
 ---
-title: SectionCard Carte de section
+title: Carte de section
 icon: square
 component:
   layer: layer2

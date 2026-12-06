@@ -1,5 +1,5 @@
 ---
-title: Typography Типографика
+title: Типографика
 icon: case-sensitive
 component:
   layer: layer1

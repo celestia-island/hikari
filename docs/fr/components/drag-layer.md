@@ -1,5 +1,5 @@
 ---
-title: DragLayer (legacy) Couche de glisser
+title: Couche de glisser
 icon: move
 component:
   layer: layer2

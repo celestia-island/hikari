@@ -1,5 +1,5 @@
 ---
-title: Timeline Chronologie
+title: Chronologie
 icon: milestone
 component:
   layer: layer2

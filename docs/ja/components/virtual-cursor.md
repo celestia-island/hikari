@@ -1,5 +1,5 @@
 ---
-title: VirtualCursor 仮想カーソル
+title: 仮想カーソル
 icon: mouse-pointer-2
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ShareBar Полоса доли
+title: Полоса доли
 icon: chart-gantt
 component:
   layer: layer1

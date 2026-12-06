@@ -1,5 +1,5 @@
 ---
-title: ConnectionStatus 接続ステータス
+title: 接続ステータス
 icon: plug
 component:
   layer: layer3

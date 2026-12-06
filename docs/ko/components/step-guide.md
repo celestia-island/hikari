@@ -1,5 +1,5 @@
 ---
-title: StepGuide 단계 안내
+title: 단계 안내
 icon: book-open
 component:
   layer: layer3

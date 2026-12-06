@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor Éditeur Markdown
+title: Éditeur Markdown
 icon: file-pen
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor محرّر النظام اللوني
+title: محرّر النظام اللوني
 icon: paintbrush
 component:
   layer: layer3

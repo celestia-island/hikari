@@ -1,5 +1,5 @@
 ---
-title: StarSystem 스타 시스템
+title: 스타 시스템
 icon: orbit
 component:
   layer: layer3

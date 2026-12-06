@@ -1,5 +1,5 @@
 ---
-title: GaugeRing 게이지 링
+title: 게이지 링
 icon: circle-gauge
 component:
   layer: layer3

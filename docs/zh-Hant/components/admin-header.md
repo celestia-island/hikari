@@ -1,5 +1,5 @@
 ---
-title: AdminHeader 管理頁頭
+title: 管理頁頭
 icon: panel-top
 component:
   layer: layer3

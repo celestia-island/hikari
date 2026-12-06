@@ -1,5 +1,5 @@
 ---
-title: DeleteFact Confirmation de suppression
+title: Confirmation de suppression
 icon: highlighter
 component:
   layer: layer3

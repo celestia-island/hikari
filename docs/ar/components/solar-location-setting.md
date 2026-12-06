@@ -1,5 +1,5 @@
 ---
-title: SolarLocationSetting إعداد موقع الشمس
+title: إعداد موقع الشمس
 icon: sun
 component:
   layer: layer3

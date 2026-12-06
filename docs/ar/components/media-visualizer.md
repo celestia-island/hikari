@@ -1,5 +1,5 @@
 ---
-title: MediaVisualizer مرئي الوسائط
+title: مرئي الوسائط
 icon: audio-waveform
 component:
   layer: layer3

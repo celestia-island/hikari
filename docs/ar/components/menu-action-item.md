@@ -1,5 +1,5 @@
 ---
-title: MenuActionItem عنصر إجراء في القائمة
+title: عنصر إجراء في القائمة
 icon: square-mouse-pointer
 component:
   layer: layer2

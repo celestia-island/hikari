@@ -1,5 +1,5 @@
 ---
-title: BarChart 柱狀圖
+title: 柱狀圖
 icon: chart-bar
 component:
   layer: layer3

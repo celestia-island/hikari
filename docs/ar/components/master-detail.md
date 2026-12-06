@@ -1,5 +1,5 @@
 ---
-title: MasterDetail رئيسي وتفصيل
+title: رئيسي وتفصيل
 icon: columns-2
 component:
   layer: layer3

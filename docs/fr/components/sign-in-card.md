@@ -1,5 +1,5 @@
 ---
-title: SignInCard Carte de connexion
+title: Carte de connexion
 icon: user
 component:
   layer: layer3

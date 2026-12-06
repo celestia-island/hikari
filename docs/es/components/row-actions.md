@@ -1,5 +1,5 @@
 ---
-title: RowActions Acciones de fila
+title: Acciones de fila
 icon: ellipsis
 component:
   layer: layer2

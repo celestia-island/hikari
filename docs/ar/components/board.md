@@ -1,5 +1,5 @@
 ---
-title: Board لوحة
+title: لوحة
 icon: share-2
 component:
   layer: layer3

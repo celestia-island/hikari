@@ -1,5 +1,5 @@
 ---
-title: Treemap Древовидная карта
+title: Древовидная карта
 icon: layout-dashboard
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Drawer Cajón
+title: Cajón
 icon: panel-right
 component:
   layer: layer2

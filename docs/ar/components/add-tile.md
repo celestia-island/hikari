@@ -1,5 +1,5 @@
 ---
-title: AddTile رصيف الإضافة
+title: رصيف الإضافة
 icon: square-dashed
 component:
   layer: layer1

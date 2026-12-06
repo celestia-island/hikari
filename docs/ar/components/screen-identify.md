@@ -1,5 +1,5 @@
 ---
-title: ScreenIdentifyHost مضيف تعريف الشاشة
+title: مضيف تعريف الشاشة
 icon: scan-line
 component:
   layer: layer3

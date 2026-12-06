@@ -1,5 +1,5 @@
 ---
-title: SolarLocationEditor 日光位置編輯器
+title: 日光位置編輯器
 icon: sunrise
 component:
   layer: layer3

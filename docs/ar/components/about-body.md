@@ -1,5 +1,5 @@
 ---
-title: AboutBody بطاقة التعريف
+title: بطاقة التعريف
 icon: notebook-text
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog 색 구성표 대화 상자
+title: 색 구성표 대화 상자
 icon: swatch-book
 component:
   layer: layer3

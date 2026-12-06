@@ -1,5 +1,5 @@
 ---
-title: SolarLocationEditor Редактор местоположения солнца
+title: Редактор местоположения солнца
 icon: sunrise
 component:
   layer: layer3

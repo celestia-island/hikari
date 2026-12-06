@@ -1,5 +1,5 @@
 ---
-title: ProgressRing Anneau de progression
+title: Anneau de progression
 icon: circle-dot-dashed
 component:
   layer: layer1

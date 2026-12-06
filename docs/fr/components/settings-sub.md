@@ -1,5 +1,5 @@
 ---
-title: SettingsSub Sous-réglages
+title: Sous-réglages
 icon: folder-dot
 component:
   layer: layer3

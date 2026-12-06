@@ -1,5 +1,5 @@
 ---
-title: ImageViewer عارض الصور
+title: عارض الصور
 icon: scan-eye
 component:
   layer: layer3

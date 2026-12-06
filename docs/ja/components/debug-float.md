@@ -1,5 +1,5 @@
 ---
-title: DebugFloat デバッグフロート
+title: デバッグフロート
 icon: wrench
 component:
   layer: layer3

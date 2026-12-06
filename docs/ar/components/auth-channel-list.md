@@ -1,5 +1,5 @@
 ---
-title: AuthChannelList قائمة قنوات المصادقة
+title: قائمة قنوات المصادقة
 icon: rows-2
 component:
   layer: layer3

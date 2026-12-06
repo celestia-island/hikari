@@ -1,5 +1,5 @@
 ---
-title: AuthCard 认证卡片
+title: 认证卡片
 icon: id-card-lanyard
 component:
   layer: layer3

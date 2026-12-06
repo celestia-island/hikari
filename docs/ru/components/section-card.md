@@ -1,5 +1,5 @@
 ---
-title: SectionCard Карточка раздела
+title: Карточка раздела
 icon: square
 component:
   layer: layer2

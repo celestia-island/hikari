@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor (legacy) محرر markdown (قديم)
+title: محرر markdown (قديم)
 icon: file-pen-line
 component:
   layer: layer3

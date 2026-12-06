@@ -1,5 +1,5 @@
 ---
-title: Card Tarjeta
+title: Tarjeta
 icon: rectangle-vertical
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: LogWindow 日志窗口
+title: 日志窗口
 icon: logs
 component:
   layer: layer3

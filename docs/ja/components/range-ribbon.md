@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon レンジリボン
+title: レンジリボン
 icon: waves
 component:
   layer: layer3

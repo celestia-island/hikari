@@ -1,5 +1,5 @@
 ---
-title: Terminal 終端機
+title: 終端機
 icon: terminal
 component:
   layer: layer3

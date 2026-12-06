@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail Défilement infini
+title: Défilement infini
 icon: infinity
 component:
   layer: layer2

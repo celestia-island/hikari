@@ -1,5 +1,5 @@
 ---
-title: Layout تخطيط
+title: تخطيط
 icon: layout-template
 component:
   layer: layer2

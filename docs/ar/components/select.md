@@ -1,5 +1,5 @@
 ---
-title: Select قائمة منسدلة
+title: قائمة منسدلة
 icon: square-chevron-down
 component:
   layer: layer1

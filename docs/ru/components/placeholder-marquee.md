@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee Заглушка-бегущая строка
+title: Заглушка-бегущая строка
 icon: type-outline
 component:
   layer: layer1

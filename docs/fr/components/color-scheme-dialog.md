@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog Dialogue de jeu de couleurs
+title: Dialogue de jeu de couleurs
 icon: swatch-book
 component:
   layer: layer3

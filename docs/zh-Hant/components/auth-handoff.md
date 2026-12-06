@@ -1,5 +1,5 @@
 ---
-title: AuthHandoff 認證交接
+title: 認證交接
 icon: log-out
 component:
   layer: layer3

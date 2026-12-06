@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal Dialogue CAPTCHA
+title: Dialogue CAPTCHA
 icon: shield-check
 component:
   layer: layer3

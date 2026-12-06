@@ -1,5 +1,5 @@
 ---
-title: WindowControls 視窗控制
+title: 視窗控制
 icon: app-window-mac
 component:
   layer: layer3

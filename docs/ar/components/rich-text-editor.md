@@ -1,5 +1,5 @@
 ---
-title: RichTextEditor محرر نص منسَّق
+title: محرر نص منسَّق
 icon: bold
 component:
   layer: layer3

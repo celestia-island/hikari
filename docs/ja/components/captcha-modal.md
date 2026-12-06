@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal CAPTCHA モーダル
+title: CAPTCHA モーダル
 icon: shield-check
 component:
   layer: layer3

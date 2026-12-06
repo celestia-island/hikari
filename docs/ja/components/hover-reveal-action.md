@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction ホバー表示アクション
+title: ホバー表示アクション
 icon: eye-closed
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: DragDropTree (legacy) Дерево перетаскивания (устаревший)
+title: Дерево перетаскивания (устаревший)
 icon: arrow-up-down
 component:
   layer: layer2

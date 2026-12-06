@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog Диалог цветовой схемы
+title: Диалог цветовой схемы
 icon: swatch-book
 component:
   layer: layer3

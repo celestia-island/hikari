@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog حوار نظام لوني
+title: حوار نظام لوني
 icon: swatch-book
 component:
   layer: layer3

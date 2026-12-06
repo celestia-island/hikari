@@ -1,5 +1,5 @@
 ---
-title: PageHeader ページヘッダー
+title: ページヘッダー
 icon: heading-1
 component:
   layer: layer3

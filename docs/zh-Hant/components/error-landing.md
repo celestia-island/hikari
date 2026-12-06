@@ -1,5 +1,5 @@
 ---
-title: ErrorLanding 錯誤落地頁
+title: 錯誤落地頁
 icon: octagon-x
 component:
   layer: layer3

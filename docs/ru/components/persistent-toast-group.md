@@ -1,5 +1,5 @@
 ---
-title: PersistentToastGroup Группа постоянных чипов
+title: Группа постоянных чипов
 icon: messages-square
 component:
   layer: layer2

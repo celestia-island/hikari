@@ -1,5 +1,5 @@
 ---
-title: StatusPill حبّة الحالة
+title: حبّة الحالة
 icon: activity
 component:
   layer: layer1

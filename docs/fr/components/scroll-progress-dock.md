@@ -1,5 +1,5 @@
 ---
-title: ScrollProgressDock Ancrage de progression de défilement
+title: Ancrage de progression de défilement
 icon: gauge
 component:
   layer: layer2

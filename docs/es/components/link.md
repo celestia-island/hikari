@@ -1,5 +1,5 @@
 ---
-title: Link Enlace
+title: Enlace
 icon: link
 component:
   layer: layer1

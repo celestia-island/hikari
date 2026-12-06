@@ -1,5 +1,5 @@
 ---
-title: MenuPanel Panel de menú
+title: Panel de menú
 icon: panel-right-open
 component:
   layer: layer2

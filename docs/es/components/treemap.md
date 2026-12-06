@@ -1,5 +1,5 @@
 ---
-title: Treemap Mapa de árbol
+title: Mapa de árbol
 icon: layout-dashboard
 component:
   layer: layer3

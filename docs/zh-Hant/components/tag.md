@@ -1,5 +1,5 @@
 ---
-title: Tag 標籤
+title: 標籤
 icon: tag
 component:
   layer: layer1

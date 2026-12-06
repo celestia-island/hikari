@@ -1,5 +1,5 @@
 ---
-title: Checkbox 複選框
+title: 複選框
 icon: square-check-big
 component:
   layer: layer1

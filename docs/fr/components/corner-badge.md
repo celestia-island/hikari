@@ -1,5 +1,5 @@
 ---
-title: CornerBadge Pastille d'angle
+title: Pastille d'angle
 icon: badge-plus
 component:
   layer: layer1

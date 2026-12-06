@@ -1,5 +1,5 @@
 ---
-title: ErrorReportingOverlay Surcouche de rapport d'erreur
+title: Surcouche de rapport d'erreur
 icon: bug
 component:
   layer: layer3

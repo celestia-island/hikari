@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal حوار البحث بالكلمات المفتاحية
+title: حوار البحث بالكلمات المفتاحية
 icon: file-search
 component:
   layer: layer2

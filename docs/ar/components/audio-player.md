@@ -1,5 +1,5 @@
 ---
-title: AudioPlayer مشغّل صوت (قديم)
+title: مشغّل صوت (قديم)
 icon: music
 component:
   layer: layer3

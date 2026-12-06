@@ -1,5 +1,5 @@
 ---
-title: SecretRevealModal 密钥揭示对话框
+title: 密钥揭示对话框
 icon: eye-off
 component:
   layer: layer2

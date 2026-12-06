@@ -1,5 +1,5 @@
 ---
-title: DragDropTree (legacy) 드래그 앤 드롭 트리 (레거시)
+title: 드래그 앤 드롭 트리 (레거시)
 icon: arrow-up-down
 component:
   layer: layer2

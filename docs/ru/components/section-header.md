@@ -1,5 +1,5 @@
 ---
-title: SectionHeader Шапка секции
+title: Шапка секции
 icon: heading
 component:
   layer: layer2

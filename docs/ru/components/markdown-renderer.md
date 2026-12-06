@@ -1,5 +1,5 @@
 ---
-title: MarkdownRenderer Рендерер Markdown
+title: Рендерер Markdown
 icon: file-text
 component:
   layer: layer3

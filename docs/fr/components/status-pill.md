@@ -1,5 +1,5 @@
 ---
-title: StatusPill Pastille d'état
+title: Pastille d'état
 icon: activity
 component:
   layer: layer1

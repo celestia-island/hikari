@@ -1,5 +1,5 @@
 ---
-title: Carousel 輪播（舊版）
+title: 輪播（舊版）
 icon: gallery-horizontal
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: VirtualTree (legacy) Árbol virtual (heredado)
+title: Árbol virtual (heredado)
 icon: align-vertical-space-around
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SettingsGroup Группа настроек
+title: Группа настроек
 icon: square-library
 component:
   layer: layer3

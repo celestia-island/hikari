@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor Editor de esquema de color
+title: Editor de esquema de color
 icon: paintbrush
 component:
   layer: layer3

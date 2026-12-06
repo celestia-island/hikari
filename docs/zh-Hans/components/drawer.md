@@ -1,5 +1,5 @@
 ---
-title: Drawer 抽屉
+title: 抽屉
 icon: panel-right
 component:
   layer: layer2

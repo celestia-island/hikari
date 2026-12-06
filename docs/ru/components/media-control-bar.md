@@ -1,5 +1,5 @@
 ---
-title: MediaControlBar Панель управления медиа
+title: Панель управления медиа
 icon: skip-forward
 component:
   layer: layer3

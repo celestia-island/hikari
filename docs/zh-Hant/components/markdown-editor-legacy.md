@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor Markdown 編輯器（舊件）
+title: Markdown 編輯器（舊件）
 icon: file-pen-line
 component:
   layer: layer3

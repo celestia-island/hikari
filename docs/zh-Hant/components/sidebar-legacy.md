@@ -1,5 +1,5 @@
 ---
-title: Sidebar 側欄（舊件）
+title: 側欄（舊件）
 icon: panel-left-dashed
 component:
   layer: layer2

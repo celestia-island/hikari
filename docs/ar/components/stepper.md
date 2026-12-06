@@ -1,5 +1,5 @@
 ---
-title: Stepper شريط الخطوات
+title: شريط الخطوات
 icon: footprints
 component:
   layer: layer2

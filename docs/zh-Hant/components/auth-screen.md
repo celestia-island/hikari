@@ -1,5 +1,5 @@
 ---
-title: AuthScreen 認證畫面
+title: 認證畫面
 icon: monitor
 component:
   layer: layer3

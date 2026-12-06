@@ -1,5 +1,5 @@
 ---
-title: Treemap Carte proportionnelle
+title: Carte proportionnelle
 icon: layout-dashboard
 component:
   layer: layer3

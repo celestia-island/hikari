@@ -1,5 +1,5 @@
 ---
-title: ThemePanelContent متن لوحة السمة
+title: متن لوحة السمة
 icon: palette
 component:
   layer: layer3

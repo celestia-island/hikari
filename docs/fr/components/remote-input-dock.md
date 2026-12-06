@@ -1,5 +1,5 @@
 ---
-title: RemoteInputDock Ancrage de saisie distante
+title: Ancrage de saisie distante
 icon: gamepad-2
 component:
   layer: layer3

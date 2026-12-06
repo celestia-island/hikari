@@ -1,5 +1,5 @@
 ---
-title: MenuPanel 菜单面板
+title: 菜单面板
 icon: panel-right-open
 component:
   layer: layer2

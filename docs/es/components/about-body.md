@@ -1,5 +1,5 @@
 ---
-title: AboutBody Cuerpo de «Acerca de»
+title: Cuerpo de «Acerca de»
 icon: notebook-text
 component:
   layer: layer3

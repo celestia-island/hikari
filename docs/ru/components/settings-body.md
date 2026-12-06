@@ -1,5 +1,5 @@
 ---
-title: SettingsBody Тело настроек
+title: Тело настроек
 icon: settings-2
 component:
   layer: layer3

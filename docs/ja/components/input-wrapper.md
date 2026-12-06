@@ -1,5 +1,5 @@
 ---
-title: InputWrapper インプットラッパー
+title: インプットラッパー
 icon: text-wrap
 component:
   layer: layer1

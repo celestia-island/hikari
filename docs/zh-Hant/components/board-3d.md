@@ -1,5 +1,5 @@
 ---
-title: Board3D 三維畫板
+title: 三維畫板
 icon: boxes
 component:
   layer: layer3

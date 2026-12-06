@@ -1,5 +1,5 @@
 ---
-title: FaceShell 面部外殼
+title: 面部外殼
 icon: panels-top-left
 component:
   layer: layer3

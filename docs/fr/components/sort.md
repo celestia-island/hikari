@@ -1,5 +1,5 @@
 ---
-title: Sort Tri
+title: Tri
 icon: arrow-down-wide-narrow
 component:
   layer: layer2

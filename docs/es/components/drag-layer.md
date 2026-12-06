@@ -1,5 +1,5 @@
 ---
-title: DragLayer (legacy) Capa de arrastre (heredado)
+title: Capa de arrastre (heredado)
 icon: move
 component:
   layer: layer2

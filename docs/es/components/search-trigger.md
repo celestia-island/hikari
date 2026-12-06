@@ -1,5 +1,5 @@
 ---
-title: SearchTrigger Disparador de búsqueda
+title: Disparador de búsqueda
 icon: search-check
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Canvas 画布
+title: 画布
 icon: brush
 component:
   layer: layer3

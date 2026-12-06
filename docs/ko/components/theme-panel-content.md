@@ -1,5 +1,5 @@
 ---
-title: ThemePanelContent 테마 패널 콘텐츠
+title: 테마 패널 콘텐츠
 icon: palette
 component:
   layer: layer3

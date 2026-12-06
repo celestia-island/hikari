@@ -1,5 +1,5 @@
 ---
-title: SupplementInset Inserción complementaria
+title: Inserción complementaria
 icon: list-indent-increase
 component:
   layer: layer1

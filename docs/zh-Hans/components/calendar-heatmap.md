@@ -1,5 +1,5 @@
 ---
-title: CalendarHeatmap 日历热力图
+title: 日历热力图
 icon: calendar-range
 component:
   layer: layer3

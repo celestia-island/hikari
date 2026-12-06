@@ -1,5 +1,5 @@
 ---
-title: StatCard 統計卡
+title: 統計卡
 icon: chart-column
 component:
   layer: layer3

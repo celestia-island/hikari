@@ -1,5 +1,5 @@
 ---
-title: ZoomControls أدوات التكبير (قديم)
+title: أدوات التكبير (قديم)
 icon: maximize-2
 component:
   layer: layer3

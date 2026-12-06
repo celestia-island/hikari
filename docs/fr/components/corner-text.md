@@ -1,5 +1,5 @@
 ---
-title: CornerText Texte d'angle
+title: Texte d'angle
 icon: pilcrow-left
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ActionBar شريط الإجراءات
+title: شريط الإجراءات
 icon: bolt
 component:
   layer: layer3

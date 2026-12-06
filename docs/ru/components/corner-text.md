@@ -1,5 +1,5 @@
 ---
-title: CornerText Угловой текст
+title: Угловой текст
 icon: pilcrow-left
 component:
   layer: layer3

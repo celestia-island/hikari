@@ -1,5 +1,5 @@
 ---
-title: Button زر
+title: زر
 icon: rectangle-horizontal
 component:
   layer: layer1

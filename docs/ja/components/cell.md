@@ -1,5 +1,5 @@
 ---
-title: Cell セル
+title: セル
 icon: grid-2x2
 component:
   layer: layer2

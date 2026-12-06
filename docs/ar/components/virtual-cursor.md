@@ -1,5 +1,5 @@
 ---
-title: VirtualCursor مؤشر افتراضي
+title: مؤشر افتراضي
 icon: mouse-pointer-2
 component:
   layer: layer3

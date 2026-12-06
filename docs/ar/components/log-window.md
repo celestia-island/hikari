@@ -1,5 +1,5 @@
 ---
-title: LogWindow نافذة السجل
+title: نافذة السجل
 icon: logs
 component:
   layer: layer3

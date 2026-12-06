@@ -1,5 +1,5 @@
 ---
-title: DiffViewer 差异查看器
+title: 差异查看器
 icon: file-diff
 component:
   layer: layer3

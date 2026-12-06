@@ -1,5 +1,5 @@
 ---
-title: LoginFlow Поток входа
+title: Поток входа
 icon: log-in
 component:
   layer: layer3

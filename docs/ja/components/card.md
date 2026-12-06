@@ -1,5 +1,5 @@
 ---
-title: Card カード
+title: カード
 icon: rectangle-vertical
 component:
   layer: layer1

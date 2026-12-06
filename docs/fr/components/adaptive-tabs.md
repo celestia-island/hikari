@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs Onglets adaptatifs
+title: Onglets adaptatifs
 icon: unfold-vertical
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: DebugFloat 调试浮窗
+title: 调试浮窗
 icon: wrench
 component:
   layer: layer3

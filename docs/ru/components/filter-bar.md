@@ -1,5 +1,5 @@
 ---
-title: FilterBar Полоса фильтров
+title: Полоса фильтров
 icon: list-filter
 component:
   layer: layer2

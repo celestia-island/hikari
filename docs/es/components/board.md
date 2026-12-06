@@ -1,5 +1,5 @@
 ---
-title: Board Tablero
+title: Tablero
 icon: share-2
 component:
   layer: layer3

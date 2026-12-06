@@ -1,5 +1,5 @@
 ---
-title: MenuActionItem 메뉴 동작 항목
+title: 메뉴 동작 항목
 icon: square-mouse-pointer
 component:
   layer: layer2

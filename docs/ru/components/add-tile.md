@@ -1,5 +1,5 @@
 ---
-title: AddTile Плитка добавления
+title: Плитка добавления
 icon: square-dashed
 component:
   layer: layer1

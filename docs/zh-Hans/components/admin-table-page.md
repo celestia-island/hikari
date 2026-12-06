@@ -1,5 +1,5 @@
 ---
-title: AdminTablePage 后台表格页
+title: 后台表格页
 icon: table-2
 component:
   layer: layer3

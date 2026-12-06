@@ -1,5 +1,5 @@
 ---
-title: Menu 選單
+title: 選單
 icon: menu
 component:
   layer: layer2

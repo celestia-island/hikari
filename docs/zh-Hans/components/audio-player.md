@@ -1,5 +1,5 @@
 ---
-title: AudioPlayer 音频播放器
+title: 音频播放器
 icon: music
 component:
   layer: layer3

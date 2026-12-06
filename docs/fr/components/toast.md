@@ -1,5 +1,5 @@
 ---
-title: Toast Notification
+title: Notification
 icon: bell
 component:
   layer: layer2

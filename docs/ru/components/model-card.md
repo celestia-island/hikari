@@ -1,5 +1,5 @@
 ---
-title: ModelCard Карточка модели
+title: Карточка модели
 icon: bot
 component:
   layer: layer3

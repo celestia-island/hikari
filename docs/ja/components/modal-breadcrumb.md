@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb モーダルパンくずリスト
+title: モーダルパンくずリスト
 icon: layers-2
 component:
   layer: layer2

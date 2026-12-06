@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap サイドバーレール切替
+title: サイドバーレール切替
 icon: arrow-left-right
 component:
   layer: layer2

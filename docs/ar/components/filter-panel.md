@@ -1,5 +1,5 @@
 ---
-title: FilterPanel لوحة تصفية
+title: لوحة تصفية
 icon: sliders-vertical
 component:
   layer: layer2

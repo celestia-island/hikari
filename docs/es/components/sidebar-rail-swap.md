@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap Intercambio de raíl de barra lateral
+title: Intercambio de raíl de barra lateral
 icon: arrow-left-right
 component:
   layer: layer2

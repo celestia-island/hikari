@@ -1,5 +1,5 @@
 ---
-title: ProgressRing حلقة التقدّم
+title: حلقة التقدّم
 icon: circle-dot-dashed
 component:
   layer: layer1

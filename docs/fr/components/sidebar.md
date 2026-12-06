@@ -1,5 +1,5 @@
 ---
-title: Sidebar Barre latérale
+title: Barre latérale
 icon: panel-left-open
 component:
   layer: layer2

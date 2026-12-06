@@ -1,5 +1,5 @@
 ---
-title: SettingsSub 설정 하위 블록
+title: 설정 하위 블록
 icon: folder-dot
 component:
   layer: layer3

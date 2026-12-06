@@ -1,5 +1,5 @@
 ---
-title: LogWindow Ventana de registro
+title: Ventana de registro
 icon: logs
 component:
   layer: layer3

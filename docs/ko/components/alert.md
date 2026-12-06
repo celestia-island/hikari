@@ -1,5 +1,5 @@
 ---
-title: Alert 알림
+title: 알림
 icon: triangle-alert
 component:
   layer: layer1

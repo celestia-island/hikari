@@ -1,5 +1,5 @@
 ---
-title: DateTag Дата-бейдж
+title: Дата-бейдж
 icon: calendar
 component:
   layer: layer1

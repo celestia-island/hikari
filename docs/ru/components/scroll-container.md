@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer Контейнер прокрутки
+title: Контейнер прокрутки
 icon: scroll
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: CornerText 角標文字
+title: 角標文字
 icon: pilcrow-left
 component:
   layer: layer3

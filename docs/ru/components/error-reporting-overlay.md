@@ -1,5 +1,5 @@
 ---
-title: ErrorReportingOverlay Оверлей сообщения об ошибках
+title: Оверлей сообщения об ошибках
 icon: bug
 component:
   layer: layer3

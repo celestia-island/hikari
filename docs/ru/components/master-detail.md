@@ -1,5 +1,5 @@
 ---
-title: MasterDetail Список и детали
+title: Список и детали
 icon: columns-2
 component:
   layer: layer3

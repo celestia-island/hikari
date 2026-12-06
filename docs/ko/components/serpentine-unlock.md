@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock 구불구불 잠금 해제
+title: 구불구불 잠금 해제
 icon: spline
 component:
   layer: layer3

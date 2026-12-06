@@ -1,5 +1,5 @@
 ---
-title: RowSelection Selección de fila
+title: Selección de fila
 icon: list-checks
 component:
   layer: layer2

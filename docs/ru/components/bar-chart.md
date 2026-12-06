@@ -1,5 +1,5 @@
 ---
-title: BarChart Столбчатая диаграмма
+title: Столбчатая диаграмма
 icon: chart-bar
 component:
   layer: layer3

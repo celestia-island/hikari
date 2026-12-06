@@ -1,5 +1,5 @@
 ---
-title: Arrow Indicador de dirección
+title: Indicador de dirección
 icon: arrow-right
 component:
   layer: layer1

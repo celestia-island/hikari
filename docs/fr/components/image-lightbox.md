@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox Visionneuse plein écran
+title: Visionneuse plein écran
 icon: expand
 component:
   layer: layer2

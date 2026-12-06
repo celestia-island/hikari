@@ -1,5 +1,5 @@
 ---
-title: FileBrowserDialog 檔案瀏覽對話框
+title: 檔案瀏覽對話框
 icon: folder-search
 component:
   layer: layer2

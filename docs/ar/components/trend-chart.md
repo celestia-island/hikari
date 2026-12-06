@@ -1,5 +1,5 @@
 ---
-title: TrendChart مخطط اتجاه
+title: مخطط اتجاه
 icon: chart-line
 component:
   layer: layer3

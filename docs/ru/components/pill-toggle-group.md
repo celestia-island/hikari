@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup Группа пилюль-переключателей
+title: Группа пилюль-переключателей
 icon: pill
 component:
   layer: layer1

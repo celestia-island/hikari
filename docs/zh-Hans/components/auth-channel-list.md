@@ -1,5 +1,5 @@
 ---
-title: AuthChannelList 登录渠道列表
+title: 登录渠道列表
 icon: rows-2
 component:
   layer: layer3

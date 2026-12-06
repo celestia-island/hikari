@@ -1,5 +1,5 @@
 ---
-title: PhaseTransition 相位过渡
+title: 相位过渡
 icon: iteration-ccw
 component:
   layer: layer2

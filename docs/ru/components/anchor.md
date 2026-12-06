@@ -1,5 +1,5 @@
 ---
-title: Anchor Якорь
+title: Якорь
 icon: anchor
 component:
   layer: layer2

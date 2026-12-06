@@ -1,5 +1,5 @@
 ---
-title: Background 背景
+title: 背景
 icon: paintbrush-vertical
 component:
   layer: layer2

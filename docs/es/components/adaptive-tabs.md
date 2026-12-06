@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs Pestañas adaptables
+title: Pestañas adaptables
 icon: unfold-vertical
 component:
   layer: layer2

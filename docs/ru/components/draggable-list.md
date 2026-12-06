@@ -1,5 +1,5 @@
 ---
-title: DraggableList Перетаскиваемый список
+title: Перетаскиваемый список
 icon: grip
 component:
   layer: layer2

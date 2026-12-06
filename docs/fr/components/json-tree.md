@@ -1,5 +1,5 @@
 ---
-title: JsonTree Arborescence JSON
+title: Arborescence JSON
 icon: braces
 component:
   layer: layer2

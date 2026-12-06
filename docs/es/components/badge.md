@@ -1,5 +1,5 @@
 ---
-title: Badge Insignia
+title: Insignia
 icon: badge
 component:
   layer: layer1

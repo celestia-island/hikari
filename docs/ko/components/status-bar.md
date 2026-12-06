@@ -1,5 +1,5 @@
 ---
-title: StatusBar 상태 바
+title: 상태 바
 icon: activity
 component:
   layer: layer3

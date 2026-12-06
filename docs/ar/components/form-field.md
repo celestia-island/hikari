@@ -1,5 +1,5 @@
 ---
-title: FormField حقل النموذج
+title: حقل النموذج
 icon: form
 component:
   layer: layer1

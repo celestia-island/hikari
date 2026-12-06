@@ -1,5 +1,5 @@
 ---
-title: WallpaperBackdrop 배경화면 백드롭
+title: 배경화면 백드롭
 icon: wallpaper
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) 탭 (레거시)
+title: 탭 (레거시)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

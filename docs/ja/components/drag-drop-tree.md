@@ -1,5 +1,5 @@
 ---
-title: DragDropTree (legacy) ドラッグ＆ドロップツリー（旧）
+title: ドラッグ＆ドロップツリー（旧）
 icon: arrow-up-down
 component:
   layer: layer2

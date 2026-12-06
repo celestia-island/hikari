@@ -1,5 +1,5 @@
 ---
-title: RollingNumber Прокручивающееся число
+title: Прокручивающееся число
 icon: binary
 component:
   layer: layer1

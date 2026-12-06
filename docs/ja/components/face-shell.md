@@ -1,5 +1,5 @@
 ---
-title: FaceShell フェイスシェル
+title: フェイスシェル
 icon: panels-top-left
 component:
   layer: layer3

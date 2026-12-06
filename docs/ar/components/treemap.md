@@ -1,5 +1,5 @@
 ---
-title: Treemap خريطة شجرية
+title: خريطة شجرية
 icon: layout-dashboard
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Localized Input Campo localizado
+title: Campo localizado
 icon: case-upper
 component:
   layer: layer2

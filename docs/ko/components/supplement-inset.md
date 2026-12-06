@@ -1,5 +1,5 @@
 ---
-title: SupplementInset 보조 인셋
+title: 보조 인셋
 icon: list-indent-increase
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: PageHeader Шапка страницы
+title: Шапка страницы
 icon: heading-1
 component:
   layer: layer3

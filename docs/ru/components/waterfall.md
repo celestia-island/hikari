@@ -1,5 +1,5 @@
 ---
-title: Waterfall Водопад
+title: Водопад
 icon: gallery-vertical
 component:
   layer: layer2

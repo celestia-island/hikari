@@ -1,5 +1,5 @@
 ---
-title: Carousel شريط صور متحرّك (قديم)
+title: شريط صور متحرّك (قديم)
 icon: gallery-horizontal
 component:
   layer: layer3

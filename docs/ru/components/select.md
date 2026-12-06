@@ -1,5 +1,5 @@
 ---
-title: Select Селект
+title: Селект
 icon: square-chevron-down
 component:
   layer: layer1

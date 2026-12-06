@@ -1,5 +1,5 @@
 ---
-title: ModelCard 模型卡片
+title: 模型卡片
 icon: bot
 component:
   layer: layer3

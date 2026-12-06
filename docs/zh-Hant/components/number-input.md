@@ -1,5 +1,5 @@
 ---
-title: NumberInput 數字輸入框
+title: 數字輸入框
 icon: hash
 component:
   layer: layer1

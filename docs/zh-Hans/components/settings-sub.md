@@ -1,5 +1,5 @@
 ---
-title: SettingsSub 设置子项
+title: 设置子项
 icon: folder-dot
 component:
   layer: layer3

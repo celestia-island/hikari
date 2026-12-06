@@ -1,5 +1,5 @@
 ---
-title: SettingsHint Pista de ajustes
+title: Pista de ajustes
 icon: lightbulb
 component:
   layer: layer3

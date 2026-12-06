@@ -1,5 +1,5 @@
 ---
-title: ErrorBoundary 錯誤邊界
+title: 錯誤邊界
 icon: shield-alert
 component:
   layer: layer3

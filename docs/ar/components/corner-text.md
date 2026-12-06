@@ -1,5 +1,5 @@
 ---
-title: CornerText نص ركني
+title: نص ركني
 icon: pilcrow-left
 component:
   layer: layer3

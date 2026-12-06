@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeDialog 配色方案對話框
+title: 配色方案對話框
 icon: swatch-book
 component:
   layer: layer3

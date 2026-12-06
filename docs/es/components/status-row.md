@@ -1,5 +1,5 @@
 ---
-title: StatusRow Fila de estado
+title: Fila de estado
 icon: badge-check
 component:
   layer: layer1

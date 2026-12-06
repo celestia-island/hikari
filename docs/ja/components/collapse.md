@@ -1,5 +1,5 @@
 ---
-title: Collapse (legacy) コラプス
+title: コラプス
 icon: fold-vertical
 component:
   layer: layer2

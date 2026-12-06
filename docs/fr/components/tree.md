@@ -1,5 +1,5 @@
 ---
-title: Tree Arborescence
+title: Arborescence
 icon: list-tree
 component:
   layer: layer2

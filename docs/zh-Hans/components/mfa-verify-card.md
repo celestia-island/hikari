@@ -1,5 +1,5 @@
 ---
-title: MfaVerifyCard 多因素验证卡片
+title: 多因素验证卡片
 icon: shield-user
 component:
   layer: layer3

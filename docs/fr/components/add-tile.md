@@ -1,5 +1,5 @@
 ---
-title: AddTile Ajout
+title: Ajout
 icon: square-dashed
 component:
   layer: layer1

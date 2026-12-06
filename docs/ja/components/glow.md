@@ -1,5 +1,5 @@
 ---
-title: Glow グロー
+title: グロー
 icon: sun-dim
 component:
   layer: layer2

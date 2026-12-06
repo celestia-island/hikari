@@ -1,5 +1,5 @@
 ---
-title: RemoteInputDock 원격 입력 독
+title: 원격 입력 독
 icon: gamepad-2
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: EmergencySnoozeTray درج تأجيل الطوارئ
+title: درج تأجيل الطوارئ
 icon: alarm-clock-off
 component:
   layer: layer3

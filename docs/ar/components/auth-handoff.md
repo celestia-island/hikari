@@ -1,5 +1,5 @@
 ---
-title: AuthHandoff تسليم المصادقة
+title: تسليم المصادقة
 icon: log-out
 component:
   layer: layer3

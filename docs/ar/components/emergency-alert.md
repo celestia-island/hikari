@@ -1,5 +1,5 @@
 ---
-title: EmergencyAlert تنبيه طارئ
+title: تنبيه طارئ
 icon: siren
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock Desbloqueo serpenteante
+title: Desbloqueo serpenteante
 icon: spline
 component:
   layer: layer3

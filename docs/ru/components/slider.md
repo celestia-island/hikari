@@ -1,5 +1,5 @@
 ---
-title: Slider Ползунок
+title: Ползунок
 icon: sliders-horizontal
 component:
   layer: layer1

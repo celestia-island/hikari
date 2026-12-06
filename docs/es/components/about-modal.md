@@ -1,5 +1,5 @@
 ---
-title: AboutModal Diálogo «Acerca de»
+title: Diálogo «Acerca de»
 icon: info
 component:
   layer: layer3

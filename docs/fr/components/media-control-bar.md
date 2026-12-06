@@ -1,5 +1,5 @@
 ---
-title: MediaControlBar Barre de commandes média
+title: Barre de commandes média
 icon: skip-forward
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Treemap ツリーマップ
+title: ツリーマップ
 icon: layout-dashboard
 component:
   layer: layer3

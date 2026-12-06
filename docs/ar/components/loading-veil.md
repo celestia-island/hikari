@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil حجاب التحميل
+title: حجاب التحميل
 icon: loader-pinwheel
 component:
   layer: layer1

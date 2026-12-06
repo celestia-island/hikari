@@ -1,5 +1,5 @@
 ---
-title: Image Preview Превью изображения
+title: Превью изображения
 icon: images
 component:
   layer: layer2

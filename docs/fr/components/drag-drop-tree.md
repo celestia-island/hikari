@@ -1,5 +1,5 @@
 ---
-title: DragDropTree (legacy) Arborescence par glisser-déposer
+title: Arborescence par glisser-déposer
 icon: arrow-up-down
 component:
   layer: layer2

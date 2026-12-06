@@ -1,5 +1,5 @@
 ---
-title: Modal Модальное окно
+title: Модальное окно
 icon: app-window
 component:
   layer: layer2

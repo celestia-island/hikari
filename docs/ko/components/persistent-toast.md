@@ -1,5 +1,5 @@
 ---
-title: PersistentToast 상시 토스트
+title: 상시 토스트
 icon: bell-ring
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: AboutBody Corps À propos
+title: Corps À propos
 icon: notebook-text
 component:
   layer: layer3

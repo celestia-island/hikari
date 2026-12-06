@@ -1,5 +1,5 @@
 ---
-title: InputWrapper Enveloppe de champ
+title: Enveloppe de champ
 icon: text-wrap
 component:
   layer: layer1

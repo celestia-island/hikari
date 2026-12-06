@@ -1,5 +1,5 @@
 ---
-title: NotificationBell Колокольчик уведомлений
+title: Колокольчик уведомлений
 icon: bell-dot
 component:
   layer: layer3

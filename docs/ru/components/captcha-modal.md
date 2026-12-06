@@ -1,5 +1,5 @@
 ---
-title: CaptchaModal Модальное окно капчи
+title: Модальное окно капчи
 icon: shield-check
 component:
   layer: layer3

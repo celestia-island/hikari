@@ -1,5 +1,5 @@
 ---
-title: SelectPanel 셀렉트 패널
+title: 셀렉트 패널
 icon: panel-bottom-open
 component:
   layer: layer2

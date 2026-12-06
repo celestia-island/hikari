@@ -1,5 +1,5 @@
 ---
-title: ErrorLanding صفحة خطأ
+title: صفحة خطأ
 icon: octagon-x
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: EmergencySnoozeTray Bandeja de alertas pospuestas
+title: Bandeja de alertas pospuestas
 icon: alarm-clock-off
 component:
   layer: layer3

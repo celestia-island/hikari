@@ -1,5 +1,5 @@
 ---
-title: Timeline Таймлайн шагов
+title: Таймлайн шагов
 icon: milestone
 component:
   layer: layer2

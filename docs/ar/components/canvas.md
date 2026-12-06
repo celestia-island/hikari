@@ -1,5 +1,5 @@
 ---
-title: Canvas لوحة الرسم (قديم)
+title: لوحة الرسم (قديم)
 icon: brush
 component:
   layer: layer3

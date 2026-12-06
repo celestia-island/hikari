@@ -1,5 +1,5 @@
 ---
-title: FaceShell هيكل الوظيفة
+title: هيكل الوظيفة
 icon: panels-top-left
 component:
   layer: layer3

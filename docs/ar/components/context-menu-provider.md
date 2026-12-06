@@ -1,5 +1,5 @@
 ---
-title: ContextMenuProvider مزوّد قائمة السياق
+title: مزوّد قائمة السياق
 icon: square-dashed-mouse-pointer
 component:
   layer: layer2

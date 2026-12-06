@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon Ruban d'intervalle
+title: Ruban d'intervalle
 icon: waves
 component:
   layer: layer3

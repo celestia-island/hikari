@@ -1,5 +1,5 @@
 ---
-title: VideoPlayer (legacy) فيديو (قديم)
+title: فيديو (قديم)
 icon: video
 component:
   layer: layer3

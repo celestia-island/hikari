@@ -1,5 +1,5 @@
 ---
-title: RemoteInputDock ميناء الإدخال البعيد
+title: ميناء الإدخال البعيد
 icon: gamepad-2
 component:
   layer: layer3

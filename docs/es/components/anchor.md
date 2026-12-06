@@ -1,5 +1,5 @@
 ---
-title: Anchor Ancla
+title: Ancla
 icon: anchor
 component:
   layer: layer2

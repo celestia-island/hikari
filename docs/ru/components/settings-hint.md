@@ -1,5 +1,5 @@
 ---
-title: SettingsHint Подсказка настроек
+title: Подсказка настроек
 icon: lightbulb
 component:
   layer: layer3

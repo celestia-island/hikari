@@ -1,5 +1,5 @@
 ---
-title: RichTextEditor 리치 텍스트 에디터
+title: 리치 텍스트 에디터
 icon: bold
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: DonutChart 環形圖
+title: 環形圖
 icon: chart-pie
 component:
   layer: layer3

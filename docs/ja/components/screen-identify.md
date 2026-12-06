@@ -1,5 +1,5 @@
 ---
-title: ScreenIdentifyHost 画面識別
+title: 画面識別
 icon: scan-line
 component:
   layer: layer3

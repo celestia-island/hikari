@@ -1,5 +1,5 @@
 ---
-title: MfaVerifyCard 2단계 인증 확인 카드
+title: 2단계 인증 확인 카드
 icon: shield-user
 component:
   layer: layer3

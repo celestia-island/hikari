@@ -1,5 +1,5 @@
 ---
-title: MediaSlider Deslizador de medios
+title: Deslizador de medios
 icon: audio-lines
 component:
   layer: layer3

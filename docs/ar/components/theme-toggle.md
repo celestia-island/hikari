@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle مفتاح السمة
+title: مفتاح السمة
 icon: palette
 component:
   layer: layer3

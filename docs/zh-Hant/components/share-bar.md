@@ -1,5 +1,5 @@
 ---
-title: ShareBar 佔比條
+title: 佔比條
 icon: chart-gantt
 component:
   layer: layer1

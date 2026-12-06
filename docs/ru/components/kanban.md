@@ -1,5 +1,5 @@
 ---
-title: Kanban Канбан-доска
+title: Канбан-доска
 icon: kanban
 component:
   layer: layer3

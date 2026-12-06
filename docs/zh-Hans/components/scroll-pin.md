@@ -1,5 +1,5 @@
 ---
-title: ScrollPin 滚动吸附
+title: 滚动吸附
 icon: pin
 component:
   layer: layer2

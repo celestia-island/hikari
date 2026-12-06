@@ -1,5 +1,5 @@
 ---
-title: BarChart مخطط أعمدة
+title: مخطط أعمدة
 icon: chart-bar
 component:
   layer: layer3

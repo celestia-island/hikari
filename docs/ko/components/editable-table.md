@@ -1,5 +1,5 @@
 ---
-title: Editable Table 편집 가능 테이블
+title: 편집 가능 테이블
 icon: table-properties
 component:
   layer: layer2

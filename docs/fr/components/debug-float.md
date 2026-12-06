@@ -1,5 +1,5 @@
 ---
-title: DebugFloat Fenêtre de débogage
+title: Fenêtre de débogage
 icon: wrench
 component:
   layer: layer3

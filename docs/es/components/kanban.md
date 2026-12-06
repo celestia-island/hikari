@@ -1,5 +1,5 @@
 ---
-title: Kanban Tablero Kanban
+title: Tablero Kanban
 icon: kanban
 component:
   layer: layer3

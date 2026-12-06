@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon شريط النطاق
+title: شريط النطاق
 icon: waves
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow Окно подтверждения удаления
+title: Окно подтверждения удаления
 icon: trash
 component:
   layer: layer3

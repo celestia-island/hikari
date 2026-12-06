@@ -1,5 +1,5 @@
 ---
-title: EmergencySnoozeTray 緊急警告稍後處理托盤
+title: 緊急警告稍後處理托盤
 icon: alarm-clock-off
 component:
   layer: layer3

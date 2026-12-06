@@ -1,5 +1,5 @@
 ---
-title: NotificationBell Campana de notificaciones
+title: Campana de notificaciones
 icon: bell-dot
 component:
   layer: layer3

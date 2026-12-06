@@ -1,5 +1,5 @@
 ---
-title: LogWindow Окно журнала
+title: Окно журнала
 icon: logs
 component:
   layer: layer3

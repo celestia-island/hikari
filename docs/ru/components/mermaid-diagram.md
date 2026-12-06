@@ -1,5 +1,5 @@
 ---
-title: MermaidDiagram Диаграмма Mermaid
+title: Диаграмма Mermaid
 icon: chart-spline
 component:
   layer: layer3

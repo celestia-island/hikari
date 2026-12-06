@@ -1,5 +1,5 @@
 ---
-title: Select セレクト
+title: セレクト
 icon: square-chevron-down
 component:
   layer: layer1

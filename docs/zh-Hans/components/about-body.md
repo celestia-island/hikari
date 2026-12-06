@@ -1,5 +1,5 @@
 ---
-title: AboutBody 关于内容
+title: 关于内容
 icon: notebook-text
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: AdminTablePage صفحة جدول الإدارة
+title: صفحة جدول الإدارة
 icon: table-2
 component:
   layer: layer3

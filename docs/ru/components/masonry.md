@@ -1,5 +1,5 @@
 ---
-title: Masonry Кладка
+title: Кладка
 icon: brick-wall
 component:
   layer: layer2

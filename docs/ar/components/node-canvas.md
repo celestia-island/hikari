@@ -1,5 +1,5 @@
 ---
-title: NodeCanvas لوحة عُقد
+title: لوحة عُقد
 icon: waypoints
 component:
   layer: layer3

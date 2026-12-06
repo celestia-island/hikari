@@ -1,5 +1,5 @@
 ---
-title: VideoPlayer (legacy) Reproductor de vídeo (heredado)
+title: Reproductor de vídeo (heredado)
 icon: video
 component:
   layer: layer3

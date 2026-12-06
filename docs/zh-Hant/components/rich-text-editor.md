@@ -1,5 +1,5 @@
 ---
-title: RichTextEditor 富文本編輯器
+title: 富文本編輯器
 icon: bold
 component:
   layer: layer3

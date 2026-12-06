@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer スクロールコンテナ
+title: スクロールコンテナ
 icon: scroll
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Minimap3D 三維小地圖
+title: 三維小地圖
 icon: map-pinned
 component:
   layer: layer3

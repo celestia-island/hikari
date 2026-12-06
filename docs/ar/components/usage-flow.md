@@ -1,5 +1,5 @@
 ---
-title: UsageFlow تدفّق الاستخدام
+title: تدفّق الاستخدام
 icon: chart-network
 component:
   layer: layer3

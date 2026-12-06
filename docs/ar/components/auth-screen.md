@@ -1,5 +1,5 @@
 ---
-title: AuthScreen صدَف المصادقة
+title: صدَف المصادقة
 icon: monitor
 component:
   layer: layer3

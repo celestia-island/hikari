@@ -1,5 +1,5 @@
 ---
-title: SolarLocationSetting Réglage de lieu solaire
+title: Réglage de lieu solaire
 icon: sun
 component:
   layer: layer3

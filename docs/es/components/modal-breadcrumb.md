@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb Migaja de ventana
+title: Migaja de ventana
 icon: layers-2
 component:
   layer: layer2

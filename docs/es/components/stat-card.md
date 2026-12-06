@@ -1,5 +1,5 @@
 ---
-title: StatCard Tarjeta de estadística
+title: Tarjeta de estadística
 icon: chart-column
 component:
   layer: layer3

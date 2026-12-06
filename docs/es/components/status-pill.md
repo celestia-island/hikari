@@ -1,5 +1,5 @@
 ---
-title: StatusPill Píldora de estado
+title: Píldora de estado
 icon: activity
 component:
   layer: layer1

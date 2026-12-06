@@ -1,5 +1,5 @@
 ---
-title: DonutChart Diagramme en anneau
+title: Diagramme en anneau
 icon: chart-pie
 component:
   layer: layer3

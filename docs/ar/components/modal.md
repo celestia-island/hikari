@@ -1,5 +1,5 @@
 ---
-title: Modal حوار
+title: حوار
 icon: app-window
 component:
   layer: layer2

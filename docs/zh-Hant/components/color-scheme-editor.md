@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor 配色方案編輯器
+title: 配色方案編輯器
 icon: paintbrush
 component:
   layer: layer3

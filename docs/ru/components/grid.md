@@ -1,5 +1,5 @@
 ---
-title: Grid Сетка
+title: Сетка
 icon: grid-3x3
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: AboutBody アバウト本体
+title: アバウト本体
 icon: notebook-text
 component:
   layer: layer3

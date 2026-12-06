@@ -1,5 +1,5 @@
 ---
-title: TagInput حقل الوسوم
+title: حقل الوسوم
 icon: tags
 component:
   layer: layer1

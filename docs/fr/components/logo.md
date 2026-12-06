@@ -1,5 +1,5 @@
 ---
-title: Logo Logo
+title: Logo
 icon: gem
 component:
   layer: layer1

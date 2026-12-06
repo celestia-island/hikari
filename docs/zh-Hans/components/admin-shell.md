@@ -1,5 +1,5 @@
 ---
-title: AdminShell 管理外壳
+title: 管理外壳
 icon: layout-panel-left
 component:
   layer: layer3

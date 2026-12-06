@@ -1,5 +1,5 @@
 ---
-title: SectionHeader 分区页头
+title: 分区页头
 icon: heading
 component:
   layer: layer2

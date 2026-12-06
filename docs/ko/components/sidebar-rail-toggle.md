@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle 사이드바 레일 토글
+title: 사이드바 레일 토글
 icon: panel-left-close
 component:
   layer: layer2

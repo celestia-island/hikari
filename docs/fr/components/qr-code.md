@@ -1,5 +1,5 @@
 ---
-title: QrCode Code QR
+title: Code QR
 icon: qr-code
 component:
   layer: layer1

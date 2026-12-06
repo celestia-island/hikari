@@ -1,5 +1,5 @@
 ---
-title: Carousel (legacy) カルーセル
+title: カルーセル
 icon: gallery-horizontal
 component:
   layer: layer3

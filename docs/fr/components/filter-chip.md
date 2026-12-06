@@ -1,5 +1,5 @@
 ---
-title: FilterChip Puce de filtre
+title: Puce de filtre
 icon: funnel-plus
 component:
   layer: layer2

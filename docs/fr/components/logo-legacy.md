@@ -1,5 +1,5 @@
 ---
-title: Logo (legacy) Logo (ancien)
+title: (ancien)
 icon: gem
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: StarSystem نظام نجوم
+title: نظام نجوم
 icon: orbit
 component:
   layer: layer3

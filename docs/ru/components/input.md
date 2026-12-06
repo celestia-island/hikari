@@ -1,5 +1,5 @@
 ---
-title: Input Поле ввода
+title: Поле ввода
 icon: text-cursor-input
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: VideoPlayer (legacy) ビデオプレーヤー（旧）
+title: ビデオプレーヤー（旧）
 icon: video
 component:
   layer: layer3

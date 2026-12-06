@@ -1,5 +1,5 @@
 ---
-title: File Browser Dialog Dialogue de navigation de fichiers
+title: Dialogue de navigation de fichiers
 icon: folder-search
 component:
   layer: layer2

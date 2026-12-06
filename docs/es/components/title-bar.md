@@ -1,5 +1,5 @@
 ---
-title: TitleBar Barra de título
+title: Barra de título
 icon: panel-top
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: UserGuide (legacy) 사용자 가이드 (레거시)
+title: 사용자 가이드 (레거시)
 icon: graduation-cap
 component:
   layer: layer3

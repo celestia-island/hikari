@@ -1,5 +1,5 @@
 ---
-title: BarChart 棒グラフ
+title: 棒グラフ
 icon: chart-bar
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: FaceShell Оболочка интерфейса
+title: Оболочка интерфейса
 icon: panels-top-left
 component:
   layer: layer3

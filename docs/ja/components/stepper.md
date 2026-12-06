@@ -1,5 +1,5 @@
 ---
-title: Stepper ステッパー
+title: ステッパー
 icon: footprints
 component:
   layer: layer2

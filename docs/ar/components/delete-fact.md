@@ -1,5 +1,5 @@
 ---
-title: DeleteFact حقيقة الحذف
+title: حقيقة الحذف
 icon: highlighter
 component:
   layer: layer3

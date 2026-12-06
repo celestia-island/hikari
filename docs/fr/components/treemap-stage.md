@@ -1,5 +1,5 @@
 ---
-title: TreemapStage Scène de carte proportionnelle
+title: Scène de carte proportionnelle
 icon: scaling
 component:
   layer: layer3

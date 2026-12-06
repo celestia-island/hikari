@@ -1,5 +1,5 @@
 ---
-title: LoadMore もっと読み込む
+title: もっと読み込む
 icon: chevrons-down
 component:
   layer: layer2

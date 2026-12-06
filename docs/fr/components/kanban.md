@@ -1,5 +1,5 @@
 ---
-title: Kanban Tableau kanban
+title: Tableau kanban
 icon: kanban
 component:
   layer: layer3

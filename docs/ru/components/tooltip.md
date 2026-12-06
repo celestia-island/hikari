@@ -1,5 +1,5 @@
 ---
-title: Tooltip Всплывающая подсказка
+title: Всплывающая подсказка
 icon: message-square-text
 component:
   layer: layer2

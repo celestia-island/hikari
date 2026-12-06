@@ -1,5 +1,5 @@
 ---
-title: Divider 구분선
+title: 구분선
 icon: separator-horizontal
 component:
   layer: layer2

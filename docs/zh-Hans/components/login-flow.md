@@ -1,5 +1,5 @@
 ---
-title: LoginFlow 登录流程
+title: 登录流程
 icon: log-in
 component:
   layer: layer3

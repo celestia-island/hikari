@@ -1,5 +1,5 @@
 ---
-title: Terminal Терминал
+title: Терминал
 icon: terminal
 component:
   layer: layer3

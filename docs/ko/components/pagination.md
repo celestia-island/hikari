@@ -1,5 +1,5 @@
 ---
-title: Pagination 페이지네이션
+title: 페이지네이션
 icon: chevrons-right
 component:
   layer: layer2

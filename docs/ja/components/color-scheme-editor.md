@@ -1,5 +1,5 @@
 ---
-title: ColorSchemeEditor カラースキームエディター
+title: カラースキームエディター
 icon: paintbrush
 component:
   layer: layer3

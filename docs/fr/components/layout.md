@@ -1,5 +1,5 @@
 ---
-title: Layout Mise en page
+title: Mise en page
 icon: layout-template
 component:
   layer: layer2

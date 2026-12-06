@@ -1,5 +1,5 @@
 ---
-title: AuthChannelList 認証チャネルリスト
+title: 認証チャネルリスト
 icon: rows-2
 component:
   layer: layer3

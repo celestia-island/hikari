@@ -1,5 +1,5 @@
 ---
-title: Tabs Pestañas
+title: Pestañas
 icon: panel-top
 component:
   layer: layer2

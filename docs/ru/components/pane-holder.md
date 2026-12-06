@@ -1,5 +1,5 @@
 ---
-title: PaneHolder Держатель панели
+title: Держатель панели
 icon: square-stack
 component:
   layer: layer2

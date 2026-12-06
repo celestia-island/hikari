@@ -1,5 +1,5 @@
 ---
-title: FaceShell Shell de cara
+title: Shell de cara
 icon: panels-top-left
 component:
   layer: layer3

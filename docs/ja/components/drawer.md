@@ -1,5 +1,5 @@
 ---
-title: Drawer ドロワー
+title: ドロワー
 icon: panel-right
 component:
   layer: layer2

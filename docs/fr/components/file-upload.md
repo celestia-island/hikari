@@ -1,5 +1,5 @@
 ---
-title: File Upload (legacy) Téléversement de fichier
+title: Téléversement de fichier
 icon: upload
 component:
   layer: layer2

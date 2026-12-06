@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail Cola infinita
+title: Cola infinita
 icon: infinity
 component:
   layer: layer2

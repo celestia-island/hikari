@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb 麵包屑
+title: 麵包屑
 icon: route
 component:
   layer: layer2

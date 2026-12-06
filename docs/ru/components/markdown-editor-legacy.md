@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor (legacy) Редактор Markdown (устаревший)
+title: Редактор Markdown (устаревший)
 icon: file-pen-line
 component:
   layer: layer3

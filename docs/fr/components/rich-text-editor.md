@@ -1,5 +1,5 @@
 ---
-title: RichTextEditor Éditeur de texte enrichi
+title: Éditeur de texte enrichi
 icon: bold
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Tag (legacy) Etiqueta (heredada)
+title: Etiqueta (heredada)
 icon: tag
 component:
   layer: layer1

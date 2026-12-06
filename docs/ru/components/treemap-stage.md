@@ -1,5 +1,5 @@
 ---
-title: TreemapStage Сцена древовидной карты
+title: Сцена древовидной карты
 icon: scaling
 component:
   layer: layer3

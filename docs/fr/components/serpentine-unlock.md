@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock Déverrouillage serpentin
+title: Déverrouillage serpentin
 icon: spline
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: Collapse (legacy) Repli
+title: Repli
 icon: fold-vertical
 component:
   layer: layer2

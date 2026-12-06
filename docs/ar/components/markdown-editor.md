@@ -1,5 +1,5 @@
 ---
-title: MarkdownEditor محرر markdown
+title: محرر markdown
 icon: file-pen
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: MediaControlBar شريط تحكّم الوسائط
+title: شريط تحكّم الوسائط
 icon: skip-forward
 component:
   layer: layer3

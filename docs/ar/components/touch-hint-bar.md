@@ -1,5 +1,5 @@
 ---
-title: TouchHintBar شريط تلميح اللمس
+title: شريط تلميح اللمس
 icon: hand
 component:
   layer: layer2

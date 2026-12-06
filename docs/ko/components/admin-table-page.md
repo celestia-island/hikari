@@ -1,5 +1,5 @@
 ---
-title: AdminTablePage 관리자 테이블 페이지
+title: 관리자 테이블 페이지
 icon: table-2
 component:
   layer: layer3

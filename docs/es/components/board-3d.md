@@ -1,5 +1,5 @@
 ---
-title: Board3D Tablero 3D
+title: Tablero 3D
 icon: boxes
 component:
   layer: layer3

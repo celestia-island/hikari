@@ -1,5 +1,5 @@
 ---
-title: SettingsBody Cuerpo de ajustes
+title: Cuerpo de ajustes
 icon: settings-2
 component:
   layer: layer3

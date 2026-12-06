@@ -1,5 +1,5 @@
 ---
-title: SectionHeader En-tête de section
+title: En-tête de section
 icon: heading
 component:
   layer: layer2

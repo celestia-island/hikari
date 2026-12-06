@@ -1,5 +1,5 @@
 ---
-title: IconChip Значок-чип
+title: Значок-чип
 icon: square-round-corner
 component:
   layer: layer1

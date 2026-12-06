@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle Bascule du rail latéral
+title: Bascule du rail latéral
 icon: panel-left-close
 component:
   layer: layer2

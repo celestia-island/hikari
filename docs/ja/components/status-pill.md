@@ -1,5 +1,5 @@
 ---
-title: StatusPill ステータスピル
+title: ステータスピル
 icon: activity
 component:
   layer: layer1

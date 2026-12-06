@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap تبديل سكة الشريط الجانبي
+title: تبديل سكة الشريط الجانبي
 icon: arrow-left-right
 component:
   layer: layer2

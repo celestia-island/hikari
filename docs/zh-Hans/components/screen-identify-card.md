@@ -1,5 +1,5 @@
 ---
-title: ScreenIdentifyCard 屏幕标识卡片
+title: 屏幕标识卡片
 icon: monitor-smartphone
 component:
   layer: layer3

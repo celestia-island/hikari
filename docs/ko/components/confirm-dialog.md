@@ -1,5 +1,5 @@
 ---
-title: ConfirmDialog 확인 대화 상자
+title: 확인 대화 상자
 icon: circle-question-mark
 component:
   layer: layer2

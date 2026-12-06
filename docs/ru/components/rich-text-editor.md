@@ -1,5 +1,5 @@
 ---
-title: RichTextEditor Редактор форматированного текста
+title: Редактор форматированного текста
 icon: bold
 component:
   layer: layer3

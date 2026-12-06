@@ -1,5 +1,5 @@
 ---
-title: ErrorBoundary Frontière d'erreur
+title: Frontière d'erreur
 icon: shield-alert
 component:
   layer: layer3

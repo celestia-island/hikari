@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer Couche ambiante
+title: Couche ambiante
 icon: scan
 component:
   layer: layer2

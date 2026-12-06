@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit Цифра обратного отсчёта
+title: Цифра обратного отсчёта
 icon: timer
 component:
   layer: layer1

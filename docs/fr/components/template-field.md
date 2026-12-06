@@ -1,5 +1,5 @@
 ---
-title: TemplateField Champ de gabarit
+title: Champ de gabarit
 icon: braces
 component:
   layer: layer1

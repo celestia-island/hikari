@@ -1,5 +1,5 @@
 ---
-title: Label Подпись
+title: Подпись
 icon: type-outline
 component:
   layer: layer1

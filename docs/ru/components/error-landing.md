@@ -1,5 +1,5 @@
 ---
-title: ErrorLanding Карточка ошибки
+title: Карточка ошибки
 icon: octagon-x
 component:
   layer: layer3

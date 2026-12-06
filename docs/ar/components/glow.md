@@ -1,5 +1,5 @@
 ---
-title: Glow توهّج
+title: توهّج
 icon: sun-dim
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: TemplateText Текст шаблона
+title: Текст шаблона
 icon: file-braces
 component:
   layer: layer1

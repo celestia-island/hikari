@@ -1,5 +1,5 @@
 ---
-title: AboutModal Диалог «О программе»
+title: Диалог «О программе»
 icon: info
 component:
   layer: layer3

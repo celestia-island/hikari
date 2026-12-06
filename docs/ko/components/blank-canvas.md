@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas 빈 캔버스
+title: 빈 캔버스
 icon: eraser
 component:
   layer: layer3

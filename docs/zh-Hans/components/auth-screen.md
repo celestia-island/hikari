@@ -1,5 +1,5 @@
 ---
-title: AuthScreen 认证屏幕
+title: 认证屏幕
 icon: monitor
 component:
   layer: layer3

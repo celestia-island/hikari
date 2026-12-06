@@ -1,5 +1,5 @@
 ---
-title: CopyBadge コピーバッジ
+title: コピーバッジ
 icon: copy
 component:
   layer: layer1

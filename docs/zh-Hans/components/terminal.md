@@ -1,5 +1,5 @@
 ---
-title: Terminal 终端
+title: 终端
 icon: terminal
 component:
   layer: layer3

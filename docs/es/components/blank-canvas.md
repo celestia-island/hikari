@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas Lienzo en blanco
+title: Lienzo en blanco
 icon: eraser
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: NotificationBell Cloche de notifications
+title: Cloche de notifications
 icon: bell-dot
 component:
   layer: layer3

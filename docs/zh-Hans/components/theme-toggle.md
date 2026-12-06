@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle 主题切换
+title: 主题切换
 icon: palette
 component:
   layer: layer3

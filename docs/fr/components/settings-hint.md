@@ -1,5 +1,5 @@
 ---
-title: SettingsHint Indication de réglage
+title: Indication de réglage
 icon: lightbulb
 component:
   layer: layer3

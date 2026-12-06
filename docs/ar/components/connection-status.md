@@ -1,5 +1,5 @@
 ---
-title: ConnectionStatus حالة الاتصال
+title: حالة الاتصال
 icon: plug
 component:
   layer: layer3

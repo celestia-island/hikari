@@ -1,5 +1,5 @@
 ---
-title: FormField Поле формы
+title: Поле формы
 icon: form
 component:
   layer: layer1

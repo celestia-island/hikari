@@ -1,5 +1,5 @@
 ---
-title: AudioPlayer (legacy) Аудиоплеер (устаревший)
+title: Аудиоплеер (устаревший)
 icon: music
 component:
   layer: layer3

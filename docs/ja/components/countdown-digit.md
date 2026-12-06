@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit カウントダウン数字
+title: カウントダウン数字
 icon: timer
 component:
   layer: layer1

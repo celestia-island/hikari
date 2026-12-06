@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas 空白畫布
+title: 空白畫布
 icon: eraser
 component:
   layer: layer3

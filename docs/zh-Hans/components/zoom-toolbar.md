@@ -1,5 +1,5 @@
 ---
-title: ZoomToolbar 缩放工具栏
+title: 缩放工具栏
 icon: zoom-in
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: ThemeDecor 主題裝飾
+title: 主題裝飾
 icon: shapes
 component:
   layer: layer3

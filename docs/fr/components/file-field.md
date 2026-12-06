@@ -1,5 +1,5 @@
 ---
-title: File Field Champ fichier
+title: Champ fichier
 icon: file
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock فتح متعرّج
+title: فتح متعرّج
 icon: spline
 component:
   layer: layer3

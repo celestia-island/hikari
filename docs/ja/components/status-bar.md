@@ -1,5 +1,5 @@
 ---
-title: StatusBar ステータスバー
+title: ステータスバー
 icon: activity
 component:
   layer: layer3

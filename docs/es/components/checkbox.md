@@ -1,5 +1,5 @@
 ---
-title: Checkbox Casilla
+title: Casilla
 icon: square-check-big
 component:
   layer: layer1

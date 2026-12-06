@@ -1,5 +1,5 @@
 ---
-title: Badge شعار
+title: شعار
 icon: badge
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: DeleteGateWindow 删除确认窗
+title: 删除确认窗
 icon: trash
 component:
   layer: layer3

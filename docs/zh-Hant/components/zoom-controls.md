@@ -1,5 +1,5 @@
 ---
-title: ZoomControls 縮放控制（舊件）
+title: 縮放控制（舊件）
 icon: maximize-2
 component:
   layer: layer3

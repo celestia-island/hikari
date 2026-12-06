@@ -1,5 +1,5 @@
 ---
-title: FilterChip 筛选芯片
+title: 筛选芯片
 icon: funnel-plus
 component:
   layer: layer2

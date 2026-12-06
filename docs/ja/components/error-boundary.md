@@ -1,5 +1,5 @@
 ---
-title: ErrorBoundary エラーバウンダリ
+title: エラーバウンダリ
 icon: shield-alert
 component:
   layer: layer3

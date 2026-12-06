@@ -1,5 +1,5 @@
 ---
-title: SerpentineUnlock 蛇形解鎖
+title: 蛇形解鎖
 icon: spline
 component:
   layer: layer3

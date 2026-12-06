@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon Cinta de rango
+title: Cinta de rango
 icon: waves
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: VirtualTree 虛擬樹（舊件）
+title: 虛擬樹（舊件）
 icon: align-vertical-space-around
 component:
   layer: layer2

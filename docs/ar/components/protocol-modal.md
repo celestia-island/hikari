@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal حوار بروتوكول
+title: حوار بروتوكول
 icon: scroll-text
 component:
   layer: layer2

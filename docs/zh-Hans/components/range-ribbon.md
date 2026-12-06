@@ -1,5 +1,5 @@
 ---
-title: RangeRibbon 区段缎带
+title: 区段缎带
 icon: waves
 component:
   layer: layer3

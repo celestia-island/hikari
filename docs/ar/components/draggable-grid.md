@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid شبكة قابلة للسحب
+title: شبكة قابلة للسحب
 icon: grid-3x2
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ThemeToggle テーマトグル
+title: テーマトグル
 icon: palette
 component:
   layer: layer3

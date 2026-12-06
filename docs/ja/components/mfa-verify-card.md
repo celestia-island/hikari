@@ -1,5 +1,5 @@
 ---
-title: MfaVerifyCard MFA 検証カード
+title: MFA 検証カード
 icon: shield-user
 component:
   layer: layer3

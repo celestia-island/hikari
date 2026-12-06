@@ -1,5 +1,5 @@
 ---
-title: Localized Input ローカライズ入力
+title: ローカライズ入力
 icon: case-upper
 component:
   layer: layer2

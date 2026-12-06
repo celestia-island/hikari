@@ -1,5 +1,5 @@
 ---
-title: DonutChart Gráfico de anillo
+title: Gráfico de anillo
 icon: chart-pie
 component:
   layer: layer3

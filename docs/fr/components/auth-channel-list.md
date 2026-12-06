@@ -1,5 +1,5 @@
 ---
-title: AuthChannelList Liste de canaux d'authentification
+title: Liste de canaux d'authentification
 icon: rows-2
 component:
   layer: layer3

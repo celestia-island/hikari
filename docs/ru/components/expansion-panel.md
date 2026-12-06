@@ -1,5 +1,5 @@
 ---
-title: ExpansionPanel Раскрывающаяся панель
+title: Раскрывающаяся панель
 icon: chevrons-down-up
 component:
   layer: layer2

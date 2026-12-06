@@ -1,5 +1,5 @@
 ---
-title: ActionBar 動作列
+title: 動作列
 icon: bolt
 component:
   layer: layer3

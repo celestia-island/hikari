@@ -1,5 +1,5 @@
 ---
-title: WindowedItem 윈도 항목
+title: 윈도 항목
 icon: frame
 component:
   layer: layer2

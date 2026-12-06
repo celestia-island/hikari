@@ -1,5 +1,5 @@
 ---
-title: Minimap3D Трёхмерная мини-карта
+title: Трёхмерная мини-карта
 icon: map-pinned
 component:
   layer: layer3

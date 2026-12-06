@@ -1,5 +1,5 @@
 ---
-title: AudioPlayer (legacy) Reproductor de audio (heredado)
+title: Reproductor de audio (heredado)
 icon: music
 component:
   layer: layer3

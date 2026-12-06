@@ -1,5 +1,5 @@
 ---
-title: TrendChart Diagramme de tendance
+title: Diagramme de tendance
 icon: chart-line
 component:
   layer: layer3

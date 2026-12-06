@@ -1,5 +1,5 @@
 ---
-title: ProgressBar 진행 바
+title: 진행 바
 icon: arrow-right-to-line
 component:
   layer: layer1

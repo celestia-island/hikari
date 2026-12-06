@@ -1,5 +1,5 @@
 ---
-title: TitleBar Заголовок окна
+title: Заголовок окна
 icon: panel-top
 component:
   layer: layer3

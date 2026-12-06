@@ -1,5 +1,5 @@
 ---
-title: SignInCard Карточка входа
+title: Карточка входа
 icon: user
 component:
   layer: layer3

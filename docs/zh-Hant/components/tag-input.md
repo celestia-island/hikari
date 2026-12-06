@@ -1,5 +1,5 @@
 ---
-title: TagInput 標籤輸入框
+title: 標籤輸入框
 icon: tags
 component:
   layer: layer1

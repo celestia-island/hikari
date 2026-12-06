@@ -1,5 +1,5 @@
 ---
-title: ExpansionPanel 展開面板
+title: 展開面板
 icon: chevrons-down-up
 component:
   layer: layer2

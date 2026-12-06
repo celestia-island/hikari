@@ -1,5 +1,5 @@
 ---
-title: DateTag 日期標籤
+title: 日期標籤
 icon: calendar
 component:
   layer: layer1

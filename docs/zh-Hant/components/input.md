@@ -1,5 +1,5 @@
 ---
-title: Input 輸入框
+title: 輸入框
 icon: text-cursor-input
 component:
   layer: layer1

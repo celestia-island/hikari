@@ -1,5 +1,5 @@
 ---
-title: LoginFlow Parcours de connexion
+title: Parcours de connexion
 icon: log-in
 component:
   layer: layer3

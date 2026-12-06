@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow エッジグロー
+title: エッジグロー
 icon: zap
 component:
   layer: layer2

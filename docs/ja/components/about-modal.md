@@ -1,5 +1,5 @@
 ---
-title: AboutModal アバウトモーダル
+title: アバウトモーダル
 icon: info
 component:
   layer: layer3

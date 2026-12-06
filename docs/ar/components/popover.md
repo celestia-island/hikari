@@ -1,5 +1,5 @@
 ---
-title: Popover منبثقة
+title: منبثقة
 icon: speech
 component:
   layer: layer2

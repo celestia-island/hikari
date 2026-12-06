@@ -1,5 +1,5 @@
 ---
-title: Localized Input Локализованное поле
+title: Локализованное поле
 icon: case-upper
 component:
   layer: layer2

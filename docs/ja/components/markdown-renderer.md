@@ -1,5 +1,5 @@
 ---
-title: MarkdownRenderer マークダウンレンダラー
+title: マークダウンレンダラー
 icon: file-text
 component:
   layer: layer3

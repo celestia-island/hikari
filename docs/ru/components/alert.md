@@ -1,5 +1,5 @@
 ---
-title: Alert Оповещение
+title: Оповещение
 icon: triangle-alert
 component:
   layer: layer1

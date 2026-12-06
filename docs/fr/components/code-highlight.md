@@ -1,5 +1,5 @@
 ---
-title: CodeHighlight Coloration syntaxique
+title: Coloration syntaxique
 icon: code
 component:
   layer: layer3

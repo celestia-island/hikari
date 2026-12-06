@@ -1,5 +1,5 @@
 ---
-title: NodeCanvas Холст узлов
+title: Холст узлов
 icon: waypoints
 component:
   layer: layer3

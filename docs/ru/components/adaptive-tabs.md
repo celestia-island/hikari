@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs Адаптивные вкладки
+title: Адаптивные вкладки
 icon: unfold-vertical
 component:
   layer: layer2

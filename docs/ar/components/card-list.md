@@ -1,5 +1,5 @@
 ---
-title: Card List قائمة بطاقات
+title: قائمة بطاقات
 icon: layout-list
 component:
   layer: layer2

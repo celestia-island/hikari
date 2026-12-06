@@ -1,5 +1,5 @@
 ---
-title: MediaPlayer Reproductor multimedia
+title: Reproductor multimedia
 icon: play
 component:
   layer: layer3

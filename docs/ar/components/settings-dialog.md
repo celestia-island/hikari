@@ -1,5 +1,5 @@
 ---
-title: SettingsDialog حوار الإعدادات
+title: حوار الإعدادات
 icon: settings
 component:
   layer: layer3

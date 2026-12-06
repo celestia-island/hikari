@@ -1,5 +1,5 @@
 ---
-title: CookieConsent Consentimiento de cookies
+title: Consentimiento de cookies
 icon: cookie
 component:
   layer: layer3

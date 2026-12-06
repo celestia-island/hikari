@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow Lueur de bord
+title: Lueur de bord
 icon: zap
 component:
   layer: layer2

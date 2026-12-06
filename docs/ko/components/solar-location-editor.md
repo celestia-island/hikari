@@ -1,5 +1,5 @@
 ---
-title: SolarLocationEditor 일광 위치 편집기
+title: 일광 위치 편집기
 icon: sunrise
 component:
   layer: layer3

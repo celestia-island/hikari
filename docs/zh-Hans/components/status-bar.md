@@ -1,5 +1,5 @@
 ---
-title: StatusBar 状态栏
+title: 状态栏
 icon: activity
 component:
   layer: layer3

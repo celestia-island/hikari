@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas Canevas vierge
+title: Canevas vierge
 icon: eraser
 component:
   layer: layer3

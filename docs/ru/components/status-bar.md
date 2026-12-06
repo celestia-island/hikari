@@ -1,5 +1,5 @@
 ---
-title: StatusBar Строка состояния
+title: Строка состояния
 icon: activity
 component:
   layer: layer3

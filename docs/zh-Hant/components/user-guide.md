@@ -1,5 +1,5 @@
 ---
-title: UserGuide 使用指南（舊件）
+title: 使用指南（舊件）
 icon: graduation-cap
 component:
   layer: layer3

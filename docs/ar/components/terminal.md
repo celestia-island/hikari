@@ -1,5 +1,5 @@
 ---
-title: Terminal طرفية
+title: طرفية
 icon: terminal
 component:
   layer: layer3

@@ -1,5 +1,5 @@
 ---
-title: CopyBadge Копируемый бейдж
+title: Копируемый бейдж
 icon: copy
 component:
   layer: layer1

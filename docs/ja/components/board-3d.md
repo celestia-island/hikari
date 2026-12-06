@@ -1,5 +1,5 @@
 ---
-title: Board3D 3D ボード
+title: 3D ボード
 icon: boxes
 component:
   layer: layer3

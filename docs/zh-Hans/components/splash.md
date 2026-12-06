@@ -1,5 +1,5 @@
 ---
-title: Splash 启动屏
+title: 启动屏
 icon: rocket
 component:
   layer: layer3

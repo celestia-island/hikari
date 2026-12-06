@@ -1,5 +1,5 @@
 ---
-title: ErrorLanding Page d'erreur
+title: Page d'erreur
 icon: octagon-x
 component:
   layer: layer3

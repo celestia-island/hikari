@@ -1,5 +1,5 @@
 ---
-title: Canvas (legacy) Холст (устаревший)
+title: Холст (устаревший)
 icon: brush
 component:
   layer: layer3

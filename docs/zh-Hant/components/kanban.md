@@ -1,5 +1,5 @@
 ---
-title: Kanban 看板
+title: 看板
 icon: kanban
 component:
   layer: layer3

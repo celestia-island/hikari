@@ -1,5 +1,5 @@
 ---
-title: LoginFlow ログインフロー
+title: ログインフロー
 icon: log-in
 component:
   layer: layer3

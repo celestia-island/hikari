@@ -1,5 +1,5 @@
 ---
-title: BlankCanvas Пустой холст
+title: Пустой холст
 icon: eraser
 component:
   layer: layer3

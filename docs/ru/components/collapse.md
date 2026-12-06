@@ -1,5 +1,5 @@
 ---
-title: Collapse (legacy) Раскрываемая панель (устаревший)
+title: Раскрываемая панель (устаревший)
 icon: fold-vertical
 component:
   layer: layer2

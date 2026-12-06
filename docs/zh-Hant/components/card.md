@@ -1,5 +1,5 @@
 ---
-title: Card 卡片
+title: 卡片
 icon: rectangle-vertical
 component:
   layer: layer1

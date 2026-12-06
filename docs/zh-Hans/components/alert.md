@@ -1,5 +1,5 @@
 ---
-title: Alert 警告条
+title: 警告条
 icon: triangle-alert
 component:
   layer: layer1

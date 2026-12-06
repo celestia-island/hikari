@@ -1,5 +1,5 @@
 ---
-title: MediaSlider منزلق الوسائط
+title: منزلق الوسائط
 icon: audio-lines
 component:
   layer: layer3

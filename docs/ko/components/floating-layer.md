@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer 플로팅 레이어
+title: 플로팅 레이어
 icon: picture-in-picture
 component:
   layer: layer2

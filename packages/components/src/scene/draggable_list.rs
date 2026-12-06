@@ -68,7 +68,7 @@
 //     0.6.x, so a press released outside the list is recovered by the
 //     ROOT-LEVEL `pointerup` fallback below (this surface binds no
 //     `pointermove`, so there is no `buttons == 0` edge to read — the root
-//     release root is the whole recovery path, the same paradigm as
+//     `pointerup` is the whole recovery path, the same paradigm as
 //     `board_3d`'s root cancel).
 //   * Vue's press-to-drag arm (`ARM_PX = 5`, a hysteresis so a clickable row
 //     keeps its tap action and a jittered tap never flashes a ghost) needs the

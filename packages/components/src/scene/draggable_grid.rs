@@ -78,7 +78,7 @@
 //     0.6.x, so a press released outside the grid is recovered by the
 //     ROOT-LEVEL `pointerup` fallback below (this surface binds no
 //     `pointermove`, so there is no `buttons == 0` edge to read — the root
-//     release root is the whole recovery path, the same paradigm as
+//     `pointerup` is the whole recovery path, the same paradigm as
 //     `board_3d`'s root cancel).
 //   * `on_drag_over` is the cell's `mouseenter` — the browser's own hit test,
 //     and a hover read rather than a gesture step, which is why this one stays
@@ -598,9 +598,12 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
             // only stops propagation before calling the same entry point — so
             // one binding on the cell is what the browser actually observes.
             // The press rides the pointer family (tairitsu-web ≥ 0.6.0 typed
-            // `PointerEvent`). MUT: drop the `prevent_default()` inside
-            // `grid_press` and `grid_press_prevent_defaults_after_the_gates`
-            // must go red.
+            // `PointerEvent`). The `prevent_default()` this surface owes its
+            // drag lives inside `grid_press`, at Vue's own position (after the
+            // gates); no test observes it — a `PointerEvent::default()` handle
+            // makes `prevent_default()` a no-op and 0.6.x exposes no
+            // `defaultPrevented()` — so it is a review-level pin, not a
+            // red-on-mutation one.
             let press_handler = props.on_drag_start.clone();
             let press_key = item.key.clone();
             cell = cell.on_pointerdown(move |event: PointerEvent| {

@@ -432,7 +432,9 @@ fn the_gesture_surfaces_bind_the_pointer_family() {
 /// bind no `pointermove`; their entry/leave hit tests are HOVER reads (the
 /// browser's own hit test), not gesture steps, so moving them to
 /// `pointerenter` / `pointerleave` would change WHEN they fire and would leave
-/// the press/release chain without its `mouseenter` partner. This is a
+/// the press/release chain without its `mouseenter` partner. The same holds
+/// for the board's `mouseleave` hover report and the two minimap cards' leave
+/// edge. This is a
 /// positive assertion in the other direction from
 /// [`the_gesture_surfaces_bind_the_pointer_family`]: these files must still
 /// carry their hover binding, and it must still be the mouse one.
@@ -442,12 +444,18 @@ fn the_gesture_surfaces_bind_the_pointer_family() {
 #[test]
 fn the_hover_reads_stay_on_the_mouse_family() {
     let base = source_root();
-    // (file, the hover binding that must be present)
-    let expected: [(&str, &str); 4] = [
+    // (file, the hover binding that must be present). The entry/leave hit
+    // tests of the sortables, the board's hover report, and the two minimap
+    // cards' "the button is already up" leave edge — all HOVER reads, all
+    // staying on the mouse family while their gesture chain moved to pointer.
+    let expected: [(&str, &str); 7] = [
         ("scene/draggable_grid.rs", "on_mouseenter"),
         ("scene/draggable_list.rs", "on_mouseenter"),
         ("scene/kanban.rs", "on_mouseenter"),
         ("scene/kanban.rs", "on_mouseleave"),
+        ("scene/minimap.rs", "on_mouseleave"),
+        ("scene/minimap_3d.rs", "on_mouseleave"),
+        ("scene/board_3d.rs", "on_mouseleave"),
     ];
     let mut failures: Vec<String> = Vec::new();
     for (rel, binding) in expected {

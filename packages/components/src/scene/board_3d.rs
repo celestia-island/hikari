@@ -854,7 +854,12 @@ pub fn board3d_begin_press(key: &str, pointer_id: i32, x: f64, y: f64) {
 }
 
 /// The live press for `key`, if any (`None` once released or cancelled).
-pub fn board3d_press(key: &str) -> Option<Board3dPress> {
+/// Test-only: the press machine's public surface is
+/// [`board3d_begin_press`] / [`board3d_finish_press`] / [`board3d_cancel_press`],
+/// and this reader exists so the binding pin can observe what the rendered
+/// `pointerdown` handler recorded.
+#[cfg(test)]
+pub(crate) fn board3d_press(key: &str) -> Option<Board3dPress> {
     BOARD3D_PRESSES.with(|presses| presses.borrow().get(key).copied())
 }
 

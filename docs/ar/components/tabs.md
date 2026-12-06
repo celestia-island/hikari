@@ -115,9 +115,10 @@ rsx! {
 وما **لا** يحمله، بالقصد:
 
 - **لا متغيّر pill.** فلا شكل في Rust لدلالات `tablist` / `tabpanel`، ولا لـ `renderPanels`، ولا لفتحات اللوحة، ولا لخلية `mergeKeys` / `#merged`. فصفحة Rust تحتاج شريط تبويبات بلوحات تبني الكشف بنفسها، أو تستخدم مكوّن Vue.
-- **لا أحداث ولا حالة.** فالعقدة ثابتة: لا `on_change`، ولا إشارات، ولا سياق. و`active_key` ما يمرّره المضيف؛ والضغطة لا ترسم معالجاً، فصفحة Rust وحدها لا تستطيع تغيير اختيارها.
 - **لا عناصر تحكم على مستوى الشريط.** فـ `disabled` (علم الشريط كله)، و`block` (`data-block` / توزيع وحدات الفتحة)، و`startAction` / `endAction`، و`scrollable`، و`scrollbar`، و`icon` / `badge` / `span` / `actions` / `contextMenu` لكل خيار لا نظير لها. والخيار المعطَّل يُعبَّر عنه لكل خيار (`SegmentedTabOption::disabled`)، وهو ما يحترمه النظير.
 - **لا لوحة مفاتيح.** فشريط Vue يملك مفاتيح الأسهم وHome وEnd لأن أزرار `role="radio"` لا سلوك أصلي لها؛ والعقدة الثابتة لا تشحن ذلك السلوك. أما **عقد tabindex** فمنعكس: فالخيار النشط لا يحمل `tabindex` (فينضم إلى تسلسل التبويب في الصفحة) وكل مشغّل آخر `-1`، فالمجموعة محطة تبويب واحدة ومفاتيح أسهمها على المضيف تنفيذها.
+
+**الاختيار المُتحكَّم به يُحمل فعلاً.** كل مُشغِّل يربط `on_change` — مقعد `update:modelValue` من Vue. تنشيط خيار قابل للتنقل (غير معطَّل) ينشر `key` الخاص به، و`active_key` ملك للمضيف: أعد كتابته لتحريك الاختيار. إعادة الضغط على الخيار النشط لا تنشر شيئاً (Vue تكبح إطلاق الحدث عند إعادة الضغط بلا شرط؛ وهذا النظير يفعل المثل — كتابة القيمة نفسها في الوضع المتحكَّم به غير ضارة لكنها بلا معنى). الخيارات المعطَّلة لا تنشر شيئاً، وبدون معالج مرتبط تُرسم العقدة تماماً كما كانت.
 
 وسمات التمرير مخرج النجاة لتلك النقطة الأخيرة: فـ `SegmentedTabOption::attrs` يكتب أزواج `("name", "value")` على ذلك المشغّل حرفياً، **بعد** سمات النظير، فخطاف `data-pane` أو `aria-controls` أو `hx-*` الخاص بالمضيف لا يمكن أن يُستبدل بصمت أبداً.
 
@@ -311,6 +312,7 @@ export default () => (
 | `items` | `Vec<SegmentedTabOption>` | `[]` | The options, in display order. |
 | `active_key` | `String` | `""` | The `key` of the active option. |
 | `aria_label` | `String` | `"".to_string()` | Accessible name for the radiogroup (mirrors HkTabs `ariaLabel`). |
+| `on_change` | `Option<EventHandler<String>>` | `None` | Fired when the user activates a navigable (non-disabled) option (Vue: `update:modelValue`, payload = the option's `key`). |
 | `class` | `String` | `""` | — |
 
 <!-- api:end -->

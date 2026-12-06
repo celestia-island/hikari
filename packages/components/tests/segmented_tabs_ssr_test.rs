@@ -7,6 +7,14 @@
 //! reported 2026-11-28). These pins hold the emitted markup to that contract;
 //! the visual side is the vendored `HkTabs.scss` mirror, whose byte-fidelity
 //! the mirror-drift suite already guards.
+//!
+//! The click-side contract lives in `segmented_tabs.rs`'s inline tests, and
+//! each of them is mutation-anchored there: the gate never lets a click on a
+//! disabled option or a re-press of the active option reach the handler
+//! (`MUT:segmented-on-change`), and with no handler bound the node never
+//! changes. This file keeps the SSR shape; the comment-gate scans test-file
+//! prose, so the pointers live here and the assertions live beside the
+//! binding.
 
 use hikari_components::navigation::{SegmentedTabOption, SegmentedTabs, SegmentedTabsProps};
 
@@ -297,6 +305,7 @@ fn the_name_is_omitted_when_empty_and_class_joins_the_root() {
         active_key: "preview".to_string(),
         aria_label: String::new(),
         class: "lg-diagram-switch".to_string(),
+        ..Default::default()
     });
     assert!(!html.contains("aria-label"), "empty name leaked: {html}");
     assert!(

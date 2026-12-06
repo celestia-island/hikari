@@ -115,9 +115,10 @@ Rust の部分集合と、ホストに委ねるもの
 意図的に**運ばない**ものは次のとおりです。
 
 - **ピル型の変種はありません。** `tablist` / `tabpanel` の意味論、`renderPanels`、パネルのスロット、`mergeKeys` / `#merged` のセルに Rust の形式はありません。パネル付きのタブの帯が必要な Rust のページは、自分で表示を作るか、Vue のコンポーネントを使ってください。
-- **イベントも状態もありません。** ノードは静的です。`on_change` もシグナルもコンテキストもありません。`active_key` はホストが渡した値そのもので、押下はハンドラーを描画しないので、Rust のみのページは自分の選択を変えられません。
 - **帯レベルのコントロールはありません。** `disabled`（帯全体のフラグ）、`block`（`data-block` / スロット単位の分配）、`startAction` / `endAction`、`scrollable`、`scrollbar`、オプションごとの `icon` / `badge` / `span` / `actions` / `contextMenu` に対応するものがありません。無効なオプションはオプションごとに表現し（`SegmentedTabOption::disabled`）、ミラーはそれを尊重します。
 - **キーボードはありません。** `role="radio"` のボタンにはネイティブの挙動がないので、Vue の帯は矢印キー、Home、End を所有しますが、静的なノードはその挙動を何も備えません。ただし**tabindex の契約**はミラーされています。アクティブなオプションは `tabindex` を持たず（ページの Tab 順に加わります）、他のすべてのトリガーは `-1` です。したがってグループは 1 つの Tab 停止点で、その矢印キーはホストが実装するものです。
+
+**制御された選択は運ばれます。** 各トリガーには `on_change` がバインドされています——Vue の `update:modelValue` の座です。ナビゲート可能（無効でない）なオプションを活性化するとその `key` が発行され、`active_key` はホストの所有物です。書き戻せば選択が動きます。アクティブなオプションの再押下では何も発行されません（Vue は再押下の emit を無条件に抑制します。このミラーもそれに従います——同じ値の制御書き戻しは無害ですが無意味です）。無効なオプションは何も発行せず、ハンドラーがバインドされていないときノードの描画は以前と逐字同じです。
 
 パススルーの属性がその最後の点の逃げ道です。`SegmentedTabOption::attrs` は `("name", "value")` の組をそのトリガーにそのまま書き込み、ミラー自身の属性の**後に**書くので、ホストの `data-pane`、`aria-controls`、`hx-*` のフックが黙って上書きされることは決してありません。
 
@@ -312,6 +313,7 @@ export default () => (
 | `items` | `Vec<SegmentedTabOption>` | `[]` | The options, in display order. |
 | `active_key` | `String` | `""` | The `key` of the active option. |
 | `aria_label` | `String` | `"".to_string()` | Accessible name for the radiogroup (mirrors HkTabs `ariaLabel`). |
+| `on_change` | `Option<EventHandler<String>>` | `None` | Fired when the user activates a navigable (non-disabled) option (Vue: `update:modelValue`, payload = the option's `key`). |
 | `class` | `String` | `""` | — |
 
 <!-- api:end -->

@@ -130,7 +130,7 @@ rsx! {
 
 ## Le nœud d'icône et la classe de fallthrough
 
-`icon` est le seul prop dont le type diffère vraiment : Vue prend un `Component` et appelle `h()` dessus, tandis que Rust prend un `Element` déjà construit et le dépose dans la même boîte `span.hk-page-header-icon`. La boîte — sa tuile de 1,75 rem et son voile de teinte — appartient à la feuille, pas au glyphe, donc les deux formes se ressemblent tant que le glyphe a une taille raisonnable.
+`icon` est le seul prop dont le type diffère vraiment : Vue prend un `Component` et appelle `h()` dessus, tandis que Rust prend un `Element` déjà construit et le dépose dans la même boîte `span.hk-page-header-icon`. La boîte — sa tuile de 1,75 rem, délibérément sans pastille teintée — appartient à la feuille, pas au glyphe, donc les deux formes se ressemblent tant que le glyphe a une taille raisonnable.
 
 Les deux systèmes d'icônes sont aussi différents : les pages Vue utilisent des composants lucide, les pages Rust utilisent `Icon { icon: MdiIcon::… }`. Choisissez un glyphe de même sens des deux côtés (les couples de cette page utilisent les équivalents SVG d'auteur / MDI) plutôt que de mirer un nom qui n'existe pas.
 

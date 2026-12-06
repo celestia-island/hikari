@@ -130,7 +130,7 @@ rsx! {
 
 ## 图标节点与透传类
 
-`icon` 是唯一一个类型真的不同的 prop：Vue 收一个 `Component` 并对它调用 `h()`，而 Rust 收一个已经构造好的 `Element`，把它放进同一个 `span.hk-page-header-icon` 盒子里。那个盒子——它的 1.75rem 方块与色调底——属于样式表而不属于字形，所以只要字形尺寸合理，两种形态看起来一样。
+`icon` 是唯一一个类型真的不同的 prop：Vue 收一个 `Component` 并对它调用 `h()`，而 Rust 收一个已经构造好的 `Element`，把它放进同一个 `span.hk-page-header-icon` 盒子里。那个盒子——它的 1.75rem 净盒、刻意不垫底色——属于样式表而不属于字形，所以只要字形尺寸合理，两种形态看起来一样。
 
 两套图标系统也不一样：Vue 页面用 lucide 组件，Rust 页面用 `Icon { icon: MdiIcon::… }`。请在两边各挑一个含义相同的字形（本页里的成对示例用的是自绘 SVG / MDI 的对应物），而不是去镜像一个根本不存在的名字。
 

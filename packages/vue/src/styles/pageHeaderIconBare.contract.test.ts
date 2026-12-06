@@ -1,0 +1,112 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import * as sass from "sass";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The page-header icon is a BARE glyph — no tinted plate.
+ *
+ * User direction 2026-12-06: every admin page's title icon used to sit on a
+ * 10% primary wash (`.hk-page-header-icon { background: … }`), read as an
+ * extra translucent mask the design never wanted, and "fixes" kept missing
+ * the ONE selector that painted it (the rule had survived every sweep since
+ * the component landed). This guard pins the compiled sheet: no rule in the
+ * icon's sheet may declare a `background` on the icon box, so the plate
+ * cannot quietly return — in the flat rule, under `.hk-page-header-dense`,
+ * or behind a media query.
+ *
+ * Compiled (not source-scanned) on purpose: sass flattens nesting, so a
+ * background declared under a parent selector or inside `@media` becomes a
+ * rule of its own and cannot hide. The Rust side of this contract needs no
+ * second guard here — the vendored mirror is byte-checked by
+ * `packages/components/tests/vue_mirror_drift_tests.rs` (and
+ * `scripts/sync-vue-mirror.py --check`), so a Vue-side re-tint that mirrors
+ * cleanly still trips that test, and one that skips the mirror trips the
+ * "compiled sheet" assertion below on the Vue side first.
+ */
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+function compileIconSheet(): string {
+  const css = sass.compile(resolve(here, "..", "components", "HkPageHeader.scss"), {
+    silenceDeprecations: ["import", "global-builtin", "legacy-js-api"],
+  }).css;
+  // Sass keeps comments in its output. A comment sitting between two rules
+  // would prefix the next rule's header (the authCardWidth guard hit the
+  // same glue) and here it would hide a conditional at-rule behind a
+  // leading `/*`, so strip them before the structural walk.
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/** Every style rule of a compiled sheet: `[selector, body]` pairs. sass
+ *  flattens nesting, but CONDITIONAL at-rules (`@media` / `@supports`)
+ *  stay wrapped — a background hidden inside one must still be caught, so
+ *  this descends through conditional at-rule bodies and collects the inner
+ *  rules (statement at-rules like `@charset` / `@keyframes` are skipped:
+ *  their headers name no element and their bodies are not selector rules). */
+function styleRules(css: string): [string, string][] {
+  const rules: [string, string][] = [];
+  let depth = 0;
+  let header = "";
+  let body = "";
+  let inBody = false;
+  for (const ch of css) {
+    if (depth === 0) {
+      if (ch === "{") {
+        depth += 1;
+        inBody = true;
+        body = "";
+        continue;
+      }
+      header += ch;
+      continue;
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        const head = header.trim();
+        const inner = body;
+        header = "";
+        inBody = false;
+        if (head.startsWith("@media") || head.startsWith("@supports")) {
+          rules.push(...styleRules(inner));
+        } else if (!head.startsWith("@")) {
+          rules.push([head, inner]);
+        }
+        continue;
+      }
+    }
+    if (inBody) body += ch;
+  }
+  return rules;
+}
+
+function isIconRule(selector: string): boolean {
+  // The subject selector the declarations land on (after nesting flattening
+  // the dense variant compiles to `.hk-page-header-dense .hk-page-header-icon`
+  // — the ICON box is still the subject), case-folded like HTML.
+  const subject = selector.split(",").map((s) => s.trim())
+    .map((s) => s.split(/[\s>+~]+/).pop() ?? "")
+    .find((s) => s.toLowerCase().includes("hk-page-header-icon"));
+  return subject !== undefined;
+}
+
+describe("the page-header icon renders as a bare glyph", () => {
+  it("no compiled rule paints a background on the icon box", () => {
+    const rules = styleRules(compileIconSheet()).filter(([selector]) => isIconRule(selector));
+    // Anti-vacuity: the sheet must still address the icon box.
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [selector, body] of rules) {
+      expect(body, `rule "${selector}" must not paint the icon box`).not.toMatch(
+        /background\s*:/,
+      );
+    }
+  });
+
+  it("the icon keeps its primary glyph accent", () => {
+    const rules = styleRules(compileIconSheet()).filter(([selector]) => isIconRule(selector));
+    expect(rules.some(([, body]) => /color\s*:/.test(body))).toBe(true);
+  });
+});

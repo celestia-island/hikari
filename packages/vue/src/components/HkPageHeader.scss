@@ -36,8 +36,10 @@
   width: var(--space-28, 1.75rem);
   height: var(--space-28, 1.75rem);
   flex-shrink: 0;
-  border-radius: var(--radius-sm, 4px);
-  background: rgb(var(--color-primary) / 10%);
+  /* A bare glyph — NO background chip. User direction 2026-12-06: the
+     page-title icon never carries its own tinted plate (the 10% primary
+     wash this rule used to hold read as an extra mask on every admin
+     page); the primary glyph color is the only accent. */
   color: rgb(var(--color-primary));
 }
 

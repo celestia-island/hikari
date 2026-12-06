@@ -31,7 +31,7 @@ Rust 形態是普通函式 `PageHeader(PageHeaderProps { … })`。`title` 在 V
 
 ## 標題、圖示、副標題與 `dense` 變體
 
-標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，周圍兩項選填裝飾：`icon`（Vue 是元件，Rust 是預先建好的節點）落在 `span.hk-page-header-icon`，一個 1.75rem 淡染方磚，字形坐在裡面；而 `lead` 插槽騎在圖示**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。
+標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，周圍兩項選填裝飾：`icon`（Vue 是元件，Rust 是預先建好的節點）落在 `span.hk-page-header-icon`，一個 1.75rem 淨盒，字形坐在裡面（刻意不墊底色磚）；而 `lead` 插槽騎在圖示**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。
 
 `subtitle` 是標題下方的 `p`，只在非空時渲染。`dense` 附加 `hk-page-header-dense`——較小的標題與更緊的間距——也是唯一的變體。
 
@@ -130,7 +130,7 @@ rsx! {
 
 ## 圖示節點與穿透類別
 
-`icon` 是型別真正不同的那個 prop：Vue 取 `Component` 並對它呼叫 `h()`，而 Rust 取已建好的 `Element` 並丟進同樣的 `span.hk-page-header-icon` 盒。那個盒子——它的 1.75rem 方磚與語氣淡染——屬於樣式表而不屬於字形，所以只要字形尺寸合理，兩種形態看起來相同。
+`icon` 是型別真正不同的那個 prop：Vue 取 `Component` 並對它呼叫 `h()`，而 Rust 取已建好的 `Element` 並丟進同樣的 `span.hk-page-header-icon` 盒。那個盒子——它的 1.75rem 淨盒、刻意不墊淡染——屬於樣式表而不屬於字形，所以只要字形尺寸合理，兩種形態看起來相同。
 
 兩套圖示系統也不同：Vue 頁面用 lucide 元件，Rust 頁面用 `Icon { icon: MdiIcon::… }`。請在兩側挑意義相同的字形（本頁的配對使用手寫 SVG／MDI 對應件），而不是鏡像一個不存在的名字。
 

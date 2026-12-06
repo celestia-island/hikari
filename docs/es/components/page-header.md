@@ -130,7 +130,7 @@ rsx! {
 
 ## El nodo de icono y la clase de caída
 
-`icon` es la única prop cuyo tipo difiere de verdad: Vue toma un `Component` y llama a `h()` sobre él, mientras Rust toma un `Element` ya construido y lo suelta en la misma caja `span.hk-page-header-icon`. La caja —su azulejo de 1.75rem y su lavado de tono— pertenece a la hoja, no al glifo, así que las dos formas se ven igual mientras el glifo esté dimensionado razonablemente.
+`icon` es la única prop cuyo tipo difiere de verdad: Vue toma un `Component` y llama a `h()` sobre él, mientras Rust toma un `Element` ya construido y lo suelta en la misma caja `span.hk-page-header-icon`. La caja —su azulejo de 1.75rem, deliberadamente sin placa de tono— pertenece a la hoja, no al glifo, así que las dos formas se ven igual mientras el glifo esté dimensionado razonablemente.
 
 Los dos sistemas de iconos también son distintos: las páginas de Vue usan componentes lucide, las de Rust usan `Icon { icon: MdiIcon::… }`. Elija un glifo con el mismo significado en ambos lados (los pares de esta página usan los equivalentes SVG propios / MDI) en lugar de espejar un nombre que no existe.
 

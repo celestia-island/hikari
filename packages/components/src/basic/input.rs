@@ -1632,20 +1632,19 @@ mod tests {
             "the caller prefix stands the lock glyph down: {prefixed}"
         );
 
-        // ── merged vs forwarded, observed through the eye gate (X-2) ─────
+        // ── the lone-icon arm: THIS is the MUT:14 killer ─────────────────
         // The surface renders BOTH suffix slots through one `.hk-pwd-suffix`
-        // wrapper, so the parent cannot tell them apart. What the merge DOES
-        // change is the built-in affordance: `has_custom_suffix` stands the eye
-        // down, and a pre-merged `suffix` (icon folded in) makes EVERY
-        // suffixIcon look explicit. So this pair is the discriminator.
-        // A lone `#suffixIcon` RENDERS (it is a custom suffix in Vue too:
-        // `hasCustomSuffix = hasSuffix || hasSuffixIcon`, so it stands the eye
-        // down). Under a pre-merged forward the four slots collapse to two, and
-        // the caller's suffix would reach the surface through `props.suffix` —
-        // which the surface then prefers over `suffix_icon`. The observable
-        // difference is therefore WHICH node wins when BOTH are given: only
-        // separate forwarding can let `#suffix` beat `#suffixIcon` (checked on
-        // `both` below) while each also renders alone.
+        // wrapper, so a parent check cannot tell them apart (that is why the
+        // X-2 merge is unobservable — see the docblock). What the ICON ARM
+        // still proves is that the shell forwards `suffix_icon` at all: a lone
+        // `#suffixIcon` renders itself here, and it counts as a custom suffix
+        // (`hasCustomSuffix = hasSuffix || hasSuffixIcon`, Vue's own rule) so
+        // the built-in eye stands down.
+        //
+        // MUT:14 is `suffix_icon: props.suffix_icon.clone()` replaced by
+        // `Some(empty_vnode())`, i.e. the icon forward silently lost — the two
+        // assertions below are what catch it. Do NOT read the X-2 paragraph in
+        // the docblock as covering this: X-2 is the merge, MUT:14 is the drop.
         let icon_only = Input(InputProps {
             variant: InputVariant::Password,
             suffix_icon: Some(rsx! { span { class: "caller-suffix-icon", "i" } }),
@@ -1663,8 +1662,8 @@ mod tests {
             "the lone #suffixIcon renders itself: {icon_only}"
         );
         // …and it is a CUSTOM suffix: the surface's `hasCustomSuffix` (suffix
-        // OR suffixIcon) stands the built-in eye down. A forward that merges
-        // the pair and discards `suffix_icon` cannot express this arm.
+        // OR suffixIcon) stands the built-in eye down. MUT:14 (icon forward
+        // replaced by an empty node) loses both assertions above this line.
         assert!(
             !icon_only.contains("hk-pwd-eye"),
             "a lone #suffixIcon counts as a custom suffix and stands the eye down: {icon_only}"

@@ -67,14 +67,19 @@
 //     upstream gap, not a mirror choice. Escape is handled at the root (like
 //     Vue), which needs the dialog to hold focus; without a focus trap the
 //     host should wire Esc itself.
-//   * Drag has NO `setPointerCapture` and NO pointer-cancel listener
-//     (`tairitsu_vdom` 0.6.x exposes neither): an in-page release is caught by
-//     the next `pointermove`'s `buttons == 0` edge, and the header also binds
-//     `pointerup` / `pointercancel` for the release that lands on it. A
-//     release OUTSIDE the frame while the pointer never moves again leaves the
-//     latch armed — the next press resets it (`pointerdown` re-arms from the
-//     published shift, never from a stale start), so a hover can never drag
-//     the frame.
+//   * Drag has NO `setPointerCapture` (`tairitsu_vdom` 0.6.x exposes no
+//     capture API), so a release that lands OUTSIDE the frame never arrives as
+//     this element's `pointerup`. The chain covers that in three places: the
+//     header binds `pointerup` AND `pointercancel` (Vue binds the same
+//     `onPointerUp` to both — see `onHeaderPointerUp`), and any later
+//     `pointermove` carrying `buttons == 0` disarms the latch BEFORE it
+//     publishes, so the next hover after an out-of-frame release retires the
+//     drag instead of ghost-dragging the frame (T4 pins exactly that). A press
+//     that arrives while a stale latch is still armed also re-arms from a
+//     clean slate (`modal_press` REPLACES the entry, never merges with it).
+//     The one window no binding can cover is a release outside the frame
+//     after which the pointer is never moved again over the header — that
+//     costs nothing, because nothing reads the latch until a move arrives.
 //   * The mobile sheet branch is Vue RUNTIME: it detects `(max-width:
 //     767px)` with `matchMedia` and mounts the sheet variant, and its
 //     `<768px` block neutralizes the shift. The mirror cannot detect a
@@ -82,6 +87,24 @@
 //     semantics; a host that lays the frame out as a sheet on small screens
 //     must not pass `draggable: true` there (its own breakpoint is the only
 //     place that knows).
+//   * [D] Vue's header `pointerdown` runs
+//     `(e.target as HTMLElement).closest("button, a, input, select,
+//     textarea")` and returns before arming, so interactive chrome inside the
+//     header (the ✕, a link, a picker) keeps its own pointer semantics. The
+//     mirror does NOT run that gate. The capability side is not the reason —
+//     `closest()` EXISTS in the browser-worlds WIT (`css.wit`); what is
+//     missing is the vdom seam that would turn `PointerEvent::target`'s bare
+//     `u64` back into an element handle with an ancestor chain. This is
+//     "cannot be wired yet", not "the platform cannot do it".
+//     CONSEQUENCE, stated plainly: on a `draggable: true` frame a press on an
+//     interactive element inside the header BOTH fires that element's own
+//     handler AND arms the drag. A host whose header carries interactive
+//     chrome (a close button, header actions) therefore should not publish
+//     `draggable: true` at all — the same opt-out shape
+//     `scene/draggable_grid.rs` documents for its own missing `closest()`
+//     guard ("a host that must keep those clicks simply does not publish
+//     `dragging_key`"). The mirror cannot make that call for the host: it has
+//     no way to see which subtree the pointer landed on.
 //   * Reopening resets the shift in Vue (`watch(modelValue)`); here the host
 //     owns the numbers, so it resets them by writing `shift_x`/`shift_y` back
 //     to `Some(0.0)` / `None` when it opens the frame.
@@ -172,7 +195,9 @@ fn modal_press(
     draggable: bool,
     event: &PointerEvent,
 ) -> Option<ModalDragStart> {
-    // Vue's gates, in Vue's order: `draggable`, then `button !== 0`.
+    // Vue's `draggable` / `button` gates, in Vue's order (the viewport
+    // `matchMedia` gate and the interactive-chrome `closest()` gate are NOT
+    // mirrored — see the header's two deltas).
     if !draggable {
         return None;
     }
@@ -358,11 +383,13 @@ pub struct ModalProps {
     pub on_close: Option<EventHandler<MouseEvent>>,
 
     /// Accessible name of the header's ✕ button (Vue `closeLabel`). Unset —
-    /// or the empty string, which Vue's `||` folds into the default — keeps
-    /// [`t`]`("hikari::modal.close", "Close")`. There is no i18n RUNTIME on
-    /// this side: a host that wants its own language passes the
-    /// i18n-resolved string here, exactly the contract Vue documents for the
-    /// same prop.
+    /// or the empty string, which Vue's `||` also folds into the default —
+    /// keeps [`t`]`("hikari::modal.close", "Close")`; the mirror keeps that
+    /// fold too (`modal_close_label` matches `Some(l) if !l.is_empty()`, so a
+    /// host whose i18n lookup resolves to `""` still gets a NAMED button
+    /// rather than an unnamed ✕). There is no i18n RUNTIME on this side: a
+    /// host that wants its own language passes the i18n-resolved string here,
+    /// exactly the contract Vue documents for the same prop.
     pub close_label: Option<String>,
 
     /// Window-level material layer (Vue: the `backdrop` slot). `Some` renders
@@ -388,6 +415,14 @@ pub struct ModalProps {
     /// short-circuits on `""`. A host with more than one draggable modal open
     /// (or one that reopens while the host re-renders) gives each mount its
     /// own stable string.
+    ///
+    /// Two boundaries that follow from the shared registry: an unset key is
+    /// safe for ONE keyless frame, but two keyless draggable frames on one
+    /// page must not be used (they would share the latch) — derive a stable
+    /// key instead, as `feedback/persistent_toast.rs` and
+    /// `overlay/screen_identify.rs` do. And two frames passed the SAME
+    /// `instance_key` share one drag latch, so a host must not reuse a key
+    /// across mounts.
     #[default]
     pub instance_key: String,
 
@@ -531,7 +566,6 @@ pub fn Modal(props: ModalProps) -> Element {
     let move_key = drag_key.clone();
     let up_key = drag_key.clone();
     let cancel_key = drag_key.clone();
-    let shift_handler = props.on_drag_shift.clone();
     let move_handler = props.on_drag_shift.clone();
     let header_pointerdown = move |event: PointerEvent| {
         let _ = modal_press(&press_key, base_x, base_y, draggable, &event);
@@ -586,6 +620,14 @@ pub fn Modal(props: ModalProps) -> Element {
                 "aria-modal": "true",
                 "aria-label": accessible_name,
                 "data-backdrop": props.backdrop.as_ref().map(|_| ""),
+                // Vue writes `data-draggable={props.draggable || undefined}`:
+                // a truthy flag emits the BARE attribute, `false` emits
+                // nothing. The mirrored sheet's whole desktop opt-in block
+                // (`@media (min-width: 768px) .hk-modal-content[data-draggable]
+                // .hk-modal-header { cursor: grab; touch-action: none }`) keys
+                // off this marker, so without it the frame drags but wears no
+                // grab cursor and never suppresses the touch pan.
+                "data-draggable": props.draggable.then_some(""),
                 tabindex: -1,
                 onclick: on_content_click,
                 // Vue renders the material layer FIRST, before the header (its
@@ -1034,6 +1076,148 @@ mod tests {
             secondary.borrow()
         );
         modal_clear_drag("t3-secondary");
+    }
+
+    /// Vue writes `data-draggable={props.draggable || undefined}` on the
+    /// FRAME: a truthy flag emits the bare attribute, `false` emits nothing.
+    /// The mirrored sheet's entire desktop opt-in block is keyed off it
+    /// (`@media (min-width: 768px) .hk-modal-content[data-draggable]
+    /// .hk-modal-header { cursor: grab; touch-action: none; user-select:
+    /// none }` plus the `:active` grabbing rule), so a frame that renders the
+    /// listeners without this marker drags with a default cursor and never
+    /// suppresses the browser's touch pan.
+    ///
+    /// MUT: delete the `"data-draggable": props.draggable.then_some("")` line
+    /// MUT: from the frame → the `draggable: true` arm fails.
+    /// MUT: change `props.draggable.then_some("")` to `Some("")` (always
+    /// MUT: marked) → the `draggable: false` arm fails.
+    #[test]
+    fn modal_frame_carries_the_draggable_marker_only_when_draggable() {
+        let draggable_html = titled(ModalProps {
+            draggable: true,
+            instance_key: "t6-marker".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            draggable_html.contains("data-draggable"),
+            "a draggable frame wears the marker the sheet's opt-in block keys off: {draggable_html}"
+        );
+
+        let resting_html = titled(ModalProps::default()).render_to_html();
+        assert!(
+            !resting_html.contains("data-draggable"),
+            "a resting frame emits no marker (Vue: `|| undefined`): {resting_html}"
+        );
+        modal_clear_drag("t6-marker");
+    }
+
+    /// The EMPTY-key short-circuit: `modal_drag_start` / `modal_clear_drag` /
+    /// `modal_press` all bail on `""`, so a keyless draggable frame has no
+    /// latch to arm, publish from or clear. That guard is what keeps two
+    /// frames from aliasing into ONE registry slot — without it a keystruck
+    /// frame's press would land in the shared slot and the OTHER frame would
+    /// publish a ghost shift on a bare hover.
+    ///
+    /// This test reproduces exactly that collision: a keyed frame (`"A"`),
+    /// then a keyless frame, and a full press/move sequence on the keyless
+    /// one while A's latch is live.
+    ///
+    /// MUT: delete `if key.is_empty() { return None; }` from
+    /// MUT: `modal_drag_start` → the keyless frame's move publishes and
+    /// MUT: `ghost` is non-empty → RED.
+    /// MUT: delete `if key.is_empty() { return; }` from `modal_clear_drag` →
+    /// MUT: the registry probe below finds the empty key present after a
+    /// MUT: clear → RED.
+    #[test]
+    fn modal_empty_instance_key_publishes_nothing() {
+        // Frame A: keyed, and left with a live latch for the whole test.
+        let a_seen: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let a_log = Rc::clone(&a_seen);
+        let frame_a = titled(ModalProps {
+            draggable: true,
+            instance_key: "t6-key-a".to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                a_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &frame_a,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+
+        // Frame B: KEYLESS. Its whole press/move sequence must publish nothing.
+        let ghost: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let ghost_log = Rc::clone(&ghost);
+        let frame_b = titled(ModalProps {
+            draggable: true,
+            // instance_key deliberately left at its default "".
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                ghost_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &frame_b,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(70, 70, 0, 1),
+        );
+        fire(
+            &frame_b,
+            "hk-modal-header",
+            "pointermove",
+            pointer(90, 95, 0, 1),
+        );
+        assert!(
+            ghost.borrow().is_empty(),
+            "a keyless frame never arms, so it publishes nothing; got {:?}",
+            ghost.borrow()
+        );
+        // The PRESS itself does write the empty slot (`modal_press` arms
+        // unconditionally once its two Vue gates pass — Vue has no "no key"
+        // concept, so there is nothing to gate on there). What isolates the
+        // keyless frame is the READ side: `modal_drag_start` refuses `""`, so
+        // nothing can ever publish from that slot.
+        //
+        // That is exactly why `modal_clear_drag`'s own guard needs pinning:
+        // no test can reach it THROUGH the drag chain (the read guard
+        // shadows it), so the probe below calls the registry directly.
+        // `modal_clear_drag("")` must BAIL, leaving the slot exactly where
+        // the press put it. Two guards agree here: the read guard means the
+        // slot can never publish, and the clear guard means a stray
+        // `modal_clear_drag("")` (a pointerup on a keyless frame) cannot
+        // reach into the shared slot at all. Asserting the slot SURVIVES
+        // pins the clear guard in the direction that matters: with the guard
+        // removed, `remove("")` would run and the slot would vanish mid-test.
+        let before_clear = modal_with_drag(|starts| starts.contains_key(""));
+        modal_clear_drag("");
+        let after_clear = modal_with_drag(|starts| starts.contains_key(""));
+        assert_eq!(
+            (before_clear, after_clear),
+            (true, true),
+            "the empty slot neither appears nor disappears: the keyless press \
+             armed it, and clear bails on the empty key instead of touching it"
+        );
+
+        // A's own latch is untouched by B's sequence, and still publishes for
+        // A (the guard isolates, it does not disable the registry).
+        fire(
+            &frame_a,
+            "hk-modal-header",
+            "pointermove",
+            pointer(20, 25, 0, 1),
+        );
+        assert_eq!(
+            a_seen.borrow().clone(),
+            vec![(10.0, 15.0)],
+            "the keyed frame still publishes its own drag"
+        );
+
+        modal_clear_drag("t6-key-a");
     }
 
     /// The published shift renders as the two CSS variables the sheet's

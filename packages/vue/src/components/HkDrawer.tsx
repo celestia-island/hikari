@@ -28,6 +28,63 @@ import { ensureOverlayRoot } from "../overlay/overlayRoot";
 
 type DrawerSide = "left" | "right" | "top" | "bottom";
 
+// ── Touch drag-to-close: the pure decision core ─────────────────────
+// The gesture is finger-follow (direct manipulation): the panel tracks
+// the pointer on X, and the release decision — dismiss or snap back —
+// is a PURE function so the thresholds are MUT-bitable without a DOM.
+// Only the left/right docks participate (top/bottom sheets keep their
+// fade; a vertical drag there has no meaning), and only for touch/pen
+// pointers — a mouse drag must never fight text selection.
+
+/** Pointer travel (either axis) that must be exceeded before the axis
+ *  lock reads an intent at all. */
+export const DRAG_INTENT_PX = 8;
+/** Signed closing travel a flick needs (on top of velocity). */
+export const DRAG_FLICK_PX = 24;
+/** Closing velocity a flick needs, px/ms. */
+export const DRAG_FLICK_VELOCITY = 0.5;
+/** Fraction of the panel width a plain drag must exceed to dismiss. */
+export const DRAG_DISMISS_FRACTION = 0.35;
+
+/** Axis lock: has the pointer travelled far enough, horizontally
+ *  dominant, to commit the gesture to the drawer? Anything else —
+ *  vertical-dominant travel (native scroll owns it) or sub-threshold
+ *  jitter — keeps waiting or abandons tracking. */
+export function drag_locks_horizontal(dx: number, dy: number): boolean {
+  return Math.abs(dx) > DRAG_INTENT_PX && Math.abs(dx) > Math.abs(dy);
+}
+
+/** The release verdict. `dx` is the SIGNED tracked displacement on X
+ *  (positive = rightward), `velocity_px_per_ms` likewise signed; both
+ *  are read through the side's closing axis (left closes leftward,
+ *  right closes rightward), so a drag TOWARD the open direction never
+ *  dismisses — however far it went — and `pointercancel` never reaches
+ *  this function (the caller resets directly). */
+export type DragReleaseDecision = "close" | "reset";
+
+export function drag_release_decision(
+  dx: number,
+  width: number,
+  velocity_px_per_ms: number,
+  side: "left" | "right",
+): DragReleaseDecision {
+  if (!(width > 0)) return "reset";
+  // Positive = the displacement points the way the panel closes.
+  const closing = side === "left" ? -dx : dx;
+  if (closing > width * DRAG_DISMISS_FRACTION) return "close";
+  const closingVelocity = side === "left" ? -velocity_px_per_ms : velocity_px_per_ms;
+  if (closing > DRAG_FLICK_PX && closingVelocity > DRAG_FLICK_VELOCITY) return "close";
+  return "reset";
+}
+
+/** The live drag clamp: the panel follows the finger exactly within its
+ *  own width and never past its docked edge (left: [−width, 0], right:
+ *  [0, width]). */
+export function drag_clamped_dx(dx: number, width: number, side: "left" | "right"): number {
+  if (!(width > 0)) return 0;
+  return side === "left" ? Math.min(0, Math.max(dx, -width)) : Math.max(0, Math.min(dx, width));
+}
+
 export default defineComponent({
   name: "HkDrawer",
   props: {
@@ -37,6 +94,14 @@ export default defineComponent({
     closable: { type: Boolean, default: true },
     overlay: { type: Boolean, default: true },
     size: { type: String, default: "320px" },
+    /**
+     * Drop the visible header ROW (no title span, no ✕) even when
+     * `title` is set — the chrome-less drawer form. `title` keeps its
+     * meaning as the ACCESSIBLE NAME (panel `aria-label`) and the
+     * modal-stack breadcrumb label; only the rendering is suppressed.
+     * Escape / overlay dismissal / focus management are untouched.
+     */
+    headerless: { type: Boolean, default: false },
     /** Shared container-padding override (see runtime/containerPad) for
      *  the body — unset keeps --hk-drawer-body-padding / the 1rem
      *  default. */
@@ -191,6 +256,11 @@ export default defineComponent({
           overlayHook.close();
           backGuard.release();
           detachBodyScrollbar();
+          // Another close channel fired mid-drag (Escape, overlay,
+          // closeAll): stop tracking and leave the dragged transform in
+          // place — the leave transition takes over from it, same as the
+          // release handoff.
+          if (drag.active || drag.tracking) drag_detach();
         } else if (
           to === "closed" &&
           (from === "closingFrom" || from === "closingTo") &&
@@ -207,6 +277,160 @@ export default defineComponent({
     const isVertical = computed(
       () => props.side === "left" || props.side === "right",
     );
+
+    // ── Touch drag-to-close (finger-follow) ─────────────────────────
+    // Direct manipulation for the left/right docks on touch/pen: the
+    // panel tracks the pointer through an inline transform while the
+    // scrim's dim follows the remaining distance, and the release
+    // verdict is `drag_release_decision`. The visible state rides
+    // IMPERATIVE style writes (per-frame, outside Vue's reactivity);
+    // only the `hk-drawer-dragging` class is a ref, so the class list
+    // survives unrelated re-renders. The close handoff deliberately
+    // KEEPS the dragged transform: the machine's closingFrom/closingTo
+    // pair then animates from the dragged position (leave-from declares
+    // no transform, leave-to the full off-screen slide), never around
+    // it. Mouse pointers are excluded — a press-drag is text selection
+    // there, not a dismissal gesture.
+    const dragging = ref(false);
+    const drag = {
+      pointerId: -1,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastT: 0,
+      width: 0,
+      dx: 0,
+      velocity: 0,
+      /** Pointer captured, horizontal intent not yet locked. */
+      tracking: false,
+      /** Intent locked — the panel is following the finger. */
+      active: false,
+    };
+
+    function drag_pointer_down(e: PointerEvent): void {
+      if (!props.closable || !isVertical.value) return;
+      if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+      if (machine.phase.value !== "open") return;
+      if (drag.tracking || drag.active) return;
+      const el = panelRef.value;
+      if (!el) return;
+      drag.pointerId = e.pointerId;
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      drag.lastX = e.clientX;
+      drag.lastT = performance.now();
+      drag.width = el.offsetWidth;
+      drag.dx = 0;
+      drag.velocity = 0;
+      drag.tracking = true;
+      // Keep the gesture on the panel even when the finger leaves it
+      // (best-effort: engines without pointer capture still work while
+      // the finger stays inside).
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch { /* capture is an optimization, never a correctness gate */ }
+    }
+
+    function drag_sample(e: PointerEvent): void {
+      const t = performance.now();
+      const dt = t - drag.lastT;
+      if (dt > 0) {
+        drag.velocity = (e.clientX - drag.lastX) / dt;
+        drag.lastX = e.clientX;
+        drag.lastT = t;
+      }
+    }
+
+    function drag_apply_frame(dx: number): void {
+      drag.dx = dx;
+      const el = panelRef.value;
+      if (el) el.style.transform = `translateX(${dx}px)`;
+      const overlay = overlayEl.value;
+      if (overlay && drag.width > 0) {
+        const remaining = 1 - Math.abs(dx) / drag.width;
+        overlay.style.opacity = String(Math.max(0, Math.min(1, remaining)));
+      }
+    }
+
+    /** Drop the gesture bookkeeping while LEAVING the visible frame in
+     *  place — used when a close is already in flight (a close channel
+     *  fired mid-drag): the leave transition then takes over from the
+     *  dragged position, exactly like the release handoff. */
+    function drag_detach(): void {
+      drag.tracking = false;
+      drag.active = false;
+      drag.pointerId = -1;
+      dragging.value = false;
+    }
+
+    /** End the gesture. `reset` clears the inline frame in the same
+     *  tick the dragging class drops, so the resting-state transform
+     *  transition (side panels; flattened under reduced motion) plays
+     *  the snap-back; `close` keeps the frame and hands the animation
+     *  to the machine's closing pair through the normal close channel. */
+    function drag_finish(decision: DragReleaseDecision): void {
+      const wasActive = drag.active;
+      const pointerId = drag.pointerId;
+      drag_detach();
+      const el = panelRef.value;
+      if (el && pointerId >= 0) {
+        try {
+          el.releasePointerCapture(pointerId);
+        } catch { /* already released by the engine */ }
+      }
+      if (!wasActive) return;
+      if (decision === "close") {
+        close();
+      } else {
+        const panel = panelRef.value;
+        if (panel) panel.style.transform = "";
+        const overlay = overlayEl.value;
+        if (overlay) overlay.style.opacity = "";
+      }
+    }
+
+    function drag_pointer_move(e: PointerEvent): void {
+      if (e.pointerId !== drag.pointerId) return;
+      if (props.side !== "left" && props.side !== "right") return;
+      if (drag.active) {
+        drag_sample(e);
+        drag_apply_frame(drag_clamped_dx(e.clientX - drag.startX, drag.width, props.side));
+        return;
+      }
+      if (!drag.tracking) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (drag_locks_horizontal(dx, dy)) {
+        drag.tracking = false;
+        drag.active = true;
+        dragging.value = true;
+        drag_apply_frame(drag_clamped_dx(dx, drag.width, props.side));
+        // Baseline the velocity AT the lock: without this the window would
+        // reach back to pointerdown and dilute the flick's px/ms with the
+        // slow initial segment (a release right after the lock would then
+        // read a stale average instead of the recent motion).
+        drag_sample(e);
+      } else if (Math.abs(dy) > DRAG_INTENT_PX && Math.abs(dy) >= Math.abs(dx)) {
+        // Vertical intent: native scrolling owns the gesture from here.
+        drag_detach();
+      }
+    }
+
+    function drag_pointer_up(e: PointerEvent): void {
+      if (e.pointerId !== drag.pointerId) return;
+      if (props.side !== "left" && props.side !== "right") return;
+      const decision: DragReleaseDecision = drag.active
+        ? drag_release_decision(drag.dx, drag.width, drag.velocity, props.side)
+        : "reset";
+      drag_finish(decision);
+    }
+
+    function drag_pointer_cancel(e: PointerEvent): void {
+      if (e.pointerId !== drag.pointerId) return;
+      // Native scrolling (or the engine) took the pointer back — always
+      // restore, never dismiss.
+      drag_finish("reset");
+    }
 
     const overlayZ = computed(() => handle.value?.zIndex ?? 0);
     const panelZ = computed(() => (handle.value?.zIndex ?? 0) + 1);
@@ -296,6 +520,9 @@ export default defineComponent({
       detachBodyScrollbar();
       backGuard.destroy();
       cleanup();
+      // Mid-drag teardown: the panel DOM dies with its inline frame; only
+      // the bookkeeping must not leak into a remount.
+      drag_detach();
     });
 
     const contentHold = useSurfaceContentHold(machine.phase);
@@ -315,12 +542,16 @@ export default defineComponent({
         ) : null}
         <div
               ref={panelRef}
-              class={["hk-drawer-panel", `hk-drawer-${props.side}`, props.panelClass, ...machine.classesFor(panelPrefix)]}
+              class={["hk-drawer-panel", `hk-drawer-${props.side}`, props.panelClass, dragging.value ? "hk-drawer-dragging" : null, ...machine.classesFor(panelPrefix)]}
               style={{ ...panelStyle.value, ...hkPadStyle(props.padding) }}
               role="dialog"
               aria-label={props.title}
               aria-modal={props.overlay}
               tabindex={-1}
+              onPointerdown={drag_pointer_down}
+              onPointermove={drag_pointer_move}
+              onPointerup={drag_pointer_up}
+              onPointercancel={drag_pointer_cancel}
               onKeydown={(e: KeyboardEvent) => {
                 if (e.key === "Escape") onEscape(e);
                 else if (e.key === "Tab" && panelRef.value) trapFocus(panelRef.value, e);
@@ -330,7 +561,12 @@ export default defineComponent({
                   slide-away plays over the last live content even when
                   the consumer tears its state down on close. */}
               {contentHold.hold(() => [
-              props.title || slots.header ? (
+              // `headerless` suppresses the whole visible header row —
+              // no title span, no ✕ — while `title` keeps serving the
+              // accessible name (above) and the breadcrumb label
+              // (manager.register). The header renders exactly as
+              // before when the prop is unset.
+              !props.headerless && (props.title || slots.header) ? (
                 <div class="hk-drawer-header">
                   {slots.header ? (
                     slots.header()

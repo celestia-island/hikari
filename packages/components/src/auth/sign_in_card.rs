@@ -48,12 +48,18 @@
 // step-flow remount carries it the same way (L48 — props only, no signals).
 //
 // Behaviour deltas vs Vue (documented, not accidental):
-//   * the password field renders the mirrored `Input` with the native
-//     `type="password"` element. Vue uses `HkInput variant="password"`, whose
-//     canvas dot-matrix surface (`HkPasswordSurface`) has no Rust mirror in
-//     this wave — `basic/input.rs`'s `InputVariant` defers it — so the field
-//     falls back to the browser's own masking while keeping Vue's
-//     `name` / `autocomplete` / `placeholder` contract byte for byte.
+//   * the password field renders the mirrored `Input` on its NATIVE element
+//     path (`type="password"` + `placeholder`), not through the password
+//     surface. `Input` CAN render `crate::auth::PasswordSurface`
+//     (`variant = InputVariant::Password`) and that bridge is kept for hosts
+//     that want the surface's SSR shape; a LIVE login field stays here on
+//     purpose: the Rust surface has no canvas reveal ([D1] in
+//     `password_surface.rs`), so routing the field through it would either hide
+//     what the user types (the dot matrix, with no readable path at all) or park
+//     the plaintext in the DOM as a reveal node that every devtools session and
+//     page script can read, while the surface's own `<input>` carries no
+//     accessible name. The native element keeps the browser's masking, the
+//     visible `placeholder` and the accessible name for free.
 //   * `credentialAutocomplete`'s Tauri branch has no Rust analogue: `isNative()`
 //     is a Vue-runtime predicate and the crate ships no webview detector, so
 //     the fallback is the BROWSER token (`username` / `current-password`). A
@@ -384,9 +390,14 @@ pub fn SignInCard(props: SignInCardProps) -> Element {
                 })),
             }
             if password_field {
+                // A LIVE login field stays on the NATIVE element path — see the
+                // header note. `Input` can render `HkPasswordSurface` for a
+                // host that wants its SSR shape, but a credential the user is
+                // about to submit must stay masked by the browser, so this
+                // field keeps `type="password"` and the browser's own masking
+                // plus a real `placeholder` (the accessible name).
                 Input {
                     model_value: password_value,
-                    // Vue: `variant="password"` (see the header delta).
                     input_type: Some("password".to_string()),
                     name: Some("signin-password".to_string()),
                     autocomplete: Some(password_autocomplete),
@@ -587,12 +598,23 @@ mod tests {
         assert!(html.contains(r#"name="signin-username""#), "{html}");
         assert!(html.contains(r#"name="signin-password""#), "{html}");
         assert!(html.contains(r#"type="password""#), "{html}");
+        // The password field is the NATIVE element path (see the header note):
+        // a live credential keeps the browser's masking and a real accessible
+        // name, never the surface's dot matrix and never a reveal node holding
+        // the plaintext. MUT:15 — routing the field through
+        // `variant = InputVariant::Password` fails the `.hk-input-element` and
+        // `placeholder` assertions.
+        assert!(html.contains(r#"class="hk-input-element""#), "{html}");
+        assert!(!html.contains("hk-pwd-box"), "{html}");
+        assert!(!html.contains("hk-pwd-reveal"), "{html}");
         assert!(html.contains(r#"autocomplete="username""#), "{html}");
         assert!(
             html.contains(r#"autocomplete="current-password""#),
             "{html}"
         );
         assert!(html.contains(r#"placeholder="Username""#), "{html}");
+        // Both fields carry the native placeholder — the password field's
+        // accessible name.
         assert!(html.contains(r#"placeholder="Password""#), "{html}");
         assert!(html.contains("hk-input-affix hk-input-prefix"), "{html}");
         assert!(html.contains("s-auth-card-field-icon"), "{html}");
@@ -670,6 +692,45 @@ mod tests {
         let form = html.find("s-auth-form").unwrap();
         let footer = html.find("s-auth-footer").unwrap();
         assert!(form < footer, "{html}");
+    }
+
+    /// The sign-in password field is masked by the BROWSER and named by its
+    /// placeholder: the native `type="password"` element, no surface, and no
+    /// plaintext parked in the DOM for a reveal node.
+    ///
+    /// MUT:15 — routing the field through the password surface (the
+    /// MUT:15 — `variant = InputVariant::Password` bridge) replaces the element
+    /// MUT:15 — with `.hk-pwd-*` and drops `placeholder="Password"`: this test
+    /// MUT:15 — fails on both counts.
+    #[test]
+    fn sign_in_card_keeps_the_password_field_native() {
+        let html = SignInCard(SignInCardProps {
+            password: "hunter2".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        let pwd_input = html
+            .split('<')
+            .find(|tag| tag.contains("signin-password"))
+            .unwrap_or_else(|| panic!("no password field in {html}"));
+        assert!(pwd_input.contains(r#"type="password""#), "{pwd_input}");
+        assert!(
+            pwd_input.contains(r#"class="hk-input-element""#),
+            "{pwd_input}"
+        );
+        assert!(
+            pwd_input.contains(r#"placeholder="Password""#),
+            "the field keeps its accessible name: {pwd_input}"
+        );
+        // The value rides the element's own `value`, never a sibling span.
+        assert!(pwd_input.contains(r#"value="hunter2""#), "{pwd_input}");
+        assert!(
+            !html.contains("hk-pwd-box") && !html.contains("hk-pwd-reveal"),
+            "the live login field stays off the surface: {html}"
+        );
+        // An empty card names the field exactly the same way.
+        let empty = SignInCard(SignInCardProps::default()).render_to_html();
+        assert!(empty.contains(r#"placeholder="Password""#), "{empty}");
     }
 
     #[test]

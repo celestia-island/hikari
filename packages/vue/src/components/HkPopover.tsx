@@ -22,6 +22,7 @@ import { useI18n } from "../i18n/context";
 import { useSurfaceTransition } from "../composables/useSurfaceTransition";
 import { useSurfaceMachine } from "../composables/useSurfaceMachine";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { onceFrame } from "../runtime/animationBus";
 import HIconButton from "./HkIconButton";
 import HIcon from "./HkIcon";
@@ -128,6 +129,12 @@ export default defineComponent({
     mouseleave: (_event: MouseEvent) => true,
   },
   setup(props, { emit, slots }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const attrs = useAttrs();
     const manager = usePopupManager();
     /** Nested caption attachment (round-1 verification finding,
@@ -233,6 +240,7 @@ export default defineComponent({
                 panelScrollbar = attachOverlayScrollbars(panelRef.value, {
                   axis: "vertical",
                   host: panelHostRef.value,
+                  scope: scrollScope,
                 });
               }
             });

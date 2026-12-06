@@ -79,6 +79,7 @@ import {
   attachOverlayScrollbars,
   type OverlayScrollbarHandle,
 } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { activeLocale, useI18n } from "../i18n/context";
 import {
   useNotificationCenter,
@@ -137,6 +138,12 @@ export default defineComponent({
     aboveChrome: { type: Boolean, default: false },
   },
   setup(props) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const { entries, forget, markAllRead, reset } = useNotificationCenter();
     const chromeSize = useChromeActionSize();
@@ -179,6 +186,7 @@ export default defineComponent({
           listScrollbar = attachOverlayScrollbars(listEl, {
             axis: "vertical",
             host: listWrapRef.value ?? undefined,
+            scope: scrollScope,
           });
         } else {
           listScrollbar.update();

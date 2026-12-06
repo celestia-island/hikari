@@ -2,6 +2,7 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch, next
 
 import "./HkSidebar.scss";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { useSidebarRail } from "../composables/useSidebarRail";
 import { provideMenuGroupState, useMenuGroupState } from "../composables/useMenuGroupState";
 import HkSidebarRailSwap from "./HkSidebarRailSwap";
@@ -129,6 +130,11 @@ export default defineComponent({
     // Positioned wrapper containing ONLY the body — the rail host (the
     // panel also contains the header/footer bands).
     const bodyWrapRef = ref<HTMLElement>();
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // the rail-swap re-attach below fires from a WATCHER callback, where
+    // inject has no component instance to read — the captured value (or
+    // the honest null) has to carry the panel membership across swaps.
+    const scrollScope = useScrollScope();
     let bodyScrollbar: OverlayScrollbarHandle | null = null;
     let bodyScrollbarEl: HTMLElement | null = null;
 
@@ -140,6 +146,13 @@ export default defineComponent({
       bodyScrollbar = attachOverlayScrollbars(bodyRef.value, {
         axis: "vertical",
         host: bodyWrapRef.value,
+        // Scroll-scope role (useScrollScope, 2026-12): this nav body is the
+        // PANEL of the nearest scope — the one role whose wheel events the
+        // scope's arbiter may redirect to the primary viewport until the
+        // primary is exhausted (the pointer-parked-on-sidebar ruling).
+        // Standalone sidebars (no scope above) keep plain native scrolling.
+        scopeRole: "panel",
+        scope: scrollScope,
       });
     };
 

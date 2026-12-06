@@ -6,6 +6,7 @@ import { useI18n } from "../i18n/context";
 import { usePointerReorder } from "../composables/usePointerReorder";
 import { useReportedTransition } from "../composables/useReportedTransition";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { onceFrame } from "../runtime/animationBus";
 import { scheduleCronAfter, type CronHandle } from "../runtime/cronBus";
 import { ancestorZoom } from "../runtime/cssZoom";
@@ -206,6 +207,12 @@ export default defineComponent({
     manage: (_row: Record<string, unknown>, _opener: HTMLElement) => true,
   },
   setup(props, { emit, slots }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const sortKey = ref<string | null>(null);
     const sortDirection = ref<"asc" | "desc">("asc");
@@ -291,6 +298,7 @@ export default defineComponent({
     onMounted(() => {
       if (!wrapperRef.value) return;
       wrapperScrollbar = attachOverlayScrollbars(wrapperRef.value, {
+        scope: scrollScope,
         axis: "horizontal",
         host: wrapperHostRef.value,
       });

@@ -48,15 +48,18 @@
 // step-flow remount carries it the same way (L48 — props only, no signals).
 //
 // Behaviour deltas vs Vue (documented, not accidental):
-//   * the password field renders the mirrored `Input` with
-//     `variant: InputVariant::Password`, i.e. Vue's `HkInput variant="password"`:
-//     the shell (caption / message line) delegates the box to
-//     [`crate::auth::PasswordSurface`] — the dot matrix, the overlay lanes and
-//     the invisible `type="password"` input — while keeping Vue's
-//     `name` / `autocomplete` / `placeholder` contract. The surface's canvas
-//     reveal is the documented mirror delta ([D1] in `password_surface.rs`): the
-//     revealed glyphs are host content, so this card shows the eye and publishes
-//     the reveal intent, no reveal paint.
+//   * the password field renders the mirrored `Input` on its NATIVE element
+//     path (`type="password"` + `placeholder`), not through the password
+//     surface. `Input` CAN render `crate::auth::PasswordSurface`
+//     (`variant = InputVariant::Password`) and that bridge is kept for hosts
+//     that want the surface's SSR shape; a LIVE login field stays here on
+//     purpose: the Rust surface has no canvas reveal ([D1] in
+//     `password_surface.rs`), so routing the field through it would either hide
+//     what the user types (the dot matrix, with no readable path at all) or park
+//     the plaintext in the DOM as a reveal node that every devtools session and
+//     page script can read, while the surface's own `<input>` carries no
+//     accessible name. The native element keeps the browser's masking, the
+//     visible `placeholder` and the accessible name for free.
 //   * `credentialAutocomplete`'s Tauri branch has no Rust analogue: `isNative()`
 //     is a Vue-runtime predicate and the crate ships no webview detector, so
 //     the fallback is the BROWSER token (`username` / `current-password`). A
@@ -86,7 +89,7 @@ use hikari_i18n::t;
 
 use crate::auth::auth_card::{AuthCard, AuthCardProps};
 use crate::auth::auth_submit_button::{AuthSubmitButton, AuthSubmitButtonProps};
-use crate::basic::{Input, InputProps, InputVariant};
+use crate::basic::{Input, InputProps};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
@@ -298,26 +301,6 @@ pub struct SignInCardProps {
     pub class: String,
 }
 
-/// What the sign-in card shows while its password field is revealed: the value
-/// in the surface's reveal style (`hk-pwd-reveal`, [D1]) — the surface's box
-/// already paints it, so the node is the styling host, not a second copy of
-/// the text (`aria-hidden`, no layout of its own).
-pub fn masked_reveal(value: String) -> Element {
-    rsx! {
-        span {
-            class: "hk-pwd-reveal",
-            "aria-hidden": "true",
-            "{value}"
-        }
-    }
-}
-
-/// The value a reveal hint may carry. Kept separate so the card has ONE
-/// definition of "what the field shows" even as the reveal styling moves.
-pub fn masked_password(value: &str) -> String {
-    value.to_string()
-}
-
 #[component]
 pub fn SignInCard(props: SignInCardProps) -> Element {
     let field_disabled = sign_in_field_disabled(props.loading, props.disabled);
@@ -357,7 +340,6 @@ pub fn SignInCard(props: SignInCardProps) -> Element {
         sign_in_password_autocomplete(props.password_autocomplete.as_deref()).to_string();
     let username_value = props.username.clone();
     let password_value = props.password.clone();
-    let masked_password_value = masked_password(&props.password);
     let username_type = props.username_type.clone();
     let password_field = props.password_field;
 
@@ -408,18 +390,15 @@ pub fn SignInCard(props: SignInCardProps) -> Element {
                 })),
             }
             if password_field {
+                // A LIVE login field stays on the NATIVE element path — see the
+                // header note. `Input` can render `HkPasswordSurface` for a
+                // host that wants its SSR shape, but a credential the user is
+                // about to submit must stay masked by the browser, so this
+                // field keeps `type="password"` and the browser's own masking
+                // plus a real `placeholder` (the accessible name).
                 Input {
                     model_value: password_value,
-                    // Vue: `variant="password"` (see the header delta): the
-                    // shell hands the box to the password surface.
-                    variant: InputVariant::Password,
-                    // The sign-in field opens REVEALED: the user typed this
-                    // password a second ago and is about to submit it, so the
-                    // card shows the characters in the surface's own type
-                    // (`hk-pwd-reveal`, [D1] — the canvas reveal pass is host
-                    // content here). The native input stays `type="password"`.
-                    password_visible: true,
-                    password_reveal: Some(masked_reveal(masked_password_value)),
+                    input_type: Some("password".to_string()),
                     name: Some("signin-password".to_string()),
                     autocomplete: Some(password_autocomplete),
                     placeholder: Some(password_placeholder),
@@ -619,26 +598,24 @@ mod tests {
         assert!(html.contains(r#"name="signin-username""#), "{html}");
         assert!(html.contains(r#"name="signin-password""#), "{html}");
         assert!(html.contains(r#"type="password""#), "{html}");
-        // The password field is the surface, not a native password input: Vue's
-        // `variant="password"` arm (HkInput.password.test pins the same).
-        for needle in [
-            r#"class="hk-pwd-box hk-pwd-box-md""#,
-            r#"class="hk-pwd-dots""#,
-        ] {
-            assert!(html.contains(needle), "missing {needle}: {html}");
-        }
-        assert!(html.contains(r#"class="hk-pwd-input""#), "{html}");
+        // The password field is the NATIVE element path (see the header note):
+        // a live credential keeps the browser's masking and a real accessible
+        // name, never the surface's dot matrix and never a reveal node holding
+        // the plaintext. MUT:15 — routing the field through
+        // `variant = InputVariant::Password` fails the `.hk-input-element` and
+        // `placeholder` assertions.
+        assert!(html.contains(r#"class="hk-input-element""#), "{html}");
+        assert!(!html.contains("hk-pwd-box"), "{html}");
+        assert!(!html.contains("hk-pwd-reveal"), "{html}");
         assert!(html.contains(r#"autocomplete="username""#), "{html}");
         assert!(
             html.contains(r#"autocomplete="current-password""#),
             "{html}"
         );
         assert!(html.contains(r#"placeholder="Username""#), "{html}");
-        // The surface draws the placeholder as its own overlay lane, never as
-        // a native attribute (Vue's `.hk-pwd-placeholder`).
-        assert!(html.contains(r#"class="hk-pwd-placeholder""#), "{html}");
-        assert!(html.contains(">Password</span>"), "{html}");
-        assert!(!html.contains(r#"placeholder="Password""#), "{html}");
+        // Both fields carry the native placeholder — the password field's
+        // accessible name.
+        assert!(html.contains(r#"placeholder="Password""#), "{html}");
         assert!(html.contains("hk-input-affix hk-input-prefix"), "{html}");
         assert!(html.contains("s-auth-card-field-icon"), "{html}");
         assert!(html.contains(r#"style="display:contents""#), "{html}");
@@ -717,42 +694,43 @@ mod tests {
         assert!(form < footer, "{html}");
     }
 
-    /// The sign-in password field is REVEALED: the card passes the surface's
-    /// controlled `visible` pair, so the surface renders its reveal lane and
-    /// the characters the user typed are on screen — the dot matrix alone
-    /// (the default) would leave a sign-in form the user cannot read back.
+    /// The sign-in password field is masked by the BROWSER and named by its
+    /// placeholder: the native `type="password"` element, no surface, and no
+    /// plaintext parked in the DOM for a reveal node.
     ///
-    /// MUT:8 — dropping either `password_visible` or `password_reveal` from
-    /// MUT:8 — the card's field fails the reveal assertions below.
+    /// MUT:15 — routing the field through the password surface (the
+    /// MUT:15 — `variant = InputVariant::Password` bridge) replaces the element
+    /// MUT:15 — with `.hk-pwd-*` and drops `placeholder="Password"`: this test
+    /// MUT:15 — fails on both counts.
     #[test]
-    fn sign_in_card_shows_the_password_it_was_given() {
+    fn sign_in_card_keeps_the_password_field_native() {
         let html = SignInCard(SignInCardProps {
             password: "hunter2".to_string(),
             ..Default::default()
         })
         .render_to_html();
-        assert!(html.contains(r#"name="signin-password""#), "{html}");
-        assert!(
-            html.contains(r#"class="hk-pwd-reveal""#),
-            "the field must open revealed: {html}"
-        );
-        assert!(
-            html.contains("hunter2"),
-            "the typed value is on screen: {html}"
-        );
-        // The reveal never flips the native element: the PASSWORD input stays
-        // `type="password"` (Vue keeps the same contract — [D4]). The
-        // username field is a separate `type="text"` element.
-        assert!(html.contains(r#"type="password""#), "{html}");
         let pwd_input = html
             .split('<')
             .find(|tag| tag.contains("signin-password"))
             .unwrap_or_else(|| panic!("no password field in {html}"));
         assert!(pwd_input.contains(r#"type="password""#), "{pwd_input}");
-        // An empty card has nothing to reveal — the lane still renders (the
-        // styling host is static), it just carries an empty hint.
-        assert_eq!(masked_password("abc"), "abc");
-        assert_eq!(masked_password(""), "");
+        assert!(
+            pwd_input.contains(r#"class="hk-input-element""#),
+            "{pwd_input}"
+        );
+        assert!(
+            pwd_input.contains(r#"placeholder="Password""#),
+            "the field keeps its accessible name: {pwd_input}"
+        );
+        // The value rides the element's own `value`, never a sibling span.
+        assert!(pwd_input.contains(r#"value="hunter2""#), "{pwd_input}");
+        assert!(
+            !html.contains("hk-pwd-box") && !html.contains("hk-pwd-reveal"),
+            "the live login field stays off the surface: {html}"
+        );
+        // An empty card names the field exactly the same way.
+        let empty = SignInCard(SignInCardProps::default()).render_to_html();
+        assert!(empty.contains(r#"placeholder="Password""#), "{empty}");
     }
 
     #[test]

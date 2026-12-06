@@ -1445,10 +1445,16 @@ pub struct PasswordSurfaceProps {
     pub class: String,
 
     /// Host attributes set on `.hk-pwd-box` by name, after the component's own
-    /// (Vue: the `{...restAttrs}` spread on the input — the mirror's spread
-    /// target is the BOX, the single root this component owns; the hint lane
-    /// beside it is a sibling the spread never reaches in Vue either, since
-    /// `HkPasswordSurface`'s fragment root has no fallthrough target at all).
+    /// (Vue: the `{...restAttrs}` spread on the input). The BOX is the spread
+    /// target because it is the control Vue's spread lands on.
+    ///
+    /// The surface's return is a FRAGMENT — the box plus the `.hk-pwd-hints`
+    /// lane — so a caller holding the whole node has no single root to bind to;
+    /// the box inside it is an ordinary element (the fragment comes from the
+    /// sibling lane, not from anything about the box). A typed prop is
+    /// therefore how the spread reaches the box: it keeps the host's attributes
+    /// in the props where every other host-facing input lives, and it binds to
+    /// the box rather than to whichever element happens to be first.
     /// A name the surface renders itself takes the host's value; `class` /
     /// `style` merge — `crate::utils::passthrough` semantics.
     #[default]
@@ -1727,9 +1733,19 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
             }
             // [D1]: the revealed glyphs are host content, painted where Vue's
             // canvas reveal pass would be — after the text lanes, before the
-            // invisible input.
+            // invisible input. The `.hk-pwd-reveal` host is applied HERE rather
+            // than left to the caller: it is the lane's geometry (full bleed,
+            // above the dots, mono ink — see the sheet rows in `styles()`), and
+            // a caller that remembered the class would still have to reproduce
+            // the whole rule. The node rides inside it.
+            //
+            // MUT:F2c — unwrapping this host (rendering `{node}` bare) leaves
+            // MUT:F2c — the reveal lane unstyled and the class unassertable:
+            // MUT:F2c — `the_reveal_lane_needs_a_value_to_carry` fails.
             if let Some(node) = reveal_content {
-                {node}
+                span { class: "hk-pwd-reveal",
+                    {node}
+                }
             }
             input {
                 class: "hk-pwd-input",
@@ -2165,7 +2181,16 @@ mod tests {
         assert!(!entered.placeholder && !entered.blur_hint);
         let waiting = password_lanes(true, PasswordFeedback::default(), false);
         assert!(waiting.blur_hint && !waiting.placeholder);
-        // A live reveal stands both text lanes down…
+        // A live reveal stands both text lanes down — but only a reveal that
+        // has something to show. `shown_reveal = visible && has_value`:
+        // MUT:F2a — dropping `&& has_value` from `shown_reveal` makes this
+        // MUT:F2a — empty-but-revealed arm report `placeholder: false` and the
+        // MUT:F2a — assertion below fail (the field would go blank).
+        let empty_revealed = password_lanes(false, PasswordFeedback::default(), true);
+        assert!(
+            empty_revealed.placeholder && !empty_revealed.blur_hint,
+            "an empty revealed field keeps its placeholder"
+        );
         let revealed = password_lanes(true, PasswordFeedback::default(), true);
         assert!(!revealed.placeholder && !revealed.blur_hint);
         // …but the all-selected hint keeps showing (Vue has no reveal gate).
@@ -2641,6 +2666,85 @@ mod tests {
             "no eye on a disabled field"
         );
         assert!(seen.borrow().is_empty());
+    }
+
+    /// Host attributes land on `.hk-pwd-box` — the box, not the hint lane
+    /// beside it, and never on the invisible input.
+    ///
+    /// MUT:16 — dropping `onto_root(box_node, &props.attrs)` leaves every host
+    /// MUT:16 — attribute off the render and this test fails.
+    #[test]
+    fn host_attributes_land_on_the_password_box() {
+        let html = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            class: "host".to_string(),
+            attrs: vec![
+                ("title".to_string(), "Needs 10 characters".to_string()),
+                ("data-testid".to_string(), "pwd".to_string()),
+                ("aria-label".to_string(), "Password".to_string()),
+            ],
+            ..Default::default()
+        })
+        .render_to_html();
+        let pwd_box = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-box"))
+            .unwrap_or_else(|| panic!("no box in {html}"));
+        for needle in [
+            r#"title="Needs 10 characters""#,
+            r#"data-testid="pwd""#,
+            r#"aria-label="Password""#,
+            r#"class="hk-pwd-box hk-pwd-box-md host""#,
+        ] {
+            assert!(
+                pwd_box.contains(needle),
+                "missing {needle} on the box: {pwd_box}"
+            );
+        }
+        // The input stays free of them: the spread is the box's.
+        let field = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-input"))
+            .unwrap_or_else(|| panic!("no input in {html}"));
+        assert!(!field.contains("Needs 10 characters"), "{field}");
+        assert!(!field.contains(r#"data-testid="pwd""#), "{field}");
+        // `class` merges into the box's own class list (passthrough rule).
+        assert!(pwd_box.contains("hk-pwd-box-md host"), "{pwd_box}");
+    }
+
+    /// The reveal lane needs a value to carry: `reveal_content` is rendered only
+    /// while `visible && has_value` (Vue paints the canvas from `modelValue`,
+    /// so an empty revealed field shows nothing). Both arms are pinned.
+    ///
+    /// MUT:F2b — dropping `&& has_value` from the `reveal_content` gate renders
+    /// MUT:F2b — the host node over an empty field: the empty arm below fails.
+    #[test]
+    fn the_reveal_lane_needs_a_value_to_carry() {
+        use tairitsu_macros::rsx;
+
+        let filled = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            visible: true,
+            reveal_content: Some(rsx! { span { class: "host-reveal", "hunter2" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(filled.contains(r#"class="host-reveal""#), "{filled}");
+
+        let empty = PasswordSurface(PasswordSurfaceProps {
+            value: String::new(),
+            visible: true,
+            reveal_content: Some(rsx! { span { class: "host-reveal", "" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            !empty.contains("host-reveal"),
+            "an empty revealed field renders no reveal content: {empty}"
+        );
+        // …and the placeholder stands in for it instead of leaving the box
+        // blank.
+        assert!(empty.contains(r#"class="hk-pwd-placeholder""#), "{empty}");
     }
 
     /// The hint lanes are the plain `.hk-pwd-hint-lane` wrappers Vue's

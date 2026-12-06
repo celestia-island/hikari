@@ -316,8 +316,10 @@ pub struct InputProps {
     #[default(8000)]
     pub reveal_auto_hide_ms: u32,
 
-    /// The placeholder's overflow strategy (Vue: `placeholderVariant`,
-    /// default `truncate`). Read only for `variant = "password"`.
+    /// The placeholder's overflow strategy (Vue: `placeholderVariant`).
+    /// Default `marquee`, following `HkInput` — the component every password
+    /// field arrives through; the surface's OWN default is `truncate`, so this
+    /// shell deliberately overrides it. Read only for `variant = "password"`.
     #[default]
     pub placeholder_variant: PasswordPlaceholderVariant,
 
@@ -664,10 +666,7 @@ pub fn Input(props: InputProps) -> Element {
         reveal_strategy: props.reveal_strategy,
         reveal_auto_hide_ms: props.reveal_auto_hide_ms,
         placeholder_variant: props.placeholder_variant,
-        // MUT:7 — the reveal pair is what makes the password readable at all:
-        // MUT:7 — dropping either line leaves a host that asked for a revealed
-        // MUT:7 — field with the dot matrix only.
-        // `the_password_variant_renders_the_revealed_field` fails.
+        // MUT:7 — `the_password_variant_renders_the_revealed_field` fails.
         visible: props.password_visible,
         reveal_content: props.password_reveal.clone(),
         on_auto_hide: props.on_password_auto_hide.clone(),
@@ -678,9 +677,14 @@ pub fn Input(props: InputProps) -> Element {
         suffix_icon: password_suffix_icon.clone(),
         // Vue: `{...filteredAttrs}` on the control, `aria-label={hideLabel ?
         // label : undefined}` first so a caller's own aria-label (later in the
-        // spread) wins. The surface's box is the spread target — its root is a
-        // fragment (box + hint lane), and the typed prop is where a spread can
-        // land on the box (see `PasswordSurfaceProps::attrs`).
+        // spread) wins. The surface takes the spread as a TYPED prop that it
+        // applies to its own `.hk-pwd-box` (see `PasswordSurfaceProps::attrs`)
+        // — typed because the spread is a prop like every other host-facing
+        // input here, and boxed because that is the element Vue's spread lands
+        // on (`.hk-pwd-box`, the control). (It is NOT because `onto_root`
+        // cannot reach a box from outside: the surface's whole return is a
+        // fragment — box + hint lane — but the box itself is an element, so a
+        // spread could reach it if the surface took one.)
         attrs: surface_attrs,
         class,
         on_value_change: props.oninput.clone(),
@@ -1322,6 +1326,39 @@ mod tests {
         assert_eq!(props.host_password_strength, None);
     }
 
+    /// The reveal pair reaches the surface: a host that opens the field
+    /// revealed gets the reveal lane on the rendered box, and the native input
+    /// still stays `type="password"` (Vue's [D4]).
+    ///
+    /// MUT:7 — forwarding `visible: false` (or dropping `reveal_content`) leaves
+    /// MUT:7 — the dot matrix only and the reveal-lane assertion fails.
+    #[test]
+    fn the_password_variant_renders_the_revealed_field() {
+        use tairitsu_macros::rsx;
+
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            password_visible: true,
+            password_reveal: Some(rsx! { span { class: "host-reveal", "hunter2" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"class="hk-pwd-reveal""#), "{html}");
+        assert!(html.contains(r#"class="host-reveal""#), "{html}");
+        assert!(html.contains(r#"type="password""#), "{html}");
+
+        // Unrevealed (the default) shows the dots and no reveal lane.
+        let hidden = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!hidden.contains("hk-pwd-reveal"), "{hidden}");
+        assert!(hidden.contains(r#"class="hk-pwd-dots""#), "{hidden}");
+    }
+
     /// S0-C: the password arm shares the SHELL, and the host's attrs /
     /// `aria-label` reach the surface's root the way Vue's `{...filteredAttrs}`
     /// spread does — a `title`, a `data-*` hook and a `maxlength` all land on
@@ -1517,20 +1554,25 @@ mod tests {
         assert!(!html.contains(r#"data-level="weak""#), "{html}");
     }
 
-    /// The four affix slots reach the surface and Vue's precedence survives
-    /// end to end: `#suffix` beats `#suffixIcon`, `#prefix` / `#prefixIcon`
-    /// replace the lock glyph, and each slot renders itself when alone.
+    /// The four affix slots reach the surface and Vue's precedence survives end
+    /// to end: `#suffix` beats `#suffixIcon`, `#prefix` / `#prefixIcon` replace
+    /// the lock glyph, each slot renders itself when alone, and a lone
+    /// `#suffixIcon` still counts as a custom suffix (the surface's
+    /// `hasCustomSuffix = suffix || suffix_icon`) so the eye stands down.
     ///
-    /// X-2 IS NOT KILLABLE, and the reason is structural: the surface resolves
-    /// the pairs ITSELF (`suffix_provided` / `prefix_provided` decide which
-    /// node wins, `password_surface.rs`), so feeding it a pre-merged pair
-    /// (`suffix.or(suffix_icon)`) is observationally IDENTICAL — the same node
-    /// ends up in the same wrapper either way, and the eye gate keys off
-    /// `hasCustomSuffix = suffix || suffix_icon`, which the merge does not
-    /// change either. Forwarding them separately is still the contract worth
-    /// keeping (a host that sets both is telling the mirror its own intent),
-    /// but no render-level mutation distinguishes the two, so this test pins
-    /// the precedence rather than pretending to kill a mutant.
+    /// X-2 (merge, then forward one) is NOT observable here, and that is a fact
+    /// about the surface rather than a gap in this test: the surface resolves
+    /// the pair itself (`suffix_provided` / `prefix_provided`), so
+    /// `suffix: suffix.or(suffix_icon), suffix_icon: None` puts the same node in
+    /// the same `.hk-pwd-suffix` wrapper and still trips `hasCustomSuffix`.
+    /// MEASURED, not assumed — that exact mutation was applied and the suite
+    /// stayed green, as did `suffix_icon: Some(empty_vnode())` alone. What the
+    /// tests DO kill is a forward that loses the icon arm (`suffix_icon: None`
+    /// without the merge): the `icon_only` arm below fails.
+    ///
+    /// MUT:14 — `suffix_icon: Some(empty_vnode())` (the icon arm silently
+    /// MUT:14 — dropped) fails this test.
+
     #[test]
     fn the_password_variant_keeps_the_four_slots_unmerged() {
         use tairitsu_macros::rsx;
@@ -1610,6 +1652,13 @@ mod tests {
                 .map(|rest| rest.contains(r#"class="caller-suffix-icon""#))
                 .unwrap_or(false),
             "the lone #suffixIcon renders itself: {icon_only}"
+        );
+        // …and it is a CUSTOM suffix: the surface's `hasCustomSuffix` (suffix
+        // OR suffixIcon) stands the built-in eye down. A forward that merges
+        // the pair and discards `suffix_icon` cannot express this arm.
+        assert!(
+            !icon_only.contains("hk-pwd-eye"),
+            "a lone #suffixIcon counts as a custom suffix and stands the eye down: {icon_only}"
         );
 
         // An explicit `#suffix` also renders itself (and stands the eye down).

@@ -1,6 +1,6 @@
 //! Helpers shared by the components' test modules.
 
-use tairitsu_vdom::{ChangeEvent, EventData, InputEvent, VNode};
+use tairitsu_vdom::{ChangeEvent, EventData, InputEvent, MouseEvent, VNode};
 
 /// Fire an `input` event at the first element tagged `tag` whose class
 /// contains `class_part` and that has an input listener — the way a keystroke
@@ -72,6 +72,35 @@ pub(crate) fn commit_on(node: &VNode, tag: &str, class_part: &str, value: &str) 
         VNode::Fragment(children) => children
             .iter()
             .any(|child| commit_on(child, tag, class_part, value)),
+        _ => false,
+    }
+}
+
+/// Fire a `mousedown` at the first element tagged `tag` whose class contains
+/// `class_part` and that has a mousedown listener — the way a press lands on a
+/// button (the eye of the password surface).
+///
+/// Same walk as the two above: the listener is invoked in place, so an element
+/// that takes the intent and never wires it is not matched — which is what
+/// catches a mirror whose press handler the render forgot to attach.
+pub(crate) fn press_on(node: &VNode, tag: &str, class_part: &str) -> bool {
+    match node {
+        VNode::Element(element) => {
+            if element.tag == tag
+                && element.class.to_string().contains(class_part)
+                && let Some(handler) = element.event_handlers.get("mousedown")
+            {
+                handler.borrow_mut()(Box::new(MouseEvent::default()) as Box<dyn EventData>);
+                return true;
+            }
+            element
+                .children
+                .iter()
+                .any(|child| press_on(child, tag, class_part))
+        }
+        VNode::Fragment(children) => children
+            .iter()
+            .any(|child| press_on(child, tag, class_part)),
         _ => false,
     }
 }

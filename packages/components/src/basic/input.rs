@@ -57,8 +57,12 @@
 //     affordance are the surface's. The caller keeps the shared field props
 //     (value, placeholder, disabled, readonly, required, name, id,
 //     autocomplete, submit-on-enter, the four affix slots, the four events)
-//     and adds the password-only ones
-//     ([`InputProps::password_trailing`] / [`InputProps::reveal_trigger`] /
+//     and adds the password-only ones (Vue's `passwordTrailing` /
+//     `revealTrigger` / `revealStrategy` / `revealAutoHideMs` /
+//     `placeholderVariant` and the rustified `strengthEvaluator`, i.e.
+//     [`InputProps::password_trailing`] / [`InputProps::reveal_trigger`] /
+//     [`InputProps::reveal_strategy`] / [`InputProps::reveal_auto_hide_ms`] /
+//     [`InputProps::placeholder_variant`] /
 //     [`InputProps::host_password_strength`]). The surface's controlled
 //     `visible` / `feedback` pair is NOT forwarded — this shell stores no
 //     state (see the note on the password branch in [`Input`]).
@@ -77,8 +81,8 @@
 // mirror tasks land.
 
 use crate::auth::{
-    PasswordLevel, PasswordRevealTrigger, PasswordSize, PasswordSurface, PasswordSurfaceProps,
-    PasswordTrailing,
+    PasswordLevel, PasswordPlaceholderVariant, PasswordRevealStrategy, PasswordRevealTrigger,
+    PasswordSize, PasswordSurface, PasswordSurfaceProps, PasswordTrailing,
 };
 use crate::feedback::{GlowBlur, GlowColor, GlowIntensity};
 use crate::prelude::*;
@@ -295,9 +299,27 @@ pub struct InputProps {
 
     /// The host classifier's verdict for the strength dot (Vue:
     /// `strengthEvaluator`). `None` uses the surface's built-in
-    /// [`password_level`], which is also what a host evaluating for itself
-    /// passes. Read only for `variant = "password"`.
+    /// [`crate::auth::password_level`], which is also what a host evaluating
+    /// for itself passes. Read only for `variant = "password"`.
     pub host_password_strength: Option<PasswordLevel>,
+
+    /// What the eye reveal paints (Vue: `revealStrategy`, default `filter`).
+    /// The crate has no canvas: the surface stamps it as
+    /// `data-reveal-strategy` and the revealed glyphs stay host content. Read
+    /// only for `variant = "password"`.
+    #[default]
+    pub reveal_strategy: PasswordRevealStrategy,
+
+    /// Vue's `revealAutoHideMs` (default 8000, `0` disables) — the delay the
+    /// surface publishes through its own `on_auto_hide` intent; this shell runs
+    /// no clock. Read only for `variant = "password"`.
+    #[default(8000)]
+    pub reveal_auto_hide_ms: u32,
+
+    /// The placeholder's overflow strategy (Vue: `placeholderVariant`,
+    /// default `truncate`). Read only for `variant = "password"`.
+    #[default]
+    pub placeholder_variant: PasswordPlaceholderVariant,
 
     /// Attributes set on the field element by name, after the component's
     /// own — `maxlength`, `min`, `step`, `title`, `data-*`, `aria-*`, test
@@ -638,6 +660,9 @@ pub fn Input(props: InputProps) -> Element {
             trailing: props.password_trailing,
             reveal_trigger: props.reveal_trigger,
             host_strength: props.host_password_strength,
+            reveal_strategy: props.reveal_strategy,
+            reveal_auto_hide_ms: props.reveal_auto_hide_ms,
+            placeholder_variant: props.placeholder_variant,
             submit_on_enter: props.submit_on_enter.clone(),
             prefix: password_prefix,
             prefix_icon: password_prefix_icon,
@@ -1132,6 +1157,105 @@ mod tests {
         }
         // A disabled field shows no eye (Vue's `showEye` gate).
         assert!(!html.contains("hk-pwd-eye"), "{html}");
+    }
+
+    /// The password-only knobs Vue ships through `HkInput` reach the surface:
+    /// `passwordTrailing` / `revealStrategy` / `placeholderVariant` land on the
+    /// surface's DOM, and the shell keeps the two it can only carry
+    /// (`revealAutoHideMs`, `host_password_strength`).
+    ///
+    /// MUT:2 — dropping any of the three forwarded lines
+    /// MUT:2 — (`trailing: props.password_trailing`, `reveal_strategy: ...`,
+    /// MUT:2 — `placeholder_variant: ...`) fails the matching assertion below.
+    #[test]
+    fn the_password_variant_forwards_the_password_only_knobs() {
+        // A value: the strength dot's traffic light is live (the classifier
+        // only runs on a non-empty value — Vue's `level` computed).
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            password_trailing: PasswordTrailing::Strength,
+            reveal_strategy: PasswordRevealStrategy::Noise,
+            placeholder_variant: PasswordPlaceholderVariant::Marquee,
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            // strength dot, not the eye
+            r#"class="hk-pwd-strength""#,
+            r#"data-level="weak""#,
+            r#"data-reveal-strategy="noise""#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        assert!(!html.contains("hk-pwd-eye"), "{html}");
+        // No value: the placeholder lane is the showing one (a filled field
+        // shows the "entered" hint instead — Vue's lane rule), so the variant
+        // marker is visible there.
+        let empty = Input(InputProps {
+            variant: InputVariant::Password,
+            password_trailing: PasswordTrailing::Strength,
+            placeholder_variant: PasswordPlaceholderVariant::Marquee,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            empty.contains(r#"data-placeholder-variant="marquee""#),
+            "{empty}"
+        );
+        // An empty value has no level, so the strength dot stands down.
+        assert!(!empty.contains("hk-pwd-strength"), "{empty}");
+
+        // The defaults are Vue's: the eye (on a filled field), the filter
+        // strategy, truncated placeholder (on an empty one).
+        let plain = Input(InputProps {
+            variant: InputVariant::Password,
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            r#"class="hk-pwd-eye""#,
+            r#"data-reveal-strategy="filter""#,
+            r#"data-placeholder-variant="truncate""#,
+        ] {
+            assert!(plain.contains(needle), "missing {needle}: {plain}");
+        }
+        assert!(!plain.contains("hk-pwd-strength"), "{plain}");
+
+        // Host strength replaces the built-in classifier's verdict.
+        let host = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            password_trailing: PasswordTrailing::Strength,
+            host_password_strength: Some(PasswordLevel::Strong),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(host.contains(r#"data-level="strong""#), "{host}");
+    }
+
+    /// The shell's password props default to Vue's: the eye, `filter`, Vue's
+    /// 8000ms auto-hide and the truncated placeholder. `reveal_auto_hide_ms`
+    /// reaches the surface through the same forward as its siblings; the
+    /// surface's own press test
+    /// (`a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold`)
+    /// owns the clock behaviour.
+    ///
+    /// MUT:3 — dropping `reveal_auto_hide_ms: props.reveal_auto_hide_ms` makes
+    /// MUT:3 — the surface fall back to 8000, so the `2500` arm of the surface
+    /// MUT:3 — test fails (it is the only path that carries a non-default value).
+    #[test]
+    fn the_password_variant_defaults_the_reveal_knobs_like_vue() {
+        let props = InputProps::default();
+        assert_eq!(props.password_trailing, PasswordTrailing::Eye);
+        assert_eq!(props.reveal_trigger, PasswordRevealTrigger::Hold);
+        assert_eq!(props.reveal_strategy, PasswordRevealStrategy::Filter);
+        assert_eq!(props.reveal_auto_hide_ms, 8000);
+        assert_eq!(
+            props.placeholder_variant,
+            PasswordPlaceholderVariant::Truncate
+        );
+        assert_eq!(props.host_password_strength, None);
     }
 
     /// The four affix slots reach the surface UNMERGED so the surface keeps

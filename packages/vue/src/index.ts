@@ -638,6 +638,24 @@ export {
   type OverlayScrollbarHandle,
   type OverlayScrollbarOptions,
 } from "./composables/useOverlayScrollbar";
+// The scroll CONTEXT of a composed view (2026-12 slice): the scope the
+// shell provides, the roles its scrollers register under, and the pure
+// arbiter that redirects a side panel's vertical wheel to the main
+// viewport until the viewport is exhausted (the natural-scroll ruling).
+// Hosts providing their own scope (without HkFaceShell) import these.
+export {
+  arbitrateWheel,
+  installScrollScopeArbitration,
+  provideScrollScope,
+  useScrollScope,
+  wheelDeltaPixels,
+  SCROLL_WHEEL_LINE_PX,
+  type ScrollRole,
+  type ScrollScope,
+  type ScrollScopeRegistry,
+  type WheelArbitration,
+  type WheelEventLike,
+} from "./composables/useScrollScope";
 export { useDeferredTransition } from "./composables/useDeferredTransition";
 export { useSurfaceTransition } from "./composables/useSurfaceTransition";
 export { useSizeMorph } from "./composables/useSizeMorph";

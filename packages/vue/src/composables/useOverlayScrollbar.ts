@@ -25,6 +25,7 @@
 
 import { drawnScale } from "./layoutGeometry";
 import { promoteHost } from "./useHostPromotion";
+import { useScrollScope, type ScrollRole, type ScrollScope } from "./useScrollScope";
 import { scheduleCronAfter, type CronHandle } from "../runtime/cronBus";
 import { scheduleFrame, type AnimationHandle } from "../runtime/animationBus";
 
@@ -204,6 +205,28 @@ export interface OverlayScrollbarOptions {
    * paths all re-derive from it.
    */
   mapSegments?: OverlayScrollMapSegment[];
+  /**
+   * This viewport's role in the nearest scroll scope (useScrollScope,
+   * 2026-12 slice). EVERY viewport the engine attaches to joins the scope
+   * automatically — "any scroll region in principle hangs on the
+   * context" — and the default role "overlay" is never arbitrated, so
+   * behaviour is identical to the pre-scope library unless a consumer
+   * opts into "panel" (HkSidebar's body) or "primary" (HkFaceShell's
+   * content viewport). Registration rides attach/detach: a detach
+   * (including the unmount path) removes it again.
+   */
+  scopeRole?: ScrollRole;
+  /**
+   * Explicit scope override for attaches that run OUTSIDE a component
+   * instance: a re-attach fires from watcher callbacks (HkSidebar's
+   * rail-swap body handoff, HkScrollContainer's axis/scrollbar flips),
+   * and inject has no instance to read there. Capture the scope once in
+   * setup (`useScrollScope()`) and hand it to every attach — the value
+   * (including null, for "this tree has no scope") then also governs
+   * re-attaches. Omitted = resolve by inject, which covers every
+   * onMounted attach — the family's standard initial path.
+   */
+  scope?: ScrollScope | null;
 }
 
 export interface OverlayScrollbarHandle {
@@ -285,9 +308,24 @@ export function attachOverlayScrollbars(
   opts: OverlayScrollbarOptions = {},
 ): OverlayScrollbarHandle {
   const axis = opts.axis ?? "vertical";
+  // Scroll-scope membership (before the parent check — a parentless
+  // viewport still joins its scope; only the CHROME needs the parent).
+  // Outside a component instance there is no scope to consult, and the
+  // instance guard keeps this a silent null.
+  const scope = opts.scope !== undefined ? opts.scope : useScrollScope();
+  let unregisterFromScope: (() => void) | null = null;
+  if (scope) unregisterFromScope = scope.register(viewport, opts.scopeRole ?? "overlay");
   const parent = opts.host ?? viewport.parentElement;
   if (!parent) {
-    return { update() {}, setMapSegments() {}, setMarkers() {}, detach() {} };
+    return {
+      update() {},
+      setMapSegments() {},
+      setMarkers() {},
+      detach() {
+        unregisterFromScope?.();
+        unregisterFromScope = null;
+      },
+    };
   }
 
   const wantV = axis !== "horizontal";
@@ -667,6 +705,8 @@ export function attachOverlayScrollbars(
     detach() {
       if (detached) return;
       detached = true;
+      unregisterFromScope?.();
+      unregisterFromScope = null;
       viewport.removeEventListener("scroll", onScroll);
       ro?.disconnect();
       ro = null;

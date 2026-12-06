@@ -133,6 +133,20 @@ function styleRules(css: string): [string, string][] {
  *  `prefers-reduced-motion` wrapper is the idiomatic home of an
  *  animation) — and checks the ones an icon rule's animation value
  *  actually names. */
+/** CSS ident unescape: `\<hex>` (1–6 digits, optional trailing whitespace)
+ *  becomes the codepoint and `\<char>` the bare char. Sass PRESERVES
+ *  escapes verbatim in keyframes names and animation values, and the SAME
+ *  ident can be spelled differently on each side (`\-\-hk\-plate` in the
+ *  header vs `\--hk-plate` in the value) — so both sides are unescaped
+ *  before comparison. */
+function cssUnescape(s: string): string {
+  return s
+    .replace(/\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?/g, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16)),
+    )
+    .replace(/\\(.)/g, "$1");
+}
+
 function keyframesBodies(css: string): Map<string, string> {
   const blocks = new Map<string, string>();
   let depth = 0;
@@ -158,9 +172,14 @@ function keyframesBodies(css: string): Map<string, string> {
         const inner = body;
         header = "";
         inBody = false;
-        const named = /^@(?:-webkit-)?keyframes\s+([\w-]+)/i.exec(head);
+        // The name is captured PERMISSIVELY (everything after the
+        // at-keyword — escaped identifiers like `\30 plate` or
+        // `\-\-hk\-plate` are legal CSS idents and sass preserves the
+        // escapes verbatim) and stored UNESCAPED, so the animation side
+        // can match it however IT spells the ident.
+        const named = /^@(?:-webkit-)?keyframes\s+(.+)$/i.exec(head);
         if (named) {
-          blocks.set(named[1], inner);
+          blocks.set(cssUnescape(named[1].trim()), inner);
         } else if (CONDITIONAL_AT_RULES.some((name) => head.startsWith(name))) {
           // A keyframes wrapped in a conditional at-rule is just as live
           // for the styles it will eventually apply — collect it too.
@@ -227,11 +246,34 @@ describe("the page-header icon renders as a bare glyph", () => {
       // declaration hide behind an innocent earlier one), and the name
       // match is TOKEN-based so a leading-dash keyframes name (legal
       // CSS, where \b fails) still matches.
+      // A `var()` reference is resolved against the custom-property
+      // declarations THIS sheet makes (recursively, cycle-guarded): the
+      // realistic indirection is `--plate-anim: name;` defined alongside
+      // the rule that consumes it. A var() that survives resolution is
+      // REFUSED — an unresolvable animation value could name anything,
+      // including a painted block, so the guard fails closed.
+      const customProps = new Map<string, string>();
+      for (const [, body] of rules) {
+        for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+          customProps.set(m[1]!, m[2]!.trim());
+        }
+      }
+      const resolveVar = (value: string, depth = 0): string => {
+        if (depth > 8 || !value.includes("var(")) return value;
+        const resolved = value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g, (whole, name, fallback) =>
+          customProps.get(name) ?? fallback ?? whole,
+        );
+        return resolveVar(resolved, depth + 1);
+      };
       const animations = [
         ...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/gi),
-      ].map((m) => m[1] ?? "");
+      ].map((m) => resolveVar(m[1] ?? ""));
       for (const animation of animations) {
-        const tokens = animation.split(/[\s,]+/).filter(Boolean);
+        // Unescape BEFORE tokenizing: an escaped ident can contain an
+        // escaped SPACE as its terminator (`\30 plate` spells "0plate"
+        // with the space consumed by the escape) — splitting on the raw
+        // text would tear that ident apart.
+        const tokens = cssUnescape(animation).split(/[\s,]+/).filter(Boolean);
         for (const [name, frames] of keyframes) {
           if (!tokens.includes(name)) continue;
           expect(

@@ -134,33 +134,33 @@ function styleRules(css: string): [string, string][] {
  *  animation) — and checks the ones an icon rule's animation value
  *  actually names. */
 /** CSS ident unescape: `\<hex>` (1–6 digits, optional trailing whitespace)
- *  becomes the codepoint and `\<char>` the bare char. Sass PRESERVES
- *  escapes verbatim in keyframes names and animation values, and the SAME
- *  ident can be spelled differently on each side (`\-\-hk\-plate` in the
- *  header vs `\--hk-plate` in the value) — so both sides are unescaped
- *  before comparison. */
+ *  becomes the codepoint and `\<char>` the bare char. Sass DECODES
+ *  decodable escapes to bare characters on BOTH ident forms (name and
+ *  value alike) and keeps verbatim only what it cannot decode (`\0`,
+ *  `\\`) or that sits inside a quoted STRING name — and the SAME ident
+ *  can still reach the comparison under different spellings across the
+ *  two sides (`\d800` raw-vs-FFFD, `\-\-hk\-plate` vs `\--hk-plate`) —
+ *  so both sides are unescaped and clamped before comparison. */
 function cssUnescape(s: string): string {
   return s
     .replace(/\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?/g, (_, hex) => {
       const cp = parseInt(hex, 16);
-      // CSS Syntax §4.3.7 "consume escaped code point": values outside
-      // the scalar range — lone surrogates and anything above U+10FFFF —
-      // clamp to U+FFFD. The browser paints under the CLAMPED ident, so
-      // both sides of the comparison must see the clamped form too (a
-      // surrogate escape left raw would spell the same ident differently
-      // on each side and slip the token match).
+      // CSS Syntax §4.3.7 "consume escaped code point" clamps THREE
+      // shapes to U+FFFD: ZERO, a lone surrogate, and anything above
+      // U+10FFFF. The browser paints under the CLAMPED ident, so both
+      // sides of the comparison must see the clamped form too.
       const scalar =
-        cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? 0xfffd : cp;
+        cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)
+          ? 0xfffd
+          : cp;
       return String.fromCodePoint(scalar);
     })
     .replace(/\\(.)/g, "$1")
-    // Sass is ASYMMETRIC about surrogates: a keyframes NAME's escape
-    // compiles to the RAW surrogate character while an animation value's
-    // escape compiles to U+FFFD. The browser clamps the raw surrogate at
-    // parse time, so both spellings are the same ident to it — clamp
-    // raw surrogates here too, or the same painted ident spells
-    // differently on each side of the token match.
-    .replace(/[\ud800-\udfff]/g, "\uFFFD");
+    // LONE surrogate characters (raw, from a spelling the compiler kept
+    // verbatim) get the same U+FFFD clamp the browser applies at parse
+    // time — but a LEGAL surrogate PAIR (an astral character like 🎉)
+    // must survive intact, or two different idents would falsely match.
+    .replace(/([\ud800-\udbff](?![\udc00-\udfff]))|([\udc00-\udfff])/gu, "\uFFFD");
 }
 
 /** Strip one pair of matching quotes: `<keyframes-name>` accepts a STRING

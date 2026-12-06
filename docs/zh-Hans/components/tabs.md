@@ -115,9 +115,10 @@ rsx! {
 它**故意**不带的东西：
 
 - **没有 pill 变体。** Rust 侧没有 `tablist` / `tabpanel` 语义、没有 `renderPanels`、没有面板插槽、也没有 `mergeKeys` / `#merged` 格子。需要一个带面板的标签条的 Rust 页面，要么自己搭展开逻辑，要么改用 Vue 组件。
-- **没有事件也没有状态。** 这个节点是静态的：没有 `on_change`、没有信号、没有 context。`active_key` 就是宿主传进来的值；按下不会渲染任何处理器，所以纯 Rust 页面无法改变自己的选中项。
 - **没有条级控件。** `disabled`（整条标志）、`block`（`data-block` / 槽位单位分配）、`startAction` / `endAction`、`scrollable`、`scrollbar` 以及逐选项的 `icon` / `badge` / `span` / `actions` / `contextMenu` 都没有对应物。禁用选项是按选项表达的（`SegmentedTabOption::disabled`），镜像会照做。
 - **没有键盘。** Vue 的条掌管方向键、Home 和 End，因为 `role="radio"` 按钮没有原生行为；静态节点不附带任何这些行为。不过 **tabindex 契约**被镜像了：活动选项不带 `tabindex`（它加入页面的 Tab 顺序），其余每个触发器都是 `-1`，于是这一组只是页面上的一个 Tab 停靠点，它的方向键得由宿主实现。
+
+**受控选中是被承载的。** 每个触发器绑定了 `on_change`——即 Vue `update:modelValue` 的座位。激活一个可导航（未禁用）的选项会发布它的 `key`，而 `active_key` 归宿主所有：写回它即可移动选中。重按当前选中项不发布（Vue 无条件抑制重按 emit；本镜像照做——受控写回同值无害但无意义）。禁用的选项不发布任何东西；未绑定处理器时，节点的渲染与之前逐字相同。
 
 透传属性是上面最后一点的逃生口：`SegmentedTabOption::attrs` 把 `("name", "value")` 对原样写到该触发器上，且写在镜像自身属性**之后**，所以宿主的 `data-pane`、`aria-controls` 或 `hx-*` 钩子绝不会被悄悄覆盖掉。
 

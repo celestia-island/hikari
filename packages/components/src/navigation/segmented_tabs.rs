@@ -76,10 +76,13 @@ pub struct SegmentedTabsProps {
 /// - CONTROLLED SELECTION: `active_key` is the only truth and a press never
 ///   changes it — the trigger's `click` publishes the option's `key` through
 ///   `on_change` (Vue: `update:modelValue`) and the host writes the value
-///   back. A `disabled` option publishes nothing (Vue's disabled trigger does
-///   not emit either), so the gate lives on the same binding. With NO
-///   `on_change` the render is the pure static node it has always been, byte
-///   for byte;
+///   back. The gate is Vue's own, in Vue's order: a `disabled` option
+///   publishes nothing, and a re-press of the ALREADY-ACTIVE option publishes
+///   nothing either — Vue suppresses that emit UNCONDITIONALLY (`if (tab.key
+///   !== props.modelValue)`); the `actions` branch below it toggles the
+///   supplement and never reaches `emit`, so it is not an emit exception.
+///   With NO `on_change` the render is the pure static node it has always
+///   been, byte for byte;
 /// - DELIBERATE SUBSET: this form renders no strip-level `disabled`, no
 ///   `block`/merged/actions surface and no panels — the interactive host
 ///   (the docs shell) re-parents the slot and replaces it with the live
@@ -141,11 +144,18 @@ pub fn SegmentedTabs(props: SegmentedTabsProps) -> Element {
                         let tabbable = option.key == tabbable_key;
                         // The press outlet (Vue: `update:modelValue`). The
                         // GATE lives here, next to the payload, so a disabled
-                        // option — or an absent handler — is a no-op press
-                        // that still ships the static node unchanged.
+                        // option, a re-press of the active one, or an absent
+                        // handler is a no-op press that still ships the static
+                        // node unchanged.
                         let change = props.on_change.clone();
                         let picked_key = option.key.clone();
                         let disabled = option.disabled;
+                        // Vue's `onClick` gates on BOTH: `if (disabled)
+                        // return;` and `if (tab.key !== props.modelValue)` —
+                        // a re-press of the active option emits NOTHING
+                        // (unconditionally; the `actions` supplement branch
+                        // toggles state and never reaches `emit`).
+                        let already_active = option.key == props.active_key;
                         let base = rsx! {
                             button {
                                 class: "hk-tabs-trigger",
@@ -161,7 +171,7 @@ pub fn SegmentedTabs(props: SegmentedTabsProps) -> Element {
                                 tabindex: if tabbable { None } else { Some("-1") },
                                 "data-key": option.key.clone(),
                                 onclick: move |_event: MouseEvent| {
-                                    if disabled {
+                                    if disabled || already_active {
                                         return;
                                     }
                                     if let Some(handler) = change.as_ref() {
@@ -270,7 +280,8 @@ mod tests {
     /// MUT:segmented-on-change — the trigger's press outlet IS the prop. With
     /// the binding deleted (`M-1`) `click()` panics on the missing listener;
     /// with the payload moved off the option's own `key` the assertion below
-    /// receives the wrong string.
+    /// receives the wrong string; with the re-press gate deleted (`M-R`) the
+    /// already-active press leaks into the sink and turns the last block red.
     #[test]
     fn segmented_tabs_click_on_a_navigable_option_publishes_its_key() {
         let sink: Published = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -294,14 +305,16 @@ mod tests {
             vec!["source".to_string(), "diff".to_string()],
             "each trigger publishes its own key"
         );
-        // …and re-pressing the ACTIVE option still reports it: the mirror
-        // never decides the selection, the host does (Vue re-presses only
-        // suppress through `actions`, which this subset does not carry).
+        // …and re-pressing the ACTIVE option publishes NOTHING. Vue
+        // suppresses a re-press emit UNCONDITIONALLY (`HkTabs.tsx`: `if
+        // (tab.key !== props.modelValue)`; the `actions` branch below it
+        // toggles the supplement and never reaches `emit`), so the mirror
+        // matches rather than tolerating a same-value write-back.
         click(trigger(&node, "preview"));
         assert_eq!(
-            sink.borrow().last().map(String::as_str),
-            Some("preview"),
-            "the already-active trigger reports too"
+            *sink.borrow(),
+            vec!["source".to_string(), "diff".to_string()],
+            "re-pressing the already-active option must publish nothing"
         );
     }
 

@@ -511,11 +511,11 @@ pub struct FaceShellProps {
     /// `"var(--s-footer-height)"`).
     pub footer_height: Option<String>,
 
-    /// Accessible name for the mobile nav drawer — NOT a visible title.
-    /// The drawer renders headerless (2026-12-06 user ruling: the heading
-    /// row is redundant on a phone, where tapping outside closes it), so
-    /// `None`/the value only feeds the panel's `aria-label` and the
-    /// breadcrumb label; `None` falls back to the i18n default label.
+    /// Accessible name for the mobile nav drawer — NOT a visible title;
+    /// `None` falls back to the i18n default label. The drawer renders
+    /// headerless (2026-12-06 user ruling: the heading row is redundant on
+    /// a phone, where tapping outside closes it), so `None`/the value only
+    /// feeds the panel's `aria-label` and the breadcrumb label.
     pub nav_title: Option<String>,
 
     /// Extra class for the mobile nav drawer's panel.

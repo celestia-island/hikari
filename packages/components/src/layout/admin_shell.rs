@@ -420,6 +420,17 @@ mod tests {
         assert!(drawer.contains("hk-drawer-panel"), "{drawer}");
         assert!(drawer.contains("Tools"), "{drawer}");
         assert!(!drawer.contains("<aside"), "{drawer}");
+        // MUT: these pins only catch the contract when the FaceShell source
+        // is mutated (measured 2026-12-06: `headerless:false` + `280px` →
+        // this test FAILED 1/6; restored → 7 passed). Deleting the pins
+        // alone keeps this test green — measured too (M-d: 7 passed) —
+        // because face_shell's own test always catches the source
+        // inversion; the three assert the composition carries the
+        // 2026-12-06 contract (320px single-source width, headerless row,
+        // the forwarded nav_title as the accessible name).
+        assert!(drawer.contains("width:320px"), "{drawer}");
+        assert!(!drawer.contains("hk-drawer-header"), "{drawer}");
+        assert!(drawer.contains("aria-label=\"Tools\""), "{drawer}");
     }
 
     #[test]

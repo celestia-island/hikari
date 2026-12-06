@@ -121,8 +121,8 @@ pub use crate::feedback::{
     AlertProps, BlockingToastCardProps, BlockingToastProps, ConfirmDialogProps, DrawerProps,
     GlowProps, LoadingVeilProps, MessageBoxProps, ModalAction, ModalActionVariant, ModalProps,
     PersistentToastGroupProps, PersistentToastProps, PhaseTransitionProps, PopoverProps,
-    ProgressBarProps, ProgressRingProps, SpinnerProps, ToastItemViewProps, ToastProps,
-    TooltipProps, TouchHintBarProps,
+    ProgressBarOverspendTone, ProgressBarProps, ProgressRingProps, SpinnerProps,
+    ToastItemViewProps, ToastProps, TooltipProps, TouchHintBarProps,
 };
 // Layout component Props
 pub use crate::layout::{

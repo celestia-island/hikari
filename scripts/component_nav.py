@@ -231,6 +231,14 @@ def _check_title(reg: Registry, page: Page) -> None:
         reg.error("`title` is missing", page.path)
     elif any(ch in page.fm.title for ch in "[]{}"):
         reg.error(f"title `{page.fm.title}` contains `[ ] {{ }}`, which the engine's SUMMARY parser cannot read", page.path)
+    elif page.locale != "en" and "(legacy)" in page.fm.title:
+        # MUT:title-legacy-marker — a non-English title carrying the literal
+        # English `(legacy)` marker means the prefix strip consumed the
+        # locale's own translated marker (fr logo-legacy/menu-legacy went
+        # out as `title: (ancien)` and markdown-editor-legacy shipped a
+        # half-English title before this check existed). The translated
+        # marker (`(ancien)` / `（旧）` / `(قديم)` / …) is the correct form.
+        reg.error(f"title `{page.fm.title}` keeps the literal `(legacy)` marker — use this locale's translated marker instead", page.path)
 
 
 def build_registry(root: Path, site: Site | None = None, *, check_icons: bool = True, names: bool = True) -> Registry:

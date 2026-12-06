@@ -1,5 +1,5 @@
 ---
-title: Éditeur Markdown (legacy)
+title: Éditeur Markdown (ancien)
 icon: file-pen-line
 component:
   layer: layer3

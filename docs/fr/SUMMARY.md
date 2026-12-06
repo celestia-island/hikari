@@ -306,7 +306,7 @@
 - [Moteur de rendu Markdown](./components/markdown-renderer.md)
 - [Diagramme Mermaid](./components/mermaid-diagram.md)
 - [Éditeur de texte enrichi](./components/rich-text-editor.md)
-- [Éditeur Markdown (legacy)](./components/markdown-editor-legacy.md)
+- [Éditeur Markdown (ancien)](./components/markdown-editor-legacy.md)
 
 ## Fenêtres et bureau {icon=app-window}
 - [Texte d'angle](./components/corner-text.md)

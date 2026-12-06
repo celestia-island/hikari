@@ -472,6 +472,29 @@ ja = "開発ツール"
             self.assertIn("icon: rectangle-horizontal\ncomponent:", text)
         self.assertEqual(self.check()[0], 0)
 
+    def test_a_non_english_title_keeps_no_literal_legacy_marker(self) -> None:
+        # MUT:title-legacy-marker — the prefix strip consumed fr's translated
+        # legacy marker twice (logo-legacy went out as `title: (ancien)`);
+        # this check pins the guard that catches the whole defect family.
+        self.add("en", "button", page("Button", "rectangle-horizontal", "layer1", 20, "buttons"))
+        self.add("zh-Hans", "button", page("按钮（旧）", "rectangle-horizontal", "layer1", 20, "buttons"))
+        self.add("ja", "button", page("ボタン（旧）", "rectangle-horizontal", "layer1", 20, "buttons"))
+        # Sync the SUMMARYs first, then plant the DEFECT in a self-consistent
+        # form (frontmatter + SUMMARY both carry the literal marker) — the
+        # stale-section error must not preempt the per-page title check, or
+        # the whole defect family ships gate-green (the fr escape, twice).
+        self.assertEqual(self.generate(), 0)
+        button = self.root / "docs/zh-Hans/components/button.md"
+        button.write_text(button.read_text().replace("按钮（旧）", "按钮 (legacy)"))
+        summary = self.root / "docs/zh-Hans/SUMMARY.md"
+        summary.write_text(summary.read_text().replace("[按钮（旧）]", "[按钮 (legacy)]"))
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("docs/zh-Hans/components/button.md", out)
+        self.assertIn("literal `(legacy)` marker", out)
+        # ja carries the correct `（旧）` form — it must not be flagged.
+        self.assertNotIn("docs/ja/components/button.md", out)
+
     def test_a_stray_markdown_file_under_components_is_refused(self) -> None:
         self.add("en", "notes", "---\ntitle: Notes\n---\n# Just notes\n")
         code, out = self.check()

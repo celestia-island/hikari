@@ -196,6 +196,7 @@ export default () => (
 | `closable` | `Boolean` | `true` | — |
 | `overlay` | `Boolean` | `true` | — |
 | `size` | `String` | `"320px"` | — |
+| `headerless` | `Boolean` | `false` | — |
 | `padding` | `String as PropType<HkPad>` | `undefined` | — |
 | `panelClass` | `String` | `undefined` | — |
 | `backGuard` | `Boolean` | `true` | — |
@@ -220,6 +221,7 @@ export default () => (
 | `overlay` | `bool` | `true` | Render the dim overlay (Vue default true). |
 | `mask_closable` | `bool` | `true` | Let an overlay click dismiss the drawer (needs `closable` too; see the header note — Vue derives this from `closable`, the default keeps Vue's behaviour). |
 | `size` | `String` | `"320px".to_string()` | Docked-axis length: `width` on the vertical sides, `height` on the horizontal ones (Vue's `size`, default `"320px"`). |
+| `headerless` | `bool` | `false` | Suppress the visible header ROW — no title span, no ✕ — even when `title` is set (Vue's `headerless`). |
 | `padding` | `Option<HkPad>` | `None` | Body container-padding override (`--hk-pad`; see `utils::pad`). |
 | `panel_class` | `String` | `""` | Extra classes for the panel (Vue: `panelClass`). |
 | `header` | `Option<Element>` | `None` | Header slot content; replaces the title span when provided. |

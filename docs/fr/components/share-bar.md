@@ -1,5 +1,5 @@
 ---
-title: ShareBar Barre de partage
+title: Barre de partage
 icon: chart-gantt
 component:
   layer: layer1

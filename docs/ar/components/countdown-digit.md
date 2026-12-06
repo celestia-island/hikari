@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit رقم عدّ تنازلي
+title: رقم عدّ تنازلي
 icon: timer
 component:
   layer: layer1

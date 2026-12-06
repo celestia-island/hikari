@@ -1,8 +1,9 @@
 ---
-title: MediaVisualizer Visualizador de medios
+title: Visualizador de medios
 icon: audio-waveform
 component:
   layer: layer3
+  group: media-viewer
   order: 623
   vue: HkMediaVisualizer
   rust: MediaVisualizer

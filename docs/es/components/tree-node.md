@@ -1,5 +1,5 @@
 ---
-title: TreeNode (heredado)
+title: Nodo de árbol (heredado)
 icon: folder-tree
 component:
   layer: layer2

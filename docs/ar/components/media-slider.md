@@ -1,8 +1,9 @@
 ---
-title: MediaSlider منزلق الوسائط
+title: منزلق الوسائط
 icon: audio-lines
 component:
   layer: layer3
+  group: media-viewer
   order: 622
   vue: HkMediaSlider
   rust: MediaSlider

@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil Velo de carga
+title: Velo de carga
 icon: loader-pinwheel
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: FilterBar Barra de filtros
+title: Barra de filtros
 icon: list-filter
 component:
   layer: layer2

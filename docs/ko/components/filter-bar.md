@@ -1,5 +1,5 @@
 ---
-title: FilterBar 필터 모음
+title: 필터 모음
 icon: list-filter
 component:
   layer: layer2

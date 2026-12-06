@@ -1,5 +1,5 @@
 ---
-title: NavSidebar 导航侧栏
+title: 导航侧栏
 icon: panel-left
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: CornerBadge Insignia de esquina
+title: Insignia de esquina
 icon: badge-plus
 component:
   layer: layer1

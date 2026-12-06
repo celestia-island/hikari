@@ -1,5 +1,5 @@
 ---
-title: Spinner مؤشر الانشغال
+title: مؤشر الانشغال
 icon: loader
 component:
   layer: layer1

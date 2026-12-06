@@ -1,8 +1,9 @@
 ---
-title: CalendarHeatmap Календарная тепловая карта
+title: Календарная тепловая карта
 icon: calendar-range
 component:
   layer: layer3
+  group: canvas-visualization
   order: 290
   vue: HkCalendarHeatmap
   rust: CalendarHeatmap

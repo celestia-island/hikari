@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) Вкладки (устаревшие)
+title: Вкладки (устаревшие)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

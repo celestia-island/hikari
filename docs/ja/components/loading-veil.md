@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil ローディングベール
+title: ローディングベール
 icon: loader-pinwheel
 component:
   layer: layer1

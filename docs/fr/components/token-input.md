@@ -1,5 +1,5 @@
 ---
-title: TokenInput Champ de jetons
+title: Champ de jetons
 icon: circuit-board
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: ScrollPin 스크롤 핀
+title: 스크롤 핀
 icon: pin
 component:
   layer: layer2

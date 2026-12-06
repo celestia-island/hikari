@@ -1,5 +1,5 @@
 ---
-title: Masonry 瀑布式排列
+title: 瀑布式排列
 icon: brick-wall
 component:
   layer: layer2

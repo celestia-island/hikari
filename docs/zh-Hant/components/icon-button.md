@@ -1,5 +1,5 @@
 ---
-title: IconButton 圖示按鈕
+title: 圖示按鈕
 icon: mouse-pointer
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Localized Input حقل مُعرَّب
+title: حقل مُعرَّب
 icon: case-upper
 component:
   layer: layer2

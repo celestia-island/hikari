@@ -1,5 +1,5 @@
 ---
-title: AdaptiveDialog Адаптивный диалог
+title: Адаптивный диалог
 icon: panel-top-close
 component:
   layer: layer2

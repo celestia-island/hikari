@@ -1,8 +1,9 @@
 ---
-title: Minimap3D Трёхмерная мини-карта
+title: Трёхмерная мини-карта
 icon: map-pinned
 component:
   layer: layer3
+  group: canvas-visualization
   order: 661
   parent: board-3d
   vue: HkMinimap3D

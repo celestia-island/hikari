@@ -1,8 +1,9 @@
 ---
-title: GaugeRing Anillo de medidor
+title: Anillo de medidor
 icon: circle-gauge
 component:
   layer: layer3
+  group: canvas-visualization
   order: 300
   vue: HkGaugeRing
   rust: GaugeRing

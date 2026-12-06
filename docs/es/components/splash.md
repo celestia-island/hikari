@@ -1,8 +1,9 @@
 ---
-title: Splash Pantalla de presentación
+title: Pantalla de presentación
 icon: rocket
 component:
   layer: layer3
+  group: onboarding-system
   order: 380
   vue: HkSplash
   rust: Splash

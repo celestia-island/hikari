@@ -1,8 +1,9 @@
 ---
-title: MermaidDiagram Mermaid 図
+title: Mermaid 図
 icon: chart-spline
 component:
   layer: layer3
+  group: docs-code
   order: 642
   parent: markdown-editor
   vue: HkMermaidDiagram

@@ -1,5 +1,5 @@
 ---
-title: Divider ディバイダー
+title: ディバイダー
 icon: separator-horizontal
 component:
   layer: layer2

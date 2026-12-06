@@ -1,5 +1,5 @@
 ---
-title: Masonry Mosaïque
+title: Mosaïque
 icon: brick-wall
 component:
   layer: layer2

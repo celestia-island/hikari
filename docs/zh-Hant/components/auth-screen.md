@@ -1,8 +1,9 @@
 ---
-title: AuthScreen 認證畫面
+title: 認證畫面
 icon: monitor
 component:
   layer: layer3
+  group: auth-identity
   order: 20
   vue: HkAuthScreen
 ---
@@ -90,7 +91,7 @@ flex 模型有兩個後果：
 - `100dvh`（不是 `100vh`）讓行動端瀏覽器外觀不會裁掉頁腳，所以當網址列收合時，外殼會跟著視覺視窗區。
 
 ```hikari tsx
-import { HkAuthCard, HkAuthScreen, HkButton } from "@celestia-island/hikari";
+import { HkAuthCard, HkAuthScreen, HkButton, HkInput } from "@celestia-island/hikari";
 
 export default () => (
   <div style={{ height: "420px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
@@ -104,8 +105,7 @@ export default () => (
             v-slots={{ footer: () => <a href="#register">Need an account?</a> }}
           >
             <div style={{ display: "grid", gap: "12px" }}>
-              <label for="email">Email</label>
-              <input id="email" type="email" placeholder="you@example.com" />
+              <HkInput label="Email" type="email" placeholder="you@example.com" />
               <HkButton variant="primary" block>Continue</HkButton>
             </div>
           </HkAuthCard>

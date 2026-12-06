@@ -1,8 +1,9 @@
 ---
-title: ActionBar Barre d'actions
+title: Barre d'actions
 icon: bolt
 component:
   layer: layer3
+  group: page-scaffold
   order: 430
   vue: HkActionBar
   rust: ActionBar

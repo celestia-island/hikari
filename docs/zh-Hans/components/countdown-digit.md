@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit 倒计时位
+title: 倒计时位
 icon: timer
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: ScrollProgressDock 滚动进度停靠
+title: 滚动进度停靠
 icon: gauge
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: FilterTrigger Disparador de filtros
+title: Disparador de filtros
 icon: funnel
 component:
   layer: layer2

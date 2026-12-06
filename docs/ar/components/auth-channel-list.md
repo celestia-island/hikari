@@ -1,8 +1,9 @@
 ---
-title: AuthChannelList قائمة قنوات المصادقة
+title: قائمة قنوات المصادقة
 icon: rows-2
 component:
   layer: layer3
+  group: auth-identity
   order: 603
   vue: HkAuthChannelList
   parent: login-flow

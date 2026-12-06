@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail Хвост бесконечного списка
+title: Хвост бесконечного списка
 icon: infinity
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: Treemap 矩形樹圖
+title: 矩形樹圖
 icon: layout-dashboard
 component:
   layer: layer3
+  group: canvas-visualization
   order: 490
   vue: HkTreemap
   rust: Treemap

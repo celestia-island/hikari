@@ -1,5 +1,5 @@
 ---
-title: Selection 選択
+title: 選択
 icon: check-check
 component:
   layer: layer2

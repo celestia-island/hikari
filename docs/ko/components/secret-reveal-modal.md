@@ -1,5 +1,5 @@
 ---
-title: SecretRevealModal 비밀 값 표시 모달
+title: 비밀 값 표시 모달
 icon: eye-off
 component:
   layer: layer2

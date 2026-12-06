@@ -1,8 +1,9 @@
 ---
-title: ColorSchemeEditor 配色方案编辑器
+title: 配色方案编辑器
 icon: paintbrush
 component:
   layer: layer3
+  group: window-desktop
   order: 653
   parent: theme-toggle
   vue: HkColorSchemeEditor

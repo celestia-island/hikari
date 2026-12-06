@@ -1,8 +1,9 @@
 ---
-title: BarChart مخطط أعمدة
+title: مخطط أعمدة
 icon: chart-bar
 component:
   layer: layer3
+  group: canvas-visualization
   order: 260
   vue: HkBarChart
   rust: BarChart

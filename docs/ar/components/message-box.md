@@ -1,5 +1,5 @@
 ---
-title: MessageBox صندوق الرسائل
+title: صندوق الرسائل
 icon: message-square-warning
 component:
   layer: layer2

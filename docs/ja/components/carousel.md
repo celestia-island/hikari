@@ -1,8 +1,9 @@
 ---
-title: Carousel (legacy) カルーセル
+title: カルーセル（旧）
 icon: gallery-horizontal
 component:
   layer: layer3
+  group: canvas-visualization
   order: 250
   rust: Carousel
 ---

@@ -1,5 +1,5 @@
 ---
-title: StatusRow صف الحالة
+title: صف الحالة
 icon: badge-check
 component:
   layer: layer1

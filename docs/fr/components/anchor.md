@@ -1,5 +1,5 @@
 ---
-title: Anchor Ancrage
+title: Ancrage
 icon: anchor
 component:
   layer: layer2

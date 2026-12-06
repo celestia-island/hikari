@@ -1,8 +1,9 @@
 ---
-title: Board 畫板
+title: 畫板
 icon: share-2
 component:
   layer: layer3
+  group: canvas-visualization
   order: 200
   vue: HkBoard
   rust: Board

@@ -1,5 +1,5 @@
 ---
-title: PopupSelect Всплывающий выбор
+title: Всплывающий выбор
 icon: square-chevron-down
 component:
   layer: layer2

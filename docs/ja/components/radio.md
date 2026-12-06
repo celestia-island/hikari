@@ -1,5 +1,5 @@
 ---
-title: Radio ラジオ
+title: ラジオ
 icon: circle-dot
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: ErrorLanding Карточка ошибки
+title: Карточка ошибки
 icon: octagon-x
 component:
   layer: layer3
+  group: status-feedback
   order: 90
   vue: HkErrorLanding
   rust: ErrorLanding

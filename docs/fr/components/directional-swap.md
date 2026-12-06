@@ -1,5 +1,5 @@
 ---
-title: DirectionalSwap Bascule directionnelle
+title: Bascule directionnelle
 icon: arrow-right-left
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow Resplandor de borde
+title: Resplandor de borde
 icon: zap
 component:
   layer: layer2

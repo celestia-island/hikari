@@ -1,5 +1,5 @@
 ---
-title: PhoneInput Поле телефона
+title: Поле телефона
 icon: phone
 component:
   layer: layer1

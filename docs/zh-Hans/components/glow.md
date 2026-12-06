@@ -1,5 +1,5 @@
 ---
-title: Glow 光晕
+title: 光晕
 icon: sun-dim
 component:
   layer: layer2

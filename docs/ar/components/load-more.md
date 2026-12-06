@@ -1,5 +1,5 @@
 ---
-title: LoadMore تحميل المزيد
+title: تحميل المزيد
 icon: chevrons-down
 component:
   layer: layer2

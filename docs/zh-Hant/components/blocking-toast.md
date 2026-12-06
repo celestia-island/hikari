@@ -1,5 +1,5 @@
 ---
-title: BlockingToast 阻塞提示
+title: 阻塞提示
 icon: octagon-alert
 component:
   layer: layer2

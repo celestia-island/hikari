@@ -1,5 +1,5 @@
 ---
-title: PhoneInput 电话输入框
+title: 电话输入框
 icon: phone
 component:
   layer: layer1

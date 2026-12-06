@@ -1,5 +1,5 @@
 ---
-title: DraggableList Lista arrastrable
+title: Lista arrastrable
 icon: grip
 component:
   layer: layer2

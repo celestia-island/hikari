@@ -1,5 +1,5 @@
 ---
-title: Sidebar شريط جانبي
+title: شريط جانبي
 icon: panel-left-open
 component:
   layer: layer2

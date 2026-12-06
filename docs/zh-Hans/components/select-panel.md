@@ -1,5 +1,5 @@
 ---
-title: SelectPanel 下拉面板
+title: 下拉面板
 icon: panel-bottom-open
 component:
   layer: layer2

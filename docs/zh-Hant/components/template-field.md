@@ -1,5 +1,5 @@
 ---
-title: TemplateField 模板欄位
+title: 模板欄位
 icon: braces
 component:
   layer: layer1

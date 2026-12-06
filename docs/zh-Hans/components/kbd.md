@@ -1,5 +1,5 @@
 ---
-title: Kbd 键盘按键
+title: 键盘按键
 icon: keyboard
 component:
   layer: layer1

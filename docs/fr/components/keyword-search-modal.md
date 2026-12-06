@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal Dialogue de recherche par mot-clé
+title: Dialogue de recherche par mot-clé
 icon: file-search
 component:
   layer: layer2

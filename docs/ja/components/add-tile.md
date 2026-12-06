@@ -1,5 +1,5 @@
 ---
-title: AddTile 追加タイル
+title: 追加タイル
 icon: square-dashed
 component:
   layer: layer1

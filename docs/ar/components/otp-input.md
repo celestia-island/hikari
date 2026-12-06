@@ -1,5 +1,5 @@
 ---
-title: OtpInput حقل رمز تحقّق
+title: حقل رمز تحقّق
 icon: asterisk
 component:
   layer: layer1

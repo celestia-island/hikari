@@ -1,5 +1,5 @@
 ---
-title: Tag Etiqueta
+title: Etiqueta
 icon: tag
 component:
   layer: layer1

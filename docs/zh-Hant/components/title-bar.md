@@ -1,8 +1,9 @@
 ---
-title: TitleBar 標題列
+title: 標題列
 icon: panel-top
 component:
   layer: layer3
+  group: window-desktop
   order: 440
   vue: HkTitleBar
   rust: TitleBar

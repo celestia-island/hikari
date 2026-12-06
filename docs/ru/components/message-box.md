@@ -1,5 +1,5 @@
 ---
-title: MessageBox Окно сообщения
+title: Окно сообщения
 icon: message-square-warning
 component:
   layer: layer2

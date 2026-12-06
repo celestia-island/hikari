@@ -1,5 +1,5 @@
 ---
-title: Masonry Mampostería
+title: Mampostería
 icon: brick-wall
 component:
   layer: layer2

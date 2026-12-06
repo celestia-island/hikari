@@ -1,5 +1,5 @@
 ---
-title: InputWrapper غلاف الإدخال
+title: غلاف الإدخال
 icon: text-wrap
 component:
   layer: layer1

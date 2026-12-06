@@ -1,5 +1,5 @@
 ---
-title: AuthSsoButton Кнопка единого входа
+title: Кнопка единого входа
 icon: key-round
 component:
   layer: layer1

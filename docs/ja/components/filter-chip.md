@@ -1,5 +1,5 @@
 ---
-title: FilterChip フィルターチップ
+title: フィルターチップ
 icon: funnel-plus
 component:
   layer: layer2

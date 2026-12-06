@@ -1,5 +1,5 @@
 ---
-title: PasswordSurface Superficie de contraseña
+title: Superficie de contraseña
 icon: lock-keyhole
 component:
   layer: layer1

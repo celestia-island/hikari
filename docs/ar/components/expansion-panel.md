@@ -1,5 +1,5 @@
 ---
-title: ExpansionPanel لوحة تمدّد
+title: لوحة تمدّد
 icon: chevrons-down-up
 component:
   layer: layer2

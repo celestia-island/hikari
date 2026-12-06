@@ -1,5 +1,5 @@
 ---
-title: CornerBadge コーナーバッジ
+title: コーナーバッジ
 icon: badge-plus
 component:
   layer: layer1

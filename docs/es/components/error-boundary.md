@@ -1,8 +1,9 @@
 ---
-title: ErrorBoundary Frontera de errores
+title: Frontera de errores
 icon: shield-alert
 component:
   layer: layer3
+  group: status-feedback
   order: 80
   vue: HkErrorBoundary
   rust: ErrorBoundary

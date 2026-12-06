@@ -1,8 +1,9 @@
 ---
-title: Canvas (legacy) Lienzo (heredado)
+title: Lienzo (heredado)
 icon: brush
 component:
   layer: layer3
+  group: canvas-visualization
   order: 240
   rust: Canvas
 ---

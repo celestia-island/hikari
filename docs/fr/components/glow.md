@@ -1,5 +1,5 @@
 ---
-title: Glow Lueur
+title: Lueur
 icon: sun-dim
 component:
   layer: layer2

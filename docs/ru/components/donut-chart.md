@@ -1,8 +1,9 @@
 ---
-title: DonutChart Кольцевая диаграмма
+title: Кольцевая диаграмма
 icon: chart-pie
 component:
   layer: layer3
+  group: canvas-visualization
   order: 270
   vue: HkDonutChart
   rust: DonutChart

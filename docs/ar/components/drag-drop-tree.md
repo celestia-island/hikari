@@ -1,5 +1,5 @@
 ---
-title: DragDropTree شجرة السحب والإفلات (قديم)
+title: شجرة السحب والإفلات (قديم)
 icon: arrow-up-down
 component:
   layer: layer2

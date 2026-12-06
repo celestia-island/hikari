@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb مسار التنقّل
+title: مسار التنقّل
 icon: route
 component:
   layer: layer2

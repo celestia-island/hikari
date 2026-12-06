@@ -1,5 +1,5 @@
 ---
-title: Tabs Вкладки
+title: Вкладки
 icon: panel-top
 component:
   layer: layer2

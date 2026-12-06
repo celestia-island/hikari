@@ -1,5 +1,5 @@
 ---
-title: Slider Deslizador
+title: Deslizador
 icon: sliders-horizontal
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Background 배경
+title: 배경
 icon: paintbrush-vertical
 component:
   layer: layer2

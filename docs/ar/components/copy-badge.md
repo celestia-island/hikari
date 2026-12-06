@@ -1,5 +1,5 @@
 ---
-title: CopyBadge شعار نسخ
+title: شعار نسخ
 icon: copy
 component:
   layer: layer1

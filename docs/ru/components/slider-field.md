@@ -1,5 +1,5 @@
 ---
-title: Slider Field Поле ползунка
+title: Поле ползунка
 icon: move-horizontal
 component:
   layer: layer2

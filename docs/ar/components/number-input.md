@@ -1,5 +1,5 @@
 ---
-title: NumberInput حقل رقمي
+title: حقل رقمي
 icon: hash
 component:
   layer: layer1

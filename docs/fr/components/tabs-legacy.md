@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) Onglets (ancien)
+title: Onglets (ancien)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

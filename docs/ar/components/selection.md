@@ -1,5 +1,5 @@
 ---
-title: Selection اختيار
+title: اختيار
 icon: check-check
 component:
   layer: layer2

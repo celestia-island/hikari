@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal 协议对话框
+title: 协议对话框
 icon: scroll-text
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: AboutBody Cuerpo de «Acerca de»
+title: Cuerpo de «Acerca de»
 icon: notebook-text
 component:
   layer: layer3
+  group: onboarding-system
   order: 671
   parent: about-modal
   vue: HkAboutBody

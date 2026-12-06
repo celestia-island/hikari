@@ -1,5 +1,5 @@
 ---
-title: TemplateField 템플릿 필드
+title: 템플릿 필드
 icon: braces
 component:
   layer: layer1

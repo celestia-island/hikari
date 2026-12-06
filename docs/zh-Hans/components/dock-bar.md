@@ -1,5 +1,5 @@
 ---
-title: DockBar 停靠栏
+title: 停靠栏
 icon: dock
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SupplementInset 按钮补充插槽
+title: 按钮补充插槽
 icon: list-indent-increase
 component:
   layer: layer1

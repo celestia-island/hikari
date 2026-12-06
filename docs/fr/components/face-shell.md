@@ -1,8 +1,9 @@
 ---
-title: FaceShell Coquille de face
+title: Coquille de face
 icon: panels-top-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 701
   parent: admin-shell
   vue: HkFaceShell

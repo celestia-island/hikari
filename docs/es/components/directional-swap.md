@@ -1,5 +1,5 @@
 ---
-title: DirectionalSwap Intercambio direccional
+title: Intercambio direccional
 icon: arrow-right-left
 component:
   layer: layer2

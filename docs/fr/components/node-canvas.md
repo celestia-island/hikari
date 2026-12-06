@@ -1,8 +1,9 @@
 ---
-title: NodeCanvas Canevas de nœuds
+title: Canevas de nœuds
 icon: waypoints
 component:
   layer: layer3
+  group: canvas-visualization
   order: 220
   vue: HkNodeCanvas
   rust: NodeCanvas

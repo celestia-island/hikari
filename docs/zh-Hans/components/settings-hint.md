@@ -1,8 +1,9 @@
 ---
-title: SettingsHint 设置提示
+title: 设置提示
 icon: lightbulb
 component:
   layer: layer3
+  group: onboarding-system
   order: 684
   parent: settings-dialog
   vue: HkSettingsHint
@@ -68,19 +69,13 @@ rsx! { div { {hint()} } }
 把提示放在控件*前面*是另一种陈述——它成为这个块的引导句而不是字段的脚注。两者都有效；无效的是一种必需行为只在提示里被陈述，因为低饱和文本容易被跳过。
 
 ```hikari tsx
-import { HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
+import { HkInput, HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
 
 export default () => (
   <HkSettingsSub title="Proxy">
-    <label>
-      Proxy host
-      <input value="proxy.internal.example" />
-    </label>
+    <HkInput label="Proxy host" modelValue="proxy.internal.example" />
     <HkSettingsHint>Leave blank to use the system proxy.</HkSettingsHint>
-    <label>
-      Bypass list
-      <input value="localhost, 127.0.0.1" />
-    </label>
+    <HkInput label="Bypass list" modelValue="localhost, 127.0.0.1" />
     <HkSettingsHint>Comma-separated hosts; wildcards are not supported.</HkSettingsHint>
   </HkSettingsSub>
 );
@@ -101,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Proxy host")),
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Bypass list")),
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -112,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-这一对坐在同一段有标题的段落里，每条提示正对着自己的标签下方——阅读顺序才是重点。Rust 卡片把标签写成文本节点，因为镜像从元素与文本组合内容，不是从表单控件 prop。
+这一对坐在同一段有标题的段落里，每条提示正对着自己的标签下方——阅读顺序才是重点。Rust 卡片把标签交给 `Input` 的 `label` prop——与 TSX 形态用的是同一个字段组件。
 
 ## 文本、调性与镜像的差异
 

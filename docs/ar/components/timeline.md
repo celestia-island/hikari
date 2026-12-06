@@ -1,5 +1,5 @@
 ---
-title: Timeline خط زمني
+title: خط زمني
 icon: milestone
 component:
   layer: layer2

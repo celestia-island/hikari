@@ -1,5 +1,5 @@
 ---
-title: Sidebar Боковая панель
+title: Боковая панель
 icon: panel-left-open
 component:
   layer: layer2

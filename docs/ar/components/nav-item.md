@@ -1,5 +1,5 @@
 ---
-title: NavItem صف تنقّل
+title: صف تنقّل
 icon: square-chevron-right
 component:
   layer: layer2

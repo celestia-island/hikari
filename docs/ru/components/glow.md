@@ -1,5 +1,5 @@
 ---
-title: Glow Свечение
+title: Свечение
 icon: sun-dim
 component:
   layer: layer2

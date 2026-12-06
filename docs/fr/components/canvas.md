@@ -1,8 +1,9 @@
 ---
-title: Canvas (legacy) Canevas
+title: Canevas (ancien)
 icon: brush
 component:
   layer: layer3
+  group: canvas-visualization
   order: 240
   rust: Canvas
 ---

@@ -1,8 +1,9 @@
 ---
-title: AboutModal 關於對話框
+title: 關於對話框
 icon: info
 component:
   layer: layer3
+  group: onboarding-system
   order: 670
   vue: HkAboutModal
   rust: AboutModal

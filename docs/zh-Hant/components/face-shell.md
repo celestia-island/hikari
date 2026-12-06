@@ -1,8 +1,9 @@
 ---
-title: FaceShell 面部外殼
+title: 面部外殼
 icon: panels-top-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 701
   parent: admin-shell
   vue: HkFaceShell

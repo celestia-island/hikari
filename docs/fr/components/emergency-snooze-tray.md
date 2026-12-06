@@ -1,8 +1,9 @@
 ---
-title: EmergencySnoozeTray Bandeau de report d'urgence
+title: Bandeau de report d'urgence
 icon: alarm-clock-off
 component:
   layer: layer3
+  group: status-feedback
   order: 130
   vue: HkEmergencySnoozeTray
 ---

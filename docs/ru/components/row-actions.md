@@ -1,5 +1,5 @@
 ---
-title: RowActions Действия строки
+title: Действия строки
 icon: ellipsis
 component:
   layer: layer2

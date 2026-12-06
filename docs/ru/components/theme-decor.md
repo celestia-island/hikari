@@ -1,8 +1,9 @@
 ---
-title: ThemeDecor Декор темы
+title: Декор темы
 icon: shapes
 component:
   layer: layer3
+  group: window-desktop
   order: 360
   vue: HkThemeDecor
   rust: ThemeDecor

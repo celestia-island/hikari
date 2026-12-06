@@ -1,5 +1,5 @@
 ---
-title: Sort ソート
+title: ソート
 icon: arrow-down-wide-narrow
 component:
   layer: layer2

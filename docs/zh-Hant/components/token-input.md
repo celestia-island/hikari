@@ -1,5 +1,5 @@
 ---
-title: TokenInput Token 預算輸入
+title: Token 預算輸入
 icon: circuit-board
 component:
   layer: layer1

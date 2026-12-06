@@ -1,8 +1,9 @@
 ---
-title: SettingsGroup 設定グループ
+title: 設定グループ
 icon: square-library
 component:
   layer: layer3
+  group: onboarding-system
   order: 682
   parent: settings-dialog
   vue: HkSettingsGroup

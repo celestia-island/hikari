@@ -1,8 +1,9 @@
 ---
-title: MfaVerifyCard 多因素驗證卡片
+title: 多因素驗證卡片
 icon: shield-user
 component:
   layer: layer3
+  group: auth-identity
   order: 602
   vue: HkMfaVerifyCard
   rust: MfaVerifyCard

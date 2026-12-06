@@ -1,8 +1,9 @@
 ---
-title: DiffViewer Visionneuse de différences
+title: Visionneuse de différences
 icon: file-diff
 component:
   layer: layer3
+  group: docs-code
   order: 520
   vue: HkDiffViewer
   rust: DiffViewer

@@ -1,5 +1,5 @@
 ---
-title: Badge Бейдж
+title: Бейдж
 icon: badge
 component:
   layer: layer1

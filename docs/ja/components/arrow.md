@@ -1,5 +1,5 @@
 ---
-title: Arrow 矢印
+title: 矢印
 icon: arrow-right
 component:
   layer: layer1

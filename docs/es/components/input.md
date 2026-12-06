@@ -1,5 +1,5 @@
 ---
-title: Input Campo
+title: Campo
 icon: text-cursor-input
 component:
   layer: layer1

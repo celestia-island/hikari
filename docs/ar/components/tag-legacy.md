@@ -1,5 +1,5 @@
 ---
-title: Tag (legacy) وسم (قديم)
+title: وسم (قديم)
 icon: tag
 component:
   layer: layer1

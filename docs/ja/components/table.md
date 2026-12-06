@@ -1,5 +1,5 @@
 ---
-title: Table テーブル
+title: テーブル
 icon: table
 component:
   layer: layer2

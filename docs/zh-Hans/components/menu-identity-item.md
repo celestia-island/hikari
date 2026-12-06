@@ -1,5 +1,5 @@
 ---
-title: MenuIdentityItem 菜单身份项
+title: 菜单身份项
 icon: id-card
 component:
   layer: layer2

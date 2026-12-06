@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail ذيل لانهائي
+title: ذيل لانهائي
 icon: infinity
 component:
   layer: layer2

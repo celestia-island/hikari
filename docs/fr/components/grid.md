@@ -1,5 +1,5 @@
 ---
-title: Grid Grille
+title: Grille
 icon: grid-3x3
 component:
   layer: layer2

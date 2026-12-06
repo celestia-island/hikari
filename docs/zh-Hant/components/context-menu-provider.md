@@ -1,5 +1,5 @@
 ---
-title: ContextMenuProvider 右鍵選單宿主
+title: 右鍵選單宿主
 icon: square-dashed-mouse-pointer
 component:
   layer: layer2

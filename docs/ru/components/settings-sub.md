@@ -1,8 +1,9 @@
 ---
-title: SettingsSub Подраздел настроек
+title: Подраздел настроек
 icon: folder-dot
 component:
   layer: layer3
+  group: onboarding-system
   order: 683
   parent: settings-dialog
   vue: HkSettingsSub

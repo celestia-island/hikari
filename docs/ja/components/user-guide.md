@@ -1,8 +1,9 @@
 ---
-title: UserGuide (legacy) ユーザーガイド（旧）
+title: ユーザーガイド（旧）
 icon: graduation-cap
 component:
   layer: layer3
+  group: onboarding-system
   order: 350
   rust: UserGuide
 ---

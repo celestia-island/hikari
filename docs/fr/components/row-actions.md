@@ -1,5 +1,5 @@
 ---
-title: RowActions Actions de ligne
+title: Actions de ligne
 icon: ellipsis
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: TrendChart 추세 차트
+title: 추세 차트
 icon: chart-line
 component:
   layer: layer3
+  group: canvas-visualization
   order: 280
   vue: HkTrendChart
   rust: TrendChart

@@ -1,5 +1,5 @@
 ---
-title: Typography 排版
+title: 排版
 icon: case-sensitive
 component:
   layer: layer1

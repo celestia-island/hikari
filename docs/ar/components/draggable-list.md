@@ -1,5 +1,5 @@
 ---
-title: DraggableList قائمة قابلة للسحب
+title: قائمة قابلة للسحب
 icon: grip
 component:
   layer: layer2

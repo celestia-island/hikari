@@ -1,5 +1,5 @@
 ---
-title: Sidebar (legacy) Боковая панель (устаревшая)
+title: Боковая панель (устаревшая)
 icon: panel-left-dashed
 component:
   layer: layer2

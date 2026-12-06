@@ -1,5 +1,5 @@
 ---
-title: Menu (legacy) メニュー（旧）
+title: メニュー（旧）
 icon: square-menu
 component:
   layer: layer2

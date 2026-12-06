@@ -1,8 +1,9 @@
 ---
-title: Board3D 三维画板
+title: 三维画板
 icon: boxes
 component:
   layer: layer3
+  group: canvas-visualization
   order: 660
   vue: HkBoard3D
   rust: Board3D

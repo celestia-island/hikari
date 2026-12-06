@@ -1,5 +1,5 @@
 ---
-title: Waterfall ウォーターフォール
+title: ウォーターフォール
 icon: gallery-vertical
 component:
   layer: layer2

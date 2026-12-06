@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee Bandeau substitut défilant
+title: Bandeau substitut défilant
 icon: type-outline
 component:
   layer: layer1

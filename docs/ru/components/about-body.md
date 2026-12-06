@@ -1,8 +1,9 @@
 ---
-title: AboutBody Содержимое «О программе»
+title: Содержимое «О программе»
 icon: notebook-text
 component:
   layer: layer3
+  group: onboarding-system
   order: 671
   parent: about-modal
   vue: HkAboutBody

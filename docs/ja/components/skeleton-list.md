@@ -1,5 +1,5 @@
 ---
-title: SkeletonList スケルトンリスト
+title: スケルトンリスト
 icon: list-start
 component:
   layer: layer1

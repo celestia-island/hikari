@@ -1,5 +1,5 @@
 ---
-title: Menu (legacy) قائمة (قديمة)
+title: قائمة (قديمة)
 icon: square-menu
 component:
   layer: layer2

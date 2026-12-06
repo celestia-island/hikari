@@ -1,5 +1,5 @@
 ---
-title: ExpansionPanel Panneau dépliant
+title: Panneau dépliant
 icon: chevrons-down-up
 component:
   layer: layer2

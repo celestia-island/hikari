@@ -1,8 +1,9 @@
 ---
-title: ZoomControls (legacy) 줌 컨트롤 (레거시)
+title: 줌 컨트롤 (레거시)
 icon: maximize-2
 component:
   layer: layer3
+  group: media-viewer
   order: 190
   rust: ZoomControls
 ---

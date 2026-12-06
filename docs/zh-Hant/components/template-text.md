@@ -1,5 +1,5 @@
 ---
-title: TemplateText 模板文字
+title: 模板文字
 icon: file-braces
 component:
   layer: layer1

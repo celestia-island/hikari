@@ -1,5 +1,5 @@
 ---
-title: Menu (legacy) 메뉴 (레거시)
+title: 메뉴 (레거시)
 icon: square-menu
 component:
   layer: layer2

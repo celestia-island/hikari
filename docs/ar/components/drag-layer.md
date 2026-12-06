@@ -1,5 +1,5 @@
 ---
-title: DragLayer طبقة السحب (قديم)
+title: طبقة السحب (قديم)
 icon: move
 component:
   layer: layer2

@@ -3,6 +3,7 @@ title: EmergencySnoozeTray
 icon: alarm-clock-off
 component:
   layer: layer3
+  group: status-feedback
   order: 130
   vue: HkEmergencySnoozeTray
 ---

@@ -1,5 +1,5 @@
 ---
-title: Tree 树形
+title: 树形
 icon: list-tree
 component:
   layer: layer2

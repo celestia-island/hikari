@@ -1,5 +1,5 @@
 ---
-title: TemplateText نص قالب
+title: نص قالب
 icon: file-braces
 component:
   layer: layer1

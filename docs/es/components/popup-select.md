@@ -1,5 +1,5 @@
 ---
-title: PopupSelect Selector emergente
+title: Selector emergente
 icon: square-chevron-down
 component:
   layer: layer2

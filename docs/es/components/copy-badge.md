@@ -1,5 +1,5 @@
 ---
-title: CopyBadge Insignia de copia
+title: Insignia de copia
 icon: copy
 component:
   layer: layer1

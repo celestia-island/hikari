@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs 적응형 탭
+title: 적응형 탭
 icon: unfold-vertical
 component:
   layer: layer2

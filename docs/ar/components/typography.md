@@ -1,5 +1,5 @@
 ---
-title: Typography طباعة
+title: طباعة
 icon: case-sensitive
 component:
   layer: layer1

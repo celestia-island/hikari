@@ -1,5 +1,5 @@
 ---
-title: MenuSection 菜单分组
+title: 菜单分组
 icon: list-collapse
 component:
   layer: layer2

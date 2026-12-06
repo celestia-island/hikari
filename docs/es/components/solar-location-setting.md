@@ -1,8 +1,9 @@
 ---
-title: SolarLocationSetting Ajuste de ubicación solar
+title: Ajuste de ubicación solar
 icon: sun
 component:
   layer: layer3
+  group: window-desktop
   order: 654
   parent: theme-toggle
   vue: HkSolarLocationSetting

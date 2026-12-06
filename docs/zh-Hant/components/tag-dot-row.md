@@ -1,5 +1,5 @@
 ---
-title: TagDotRow 標籤點列
+title: 標籤點列
 icon: rainbow
 component:
   layer: layer1

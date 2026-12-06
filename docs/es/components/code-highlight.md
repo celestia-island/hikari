@@ -1,8 +1,9 @@
 ---
-title: CodeHighlight Resaltado de código
+title: Resaltado de código
 icon: code
 component:
   layer: layer3
+  group: docs-code
   order: 530
   rust: CodeHighlight
 ---

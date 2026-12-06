@@ -1,5 +1,5 @@
 ---
-title: Tooltip Infobulle
+title: Infobulle
 icon: message-square-text
 component:
   layer: layer2

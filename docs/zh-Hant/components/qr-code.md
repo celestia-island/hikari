@@ -1,5 +1,5 @@
 ---
-title: QrCode 二維碼
+title: 二維碼
 icon: qr-code
 component:
   layer: layer1

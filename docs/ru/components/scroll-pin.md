@@ -1,5 +1,5 @@
 ---
-title: ScrollPin Закреплённый элемент прокрутки
+title: Закреплённый элемент прокрутки
 icon: pin
 component:
   layer: layer2

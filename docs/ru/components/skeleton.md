@@ -1,5 +1,5 @@
 ---
-title: Skeleton Скелетон
+title: Скелетон
 icon: bone
 component:
   layer: layer1

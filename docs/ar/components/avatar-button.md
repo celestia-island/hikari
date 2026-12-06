@@ -1,5 +1,5 @@
 ---
-title: AvatarButton زر الصورة الرمزية
+title: زر الصورة الرمزية
 icon: circle-user
 component:
   layer: layer1

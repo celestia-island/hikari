@@ -1,8 +1,9 @@
 ---
-title: SignInCard 登录卡片
+title: 登录卡片
 icon: user
 component:
   layer: layer3
+  group: auth-identity
   order: 601
   vue: HkSignInCard
   rust: SignInCard

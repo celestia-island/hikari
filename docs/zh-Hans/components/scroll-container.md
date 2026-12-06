@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer 滚动容器
+title: 滚动容器
 icon: scroll
 component:
   layer: layer2

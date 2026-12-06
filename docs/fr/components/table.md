@@ -1,5 +1,5 @@
 ---
-title: Table Tableau
+title: Tableau
 icon: table
 component:
   layer: layer2

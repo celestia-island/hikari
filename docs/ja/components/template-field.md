@@ -1,5 +1,5 @@
 ---
-title: TemplateField テンプレートフィールド
+title: テンプレートフィールド
 icon: braces
 component:
   layer: layer1

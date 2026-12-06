@@ -1,5 +1,5 @@
 ---
-title: VirtualTree (legacy) 仮想ツリー（旧）
+title: 仮想ツリー（旧）
 icon: align-vertical-space-around
 component:
   layer: layer2

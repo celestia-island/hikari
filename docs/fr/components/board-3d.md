@@ -1,8 +1,9 @@
 ---
-title: Board3D Tableau 3D
+title: Tableau 3D
 icon: boxes
 component:
   layer: layer3
+  group: canvas-visualization
   order: 660
   vue: HkBoard3D
   rust: Board3D

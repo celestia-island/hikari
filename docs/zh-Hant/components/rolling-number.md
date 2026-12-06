@@ -1,5 +1,5 @@
 ---
-title: RollingNumber 滾動數字
+title: 滾動數字
 icon: binary
 component:
   layer: layer1

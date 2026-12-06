@@ -1,8 +1,9 @@
 ---
-title: StatusBar Barra de estado
+title: Barra de estado
 icon: activity
 component:
   layer: layer3
+  group: page-scaffold
   order: 703
   parent: admin-shell
   vue: HkStatusBar

@@ -1,8 +1,9 @@
 ---
-title: CookieConsent 쿠키 동의
+title: 쿠키 동의
 icon: cookie
 component:
   layer: layer3
+  group: onboarding-system
   order: 70
   vue: HkCookieConsent
   rust: CookieConsent

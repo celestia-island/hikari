@@ -1,5 +1,5 @@
 ---
-title: Layout Disposición
+title: Disposición
 icon: layout-template
 component:
   layer: layer2

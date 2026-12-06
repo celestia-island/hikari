@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton Кнопка отправки авторизации
+title: Кнопка отправки авторизации
 icon: circle-arrow-right
 component:
   layer: layer1

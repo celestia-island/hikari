@@ -1,5 +1,5 @@
 ---
-title: SliderField 滑桿欄位
+title: 滑桿欄位
 icon: move-horizontal
 component:
   layer: layer2

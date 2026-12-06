@@ -1,5 +1,5 @@
 ---
-title: Switch مفتاح
+title: مفتاح
 icon: toggle-right
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: AuthSsoButton 单点登录按钮
+title: 单点登录按钮
 icon: key-round
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: TemplateText Texte de gabarit
+title: Texte de gabarit
 icon: file-braces
 component:
   layer: layer1

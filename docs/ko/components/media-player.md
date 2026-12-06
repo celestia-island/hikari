@@ -1,8 +1,9 @@
 ---
-title: MediaPlayer 미디어 플레이어
+title: 미디어 플레이어
 icon: play
 component:
   layer: layer3
+  group: media-viewer
   order: 620
   vue: HkMediaPlayer
   rust: MediaPlayer

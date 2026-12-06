@@ -1,8 +1,9 @@
 ---
-title: LoginFlow 登入流程
+title: 登入流程
 icon: log-in
 component:
   layer: layer3
+  group: auth-identity
   order: 600
   vue: HkLoginFlow
 ---

@@ -1,5 +1,5 @@
 ---
-title: ShareBar Barra de proporción
+title: Barra de proporción
 icon: chart-gantt
 component:
   layer: layer1

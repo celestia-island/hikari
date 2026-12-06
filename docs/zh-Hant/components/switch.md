@@ -1,5 +1,5 @@
 ---
-title: Switch 開關
+title: 開關
 icon: toggle-right
 component:
   layer: layer1

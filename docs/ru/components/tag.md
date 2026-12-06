@@ -1,5 +1,5 @@
 ---
-title: Tag Тег
+title: Тег
 icon: tag
 component:
   layer: layer1

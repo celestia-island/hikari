@@ -1,5 +1,5 @@
 ---
-title: TagDotRow Ряд точек-меток
+title: Ряд точек-меток
 icon: rainbow
 component:
   layer: layer1

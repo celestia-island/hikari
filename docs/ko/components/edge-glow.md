@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow 가장자리 글로우
+title: 가장자리 글로우
 icon: zap
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: DebugFloat 디버그 플로팅 창
+title: 디버그 플로팅 창
 icon: wrench
 component:
   layer: layer3
+  group: window-desktop
   order: 470
   vue: HkDebugFloat
 ---

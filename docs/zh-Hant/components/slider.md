@@ -1,5 +1,5 @@
 ---
-title: Slider 滑桿
+title: 滑桿
 icon: sliders-horizontal
 component:
   layer: layer1

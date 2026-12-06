@@ -1,5 +1,5 @@
 ---
-title: FilterTrigger 筛选触发器
+title: 筛选触发器
 icon: funnel
 component:
   layer: layer2

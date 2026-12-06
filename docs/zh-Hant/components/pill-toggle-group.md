@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup 藥丸切換組
+title: 藥丸切換組
 icon: pill
 component:
   layer: layer1

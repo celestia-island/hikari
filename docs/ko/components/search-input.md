@@ -1,5 +1,5 @@
 ---
-title: SearchInput 검색 입력 필드
+title: 검색 입력 필드
 icon: search
 component:
   layer: layer1

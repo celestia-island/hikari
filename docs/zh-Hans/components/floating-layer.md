@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer 浮动层
+title: 浮动层
 icon: picture-in-picture
 component:
   layer: layer2

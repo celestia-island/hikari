@@ -1,5 +1,5 @@
 ---
-title: Quote اقتباس
+title: اقتباس
 icon: quote
 component:
   layer: layer1

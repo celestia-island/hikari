@@ -1,5 +1,5 @@
 ---
-title: Select Sélecteur
+title: Sélecteur
 icon: square-chevron-down
 component:
   layer: layer1

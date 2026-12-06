@@ -1,5 +1,5 @@
 ---
-title: Sidebar (legacy) サイドバー（旧）
+title: サイドバー（旧）
 icon: panel-left-dashed
 component:
   layer: layer2

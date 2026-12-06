@@ -1,5 +1,5 @@
 ---
-title: ConfirmDialog Диалог подтверждения
+title: Диалог подтверждения
 icon: circle-question-mark
 component:
   layer: layer2

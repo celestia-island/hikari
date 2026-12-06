@@ -1,8 +1,9 @@
 ---
-title: DonutChart ドーナツグラフ
+title: ドーナツグラフ
 icon: chart-pie
 component:
   layer: layer3
+  group: canvas-visualization
   order: 270
   vue: HkDonutChart
   rust: DonutChart

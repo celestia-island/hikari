@@ -1,5 +1,5 @@
 ---
-title: CornerBadge شعار ركني
+title: شعار ركني
 icon: badge-plus
 component:
   layer: layer1

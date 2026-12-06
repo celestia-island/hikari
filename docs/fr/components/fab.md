@@ -1,5 +1,5 @@
 ---
-title: Fab Bouton d'action flottant
+title: Bouton d'action flottant
 icon: plus
 component:
   layer: layer1

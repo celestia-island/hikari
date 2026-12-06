@@ -1,5 +1,5 @@
 ---
-title: AutoComplete 自动补全
+title: 自动补全
 icon: whole-word
 component:
   layer: layer1

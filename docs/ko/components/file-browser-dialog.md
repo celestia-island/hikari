@@ -1,5 +1,5 @@
 ---
-title: File Browser Dialog 파일 탐색 대화 상자
+title: 파일 탐색 대화 상자
 icon: folder-search
 component:
   layer: layer2

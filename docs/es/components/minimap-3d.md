@@ -1,8 +1,9 @@
 ---
-title: Minimap3D Minimapa 3D
+title: Minimapa 3D
 icon: map-pinned
 component:
   layer: layer3
+  group: canvas-visualization
   order: 661
   parent: board-3d
   vue: HkMinimap3D

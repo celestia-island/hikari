@@ -1,5 +1,5 @@
 ---
-title: MessageBox Boîte de message
+title: Boîte de message
 icon: message-square-warning
 component:
   layer: layer2

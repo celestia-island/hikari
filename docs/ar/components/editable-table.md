@@ -1,5 +1,5 @@
 ---
-title: EditableTable جدول قابل للتحرير
+title: جدول قابل للتحرير
 icon: table-properties
 component:
   layer: layer2

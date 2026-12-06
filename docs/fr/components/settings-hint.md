@@ -1,8 +1,9 @@
 ---
-title: SettingsHint Indication de réglage
+title: Indication de réglage
 icon: lightbulb
 component:
   layer: layer3
+  group: onboarding-system
   order: 684
   parent: settings-dialog
   vue: HkSettingsHint
@@ -68,19 +69,13 @@ Une indication appartient immédiatement après le contrôle qu'elle explique, d
 Placer l'indication *avant* le contrôle est une autre affirmation — elle devient une phrase d'introduction pour le bloc plutôt qu'une note de bas de page pour le champ. Les deux sont valables ; ce qui ne l'est pas, c'est que l'indication devienne le seul endroit où un comportement obligatoire est énoncé, parce qu'un texte atténué se saute facilement.
 
 ```hikari tsx
-import { HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
+import { HkInput, HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
 
 export default () => (
   <HkSettingsSub title="Proxy">
-    <label>
-      Proxy host
-      <input value="proxy.internal.example" />
-    </label>
+    <HkInput label="Proxy host" modelValue="proxy.internal.example" />
     <HkSettingsHint>Leave blank to use the system proxy.</HkSettingsHint>
-    <label>
-      Bypass list
-      <input value="localhost, 127.0.0.1" />
-    </label>
+    <HkInput label="Bypass list" modelValue="localhost, 127.0.0.1" />
     <HkSettingsHint>Comma-separated hosts; wildcards are not supported.</HkSettingsHint>
   </HkSettingsSub>
 );
@@ -101,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Proxy host")),
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Bypass list")),
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -112,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-La paire repose dans une suite titrée, chaque indication directement sous son propre libellé — l'ordre de lecture est tout l'intérêt. La carte Rust épelle les libellés comme nœuds de texte parce que le miroir compose le contenu à partir d'éléments et de texte, pas de props de widget de formulaire.
+La paire repose dans une suite titrée, chaque indication directement sous son propre libellé — l'ordre de lecture est tout l'intérêt. La carte Rust fait passer les libellés par la prop `label` de `Input`, le même composant de champ que la forme TSX emploie.
 
 ## Texte, teinte et écarts du miroir
 

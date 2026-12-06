@@ -1,8 +1,9 @@
 ---
-title: UsageFlow Flujo de uso
+title: Flujo de uso
 icon: chart-network
 component:
   layer: layer3
+  group: canvas-visualization
   order: 310
   vue: HkUsageFlow
 ---

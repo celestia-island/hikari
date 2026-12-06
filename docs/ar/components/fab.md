@@ -1,5 +1,5 @@
 ---
-title: Fab زر عائم
+title: زر عائم
 icon: plus
 component:
   layer: layer1

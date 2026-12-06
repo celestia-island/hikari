@@ -1,5 +1,5 @@
 ---
-title: Radio Opción exclusiva
+title: Opción exclusiva
 icon: circle-dot
 component:
   layer: layer1

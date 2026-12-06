@@ -1,5 +1,5 @@
 ---
-title: PhaseTransition انتقال الأطوار
+title: انتقال الأطوار
 icon: iteration-ccw
 component:
   layer: layer2

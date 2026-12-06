@@ -1,5 +1,5 @@
 ---
-title: TokenInput حقل الرموز
+title: حقل الرموز
 icon: circuit-board
 component:
   layer: layer1

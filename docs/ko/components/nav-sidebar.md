@@ -1,5 +1,5 @@
 ---
-title: NavSidebar 내비게이션 사이드바
+title: 내비게이션 사이드바
 icon: panel-left
 component:
   layer: layer2

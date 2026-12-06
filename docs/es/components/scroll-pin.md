@@ -1,5 +1,5 @@
 ---
-title: ScrollPin Fijación de desplazamiento
+title: Fijación de desplazamiento
 icon: pin
 component:
   layer: layer2

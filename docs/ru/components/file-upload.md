@@ -1,5 +1,5 @@
 ---
-title: File Upload (legacy) Загрузка файлов (устаревший)
+title: Загрузка файлов (устаревший)
 icon: upload
 component:
   layer: layer2

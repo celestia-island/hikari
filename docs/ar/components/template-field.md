@@ -1,5 +1,5 @@
 ---
-title: TemplateField حقل القالب
+title: حقل القالب
 icon: braces
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Icon アイコン
+title: アイコン
 icon: sparkle
 component:
   layer: layer1

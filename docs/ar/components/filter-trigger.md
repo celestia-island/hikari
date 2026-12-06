@@ -1,5 +1,5 @@
 ---
-title: FilterTrigger مشغّل التصفية
+title: مشغّل التصفية
 icon: funnel
 component:
   layer: layer2

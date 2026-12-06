@@ -1,5 +1,5 @@
 ---
-title: NumberInput Campo numérico
+title: Campo numérico
 icon: hash
 component:
   layer: layer1

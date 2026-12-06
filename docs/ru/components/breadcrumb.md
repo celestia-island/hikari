@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb Хлебные крошки
+title: Хлебные крошки
 icon: route
 component:
   layer: layer2

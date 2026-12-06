@@ -1,5 +1,5 @@
 ---
-title: Sidebar (legacy) 사이드바 (레거시)
+title: 사이드바 (레거시)
 icon: panel-left-dashed
 component:
   layer: layer2

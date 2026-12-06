@@ -1,8 +1,9 @@
 ---
-title: MarkdownRenderer Markdown 渲染器
+title: Markdown 渲染器
 icon: file-text
 component:
   layer: layer3
+  group: docs-code
   order: 641
   parent: markdown-editor
   vue: HkMarkdownRenderer

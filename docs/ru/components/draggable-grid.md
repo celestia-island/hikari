@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid Перетаскиваемая сетка
+title: Перетаскиваемая сетка
 icon: grid-3x2
 component:
   layer: layer2

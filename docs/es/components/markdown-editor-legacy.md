@@ -1,8 +1,9 @@
 ---
-title: MarkdownEditor (legacy) Editor de markdown (heredado)
+title: Editor de markdown (heredado)
 icon: file-pen-line
 component:
   layer: layer3
+  group: docs-code
   order: 644
   parent: markdown-editor
   rust: MarkdownEditor

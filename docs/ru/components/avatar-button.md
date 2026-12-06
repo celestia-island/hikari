@@ -1,5 +1,5 @@
 ---
-title: AvatarButton Кнопка аватара
+title: Кнопка аватара
 icon: circle-user
 component:
   layer: layer1

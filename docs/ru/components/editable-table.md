@@ -1,5 +1,5 @@
 ---
-title: Editable Table Редактируемая таблица
+title: Редактируемая таблица
 icon: table-properties
 component:
   layer: layer2

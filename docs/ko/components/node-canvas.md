@@ -1,8 +1,9 @@
 ---
-title: NodeCanvas 노드 캔버스
+title: 노드 캔버스
 icon: waypoints
 component:
   layer: layer3
+  group: canvas-visualization
   order: 220
   vue: HkNodeCanvas
   rust: NodeCanvas

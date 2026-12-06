@@ -1,8 +1,9 @@
 ---
-title: DebugFloat 调试浮窗
+title: 调试浮窗
 icon: wrench
 component:
   layer: layer3
+  group: window-desktop
   order: 470
   vue: HkDebugFloat
 ---

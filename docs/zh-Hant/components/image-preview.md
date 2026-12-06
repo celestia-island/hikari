@@ -1,5 +1,5 @@
 ---
-title: ImagePreview 圖片預覽
+title: 圖片預覽
 icon: images
 component:
   layer: layer2

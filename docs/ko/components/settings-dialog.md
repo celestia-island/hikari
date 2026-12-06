@@ -1,8 +1,9 @@
 ---
-title: SettingsDialog 설정 대화 상자
+title: 설정 대화 상자
 icon: settings
 component:
   layer: layer3
+  group: onboarding-system
   order: 680
   vue: HkSettingsDialog
   rust: SettingsDialog

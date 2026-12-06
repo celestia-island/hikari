@@ -1,5 +1,5 @@
 ---
-title: Spinner 加载指示
+title: 加载指示
 icon: loader
 component:
   layer: layer1

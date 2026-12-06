@@ -1,8 +1,9 @@
 ---
-title: CookieConsent موافقة ملفات تعريف الارتباط
+title: موافقة ملفات تعريف الارتباط
 icon: cookie
 component:
   layer: layer3
+  group: onboarding-system
   order: 70
   vue: HkCookieConsent
   rust: CookieConsent

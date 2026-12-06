@@ -1,5 +1,5 @@
 ---
-title: Glow Resplandor
+title: Resplandor
 icon: sun-dim
 component:
   layer: layer2

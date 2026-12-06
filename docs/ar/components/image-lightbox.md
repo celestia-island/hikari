@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox عارض الصور بملء الشاشة
+title: عارض الصور بملء الشاشة
 icon: expand
 component:
   layer: layer2

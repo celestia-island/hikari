@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer حاوية تمرير
+title: حاوية تمرير
 icon: scroll
 component:
   layer: layer2

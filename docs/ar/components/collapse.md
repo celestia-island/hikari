@@ -1,5 +1,5 @@
 ---
-title: Collapse طيّ (قديم)
+title: طيّ (قديم)
 icon: fold-vertical
 component:
   layer: layer2

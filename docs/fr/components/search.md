@@ -1,5 +1,5 @@
 ---
-title: Search Recherche
+title: Recherche
 icon: text-search
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: NodeCanvas Lienzo de nodos
+title: Lienzo de nodos
 icon: waypoints
 component:
   layer: layer3
+  group: canvas-visualization
   order: 220
   vue: HkNodeCanvas
   rust: NodeCanvas

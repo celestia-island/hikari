@@ -1,5 +1,5 @@
 ---
-title: ExpansionPanel エクスパンションパネル
+title: エクスパンションパネル
 icon: chevrons-down-up
 component:
   layer: layer2

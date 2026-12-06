@@ -1,8 +1,9 @@
 ---
-title: ConnectionStatus 连接状态
+title: 连接状态
 icon: plug
 component:
   layer: layer3
+  group: status-feedback
   order: 480
   vue: HkConnectionStatus
   rust: ConnectionStatus

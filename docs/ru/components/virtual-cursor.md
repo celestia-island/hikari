@@ -1,8 +1,9 @@
 ---
-title: VirtualCursor Виртуальный курсор
+title: Виртуальный курсор
 icon: mouse-pointer-2
 component:
   layer: layer3
+  group: window-desktop
   order: 150
   vue: HkVirtualCursor
 ---

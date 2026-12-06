@@ -3,6 +3,7 @@ title: RangeRibbon
 icon: waves
 component:
   layer: layer3
+  group: canvas-visualization
   order: 320
   vue: HkRangeRibbon
 ---

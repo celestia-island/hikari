@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid Cuadrícula arrastrable
+title: Cuadrícula arrastrable
 icon: grid-3x2
 component:
   layer: layer2

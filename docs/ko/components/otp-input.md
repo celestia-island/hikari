@@ -1,5 +1,5 @@
 ---
-title: OtpInput OTP 입력
+title: OTP 입력
 icon: asterisk
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Checkbox Флажок
+title: Флажок
 icon: square-check-big
 component:
   layer: layer1

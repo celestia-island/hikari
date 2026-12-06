@@ -1,5 +1,5 @@
 ---
-title: Logo 标志（旧件）
+title: 标志（旧件）
 icon: gem
 component:
   layer: layer1

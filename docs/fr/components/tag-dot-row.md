@@ -1,5 +1,5 @@
 ---
-title: TagDotRow Ligne d'étiquettes à points
+title: Ligne d'étiquettes à points
 icon: rainbow
 component:
   layer: layer1

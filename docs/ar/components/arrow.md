@@ -1,5 +1,5 @@
 ---
-title: Arrow سهم
+title: سهم
 icon: arrow-right
 component:
   layer: layer1

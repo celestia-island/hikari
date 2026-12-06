@@ -1,8 +1,9 @@
 ---
-title: ZoomControls أدوات التكبير (قديم)
+title: أدوات التكبير (قديم)
 icon: maximize-2
 component:
   layer: layer3
+  group: media-viewer
   order: 190
   rust: ZoomControls
 ---

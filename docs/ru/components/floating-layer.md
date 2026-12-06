@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer Плавающий слой
+title: Плавающий слой
 icon: picture-in-picture
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Tree 트리
+title: 트리
 icon: list-tree
 component:
   layer: layer2

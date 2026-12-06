@@ -1,5 +1,5 @@
 ---
-title: Badge 배지
+title: 배지
 icon: badge
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: FilterBar شريط تصفية
+title: شريط تصفية
 icon: list-filter
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: ImageViewer イメージビューアー
+title: イメージビューアー
 icon: scan-eye
 component:
   layer: layer3
+  group: media-viewer
   order: 630
   vue: HkImageViewer
   rust: ImageViewer

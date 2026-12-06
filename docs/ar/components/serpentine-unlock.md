@@ -1,8 +1,9 @@
 ---
-title: SerpentineUnlock فتح متعرّج
+title: فتح متعرّج
 icon: spline
 component:
   layer: layer3
+  group: status-feedback
   order: 612
   vue: HkSerpentineUnlock
   parent: delete-gate-window

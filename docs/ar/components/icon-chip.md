@@ -1,5 +1,5 @@
 ---
-title: IconChip حبّة أيقونة
+title: حبّة أيقونة
 icon: square-round-corner
 component:
   layer: layer1

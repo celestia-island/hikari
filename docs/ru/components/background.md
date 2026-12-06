@@ -1,5 +1,5 @@
 ---
-title: Background Фон
+title: Фон
 icon: paintbrush-vertical
 component:
   layer: layer2

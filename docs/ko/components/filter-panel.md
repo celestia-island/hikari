@@ -1,5 +1,5 @@
 ---
-title: FilterPanel 필터 패널
+title: 필터 패널
 icon: sliders-vertical
 component:
   layer: layer2

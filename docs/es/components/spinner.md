@@ -1,5 +1,5 @@
 ---
-title: Spinner Indicador de carga
+title: Indicador de carga
 icon: loader
 component:
   layer: layer1

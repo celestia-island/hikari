@@ -1,5 +1,5 @@
 ---
-title: BlockingToast Блокирующий тост
+title: Блокирующий тост
 icon: octagon-alert
 component:
   layer: layer2

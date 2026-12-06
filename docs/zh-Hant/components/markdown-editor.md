@@ -1,8 +1,9 @@
 ---
-title: MarkdownEditor Markdown 編輯器
+title: Markdown 編輯器
 icon: file-pen
 component:
   layer: layer3
+  group: docs-code
   order: 640
   vue: HkMarkdownEditor
   rust: MarkdownEditor

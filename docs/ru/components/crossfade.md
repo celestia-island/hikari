@@ -1,5 +1,5 @@
 ---
-title: Crossfade Кроссфейд
+title: Кроссфейд
 icon: blend
 component:
   layer: layer2

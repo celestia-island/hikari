@@ -1,5 +1,5 @@
 ---
-title: Slider Curseur
+title: Curseur
 icon: sliders-horizontal
 component:
   layer: layer1

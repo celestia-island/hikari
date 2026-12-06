@@ -1,5 +1,5 @@
 ---
-title: WindowedItem Élément en fenêtre
+title: Élément en fenêtre
 icon: frame
 component:
   layer: layer2

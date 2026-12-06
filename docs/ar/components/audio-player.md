@@ -1,8 +1,9 @@
 ---
-title: AudioPlayer مشغّل صوت (قديم)
+title: مشغّل صوت (قديم)
 icon: music
 component:
   layer: layer3
+  group: media-viewer
   order: 160
   rust: AudioPlayer
 ---

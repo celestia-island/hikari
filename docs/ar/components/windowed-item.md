@@ -1,5 +1,5 @@
 ---
-title: WindowedItem عنصر النافذة
+title: عنصر النافذة
 icon: frame
 component:
   layer: layer2

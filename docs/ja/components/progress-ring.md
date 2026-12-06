@@ -1,5 +1,5 @@
 ---
-title: ProgressRing プログレスリング
+title: プログレスリング
 icon: circle-dot-dashed
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: Carousel (legacy) 캐러셀 (레거시)
+title: 캐러셀 (레거시)
 icon: gallery-horizontal
 component:
   layer: layer3
+  group: canvas-visualization
   order: 250
   rust: Carousel
 ---

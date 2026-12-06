@@ -1,5 +1,5 @@
 ---
-title: TransitionContainer Contenedor de transición
+title: Contenedor de transición
 icon: replace
 component:
   layer: layer2

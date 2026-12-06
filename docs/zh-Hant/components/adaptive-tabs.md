@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs 自適應標籤組
+title: 自適應標籤組
 icon: unfold-vertical
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: PersistentToastGroup Groupe de notifications persistantes
+title: Groupe de notifications persistantes
 icon: messages-square
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: WindowedItem 視窗化項目
+title: 視窗化項目
 icon: frame
 component:
   layer: layer2

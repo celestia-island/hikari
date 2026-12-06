@@ -1,5 +1,5 @@
 ---
-title: StatusRow 状态行
+title: 状态行
 icon: badge-check
 component:
   layer: layer1

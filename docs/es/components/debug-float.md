@@ -1,8 +1,9 @@
 ---
-title: DebugFloat Flotante de depuración
+title: Flotante de depuración
 icon: wrench
 component:
   layer: layer3
+  group: window-desktop
   order: 470
   vue: HkDebugFloat
 ---

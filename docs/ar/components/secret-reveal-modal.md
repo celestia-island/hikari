@@ -1,5 +1,5 @@
 ---
-title: SecretRevealModal حوار كشف السر
+title: حوار كشف السر
 icon: eye-off
 component:
   layer: layer2

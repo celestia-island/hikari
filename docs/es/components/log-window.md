@@ -1,8 +1,9 @@
 ---
-title: LogWindow Ventana de registro
+title: Ventana de registro
 icon: logs
 component:
   layer: layer3
+  group: window-desktop
   order: 460
   vue: HkLogWindow
   rust: LogWindow

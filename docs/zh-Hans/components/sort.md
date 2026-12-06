@@ -1,5 +1,5 @@
 ---
-title: Sort 列排序
+title: 列排序
 icon: arrow-down-wide-narrow
 component:
   layer: layer2

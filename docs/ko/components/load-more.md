@@ -1,5 +1,5 @@
 ---
-title: LoadMore 더 보기
+title: 더 보기
 icon: chevrons-down
 component:
   layer: layer2

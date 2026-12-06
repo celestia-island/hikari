@@ -1,5 +1,5 @@
 ---
-title: Stepper Indicador de pasos
+title: Indicador de pasos
 icon: footprints
 component:
   layer: layer2

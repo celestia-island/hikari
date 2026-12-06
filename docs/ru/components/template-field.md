@@ -1,5 +1,5 @@
 ---
-title: TemplateField Поле шаблона
+title: Поле шаблона
 icon: braces
 component:
   layer: layer1

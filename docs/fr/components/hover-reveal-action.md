@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction Action révélée au survol
+title: Action révélée au survol
 icon: eye-closed
 component:
   layer: layer1

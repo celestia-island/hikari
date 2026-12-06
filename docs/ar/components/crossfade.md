@@ -1,5 +1,5 @@
 ---
-title: Crossfade تلاشٍ متقاطع
+title: تلاشٍ متقاطع
 icon: blend
 component:
   layer: layer2

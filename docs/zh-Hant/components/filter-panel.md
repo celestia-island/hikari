@@ -1,5 +1,5 @@
 ---
-title: FilterPanel 篩選面板
+title: 篩選面板
 icon: sliders-vertical
 component:
   layer: layer2

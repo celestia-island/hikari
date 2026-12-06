@@ -1,8 +1,9 @@
 ---
-title: DeleteGateWindow 刪除確認窗
+title: 刪除確認窗
 icon: trash
 component:
   layer: layer3
+  group: status-feedback
   order: 610
   vue: HkDeleteGateWindow
 ---

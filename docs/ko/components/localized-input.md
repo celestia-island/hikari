@@ -1,5 +1,5 @@
 ---
-title: Localized Input 다국어 입력 필드
+title: 다국어 입력 필드
 icon: case-upper
 component:
   layer: layer2

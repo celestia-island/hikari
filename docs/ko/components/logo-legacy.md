@@ -1,5 +1,5 @@
 ---
-title: Logo (legacy) 로고 (레거시)
+title: 로고 (레거시)
 icon: gem
 component:
   layer: layer1

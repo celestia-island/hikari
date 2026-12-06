@@ -1,5 +1,5 @@
 ---
-title: TreeNode 树节点
+title: 树节点
 icon: folder-tree
 component:
   layer: layer2

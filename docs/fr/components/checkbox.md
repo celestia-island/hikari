@@ -1,5 +1,5 @@
 ---
-title: Checkbox Case à cocher
+title: Case à cocher
 icon: square-check-big
 component:
   layer: layer1

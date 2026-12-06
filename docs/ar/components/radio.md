@@ -1,5 +1,5 @@
 ---
-title: Radio دائرة اختيار
+title: دائرة اختيار
 icon: circle-dot
 component:
   layer: layer1

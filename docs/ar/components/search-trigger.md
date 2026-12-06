@@ -1,5 +1,5 @@
 ---
-title: SearchTrigger مشغّل البحث
+title: مشغّل البحث
 icon: search-check
 component:
   layer: layer2

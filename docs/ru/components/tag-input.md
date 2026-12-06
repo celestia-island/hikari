@@ -1,5 +1,5 @@
 ---
-title: TagInput Поле тегов
+title: Поле тегов
 icon: tags
 component:
   layer: layer1

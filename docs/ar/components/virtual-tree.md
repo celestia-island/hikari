@@ -1,5 +1,5 @@
 ---
-title: VirtualTree (legacy) شجرة افتراضية (قديم)
+title: شجرة افتراضية (قديم)
 icon: align-vertical-space-around
 component:
   layer: layer2

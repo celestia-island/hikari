@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid ドラッグ可能グリッド
+title: ドラッグ可能グリッド
 icon: grid-3x2
 component:
   layer: layer2

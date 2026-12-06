@@ -1,5 +1,5 @@
 ---
-title: LocalizedInput 多语言输入框
+title: 多语言输入框
 icon: case-upper
 component:
   layer: layer2

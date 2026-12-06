@@ -1,5 +1,5 @@
 ---
-title: WindowedItem 窗口化列表项
+title: 窗口化列表项
 icon: frame
 component:
   layer: layer2

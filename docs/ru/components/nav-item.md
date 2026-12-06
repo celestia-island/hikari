@@ -1,5 +1,5 @@
 ---
-title: NavItem Навигационная строка
+title: Навигационная строка
 icon: square-chevron-right
 component:
   layer: layer2

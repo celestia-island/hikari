@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow 邊緣光暈
+title: 邊緣光暈
 icon: zap
 component:
   layer: layer2

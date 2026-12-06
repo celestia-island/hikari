@@ -1,8 +1,9 @@
 ---
-title: Minimap خريطة مصغّرة
+title: خريطة مصغّرة
 icon: map
 component:
   layer: layer3
+  group: media-viewer
   order: 632
   vue: HkMinimap
   rust: Minimap

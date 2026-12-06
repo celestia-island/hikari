@@ -1,5 +1,5 @@
 ---
-title: Spinner 載入轉圈
+title: 載入轉圈
 icon: loader
 component:
   layer: layer1

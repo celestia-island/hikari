@@ -1,8 +1,9 @@
 ---
-title: MediaControlBar Barre de commandes média
+title: Barre de commandes média
 icon: skip-forward
 component:
   layer: layer3
+  group: media-viewer
   order: 621
   vue: HkMediaControlBar
   rust: MediaControlBar

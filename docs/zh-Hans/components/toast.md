@@ -1,5 +1,5 @@
 ---
-title: Toast 轻提示
+title: 轻提示
 icon: bell
 component:
   layer: layer2

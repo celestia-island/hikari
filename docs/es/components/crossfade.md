@@ -1,5 +1,5 @@
 ---
-title: Crossfade Fundido cruzado
+title: Fundido cruzado
 icon: blend
 component:
   layer: layer2

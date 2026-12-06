@@ -1,8 +1,9 @@
 ---
-title: CodeHighlight 代碼高亮
+title: 代碼高亮
 icon: code
 component:
   layer: layer3
+  group: docs-code
   order: 530
   rust: CodeHighlight
 ---

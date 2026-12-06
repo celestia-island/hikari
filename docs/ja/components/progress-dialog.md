@@ -1,5 +1,5 @@
 ---
-title: ProgressDialog プログレスダイアログ
+title: プログレスダイアログ
 icon: loader-circle
 component:
   layer: layer2

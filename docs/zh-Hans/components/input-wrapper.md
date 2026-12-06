@@ -1,5 +1,5 @@
 ---
-title: InputWrapper 输入包装器
+title: 输入包装器
 icon: text-wrap
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: CornerBadge Угловой значок
+title: Угловой значок
 icon: badge-plus
 component:
   layer: layer1

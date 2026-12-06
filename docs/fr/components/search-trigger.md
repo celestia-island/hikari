@@ -1,5 +1,5 @@
 ---
-title: SearchTrigger Déclencheur de recherche
+title: Déclencheur de recherche
 icon: search-check
 component:
   layer: layer2

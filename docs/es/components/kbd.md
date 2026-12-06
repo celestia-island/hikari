@@ -1,5 +1,5 @@
 ---
-title: Kbd Tecla
+title: Tecla
 icon: keyboard
 component:
   layer: layer1

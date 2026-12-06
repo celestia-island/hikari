@@ -1,8 +1,9 @@
 ---
-title: TreemapStage Scène de carte proportionnelle
+title: Scène de carte proportionnelle
 icon: scaling
 component:
   layer: layer3
+  group: canvas-visualization
   order: 500
   vue: HkTreemapStage
   rust: TreemapStage

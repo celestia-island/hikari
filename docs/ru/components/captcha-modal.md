@@ -1,8 +1,9 @@
 ---
-title: CaptchaModal Модальное окно капчи
+title: Модальное окно капчи
 icon: shield-check
 component:
   layer: layer3
+  group: auth-identity
   order: 60
   vue: HkCaptchaModal
   rust: CaptchaModal

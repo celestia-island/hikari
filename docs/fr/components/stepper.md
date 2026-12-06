@@ -1,5 +1,5 @@
 ---
-title: Stepper Pas à pas
+title: Pas à pas
 icon: footprints
 component:
   layer: layer2

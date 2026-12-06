@@ -1,5 +1,5 @@
 ---
-title: Label Étiquette
+title: Étiquette
 icon: type-outline
 component:
   layer: layer1

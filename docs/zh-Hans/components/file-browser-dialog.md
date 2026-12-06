@@ -1,5 +1,5 @@
 ---
-title: FileBrowserDialog 文件浏览对话框
+title: 文件浏览对话框
 icon: folder-search
 component:
   layer: layer2

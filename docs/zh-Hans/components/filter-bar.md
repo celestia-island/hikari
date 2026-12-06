@@ -1,5 +1,5 @@
 ---
-title: FilterBar 筛选栏
+title: 筛选栏
 icon: list-filter
 component:
   layer: layer2

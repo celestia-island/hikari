@@ -1,5 +1,5 @@
 ---
-title: CornerBadge 모서리 배지
+title: 모서리 배지
 icon: badge-plus
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: SearchInput Поле поиска
+title: Поле поиска
 icon: search
 component:
   layer: layer1

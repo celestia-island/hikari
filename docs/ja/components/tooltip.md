@@ -1,5 +1,5 @@
 ---
-title: Tooltip ツールチップ
+title: ツールチップ
 icon: message-square-text
 component:
   layer: layer2

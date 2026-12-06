@@ -1,5 +1,5 @@
 ---
-title: PasswordSurface Поверхность пароля
+title: Поверхность пароля
 icon: lock-keyhole
 component:
   layer: layer1

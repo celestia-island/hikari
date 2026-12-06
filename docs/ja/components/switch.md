@@ -1,5 +1,5 @@
 ---
-title: Switch スイッチ
+title: スイッチ
 icon: toggle-right
 component:
   layer: layer1

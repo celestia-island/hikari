@@ -1,5 +1,5 @@
 ---
-title: Badge Pastille
+title: Pastille
 icon: badge
 component:
   layer: layer1

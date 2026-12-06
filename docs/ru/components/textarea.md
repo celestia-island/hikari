@@ -1,5 +1,5 @@
 ---
-title: Textarea Многострочное поле
+title: Многострочное поле
 icon: text-align-start
 component:
   layer: layer1

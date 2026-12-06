@@ -1,5 +1,5 @@
 ---
-title: SectionCard 區段卡片
+title: 區段卡片
 icon: square
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer طبقة عائمة
+title: طبقة عائمة
 icon: picture-in-picture
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: FileBrowserDialog حوار متصفّح الملفات
+title: حوار متصفّح الملفات
 icon: folder-search
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: RollingNumber 롤링 숫자
+title: 롤링 숫자
 icon: binary
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: ProgressBar Полоса прогресса
+title: Полоса прогресса
 icon: arrow-right-to-line
 component:
   layer: layer1

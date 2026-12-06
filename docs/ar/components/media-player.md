@@ -1,8 +1,9 @@
 ---
-title: MediaPlayer مشغّل وسائط
+title: مشغّل وسائط
 icon: play
 component:
   layer: layer3
+  group: media-viewer
   order: 620
   vue: HkMediaPlayer
   rust: MediaPlayer

@@ -1,8 +1,9 @@
 ---
-title: AuthScreen 인증 화면
+title: 인증 화면
 icon: monitor
 component:
   layer: layer3
+  group: auth-identity
   order: 20
   vue: HkAuthScreen
 ---
@@ -90,7 +91,7 @@ export default () => (
 - `100vh`가 아닌 `100dvh`가 모바일 브라우저 크롬이 푸터를 자르지 않게 하므로, 주소 표시줄이 접히면 셸이 시각 뷰포트를 따라갑니다.
 
 ```hikari tsx
-import { HkAuthCard, HkAuthScreen, HkButton } from "@celestia-island/hikari";
+import { HkAuthCard, HkAuthScreen, HkButton, HkInput } from "@celestia-island/hikari";
 
 export default () => (
   <div style={{ height: "420px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
@@ -104,8 +105,7 @@ export default () => (
             v-slots={{ footer: () => <a href="#register">Need an account?</a> }}
           >
             <div style={{ display: "grid", gap: "12px" }}>
-              <label for="email">Email</label>
-              <input id="email" type="email" placeholder="you@example.com" />
+              <HkInput label="Email" type="email" placeholder="you@example.com" />
               <HkButton variant="primary" block>Continue</HkButton>
             </div>
           </HkAuthCard>

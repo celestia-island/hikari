@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb (legacy) パンくずリスト（旧）
+title: パンくずリスト（旧）
 icon: route
 component:
   layer: layer2

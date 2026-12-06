@@ -1,5 +1,5 @@
 ---
-title: ScrollProgressDock Док прогресса прокрутки
+title: Док прогресса прокрутки
 icon: gauge
 component:
   layer: layer2

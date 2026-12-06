@@ -1,5 +1,5 @@
 ---
-title: ScrollProgressDock Acople de progreso de desplazamiento
+title: Acople de progreso de desplazamiento
 icon: gauge
 component:
   layer: layer2

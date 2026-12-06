@@ -1,8 +1,9 @@
 ---
-title: LogWindow Окно журнала
+title: Окно журнала
 icon: logs
 component:
   layer: layer3
+  group: window-desktop
   order: 460
   vue: HkLogWindow
   rust: LogWindow

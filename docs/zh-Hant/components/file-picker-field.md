@@ -1,5 +1,5 @@
 ---
-title: FilePickerField 檔案路徑欄位
+title: 檔案路徑欄位
 icon: folder-open
 component:
   layer: layer2

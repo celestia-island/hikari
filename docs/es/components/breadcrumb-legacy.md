@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb (legacy) Ruta de navegación (heredada)
+title: Ruta de navegación (heredada)
 icon: route
 component:
   layer: layer2

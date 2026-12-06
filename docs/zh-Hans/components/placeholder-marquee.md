@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee 占位跑马灯
+title: 占位跑马灯
 icon: type-outline
 component:
   layer: layer1

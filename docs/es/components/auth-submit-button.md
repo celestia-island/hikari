@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton Botón de envío de autenticación
+title: Botón de envío de autenticación
 icon: circle-arrow-right
 component:
   layer: layer1

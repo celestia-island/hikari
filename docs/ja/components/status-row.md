@@ -1,5 +1,5 @@
 ---
-title: StatusRow ステータス行
+title: ステータス行
 icon: badge-check
 component:
   layer: layer1

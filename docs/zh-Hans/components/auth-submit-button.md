@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton 认证提交按钮
+title: 认证提交按钮
 icon: circle-arrow-right
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: DiffViewer 차이 보기
+title: 차이 보기
 icon: file-diff
 component:
   layer: layer3
+  group: docs-code
   order: 520
   vue: HkDiffViewer
   rust: DiffViewer

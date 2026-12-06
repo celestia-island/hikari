@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb Fil d'Ariane du dialogue
+title: Fil d'Ariane du dialogue
 icon: layers-2
 component:
   layer: layer2

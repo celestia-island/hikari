@@ -1,5 +1,5 @@
 ---
-title: Image Preview Previsualización de imagen
+title: Previsualización de imagen
 icon: images
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: TouchHintBar Barra de sugerencias táctiles
+title: Barra de sugerencias táctiles
 icon: hand
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: PersistentToast 永続トースト
+title: 永続トースト
 icon: bell-ring
 component:
   layer: layer2

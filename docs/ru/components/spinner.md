@@ -1,5 +1,5 @@
 ---
-title: Spinner Спиннер
+title: Спиннер
 icon: loader
 component:
   layer: layer1

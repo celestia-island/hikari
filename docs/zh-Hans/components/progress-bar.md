@@ -1,5 +1,5 @@
 ---
-title: ProgressBar 进度条
+title: 进度条
 icon: arrow-right-to-line
 component:
   layer: layer1

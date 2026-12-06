@@ -1,8 +1,9 @@
 ---
-title: SignInCard Tarjeta de inicio de sesión
+title: Tarjeta de inicio de sesión
 icon: user
 component:
   layer: layer3
+  group: auth-identity
   order: 601
   vue: HkSignInCard
   rust: SignInCard

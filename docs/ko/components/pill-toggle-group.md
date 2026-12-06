@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup 필 토글 그룹
+title: 필 토글 그룹
 icon: pill
 component:
   layer: layer1

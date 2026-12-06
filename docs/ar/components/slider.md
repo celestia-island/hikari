@@ -1,5 +1,5 @@
 ---
-title: Slider منزلق
+title: منزلق
 icon: sliders-horizontal
 component:
   layer: layer1

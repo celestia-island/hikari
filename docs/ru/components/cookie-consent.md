@@ -1,8 +1,9 @@
 ---
-title: CookieConsent Уведомление о cookie
+title: Уведомление о cookie
 icon: cookie
 component:
   layer: layer3
+  group: onboarding-system
   order: 70
   vue: HkCookieConsent
   rust: CookieConsent

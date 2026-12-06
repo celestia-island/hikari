@@ -1,5 +1,5 @@
 ---
-title: Slider Field Champ curseur
+title: Champ curseur
 icon: move-horizontal
 component:
   layer: layer2

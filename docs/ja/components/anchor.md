@@ -1,5 +1,5 @@
 ---
-title: Anchor アンカー
+title: アンカー
 icon: anchor
 component:
   layer: layer2

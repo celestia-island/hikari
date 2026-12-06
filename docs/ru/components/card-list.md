@@ -1,5 +1,5 @@
 ---
-title: Card List Список карточек
+title: Список карточек
 icon: layout-list
 component:
   layer: layer2

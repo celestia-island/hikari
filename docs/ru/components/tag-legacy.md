@@ -1,5 +1,5 @@
 ---
-title: Tag (legacy) Тег (устаревший)
+title: Тег (устаревший)
 icon: tag
 component:
   layer: layer1

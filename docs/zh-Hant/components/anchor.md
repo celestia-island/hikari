@@ -1,5 +1,5 @@
 ---
-title: Anchor 錨點導覽
+title: 錨點導覽
 icon: anchor
 component:
   layer: layer2

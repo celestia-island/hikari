@@ -1,8 +1,9 @@
 ---
-title: ThemeToggle Conmutador de tema
+title: Conmutador de tema
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 650
   vue: HkThemeToggle
   rust: ThemeToggle

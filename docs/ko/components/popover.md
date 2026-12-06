@@ -1,5 +1,5 @@
 ---
-title: Popover 팝오버
+title: 팝오버
 icon: speech
 component:
   layer: layer2

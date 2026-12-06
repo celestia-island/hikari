@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup Grupo de píldoras alternables
+title: Grupo de píldoras alternables
 icon: pill
 component:
   layer: layer1

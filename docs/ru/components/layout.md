@@ -1,5 +1,5 @@
 ---
-title: Layout Макет
+title: Макет
 icon: layout-template
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ScrollProgressDock ميناء تقدّم التمرير
+title: ميناء تقدّم التمرير
 icon: gauge
 component:
   layer: layer2

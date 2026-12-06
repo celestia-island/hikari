@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: celestia-island/lagrange
-          ref: v0.3.47
+          ref: v0.3.48
           path: lagrange
 
       - uses: pnpm/action-setup@v4

@@ -221,14 +221,6 @@
     "defaultMode",
     "engine"
   ],
-  "modal": [
-    "autoFollow",
-    "backGuard",
-    "closeLabel",
-    "draggable",
-    "overscanScreens",
-    "windowed"
-  ],
   "modal-breadcrumb": [
     "appRootId",
     "headerFallbackHeight",

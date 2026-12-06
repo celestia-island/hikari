@@ -3,6 +3,7 @@ title: Guía de usuario (heredada)
 icon: graduation-cap
 component:
   layer: layer3
+  group: onboarding-system
   order: 350
   rust: UserGuide
 ---

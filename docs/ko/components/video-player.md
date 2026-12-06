@@ -3,6 +3,7 @@ title: 비디오 플레이어 (레거시)
 icon: video
 component:
   layer: layer3
+  group: media-viewer
   order: 170
   rust: VideoPlayer
 ---

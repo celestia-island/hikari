@@ -3,6 +3,7 @@ title: Markdown 編輯器（舊件）
 icon: file-pen-line
 component:
   layer: layer3
+  group: docs-code
   order: 644
   parent: markdown-editor
   rust: MarkdownEditor

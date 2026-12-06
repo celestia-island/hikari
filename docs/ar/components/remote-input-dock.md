@@ -3,6 +3,7 @@ title: ميناء الإدخال البعيد
 icon: gamepad-2
 component:
   layer: layer3
+  group: window-desktop
   order: 140
   vue: HkRemoteInputDock
 ---

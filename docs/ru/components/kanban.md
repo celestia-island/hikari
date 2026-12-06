@@ -3,6 +3,7 @@ title: Канбан-доска
 icon: kanban
 component:
   layer: layer3
+  group: canvas-visualization
   order: 230
   vue: HkKanban
   rust: Kanban

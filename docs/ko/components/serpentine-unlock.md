@@ -3,6 +3,7 @@ title: 구불구불 잠금 해제
 icon: spline
 component:
   layer: layer3
+  group: status-feedback
   order: 612
   vue: HkSerpentineUnlock
   parent: delete-gate-window

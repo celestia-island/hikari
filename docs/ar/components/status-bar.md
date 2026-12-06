@@ -3,6 +3,7 @@ title: شريط الحالة
 icon: activity
 component:
   layer: layer3
+  group: page-scaffold
   order: 703
   parent: admin-shell
   vue: HkStatusBar

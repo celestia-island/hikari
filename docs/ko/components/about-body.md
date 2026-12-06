@@ -3,6 +3,7 @@ title: 정보 본문
 icon: notebook-text
 component:
   layer: layer3
+  group: onboarding-system
   order: 671
   parent: about-modal
   vue: HkAboutBody

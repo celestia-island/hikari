@@ -3,6 +3,7 @@ title: 로그 창
 icon: logs
 component:
   layer: layer3
+  group: window-desktop
   order: 460
   vue: HkLogWindow
   rust: LogWindow

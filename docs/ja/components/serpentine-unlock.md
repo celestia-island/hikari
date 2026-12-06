@@ -3,6 +3,7 @@ title: 蛇行アンロック
 icon: spline
 component:
   layer: layer3
+  group: status-feedback
   order: 612
   vue: HkSerpentineUnlock
   parent: delete-gate-window

@@ -3,6 +3,7 @@ title: テーマトグル
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 650
   vue: HkThemeToggle
   rust: ThemeToggle

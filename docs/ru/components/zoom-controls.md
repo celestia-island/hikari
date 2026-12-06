@@ -3,6 +3,7 @@ title: Управление масштабом (устаревший)
 icon: maximize-2
 component:
   layer: layer3
+  group: media-viewer
   order: 190
   rust: ZoomControls
 ---

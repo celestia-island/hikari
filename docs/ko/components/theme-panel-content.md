@@ -3,6 +3,7 @@ title: 테마 패널 콘텐츠
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 651
   parent: theme-toggle
   vue: HkThemePanelContent

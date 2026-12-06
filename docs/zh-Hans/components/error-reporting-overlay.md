@@ -3,6 +3,7 @@ title: 错误上报覆盖层
 icon: bug
 component:
   layer: layer3
+  group: status-feedback
   order: 100
   vue: HkErrorReportingOverlay
 ---

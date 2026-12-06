@@ -3,6 +3,7 @@ title: 마스터-디테일
 icon: columns-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 400
   vue: HkMasterDetail
 ---

@@ -3,6 +3,7 @@ title: 認証画面
 icon: monitor
 component:
   layer: layer3
+  group: auth-identity
   order: 20
   vue: HkAuthScreen
 ---

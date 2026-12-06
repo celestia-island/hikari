@@ -233,25 +233,34 @@
 - [Background](./components/background.md)
 
 # Business Components {icon=briefcase}
+## Authentication & Identity {icon=shield-check}
 - [AuthCard](./components/auth-card.md)
 - [AuthScreen](./components/auth-screen.md)
 - [AuthHandoff](./components/auth-handoff.md)
-- [CornerText](./components/corner-text.md)
 - [CaptchaWidget](./components/captcha-widget.md)
 - [CaptchaModal](./components/captcha-modal.md)
-- [CookieConsent](./components/cookie-consent.md)
+
+## LoginFlow {icon=log-in}
+- [LoginFlow](./components/login-flow.md)
+- [SignInCard](./components/sign-in-card.md)
+- [MfaVerifyCard](./components/mfa-verify-card.md)
+- [AuthChannelList](./components/auth-channel-list.md)
+
+## Status & Feedback {icon=bell-ring}
 - [ErrorBoundary](./components/error-boundary.md)
 - [ErrorLanding](./components/error-landing.md)
 - [ErrorReportingOverlay](./components/error-reporting-overlay.md)
 - [NotificationBell](./components/notification-bell.md)
 - [EmergencyAlert](./components/emergency-alert.md)
 - [EmergencySnoozeTray](./components/emergency-snooze-tray.md)
-- [RemoteInputDock](./components/remote-input-dock.md)
-- [VirtualCursor](./components/virtual-cursor.md)
-- [AudioPlayer (legacy)](./components/audio-player.md)
-- [VideoPlayer (legacy)](./components/video-player.md)
-- [ZoomToolbar](./components/zoom-toolbar.md)
-- [ZoomControls (legacy)](./components/zoom-controls.md)
+- [ConnectionStatus](./components/connection-status.md)
+
+## DeleteGateWindow {icon=trash}
+- [DeleteGateWindow](./components/delete-gate-window.md)
+- [DeleteFact](./components/delete-fact.md)
+- [SerpentineUnlock](./components/serpentine-unlock.md)
+
+## Canvas & Visualization {icon=layout-dashboard}
 - [Board](./components/board.md)
 - [BlankCanvas](./components/blank-canvas.md)
 - [NodeCanvas](./components/node-canvas.md)
@@ -265,38 +274,19 @@
 - [GaugeRing](./components/gauge-ring.md)
 - [UsageFlow](./components/usage-flow.md)
 - [RangeRibbon](./components/range-ribbon.md)
-- [ModelCard](./components/model-card.md)
-- [StepGuide](./components/step-guide.md)
-- [UserGuide (legacy)](./components/user-guide.md)
-- [ThemeDecor](./components/theme-decor.md)
-- [WallpaperBackdrop](./components/wallpaper-backdrop.md)
-- [Splash](./components/splash.md)
-- [AdminTablePage](./components/admin-table-page.md)
-- [MasterDetail](./components/master-detail.md)
-- [PageHeader](./components/page-header.md)
-- [StatCard](./components/stat-card.md)
-- [ActionBar](./components/action-bar.md)
-- [TitleBar](./components/title-bar.md)
-- [WindowControls](./components/window-controls.md)
-- [LogWindow](./components/log-window.md)
-- [DebugFloat](./components/debug-float.md)
-- [ConnectionStatus](./components/connection-status.md)
 - [Treemap](./components/treemap.md)
 - [TreemapStage](./components/treemap-stage.md)
-- [Terminal](./components/terminal.md)
-- [DiffViewer](./components/diff-viewer.md)
-- [CodeHighlight](./components/code-highlight.md)
 
-## LoginFlow {icon=log-in}
-- [LoginFlow](./components/login-flow.md)
-- [SignInCard](./components/sign-in-card.md)
-- [MfaVerifyCard](./components/mfa-verify-card.md)
-- [AuthChannelList](./components/auth-channel-list.md)
+## Board3D {icon=boxes}
+- [Board3D](./components/board-3d.md)
+- [Minimap3D](./components/minimap-3d.md)
+- [StarSystem](./components/star-system.md)
 
-## DeleteGateWindow {icon=trash}
-- [DeleteGateWindow](./components/delete-gate-window.md)
-- [DeleteFact](./components/delete-fact.md)
-- [SerpentineUnlock](./components/serpentine-unlock.md)
+## Media & Viewers {icon=clapperboard}
+- [AudioPlayer (legacy)](./components/audio-player.md)
+- [VideoPlayer (legacy)](./components/video-player.md)
+- [ZoomToolbar](./components/zoom-toolbar.md)
+- [ZoomControls (legacy)](./components/zoom-controls.md)
 
 ## MediaPlayer {icon=play}
 - [MediaPlayer](./components/media-player.md)
@@ -308,12 +298,28 @@
 - [ImageViewer](./components/image-viewer.md)
 - [Minimap](./components/minimap.md)
 
+## Documents & Code {icon=file-code}
+- [Terminal](./components/terminal.md)
+- [DiffViewer](./components/diff-viewer.md)
+- [CodeHighlight](./components/code-highlight.md)
+
 ## MarkdownEditor {icon=file-pen}
 - [MarkdownEditor](./components/markdown-editor.md)
 - [MarkdownRenderer](./components/markdown-renderer.md)
 - [MermaidDiagram](./components/mermaid-diagram.md)
 - [RichTextEditor](./components/rich-text-editor.md)
 - [MarkdownEditor (legacy)](./components/markdown-editor-legacy.md)
+
+## Window & Desktop Chrome {icon=app-window}
+- [CornerText](./components/corner-text.md)
+- [RemoteInputDock](./components/remote-input-dock.md)
+- [VirtualCursor](./components/virtual-cursor.md)
+- [ThemeDecor](./components/theme-decor.md)
+- [WallpaperBackdrop](./components/wallpaper-backdrop.md)
+- [TitleBar](./components/title-bar.md)
+- [WindowControls](./components/window-controls.md)
+- [LogWindow](./components/log-window.md)
+- [DebugFloat](./components/debug-float.md)
 
 ## ThemeToggle {icon=palette}
 - [ThemeToggle](./components/theme-toggle.md)
@@ -323,10 +329,29 @@
 - [SolarLocationSetting](./components/solar-location-setting.md)
 - [SolarLocationEditor](./components/solar-location-editor.md)
 
-## Board3D {icon=boxes}
-- [Board3D](./components/board-3d.md)
-- [Minimap3D](./components/minimap-3d.md)
-- [StarSystem](./components/star-system.md)
+## ScreenIdentifyHost {icon=scan-line}
+- [ScreenIdentifyHost](./components/screen-identify.md)
+- [ScreenIdentifyCard](./components/screen-identify-card.md)
+
+## Page Scaffolds {icon=layout-template}
+- [AdminTablePage](./components/admin-table-page.md)
+- [MasterDetail](./components/master-detail.md)
+- [PageHeader](./components/page-header.md)
+- [StatCard](./components/stat-card.md)
+- [ActionBar](./components/action-bar.md)
+
+## AdminShell {icon=layout-panel-left}
+- [AdminShell](./components/admin-shell.md)
+- [FaceShell](./components/face-shell.md)
+- [AdminHeader](./components/admin-header.md)
+- [StatusBar](./components/status-bar.md)
+
+## Onboarding & System Surfaces {icon=compass}
+- [CookieConsent](./components/cookie-consent.md)
+- [ModelCard](./components/model-card.md)
+- [StepGuide](./components/step-guide.md)
+- [UserGuide (legacy)](./components/user-guide.md)
+- [Splash](./components/splash.md)
 
 ## AboutModal {icon=info}
 - [AboutModal](./components/about-modal.md)
@@ -338,16 +363,6 @@
 - [SettingsGroup](./components/settings-group.md)
 - [SettingsSub](./components/settings-sub.md)
 - [SettingsHint](./components/settings-hint.md)
-
-## ScreenIdentifyHost {icon=scan-line}
-- [ScreenIdentifyHost](./components/screen-identify.md)
-- [ScreenIdentifyCard](./components/screen-identify-card.md)
-
-## AdminShell {icon=layout-panel-left}
-- [AdminShell](./components/admin-shell.md)
-- [FaceShell](./components/face-shell.md)
-- [AdminHeader](./components/admin-header.md)
-- [StatusBar](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [Login Modes](./components/layer3/login-modes.md)

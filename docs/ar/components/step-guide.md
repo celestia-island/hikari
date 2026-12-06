@@ -3,6 +3,7 @@ title: دليل الخطوات
 icon: book-open
 component:
   layer: layer3
+  group: onboarding-system
   order: 340
   vue: HStepGuide
   rust: StepGuide

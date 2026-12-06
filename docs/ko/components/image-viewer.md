@@ -3,6 +3,7 @@ title: 이미지 뷰어
 icon: scan-eye
 component:
   layer: layer3
+  group: media-viewer
   order: 630
   vue: HkImageViewer
   rust: ImageViewer

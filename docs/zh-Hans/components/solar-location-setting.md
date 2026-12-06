@@ -3,6 +3,7 @@ title: 太阳能位置设置
 icon: sun
 component:
   layer: layer3
+  group: window-desktop
   order: 654
   parent: theme-toggle
   vue: HkSolarLocationSetting

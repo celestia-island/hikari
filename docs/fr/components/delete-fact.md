@@ -3,6 +3,7 @@ title: Confirmation de suppression
 icon: highlighter
 component:
   layer: layer3
+  group: status-feedback
   order: 611
   vue: HkDeleteFact
   parent: delete-gate-window

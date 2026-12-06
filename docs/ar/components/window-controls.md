@@ -3,6 +3,7 @@ title: أدوات النافذة
 icon: app-window-mac
 component:
   layer: layer3
+  group: window-desktop
   order: 450
   vue: HkWindowControls
   rust: WindowControls

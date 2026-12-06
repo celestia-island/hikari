@@ -3,6 +3,7 @@ title: Панель управления медиа
 icon: skip-forward
 component:
   layer: layer3
+  group: media-viewer
   order: 621
   vue: HkMediaControlBar
   rust: MediaControlBar

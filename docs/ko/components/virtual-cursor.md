@@ -3,6 +3,7 @@ title: 가상 커서
 icon: mouse-pointer-2
 component:
   layer: layer3
+  group: window-desktop
   order: 150
   vue: HkVirtualCursor
 ---

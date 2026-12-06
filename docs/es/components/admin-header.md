@@ -3,6 +3,7 @@ title: Cabecera de administración
 icon: panel-top
 component:
   layer: layer3
+  group: page-scaffold
   order: 702
   parent: admin-shell
   vue: HkAdminHeader

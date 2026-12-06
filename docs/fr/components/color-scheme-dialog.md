@@ -3,6 +3,7 @@ title: Dialogue de jeu de couleurs
 icon: swatch-book
 component:
   layer: layer3
+  group: window-desktop
   order: 652
   parent: theme-toggle
   vue: HColorSchemeDialog

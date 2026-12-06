@@ -3,6 +3,7 @@ title: Estado de conexión
 icon: plug
 component:
   layer: layer3
+  group: status-feedback
   order: 480
   vue: HkConnectionStatus
   rust: ConnectionStatus

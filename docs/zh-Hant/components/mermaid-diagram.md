@@ -3,6 +3,7 @@ title: Mermaid 圖表
 icon: chart-spline
 component:
   layer: layer3
+  group: docs-code
   order: 642
   parent: markdown-editor
   vue: HkMermaidDiagram

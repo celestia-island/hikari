@@ -3,6 +3,7 @@ title: 删除关键事实
 icon: highlighter
 component:
   layer: layer3
+  group: status-feedback
   order: 611
   vue: HkDeleteFact
   parent: delete-gate-window

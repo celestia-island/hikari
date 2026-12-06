@@ -3,6 +3,7 @@ title: 긴급 경보
 icon: siren
 component:
   layer: layer3
+  group: status-feedback
   order: 120
   vue: HkEmergencyAlert
 ---

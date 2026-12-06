@@ -3,6 +3,7 @@ title: Fondo de pantalla
 icon: wallpaper
 component:
   layer: layer3
+  group: window-desktop
   order: 370
   vue: HkWallpaperBackdrop
   rust: WallpaperBackdrop

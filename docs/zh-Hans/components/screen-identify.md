@@ -3,6 +3,7 @@ title: ScreenIdentify 屏幕标识
 icon: scan-line
 component:
   layer: layer3
+  group: window-desktop
   order: 690
   vue: HkScreenIdentifyHost
   rust: ScreenIdentifyHost

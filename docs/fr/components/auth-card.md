@@ -3,6 +3,7 @@ title: Carte d'authentification
 icon: id-card-lanyard
 component:
   layer: layer3
+  group: auth-identity
   order: 10
   vue: HkAuthCard
   rust: AuthCard

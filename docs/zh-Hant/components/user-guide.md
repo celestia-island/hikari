@@ -3,6 +3,7 @@ title: 使用指南（舊件）
 icon: graduation-cap
 component:
   layer: layer3
+  group: onboarding-system
   order: 350
   rust: UserGuide
 ---

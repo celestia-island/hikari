@@ -3,6 +3,7 @@ title: 主題切換
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 650
   vue: HkThemeToggle
   rust: ThemeToggle

@@ -3,6 +3,7 @@ title: 削除ゲートウィンドウ
 icon: trash
 component:
   layer: layer3
+  group: status-feedback
   order: 610
   vue: HkDeleteGateWindow
 ---

@@ -3,6 +3,7 @@ title: 2단계 인증 확인 카드
 icon: shield-user
 component:
   layer: layer3
+  group: auth-identity
   order: 602
   vue: HkMfaVerifyCard
   rust: MfaVerifyCard

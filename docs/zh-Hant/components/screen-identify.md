@@ -3,6 +3,7 @@ title: 螢幕識別宿主
 icon: scan-line
 component:
   layer: layer3
+  group: window-desktop
   order: 690
   vue: HkScreenIdentifyHost
   rust: ScreenIdentifyHost

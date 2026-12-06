@@ -3,6 +3,7 @@ title: فيديو (قديم)
 icon: video
 component:
   layer: layer3
+  group: media-viewer
   order: 170
   rust: VideoPlayer
 ---

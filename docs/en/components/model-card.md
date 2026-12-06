@@ -3,6 +3,7 @@ title: ModelCard
 icon: bot
 component:
   layer: layer3
+  group: onboarding-system
   order: 330
   vue: HkModelCard
 ---

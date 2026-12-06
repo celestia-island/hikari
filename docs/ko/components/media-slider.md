@@ -3,6 +3,7 @@ title: 미디어 슬라이더
 icon: audio-lines
 component:
   layer: layer3
+  group: media-viewer
   order: 622
   vue: HkMediaSlider
   rust: MediaSlider

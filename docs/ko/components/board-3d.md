@@ -3,6 +3,7 @@ title: 3D 보드
 icon: boxes
 component:
   layer: layer3
+  group: canvas-visualization
   order: 660
   vue: HkBoard3D
   rust: Board3D

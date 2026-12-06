@@ -231,25 +231,34 @@
 - [背景](./components/background.md)
 
 # 業務元件 {icon=briefcase}
+## 驗證與身分 {icon=shield-check}
 - [認證卡片](./components/auth-card.md)
 - [認證畫面](./components/auth-screen.md)
 - [認證交接](./components/auth-handoff.md)
-- [角標文字](./components/corner-text.md)
 - [驗證碼小工具](./components/captcha-widget.md)
 - [驗證碼對話框](./components/captcha-modal.md)
-- [Cookie 同意](./components/cookie-consent.md)
+
+## 登入流程 {icon=log-in}
+- [登入流程](./components/login-flow.md)
+- [登入卡片](./components/sign-in-card.md)
+- [多因素驗證卡片](./components/mfa-verify-card.md)
+- [登入渠道列表](./components/auth-channel-list.md)
+
+## 狀態與回饋 {icon=bell-ring}
 - [錯誤邊界](./components/error-boundary.md)
 - [錯誤落地頁](./components/error-landing.md)
 - [錯誤上報覆蓋層](./components/error-reporting-overlay.md)
 - [通知鈴鐺](./components/notification-bell.md)
 - [緊急警告](./components/emergency-alert.md)
 - [緊急警告稍後處理托盤](./components/emergency-snooze-tray.md)
-- [遠端輸入撥號盤](./components/remote-input-dock.md)
-- [虛擬游標](./components/virtual-cursor.md)
-- [音訊播放器（舊版）](./components/audio-player.md)
-- [影片播放器（舊件）](./components/video-player.md)
-- [縮放工具列](./components/zoom-toolbar.md)
-- [縮放控制（舊件）](./components/zoom-controls.md)
+- [連接狀態](./components/connection-status.md)
+
+## 刪除確認窗 {icon=trash}
+- [刪除確認窗](./components/delete-gate-window.md)
+- [刪除關鍵事實](./components/delete-fact.md)
+- [蛇形解鎖](./components/serpentine-unlock.md)
+
+## 畫布與視覺化 {icon=layout-dashboard}
 - [畫板](./components/board.md)
 - [空白畫布](./components/blank-canvas.md)
 - [節點畫布](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [儀表環](./components/gauge-ring.md)
 - [用量流向](./components/usage-flow.md)
 - [區段緞帶](./components/range-ribbon.md)
-- [模型卡片](./components/model-card.md)
-- [步驟指南](./components/step-guide.md)
-- [使用指南（舊件）](./components/user-guide.md)
-- [主題裝飾](./components/theme-decor.md)
-- [壁紙背景](./components/wallpaper-backdrop.md)
-- [開場屏](./components/splash.md)
-- [後台表格頁](./components/admin-table-page.md)
-- [主從視圖](./components/master-detail.md)
-- [頁頭](./components/page-header.md)
-- [統計卡](./components/stat-card.md)
-- [動作列](./components/action-bar.md)
-- [標題列](./components/title-bar.md)
-- [視窗控制](./components/window-controls.md)
-- [日誌視窗](./components/log-window.md)
-- [除錯浮窗](./components/debug-float.md)
-- [連接狀態](./components/connection-status.md)
 - [矩形樹圖](./components/treemap.md)
 - [矩形樹圖舞台](./components/treemap-stage.md)
-- [終端機](./components/terminal.md)
-- [差異查看器](./components/diff-viewer.md)
-- [代碼高亮](./components/code-highlight.md)
 
-## 登入流程 {icon=log-in}
-- [登入流程](./components/login-flow.md)
-- [登入卡片](./components/sign-in-card.md)
-- [多因素驗證卡片](./components/mfa-verify-card.md)
-- [登入渠道列表](./components/auth-channel-list.md)
+## 三維畫板 {icon=boxes}
+- [三維畫板](./components/board-3d.md)
+- [三維小地圖](./components/minimap-3d.md)
+- [星系場景](./components/star-system.md)
 
-## 刪除確認窗 {icon=trash}
-- [刪除確認窗](./components/delete-gate-window.md)
-- [刪除關鍵事實](./components/delete-fact.md)
-- [蛇形解鎖](./components/serpentine-unlock.md)
+## 媒體與查看器 {icon=clapperboard}
+- [音訊播放器（舊版）](./components/audio-player.md)
+- [影片播放器（舊件）](./components/video-player.md)
+- [縮放工具列](./components/zoom-toolbar.md)
+- [縮放控制（舊件）](./components/zoom-controls.md)
 
 ## 媒體播放器 {icon=play}
 - [媒體播放器](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [圖片查看器](./components/image-viewer.md)
 - [小地圖](./components/minimap.md)
 
+## 文件與程式碼 {icon=file-code}
+- [終端機](./components/terminal.md)
+- [差異查看器](./components/diff-viewer.md)
+- [代碼高亮](./components/code-highlight.md)
+
 ## Markdown 編輯器 {icon=file-pen}
 - [Markdown 編輯器](./components/markdown-editor.md)
 - [Markdown 渲染器](./components/markdown-renderer.md)
 - [Mermaid 圖表](./components/mermaid-diagram.md)
 - [富文本編輯器](./components/rich-text-editor.md)
 - [Markdown 編輯器（舊件）](./components/markdown-editor-legacy.md)
+
+## 視窗與桌面 {icon=app-window}
+- [角標文字](./components/corner-text.md)
+- [遠端輸入撥號盤](./components/remote-input-dock.md)
+- [虛擬游標](./components/virtual-cursor.md)
+- [主題裝飾](./components/theme-decor.md)
+- [壁紙背景](./components/wallpaper-backdrop.md)
+- [標題列](./components/title-bar.md)
+- [視窗控制](./components/window-controls.md)
+- [日誌視窗](./components/log-window.md)
+- [除錯浮窗](./components/debug-float.md)
 
 ## 主題切換 {icon=palette}
 - [主題切換](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [日光位置設定](./components/solar-location-setting.md)
 - [日光位置編輯器](./components/solar-location-editor.md)
 
-## 三維畫板 {icon=boxes}
-- [三維畫板](./components/board-3d.md)
-- [三維小地圖](./components/minimap-3d.md)
-- [星系場景](./components/star-system.md)
+## 螢幕識別宿主 {icon=scan-line}
+- [螢幕識別宿主](./components/screen-identify.md)
+- [螢幕識別卡片](./components/screen-identify-card.md)
+
+## 頁面骨架 {icon=layout-template}
+- [後台表格頁](./components/admin-table-page.md)
+- [主從視圖](./components/master-detail.md)
+- [頁頭](./components/page-header.md)
+- [統計卡](./components/stat-card.md)
+- [動作列](./components/action-bar.md)
+
+## 管理外殼 {icon=layout-panel-left}
+- [管理外殼](./components/admin-shell.md)
+- [面部外殼](./components/face-shell.md)
+- [管理頁頭](./components/admin-header.md)
+- [狀態列](./components/status-bar.md)
+
+## 引導與系統面 {icon=compass}
+- [Cookie 同意](./components/cookie-consent.md)
+- [模型卡片](./components/model-card.md)
+- [步驟指南](./components/step-guide.md)
+- [使用指南（舊件）](./components/user-guide.md)
+- [開場屏](./components/splash.md)
 
 ## 關於對話框 {icon=info}
 - [關於對話框](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [設定組](./components/settings-group.md)
 - [設定子區塊](./components/settings-sub.md)
 - [設定提示](./components/settings-hint.md)
-
-## 螢幕識別宿主 {icon=scan-line}
-- [螢幕識別宿主](./components/screen-identify.md)
-- [螢幕識別卡片](./components/screen-identify-card.md)
-
-## 管理外殼 {icon=layout-panel-left}
-- [管理外殼](./components/admin-shell.md)
-- [面部外殼](./components/face-shell.md)
-- [管理頁頭](./components/admin-header.md)
-- [狀態列](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [登入模式](./components/layer3/login-modes.md)

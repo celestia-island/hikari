@@ -3,6 +3,7 @@ title: 에러 랜딩
 icon: octagon-x
 component:
   layer: layer3
+  group: status-feedback
   order: 90
   vue: HkErrorLanding
   rust: ErrorLanding

@@ -3,6 +3,7 @@ title: محرر موقع الشمس
 icon: sunrise
 component:
   layer: layer3
+  group: window-desktop
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor

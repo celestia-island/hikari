@@ -3,6 +3,7 @@ title: 后台表格页
 icon: table-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 390
   vue: HkAdminTablePage
   rust: AdminTablePage

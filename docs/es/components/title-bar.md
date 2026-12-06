@@ -3,6 +3,7 @@ title: Barra de título
 icon: panel-top
 component:
   layer: layer3
+  group: window-desktop
   order: 440
   vue: HkTitleBar
   rust: TitleBar

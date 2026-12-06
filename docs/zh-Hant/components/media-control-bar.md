@@ -3,6 +3,7 @@ title: 媒體控制列
 icon: skip-forward
 component:
   layer: layer3
+  group: media-viewer
   order: 621
   vue: HkMediaControlBar
   rust: MediaControlBar

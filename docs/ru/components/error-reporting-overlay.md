@@ -3,6 +3,7 @@ title: Оверлей сообщения об ошибках
 icon: bug
 component:
   layer: layer3
+  group: status-feedback
   order: 100
   vue: HkErrorReportingOverlay
 ---

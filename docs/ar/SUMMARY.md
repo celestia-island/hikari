@@ -231,25 +231,34 @@
 - [خلفية](./components/background.md)
 
 # مكوّنات الأعمال {icon=briefcase}
+## المصادقة وتسجيل الدخول {icon=shield-check}
 - [بطاقة المصادقة](./components/auth-card.md)
 - [صدَف المصادقة](./components/auth-screen.md)
 - [تسليم المصادقة](./components/auth-handoff.md)
-- [نص ركني](./components/corner-text.md)
 - [أداة التحقّق الصامت](./components/captcha-widget.md)
 - [حوار التحقّق](./components/captcha-modal.md)
-- [موافقة ملفات تعريف الارتباط](./components/cookie-consent.md)
+
+## تدفّق الدخول {icon=log-in}
+- [تدفّق الدخول](./components/login-flow.md)
+- [بطاقة الدخول](./components/sign-in-card.md)
+- [تأكيد MFA](./components/mfa-verify-card.md)
+- [قائمة قنوات المصادقة](./components/auth-channel-list.md)
+
+## الحالة والتغذية الراجعة {icon=bell-ring}
 - [حدّ الأخطاء](./components/error-boundary.md)
 - [صفحة خطأ](./components/error-landing.md)
 - [تراكب الإبلاغ عن الأخطاء](./components/error-reporting-overlay.md)
 - [جرس الإشعارات](./components/notification-bell.md)
 - [تنبيه طارئ](./components/emergency-alert.md)
 - [درج تأجيل الطوارئ](./components/emergency-snooze-tray.md)
-- [ميناء الإدخال البعيد](./components/remote-input-dock.md)
-- [مؤشر افتراضي](./components/virtual-cursor.md)
-- [مشغّل صوت (قديم)](./components/audio-player.md)
-- [فيديو (قديم)](./components/video-player.md)
-- [شريط التكبير](./components/zoom-toolbar.md)
-- [أدوات التكبير (قديم)](./components/zoom-controls.md)
+- [حالة الاتصال](./components/connection-status.md)
+
+## نافذة بوابة الحذف {icon=trash}
+- [نافذة بوابة الحذف](./components/delete-gate-window.md)
+- [حقيقة الحذف](./components/delete-fact.md)
+- [فتح متعرّج](./components/serpentine-unlock.md)
+
+## اللوحة والتمثيل البصري {icon=layout-dashboard}
 - [لوحة](./components/board.md)
 - [لوحة فارغة](./components/blank-canvas.md)
 - [لوحة عُقد](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [حلقة القياس](./components/gauge-ring.md)
 - [تدفّق الاستخدام](./components/usage-flow.md)
 - [شريط النطاق](./components/range-ribbon.md)
-- [بطاقة نموذج](./components/model-card.md)
-- [دليل الخطوات](./components/step-guide.md)
-- [دليل المستخدم (قديم)](./components/user-guide.md)
-- [زخرفة السمة](./components/theme-decor.md)
-- [خلفية جدارية](./components/wallpaper-backdrop.md)
-- [شاشة بداية](./components/splash.md)
-- [صفحة جدول الإدارة](./components/admin-table-page.md)
-- [رئيسي وتفصيل](./components/master-detail.md)
-- [ترويسة صفحة](./components/page-header.md)
-- [بطاقة إحصاء](./components/stat-card.md)
-- [شريط الإجراءات](./components/action-bar.md)
-- [شريط العنوان](./components/title-bar.md)
-- [أدوات النافذة](./components/window-controls.md)
-- [نافذة السجل](./components/log-window.md)
-- [نافذة التصحيح العائمة](./components/debug-float.md)
-- [حالة الاتصال](./components/connection-status.md)
 - [خريطة شجرية](./components/treemap.md)
 - [مسرح الخريطة الشجرية](./components/treemap-stage.md)
-- [طرفية](./components/terminal.md)
-- [عارض الاختلافات](./components/diff-viewer.md)
-- [تظليل الشيفرة](./components/code-highlight.md)
 
-## تدفّق الدخول {icon=log-in}
-- [تدفّق الدخول](./components/login-flow.md)
-- [بطاقة الدخول](./components/sign-in-card.md)
-- [تأكيد MFA](./components/mfa-verify-card.md)
-- [قائمة قنوات المصادقة](./components/auth-channel-list.md)
+## لوحة ثلاثية الأبعاد {icon=boxes}
+- [لوحة ثلاثية الأبعاد](./components/board-3d.md)
+- [خريطة مصغّرة ثلاثية الأبعاد](./components/minimap-3d.md)
+- [نظام نجوم](./components/star-system.md)
 
-## نافذة بوابة الحذف {icon=trash}
-- [نافذة بوابة الحذف](./components/delete-gate-window.md)
-- [حقيقة الحذف](./components/delete-fact.md)
-- [فتح متعرّج](./components/serpentine-unlock.md)
+## الوسائط والعارضات {icon=clapperboard}
+- [مشغّل صوت (قديم)](./components/audio-player.md)
+- [فيديو (قديم)](./components/video-player.md)
+- [شريط التكبير](./components/zoom-toolbar.md)
+- [أدوات التكبير (قديم)](./components/zoom-controls.md)
 
 ## مشغّل وسائط {icon=play}
 - [مشغّل وسائط](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [عارض الصور](./components/image-viewer.md)
 - [خريطة مصغّرة](./components/minimap.md)
 
+## المستندات والشيفرة {icon=file-code}
+- [طرفية](./components/terminal.md)
+- [عارض الاختلافات](./components/diff-viewer.md)
+- [تظليل الشيفرة](./components/code-highlight.md)
+
 ## محرر markdown {icon=file-pen}
 - [محرر markdown](./components/markdown-editor.md)
 - [عارض markdown](./components/markdown-renderer.md)
 - [مخطط Mermaid](./components/mermaid-diagram.md)
 - [محرر نص منسَّق](./components/rich-text-editor.md)
 - [محرر markdown (قديم)](./components/markdown-editor-legacy.md)
+
+## النوافذ وسطح المكتب {icon=app-window}
+- [نص ركني](./components/corner-text.md)
+- [ميناء الإدخال البعيد](./components/remote-input-dock.md)
+- [مؤشر افتراضي](./components/virtual-cursor.md)
+- [زخرفة السمة](./components/theme-decor.md)
+- [خلفية جدارية](./components/wallpaper-backdrop.md)
+- [شريط العنوان](./components/title-bar.md)
+- [أدوات النافذة](./components/window-controls.md)
+- [نافذة السجل](./components/log-window.md)
+- [نافذة التصحيح العائمة](./components/debug-float.md)
 
 ## مفتاح السمة {icon=palette}
 - [مفتاح السمة](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [إعداد موقع الشمس](./components/solar-location-setting.md)
 - [محرر موقع الشمس](./components/solar-location-editor.md)
 
-## لوحة ثلاثية الأبعاد {icon=boxes}
-- [لوحة ثلاثية الأبعاد](./components/board-3d.md)
-- [خريطة مصغّرة ثلاثية الأبعاد](./components/minimap-3d.md)
-- [نظام نجوم](./components/star-system.md)
+## مضيف تعريف الشاشة {icon=scan-line}
+- [مضيف تعريف الشاشة](./components/screen-identify.md)
+- [بطاقة تعريف الشاشة](./components/screen-identify-card.md)
+
+## هياكل الصفحات {icon=layout-template}
+- [صفحة جدول الإدارة](./components/admin-table-page.md)
+- [رئيسي وتفصيل](./components/master-detail.md)
+- [ترويسة صفحة](./components/page-header.md)
+- [بطاقة إحصاء](./components/stat-card.md)
+- [شريط الإجراءات](./components/action-bar.md)
+
+## صدَف الإدارة {icon=layout-panel-left}
+- [صدَف الإدارة](./components/admin-shell.md)
+- [هيكل الوظيفة](./components/face-shell.md)
+- [ترويسة الإدارة](./components/admin-header.md)
+- [شريط الحالة](./components/status-bar.md)
+
+## التهيئة وواجهات النظام {icon=compass}
+- [موافقة ملفات تعريف الارتباط](./components/cookie-consent.md)
+- [بطاقة نموذج](./components/model-card.md)
+- [دليل الخطوات](./components/step-guide.md)
+- [دليل المستخدم (قديم)](./components/user-guide.md)
+- [شاشة بداية](./components/splash.md)
 
 ## حوار التعريف {icon=info}
 - [حوار التعريف](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [مجموعة إعدادات](./components/settings-group.md)
 - [كتلة إعدادات فرعية](./components/settings-sub.md)
 - [تلميح إعدادات](./components/settings-hint.md)
-
-## مضيف تعريف الشاشة {icon=scan-line}
-- [مضيف تعريف الشاشة](./components/screen-identify.md)
-- [بطاقة تعريف الشاشة](./components/screen-identify-card.md)
-
-## صدَف الإدارة {icon=layout-panel-left}
-- [صدَف الإدارة](./components/admin-shell.md)
-- [هيكل الوظيفة](./components/face-shell.md)
-- [ترويسة الإدارة](./components/admin-header.md)
-- [شريط الحالة](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [أوضاع تسجيل الدخول](./components/layer3/login-modes.md)

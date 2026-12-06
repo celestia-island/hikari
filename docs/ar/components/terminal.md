@@ -3,6 +3,7 @@ title: طرفية
 icon: terminal
 component:
   layer: layer3
+  group: docs-code
   order: 510
   vue: HkTerminal
   rust: Terminal

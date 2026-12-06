@@ -3,6 +3,7 @@ title: 頁頭
 icon: heading-1
 component:
   layer: layer3
+  group: page-scaffold
   order: 410
   vue: HkPageHeader
   rust: PageHeader

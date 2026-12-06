@@ -3,6 +3,7 @@ title: 登录渠道列表
 icon: rows-2
 component:
   layer: layer3
+  group: auth-identity
   order: 603
   vue: HkAuthChannelList
   parent: login-flow

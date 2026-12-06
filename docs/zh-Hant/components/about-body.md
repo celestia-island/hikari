@@ -3,6 +3,7 @@ title: 關於內容
 icon: notebook-text
 component:
   layer: layer3
+  group: onboarding-system
   order: 671
   parent: about-modal
   vue: HkAboutBody

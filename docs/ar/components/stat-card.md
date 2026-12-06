@@ -3,6 +3,7 @@ title: بطاقة إحصاء
 icon: chart-column
 component:
   layer: layer3
+  group: page-scaffold
   order: 420
   vue: HkStatCard
   rust: StatCard

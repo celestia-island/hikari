@@ -3,6 +3,7 @@ title: 用量流向
 icon: chart-network
 component:
   layer: layer3
+  group: canvas-visualization
   order: 310
   vue: HkUsageFlow
 ---

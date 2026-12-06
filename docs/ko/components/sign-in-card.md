@@ -3,6 +3,7 @@ title: 로그인 카드
 icon: user
 component:
   layer: layer3
+  group: auth-identity
   order: 601
   vue: HkSignInCard
   rust: SignInCard

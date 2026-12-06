@@ -3,6 +3,7 @@ title: Аудиоплеер (устаревший)
 icon: music
 component:
   layer: layer3
+  group: media-viewer
   order: 160
   rust: AudioPlayer
 ---

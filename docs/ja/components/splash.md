@@ -3,6 +3,7 @@ title: スプラッシュ
 icon: rocket
 component:
   layer: layer3
+  group: onboarding-system
   order: 380
   vue: HkSplash
   rust: Splash

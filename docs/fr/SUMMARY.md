@@ -231,25 +231,34 @@
 - [Arrière-plan](./components/background.md)
 
 # Composants métier {icon=briefcase}
+## Authentification et identité {icon=shield-check}
 - [Carte d'authentification](./components/auth-card.md)
 - [Écran d'authentification](./components/auth-screen.md)
 - [Passation d'authentification](./components/auth-handoff.md)
-- [Texte d'angle](./components/corner-text.md)
 - [Composant CAPTCHA](./components/captcha-widget.md)
 - [Dialogue CAPTCHA](./components/captcha-modal.md)
-- [Consentement aux cookies](./components/cookie-consent.md)
+
+## Parcours de connexion {icon=log-in}
+- [Parcours de connexion](./components/login-flow.md)
+- [Carte de connexion](./components/sign-in-card.md)
+- [Carte de vérification MFA](./components/mfa-verify-card.md)
+- [Liste de canaux d'authentification](./components/auth-channel-list.md)
+
+## État et retour d'information {icon=bell-ring}
 - [Frontière d'erreur](./components/error-boundary.md)
 - [Page d'erreur](./components/error-landing.md)
 - [Surcouche de rapport d'erreur](./components/error-reporting-overlay.md)
 - [Cloche de notifications](./components/notification-bell.md)
 - [Alerte d'urgence](./components/emergency-alert.md)
 - [Bandeau de report d'urgence](./components/emergency-snooze-tray.md)
-- [Ancrage de saisie distante](./components/remote-input-dock.md)
-- [Curseur virtuel](./components/virtual-cursor.md)
-- [Lecteur audio](./components/audio-player.md)
-- [Lecteur vidéo](./components/video-player.md)
-- [Barre d'outils de zoom](./components/zoom-toolbar.md)
-- [Contrôles de zoom](./components/zoom-controls.md)
+- [État de connexion](./components/connection-status.md)
+
+## Fenêtre de garde de suppression {icon=trash}
+- [Fenêtre de garde de suppression](./components/delete-gate-window.md)
+- [Confirmation de suppression](./components/delete-fact.md)
+- [Déverrouillage serpentin](./components/serpentine-unlock.md)
+
+## Canevas et visualisation {icon=layout-dashboard}
 - [Tableau](./components/board.md)
 - [Canevas vierge](./components/blank-canvas.md)
 - [Canevas de nœuds](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [Anneau de jauge](./components/gauge-ring.md)
 - [Flux d'usage](./components/usage-flow.md)
 - [Ruban d'intervalle](./components/range-ribbon.md)
-- [Carte de modèle](./components/model-card.md)
-- [Guide par étapes](./components/step-guide.md)
-- [Guide utilisateur](./components/user-guide.md)
-- [Décor de thème](./components/theme-decor.md)
-- [Fond d'écran](./components/wallpaper-backdrop.md)
-- [Écran de démarrage](./components/splash.md)
-- [Page de tableau d'administration](./components/admin-table-page.md)
-- [Maître-détail](./components/master-detail.md)
-- [En-tête de page](./components/page-header.md)
-- [Carte de statistique](./components/stat-card.md)
-- [Barre d'actions](./components/action-bar.md)
-- [Barre de titre](./components/title-bar.md)
-- [Contrôles de fenêtre](./components/window-controls.md)
-- [Fenêtre de journal](./components/log-window.md)
-- [Fenêtre de débogage](./components/debug-float.md)
-- [État de connexion](./components/connection-status.md)
 - [Carte proportionnelle](./components/treemap.md)
 - [Scène de carte proportionnelle](./components/treemap-stage.md)
-- [Terminal](./components/terminal.md)
-- [Visionneuse de différences](./components/diff-viewer.md)
-- [Coloration syntaxique](./components/code-highlight.md)
 
-## Parcours de connexion {icon=log-in}
-- [Parcours de connexion](./components/login-flow.md)
-- [Carte de connexion](./components/sign-in-card.md)
-- [Carte de vérification MFA](./components/mfa-verify-card.md)
-- [Liste de canaux d'authentification](./components/auth-channel-list.md)
+## Tableau 3D {icon=boxes}
+- [Tableau 3D](./components/board-3d.md)
+- [Mini-carte 3D](./components/minimap-3d.md)
+- [Système stellaire](./components/star-system.md)
 
-## Fenêtre de garde de suppression {icon=trash}
-- [Fenêtre de garde de suppression](./components/delete-gate-window.md)
-- [Confirmation de suppression](./components/delete-fact.md)
-- [Déverrouillage serpentin](./components/serpentine-unlock.md)
+## Média et visionneuses {icon=clapperboard}
+- [Lecteur audio](./components/audio-player.md)
+- [Lecteur vidéo](./components/video-player.md)
+- [Barre d'outils de zoom](./components/zoom-toolbar.md)
+- [Contrôles de zoom](./components/zoom-controls.md)
 
 ## Lecteur multimédia {icon=play}
 - [Lecteur multimédia](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [Visionneuse d'image](./components/image-viewer.md)
 - [Mini-carte](./components/minimap.md)
 
+## Documents et code {icon=file-code}
+- [Terminal](./components/terminal.md)
+- [Visionneuse de différences](./components/diff-viewer.md)
+- [Coloration syntaxique](./components/code-highlight.md)
+
 ## Éditeur Markdown {icon=file-pen}
 - [Éditeur Markdown](./components/markdown-editor.md)
 - [Moteur de rendu Markdown](./components/markdown-renderer.md)
 - [Diagramme Mermaid](./components/mermaid-diagram.md)
 - [Éditeur de texte enrichi](./components/rich-text-editor.md)
 - [Éditeur Markdown (legacy)](./components/markdown-editor-legacy.md)
+
+## Fenêtres et bureau {icon=app-window}
+- [Texte d'angle](./components/corner-text.md)
+- [Ancrage de saisie distante](./components/remote-input-dock.md)
+- [Curseur virtuel](./components/virtual-cursor.md)
+- [Décor de thème](./components/theme-decor.md)
+- [Fond d'écran](./components/wallpaper-backdrop.md)
+- [Barre de titre](./components/title-bar.md)
+- [Contrôles de fenêtre](./components/window-controls.md)
+- [Fenêtre de journal](./components/log-window.md)
+- [Fenêtre de débogage](./components/debug-float.md)
 
 ## Bascule de thème {icon=palette}
 - [Bascule de thème](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [Réglage de lieu solaire](./components/solar-location-setting.md)
 - [Éditeur de lieu solaire](./components/solar-location-editor.md)
 
-## Tableau 3D {icon=boxes}
-- [Tableau 3D](./components/board-3d.md)
-- [Mini-carte 3D](./components/minimap-3d.md)
-- [Système stellaire](./components/star-system.md)
+## Identification d'écran {icon=scan-line}
+- [Identification d'écran](./components/screen-identify.md)
+- [Carte d'identification d'écran](./components/screen-identify-card.md)
+
+## Squelettes de page {icon=layout-template}
+- [Page de tableau d'administration](./components/admin-table-page.md)
+- [Maître-détail](./components/master-detail.md)
+- [En-tête de page](./components/page-header.md)
+- [Carte de statistique](./components/stat-card.md)
+- [Barre d'actions](./components/action-bar.md)
+
+## Coquille d'administration {icon=layout-panel-left}
+- [Coquille d'administration](./components/admin-shell.md)
+- [Coquille de face](./components/face-shell.md)
+- [En-tête d'administration](./components/admin-header.md)
+- [Barre d'état](./components/status-bar.md)
+
+## Intégration et surfaces système {icon=compass}
+- [Consentement aux cookies](./components/cookie-consent.md)
+- [Carte de modèle](./components/model-card.md)
+- [Guide par étapes](./components/step-guide.md)
+- [Guide utilisateur](./components/user-guide.md)
+- [Écran de démarrage](./components/splash.md)
 
 ## Dialogue À propos {icon=info}
 - [Dialogue À propos](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [Groupe de réglages](./components/settings-group.md)
 - [Sous-réglages](./components/settings-sub.md)
 - [Indication de réglage](./components/settings-hint.md)
-
-## Identification d'écran {icon=scan-line}
-- [Identification d'écran](./components/screen-identify.md)
-- [Carte d'identification d'écran](./components/screen-identify-card.md)
-
-## Coquille d'administration {icon=layout-panel-left}
-- [Coquille d'administration](./components/admin-shell.md)
-- [Coquille de face](./components/face-shell.md)
-- [En-tête d'administration](./components/admin-header.md)
-- [Barre d'état](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [Modes de connexion](./components/layer3/login-modes.md)

@@ -3,6 +3,7 @@ title: Сцена древовидной карты
 icon: scaling
 component:
   layer: layer3
+  group: canvas-visualization
   order: 500
   vue: HkTreemapStage
   rust: TreemapStage

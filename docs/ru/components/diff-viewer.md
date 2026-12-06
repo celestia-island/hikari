@@ -3,6 +3,7 @@ title: Просмотрщик диффов
 icon: file-diff
 component:
   layer: layer3
+  group: docs-code
   order: 520
   vue: HkDiffViewer
   rust: DiffViewer

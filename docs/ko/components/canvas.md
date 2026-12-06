@@ -3,6 +3,7 @@ title: 캔버스 (레거시)
 icon: brush
 component:
   layer: layer3
+  group: canvas-visualization
   order: 240
   rust: Canvas
 ---

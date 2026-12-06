@@ -3,6 +3,7 @@ title: 관리자 테이블 페이지
 icon: table-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 390
   vue: HkAdminTablePage
   rust: AdminTablePage

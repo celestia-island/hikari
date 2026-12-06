@@ -3,6 +3,7 @@ title: Пустой холст
 icon: eraser
 component:
   layer: layer3
+  group: canvas-visualization
   order: 210
   vue: HkBlankCanvas
   rust: BlankCanvas

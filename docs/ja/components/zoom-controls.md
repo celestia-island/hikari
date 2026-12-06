@@ -3,6 +3,7 @@ title: ズームコントロール（旧）
 icon: maximize-2
 component:
   layer: layer3
+  group: media-viewer
   order: 190
   rust: ZoomControls
 ---

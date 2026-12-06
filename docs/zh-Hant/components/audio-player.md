@@ -3,6 +3,7 @@ title: 音訊播放器（舊版）
 icon: music
 component:
   layer: layer3
+  group: media-viewer
   order: 160
   rust: AudioPlayer
 ---

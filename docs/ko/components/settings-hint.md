@@ -3,6 +3,7 @@ title: 설정 힌트
 icon: lightbulb
 component:
   layer: layer3
+  group: onboarding-system
   order: 684
   parent: settings-dialog
   vue: HkSettingsHint

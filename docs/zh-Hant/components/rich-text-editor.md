@@ -3,6 +3,7 @@ title: 富文本編輯器
 icon: bold
 component:
   layer: layer3
+  group: docs-code
   order: 643
   parent: markdown-editor
   rust: RichTextEditor

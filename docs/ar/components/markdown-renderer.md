@@ -3,6 +3,7 @@ title: عارض markdown
 icon: file-text
 component:
   layer: layer3
+  group: docs-code
   order: 641
   parent: markdown-editor
   vue: HkMarkdownRenderer

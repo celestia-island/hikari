@@ -3,6 +3,7 @@ title: 缩放工具栏
 icon: zoom-in
 component:
   layer: layer3
+  group: media-viewer
   order: 180
   vue: HkZoomToolbar
   rust: ZoomToolbar

@@ -3,6 +3,7 @@ title: 제목 표시줄
 icon: panel-top
 component:
   layer: layer3
+  group: window-desktop
   order: 440
   vue: HkTitleBar
   rust: TitleBar

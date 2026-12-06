@@ -3,6 +3,7 @@ title: 일광 위치 편집기
 icon: sunrise
 component:
   layer: layer3
+  group: window-desktop
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor

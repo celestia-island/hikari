@@ -3,6 +3,7 @@ title: Passation d'authentification
 icon: log-out
 component:
   layer: layer3
+  group: auth-identity
   order: 30
   vue: HkAuthHandoff
 ---

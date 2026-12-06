@@ -3,6 +3,7 @@ title: Écran d'authentification
 icon: monitor
 component:
   layer: layer3
+  group: auth-identity
   order: 20
   vue: HkAuthScreen
 ---

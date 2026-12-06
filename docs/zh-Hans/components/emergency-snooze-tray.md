@@ -3,6 +3,7 @@ title: 紧急告警稍后处理托盘
 icon: alarm-clock-off
 component:
   layer: layer3
+  group: status-feedback
   order: 130
   vue: HkEmergencySnoozeTray
 ---

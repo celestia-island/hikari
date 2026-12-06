@@ -3,6 +3,7 @@ title: 遠端輸入撥號盤
 icon: gamepad-2
 component:
   layer: layer3
+  group: window-desktop
   order: 140
   vue: HkRemoteInputDock
 ---

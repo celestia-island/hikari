@@ -3,6 +3,7 @@ title: 통계 카드
 icon: chart-column
 component:
   layer: layer3
+  group: page-scaffold
   order: 420
   vue: HkStatCard
   rust: StatCard

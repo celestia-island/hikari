@@ -3,6 +3,7 @@ title: ColorSchemeEditor
 icon: paintbrush
 component:
   layer: layer3
+  group: window-desktop
   order: 653
   parent: theme-toggle
   vue: HkColorSchemeEditor

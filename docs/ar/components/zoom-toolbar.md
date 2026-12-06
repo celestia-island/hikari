@@ -3,6 +3,7 @@ title: شريط التكبير
 icon: zoom-in
 component:
   layer: layer3
+  group: media-viewer
   order: 180
   vue: HkZoomToolbar
   rust: ZoomToolbar

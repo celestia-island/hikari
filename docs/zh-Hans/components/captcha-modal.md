@@ -3,6 +3,7 @@ title: 验证码对话框
 icon: shield-check
 component:
   layer: layer3
+  group: auth-identity
   order: 60
   vue: HkCaptchaModal
   rust: CaptchaModal

@@ -3,6 +3,7 @@ title: 색 구성표 대화 상자
 icon: swatch-book
 component:
   layer: layer3
+  group: window-desktop
   order: 652
   parent: theme-toggle
   vue: HColorSchemeDialog

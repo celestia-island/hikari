@@ -231,25 +231,34 @@
 - [배경](./components/background.md)
 
 # 업무 컴포넌트 {icon=briefcase}
+## 인증 및 로그인 {icon=shield-check}
 - [인증 카드](./components/auth-card.md)
 - [인증 화면](./components/auth-screen.md)
 - [인증 핸드오프](./components/auth-handoff.md)
-- [모서리 텍스트](./components/corner-text.md)
 - [캡차 위젯](./components/captcha-widget.md)
 - [캡차 모달](./components/captcha-modal.md)
-- [쿠키 동의](./components/cookie-consent.md)
+
+## 로그인 흐름 {icon=log-in}
+- [로그인 흐름](./components/login-flow.md)
+- [로그인 카드](./components/sign-in-card.md)
+- [2단계 인증 확인 카드](./components/mfa-verify-card.md)
+- [인증 채널 목록](./components/auth-channel-list.md)
+
+## 상태 및 피드백 {icon=bell-ring}
 - [에러 경계](./components/error-boundary.md)
 - [에러 랜딩](./components/error-landing.md)
 - [에러 보고 오버레이](./components/error-reporting-overlay.md)
 - [알림 종](./components/notification-bell.md)
 - [긴급 경보](./components/emergency-alert.md)
 - [긴급 스누즈 트레이](./components/emergency-snooze-tray.md)
-- [원격 입력 독](./components/remote-input-dock.md)
-- [가상 커서](./components/virtual-cursor.md)
-- [오디오 플레이어 (레거시)](./components/audio-player.md)
-- [비디오 플레이어 (레거시)](./components/video-player.md)
-- [줌 툴바](./components/zoom-toolbar.md)
-- [줌 컨트롤 (레거시)](./components/zoom-controls.md)
+- [연결 상태](./components/connection-status.md)
+
+## 게이트 창 {icon=trash}
+- [게이트 창](./components/delete-gate-window.md)
+- [삭제 사실](./components/delete-fact.md)
+- [구불구불 잠금 해제](./components/serpentine-unlock.md)
+
+## 캔버스 및 시각화 {icon=layout-dashboard}
 - [보드](./components/board.md)
 - [빈 캔버스](./components/blank-canvas.md)
 - [노드 캔버스](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [게이지 링](./components/gauge-ring.md)
 - [사용 흐름](./components/usage-flow.md)
 - [범위 리본](./components/range-ribbon.md)
-- [모델 카드](./components/model-card.md)
-- [단계 안내](./components/step-guide.md)
-- [사용자 가이드 (레거시)](./components/user-guide.md)
-- [테마 데코](./components/theme-decor.md)
-- [배경화면 백드롭](./components/wallpaper-backdrop.md)
-- [스플래시](./components/splash.md)
-- [관리자 테이블 페이지](./components/admin-table-page.md)
-- [마스터-디테일](./components/master-detail.md)
-- [페이지 헤더](./components/page-header.md)
-- [통계 카드](./components/stat-card.md)
-- [액션 바](./components/action-bar.md)
-- [제목 표시줄](./components/title-bar.md)
-- [창 컨트롤](./components/window-controls.md)
-- [로그 창](./components/log-window.md)
-- [디버그 플로팅 창](./components/debug-float.md)
-- [연결 상태](./components/connection-status.md)
 - [트리맵](./components/treemap.md)
 - [트리맵 스테이지](./components/treemap-stage.md)
-- [터미널](./components/terminal.md)
-- [차이 보기](./components/diff-viewer.md)
-- [코드 하이라이트](./components/code-highlight.md)
 
-## 로그인 흐름 {icon=log-in}
-- [로그인 흐름](./components/login-flow.md)
-- [로그인 카드](./components/sign-in-card.md)
-- [2단계 인증 확인 카드](./components/mfa-verify-card.md)
-- [인증 채널 목록](./components/auth-channel-list.md)
+## 3D 보드 {icon=boxes}
+- [3D 보드](./components/board-3d.md)
+- [3차원 미니맵](./components/minimap-3d.md)
+- [스타 시스템](./components/star-system.md)
 
-## 게이트 창 {icon=trash}
-- [게이트 창](./components/delete-gate-window.md)
-- [삭제 사실](./components/delete-fact.md)
-- [구불구불 잠금 해제](./components/serpentine-unlock.md)
+## 미디어 및 뷰어 {icon=clapperboard}
+- [오디오 플레이어 (레거시)](./components/audio-player.md)
+- [비디오 플레이어 (레거시)](./components/video-player.md)
+- [줌 툴바](./components/zoom-toolbar.md)
+- [줌 컨트롤 (레거시)](./components/zoom-controls.md)
 
 ## 미디어 플레이어 {icon=play}
 - [미디어 플레이어](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [이미지 뷰어](./components/image-viewer.md)
 - [미니맵](./components/minimap.md)
 
+## 문서 및 코드 {icon=file-code}
+- [터미널](./components/terminal.md)
+- [차이 보기](./components/diff-viewer.md)
+- [코드 하이라이트](./components/code-highlight.md)
+
 ## 마크다운 편집기 {icon=file-pen}
 - [마크다운 편집기](./components/markdown-editor.md)
 - [마크다운 렌더러](./components/markdown-renderer.md)
 - [머메이드 다이어그램](./components/mermaid-diagram.md)
 - [리치 텍스트 에디터](./components/rich-text-editor.md)
 - [마크다운 편집기 (레거시)](./components/markdown-editor-legacy.md)
+
+## 창 및 데스크톱 {icon=app-window}
+- [모서리 텍스트](./components/corner-text.md)
+- [원격 입력 독](./components/remote-input-dock.md)
+- [가상 커서](./components/virtual-cursor.md)
+- [테마 데코](./components/theme-decor.md)
+- [배경화면 백드롭](./components/wallpaper-backdrop.md)
+- [제목 표시줄](./components/title-bar.md)
+- [창 컨트롤](./components/window-controls.md)
+- [로그 창](./components/log-window.md)
+- [디버그 플로팅 창](./components/debug-float.md)
 
 ## 테마 토글 {icon=palette}
 - [테마 토글](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [일광 위치 설정](./components/solar-location-setting.md)
 - [일광 위치 편집기](./components/solar-location-editor.md)
 
-## 3D 보드 {icon=boxes}
-- [3D 보드](./components/board-3d.md)
-- [3차원 미니맵](./components/minimap-3d.md)
-- [스타 시스템](./components/star-system.md)
+## 화면 식별 호스트 {icon=scan-line}
+- [화면 식별 호스트](./components/screen-identify.md)
+- [화면 식별 카드](./components/screen-identify-card.md)
+
+## 페이지 골격 {icon=layout-template}
+- [관리자 테이블 페이지](./components/admin-table-page.md)
+- [마스터-디테일](./components/master-detail.md)
+- [페이지 헤더](./components/page-header.md)
+- [통계 카드](./components/stat-card.md)
+- [액션 바](./components/action-bar.md)
+
+## 관리자 셸 {icon=layout-panel-left}
+- [관리자 셸](./components/admin-shell.md)
+- [페이스 셰](./components/face-shell.md)
+- [관리자 헤더](./components/admin-header.md)
+- [상태 바](./components/status-bar.md)
+
+## 온보딩 및 시스템 화면 {icon=compass}
+- [쿠키 동의](./components/cookie-consent.md)
+- [모델 카드](./components/model-card.md)
+- [단계 안내](./components/step-guide.md)
+- [사용자 가이드 (레거시)](./components/user-guide.md)
+- [스플래시](./components/splash.md)
 
 ## 정보 모달 {icon=info}
 - [정보 모달](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [설정 그룹](./components/settings-group.md)
 - [설정 하위 블록](./components/settings-sub.md)
 - [설정 힌트](./components/settings-hint.md)
-
-## 화면 식별 호스트 {icon=scan-line}
-- [화면 식별 호스트](./components/screen-identify.md)
-- [화면 식별 카드](./components/screen-identify-card.md)
-
-## 관리자 셸 {icon=layout-panel-left}
-- [관리자 셸](./components/admin-shell.md)
-- [페이스 셰](./components/face-shell.md)
-- [관리자 헤더](./components/admin-header.md)
-- [상태 바](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [로그인 모드](./components/layer3/login-modes.md)

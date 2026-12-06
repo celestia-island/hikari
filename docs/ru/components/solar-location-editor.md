@@ -3,6 +3,7 @@ title: Редактор местоположения солнца
 icon: sunrise
 component:
   layer: layer3
+  group: window-desktop
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor

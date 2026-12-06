@@ -3,6 +3,7 @@ title: BarChart
 icon: chart-bar
 component:
   layer: layer3
+  group: canvas-visualization
   order: 260
   vue: HkBarChart
   rust: BarChart

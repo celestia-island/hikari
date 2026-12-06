@@ -3,6 +3,7 @@ title: MFA 検証カード
 icon: shield-user
 component:
   layer: layer3
+  group: auth-identity
   order: 602
   vue: HkMfaVerifyCard
   rust: MfaVerifyCard

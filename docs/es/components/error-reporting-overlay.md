@@ -3,6 +3,7 @@ title: Superposición de reporte de errores
 icon: bug
 component:
   layer: layer3
+  group: status-feedback
   order: 100
   vue: HkErrorReportingOverlay
 ---

@@ -3,6 +3,7 @@ title: Éditeur de texte enrichi
 icon: bold
 component:
   layer: layer3
+  group: docs-code
   order: 643
   parent: markdown-editor
   rust: RichTextEditor

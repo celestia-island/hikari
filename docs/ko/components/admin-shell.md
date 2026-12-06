@@ -3,6 +3,7 @@ title: 관리자 셸
 icon: layout-panel-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 700
   vue: HkAdminShell
   rust: AdminShell

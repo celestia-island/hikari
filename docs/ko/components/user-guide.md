@@ -3,6 +3,7 @@ title: 사용자 가이드 (레거시)
 icon: graduation-cap
 component:
   layer: layer3
+  group: onboarding-system
   order: 350
   rust: UserGuide
 ---

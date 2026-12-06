@@ -3,6 +3,7 @@ title: 矩形樹圖舞台
 icon: scaling
 component:
   layer: layer3
+  group: canvas-visualization
   order: 500
   vue: HkTreemapStage
   rust: TreemapStage

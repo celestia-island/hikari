@@ -3,6 +3,7 @@ title: Cookie 同意
 icon: cookie
 component:
   layer: layer3
+  group: onboarding-system
   order: 70
   vue: HkCookieConsent
   rust: CookieConsent

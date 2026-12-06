@@ -3,6 +3,7 @@ title: 마크다운 편집기
 icon: file-pen
 component:
   layer: layer3
+  group: docs-code
   order: 640
   vue: HkMarkdownEditor
   rust: MarkdownEditor

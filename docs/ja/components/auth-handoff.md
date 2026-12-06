@@ -3,6 +3,7 @@ title: 認証ハンドオフ
 icon: log-out
 component:
   layer: layer3
+  group: auth-identity
   order: 30
   vue: HkAuthHandoff
 ---

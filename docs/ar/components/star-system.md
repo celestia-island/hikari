@@ -3,6 +3,7 @@ title: نظام نجوم
 icon: orbit
 component:
   layer: layer3
+  group: canvas-visualization
   order: 662
   parent: board-3d
   vue: HkStarSystem

@@ -231,25 +231,34 @@
 - [Фон](./components/background.md)
 
 # Бизнес-компоненты {icon=briefcase}
+## Аутентификация и вход {icon=shield-check}
 - [Карточка авторизации](./components/auth-card.md)
 - [Экран авторизации](./components/auth-screen.md)
 - [Передача авторизации](./components/auth-handoff.md)
-- [Угловой текст](./components/corner-text.md)
 - [Виджет капчи](./components/captcha-widget.md)
 - [Модальное окно капчи](./components/captcha-modal.md)
-- [Уведомление о cookie](./components/cookie-consent.md)
+
+## Поток входа {icon=log-in}
+- [Поток входа](./components/login-flow.md)
+- [Карточка входа](./components/sign-in-card.md)
+- [Карточка подтверждения MFA](./components/mfa-verify-card.md)
+- [Список каналов входа](./components/auth-channel-list.md)
+
+## Состояние и обратная связь {icon=bell-ring}
 - [Граница ошибок](./components/error-boundary.md)
 - [Карточка ошибки](./components/error-landing.md)
 - [Оверлей сообщения об ошибках](./components/error-reporting-overlay.md)
 - [Колокольчик уведомлений](./components/notification-bell.md)
 - [Экстренное предупреждение](./components/emergency-alert.md)
 - [Лоток отложенных предупреждений](./components/emergency-snooze-tray.md)
-- [Док удалённого ввода](./components/remote-input-dock.md)
-- [Виртуальный курсор](./components/virtual-cursor.md)
-- [Аудиоплеер (устаревший)](./components/audio-player.md)
-- [Видеоплеер (устаревший)](./components/video-player.md)
-- [Панель масштабирования](./components/zoom-toolbar.md)
-- [Управление масштабом (устаревший)](./components/zoom-controls.md)
+- [Статус подключения](./components/connection-status.md)
+
+## Окно подтверждения удаления {icon=trash}
+- [Окно подтверждения удаления](./components/delete-gate-window.md)
+- [Факт удаления](./components/delete-fact.md)
+- [Змеевидный разблокировщик](./components/serpentine-unlock.md)
+
+## Холст и визуализация {icon=layout-dashboard}
 - [Доска](./components/board.md)
 - [Пустой холст](./components/blank-canvas.md)
 - [Холст узлов](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [Кольцевой индикатор](./components/gauge-ring.md)
 - [Поток использования](./components/usage-flow.md)
 - [Лента диапазона](./components/range-ribbon.md)
-- [Карточка модели](./components/model-card.md)
-- [Руководство по шагам](./components/step-guide.md)
-- [Руководство пользователя (устаревший)](./components/user-guide.md)
-- [Декор темы](./components/theme-decor.md)
-- [Фон обоев](./components/wallpaper-backdrop.md)
-- [Заставка](./components/splash.md)
-- [Административная табличная страница](./components/admin-table-page.md)
-- [Список и детали](./components/master-detail.md)
-- [Шапка страницы](./components/page-header.md)
-- [Карточка показателя](./components/stat-card.md)
-- [Панель действий](./components/action-bar.md)
-- [Заголовок окна](./components/title-bar.md)
-- [Управление окном](./components/window-controls.md)
-- [Окно журнала](./components/log-window.md)
-- [Отладочный оверлей](./components/debug-float.md)
-- [Статус подключения](./components/connection-status.md)
 - [Древовидная карта](./components/treemap.md)
 - [Сцена древовидной карты](./components/treemap-stage.md)
-- [Терминал](./components/terminal.md)
-- [Просмотрщик диффов](./components/diff-viewer.md)
-- [Подсветка кода](./components/code-highlight.md)
 
-## Поток входа {icon=log-in}
-- [Поток входа](./components/login-flow.md)
-- [Карточка входа](./components/sign-in-card.md)
-- [Карточка подтверждения MFA](./components/mfa-verify-card.md)
-- [Список каналов входа](./components/auth-channel-list.md)
+## Трёхмерная доска {icon=boxes}
+- [Трёхмерная доска](./components/board-3d.md)
+- [Трёхмерная мини-карта](./components/minimap-3d.md)
+- [Звёздная система](./components/star-system.md)
 
-## Окно подтверждения удаления {icon=trash}
-- [Окно подтверждения удаления](./components/delete-gate-window.md)
-- [Факт удаления](./components/delete-fact.md)
-- [Змеевидный разблокировщик](./components/serpentine-unlock.md)
+## Медиа и просмотрщики {icon=clapperboard}
+- [Аудиоплеер (устаревший)](./components/audio-player.md)
+- [Видеоплеер (устаревший)](./components/video-player.md)
+- [Панель масштабирования](./components/zoom-toolbar.md)
+- [Управление масштабом (устаревший)](./components/zoom-controls.md)
 
 ## Медиаплеер {icon=play}
 - [Медиаплеер](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [Просмотрщик изображений](./components/image-viewer.md)
 - [Мини-карта](./components/minimap.md)
 
+## Документы и код {icon=file-code}
+- [Терминал](./components/terminal.md)
+- [Просмотрщик диффов](./components/diff-viewer.md)
+- [Подсветка кода](./components/code-highlight.md)
+
 ## Редактор Markdown {icon=file-pen}
 - [Редактор Markdown](./components/markdown-editor.md)
 - [Рендерер Markdown](./components/markdown-renderer.md)
 - [Диаграмма Mermaid](./components/mermaid-diagram.md)
 - [Редактор форматированного текста](./components/rich-text-editor.md)
 - [Редактор Markdown (устаревший)](./components/markdown-editor-legacy.md)
+
+## Окна и рабочий стол {icon=app-window}
+- [Угловой текст](./components/corner-text.md)
+- [Док удалённого ввода](./components/remote-input-dock.md)
+- [Виртуальный курсор](./components/virtual-cursor.md)
+- [Декор темы](./components/theme-decor.md)
+- [Фон обоев](./components/wallpaper-backdrop.md)
+- [Заголовок окна](./components/title-bar.md)
+- [Управление окном](./components/window-controls.md)
+- [Окно журнала](./components/log-window.md)
+- [Отладочный оверлей](./components/debug-float.md)
 
 ## Переключатель темы {icon=palette}
 - [Переключатель темы](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [Настройка солнечного местоположения](./components/solar-location-setting.md)
 - [Редактор местоположения солнца](./components/solar-location-editor.md)
 
-## Трёхмерная доска {icon=boxes}
-- [Трёхмерная доска](./components/board-3d.md)
-- [Трёхмерная мини-карта](./components/minimap-3d.md)
-- [Звёздная система](./components/star-system.md)
+## Хост идентификации экрана {icon=scan-line}
+- [Хост идентификации экрана](./components/screen-identify.md)
+- [Карточка идентификации экрана](./components/screen-identify-card.md)
+
+## Каркасы страниц {icon=layout-template}
+- [Административная табличная страница](./components/admin-table-page.md)
+- [Список и детали](./components/master-detail.md)
+- [Шапка страницы](./components/page-header.md)
+- [Карточка показателя](./components/stat-card.md)
+- [Панель действий](./components/action-bar.md)
+
+## Административная оболочка {icon=layout-panel-left}
+- [Административная оболочка](./components/admin-shell.md)
+- [Оболочка интерфейса](./components/face-shell.md)
+- [Шапка административной панели](./components/admin-header.md)
+- [Строка состояния](./components/status-bar.md)
+
+## Онбординг и системные экраны {icon=compass}
+- [Уведомление о cookie](./components/cookie-consent.md)
+- [Карточка модели](./components/model-card.md)
+- [Руководство по шагам](./components/step-guide.md)
+- [Руководство пользователя (устаревший)](./components/user-guide.md)
+- [Заставка](./components/splash.md)
 
 ## Диалог «О программе» {icon=info}
 - [Диалог «О программе»](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [Группа настроек](./components/settings-group.md)
 - [Подраздел настроек](./components/settings-sub.md)
 - [Подсказка настроек](./components/settings-hint.md)
-
-## Хост идентификации экрана {icon=scan-line}
-- [Хост идентификации экрана](./components/screen-identify.md)
-- [Карточка идентификации экрана](./components/screen-identify-card.md)
-
-## Административная оболочка {icon=layout-panel-left}
-- [Административная оболочка](./components/admin-shell.md)
-- [Оболочка интерфейса](./components/face-shell.md)
-- [Шапка административной панели](./components/admin-header.md)
-- [Строка состояния](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [Режимы входа](./components/layer3/login-modes.md)

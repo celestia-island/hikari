@@ -231,25 +231,34 @@
 - [背景](./components/background.md)
 
 # 業務コンポーネント {icon=briefcase}
+## 認証とログイン {icon=shield-check}
 - [認証カード](./components/auth-card.md)
 - [認証画面](./components/auth-screen.md)
 - [認証ハンドオフ](./components/auth-handoff.md)
-- [コーナーテキスト](./components/corner-text.md)
 - [CAPTCHA ウィジェット](./components/captcha-widget.md)
 - [CAPTCHA モーダル](./components/captcha-modal.md)
-- [Cookie 同意](./components/cookie-consent.md)
+
+## ログインフロー {icon=log-in}
+- [ログインフロー](./components/login-flow.md)
+- [サインインカード](./components/sign-in-card.md)
+- [MFA 検証カード](./components/mfa-verify-card.md)
+- [認証チャネルリスト](./components/auth-channel-list.md)
+
+## 状態とフィードバック {icon=bell-ring}
 - [エラーバウンダリ](./components/error-boundary.md)
 - [エラー着地点](./components/error-landing.md)
 - [エラー報告オーバーレイ](./components/error-reporting-overlay.md)
 - [通知ベル](./components/notification-bell.md)
 - [緊急アラート](./components/emergency-alert.md)
 - [緊急スヌーズトレイ](./components/emergency-snooze-tray.md)
-- [リモート入力ドック](./components/remote-input-dock.md)
-- [仮想カーソル](./components/virtual-cursor.md)
-- [オーディオプレーヤー](./components/audio-player.md)
-- [ビデオプレーヤー（旧）](./components/video-player.md)
-- [ズームツールバー](./components/zoom-toolbar.md)
-- [ズームコントロール（旧）](./components/zoom-controls.md)
+- [接続ステータス](./components/connection-status.md)
+
+## 削除ゲートウィンドウ {icon=trash}
+- [削除ゲートウィンドウ](./components/delete-gate-window.md)
+- [削除ファクト](./components/delete-fact.md)
+- [蛇行アンロック](./components/serpentine-unlock.md)
+
+## キャンバスと可視化 {icon=layout-dashboard}
 - [ボード](./components/board.md)
 - [ブランクキャンバス](./components/blank-canvas.md)
 - [ノードキャンバス](./components/node-canvas.md)
@@ -263,38 +272,19 @@
 - [ゲージリング](./components/gauge-ring.md)
 - [使用フロー](./components/usage-flow.md)
 - [レンジリボン](./components/range-ribbon.md)
-- [モデルカード](./components/model-card.md)
-- [ステップガイド](./components/step-guide.md)
-- [ユーザーガイド（旧）](./components/user-guide.md)
-- [テーマ装飾](./components/theme-decor.md)
-- [壁紙バックドロップ](./components/wallpaper-backdrop.md)
-- [スプラッシュ](./components/splash.md)
-- [管理テーブルページ](./components/admin-table-page.md)
-- [マスターディテール](./components/master-detail.md)
-- [ページヘッダー](./components/page-header.md)
-- [統計カード](./components/stat-card.md)
-- [アクションバー](./components/action-bar.md)
-- [タイトルバー](./components/title-bar.md)
-- [ウィンドウコントロール](./components/window-controls.md)
-- [ログウィンドウ](./components/log-window.md)
-- [デバッグフロート](./components/debug-float.md)
-- [接続ステータス](./components/connection-status.md)
 - [ツリーマップ](./components/treemap.md)
 - [ツリーマップステージ](./components/treemap-stage.md)
-- [ターミナル](./components/terminal.md)
-- [差分ビューアー](./components/diff-viewer.md)
-- [コードハイライト](./components/code-highlight.md)
 
-## ログインフロー {icon=log-in}
-- [ログインフロー](./components/login-flow.md)
-- [サインインカード](./components/sign-in-card.md)
-- [MFA 検証カード](./components/mfa-verify-card.md)
-- [認証チャネルリスト](./components/auth-channel-list.md)
+## 3D ボード {icon=boxes}
+- [3D ボード](./components/board-3d.md)
+- [3D ミニマップ](./components/minimap-3d.md)
+- [星系](./components/star-system.md)
 
-## 削除ゲートウィンドウ {icon=trash}
-- [削除ゲートウィンドウ](./components/delete-gate-window.md)
-- [削除ファクト](./components/delete-fact.md)
-- [蛇行アンロック](./components/serpentine-unlock.md)
+## メディアとビューアー {icon=clapperboard}
+- [オーディオプレーヤー](./components/audio-player.md)
+- [ビデオプレーヤー（旧）](./components/video-player.md)
+- [ズームツールバー](./components/zoom-toolbar.md)
+- [ズームコントロール（旧）](./components/zoom-controls.md)
 
 ## メディアプレーヤー {icon=play}
 - [メディアプレーヤー](./components/media-player.md)
@@ -306,12 +296,28 @@
 - [イメージビューアー](./components/image-viewer.md)
 - [ミニマップ](./components/minimap.md)
 
+## ドキュメントとコード {icon=file-code}
+- [ターミナル](./components/terminal.md)
+- [差分ビューアー](./components/diff-viewer.md)
+- [コードハイライト](./components/code-highlight.md)
+
 ## マークダウンエディター {icon=file-pen}
 - [マークダウンエディター](./components/markdown-editor.md)
 - [マークダウンレンダラー](./components/markdown-renderer.md)
 - [Mermaid 図](./components/mermaid-diagram.md)
 - [リッチテキストエディター](./components/rich-text-editor.md)
 - [マークダウンエディター（旧）](./components/markdown-editor-legacy.md)
+
+## ウィンドウとデスクトップ {icon=app-window}
+- [コーナーテキスト](./components/corner-text.md)
+- [リモート入力ドック](./components/remote-input-dock.md)
+- [仮想カーソル](./components/virtual-cursor.md)
+- [テーマ装飾](./components/theme-decor.md)
+- [壁紙バックドロップ](./components/wallpaper-backdrop.md)
+- [タイトルバー](./components/title-bar.md)
+- [ウィンドウコントロール](./components/window-controls.md)
+- [ログウィンドウ](./components/log-window.md)
+- [デバッグフロート](./components/debug-float.md)
 
 ## テーマトグル {icon=palette}
 - [テーマトグル](./components/theme-toggle.md)
@@ -321,10 +327,29 @@
 - [太陽位置設定](./components/solar-location-setting.md)
 - [太陽位置エディター](./components/solar-location-editor.md)
 
-## 3D ボード {icon=boxes}
-- [3D ボード](./components/board-3d.md)
-- [3D ミニマップ](./components/minimap-3d.md)
-- [星系](./components/star-system.md)
+## 画面識別 {icon=scan-line}
+- [画面識別](./components/screen-identify.md)
+- [画面識別カード](./components/screen-identify-card.md)
+
+## ページの骨組み {icon=layout-template}
+- [管理テーブルページ](./components/admin-table-page.md)
+- [マスターディテール](./components/master-detail.md)
+- [ページヘッダー](./components/page-header.md)
+- [統計カード](./components/stat-card.md)
+- [アクションバー](./components/action-bar.md)
+
+## 管理シェル {icon=layout-panel-left}
+- [管理シェル](./components/admin-shell.md)
+- [フェイスシェル](./components/face-shell.md)
+- [管理ヘッダー](./components/admin-header.md)
+- [ステータスバー](./components/status-bar.md)
+
+## オンボーディングとシステム画面 {icon=compass}
+- [Cookie 同意](./components/cookie-consent.md)
+- [モデルカード](./components/model-card.md)
+- [ステップガイド](./components/step-guide.md)
+- [ユーザーガイド（旧）](./components/user-guide.md)
+- [スプラッシュ](./components/splash.md)
 
 ## アバウトモーダル {icon=info}
 - [アバウトモーダル](./components/about-modal.md)
@@ -336,16 +361,6 @@
 - [設定グループ](./components/settings-group.md)
 - [設定サブ](./components/settings-sub.md)
 - [設定ヒント](./components/settings-hint.md)
-
-## 画面識別 {icon=scan-line}
-- [画面識別](./components/screen-identify.md)
-- [画面識別カード](./components/screen-identify-card.md)
-
-## 管理シェル {icon=layout-panel-left}
-- [管理シェル](./components/admin-shell.md)
-- [フェイスシェル](./components/face-shell.md)
-- [管理ヘッダー](./components/admin-header.md)
-- [ステータスバー](./components/status-bar.md)
 
 # Legacy component pages {icon=history}
 - [ログインモード](./components/layer3/login-modes.md)

@@ -3,6 +3,7 @@ title: Угловой текст
 icon: pilcrow-left
 component:
   layer: layer3
+  group: window-desktop
   order: 40
   vue: HkCornerText
 ---

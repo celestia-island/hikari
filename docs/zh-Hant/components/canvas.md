@@ -3,6 +3,7 @@ title: 畫布（舊件）
 icon: brush
 component:
   layer: layer3
+  group: canvas-visualization
   order: 240
   rust: Canvas
 ---

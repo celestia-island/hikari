@@ -10,16 +10,18 @@ What is whose (SPEC §4):
   group a component belongs to, its order, its icon and its two
   implementations (`docs/<locale>/components/<slug>.md`);
 * `docs/components.toml` only defines the layers and the functional groups of
-  layers 1 and 2 (id, icon, nine-language titles);
+  every layer (id, icon, nine-language titles);
 * the component section of each `SUMMARY.md` is DERIVED from both and rewritten
   between `<!-- component-nav:start -->` and `<!-- component-nav:end -->`.
   Everything outside those markers is hand-maintained and is never touched.
 
 Sidebar shape (SPEC §2.4 / §4.1): `# <layer> {icon}` → `## <group> {icon}` →
-pages. The business layer is flat: single pages first, then one `## <main page
-title> {icon}` group per composite (a main page plus the pages whose `parent`
-names it). The engine's SUMMARY parser files every list item under the LAST
-`##` of a `#`, which is why flat items must precede the first `##`.
+pages, on every layer. The business layer's composites (`component.parent`)
+stay their own `## <main page title> {icon}` groups: the engine's SUMMARY
+parser files every list item under the LAST `##` of a `#` and cannot nest
+below a `##`, so a composite block is a sibling of the group headings and
+follows the functional group its main page declares. Flat items (a layer with
+no groups yet, or a single page with no group) must precede the first `##`.
 
 `generate` also copies the default language's `icon` into every translation
 of a page (the icon is language-invariant; the engine falls back to the
@@ -68,10 +70,12 @@ from docs_common import (
     rel,
 )
 
-# The layer that has no functional groups: its single pages sit directly under
-# the layer heading and its composites (`component.parent`) are the only place
-# a `##` group is derived from a page (SPEC §4.1).
-FLAT_LAYER = "layer3"
+# The layer whose composites (`component.parent`) live here — the only layer
+# where a `##` group is derived from a page (SPEC §4.1). Its functional groups
+# render like every other layer's; a composite block follows the group its
+# main page declares, and a page with no group sits flat under the layer
+# heading (which is why flat items must precede the first `##`).
+BUSINESS_LAYER = "layer3"
 
 _COMPONENT_LINK = re.compile(r"^\./" + re.escape(COMPONENTS_DIRNAME) + r"/(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md$")
 
@@ -242,8 +246,8 @@ def build_registry(root: Path, site: Site | None = None, *, check_icons: bool = 
     reg.notes.extend(f"note: {line}" for line in legacy)
     layer_ids = {layer.id for layer in reg.layers}
     group_layers = {group.id: group.layer for group in reg.groups}
-    if FLAT_LAYER not in layer_ids:
-        reg.error(f"{TAXONOMY_CONFIG} declares no `{FLAT_LAYER}` layer: the business layer is where composites live")
+    if BUSINESS_LAYER not in layer_ids:
+        reg.error(f"{TAXONOMY_CONFIG} declares no `{BUSINESS_LAYER}` layer: the business layer is where composites live")
     barrel = barrel_exports(root) if names else {}
     components = dc.rust_components(root) if names else {}
     icons = dc.lucide_icons(root) if check_icons else None
@@ -280,8 +284,8 @@ def build_registry(root: Path, site: Site | None = None, *, check_icons: bool = 
                     reg.error(f"group `{group}` belongs to layer `{group_layers[group]}`, not `{layer}`", path)
             elif group is not None:
                 reg.error(f"layer `{layer}` is flat: `component.group` must be omitted", path)
-            if parent is not None and layer != FLAT_LAYER:
-                reg.error(f"`component.parent` is only defined on the `{FLAT_LAYER}` layer (composites)", path)
+            if parent is not None and layer != BUSINESS_LAYER:
+                reg.error(f"`component.parent` is only defined on the `{BUSINESS_LAYER}` layer (composites)", path)
         for key in ("vue", "rust", "parent"):
             if fm.get(key) is not None and not isinstance(fm.get(key), str):
                 reg.error(f"`component.{key}` must be a single name", path)
@@ -313,11 +317,11 @@ def build_registry(root: Path, site: Site | None = None, *, check_icons: bool = 
             continue
         main = reg.default_pages.get(parent) if isinstance(parent, str) else None
         if main is None:
-            reg.error(f"`component.parent` is `{parent}`: no {FLAT_LAYER} page has that slug", page.path)
+            reg.error(f"`component.parent` is `{parent}`: no {BUSINESS_LAYER} page has that slug", page.path)
         elif parent == slug:
             reg.error("`component.parent` names the page itself", page.path)
-        elif main.fm.get("layer") != FLAT_LAYER:
-            reg.error(f"`component.parent` is `{parent}`, which is not a {FLAT_LAYER} page", page.path)
+        elif main.fm.get("layer") != BUSINESS_LAYER:
+            reg.error(f"`component.parent` is `{parent}`, which is not a {BUSINESS_LAYER} page", page.path)
         elif main.fm.get("parent") is not None:
             reg.error(f"`component.parent` is `{parent}`, itself a sub-page; composites nest one level only", page.path)
 
@@ -423,28 +427,62 @@ def render_nav(reg: Registry, locale: str) -> str:
     children_of: dict[str, list[str]] = {}
     for slug, page in reg.default_pages.items():
         parent = page.fm.get("parent")
-        if page.fm.get("layer") == FLAT_LAYER and isinstance(parent, str):
+        if page.fm.get("layer") == BUSINESS_LAYER and isinstance(parent, str):
             children_of.setdefault(parent, []).append(slug)
 
     body = ""
     for layer in reg.layers:
         blocks: list[str] = []
-        if layer.id == FLAT_LAYER:
-            singles = _entries(reg, lambda fm: fm.get("layer") == FLAT_LAYER and fm.get("parent") is None)
-            if [e for e in singles if e.slug not in children_of]:
-                blocks.append("\n".join(_item(reg, locale, e) for e in singles if e.slug not in children_of))
-            for main in (e for e in singles if e.slug in children_of):  # composites: flat pages first
-                kids = sorted(
-                    (
-                        Entry(slug, _integer(reg.default_pages[slug].fm.get("order")) or 0, "")
-                        for slug in children_of[main.slug]
-                    ),
-                    key=lambda e: (e.order, e.slug),
-                )
-                lines = [f"## {reg.title_of(locale, main.slug)} {{icon={main.icon}}}"]
-                lines.append(_item(reg, locale, main))
-                lines.extend(_item(reg, locale, kid) for kid in kids)
-                blocks.append("\n".join(lines))
+
+        def composite_block(main: Entry) -> str:
+            """One `## <main page title>` group: the main page, then its
+            children by order — unchanged from when the layer was flat."""
+            kids = sorted(
+                (
+                    Entry(slug, _integer(reg.default_pages[slug].fm.get("order")) or 0, "")
+                    for slug in children_of[main.slug]
+                ),
+                key=lambda e: (e.order, e.slug),
+            )
+            lines = [f"## {reg.title_of(locale, main.slug)} {{icon={main.icon}}}"]
+            lines.append(_item(reg, locale, main))
+            lines.extend(_item(reg, locale, kid) for kid in kids)
+            return "\n".join(lines)
+
+        if layer.id == BUSINESS_LAYER:
+            singles = _entries(reg, lambda fm: fm.get("layer") == BUSINESS_LAYER and fm.get("parent") is None)
+            pure = [e for e in singles if e.slug not in children_of]
+            composites = [e for e in singles if e.slug in children_of]
+            flat_groups = [g for g in reg.groups if g.layer == BUSINESS_LAYER]
+
+            def group_of(slug: str):
+                return reg.default_pages[slug].fm.get("group")
+
+            # Singles that declare no group of this layer stay directly under
+            # the layer heading: the engine files every list item under the
+            # LAST `##` of a `#`, so flat items must precede the first `##`.
+            loose = [e for e in pure if group_of(e.slug) not in {g.id for g in flat_groups}]
+            if loose:
+                blocks.append("\n".join(_item(reg, locale, e) for e in loose))
+            # The functional groups, then each composite right after the group
+            # its main page declares (the composite stays its own `##` group —
+            # the parser cannot nest a page group below a functional group).
+            claimed: set[str] = set()
+            for group in flat_groups:
+                group_singles = [e for e in pure if group_of(e.slug) == group.id]
+                owned = [c for c in composites if group_of(c.slug) == group.id]
+                if not group_singles and not owned:
+                    continue  # a group no page uses yet emits no empty heading
+                if group_singles:
+                    lines = [f"## {group.titles[locale]} {{icon={group.icon}}}"]
+                    lines.extend(_item(reg, locale, e) for e in group_singles)
+                    blocks.append("\n".join(lines))
+                for main in owned:
+                    blocks.append(composite_block(main))
+                    claimed.add(main.slug)
+            for main in composites:  # composites of no declared group trail, by the main page's order
+                if main.slug not in claimed:
+                    blocks.append(composite_block(main))
         else:
             for group in (g for g in reg.groups if g.layer == layer.id):
                 entries = _entries(reg, lambda fm, g=group: fm.get("layer") == g.layer and fm.get("group") == g.id)

@@ -3,6 +3,7 @@ title: 코드 하이라이트
 icon: code
 component:
   layer: layer3
+  group: docs-code
   order: 530
   rust: CodeHighlight
 ---

@@ -3,6 +3,7 @@ title: 动作栏
 icon: bolt
 component:
   layer: layer3
+  group: page-scaffold
   order: 430
   vue: HkActionBar
   rust: ActionBar

@@ -14,6 +14,8 @@ a content wave meets, not an internal function. Mutation anchors:
 * MUT:names — a `vue` name the barrel does not export and a `rust` name that
   is not a `#[component]` fn both fail.
 * MUT:flat-first — business-layer single pages precede the composite groups.
+* MUT:layer3-groups — the business layer's functional groups render like the
+  other layers', each followed by the composite group its main page declares.
 * MUT:untouched — bytes outside the two markers survive `generate`.
 """
 
@@ -277,6 +279,67 @@ class NavTree(unittest.TestCase):
         # A composite main page is NOT repeated in the flat list.
         self.assertEqual(region.count("- [MediaPlayer](./components/media-player.md)"), 1)
         self.assertEqual(self.check()[0], 0)
+
+    def test_layer3_functional_groups_and_composites(self) -> None:
+        """MUT:layer3-groups — the business layer groups like the other layers;
+        a composite stays its own `##` group and follows the functional group
+        its main page declares."""
+        taxonomy = TAXONOMY + """
+[[group]]
+id = "media"
+layer = "layer3"
+order = 10
+icon = "play"
+[group.titles]
+en = "Media"
+"zh-Hans" = "媒体"
+ja = "メディア"
+
+[[group]]
+id = "devtools"
+layer = "layer3"
+order = 20
+icon = "terminal-square"
+[group.titles]
+en = "Dev Tools"
+"zh-Hans" = "开发工具"
+ja = "開発ツール"
+"""
+        (self.root / "docs/components.toml").write_text(taxonomy)
+        self.add("en", "terminal", page("Terminal", "", "layer3", 20, "devtools", vue=None))
+        self.add("en", "audio-player", page("AudioPlayer", "music", "layer3", 5, vue=None, group="media"))
+        self.add("en", "media-player", page("MediaPlayer", "play", "layer3", 10, "media"))
+        self.add("en", "media-slider", page("MediaSlider", "audio-lines", "layer3", 1, rust=None, parent="media-player", group="media"))
+        self.add("en", "login-flow", page("LoginFlow", "log-in", "layer3", 5, rust=None, group="devtools"))
+        self.add("en", "sign-in-card", page("SignInCard", "user", "layer3", 1, rust=None, parent="login-flow", group="devtools"))
+        self.assertEqual(self.generate(), 0)
+        region = (self.root / "docs/en/SUMMARY.md").read_text().split("<!-- component-nav:start -->")[1]
+        self.assertEqual(
+            region,
+            "\n"
+            "# Business Components {icon=briefcase}\n"
+            "## Media {icon=play}\n"
+            "- [AudioPlayer](./components/audio-player.md)\n"  # the group's singles …
+            "\n"
+            "## MediaPlayer {icon=play}\n"  # … then its composite as its own `##`
+            "- [MediaPlayer](./components/media-player.md)\n"
+            "- [MediaSlider](./components/media-slider.md)\n"
+            "\n"
+            "## Dev Tools {icon=terminal-square}\n"
+            "- [Terminal](./components/terminal.md)\n"
+            "\n"
+            "## LoginFlow {icon=log-in}\n"  # the next group's composite
+            "- [LoginFlow](./components/login-flow.md)\n"
+            "- [SignInCard](./components/sign-in-card.md)\n"
+            "\n"
+            "<!-- component-nav:end -->\n",
+        )
+        self.assertEqual(self.check()[0], 0)
+        # A grouped business layer requires `component.group` on every page.
+        self.add("en", "orphan", page("Orphan", "", "layer3", 30, vue=None))
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("layer `layer3` is grouped: `component.group` is required", out)
 
     # ── negative controls ──
 

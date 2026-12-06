@@ -3,6 +3,7 @@ title: 정보 모달
 icon: info
 component:
   layer: layer3
+  group: onboarding-system
   order: 670
   vue: HkAboutModal
   rust: AboutModal

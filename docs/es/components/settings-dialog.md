@@ -3,6 +3,7 @@ title: Diálogo de ajustes
 icon: settings
 component:
   layer: layer3
+  group: onboarding-system
   order: 680
   vue: HkSettingsDialog
   rust: SettingsDialog

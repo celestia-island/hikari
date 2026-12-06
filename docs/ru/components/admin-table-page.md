@@ -3,6 +3,7 @@ title: Административная табличная страница
 icon: table-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 390
   vue: HkAdminTablePage
   rust: AdminTablePage

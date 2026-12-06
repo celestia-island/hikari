@@ -3,6 +3,7 @@ title: 輪播（舊版）
 icon: gallery-horizontal
 component:
   layer: layer3
+  group: canvas-visualization
   order: 250
   rust: Carousel
 ---

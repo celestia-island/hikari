@@ -3,6 +3,7 @@ title: Surcouche de rapport d'erreur
 icon: bug
 component:
   layer: layer3
+  group: status-feedback
   order: 100
   vue: HkErrorReportingOverlay
 ---

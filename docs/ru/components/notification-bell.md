@@ -3,6 +3,7 @@ title: Колокольчик уведомлений
 icon: bell-dot
 component:
   layer: layer3
+  group: status-feedback
   order: 110
   vue: HkNotificationBell
 ---

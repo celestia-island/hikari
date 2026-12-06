@@ -3,6 +3,7 @@ title: 리치 텍스트 에디터
 icon: bold
 component:
   layer: layer3
+  group: docs-code
   order: 643
   parent: markdown-editor
   rust: RichTextEditor

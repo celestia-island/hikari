@@ -3,6 +3,7 @@ title: 節點畫布
 icon: waypoints
 component:
   layer: layer3
+  group: canvas-visualization
   order: 220
   vue: HkNodeCanvas
   rust: NodeCanvas

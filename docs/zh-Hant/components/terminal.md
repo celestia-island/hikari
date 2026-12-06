@@ -3,6 +3,7 @@ title: 終端機
 icon: terminal
 component:
   layer: layer3
+  group: docs-code
   order: 510
   vue: HkTerminal
   rust: Terminal

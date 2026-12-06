@@ -3,6 +3,7 @@ title: 画面識別カード
 icon: monitor-smartphone
 component:
   layer: layer3
+  group: window-desktop
   order: 691
   parent: screen-identify
   vue: HkScreenIdentifyCard

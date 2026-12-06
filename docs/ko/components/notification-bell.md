@@ -3,6 +3,7 @@ title: 알림 종
 icon: bell-dot
 component:
   layer: layer3
+  group: status-feedback
   order: 110
   vue: HkNotificationBell
 ---

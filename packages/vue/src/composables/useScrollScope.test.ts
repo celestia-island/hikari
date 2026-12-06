@@ -493,6 +493,31 @@ describe("HkScrollContainer scopeRole forwarding", () => {
       warnSpy.mockRestore();
     }
   });
+
+  // MUT:aria-trap-scope-role-set — the guard is a CONJUNCTION: it fires only
+  // when the ARIA prop carries a scope value AND the scopeRole slot is left
+  // empty. Deleting that second half (a widened guard that also warns when
+  // the host did pass `scopeRole`) must red THIS test — the twin above only
+  // pins the "fires" direction, so without this case the conjunction is
+  // half-unpinned (1791d-r2 M14b survived exactly that way).
+  it("a host that DID set scopeRole never sees the misfire warning", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { captured, container } = mountHarness(
+      (cap) => {
+        cap.scope = provideScrollScope({ id: "aria-trap-cleared" });
+      },
+      () => h(HkScrollContainer, { scrollRole: "primary", scopeRole: "panel" }),
+    );
+    try {
+      expect(warnSpy).not.toHaveBeenCalled();
+      // The scope side won: the viewport joined as the requested panel…
+      expect(captured.scope!.debugState().counts).toEqual({ primary: 0, panel: 1, overlay: 0 });
+      // …while the ARIA attribute still carries what the host typed.
+      expect(container.querySelector(".hk-scroll-container-viewport")!.getAttribute("role")).toBe("primary");
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });
 
 // ── the DOM shell ────────────────────────────────────────────────────────

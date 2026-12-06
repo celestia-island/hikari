@@ -131,13 +131,13 @@
 //     mirror adds the plain `overflow:auto` the scroller used to supply (the
 //     same adaptation `card.rs` documents for its scroll body). The sheet's
 //     hover chrome is not painted.
-//   * NO SCROLL SCOPE, hence no wheel arbitration (hikari 0.55.549+ / Vue
-//     side). In Vue's document mode the shell provides a scroll scope and
+//   * NO SCROLL SCOPE, hence no wheel arbitration (Vue-only; introduced in
+//     the release after 0.55.548). In Vue's document mode the shell provides a scroll scope and
 //     installs a capture-phase wheel arbiter on the shell root: a gesture
 //     that lands on a `panel` (the sidebar body) is redirected to the
 //     `primary` (this content viewport) until that primary is exhausted,
 //     and only then does the panel scroll. This mirror has neither the
-//     overlay engine nor the registry, so `HScrollContainer`'s
+//     overlay engine nor the scroll-scope registry, so `HScrollContainer`'s
 //     `scopeRole="primary"` and `HkSidebar`'s `scopeRole="panel"` have no
 //     counterpart here — the Rust-rendered face keeps the browser's native
 //     wheel routing (each scroller scrolls under the pointer). The ruling

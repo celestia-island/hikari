@@ -1,5 +1,5 @@
 ---
-title: カルーセル
+title: カルーセル（旧）
 icon: gallery-horizontal
 component:
   layer: layer3

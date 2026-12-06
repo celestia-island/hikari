@@ -1,5 +1,5 @@
 ---
-title: Guide utilisateur
+title: Guide utilisateur (ancien)
 icon: graduation-cap
 component:
   layer: layer3

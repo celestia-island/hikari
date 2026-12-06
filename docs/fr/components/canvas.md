@@ -1,5 +1,5 @@
 ---
-title: Canevas
+title: Canevas (ancien)
 icon: brush
 component:
   layer: layer3

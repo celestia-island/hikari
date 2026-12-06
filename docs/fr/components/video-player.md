@@ -1,5 +1,5 @@
 ---
-title: Lecteur vidéo
+title: Lecteur vidéo (ancien)
 icon: video
 component:
   layer: layer3

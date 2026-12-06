@@ -174,21 +174,21 @@
 - [Sélection de ligne](./components/row-selection.md)
 - [Tri](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [Couche de glisser](./components/drag-layer.md)
+- [Couche de glisser (ancien)](./components/drag-layer.md)
 
 ## Arborescences {icon=list-tree}
 - [Arborescence](./components/tree.md)
 - [Arborescence JSON](./components/json-tree.md)
-- [Nœud d'arborescence](./components/tree-node.md)
-- [Repli](./components/collapse.md)
-- [Arborescence virtuelle](./components/virtual-tree.md)
-- [Arborescence par glisser-déposer](./components/drag-drop-tree.md)
+- [Nœud d'arborescence (ancien)](./components/tree-node.md)
+- [Repli (ancien)](./components/collapse.md)
+- [Arborescence virtuelle (ancien)](./components/virtual-tree.md)
+- [Arborescence par glisser-déposer (ancien)](./components/drag-drop-tree.md)
 
 ## Champs fichier et composés {icon=file-input}
 - [Champ fichier](./components/file-field.md)
 - [Champ de sélection de fichier](./components/file-picker-field.md)
 - [Dialogue de navigation de fichiers](./components/file-browser-dialog.md)
-- [Téléversement de fichier](./components/file-upload.md)
+- [Téléversement de fichier (ancien)](./components/file-upload.md)
 - [Champ curseur](./components/slider-field.md)
 - [Champ localisé](./components/localized-input.md)
 - [Aperçu](./components/image-preview.md)
@@ -263,8 +263,8 @@
 - [Canevas vierge](./components/blank-canvas.md)
 - [Canevas de nœuds](./components/node-canvas.md)
 - [Tableau kanban](./components/kanban.md)
-- [Canevas](./components/canvas.md)
-- [Carrousel](./components/carousel.md)
+- [Canevas (ancien)](./components/canvas.md)
+- [Carrousel (ancien)](./components/carousel.md)
 - [Diagramme à barres](./components/bar-chart.md)
 - [Diagramme en anneau](./components/donut-chart.md)
 - [Diagramme de tendance](./components/trend-chart.md)
@@ -281,10 +281,10 @@
 - [Système stellaire](./components/star-system.md)
 
 ## Média et visionneuses {icon=clapperboard}
-- [Lecteur audio](./components/audio-player.md)
-- [Lecteur vidéo](./components/video-player.md)
+- [Lecteur audio (ancien)](./components/audio-player.md)
+- [Lecteur vidéo (ancien)](./components/video-player.md)
 - [Barre d'outils de zoom](./components/zoom-toolbar.md)
-- [Contrôles de zoom](./components/zoom-controls.md)
+- [Contrôles de zoom (ancien)](./components/zoom-controls.md)
 
 ## Lecteur multimédia {icon=play}
 - [Lecteur multimédia](./components/media-player.md)
@@ -348,7 +348,7 @@
 - [Consentement aux cookies](./components/cookie-consent.md)
 - [Carte de modèle](./components/model-card.md)
 - [Guide par étapes](./components/step-guide.md)
-- [Guide utilisateur](./components/user-guide.md)
+- [Guide utilisateur (ancien)](./components/user-guide.md)
 - [Écran de démarrage](./components/splash.md)
 
 ## Dialogue À propos {icon=info}

@@ -1,5 +1,5 @@
 ---
-title: コラプス
+title: コラプス（旧）
 icon: fold-vertical
 component:
   layer: layer2

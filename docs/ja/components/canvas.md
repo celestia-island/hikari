@@ -1,5 +1,5 @@
 ---
-title: キャンバス
+title: キャンバス（旧）
 icon: brush
 component:
   layer: layer3

@@ -180,7 +180,7 @@
 - [ツリー](./components/tree.md)
 - [JSON ツリー](./components/json-tree.md)
 - [ツリーノード（旧）](./components/tree-node.md)
-- [コラプス](./components/collapse.md)
+- [コラプス（旧）](./components/collapse.md)
 - [仮想ツリー（旧）](./components/virtual-tree.md)
 - [ドラッグ＆ドロップツリー（旧）](./components/drag-drop-tree.md)
 
@@ -263,8 +263,8 @@
 - [ブランクキャンバス](./components/blank-canvas.md)
 - [ノードキャンバス](./components/node-canvas.md)
 - [カンバン](./components/kanban.md)
-- [キャンバス](./components/canvas.md)
-- [カルーセル](./components/carousel.md)
+- [キャンバス（旧）](./components/canvas.md)
+- [カルーセル（旧）](./components/carousel.md)
 - [棒グラフ](./components/bar-chart.md)
 - [ドーナツグラフ](./components/donut-chart.md)
 - [トレンドチャート](./components/trend-chart.md)
@@ -281,7 +281,7 @@
 - [星系](./components/star-system.md)
 
 ## メディアとビューアー {icon=clapperboard}
-- [オーディオプレーヤー](./components/audio-player.md)
+- [オーディオプレーヤー（旧）](./components/audio-player.md)
 - [ビデオプレーヤー（旧）](./components/video-player.md)
 - [ズームツールバー](./components/zoom-toolbar.md)
 - [ズームコントロール（旧）](./components/zoom-controls.md)

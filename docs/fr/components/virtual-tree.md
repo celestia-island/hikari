@@ -1,5 +1,5 @@
 ---
-title: Arborescence virtuelle
+title: Arborescence virtuelle (ancien)
 icon: align-vertical-space-around
 component:
   layer: layer2

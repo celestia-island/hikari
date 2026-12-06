@@ -1,5 +1,5 @@
 ---
-title: Carrousel
+title: Carrousel (ancien)
 icon: gallery-horizontal
 component:
   layer: layer3

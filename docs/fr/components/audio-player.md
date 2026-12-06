@@ -1,5 +1,5 @@
 ---
-title: Lecteur audio
+title: Lecteur audio (ancien)
 icon: music
 component:
   layer: layer3

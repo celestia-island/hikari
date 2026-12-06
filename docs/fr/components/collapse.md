@@ -1,5 +1,5 @@
 ---
-title: Repli
+title: Repli (ancien)
 icon: fold-vertical
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: オーディオプレーヤー
+title: オーディオプレーヤー（旧）
 icon: music
 component:
   layer: layer3

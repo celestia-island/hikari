@@ -96,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            rsx! { Input { label: Some("Proxy host".to_string()), model_value: "proxy.internal.example".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            rsx! { Input { label: Some("Bypass list".to_string()), model_value: "localhost, 127.0.0.1".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -107,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-El par se sienta en una tirada titulada, cada pista directamente bajo su propia etiqueta: el orden de lectura es lo importante. La tarjeta de Rust escribe las etiquetas como nodos de texto porque el espejo compone el contenido a partir de elementos.
+El par se sienta en una tirada titulada, cada pista directamente bajo su propia etiqueta: el orden de lectura es lo importante. La tarjeta de Rust pasa las etiquetas por la prop `label` de `Input`, el mismo componente de campo que usa la forma TSX.
 
 ## Texto, tono y los deltas del espejo
 

@@ -96,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            rsx! { Input { label: Some("Proxy host".to_string()), model_value: "proxy.internal.example".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            rsx! { Input { label: Some("Bypass list".to_string()), model_value: "localhost, 127.0.0.1".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -107,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-这一对坐在同一段有标题的段落里，每条提示正对着自己的标签下方——阅读顺序才是重点。Rust 卡片把标签写成文本节点，因为镜像从元素与文本组合内容，不是从表单控件 prop。
+这一对坐在同一段有标题的段落里，每条提示正对着自己的标签下方——阅读顺序才是重点。Rust 卡片把标签交给 `Input` 的 `label` prop——与 TSX 形态用的是同一个字段组件。
 
 ## 文本、调性与镜像的差异
 

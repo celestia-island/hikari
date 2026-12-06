@@ -96,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            rsx! { Input { label: Some("Proxy host".to_string()), model_value: "proxy.internal.example".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            rsx! { Input { label: Some("Bypass list".to_string()), model_value: "localhost, 127.0.0.1".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -107,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-페어는 하나의 제목 있는 무리에 놓이고, 각 힌트는 자기 레이블 바로 아래에 있습니다 — 읽기 순서가 핵심입니다. 미러가 폼 위젯 prop이 아니라 엘리먼트와 텍스트로 콘텐츠를 구성하므로, Rust 카드는 레이블을 텍스트 노드로 씁니다.
+페어는 하나의 제목 있는 무리에 놓이고, 각 힌트는 자기 레이블 바로 아래에 있습니다 — 읽기 순서가 핵심입니다. Rust 카드는 TSX 형태와 같은 필드 컴포넌트인 `Input`의 `label` prop으로 레이블을 전달합니다.
 
 ## 텍스트, 톤, 미러의 차이
 

@@ -328,8 +328,8 @@
 - [太阳能位置设置](./components/solar-location-setting.md)
 - [太阳能位置编辑器](./components/solar-location-editor.md)
 
-## ScreenIdentify 屏幕标识 {icon=scan-line}
-- [ScreenIdentify 屏幕标识](./components/screen-identify.md)
+## 屏幕标识 {icon=scan-line}
+- [屏幕标识](./components/screen-identify.md)
 - [屏幕标识卡片](./components/screen-identify-card.md)
 
 ## 页面骨架 {icon=layout-template}

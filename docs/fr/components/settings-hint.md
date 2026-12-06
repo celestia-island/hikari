@@ -96,9 +96,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            rsx! { Input { label: Some("Proxy host".to_string()), model_value: "proxy.internal.example".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            rsx! { Input { label: Some("Bypass list".to_string()), model_value: "localhost, 127.0.0.1".to_string() } },
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -107,7 +117,7 @@ fn proxy_block() -> VNode {
 rsx! { div { {proxy_block()} } }
 ```
 
-La paire repose dans une suite titrée, chaque indication directement sous son propre libellé — l'ordre de lecture est tout l'intérêt. La carte Rust épelle les libellés comme nœuds de texte parce que le miroir compose le contenu à partir d'éléments et de texte, pas de props de widget de formulaire.
+La paire repose dans une suite titrée, chaque indication directement sous son propre libellé — l'ordre de lecture est tout l'intérêt. La carte Rust fait passer les libellés par la prop `label` de `Input`, le même composant de champ que la forme TSX emploie.
 
 ## Texte, teinte et écarts du miroir
 

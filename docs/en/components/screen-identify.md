@@ -69,6 +69,36 @@ A request carries the fleet-wide `number` (a string on the Rust side — Vue acc
 
 Dwells are printed as **whole seconds** through the shared rolling digit, so a value above nine seconds clips its tens digit: identify is meant to be a glance, and the formatter assumes a single-digit remainder. A second `show` while one is in flight does not extend the old deadline — it restarts the flash with the new payload and bumps a generation counter, so the in-flight timer chain notices the mismatch and stops instead of fighting the new one.
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 ## The card itself, and the runtime the host carries
 
 `HkScreenIdentifyCard` is the visual grammar every host shares: a large viewport-clamped square with a fixed light surface and a black number, so the mark reads from across a room and looks the same in every theme; the number is the only loud element, and the optional screen name and the rolling countdown are corner badges. `seconds_left` above zero mounts the countdown; zero hides the badge entirely. `placement` and `label` behave exactly as on the host, because the host simply forwards them.
@@ -122,36 +152,6 @@ The ambient layer underneath the card is what makes the mark survive: it rides t
 | --- | --- | --- | --- |
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
-
-**Mount once, then call from anywhere** — `show_screen_identify`
-takes a `ScreenIdentifyRequest`:
-
-```rust
-use hikari_components::overlay::{
-    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
-};
-use hikari_components::prelude::*;
-
-// Mount once per window: the host paints whatever the singleton holds.
-rsx! {
-    ScreenIdentifyHost {}
-    // …the app
-}
-
-// from anywhere (a tray button, a board node, a shortcut):
-show_screen_identify(
-    ScreenIdentifyRequest::new("7").with_name("Wall B"),
-);
-```
-
-**`ScreenIdentifyRequest`**
-
-| Prop | Description | Type | Default |
-| --- | --- | --- | --- |
-| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
-| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
-| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
-
 
 <!-- api:end -->
 

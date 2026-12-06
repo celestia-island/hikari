@@ -69,6 +69,36 @@ Una petición transporta el `number` de toda la flota (una cadena en el lado de 
 
 Las permanencias se imprimen como **segundos enteros** mediante el dígito rodante compartido, así que un valor por encima de nueve segundos recorta su cifra de las decenas: la identificación está pensada para un vistazo, y el formateador asume un resto de un solo dígito. Un segundo `show` mientras uno está en curso no extiende el plazo anterior: reinicia el parpadeo con la nueva carga e incrementa un contador de generación, así que la cadena de temporizadores en curso advierte el desajuste y se detiene en lugar de luchar contra el nuevo.
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 ## La tarjeta misma, y el tiempo de ejecución que lleva el host
 
 `HkScreenIdentifyCard` es la gramática visual que comparten todos los hosts: un cuadrado grande ceñido a la ventana con una superficie clara fija y un número negro, para que la marca se lea desde el otro lado de una habitación y se vea igual en todos los temas; el número es el único elemento estridente, y el nombre opcional de pantalla y la cuenta atrás rodante son insignias de esquina. `seconds_left` por encima de cero monta la cuenta atrás; cero oculta la insignia por completo. `placement` y `label` se comportan exactamente como en el host, porque el host simplemente los reenvía.
@@ -122,36 +152,6 @@ La capa ambiental bajo la tarjeta es lo que hace sobrevivir a la marca: va sobre
 | --- | --- | --- | --- |
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
-
-**Mount once, then call from anywhere** — `show_screen_identify`
-takes a `ScreenIdentifyRequest`:
-
-```rust
-use hikari_components::overlay::{
-    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
-};
-use hikari_components::prelude::*;
-
-// Mount once per window: the host paints whatever the singleton holds.
-rsx! {
-    ScreenIdentifyHost {}
-    // …the app
-}
-
-// from anywhere (a tray button, a board node, a shortcut):
-show_screen_identify(
-    ScreenIdentifyRequest::new("7").with_name("Wall B"),
-);
-```
-
-**`ScreenIdentifyRequest`**
-
-| Prop | Description | Type | Default |
-| --- | --- | --- | --- |
-| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
-| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
-| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
-
 
 <!-- api:end -->
 

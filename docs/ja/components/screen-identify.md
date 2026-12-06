@@ -69,6 +69,36 @@ export default () => <HkScreenIdentifyHost placement="bottom-right" />;
 
 停留時間は共有のローリング数字を通じて**整数の秒**で印刷されるので、9 秒を超える値は十の位が切り捨てられます。識別はひと目のためのものであり、整形器は 1 桁の余りを前提にしています。1 つが飛行中にもう 1 つの `show` が来ても古い期限を延長せず、新しいペイロードで点滅を再開し世代のカウンターを進めるので、飛行中のタイマーの連鎖は不一致に気づいて新しいものと争わずに止まります。
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 ## カード自体と、ホストが運ぶランタイム
 
 `HkScreenIdentifyCard` はあらゆるホストが共有する視覚的な文法です。固定の明るいサーフェスと黒い番号を持つ、ビューポートにクランプされた大きな正方形なので、印は部屋の向こうから読め、どのテーマでも同じに見えます。大きな要素は番号だけであり、任意の画面名とローリングのカウントダウンは隅のバッジです。ゼロより大きい `seconds_left` はカウントダウンをマウントし、ゼロはバッジを丸ごと隠します。`placement` と `label` はホストとまったく同じに振る舞います。ホストは単にそれらを転送するだけだからです。
@@ -122,36 +152,6 @@ export default () => (
 | --- | --- | --- | --- |
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
-
-**Mount once, then call from anywhere** — `show_screen_identify`
-takes a `ScreenIdentifyRequest`:
-
-```rust
-use hikari_components::overlay::{
-    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
-};
-use hikari_components::prelude::*;
-
-// Mount once per window: the host paints whatever the singleton holds.
-rsx! {
-    ScreenIdentifyHost {}
-    // …the app
-}
-
-// from anywhere (a tray button, a board node, a shortcut):
-show_screen_identify(
-    ScreenIdentifyRequest::new("7").with_name("Wall B"),
-);
-```
-
-**`ScreenIdentifyRequest`**
-
-| Prop | Description | Type | Default |
-| --- | --- | --- | --- |
-| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
-| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
-| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
-
 
 <!-- api:end -->
 

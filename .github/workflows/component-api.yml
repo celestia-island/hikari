@@ -1,0 +1,35 @@
+# Component pages' generated API tables must match the component sources.
+#
+# scripts/component_api.py generate reads every `#[component]` props struct
+# and every Vue `defineComponent({ ... })` call, and rewrites each component
+# page's `<!-- api:start --> ... <!-- api:end -->` block. `check` is that
+# same pass with a diff verdict. This lane runs it on every master push so a
+# prop that changed without regenerating its page fails here, not on a
+# reader's screen.
+#
+# Sub-minute, no compile: this is the trunk "basic check" class (CI trigger
+# policy: non-heavy stem, filtered push, hosted runner).
+name: Component API docs gate
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  component-api:
+    name: Generated API tables match the sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check every component page's API table
+        run: python3 scripts/component_api.py check

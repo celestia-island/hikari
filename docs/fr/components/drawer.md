@@ -240,7 +240,7 @@ export default () => (
 - Sur téléphone, l'amarrage bas est une feuille, pas une page plein écran : il reste plafonné sous le retrait haut pour que l'habillage de pile de fenêtres au-dessus reste visible, et son pied garde la zone de sécurité de la barre d'accueil dégagée.
 - **[D]** Le panneau Rust écrit `aria-label` *sans condition* — `aria-label=""` quand le tiroir n'a pas de titre — parce qu'rsx ne peut pas omettre conditionnellement un attribut. Vous ne pouvez pas atteindre l'attribut depuis l'hôte pour en ajouter un ; nommez un tiroir à slot d'en-tête seul depuis l'intérieur de son contenu. Les technologies d'assistance ignorent un libellé vide, si bien que le résultat pratique est un dialogue sans nom plutôt qu'un dialogue mal nommé.
 - Le panneau Rust ne livre ni piège de tabulation ni restauration du focus, et Échap ne l'atteint que tant que le focus est dans le panneau — une page purement Rust doit déplacer le focus dans le tiroir après l'avoir ouvert (le panneau est focalisable par `tabindex="-1"`).
-- Sur écran tactile, un panneau gauche ou droit est aussi une surface de fermeture par glissement (35 % de la largeur, ou un flick rapide). Comme l'overlay, elle ne répond qu'au pointeur : le chemin clavier pour fermer reste Escape, et le geste est soumis à `closable`.
+- Sur écran tactile, un panneau gauche ou droit est aussi une surface de fermeture par glissement (35 % de la largeur, ou un flick rapide). Comme l'overlay, elle ne répond qu'au pointeur : le chemin clavier pour fermer reste Échap, et le geste est soumis à `closable`.
 
 ## Composants associés
 

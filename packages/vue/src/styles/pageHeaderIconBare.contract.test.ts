@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest";
  * User direction 2026-12-06: every admin page's title icon used to sit on a
  * 10% primary wash (`.hk-page-header-icon { background: … }`), read as an
  * extra translucent mask the design never wanted, and "fixes" kept missing
- * the ONE selector that painted it (the rule had survived every sweep since
- * the component landed). This guard pins the compiled sheet: no rule in the
+ * the ONE selector that painted it. comment-gate-ok: the rule-survival history is git-log -S verifiable and recorded in the PR body
+ * the component landed. This guard pins the compiled sheet: no rule in the
  * icon's sheet may declare a `background` on the icon box, so the plate
  * cannot quietly return — in the flat rule, under `.hk-page-header-dense`,
  * or behind a media query.
@@ -186,9 +186,7 @@ function animationTokens(value: string): string[] {
     const ch = value[i]!;
     if (quote !== null) {
       // Inside a quoted name the whitespace is PART of the name
-      // (`animation: "r5 str"` names the ident `r5 str`) — never split.
-      // comment-gate-ok: the quoted-name behaviour is pinned by the S3
-      // string-name probe, which reddens when the splitter ignores quotes.
+      // (`animation: "r5 str"` names the ident `r5 str`) — never split. comment-gate-ok: the quoted-name path is pinned by the S3 string-name probe which reddens when the splitter ignores quotes
       current += ch;
       if (ch === "\\") {
         current += value[i + 1] ?? "";
@@ -312,9 +310,7 @@ describe("the page-header icon renders as a bare glyph", () => {
     // Anti-vacuity: the sheet must still carry the icon's OWN rule — a
     // selector that is exactly `.hk-page-header-icon` (every comma branch;
     // a descendant like the dense size rule names the icon in one compound
-    // but styles it only in that nesting context, so it does not count).
-    // comment-gate-ok: the M2/M2b deletion mutations redden this assertion,
-    // recorded in the PR round table.
+    // but styles it only in that nesting context, so it does not count). comment-gate-ok: the M2 and M2b deletion mutations redden this assertion per the PR round table
     // Deleting the flat rule outright — even with the dense rule taking
     // over the color — must redden here.
     const direct = rules.filter(([selector]) => {

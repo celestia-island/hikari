@@ -18,6 +18,7 @@ import { usePopupManager } from "../runtime/usePopupManager";
 import { hkPadStyle, type HkPad } from "../runtime/containerPad";
 import { createBackGuard } from "../runtime/backStack";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { useSurfaceTransition } from "../composables/useSurfaceTransition";
 import { useSurfaceMachine } from "../composables/useSurfaceMachine";
 import { useSurfaceContentHold } from "../composables/useSurfaceContentHold";
@@ -61,6 +62,12 @@ export default defineComponent({
     afterLeave: () => true,
   },
   setup(props, { emit, slots, expose }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const manager = usePopupManager();
     // Open/close motion reported into the unified animation context
@@ -175,6 +182,7 @@ export default defineComponent({
             bodyScrollbar = attachOverlayScrollbars(bodyRef.value, {
               axis: "vertical",
               host: bodyWrapRef.value,
+              scope: scrollScope,
             });
           });
         } else if (to === "open") {

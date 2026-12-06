@@ -26,6 +26,7 @@ import {
 } from "./useScrollScope";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "./useOverlayScrollbar";
 import HkScrollContainer from "../components/HkScrollContainer";
+import HkModal from "../components/HkModal";
 
 /**
  * useScrollScope — the scroll CONTEXT + natural-scrolling ARBITER.
@@ -49,9 +50,10 @@ import HkScrollContainer from "../components/HkScrollContainer";
  *      auto-derivation.
  *   4. THE DOM SHELL (`installScrollScopeArbitration`) — the redirect is
  *      CLAMPED to the primary's remaining range and the residual flows
- *      into the same panel within the SAME event (one gesture crosses the
- *      viewport→nav boundary); every native case leaves both scrollers
- *      and the event untouched; the uninstaller removes the listener; the
+ *      into the same panel within the SAME event, itself clamped to the
+ *      panel's own range (a rested direction drops the residual — no
+ *      no-op calls); every native case leaves both scrollers and the
+ *      event untouched; the uninstaller removes the listener; the
  *      provider's root getter keeps the listener on the CURRENT root.
  */
 
@@ -173,10 +175,25 @@ describe("arbitrateWheel — the pure decision table", () => {
     expect(arbitrateWheel(registry, nearlyTop, wheelOver(panel, { deltaY: -100 }))).toEqual(redirect(panel));
   });
 
-  it("leaves a non-scrollable primary to the panel", () => {
+  it("leaves a non-scrollable primary to the panel (scrollability measured on the SAME ε ruler)", () => {
     const { registry, panel } = table();
+    // Fits outright: no range at all.
     const fits = fakeEl({ scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
     expect(arbitrateWheel(registry, fits, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+    // R2 unification: 0.5px of total range is the ε boundary — not
+    // scrollable (the old +1 test would have called 1px not-scrollable and
+    // 0.6px scrollable, on a different ruler than the exhaustion test).
+    const halfRange = fakeEl({ scrollTop: 0, scrollHeight: 500.5, clientHeight: 500 });
+    expect(arbitrateWheel(registry, halfRange, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
+  });
+
+  it("1px of total range IS scrollable (the old +1 test wrongly refused it)", () => {
+    const { registry, panel } = table();
+    const oneRange = fakeEl({ scrollTop: 0, scrollHeight: 501, clientHeight: 500 });
+    expect(arbitrateWheel(registry, oneRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
+    // And 0.6px — above ε, below the old +1 window — scrolls too.
+    const crumbsRange = fakeEl({ scrollTop: 0, scrollHeight: 500.6, clientHeight: 500 });
+    expect(arbitrateWheel(registry, crumbsRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
   });
 
   it("leaves the panel alone when the scope has no primary", () => {
@@ -528,6 +545,8 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
   it("ONE gesture crosses the boundary: clamp to the primary's remaining range, feed the panel the residual", () => {
     const view = buildView();
     try {
+      // The panel has room below (its own range 500): the residual lands.
+      pinGeometry(view.panel, { scrollTop: 0, scrollHeight: 1000, clientHeight: 500 });
       // remaining (down) = 1000 − 500 − 100 = 400; the gesture wants 600.
       const event = dispatchWheel(view.row, { deltaY: 600 });
       expect(event.defaultPrevented).toBe(true);
@@ -541,11 +560,55 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
   it("the upward crossing mirrors: clamp to scrollTop, residual flows up into the panel", () => {
     const view = buildView();
     try {
+      // The panel has room above (scrollTop 600): the residual lands whole.
+      pinGeometry(view.panel, { scrollTop: 600, scrollHeight: 1000, clientHeight: 500 });
       // remaining (up) = scrollTop = 100; the gesture wants 600 up.
       const event = dispatchWheel(view.row, { deltaY: -600 });
       expect(event.defaultPrevented).toBe(true);
       expect(view.scrollBy).toHaveBeenCalledWith({ top: -100, behavior: "auto" });
       expect(view.panelScrollBy).toHaveBeenCalledWith({ top: -500, behavior: "auto" });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("the panel's OWN range clamps the residual (a rested direction drops it, no no-op call)", () => {
+    const view = buildView();
+    try {
+      // Panel at scrollTop 0: room below exists (down), but this gesture
+      // flows UP — the panel cannot travel up from rest, so the residual
+      // drops and no scrollBy fires on it.
+      pinGeometry(view.panel, { scrollTop: 0, scrollHeight: 1000, clientHeight: 500 });
+      const event = dispatchWheel(view.row, { deltaY: -600 });
+      expect(event.defaultPrevented, "the primary's share still applies").toBe(true);
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: -100, behavior: "auto" });
+      expect(view.panelScrollBy).not.toHaveBeenCalled();
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("a partial panel room splits the residual (80px left → panel gets exactly 80)", () => {
+    const view = buildView();
+    try {
+      // Panel room below = 1000 − 500 − 420 = 80; residual 200 clamps to 80.
+      pinGeometry(view.panel, { scrollTop: 420, scrollHeight: 1000, clientHeight: 500 });
+      dispatchWheel(view.row, { deltaY: 600 });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
+      expect(view.panelScrollBy).toHaveBeenCalledWith({ top: 80, behavior: "auto" });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it("0.5px of panel room is no room at all — the residual call is clamped away", () => {
+    const view = buildView();
+    try {
+      // Panel room below = 0.5px (the ε boundary): the feed is dropped.
+      pinGeometry(view.panel, { scrollTop: 499.5, scrollHeight: 1000, clientHeight: 500 });
+      dispatchWheel(view.row, { deltaY: 600 });
+      expect(view.scrollBy).toHaveBeenCalledWith({ top: 400, behavior: "auto" });
+      expect(view.panelScrollBy).not.toHaveBeenCalled();
     } finally {
       view.cleanup();
     }
@@ -614,8 +677,42 @@ describe("installScrollScopeArbitration (the capture-phase shell)", () => {
   });
 });
 
-describe("provideScrollScope root installer", () => {
-  it("follows the root getter: installs when the element resolves, redirects, moves off on null", async () => {
+describe("the production watcher path (representative: HkModal's Teleport body)", () => {
+  it("a modal opened at runtime registers its body through the captured scope", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const open = ref(false);
+    let captured: ScrollScope | null = null;
+    const Root = defineComponent({
+      name: "ModalScopeHarness",
+      setup() {
+        captured = provideScrollScope({ id: "modal-watcher" });
+        return () =>
+          h(HkModal, { modelValue: open.value }, { default: () => h("div", "content") });
+      },
+    });
+    const app = createApp(Root);
+    app.mount(container);
+    mounts.push({ app, container });
+    // Closed: the modal has not attached, nothing is registered.
+    expect(captured!.debugState().counts).toEqual({ primary: 0, panel: 0, overlay: 0 });
+    // Open: the attach fires INSIDE machine.mounted's watcher callback —
+    // no component instance, so inject returns null there. The
+    // registration must come from the scope the modal captured at setup
+    // and passed explicitly to the engine.
+    open.value = true;
+    await nextTick();
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await nextTick();
+    const body = document.querySelector(".hk-modal-body-scroll");
+    expect(body, "the modal body rendered through the Teleport").toBeTruthy();
+    expect(captured!.registry.get(body as HTMLElement)).toBe("overlay");
+    expect(captured!.debugState().counts.overlay).toBe(1);
+  });
+});
+
+describe("provideScrollScope root installer", () => {  it("follows the root getter: installs when the element resolves, redirects, moves off on null", async () => {
     const container = document.createElement("div");
     document.body.appendChild(container);
     let captured: ScrollScope | null = null;

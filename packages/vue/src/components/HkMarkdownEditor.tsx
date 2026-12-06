@@ -16,6 +16,7 @@ import HkMarkdownRenderer from "./HkMarkdownRenderer";
 import HkPillToggleGroup from "./HkPillToggleGroup";
 import { useI18n } from "../i18n/context";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import "./HkMarkdownEditor.scss";
 
 /** Which panes the editor shows. The source textarea is the document;
@@ -248,6 +249,12 @@ export default defineComponent({
     imageDrop: (_file: File) => true,
   },
   setup(props, { emit }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
     const previewRef = ref<HTMLDivElement | null>(null);
@@ -272,7 +279,7 @@ export default defineComponent({
       const textarea = textareaRef.value;
       const inputHost = textarea?.parentElement;
       if (textarea && inputHost) {
-        inputRail = attachOverlayScrollbars(textarea, { axis: "vertical", host: inputHost });
+        inputRail = attachOverlayScrollbars(textarea, { axis: "vertical", host: inputHost, scope: scrollScope });
       }
     }
     function syncPreviewRail(): void {
@@ -282,7 +289,7 @@ export default defineComponent({
       // the overlay engine's default host.
       const preview = previewRef.value;
       if (preview?.parentElement) {
-        previewRail = attachOverlayScrollbars(preview, { axis: "vertical" });
+        previewRail = attachOverlayScrollbars(preview, { axis: "vertical", scope: scrollScope });
       }
     }
     watch(textareaRef, syncInputRail, { flush: "post" });

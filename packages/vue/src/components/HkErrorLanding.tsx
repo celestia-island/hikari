@@ -11,6 +11,7 @@ import {
 } from "vue";
 
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { useI18n } from "../i18n/context";
 import { useClipboardWithToast } from "../runtime/useClipboard";
 import { useToast } from "../runtime/useToast";
@@ -111,6 +112,12 @@ export const HkErrorLanding = defineComponent({
     fill: { type: Boolean, default: false },
   },
   setup(props, { slots }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const clipboard = useClipboardWithToast(useToast());
 
@@ -154,7 +161,7 @@ export const HkErrorLanding = defineComponent({
       // ellipsize by design and never push the row wide) alike, and the
       // pane's CSS hides the native bar on both axes — a vertical-only
       // attach leaves a horizontal overflow with no scrollbar at all.
-      detailsScrollbars = attachOverlayScrollbars(detailsBodyRef.value, { axis: "both" });
+      detailsScrollbars = attachOverlayScrollbars(detailsBodyRef.value, { axis: "both", scope: scrollScope });
       contentResizeObserver = new ResizeObserver(() => detailsScrollbars?.update());
       observeDetailsContent();
     }

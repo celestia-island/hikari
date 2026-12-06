@@ -47,9 +47,10 @@
 //   7. otherwise                          → REDIRECT — the shell drives the
 //      primary by the gesture's pixel distance CLAMPED to the primary's
 //      remaining range, and feeds the residual (what the primary could not
-//      absorb) straight into the same panel within the SAME event, so a
-//      continuous gesture crosses the viewport→nav boundary without
-//      waiting for the next wheel notch.
+//      absorb) straight into the same panel within the SAME event — itself
+//      clamped to the panel's own remaining range (a direction the panel
+//      cannot travel drops the residual), so a continuous gesture crosses
+//      the viewport→nav boundary without waiting for the next wheel notch.
 //
 // Known boundary (accepted for this slice, R1): step 2 lets only a
 // vertical-dominant (or tied) gesture arbitrate. A diagonal gesture whose
@@ -58,6 +59,16 @@
 // vertical-only scrollers, so the dominant-x form is out of the ruling's
 // scope; feeding the dx component into the primary's horizontal axis would
 // be the follow-up if a horizontally-scrolling panel ever needs it.
+//
+// Teleport note: registration follows the VUE tree (provide/inject), the
+// arbiter follows the DOM. A panel rendered through a Teleport — the mobile
+// HkDrawer surface, for one — still REGISTERS (the component tree is
+// intact) but the arbiter never HEARS it: its wheel events travel the
+// teleport target's DOM path and never cross the scope root. That is
+// correct by coincidence today (the drawer is the pointer's most specific
+// intent anyway); a future policy that must cover teleport surfaces has to
+// install the arbiter with an explicit root on the teleport target —
+// provideScrollScope's `root` getter cannot reach there on its own.
 //
 // Vertical only, by construction: RTL never enters the picture (no
 // horizontal delta is ever redirected), and deltaMode line/page conversion
@@ -129,10 +140,13 @@ export function wheelDeltaPixels(
   return { x: event.deltaX * factor, y: event.deltaY * factor };
 }
 
-/** Whether `el` still has vertical scroll range: content at least a pixel
- *  beyond the box. The +1 tolerates fractional scrollHeight rounding. */
+/** Whether `el` still has vertical scroll range: content beyond the box by
+ *  more than the sub-pixel slack. The SAME constant as the exhaustion test
+ *  (R2 unification) — "scrollable" and "not yet exhausted" are one
+ *  question measured with one ruler, not two thresholds a fix could
+ *  desync. */
 function verticallyScrollable(el: HTMLElement): boolean {
-  return el.scrollHeight > el.clientHeight + 1;
+  return el.scrollHeight - el.clientHeight > EXHAUSTED_EPSILON_PX;
 }
 
 /** Sub-pixel slack for measuring "no range left": a fraction of a pixel
@@ -360,7 +374,16 @@ export function installScrollScopeArbitration(
     primary!.scrollBy({ top: down ? applied : -applied, behavior: "auto" });
     const residual = requested - applied;
     if (residual > 0) {
-      verdict.panel.scrollBy({ top: down ? residual : -residual, behavior: "auto" });
+      // The residual rides into the panel only as far as the PANEL itself
+      // still has range: native chaining would hand the remainder to
+      // ancestors, which this ruling has no reach into — a direction the
+      // panel cannot travel simply drops the residual. The ≤ ε clamp keeps
+      // the deterministic no-op scrollBy off the wire.
+      const panelRoom = remainingScrollRange(verdict.panel, down);
+      const panelShare = Math.min(residual, panelRoom);
+      if (panelShare > EXHAUSTED_EPSILON_PX) {
+        verdict.panel.scrollBy({ top: down ? panelShare : -panelShare, behavior: "auto" });
+      }
     }
   };
   root.addEventListener("wheel", onWheel, { capture: true, passive: false });

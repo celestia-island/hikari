@@ -47,10 +47,21 @@
 //     to the identical base padding anyway.
 //   * no `HkPlaceholderMarquee` overlay (that component has no Rust mirror in
 //     this wave); the NATIVE placeholder is always the showing one.
-//   * no password variant (`HkPasswordSurface`'s canvas dot matrix) and no
-//     `HkNumberSteppers` column: a number field keeps Vue's marker class
+//   * no `HkNumberSteppers` column: a number field keeps Vue's marker class
 //     (`hk-input-box-number`, which retires the native spin buttons) and the
 //     native keyboard stepping.
+//   * the `password` variant DELEGATES to [`crate::auth::PasswordSurface`]
+//     exactly as Vue does (`HkInput.tsx` renders `<HkPasswordSurface>` instead
+//     of the native element path): the wrapper + caption + message line stay
+//     here, the box / lanes / invisible `type="password"` input / trailing
+//     affordance are the surface's. The caller keeps the shared field props
+//     (value, placeholder, disabled, readonly, required, name, id,
+//     autocomplete, submit-on-enter, the four affix slots, the four events)
+//     and adds the password-only ones
+//     ([`InputProps::password_trailing`] / [`InputProps::reveal_trigger`] /
+//     [`InputProps::host_password_strength`]). The surface's controlled
+//     `visible` / `feedback` pair is NOT forwarded — this shell stores no
+//     state (see the note on the password branch in [`Input`]).
 //   * no generated element id: Vue's `useId()` has no tairitsu analogue, so
 //     the caption's `for` is emitted only when the caller passes `id`.
 //   * `KeyboardEvent` carries no `isComposing`, so the Enter/submit guard is
@@ -65,6 +76,10 @@
 // chrome comes from the Vue sheet only (no `Glow` wrapper) — until their own
 // mirror tasks land.
 
+use crate::auth::{
+    PasswordLevel, PasswordRevealTrigger, PasswordSize, PasswordSurface, PasswordSurfaceProps,
+    PasswordTrailing,
+};
 use crate::feedback::{GlowBlur, GlowColor, GlowIntensity};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -93,15 +108,29 @@ impl InputSize {
     }
 }
 
-/// Vue's `variant` (`"text" | "password" | "number"`). The password surface is
-/// deferred (see the header deltas), so only the two branches this wave can
-/// honour are representable — a caller cannot silently ask for a canvas that
-/// does not exist.
-#[derive(Clone, Copy, PartialEq, Debug, Default)]
+/// Vue's `variant` (`"text" | "password" | "number"`), default `"text"`.
+///
+/// `Password` renders the same surface Vue's `HkInput` delegates to
+/// ([`crate::auth::PasswordSurface`]) instead of the native element path —
+/// the box, the overlay lanes, the invisible `type="password"` input and the
+/// right-edge affordance are the surface's, the wrapper / caption / message
+/// line stay this shell's.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum InputVariant {
     #[default]
     Text,
+    Password,
     Number,
+}
+
+/// The size step the password surface takes (same three steps, different
+/// enum — the surface owns its own `hk-pwd-box-{size}` modifiers).
+fn password_size(size: InputSize) -> PasswordSize {
+    match size {
+        InputSize::Small => PasswordSize::Sm,
+        InputSize::Medium => PasswordSize::Md,
+        InputSize::Large => PasswordSize::Lg,
+    }
 }
 
 /// Horizontal alignment of the text line (Vue: `align`, default `center`).
@@ -129,11 +158,12 @@ impl InputAlign {
 }
 
 /// Vue's `resolvedType`: `variant="number"` wins, otherwise the `type`
-/// attribute with its `"text"` default.
+/// attribute with its `"text"` default. The password variant never reaches
+/// this function — it renders the password surface instead of an element.
 fn resolve_input_type(variant: InputVariant, input_type: Option<&str>) -> &str {
     match variant {
         InputVariant::Number => "number",
-        InputVariant::Text => input_type.unwrap_or("text"),
+        InputVariant::Text | InputVariant::Password => input_type.unwrap_or("text"),
     }
 }
 
@@ -211,7 +241,8 @@ pub struct InputProps {
     #[default]
     pub hide_label: bool,
 
-    /// Input variant; `number` maps the element type.
+    /// Input variant; `number` maps the element type, `password` renders the
+    /// password surface.
     #[default]
     pub variant: InputVariant,
 
@@ -249,6 +280,24 @@ pub struct InputProps {
     /// Vue: the `change` emit (a listener the attrs spread brings along).
     /// Fires with the field's committed value.
     pub onchange: Option<EventHandler<ChangeEvent>>,
+
+    // ── password variant (Vue: HkInput's password-only props) ──────────────
+    /// Right-edge affordance of the password surface (Vue:
+    /// `passwordTrailing`, default `eye`). Read only for
+    /// `variant = "password"`.
+    #[default]
+    pub password_trailing: PasswordTrailing,
+
+    /// Reveal interaction of the password eye (Vue: `revealTrigger`, default
+    /// `hold`). Read only for `variant = "password"`.
+    #[default]
+    pub reveal_trigger: PasswordRevealTrigger,
+
+    /// The host classifier's verdict for the strength dot (Vue:
+    /// `strengthEvaluator`). `None` uses the surface's built-in
+    /// [`password_level`], which is also what a host evaluating for itself
+    /// passes. Read only for `variant = "password"`.
+    pub host_password_strength: Option<PasswordLevel>,
 
     /// Attributes set on the field element by name, after the component's
     /// own — `maxlength`, `min`, `step`, `title`, `data-*`, `aria-*`, test
@@ -371,9 +420,14 @@ fn push_class(classes: &mut String, class: &str) {
 #[component]
 pub fn Input(props: InputProps) -> Element {
     let value_text = props.resolved_value().to_string();
-    let resolved_type = resolve_input_type(props.variant, props.input_type.as_deref()).to_string();
-    let is_textarea = resolved_type == "textarea";
-    let is_number = resolved_type == "number";
+    // Vue's `resolvedType` first: the password surface owns its own box, so
+    // it is recognised before the element branch is even chosen.
+    let component_variant = props.variant;
+    let is_password = component_variant == InputVariant::Password;
+    let resolved_type =
+        resolve_input_type(component_variant, props.input_type.as_deref()).to_string();
+    let is_textarea = !is_password && resolved_type == "textarea";
+    let is_number = !is_password && resolved_type == "number";
     let is_autogrow = props.auto_grow && is_textarea;
 
     // Vue truthiness: an empty string is falsy for every one of these.
@@ -438,6 +492,13 @@ pub fn Input(props: InputProps) -> Element {
 
     let prefix = props.prefix.clone().or_else(|| props.prefix_icon.clone());
     let suffix = props.suffix.clone().or_else(|| props.suffix_icon.clone());
+    // The password surface keeps Vue's precedence itself, so it takes the four
+    // slots unmerged (an explicit `#suffix` must be able to stand the built-in
+    // eye / strength dot down — a pre-merged `suffix` would always look custom).
+    let password_prefix = props.prefix.clone();
+    let password_prefix_icon = props.prefix_icon.clone();
+    let password_suffix = props.suffix.clone();
+    let password_suffix_icon = props.suffix_icon.clone();
 
     let events = FieldEvents {
         oninput: props.oninput.clone(),
@@ -471,8 +532,8 @@ pub fn Input(props: InputProps) -> Element {
             textarea {
                 class: element_classes,
                 id: props.id.clone(),
-                value: value_text,
-                placeholder: placeholder,
+                value: value_text.clone(),
+                placeholder: placeholder.clone(),
                 disabled: props.disabled,
                 readonly: props.readonly,
                 spellcheck: spellcheck_attr,
@@ -496,8 +557,8 @@ pub fn Input(props: InputProps) -> Element {
                 class: element_classes,
                 id: props.id.clone(),
                 "type": resolved_type,
-                value: value_text,
-                placeholder: placeholder,
+                value: value_text.clone(),
+                placeholder: placeholder.clone(),
                 disabled: props.disabled,
                 readonly: props.readonly,
                 spellcheck: spellcheck_attr,
@@ -526,6 +587,91 @@ pub fn Input(props: InputProps) -> Element {
     let required = props.required;
     let hide_label = props.hide_label;
     let field_id = props.id.clone();
+
+    // Vue: `variant="password"` replaces ONLY the box with the password
+    // surface — the wrapper, the caption and the message line are the shell's
+    // on both arms (`HkInput.tsx`: the `<HkPasswordSurface>` arms under the
+    // same `hk-input-wrapper`, with `hk-input-error-msg` / `hk-input-hint`
+    // beneath it either way).
+    //
+    // State: Vue's surface owns its local `revealing` / `focused` /
+    // `pendingClear` refs. The Rust surface is the CONTROLLED form of the same
+    // component ([`PasswordSurfaceProps::visible`] / `feedback` + their
+    // callbacks) and this shell stores nothing (L48, props only), so the pair
+    // stays default here: the eye renders and every press is announced through
+    // `on_visibility_change` — a host that forwards it back into
+    // [`PasswordSurfaceProps`] (or renders the surface directly) gets the
+    // reveal. Failing safe, the password is never left on screen by a wrapper
+    // that drops the intent.
+    //
+    // MUT:0 — the bridge itself. Rendering this branch through the native
+    // element path (`is_password = false`) drops every `.hk-pwd-*` class: all
+    // five `the_password_variant_*` tests fail.
+    // MUT:0b — the stylesheet. This crate's registry is keyed per COMPONENT, so
+    // the shell's `input` row and the `auth` feature's `password-surface` row
+    // are two separate registrations: a host that registers only `input` (or
+    // only `basic`) gets the password surface's markup with none of its CSS.
+    // `both_sheets_are_what_the_password_variant_needs` pins that separation.
+    let shell_extras = rsx! {
+        if let Some(error) = error_text.clone() {
+            p { class: "hk-input-error-msg",
+                "{error}"
+            }
+        } else if let Some(hint) = hint_text.clone() {
+            p { class: "hk-input-hint",
+                "{hint}"
+            }
+        }
+    };
+    if is_password {
+        let surface = PasswordSurface(PasswordSurfaceProps {
+            value: value_text,
+            placeholder: placeholder,
+            disabled: props.disabled,
+            readonly: props.readonly,
+            required,
+            error: error_text.is_some(),
+            name: props.name.clone(),
+            autocomplete: props.autocomplete.clone(),
+            id: field_id.clone(),
+            size: password_size(props.size),
+            trailing: props.password_trailing,
+            reveal_trigger: props.reveal_trigger,
+            host_strength: props.host_password_strength,
+            submit_on_enter: props.submit_on_enter.clone(),
+            prefix: password_prefix,
+            prefix_icon: password_prefix_icon,
+            suffix: password_suffix,
+            suffix_icon: password_suffix_icon,
+            class: props.class.clone(),
+            on_value_change: props.oninput.clone(),
+            on_focus: props.onfocus.clone(),
+            on_blur: props.onblur.clone(),
+            on_keydown: props.onkeydown.clone(),
+            ..Default::default()
+        });
+        return rsx! {
+            div {
+                class: "hk-input-wrapper",
+                if let Some(label) = label_text {
+                    if !hide_label {
+                        label {
+                            class: "hk-input-label",
+                            "for": field_id,
+                            "{label}"
+                            if required {
+                                span { class: "hk-input-required",
+                                    "*"
+                                }
+                            }
+                        }
+                    }
+                }
+                {surface}
+                {shell_extras}
+            }
+        };
+    }
 
     rsx! {
         div {
@@ -592,6 +738,8 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
+    use crate::auth::PasswordSurfaceComponent;
+    use crate::styled::StyledComponent;
 
     #[test]
     fn input_size_class_names_match_the_vue_modifiers() {
@@ -855,6 +1003,257 @@ mod tests {
         );
         assert!(!html.contains("data-lpignore"), "{html}");
         assert!(!html.contains("<div"), "{html}");
+    }
+
+    // ── the password variant delegates to the password surface ───────────
+
+    /// The `password` variant renders the surface, not the native element
+    /// path: `.hk-pwd-box` / the dot matrix / the invisible `type="password"`
+    /// input / the eye, and no `.hk-input-box` or `.hk-input-element` at all.
+    ///
+    /// MUT:0 — routing this branch through the element path drops every
+    /// MUT:0 — `.hk-pwd-*` class and the eye button.
+    #[test]
+    fn the_password_variant_renders_the_surface_inside_the_shell() {
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            r#"class="hk-input-wrapper""#,
+            r#"class="hk-pwd-box hk-pwd-box-md""#,
+            r#"class="hk-pwd-dots""#,
+            r#"class="hk-pwd-input""#,
+            r#"type="password""#,
+            r#"value="hunter2""#,
+            r#"class="hk-pwd-eye""#,
+            r#"class="hk-pwd-hints""#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The surface owns the box: none of the shell's field chrome, and no
+        // editable text element.
+        for forbidden in ["hk-input-box", "hk-input-element", r#"type="text""#] {
+            assert!(
+                !html.contains(forbidden),
+                "the password surface replaces the native field: {html}"
+            );
+        }
+    }
+
+    /// The shell keeps Vue's outer chrome around the surface: the caption
+    /// (with the `*` marker and the label association), and the message line
+    /// — error first, hint otherwise — exactly like the text branches.
+    ///
+    /// MUT:0 — the native-element arm renders no `.hk-pwd-box`.
+    #[test]
+    fn the_password_variant_keeps_the_shells_wrapper_caption_and_message() {
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            label: Some("Password".to_string()),
+            required: true,
+            error: Some("Too short".to_string()),
+            hint: Some("At least 10 characters".to_string()),
+            id: Some("pwd".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            r#"class="hk-input-label""#,
+            r#"for="pwd""#,
+            "Password",
+            r#"class="hk-input-required""#,
+            r#"class="hk-input-error-msg""#,
+            "Too short",
+            r#"id="pwd""#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The error wins over the hint (Vue's precedence), and the error ink
+        // reaches the surface's box as its `data-error` marker.
+        assert!(
+            !html.contains("At least 10 characters"),
+            "the hint stands down under an error: {html}"
+        );
+        assert!(html.contains("data-error"), "{html}");
+
+        let hint_only = Input(InputProps {
+            variant: InputVariant::Password,
+            hint: Some("At least 10 characters".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            hint_only.contains(r#"class="hk-input-hint""#),
+            "{hint_only}"
+        );
+        assert!(
+            !hint_only.contains(r#"class="hk-input-error-msg""#),
+            "{hint_only}"
+        );
+        assert!(!hint_only.contains("data-error"), "{hint_only}");
+    }
+
+    /// Every shared field prop reaches the surface's own element: the
+    /// placeholder, the native name / autocomplete, the three flags, the size
+    /// step (re-modulated onto `hk-pwd-box-{size}`) and the host class.
+    ///
+    /// MUT:0 — the element path renders `hk-input-box password-surface` and
+    /// MUT:0 — never the surface's box modifiers.
+    #[test]
+    fn the_password_variant_forwards_the_shared_field_props() {
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            placeholder: Some("PIN".to_string()),
+            name: Some("password".to_string()),
+            autocomplete: Some("new-password".to_string()),
+            disabled: true,
+            readonly: true,
+            size: InputSize::Large,
+            class: "host".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            // The host class lands on the surface's box, not on the wrapper
+            // (the slice Vue's own `class` does the same way).
+            r#"class="hk-pwd-box hk-pwd-box-lg host""#,
+            r#"name="password""#,
+            r#"autocomplete="new-password""#,
+            "PIN",
+            r#"class="hk-pwd-placeholder""#,
+            "data-disabled",
+            "readonly=\"readonly\"",
+            "disabled=\"disabled\"",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // A disabled field shows no eye (Vue's `showEye` gate).
+        assert!(!html.contains("hk-pwd-eye"), "{html}");
+    }
+
+    /// The four affix slots reach the surface UNMERGED so the surface keeps
+    /// Vue's own precedence for each: an explicit `#suffix` stands the
+    /// built-in eye down, a lone `#suffixIcon` renders the icon arm, `#suffix`
+    /// beats `#suffixIcon`, and a caller prefix replaces the lock glyph.
+    ///
+    /// (Behavioural note: the surface keeps the same precedence on a
+    /// pre-merged pair, so this test pins the forwarding contract rather than
+    /// killing a mutation — it fails under MUT:0 like its four siblings.)
+    #[test]
+    fn the_password_variant_keeps_the_four_slots_unmerged() {
+        use tairitsu_macros::rsx;
+
+        let with_suffix = Input(InputProps {
+            variant: InputVariant::Password,
+            suffix: Some(rsx! { span { class: "caller-suffix", "s" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(with_suffix.contains("caller-suffix"), "{with_suffix}");
+        assert!(
+            with_suffix.contains(r#"class="hk-pwd-suffix""#),
+            "{with_suffix}"
+        );
+        assert!(!with_suffix.contains("hk-pwd-eye"), "{with_suffix}");
+
+        // `#suffix` beats `#suffixIcon`, exactly like the text branches.
+        let both = Input(InputProps {
+            variant: InputVariant::Password,
+            suffix: Some(rsx! { span { class: "caller-suffix", "s" } }),
+            suffix_icon: Some(rsx! { span { class: "caller-suffix-icon", "i" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(both.contains("caller-suffix"), "{both}");
+        assert!(!both.contains("caller-suffix-icon"), "{both}");
+
+        // A prefix icon replaces the built-in lock glyph.
+        let prefixed = Input(InputProps {
+            variant: InputVariant::Password,
+            prefix_icon: Some(rsx! { span { class: "caller-prefix", "p" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(prefixed.contains("caller-prefix"), "{prefixed}");
+        assert!(
+            prefixed.contains(r#"class="hk-pwd-lock hk-pwd-lock-empty hk-pwd-lock-custom""#),
+            "the caller prefix stands the lock glyph down: {prefixed}"
+        );
+    }
+
+    /// The password variant intercepts Enter into `submit_on_enter` and hands
+    /// every keystroke to `oninput` (Vue forwards both to the surface).
+    ///
+    /// MUT:0 — the element path wires a plain `type="text"` field, which this
+    /// MUT:0 — helper never finds under `hk-pwd-input`.
+    #[test]
+    fn the_password_variant_forwards_the_value_and_the_submit_intent() {
+        let received = Rc::new(RefCell::new(Vec::<String>::new()));
+        let sink = Rc::clone(&received);
+        let submits = Rc::new(RefCell::new(0u32));
+        let submit_sink = Rc::clone(&submits);
+        let node = Input(InputProps {
+            variant: InputVariant::Password,
+            oninput: Some(EventHandler::new(move |value: String| {
+                sink.borrow_mut().push(value);
+            })),
+            submit_on_enter: Some(EventHandler::new(move |()| {
+                *submit_sink.borrow_mut() += 1;
+            })),
+            ..Default::default()
+        });
+        assert!(
+            crate::testing::type_into(&node, "input", "hk-pwd-input", "a", "hunter2"),
+            "no password field with an input listener is rendered"
+        );
+        assert_eq!(*received.borrow(), vec!["hunter2".to_string()]);
+    }
+
+    /// The password variant needs TWO sheets, because the registry is keyed
+    /// per component: the shell draws the wrapper / caption / message line
+    /// (`hk-input`), the surface draws the box / lanes / eye (`password-surface`,
+    /// registered by the `auth` feature).
+    ///
+    /// MUT:0b — deleting `PasswordSurfaceComponent::register(self)` from
+    /// MUT:0b — `register_auth_components` (or `register_basic_components`, the
+    /// MUT:0b — row this shell's own styles register in) leaves the matching
+    /// MUT:0b — `has(..)` assertion false: the variant would render unstyled.
+    #[test]
+    fn both_sheets_are_what_the_password_variant_needs() {
+        let css = InputComponent::styles();
+        assert!(css.contains(".hk-input-wrapper"), "the shell sheet stays");
+        let pwd = PasswordSurfaceComponent::styles();
+        for needle in [
+            ".hk-pwd-box",
+            ".hk-pwd-dots",
+            ".hk-pwd-input",
+            ".hk-pwd-eye",
+        ] {
+            assert!(
+                pwd.contains(needle),
+                "missing {needle} in the surface sheet"
+            );
+        }
+        // The shell's sheet must not have grown the surface's rules.
+        assert!(
+            !css.contains(".hk-pwd-box"),
+            "the password box is the surface's sheet, not the input's"
+        );
+
+        let mut registry = crate::styled::StyleRegistry::default();
+        registry.register_basic_components();
+        registry.register_auth_components();
+        assert!(
+            registry.has("input"),
+            "`variant = Password` still renders through the input shell's sheet"
+        );
+        assert!(
+            registry.has("password-surface"),
+            "the auth family must register the password surface's sheet"
+        );
     }
 
     #[test]

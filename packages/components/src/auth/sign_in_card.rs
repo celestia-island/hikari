@@ -48,12 +48,15 @@
 // step-flow remount carries it the same way (L48 — props only, no signals).
 //
 // Behaviour deltas vs Vue (documented, not accidental):
-//   * the password field renders the mirrored `Input` with the native
-//     `type="password"` element. Vue uses `HkInput variant="password"`, whose
-//     canvas dot-matrix surface (`HkPasswordSurface`) has no Rust mirror in
-//     this wave — `basic/input.rs`'s `InputVariant` defers it — so the field
-//     falls back to the browser's own masking while keeping Vue's
-//     `name` / `autocomplete` / `placeholder` contract byte for byte.
+//   * the password field renders the mirrored `Input` with
+//     `variant: InputVariant::Password`, i.e. Vue's `HkInput variant="password"`:
+//     the shell (caption / message line) delegates the box to
+//     [`crate::auth::PasswordSurface`] — the dot matrix, the overlay lanes and
+//     the invisible `type="password"` input — while keeping Vue's
+//     `name` / `autocomplete` / `placeholder` contract. The surface's canvas
+//     reveal is the documented mirror delta ([D1] in `password_surface.rs`): the
+//     revealed glyphs are host content, so this card shows the eye and publishes
+//     the reveal intent, no reveal paint.
 //   * `credentialAutocomplete`'s Tauri branch has no Rust analogue: `isNative()`
 //     is a Vue-runtime predicate and the crate ships no webview detector, so
 //     the fallback is the BROWSER token (`username` / `current-password`). A
@@ -83,7 +86,7 @@ use hikari_i18n::t;
 
 use crate::auth::auth_card::{AuthCard, AuthCardProps};
 use crate::auth::auth_submit_button::{AuthSubmitButton, AuthSubmitButtonProps};
-use crate::basic::{Input, InputProps};
+use crate::basic::{Input, InputProps, InputVariant};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
@@ -386,8 +389,9 @@ pub fn SignInCard(props: SignInCardProps) -> Element {
             if password_field {
                 Input {
                     model_value: password_value,
-                    // Vue: `variant="password"` (see the header delta).
-                    input_type: Some("password".to_string()),
+                    // Vue: `variant="password"` (see the header delta): the
+                    // shell hands the box to the password surface.
+                    variant: InputVariant::Password,
                     name: Some("signin-password".to_string()),
                     autocomplete: Some(password_autocomplete),
                     placeholder: Some(password_placeholder),
@@ -587,13 +591,26 @@ mod tests {
         assert!(html.contains(r#"name="signin-username""#), "{html}");
         assert!(html.contains(r#"name="signin-password""#), "{html}");
         assert!(html.contains(r#"type="password""#), "{html}");
+        // The password field is the surface, not a native password input: Vue's
+        // `variant="password"` arm (HkInput.password.test pins the same).
+        for needle in [
+            r#"class="hk-pwd-box hk-pwd-box-md""#,
+            r#"class="hk-pwd-dots""#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        assert!(html.contains(r#"class="hk-pwd-input""#), "{html}");
         assert!(html.contains(r#"autocomplete="username""#), "{html}");
         assert!(
             html.contains(r#"autocomplete="current-password""#),
             "{html}"
         );
         assert!(html.contains(r#"placeholder="Username""#), "{html}");
-        assert!(html.contains(r#"placeholder="Password""#), "{html}");
+        // The surface draws the placeholder as its own overlay lane, never as
+        // a native attribute (Vue's `.hk-pwd-placeholder`).
+        assert!(html.contains(r#"class="hk-pwd-placeholder""#), "{html}");
+        assert!(html.contains(">Password</span>"), "{html}");
+        assert!(!html.contains(r#"placeholder="Password""#), "{html}");
         assert!(html.contains("hk-input-affix hk-input-prefix"), "{html}");
         assert!(html.contains("s-auth-card-field-icon"), "{html}");
         assert!(html.contains(r#"style="display:contents""#), "{html}");

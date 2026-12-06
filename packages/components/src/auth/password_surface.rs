@@ -263,24 +263,29 @@ impl PasswordRevealStrategy {
 /// On the PASSWORD path Vue takes it through to `HkPasswordSurface` (HkInput
 /// forwards `placeholderVariant` at `HkInput.tsx`), whose overlay mounts
 /// [`HkPlaceholderMarquee`] only for `marquee`; `truncate` is the sheet's own
-/// hard-cut ellipsis. The surface's default is `truncate`, matching its DOM
-/// (`.hk-pwd-placeholder` carries `text-overflow: ellipsis` and no marquee
-/// layer) — a HOST that wants the marquee passes `marquee`, and VUE'S OWN
-/// default is `marquee` when the prop comes from `HkInput`.
+/// hard-cut ellipsis.
+///
+/// The default is `Marquee` because that is what Vue's `HkInput` ships and
+/// this surface is reached through it (`HkPasswordSurface`'s own prop default
+/// is `truncate` — `HkInput`'s is `marquee` — and the password path always
+/// arrives from `HkInput`).
 ///
 /// Mirror delta: the marquee's scrolling copies are not mirrored ([D8] — no
 /// `HkPlaceholderMarquee`, no per-frame animation, and the measurement that
 /// decides whether the text actually overflows needs a `ResizeObserver` the
-/// crate has no pairing for). The strategy therefore reaches the DOM as the
-/// `data-placeholder-variant` marker on the lane, which also carries the
-/// sheet's overflow rule for either arm, and the static text stays the showing
-/// one under BOTH — the degrade Vue itself takes when the marquee does not
-/// overflow.
+/// crate has no pairing for). So `marquee` renders the SAME clipped static
+/// line `truncate` does — the degrade Vue takes whenever the text does not
+/// overflow — rather than a strip that cannot scroll. The chosen strategy is
+/// on the DOM as `data-placeholder-variant` on the lane.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum PasswordPlaceholderVariant {
+    /// Vue's `HkInput` default (`placeholderVariant`, "marquee"): the
+    /// overflow strategy a caller gets without saying anything, because the
+    /// surface is reached through the `HkInput` password path.
     #[default]
-    Truncate,
     Marquee,
+    /// The sheet's own hard-cut ellipsis.
+    Truncate,
 }
 
 impl PasswordPlaceholderVariant {
@@ -738,9 +743,17 @@ pub struct PasswordLanes {
 /// all-selected hint is NOT gated on `revealing` (it keeps showing over a live
 /// reveal; do not "fix" it, the Vue form does the same).
 pub fn password_lanes(has_value: bool, feedback: PasswordFeedback, visible: bool) -> PasswordLanes {
+    // Vue's three ternaries, plus one thing `revealing` alone does not say:
+    // a reveal over an EMPTY field reveals nothing (the canvas paints
+    // `modelValue`), so the placeholder must survive there. Vue reaches the
+    // same state from the other side — its eye refuses to start a reveal on an
+    // empty value (`startReveal` → `password_reveal_gate.can_reveal`) — while
+    // the mirror's controlled `visible` lets a host reveal an empty field (the
+    // sign-in card opens revealed and names the field until the user types).
+    let shown_reveal = visible && has_value;
     PasswordLanes {
-        placeholder: (!has_value || (feedback.pending_clear && feedback.focused)) && !visible,
-        blur_hint: has_value && !feedback.focused && !visible && !feedback.pending_clear,
+        placeholder: (!has_value || (feedback.pending_clear && feedback.focused)) && !shown_reveal,
+        blur_hint: has_value && !feedback.focused && !shown_reveal && !feedback.pending_clear,
         select_hint: feedback.focused && feedback.all_selected,
     }
 }
@@ -1431,6 +1444,16 @@ pub struct PasswordSurfaceProps {
     #[default]
     pub class: String,
 
+    /// Host attributes set on `.hk-pwd-box` by name, after the component's own
+    /// (Vue: the `{...restAttrs}` spread on the input — the mirror's spread
+    /// target is the BOX, the single root this component owns; the hint lane
+    /// beside it is a sibling the spread never reaches in Vue either, since
+    /// `HkPasswordSurface`'s fragment root has no fallthrough target at all).
+    /// A name the surface renders itself takes the host's value; `class` /
+    /// `style` merge — `crate::utils::passthrough` semantics.
+    #[default]
+    pub attrs: Vec<(String, String)>,
+
     /// Host style attribute on `.hk-pwd-box` (Vue: the fallthrough `style`).
     #[default]
     pub style: String,
@@ -1527,8 +1550,12 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
     } else {
         None
     };
-    // [D1]: the reveal is host content, and only while revealed.
-    let reveal_content = if props.visible {
+    // [D1]: the reveal is host content, and only while revealed. It also needs
+    // something TO reveal: Vue paints the canvas from `modelValue` and shows
+    // nothing for an empty field, and the lanes above stand down the moment
+    // `visible` is on — so an empty revealed box must keep the placeholder
+    // lane rather than hand the whole box to an empty reveal node.
+    let reveal_content = if props.visible && has_value {
         props.reveal_content.clone()
     } else {
         None
@@ -1653,7 +1680,7 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
     let reveal_strategy = props.reveal_strategy.token();
     let placeholder_variant = props.placeholder_variant.token();
 
-    rsx! {
+    let box_node = rsx! {
         div {
             class: box_classes,
             style: style_attr,
@@ -1745,6 +1772,11 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
                 }
             }
         }
+    };
+    // The host spread lands on the box (see `PasswordSurfaceProps::attrs`).
+    let box_node = crate::utils::passthrough::onto_root(box_node, &props.attrs);
+    rsx! {
+        {box_node}
         div {
             class: "hk-pwd-hints",
             // Vue wraps each lane in `HListTransition tag="div"`; the transition
@@ -1805,6 +1837,14 @@ impl StyledComponent for PasswordSurfaceComponent {
                 // clip, since its scrolling copies are not mirrored).
                 css.push_str(
                     ".hk-pwd-placeholder[data-placeholder-variant] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }",
+                );
+                // The reveal lane ([D1] — Vue paints it on the canvas). Host
+                // content lands right after the text lanes, so it overlays the
+                // box exactly where Vue's reveal pass draws: full bleed, above
+                // the dots (z-index 2 — the placeholder lane's is 1), the
+                // sheet's ink and mono metrics.
+                css.push_str(
+                    ".hk-pwd-reveal { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding-inline: var(--space-12); color: var(--color-text, currentColor); font-family: var(--font-mono, monospace); pointer-events: none; }",
                 );
                 css
             })
@@ -2649,13 +2689,15 @@ mod tests {
         assert_eq!(props.trailing, PasswordTrailing::Eye);
         assert_eq!(props.reveal_trigger, PasswordRevealTrigger::Hold);
         assert_eq!(props.host_strength, None);
-        // Vue: revealStrategy "filter", revealAutoHideMs 8000, and the
-        // surface's own placeholderPair default `truncate` (the sheet's DOM).
+        // Vue: revealStrategy "filter", revealAutoHideMs 8000, and `HkInput`'s
+        // placeholderVariant default "marquee".
         assert_eq!(props.reveal_strategy, PasswordRevealStrategy::Filter);
         assert_eq!(props.reveal_auto_hide_ms, 8000);
+        // `HkInput`'s `placeholderVariant` default ("marquee") — the surface is
+        // reached through that component, so that is the default here.
         assert_eq!(
             props.placeholder_variant,
-            PasswordPlaceholderVariant::Truncate
+            PasswordPlaceholderVariant::Marquee
         );
         assert!(props.on_auto_hide.is_none());
         assert_eq!(props.class, "");

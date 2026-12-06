@@ -1,6 +1,6 @@
 //! Helpers shared by the components' test modules.
 
-use tairitsu_vdom::{ChangeEvent, EventData, InputEvent, MouseEvent, VNode};
+use tairitsu_vdom::{ChangeEvent, EventData, InputEvent, KeyboardEvent, MouseEvent, VNode};
 
 /// Fire an `input` event at the first element tagged `tag` whose class
 /// contains `class_part` and that has an input listener — the way a keystroke
@@ -101,6 +101,43 @@ pub(crate) fn press_on(node: &VNode, tag: &str, class_part: &str) -> bool {
         VNode::Fragment(children) => children
             .iter()
             .any(|child| press_on(child, tag, class_part)),
+        _ => false,
+    }
+}
+
+/// Fire a `keydown` with `key` at the first element tagged `tag` whose class
+/// contains `class_part` — the way a keystroke reaches a field's submit gate.
+pub(crate) fn press_key_on(node: &VNode, tag: &str, class_part: &str, key: &str) -> bool {
+    key_on(node, tag, class_part, key, false)
+}
+
+/// [`press_key_on`] with Ctrl held — Vue's submit gate drops a modified Enter.
+pub(crate) fn press_key_with_ctrl_on(node: &VNode, tag: &str, class_part: &str, key: &str) -> bool {
+    key_on(node, tag, class_part, key, true)
+}
+
+fn key_on(node: &VNode, tag: &str, class_part: &str, key: &str, ctrl: bool) -> bool {
+    match node {
+        VNode::Element(element) => {
+            if element.tag == tag
+                && element.class.to_string().contains(class_part)
+                && let Some(handler) = element.event_handlers.get("keydown")
+            {
+                let mut event = KeyboardEvent::new().key(key);
+                if ctrl {
+                    event = event.ctrl_key(true);
+                }
+                handler.borrow_mut()(Box::new(event) as Box<dyn EventData>);
+                return true;
+            }
+            element
+                .children
+                .iter()
+                .any(|child| key_on(child, tag, class_part, key, ctrl))
+        }
+        VNode::Fragment(children) => children
+            .iter()
+            .any(|child| key_on(child, tag, class_part, key, ctrl)),
         _ => false,
     }
 }

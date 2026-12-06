@@ -19,8 +19,13 @@
 //       main.s-admin-shell-main [data-content-mode="document"]
 //         div.s-admin-shell-scroll [style="overflow:auto"]
 //           div [style="padding:{content_padding}"]   (content / crossfade)
-//       <Drawer side=left size=320px headerless>      (mobile only; mirrors
-//                                                     HkFaceShell's nav drawer)
+//       <Drawer side=left size=320px headerless>      (mobile only — rendered
+//                                                     by FaceShell's own nav
+//                                                     drawer: this shell
+//                                                     delegates through
+//                                                     `admin_shell_face_props`,
+//                                                     it pins no drawer
+//                                                     props of its own)
 //     footer.s-status-bar                             (footer slot)
 //     {overlays slot}
 //

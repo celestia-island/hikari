@@ -3,6 +3,7 @@ import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkDrawer, {
   DRAG_DISMISS_FRACTION,
+  isSideDock,
   DRAG_FLICK_PX,
   DRAG_FLICK_VELOCITY,
   DRAG_INTENT_PX,
@@ -29,6 +30,18 @@ import HkDrawer, {
  */
 
 // ── pure decision core ──────────────────────────────────────────────
+
+describe("isSideDock (pure classification)", () => {
+  // MUT: inverting the predicate (e.g. `side === "bottom"`) turns this table
+  // red — the component-level "never tracks" cases cannot (their other gates
+  // mask the dock branch), so this is the predicate's only direct observer.
+  it("admits exactly the left/right docks", () => {
+    expect(isSideDock("left")).toBe(true);
+    expect(isSideDock("right")).toBe(true);
+    expect(isSideDock("top")).toBe(false);
+    expect(isSideDock("bottom")).toBe(false);
+  });
+});
 
 describe("drag_release_decision (pure table)", () => {
   const W = 320;
@@ -313,7 +326,7 @@ describe("HkDrawer touch drag-to-close (component)", () => {
         return () =>
           h(HkDrawer, {
             modelValue: open.value,
-            side: "bottom",
+            side: "top",
             title: "Sheet",
             "onUpdate:modelValue": (v: boolean) => { open.value = v; },
           }, { default: () => h("div", "content") });

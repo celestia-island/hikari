@@ -44,7 +44,7 @@ export const DRAG_INTENT_PX = 8;
  *  inline `side !== "left" && side !== "right"` re-spelling used to exist at
  *  three gesture sites; S2 fix, 2026-12-06 review round) AND its narrowing:
  *  a computed boolean cannot narrow `props.side` for the callers below. */
-function isSideDock(side: DrawerSide): side is "left" | "right" {
+export function isSideDock(side: DrawerSide): side is "left" | "right" {
   return side === "left" || side === "right";
 }
 

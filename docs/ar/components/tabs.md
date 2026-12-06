@@ -311,6 +311,7 @@ export default () => (
 | `items` | `Vec<SegmentedTabOption>` | `[]` | The options, in display order. |
 | `active_key` | `String` | `""` | The `key` of the active option. |
 | `aria_label` | `String` | `"".to_string()` | Accessible name for the radiogroup (mirrors HkTabs `ariaLabel`). |
+| `on_change` | `Option<EventHandler<String>>` | `None` | Fired when the user activates a navigable (non-disabled) option (Vue: `update:modelValue`, payload = the option's `key`). |
 | `class` | `String` | `""` | — |
 
 <!-- api:end -->

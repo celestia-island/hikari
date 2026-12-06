@@ -9,11 +9,15 @@
 //! the same look, so a server-built page shows the family pill from the first
 //! byte and the hydrated Vue control replaces it without a visual swap.
 //!
-//! Static BY DESIGN: no signals, no context, no change events. A host that
-//! needs the interactive control mounts the Vue `HkTabs` (the docs shell
-//! re-parents this node's slot to it on boot). Triggers carry their option
-//! `key` on `data-key` and any passthrough attributes verbatim (a host hooks
-//! its own behaviour with e.g. `data-pane`).
+//! Static BY DESIGN: no signals, no context, no component state. The selection
+//! is CONTROLLED — `active_key` is the only truth, a press reports the picked
+//! option's `key` through `on_change` (Vue: `update:modelValue`) and never
+//! moves the selection itself, so the host writes the value back. Without an
+//! `on_change` handler the node stays the pure render it has always been. A
+//! host that needs the interactive control mounts the Vue `HkTabs` (the docs
+//! shell re-parents this node's slot to it on boot). Triggers carry their
+//! option `key` on `data-key` and any passthrough attributes verbatim (a host
+//! hooks its own behaviour with e.g. `data-pane`).
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -46,6 +50,10 @@ pub struct SegmentedTabsProps {
     #[default("".to_string())]
     pub aria_label: String,
 
+    /// Fired when the user activates a navigable (non-disabled) option
+    /// (Vue: `update:modelValue`, payload = the option's `key`).
+    pub on_change: Option<EventHandler<String>>,
+
     #[default]
     pub class: String,
 }
@@ -65,6 +73,13 @@ pub struct SegmentedTabsProps {
 ///   NO navigable option, the FIRST navigable option takes the tab stop
 ///   instead, mirroring HkTabs' fallback, so the radiogroup never becomes
 ///   keyboard-unreachable);
+/// - CONTROLLED SELECTION: `active_key` is the only truth and a press never
+///   changes it — the trigger's `click` publishes the option's `key` through
+///   `on_change` (Vue: `update:modelValue`) and the host writes the value
+///   back. A `disabled` option publishes nothing (Vue's disabled trigger does
+///   not emit either), so the gate lives on the same binding. With NO
+///   `on_change` the render is the pure static node it has always been, byte
+///   for byte;
 /// - DELIBERATE SUBSET: this form renders no strip-level `disabled`, no
 ///   `block`/merged/actions surface and no panels — the interactive host
 ///   (the docs shell) re-parents the slot and replaces it with the live
@@ -124,6 +139,13 @@ pub fn SegmentedTabs(props: SegmentedTabsProps) -> Element {
                         // The fallback key is the tab stop when the active key
                         // matched no navigable option (see above).
                         let tabbable = option.key == tabbable_key;
+                        // The press outlet (Vue: `update:modelValue`). The
+                        // GATE lives here, next to the payload, so a disabled
+                        // option — or an absent handler — is a no-op press
+                        // that still ships the static node unchanged.
+                        let change = props.on_change.clone();
+                        let picked_key = option.key.clone();
+                        let disabled = option.disabled;
                         let base = rsx! {
                             button {
                                 class: "hk-tabs-trigger",
@@ -138,6 +160,14 @@ pub fn SegmentedTabs(props: SegmentedTabsProps) -> Element {
                                 "data-disabled": option.disabled.then_some("true"),
                                 tabindex: if tabbable { None } else { Some("-1") },
                                 "data-key": option.key.clone(),
+                                onclick: move |_event: MouseEvent| {
+                                    if disabled {
+                                        return;
+                                    }
+                                    if let Some(handler) = change.as_ref() {
+                                        handler.call(picked_key.clone());
+                                    }
+                                },
                                 {option.label.clone()}
                             }
                         };
@@ -169,5 +199,190 @@ impl StyledComponent for SegmentedTabsComponent {
 
     fn name() -> &'static str {
         "segmented-tabs"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn options() -> Vec<SegmentedTabOption> {
+        vec![
+            SegmentedTabOption {
+                key: "preview".to_string(),
+                label: "Preview".to_string(),
+                ..Default::default()
+            },
+            SegmentedTabOption {
+                key: "source".to_string(),
+                label: "Source".to_string(),
+                ..Default::default()
+            },
+            SegmentedTabOption {
+                key: "diff".to_string(),
+                label: "Diff".to_string(),
+                ..Default::default()
+            },
+        ]
+    }
+
+    /// The trigger carrying `data-key="<key>"` — the element the binding sits
+    /// on, found the way a browser finds it (by its own attribute).
+    fn trigger<'a>(node: &'a VNode, key: &str) -> &'a VElement {
+        fn walk<'a>(node: &'a VNode, key: &str) -> Option<&'a VElement> {
+            match node {
+                VNode::Element(el) => {
+                    if el
+                        .attributes
+                        .get("data-key")
+                        .is_some_and(|value| value == key)
+                    {
+                        return Some(el);
+                    }
+                    el.children.iter().find_map(|child| walk(child, key))
+                }
+                VNode::Fragment(children) => children.iter().find_map(|child| walk(child, key)),
+                _ => None,
+            }
+        }
+        walk(node, key).unwrap_or_else(|| panic!("no trigger for key {key:?}"))
+    }
+
+    /// A log of every key the `on_change` prop published.
+    type Published = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
+
+    fn publishing_prop(sink: &Published) -> Option<EventHandler<String>> {
+        let sink = std::rc::Rc::clone(sink);
+        Some(EventHandler::new(move |key: String| {
+            sink.borrow_mut().push(key);
+        }))
+    }
+
+    /// Fire one `click` on `el`, panicking when the listener is not bound.
+    fn click(el: &VElement) {
+        let handler = el
+            .event_handlers
+            .get("click")
+            .expect("the trigger must bind a click listener");
+        (handler.borrow_mut())(Box::new(MouseEvent::default()) as Box<dyn EventData>);
+    }
+
+    /// MUT:segmented-on-change — the trigger's press outlet IS the prop. With
+    /// the binding deleted (`M-1`) `click()` panics on the missing listener;
+    /// with the payload moved off the option's own `key` the assertion below
+    /// receives the wrong string.
+    #[test]
+    fn segmented_tabs_click_on_a_navigable_option_publishes_its_key() {
+        let sink: Published = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let node = SegmentedTabs(SegmentedTabsProps {
+            items: options(),
+            active_key: "preview".to_string(),
+            on_change: publishing_prop(&sink),
+            ..Default::default()
+        });
+        click(trigger(&node, "source"));
+        assert_eq!(
+            *sink.borrow(),
+            vec!["source".to_string()],
+            "the press must publish exactly the picked option's key"
+        );
+        // A second, different option publishes ITS own key — the payload is
+        // per trigger, not a constant lifted out of the loop.
+        click(trigger(&node, "diff"));
+        assert_eq!(
+            *sink.borrow(),
+            vec!["source".to_string(), "diff".to_string()],
+            "each trigger publishes its own key"
+        );
+        // …and re-pressing the ACTIVE option still reports it: the mirror
+        // never decides the selection, the host does (Vue re-presses only
+        // suppress through `actions`, which this subset does not carry).
+        click(trigger(&node, "preview"));
+        assert_eq!(
+            sink.borrow().last().map(String::as_str),
+            Some("preview"),
+            "the already-active trigger reports too"
+        );
+    }
+
+    /// MUT:segmented-on-change-disabled — the `disabled` gate sits on the same
+    /// binding. Delete it (`M-2`) and the disabled trigger publishes like any
+    /// other, turning this red.
+    #[test]
+    fn segmented_tabs_click_on_a_disabled_option_publishes_nothing() {
+        let mut items = options();
+        items[1].disabled = true;
+        let sink: Published = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let node = SegmentedTabs(SegmentedTabsProps {
+            items,
+            active_key: "preview".to_string(),
+            on_change: publishing_prop(&sink),
+            ..Default::default()
+        });
+        click(trigger(&node, "source"));
+        assert!(
+            sink.borrow().is_empty(),
+            "a disabled option must publish nothing, got {:?}",
+            sink.borrow()
+        );
+        // The gate is PER OPTION, not a strip-wide mute: the enabled neighbour
+        // still reports, so a binding that simply never fires is caught too.
+        click(trigger(&node, "diff"));
+        assert_eq!(
+            *sink.borrow(),
+            vec!["diff".to_string()],
+            "the enabled neighbour still publishes"
+        );
+    }
+
+    /// MUT:segmented-on-change — with no handler the node stays the pure
+    /// static render: a press is a harmless no-op and the markup is the same
+    /// string the handler-less render has always produced.
+    #[test]
+    fn segmented_tabs_without_an_on_change_handler_stays_a_pure_render() {
+        let props = SegmentedTabsProps {
+            items: options(),
+            active_key: "source".to_string(),
+            aria_label: "Preview / Source".to_string(),
+            ..Default::default()
+        };
+        assert!(props.on_change.is_none());
+        let html = SegmentedTabs(props).render_to_html();
+        // The press cannot panic and cannot change anything: the markup after
+        // the click is the markup before it, and the selection is untouched.
+        let node = SegmentedTabs(SegmentedTabsProps {
+            items: options(),
+            active_key: "source".to_string(),
+            aria_label: "Preview / Source".to_string(),
+            ..Default::default()
+        });
+        for key in ["preview", "source", "diff"] {
+            click(trigger(&node, key));
+        }
+        assert_eq!(
+            SegmentedTabs(SegmentedTabsProps {
+                items: options(),
+                active_key: "source".to_string(),
+                aria_label: "Preview / Source".to_string(),
+                ..Default::default()
+            })
+            .render_to_html(),
+            html,
+            "an unhandled press must leave the render unchanged"
+        );
+        // The controlled truth still follows `active_key` alone.
+        assert_eq!(
+            html.matches(r#"aria-checked="true""#).count(),
+            1,
+            "exactly one checked: {html}"
+        );
+        assert!(
+            html.contains(r#"data-key="source""#),
+            "the source trigger is still the rendered one: {html}"
+        );
+        assert!(
+            !html.contains("data-ready"),
+            "the indicator stays unmeasured: {html}"
+        );
     }
 }

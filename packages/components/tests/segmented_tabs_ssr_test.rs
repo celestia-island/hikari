@@ -297,6 +297,7 @@ fn the_name_is_omitted_when_empty_and_class_joins_the_root() {
         active_key: "preview".to_string(),
         aria_label: String::new(),
         class: "lg-diagram-switch".to_string(),
+        ..Default::default()
     });
     assert!(!html.contains("aria-label"), "empty name leaked: {html}");
     assert!(

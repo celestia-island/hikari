@@ -100,21 +100,34 @@
 //     The registry is keyed by `PointerEvent::pointer_id`, so two concurrent
 //     touches stay two pointers and a press that lands on an already tracked
 //     id UPDATES it in place (Vue's `activePointers` is a `Map`).
-//     A GESTURE ENDS THREE WAYS, one per Vue arm:
+//     A GESTURE ENDS THREE WAYS:
 //       1. `pointerup` → [`node_canvas_end_pointer`] (Vue's `onPointerUp`):
 //          delete that id, drop the pinch once fewer than two remain, drop the
 //          pan only when it is this pointer's.
-//       2. root `pointercancel` → [`node_canvas_blur`] (Vue's window
-//          `pointercancel` / `blur` → `loseFocus`): CLEAR the tracked set. A
-//          cancelled gesture never delivers a `pointerup`, so without this the
-//          registry keeps a phantom press — and after two fingers a phantom
-//          pinch — that swallows every later press (Vue's `loseFocus` comment
-//          names exactly that failure).
+//       2. root `pointercancel` → [`node_canvas_blur`]: CLEAR the tracked set.
+//          A cancelled gesture never delivers a `pointerup`, so without this
+//          the registry keeps a phantom press — and after two fingers a phantom
+//          pinch — that swallows every later press.
 //       3. a `pointermove` reporting `buttons == 0` → [`node_canvas_end_pointer`]
 //          for THAT pointer (Vue's `onPointerMove` → `endPan(event)` →
 //          `endPointerTracking(event)`): the no-capture recovery for a release
 //          that landed outside the surface. It ends one finger, never the
 //          gesture's other one.
+//     DELIBERATE DEVIATIONS in that list, one per arm:
+//       * ARM 2 IS COARSER THAN VUE. Vue routes `pointercancel` and
+//         `window` blur to two DIFFERENT handlers: `pointercancel` → `endPan`
+//         (which ends THAT pointer, exactly like arm 1), and `blur` →
+//         `loseFocus` (which clears the whole set). The mirror has no
+//         document/window seam, so it collapses both into the one listener a
+//         component can install and picks the CONSERVATIVE side: a
+//         `pointercancel` clears everything. Losing a gesture is recoverable;
+//         losing a press is not — a stale pinch snapshot would suppress every
+//         later press forever.
+//       * THERE IS NO `blur` EQUIVALENT. A platform that loses window focus
+//         without dispatching `pointercancel` is covered twice over: the
+//         `buttons == 0` arm retires the finger on its next move, and a press
+//         arriving with no gesture live resets the slate first (the
+//         `!node_canvas_gesture_live` gate in the root's `pointerdown`).
 //     `tairitsu_vdom::DomOps` is element-scoped (no document/window seam) and
 //     0.6.x has no `setPointerCapture`, so the ROOT is the widest listener
 //     available and arms 1–3 are what the browser actually delivers.

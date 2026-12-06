@@ -73,6 +73,13 @@
 //     anywhere else inside the board CANCELS the press at the root (the
 //     root-level fallback; Vue's pointer capture would have delivered the
 //     release to the canvas itself).
+//     `pointerup` IS BOUND TWICE on purpose, and the double binding is
+//     harmless: the CANVAS's handler runs `board3d_finish_press` (the normal
+//     release — it consumes the press and emits the pick), and the ROOT's
+//     runs `board3d_cancel_press`, which is a no-op on a key the canvas has
+//     already consumed. The click the browser synthesises afterwards has no
+//     consumer on the canvas either — it binds no `on_click` — so nothing
+//     reaches a host handler twice.
 //   * THE CAMERA IS A CONTROLLED POSE, not an internal one. Vue mutates
 //     `camera.position` / `controls.target` (OrbitControls, `flyTo`, `frameAll`)
 //     and exposes them through the engine. Here [`Board3DProps::camera_position`]

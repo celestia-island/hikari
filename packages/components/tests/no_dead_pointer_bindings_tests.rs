@@ -39,6 +39,16 @@
 //! Those cases must be DELETED or explicitly allowlisted below with a reason —
 //! never left bound-but-dead.
 //!
+//! ONE PRESS IDENTITY IS NOT ENOUGH. A surface that folds a press into a
+//! single registry slot must key that slot by `PointerEvent::pointer_id`
+//! **plus** `button`, never by `pointer_id` alone. `pointer_id` identifies the
+//! CONTACT, not the button: every button of one mouse reports the same id, so
+//! a `pointer_id`-only match is strictly weaker than matching `button` and two
+//! concurrent contacts (a touch pinch) collapse into one entry — the second
+//! finger overwrites the first, and the pinch machine never sees a second
+//! pointer. The binding pins in `scene/node_canvas.rs` and `scene/board_3d.rs`
+//! cover the id half; the `button` half rides the same tuple.
+//!
 //! The OTHER half of the same rule, and the one this file was missing until
 //! now: a gesture surface must not be bound to the mouse family when the
 //! pointer family is available. The two guards are complements —
@@ -411,6 +421,58 @@ fn the_gesture_surfaces_bind_the_pointer_family() {
          (a superset of `MouseEvent`: `client_x` / `client_y` / `button` / \
          `buttons` keep their names). `wheel`, `dblclick`, `contextmenu` and the \
          hover pair stay on the mouse family and are out of this guard's scope.\n",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// The hover pair a gesture surface deliberately keeps on the mouse family.
+///
+/// `scene/draggable_grid.rs`, `scene/draggable_list.rs` and `scene/kanban.rs`
+/// bind no `pointermove`; their entry/leave hit tests are HOVER reads (the
+/// browser's own hit test), not gesture steps, so moving them to
+/// `pointerenter` / `pointerleave` would change WHEN they fire and would leave
+/// the press/release chain without its `mouseenter` partner. This is a
+/// positive assertion in the other direction from
+/// [`the_gesture_surfaces_bind_the_pointer_family`]: these files must still
+/// carry their hover binding, and it must still be the mouse one.
+///
+/// MUT: move a lane/row/cell hover to `on_pointerenter` (or delete it) → this
+/// MUT: test fails naming the file.
+#[test]
+fn the_hover_reads_stay_on_the_mouse_family() {
+    let base = source_root();
+    // (file, the hover binding that must be present)
+    let expected: [(&str, &str); 4] = [
+        ("scene/draggable_grid.rs", "on_mouseenter"),
+        ("scene/draggable_list.rs", "on_mouseenter"),
+        ("scene/kanban.rs", "on_mouseenter"),
+        ("scene/kanban.rs", "on_mouseleave"),
+    ];
+    let mut failures: Vec<String> = Vec::new();
+    for (rel, binding) in expected {
+        let path = base.join(rel);
+        let source = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("packages/components/src/{rel} must exist ({e})"));
+        let lines: Vec<&str> = source.lines().collect();
+        if binding_lines(&lines, binding).is_empty() {
+            failures.push(format!(
+                "  packages/components/src/{rel}: lost its `{binding}` — the hover hit test \
+                 is not a gesture step and must stay on the mouse family"
+            ));
+        }
+        // The same element must not ALSO grow a pointer-family hover binding.
+        let pointer_twin = binding.replace("on_mouse", "on_pointer");
+        for (line_no, text) in binding_lines(&lines, &pointer_twin) {
+            failures.push(format!(
+                "  packages/components/src/{rel}:{line_no}: binds `{pointer_twin}` — the \
+                 hover pair stays on the mouse family (see the module note)\n      {text}"
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "\n{} hover read(s) moved off the mouse family:\n\n{}\n",
         failures.len(),
         failures.join("\n")
     );

@@ -57,7 +57,15 @@
 //     markers, the phantom append row — from props instead.
 //   * The press is PUBLISHED, not claimed: `on_drag_start` fires from the
 //     cell's `pointerdown` (Vue: pointerdown, with `e.button !== 0` filtered,
-//     and the mirror keeps that filter) and nothing calls `preventDefault`.
+//     and the mirror keeps that filter). The mirror calls `preventDefault()`
+//     at the SAME place Vue does — `HkDraggableGrid.tsx`'s `onPointerDown`
+//     runs it in the body, AFTER its three gates (`button !== 0`, locked,
+//     interactive-content), which is exactly the position
+//     [`grid_press`] takes it; without it a cell drag starts a text
+//     selection along the way (the sheet only sets `user-select: none` on
+//     the handle, not on the cell body). `draggable_list` stays WITHOUT it,
+//     like its Vue counterpart (`HkDraggableList.tsx`: "no preventDefault
+//     either" — its rows are `user-select: none` wholesale).
 //     Vue's `target.closest("button, a, input, textarea, select,
 //     [contenteditable]")` guard needs DOM introspection, so a press on
 //     interactive cell content reaches the host as well: a host that must keep
@@ -67,7 +75,11 @@
 //     and a touch pointer all drive the gesture; `on_drag_over` stays on
 //     `mouseenter` because it is a HOVER read — the browser's own hit test —
 //     not part of the press/release chain. No pointer-capture method exists in
-//     0.6.x, so a drag that leaves the element recovers on `buttons == 0`.
+//     0.6.x, so a press released outside the grid is recovered by the
+//     ROOT-LEVEL `pointerup` fallback below (this surface binds no
+//     `pointermove`, so there is no `buttons == 0` edge to read — the root
+//     release root is the whole recovery path, the same paradigm as
+//     `board_3d`'s root cancel).
 //   * `on_drag_over` is the cell's `mouseenter` — the browser's own hit test,
 //     and a hover read rather than a gesture step, which is why this one stays
 //     on the mouse family — instead of a window pointermove plus rect
@@ -424,12 +436,21 @@ fn grid_press(
     pressed: DraggableGridAddress,
     key: &str,
     locked: bool,
-    button: i16,
+    event: &PointerEvent,
     handler: &Option<EventHandler<DraggableGridDrag>>,
 ) -> Option<DraggableGridDrag> {
-    if locked || button != 0 {
+    // Vue's three gates, in Vue's order. `HkDraggableGrid.tsx`'s
+    // `onPointerDown` opens with `if (e.button !== 0) return;` then the
+    // locked check, then its `closest(...)` guard (DOM introspection the
+    // mirror cannot run — see the header delta).
+    if event.button != 0 || locked {
         return None;
     }
+    // Vue calls `e.preventDefault()` HERE — in the body, after the gates —
+    // so a rejected press keeps the page's native text selection / focus
+    // behaviour while an accepted one suppresses the text selection its own
+    // drag would otherwise paint.
+    event.prevent_default();
     let payload = DraggableGridDrag {
         from: pressed,
         key: key.to_string(),
@@ -577,7 +598,9 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
             // only stops propagation before calling the same entry point — so
             // one binding on the cell is what the browser actually observes.
             // The press rides the pointer family (tairitsu-web ≥ 0.6.0 typed
-            // `PointerEvent`).
+            // `PointerEvent`). MUT: drop the `prevent_default()` inside
+            // `grid_press` and `grid_press_prevent_defaults_after_the_gates`
+            // must go red.
             let press_handler = props.on_drag_start.clone();
             let press_key = item.key.clone();
             cell = cell.on_pointerdown(move |event: PointerEvent| {
@@ -585,7 +608,7 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
                     DraggableGridAddress::new(row, col),
                     &press_key,
                     locked,
-                    event.button,
+                    &event,
                     &press_handler,
                 );
             });
@@ -642,7 +665,9 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
         .children(row_nodes);
 
     // Vue binds its release on `window`; a root-level `pointerup` sees every
-    // release inside the surface (see the header delta for the rest).
+    // release inside the surface — and, with no `pointermove` binding here and
+    // no pointer capture in 0.6.x, that root release is the WHOLE recovery
+    // path for an in-page release (see the header delta).
     let release_drop = props.on_drop.clone();
     let release_end = props.on_drag_end.clone();
     root = root.on_pointerup(move |_event: PointerEvent| {
@@ -693,6 +718,97 @@ mod tests {
 
     fn locked() -> Vec<String> {
         vec!["b".to_string()]
+    }
+
+    /// A pointer press with the fields the cell binding reads.
+    fn press(button: i16) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = 1;
+        event.client_x = 10;
+        event.client_y = 10;
+        event.button = button;
+        event.buttons = 1;
+        event
+    }
+
+    /// The first `.hk-draggable-grid-cell` in the rendered tree — the element
+    /// the press chain is actually bound to.
+    fn first_cell(node: &VNode) -> &VElement {
+        fn walk<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+            match node {
+                VNode::Element(el) => {
+                    let classes = el
+                        .attributes
+                        .get("class")
+                        .unwrap_or(&el.class.static_classes);
+                    if classes.split_whitespace().any(|c| c == class) {
+                        return Some(el);
+                    }
+                    el.children.iter().find_map(|child| walk(child, class))
+                }
+                VNode::Fragment(children) => children.iter().find_map(|child| walk(child, class)),
+                _ => None,
+            }
+        }
+        walk(node, GRID_CELL).expect("the grid renders a cell")
+    }
+
+    /// Fire the LITERAL cell binding's `pointerdown`.
+    fn fire_cell_press(locked_keys: Vec<String>, button: i16) -> Vec<String> {
+        let started: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let start_log = Rc::clone(&started);
+        let node = DraggableGrid(DraggableGridProps {
+            rows: grid_rows(),
+            locked_keys,
+            on_drag_start: Some(EventHandler::new(move |payload: DraggableGridDrag| {
+                start_log.borrow_mut().push(payload.key.clone());
+            })),
+            ..Default::default()
+        });
+        let cell = first_cell(&node);
+        let bound = cell
+            .event_handlers
+            .get("pointerdown")
+            .expect("a cell binds pointerdown (the pointer family, not mousedown)");
+        let mut borrowed = bound.borrow_mut();
+        (*borrowed)(Box::new(press(button)));
+        started.borrow().clone()
+    }
+
+    /// THE PRESS PIN, through the LITERAL cell binding.
+    ///
+    /// `grid_press` is called by the cell's own `pointerdown` handler; a test
+    /// that only calls `grid_press` cannot see the binding disappear. This one
+    /// renders the grid and fires the bound handler, so both the unlock gate
+    /// (`button !== 0`, locked keys) and the publish path are pinned where the
+    /// browser reaches them.
+    ///
+    /// The `preventDefault()` inside `grid_press` is NOT observable in
+    /// process: `PointerEvent::default()` carries a placeholder handle and
+    /// `prevent_default()` on it is a deliberate no-op (`EventWitHandle`), and
+    /// tairitsu-vdom 0.6.x exposes no `defaultPrevented()` reading. It is
+    /// pinned by the `MUT:` note below and by review, not by an assertion.
+    ///
+    /// MUT: delete `event.prevent_default()` inside `grid_press` → this test
+    /// MUT: stays green (no in-process observer); review-level pin. MUT: drop
+    /// MUT: the `pointerdown` binding from the cell → the `expect` above
+    /// MUT: fails. MUT: remove the `button != 0` gate → the secondary-button
+    /// MUT: arm publishes and this test fails.
+    #[test]
+    fn the_grid_cell_binding_publishes_only_an_unarmed_primary_press() {
+        assert_eq!(
+            fire_cell_press(Vec::new(), 0),
+            vec!["a".to_string()],
+            "an unlocked primary press on the first cell publishes it"
+        );
+        assert!(
+            fire_cell_press(Vec::new(), 2).is_empty(),
+            "a secondary-button press publishes nothing"
+        );
+        assert!(
+            fire_cell_press(vec!["a".to_string()], 0).is_empty(),
+            "a locked cell publishes nothing"
+        );
     }
 
     #[test]
@@ -950,14 +1066,32 @@ mod tests {
         }));
         // A locked cell never starts, and neither does a secondary button.
         assert_eq!(
-            grid_press(DraggableGridAddress::new(0, 1), "b", true, 0, &on_start),
+            grid_press(
+                DraggableGridAddress::new(0, 1),
+                "b",
+                true,
+                &press(0),
+                &on_start
+            ),
             None
         );
         assert_eq!(
-            grid_press(DraggableGridAddress::new(0, 1), "b", false, 2, &on_start),
+            grid_press(
+                DraggableGridAddress::new(0, 1),
+                "b",
+                false,
+                &press(2),
+                &on_start
+            ),
             None
         );
-        let pressed = grid_press(DraggableGridAddress::new(0, 1), "b", false, 0, &on_start);
+        let pressed = grid_press(
+            DraggableGridAddress::new(0, 1),
+            "b",
+            false,
+            &press(0),
+            &on_start,
+        );
         assert!(pressed.is_some());
 
         let over_log = Rc::clone(&seen);

@@ -65,7 +65,11 @@
 //     and a touch pointer all drive the gesture; `on_drag_over` stays on
 //     `mouseenter` because it is a HOVER read — the browser's own hit test —
 //     not part of the press/release chain. No pointer-capture method exists in
-//     0.6.x, so a drag that leaves the element recovers on `buttons == 0`.
+//     0.6.x, so a press released outside the list is recovered by the
+//     ROOT-LEVEL `pointerup` fallback below (this surface binds no
+//     `pointermove`, so there is no `buttons == 0` edge to read — the root
+//     release root is the whole recovery path, the same paradigm as
+//     `board_3d`'s root cancel).
 //   * Vue's press-to-drag arm (`ARM_PX = 5`, a hysteresis so a clickable row
 //     keeps its tap action and a jittered tap never flashes a ghost) needs the
 //     press ORIGIN held across events — per-instance state the mirror does not
@@ -567,7 +571,9 @@ pub fn DraggableList(props: DraggableListProps) -> Element {
         .children(item_nodes);
 
     // Vue binds its release on `window`; a root-level `pointerup` sees every
-    // release inside the surface (see the header delta for the rest).
+    // release inside the surface — and, with no `pointermove` binding here and
+    // no pointer capture in 0.6.x, that root release is the WHOLE recovery
+    // path for an in-page release (see the header delta).
     let release_drop = props.on_drop.clone();
     let release_end = props.on_drag_end.clone();
     root = root.on_pointerup(move |_event: PointerEvent| {

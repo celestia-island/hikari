@@ -63,10 +63,13 @@
 //     `dragover`/`drop` `preventDefault` calls are NOT ported: they existed
 //     to admit a native drop, and there is no native gesture to admit.
 //     Bound to the pointer family (tairitsu-web ≥ 0.6.0 typed
-//     `PointerEvent`); no pointer-capture method exists in 0.6.x, so a drag
-//     that leaves the element recovers on `buttons == 0`. Declared
-//     consequence: a release outside the board never reaches it — the host
-//     ends its drag on its own page-level signal.
+//     `PointerEvent`). No pointer-capture method exists in 0.6.x and this
+//     surface binds no `pointermove`, so there is no `buttons == 0` edge to
+//     read: a release inside the board is caught by the lane's `pointerup` and
+//     by the ROOT-LEVEL `pointerup` fallback below (the same paradigm as
+//     `board_3d`'s root cancel). Declared consequence: a release OUTSIDE the
+//     board never reaches it — the host ends its drag on its own page-level
+//     signal.
 //   * `draggable` / `laneSize` / `ariaLabel` / `dockTailClearance` keep their
 //     Vue prop names (snake_cased); `lanes` + `laneKeyOf` + `cardsOf` +
 //     `cardKeyOf` collapse into [`KanbanLane`] / [`KanbanCard`] structs,
@@ -613,9 +616,10 @@ pub fn Kanban(props: KanbanProps) -> Element {
     // signal (the drag can also end outside any lane). Bound as the
     // ROOT-level `pointerup` fallback: a lane's `pointerup` bubbles here
     // right after its drop — Vue's own drop → dragend order — and a release
-    // inside the board but outside every lane still ends the gesture (no
-    // pointer capture in 0.6.x, so `buttons == 0` is the recovery edge for a
-    // release that happened elsewhere). Gated on the controlled `dragging`
+    // inside the board but outside every lane still ends the gesture. No
+    // pointer capture exists in 0.6.x, so this root release IS the recovery
+    // path for an in-page release (a release outside the window still needs
+    // the host's own page-level signal). Gated on the controlled `dragging`
     // prop, like Vue's `dragend` only fires for an armed drag.
     let end_handler = props.on_drag_end.clone();
     root = root.on_pointerup(move |_event: PointerEvent| {
@@ -641,6 +645,9 @@ impl StyledComponent for KanbanComponent {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     use super::*;
 
     fn card(key: &str) -> KanbanCard {
@@ -654,6 +661,94 @@ mod tests {
 
     fn lane(key: &str, cards: Vec<KanbanCard>) -> KanbanLane {
         KanbanLane::new(key, cards)
+    }
+
+    /// A press with the fields the card binding reads.
+    fn press(x: i32, y: i32) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = 1;
+        event.client_x = x;
+        event.client_y = y;
+        event.button = 0;
+        event.buttons = 1;
+        event
+    }
+
+    /// The first `div.hk-kanban-card` in the rendered tree.
+    fn find_card(node: &VNode) -> &VElement {
+        fn walk<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+            match node {
+                VNode::Element(el) => {
+                    let classes = el
+                        .attributes
+                        .get("class")
+                        .unwrap_or(&el.class.static_classes);
+                    if classes.split_whitespace().any(|c| c == class) {
+                        return Some(el);
+                    }
+                    el.children.iter().find_map(|child| walk(child, class))
+                }
+                VNode::Fragment(children) => children.iter().find_map(|child| walk(child, class)),
+                _ => None,
+            }
+        }
+        walk(node, KANBAN_CARD_CLASS).expect("the board renders a card")
+    }
+
+    /// THE PRESS PIN, through the LITERAL card binding.
+    ///
+    /// The card's `pointerdown` is the whole press chain: it gates on
+    /// `draggable`, claims the default (so the browser's native drag-and-drop
+    /// cannot swallow the pointer events the chain rides on) and publishes
+    /// `on_card_drag_start`. This test reaches the card element in the RENDERED
+    /// tree and fires its `pointerdown` on a draggable board and on a
+    /// read-only one, which pins the gate and the publish order.
+    ///
+    /// The claim itself cannot be observed in-process: `PointerEvent::default()`
+    /// carries a placeholder handle and `prevent_default()` on it is a
+    /// deliberate no-op, and tairitsu-vdom 0.6.x exposes no
+    /// `defaultPrevented()` reading. `event.prevent_default()` is therefore
+    /// pinned by review and by the `MUT:` note, not by an assertion.
+    ///
+    /// MUT: drop `event.prevent_default()` from the card's `pointerdown` arm
+    /// MUT: → this test stays green (the call has no in-process observer);
+    /// MUT: record it as a review-level pin. MUT: move the publish BEFORE the
+    /// MUT: `draggable` gate → the read-only arm publishes and this test fails.
+    #[test]
+    fn kanban_card_press_gates_on_draggable_through_the_binding() {
+        let started: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let start_log = started.clone();
+        let handler = Some(EventHandler::new(move |drag: KanbanDrag| {
+            start_log.borrow_mut().push(drag.card_key.clone());
+        }));
+        let fire = |draggable: bool| {
+            let node = Kanban(KanbanProps {
+                lanes: vec![lane("todo", vec![card("a")])],
+                draggable,
+                on_card_drag_start: handler.clone(),
+                ..Default::default()
+            });
+            let el = find_card(&node);
+            let bound = el
+                .event_handlers
+                .get("pointerdown")
+                .expect("a card binds pointerdown (the pointer family, not mousedown)");
+            let mut borrowed = bound.borrow_mut();
+            (*borrowed)(Box::new(press(5, 5)));
+        };
+
+        fire(true);
+        assert_eq!(
+            *started.borrow(),
+            vec!["a".to_string()],
+            "a draggable card publishes its press"
+        );
+        fire(false);
+        assert_eq!(
+            *started.borrow(),
+            vec!["a".to_string()],
+            "a read-only card publishes nothing"
+        );
     }
 
     #[test]

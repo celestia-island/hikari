@@ -179,10 +179,10 @@
 //     `hikari_i18n::t` (Vue hard-codes `zoomToolbar.*` + `board3d.resetView`
 //     literals). The fallbacks are those same words, so the English DOM is
 //     identical; the six keys are NEW (listed in the wave receipt).
-//   * [D] THE CONTROLLER'S BINDINGS JOIN THE SAME MOUSE FAMILY. Vue's
+//   * [D] THE CONTROLLER'S BINDINGS JOIN THE SAME POINTER FAMILY. Vue's
 //     controller adds a `pointercancel` arm; the mirror reaches the same
-//     states with `mouseup` + the `buttons == 0` guard + `pointercancel`, so
-//     a cancelled gesture cannot leave a press armed.
+//     states with `pointerup` + the `buttons == 0` guard + `pointercancel`,
+//     so a cancelled gesture cannot leave a press armed.
 //   * [D] THE FOV ARC IS AN HTML SLIDER OVER DECORATIVE SVG. Its pointer
 //     target is a filled annular sector (inner r=50, outer r=60), outside
 //     the roll ring's grab band. Vue captures the pointer and listens for

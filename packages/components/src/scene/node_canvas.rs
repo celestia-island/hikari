@@ -1305,12 +1305,21 @@ fn node_canvas_with_instance<R>(key: &str, f: impl FnOnce(&mut NodeCanvasInstanc
     })
 }
 
-/// Vue's `trackPointer` + `onPointerDown`: register the pointer, freeze the
-/// pinch snapshot when a SECOND pointer lands, and arm a pan when the first one
-/// did. Returns `true` when a pinch is live (Vue cancels the single-pointer pan
-/// in exactly that case). An EMPTY key registers nothing — an unset
-/// `instance_key` would alias every default-keyed canvas into one shared
-/// registry slot (the same guard board_3d's press registry carries).
+/// Vue's `trackPointer` (and the `panning` arm of `onPointerDown`): register
+/// the pointer, freeze the pinch snapshot when a SECOND pointer lands, and arm
+/// a pan for it. Returns `true` when a pinch is live (Vue cancels the
+/// single-pointer pan in exactly that case). An EMPTY key registers nothing —
+/// an unset `instance_key` would alias every default-keyed canvas into one
+/// shared registry slot (the same guard board_3d's press registry carries).
+///
+/// The pointer SET is keyed by `PointerEvent::pointer_id`, and a tracked
+/// pointer's entry is UPDATED in place, never re-appended: Vue keeps
+/// `activePointers` as a `Map<number, {x, y}>` (`HkNodeCanvas.tsx`
+/// `trackPointer`), so `set()` on a known id replaces its position — a second
+/// `pointerdown` from the same id is still ONE tracked contact. Collapsing the
+/// two (a re-push per press) would make every press look like a new finger:
+/// two presses from one pointer would read as `len() == 2` and arm a pinch
+/// against a phantom second contact.
 pub fn node_canvas_begin_pointer(
     key: &str,
     pointer_id: i32,
@@ -1324,8 +1333,16 @@ pub fn node_canvas_begin_pointer(
         return false;
     }
     node_canvas_with_instance(key, |instance| {
-        instance.pointers.retain(|(id, _, _)| *id != pointer_id);
-        instance.pointers.push((pointer_id, x, y));
+        let tracked = instance
+            .pointers
+            .iter_mut()
+            .find(|(id, _, _)| *id == pointer_id);
+        if let Some(entry) = tracked {
+            entry.1 = x;
+            entry.2 = y;
+        } else {
+            instance.pointers.push((pointer_id, x, y));
+        }
         if pinchable && !print_mode && instance.pointers.len() == 2 && instance.pinch.is_none() {
             let first = instance.pointers[0];
             let second = instance.pointers[1];
@@ -1491,6 +1508,33 @@ pub fn node_canvas_reset_gesture(key: &str) {
         instance.pinch = None;
         instance.pan = None;
     });
+}
+
+/// Whether a gesture is already in flight for `key` — any tracked pointer
+/// (Vue: `activePointers.size > 0`). An EMPTY key reads `false`.
+pub fn node_canvas_gesture_live(key: &str) -> bool {
+    if key.is_empty() {
+        return false;
+    }
+    node_canvas_with_instance(key, |instance| !instance.pointers.is_empty())
+}
+
+/// Whether a pinch is in flight for `key` (Vue: `pinchSnapshot !== null`).
+/// An EMPTY key reads `false`.
+pub fn node_canvas_pinch_live(key: &str) -> bool {
+    if key.is_empty() {
+        return false;
+    }
+    node_canvas_with_instance(key, |instance| instance.pinch.is_some())
+}
+
+/// Drop the armed pan but keep the tracked pointers and the pinch snapshot —
+/// Vue's `onPointerDown`'s `panning = null` arm under a live pinch.
+pub fn node_canvas_clear_pan(key: &str) {
+    if key.is_empty() {
+        return;
+    }
+    node_canvas_with_instance(key, |instance| instance.pan = None);
 }
 
 /// Whether the user has taken the view over (Vue: `movedByHand`). An EMPTY
@@ -1965,16 +2009,28 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
         let pannable = props.pannable;
         let pinchable = props.pinchable;
         move |event: PointerEvent| {
+            // Vue (`onPointerDown`): a live pinch cancels the single-pointer
+            // pan and RETURNS before anything is tracked, so the second
+            // finger of a pinch registers here without disturbing the first.
+            if node_canvas_pinch_live(&key) {
+                node_canvas_clear_pan(&key);
+                return;
+            }
             // Only the primary (left) button pans; a touch contact reports
             // `button == 0` on its press, exactly as the mouse does, and a
             // pinch needs no button gate beyond the pointer count.
             if !pannable || event.button != 0 {
                 return;
             }
-            // A fresh press starts from a clean gesture slate (an interrupted
-            // gesture — a release outside the surface — never leaks into the
-            // next press).
-            node_canvas_reset_gesture(&key);
+            // Vue (`onPointerDown` → `trackPointer` + `panning = {…}`): the
+            // press is TRACKED, and only a press with no gesture in flight
+            // starts a fresh slate. A second finger landing mid-gesture is a
+            // new tracked contact, never a reset of the first one — resetting
+            // here would erase the first finger, which is exactly what makes
+            // Vue's pinch unreachable.
+            if !node_canvas_gesture_live(&key) {
+                node_canvas_reset_gesture(&key);
+            }
             node_canvas_begin_pointer(
                 &key,
                 event.pointer_id,
@@ -2146,6 +2202,83 @@ mod tests {
 
     fn point(x: f64, y: f64) -> NodeCanvasPoint {
         NodeCanvasPoint { x, y }
+    }
+
+    /// A press for `pointer_id` at `(x, y)`, the fields the root binding reads.
+    fn ndc_finger(pointer_id: i32, x: i32, y: i32) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = pointer_id;
+        event.client_x = x;
+        event.client_y = y;
+        event.button = 0;
+        event.buttons = 1;
+        event
+    }
+
+    // ── the root binding (the whole point of the pointer family) ──────
+
+    /// THE IDENTITY PIN: the registry is keyed by the EVENT's pointer id.
+    ///
+    /// `node_canvas_begin_pointer(key, id, …)` takes the id as an ARGUMENT,
+    /// so a unit test that calls it directly proves nothing about which id the
+    /// binding passes in: hard-coding `0` at the call site — the mouse-constant
+    /// regression this crate just left behind — leaves every direct-call test
+    /// green. This test therefore runs the LITERAL rsx handler, reached
+    /// through the rendered tree's `pointerdown` entry, twice with two distinct
+    /// ids, and reads the registry back.
+    ///
+    /// MUT: `node_canvas_begin_pointer(&key, event.pointer_id, …)` → that call
+    /// MUT: site's `0` → the second assertion reads `[7, 0]` instead of
+    /// MUT: `[7, 8]` and this test fails.
+    #[test]
+    fn node_canvas_root_binding_keys_the_registry_by_the_events_pointer_id() {
+        let key = "nc-root-binding";
+        node_canvas_reset_gesture(key);
+        // A REAL render, not a hand-built VNode: this is where the closures bind.
+        let node = NodeCanvas(NodeCanvasProps {
+            instance_key: key.to_string(),
+            ..Default::default()
+        });
+        let root = match &node {
+            VNode::Element(el) => el,
+            other => panic!("the canvas root must be an element, got {other:?}"),
+        };
+        let handler = root
+            .event_handlers
+            .get("pointerdown")
+            .expect("the root binds pointerdown (the pointer family, not mousedown)");
+        // The bound handler keeps its cell borrowed for the WHOLE call, so the
+        // borrow is dropped before the registry is read back.
+        let fire = |event: PointerEvent| {
+            let mut borrowed = handler.borrow_mut();
+            (*borrowed)(Box::new(event));
+        };
+
+        fire(ndc_finger(7, 100, 120));
+        let after_first: Vec<i32> = node_canvas_with_instance(key, |instance| {
+            instance.pointers.iter().map(|(id, _, _)| *id).collect()
+        });
+        assert_eq!(
+            after_first,
+            vec![7],
+            "the press must register under the event's OWN PointerEvent::pointer_id"
+        );
+
+        fire(ndc_finger(8, 300, 140));
+        let after_second: Vec<i32> = node_canvas_with_instance(key, |instance| {
+            instance.pointers.iter().map(|(id, _, _)| *id).collect()
+        });
+        assert_eq!(
+            after_second,
+            vec![7, 8],
+            "two contacts must stay two registry entries, each under its own \
+             PointerEvent::pointer_id"
+        );
+        // The first contact kept the FIRST event's coordinates (the second
+        // press is an append, not a rewrite of slot 0).
+        let first = node_canvas_with_instance(key, |instance| instance.pointers[0]);
+        assert_eq!((first.1, first.2), (100.0, 120.0));
+        node_canvas_reset_gesture(key);
     }
 
     // ── props defaults ────────────────────────────────────────────────

@@ -853,6 +853,11 @@ pub fn board3d_begin_press(key: &str, pointer_id: i32, x: f64, y: f64) {
     });
 }
 
+/// The live press for `key`, if any (`None` once released or cancelled).
+pub fn board3d_press(key: &str) -> Option<Board3dPress> {
+    BOARD3D_PRESSES.with(|presses| presses.borrow().get(key).copied())
+}
+
 /// Drop a live press (Vue: `onPointerCancel` / `onLostPointerCapture`).
 pub fn board3d_cancel_press(key: &str) {
     BOARD3D_PRESSES.with(|presses| {
@@ -1385,6 +1390,111 @@ mod tests {
 
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-9
+    }
+
+    /// A pointer event with the fields the press machine reads.
+    fn board3d_pointer(pointer_id: i32, x: i32, y: i32) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = pointer_id;
+        event.client_x = x;
+        event.client_y = y;
+        event.button = 0;
+        event.buttons = 1;
+        event
+    }
+
+    /// THE IDENTITY PIN: the canvas bindings key the press by the EVENT's
+    /// pointer id, on BOTH ends of the gesture.
+    ///
+    /// `board3d_begin_press(key, id, …)` / `board3d_finish_press(key, id, …)`
+    /// take the id as an argument, so `board3d_press_machine_gates_the_click`
+    /// — which calls them directly — stays green with the binding hard-coding
+    /// the old mouse constant. This test runs the LITERAL rsx handlers reached
+    /// through the rendered tree instead.
+    ///
+    /// The registry is one press per board (Vue's `pressAt` is a single ref),
+    /// so a foreign release legitimately CLEARS it; the picked click is what
+    /// carries the "only the pressing pointer clicks" rule
+    /// (`board3d_finish_press`). Both halves are pinned here.
+    ///
+    /// MUT: `board3d_begin_press(&key, event.pointer_id, …)` → that call
+    /// MUT: site's `0` → the press records `0`, no pick is emitted, and the
+    /// MUT: two assertions below fail.
+    #[test]
+    fn board3d_canvas_binding_records_the_events_pointer_id() {
+        let key = "board3d-binding";
+        board3d_cancel_press(key);
+        let picked: std::rc::Rc<std::cell::RefCell<Vec<(f64, f64)>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let picked_log = picked.clone();
+        let node = Board3D(Board3DProps {
+            instance_key: key.to_string(),
+            on_pick: Some(EventHandler::new(move |pick: Board3dPointerPick| {
+                picked_log.borrow_mut().push((pick.client_x, pick.client_y));
+            })),
+            ..Default::default()
+        });
+        let root = match &node {
+            VNode::Element(el) => el,
+            other => panic!("the board3d root must be an element, got {other:?}"),
+        };
+        let canvas = root
+            .children
+            .iter()
+            .find_map(|child| match child {
+                VNode::Element(el) if el.class.static_classes.contains("hk-board3d-canvas") => {
+                    Some(el)
+                }
+                _ => None,
+            })
+            .expect("the board3d canvas is a direct child of the root");
+        // The canvas keeps its handler cell borrowed for the whole call.
+        let fire = |event_name: &str, event: PointerEvent| {
+            let handler = canvas.event_handlers.get(event_name).unwrap_or_else(|| {
+                panic!(
+                    "the canvas binds {event_name}; it binds {:?}",
+                    canvas.event_handlers.keys().collect::<Vec<_>>()
+                )
+            });
+            let mut borrowed = handler.borrow_mut();
+            (*borrowed)(Box::new(event));
+        };
+
+        fire("pointerdown", board3d_pointer(7, 10, 10));
+        let pressed = board3d_press(key).expect("a canvas press is recorded");
+        assert_eq!(
+            pressed.pointer_id, 7,
+            "the press must carry the event's OWN PointerEvent::pointer_id"
+        );
+        assert_eq!((pressed.x, pressed.y), (10.0, 10.0));
+
+        // The PRESSING pointer's release inside the slop is the pick.
+        fire("pointerup", board3d_pointer(7, 12, 11));
+        assert_eq!(
+            *picked.borrow(),
+            vec![(12.0, 11.0)],
+            "the pressing pointer's release must reach on_pick"
+        );
+
+        // A release from a DIFFERENT pointer ends nothing it did not start:
+        // the board holds one press, so a second pointer's press CLOSES the
+        // first, and that second pointer's own release is the one that clicks.
+        board3d_cancel_press(key);
+        fire("pointerdown", board3d_pointer(7, 10, 10));
+        fire("pointerdown", board3d_pointer(8, 50, 50));
+        let replaced = board3d_press(key).expect("the second press is recorded");
+        assert_eq!(
+            replaced.pointer_id, 8,
+            "the newest press carries the newest event's pointer id"
+        );
+        picked.borrow_mut().clear();
+        fire("pointerup", board3d_pointer(7, 50, 50));
+        assert!(
+            picked.borrow().is_empty(),
+            "pointer 7 must not click on pointer 8's press: {:?}",
+            picked.borrow()
+        );
+        board3d_cancel_press(key);
     }
 
     // ── props defaults ────────────────────────────────────────────────

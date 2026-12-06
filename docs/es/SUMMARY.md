@@ -139,7 +139,7 @@
 - [Indicador de pasos](./components/stepper.md)
 - [Ancla](./components/anchor.md)
 - [Ruta de navegación (heredada)](./components/breadcrumb-legacy.md)
-- [Barra lateral (heredada)](./components/sidebar-legacy.md)
+- [Barra lateral (heredado)](./components/sidebar-legacy.md)
 
 ## Menús y pestañas {icon=list}
 - [Pestañas](./components/tabs.md)
@@ -348,7 +348,7 @@
 - [Consentimiento de cookies](./components/cookie-consent.md)
 - [Tarjeta de modelo](./components/model-card.md)
 - [Guía de pasos](./components/step-guide.md)
-- [Guía de usuario (heredada)](./components/user-guide.md)
+- [Guía de usuario (heredado)](./components/user-guide.md)
 - [Pantalla de presentación](./components/splash.md)
 
 ## Diálogo «Acerca de» {icon=info}

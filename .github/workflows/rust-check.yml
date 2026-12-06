@@ -14,10 +14,13 @@
 # the answer.
 #
 # The trigger is narrow on purpose: Rust sources and Cargo manifests anywhere
-# in `packages/`, plus the workspace manifest and lockfile. A Cargo.lock edit
-# that is not accompanied by one of those is a lock-only change — the lanes
-# that own `.cargo/`, the toolchain and the workspace stay the ones to run for
-# it; this one compiles a single crate and speaks only for that crate.
+# in `packages/`, plus the workspace manifest. A change to `.cargo/`, the
+# toolchain or the workspace is not what this lane measures — it compiles a
+# single crate and speaks only for that crate.
+#
+# `Cargo.lock` is deliberately absent: hikari is a library workspace, so the
+# lockfile is gitignored and no pull request can ever touch it. A path that
+# can never match is dead configuration, not a promise.
 name: Rust check
 
 on:
@@ -30,7 +33,6 @@ on:
       - "packages/**/*.rs"
       - "packages/**/Cargo.toml"
       - "Cargo.toml"
-      - "Cargo.lock"
   workflow_dispatch:
 
 permissions:
@@ -60,7 +62,7 @@ jobs:
 
       - name: Cache cargo
         # The same recipe as the surface-bindings lane: registry and build
-        # output in one entry, keyed on the manifests and the lockfile. The
+        # output in one entry, keyed on the manifests. The
         # cached registry is also what makes the `tairitsu-style` build script
         # work here: that crate must be UNPACKED into this job's own
         # `$CARGO_HOME/registry/src` for the build script to write its
@@ -72,7 +74,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target/
-          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'packages/components/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml') }}
           restore-keys: ${{ runner.os }}-cargo-check-components-
 
       - name: Check the component crate

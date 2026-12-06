@@ -39,7 +39,7 @@ use hikari_components::prelude::*; // AdminTablePageProps, rsx!, VNode
 Le slot `filter` repose entre l'en-tête et le corps, dans `div.hk-admin-table-page-filter` — une classe à portée d'hôte, pas une classe de composant, pour que l'hôte style son propre espacement.
 
 ```hikari tsx
-import { HkAdminTablePage, type HTableColumn } from "@celestia-island/hikari";
+import { HkAdminTablePage, HkSearchInput, type HTableColumn } from "@celestia-island/hikari";
 
 const columns: HTableColumn[] = [
   { key: "name", title: "Model" },
@@ -64,7 +64,7 @@ export default () => (
       actions: () => <button type="button">Create model</button>,
       filter: () => (
         <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-          <input type="search" placeholder="Filter by provider" />
+          <HkSearchInput placeholder="Filter by provider" />
         </div>
       ),
     }}
@@ -101,7 +101,7 @@ rsx! {
         actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Create model" } }),
         filter: Some(rsx! {
             div { style: "display:flex;gap:8px;margin-bottom:12px",
-                Input { placeholder: Some("Filter by provider".to_string()) }
+                SearchInput { placeholder: Some("Filter by provider".to_string()) }
             }
         }),
         body: None,

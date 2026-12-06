@@ -69,19 +69,13 @@ A hint belongs immediately after the control it explains, inside the same block,
 Placing the hint *before* the control is a different statement — it becomes a lead sentence for the block rather than a footnote for the field. Both are valid; what is not valid is the hint becoming the only place a required behaviour is stated, because muted text is easy to skip.
 
 ```hikari tsx
-import { HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
+import { HkInput, HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
 
 export default () => (
   <HkSettingsSub title="Proxy">
-    <label>
-      Proxy host
-      <input value="proxy.internal.example" />
-    </label>
+    <HkInput label="Proxy host" modelValue="proxy.internal.example" />
     <HkSettingsHint>Leave blank to use the system proxy.</HkSettingsHint>
-    <label>
-      Bypass list
-      <input value="localhost, 127.0.0.1" />
-    </label>
+    <HkInput label="Bypass list" modelValue="localhost, 127.0.0.1" />
     <HkSettingsHint>Comma-separated hosts; wildcards are not supported.</HkSettingsHint>
   </HkSettingsSub>
 );
@@ -102,9 +96,9 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Proxy host")),
+            rsx! { Input { label: Some("Proxy host".to_string()), model_value: "proxy.internal.example".to_string() } },
             first,
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Bypass list")),
+            rsx! { Input { label: Some("Bypass list".to_string()), model_value: "localhost, 127.0.0.1".to_string() } },
             second,
         ]),
     });

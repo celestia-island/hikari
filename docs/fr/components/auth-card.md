@@ -41,7 +41,7 @@ La racine est une enveloppe, `div.s-auth-card-height`, autour de `div.s-auth-car
 Le plafond de largeur est une seule propriété personnalisée, `--hk-auth-card-max-width` (repli `28rem`) : posez-la sur n'importe quel ancêtre pour plafonner toutes les surfaces d'authentification d'un coup.
 
 ```hikari tsx
-import { HkAuthCard, HkButton } from "@celestia-island/hikari";
+import { HkAuthCard, HkButton, HkCheckbox, HkInput } from "@celestia-island/hikari";
 import type { CSSProperties } from "vue";
 
 const field: CSSProperties = { display: "grid", gap: "12px" };
@@ -55,14 +55,13 @@ export default () => (
       logo: () => <span style={{ fontWeight: "700" }}>Celestia</span>,
       default: () => (
         <div style={field}>
-          <label>Email</label>
-          <input type="email" placeholder="you@example.com" />
+          <HkInput label="Email" type="email" placeholder="you@example.com" />
           <HkButton variant="primary" block>Continue</HkButton>
         </div>
       ),
       footer: () => [
         <span style={row}>
-          <input type="checkbox" id="remember" /> <label for="remember">Remember me</label>
+          <HkCheckbox modelValue={false} label="Remember me" />
         </span>,
         <a href="#reset">Forgot your password?</a>,
       ],
@@ -79,15 +78,17 @@ rsx! {
         logo: Some(rsx! { span { style: "font-weight:700", "Celestia" } }),
         children: rsx! {
             div { style: "display:grid;gap:12px",
-                label { "Email" }
-                input { r#type: "email", placeholder: "you@example.com" }
+                Input {
+                    label: Some("Email".to_string()),
+                    input_type: Some("email".to_string()),
+                    placeholder: Some("you@example.com".to_string()),
+                }
                 Button { variant: ButtonVariant::Primary, block: true, "Continue" }
             }
         },
         footer: Some(rsx! {
             span { style: "display:flex;gap:8px;align-items:center",
-                input { id: "remember", r#type: "checkbox" }
-                label { r#for: "remember", "Remember me" }
+                Checkbox { checked: false, label: Some("Remember me".to_string()) }
             }
             a { href: "#reset", "Forgot your password?" }
         }),

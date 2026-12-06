@@ -91,7 +91,7 @@ Deux conséquences du modèle flex :
 - `100dvh` (et non `100vh`) empêche l'habillage du navigateur mobile de rogner le pied, pour que la coquille suive la fenêtre visuelle quand la barre d'adresse se replie.
 
 ```hikari tsx
-import { HkAuthCard, HkAuthScreen, HkButton } from "@celestia-island/hikari";
+import { HkAuthCard, HkAuthScreen, HkButton, HkInput } from "@celestia-island/hikari";
 
 export default () => (
   <div style={{ height: "420px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
@@ -105,8 +105,7 @@ export default () => (
             v-slots={{ footer: () => <a href="#register">Need an account?</a> }}
           >
             <div style={{ display: "grid", gap: "12px" }}>
-              <label for="email">Email</label>
-              <input id="email" type="email" placeholder="you@example.com" />
+              <HkInput label="Email" type="email" placeholder="you@example.com" />
               <HkButton variant="primary" block>Continue</HkButton>
             </div>
           </HkAuthCard>

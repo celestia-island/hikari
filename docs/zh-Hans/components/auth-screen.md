@@ -89,7 +89,7 @@ flex 模型带来两个后果：
 - 用 `100dvh`（而非 `100vh`）可以避免移动端浏览器外观裁掉页脚，于是地址栏收起时外壳会跟随视觉视口。
 
 ```hikari tsx
-import { HkAuthCard, HkAuthScreen, HkButton } from "@celestia-island/hikari";
+import { HkAuthCard, HkAuthScreen, HkButton, HkInput } from "@celestia-island/hikari";
 
 export default () => (
   <div style={{ height: "420px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
@@ -103,8 +103,7 @@ export default () => (
             v-slots={{ footer: () => <a href="#register">Need an account?</a> }}
           >
             <div style={{ display: "grid", gap: "12px" }}>
-              <label for="email">Email</label>
-              <input id="email" type="email" placeholder="you@example.com" />
+              <HkInput label="Email" type="email" placeholder="you@example.com" />
               <HkButton variant="primary" block>Continue</HkButton>
             </div>
           </HkAuthCard>

@@ -70,7 +70,13 @@ function styleRules(css: string): [string, string][] {
         const inner = body;
         header = "";
         inBody = false;
-        if (head.startsWith("@media") || head.startsWith("@supports")) {
+        // Selector-semantic at-rules carry rules: descend into them like
+        // sass flattens the rest. (@layer is NOT in sass's flatten set —
+        // a background hidden behind `@layer components { … }` compiles
+        // to a NESTED rule and would otherwise escape the scan
+        // entirely.) True statement at-rules (@charset / @font-face /
+        // @keyframes — headers that name no element) stay skipped.
+        if (CONDITIONAL_AT_RULES.some((name) => head.startsWith(name))) {
           rules.push(...styleRules(inner));
         } else if (!head.startsWith("@")) {
           rules.push([head, inner]);
@@ -87,8 +93,11 @@ function styleRules(css: string): [string, string][] {
  *  rule scan cannot see: a keyframes body paints NOTHING by itself (an
  *  inert block stays green), but an icon rule that REFERENCES a
  *  background-painting keyframes through `animation:` animates the plate
- *  back onto the glyph. The guard therefore collects every keyframes body
- *  and checks the ones an icon rule's animation value actually names. */
+ *  back onto the glyph. The guard therefore collects EVERY keyframes body
+ *  — at the top level AND inside conditional at-rules (a
+ *  `prefers-reduced-motion` wrapper is the idiomatic home of an
+ *  animation) — and checks the ones an icon rule's animation value
+ *  actually names. */
 function keyframesBodies(css: string): Map<string, string> {
   const blocks = new Map<string, string>();
   let depth = 0;
@@ -114,8 +123,16 @@ function keyframesBodies(css: string): Map<string, string> {
         const inner = body;
         header = "";
         inBody = false;
-        const match = /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(head);
-        if (match) blocks.set(match[1], inner);
+        const named = /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(head);
+        if (named) {
+          blocks.set(named[1], inner);
+        } else if (CONDITIONAL_AT_RULES.some((name) => head.startsWith(name))) {
+          // A keyframes wrapped in a conditional at-rule is just as live
+          // for the styles it will eventually apply — collect it too.
+          for (const [name, frames] of keyframesBodies(inner)) {
+            blocks.set(name, frames);
+          }
+        }
         continue;
       }
     }
@@ -123,6 +140,12 @@ function keyframesBodies(css: string): Map<string, string> {
   }
   return blocks;
 }
+
+/** The at-rules whose BODIES carry selector rules (sass flattens @media /
+ *  @supports itself; @layer / @container / @scope survive compilation as
+ *  wrappers). Both walkers descend through them so a declaration cannot
+ *  hide behind a wrapper. */
+const CONDITIONAL_AT_RULES = ["@media", "@supports", "@layer", "@container", "@scope"];
 
 function isIconRule(selector: string): boolean {
   // Case-folded like HTML, and matched against EVERY compound of the

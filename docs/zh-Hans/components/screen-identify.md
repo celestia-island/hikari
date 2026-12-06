@@ -69,6 +69,36 @@ export default () => <HkScreenIdentifyHost placement="bottom-right" />;
 
 停留时长通过共享滚动数字按**整秒**打印，所以大于九秒的值会被截掉十位：标识本来就是为了瞄一眼，格式化器假定余数是个位数。在飞期间的第二次 `show` 不会延长旧的截止时间——它会用新载荷重新开始闪烁并递增一个代际计数器，于是在飞的定时器链会注意到不匹配并停下，而不是和新的一次打架。
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 ## 卡片本身，以及宿主携带的运行时
 
 `HkScreenIdentifyCard` 是每个宿主共享的视觉语法：一个夹进视口的大方块，固定的浅色表面与黑色数字，好让这个标记隔着一个房间也能认出来，并且在每种主题下看起来都一样；数字是唯一喧闹的元素，可选的屏幕名与滚动倒计时是角落徽标。`seconds_left` 大于零时挂载倒计时；为零则完全隐藏徽标。`placement` 与 `label` 的行为与宿主上完全一致，因为宿主只是转发它们。
@@ -122,36 +152,6 @@ export default () => (
 | --- | --- | --- | --- |
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
-
-**Mount once, then call from anywhere** — `show_screen_identify`
-takes a `ScreenIdentifyRequest`:
-
-```rust
-use hikari_components::overlay::{
-    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
-};
-use hikari_components::prelude::*;
-
-// Mount once per window: the host paints whatever the singleton holds.
-rsx! {
-    ScreenIdentifyHost {}
-    // …the app
-}
-
-// from anywhere (a tray button, a board node, a shortcut):
-show_screen_identify(
-    ScreenIdentifyRequest::new("7").with_name("Wall B"),
-);
-```
-
-**`ScreenIdentifyRequest`**
-
-| Prop | Description | Type | Default |
-| --- | --- | --- | --- |
-| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
-| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
-| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
-
 
 <!-- api:end -->
 

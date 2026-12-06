@@ -69,6 +69,36 @@ export default () => <HkScreenIdentifyHost placement="bottom-right" />;
 
 ومدد البقاء تُطبع **بثوانٍ صحيحة** عبر الرقم المتدحرج المشترك، فقيمة فوق تسع ثوانٍ تقتطع رقم عشراتها: فالتعريف مقصوده لمحة، والمُنسِّق يفترض باقياً من رقم واحد. و`show` ثانية والتوهّج جارٍ لا تمدّد الموعد القديم — بل تعيد تشغيل التوهّج بالحمولة الجديدة وترفع عدّاد جيل، فتدرك سلسلة المؤقّتات الجارية التفاوت وتتوقف بدل أن تنازع الجديدة.
 
+**Mount once, then call from anywhere** — `show_screen_identify`
+takes a `ScreenIdentifyRequest`:
+
+```rust
+use hikari_components::overlay::{
+    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
+};
+use hikari_components::prelude::*;
+
+// Mount once per window: the host paints whatever the singleton holds.
+rsx! {
+    ScreenIdentifyHost {}
+    // …the app
+}
+
+// from anywhere (a tray button, a board node, a shortcut):
+show_screen_identify(
+    ScreenIdentifyRequest::new("7").with_name("Wall B"),
+);
+```
+
+**`ScreenIdentifyRequest`**
+
+| Prop | Description | Type | Default |
+| --- | --- | --- | --- |
+| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
+| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
+| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
+
+
 ## البطاقة نفسها، ووقت التشغيل الذي يحمله المضيف
 
 `HkScreenIdentifyCard` القواعد البصرية التي يتشاركها كل مضيف: مربّع كبير مقيَّد بمنفذ العرض بسطح فاتح ثابت ورقم أسود، فيُقرأ التعريف من عبر الغرفة ويبدو واحداً في كل سمة؛ والرقم العنصر الصاخب الوحيد، واسم الشاشة الاختياري والعدّاد المتدحرج شارتا زاوية. و`seconds_left` فوق الصفر تركّب العدّاد؛ والصفر يخفي الشارة كلياً. و`placement` و`label` تتصرّفان كما في المضيف، لأن المضيف يمرّرهما ببساطة.
@@ -117,36 +147,6 @@ export default () => (
 | --- | --- | --- | --- |
 | `placement` | `ScreenIdentifyPlacement` | `ScreenIdentifyPlacement::BottomLeft` | Screen corner; defaults to the shared bottom-left seat. |
 | `label` | `Option<String>` | `None` | Accessible label override forwarded to the card. |
-
-**Mount once, then call from anywhere** — `show_screen_identify`
-takes a `ScreenIdentifyRequest`:
-
-```rust
-use hikari_components::overlay::{
-    ScreenIdentifyHost, ScreenIdentifyRequest, show_screen_identify,
-};
-use hikari_components::prelude::*;
-
-// Mount once per window: the host paints whatever the singleton holds.
-rsx! {
-    ScreenIdentifyHost {}
-    // …the app
-}
-
-// from anywhere (a tray button, a board node, a shortcut):
-show_screen_identify(
-    ScreenIdentifyRequest::new("7").with_name("Wall B"),
-);
-```
-
-**`ScreenIdentifyRequest`**
-
-| Prop | Description | Type | Default |
-| --- | --- | --- | --- |
-| `ScreenIdentifyRequest` / `number` | fleet number or any short label | `String` | — |
-| `ScreenIdentifyRequest` / `name` | stable screen name line | `Option<String>` | `None` |
-| `ScreenIdentifyRequest` / `duration_ms` | dwell; `Some(0)` holds open | `Option<u64>` | `None` → 3000 |
-
 
 <!-- api:end -->
 

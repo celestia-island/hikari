@@ -48,7 +48,7 @@
 //         ── stage mode ──
 //         {content stage}
 //       ── !isDesktop ──
-//       <Drawer side=left size=280px>                 (mirrored HkDrawer)
+//       <Drawer side=left size=320px headerless>      (mirrored HkDrawer)
 //     footer.s-status-bar
 //           (style: position:fixed;bottom:0;left:0;right:0;
 //                   z-index:var(--hk-z-toolbar))        (footer slot)
@@ -511,7 +511,11 @@ pub struct FaceShellProps {
     /// `"var(--s-footer-height)"`).
     pub footer_height: Option<String>,
 
-    /// Mobile nav drawer title; `None` falls back to the i18n default.
+    /// Accessible name for the mobile nav drawer — NOT a visible title.
+    /// The drawer renders headerless (2026-12-06 user ruling: the heading
+    /// row is redundant on a phone, where tapping outside closes it), so
+    /// `None`/the value only feeds the panel's `aria-label` and the
+    /// breadcrumb label; `None` falls back to the i18n default label.
     pub nav_title: Option<String>,
 
     /// Extra class for the mobile nav drawer's panel.
@@ -624,8 +628,14 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
         None => props.content.clone(),
     };
 
-    // The mobile nav drawer: side left, 280px, the nav title, the drawer panel
-    // class and the `userPanel` footer (identity + account actions).
+    // The mobile nav drawer: side left, the HkDrawer-default width, the nav
+    // title (accessible name only — the drawer renders headerless), the
+    // drawer panel class and the `userPanel` footer (identity + account
+    // actions). The width is pinned EXPLICITLY at 320px rather than left to
+    // the DrawerProps default so the mirror states its contract in one
+    // glanceable place — and it equals HkDrawer's own default: the front-site
+    // drawers pass no size and get the same 320px (2026-12-06 user ruling:
+    // front and back drawers share one width source, HkDrawer's default).
     let drawer_title = props
         .nav_title
         .clone()
@@ -746,7 +756,11 @@ pub fn FaceShell(props: FaceShellProps) -> Element {
                         open: props.mobile_open,
                         side: DrawerSide::Left,
                         title: Some(drawer_title),
-                        size: "280px".to_string(),
+                        size: "320px".to_string(),
+                        // No visible header row (see the comment above the
+                        // drawer_title binding): the title is the accessible
+                        // name only.
+                        headerless: true,
                         panel_class: props.drawer_panel_class.clone().unwrap_or_default(),
                         footer: props.user_panel.clone(),
                         children: props.sidebar.clone().unwrap_or_else(empty_vnode),
@@ -1158,8 +1172,13 @@ mod tests {
         .render_to_html();
         assert!(html.contains("hk-drawer-panel"), "{html}");
         assert!(html.contains("hk-drawer-left"), "{html}");
-        assert!(html.contains("Navigation"), "{html}");
-        assert!(html.contains("width:280px"), "{html}");
+        // The title is the accessible name only (headerless drawer).
+        assert!(html.contains("aria-label=\"Navigation\""), "{html}");
+        assert!(!html.contains("hk-drawer-header"), "{html}");
+        // 2026-12-06 user ruling: the width source is HkDrawer's default
+        // (320px), pinned explicitly so the mirror states its contract.
+        assert!(html.contains("width:320px"), "{html}");
+        assert!(!html.contains("width:280px"), "{html}");
         // Below the breakpoint the desktop sidebar is gone.
         assert!(!html.contains("<aside"), "{html}");
     }

@@ -83,6 +83,47 @@ function styleRules(css: string): [string, string][] {
   return rules;
 }
 
+/** The compiled `@keyframes` blocks, by name — the one channel a static
+ *  rule scan cannot see: a keyframes body paints NOTHING by itself (an
+ *  inert block stays green), but an icon rule that REFERENCES a
+ *  background-painting keyframes through `animation:` animates the plate
+ *  back onto the glyph. The guard therefore collects every keyframes body
+ *  and checks the ones an icon rule's animation value actually names. */
+function keyframesBodies(css: string): Map<string, string> {
+  const blocks = new Map<string, string>();
+  let depth = 0;
+  let header = "";
+  let body = "";
+  let inBody = false;
+  for (const ch of css) {
+    if (depth === 0) {
+      if (ch === "{") {
+        depth += 1;
+        inBody = true;
+        body = "";
+        continue;
+      }
+      header += ch;
+      continue;
+    }
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        const head = header.trim();
+        const inner = body;
+        header = "";
+        inBody = false;
+        const match = /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(head);
+        if (match) blocks.set(match[1], inner);
+        continue;
+      }
+    }
+    if (inBody) body += ch;
+  }
+  return blocks;
+}
+
 function isIconRule(selector: string): boolean {
   // Case-folded like HTML, and matched against EVERY compound of the
   // selector, not just the rightmost one: a descendant rule like
@@ -113,10 +154,24 @@ describe("the page-header icon renders as a bare glyph", () => {
     expect(direct.length).toBeGreaterThan(0);
     // Longhands included: background, background-color and background-image
     // all paint a plate; a future re-tint through any of them must redden.
+    const css = compileIconSheet();
+    const keyframes = keyframesBodies(css);
     for (const [selector, body] of rules) {
       expect(body, `rule "${selector}" must not paint the icon box`).not.toMatch(
         /background(?:-color|-image)?\s*:/,
       );
+      // The animation channel: an icon rule that animates with a
+      // background-painting keyframes block repaints the plate every
+      // cycle. Fail-closed name match — any keyframes whose NAME appears
+      // as a token in the rule's animation value is checked.
+      const animation = /animation(?:-name)?\s*:\s*([^;]+);/.exec(body)?.[1] ?? "";
+      for (const [name, frames] of keyframes) {
+        if (!new RegExp(`\\b${name}\\b`).test(animation)) continue;
+        expect(
+          frames,
+          `keyframes "${name}" (animated by "${selector}") must not paint the icon box`,
+        ).not.toMatch(/background(?:-color|-image)?\s*:/);
+      }
     }
   });
 

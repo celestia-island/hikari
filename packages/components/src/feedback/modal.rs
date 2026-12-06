@@ -10,7 +10,10 @@
 //   div.hk-modal-root                       (style: --hk-pad override)
 //     div.hk-modal-overlay                  (mask; click closes if closable)
 //     div.hk-modal-content [+content_class] (role=dialog aria-modal=true
-//                                            style: max-width frame cap)
+//                                            style: max-width frame cap
+//                                            + --hk-modal-shift-x/y;
+//                                            [data-backdrop] with a slot)
+//       div.hk-modal-backdrop?              (backdrop slot; aria-hidden)
 //       div.hk-modal-header [.hk-modal-header--lead]
 //         div.hk-modal-header-lead?         (header_lead slot)
 //         h2.hk-modal-title                 (title / header slot)
@@ -28,25 +31,70 @@
 // `modal_frame_max_width` viewport-gutter cap); arbitrary CSS max-widths
 // pass through.
 //
+// The `backdrop` slot is the window-level material layer: it renders FIRST
+// inside the frame and the frame carries `data-backdrop=""` while it is
+// handed in. Both halves of that pair are load-bearing — `.hk-modal-backdrop`
+// in the mirrored sheet paints the layer at `z-index: -1`, and
+// `.hk-modal-content[data-backdrop] .hk-modal-body::before/::after` stops the
+// body's gutter covers from painting solid bands over the artwork. The sheet
+// is the Vue sheet (`HkModal.scss`, already delivered by `sync-vue-mirror`),
+// so nothing here adds a rule.
+//
+// Drag (`draggable` + `shift_x`/`shift_y` + `on_drag_shift`) is CONTROLLED:
+// the header's pointer chain publishes the shift and the host writes it back
+// through `shift_x`/`shift_y`, which render as the `--hk-modal-shift-x` /
+// `--hk-modal-shift-y` CSS variables the sheet's `translate` reads. Vue keeps
+// the same numbers in a `ref` and writes them onto the frame element; here the
+// frame is a pure function of the props, which keeps a host's state the single
+// source of truth (the `board.rs` camera pattern).
+//
 // Behaviour deltas vs Vue (documented in the wave PR):
 //   * No `<Teleport>`: tairitsu has no teleport primitive in this release,
 //     so the surface renders in place with `position: fixed` (the sheet
 //     already does that). Hosts must mount it outside transformed or
 //     `contain`ed ancestors.
 //   * No popup-manager z-band / back-guard / focus trap / size morph /
-//     content hold / windowed virtualization / auto-follow / drag: these
-//     Vue behaviours are driven by DOM measurement, history and animation
-//     buses that tairitsu does not expose yet. Esc and overlay-click close
-//     DO work (portable event handlers); `afterLeave` has no equivalent
-//     because there is no leave transition driver.
-//   * Escape is handled at the root (like Vue), which needs the dialog to
-//     hold focus; without a focus trap the host should wire Esc itself.
+//     content hold / windowed virtualization / auto-follow: these Vue
+//     behaviours are driven by DOM measurement, history and animation buses
+//     that tairitsu does not expose yet. Esc and overlay-click close DO work
+//     (portable event handlers); `afterLeave` has no equivalent because there
+//     is no leave transition driver. The four flags those machines read
+//     (`windowed`, `overscan_screens`, `auto_follow`, `back_guard`) are still
+//     carried as fields so a host's own implementation reads the same names
+//     Vue's props have — see each field's doc comment.
+//   * No focus trap and no popup manager: tairitsu has no focus operation
+//     (no `.focus()` on an element handle) in this release, so the trap is an
+//     upstream gap, not a mirror choice. Escape is handled at the root (like
+//     Vue), which needs the dialog to hold focus; without a focus trap the
+//     host should wire Esc itself.
+//   * Drag has NO `setPointerCapture` and NO pointer-cancel listener
+//     (`tairitsu_vdom` 0.6.x exposes neither): an in-page release is caught by
+//     the next `pointermove`'s `buttons == 0` edge, and the header also binds
+//     `pointerup` / `pointercancel` for the release that lands on it. A
+//     release OUTSIDE the frame while the pointer never moves again leaves the
+//     latch armed — the next press resets it (`pointerdown` re-arms from the
+//     published shift, never from a stale start), so a hover can never drag
+//     the frame.
+//   * The mobile sheet branch is Vue RUNTIME: it detects `(max-width:
+//     767px)` with `matchMedia` and mounts the sheet variant, and its
+//     `<768px` block neutralizes the shift. The mirror cannot detect a
+//     viewport, so `draggable` here ALWAYS binds the desktop header-handle
+//     semantics; a host that lays the frame out as a sheet on small screens
+//     must not pass `draggable: true` there (its own breakpoint is the only
+//     place that knows).
+//   * Reopening resets the shift in Vue (`watch(modelValue)`); here the host
+//     owns the numbers, so it resets them by writing `shift_x`/`shift_y` back
+//     to `Some(0.0)` / `None` when it opens the frame.
 // Replaces the retired legacy imperative chain (use_modal / ModalController
 // / ModalConfig / ModalContent / MaskMode / ModalPosition / ModalSize /
 // calculate_position + the `.hk-modal-*` legacy sheet).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use hikari_i18n::t;
 use hikari_icons::{Icon, MdiIcon};
+use tairitsu_vdom::PointerEvent;
 
 use crate::basic::{Button, ButtonSize, ButtonVariant};
 use crate::prelude::*;
@@ -54,6 +102,147 @@ use crate::styled::StyledComponent;
 use crate::utils::{HkPad, hk_pad_style};
 
 pub struct ModalComponent;
+
+// ── the drag latch (a per-instance registry, ledger L48) ────────────────
+
+/// Vue keeps the armed drag in a `let dragStart` inside `setup`: one value
+/// per MOUNTED component, dropped by the next `pointerdown`. tairitsu 0.5.x
+/// has no per-instance component state (ledger L48: `use_signal` allocates a
+/// fresh signal on every render and `use_state` shares ONE slot per component
+/// TYPE), so the same value lives in a `thread_local!` registry keyed by the
+/// host's instance key — the `scene/node_canvas.rs` pattern.
+///
+/// NON-reactive by design: the latch never drives rendering (the frame is a
+/// pure function of `shift_x` / `shift_y`). It only records WHERE a press
+/// started so a `pointermove` can publish `start + delta` instead of
+/// re-reading the frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ModalDragStart {
+    /// The pointer's client X/Y when the press armed.
+    px: f64,
+    py: f64,
+    /// The shift the press started FROM (the published `shift_x` / `shift_y`,
+    /// or 0 when the host has not dragged yet) — Vue's `dragStart.x/y`.
+    start_x: f64,
+    start_y: f64,
+}
+
+thread_local! {
+    /// Per-instance armed drag (Vue's `dragStart`; see [`ModalDragStart`]).
+    static MODAL_DRAG_STARTS: RefCell<HashMap<String, ModalDragStart>> =
+        RefCell::new(HashMap::new());
+}
+
+fn modal_with_drag<R>(f: impl FnOnce(&mut HashMap<String, ModalDragStart>) -> R) -> R {
+    MODAL_DRAG_STARTS.with(|starts| f(&mut starts.borrow_mut()))
+}
+
+/// The armed drag for `key`, `None` while no press is held.
+fn modal_drag_start(key: &str) -> Option<ModalDragStart> {
+    if key.is_empty() {
+        return None;
+    }
+    modal_with_drag(|starts| starts.get(key).copied())
+}
+
+/// Disarm `key` (Vue: `dragStart = null` on `pointermove`'s `buttons == 0`
+/// arm, on `pointerup` and on a re-open).
+fn modal_clear_drag(key: &str) {
+    if key.is_empty() {
+        return;
+    }
+    modal_with_drag(|starts| {
+        starts.remove(key);
+    });
+}
+
+/// Vue's `onHeaderPointerDown` up to (but excluding) the publish: only a
+/// primary button on a `draggable` frame arms, and arming REPLACES any
+/// previous latch (a press is the only way to start a gesture, so a press
+/// that lands after a release the browser never delivered is handled from a
+/// clean slate — the `board.rs` "a press with no gesture live resets the
+/// slate first" rule).
+///
+/// `base` is the published shift the gesture starts from. Returns the armed
+/// latch, or `None` when the press was rejected.
+fn modal_press(
+    key: &str,
+    base_x: f64,
+    base_y: f64,
+    draggable: bool,
+    event: &PointerEvent,
+) -> Option<ModalDragStart> {
+    // Vue's gates, in Vue's order: `draggable`, then `button !== 0`.
+    if !draggable {
+        return None;
+    }
+    if event.button != 0 {
+        return None;
+    }
+    // Vue calls `e.preventDefault()` HERE, in the body after the gates, so a
+    // rejected press keeps the page's native text selection. It is a no-op on
+    // a `PointerEvent::default()` handle and 0.6.x exposes no
+    // `defaultPrevented()`, so it is a review-level pin (see the test block).
+    event.prevent_default();
+    let start = ModalDragStart {
+        px: f64::from(event.client_x),
+        py: f64::from(event.client_y),
+        start_x: base_x,
+        start_y: base_y,
+    };
+    modal_with_drag(|starts| {
+        starts.insert(key.to_string(), start);
+        start
+    });
+    Some(start)
+}
+
+/// Vue's `onHeaderPointerMove`: with a latch armed it publishes
+/// `start + (client - press)`. Two arms disarm it instead of publishing —
+/// `draggable` toggled off mid-drag, and `buttons == 0` (a hover with no
+/// button held, which is how a release OUTSIDE the frame arrives; without
+/// this arm a stale latch would ghost-drag the frame on the next move).
+///
+/// `None` means "publish nothing"; `Some((x, y))` is the shift to publish.
+fn modal_move(key: &str, draggable: bool, event: &PointerEvent) -> Option<(f64, f64)> {
+    let start = modal_drag_start(key)?;
+    if !draggable || event.buttons == 0 {
+        modal_clear_drag(key);
+        return None;
+    }
+    Some((
+        start.start_x + (f64::from(event.client_x) - start.px),
+        start.start_y + (f64::from(event.client_y) - start.py),
+    ))
+}
+
+/// The frame's `--hk-modal-shift-x` / `--hk-modal-shift-y` declarations, in
+/// the sheet's own reading order. Only the axes the host published are
+/// written: an absent axis falls back to the sheet's `var(..., 0px)`, which is
+/// exactly what `applyShift()`'s `removeProperty` leaves behind in Vue.
+fn modal_shift_css(shift_x: Option<f64>, shift_y: Option<f64>) -> String {
+    let mut css = String::new();
+    if let Some(x) = shift_x {
+        css.push_str(&format!("--hk-modal-shift-x:{x}px;"));
+    }
+    if let Some(y) = shift_y {
+        css.push_str(&format!("--hk-modal-shift-y:{y}px;"));
+    }
+    css
+}
+
+/// The close affordance's accessible name: the host's own string when it
+/// passed one, the localized default otherwise (Vue:
+/// `props.closeLabel || t("hikari::modal.close", "Close")`). Vue's `||` folds
+/// an EMPTY string into the default too, and the mirror keeps that — a host
+/// that resolves an i18n key to `""` still gets a named button rather than an
+/// unnamed ✕.
+pub fn modal_close_label(close_label: Option<&str>) -> String {
+    match close_label {
+        Some(label) if !label.is_empty() => label.to_string(),
+        _ => t("hikari::modal.close", "Close"),
+    }
+}
 
 /// Named width presets for the `width` prop (Vue: `MODAL_WIDTH_PRESETS`).
 /// Passed through as a raw CSS `max-width`, a bare semantic name like
@@ -167,6 +356,87 @@ pub struct ModalProps {
     /// Fired when the user asks to close (✕ / overlay click / Esc). The
     /// host owns the state and must flip `open`.
     pub on_close: Option<EventHandler<MouseEvent>>,
+
+    /// Accessible name of the header's ✕ button (Vue `closeLabel`). Unset —
+    /// or the empty string, which Vue's `||` folds into the default — keeps
+    /// [`t`]`("hikari::modal.close", "Close")`. There is no i18n RUNTIME on
+    /// this side: a host that wants its own language passes the
+    /// i18n-resolved string here, exactly the contract Vue documents for the
+    /// same prop.
+    pub close_label: Option<String>,
+
+    /// Window-level material layer (Vue: the `backdrop` slot). `Some` renders
+    /// `div.hk-modal-backdrop[aria-hidden="true"]` as the frame's FIRST child
+    /// (before the header) and marks the frame `data-backdrop=""`; the
+    /// mirrored sheet keys the artwork (`z-index: -1`) and the body's gutter
+    /// covers off that pair. `None` renders neither.
+    pub backdrop: Option<Element>,
+
+    /// Make the header a grab handle that moves the frame (Vue `draggable`,
+    /// default false). The pointer chain publishes through
+    /// [`ModalProps::on_drag_shift`]; the host writes the result back into
+    /// [`ModalProps::shift_x`] / [`ModalProps::shift_y`]. Desktop handle
+    /// semantics only — see the header's sheet-branch delta.
+    #[default]
+    pub draggable: bool,
+
+    /// The per-instance identity the drag latch is keyed by (the
+    /// `scene/node_canvas.rs` pattern). It carries no Vue prop — Vue keeps
+    /// the latch in the component's own `setup` closure and needs no key.
+    /// Leave it unset and the frame simply never drags: an empty key aliases
+    /// every default-keyed frame into one registry slot, so the registry
+    /// short-circuits on `""`. A host with more than one draggable modal open
+    /// (or one that reopens while the host re-renders) gives each mount its
+    /// own stable string.
+    #[default]
+    pub instance_key: String,
+
+    /// Horizontal drag shift in px (Vue: `dragShift.value.x`), rendered as
+    /// `--hk-modal-shift-x`. `None` leaves the variable unset, which is the
+    /// sheet's `var(--hk-modal-shift-x, 0px)` resting position.
+    pub shift_x: Option<f64>,
+
+    /// Vertical drag shift in px (Vue: `dragShift.value.y`), rendered as
+    /// `--hk-modal-shift-y`.
+    pub shift_y: Option<f64>,
+
+    /// Fired while a drag publishes a new shift: `(x, y)` in px, already
+    /// resolved against the shift the press started from (Vue:
+    /// `dragShift.value = { x, y }`). The frame does NOT move until the host
+    /// writes the pair back into [`ModalProps::shift_x`] /
+    /// [`ModalProps::shift_y`].
+    pub on_drag_shift: Option<EventHandler<(f64, f64)>>,
+
+    /// [carrier] Virtualize the scrolling body (Vue `windowed`). Vue's machine
+    /// is an `IntersectionObserver` over the body's sections with
+    /// `overscanScreens` viewports of `rootMargin`; the mirror does not carry
+    /// it, so this field renders nothing. A host that needs windowing
+    /// implements it and reads this flag — the name and default are Vue's.
+    #[default]
+    pub windowed: bool,
+
+    /// [carrier] How many viewports of overscan the windowing above reads
+    /// (Vue `overscanScreens`, default 1). Renders nothing; see
+    /// [`ModalProps::windowed`].
+    #[default(1)]
+    pub overscan_screens: i32,
+
+    /// [carrier] Keep a streaming body pinned to the bottom (Vue `autoFollow`).
+    /// Vue's machine is a `MutationObserver` plus the scroll container's
+    /// `pointerdown`/`pointermove` gesture pair, and it renders an "Auto" tag
+    /// and a back-to-bottom FAB; the mirror does not carry it and renders
+    /// neither. A host that needs auto-follow implements it and reads this
+    /// flag.
+    #[default]
+    pub auto_follow: bool,
+
+    /// [carrier] Consume the system back gesture while open (Vue `backGuard`,
+    /// default true; only meaningful together with `closable`). Vue's machine
+    /// pushes a marked `history` entry on open and closes on `popstate`; the
+    /// mirror does not carry it. A host that needs the behaviour implements it
+    /// and reads this flag.
+    #[default(true)]
+    pub back_guard: bool,
 }
 
 #[component]
@@ -193,9 +463,20 @@ pub fn Modal(props: ModalProps) -> Element {
         content_classes.push_str(&props.content_class);
     }
 
+    // Vue writes the drag shift onto the frame as two CSS variables (the
+    // `translate` property then composes them); only the axes the host
+    // published are emitted, and the sheet's `var(..., 0px)` covers the rest.
     let frame_style = format!(
-        "max-width:{}",
-        modal_frame_max_width(&resolve_modal_width(&props.width))
+        "max-width:{}{}",
+        modal_frame_max_width(&resolve_modal_width(&props.width)),
+        {
+            let shift = modal_shift_css(props.shift_x, props.shift_y);
+            if shift.is_empty() {
+                String::new()
+            } else {
+                format!(";{shift}")
+            }
+        }
     );
 
     let root_style = hk_pad_style(props.padding);
@@ -205,6 +486,8 @@ pub fn Modal(props: ModalProps) -> Element {
         header_classes.push(' ');
         header_classes.push_str("hk-modal-header--lead");
     }
+
+    let close_label = modal_close_label(props.close_label.as_deref());
 
     let on_close = props.on_close.clone();
     let closable = props.closable;
@@ -232,6 +515,45 @@ pub fn Modal(props: ModalProps) -> Element {
         footer_classes.push(' ');
         footer_classes.push_str("hk-modal-footer--lead");
     }
+
+    // ── the header's pointer chain (Vue's three header listeners) ──────────
+    //
+    // The latch is keyed by the host's instance key (see [`ModalDragStart`]);
+    // an EMPTY key registers nothing, so a default-keyed frame simply never
+    // drags — aliasing every default-keyed frame into one shared slot would be
+    // worse than a frame that does not drag.
+    let drag_key = props.instance_key.clone();
+    let draggable = props.draggable;
+    // Vue starts a drag from the CURRENT shift (0,0 before the first drag).
+    let base_x = props.shift_x.unwrap_or(0.0);
+    let base_y = props.shift_y.unwrap_or(0.0);
+    let press_key = drag_key.clone();
+    let move_key = drag_key.clone();
+    let up_key = drag_key.clone();
+    let cancel_key = drag_key.clone();
+    let shift_handler = props.on_drag_shift.clone();
+    let move_handler = props.on_drag_shift.clone();
+    let header_pointerdown = move |event: PointerEvent| {
+        let _ = modal_press(&press_key, base_x, base_y, draggable, &event);
+    };
+    // Vue's `onHeaderPointerMove`: the `buttons == 0` / `draggable`-off arms
+    // disarm inside `modal_move`, a live latch publishes.
+    let header_pointermove = move |event: PointerEvent| {
+        if let Some((x, y)) = modal_move(&move_key, draggable, &event)
+            && let Some(handler) = move_handler.as_ref()
+        {
+            handler.call((x, y));
+        }
+    };
+    let header_pointerup = move |_event: PointerEvent| {
+        modal_clear_drag(&up_key);
+    };
+    // Vue binds `pointercancel` to the same disarm (`onPointerCancel:
+    // onHeaderPointerUp`); the wasm wire types the pointer family, so this
+    // arrives like any other release.
+    let header_pointercancel = move |_event: PointerEvent| {
+        modal_clear_drag(&cancel_key);
+    };
 
     rsx! {
         div {
@@ -263,11 +585,25 @@ pub fn Modal(props: ModalProps) -> Element {
                 "role": "dialog",
                 "aria-modal": "true",
                 "aria-label": accessible_name,
+                "data-backdrop": props.backdrop.as_ref().map(|_| ""),
                 tabindex: -1,
                 onclick: on_content_click,
+                // Vue renders the material layer FIRST, before the header (its
+                // `z-index: -1` puts it behind every in-flow sibling anyway).
+                if let Some(backdrop) = &props.backdrop {
+                    div {
+                        class: "hk-modal-backdrop",
+                        "aria-hidden": "true",
+                        {backdrop.clone()}
+                    }
+                }
                 if header_shown {
                     div {
                         class: header_classes,
+                        onpointerdown: header_pointerdown,
+                        onpointermove: header_pointermove,
+                        onpointerup: header_pointerup,
+                        onpointercancel: header_pointercancel,
                         if let Some(lead) = &props.header_lead {
                             div { class: "hk-modal-header-lead", {lead.clone()} }
                         }
@@ -281,7 +617,7 @@ pub fn Modal(props: ModalProps) -> Element {
                             button {
                                 class: "hk-window-close hk-modal-close",
                                 "type": "button",
-                                "aria-label": t("hikari::modal.close", "Close"),
+                                "aria-label": close_label.clone(),
                                 onclick: {
                                     let handler = props.on_close.clone();
                                     move |_| {
@@ -370,6 +706,9 @@ impl StyledComponent for ModalComponent {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     use super::*;
 
     #[test]
@@ -418,6 +757,446 @@ mod tests {
         assert!(props.footer.is_none());
         assert!(props.footer_lead.is_none());
         assert!(props.on_close.is_none());
+    }
+
+    // ── helpers for the wave's four surfaces ──────────────────────────────
+
+    /// The FIRST element in the rendered tree whose class list contains
+    /// `class` — the element a listener is actually bound to.
+    fn find_class<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+        fn walk<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+            match node {
+                VNode::Element(el) => {
+                    if el.class.to_string().split_whitespace().any(|c| c == class) {
+                        return Some(el);
+                    }
+                    el.children.iter().find_map(|child| walk(child, class))
+                }
+                VNode::Fragment(children) => children.iter().find_map(|child| walk(child, class)),
+                _ => None,
+            }
+        }
+        walk(node, class)
+    }
+
+    /// A pointer event with exactly the fields the header chain reads.
+    fn pointer(client_x: i32, client_y: i32, button: i16, buttons: u16) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = 1;
+        event.client_x = client_x;
+        event.client_y = client_y;
+        event.button = button;
+        event.buttons = buttons;
+        event
+    }
+
+    /// Fire the LITERAL binding named `name` on the first element carrying
+    /// `class`, through the same `Box<dyn EventData>` path the browser takes.
+    fn fire(node: &VNode, class: &str, name: &str, event: PointerEvent) {
+        let el = find_class(node, class)
+            .unwrap_or_else(|| panic!("the modal renders a .{class} element"));
+        let bound = el.event_handlers.get(name).unwrap_or_else(|| {
+            panic!(".{class} binds {name} (the pointer family, not the mouse family)")
+        });
+        let mut borrowed = bound.borrow_mut();
+        (*borrowed)(Box::new(event) as Box<dyn tairitsu_vdom::EventData>);
+    }
+
+    fn binds(node: &VNode, class: &str, name: &str) -> bool {
+        find_class(node, class).is_some_and(|el| el.event_handlers.contains_key(name))
+    }
+
+    /// A modal with a title (so the header renders) and a unique drag key.
+    fn titled(props: ModalProps) -> VNode {
+        Modal(ModalProps {
+            open: true,
+            title: Some("Release notes".to_string()),
+            ..props
+        })
+    }
+
+    // ── T1: `close_label` ─────────────────────────────────────────────────
+
+    /// Vue: `aria-label={props.closeLabel || t("hikari::modal.close", "Close")}`.
+    ///
+    /// MUT: delete the `close_label.clone()` read inside the ✕ button's
+    /// MUT: `aria-label` (fall back to the bare literal) → the custom-label
+    /// MUT: arm fails.
+    /// MUT: replace `modal_close_label(..)` with the literal `"Close"` → the
+    /// MUT: custom-label arm fails.
+    #[test]
+    fn modal_close_label_defaults_and_overrides_the_close_button_name() {
+        let default_html = titled(ModalProps::default()).render_to_html();
+        assert!(
+            default_html.contains(r#"aria-label="Close""#),
+            "an unset close_label keeps the localized default name: {default_html}"
+        );
+
+        let custom_html = titled(ModalProps {
+            close_label: Some("Dismiss message".to_string()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            custom_html.contains(r#"aria-label="Dismiss message""#),
+            "close_label replaces the default name: {custom_html}"
+        );
+        assert!(
+            !custom_html.contains(r#"aria-label="Close""#),
+            "the default name must not survive beside the custom one: {custom_html}"
+        );
+
+        // Vue's `||` folds `""` into the default too.
+        let empty_html = titled(ModalProps {
+            close_label: Some(String::new()),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            empty_html.contains(r#"aria-label="Close""#),
+            "an empty close_label falls back to the default: {empty_html}"
+        );
+    }
+
+    // ── T2: the `backdrop` slot ───────────────────────────────────────────
+
+    /// Vue renders `div.hk-modal-backdrop[aria-hidden="true"]` as the frame's
+    /// first child and marks the frame `data-backdrop=""` — the pair the
+    /// mirrored sheet keys `.hk-modal-backdrop` and the body gutter covers
+    /// off. None of the three exists without the slot.
+    ///
+    /// MUT: delete the backdrop wrapper block → the "with a slot" arm fails
+    /// MUT: (`hk-modal-backdrop` / `aria-hidden` are gone).
+    /// MUT: delete `"data-backdrop"` from the frame → the same arm fails on
+    /// MUT: the frame marker.
+    /// MUT: render the wrapper unconditionally → the "without a slot" arm
+    /// MUT: fails on all three.
+    #[test]
+    fn modal_backdrop_slot_paints_the_frame_material_and_its_marker() {
+        let with_slot = titled(ModalProps {
+            backdrop: Some(rsx! {
+                img { class: "material", src: "/art.webp" }
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            with_slot.contains("hk-modal-backdrop"),
+            "the material layer renders: {with_slot}"
+        );
+        assert!(
+            with_slot.contains(r#"aria-hidden="true""#),
+            "the material layer is decorative: {with_slot}"
+        );
+        assert!(
+            with_slot.contains(r#"data-backdrop="""#),
+            "the frame is marked as wearing a material: {with_slot}"
+        );
+        // Vue's order: the layer is the frame's FIRST child, before the header.
+        let layer = with_slot
+            .find("hk-modal-backdrop")
+            .expect("the layer renders");
+        let header = with_slot
+            .find("hk-modal-header\"")
+            .expect("the header renders");
+        assert!(
+            layer < header,
+            "the material layer precedes the header (Vue's render order): {with_slot}"
+        );
+
+        let without_slot = titled(ModalProps::default()).render_to_html();
+        assert!(
+            !without_slot.contains("hk-modal-backdrop"),
+            "no slot, no layer: {without_slot}"
+        );
+        assert!(
+            !without_slot.contains(r#"data-backdrop"#),
+            "no slot, no frame marker: {without_slot}"
+        );
+    }
+
+    // ── T3: `draggable` + the pointer chain ───────────────────────────────
+
+    /// Vue's `onHeaderPointerDown` gates on `draggable` and `button === 0`,
+    /// and `onHeaderPointerMove` publishes `start + delta` from the shift the
+    /// press started from.
+    ///
+    /// The header always CARRIES the pointer bindings (the mirror binds one
+    /// chain and gates inside it, so `draggable` can flip mid-drag without a
+    /// re-mount); the gate is what T3's first arm pins.
+    ///
+    /// MUT: change `event.button != 0` to `false` (every button arms) → the
+    /// MUT: secondary-button arm publishes and the test fails.
+    /// MUT: drop `if !draggable { return None; }` from `modal_press` → the
+    /// MUT: `draggable: false` arm publishes and the test fails.
+    #[test]
+    fn modal_drag_arms_only_a_primary_press_on_a_draggable_header() {
+        // The chain is bound whether or not the frame is draggable (the gate
+        // is inside, so a mid-drag toggle needs no re-mount).
+        let idle = titled(ModalProps {
+            instance_key: "t3-idle".to_string(),
+            ..Default::default()
+        });
+        for name in ["pointerdown", "pointermove", "pointerup", "pointercancel"] {
+            assert!(
+                binds(&idle, "hk-modal-header", name),
+                "the header binds {name} (the pointer family)"
+            );
+        }
+
+        // `draggable: false`: a primary press arms nothing, a move publishes
+        // nothing.
+        let quiet: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let quiet_log = Rc::clone(&quiet);
+        let not_draggable = titled(ModalProps {
+            instance_key: "t3-not-draggable".to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                quiet_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &not_draggable,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        fire(
+            &not_draggable,
+            "hk-modal-header",
+            "pointermove",
+            pointer(40, 50, 0, 1),
+        );
+        assert!(
+            quiet.borrow().is_empty(),
+            "a non-draggable frame publishes no shift, got {:?}",
+            quiet.borrow()
+        );
+
+        // `draggable: true`: a primary press arms, the move publishes the
+        // delta against the base shift the host passed in.
+        let seen: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let seen_log = Rc::clone(&seen);
+        let draggable = titled(ModalProps {
+            draggable: true,
+            instance_key: "t3-draggable".to_string(),
+            shift_x: Some(4.0),
+            shift_y: Some(-2.0),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                seen_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &draggable,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        fire(
+            &draggable,
+            "hk-modal-header",
+            "pointermove",
+            pointer(40, 55, 0, 1),
+        );
+        assert_eq!(
+            seen.borrow().clone(),
+            vec![(34.0, 43.0)],
+            "a primary drag publishes base + delta (4+30, -2+45)"
+        );
+
+        // The same press with a non-primary button arms nothing.
+        let secondary: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let secondary_log = Rc::clone(&secondary);
+        let secondary_node = titled(ModalProps {
+            draggable: true,
+            instance_key: "t3-secondary".to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                secondary_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &secondary_node,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 2, 2),
+        );
+        fire(
+            &secondary_node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(40, 55, 0, 2),
+        );
+        assert!(
+            secondary.borrow().is_empty(),
+            "a secondary-button press never arms the drag, got {:?}",
+            secondary.borrow()
+        );
+        modal_clear_drag("t3-secondary");
+    }
+
+    /// The published shift renders as the two CSS variables the sheet's
+    /// `translate` reads, and only the axes the host published are written.
+    ///
+    /// MUT: drop the `modal_shift_css` call from `frame_style` → the
+    /// MUT: variable assertions below fail.
+    #[test]
+    fn modal_shift_renders_as_the_frame_css_variables() {
+        let html = titled(ModalProps {
+            shift_x: Some(12.0),
+            shift_y: Some(-7.5),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            html.contains("--hk-modal-shift-x:12px"),
+            "the horizontal shift is published to the sheet: {html}"
+        );
+        assert!(
+            html.contains("--hk-modal-shift-y:-7.5px"),
+            "the vertical shift is published to the sheet: {html}"
+        );
+
+        let rest = titled(ModalProps::default()).render_to_html();
+        assert!(
+            !rest.contains("--hk-modal-shift"),
+            "an undragged frame leaves both variables to the sheet's 0px fallback: {rest}"
+        );
+    }
+
+    // ── T4: the `buttons == 0` release edge ───────────────────────────────
+
+    /// Vue's `onHeaderPointerMove` disarms on `buttons === 0` BEFORE
+    /// publishing, so a hover can never move the frame and a release outside
+    /// the frame (which never delivers `pointerup` here — there is no pointer
+    /// capture and no window listener) retires the latch on the next move.
+    ///
+    /// MUT: delete the `|| event.buttons == 0` arm from `modal_move` (leave
+    /// MUT: only the `draggable` re-check) → the disarmed move publishes and
+    /// MUT: this test fails.
+    /// MUT: delete the whole `modal_clear_drag(key)` call in that branch →
+    /// MUT: the FOLLOW-UP move publishes again and this test fails.
+    #[test]
+    fn modal_drag_disarms_when_the_pointer_reports_no_button_held() {
+        let seen: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let seen_log = Rc::clone(&seen);
+        let node = titled(ModalProps {
+            draggable: true,
+            instance_key: "t4-release".to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                seen_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(20, 20, 0, 1),
+        );
+        assert_eq!(
+            seen.borrow().clone(),
+            vec![(10.0, 10.0)],
+            "the armed drag publishes before the release edge"
+        );
+
+        // The release edge: `buttons == 0` (the frame never saw a pointerup).
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(30, 30, 0, 0),
+        );
+        assert_eq!(
+            seen.borrow().len(),
+            1,
+            "a button-less move publishes nothing, got {:?}",
+            seen.borrow()
+        );
+        assert!(
+            modal_drag_start("t4-release").is_none(),
+            "the latch is retired by the buttons == 0 edge"
+        );
+
+        // Hovering on must never resurrect the drag.
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(90, 90, 0, 0),
+        );
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(99, 99, 0, 1),
+        );
+        assert_eq!(
+            seen.borrow().clone(),
+            vec![(10.0, 10.0)],
+            "no later move republishes a retired drag"
+        );
+
+        // `pointerup` retires it too (Vue: `onHeaderPointerUp`).
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        fire(&node, "hk-modal-header", "pointerup", pointer(10, 10, 0, 0));
+        assert!(
+            modal_drag_start("t4-release").is_none(),
+            "pointerup retires the latch"
+        );
+        modal_clear_drag("t4-release");
+    }
+
+    // ── T5: the four carrier fields ───────────────────────────────────────
+
+    /// The four Vue runtime flags ride as fields with Vue's own defaults
+    /// (`windowed` false, `overscanScreens` 1, `autoFollow` false,
+    /// `backGuard` true). They render nothing; the host reads them.
+    ///
+    /// MUT: change `overscan_screens`'s `#[default(1)]` to `#[default]` → the
+    /// MUT: `== 1` assertion fails.
+    /// MUT: change `back_guard`'s `#[default(true)]` to `#[default]` → the
+    /// MUT: `assert!(props.back_guard)` fails.
+    #[test]
+    fn modal_carrier_flags_default_to_the_vue_runtime_defaults() {
+        let props = ModalProps::default();
+        assert!(
+            !props.windowed,
+            "windowed defaults to false (Vue: `default: false`)"
+        );
+        assert_eq!(
+            props.overscan_screens, 1,
+            "overscan_screens defaults to 1 (Vue: `default: 1`)"
+        );
+        assert!(
+            !props.auto_follow,
+            "auto_follow defaults to false (Vue: `default: false`)"
+        );
+        assert!(
+            props.back_guard,
+            "back_guard defaults to true (Vue: `default: true`)"
+        );
+
+        // The wave's other new fields default to "nothing handed in".
+        assert!(!props.draggable);
+        assert!(props.close_label.is_none());
+        assert!(props.backdrop.is_none());
+        assert!(props.shift_x.is_none());
+        assert!(props.shift_y.is_none());
+        assert!(props.on_drag_shift.is_none());
+        assert_eq!(props.instance_key, "");
     }
 
     #[test]

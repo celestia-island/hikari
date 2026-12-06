@@ -437,7 +437,7 @@ describe("HkPopover sheet mode never receives the anchored direct write", () => 
       // (review finding: the earlier `;\s*` separator consumed the
       // space and reddened on the docked shape itself).
       const COORD = /(?:^|;)\s*(?:top|left|bottom|right)\s*:\s*(-?\d+(?:\.\d+)?)px/g;
-      const NON_FIXED_POSITION = /(?:^|;)\s*position\s*:\s*(?!fixed)/;
+      const NON_FIXED_POSITION = /(?:^|;)\s*position\s*:\s*(?!\s*fixed)/;
       /** A computed off-origin coordinate. The docked sheet legitimately
        *  carries `left: 0px` / `right: 0px`, so a bare px match would
        *  flag the docked shape itself — the value, not the unit, is the

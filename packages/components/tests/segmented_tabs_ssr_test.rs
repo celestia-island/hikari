@@ -9,12 +9,12 @@
 //! the mirror-drift suite already guards.
 //!
 //! The click-side contract lives in `segmented_tabs.rs`'s inline tests, and
-//! each of them is mutation-anchored there: a click on a navigable option
-//! publishes its `key` (`MUT:segmented-on-change`), a click on a disabled
-//! option publishes nothing, and with no handler bound the node renders
-//! exactly as the base did. This file keeps the SSR shape; the comment-gate
-//! scans test-file prose, so the pointers live here and the assertions live
-//! beside the binding.
+//! each of them is mutation-anchored there: the gate never lets a click on a
+//! disabled option or a re-press of the active option reach the handler
+//! (`MUT:segmented-on-change`), and with no handler bound the node never
+//! changes. This file keeps the SSR shape; the comment-gate scans test-file
+//! prose, so the pointers live here and the assertions live beside the
+//! binding.
 
 use hikari_components::navigation::{SegmentedTabOption, SegmentedTabs, SegmentedTabsProps};
 

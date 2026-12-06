@@ -41,10 +41,23 @@
 //      already the pointer's best intent)
 //   5. primary missing or not vertically
 //      scrollable (scrollHeight ≤ clientHeight + 1) → native
-//   6. primary AT the edge in the gesture's
-//      direction                          → native (the fallback ruling:
+//   6. primary EXHAUSTED in the gesture's
+//      direction (remaining range ≤ 0.5px) → native (the fallback ruling:
 //      an exhausted primary hands the scroll back to the panel)
-//   7. otherwise                          → REDIRECT
+//   7. otherwise                          → REDIRECT — the shell drives the
+//      primary by the gesture's pixel distance CLAMPED to the primary's
+//      remaining range, and feeds the residual (what the primary could not
+//      absorb) straight into the same panel within the SAME event, so a
+//      continuous gesture crosses the viewport→nav boundary without
+//      waiting for the next wheel notch.
+//
+// Known boundary (accepted for this slice, R1): step 2 lets only a
+// vertical-dominant (or tied) gesture arbitrate. A diagonal gesture whose
+// |deltaX| DOMINATES goes native — the panel scrolls it natively, so the
+// parked-pointer behaviour persists for that form. Today's panels are
+// vertical-only scrollers, so the dominant-x form is out of the ruling's
+// scope; feeding the dx component into the primary's horizontal axis would
+// be the follow-up if a horizontally-scrolling panel ever needs it.
 //
 // Vertical only, by construction: RTL never enters the picture (no
 // horizontal delta is ever redirected), and deltaMode line/page conversion
@@ -79,9 +92,14 @@ export interface WheelEventLike {
   composedPath(): EventTarget[];
 }
 
-/** Outcome of {@link arbitrateWheel}: let the browser do its thing, or
- *  skip the panel and drive the primary. */
-export type WheelArbitration = "native" | "redirect";
+/** Outcome of {@link arbitrateWheel}. "native" is untouched browser
+ *  behaviour; a redirect carries the DEEPEST hit element so the thin shell
+ *  can feed the gesture's residual (the part the primary could not absorb,
+ *  after clamping) straight back into that panel within the same event —
+ *  the continuous form of the fallback ruling. */
+export type WheelArbitration =
+  | { action: "native" }
+  | { action: "redirect"; panel: HTMLElement };
 
 /** The scope's live registrations, keyed by element (a re-register of the
  *  same element updates its role in place). Readonly to consumers. */
@@ -117,15 +135,27 @@ function verticallyScrollable(el: HTMLElement): boolean {
   return el.scrollHeight > el.clientHeight + 1;
 }
 
-/** Whether `el` sits at the vertical edge the gesture pushes toward: an
- *  up-gesture at scrollTop 0, or a down-gesture with the content's bottom
- *  flush against the viewport (the −1 mirrors the scrollable test's
- *  fractional tolerance). */
-function atVerticalEdge(el: HTMLElement, directionDown: boolean): boolean {
-  if (directionDown) {
-    return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-  }
-  return el.scrollTop <= 0;
+/** Sub-pixel slack for measuring "no range left": a fraction of a pixel
+ *  cannot render as scroll travel, so reading it as range would spend the
+ *  gesture on an invisible move. The R1 fix retired the old ±1px window,
+ *  which read a real 1px of remaining travel as exhausted and swallowed
+ *  the viewport's last pixel. */
+const EXHAUSTED_EPSILON_PX = 0.5;
+
+/** How many pixels `el` can still travel toward the gesture's direction:
+ *  up measures the distance to the content's top, down the distance to
+ *  its bottom. Never negative. */
+function remainingScrollRange(el: HTMLElement, directionDown: boolean): number {
+  const max = el.scrollHeight - el.clientHeight;
+  return Math.max(directionDown ? max - el.scrollTop : el.scrollTop, 0);
+}
+
+/** Whether `el` is EXHAUSTED toward the gesture's direction: the range
+ *  still available is at most the sub-pixel slack. Not "close to the
+ *  edge" — genuinely nothing (that the renderer could show) left to
+ *  travel, which is what hands the gesture to the panel. */
+function exhaustedToward(el: HTMLElement, directionDown: boolean): boolean {
+  return remainingScrollRange(el, directionDown) <= EXHAUSTED_EPSILON_PX;
 }
 
 /**
@@ -141,37 +171,44 @@ export function arbitrateWheel(
   event: WheelEventLike,
 ): WheelArbitration {
   // 1. A ctrl/meta wheel is a zoom chord, never a scroll intent.
-  if (event.ctrlKey || event.metaKey) return "native";
+  if (event.ctrlKey || event.metaKey) return { action: "native" };
   // 2. Vertical intent only. (Delta scaling is per-EVENT, so both axes
   //    share one deltaMode and one factor — the raw comparison is the
-  //    normalized one.)
+  //    normalized one.) Documented boundary: a DIAGONAL gesture whose
+  //    |deltaX| dominates goes native — the panel scrolls that form
+  //    natively (see the module header).
   if (event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-    return "native";
+    return { action: "native" };
   }
   // 3. Deepest registered element under the pointer: composedPath runs
   //    innermost → outermost, so the FIRST registry hit is the deepest.
   const path = event.composedPath();
+  let deepest: HTMLElement | undefined;
   let role: ScrollRole | undefined;
   for (const node of path) {
-    const hit = registry.get(node as HTMLElement);
+    const el = node as HTMLElement;
+    const hit = registry.get(el);
     if (hit !== undefined) {
+      deepest = el;
       role = hit;
       break;
     }
   }
-  if (role === undefined) return "native";
+  if (role === undefined || deepest === undefined) return { action: "native" };
   // 4. Only panels arbitrate — a pointer over the primary or over an
   //    overlay is already pointing at its most specific scroller.
-  if (role !== "panel") return "native";
+  if (role !== "panel") return { action: "native" };
   // 5. No primary, or a primary with nothing to scroll: the panel keeps
   //    the gesture (its own native scrolling is the only scroll there is).
-  if (!primary || !verticallyScrollable(primary)) return "native";
-  // 6. The fallback ruling: an exhausted primary hands the event BACK to
-  //    the panel, so the reader finishes a nav list instead of bouncing
-  //    between two half-scrolled views.
-  if (atVerticalEdge(primary, event.deltaY > 0)) return "native";
-  // 7. The redirect.
-  return "redirect";
+  if (!primary || !verticallyScrollable(primary)) return { action: "native" };
+  // 6. The fallback ruling: an EXHAUSTED primary (range ≤ the sub-pixel
+  //    slack) hands the event BACK to the panel, so the reader finishes a
+  //    nav list instead of bouncing between two half-scrolled views.
+  if (exhaustedToward(primary, event.deltaY > 0)) return { action: "native" };
+  // 7. The redirect: carry the deepest hit so the shell can clamp the
+  //    primary's share to its remaining range and feed the residual back
+  //    into this panel within the same event.
+  return { action: "redirect", panel: deepest };
 }
 
 /** A scroll scope: the registry of participating scrollers plus the
@@ -297,9 +334,12 @@ export function useScrollScope(): ScrollScope | null {
  * The thin DOM shell around {@link arbitrateWheel}: a capture-phase,
  * non-passive wheel listener on `root`. Capture so the decision runs
  * before any target-side default scrolling; non-passive so preventDefault
- * is honoured. On "redirect" it skips the panel under the pointer and
- * drives the primary by the same pixel distance the gesture carried
- * (`wheelDeltaPixels` against the primary's own page height).
+ * is honoured. On "redirect" it drives the primary by the gesture's pixel
+ * distance (`wheelDeltaPixels` against the primary's own page height)
+ * CLAMPED to the range the primary still has, and feeds the residual —
+ * what the primary could not absorb — straight into the deepest hit panel
+ * within the same event, so a continuous gesture crosses the
+ * viewport→nav boundary without waiting for the next wheel notch.
  * Returns the uninstaller.
  */
 export function installScrollScopeArbitration(
@@ -308,10 +348,20 @@ export function installScrollScopeArbitration(
 ): () => void {
   const onWheel = (event: WheelEvent) => {
     const primary = scope.primary.value;
-    if (arbitrateWheel(scope.registry, primary, event) !== "redirect") return;
+    const verdict = arbitrateWheel(scope.registry, primary, event);
+    if (verdict.action !== "redirect") return;
+    // The redirect. The verdict guarantees a measurable primary and a
+    // non-exhausted range toward the gesture, so `applied` is positive.
     const { y } = wheelDeltaPixels(event, primary ? primary.clientHeight : 0);
+    const down = y >= 0;
+    const requested = Math.abs(y);
+    const applied = Math.min(requested, remainingScrollRange(primary!, down));
     event.preventDefault();
-    primary!.scrollBy({ top: y, behavior: "auto" });
+    primary!.scrollBy({ top: down ? applied : -applied, behavior: "auto" });
+    const residual = requested - applied;
+    if (residual > 0) {
+      verdict.panel.scrollBy({ top: down ? residual : -residual, behavior: "auto" });
+    }
   };
   root.addEventListener("wheel", onWheel, { capture: true, passive: false });
   return () => {

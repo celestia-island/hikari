@@ -23,9 +23,18 @@ import yaml
 # The pull-request lanes and what each is allowed to execute. `hosted` means
 # it runs on GitHub's runner (no shared infrastructure); `self-hosted` means
 # it compiles on the farm and therefore needs a fork guard.
+PARITY_NEEDLE = "component_parity.py check"
+
+# The pull-request lanes, and how each must run.
 LANES = {
     "rust-check.yml": "self-hosted",
 }
+
+# The trunk API lane carries the parity gate as one step. It is a `push:
+# branches: [master]` lane (not a pull-request lane), so it gets a step-shaped
+# pin instead of the trigger-shaped checks below: a step anyone can neutralise
+# is a gate anyone can neutralise.
+PINNED_STEPS = {"component-api.yml": PARITY_NEEDLE}
 
 ALLOWED_PERMISSIONS = {"contents"}
 
@@ -50,8 +59,7 @@ def problems_of(path: Path, doc: dict, runner_class: str) -> list[str]:
         out.append(f"{path.name}: `pull_request: types:` must not include `edited` (it cancels its own predecessor)")
     if "push" in triggers and "branches" not in (triggers.get("push") or {}):
         out.append(f"{path.name}: a `push` trigger must carry `branches:`")
-    if "workflow_dispatch" not in triggers:
-        out.append(f"{path.name}: keep `workflow_dispatch:` so the lane stays runnable on demand")
+
     if "concurrency" not in doc:
         out.append(f"{path.name}: no `concurrency:` block")
     perms = doc.get("permissions")
@@ -80,10 +88,50 @@ def problems_of(path: Path, doc: dict, runner_class: str) -> list[str]:
     return out
 
 
+PARITY_NEEDLE = "component_parity.py check"
+
+
+def parity_pin(path: Path, needle: str) -> list[str]:
+    """The parity gate step in the trunk API lane, pinned shut.
+
+    Three separate ways to disarm a gate, all refused here: a missing step, a
+    step that runs something else, and a step that runs the command but lets
+    it fail (`continue-on-error: true` or a `|| true` tail)."""
+    out: list[str] = []
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path.name}: {exc}"]
+    jobs = doc.get("jobs") if isinstance(doc, dict) else None
+    steps = [
+        step
+        for job in (jobs or {}).values()
+        if isinstance(job, dict)
+        for step in (job.get("steps") or [])
+        if isinstance(step, dict) and needle in str(step.get("run") or "")
+    ]
+    if not steps:
+        return [f"{path.name}: no step runs `{needle}`"]
+    for step in steps:
+        label = step.get("name") or "the parity step"
+        if step.get("continue-on-error") not in (None, False, "false"):
+            out.append(f"{path.name}: `{label}` sets `continue-on-error` — the gate would always be green")
+        run = str(step.get("run") or "")
+        if "|| true" in run or "||true" in run:
+            out.append(f"{path.name}: `{label}` ends its command with `|| true` — the gate would always be green")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
     folder = root / ".github" / "workflows"
     failures: list[str] = []
+    for name in PINNED_STEPS:
+        path = folder / name
+        if not path.is_file():
+            failures.append(f"{name}: missing")
+            continue
+        failures.extend(parity_pin(path, PINNED_STEPS[name]))
     for name, runner_class in LANES.items():
         path = folder / name
         if not path.is_file():

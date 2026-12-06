@@ -33,13 +33,33 @@ on:
       - "packages/**/*.rs"
       - "packages/**/Cargo.toml"
       - "Cargo.toml"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A cargo home OUTSIDE the checkout and outside the shared cache. Two reasons,
+# and the second one is the load-bearing one:
+#   * the cache below caches ONE directory, so what it restores must live in
+#     one directory — the runner's default `~/.cargo` is a symlink into the
+#     node's shared `runner-shared/cargo-home`, which an ubuntu-latest-style
+#     `actions/cache` path cannot own;
+#   * the `tairitsu-style` build script writes its generated file INSIDE
+#     `$CARGO_HOME/registry/src/<crate>/` (known-env-exempt, 2026-11-05), so
+#     the registry source must be unpacked into a home this job can write.
+#     Today the farm's shared cargo home IS writable and the whole suite runs
+#     on it (`ci-state.md` L127); this lane simply does not depend on that.
+# It is the same shape as the surface-bindings and publish lanes
+# (`runner.temp`-based home, cached as one path), not the same location.
+#
+# Known and accepted: the ci-cache migration that would move the nodes'
+# `RUSTUP_HOME`/`CARGO_HOME` onto the cache disk is NOT done (`ci-state.md`
+# records it as 未做). Nothing here reads the default `~/.cargo` location, so
+# the lane is unaffected either way.
+env:
+  CARGO_HOME: ${{ runner.temp }}/cargo-home
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +68,7 @@ jobs:
     # pull request on a shared runner. The lint lanes get away with it because
     # they are sub-minute and hold no secrets; a compiler run is neither, so a
     # fork is skipped and the branch's own CI stays its signal.
-    if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'workflow_dispatch'
+    if: github.event.pull_request.head.repo.full_name == github.repository
     name: Check the component crate
     runs-on: [self-hosted, linux, x64, local]
     timeout-minutes: 20
@@ -61,18 +81,16 @@ jobs:
           toolchain: stable
 
       - name: Cache cargo
-        # The same recipe as the surface-bindings lane: registry and build
-        # output in one entry, keyed on the manifests. The
-        # cached registry is also what makes the `tairitsu-style` build script
-        # work here: that crate must be UNPACKED into this job's own
-        # `$CARGO_HOME/registry/src` for the build script to write its
-        # generated file (see known-env-exempt, 2026-11-05), so the lane uses
-        # the job's default CARGO_HOME and never a relative-path override.
+        # The isolated home and the build output, in one entry, keyed on the
+        # manifests. Caching the whole home (not just `registry/git`) is what
+        # lets the restored tree keep the unpacked `<crate>/` sources the build
+        # script writes into: a cache holding only the `.crate` archives would
+        # re-extract them on every run instead of reusing the one the script
+        # already wrote.
         uses: actions/cache@v6
         with:
           path: |
-            ~/.cargo/registry
-            ~/.cargo/git
+            ${{ env.CARGO_HOME }}
             target/
           key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml') }}
           restore-keys: ${{ runner.os }}-cargo-check-components-

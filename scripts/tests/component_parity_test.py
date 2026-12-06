@@ -6,18 +6,22 @@ The parity gate is driven through `main()` over a temporary repository — a
 docs tree, a Vue barrel and a Rust module — so what is pinned is the
 behaviour a contributor meets, not an internal function.
 
-Mutation anchors: MUT:norm (a spelling change must equate), MUT:seat (the
-v-model seat), MUT:baseline (grants only what it lists — a grant for another
-page does not leak), MUT:tighten (a strict subset is green and says so),
+Mutation anchors: MUT:cli (the tool runs when EXECUTED as a script — deleting
+the `if __name__ == "__main__"` guard makes the three subprocess cases red),
+MUT:norm (a spelling change must equate), MUT:seat (the v-model seat, one to
+one), MUT:baseline (grants only what it lists — a grant for another page does
+not leak), MUT:tighten (a strict subset is green and says so),
+MUT:allow-widen (a rewrite that GRANTS a gap is refused),
 MUT:unreadable (a page that cannot be read is red, never a pass),
 MUT:struct (a page may name the props struct), MUT:rust_parts (a documented
-part is part of the contract), MUT:refuse (tighten refuses over a broken tree).
+part is part of the contract).
 """
 
 from __future__ import annotations
 
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -227,6 +231,33 @@ class Fixture(unittest.TestCase):
 
     def test_selftest_passes(self) -> None:
         self.assertEqual(parity.selftest(), 0)
+
+    # MUT:cli — the three cases below run the TOOL, not `parity.main()`. A
+    # missing `if __name__ == "__main__"` guard exits 0 printing nothing, and
+    # every one of them goes red.
+    def run_entry(self, *argv: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "component_parity.py"), *argv],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    def test_cli_check_exits_zero_and_counts(self) -> None:
+        run = self.run_entry("check")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("compared", run.stdout)
+
+    def test_cli_bogus_command_exits_two(self) -> None:
+        run = self.run_entry("bogus")
+        self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+
+    def test_cli_reports_a_gap_with_its_name(self) -> None:
+        # The fixture's known gap, through the real entry point: red, naming it.
+        self.seed({})  # grants nothing, so the fixture's own gap must surface
+        run = self.run_entry("check", "--root", str(self.root), "--baseline", str(self.baseline))
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("+ ", run.stdout)
 
 
 if __name__ == "__main__":

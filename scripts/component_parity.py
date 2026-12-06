@@ -3,7 +3,7 @@
 
     python3 scripts/component_parity.py            # check (the default)
     python3 scripts/component_parity.py check      # same thing, spelled out
-    python3 scripts/component_parity.py --tighten  # rewrite the baseline
+    python3 scripts/component_parity.py --tighten  # rewrite the baseline (may only shrink)
     python3 scripts/component_parity.py --selftest # offline, no repository
 
 Every component page that documents BOTH halves (`component.vue` and
@@ -78,14 +78,40 @@ def same(vue_name: str, rust_name: str) -> bool:
     return norm(vue_name) == norm(rust_name)
 
 
-def vm_same(vue_name: str, rust_name: str) -> bool:
-    """The same field, or the same v-model seat under its own name."""
-    return same(vue_name, rust_name) or (norm(vue_name) in V_MODEL_SEATS and norm(rust_name) in V_MODEL_SEATS)
+def is_seat(name: str) -> bool:
+    """The name is one spelling of the v-model seat."""
+    return norm(name) in V_MODEL_SEATS
 
 
 def missing_props(vue_props: list[str], rust_props: list[str]) -> list[str]:
-    """The Vue props with no Rust field beside them, in declaration order."""
-    return [prop for prop in vue_props if not any(vm_same(prop, field) for field in rust_props)]
+    """The Vue props with no Rust field standing beside them.
+
+    Matching is ONE TO ONE, in two passes:
+    1. every prop pairs with the Rust field that normalises to the same name
+       (`camelCase` / `kebab-case` / `snake_case` are one spelling);
+    2. what is left unpaired may still cross the v-model seat, but a seat is
+       one control point — one Rust field absorbs at most one Vue prop, and a
+       Vue prop is absorbed by at most one field. Greedy, in declaration order,
+       so `["value", "open"]` against `["checked"]` leaves exactly one gap
+       (two different Vue props are never two names for one Rust field), while
+       `["modelValue", "value"]` against `["open", "value"]` leaves none.
+    """
+    unmatched_vue = list(vue_props)
+    unmatched_rust = list(rust_props)
+    for prop in list(unmatched_vue):
+        for field in unmatched_rust:
+            if same(prop, field):
+                unmatched_vue.remove(prop)
+                unmatched_rust.remove(field)
+                break
+    seated_rust = [field for field in unmatched_rust if is_seat(field)]
+    for prop in list(unmatched_vue):
+        if not is_seat(prop):
+            continue
+        if seated_rust:
+            unmatched_vue.remove(prop)
+            seated_rust.pop(0)
+    return unmatched_vue
 
 
 # ── reading one page ────────────────────────────────────────────────────────
@@ -286,21 +312,75 @@ def check(root: Path, baseline_path: Path = BASELINE) -> int:
             f"{compared} page(s) compared, {len(gaps)} with a baseline gap ({total} prop(s))"
         )
         return 1
+    # The floor that keeps the gate VISIBLE. A normaliser broken so that every
+    # name equals every other name makes each page look complete: no page can
+    # have a gap, so "no new gap" is true and the gate prints OK. A baseline
+    # that lists gaps which the tree now reports as zero is exactly that
+    # signature — the work is not finished, the READER is broken. The honest
+    # "all fixed" path is a tightened empty baseline; that stays green.
+    baseline_pages = len(baseline)
+    if baseline_pages and not gaps:
+        print(
+            f"component_parity: BLIND — baseline lists {baseline_pages} page(s) but the tree reports zero gaps"
+        )
+        return 1
     print(f"component_parity: check OK — {compared} page(s) compared, {len(gaps)} with a known gap ({total} prop(s))")
     return 0
 
 
-def tighten(root: Path, baseline_path: Path = BASELINE) -> int:
-    """Rewrite the baseline to the tree as it stands — a human decision, never CI."""
+def _count(gaps: dict[str, list[str]]) -> tuple[int, int]:
+    return len(gaps), sum(len(props) for props in gaps.values())
+
+
+def widened(old: dict[str, list[str]], new: dict[str, list[str]]) -> list[str]:
+    """The `+ slug.prop` entries the new baseline would ADD over the old one.
+
+    A baseline may only shrink: the gate exists to stop gaps from opening, so a
+    rewrite that grants a gap the old baseline did not grant is refused unless a
+    human says `--allow-widen` out loud."""
+    out: list[str] = []
+    for slug in sorted(new):
+        allowed = set(old.get(slug, []))
+        out += [f"+ {slug}.{prop}" for prop in sorted(new[slug]) if prop not in allowed]
+    return out
+
+
+def tighten(root: Path, baseline_path: Path = BASELINE, *, allow_widen: bool = False) -> int:
+    """Rewrite the baseline to the tree as it stands — a human decision, never CI.
+
+    Two refusals, both before anything is written: an unreadable page (a
+    baseline written now would freeze blindness) and a rewrite that would GRANT
+    a gap the current baseline does not grant (that is the gate opening, not
+    closing). The second needs `--allow-widen` to go through, and the reason is
+    printed either way."""
     gaps, broken, compared = collect(root)
     for line in broken:
         print(f"error: {line}")
     if broken:
         print(f"component_parity: tighten REFUSED — {len(broken)} unreadable page(s); a baseline written now would freeze the blindness")
         return 1
+    # No baseline yet is the FIRST write, not a widening: there is nothing to
+    # widen. Only a rewrite over an existing baseline has an old set to exceed.
+    first_write = not baseline_path.exists()
+    old: dict[str, list[str]] = {} if first_write else load_baseline(baseline_path)
+    added = [] if first_write else widened(old, gaps)
+    old_pages, old_props = _count(old)
+    new_pages, new_props = _count(gaps)
+    if added and not allow_widen:
+        for line in added:
+            print(line)
+        print(
+            f"component_parity: tighten REFUSED — the rewrite would ADD {len(added)} gap(s) "
+            f"({old_pages} page(s)/{old_props} prop(s) → {new_pages}/{new_props}); "
+            "fix the gaps instead, or pass --allow-widen if the widening is the point"
+        )
+        return 1
     write_baseline(baseline_path, gaps)
-    total = sum(len(props) for props in gaps.values())
-    print(f"component_parity: baseline rewritten — {compared} page(s) compared, {len(gaps)} with a gap ({total} prop(s)) → {baseline_path}")
+    print(
+        f"component_parity: baseline rewritten — {compared} page(s) compared, "
+        f"{old_pages}→{new_pages} page(s) with a gap, {old_props}→{new_props} prop(s) → {baseline_path}"
+        + (" (WIDENED: --allow-widen)" if added else "")
+    )
     return 0
 
 
@@ -450,6 +530,43 @@ def _fixture(tmp: Path) -> Path:
     return root
 
 
+def _blind_fixture(tmp: Path) -> Path:
+    """A one-page repository whose Vue props each have their OWN Rust field.
+
+    That shape is what an equating normaliser blinds: with one field per prop
+    every name matches something, so the page reports zero gaps and the gate
+    would say OK. (The main fixture keeps unmatched props on purpose, so it
+    never reaches the floor.)"""
+    root = tmp / "reactor"
+    (root / "docs" / "en" / "components").mkdir(parents=True)
+    (root / "docs" / "lagrange.toml").write_text('[languages]\norder = ["en"]\ndefault = "en"\n', encoding="utf-8")
+    (root / "packages" / "vue" / "src").mkdir(parents=True)
+    (root / "packages" / "vue" / "src" / "index.ts").write_text(
+        'export { Blind } from "./Blind";\n', encoding="utf-8"
+    )
+    (root / "packages" / "vue" / "src" / "Blind.ts").write_text(
+        VUE_OK.replace("HkFixture", "Blind").replace(
+            "modelValue: { type: String, default: \"\" },\n    autoGrowMax: { type: Number, default: 0 },\n    disabled: { type: Boolean, default: false },",
+            "probeA: { type: String, default: \"\" },\n    probeB: { type: Number, default: 0 },",
+        ),
+        encoding="utf-8",
+    )
+    crate = root / "packages" / "components" / "src"
+    crate.mkdir(parents=True)
+    (crate / "lib.rs").write_text(
+        "#[component]\npub fn Blind(probe_a: String, probe_b: u32) -> impl IntoView {\n    view! { <div /> }\n}\n",
+        encoding="utf-8",
+    )
+    (root / "Cargo.toml").write_text('[workspace]\nmembers = ["packages/components"]\n', encoding="utf-8")
+    (root / "packages" / "components" / "Cargo.toml").write_text(
+        '[package]\nname = "blind-components"\nversion = "0.1.0"\nedition = "2021"\n', encoding="utf-8"
+    )
+    (root / "docs" / "en" / "components" / "blind.md").write_text(
+        PAGE.format(title="Blind", vue="Blind", rust="Blind"), encoding="utf-8"
+    )
+    return root
+
+
 def selftest() -> int:
     """Offline: the real readers over a real tree, with every expectation an
     assertion. Includes the negative control that makes the gate worth having:
@@ -471,13 +588,16 @@ def selftest() -> int:
     want("same kebab/snake", same("scroll-lock", "scroll_lock"), True)
     want("same case-insensitive", norm("AutoGrowMax"), norm("autoGrowMax"))
 
-    # `modelValueX` is NOT the seat (the names are compared whole, not by
-    # prefix); a name outside the set is never a seat.
-    want("seat modelValue/value", vm_same("modelValue", "value"), True)
-    want("seat modelValue/open", vm_same("modelValue", "open"), True)
-    want("seat value/model", vm_same("value", "model"), True)
-    want("seat not cross-name", vm_same("modelValue", "autoGrowMax"), False)
-    want("seat not prefix", vm_same("modelValueX", "value"), False)
+    # The seat crosses names, but ONE TO ONE: a Rust field is one control
+    # point, so it can absorb one Vue prop, never two.
+    want("seat modelValue/value", missing_props(["modelValue"], ["value"]), [])
+    want("seat modelValue/open", missing_props(["modelValue"], ["open"]), [])
+    want("seat value/model", missing_props(["value"], ["model"]), [])
+    want("seat is one to one", missing_props(["value", "open"], ["checked"]), ["open"])
+    want("seat and name coexist", missing_props(["modelValue", "value"], ["open", "value"]), [])
+    want("seat not cross-name", missing_props(["modelValue"], ["autoGrowMax"]), ["modelValue"])
+    # `modelValueX` is not the seat (names are compared whole, not by prefix).
+    want("seat not prefix", missing_props(["modelValueX"], ["value"]), ["modelValueX"])
 
     with tempfile.TemporaryDirectory() as tmp:
         root = _fixture(Path(tmp))
@@ -512,6 +632,16 @@ def selftest() -> int:
         want("ratchet exit", green[0], 0)
         want("ratchet names it", any("ratchet: fixture-kebab" in line for line in green[1]), True)
 
+        # A rewrite that would GRANT a gap is refused: the baseline may only
+        # shrink (MUT:allow-widen).
+        write_baseline(baseline, {"fixture-kebab": ["mustNotSlip"]})
+        refused = _capture_tighten(root, baseline)
+        want("widen refused exit", refused[0], 1)
+        want("widen refused names it", any("+ fixture-gap.extraFlag" in line for line in refused[1]), True)
+        want("widen left the baseline alone", load_baseline(baseline), {"fixture-kebab": ["mustNotSlip"]})
+        want("widen with --allow-widen", tighten(root, baseline, allow_widen=True), 0)
+        write_baseline(baseline, gaps)  # back to the tree as it stands
+
         # 2. A page whose Vue half cannot be resolved is RED, never a pass.
         (root / "packages" / "vue" / "src" / "index.ts").write_text(
             BARREL.replace('export { HkFixture } from "./HkFixture";\n', ""), encoding="utf-8"
@@ -538,7 +668,12 @@ def selftest() -> int:
             "identity": lambda name: name,  # no folding at all
             "kebab-blind": lambda name: healthy(name.replace("-", "")),  # kebab ≠ snake
             "case-blind": lambda name: healthy(name).replace("_", ""),  # no word boundary
-            "everything-equal": lambda name: "",  # every name is every other name
+            # every name is every other name ... except the real pages: their
+            # own spelling is not uniform either, so a blanket constant is NOT
+            # what blinds the real tree (measured: 34 gaps survive). What does
+            # is a normaliser that sorts every name into one bucket at
+            # normalisation time — every prop of every page then looks the same.
+            "everything-equal": lambda name: "",
         }
         # Each breakage is pinned to the page and prop that only the real
         # normaliser (or the seat set) can equate.
@@ -564,13 +699,38 @@ def selftest() -> int:
             want(f"norm broken ({label}) finds a gap", prop in broken_gaps.get(slug, []), True)
         # The opposite failure: a normaliser that equates everything hides the
         # fixture's own gaps instead of finding new ones.
+        # (the seat pass is one-to-one now, so it cannot swallow a gap either:
+        # each Vue prop still needs its own Rust field).
         globals()["norm"] = breakages["everything-equal"]
         try:
             swallowed = collect(root)[0]
         finally:
             globals()["norm"] = healthy
-        want("norm broken (everything-equal) swallows gaps", swallowed, {})
-        want("norm restored", collect(root)[0], {"fixture-gap": ["extraFlag"], "fixture-kebab": ["mustNotSlip"]})
+        want("norm broken (everything-equal) swallows nothing", swallowed, {"fixture-gap": ["extraFlag"], "fixture-kebab": ["mustNotSlip"]})
+
+    # The BLIND floor. It needs a tree where an equating normaliser really DOES
+    # retract every gap — one Rust field per Vue prop (the seat pass is one to
+    # one, so the fixtures above keep a gap and never reach the floor).
+    with tempfile.TemporaryDirectory() as tmp:
+        blind_root = _blind_fixture(Path(tmp) / "blind")
+        blind_baseline = Path(tmp) / "blind.json"
+        write_baseline(blind_baseline, {"blind": ["probeA", "probeB"]})
+        globals()["norm"] = breakages["everything-equal"]
+        try:
+            blind = _capture(blind_root, blind_baseline)
+        finally:
+            globals()["norm"] = healthy
+        want("blind exit", blind[0], 1)
+        want("blind names it", any("BLIND" in line for line in blind[1]), True)
+        # A tightened EMPTY baseline is the honest "all fixed" state: green.
+        write_baseline(blind_baseline, {})
+        want("empty baseline is not blind", _capture(blind_root, blind_baseline)[0], 0)
+        # The original tree, under the real normaliser: the fixture's two gaps.
+        want(
+            "norm restored",
+            collect(_fixture(Path(tmp) / "restored"))[0],
+            {"fixture-gap": ["extraFlag"], "fixture-kebab": ["mustNotSlip"]},
+        )
 
     if failures:
         for failure in failures:
@@ -579,6 +739,19 @@ def selftest() -> int:
         return 1
     print("selftest: OK (6 equivalence + 5 seat + 6 fixture run + 5 negative controls)")
     return 0
+
+
+def _capture_tighten(root: Path, baseline: Path) -> tuple[int, list[str]]:
+    """`tighten` with stdout captured — the selftest asserts on the refusal
+    text a person would read."""
+    out = io.StringIO()
+    saved = sys.stdout
+    sys.stdout = out
+    try:
+        code = tighten(root, baseline)
+    finally:
+        sys.stdout = saved
+    return code, out.getvalue().splitlines()
 
 
 def _capture(root: Path, baseline: Path) -> tuple[int, list[str]]:
@@ -601,15 +774,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=("check", "tighten"),
+        choices=("check",),
         default="check",
-        help="check (default) fails on a gap outside the baseline; tighten rewrites the baseline",
+        help="check (the default) fails on a gap outside the baseline",
     )
-    parser.add_argument("--tighten", action="store_true", help="rewrite the baseline to the current gaps (a human decision, not CI)")
+    parser.add_argument("--tighten", action="store_true", help="rewrite the baseline to the current gaps (may only shrink)")
+    parser.add_argument("--allow-widen", action="store_true", help="let --tighten GRANT a gap the baseline does not have")
     parser.add_argument("--selftest", action="store_true", help="offline self-test on inline fixtures")
     parser.add_argument("--root", type=Path, default=dc.repo_root(), help=argparse.SUPPRESS)
     parser.add_argument("--baseline", type=Path, default=BASELINE, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.allow_widen and not args.tighten:
+        print("error: --allow-widen only applies with --tighten")
+        return 2
     if args.selftest:
         return selftest()
     root = args.root
@@ -617,11 +794,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {root} is not a directory")
         return 2
     try:
-        if args.tighten or args.command == "tighten":
-            return tighten(root, args.baseline)
+        if args.tighten:
+            return tighten(root, args.baseline, allow_widen=args.allow_widen)
         return check(root, args.baseline)
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else 2
     except dc.DocError as exc:
         print(f"error: {exc}")
         return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

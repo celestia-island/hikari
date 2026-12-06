@@ -44,26 +44,39 @@
 //     unchanged (non-integer / negative / out-of-range -> append).
 //
 // Deltas vs Vue (documented, not accidental):
-//   * MOUSE-FAMILY BINDINGS, not native drag-and-drop. `drag*` events route
+//   * POINTER-FAMILY BINDINGS, not native drag-and-drop. `drag*` events route
 //     through a data-less generic channel, so a typed `DragEvent` handler
-//     never fires on the real target (ledger L88). The chain is re-based on the mouse family,
-//     the same paradigm `draggable_list` / `draggable_grid` use: the card's
-//     `dragstart` → its `mousedown` (the press is PUBLISHED, not claimed,
-//     and `preventDefault` suppresses the native drag-and-drop that would
-//     otherwise swallow the mouse events this chain rides on — Vue rides the
-//     native DnD, the mirror cannot); the lane's `dragover` → its
-//     `mouseenter` (the browser's own hit test, still gated on `draggable &&
-//     dragging` exactly like Vue's handler); the lane's `dragleave` → its
-//     `mouseleave`; the lane's `drop` → its `mouseup`; and `dragend` → a
-//     ROOT-level `mouseup` (a release inside the board but outside every
+//     never fires on the real target (ledger L88). The chain is re-based on
+//     the pointer family, the same paradigm `board` / `draggable_list` /
+//     `draggable_grid` use: the card's `dragstart` → its `pointerdown` (the
+//     press is PUBLISHED, not claimed). Cancelling `pointerdown` suppresses the
+//     compatibility mouse events — the `mousedown` sequence, and with it the
+//     mousedown default actions, which per the Pointer Events spec
+//     (compatibility-mapping section) include *beginning a drag/drop
+//     interaction* and *text selection*. For this mirror both effects are
+//     wanted: text selection stays off during a drag, and the browser's own
+//     drag ghost never starts, so it cannot compete with the pointer chain
+//     (`pointerdown` arms, lane `pointerup` commits). The `draggable`
+//     attribute survives only so the sheet's `cursor: grab` rule matches (see
+//     [`kanban_card_draggable`]).
+//     The lane's `dragover` → its `mouseenter` (the browser's own hit test,
+//     still gated on `draggable && dragging` exactly like Vue's handler —
+//     `mouseenter` is a HOVER pair member, not part of the gesture chain, so
+//     it stays on the mouse family); the lane's `dragleave` → its
+//     `mouseleave`; the lane's `drop` → its `pointerup`; and `dragend` → a
+//     ROOT-level `pointerup` (a release inside the board but outside every
 //     lane still ends the gesture — Vue's `dragend` fires wherever the
 //     native drag died). The lane order matches Vue's drop → dragend. The
 //     `dragover`/`drop` `preventDefault` calls are NOT ported: they existed
 //     to admit a native drop, and there is no native gesture to admit.
-//     Declared consequences: a touch screen produces no `mousemove`
-//     sequence, so TOUCH dragging is unavailable (a tap still clicks); the
-//     mouse has no implicit capture, so a release outside the board never
-//     reaches it — the host ends its drag on its own page-level signal.
+//     Bound to the pointer family (tairitsu-web ≥ 0.6.0 typed
+//     `PointerEvent`). No pointer-capture method exists in 0.6.x and this
+//     surface binds no `pointermove`, so there is no `buttons == 0` edge to
+//     read: a release inside the board is caught by the lane's `pointerup` and
+//     by the ROOT-LEVEL `pointerup` fallback below (the same paradigm as
+//     `board_3d`'s root cancel). Declared consequence: a release OUTSIDE the
+//     board never reaches it — the host ends its drag on its own page-level
+//     signal.
 //   * `draggable` / `laneSize` / `ariaLabel` / `dockTailClearance` keep their
 //     Vue prop names (snake_cased); `lanes` + `laneKeyOf` + `cardsOf` +
 //     `cardKeyOf` collapse into [`KanbanLane`] / [`KanbanCard`] structs,
@@ -117,6 +130,9 @@
 #![allow(clippy::needless_range_loop)]
 #![allow(clippy::collapsible_if)]
 #![allow(clippy::type_complexity)]
+
+use tairitsu_vdom::PointerEvent;
+
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
@@ -473,17 +489,21 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
             // Vue: `onDragstart` arms `dragging` for every non-draggable board
             // too, but then early-returns; only a draggable board reports.
-            // Mouse family (L88): the press is PUBLISHED from `mousedown`,
-            // and `preventDefault` keeps the browser from starting the native
-            // drag-and-drop that would swallow the mouse events the rest of
-            // the chain rides on (Vue rides that native gesture instead).
+            // The press is PUBLISHED from `pointerdown` (the gesture chain's
+            // own family, tairitsu-web ≥ 0.6.0). Cancelling it suppresses the
+            // compatibility mouse events — the `mousedown` sequence, and with
+            // it the mousedown default actions, which the Pointer Events spec
+            // lists as including *beginning a drag/drop interaction* and *text
+            // selection*. Both are wanted here: no text selection during a
+            // drag, and no browser drag ghost competing with the pointer chain.
+            // `draggable` survives only for the sheet's `cursor: grab`.
             let start_handler = props.on_card_drag_start.clone();
             let start_payload = KanbanDrag {
                 lane_key: lane_key.clone(),
                 index: card_index,
                 card_key: card_key.clone(),
             };
-            card_el = card_el.on_mousedown(move |event: MouseEvent| {
+            card_el = card_el.on_pointerdown(move |event: PointerEvent| {
                 if !draggable {
                     return;
                 }
@@ -521,9 +541,11 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
         // Vue: `onDragOver` is gated on `draggable && dragging` and calls
         // `preventDefault()` — that is what makes the lane a legal target in
-        // NATIVE drag-and-drop. The mouse-family `mouseenter` (L88) needs no
-        // such admission (there is no native gesture to admit), so only the
-        // gate survives: the lane under the pointer becomes the target.
+        // NATIVE drag-and-drop. The `mouseenter` hit test needs no such
+        // admission (there is no native gesture to admit), so only the gate
+        // survives: the lane under the pointer becomes the target. This is a
+        // HOVER read (it does not drive the press/release chain), so it stays
+        // on the mouse family.
         let over_handler = props.on_lane_drag_over.clone();
         let over_key = lane_key.clone();
         section = section.on_mouseenter(move |_event: MouseEvent| {
@@ -548,15 +570,16 @@ pub fn Kanban(props: KanbanProps) -> Element {
         });
 
         // Vue: `onDrop` resolves the landing index, clears both refs and emits
-        // `move` unless the drop is a no-op. Mouse family (L88): the drop is
-        // the lane's `mouseup` (a release over the lane); the root-level
-        // `mouseup` below reports the gesture's end right after it, Vue's
-        // own drop → dragend order. Vue's `preventDefault` admitted a native
-        // drop — nothing native to admit here.
+        // `move` unless the drop is a no-op. The drop is the lane's
+        // `pointerup` (a release over the lane, the same pointer family the
+        // card's press came from); the root-level `pointerup` below reports
+        // the gesture's end right after it, Vue's own drop → dragend order.
+        // Vue's `preventDefault` admitted a native drop — nothing native to
+        // admit here.
         let drop_dragging = dragging.clone();
         let drop_handler = on_move.clone();
         let drop_key = lane_key.clone();
-        section = section.on_mouseup(move |_event: MouseEvent| {
+        section = section.on_pointerup(move |_event: PointerEvent| {
             if !draggable || drop_dragging.is_none() {
                 return;
             }
@@ -601,13 +624,15 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
     // Vue: `onDragEnd` clears BOTH internal refs; here it is the host's clear
     // signal (the drag can also end outside any lane). Bound as the
-    // ROOT-level `mouseup` fallback (L88): a lane's `mouseup` bubbles here
+    // ROOT-level `pointerup` fallback: a lane's `pointerup` bubbles here
     // right after its drop — Vue's own drop → dragend order — and a release
-    // inside the board but outside every lane still ends the gesture. Gated
-    // on the controlled `dragging` prop, like Vue's `dragend` only fires for
-    // an armed drag.
+    // inside the board but outside every lane still ends the gesture. No
+    // pointer capture exists in 0.6.x, so this root release IS the recovery
+    // path for an in-page release (a release outside the window still needs
+    // the host's own page-level signal). Gated on the controlled `dragging`
+    // prop, like Vue's `dragend` only fires for an armed drag.
     let end_handler = props.on_drag_end.clone();
-    root = root.on_mouseup(move |_event: MouseEvent| {
+    root = root.on_pointerup(move |_event: PointerEvent| {
         if !has_dragging {
             return;
         }
@@ -630,6 +655,9 @@ impl StyledComponent for KanbanComponent {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     use super::*;
 
     fn card(key: &str) -> KanbanCard {
@@ -643,6 +671,94 @@ mod tests {
 
     fn lane(key: &str, cards: Vec<KanbanCard>) -> KanbanLane {
         KanbanLane::new(key, cards)
+    }
+
+    /// A press with the fields the card binding reads.
+    fn press(x: i32, y: i32) -> PointerEvent {
+        let mut event = PointerEvent::default();
+        event.pointer_id = 1;
+        event.client_x = x;
+        event.client_y = y;
+        event.button = 0;
+        event.buttons = 1;
+        event
+    }
+
+    /// The first `div.hk-kanban-card` in the rendered tree.
+    fn find_card(node: &VNode) -> &VElement {
+        fn walk<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+            match node {
+                VNode::Element(el) => {
+                    let classes = el
+                        .attributes
+                        .get("class")
+                        .unwrap_or(&el.class.static_classes);
+                    if classes.split_whitespace().any(|c| c == class) {
+                        return Some(el);
+                    }
+                    el.children.iter().find_map(|child| walk(child, class))
+                }
+                VNode::Fragment(children) => children.iter().find_map(|child| walk(child, class)),
+                _ => None,
+            }
+        }
+        walk(node, KANBAN_CARD_CLASS).expect("the board renders a card")
+    }
+
+    /// THE PRESS PIN, through the LITERAL card binding.
+    ///
+    /// The card's `pointerdown` is the whole press chain: it gates on
+    /// `draggable`, claims the default (dropping the compatibility `mousedown`
+    /// sequence and with it the press's text selection) and publishes
+    /// `on_card_drag_start`. This test reaches the card element in the RENDERED
+    /// tree and fires its `pointerdown` on a draggable board and on a
+    /// read-only one, which pins the gate and the publish order.
+    ///
+    /// The claim itself cannot be observed in-process: `PointerEvent::default()`
+    /// carries a placeholder handle and `prevent_default()` on it is a
+    /// deliberate no-op, and tairitsu-vdom 0.6.x exposes no
+    /// `defaultPrevented()` reading. `event.prevent_default()` is therefore
+    /// pinned by review and by the `MUT:` note, not by an assertion.
+    ///
+    /// MUT: drop `event.prevent_default()` from the card's `pointerdown` arm
+    /// MUT: → this test stays green (the call has no in-process observer);
+    /// MUT: record it as a review-level pin. MUT: move the publish BEFORE the
+    /// MUT: `draggable` gate → the read-only arm publishes and this test fails.
+    #[test]
+    fn kanban_card_press_gates_on_draggable_through_the_binding() {
+        let started: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let start_log = started.clone();
+        let handler = Some(EventHandler::new(move |drag: KanbanDrag| {
+            start_log.borrow_mut().push(drag.card_key.clone());
+        }));
+        let fire = |draggable: bool| {
+            let node = Kanban(KanbanProps {
+                lanes: vec![lane("todo", vec![card("a")])],
+                draggable,
+                on_card_drag_start: handler.clone(),
+                ..Default::default()
+            });
+            let el = find_card(&node);
+            let bound = el
+                .event_handlers
+                .get("pointerdown")
+                .expect("a card binds pointerdown (the pointer family, not mousedown)");
+            let mut borrowed = bound.borrow_mut();
+            (*borrowed)(Box::new(press(5, 5)));
+        };
+
+        fire(true);
+        assert_eq!(
+            *started.borrow(),
+            vec!["a".to_string()],
+            "a draggable card publishes its press"
+        );
+        fire(false);
+        assert_eq!(
+            *started.borrow(),
+            vec!["a".to_string()],
+            "a read-only card publishes nothing"
+        );
     }
 
     #[test]

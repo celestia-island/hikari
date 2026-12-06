@@ -46,19 +46,21 @@
 // `transform-origin: 0 0`, the `HkImageViewer` model.
 //
 // Deltas vs Vue (documented, not accidental):
-//   * [D] MOUSE-FAMILY BINDINGS. The card, the zoom bar and the pop
-//     therefore bind `mousedown` / `mousemove` / `mouseup` (the abort
-//     listens on the generic `pointercancel` channel — typed payload since
-//     tairitsu 0.5.24, read by nothing). Wire update: the pointer family is
-//     typed on this wire now, so the mouse-only surface is a convention,
-//     not a platform necessity (ledger L88's never-fires window is closed).
-//     Declared consequences unchanged: a touch screen produces no
-//     `mousemove` sequence, so TOUCH dragging is unavailable; the mouse has
-//     no implicit capture, so a drag that leaves the card stops emitting
-//     until the pointer returns (the card IS the root — its `mouseup` is
-//     the root-level fallback), and a press released OUTSIDE the card is
-//     caught by the `buttons == 0` guard on the next move/leave instead of
-//     panning the map on a bare hover.
+//   * [D] POINTER-FAMILY BINDINGS. The card binds `pointerdown` /
+//     `pointermove` / `pointerup` — bound to the pointer family (tairitsu-web
+//     ≥ 0.6.0 typed `PointerEvent`), so a mouse, a pen and a touch pointer all
+//     drive the pan — and the abort listens on the generic `pointercancel`
+//     channel (typed payload, read by nothing). No pointer-capture method
+//     exists in 0.6.x, so a drag that leaves the card stops emitting until the
+//     pointer returns (the card IS the root — its `pointerup` is the
+//     root-level fallback), and a press released OUTSIDE the card is caught by
+//     the `buttons == 0` guard on the next move/leave instead of panning the
+//     map on a bare hover. The zoom-bar / pop chrome marks ride the SAME
+//     `pointerdown` family: the mark only tells the card's own press "this came
+//     from the chrome", so it has to arrive on the channel the card's drag
+//     chain listens to (a descendant's `pointerdown` reaches the guard before
+//     the card's own handler runs). `mouseleave` stays on the mouse family —
+//     it is a hover read, not a gesture step.
 //   * [D] NO MEASUREMENT SEAM for the SVG. Vue reads
 //     `root.querySelector("svg").getBoundingClientRect()` to convert drawn
 //     pixels into viewBox units (the `HkMinimap.scale` contract). The crate
@@ -89,7 +91,7 @@
 //     `target.closest(".hk-mm-zoom-bar") || target.closest(".hk-mm-zoom-pop")`
 //     on the pointerdown target. The crate has no `closest()` on an event
 //     target, so the bar and the pop mark the gesture in the same module
-//     registry from their own `mousedown` (which runs FIRST — they are the
+//     registry from their own `pointerdown` (which runs FIRST — they are the
 //     descendants) and the card consumes that mark before arming a drag. The
 //     observable rule is identical, and the event still bubbles to the host
 //     exactly like Vue's (the mark does not stop propagation).
@@ -130,7 +132,7 @@
 use std::cell::Cell;
 
 use hikari_i18n::t;
-use tairitsu_vdom::{DomHandle, get_bounding_client_rect};
+use tairitsu_vdom::{DomHandle, PointerEvent, get_bounding_client_rect};
 
 use crate::basic::slider::{Slider, SliderSize};
 use crate::prelude::*;
@@ -782,9 +784,8 @@ thread_local! {
     /// client y)`. One pointer drags one surface, and the handle keeps two
     /// minimaps on one page from cross-talking.
     static MINIMAP_DRAG: Cell<Option<(u64, i32, i32)>> = const { Cell::new(None) };
-    /// Set by the zoom bar / pop on their own `mousedown` (the mouse family,
-    /// L88), consumed by the card in the same event (see the header's
-    /// zoom-chrome delta).
+    /// Set by the zoom bar / pop on their own `pointerdown`, consumed by the
+    /// card in the same event (see the header's zoom-chrome delta).
     static MINIMAP_CHROME_PRESS: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -1217,9 +1218,8 @@ pub fn Minimap(props: MinimapProps) -> Element {
         div {
             class: "hk-mm-zoom-bar",
             // Vue: the zoom chrome never starts a map drag (the mark is read
-            // by the card's own mousedown, which runs after this one).
-            // Mouse family (L88) — same batch as the card's drag chain.
-            onmousedown: move |_event: MouseEvent| minimap_mark_chrome_press(),
+            // by the card's own pointerdown, which runs after this one).
+            onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
             {VNode::Fragment(bar_nodes)}
         }
     };
@@ -1239,8 +1239,8 @@ pub fn Minimap(props: MinimapProps) -> Element {
         rsx! {
             div {
                 class: "hk-mm-zoom-pop",
-                // Same chrome mark as the bar, on the mouse channel (L88).
-                onmousedown: move |_event: MouseEvent| minimap_mark_chrome_press(),
+                // Same chrome mark as the bar, on the same pointer channel.
+                onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
                 Slider {
                     value: zoom_percent,
                     min: min_zoom,
@@ -1266,7 +1266,7 @@ pub fn Minimap(props: MinimapProps) -> Element {
     // ── the card ───────────────────────────────────────────────────────
     let on_pan_delta = props.on_pan_delta.clone();
     let on_slider_open_change = props.on_slider_open_change.clone();
-    let pointer_down = move |event: MouseEvent| {
+    let pointer_down = move |event: PointerEvent| {
         // Vue: a press in the zoom chrome leaves everything alone (it returns
         // BEFORE dismissing the pop and before arming the drag).
         if minimap_take_chrome_press() {
@@ -1282,9 +1282,10 @@ pub fn Minimap(props: MinimapProps) -> Element {
         event.prevent_default();
         minimap_drag_begin(event.current_target, event.client_x, event.client_y);
     };
-    let pointer_move = move |event: MouseEvent| {
-        // No implicit capture (L88): a press released outside the card never
-        // delivered its mouseup — an armed drag must not pan on a bare hover.
+    let pointer_move = move |event: PointerEvent| {
+        // No implicit capture (no `setPointerCapture` in 0.6.x): a press
+        // released outside the card never delivered its pointerup — an armed
+        // drag must not pan on a bare hover.
         if event.buttons == 0 {
             minimap_drag_end();
             return;
@@ -1308,19 +1309,20 @@ pub fn Minimap(props: MinimapProps) -> Element {
         }
     };
 
-    // The card IS the drag surface and the release root (mouse family, L88 —
-    // see the header's mouse delta): mousedown arms, mousemove pans, mouseup
-    // ends, the `pointercancel` channel aborts (typed payload since tairitsu
-    // 0.5.24 — the handler reads none of it), and a mouseleave with the
-    // button already up catches the outside release as well.
+    // The card IS the drag surface and the release root (the pointer family —
+    // see the header's pointer delta): pointerdown arms, pointermove pans,
+    // pointerup ends, the `pointercancel` channel aborts (typed payload, the
+    // handler reads none of it), and a mouseleave with the button already up
+    // catches the outside release as well (a hover read, so it stays on the
+    // mouse family).
     let card = VElement::new("div")
         .class("hk-minimap")
         .attr("data-dragging", minimap_marker_attr(minimap_is_dragging()))
         .attr("data-toolbar-only", minimap_marker_attr(toolbar_only))
         .attr("data-collapsible", minimap_marker_attr(props.collapsible))
-        .on_mousedown(pointer_down)
-        .on_mousemove(pointer_move)
-        .on_mouseup(move |_event: MouseEvent| minimap_drag_end())
+        .on_pointerdown(pointer_down)
+        .on_pointermove(pointer_move)
+        .on_pointerup(move |_event: PointerEvent| minimap_drag_end())
         .on_event("pointercancel", move |_event: Box<dyn EventData>| {
             minimap_drag_end();
         })
@@ -1904,7 +1906,7 @@ mod tests {
         assert!(!html.contains("hk-minimap-svg"), "{html}");
         assert!(!html.contains("hk-mm-zoom-bar"), "{html}");
         assert!(
-            !html.contains("onmousedown") && !html.contains("data-dragging"),
+            !html.contains("onpointerdown") && !html.contains("data-dragging"),
             "{html}"
         );
     }

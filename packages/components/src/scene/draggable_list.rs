@@ -54,16 +54,22 @@
 //     Rust form does not have. The mirror renders the STATE they produce — the
 //     dimmed source row, the `before` / `after` insertion marker — from props.
 //   * The press is PUBLISHED, not claimed: `on_drag_start` fires from the row's
-//     `mousedown` (Vue: pointerdown with `e.button !== 0` filtered — the mirror
-//     keeps that filter) and nothing calls `preventDefault`, so a plain tap
-//     keeps its native click semantics exactly as Vue's unarmed press does.
+//     `pointerdown` (Vue: pointerdown with `e.button !== 0` filtered — the
+//     mirror keeps that filter) and nothing calls `preventDefault`, so a plain
+//     tap keeps its native click semantics exactly as Vue's unarmed press does.
 //     Vue's `target.closest("button, a, input, textarea, select,
 //     [contenteditable]")` guard needs DOM introspection; a host that must keep
 //     those clicks simply does not publish `dragging_index`.
-//   * MOUSE events. The pointer family is typed on this wire since
-//     tairitsu 0.5.24 (the old never-fires window — ledger L88 — is closed),
-//     so staying on mouse is this surface's convention, not a platform
-//     necessity. Touch/pen presses are the host's to observe either way.
+//   * POINTER events. The press and the release ride the pointer family (the
+//     typed `PointerEvent` tairitsu-web ≥ 0.6.0 dispatches), so a mouse, a pen
+//     and a touch pointer all drive the gesture; `on_drag_over` stays on
+//     `mouseenter` because it is a HOVER read — the browser's own hit test —
+//     not part of the press/release chain. No pointer-capture method exists in
+//     0.6.x, so a press released outside the list is recovered by the
+//     ROOT-LEVEL `pointerup` fallback below (this surface binds no
+//     `pointermove`, so there is no `buttons == 0` edge to read — the root
+//     `pointerup` is the whole recovery path, the same paradigm as
+//     `board_3d`'s root cancel).
 //   * Vue's press-to-drag arm (`ARM_PX = 5`, a hysteresis so a clickable row
 //     keeps its tap action and a jittered tap never flashes a ghost) needs the
 //     press ORIGIN held across events — per-instance state the mirror does not
@@ -77,8 +83,10 @@
 //     captured at release. [`draggable_list_swallow_click`] is the predicate;
 //     the HOST owns the timestamp (`on_drop` / `on_drag_end` mark the moment)
 //     because a mirror-side registry would be shared by every instance.
-//   * `on_drag_over` is the row's `mouseenter` — the browser's own hit test —
-//     instead of a window pointermove plus rect midpoints. The walk itself
+//   * `on_drag_over` is the row's `mouseenter` — the browser's own hit test,
+//     and a hover read rather than a gesture step, which is why this one stays
+//     on the mouse family — instead of a window pointermove plus rect
+//     midpoints. The walk itself
 //     stays available as pure arithmetic
 //     ([`draggable_list_placeholder_for`]), including its "skip the source row,
 //     skip locked rows, skip unmeasured rows" chain, so a host that measures
@@ -87,7 +95,7 @@
 //     ported: every eligible row assigns `target` on the way through the loop,
 //     so `target === fromIndex` implies `fallback === fromIndex` — the arm is
 //     unreachable in Vue as well.
-//   * The release is observed on the ROOT (`mouseup`) where Vue listens on
+//   * The release is observed on the ROOT (`pointerup`) where Vue listens on
 //     `window`; a release outside the list therefore ends the HOST's drag, not
 //     this component's. The payload is Vue's `reorder(fromIndex, toIndex)`,
 //     emitted only when the placeholder moved off the source row and is still a
@@ -111,6 +119,8 @@
 //   * No i18n: the component renders no user-facing string (the grip is a
 //     drawing, and the only accessible name is the host's `label`), so this file
 //     adds ZERO `hikari_i18n::t` keys.
+
+use tairitsu_vdom::PointerEvent;
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -524,15 +534,18 @@ pub fn DraggableList(props: DraggableListProps) -> Element {
 
         // The handle is a CHILD of the row in Vue, and its own pointerdown only
         // stops propagation before calling the same entry point — so one
-        // binding on the row is what the browser actually observes.
+        // binding on the row is what the browser actually observes. The press
+        // rides the pointer family (tairitsu-web ≥ 0.6.0 typed `PointerEvent`).
         let press_handler = props.on_drag_start.clone();
         let press_key = item.key.clone();
-        row = row.on_mousedown(move |event: MouseEvent| {
+        row = row.on_pointerdown(move |event: PointerEvent| {
             let _ = list_press(index, &press_key, locked, event.button, &press_handler);
         });
 
         let over_handler = props.on_drag_over.clone();
         if active && !locked && !source {
+            // A HOVER read (the browser's own hit test), not a gesture step:
+            // it stays on the mouse family.
             row = row.on_mouseenter(move |_event: MouseEvent| {
                 let _ = list_over(index, active, source, locked, &over_handler);
             });
@@ -557,11 +570,13 @@ pub fn DraggableList(props: DraggableListProps) -> Element {
         .attr("data-all-locked", marker_attr(all_locked))
         .children(item_nodes);
 
-    // Vue binds its release on `window`; a root-level `mouseup` sees every
-    // release inside the surface (see the header delta for the rest).
+    // Vue binds its release on `window`; a root-level `pointerup` sees every
+    // release inside the surface — and, with no `pointermove` binding here and
+    // no pointer capture in 0.6.x, that root release is the WHOLE recovery
+    // path for an in-page release (see the header delta).
     let release_drop = props.on_drop.clone();
     let release_end = props.on_drag_end.clone();
-    root = root.on_mouseup(move |_event: MouseEvent| {
+    root = root.on_pointerup(move |_event: PointerEvent| {
         let _ = list_release(
             drop_payload.clone(),
             end_payload.clone(),

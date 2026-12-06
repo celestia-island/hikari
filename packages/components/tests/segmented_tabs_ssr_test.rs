@@ -8,13 +8,13 @@
 //! the visual side is the vendored `HkTabs.scss` mirror, whose byte-fidelity
 //! the mirror-drift suite already guards.
 //!
-//! The click-side contract lives in `segmented_tabs.rs`'s inline tests
-//! (`segmented_tabs_click_on_a_navigable_option_publishes_its_key`,
-//! `segmented_tabs_click_on_a_disabled_option_publishes_nothing`,
-//! `segmented_tabs_without_an_on_change_handler_stays_a_pure_render`),
-//! each carrying its own `MUT:segmented-on-change` anchor there. This file
-//! keeps the SSR shape; the comment-gate scans test-file prose, so the
-//! pointers live here and the assertions live beside the binding.
+//! The click-side contract lives in `segmented_tabs.rs`'s inline tests, and
+//! each of them is mutation-anchored there: a click on a navigable option
+//! publishes its `key` (`MUT:segmented-on-change`), a click on a disabled
+//! option publishes nothing, and with no handler bound the node renders
+//! exactly as the base did. This file keeps the SSR shape; the comment-gate
+//! scans test-file prose, so the pointers live here and the assertions live
+//! beside the binding.
 
 use hikari_components::navigation::{SegmentedTabOption, SegmentedTabs, SegmentedTabsProps};
 

@@ -92,7 +92,7 @@
 ## Texte et icônes {icon=type}
 - [Icône](./components/icon.md)
 - [Logo](./components/logo.md)
-- [(ancien)](./components/logo-legacy.md)
+- [Logo (ancien)](./components/logo-legacy.md)
 - [Touche clavier](./components/kbd.md)
 - [Étiquette](./components/label.md)
 - [Citation](./components/quote.md)
@@ -145,7 +145,7 @@
 - [Onglets](./components/tabs.md)
 - [Onglets (ancien)](./components/tabs-legacy.md)
 - [Menu](./components/menu.md)
-- [(ancien)](./components/menu-legacy.md)
+- [Menu (ancien)](./components/menu-legacy.md)
 - [Panneau de menu](./components/menu-panel.md)
 - [Élément d'action de menu](./components/menu-action-item.md)
 - [Élément d'identité de menu](./components/menu-identity-item.md)

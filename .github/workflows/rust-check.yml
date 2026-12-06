@@ -55,8 +55,6 @@ permissions:
 # `RUSTUP_HOME`/`CARGO_HOME` onto the cache disk is NOT done (`ci-state.md`
 # records it as 未做). Nothing here reads the default `~/.cargo` location, so
 # the lane is unaffected either way.
-env:
-  CARGO_HOME: ${{ runner.temp }}/cargo-home
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
@@ -81,6 +79,8 @@ jobs:
           toolchain: stable
 
       - name: Cache cargo
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
         # The isolated home and the build output, in one entry, keyed on the
         # manifests. Caching the whole home (not just `registry/git`) is what
         # lets the restored tree keep the unpacked `<crate>/` sources the build
@@ -90,12 +90,14 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ${{ env.CARGO_HOME }}
+            ${{ runner.temp }}/cargo-home
             target/
           key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml') }}
           restore-keys: ${{ runner.os }}-cargo-check-components-
 
       - name: Check the component crate
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
         # No `--offline`: a pull request may ADD a dependency, and that change
         # must be checkable before it lands. `--locked` still refuses a tree
         # whose lockfile disagrees with its manifests.

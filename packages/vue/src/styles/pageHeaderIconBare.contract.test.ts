@@ -84,29 +84,51 @@ function styleRules(css: string): [string, string][] {
 }
 
 function isIconRule(selector: string): boolean {
-  // The subject selector the declarations land on (after nesting flattening
-  // the dense variant compiles to `.hk-page-header-dense .hk-page-header-icon`
-  // — the ICON box is still the subject), case-folded like HTML.
-  const subject = selector.split(",").map((s) => s.trim())
-    .map((s) => s.split(/[\s>+~]+/).pop() ?? "")
-    .find((s) => s.toLowerCase().includes("hk-page-header-icon"));
-  return subject !== undefined;
+  // Case-folded like HTML, and matched against EVERY compound of the
+  // selector, not just the rightmost one: a descendant rule like
+  // `.hk-page-header-icon svg { background: … }` paints a plate BEHIND
+  // the glyph — visually the same mask the ruling removes — even though
+  // the declarations technically land on the svg. Fail-closed: the dense
+  // variant (`.hk-page-header-dense .hk-page-header-icon`) still matches
+  // (its compound names the icon), and so does any descendant.
+  return selector
+    .toLowerCase()
+    .split(/[\s>+~,]+/)
+    .some((compound) => compound.includes("hk-page-header-icon"));
 }
 
 describe("the page-header icon renders as a bare glyph", () => {
   it("no compiled rule paints a background on the icon box", () => {
     const rules = styleRules(compileIconSheet()).filter(([selector]) => isIconRule(selector));
-    // Anti-vacuity: the sheet must still address the icon box.
-    expect(rules.length).toBeGreaterThan(0);
+    // Anti-vacuity: the sheet must still address the icon box DIRECTLY (a
+    // rule whose subject IS the icon class — the dense size rule alone
+    // does not satisfy this; deleting the flat rule outright must redden).
+    const direct = rules.filter(([selector]) =>
+      selector
+        .toLowerCase()
+        .split(/[\s>+~,]+/)
+        .some((compound) => compound === ".hk-page-header-icon"),
+    );
+    expect(direct.length).toBeGreaterThan(0);
+    // Longhands included: background, background-color and background-image
+    // all paint a plate; a future re-tint through any of them must redden.
     for (const [selector, body] of rules) {
       expect(body, `rule "${selector}" must not paint the icon box`).not.toMatch(
-        /background\s*:/,
+        /background(?:-color|-image)?\s*:/,
       );
     }
   });
 
   it("the icon keeps its primary glyph accent", () => {
     const rules = styleRules(compileIconSheet()).filter(([selector]) => isIconRule(selector));
-    expect(rules.some(([, body]) => /color\s*:/.test(body))).toBe(true);
+    const colored = rules.filter(([, body]) => /color\s*:/.test(body));
+    // The accent must be THE PRIMARY, not merely any color: a muted swap
+    // would defeat the ruling's "primary glyph color is the whole accent".
+    expect(colored.length).toBeGreaterThan(0);
+    for (const [selector, body] of colored) {
+      expect(body, `rule "${selector}" must color the glyph with the primary`).toMatch(
+        /color\s*:\s*rgb\(\s*var\(\s*--color-primary/,
+      );
+    }
   });
 });

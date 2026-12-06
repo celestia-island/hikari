@@ -31,7 +31,7 @@ Rust 形態是普通函式 `PageHeader(PageHeaderProps { … })`。`title` 在 V
 
 ## 標題、圖示、副標題與 `dense` 變體
 
-標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，周圍兩項選填裝飾：`icon`（Vue 是元件，Rust 是預先建好的節點）落在 `span.hk-page-header-icon`，一個 1.75rem 淨盒，字形坐在裡面（刻意不墊底色磚）；而 `lead` 插槽騎在圖示**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。
+標題是真正的 `h1.hk-page-header-title`，在 `span.hk-page-header-title-text` 裡持有標題文字，周圍兩項選填裝飾：`icon`（Vue 是元件，Rust 是預先建好的節點）落在 `span.hk-page-header-icon`，一個 1.75rem 淨盒，字形坐在裡面（刻意不墊底色磚，字形的主題色本身就是全部強調）；而 `lead` 插槽騎在圖示**之前**（通常是返回可負擔性），同時留在標題內，好讓標題語意存活。
 
 `subtitle` 是標題下方的 `p`，只在非空時渲染。`dense` 附加 `hk-page-header-dense`——較小的標題與更緊的間距——也是唯一的變體。
 

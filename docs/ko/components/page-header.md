@@ -31,7 +31,7 @@ Rust 형태는 평범한 함수 `PageHeader(PageHeaderProps { … })`입니다. 
 
 ## 제목, 아이콘, 부제, `dense` 변형
 
-제목은 실제 `h1.hk-page-header-title`이며 제목 텍스트를 `span.hk-page-header-title-text`에 담고, 그 주위에 선택적 장식 두 개를 둡니다: `icon`(Vue에서는 컴포넌트, Rust에서는 미리 만든 노드)은 글리프가 안에 들어가는 1.75rem 순수 박스인 `span.hk-page-header-icon`(색조 판은 의도적으로 없음)에 들어가고, `lead` 슬롯은 아이콘 **앞**에 오면서(보통 뒤로 가기 어포던스) 제목 의미가 살아남도록 제목 안에 머뭅니다.
+제목은 실제 `h1.hk-page-header-title`이며 제목 텍스트를 `span.hk-page-header-title-text`에 담고, 그 주위에 선택적 장식 두 개를 둡니다: `icon`(Vue에서는 컴포넌트, Rust에서는 미리 만든 노드)은 글리프가 안에 들어가는 1.75rem 순수 박스인 `span.hk-page-header-icon`(색조 판은 의도적으로 없음 — 글리프의 기본 색이 곧 전체 강조)에 들어가고, `lead` 슬롯은 아이콘 **앞**에 오면서(보통 뒤로 가기 어포던스) 제목 의미가 살아남도록 제목 안에 머뭅니다.
 
 `subtitle`은 제목 아래의 `p`이며 비어 있지 않을 때만 렌더링됩니다. `dense`는 `hk-page-header-dense`를 덧붙여 — 제목이 작아지고 간격이 좁아집니다 — 유일한 변형입니다.
 

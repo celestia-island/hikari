@@ -31,7 +31,7 @@ La forma en Rust es una función simple, `PageHeader(PageHeaderProps { … })`. 
 
 ## Título, icono, subtítulo y la variante `dense`
 
-El encabezado es un `h1.hk-page-header-title` real que lleva el texto del título en `span.hk-page-header-title-text`, con dos decoraciones opcionales alrededor: `icon` (un componente en Vue, un nodo ya construido en Rust) va a parar a `span.hk-page-header-icon`, un azulejo teñido de 1.75rem dentro del que se sienta el glifo, y un slot `lead` viaja **antes** del icono (típicamente un recurso de volver) sin salir del encabezado, para que la semántica de encabezado sobreviva.
+El encabezado es un `h1.hk-page-header-title` real que lleva el texto del título en `span.hk-page-header-title-text`, con dos decoraciones opcionales alrededor: `icon` (un componente en Vue, un nodo ya construido en Rust) va a parar a `span.hk-page-header-icon`, una caja desnuda de 1.75rem (deliberadamente sin placa de tono: el color primario del glifo es todo el acento) dentro del que se sienta el glifo, y un slot `lead` viaja **antes** del icono (típicamente un recurso de volver) sin salir del encabezado, para que la semántica de encabezado sobreviva.
 
 `subtitle` es un `p` bajo el encabezado, renderizado solo cuando no está vacío. `dense` añade `hk-page-header-dense` —un título más pequeño con espaciado más apretado— y es la única variante.
 

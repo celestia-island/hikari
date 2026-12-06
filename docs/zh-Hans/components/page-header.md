@@ -31,7 +31,7 @@ Rust 形态是普通函数 `PageHeader(PageHeaderProps { … })`。`title` 在 V
 
 ## 标题、图标、副标题与 `dense` 变体
 
-标题是一个真正的 `h1.hk-page-header-title`，标题文字放在 `span.hk-page-header-title-text` 里，它周围有两处可选装饰：`icon`（Vue 里是一个组件，Rust 里是一个预构造的节点）落在 `span.hk-page-header-icon` 里，那是一块 1.75rem 的着色方块、字形坐在其中；而 `lead` 插槽排在图标**之前**（通常是一个返回可供性），同时仍然留在标题之内，好让标题语义存活下来。
+标题是一个真正的 `h1.hk-page-header-title`，标题文字放在 `span.hk-page-header-title-text` 里，它周围有两处可选装饰：`icon`（Vue 里是一个组件，Rust 里是一个预构造的节点）落在 `span.hk-page-header-icon` 里，那是一个 1.75rem 的净盒（刻意不垫底色，字形的主题色本身就是全部强调）、字形坐在其中；而 `lead` 插槽排在图标**之前**（通常是一个返回可供性），同时仍然留在标题之内，好让标题语义存活下来。
 
 `subtitle` 是标题下面的一个 `p`，只在非空时渲染。`dense` 追加 `hk-page-header-dense`——标题更小、间距更紧——并且是唯一的变体。
 

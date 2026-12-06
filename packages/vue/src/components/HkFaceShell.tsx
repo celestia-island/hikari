@@ -353,6 +353,14 @@ export const HkFaceShell = defineComponent({
      *  fixed bar outside the shell opt back in by passing an explicit
      *  value (e.g. `"var(--s-footer-height)"`). */
     footerHeight: { type: String, default: undefined },
+    /**
+     * Accessible name for the mobile nav drawer — NOT a visible title.
+     * The drawer renders `headerless` (2026-12-06 user ruling: the
+     * heading row is redundant on a phone, where tapping outside closes
+     * the drawer), so `navTitle` survives only as the panel's
+     * `aria-label` and the modal-stack breadcrumb label; `undefined`
+     * falls back to the i18n default label.
+     */
     navTitle: { type: String, default: undefined },
     /** Extra class for the mobile nav drawer's panel — a scoping hook for
      *  consumer chrome (theme/surface overrides). It is NOT a padding
@@ -782,8 +790,17 @@ export const HkFaceShell = defineComponent({
               modelValue={sidebarOpen.value}
               onUpdate:modelValue={(v: boolean) => (sidebarOpen.value = v)}
               side="left"
-              size="280px"
+              // NO `size` here (2026-12-06 user ruling): the drawer falls
+              // back to HkDrawer's own 320px default, so the front-site
+              // drawers (which pass no size) and this shell drawer share
+              // ONE width source — HkDrawer's default — instead of the
+              // shell pinning a divergent 280px.
               title={props.navTitle ?? t("hikari::adminShell.navTitle", "Navigation")}
+              // The nav drawer has no visible title row (2026-12-06 user
+              // ruling: on a phone the tap-outside closes it, so a heading
+              // band is wasted height). `title` stays as the accessible
+              // name + breadcrumb label — see the navTitle prop doc.
+              headerless
               panelClass={props.drawerPanelClass}
               // NO BODY PADDING. The slot below is a nav PANEL, not prose:
               // every consumer fills it (`width={inDrawer ? "100%" : …}`) and

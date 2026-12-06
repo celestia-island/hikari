@@ -1,5 +1,5 @@
 ---
-title: Modal
+title: Diálogo
 icon: app-window
 component:
   layer: layer2

@@ -194,7 +194,7 @@
 - [Previsualización de imagen](./components/image-preview.md)
 
 ## Diálogos y cajones {icon=panel-top-open}
-- [Modal](./components/modal.md)
+- [Diálogo](./components/modal.md)
 - [Diálogo adaptable](./components/adaptive-dialog.md)
 - [Diálogo de confirmación](./components/confirm-dialog.md)
 - [Cajón](./components/drawer.md)

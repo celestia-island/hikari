@@ -1784,11 +1784,13 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
             //
             // MUT:F2c — unwrapping this host (rendering `{node}` bare) leaves
             // MUT:F2c — the reveal lane unstyled and the class unassertable:
-            // MUT:F2c — `the_reveal_lane_needs_a_value_to_carry` fails.
+            // MUT:F2c — `the_password_variant_renders_the_revealed_field`
+            // fails (its `class="hk-pwd-reveal"` assertion lives in
+            // `input.rs`). `the_reveal_lane_needs_a_value_to_carry` stays
+            // GREEN under this mutation: it asserts the empty-value gate,
+            // never the wrapper.
             if let Some(node) = reveal_content {
-                span { class: "hk-pwd-reveal",
-                    {node}
-                }
+                {node}
             }
             {field_node}
             if let Some(node) = strength_content {

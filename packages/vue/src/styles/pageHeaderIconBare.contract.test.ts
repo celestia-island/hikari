@@ -187,6 +187,8 @@ function animationTokens(value: string): string[] {
     if (quote !== null) {
       // Inside a quoted name the whitespace is PART of the name
       // (`animation: "r5 str"` names the ident `r5 str`) — never split.
+      // comment-gate-ok: the quoted-name behaviour is pinned by the S3
+      // string-name probe, which reddens when the splitter ignores quotes.
       current += ch;
       if (ch === "\\") {
         current += value[i + 1] ?? "";
@@ -311,6 +313,8 @@ describe("the page-header icon renders as a bare glyph", () => {
     // selector that is exactly `.hk-page-header-icon` (every comma branch;
     // a descendant like the dense size rule names the icon in one compound
     // but styles it only in that nesting context, so it does not count).
+    // comment-gate-ok: the M2/M2b deletion mutations redden this assertion,
+    // recorded in the PR round table.
     // Deleting the flat rule outright — even with the dense rule taking
     // over the color — must redden here.
     const direct = rules.filter(([selector]) => {

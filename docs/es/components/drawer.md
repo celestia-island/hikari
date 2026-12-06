@@ -158,7 +158,7 @@ rsx! {
 
 ## Interacción
 
-La tarjeta interactiva guarda `modelValue` en un `ref`: la ✕, la pulsación en la superposición y Escape emiten todos `false`, y el host lo vuelve a escribir. Vue también empuja una entrada de historial `backGuard` al abrir (activa por defecto, condicionada a `closable`) para que el gesto de volver del sistema cierre el cajón en lugar de navegar la página, y restaura el foco al abridor tras la salida. La forma de Rust no tiene ninguna de las dos cosas: su `on_close` es el único canal de descarte y la instantánea nunca lo ejecuta.
+La tarjeta interactiva guarda `modelValue` en un `ref`: la ✕, la pulsación en la superposición y Escape emiten todos `false`, y el host lo vuelve a escribir. Vue también empuja una entrada de historial `backGuard` al abrir (activa por defecto, condicionada a `closable`) para que el gesto de volver del sistema cierre el cajón en lugar de navegar la página, y restaura el foco al abridor tras la salida. La forma de Rust no tiene ninguna de las dos cosas: su `on_close` es el único canal de descarte y la instantánea nunca lo ejecuta. En una pantalla táctil, un cajón izquierdo o derecho también sigue el arrastre horizontal: superar el 35 % del ancho del panel —o un flick rápido— lo cierra; un arrastre más corto vuelve atrás.
 
 ```hikari tsx
 import { HkDrawer } from "@celestia-island/hikari";
@@ -240,6 +240,7 @@ export default () => (
 - En un teléfono el acople inferior es una hoja, no una página a pantalla completa: se queda limitado bajo el sangrado superior para que el cromo de la pila de ventanas de encima siga visible, y su pie mantiene libre el área segura de la barra de inicio.
 - **[D]** El panel de Rust escribe `aria-label` *incondicionalmente* (`aria-label=""` cuando el cajón no tiene título), porque los atributos rsx no pueden omitirse condicionalmente. No se puede llegar al atributo desde el host para añadir uno; etiquete desde dentro un cajón que solo tenga slot de cabecera. La tecnología de asistencia ignora una etiqueta vacía, así que el resultado práctico es un diálogo sin nombre en lugar de uno mal etiquetado.
 - El panel de Rust no incluye trampa de Tab ni restauración de foco, y Escape solo llega a él mientras el foco está dentro del panel: una página solo de Rust debe mover el foco al cajón después de abrirlo (el panel es enfocable mediante `tabindex="-1"`).
+- En una pantalla táctil, un panel izquierdo o derecho también es una superficie de cierre por arrastre (el 35 % del ancho, o un flick rápido). Como el overlay, solo responde al puntero: la vía de teclado para cerrar sigue siendo Escape, y el gesto depende de `closable`.
 
 ## Componentes relacionados
 

@@ -158,7 +158,7 @@ rsx! {
 
 ## Interaction
 
-La carte interactive garde `modelValue` dans une `ref` : le ✕, la pression sur la surcouche et Échap émettent tous `false`, et l'hôte le réécrit. Vue pousse aussi une entrée d'historique `backGuard` à l'ouverture (active par défaut, conditionnée par `closable`) pour que le geste retour du système ferme le tiroir au lieu de naviguer dans la page, et restaure le focus sur l'ouvreur après la sortie. La forme Rust n'a ni l'un ni l'autre — son `on_close` est le canal unique de fermeture et la capture ne l'exécute jamais.
+La carte interactive garde `modelValue` dans une `ref` : le ✕, la pression sur la surcouche et Échap émettent tous `false`, et l'hôte le réécrit. Vue pousse aussi une entrée d'historique `backGuard` à l'ouverture (active par défaut, conditionnée par `closable`) pour que le geste retour du système ferme le tiroir au lieu de naviguer dans la page, et restaure le focus sur l'ouvreur après la sortie. La forme Rust n'a ni l'un ni l'autre — son `on_close` est le canal unique de fermeture et la capture ne l'exécute jamais. Sur écran tactile, un tiroir gauche ou droit suit aussi le glissement horizontal : dépasser 35 % de la largeur du panneau — ou un flick rapide — le ferme ; un glissement plus court revient en arrière.
 
 ```hikari tsx
 import { HkDrawer } from "@celestia-island/hikari";
@@ -240,6 +240,7 @@ export default () => (
 - Sur téléphone, l'amarrage bas est une feuille, pas une page plein écran : il reste plafonné sous le retrait haut pour que l'habillage de pile de fenêtres au-dessus reste visible, et son pied garde la zone de sécurité de la barre d'accueil dégagée.
 - **[D]** Le panneau Rust écrit `aria-label` *sans condition* — `aria-label=""` quand le tiroir n'a pas de titre — parce qu'rsx ne peut pas omettre conditionnellement un attribut. Vous ne pouvez pas atteindre l'attribut depuis l'hôte pour en ajouter un ; nommez un tiroir à slot d'en-tête seul depuis l'intérieur de son contenu. Les technologies d'assistance ignorent un libellé vide, si bien que le résultat pratique est un dialogue sans nom plutôt qu'un dialogue mal nommé.
 - Le panneau Rust ne livre ni piège de tabulation ni restauration du focus, et Échap ne l'atteint que tant que le focus est dans le panneau — une page purement Rust doit déplacer le focus dans le tiroir après l'avoir ouvert (le panneau est focalisable par `tabindex="-1"`).
+- Sur écran tactile, un panneau gauche ou droit est aussi une surface de fermeture par glissement (35 % de la largeur, ou un flick rapide). Comme l'overlay, elle ne répond qu'au pointeur : le chemin clavier pour fermer reste Escape, et le geste est soumis à `closable`.
 
 ## Composants associés
 

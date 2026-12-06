@@ -8,13 +8,12 @@ import { describe, expect, it } from "vitest";
  * The page-header icon is a BARE glyph — no tinted plate.
  *
  * User direction 2026-12-06: every admin page's title icon used to sit on a
- * 10% primary wash (`.hk-page-header-icon { background: … }`), read as an
- * extra translucent mask the design never wanted, and "fixes" kept missing
- * the ONE selector that painted it. comment-gate-ok: the rule-survival history is git-log -S verifiable and recorded in the PR body
- * the component landed. This guard pins the compiled sheet: no rule in the
- * icon's sheet may declare a `background` on the icon box, so the plate
- * cannot quietly return — in the flat rule, under `.hk-page-header-dense`,
- * or behind a media query.
+ * 10% primary wash (`.hk-page-header-icon { background: … }`). That single
+ * selector survived every earlier sweep — `git log -S` shows one
+ * introduction and one deletion — so this guard pins the COMPILED sheet: no
+ * rule in the icon's sheet may declare a `background` on the icon box, so
+ * the plate cannot quietly return — in the flat rule, under
+ * `.hk-page-header-dense`, or behind a media query.
  *
  * Compiled (not source-scanned) on purpose: sass flattens nesting, so a
  * background declared under a parent selector or inside `@media` becomes a

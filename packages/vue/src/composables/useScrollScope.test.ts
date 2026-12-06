@@ -175,23 +175,23 @@ describe("arbitrateWheel — the pure decision table", () => {
     expect(arbitrateWheel(registry, nearlyTop, wheelOver(panel, { deltaY: -100 }))).toEqual(redirect(panel));
   });
 
-  it("leaves a non-scrollable primary to the panel (scrollability measured on the SAME ε ruler)", () => {
+  it("the exhaustion criterion covers an UNSCROLLABLE primary (former step 5 was its subset)", () => {
     const { registry, panel } = table();
-    // Fits outright: no range at all.
+    // Zero range: remaining = 0 ≤ ε → native. (R2-c: the former separate
+    // "not scrollable" criterion is deleted — M13-proven zero behavior
+    // difference, since exhaustion already covers it.)
     const fits = fakeEl({ scrollTop: 0, scrollHeight: 500, clientHeight: 500 });
     expect(arbitrateWheel(registry, fits, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
-    // R2 unification: 0.5px of total range is the ε boundary — not
-    // scrollable (the old +1 test would have called 1px not-scrollable and
-    // 0.6px scrollable, on a different ruler than the exhaustion test).
+    // 0.5px of total range is the ε boundary — exhausted → native.
     const halfRange = fakeEl({ scrollTop: 0, scrollHeight: 500.5, clientHeight: 500 });
     expect(arbitrateWheel(registry, halfRange, wheelOver(panel, { deltaY: 100 }))).toEqual(NATIVE);
   });
 
-  it("1px of total range IS scrollable (the old +1 test wrongly refused it)", () => {
+  it("1px of remaining range still redirects (the retired +1 ruler wrongly refused it)", () => {
     const { registry, panel } = table();
     const oneRange = fakeEl({ scrollTop: 0, scrollHeight: 501, clientHeight: 500 });
     expect(arbitrateWheel(registry, oneRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
-    // And 0.6px — above ε, below the old +1 window — scrolls too.
+    // And 0.6px — above ε, below the old +1 window — travels too.
     const crumbsRange = fakeEl({ scrollTop: 0, scrollHeight: 500.6, clientHeight: 500 });
     expect(arbitrateWheel(registry, crumbsRange, wheelOver(panel, { deltaY: 100 }))).toEqual(redirect(panel));
   });
@@ -451,6 +451,47 @@ describe("HkScrollContainer scopeRole forwarding", () => {
     // …and a gesture over the overlay viewport never drives the primary.
     const onWheel = fakeWheel({ path: [viewport], deltaY: 100 });
     expect(arbitrateWheel(captured.scope!.registry, captured.scope!.primary.value, onWheel)).toEqual({ action: "native" });
+  });
+
+  it("passing a scope value through the ARIA scrollRole warns in dev AND silently does not register (the documented trap)", () => {
+    // R2-c: `scrollRole="primary"` is a one-character misfire of
+    // `scopeRole="primary"` — the ARIA prop accepts the string, the ARIA
+    // role becomes invalid, and the viewport never becomes the redirect
+    // target. The dev guard warns; the degradation itself is pinned here
+    // as the documented behaviour a host would observe.
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { captured, container } = mountHarness(
+      (cap) => {
+        cap.scope = provideScrollScope({ id: "aria-trap" });
+      },
+      () => h(HkScrollContainer, { scrollRole: "primary" }),
+    );
+    try {
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("scrollRole is the ARIA attribute; did you mean scopeRole?"),
+      );
+      // The silent degradation, pinned: never the redirect target…
+      expect(captured.scope!.debugState().primary).toBeNull();
+      // …and registered only as a never-arbitrated overlay.
+      expect(captured.scope!.debugState().counts).toEqual({ primary: 0, panel: 0, overlay: 1 });
+      expect(container.querySelector(".hk-scroll-container-viewport")!.getAttribute("role")).toBe("primary");
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("a genuine ARIA role through scrollRole does not warn", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = mountHarness(
+      () => {},
+      () => h(HkScrollContainer, { scrollRole: "region" }),
+    );
+    try {
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(container.querySelector(".hk-scroll-container-viewport")!.getAttribute("role")).toBe("region");
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
 

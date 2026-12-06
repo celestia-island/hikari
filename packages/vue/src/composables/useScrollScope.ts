@@ -39,12 +39,14 @@
 //   3. no registered element in composedPath → native
 //   4. deepest hit's role ≠ "panel"      → native (primary/overlay are
 //      already the pointer's best intent)
-//   5. primary missing or not vertically
-//      scrollable (scrollHeight ≤ clientHeight + 1) → native
-//   6. primary EXHAUSTED in the gesture's
-//      direction (remaining range ≤ 0.5px) → native (the fallback ruling:
-//      an exhausted primary hands the scroll back to the panel)
-//   7. otherwise                          → REDIRECT — the shell drives the
+//   5. primary missing, or EXHAUSTED toward the gesture's direction
+//      (remaining range ≤ 0.5px) → native (the fallback ruling: an
+//      exhausted primary hands the scroll back to the panel). An
+//      UNSCROLLABLE primary is covered by this same criterion — its
+//      remaining range is 0 ≤ ε — so the former separate "not scrollable"
+//      step was a strict subset and is gone (M13-proven: deleting it
+//      changed no verdict).
+//   6. otherwise                          → REDIRECT — the shell drives the
 //      primary by the gesture's pixel distance CLAMPED to the primary's
 //      remaining range, and feeds the residual (what the primary could not
 //      absorb) straight into the same panel within the SAME event — itself
@@ -140,15 +142,6 @@ export function wheelDeltaPixels(
   return { x: event.deltaX * factor, y: event.deltaY * factor };
 }
 
-/** Whether `el` still has vertical scroll range: content beyond the box by
- *  more than the sub-pixel slack. The SAME constant as the exhaustion test
- *  (R2 unification) — "scrollable" and "not yet exhausted" are one
- *  question measured with one ruler, not two thresholds a fix could
- *  desync. */
-function verticallyScrollable(el: HTMLElement): boolean {
-  return el.scrollHeight - el.clientHeight > EXHAUSTED_EPSILON_PX;
-}
-
 /** Sub-pixel slack for measuring "no range left": a fraction of a pixel
  *  cannot render as scroll travel, so reading it as range would spend the
  *  gesture on an invisible move. The R1 fix retired the old ±1px window,
@@ -164,10 +157,9 @@ function remainingScrollRange(el: HTMLElement, directionDown: boolean): number {
   return Math.max(directionDown ? max - el.scrollTop : el.scrollTop, 0);
 }
 
-/** Whether `el` is EXHAUSTED toward the gesture's direction: the range
- *  still available is at most the sub-pixel slack. Not "close to the
- *  edge" — genuinely nothing (that the renderer could show) left to
- *  travel, which is what hands the gesture to the panel. */
+/** Whether `el` is EXHAUSTED toward the gesture's direction: at most ε
+ *  (0.5px) of sub-pixel travel remains — unrenderable as a scroll, which
+ *  is what hands the gesture to the panel. */
 function exhaustedToward(el: HTMLElement, directionDown: boolean): boolean {
   return remainingScrollRange(el, directionDown) <= EXHAUSTED_EPSILON_PX;
 }
@@ -212,14 +204,14 @@ export function arbitrateWheel(
   // 4. Only panels arbitrate — a pointer over the primary or over an
   //    overlay is already pointing at its most specific scroller.
   if (role !== "panel") return { action: "native" };
-  // 5. No primary, or a primary with nothing to scroll: the panel keeps
-  //    the gesture (its own native scrolling is the only scroll there is).
-  if (!primary || !verticallyScrollable(primary)) return { action: "native" };
-  // 6. The fallback ruling: an EXHAUSTED primary (range ≤ the sub-pixel
-  //    slack) hands the event BACK to the panel, so the reader finishes a
-  //    nav list instead of bouncing between two half-scrolled views.
-  if (exhaustedToward(primary, event.deltaY > 0)) return { action: "native" };
-  // 7. The redirect: carry the deepest hit so the shell can clamp the
+  // 5. The fallback ruling: no primary, or an EXHAUSTED one (remaining
+  //    range ≤ the sub-pixel slack — zero range, i.e. an unscrollable
+  //    primary, lands here too; the former separate "not scrollable" step
+  //    was a strict subset, M13-proven redundant) hands the event BACK to
+  //    the panel, so the reader finishes a nav list instead of bouncing
+  //    between two half-scrolled views.
+  if (!primary || exhaustedToward(primary, event.deltaY > 0)) return { action: "native" };
+  // 6. The redirect: carry the deepest hit so the shell can clamp the
   //    primary's share to its remaining range and feed the residual back
   //    into this panel within the same event.
   return { action: "redirect", panel: deepest };

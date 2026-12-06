@@ -22,6 +22,11 @@ import {
 // it compares against are the generator's exact output.
 import {
   DEV_SHA_PLACEHOLDER,
+  // IDENTITY_MODULES is only the DEFINITION table (frozen module paths) —
+  // importing it guards nothing by itself. The actual guard is the
+  // recorded-edge assertions in the "import identity" test below (the
+  // `expect(recorded, …)` block, test.ts:278-287), which pin the edges
+  // the build actually resolved against this table.
   IDENTITY_MODULES,
 } from "../../scripts/build-error-landing.mjs";
 

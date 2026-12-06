@@ -41,15 +41,12 @@
 //!
 //! ONE PRESS IDENTITY IS NOT ENOUGH. A surface that folds a press into a
 //! single registry slot must key that slot by `PointerEvent::pointer_id`
-//! **plus** `button`, never by `pointer_id` alone — comment-gate-ok: prose restating
-//! the in-place + tuple-key assertions; their test bodies carry the MUT anchors.
+//! **plus** `button`, never by `pointer_id` alone — comment-gate-ok: prose restating the in-place + tuple-key assertions, whose MUT anchors sit in the two node-canvas test bodies below.
 //! `pointer_id` identifies the
 //! CONTACT, not the button: every button of one mouse reports the same id, so
 //! a `pointer_id`-only match is strictly weaker than matching `button` and two
 //! concurrent contacts (a touch pinch) collapse into one entry — the second
-//! finger overwrites the first, and the pinch machine never sees a second
-//! pointer — comment-gate-ok: prose restating the two-contacts assertions;
-//! the snapshot-freeze guard is two-layer pinned in the test body.
+//! finger overwrites the first, and the pinch machine never sees a second pointer — comment-gate-ok: prose restating the two-contacts assertions, whose snapshot-freeze guard is two-layer pinned in the test body.
 //! The binding pins in `scene/node_canvas.rs` and `scene/board_3d.rs`
 //! cover the id half; the `button` half rides the same tuple.
 //!

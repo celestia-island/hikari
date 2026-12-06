@@ -100,15 +100,16 @@ function isIconRule(selector: string): boolean {
 describe("the page-header icon renders as a bare glyph", () => {
   it("no compiled rule paints a background on the icon box", () => {
     const rules = styleRules(compileIconSheet()).filter(([selector]) => isIconRule(selector));
-    // Anti-vacuity: the sheet must still address the icon box DIRECTLY (a
-    // rule whose subject IS the icon class — the dense size rule alone
-    // does not satisfy this; deleting the flat rule outright must redden).
-    const direct = rules.filter(([selector]) =>
-      selector
-        .toLowerCase()
-        .split(/[\s>+~,]+/)
-        .some((compound) => compound === ".hk-page-header-icon"),
-    );
+    // Anti-vacuity: the sheet must still carry the icon's OWN rule — a
+    // selector that is exactly `.hk-page-header-icon` (every comma branch;
+    // a descendant like the dense size rule names the icon in one compound
+    // but styles it only in that nesting context, so it does not count).
+    // Deleting the flat rule outright — even with the dense rule taking
+    // over the color — must redden here.
+    const direct = rules.filter(([selector]) => {
+      const branches = selector.split(",").map((s) => s.trim().toLowerCase());
+      return branches.length > 0 && branches.every((b) => b === ".hk-page-header-icon");
+    });
     expect(direct.length).toBeGreaterThan(0);
     // Longhands included: background, background-color and background-image
     // all paint a plate; a future re-tint through any of them must redden.

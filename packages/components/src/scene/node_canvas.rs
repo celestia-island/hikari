@@ -86,25 +86,27 @@
 //     WASI host cannot. The vector payload is already in the DOM as injected
 //     markup, and [`NodeCanvasProps::print_mode`] + `print_paper` still pin the
 //     paper box through [`node_canvas_paper_size`].
-//   * MOUSE-FAMILY BINDINGS + THE GESTURE REGISTRY. Vue keeps `panning` /
+//   * POINTER-FAMILY BINDINGS + THE GESTURE REGISTRY. Vue keeps `panning` /
 //     `activePointers` / `pinchSnapshot` / `movedByHand` in closures and
-//     listens on `window` for the release. The surface binds `mousedown` /
-//     `mousemove` / `mouseup` — the pointer family is typed on this wire
-//     since tairitsu 0.5.24 (ledger L88's never-fires window is closed), so
-//     the mouse-only choice is a convention, not a platform necessity, and
-//     the same machine lives in a module-level `thread_local` registry
-//     keyed by [`NodeCanvasProps::instance_key`] —
+//     listens on `window` for the release. The surface binds `pointerdown` /
+//     `pointermove` / `pointerup` — bound to the pointer family (tairitsu-web
+//     ≥ 0.6.0 typed `PointerEvent`), so a mouse, a pen and a touch pointer all
+//     drive it — and the same machine lives in a module-level `thread_local`
+//     registry keyed by [`NodeCanvasProps::instance_key`] —
 //     [`node_canvas_begin_pointer`], [`node_canvas_move_pointer`],
 //     [`node_canvas_end_pointer`], [`node_canvas_blur`],
 //     [`node_canvas_reset_gesture`] — with Vue's `PAN_SLOP` still gating the
-//     first move. Declared consequences: a touch screen produces no
-//     `mousemove` sequence, so TOUCH panning is unavailable; the mouse has
-//     no implicit capture, so a pan that leaves the surface stops tracking
-//     until the pointer returns — the root-level `mouseup` still ends a
-//     release inside the surface, and a release OUTSIDE it is the host's to
-//     report ([`node_canvas_blur`] is the escape hatch Vue already has).
-//     The mouse reads as ONE pointer id, so the TWO-POINTER PINCH is
-//     unreachable from the component's own bindings: the pure pinch machine
+//     first move. No pointer-capture method exists in 0.6.x, so a drag that
+//     leaves the element recovers on `buttons == 0`; the root-level
+//     `pointerup` still ends a release inside the surface, and a release
+//     OUTSIDE it is the host's to report ([`node_canvas_blur`] is the escape
+//     hatch Vue already has). The registry keys its pointers by
+//     `pointer_id`, so two concurrent touches stay two pointers even though
+//     the mirror arms a pinch from the registry's pair instead of Vue's
+//     closure.
+//     TWO-POINTER PINCH is reachable for a touch pointer (each contact is its
+//     own `pointer_id` in the registry) but NOT for the mouse: it is a single
+//     pointer, so at most one id is ever armed and the pure pinch machine
 //     stays exported for a host that tracks real pointer ids of its own.
 //   * THE WHEEL STEPS NOTHING. The wheel is typed on this wire since
 //     tairitsu 0.5.24 — real `deltaY` reaches the handler (the binding is
@@ -151,7 +153,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use tairitsu_vdom::WheelEvent;
+use tairitsu_vdom::{PointerEvent, WheelEvent};
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -1256,13 +1258,6 @@ impl MinimapPlacement {
 
 // ── the gesture machine (the component's only state) ─────────────────────
 
-/// The pointer id the mouse family reads as: a mouse event carries no
-/// pointer identity and one page has one mouse, so a constant keeps the
-/// press/release bookkeeping consistent — and is also why the two-pointer
-/// pinch is unreachable from the component's own bindings (L88, header
-/// delta).
-const NODE_CANVAS_MOUSE_POINTER_ID: i32 = 0;
-
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct NodeCanvasPan {
     pointer_id: i32,
@@ -1969,9 +1964,10 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
         let key = instance_key.clone();
         let pannable = props.pannable;
         let pinchable = props.pinchable;
-        move |event: MouseEvent| {
-            // Only the primary (left) button pans; a pinch needs no button gate
-            // beyond the pointer count.
+        move |event: PointerEvent| {
+            // Only the primary (left) button pans; a touch contact reports
+            // `button == 0` on its press, exactly as the mouse does, and a
+            // pinch needs no button gate beyond the pointer count.
             if !pannable || event.button != 0 {
                 return;
             }
@@ -1981,7 +1977,7 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
             node_canvas_reset_gesture(&key);
             node_canvas_begin_pointer(
                 &key,
-                NODE_CANVAS_MOUSE_POINTER_ID,
+                event.pointer_id,
                 f64::from(event.client_x),
                 f64::from(event.client_y),
                 camera.k,
@@ -1995,17 +1991,17 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
         let on_camera_change = on_camera_change.clone();
         let origin = props.origin;
         let pointer_scale = props.pointer_scale;
-        move |event: MouseEvent| {
-            // No implicit capture (L88): a press released outside the surface
-            // never delivered its mouseup — an armed pan must not drift the
-            // camera on a bare hover.
+        move |event: PointerEvent| {
+            // No implicit capture (no `setPointerCapture` in 0.6.x): a press
+            // released outside the surface never delivered its pointerup — an
+            // armed pan must not drift the camera on a bare hover.
             if event.buttons == 0 {
                 node_canvas_blur(&key);
                 return;
             }
             let x = f64::from(event.client_x);
             let y = f64::from(event.client_y);
-            match node_canvas_move_pointer(&key, NODE_CANVAS_MOUSE_POINTER_ID, x, y) {
+            match node_canvas_move_pointer(&key, event.pointer_id, x, y) {
                 NodeCanvasPointerMove::Idle => {}
                 NodeCanvasPointerMove::Pan { dx, dy } => {
                     let next = NodeCanvasCamera {
@@ -2040,8 +2036,8 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
     };
     let pointer_up = {
         let key = instance_key.clone();
-        move |_event: MouseEvent| {
-            node_canvas_end_pointer(&key, NODE_CANVAS_MOUSE_POINTER_ID);
+        move |event: PointerEvent| {
+            node_canvas_end_pointer(&key, event.pointer_id);
         }
     };
 
@@ -2066,9 +2062,9 @@ pub fn NodeCanvas(props: NodeCanvasProps) -> Element {
     if !print_mode {
         root = root
             .on_wheel(wheel)
-            .on_mousedown(pointer_down)
-            .on_mousemove(pointer_move)
-            .on_mouseup(pointer_up);
+            .on_pointerdown(pointer_down)
+            .on_pointermove(pointer_move)
+            .on_pointerup(pointer_up);
     }
 
     // The Canvas2D painter layer: a SLOT here — the host acquires the context

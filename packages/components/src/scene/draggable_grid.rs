@@ -56,25 +56,29 @@
 //     produce — the dimmed source cell, the `before` / `after` insertion
 //     markers, the phantom append row — from props instead.
 //   * The press is PUBLISHED, not claimed: `on_drag_start` fires from the
-//     cell's `mousedown` (Vue: pointerdown, with `e.button !== 0` filtered, and
-//     the mirror keeps that filter) and nothing calls `preventDefault`. Vue's
-//     `target.closest("button, a, input, textarea, select, [contenteditable]")`
-//     guard needs DOM introspection, so a press on interactive cell content
-//     reaches the host as well: a host that must keep those clicks simply does
-//     not publish `dragging_key`.
-//   * MOUSE events. The pointer family is typed on this wire since
-//     tairitsu 0.5.24 (the old never-fires window — ledger L88 — is closed),
-//     so the mouse-only surface is a convention, not a platform necessity.
-//     Touch/pen presses are the host's to observe either way.
-//   * `on_drag_over` is the cell's `mouseenter` — the browser's own hit test —
-//     instead of a window pointermove plus rect midpoints. The hit test itself
+//     cell's `pointerdown` (Vue: pointerdown, with `e.button !== 0` filtered,
+//     and the mirror keeps that filter) and nothing calls `preventDefault`.
+//     Vue's `target.closest("button, a, input, textarea, select,
+//     [contenteditable]")` guard needs DOM introspection, so a press on
+//     interactive cell content reaches the host as well: a host that must keep
+//     those clicks simply does not publish `dragging_key`.
+//   * POINTER events. The press and the release ride the pointer family (the
+//     typed `PointerEvent` tairitsu-web ≥ 0.6.0 dispatches), so a mouse, a pen
+//     and a touch pointer all drive the gesture; `on_drag_over` stays on
+//     `mouseenter` because it is a HOVER read — the browser's own hit test —
+//     not part of the press/release chain. No pointer-capture method exists in
+//     0.6.x, so a drag that leaves the element recovers on `buttons == 0`.
+//   * `on_drag_over` is the cell's `mouseenter` — the browser's own hit test,
+//     and a hover read rather than a gesture step, which is why this one stays
+//     on the mouse family — instead of a window pointermove plus rect
+//     midpoints. The hit test itself
 //     stays available as pure arithmetic ([`draggable_grid_row_for`],
 //     [`draggable_grid_col_for`]) together with the append-slot and full-row
 //     redirect rules ([`draggable_grid_full_row_redirect`]), so a host that
 //     measures its own rows can feed real geometry through the same math (and
 //     reach the slots a `mouseenter` cannot express: `col == cells.len()`, the
 //     phantom row).
-//   * The release is observed on the ROOT (`mouseup`) where Vue listens on
+//   * The release is observed on the ROOT (`pointerup`) where Vue listens on
 //     `window`; a release outside the grid therefore ends the HOST's drag, not
 //     this component's. The payload is Vue's `reorder(from, to)` — emitted only
 //     when the placeholder moved off the source cell AND lands inside the slot
@@ -96,6 +100,8 @@
 //   * No i18n: the Vue component renders no user-facing string (the grip is a
 //     drawing; the only accessible names in this family are host-owned), so
 //     this file adds ZERO `hikari_i18n::t` keys.
+
+use tairitsu_vdom::PointerEvent;
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -570,9 +576,11 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
             // The handle is a CHILD of the cell in Vue, and its own pointerdown
             // only stops propagation before calling the same entry point — so
             // one binding on the cell is what the browser actually observes.
+            // The press rides the pointer family (tairitsu-web ≥ 0.6.0 typed
+            // `PointerEvent`).
             let press_handler = props.on_drag_start.clone();
             let press_key = item.key.clone();
-            cell = cell.on_mousedown(move |event: MouseEvent| {
+            cell = cell.on_pointerdown(move |event: PointerEvent| {
                 let _ = grid_press(
                     DraggableGridAddress::new(row, col),
                     &press_key,
@@ -583,6 +591,8 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
             });
 
             let over_handler = props.on_drag_over.clone();
+            // A HOVER read (the browser's own hit test), not a gesture step:
+            // it stays on the mouse family.
             if active && !locked && !source {
                 cell = cell.on_mouseenter(move |_event: MouseEvent| {
                     let _ = grid_over(
@@ -631,11 +641,11 @@ pub fn DraggableGrid(props: DraggableGridProps) -> Element {
         .attr("data-dragging", empty_marker_attr(active))
         .children(row_nodes);
 
-    // Vue binds its release on `window`; a root-level `mouseup` sees every
+    // Vue binds its release on `window`; a root-level `pointerup` sees every
     // release inside the surface (see the header delta for the rest).
     let release_drop = props.on_drop.clone();
     let release_end = props.on_drag_end.clone();
-    root = root.on_mouseup(move |_event: MouseEvent| {
+    root = root.on_pointerup(move |_event: PointerEvent| {
         let _ = grid_release(
             drop_payload.clone(),
             end_payload.clone(),

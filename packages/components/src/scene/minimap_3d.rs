@@ -95,19 +95,20 @@
 //              `on_cancel_flight(())` (fired once per press).
 //
 // Deltas vs Vue (documented, one per deviation):
-//   * [D] MOUSE-FAMILY BINDINGS. The card, the zoom bar and the pop bind
-//     `mousedown` / `mousemove` / `mouseup`; the abort listens on the generic
-//     `pointercancel` channel (typed payload since tairitsu 0.5.24; the
-//     handler reads none of it). Wire update: the pointer family is typed
-//     now, so the mouse-only surface is a convention, not a platform
-//     necessity (ledger L88's never-fires window is closed). Declared
-//     consequences unchanged: a touch screen produces no `mousemove`
-//     sequence, so TOUCH orbiting is unavailable; the mouse has no implicit
-//     capture, so a
-//     drag that leaves the card stops emitting until the pointer returns
-//     (the card IS the root — its `mouseup` is the root-level fallback), and
-//     a press released OUTSIDE the card is caught by the `buttons == 0`
-//     guard on the next move/leave instead of orbiting on a bare hover.
+//   * [D] POINTER-FAMILY BINDINGS. The card binds `pointerdown` /
+//     `pointermove` / `pointerup` — bound to the pointer family (tairitsu-web
+//     ≥ 0.6.0 typed `PointerEvent`), so a mouse, a pen and a touch pointer all
+//     drive orbit / steer / roll — and the abort listens on the generic
+//     `pointercancel` channel (typed payload; the handler reads none of it).
+//     No pointer-capture method exists in 0.6.x, so a drag that leaves the
+//     card stops emitting until the pointer returns (the card IS the root —
+//     its `pointerup` is the root-level fallback), and a press released
+//     OUTSIDE the card is caught by the `buttons == 0` guard on the next
+//     move/leave instead of orbiting on a bare hover. The zoom-bar / pop
+//     chrome marks ride the SAME `pointerdown` family: the mark only tells the
+//     card's own press "this came from the chrome", so it has to arrive on the
+//     channel the card's drag chain listens to. `mouseleave` stays on the
+//     mouse family — it is a hover read, not a gesture step.
 //   * [D] WHEEL STEPS NOTHING. The wheel is typed on this wire since
 //     tairitsu 0.5.24 — real `deltaY` reaches the handler (the binding is
 //     `on_wheel`, corrected alongside #1042) — so Vue's sign-test rung COULD
@@ -150,7 +151,7 @@
 //     throttle ([`minimap_3d_refit_due`], Vue's `REFIT_MS = 300`).
 //   * [D] `theta` / `phi` ARE CONTROLLED and the drag still accumulates: the
 //     drag registry carries the running angles (seeded from the props on
-//     `mousedown`), so a host that does not echo every `on_orbit` back still
+//     `pointerdown`), so a host that does not echo every `on_orbit` back still
 //     gets Vue's continuous orbit; when the host DOES echo them back, each new
 //     press re-seeds from the props. Vue owns both angles in plain `let`s.
 //   * [D] `collapsed` is CONTROLLED (Vue: a local ref seeded by
@@ -162,16 +163,17 @@
 //     Escape / outside-click belong to the host through
 //     `on_slider_open_change` — the same degradation the 2D mirror and
 //     `feedback/persistent_toast.rs` document.
-//   * [D] NO POINTER CAPTURE (also true in Vue's absence under the mouse
-//     family), so a drag that leaves the card stops until the pointer
-//     returns; `up` on the card and the `buttons == 0` guard still end it.
+//   * [D] NO POINTER CAPTURE (`setPointerCapture` does not exist in
+//     tairitsu-vdom 0.6.x), so a drag that leaves the card stops until the
+//     pointer returns; `pointerup` on the card and the `buttons == 0` guard
+//     still end it.
 //   * [D] the MAP reset button reports THREE facts of Vue's `resetView`
 //     (`seeded = false`, `zoomPercent = 100`, `sliderOpen = false`) as
 //     `on_reset` + `on_zoom_to(100)` + `on_slider_open_change(false)`.
 //   * [D] the zoom chrome never arms an orbit: Vue tests
 //     `target.closest(".hk-mm-zoom-bar") || target.closest(".hk-mm-zoom-pop")`.
 //     The bar and the pop mark the gesture in `scene::minimap`'s registry from
-//     their own `mousedown` (which runs first) and the card consumes the
+//     their own `pointerdown` (which runs first) and the card consumes the
 //     mark — the shared card chrome's single mechanism, not a second one.
 //   * [D] `aria-label`s / `title`s read `components.hk.minimap3d.*` through
 //     `hikari_i18n::t` (Vue hard-codes `zoomToolbar.*` + `board3d.resetView`
@@ -289,7 +291,7 @@
 use std::cell::Cell;
 
 use hikari_i18n::t;
-use tairitsu_vdom::WheelEvent;
+use tairitsu_vdom::{PointerEvent, WheelEvent};
 
 use crate::basic::slider::{Slider, SliderSize};
 use crate::prelude::*;
@@ -1671,9 +1673,9 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         let fov = minimap_3d_fov_value(&props.camera);
         let fov_shown = minimap_3d_fov_readout(&props.camera);
         let fov_arc_markup = minimap_3d_fov_arc_markup(&props.camera, steerable);
-        let fov_mouse_down = {
+        let fov_pointer_down = {
             let on_fov = props.on_fov.clone();
-            move |event: MouseEvent| {
+            move |event: PointerEvent| {
                 // The descendant marks the press before the card sees it, the
                 // same single chrome-arbitration path as the zoom bar.
                 minimap_mark_chrome_press();
@@ -1728,7 +1730,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
                     "aria-valuetext": format!("{fov_shown}°"),
                     "aria-disabled": if steerable { None } else { Some("true") },
                     "data-dragging": minimap_3d_marker_attr(fov_dragging),
-                    onmousedown: fov_mouse_down,
+                    onpointerdown: fov_pointer_down,
                     onkeydown: fov_key_down,
                     span {
                         style: "display:contents",
@@ -1937,8 +1939,8 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
     let bar_node = rsx! {
         div {
             class: "hk-mm-zoom-bar",
-            // Mouse family (L88) — same batch as the card's drag chain.
-            onmousedown: move |_event: MouseEvent| minimap_mark_chrome_press(),
+            // The mark is set before the card's own press handler runs.
+            onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
             {VNode::Fragment(bar_nodes)}
         }
     };
@@ -2002,8 +2004,8 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         rsx! {
             div {
                 class: "hk-mm-zoom-pop",
-                // Same chrome mark as the bar, on the mouse channel (L88).
-                onmousedown: move |_event: MouseEvent| minimap_mark_chrome_press(),
+                // Same chrome mark as the bar, on the same pointer channel.
+                onpointerdown: move |_event: PointerEvent| minimap_mark_chrome_press(),
                 {slider_node}
                 div {
                     class: "hk-mm-zoom-pop-scale",
@@ -2024,7 +2026,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         let on_steer = props.on_steer.clone();
         let on_roll = props.on_roll.clone();
         let on_cancel_flight = props.on_cancel_flight.clone();
-        move |event: MouseEvent| {
+        move |event: PointerEvent| {
             // A press in the zoom chrome leaves everything alone (Vue's
             // `closest(".hk-mm-zoom-bar")` guard, shared with the 2D card).
             if minimap_take_chrome_press() {
@@ -2107,10 +2109,10 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         let on_steer = props.on_steer.clone();
         let on_roll = props.on_roll.clone();
         let on_fov = props.on_fov.clone();
-        move |event: MouseEvent| {
-            // No implicit capture (L88): a press released outside the card never
-            // delivered its mouseup — an armed drag must not orbit on a bare
-            // hover.
+        move |event: PointerEvent| {
+            // No implicit capture (no `setPointerCapture` in 0.6.x): a press
+            // released outside the card never delivered its pointerup — an
+            // armed drag must not orbit on a bare hover.
             if event.buttons == 0 {
                 minimap_3d_drag_end();
                 minimap_3d_gizmo_drag_end();
@@ -2201,7 +2203,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
     };
     let pointer_up = {
         let on_axis_view = props.on_axis_view.clone();
-        move |event: MouseEvent| {
+        move |event: PointerEvent| {
             if !is_gizmo {
                 minimap_3d_drag_end();
                 return;
@@ -2248,11 +2250,12 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         }
     };
 
-    // The card IS the drag surface and the release root (mouse family, L88 —
-    // see the header's mouse delta): mousedown arms, mousemove orbits,
-    // mouseup ends, the `pointercancel` channel aborts (typed payload since
-    // tairitsu 0.5.24 — the handler reads none of it), and a mouseleave with
-    // the button already up catches the outside release.
+    // The card IS the drag surface and the release root (the pointer family —
+    // see the header's pointer delta): pointerdown arms, pointermove orbits,
+    // pointerup ends, the `pointercancel` channel aborts (typed payload, the
+    // handler reads none of it), and a mouseleave with the button already up
+    // catches the outside release (a hover read, so it stays on the mouse
+    // family).
     let dragging = if is_gizmo {
         minimap_3d_gizmo_is_dragging()
     } else {
@@ -2262,9 +2265,9 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         .class(minimap_3d_root_classes(false))
         .attr("data-minimap-mode", mode.token())
         .attr("data-dragging", minimap_3d_marker_attr(dragging))
-        .on_mousedown(pointer_down)
-        .on_mousemove(pointer_move)
-        .on_mouseup(pointer_up)
+        .on_pointerdown(pointer_down)
+        .on_pointermove(pointer_move)
+        .on_pointerup(pointer_up)
         .on_event("pointercancel", move |_event: Box<dyn EventData>| {
             minimap_3d_drag_end();
             minimap_3d_gizmo_drag_end();
@@ -2915,17 +2918,10 @@ mod tests {
             (*borrowed)(data);
         }
 
-        /// Fire one mouse event on the root (the drag surface).
-        fn fire(&self, event: &str, data: MouseEvent) {
-            let root = self.root();
-            let handler = root.event_handlers.get(event).unwrap_or_else(|| {
-                panic!(
-                    "the card binds `{event}`; it binds {:?}",
-                    root.event_handlers.keys().collect::<Vec<_>>()
-                )
-            });
-            let mut borrowed = handler.borrow_mut();
-            (*borrowed)(Box::new(data));
+        /// Fire one pointer event on the root (the drag surface — the card
+        /// binds the pointer family, so its payload is a `PointerEvent`).
+        fn fire_pointer(&self, event: &str, data: PointerEvent) {
+            self.fire_with(event, Box::new(data));
         }
 
         /// Fire an event on the FOV slider wrapper (or another classed node).
@@ -3001,9 +2997,21 @@ mod tests {
         }
     }
 
-    /// A mouse event with the fields the card reads.
+    /// A mouse event with the fields the card reads — the `click` channel and
+    /// the `pointercancel` payload (both stay on their own family).
     fn mouse(x: i32, y: i32) -> MouseEvent {
         let mut event = MouseEvent::default();
+        event.client_x = x;
+        event.client_y = y;
+        event.button = 0;
+        event.buttons = 1;
+        event
+    }
+
+    /// A pointer event with the fields the card reads (the press / move /
+    /// release chain).
+    fn pointer(x: i32, y: i32) -> PointerEvent {
+        let mut event = PointerEvent::default();
         event.client_x = x;
         event.client_y = y;
         event.button = 0;
@@ -3535,7 +3543,7 @@ mod tests {
         // A press on the ball, on the ring and on an axis end: none of them
         // arms anything, and none cancels a flight.
         for (x, y) in [(65, 65), (55, 5), (93, 55)] {
-            mounted.fire("mousedown", mouse(x, y));
+            mounted.fire_pointer("pointerdown", pointer(x, y));
         }
         assert!(minimap_3d_gizmo_drag().is_none());
         assert!(!minimap_3d_gizmo_is_dragging());
@@ -3554,15 +3562,15 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // Ball units: the centre is (55, 55) in client space.
-        mounted.fire("mousedown", mouse(65, 65));
+        mounted.fire_pointer("pointerdown", pointer(65, 65));
         // The engine's tween cancel goes first, once.
         assert_eq!(scene.cancel_flight.len(), 1);
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Orbit { .. })
         ));
-        mounted.fire("mousemove", mouse(105, 90));
-        mounted.fire("mouseup", mouse(105, 90));
+        mounted.fire_pointer("pointermove", pointer(105, 90));
+        mounted.fire_pointer("pointerup", pointer(105, 90));
         // 40 px sideways, 25 px down — one segment, in that order.
         assert_eq!(scene.steer.seen(), vec![(40.0, 25.0)]);
         // The engine's own angles for that delta (2π per 240 px).
@@ -3581,11 +3589,11 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // (15, 0) in ball units, clear of every end.
-        mounted.fire("mousedown", mouse(70, 55));
+        mounted.fire_pointer("pointerdown", pointer(70, 55));
         for step in 1..=4 {
-            mounted.fire("mousemove", mouse(70 + step * 10, 55));
+            mounted.fire_pointer("pointermove", pointer(70 + step * 10, 55));
         }
-        mounted.fire("mouseup", mouse(110, 55));
+        mounted.fire_pointer("pointerup", pointer(110, 55));
         // 40 px in four moves is four 10 px deltas — the same total the
         // engine composes into one arc.
         assert_eq!(
@@ -3605,16 +3613,16 @@ mod tests {
         let mounted = Mounted::new(gizmo_props(&scene));
         // Even a press straight on where +Z would be is an orbit: the mirror
         // never invents a hit it cannot measure.
-        mounted.fire("mousedown", mouse(55, 55));
+        mounted.fire_pointer("pointerdown", pointer(55, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Orbit { .. })
         ));
-        mounted.fire("mouseup", mouse(55, 55));
+        mounted.fire_pointer("pointerup", pointer(55, 55));
         assert!(scene.axis_view.seen().is_empty());
         // MUT:arc-unmeasured-no-drag — no fake FOV gesture without a rect.
-        mounted.fire_with_on_class("hk-mm3d-fov", "mousedown", Box::new(mouse(104, 55)));
-        mounted.fire("mousedown", mouse(104, 55));
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
+        mounted.fire_pointer("pointerdown", pointer(104, 55));
         assert!(scene.fov.seen().is_empty());
         assert!(minimap_3d_gizmo_drag().is_none());
         minimap_3d_gizmo_drag_end();
@@ -3626,7 +3634,7 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // The marker at twelve o'clock is ball (0, −44) ⇒ client (52, 11).
-        mounted.fire("mousedown", mouse(52, 11));
+        mounted.fire_pointer("pointerdown", pointer(52, 11));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Roll { .. })
@@ -3635,9 +3643,9 @@ mod tests {
         // twelve o'clock is −90° and three o'clock is 0°. Vue's vector makes
         // that clockwise quarter in two +45° moves: `bp(…, 36, −36)` then
         // `bp(…, 44, 0)`, i.e. client (88, 19) and (96, 55).
-        mounted.fire("mousemove", mouse(88, 19));
-        mounted.fire("mousemove", mouse(96, 55));
-        mounted.fire("mouseup", mouse(96, 55));
+        mounted.fire_pointer("pointermove", pointer(88, 19));
+        mounted.fire_pointer("pointermove", pointer(96, 55));
+        mounted.fire_pointer("pointerup", pointer(96, 55));
         let rolled = scene.roll.seen();
         assert_eq!(rolled.len(), 2, "{rolled:?}");
         assert!((rolled[0] - 45.0).abs() < 1e-9, "{rolled:?}");
@@ -3660,7 +3668,7 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // +X sits at ball (33, 0) ⇒ client (85, 55).
-        mounted.fire("mousedown", mouse(85, 55));
+        mounted.fire_pointer("pointerdown", pointer(85, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Press {
@@ -3669,7 +3677,7 @@ mod tests {
                 ..
             })
         ));
-        mounted.fire("mouseup", mouse(85, 55));
+        mounted.fire_pointer("pointerup", pointer(85, 55));
         assert_eq!(scene.axis_view.seen(), vec![(0, 1)]);
         // Only the press's flight cancel — the host decides whether the view
         // is reachable.
@@ -3690,9 +3698,9 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // +X at client (85, 55); a 10 px travel is past the 4 px slop.
-        mounted.fire("mousedown", mouse(85, 55));
-        mounted.fire("mousemove", mouse(95, 55));
-        mounted.fire("mouseup", mouse(95, 55));
+        mounted.fire_pointer("pointerdown", pointer(85, 55));
+        mounted.fire_pointer("pointermove", pointer(95, 55));
+        mounted.fire_pointer("pointerup", pointer(95, 55));
         // Only the press's flight cancel — never an axis view.
         assert_eq!(scene.cancel_flight.len(), 1);
         assert!(scene.axis_view.seen().is_empty());
@@ -3787,19 +3795,19 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // MUT:arc-mirror-release — mid-arc is 65°, the upper end is 120°.
-        mounted.fire_with_on_class("hk-mm3d-fov", "mousedown", Box::new(mouse(104, 55)));
-        mounted.fire("mousedown", mouse(104, 55));
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
+        mounted.fire_pointer("pointerdown", pointer(104, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Fov)
         ));
         assert_eq!(scene.fov.seen(), vec![65.0]);
         assert!(scene.steer.seen().is_empty());
-        mounted.fire("mousemove", mouse(78, 10));
+        mounted.fire_pointer("pointermove", pointer(78, 10));
         assert_eq!(scene.fov.seen(), vec![65.0, 120.0]);
-        mounted.fire("mouseup", mouse(78, 10));
+        mounted.fire_pointer("pointerup", pointer(78, 10));
         assert!(minimap_3d_gizmo_drag().is_none());
-        mounted.fire("mousemove", mouse(78, 100));
+        mounted.fire_pointer("pointermove", pointer(78, 100));
         assert_eq!(scene.fov.seen(), vec![65.0, 120.0]);
         for (key, expected) in [("Home", 10.0), ("End", 120.0), ("PageDown", 41.0)] {
             mounted.fire_with_on_class(
@@ -3817,16 +3825,16 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        mounted.fire_with_on_class("hk-mm3d-fov", "mousedown", Box::new(mouse(104, 55)));
-        mounted.fire("mousedown", mouse(104, 55));
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
+        mounted.fire_pointer("pointerdown", pointer(104, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Fov)
         ));
         // MUT:arc-mirror-pointercancel — cancellation must end the armed Fov drag.
-        mounted.fire_with("pointercancel", Box::new(mouse(104, 55)));
+        mounted.fire_with("pointercancel", Box::new(pointer(104, 55)));
         assert!(minimap_3d_gizmo_drag().is_none());
-        mounted.fire("mousemove", mouse(78, 10));
+        mounted.fire_pointer("pointermove", pointer(78, 10));
         assert_eq!(scene.fov.seen(), vec![65.0]);
         minimap_3d_gizmo_drag_end();
     }
@@ -4032,7 +4040,7 @@ mod tests {
         let scene = GizmoScene::default();
         let card = Mounted::new(gizmo_props(&scene));
         // Vue's `onUp` returns early when nothing is in flight: no snap.
-        card.fire("mouseup", mouse(38, 55));
+        card.fire_pointer("pointerup", pointer(38, 55));
         assert!(scene.axis_view.seen().is_empty());
         assert!(!minimap_3d_gizmo_is_dragging());
     }

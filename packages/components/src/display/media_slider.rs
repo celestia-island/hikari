@@ -35,25 +35,24 @@
 // `ratio` in, one callback out.
 //
 // Behaviour deltas vs Vue (documented, not accidental):
-//   * MOUSE-FAMILY BINDINGS. The track binds `mousedown` / `mousemove` /
-//     `mouseup` and every handler takes a `MouseEvent`. Wire update: the
-//     pointer family is typed on this wire since tairitsu 0.5.24 (ledger
-//     L88's never-fires window is closed), so the mouse-only choice is a
-//     convention, not a platform necessity. Consequences unchanged: a touch
-//     screen produces no `mousemove` sequence, so TOUCH seeking is
-//     unavailable (a tap still seeks), and this channel has no
-//     `pointercancel`.
+//   * POINTER-FAMILY BINDINGS. The track binds `pointerdown` / `pointermove` /
+//     `pointerup` and every handler takes the typed `PointerEvent` — bound to
+//     the pointer family (tairitsu-web ≥ 0.6.0 typed `PointerEvent`), so a
+//     mouse, a pen and a touch pointer all drive the seek. `pointercancel` is
+//     not bound: the mirror has no gesture to abort beyond the drag latch,
+//     which the `buttons == 0` recovery already clears.
 //   * Vue attaches `pointermove` / `pointerup` / `pointercancel` to `window` on
 //     mount so a drag keeps tracking outside the track, and calls
 //     `setPointerCapture`. A component here cannot own window listeners —
 //     `tairitsu_vdom::DomOps` is element-scoped, with no document/window
-//     registration seam — and pointer capture is not exposed, so tracking rides
-//     the root element's own mouse events: a drag that leaves the track stops
-//     emitting until the pointer returns.
-//   * A RELEASE OUTSIDE THE TRACK IS NOT LOST: the root `mouseup` ends a
-//     release inside the track, and a `mousemove` reporting `buttons == 0` ends
-//     a drag whose release happened elsewhere (Vue's window `pointerup` edge,
-//     recovered from the button state — the same guard `basic/slider.rs`,
+//     registration seam — and no pointer-capture method exists in 0.6.x, so
+//     tracking rides the root element's own pointer events: a drag that leaves
+//     the track stops emitting until the pointer returns, and a drag that
+//     leaves the element recovers on `buttons == 0`.
+//   * A RELEASE OUTSIDE THE TRACK IS NOT LOST: the root `pointerup` ends a
+//     release inside the track, and a `pointermove` reporting `buttons == 0`
+//     ends a drag whose release happened elsewhere (Vue's window `pointerup`
+//     edge, recovered from the button state — the same guard `basic/slider.rs`,
 //     `scene/minimap.rs` and `basic/color_picker.rs` carry).
 //   * Vue measures its `trackRef` with `getBoundingClientRect()`. The mirror
 //     uses the host-provided measurement of the event's `currentTarget`
@@ -64,7 +63,7 @@
 //     `ratio * 100`% verbatim and leaves clamping to the pointer path and the
 //     owning player (`media_player::media_player_progress_pct`).
 
-use tairitsu_vdom::{DomHandle, get_bounding_client_rect};
+use tairitsu_vdom::{DomHandle, PointerEvent, get_bounding_client_rect};
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -251,7 +250,7 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
 
     let drag_key_down = props.instance_key.clone();
     let commit_down = commit.clone();
-    let handle_mouse_down = move |event: MouseEvent| {
+    let handle_pointer_down = move |event: PointerEvent| {
         if disabled {
             return;
         }
@@ -263,7 +262,7 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
 
     let drag_key_move = props.instance_key.clone();
     let commit_move = commit.clone();
-    let handle_mouse_move = move |event: MouseEvent| {
+    let handle_pointer_move = move |event: PointerEvent| {
         if disabled || !media_slider_is_dragging(&drag_key_move) {
             return;
         }
@@ -280,7 +279,7 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
     };
 
     let drag_key_up = props.instance_key.clone();
-    let handle_mouse_up = move |_: MouseEvent| set_media_slider_dragging(&drag_key_up, false);
+    let handle_pointer_up = move |_: PointerEvent| set_media_slider_dragging(&drag_key_up, false);
 
     let fill_style = format!(
         "width:{}",
@@ -307,9 +306,9 @@ pub fn MediaSlider(props: MediaSliderProps) -> Element {
             "aria-valuenow": aria_value,
             "aria-valuemin": "0",
             "aria-valuemax": "100",
-            onmousedown: handle_mouse_down,
-            onmousemove: handle_mouse_move,
-            onmouseup: handle_mouse_up,
+            onpointerdown: handle_pointer_down,
+            onpointermove: handle_pointer_move,
+            onpointerup: handle_pointer_up,
             if props.buffered > 0.0 {
                 div {
                     class: "hk-media-slider-buffered",

@@ -55,6 +55,7 @@ hikari-i18n = { version = "^0.6", path = "../i18n" }
 #   - tairitsu-vdom 0.6.0: `InputEvent.value`, the field's whole value
 #     after an input event — every field mirror's `oninput` hands it to the
 #     host, the way Vue's handlers read `target.value`.
+#   - tairitsu-vdom 0.6.2: VElement::key(impl AsRef<str>) — the rsx `key:` attribute stringifies its expression into a String; 0.6.0/0.6.1 took `&str` only (Crossfade/CountdownDigit since #1779), so a consumer locked below 0.6.2 fails E0308.
 # Nothing enforces the tairitsu-web/glue pairing at package time: consumers
 # must package the whole line together (ledger L127's failure mode).
 tairitsu-vdom = "^0.6"

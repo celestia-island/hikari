@@ -44,26 +44,29 @@
 //     unchanged (non-integer / negative / out-of-range -> append).
 //
 // Deltas vs Vue (documented, not accidental):
-//   * MOUSE-FAMILY BINDINGS, not native drag-and-drop. `drag*` events route
+//   * POINTER-FAMILY BINDINGS, not native drag-and-drop. `drag*` events route
 //     through a data-less generic channel, so a typed `DragEvent` handler
-//     never fires on the real target (ledger L88). The chain is re-based on the mouse family,
-//     the same paradigm `draggable_list` / `draggable_grid` use: the card's
-//     `dragstart` → its `mousedown` (the press is PUBLISHED, not claimed,
-//     and `preventDefault` suppresses the native drag-and-drop that would
-//     otherwise swallow the mouse events this chain rides on — Vue rides the
-//     native DnD, the mirror cannot); the lane's `dragover` → its
-//     `mouseenter` (the browser's own hit test, still gated on `draggable &&
-//     dragging` exactly like Vue's handler); the lane's `dragleave` → its
-//     `mouseleave`; the lane's `drop` → its `mouseup`; and `dragend` → a
-//     ROOT-level `mouseup` (a release inside the board but outside every
+//     never fires on the real target (ledger L88). The chain is re-based on
+//     the pointer family, the same paradigm `board` / `draggable_list` /
+//     `draggable_grid` use: the card's `dragstart` → its `pointerdown` (the
+//     press is PUBLISHED, not claimed, and `preventDefault` suppresses the
+//     native drag-and-drop that would otherwise swallow the pointer events
+//     this chain rides on — Vue rides the native DnD, the mirror cannot);
+//     the lane's `dragover` → its `mouseenter` (the browser's own hit test,
+//     still gated on `draggable && dragging` exactly like Vue's handler —
+//     `mouseenter` is a HOVER pair member, not part of the gesture chain, so
+//     it stays on the mouse family); the lane's `dragleave` → its
+//     `mouseleave`; the lane's `drop` → its `pointerup`; and `dragend` → a
+//     ROOT-level `pointerup` (a release inside the board but outside every
 //     lane still ends the gesture — Vue's `dragend` fires wherever the
 //     native drag died). The lane order matches Vue's drop → dragend. The
 //     `dragover`/`drop` `preventDefault` calls are NOT ported: they existed
 //     to admit a native drop, and there is no native gesture to admit.
-//     Declared consequences: a touch screen produces no `mousemove`
-//     sequence, so TOUCH dragging is unavailable (a tap still clicks); the
-//     mouse has no implicit capture, so a release outside the board never
-//     reaches it — the host ends its drag on its own page-level signal.
+//     Bound to the pointer family (tairitsu-web ≥ 0.6.0 typed
+//     `PointerEvent`); no pointer-capture method exists in 0.6.x, so a drag
+//     that leaves the element recovers on `buttons == 0`. Declared
+//     consequence: a release outside the board never reaches it — the host
+//     ends its drag on its own page-level signal.
 //   * `draggable` / `laneSize` / `ariaLabel` / `dockTailClearance` keep their
 //     Vue prop names (snake_cased); `lanes` + `laneKeyOf` + `cardsOf` +
 //     `cardKeyOf` collapse into [`KanbanLane`] / [`KanbanCard`] structs,
@@ -117,6 +120,9 @@
 #![allow(clippy::needless_range_loop)]
 #![allow(clippy::collapsible_if)]
 #![allow(clippy::type_complexity)]
+
+use tairitsu_vdom::PointerEvent;
+
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
@@ -473,17 +479,18 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
             // Vue: `onDragstart` arms `dragging` for every non-draggable board
             // too, but then early-returns; only a draggable board reports.
-            // Mouse family (L88): the press is PUBLISHED from `mousedown`,
-            // and `preventDefault` keeps the browser from starting the native
-            // drag-and-drop that would swallow the mouse events the rest of
-            // the chain rides on (Vue rides that native gesture instead).
+            // The press is PUBLISHED from `pointerdown` (the gesture chain's
+            // own family, tairitsu-web ≥ 0.6.0), and `preventDefault` keeps
+            // the browser from starting the native drag-and-drop that would
+            // swallow the pointer events the rest of the chain rides on (Vue
+            // rides that native gesture instead).
             let start_handler = props.on_card_drag_start.clone();
             let start_payload = KanbanDrag {
                 lane_key: lane_key.clone(),
                 index: card_index,
                 card_key: card_key.clone(),
             };
-            card_el = card_el.on_mousedown(move |event: MouseEvent| {
+            card_el = card_el.on_pointerdown(move |event: PointerEvent| {
                 if !draggable {
                     return;
                 }
@@ -521,9 +528,11 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
         // Vue: `onDragOver` is gated on `draggable && dragging` and calls
         // `preventDefault()` — that is what makes the lane a legal target in
-        // NATIVE drag-and-drop. The mouse-family `mouseenter` (L88) needs no
-        // such admission (there is no native gesture to admit), so only the
-        // gate survives: the lane under the pointer becomes the target.
+        // NATIVE drag-and-drop. The `mouseenter` hit test needs no such
+        // admission (there is no native gesture to admit), so only the gate
+        // survives: the lane under the pointer becomes the target. This is a
+        // HOVER read (it does not drive the press/release chain), so it stays
+        // on the mouse family.
         let over_handler = props.on_lane_drag_over.clone();
         let over_key = lane_key.clone();
         section = section.on_mouseenter(move |_event: MouseEvent| {
@@ -548,15 +557,16 @@ pub fn Kanban(props: KanbanProps) -> Element {
         });
 
         // Vue: `onDrop` resolves the landing index, clears both refs and emits
-        // `move` unless the drop is a no-op. Mouse family (L88): the drop is
-        // the lane's `mouseup` (a release over the lane); the root-level
-        // `mouseup` below reports the gesture's end right after it, Vue's
-        // own drop → dragend order. Vue's `preventDefault` admitted a native
-        // drop — nothing native to admit here.
+        // `move` unless the drop is a no-op. The drop is the lane's
+        // `pointerup` (a release over the lane, the same pointer family the
+        // card's press came from); the root-level `pointerup` below reports
+        // the gesture's end right after it, Vue's own drop → dragend order.
+        // Vue's `preventDefault` admitted a native drop — nothing native to
+        // admit here.
         let drop_dragging = dragging.clone();
         let drop_handler = on_move.clone();
         let drop_key = lane_key.clone();
-        section = section.on_mouseup(move |_event: MouseEvent| {
+        section = section.on_pointerup(move |_event: PointerEvent| {
             if !draggable || drop_dragging.is_none() {
                 return;
             }
@@ -601,13 +611,14 @@ pub fn Kanban(props: KanbanProps) -> Element {
 
     // Vue: `onDragEnd` clears BOTH internal refs; here it is the host's clear
     // signal (the drag can also end outside any lane). Bound as the
-    // ROOT-level `mouseup` fallback (L88): a lane's `mouseup` bubbles here
+    // ROOT-level `pointerup` fallback: a lane's `pointerup` bubbles here
     // right after its drop — Vue's own drop → dragend order — and a release
-    // inside the board but outside every lane still ends the gesture. Gated
-    // on the controlled `dragging` prop, like Vue's `dragend` only fires for
-    // an armed drag.
+    // inside the board but outside every lane still ends the gesture (no
+    // pointer capture in 0.6.x, so `buttons == 0` is the recovery edge for a
+    // release that happened elsewhere). Gated on the controlled `dragging`
+    // prop, like Vue's `dragend` only fires for an armed drag.
     let end_handler = props.on_drag_end.clone();
-    root = root.on_mouseup(move |_event: MouseEvent| {
+    root = root.on_pointerup(move |_event: PointerEvent| {
         if !has_dragging {
             return;
         }

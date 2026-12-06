@@ -61,4 +61,19 @@ describe("HkDrawer drag stylesheet contract (compiled)", () => {
     expect(dockAt).toBeGreaterThan(-1);
     expect(draggingAt).toBeGreaterThan(dockAt);
   });
+
+  it("reduced motion flattens the side docks' snap-back too", () => {
+    // MUT: deleting the `.hk-drawer-left/.hk-drawer-right` selectors from
+    // the reduced-motion block reddens this case (measured 2026-12-06:
+    // 1 failed / 3 passed; restored green) — reduced-motion users would
+    // keep a 300ms snap-back animation the family contract flattens.
+    const blockAt = flat.indexOf("@media (prefers-reduced-motion: reduce)");
+    expect(blockAt).toBeGreaterThan(-1);
+    // List-membership match (trailing comma): a bare `.hk-drawer-left`
+    // substring would also hit `.hk-drawer-left-enter-active`, which stays
+    // in the block under the mutation.
+    const block = flat.slice(blockAt);
+    expect(block).toContain(".hk-drawer-left,");
+    expect(block).toContain(".hk-drawer-right,");
+  });
 });

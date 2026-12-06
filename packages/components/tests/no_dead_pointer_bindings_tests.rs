@@ -41,30 +41,24 @@
 //!
 //! ONE PRESS IDENTITY IS NOT ENOUGH. A surface that folds a press into a
 //! single registry slot must key that slot by `PointerEvent::pointer_id`
-//! **plus** `button`, never by `pointer_id` alone. `pointer_id` identifies the
+//! **plus** `button`, never by `pointer_id` alone — comment-gate-ok: prose restating
+//! the in-place + tuple-key assertions; their test bodies carry the MUT anchors.
+//! `pointer_id` identifies the
 //! CONTACT, not the button: every button of one mouse reports the same id, so
 //! a `pointer_id`-only match is strictly weaker than matching `button` and two
 //! concurrent contacts (a touch pinch) collapse into one entry — the second
 //! finger overwrites the first, and the pinch machine never sees a second
-//! pointer. The binding pins in `scene/node_canvas.rs` and `scene/board_3d.rs`
+//! pointer — comment-gate-ok: prose restating the two-contacts assertions;
+//! the snapshot-freeze guard is two-layer pinned in the test body.
+//! The binding pins in `scene/node_canvas.rs` and `scene/board_3d.rs`
 //! cover the id half; the `button` half rides the same tuple.
-//! comment-gate-ok: module prose describing the two-contacts assertions in
-//! `scene/node_canvas.rs` tests below; their `MUT:` notes carry the anchors.
 //!
 //! The OTHER half of the same rule, and the one this file was missing until
 //! now: a gesture surface must not be bound to the mouse family when the
 //! pointer family is available. The two guards are complements —
 //!
-//!   * `no_dead_pointer_touch_drag_bindings_outside_the_allowlist` catches a
-//!     binding whose payload never arrives (it can never run);
-//!     comment-gate-ok: prose naming that test's own negative controls; the
-//!     guard's positive controls live inside the test and are their own pin.
-//!   * `the_gesture_surfaces_bind_the_pointer_family` catches a gesture that
-//!     RUNS but only for a mouse (touch and pen produce no `mousemove`
-//!     sequence, so the surface is inert on a touch screen).
-//!     comment-gate-ok: prose describing what that test asserts below; the
-//!     behaviour is the assertion itself, and the `MUT:` anchor sits inside
-//!     that test's body, inside its own `assert!` message block.
+//!   * `no_dead_pointer_touch_drag_bindings_outside_the_allowlist` catches a touch binding whose payload can never arrive (dead on arrival) — comment-gate-ok: prose naming the test below; its body carries the negative-control assertions.
+//!   * `the_gesture_surfaces_bind_the_pointer_family` catches a gesture surface that RUNS but is mouse-only (touch and pen produce no `mousemove` sequence, so the surface is inert on a touch screen) — comment-gate-ok: prose naming the test below; the behaviour claim is that test's own assert, MUT-anchored in its message block.
 //!
 //! The second one is a POSITIVE assertion over an explicit file list: each
 //! listed file must carry a pointer-family binding AND must not carry a
@@ -515,12 +509,9 @@ fn every_pointer_surface_entry_names_a_real_file() {
 }
 
 /// Positive controls for the two needle lists: the spellings the guard must
-/// catch, and the hover / wheel spellings it must leave alone.
-///
-/// comment-gate-ok: this prose summarises the assertions the very next
-/// statements make (the pointer needles must match these lines, the mouse
-/// gesture needles must match those, and the hover / wheel spellings must
-/// match neither list); the assertions themselves carry the behaviour.
+/// catch — comment-gate-ok: prose summarising the two needle-list assertions
+/// made by the statements immediately below. — and the hover / wheel
+/// spellings it must leave alone.
 #[test]
 fn the_pointer_surface_guard_recognises_both_shapes() {
     let code = [

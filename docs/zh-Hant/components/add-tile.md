@@ -1,5 +1,5 @@
 ---
-title: AddTile 虛線新增磚
+title: 虛線新增磚
 icon: square-dashed
 component:
   layer: layer1

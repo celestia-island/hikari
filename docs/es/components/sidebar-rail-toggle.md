@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle Conmutador de raíl de barra lateral
+title: Conmutador de raíl de barra lateral
 icon: panel-left-close
 component:
   layer: layer2

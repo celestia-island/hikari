@@ -1,8 +1,9 @@
 ---
-title: ThemePanelContent 主題面板內容
+title: 主題面板內容
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 651
   parent: theme-toggle
   vue: HkThemePanelContent

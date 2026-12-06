@@ -1,8 +1,9 @@
 ---
-title: ColorSchemeDialog حوار نظام لوني
+title: حوار نظام لوني
 icon: swatch-book
 component:
   layer: layer3
+  group: window-desktop
   order: 652
   parent: theme-toggle
   vue: HColorSchemeDialog

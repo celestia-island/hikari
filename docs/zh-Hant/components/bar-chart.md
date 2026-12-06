@@ -1,8 +1,9 @@
 ---
-title: BarChart 柱狀圖
+title: 柱狀圖
 icon: chart-bar
 component:
   layer: layer3
+  group: canvas-visualization
   order: 260
   vue: HkBarChart
   rust: BarChart

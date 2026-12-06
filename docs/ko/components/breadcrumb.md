@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb 브레드크럼
+title: 브레드크럼
 icon: route
 component:
   layer: layer2

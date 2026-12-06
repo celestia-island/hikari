@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer 环境标注层
+title: 环境标注层
 icon: scan
 component:
   layer: layer2

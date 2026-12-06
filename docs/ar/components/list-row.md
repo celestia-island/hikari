@@ -1,5 +1,5 @@
 ---
-title: ListRow صف قائمة
+title: صف قائمة
 icon: list-ordered
 component:
   layer: layer2

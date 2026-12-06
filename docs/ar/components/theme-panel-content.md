@@ -1,8 +1,9 @@
 ---
-title: ThemePanelContent متن لوحة السمة
+title: متن لوحة السمة
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 651
   parent: theme-toggle
   vue: HkThemePanelContent

@@ -1,8 +1,9 @@
 ---
-title: PageHeader En-tête de page
+title: En-tête de page
 icon: heading-1
 component:
   layer: layer3
+  group: page-scaffold
   order: 410
   vue: HkPageHeader
   rust: PageHeader

@@ -1,5 +1,5 @@
 ---
-title: Grid 그리드
+title: 그리드
 icon: grid-3x3
 component:
   layer: layer2

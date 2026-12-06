@@ -1,5 +1,5 @@
 ---
-title: Avatar صورة رمزية
+title: صورة رمزية
 icon: circle-user-round
 component:
   layer: layer1

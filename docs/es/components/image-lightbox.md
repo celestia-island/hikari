@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox Lightbox de imagen
+title: Lightbox de imagen
 icon: expand
 component:
   layer: layer2

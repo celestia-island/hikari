@@ -1,5 +1,5 @@
 ---
-title: AddTile 추가 타일
+title: 추가 타일
 icon: square-dashed
 component:
   layer: layer1

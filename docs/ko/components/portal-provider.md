@@ -1,5 +1,5 @@
 ---
-title: PortalProvider 포털 공급자
+title: 포털 공급자
 icon: door-open
 component:
   layer: layer2

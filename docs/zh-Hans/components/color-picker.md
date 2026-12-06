@@ -1,5 +1,5 @@
 ---
-title: ColorPicker 颜色选择器
+title: 颜色选择器
 icon: pipette
 component:
   layer: layer1

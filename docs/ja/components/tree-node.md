@@ -1,5 +1,5 @@
 ---
-title: TreeNode (legacy) ツリーノード（旧）
+title: ツリーノード（旧）
 icon: folder-tree
 component:
   layer: layer2

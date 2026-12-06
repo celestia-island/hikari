@@ -1,5 +1,5 @@
 ---
-title: ProgressDialog 진행 대화 상자
+title: 진행 대화 상자
 icon: loader-circle
 component:
   layer: layer2

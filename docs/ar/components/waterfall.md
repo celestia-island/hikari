@@ -1,5 +1,5 @@
 ---
-title: Waterfall شلال
+title: شلال
 icon: gallery-vertical
 component:
   layer: layer2

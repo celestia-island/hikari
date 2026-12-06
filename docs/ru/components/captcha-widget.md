@@ -1,8 +1,9 @@
 ---
-title: CaptchaWidget Виджет капчи
+title: Виджет капчи
 icon: shield-question-mark
 component:
   layer: layer3
+  group: auth-identity
   order: 50
   vue: HkCaptchaWidget
   rust: CaptchaWidget

@@ -1,5 +1,5 @@
 ---
-title: Radio Bouton radio
+title: Bouton radio
 icon: circle-dot
 component:
   layer: layer1

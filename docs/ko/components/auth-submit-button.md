@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton 인증 제출 버튼
+title: 인증 제출 버튼
 icon: circle-arrow-right
 component:
   layer: layer1

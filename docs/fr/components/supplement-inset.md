@@ -1,5 +1,5 @@
 ---
-title: SupplementInset Encart complémentaire
+title: Encart complémentaire
 icon: list-indent-increase
 component:
   layer: layer1

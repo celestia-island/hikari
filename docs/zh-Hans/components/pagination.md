@@ -1,5 +1,5 @@
 ---
-title: Pagination 分页
+title: 分页
 icon: chevrons-right
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: TouchHintBar 觸控提示條
+title: 觸控提示條
 icon: hand
 component:
   layer: layer2

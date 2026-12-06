@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction 懸停顯現動作簇
+title: 懸停顯現動作簇
 icon: eye-closed
 component:
   layer: layer1

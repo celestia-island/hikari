@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal 키워드 검색 모달
+title: 키워드 검색 모달
 icon: file-search
 component:
   layer: layer2

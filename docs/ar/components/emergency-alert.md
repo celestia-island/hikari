@@ -1,8 +1,9 @@
 ---
-title: EmergencyAlert تنبيه طارئ
+title: تنبيه طارئ
 icon: siren
 component:
   layer: layer3
+  group: status-feedback
   order: 120
   vue: HkEmergencyAlert
 ---

@@ -1,5 +1,5 @@
 ---
-title: MoneyInput حقل مبلغ
+title: حقل مبلغ
 icon: wallet
 component:
   layer: layer1

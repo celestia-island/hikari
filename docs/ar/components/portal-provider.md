@@ -1,5 +1,5 @@
 ---
-title: PortalProvider مزوّد البوابة
+title: مزوّد البوابة
 icon: door-open
 component:
   layer: layer2

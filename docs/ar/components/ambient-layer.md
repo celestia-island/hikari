@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer طبقة محيطة
+title: طبقة محيطة
 icon: scan
 component:
   layer: layer2

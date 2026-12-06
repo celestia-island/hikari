@@ -1,5 +1,5 @@
 ---
-title: PersistentToast 常駐提示
+title: 常駐提示
 icon: bell-ring
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle 側欄軌道切換器
+title: 側欄軌道切換器
 icon: panel-left-close
 component:
   layer: layer2

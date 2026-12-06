@@ -1,5 +1,5 @@
 ---
-title: Logo (legacy) شعار (قديم)
+title: شعار (قديم)
 icon: gem
 component:
   layer: layer1

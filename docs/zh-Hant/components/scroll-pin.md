@@ -1,5 +1,5 @@
 ---
-title: ScrollPin 捲動釘住
+title: 捲動釘住
 icon: pin
 component:
   layer: layer2

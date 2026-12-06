@@ -1,5 +1,5 @@
 ---
-title: TagInput Champ d'étiquettes
+title: Champ d'étiquettes
 icon: tags
 component:
   layer: layer1

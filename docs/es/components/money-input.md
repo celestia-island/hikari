@@ -1,5 +1,5 @@
 ---
-title: MoneyInput Campo de importe monetario
+title: Campo de importe monetario
 icon: wallet
 component:
   layer: layer1

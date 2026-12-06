@@ -1,5 +1,5 @@
 ---
-title: SkeletonList 骨架清單
+title: 骨架清單
 icon: list-start
 component:
   layer: layer1

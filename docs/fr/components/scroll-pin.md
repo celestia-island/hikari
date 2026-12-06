@@ -1,5 +1,5 @@
 ---
-title: ScrollPin Point d'ancrage de défilement
+title: Point d'ancrage de défilement
 icon: pin
 component:
   layer: layer2

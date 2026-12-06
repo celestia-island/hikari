@@ -1,5 +1,5 @@
 ---
-title: VirtualTree 虚拟树
+title: 虚拟树
 icon: align-vertical-space-around
 component:
   layer: layer2

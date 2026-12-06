@@ -1,5 +1,5 @@
 ---
-title: IconChip Puce à icône
+title: Puce à icône
 icon: square-round-corner
 component:
   layer: layer1

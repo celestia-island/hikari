@@ -1,5 +1,5 @@
 ---
-title: FloatingLayer Capa flotante
+title: Capa flotante
 icon: picture-in-picture
 component:
   layer: layer2

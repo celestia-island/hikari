@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle Переключатель рейки боковой панели
+title: Переключатель рейки боковой панели
 icon: panel-left-close
 component:
   layer: layer2

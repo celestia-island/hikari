@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil 載入遮罩
+title: 載入遮罩
 icon: loader-pinwheel
 component:
   layer: layer1

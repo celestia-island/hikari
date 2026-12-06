@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction إجراء يظهر عند التحويم
+title: إجراء يظهر عند التحويم
 icon: eye-closed
 component:
   layer: layer1

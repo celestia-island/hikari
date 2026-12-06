@@ -1,5 +1,5 @@
 ---
-title: OtpInput Поле одноразового кода
+title: Поле одноразового кода
 icon: asterisk
 component:
   layer: layer1

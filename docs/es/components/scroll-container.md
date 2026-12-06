@@ -1,5 +1,5 @@
 ---
-title: ScrollContainer Contenedor de desplazamiento
+title: Contenedor de desplazamiento
 icon: scroll
 component:
   layer: layer2

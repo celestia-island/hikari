@@ -1,5 +1,5 @@
 ---
-title: Fab Плавающая кнопка действия
+title: Плавающая кнопка действия
 icon: plus
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: DragLayer (legacy) Слой перетаскивания (устаревший)
+title: Слой перетаскивания (устаревший)
 icon: move
 component:
   layer: layer2

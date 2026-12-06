@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle サイドバーレールトグル
+title: サイドバーレールトグル
 icon: panel-left-close
 component:
   layer: layer2

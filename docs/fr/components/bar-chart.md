@@ -1,8 +1,9 @@
 ---
-title: BarChart Diagramme à barres
+title: Diagramme à barres
 icon: chart-bar
 component:
   layer: layer3
+  group: canvas-visualization
   order: 260
   vue: HkBarChart
   rust: BarChart

@@ -1,5 +1,5 @@
 ---
-title: Sidebar 사이드바
+title: 사이드바
 icon: panel-left-open
 component:
   layer: layer2

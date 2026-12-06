@@ -1,5 +1,5 @@
 ---
-title: FormField 表单字段
+title: 表单字段
 icon: form
 component:
   layer: layer1

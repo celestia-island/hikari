@@ -1,8 +1,9 @@
 ---
-title: ScreenIdentifyCard 화면 식별 카드
+title: 화면 식별 카드
 icon: monitor-smartphone
 component:
   layer: layer3
+  group: window-desktop
   order: 691
   parent: screen-identify
   vue: HkScreenIdentifyCard

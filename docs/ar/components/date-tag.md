@@ -1,5 +1,5 @@
 ---
-title: DateTag وسم تاريخ
+title: وسم تاريخ
 icon: calendar
 component:
   layer: layer1

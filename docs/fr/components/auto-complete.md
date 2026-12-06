@@ -1,5 +1,5 @@
 ---
-title: AutoComplete Saisie assistée
+title: Saisie assistée
 icon: whole-word
 component:
   layer: layer1

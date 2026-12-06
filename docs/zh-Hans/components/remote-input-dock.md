@@ -1,8 +1,9 @@
 ---
-title: RemoteInputDock 远程输入拨号盘
+title: 远程输入拨号盘
 icon: gamepad-2
 component:
   layer: layer3
+  group: window-desktop
   order: 140
   vue: HkRemoteInputDock
 ---

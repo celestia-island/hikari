@@ -1,5 +1,5 @@
 ---
-title: OtpInput Campo OTP
+title: Campo OTP
 icon: asterisk
 component:
   layer: layer1

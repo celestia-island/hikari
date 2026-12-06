@@ -3,6 +3,7 @@ title: MediaPlayer
 icon: play
 component:
   layer: layer3
+  group: media-viewer
   order: 620
   vue: HkMediaPlayer
   rust: MediaPlayer

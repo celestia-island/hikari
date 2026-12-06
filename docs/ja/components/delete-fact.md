@@ -1,8 +1,9 @@
 ---
-title: DeleteFact 削除ファクト
+title: 削除ファクト
 icon: highlighter
 component:
   layer: layer3
+  group: status-feedback
   order: 611
   vue: HkDeleteFact
   parent: delete-gate-window

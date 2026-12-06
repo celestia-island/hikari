@@ -1,5 +1,5 @@
 ---
-title: Layout レイアウト
+title: レイアウト
 icon: layout-template
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: PersistentToastGroup Grupo de toasts persistentes
+title: Grupo de toasts persistentes
 icon: messages-square
 component:
   layer: layer2

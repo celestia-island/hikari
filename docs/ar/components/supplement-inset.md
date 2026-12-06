@@ -1,5 +1,5 @@
 ---
-title: SupplementInset إدراج تكميلي
+title: إدراج تكميلي
 icon: list-indent-increase
 component:
   layer: layer1

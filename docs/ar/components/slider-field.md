@@ -1,5 +1,5 @@
 ---
-title: Slider Field حقل منزلق
+title: حقل منزلق
 icon: move-horizontal
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: DonutChart 环形图
+title: 环形图
 icon: chart-pie
 component:
   layer: layer3
+  group: canvas-visualization
   order: 270
   vue: HkDonutChart
   rust: DonutChart

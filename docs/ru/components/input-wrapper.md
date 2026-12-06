@@ -1,5 +1,5 @@
 ---
-title: InputWrapper Обёртка поля ввода
+title: Обёртка поля ввода
 icon: text-wrap
 component:
   layer: layer1

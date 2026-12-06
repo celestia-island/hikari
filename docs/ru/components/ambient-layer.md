@@ -1,5 +1,5 @@
 ---
-title: AmbientLayer Фоновый слой
+title: Фоновый слой
 icon: scan
 component:
   layer: layer2

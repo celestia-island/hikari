@@ -1,8 +1,9 @@
 ---
-title: MediaSlider Дорожка медиа
+title: Дорожка медиа
 icon: audio-lines
 component:
   layer: layer3
+  group: media-viewer
   order: 622
   vue: HkMediaSlider
   rust: MediaSlider

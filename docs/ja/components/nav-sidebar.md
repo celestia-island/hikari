@@ -1,5 +1,5 @@
 ---
-title: NavSidebar ナビサイドバー
+title: ナビサイドバー
 icon: panel-left
 component:
   layer: layer2

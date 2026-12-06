@@ -1,5 +1,5 @@
 ---
-title: Logo (legacy) Логотип (устаревший)
+title: Логотип (устаревший)
 icon: gem
 component:
   layer: layer1

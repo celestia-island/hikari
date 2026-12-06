@@ -1,5 +1,5 @@
 ---
-title: Radio 单选按钮
+title: 单选按钮
 icon: circle-dot
 component:
   layer: layer1

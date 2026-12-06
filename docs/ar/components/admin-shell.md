@@ -1,8 +1,9 @@
 ---
-title: AdminShell صدَف الإدارة
+title: صدَف الإدارة
 icon: layout-panel-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 700
   vue: HkAdminShell
   rust: AdminShell

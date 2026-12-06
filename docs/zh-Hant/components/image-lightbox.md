@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox 圖片燈箱
+title: 圖片燈箱
 icon: expand
 component:
   layer: layer2

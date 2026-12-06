@@ -1,5 +1,5 @@
 ---
-title: File Picker Field ファイルピッカーフィールド
+title: ファイルピッカーフィールド
 icon: folder-open
 component:
   layer: layer2

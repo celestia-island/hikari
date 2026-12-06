@@ -1,5 +1,5 @@
 ---
-title: Grid Cuadrícula
+title: Cuadrícula
 icon: grid-3x3
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ProgressBar プログレスバー
+title: プログレスバー
 icon: arrow-right-to-line
 component:
   layer: layer1

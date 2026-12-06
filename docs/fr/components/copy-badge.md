@@ -1,5 +1,5 @@
 ---
-title: CopyBadge Pastille de copie
+title: Pastille de copie
 icon: copy
 component:
   layer: layer1

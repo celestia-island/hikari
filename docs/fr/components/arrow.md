@@ -1,5 +1,5 @@
 ---
-title: Arrow Flèche
+title: Flèche
 icon: arrow-right
 component:
   layer: layer1

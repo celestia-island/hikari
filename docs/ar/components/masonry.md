@@ -1,5 +1,5 @@
 ---
-title: Masonry بناء مرصوص
+title: بناء مرصوص
 icon: brick-wall
 component:
   layer: layer2

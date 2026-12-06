@@ -1,5 +1,5 @@
 ---
-title: Menu (heredado)
+title: Menú (heredado)
 icon: square-menu
 component:
   layer: layer2

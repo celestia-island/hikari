@@ -1,5 +1,5 @@
 ---
-title: PhoneInput Campo de teléfono
+title: Campo de teléfono
 icon: phone
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap Bascule rail/barre latérale
+title: Bascule rail/barre latérale
 icon: arrow-left-right
 component:
   layer: layer2

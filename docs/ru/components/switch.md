@@ -1,5 +1,5 @@
 ---
-title: Switch Переключатель
+title: Переключатель
 icon: toggle-right
 component:
   layer: layer1

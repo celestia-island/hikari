@@ -1,5 +1,5 @@
 ---
-title: Comment コメント
+title: コメント
 icon: message-square
 component:
   layer: layer1

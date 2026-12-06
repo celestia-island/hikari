@@ -1,5 +1,5 @@
 ---
-title: Comment 评论
+title: 评论
 icon: message-square
 component:
   layer: layer1

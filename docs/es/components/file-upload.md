@@ -1,5 +1,5 @@
 ---
-title: File Upload (legacy) Carga de archivos (heredado)
+title: Carga de archivos (heredado)
 icon: upload
 component:
   layer: layer2

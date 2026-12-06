@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal Buscador modal
+title: Buscador modal
 icon: file-search
 component:
   layer: layer2

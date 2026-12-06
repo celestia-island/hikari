@@ -1,5 +1,5 @@
 ---
-title: Collapse 折疊面板（舊件）
+title: 折疊面板（舊件）
 icon: fold-vertical
 component:
   layer: layer2

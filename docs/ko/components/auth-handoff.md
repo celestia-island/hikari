@@ -1,8 +1,9 @@
 ---
-title: AuthHandoff 인증 핸드오프
+title: 인증 핸드오프
 icon: log-out
 component:
   layer: layer3
+  group: auth-identity
   order: 30
   vue: HkAuthHandoff
 ---

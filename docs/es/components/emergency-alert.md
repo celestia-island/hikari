@@ -1,8 +1,9 @@
 ---
-title: EmergencyAlert Alerta de emergencia
+title: Alerta de emergencia
 icon: siren
 component:
   layer: layer3
+  group: status-feedback
   order: 120
   vue: HkEmergencyAlert
 ---

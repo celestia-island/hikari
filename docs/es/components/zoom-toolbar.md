@@ -1,8 +1,9 @@
 ---
-title: ZoomToolbar Barra de zoom
+title: Barra de zoom
 icon: zoom-in
 component:
   layer: layer3
+  group: media-viewer
   order: 180
   vue: HkZoomToolbar
   rust: ZoomToolbar

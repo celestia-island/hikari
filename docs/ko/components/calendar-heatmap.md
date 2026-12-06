@@ -1,8 +1,9 @@
 ---
-title: CalendarHeatmap 달력 히트맵
+title: 달력 히트맵
 icon: calendar-range
 component:
   layer: layer3
+  group: canvas-visualization
   order: 290
   vue: HkCalendarHeatmap
   rust: CalendarHeatmap

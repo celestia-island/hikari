@@ -2,9 +2,8 @@
 #
 # A page's own frontmatter is the single source of truth for WHICH layer and
 # group a component belongs to. This file only defines the layers (id, icon,
-# nine-language titles, order) and the functional groups of layers 1 and 2.
-# Layer 3 is flat (no groups); a composite's heading is taken from its main
-# page, never repeated here.
+# nine-language titles, order) and the functional groups of all three layers.
+# A composite's heading is taken from its main page, never repeated here.
 #
 # Layer meanings: docs/<locale>/guides/layer-component-plan.md (layer 1 =
 # basic, layer 2 = composite, layer 3 = business). `icon` is a lucide icon
@@ -336,3 +335,139 @@ fr = "Mouvement et transitions"
 es = "Movimiento y transiciones"
 ru = "Анимация и переходы"
 ar = "الحركة والانتقالات"
+
+[[group]]
+id = "auth-identity"
+layer = "layer3"
+order = 10
+icon = "shield-check"
+
+[group.titles]
+en = "Authentication & Identity"
+"zh-Hans" = "认证与身份"
+"zh-Hant" = "驗證與身分"
+ja = "認証とログイン"
+ko = "인증 및 로그인"
+fr = "Authentification et identité"
+es = "Autenticación e identidad"
+ru = "Аутентификация и вход"
+ar = "المصادقة وتسجيل الدخول"
+
+[[group]]
+id = "status-feedback"
+layer = "layer3"
+order = 20
+icon = "bell-ring"
+
+[group.titles]
+en = "Status & Feedback"
+"zh-Hans" = "状态与反馈"
+"zh-Hant" = "狀態與回饋"
+ja = "状態とフィードバック"
+ko = "상태 및 피드백"
+fr = "État et retour d'information"
+es = "Estado y retroalimentación"
+ru = "Состояние и обратная связь"
+ar = "الحالة والتغذية الراجعة"
+
+[[group]]
+id = "canvas-visualization"
+layer = "layer3"
+order = 30
+icon = "layout-dashboard"
+
+[group.titles]
+en = "Canvas & Visualization"
+"zh-Hans" = "画布与可视化"
+"zh-Hant" = "畫布與視覺化"
+ja = "キャンバスと可視化"
+ko = "캔버스 및 시각화"
+fr = "Canevas et visualisation"
+es = "Lienzo y visualización"
+ru = "Холст и визуализация"
+ar = "اللوحة والتمثيل البصري"
+
+[[group]]
+id = "media-viewer"
+layer = "layer3"
+order = 40
+icon = "clapperboard"
+
+[group.titles]
+en = "Media & Viewers"
+"zh-Hans" = "媒体与查看器"
+"zh-Hant" = "媒體與查看器"
+ja = "メディアとビューアー"
+ko = "미디어 및 뷰어"
+fr = "Média et visionneuses"
+es = "Multimedia y visores"
+ru = "Медиа и просмотрщики"
+ar = "الوسائط والعارضات"
+
+[[group]]
+id = "docs-code"
+layer = "layer3"
+order = 50
+icon = "file-code"
+
+[group.titles]
+en = "Documents & Code"
+"zh-Hans" = "文档与代码"
+"zh-Hant" = "文件與程式碼"
+ja = "ドキュメントとコード"
+ko = "문서 및 코드"
+fr = "Documents et code"
+es = "Documentos y código"
+ru = "Документы и код"
+ar = "المستندات والشيفرة"
+
+[[group]]
+id = "window-desktop"
+layer = "layer3"
+order = 60
+icon = "app-window"
+
+[group.titles]
+en = "Window & Desktop Chrome"
+"zh-Hans" = "窗口与桌面"
+"zh-Hant" = "視窗與桌面"
+ja = "ウィンドウとデスクトップ"
+ko = "창 및 데스크톱"
+fr = "Fenêtres et bureau"
+es = "Ventanas y escritorio"
+ru = "Окна и рабочий стол"
+ar = "النوافذ وسطح المكتب"
+
+[[group]]
+id = "page-scaffold"
+layer = "layer3"
+order = 70
+icon = "layout-template"
+
+[group.titles]
+en = "Page Scaffolds"
+"zh-Hans" = "页面骨架"
+"zh-Hant" = "頁面骨架"
+ja = "ページの骨組み"
+ko = "페이지 골격"
+fr = "Squelettes de page"
+es = "Esqueletos de página"
+ru = "Каркасы страниц"
+ar = "هياكل الصفحات"
+
+[[group]]
+id = "onboarding-system"
+layer = "layer3"
+order = 80
+icon = "compass"
+
+[group.titles]
+en = "Onboarding & System Surfaces"
+"zh-Hans" = "引导与系统面"
+"zh-Hant" = "引導與系統面"
+ja = "オンボーディングとシステム画面"
+ko = "온보딩 및 시스템 화면"
+fr = "Intégration et surfaces système"
+es = "Incorporación y superficies del sistema"
+ru = "Онбординг и системные экраны"
+ar = "التهيئة وواجهات النظام"

@@ -1,8 +1,9 @@
 ---
-title: AdminShell Shell de administración
+title: Shell de administración
 icon: layout-panel-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 700
   vue: HkAdminShell
   rust: AdminShell

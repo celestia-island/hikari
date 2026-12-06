@@ -1,5 +1,5 @@
 ---
-title: ListRow リスト行
+title: リスト行
 icon: list-ordered
 component:
   layer: layer2

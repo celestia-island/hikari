@@ -1,5 +1,5 @@
 ---
-title: ScrollPin تثبيت أثناء التمرير
+title: تثبيت أثناء التمرير
 icon: pin
 component:
   layer: layer2

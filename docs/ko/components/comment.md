@@ -1,5 +1,5 @@
 ---
-title: Comment 댓글
+title: 댓글
 icon: message-square
 component:
   layer: layer1

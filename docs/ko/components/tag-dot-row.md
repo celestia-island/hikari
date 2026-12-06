@@ -1,5 +1,5 @@
 ---
-title: TagDotRow 태그 점 행
+title: 태그 점 행
 icon: rainbow
 component:
   layer: layer1

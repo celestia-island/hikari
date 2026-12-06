@@ -1,5 +1,5 @@
 ---
-title: RollingNumber Número rodante
+title: Número rodante
 icon: binary
 component:
   layer: layer1

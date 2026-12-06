@@ -1,5 +1,5 @@
 ---
-title: StatusPill 状态胶囊
+title: 状态胶囊
 icon: activity
 component:
   layer: layer1

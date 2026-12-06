@@ -1,5 +1,5 @@
 ---
-title: Timeline 타임라인
+title: 타임라인
 icon: milestone
 component:
   layer: layer2

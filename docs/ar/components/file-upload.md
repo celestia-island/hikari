@@ -1,5 +1,5 @@
 ---
-title: FileUpload رفع ملف
+title: رفع ملف
 icon: upload
 component:
   layer: layer2

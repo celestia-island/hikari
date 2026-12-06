@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee 플레이스홀더 마키
+title: 플레이스홀더 마키
 icon: type-outline
 component:
   layer: layer1

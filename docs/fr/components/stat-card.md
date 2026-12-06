@@ -1,8 +1,9 @@
 ---
-title: StatCard Carte de statistique
+title: Carte de statistique
 icon: chart-column
 component:
   layer: layer3
+  group: page-scaffold
   order: 420
   vue: HkStatCard
   rust: StatCard

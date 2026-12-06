@@ -1,5 +1,5 @@
 ---
-title: Tabs 标签页（旧件）
+title: 标签页（旧件）
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

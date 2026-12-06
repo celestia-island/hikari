@@ -1,8 +1,9 @@
 ---
-title: VideoPlayer (legacy) Lecteur vidéo
+title: Lecteur vidéo (ancien)
 icon: video
 component:
   layer: layer3
+  group: media-viewer
   order: 170
   rust: VideoPlayer
 ---

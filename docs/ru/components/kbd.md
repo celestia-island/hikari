@@ -1,5 +1,5 @@
 ---
-title: Kbd Клавиша
+title: Клавиша
 icon: keyboard
 component:
   layer: layer1

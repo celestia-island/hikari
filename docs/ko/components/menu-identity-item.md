@@ -1,5 +1,5 @@
 ---
-title: MenuIdentityItem 메뉴 정체성 항목
+title: 메뉴 정체성 항목
 icon: id-card
 component:
   layer: layer2

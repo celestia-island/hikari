@@ -1,5 +1,5 @@
 ---
-title: Avatar Avatar
+title: Avatar
 icon: circle-user-round
 component:
   layer: layer1

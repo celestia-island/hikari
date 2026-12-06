@@ -1,5 +1,5 @@
 ---
-title: Fab フローティングアクションボタン
+title: フローティングアクションボタン
 icon: plus
 component:
   layer: layer1

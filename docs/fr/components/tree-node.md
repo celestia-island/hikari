@@ -1,5 +1,5 @@
 ---
-title: TreeNode (legacy) Nœud d'arborescence
+title: Nœud d'arborescence (ancien)
 icon: folder-tree
 component:
   layer: layer2

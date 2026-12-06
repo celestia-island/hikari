@@ -1,5 +1,5 @@
 ---
-title: NumberSteppers 数字步进器
+title: 数字步进器
 icon: chevrons-up-down
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Background Arrière-plan
+title: Arrière-plan
 icon: paintbrush-vertical
 component:
   layer: layer2

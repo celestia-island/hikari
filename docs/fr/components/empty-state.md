@@ -1,5 +1,5 @@
 ---
-title: EmptyState État vide
+title: État vide
 icon: inbox
 component:
   layer: layer1

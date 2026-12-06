@@ -1,5 +1,5 @@
 ---
-title: SliderField 滑块字段
+title: 滑块字段
 icon: move-horizontal
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: FilterTrigger Déclencheur de filtre
+title: Déclencheur de filtre
 icon: funnel
 component:
   layer: layer2

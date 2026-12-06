@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee Marquesina de marcador de posición
+title: Marquesina de marcador de posición
 icon: type-outline
 component:
   layer: layer1

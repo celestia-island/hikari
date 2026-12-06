@@ -1,8 +1,9 @@
 ---
-title: AdminTablePage Административная табличная страница
+title: Административная табличная страница
 icon: table-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 390
   vue: HkAdminTablePage
   rust: AdminTablePage
@@ -38,7 +39,7 @@ use hikari_components::prelude::*; // AdminTablePageProps, rsx!, VNode
 Слот `filter` находится между заголовком и телом, внутри `div.hk-admin-table-page-filter` — это класс со своей областью видимости на стороне хоста, а не класс компонента, поэтому отступы стилизует сам хост.
 
 ```hikari tsx
-import { HkAdminTablePage, type HTableColumn } from "@celestia-island/hikari";
+import { HkAdminTablePage, HkSearchInput, type HTableColumn } from "@celestia-island/hikari";
 
 const columns: HTableColumn[] = [
   { key: "name", title: "Model" },
@@ -63,7 +64,7 @@ export default () => (
       actions: () => <button type="button">Create model</button>,
       filter: () => (
         <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-          <input type="search" placeholder="Filter by provider" />
+          <HkSearchInput placeholder="Filter by provider" />
         </div>
       ),
     }}
@@ -100,7 +101,7 @@ rsx! {
         actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Create model" } }),
         filter: Some(rsx! {
             div { style: "display:flex;gap:8px;margin-bottom:12px",
-                Input { placeholder: Some("Filter by provider".to_string()) }
+                SearchInput { placeholder: Some("Filter by provider".to_string()) }
             }
         }),
         body: None,

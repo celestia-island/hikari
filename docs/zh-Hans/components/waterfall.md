@@ -1,5 +1,5 @@
 ---
-title: Waterfall 瀑布流
+title: 瀑布流
 icon: gallery-vertical
 component:
   layer: layer2

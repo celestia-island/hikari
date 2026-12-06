@@ -1,5 +1,5 @@
 ---
-title: RollingNumber رقم متدحرج
+title: رقم متدحرج
 icon: binary
 component:
   layer: layer1

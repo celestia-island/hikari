@@ -1,5 +1,5 @@
 ---
-title: FilterChip حبّة تصفية
+title: حبّة تصفية
 icon: funnel-plus
 component:
   layer: layer2

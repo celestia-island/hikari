@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow Свечение края
+title: Свечение края
 icon: zap
 component:
   layer: layer2

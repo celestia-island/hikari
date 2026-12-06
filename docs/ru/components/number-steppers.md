@@ -1,5 +1,5 @@
 ---
-title: NumberSteppers Шаговые кнопки числа
+title: Шаговые кнопки числа
 icon: chevrons-up-down
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: StepGuide ステップガイド
+title: ステップガイド
 icon: book-open
 component:
   layer: layer3
+  group: onboarding-system
   order: 340
   vue: HStepGuide
   rust: StepGuide

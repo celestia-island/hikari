@@ -1,5 +1,5 @@
 ---
-title: TagDotRow Fila de puntos de etiqueta
+title: Fila de puntos de etiqueta
 icon: rainbow
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: SolarLocationEditor 日光位置編輯器
+title: 日光位置編輯器
 icon: sunrise
 component:
   layer: layer3
+  group: window-desktop
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor

@@ -1,5 +1,5 @@
 ---
-title: PhoneInput حقل هاتف
+title: حقل هاتف
 icon: phone
 component:
   layer: layer1

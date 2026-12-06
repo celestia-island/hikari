@@ -1,8 +1,9 @@
 ---
-title: AboutModal Diálogo «Acerca de»
+title: Diálogo «Acerca de»
 icon: info
 component:
   layer: layer3
+  group: onboarding-system
   order: 670
   vue: HkAboutModal
   rust: AboutModal

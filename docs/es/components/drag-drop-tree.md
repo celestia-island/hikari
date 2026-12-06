@@ -1,5 +1,5 @@
 ---
-title: DragDropTree (heredado)
+title: Árbol de arrastrar y soltar (heredado)
 icon: arrow-up-down
 component:
   layer: layer2

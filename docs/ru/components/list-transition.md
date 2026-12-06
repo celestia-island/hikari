@@ -1,5 +1,5 @@
 ---
-title: ListTransition Переход списка
+title: Переход списка
 icon: list-restart
 component:
   layer: layer2

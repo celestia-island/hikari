@@ -1,5 +1,5 @@
 ---
-title: Tree Árbol
+title: Árbol
 icon: list-tree
 component:
   layer: layer2

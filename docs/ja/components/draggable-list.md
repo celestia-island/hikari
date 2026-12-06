@@ -1,5 +1,5 @@
 ---
-title: DraggableList ドラッグ可能リスト
+title: ドラッグ可能リスト
 icon: grip
 component:
   layer: layer2

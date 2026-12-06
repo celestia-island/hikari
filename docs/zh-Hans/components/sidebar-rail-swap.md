@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap 侧栏轨道切换
+title: 侧栏轨道切换
 icon: arrow-left-right
 component:
   layer: layer2

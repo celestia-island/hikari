@@ -1,5 +1,5 @@
 ---
-title: TagDotRow タグドット行
+title: タグドット行
 icon: rainbow
 component:
   layer: layer1

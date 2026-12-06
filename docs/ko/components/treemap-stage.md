@@ -1,8 +1,9 @@
 ---
-title: TreemapStage 트리맵 스테이지
+title: 트리맵 스테이지
 icon: scaling
 component:
   layer: layer3
+  group: canvas-visualization
   order: 500
   vue: HkTreemapStage
   rust: TreemapStage

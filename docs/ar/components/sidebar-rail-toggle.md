@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle مفتاح سكة الشريط الجانبي
+title: مفتاح سكة الشريط الجانبي
 icon: panel-left-close
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: DraggableList Liste déplaçable
+title: Liste déplaçable
 icon: grip
 component:
   layer: layer2

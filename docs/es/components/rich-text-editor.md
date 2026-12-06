@@ -1,8 +1,9 @@
 ---
-title: RichTextEditor Editor de texto enriquecido
+title: Editor de texto enriquecido
 icon: bold
 component:
   layer: layer3
+  group: docs-code
   order: 643
   parent: markdown-editor
   rust: RichTextEditor

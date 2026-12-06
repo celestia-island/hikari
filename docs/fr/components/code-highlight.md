@@ -1,8 +1,9 @@
 ---
-title: CodeHighlight Coloration syntaxique
+title: Coloration syntaxique
 icon: code
 component:
   layer: layer3
+  group: docs-code
   order: 530
   rust: CodeHighlight
 ---

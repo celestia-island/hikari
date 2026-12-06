@@ -1,5 +1,5 @@
 ---
-title: AvatarButton Botón de avatar
+title: Botón de avatar
 icon: circle-user
 component:
   layer: layer1

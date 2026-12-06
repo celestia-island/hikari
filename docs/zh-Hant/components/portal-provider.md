@@ -1,5 +1,5 @@
 ---
-title: PortalProvider 傳送門宿主
+title: 傳送門宿主
 icon: door-open
 component:
   layer: layer2

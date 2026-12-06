@@ -1,8 +1,9 @@
 ---
-title: CornerText Texto de esquina
+title: Texto de esquina
 icon: pilcrow-left
 component:
   layer: layer3
+  group: window-desktop
   order: 40
   vue: HkCornerText
 ---

@@ -1,5 +1,5 @@
 ---
-title: Fab 悬浮操作按钮
+title: 悬浮操作按钮
 icon: plus
 component:
   layer: layer1

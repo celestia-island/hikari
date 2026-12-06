@@ -1,5 +1,5 @@
 ---
-title: DragDropTree 拖拽排序樹（舊版）
+title: 拖拽排序樹（舊版）
 icon: arrow-up-down
 component:
   layer: layer2

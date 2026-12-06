@@ -1,5 +1,5 @@
 ---
-title: Pagination Paginación
+title: Paginación
 icon: chevrons-right
 component:
   layer: layer2

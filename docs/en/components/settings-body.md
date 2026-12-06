@@ -3,6 +3,7 @@ title: SettingsBody
 icon: settings-2
 component:
   layer: layer3
+  group: onboarding-system
   order: 681
   parent: settings-dialog
   vue: HkSettingsBody

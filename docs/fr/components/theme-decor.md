@@ -1,8 +1,9 @@
 ---
-title: ThemeDecor Décor de thème
+title: Décor de thème
 icon: shapes
 component:
   layer: layer3
+  group: window-desktop
   order: 360
   vue: HkThemeDecor
   rust: ThemeDecor

@@ -1,5 +1,5 @@
 ---
-title: MenuSection Sección de menú
+title: Sección de menú
 icon: list-collapse
 component:
   layer: layer2

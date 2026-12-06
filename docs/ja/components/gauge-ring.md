@@ -1,8 +1,9 @@
 ---
-title: GaugeRing ゲージリング
+title: ゲージリング
 icon: circle-gauge
 component:
   layer: layer3
+  group: canvas-visualization
   order: 300
   vue: HkGaugeRing
   rust: GaugeRing

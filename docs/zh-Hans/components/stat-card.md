@@ -1,8 +1,9 @@
 ---
-title: StatCard 统计卡片
+title: 统计卡片
 icon: chart-column
 component:
   layer: layer3
+  group: page-scaffold
   order: 420
   vue: HkStatCard
   rust: StatCard

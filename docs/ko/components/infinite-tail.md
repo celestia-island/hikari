@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail 무한 꼬리
+title: 무한 꼬리
 icon: infinity
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: AdaptiveDialog حوار متكيّف
+title: حوار متكيّف
 icon: panel-top-close
 component:
   layer: layer2

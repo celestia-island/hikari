@@ -1,5 +1,5 @@
 ---
-title: NavSidebar Barra lateral de navegación
+title: Barra lateral de navegación
 icon: panel-left
 component:
   layer: layer2

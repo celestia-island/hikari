@@ -1,8 +1,9 @@
 ---
-title: DeleteGateWindow Окно подтверждения удаления
+title: Окно подтверждения удаления
 icon: trash
 component:
   layer: layer3
+  group: status-feedback
   order: 610
   vue: HkDeleteGateWindow
 ---

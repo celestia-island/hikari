@@ -1,5 +1,5 @@
 ---
-title: MenuSection قسم القائمة
+title: قسم القائمة
 icon: list-collapse
 component:
   layer: layer2

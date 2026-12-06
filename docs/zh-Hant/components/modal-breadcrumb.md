@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb 模態麵包屑
+title: 模態麵包屑
 icon: layers-2
 component:
   layer: layer2

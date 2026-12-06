@@ -1,5 +1,5 @@
 ---
-title: Slider 슬라이더
+title: 슬라이더
 icon: sliders-horizontal
 component:
   layer: layer1

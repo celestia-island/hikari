@@ -1,5 +1,5 @@
 ---
-title: Textarea 여러 줄 텍스트
+title: 여러 줄 텍스트
 icon: text-align-start
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: RemoteInputDock リモート入力ドック
+title: リモート入力ドック
 icon: gamepad-2
 component:
   layer: layer3
+  group: window-desktop
   order: 140
   vue: HkRemoteInputDock
 ---

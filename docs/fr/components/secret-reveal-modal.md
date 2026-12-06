@@ -1,5 +1,5 @@
 ---
-title: SecretRevealModal Dialogue de révélation de secret
+title: Dialogue de révélation de secret
 icon: eye-off
 component:
   layer: layer2

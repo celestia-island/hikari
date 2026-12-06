@@ -1,8 +1,9 @@
 ---
-title: EmergencySnoozeTray 緊急スヌーズトレイ
+title: 緊急スヌーズトレイ
 icon: alarm-clock-off
 component:
   layer: layer3
+  group: status-feedback
   order: 130
   vue: HkEmergencySnoozeTray
 ---

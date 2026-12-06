@@ -1,5 +1,5 @@
 ---
-title: Arrow 화살표
+title: 화살표
 icon: arrow-right
 component:
   layer: layer1

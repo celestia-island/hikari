@@ -1,5 +1,5 @@
 ---
-title: Image Изображение
+title: Изображение
 icon: image-upscale
 component:
   layer: layer1

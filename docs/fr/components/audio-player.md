@@ -1,8 +1,9 @@
 ---
-title: AudioPlayer (legacy) Lecteur audio
+title: Lecteur audio (ancien)
 icon: music
 component:
   layer: layer3
+  group: media-viewer
   order: 160
   rust: AudioPlayer
 ---

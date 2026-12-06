@@ -1,5 +1,5 @@
 ---
-title: MenuPanel لوحة القائمة
+title: لوحة القائمة
 icon: panel-right-open
 component:
   layer: layer2

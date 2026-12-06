@@ -1,8 +1,9 @@
 ---
-title: LogWindow 日誌視窗
+title: 日誌視窗
 icon: logs
 component:
   layer: layer3
+  group: window-desktop
   order: 460
   vue: HkLogWindow
   rust: LogWindow

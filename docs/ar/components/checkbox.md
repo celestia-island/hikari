@@ -1,5 +1,5 @@
 ---
-title: Checkbox مربّع اختيار
+title: مربّع اختيار
 icon: square-check-big
 component:
   layer: layer1

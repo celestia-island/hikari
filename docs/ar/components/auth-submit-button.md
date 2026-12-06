@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton زر إرسال المصادقة
+title: زر إرسال المصادقة
 icon: circle-arrow-right
 component:
   layer: layer1

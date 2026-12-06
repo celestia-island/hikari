@@ -1,5 +1,5 @@
 ---
-title: Label 标签文本
+title: 标签文本
 icon: type-outline
 component:
   layer: layer1

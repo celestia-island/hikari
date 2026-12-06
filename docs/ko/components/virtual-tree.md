@@ -1,5 +1,5 @@
 ---
-title: VirtualTree (legacy) 가상 트리 (레거시)
+title: 가상 트리 (레거시)
 icon: align-vertical-space-around
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal Dialogue de protocole
+title: Dialogue de protocole
 icon: scroll-text
 component:
   layer: layer2

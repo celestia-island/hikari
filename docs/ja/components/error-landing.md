@@ -1,8 +1,9 @@
 ---
-title: ErrorLanding エラー着地点
+title: エラー着地点
 icon: octagon-x
 component:
   layer: layer3
+  group: status-feedback
   order: 90
   vue: HkErrorLanding
   rust: ErrorLanding

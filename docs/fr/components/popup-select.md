@@ -1,5 +1,5 @@
 ---
-title: PopupSelect Sélection en fenêtre
+title: Sélection en fenêtre
 icon: square-chevron-down
 component:
   layer: layer2

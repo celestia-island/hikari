@@ -1,8 +1,9 @@
 ---
-title: FaceShell 페이스 셰
+title: 페이스 셰
 icon: panels-top-left
 component:
   layer: layer3
+  group: page-scaffold
   order: 701
   parent: admin-shell
   vue: HkFaceShell

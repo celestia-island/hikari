@@ -1,5 +1,5 @@
 ---
-title: InfiniteTail 无限列表尾
+title: 无限列表尾
 icon: infinity
 component:
   layer: layer2

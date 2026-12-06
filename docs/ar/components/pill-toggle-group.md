@@ -1,5 +1,5 @@
 ---
-title: PillToggleGroup مجموعة حبّات تبديل
+title: مجموعة حبّات تبديل
 icon: pill
 component:
   layer: layer1

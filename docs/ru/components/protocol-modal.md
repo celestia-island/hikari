@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal Модальное окно протокола
+title: Модальное окно протокола
 icon: scroll-text
 component:
   layer: layer2

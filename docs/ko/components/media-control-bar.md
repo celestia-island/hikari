@@ -1,8 +1,9 @@
 ---
-title: MediaControlBar 미디어 컨트롤 바
+title: 미디어 컨트롤 바
 icon: skip-forward
 component:
   layer: layer3
+  group: media-viewer
   order: 621
   vue: HkMediaControlBar
   rust: MediaControlBar

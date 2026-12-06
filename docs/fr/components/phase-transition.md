@@ -1,5 +1,5 @@
 ---
-title: PhaseTransition Transition de phase
+title: Transition de phase
 icon: iteration-ccw
 component:
   layer: layer2

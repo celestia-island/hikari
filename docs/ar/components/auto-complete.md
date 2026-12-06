@@ -1,5 +1,5 @@
 ---
-title: AutoComplete إكمال تلقائي
+title: إكمال تلقائي
 icon: whole-word
 component:
   layer: layer1

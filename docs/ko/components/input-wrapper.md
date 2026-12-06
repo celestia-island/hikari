@@ -1,5 +1,5 @@
 ---
-title: InputWrapper 입력 래퍼
+title: 입력 래퍼
 icon: text-wrap
 component:
   layer: layer1

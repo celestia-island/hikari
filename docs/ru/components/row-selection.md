@@ -1,5 +1,5 @@
 ---
-title: RowSelection Выбор строки
+title: Выбор строки
 icon: list-checks
 component:
   layer: layer2

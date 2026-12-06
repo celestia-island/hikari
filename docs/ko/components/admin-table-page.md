@@ -1,8 +1,9 @@
 ---
-title: AdminTablePage 관리자 테이블 페이지
+title: 관리자 테이블 페이지
 icon: table-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 390
   vue: HkAdminTablePage
   rust: AdminTablePage
@@ -38,7 +39,7 @@ use hikari_components::prelude::*; // AdminTablePageProps, rsx!, VNode
 `filter` 슬롯은 헤더와 본문 사이, `div.hk-admin-table-page-filter` 안에 있습니다. 컴포넌트 클래스가 아니라 호스트 범위 클래스이므로 호스트가 자체 간격을 스타일링합니다.
 
 ```hikari tsx
-import { HkAdminTablePage, type HTableColumn } from "@celestia-island/hikari";
+import { HkAdminTablePage, HkSearchInput, type HTableColumn } from "@celestia-island/hikari";
 
 const columns: HTableColumn[] = [
   { key: "name", title: "Model" },
@@ -63,7 +64,7 @@ export default () => (
       actions: () => <button type="button">Create model</button>,
       filter: () => (
         <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-          <input type="search" placeholder="Filter by provider" />
+          <HkSearchInput placeholder="Filter by provider" />
         </div>
       ),
     }}
@@ -100,7 +101,7 @@ rsx! {
         actions: Some(rsx! { Button { variant: ButtonVariant::Primary, "Create model" } }),
         filter: Some(rsx! {
             div { style: "display:flex;gap:8px;margin-bottom:12px",
-                Input { placeholder: Some("Filter by provider".to_string()) }
+                SearchInput { placeholder: Some("Filter by provider".to_string()) }
             }
         }),
         body: None,

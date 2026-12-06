@@ -1,5 +1,5 @@
 ---
-title: FormField フォームフィールド
+title: フォームフィールド
 icon: form
 component:
   layer: layer1

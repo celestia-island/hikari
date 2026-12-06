@@ -1,5 +1,5 @@
 ---
-title: RowSelection اختيار صف
+title: اختيار صف
 icon: list-checks
 component:
   layer: layer2

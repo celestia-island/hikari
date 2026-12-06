@@ -1,5 +1,5 @@
 ---
-title: PaneHolder 패널 유지자
+title: 패널 유지자
 icon: square-stack
 component:
   layer: layer2

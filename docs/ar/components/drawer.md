@@ -1,5 +1,5 @@
 ---
-title: Drawer درج
+title: درج
 icon: panel-right
 component:
   layer: layer2

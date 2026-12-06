@@ -1,5 +1,5 @@
 ---
-title: EmptyState 空狀態
+title: 空狀態
 icon: inbox
 component:
   layer: layer1

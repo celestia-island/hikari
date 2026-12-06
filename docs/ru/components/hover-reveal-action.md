@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction Действие по наведению
+title: Действие по наведению
 icon: eye-closed
 component:
   layer: layer1

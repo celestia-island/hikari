@@ -1,8 +1,9 @@
 ---
-title: LoginFlow Parcours de connexion
+title: Parcours de connexion
 icon: log-in
 component:
   layer: layer3
+  group: auth-identity
   order: 600
   vue: HkLoginFlow
 ---

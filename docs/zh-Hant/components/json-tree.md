@@ -1,5 +1,5 @@
 ---
-title: JsonTree JSON 樹
+title: JSON 樹
 icon: braces
 component:
   layer: layer2

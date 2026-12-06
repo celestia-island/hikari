@@ -1,5 +1,5 @@
 ---
-title: NavItem 导航项
+title: 导航项
 icon: square-chevron-right
 component:
   layer: layer2

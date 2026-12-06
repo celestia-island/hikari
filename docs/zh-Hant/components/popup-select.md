@@ -1,5 +1,5 @@
 ---
-title: PopupSelect 彈出選擇器
+title: 彈出選擇器
 icon: square-chevron-down
 component:
   layer: layer2

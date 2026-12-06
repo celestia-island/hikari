@@ -1,5 +1,5 @@
 ---
-title: Stepper 步驟條
+title: 步驟條
 icon: footprints
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: FilterTrigger フィルタートリガー
+title: フィルタートリガー
 icon: funnel
 component:
   layer: layer2

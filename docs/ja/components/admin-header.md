@@ -1,8 +1,9 @@
 ---
-title: AdminHeader 管理ヘッダー
+title: 管理ヘッダー
 icon: panel-top
 component:
   layer: layer3
+  group: page-scaffold
   order: 702
   parent: admin-shell
   vue: HkAdminHeader

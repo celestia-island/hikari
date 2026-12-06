@@ -1,5 +1,5 @@
 ---
-title: Quote 인용
+title: 인용
 icon: quote
 component:
   layer: layer1

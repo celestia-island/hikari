@@ -1,5 +1,5 @@
 ---
-title: Button Кнопка
+title: Кнопка
 icon: rectangle-horizontal
 component:
   layer: layer1

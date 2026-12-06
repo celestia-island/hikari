@@ -1,5 +1,5 @@
 ---
-title: ProgressRing 진행 링
+title: 진행 링
 icon: circle-dot-dashed
 component:
   layer: layer1

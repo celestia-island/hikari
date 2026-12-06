@@ -1,5 +1,5 @@
 ---
-title: Tabs Onglets
+title: Onglets
 icon: panel-top
 component:
   layer: layer2

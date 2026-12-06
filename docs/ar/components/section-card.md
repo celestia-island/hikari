@@ -1,5 +1,5 @@
 ---
-title: SectionCard بطاقة قسم
+title: بطاقة قسم
 icon: square
 component:
   layer: layer2

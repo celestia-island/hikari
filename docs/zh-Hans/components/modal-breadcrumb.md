@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb 模态面包屑
+title: 模态面包屑
 icon: layers-2
 component:
   layer: layer2

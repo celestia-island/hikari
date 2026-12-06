@@ -1,5 +1,5 @@
 ---
-title: BlockingToast Aviso bloqueante
+title: Aviso bloqueante
 icon: octagon-alert
 component:
   layer: layer2

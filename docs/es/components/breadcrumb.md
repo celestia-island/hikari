@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb Ruta de navegación
+title: Ruta de navegación
 icon: route
 component:
   layer: layer2

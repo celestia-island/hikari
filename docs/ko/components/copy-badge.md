@@ -1,5 +1,5 @@
 ---
-title: CopyBadge 복사 배지
+title: 복사 배지
 icon: copy
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) Pestañas (heredado)
+title: Pestañas (heredado)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Cell Ячейка
+title: Ячейка
 icon: grid-2x2
 component:
   layer: layer2

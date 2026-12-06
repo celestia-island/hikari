@@ -1,5 +1,5 @@
 ---
-title: StepFlow Поток шагов
+title: Поток шагов
 icon: flag
 component:
   layer: layer2

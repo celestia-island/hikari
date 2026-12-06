@@ -1,5 +1,5 @@
 ---
-title: SelectPanel Panel de selección
+title: Panel de selección
 icon: panel-bottom-open
 component:
   layer: layer2

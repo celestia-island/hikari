@@ -1,5 +1,5 @@
 ---
-title: Sidebar 側欄
+title: 側欄
 icon: panel-left-open
 component:
   layer: layer2

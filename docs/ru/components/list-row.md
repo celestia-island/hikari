@@ -1,5 +1,5 @@
 ---
-title: ListRow Строка списка
+title: Строка списка
 icon: list-ordered
 component:
   layer: layer2

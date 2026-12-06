@@ -1,5 +1,5 @@
 ---
-title: Input 입력 필드
+title: 입력 필드
 icon: text-cursor-input
 component:
   layer: layer1

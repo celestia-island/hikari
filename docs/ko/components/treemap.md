@@ -1,8 +1,9 @@
 ---
-title: Treemap 트리맵
+title: 트리맵
 icon: layout-dashboard
 component:
   layer: layer3
+  group: canvas-visualization
   order: 490
   vue: HkTreemap
   rust: Treemap

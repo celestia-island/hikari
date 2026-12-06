@@ -1,5 +1,5 @@
 ---
-title: Divider فاصل
+title: فاصل
 icon: separator-horizontal
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: PlaceholderMarquee プレースホルダーマーキー
+title: プレースホルダーマーキー
 icon: type-outline
 component:
   layer: layer1

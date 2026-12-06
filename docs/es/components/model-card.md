@@ -1,8 +1,9 @@
 ---
-title: ModelCard Tarjeta de modelo
+title: Tarjeta de modelo
 icon: bot
 component:
   layer: layer3
+  group: onboarding-system
   order: 330
   vue: HkModelCard
 ---

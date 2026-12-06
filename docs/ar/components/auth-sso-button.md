@@ -1,5 +1,5 @@
 ---
-title: AuthSsoButton زر الدخول الموحّد
+title: زر الدخول الموحّد
 icon: key-round
 component:
   layer: layer1

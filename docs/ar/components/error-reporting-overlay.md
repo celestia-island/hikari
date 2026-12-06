@@ -1,8 +1,9 @@
 ---
-title: ErrorReportingOverlay تراكب الإبلاغ عن الأخطاء
+title: تراكب الإبلاغ عن الأخطاء
 icon: bug
 component:
   layer: layer3
+  group: status-feedback
   order: 100
   vue: HkErrorReportingOverlay
 ---

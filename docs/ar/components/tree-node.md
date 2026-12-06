@@ -1,5 +1,5 @@
 ---
-title: TreeNode (legacy) عقدة شجرة (قديم)
+title: عقدة شجرة (قديم)
 icon: folder-tree
 component:
   layer: layer2

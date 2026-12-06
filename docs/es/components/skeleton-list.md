@@ -1,5 +1,5 @@
 ---
-title: SkeletonList Lista de esqueletos
+title: Lista de esqueletos
 icon: list-start
 component:
   layer: layer1

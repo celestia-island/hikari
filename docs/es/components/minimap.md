@@ -1,8 +1,9 @@
 ---
-title: Minimap Minimapa
+title: Minimapa
 icon: map
 component:
   layer: layer3
+  group: media-viewer
   order: 632
   vue: HkMinimap
   rust: Minimap

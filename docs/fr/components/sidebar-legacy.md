@@ -1,5 +1,5 @@
 ---
-title: Sidebar (legacy) Barre latérale (ancien)
+title: Barre latérale (ancien)
 icon: panel-left-dashed
 component:
   layer: layer2

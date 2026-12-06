@@ -1,5 +1,5 @@
 ---
-title: Arrow Стрелка
+title: Стрелка
 icon: arrow-right
 component:
   layer: layer1

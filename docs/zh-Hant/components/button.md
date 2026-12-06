@@ -1,5 +1,5 @@
 ---
-title: Button 按鈕
+title: 按鈕
 icon: rectangle-horizontal
 component:
   layer: layer1

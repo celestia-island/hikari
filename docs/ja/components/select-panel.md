@@ -1,5 +1,5 @@
 ---
-title: SelectPanel セレクトパネル
+title: セレクトパネル
 icon: panel-bottom-open
 component:
   layer: layer2

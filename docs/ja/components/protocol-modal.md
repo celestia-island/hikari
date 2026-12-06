@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal プロトコルモーダル
+title: プロトコルモーダル
 icon: scroll-text
 component:
   layer: layer2

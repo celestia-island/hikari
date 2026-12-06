@@ -1,5 +1,5 @@
 ---
-title: KeywordSearchModal 關鍵字搜尋對話框
+title: 關鍵字搜尋對話框
 icon: file-search
 component:
   layer: layer2

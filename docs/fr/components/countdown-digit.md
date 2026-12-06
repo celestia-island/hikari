@@ -1,5 +1,5 @@
 ---
-title: CountdownDigit Chiffre de compte à rebours
+title: Chiffre de compte à rebours
 icon: timer
 component:
   layer: layer1

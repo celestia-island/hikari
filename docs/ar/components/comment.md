@@ -1,5 +1,5 @@
 ---
-title: Comment تعليق
+title: تعليق
 icon: message-square
 component:
   layer: layer1

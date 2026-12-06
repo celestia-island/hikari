@@ -1,5 +1,5 @@
 ---
-title: IconButton زر أيقونة
+title: زر أيقونة
 icon: mouse-pointer
 component:
   layer: layer1

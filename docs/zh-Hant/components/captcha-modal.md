@@ -1,8 +1,9 @@
 ---
-title: CaptchaModal 驗證碼對話框
+title: 驗證碼對話框
 icon: shield-check
 component:
   layer: layer3
+  group: auth-identity
   order: 60
   vue: HkCaptchaModal
   rust: CaptchaModal

@@ -1,8 +1,9 @@
 ---
-title: ScreenIdentifyHost مضيف تعريف الشاشة
+title: مضيف تعريف الشاشة
 icon: scan-line
 component:
   layer: layer3
+  group: window-desktop
   order: 690
   vue: HkScreenIdentifyHost
   rust: ScreenIdentifyHost

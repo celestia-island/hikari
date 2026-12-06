@@ -1,5 +1,5 @@
 ---
-title: File Field Поле файла
+title: Поле файла
 icon: file
 component:
   layer: layer2

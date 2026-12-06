@@ -1,8 +1,9 @@
 ---
-title: DeleteGateWindow Fenêtre de garde de suppression
+title: Fenêtre de garde de suppression
 icon: trash
 component:
   layer: layer3
+  group: status-feedback
   order: 610
   vue: HkDeleteGateWindow
 ---

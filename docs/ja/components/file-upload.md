@@ -1,5 +1,5 @@
 ---
-title: File Upload (legacy) ファイルアップロード（旧）
+title: ファイルアップロード（旧）
 icon: upload
 component:
   layer: layer2

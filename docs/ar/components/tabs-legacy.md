@@ -1,5 +1,5 @@
 ---
-title: Tabs (legacy) تبويبات (قديم)
+title: تبويبات (قديم)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2

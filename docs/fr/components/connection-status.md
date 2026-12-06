@@ -1,8 +1,9 @@
 ---
-title: ConnectionStatus État de connexion
+title: État de connexion
 icon: plug
 component:
   layer: layer3
+  group: status-feedback
   order: 480
   vue: HkConnectionStatus
   rust: ConnectionStatus

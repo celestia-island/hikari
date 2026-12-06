@@ -1,8 +1,9 @@
 ---
-title: DebugFloat نافذة التصحيح العائمة
+title: نافذة التصحيح العائمة
 icon: wrench
 component:
   layer: layer3
+  group: window-desktop
   order: 470
   vue: HkDebugFloat
 ---

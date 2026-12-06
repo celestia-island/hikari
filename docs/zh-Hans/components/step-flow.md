@@ -1,5 +1,5 @@
 ---
-title: StepFlow 步骤流
+title: 步骤流
 icon: flag
 component:
   layer: layer2

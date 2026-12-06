@@ -1,5 +1,5 @@
 ---
-title: SectionHeader ترويسة قسم
+title: ترويسة قسم
 icon: heading
 component:
   layer: layer2

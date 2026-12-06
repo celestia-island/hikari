@@ -1,5 +1,5 @@
 ---
-title: Pagination تقليب
+title: تقليب
 icon: chevrons-right
 component:
   layer: layer2

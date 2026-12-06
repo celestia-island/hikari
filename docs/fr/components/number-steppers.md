@@ -1,5 +1,5 @@
 ---
-title: NumberSteppers Pas à pas numérique
+title: Pas à pas numérique
 icon: chevrons-up-down
 component:
   layer: layer1

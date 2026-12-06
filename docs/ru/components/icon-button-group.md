@@ -1,5 +1,5 @@
 ---
-title: IconButtonGroup Группа кнопок со значками
+title: Группа кнопок со значками
 icon: columns-3
 component:
   layer: layer1

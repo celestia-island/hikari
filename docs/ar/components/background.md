@@ -1,5 +1,5 @@
 ---
-title: Background خلفية
+title: خلفية
 icon: paintbrush-vertical
 component:
   layer: layer2

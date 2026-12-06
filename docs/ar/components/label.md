@@ -1,5 +1,5 @@
 ---
-title: Label تسمية
+title: تسمية
 icon: type-outline
 component:
   layer: layer1

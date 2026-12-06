@@ -1,5 +1,5 @@
 ---
-title: Collapse (legacy) Colapso (heredado)
+title: Colapso (heredado)
 icon: fold-vertical
 component:
   layer: layer2

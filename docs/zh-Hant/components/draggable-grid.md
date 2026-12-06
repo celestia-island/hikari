@@ -1,5 +1,5 @@
 ---
-title: DraggableGrid 可拖拽網格
+title: 可拖拽網格
 icon: grid-3x2
 component:
   layer: layer2

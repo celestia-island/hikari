@@ -1,5 +1,5 @@
 ---
-title: Price 價格
+title: 價格
 icon: circle-dollar-sign
 component:
   layer: layer1

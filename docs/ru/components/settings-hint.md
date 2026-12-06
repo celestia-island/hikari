@@ -1,8 +1,9 @@
 ---
-title: SettingsHint Подсказка настроек
+title: Подсказка настроек
 icon: lightbulb
 component:
   layer: layer3
+  group: onboarding-system
   order: 684
   parent: settings-dialog
   vue: HkSettingsHint
@@ -66,19 +67,13 @@ rsx! { div { {hint()} } }
 Размещение подсказки *перед* элементом управления — другое заявление: она становится вводным предложением для блока, а не сноской для поля. Оба годятся; не годится только подсказка, становящаяся единственным местом, где заявлено обязательное поведение, потому что приглушённый текст легко пропустить.
 
 ```hikari tsx
-import { HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
+import { HkInput, HkSettingsHint, HkSettingsSub } from "@celestia-island/hikari";
 
 export default () => (
   <HkSettingsSub title="Proxy">
-    <label>
-      Proxy host
-      <input value="proxy.internal.example" />
-    </label>
+    <HkInput label="Proxy host" modelValue="proxy.internal.example" />
     <HkSettingsHint>Leave blank to use the system proxy.</HkSettingsHint>
-    <label>
-      Bypass list
-      <input value="localhost, 127.0.0.1" />
-    </label>
+    <HkInput label="Bypass list" modelValue="localhost, 127.0.0.1" />
     <HkSettingsHint>Comma-separated hosts; wildcards are not supported.</HkSettingsHint>
   </HkSettingsSub>
 );
@@ -99,9 +94,19 @@ fn proxy_block() -> VNode {
     let proxy = hikari_components::theme::SettingsSub(hikari_components::theme::SettingsSubProps {
         title: Some("Proxy".to_string()),
         children: tairitsu_vdom::VNode::Fragment(vec![
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Proxy host")),
+            rsx! {
+                Input {
+                    label: Some("Proxy host".to_string()),
+                    model_value: "proxy.internal.example".to_string(),
+                }
+            },
             first,
-            tairitsu_vdom::VNode::Text(tairitsu_vdom::VText::new("Bypass list")),
+            rsx! {
+                Input {
+                    label: Some("Bypass list".to_string()),
+                    model_value: "localhost, 127.0.0.1".to_string(),
+                }
+            },
             second,
         ]),
     });
@@ -109,7 +114,7 @@ fn proxy_block() -> VNode {
 }
 rsx! { div { {proxy_block()} } }
 ```
-Пара сидит в одном озаглавленном наборе, каждая подсказка непосредственно под своей подписью — порядок чтения и есть суть. Карточка Rust пишет подписи текстовыми узлами, потому что зеркало складывает содержимое из элементов и текста, а не из свойств виджетов формы.
+Пара сидит в одном озаглавленном наборе, каждая подсказка непосредственно под своей подписью — порядок чтения и есть суть. Карточка Rust передаёт подписи через проп `label` у `Input` — тот же компонент поля, из которого их собирает форма TSX.
 
 ## Текст, тон и дельты зеркала
 

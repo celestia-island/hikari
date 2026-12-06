@@ -1,5 +1,5 @@
 ---
-title: IconButton Кнопка со значком
+title: Кнопка со значком
 icon: mouse-pointer
 component:
   layer: layer1

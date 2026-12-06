@@ -1,5 +1,5 @@
 ---
-title: TouchHintBar Панель сенсорной подсказки
+title: Панель сенсорной подсказки
 icon: hand
 component:
   layer: layer2

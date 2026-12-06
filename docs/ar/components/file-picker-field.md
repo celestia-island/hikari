@@ -1,5 +1,5 @@
 ---
-title: FilePickerField حقل منتقي ملفات
+title: حقل منتقي ملفات
 icon: folder-open
 component:
   layer: layer2

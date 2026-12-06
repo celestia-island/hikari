@@ -1,5 +1,5 @@
 ---
-title: Radio Радиокнопки
+title: Радиокнопки
 icon: circle-dot
 component:
   layer: layer1

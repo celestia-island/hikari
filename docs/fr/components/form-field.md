@@ -1,5 +1,5 @@
 ---
-title: FormField Champ de formulaire
+title: Champ de formulaire
 icon: form
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: StatusBar 狀態列
+title: 狀態列
 icon: activity
 component:
   layer: layer3
+  group: page-scaffold
   order: 703
   parent: admin-shell
   vue: HkStatusBar

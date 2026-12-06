@@ -1,5 +1,5 @@
 ---
-title: PersistentToastGroup مجموعة تنبيهات دائمة
+title: مجموعة تنبيهات دائمة
 icon: messages-square
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: Sort Сортировка
+title: Сортировка
 icon: arrow-down-wide-narrow
 component:
   layer: layer2

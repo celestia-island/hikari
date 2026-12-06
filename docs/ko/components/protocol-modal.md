@@ -1,5 +1,5 @@
 ---
-title: ProtocolModal 약관 모달
+title: 약관 모달
 icon: scroll-text
 component:
   layer: layer2

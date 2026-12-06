@@ -1,5 +1,5 @@
 ---
-title: ImageLightbox イメージライトボックス
+title: イメージライトボックス
 icon: expand
 component:
   layer: layer2

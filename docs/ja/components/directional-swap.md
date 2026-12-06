@@ -1,5 +1,5 @@
 ---
-title: DirectionalSwap 方向切替
+title: 方向切替
 icon: arrow-right-left
 component:
   layer: layer2

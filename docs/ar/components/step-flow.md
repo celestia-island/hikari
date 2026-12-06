@@ -1,5 +1,5 @@
 ---
-title: StepFlow تدفّق الخطوات
+title: تدفّق الخطوات
 icon: flag
 component:
   layer: layer2

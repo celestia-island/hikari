@@ -1,5 +1,5 @@
 ---
-title: SidebarRailSwap 側欄軌道切換
+title: 側欄軌道切換
 icon: arrow-left-right
 component:
   layer: layer2

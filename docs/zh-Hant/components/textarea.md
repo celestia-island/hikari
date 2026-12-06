@@ -1,5 +1,5 @@
 ---
-title: Textarea 多行文字框
+title: 多行文字框
 icon: text-align-start
 component:
   layer: layer1

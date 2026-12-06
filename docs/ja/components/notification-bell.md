@@ -1,8 +1,9 @@
 ---
-title: NotificationBell 通知ベル
+title: 通知ベル
 icon: bell-dot
 component:
   layer: layer3
+  group: status-feedback
   order: 110
   vue: HkNotificationBell
 ---

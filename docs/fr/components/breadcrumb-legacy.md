@@ -1,5 +1,5 @@
 ---
-title: Breadcrumb (legacy) Fil d'Ariane (ancien)
+title: Fil d'Ariane (ancien)
 icon: route
 component:
   layer: layer2

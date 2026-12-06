@@ -1,5 +1,5 @@
 ---
-title: PortalProvider Провайдер порталов
+title: Провайдер порталов
 icon: door-open
 component:
   layer: layer2

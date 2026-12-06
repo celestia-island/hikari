@@ -1,5 +1,5 @@
 ---
-title: StatusRow Строка состояния
+title: Строка состояния
 icon: badge-check
 component:
   layer: layer1

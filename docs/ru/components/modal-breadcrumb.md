@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb Хлебные крошки окон
+title: Хлебные крошки окон
 icon: layers-2
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: SidebarRailToggle 侧栏轨道开关
+title: 侧栏轨道开关
 icon: panel-left-close
 component:
   layer: layer2

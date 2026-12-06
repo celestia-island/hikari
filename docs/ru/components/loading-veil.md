@@ -1,5 +1,5 @@
 ---
-title: LoadingVeil Завеса загрузки
+title: Завеса загрузки
 icon: loader-pinwheel
 component:
   layer: layer1

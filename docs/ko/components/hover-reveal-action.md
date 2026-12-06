@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction 호버 시 드러나는 동작
+title: 호버 시 드러나는 동작
 icon: eye-closed
 component:
   layer: layer1

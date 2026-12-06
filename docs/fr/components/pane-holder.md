@@ -1,5 +1,5 @@
 ---
-title: PaneHolder Support de volets
+title: Support de volets
 icon: square-stack
 component:
   layer: layer2

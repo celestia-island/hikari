@@ -1,5 +1,5 @@
 ---
-title: Pagination Постраничный вывод
+title: Постраничный вывод
 icon: chevrons-right
 component:
   layer: layer2

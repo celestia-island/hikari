@@ -1,5 +1,5 @@
 ---
-title: TokenInput Поле токенов
+title: Поле токенов
 icon: circuit-board
 component:
   layer: layer1

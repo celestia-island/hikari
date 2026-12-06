@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb 모달 브레드크럼
+title: 모달 브레드크럼
 icon: layers-2
 component:
   layer: layer2

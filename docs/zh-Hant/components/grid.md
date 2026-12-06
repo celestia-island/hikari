@@ -1,5 +1,5 @@
 ---
-title: Grid 柵格
+title: 柵格
 icon: grid-3x3
 component:
   layer: layer2

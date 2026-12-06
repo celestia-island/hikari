@@ -1,5 +1,5 @@
 ---
-title: ProgressRing 進度環
+title: 進度環
 icon: circle-dot-dashed
 component:
   layer: layer1

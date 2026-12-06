@@ -1,5 +1,5 @@
 ---
-title: ListRow Ligne de liste
+title: Ligne de liste
 icon: list-ordered
 component:
   layer: layer2

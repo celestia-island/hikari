@@ -1,5 +1,5 @@
 ---
-title: PersistentToast Постоянный чип статуса
+title: Постоянный чип статуса
 icon: bell-ring
 component:
   layer: layer2

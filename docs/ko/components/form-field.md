@@ -1,5 +1,5 @@
 ---
-title: FormField 폼 필드
+title: 폼 필드
 icon: form
 component:
   layer: layer1

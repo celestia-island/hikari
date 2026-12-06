@@ -1,5 +1,5 @@
 ---
-title: Switch Conmutador
+title: Conmutador
 icon: toggle-right
 component:
   layer: layer1

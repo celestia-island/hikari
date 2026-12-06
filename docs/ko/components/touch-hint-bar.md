@@ -1,5 +1,5 @@
 ---
-title: TouchHintBar 터치 힌트 바
+title: 터치 힌트 바
 icon: hand
 component:
   layer: layer2

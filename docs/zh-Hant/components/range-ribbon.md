@@ -1,8 +1,9 @@
 ---
-title: RangeRibbon 區段緞帶
+title: 區段緞帶
 icon: waves
 component:
   layer: layer3
+  group: canvas-visualization
   order: 320
   vue: HkRangeRibbon
 ---

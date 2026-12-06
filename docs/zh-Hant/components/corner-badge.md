@@ -1,5 +1,5 @@
 ---
-title: CornerBadge 角標
+title: 角標
 icon: badge-plus
 component:
   layer: layer1

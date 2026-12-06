@@ -1,5 +1,5 @@
 ---
-title: PopupSelect 팝업 선택기
+title: 팝업 선택기
 icon: square-chevron-down
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: AuthSubmitButton Bouton de soumission
+title: Bouton de soumission
 icon: circle-arrow-right
 component:
   layer: layer1

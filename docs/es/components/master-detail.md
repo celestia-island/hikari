@@ -1,8 +1,9 @@
 ---
-title: MasterDetail Maestro-detalle
+title: Maestro-detalle
 icon: columns-2
 component:
   layer: layer3
+  group: page-scaffold
   order: 400
   vue: HkMasterDetail
 ---

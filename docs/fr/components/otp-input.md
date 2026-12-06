@@ -1,5 +1,5 @@
 ---
-title: OtpInput Champ OTP
+title: Champ OTP
 icon: asterisk
 component:
   layer: layer1

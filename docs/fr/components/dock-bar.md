@@ -1,5 +1,5 @@
 ---
-title: DockBar Barre d'ancrage
+title: Barre d'ancrage
 icon: dock
 component:
   layer: layer2

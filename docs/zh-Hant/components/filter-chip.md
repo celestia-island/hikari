@@ -1,5 +1,5 @@
 ---
-title: FilterChip 篩選晶片
+title: 篩選晶片
 icon: funnel-plus
 component:
   layer: layer2

@@ -1,5 +1,5 @@
 ---
-title: StatusPill Пилюля статуса
+title: Пилюля статуса
 icon: activity
 component:
   layer: layer1

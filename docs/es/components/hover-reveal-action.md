@@ -1,5 +1,5 @@
 ---
-title: HoverRevealAction Acción revelada al pasar por encima
+title: Acción revelada al pasar por encima
 icon: eye-closed
 component:
   layer: layer1

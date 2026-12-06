@@ -1,5 +1,5 @@
 ---
-title: Popover 氣泡
+title: 氣泡
 icon: speech
 component:
   layer: layer2

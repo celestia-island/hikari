@@ -1,5 +1,5 @@
 ---
-title: ShareBar 비율 막대
+title: 비율 막대
 icon: chart-gantt
 component:
   layer: layer1

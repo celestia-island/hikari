@@ -1,5 +1,5 @@
 ---
-title: Kbd Touche clavier
+title: Touche clavier
 icon: keyboard
 component:
   layer: layer1

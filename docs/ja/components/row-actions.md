@@ -1,5 +1,5 @@
 ---
-title: RowActions 行アクション
+title: 行アクション
 icon: ellipsis
 component:
   layer: layer2

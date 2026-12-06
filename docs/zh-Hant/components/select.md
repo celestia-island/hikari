@@ -1,5 +1,5 @@
 ---
-title: Select 下拉選擇
+title: 下拉選擇
 icon: square-chevron-down
 component:
   layer: layer1

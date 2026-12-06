@@ -1,5 +1,5 @@
 ---
-title: Anchor مرتكز تنقّل
+title: مرتكز تنقّل
 icon: anchor
 component:
   layer: layer2

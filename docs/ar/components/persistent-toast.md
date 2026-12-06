@@ -1,5 +1,5 @@
 ---
-title: PersistentToast تنبيه مستمر
+title: تنبيه مستمر
 icon: bell-ring
 component:
   layer: layer2

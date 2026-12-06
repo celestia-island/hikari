@@ -1,5 +1,5 @@
 ---
-title: Background Fondo
+title: Fondo
 icon: paintbrush-vertical
 component:
   layer: layer2

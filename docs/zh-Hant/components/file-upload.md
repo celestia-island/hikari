@@ -1,5 +1,5 @@
 ---
-title: FileUpload 檔案上傳（舊版）
+title: 檔案上傳（舊版）
 icon: upload
 component:
   layer: layer2

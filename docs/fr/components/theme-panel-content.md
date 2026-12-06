@@ -1,8 +1,9 @@
 ---
-title: ThemePanelContent Contenu du panneau de thème
+title: Contenu du panneau de thème
 icon: palette
 component:
   layer: layer3
+  group: window-desktop
   order: 651
   parent: theme-toggle
   vue: HkThemePanelContent

@@ -1,8 +1,9 @@
 ---
-title: SolarLocationEditor Éditeur de lieu solaire
+title: Éditeur de lieu solaire
 icon: sunrise
 component:
   layer: layer3
+  group: window-desktop
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor

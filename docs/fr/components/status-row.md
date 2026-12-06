@@ -1,5 +1,5 @@
 ---
-title: StatusRow Ligne d'état
+title: Ligne d'état
 icon: badge-check
 component:
   layer: layer1

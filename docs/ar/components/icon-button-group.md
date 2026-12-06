@@ -1,5 +1,5 @@
 ---
-title: IconButtonGroup مجموعة أزرار أيقونات
+title: مجموعة أزرار أيقونات
 icon: columns-3
 component:
   layer: layer1

@@ -1,5 +1,5 @@
 ---
-title: Arrow 箭頭
+title: 箭頭
 icon: arrow-right
 component:
   layer: layer1

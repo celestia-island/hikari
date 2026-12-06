@@ -1,5 +1,5 @@
 ---
-title: VirtualTree (legacy) Виртуальное дерево (устаревший)
+title: Виртуальное дерево (устаревший)
 icon: align-vertical-space-around
 component:
   layer: layer2

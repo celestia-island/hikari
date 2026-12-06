@@ -1,5 +1,5 @@
 ---
-title: RowSelection 行選択
+title: 行選択
 icon: list-checks
 component:
   layer: layer2

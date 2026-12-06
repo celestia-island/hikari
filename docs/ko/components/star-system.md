@@ -1,8 +1,9 @@
 ---
-title: StarSystem 스타 시스템
+title: 스타 시스템
 icon: orbit
 component:
   layer: layer3
+  group: canvas-visualization
   order: 662
   parent: board-3d
   vue: HkStarSystem

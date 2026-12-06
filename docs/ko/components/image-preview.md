@@ -1,5 +1,5 @@
 ---
-title: Image Preview 이미지 미리 보기
+title: 이미지 미리 보기
 icon: images
 component:
   layer: layer2

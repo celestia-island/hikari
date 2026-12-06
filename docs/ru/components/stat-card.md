@@ -1,8 +1,9 @@
 ---
-title: StatCard Карточка показателя
+title: Карточка показателя
 icon: chart-column
 component:
   layer: layer3
+  group: page-scaffold
   order: 420
   vue: HkStatCard
   rust: StatCard

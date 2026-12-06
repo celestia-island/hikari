@@ -1,5 +1,5 @@
 ---
-title: AdaptiveDialog 적응형 대화 상자
+title: 적응형 대화 상자
 icon: panel-top-close
 component:
   layer: layer2

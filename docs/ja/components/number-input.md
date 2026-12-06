@@ -1,5 +1,5 @@
 ---
-title: NumberInput 数値入力
+title: 数値入力
 icon: hash
 component:
   layer: layer1

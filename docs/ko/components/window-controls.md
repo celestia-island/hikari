@@ -1,8 +1,9 @@
 ---
-title: WindowControls 창 컨트롤
+title: 창 컨트롤
 icon: app-window-mac
 component:
   layer: layer3
+  group: window-desktop
   order: 450
   vue: HkWindowControls
   rust: WindowControls

@@ -1,5 +1,5 @@
 ---
-title: Masonry 메이슨리
+title: 메이슨리
 icon: brick-wall
 component:
   layer: layer2

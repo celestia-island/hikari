@@ -1,5 +1,5 @@
 ---
-title: Waterfall Cascade
+title: Cascade
 icon: gallery-vertical
 component:
   layer: layer2

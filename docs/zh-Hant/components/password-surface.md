@@ -1,5 +1,5 @@
 ---
-title: PasswordSurface 密碼輸入表面
+title: 密碼輸入表面
 icon: lock-keyhole
 component:
   layer: layer1

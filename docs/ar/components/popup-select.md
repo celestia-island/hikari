@@ -1,5 +1,5 @@
 ---
-title: PopupSelect منتقي منبثق
+title: منتقي منبثق
 icon: square-chevron-down
 component:
   layer: layer2

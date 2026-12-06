@@ -1,5 +1,5 @@
 ---
-title: MoneyInput Champ monétaire
+title: Champ monétaire
 icon: wallet
 component:
   layer: layer1

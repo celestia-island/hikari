@@ -1,5 +1,5 @@
 ---
-title: NumberSteppers 数値ステッパー
+title: 数値ステッパー
 icon: chevrons-up-down
 component:
   layer: layer1

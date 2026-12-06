@@ -1,8 +1,9 @@
 ---
-title: SolarLocationSetting إعداد موقع الشمس
+title: إعداد موقع الشمس
 icon: sun
 component:
   layer: layer3
+  group: window-desktop
   order: 654
   parent: theme-toggle
   vue: HkSolarLocationSetting

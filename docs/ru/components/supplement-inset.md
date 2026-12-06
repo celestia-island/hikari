@@ -1,5 +1,5 @@
 ---
-title: SupplementInset Дополнительный слот
+title: Дополнительный слот
 icon: list-indent-increase
 component:
   layer: layer1

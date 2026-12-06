@@ -1,8 +1,9 @@
 ---
-title: CaptchaWidget 캡차 위젯
+title: 캡차 위젯
 icon: shield-question-mark
 component:
   layer: layer3
+  group: auth-identity
   order: 50
   vue: HkCaptchaWidget
   rust: CaptchaWidget

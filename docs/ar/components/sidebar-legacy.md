@@ -1,5 +1,5 @@
 ---
-title: Sidebar (legacy) شريط جانبي (قديم)
+title: شريط جانبي (قديم)
 icon: panel-left-dashed
 component:
   layer: layer2

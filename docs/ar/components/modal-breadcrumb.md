@@ -1,5 +1,5 @@
 ---
-title: ModalBreadcrumb مسار النوافذ
+title: مسار النوافذ
 icon: layers-2
 component:
   layer: layer2

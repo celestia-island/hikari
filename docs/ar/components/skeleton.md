@@ -1,5 +1,5 @@
 ---
-title: Skeleton هيكل تحميل
+title: هيكل تحميل
 icon: bone
 component:
   layer: layer1

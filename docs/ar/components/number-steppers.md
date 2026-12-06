@@ -1,5 +1,5 @@
 ---
-title: NumberSteppers عدّادات الأرقام
+title: عدّادات الأرقام
 icon: chevrons-up-down
 component:
   layer: layer1

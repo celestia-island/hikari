@@ -1,5 +1,5 @@
 ---
-title: EdgeGlow توهّج الحافة
+title: توهّج الحافة
 icon: zap
 component:
   layer: layer2

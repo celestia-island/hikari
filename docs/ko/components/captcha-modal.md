@@ -1,8 +1,9 @@
 ---
-title: CaptchaModal 캡차 모달
+title: 캡차 모달
 icon: shield-check
 component:
   layer: layer3
+  group: auth-identity
   order: 60
   vue: HkCaptchaModal
   rust: CaptchaModal

@@ -1,8 +1,9 @@
 ---
-title: SerpentineUnlock 蛇形解鎖
+title: 蛇形解鎖
 icon: spline
 component:
   layer: layer3
+  group: status-feedback
   order: 612
   vue: HkSerpentineUnlock
   parent: delete-gate-window

@@ -1,5 +1,5 @@
 ---
-title: DirectionalSwap Направленная смена
+title: Направленная смена
 icon: arrow-right-left
 component:
   layer: layer2

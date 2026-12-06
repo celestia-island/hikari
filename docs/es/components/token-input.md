@@ -1,5 +1,5 @@
 ---
-title: TokenInput Campo de tokens
+title: Campo de tokens
 icon: circuit-board
 component:
   layer: layer1

@@ -1,8 +1,9 @@
 ---
-title: DebugFloat デバッグフロート
+title: デバッグフロート
 icon: wrench
 component:
   layer: layer3
+  group: window-desktop
   order: 470
   vue: HkDebugFloat
 ---

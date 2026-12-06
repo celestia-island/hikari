@@ -1,5 +1,5 @@
 ---
-title: Input حقل الإدخال
+title: حقل الإدخال
 icon: text-cursor-input
 component:
   layer: layer1

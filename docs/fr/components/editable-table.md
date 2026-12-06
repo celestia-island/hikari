@@ -1,5 +1,5 @@
 ---
-title: Editable Table Tableau éditable
+title: Tableau éditable
 icon: table-properties
 component:
   layer: layer2

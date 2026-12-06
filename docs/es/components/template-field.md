@@ -1,5 +1,5 @@
 ---
-title: TemplateField Campo de plantilla
+title: Campo de plantilla
 icon: braces
 component:
   layer: layer1

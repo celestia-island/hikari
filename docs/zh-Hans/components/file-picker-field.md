@@ -1,5 +1,5 @@
 ---
-title: FilePickerField 文件路径字段
+title: 文件路径字段
 icon: folder-open
 component:
   layer: layer2

@@ -1,8 +1,9 @@
 ---
-title: MfaVerifyCard تأكيد MFA
+title: تأكيد MFA
 icon: shield-user
 component:
   layer: layer3
+  group: auth-identity
   order: 602
   vue: HkMfaVerifyCard
   rust: MfaVerifyCard

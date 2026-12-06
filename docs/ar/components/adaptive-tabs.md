@@ -1,5 +1,5 @@
 ---
-title: AdaptiveTabs تبويبات متكيّفة
+title: تبويبات متكيّفة
 icon: unfold-vertical
 component:
   layer: layer2

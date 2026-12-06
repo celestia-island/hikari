@@ -1,5 +1,5 @@
 ---
-title: TreeNode (legacy) Узел дерева (устаревший)
+title: Узел дерева (устаревший)
 icon: folder-tree
 component:
   layer: layer2

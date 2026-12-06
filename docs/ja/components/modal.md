@@ -1,5 +1,5 @@
 ---
-title: Modal モーダル
+title: モーダル
 icon: app-window
 component:
   layer: layer2

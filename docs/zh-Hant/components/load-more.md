@@ -1,5 +1,5 @@
 ---
-title: LoadMore 載入更多
+title: 載入更多
 icon: chevrons-down
 component:
   layer: layer2

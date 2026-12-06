@@ -48,6 +48,8 @@
 //! finger overwrites the first, and the pinch machine never sees a second
 //! pointer. The binding pins in `scene/node_canvas.rs` and `scene/board_3d.rs`
 //! cover the id half; the `button` half rides the same tuple.
+//! comment-gate-ok: module prose describing the two-contacts assertions in
+//! `scene/node_canvas.rs` tests below; their `MUT:` notes carry the anchors.
 //!
 //! The OTHER half of the same rule, and the one this file was missing until
 //! now: a gesture surface must not be bound to the mouse family when the
@@ -55,9 +57,14 @@
 //!
 //!   * `no_dead_pointer_touch_drag_bindings_outside_the_allowlist` catches a
 //!     binding whose payload never arrives (it can never run);
+//!     comment-gate-ok: prose naming that test's own negative controls; the
+//!     guard's positive controls live inside the test and are their own pin.
 //!   * `the_gesture_surfaces_bind_the_pointer_family` catches a gesture that
 //!     RUNS but only for a mouse (touch and pen produce no `mousemove`
 //!     sequence, so the surface is inert on a touch screen).
+//!     comment-gate-ok: prose describing what that test asserts below; the
+//!     behaviour is the assertion itself, and the `MUT:` anchor sits inside
+//!     that test's body, inside its own `assert!` message block.
 //!
 //! The second one is a POSITIVE assertion over an explicit file list: each
 //! listed file must carry a pointer-family binding AND must not carry a
@@ -509,6 +516,11 @@ fn every_pointer_surface_entry_names_a_real_file() {
 
 /// Positive controls for the two needle lists: the spellings the guard must
 /// catch, and the hover / wheel spellings it must leave alone.
+///
+/// comment-gate-ok: this prose summarises the assertions the very next
+/// statements make (the pointer needles must match these lines, the mouse
+/// gesture needles must match those, and the hover / wheel spellings must
+/// match neither list); the assertions themselves carry the behaviour.
 #[test]
 fn the_pointer_surface_guard_recognises_both_shapes() {
     let code = [

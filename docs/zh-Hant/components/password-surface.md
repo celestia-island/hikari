@@ -150,7 +150,7 @@ rsx! {
 | `suffix_icon` | `Option<Element>` | `None` | Suffix icon slot (Vue: `#suffixIcon`). |
 | `reveal_content` | `Option<Element>` | `None` | The revealed glyphs, rendered while `visible` (the canvas replacement, &#91;D1&#93;). |
 | `class` | `String` | `""` | Host class, appended to `.hk-pwd-box`. |
-| `attrs` | `Vec<(String, String)>` | `[]` | Host attributes set on `.hk-pwd-box` by name, after the component's own (Vue: the `{...restAttrs}` spread on the input — the mirror's spread target is the BOX, the single root this component owns; the hint lane beside it is a sibling the spread never reaches in Vue either, since `HkPasswordSurface`'s fragment root has no fallthrough target at all). |
+| `attrs` | `Vec<(String, String)>` | `[]` | Host attributes set on `.hk-pwd-box` by name, after the component's own (Vue: the `{...restAttrs}` spread on the input). |
 | `style` | `String` | `""` | Host style attribute on `.hk-pwd-box` (Vue: the fallthrough `style`). |
 | `on_value_change` | `Option<EventHandler<String>>` | `None` | Vue: `update:modelValue`, emitted with the sanitized value. |
 | `on_feedback_change` | `Option<EventHandler<PasswordFeedback>>` | `None` | The flag transitions the surface can derive itself (input / focus / blur): store the bundle and pass it back in. |

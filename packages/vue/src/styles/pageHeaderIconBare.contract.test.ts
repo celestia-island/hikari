@@ -147,8 +147,72 @@ function cssUnescape(s: string): string {
     .replace(/\\(.)/g, "$1");
 }
 
-function keyframesBodies(css: string): Map<string, string> {
-  const blocks = new Map<string, string>();
+/** Strip one pair of matching quotes: `<keyframes-name>` accepts a STRING
+ *  (`@keyframes "plate"`, `animation: "plate"`), and the browser paints
+ *  it identically to the bare ident. */
+function stripQuotes(s: string): string {
+  return s.replace(/^"([\s\S]*)"$/, "$1").replace(/^'([\s\S]*)'$/, "$1");
+}
+
+/** Split an animation VALUE into ident tokens, ESCAPE-AWARE: a backslash
+ *  escape (hex form — which may CONSUME a following whitespace as its
+ *  terminator — or single-char form) stays inside its token, so
+ *  `\30 plate` (the ident `0plate`) survives as ONE token instead of
+ *  being torn at the escape's space. Tokens come back unescaped and
+ *  quote-stripped. */
+function animationTokens(value: string): string[] {
+  const hexEscape = /^\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?/;
+  const tokens: string[] = [];
+  let current = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < value.length) {
+    const ch = value[i]!;
+    if (quote !== null) {
+      // Inside a quoted name the whitespace is PART of the name
+      // (`animation: "r5 str"` names the ident `r5 str`) — never split.
+      current += ch;
+      if (ch === "\\") {
+        current += value[i + 1] ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === "\\") {
+      const m = hexEscape.exec(value.slice(i));
+      if (m) {
+        current += m[0];
+        i += m[0].length;
+      } else {
+        current += ch + (value[i + 1] ?? "");
+        i += 2;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+      i += 1;
+      continue;
+    }
+    if (/\s|,/.test(ch)) {
+      if (current) tokens.push(current);
+      current = "";
+      i += 1;
+      continue;
+    }
+    current += ch;
+    i += 1;
+  }
+  if (current) tokens.push(current);
+  return tokens.map(cssUnescape).map(stripQuotes);
+}
+
+function keyframesBodies(css: string): Map<string, string[]> {
+  const blocks = new Map<string, string[]>();
   let depth = 0;
   let header = "";
   let body = "";
@@ -175,16 +239,25 @@ function keyframesBodies(css: string): Map<string, string> {
         // The name is captured PERMISSIVELY (everything after the
         // at-keyword — escaped identifiers like `\30 plate` or
         // `\-\-hk\-plate` are legal CSS idents and sass preserves the
-        // escapes verbatim) and stored UNESCAPED, so the animation side
-        // can match it however IT spells the ident.
+        // escapes verbatim; a STRING name paints identically to the bare
+        // ident) and stored UNESCAPED and UNQUOTED, so the animation side
+        // can match it however IT spells the ident. Same-name blocks
+        // COLLECT: the cascade's pick between duplicate names is not
+        // worth modelling when the guard can simply demand that NONE of
+        // them paints.
         const named = /^@(?:-webkit-)?keyframes\s+(.+)$/i.exec(head);
         if (named) {
-          blocks.set(cssUnescape(named[1].trim()), inner);
+          const name = cssUnescape(stripQuotes(named[1].trim()));
+          const list = blocks.get(name) ?? [];
+          list.push(inner);
+          blocks.set(name, list);
         } else if (CONDITIONAL_AT_RULES.some((name) => head.startsWith(name))) {
           // A keyframes wrapped in a conditional at-rule is just as live
           // for the styles it will eventually apply — collect it too.
           for (const [name, frames] of keyframesBodies(inner)) {
-            blocks.set(name, frames);
+            const list = blocks.get(name) ?? [];
+            list.push(...frames);
+            blocks.set(name, list);
           }
         }
         continue;
@@ -247,20 +320,26 @@ describe("the page-header icon renders as a bare glyph", () => {
       // match is TOKEN-based so a leading-dash keyframes name (legal
       // CSS, where \b fails) still matches.
       // A `var()` reference is resolved against the custom-property
-      // declarations THIS sheet makes (recursively, cycle-guarded): the
-      // realistic indirection is `--plate-anim: name;` defined alongside
-      // the rule that consumes it. A var() that survives resolution is
-      // REFUSED — an unresolvable animation value could name anything,
-      // including a painted block, so the guard fails closed.
+      // declarations the WHOLE SHEET makes — not just the icon rules:
+      // `:root { --plate-anim: … }` is the realistic indirection (the
+      // family's own theme-vars sheet does exactly this shape), and a
+      // definition on an ancestor applies to the icon the same way.
+      // Resolution is recursive with a cycle guard; the at-keyword is
+      // case-insensitive (`VAR(`). A var() that SURVIVES resolution
+      // (depth exhausted) is REFUSED — it could name anything, so the
+      // guard fails closed. (A var() with an undefined name and no
+      // fallback is genuinely inert — invalid at computed-value time
+      // paints nothing — and a defined fallback resolves above.)
       const customProps = new Map<string, string>();
-      for (const [, body] of rules) {
+      for (const [, body] of styleRules(css)) {
         for (const m of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
           customProps.set(m[1]!, m[2]!.trim());
         }
       }
       const resolveVar = (value: string, depth = 0): string => {
-        if (depth > 8 || !value.includes("var(")) return value;
-        const resolved = value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/g, (whole, name, fallback) =>
+        if (!/var\(/i.test(value)) return value;
+        if (depth > 8) return "\u0000unresolvable";
+        const resolved = value.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/gi, (whole, name, fallback) =>
           customProps.get(name) ?? fallback ?? whole,
         );
         return resolveVar(resolved, depth + 1);
@@ -269,17 +348,15 @@ describe("the page-header icon renders as a bare glyph", () => {
         ...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/gi),
       ].map((m) => resolveVar(m[1] ?? ""));
       for (const animation of animations) {
-        // Unescape BEFORE tokenizing: an escaped ident can contain an
-        // escaped SPACE as its terminator (`\30 plate` spells "0plate"
-        // with the space consumed by the escape) — splitting on the raw
-        // text would tear that ident apart.
-        const tokens = cssUnescape(animation).split(/[\s,]+/).filter(Boolean);
-        for (const [name, frames] of keyframes) {
+        const tokens = animationTokens(animation);
+        for (const [name, frameBodies] of keyframes) {
           if (!tokens.includes(name)) continue;
-          expect(
-            frames,
-            `keyframes "${name}" (animated by "${selector}") must not paint the icon box`,
-          ).not.toMatch(/background(?:-color|-image)?\s*:/i);
+          for (const frames of frameBodies) {
+            expect(
+              frames,
+              `keyframes "${name}" (animated by "${selector}") must not paint the icon box`,
+            ).not.toMatch(/background(?:-color|-image)?\s*:/i);
+          }
         }
       }
     }

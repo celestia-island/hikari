@@ -126,6 +126,8 @@ describe("drag_clamped_dx (pure table)", () => {
     expect(drag_clamped_dx(400, 320, "right")).toBe(320);
     expect(drag_clamped_dx(-50, 320, "right")).toBe(0);
     // Unmeasured width never moves the panel.
+    // MUT: dropping the `!(width > 0)` reset arm turns "resets on a
+    // non-positive width" red (mutation round, 2026-12-06: 1 failed / 15).
     expect(drag_clamped_dx(-50, 0, "left")).toBe(0);
   });
 });
@@ -141,9 +143,9 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
-/** Controlled clock: real performance.now() does not advance between
+/** Controlled clock: real performance.now() stands still between
  *  synchronous dispatchEvent calls, so a flick's px/ms velocity would
- *  always be 0/0. The tests drive time explicitly. */
+ *  collapse to 0/0. The tests drive time explicitly. */
 let now = 0;
 let clockInstalled = false;
 function installClock(): void {

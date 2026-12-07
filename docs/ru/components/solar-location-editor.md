@@ -15,7 +15,7 @@ component:
 
 Модальное окно черновиково выбирает стратегию — сегментированную полосу «Clock / Globe / MapPin», — одной строкой под полосой излагает принцип этой стратегии и, для двух не ручных ступеней, следует за ней показанием обнаруженного значения. OK применяет черновик, обновляет часы темы, закрывает окно и порождает `applied`.
 
-Эта страница **только для Vue**: `packages/components/src` не объявляет `#[component] pub fn SolarLocationEditor`, поэтому снимка Rust для этой поверхности нет. Крейт Rust складывает то же модальное окно в своё зеркало [SolarLocationSetting](./solar-location-setting.md) как состояние на той карточке и принимает показание готовым свойством, а не выводит его. Поэтому каждый пример ниже — блок TSX.
+Обе половины поставляются: `SolarLocationEditor` из крейта Rust — самостоятельная точка входа рядом с зеркалом [SolarLocationSetting](./solar-location-setting.md), и обе оборачивают **одно** тело редактора: карточка складывает его в своё модальное окно, а точка входа сама монтирует то же модальное окно `sm`. Половина Rust управляемая, как и любое здешнее зеркало: черновик (стратегия, зона, полушарие), показание обнаруженного значения и разрешённые координаты приходят как свойства, а два момента emit в Vue уходят как `on_close` (`update:modelValue(false)`) и `on_apply` (`applied` с начерновиковонной стратегией). Показание подаёт хост, а не выводит компонент — опрос IP и отображение zone→band остаются заботой движка, которую этот крейт не несёт.
 
 ### Когда его использовать
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 Видимое имя экспорта — `HkSolarLocationEditor`, и barrel ещё пишет его как `HSolarLocationEditor`. `modelValue` управляет состоянием открытия; `update:modelValue` сообщает о закрытии по любому пути, а `applied` несёт зафиксированную стратегию.
 
@@ -63,6 +63,28 @@ export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
 ```
+## Точка входа в Rust
+
+Зеркало Rust монтирует ту же поверхность из свойств: `open` — это Vue-шный `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` — начальные ref, а `detected` / `resolved_geo` несут показания. Cancel и ✕ модального окна порождают `on_close`; Apply сначала порождает `on_close`, затем `on_apply` с начерновикованной стратегией — тот самый порядок Vue (сначала `update:modelValue(false)`, затем `applied`).
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
+```
+
 ## Ручная панель: глобус и полушарие
 
 Ручная ступень заменяет показание выборщиком глобуса IANA — 24 равных часовых сектора-клина на вращающейся безрамочной сфере из мировых плит, с постоянно включённым показанием в верхнем центре, — плюс явная сегментированная группа полушарий. Глобус грузится лениво: глобус Three.js и его доска попадают в граф бандла, только когда хост действительно открывает ручную панель.

@@ -15,7 +15,7 @@ component:
 
 模态框草拟一个策略——一条分段的 Clock / Globe / MapPin 条——在条下方一行里陈述该策略的原理，并对两个非手动档跟随一个检测值读数。OK 应用草稿、刷新主题时钟、关闭并发出 `applied`。
 
-本页**仅 Vue**：`packages/components/src` 里没有声明 `#[component] pub fn SolarLocationEditor`，所以这个面没有 Rust 快照。Rust crate 把同一个模态框折进它的 [SolarLocationSetting](./solar-location-setting.md) 镜像，作为那张卡片上的状态，并把读数当 finished prop 收下而不是推导它。因此下面每个示例都是 TSX 围栏。
+两半都在：Rust crate 的 `SolarLocationEditor` 是 [SolarLocationSetting](./solar-location-setting.md) 镜像旁的独立入口，而两半包着**同一个**编辑器主体——卡片把它折进自己的模态框，入口则自己挂载同一个 `sm` 模态框。Rust 半是受控的，和这里的每个镜像一样：草稿（策略、时区、半球）、检测值读数与解析坐标都以 prop 到来，而 Vue 的两次 emit 时刻分别以 `on_close`（`update:modelValue(false)`）与 `on_apply`（`applied`，携带草拟的策略）离开。读数由宿主喂，而非推导——IP 探测与 zone→band 映射是引擎的关注点，这个 crate 不携带它们。
 
 ### 何时使用
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 可见导出名是 `HkSolarLocationEditor`，barrel 里也把它写成 `HSolarLocationEditor`。`modelValue` 驱动打开状态；`update:modelValue` 上报来自任何路径的关闭，而 `applied` 携带被提交的那个策略。
@@ -64,6 +64,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## Rust 入口
+
+Rust 镜像从 prop 挂载同一个表面：`open` 就是 Vue 的 `modelValue`，`draft_strategy` / `draft_time_zone` / `draft_hemisphere` 是播种用的 ref，而 `detected` / `resolved_geo` 携带读数。Cancel 与模态框的 ✕ 发出 `on_close`；Apply 先发出 `on_close`，再以草拟的策略发出 `on_apply`——正是 Vue 自己的顺序（先 `update:modelValue(false)`，后 `applied`）。
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## 手动面板：地球与半球

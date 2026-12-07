@@ -229,4 +229,15 @@ mod tests {
             "Canvas component should render a <canvas> element"
         );
     }
+
+    // MUT: link.rs back to `#[default = "#"]` -> this assertion must go red.
+    #[test]
+    fn test_link_omitted_href_is_the_documented_hash() {
+        let props = hikari_components::basic::link::LinkProps::default();
+        assert_eq!(
+            props.href, "#",
+            "an omitted Link href should be the documented \"#\", got {:?}",
+            props.href
+        );
+    }
 }

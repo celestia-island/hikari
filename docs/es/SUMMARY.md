@@ -139,11 +139,11 @@
 - [Indicador de pasos](./components/stepper.md)
 - [Ancla](./components/anchor.md)
 - [Ruta de navegación (heredada)](./components/breadcrumb-legacy.md)
-- [Barra lateral (heredado)](./components/sidebar-legacy.md)
+- [Barra lateral (heredada)](./components/sidebar-legacy.md)
 
 ## Menús y pestañas {icon=list}
 - [Pestañas](./components/tabs.md)
-- [Pestañas (heredado)](./components/tabs-legacy.md)
+- [Pestañas (heredadas)](./components/tabs-legacy.md)
 - [Menú](./components/menu.md)
 - [Menú (heredado)](./components/menu-legacy.md)
 - [Panel de menú](./components/menu-panel.md)
@@ -174,7 +174,7 @@
 - [Selección de fila](./components/row-selection.md)
 - [Ordenación](./components/sort.md)
 - [Paginación](./components/pagination.md)
-- [Capa de arrastre (heredado)](./components/drag-layer.md)
+- [Capa de arrastre (heredada)](./components/drag-layer.md)
 
 ## Árboles {icon=list-tree}
 - [Árbol](./components/tree.md)
@@ -188,7 +188,7 @@
 - [Campo de archivo](./components/file-field.md)
 - [Campo selector de archivos](./components/file-picker-field.md)
 - [Diálogo de exploración de ficheros](./components/file-browser-dialog.md)
-- [Carga de archivos (heredado)](./components/file-upload.md)
+- [Carga de archivos (heredada)](./components/file-upload.md)
 - [Campo deslizador](./components/slider-field.md)
 - [Campo localizado](./components/localized-input.md)
 - [Previsualización de imagen](./components/image-preview.md)
@@ -284,7 +284,7 @@
 - [Reproductor de audio (heredado)](./components/audio-player.md)
 - [Reproductor de vídeo (heredado)](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
-- [Controles de zoom (heredado)](./components/zoom-controls.md)
+- [Controles de zoom (heredados)](./components/zoom-controls.md)
 
 ## Reproductor multimedia {icon=play}
 - [Reproductor multimedia](./components/media-player.md)
@@ -348,7 +348,7 @@
 - [Consentimiento de cookies](./components/cookie-consent.md)
 - [Tarjeta de modelo](./components/model-card.md)
 - [Guía de pasos](./components/step-guide.md)
-- [Guía de usuario (heredado)](./components/user-guide.md)
+- [Guía de usuario (heredada)](./components/user-guide.md)
 - [Pantalla de presentación](./components/splash.md)
 
 ## Diálogo «Acerca de» {icon=info}

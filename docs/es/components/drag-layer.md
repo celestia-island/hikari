@@ -1,5 +1,5 @@
 ---
-title: Capa de arrastre (heredado)
+title: Capa de arrastre (heredada)
 icon: move
 component:
   layer: layer2
@@ -8,7 +8,7 @@ component:
   rust: DragLayer
 ---
 
-# DragLayer (legacy) Capa de arrastre (heredado)
+# DragLayer (legacy) Capa de arrastre (heredada)
 
 `DragLayer` es la visualización de arrastre más antigua del crate de Rust: una superposición fija a toda la ventana que renderiza una **tarjeta de vista previa flotante** en una posición `(x, y)` más una zona centrada opcional de «Drop here», mientras `is_dragging` es verdadero. `DragItem` es la forma que rellena la vista previa. Esta página documenta una **superficie de migración heredada**: mantiene compilando las páginas de Rust existentes; las nuevas superficies deberían usar [DraggableList](./draggable-list.md) o [DraggableGrid](./draggable-grid.md), cuyo estado de arrastre y contrato de marcadores son la pareja actual.
 

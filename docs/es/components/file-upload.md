@@ -1,5 +1,5 @@
 ---
-title: Carga de archivos (heredado)
+title: Carga de archivos (heredada)
 icon: upload
 component:
   layer: layer2
@@ -8,7 +8,7 @@ component:
   rust: FileUpload
 ---
 
-# File Upload (legacy) Carga de archivos (heredado)
+# File Upload (legacy) Carga de archivos (heredada)
 
 `FileUpload` es una superficie heredada de Rust: una caja de soltada discontinua alrededor de un `<input type="file">` nativo transparente, con un glifo grande de subida, una línea de texto y una lista opcional de los nombres elegidos. Se conserva para que las páginas de Rust existentes sigan compilando; el código nuevo debería recurrir a [HkFileField](./file-field.md), que tiene contrapartida en Vue y todo el cromo de campo.
 

@@ -1,5 +1,5 @@
 ---
-title: Pestañas (heredado)
+title: Pestañas (heredadas)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2
@@ -9,7 +9,7 @@ component:
   rust_parts: [TabPane]
 ---
 
-# Tabs (heredado) Pestañas (heredado)
+# Tabs (heredado) Pestañas (heredadas)
 
 `Tabs` es el contenedor de pestañas más antiguo del crate de Rust: una caja `.hk-tabs` cuyo `.hk-tabs-nav` contiene los disparadores y una barra de tinta, y cuyo `.hk-tabs-content` contiene los paneles. `TabPane` es el hijo que aporta un disparador y un panel. Esta página documenta una **superficie de migración heredada**: mantiene compilando las páginas de Rust existentes; las nuevas superficies deberían usar la franja de Vue, [HkTabs](./tabs.md).
 

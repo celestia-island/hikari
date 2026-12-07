@@ -1,5 +1,5 @@
 ---
-title: Barra lateral (heredado)
+title: Barra lateral (heredada)
 icon: panel-left-dashed
 component:
   layer: layer2

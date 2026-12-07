@@ -1,5 +1,5 @@
 ---
-title: Controles de zoom (heredado)
+title: Controles de zoom (heredados)
 icon: maximize-2
 component:
   layer: layer3
@@ -8,7 +8,7 @@ component:
   rust: ZoomControls
 ---
 
-# ZoomControls (legacy) Controles de zoom (heredado)
+# ZoomControls (legacy) Controles de zoom (heredados)
 
 `ZoomControls` es el antiguo grupo de zoom del crate de Rust: un botón de alejar, una lectura de porcentaje opcional, un botón de acercar y un botón de restablecer, dispuestos en una sola fila en línea. A diferencia del actual [ZoomToolbar](./zoom-toolbar.md), mantiene el nivel de zoom **en sí mismo**, en una señal sembrada desde la prop `zoom`.
 

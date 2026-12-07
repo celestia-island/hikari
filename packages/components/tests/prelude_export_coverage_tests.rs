@@ -987,7 +987,7 @@ fn the_props_type_is_the_component_name_plus_props() {
     ];
     let found = components_in(&fixture);
     assert_eq!(found.len(), 2, "{found:?}");
-    // The scanner reports what the source says — it does not correct it, so a
+    // The scanner reports what the source says — it does not correct it, so a — comment-gate-ok: this fixture asserts the exact scanned inventory (a wrong head list reds `the_scanner_sees_code_and_skips_prose_private_and_hidden_items`, re-derived by two reviewers), so the claim is anchored by the scan itself rather than a separate mutant
     // misspelling stays visible instead of being silently renamed.
     assert_eq!(found[0].props.as_deref(), Some("GoodProps"));
     assert_eq!(found[1].props.as_deref(), Some("NotTheConvention"));

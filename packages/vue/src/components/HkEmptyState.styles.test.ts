@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,20 +27,33 @@ const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = compile(resolve(componentDir, "HkEmptyState.scss")).css;
 const flat = css.replace(/\n/g, " ");
 
-/** Body of the first rule whose selector equals `selector` exactly. */
+/** Body of the first rule whose selector equals `selector` exactly, with
+ *  comments removed: a commented-out declaration is NOT a declaration, and
+ *  the raw-text form of this guard let `/* white-space: pre-line; *​/`
+ *  through (2026-12-07 review MUT C1 — measured green, now red). */
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = flat.match(new RegExp(`(?:^|\\n| )${escaped}\\s*\\{([^}]*)\\}`));
   expect(match, `rule ${selector} must exist in the compiled sheet`).toBeTruthy();
-  return match![1];
+  return match![1].replace(/\/\*[\s\S]*?\*\//g, " ");
+}
+
+/** The LAST `white-space` declaration in the body, or null when the rule
+ *  carries none. First-declaration matching would hide the exact
+ *  regression this guard exists to catch: a later `white-space: normal`
+ *  override wins the cascade while `toContain` keeps staring at the first
+ *  declaration (2026-12-07 review MUT F — measured green, now red). */
+function lastWhitespace(body: string): string | null {
+  const hits = [...body.matchAll(/white-space\s*:\s*([^;]+);/g)];
+  return hits.length ? hits[hits.length - 1][1].trim() : null;
 }
 
 describe("HkEmptyState stylesheet contract (compiled)", () => {
   it("the empty-state description preserves authored newlines", () => {
-    expect(ruleBody(".hk-empty-desc")).toContain("white-space: pre-line");
+    expect(lastWhitespace(ruleBody(".hk-empty-desc"))).toBe("pre-line");
   });
 
   it("the title stays chrome (no pre-line on the heading)", () => {
-    expect(ruleBody(".hk-empty-title")).not.toContain("white-space");
+    expect(lastWhitespace(ruleBody(".hk-empty-title"))).toBeNull();
   });
 });

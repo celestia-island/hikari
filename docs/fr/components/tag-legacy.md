@@ -1,5 +1,5 @@
 ---
-title: Étiquette (ancien)
+title: Étiquette (ancienne)
 icon: tag
 component:
   layer: layer1
@@ -8,7 +8,7 @@ component:
   rust: Tag
 ---
 
-# Tag (legacy) Étiquette (ancien)
+# Tag (legacy) Étiquette (ancienne)
 
 `Tag` est une surface de migration héritée : la puce d'origine de la crate Rust, un `<span>` qui tire ses classes des utilitaires `TagClass` de la palette et rend un `<button>` nu avec un glyphe de fermeture de 12 px quand `closable` est posé. Il garde les pages Rust existantes compilables ; le nouveau code devrait préférer la puce Vue, [HkTag](./tag.md).
 

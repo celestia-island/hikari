@@ -1,5 +1,5 @@
 ---
-title: عقدة شجرة (قديم)
+title: عقدة شجرة (قديمة)
 icon: folder-tree
 component:
   layer: layer2
@@ -9,7 +9,7 @@ component:
   rust_parts: [TreeNodeArrow, TreeNodeContent, TreeNodeLabel]
 ---
 
-# TreeNode (legacy) عقدة شجرة (قديم)
+# TreeNode (legacy) عقدة شجرة (قديمة)
 
 `TreeNode` سطح ترحيل قديم: **صف شجرة مُجمَّع يدوياً** في crate الخاص بـ Rust. فاستدعاء واحد يرسم `<li class="hk-tree-node">` — خلية سهم، وصف محتوى مزاح، وتسمية — بالإضافة إلى، ما دام مفتوحاً، `<ul class="hk-tree-node-children">` متداخلة من `TreeNode`s أبناء مبنية من نوع بياناته. وقطعها الداخلية الثلاث مكوّنات منفصلة أيضاً: `TreeNodeArrow` سهم الفتح/الإغلاق، و`TreeNodeContent` الشريط المزاح القابل للنقر، و`TreeNodeLabel` زوج الأيقونة مع النص.
 

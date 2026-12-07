@@ -143,7 +143,7 @@
 
 ## القوائم وعلامات التبويب {icon=list}
 - [تبويبات](./components/tabs.md)
-- [تبويبات (قديم)](./components/tabs-legacy.md)
+- [تبويبات (قديمة)](./components/tabs-legacy.md)
 - [قائمة](./components/menu.md)
 - [قائمة (قديمة)](./components/menu-legacy.md)
 - [لوحة القائمة](./components/menu-panel.md)
@@ -174,15 +174,15 @@
 - [اختيار صف](./components/row-selection.md)
 - [ترتيب](./components/sort.md)
 - [تقليب](./components/pagination.md)
-- [طبقة السحب (قديم)](./components/drag-layer.md)
+- [طبقة السحب (قديمة)](./components/drag-layer.md)
 
 ## الأشجار {icon=list-tree}
 - [شجرة](./components/tree.md)
 - [شجرة JSON](./components/json-tree.md)
-- [عقدة شجرة (قديم)](./components/tree-node.md)
+- [عقدة شجرة (قديمة)](./components/tree-node.md)
 - [طيّ (قديم)](./components/collapse.md)
-- [شجرة افتراضية (قديم)](./components/virtual-tree.md)
-- [شجرة السحب والإفلات (قديم)](./components/drag-drop-tree.md)
+- [شجرة افتراضية (قديمة)](./components/virtual-tree.md)
+- [شجرة السحب والإفلات (قديمة)](./components/drag-drop-tree.md)
 
 ## حقول الملفات والحقول المركّبة {icon=file-input}
 - [حقل ملف](./components/file-field.md)
@@ -263,7 +263,7 @@
 - [لوحة فارغة](./components/blank-canvas.md)
 - [لوحة عُقد](./components/node-canvas.md)
 - [لوحة كانبان](./components/kanban.md)
-- [لوحة الرسم (قديم)](./components/canvas.md)
+- [لوحة الرسم (قديمة)](./components/canvas.md)
 - [شريط صور متحرّك (قديم)](./components/carousel.md)
 - [مخطط أعمدة](./components/bar-chart.md)
 - [مخطط دائري](./components/donut-chart.md)
@@ -284,7 +284,7 @@
 - [مشغّل صوت (قديم)](./components/audio-player.md)
 - [فيديو (قديم)](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
-- [أدوات التكبير (قديم)](./components/zoom-controls.md)
+- [أدوات التكبير (قديمة)](./components/zoom-controls.md)
 
 ## مشغّل وسائط {icon=play}
 - [مشغّل وسائط](./components/media-player.md)

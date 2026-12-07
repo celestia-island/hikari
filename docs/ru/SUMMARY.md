@@ -145,7 +145,7 @@
 - [Вкладки](./components/tabs.md)
 - [Вкладки (устаревшие)](./components/tabs-legacy.md)
 - [Меню](./components/menu.md)
-- [Меню (устаревший)](./components/menu-legacy.md)
+- [Меню (устаревшее)](./components/menu-legacy.md)
 - [Панель меню](./components/menu-panel.md)
 - [Строка действия меню](./components/menu-action-item.md)
 - [Строка идентичности меню](./components/menu-identity-item.md)
@@ -180,15 +180,15 @@
 - [Дерево](./components/tree.md)
 - [Дерево JSON](./components/json-tree.md)
 - [Узел дерева (устаревший)](./components/tree-node.md)
-- [Раскрываемая панель (устаревший)](./components/collapse.md)
-- [Виртуальное дерево (устаревший)](./components/virtual-tree.md)
-- [Дерево перетаскивания (устаревший)](./components/drag-drop-tree.md)
+- [Раскрываемая панель (устаревшая)](./components/collapse.md)
+- [Виртуальное дерево (устаревшее)](./components/virtual-tree.md)
+- [Дерево перетаскивания (устаревшее)](./components/drag-drop-tree.md)
 
 ## Файловые и составные поля {icon=file-input}
 - [Поле файла](./components/file-field.md)
 - [Поле выбора файла](./components/file-picker-field.md)
 - [Диалог просмотра файлов](./components/file-browser-dialog.md)
-- [Загрузка файлов (устаревший)](./components/file-upload.md)
+- [Загрузка файлов (устаревшая)](./components/file-upload.md)
 - [Поле ползунка](./components/slider-field.md)
 - [Локализованное поле](./components/localized-input.md)
 - [Превью изображения](./components/image-preview.md)
@@ -264,7 +264,7 @@
 - [Холст узлов](./components/node-canvas.md)
 - [Канбан-доска](./components/kanban.md)
 - [Холст (устаревший)](./components/canvas.md)
-- [Карусель (устаревший)](./components/carousel.md)
+- [Карусель (устаревшая)](./components/carousel.md)
 - [Столбчатая диаграмма](./components/bar-chart.md)
 - [Кольцевая диаграмма](./components/donut-chart.md)
 - [График тренда](./components/trend-chart.md)
@@ -284,7 +284,7 @@
 - [Аудиоплеер (устаревший)](./components/audio-player.md)
 - [Видеоплеер (устаревший)](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
-- [Управление масштабом (устаревший)](./components/zoom-controls.md)
+- [Управление масштабом (устаревшее)](./components/zoom-controls.md)
 
 ## Медиаплеер {icon=play}
 - [Медиаплеер](./components/media-player.md)
@@ -348,7 +348,7 @@
 - [Уведомление о cookie](./components/cookie-consent.md)
 - [Карточка модели](./components/model-card.md)
 - [Руководство по шагам](./components/step-guide.md)
-- [Руководство пользователя (устаревший)](./components/user-guide.md)
+- [Руководство пользователя (устаревшее)](./components/user-guide.md)
 - [Заставка](./components/splash.md)
 
 ## Диалог «О программе» {icon=info}

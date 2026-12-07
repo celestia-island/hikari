@@ -1,5 +1,5 @@
 ---
-title: Barre latérale (ancien)
+title: Barre latérale (ancienne)
 icon: panel-left-dashed
 component:
   layer: layer2
@@ -9,7 +9,7 @@ component:
   rust_parts: [SidebarSection, SidebarItem, SidebarLeaf]
 ---
 
-# Sidebar (legacy) Barre latérale (ancien)
+# Sidebar (legacy) Barre latérale (ancienne)
 
 `Sidebar` est une surface de migration héritée : l'arborescence de navigation à plusieurs niveaux de la crate Rust — un `<nav aria-label="Sidebar navigation">` dont les enfants sont des `SidebarSection`, des `SidebarItem` et des `SidebarLeaf`, chaque niveau repliant ses propres enfants. Elle garde les pages Rust existantes compilables ; le nouveau code devrait préférer le panneau Vue, [HkSidebar](./sidebar.md).
 

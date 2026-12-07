@@ -1,5 +1,5 @@
 ---
-title: Onglets (ancien)
+title: Onglets (anciens)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2
@@ -9,7 +9,7 @@ component:
   rust_parts: [TabPane]
 ---
 
-# Tabs (legacy) Onglets (ancien)
+# Tabs (legacy) Onglets (anciens)
 
 `Tabs` est l'ancien conteneur d'onglets de la crate Rust : une boîte `.hk-tabs` dont `.hk-tabs-nav` tient les déclencheurs et une barre d'encre, et dont `.hk-tabs-content` tient les panneaux. `TabPane` est l'enfant qui fournit un déclencheur et un panneau. Cette page documente une **surface de migration héritée** — elle garde les pages Rust existantes compilables ; les nouvelles surfaces devraient utiliser la bande Vue, [HkTabs](./tabs.md).
 

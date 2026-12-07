@@ -1,5 +1,5 @@
 ---
-title: شجرة افتراضية (قديم)
+title: شجرة افتراضية (قديمة)
 icon: align-vertical-space-around
 component:
   layer: layer2
@@ -8,7 +8,7 @@ component:
   rust: VirtualTree
 ---
 
-# VirtualTree (legacy) شجرة افتراضية (قديم)
+# VirtualTree (legacy) شجرة افتراضية (قديمة)
 
 `VirtualTree` سطح ترحيل قديم: منفذ تمرير في Rust وحده لشجرة كبيرة ممدَّدة مسبقاً. فهو يبسّط شجرة `data` كاملة إلى قائمة واحدة من أزواج `(node, depth)`، ويقايس مباعداً على `rows × item_height`، ويرسم الصفوف داخل نافذة التمرير وحدهما مع `overscan` صفوف إضافية فوق وتحت — كل صف مثبَّت عند `top: index × item_height` بـ `padding-left: depth × 24px`. و`packages/vue/src` لا يشحن ما يقاربه؛ فأقرب مُبسِّط قوائم في Vue عائلة مكوّنات أخرى.
 

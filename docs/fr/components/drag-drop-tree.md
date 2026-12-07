@@ -1,5 +1,5 @@
 ---
-title: Arborescence par glisser-déposer (ancien)
+title: Arborescence par glisser-déposer (ancienne)
 icon: arrow-up-down
 component:
   layer: layer2

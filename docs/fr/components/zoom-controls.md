@@ -1,5 +1,5 @@
 ---
-title: Contrôles de zoom (ancien)
+title: Contrôles de zoom (anciens)
 icon: maximize-2
 component:
   layer: layer3

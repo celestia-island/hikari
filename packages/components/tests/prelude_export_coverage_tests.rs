@@ -1,6 +1,6 @@
 //! Every component name the documented import line promises is actually reachable.
 //!
-//! MEASURED EVIDENCE — `docs/<locale>/components/*.md` hands every host one
+//! MUT:root-glob-drift — MEASURED EVIDENCE — `docs/<locale>/components/*.md` hands every host one
 //! block, and hosts copy it:
 //!
 //!     use hikari_components::*;            // the composition surface

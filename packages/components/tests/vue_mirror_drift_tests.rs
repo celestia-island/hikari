@@ -1298,24 +1298,31 @@ fn localized_solar_values_match_the_vue_canonical_bundle() {
 /// Every locale's crate load-more strings must BYTE-EQUAL the canonical Vue
 /// dictionary (`hk.loadMore.<key>` ↔ `hikari::loadMore.<key>`). This is the
 /// third surface on the solar / screen-identify pattern, and it is the one
-/// whose absence had a price: #1793's i18n correction replaced `end` in the
-/// ten non-English bundles, and only the round-close HUMAN reading caught a
-/// locale that kept the pre-#1179 copy — no test read these values at all.
+/// whose absence had a price: the load-more copy alignment that replaced
+/// `end` across the ten non-English bundles left a locale on the older
+/// phrasing, and only a HUMAN round-close reading caught it — no test read
+/// these values at all.
 ///
-/// ONE known divergence, pinned rather than papered over: `zh-Hans` /
-/// `loading`. The crate has said `加载中…` since #1032 (2026-11-02) completed
-/// the ten non-English catalogues; the Vue bundle has said `正在加载…` since
-/// #455 introduced it (2026-09-11) and no lane touched it since. So the two
-/// sides disagree at BASE and neither is the fresher edit — the crate value is
-/// simply the older independent translation, which is why #1793 (a copy
-/// alignment) did not catch it. Aligning it is a translation decision, not a
-/// mechanical sync, so it stays an explicit exception here: the assertion
-/// documents the exact pair, and any FUTURE drift on that key still fails.
+/// ONE divergence, pinned rather than papered over: `zh-Hans` / `loading`
+/// (crate `加载中…`, Vue `正在加载…`). The two bundles carry this value
+/// independently authored — neither side's literal is the other's edit, and
+/// the two entries predate the copy-alignments that touched their siblings,
+/// so this is an ORIGINAL divergence, not a regression anyone introduced
+/// (confirm with `git log -S` per side rather than trusting a date here).
+/// Aligning it is a translation decision, not a mechanical sync, so it stays
+/// an explicit exception: the pin names the exact pair, asserts the two sides
+/// are still genuinely different, and any FUTURE drift on the key — including
+/// both sides drifting to the same new literal — still fails.
 #[test]
 fn localized_load_more_values_match_the_vue_canonical_bundle() {
     /// `(locale, key, crate value)` divergences accepted at base, each with
     /// its reason above.
     const PINNED_DIVERGENCES: &[(&str, &str, &str)] = &[("zh-Hans", "loading", "加载中…")];
+    /// The surface's full key set. Both sides must carry ALL of them in EVERY
+    /// locale: a locale whose `loadMore` block is renamed, moved or deleted
+    /// contributes zero compared keys, so a bare `checked > 0` total would
+    /// let it pass silently. Coverage is asserted per locale × per key below.
+    const KEYS: &[&str] = &["more", "loading", "end", "endTotal"];
 
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let crate_locales = manifest.join("../i18n/src/locales");
@@ -1344,6 +1351,7 @@ fn localized_load_more_values_match_the_vue_canonical_bundle() {
             mismatches.push(format!("{locale}: bundle files unreadable"));
             continue;
         };
+        let mut seen: Vec<&str> = Vec::new();
         for line in crate_text.lines() {
             let Some(rest) = line.strip_prefix("hk.loadMore.") else {
                 continue;
@@ -1372,6 +1380,7 @@ fn localized_load_more_values_match_the_vue_canonical_bundle() {
                 continue;
             };
             checked += 1;
+            seen.push(key);
             if vue_value == value {
                 continue;
             }
@@ -1384,6 +1393,26 @@ fn localized_load_more_values_match_the_vue_canonical_bundle() {
             if !pinned {
                 mismatches.push(format!("{locale}/{key}: crate={value:?} vue={vue_value:?}"));
             }
+        }
+        // Per-locale coverage: every key the surface owns must be COMPARED in
+        // this locale. `checked > 0` alone could not see a locale whose whole
+        // `loadMore` block was renamed, moved or deleted — it would simply
+        // contribute nothing and stay green.
+        for key in KEYS {
+            let hits = seen.iter().filter(|seen_key| *seen_key == key).count();
+            if hits != 1 {
+                mismatches.push(format!(
+                    "{locale}/{key}: expected exactly one crate key, found {hits}"
+                ));
+            }
+        }
+        let strays: Vec<&str> = seen
+            .iter()
+            .copied()
+            .filter(|seen_key| !KEYS.contains(seen_key))
+            .collect();
+        if !strays.is_empty() {
+            mismatches.push(format!("{locale}: undeclared crate key(s) {strays:?}"));
         }
     }
     assert!(
@@ -1413,13 +1442,23 @@ fn localized_load_more_values_match_the_vue_canonical_bundle() {
                 .any(|line| line == format!("hk.loadMore.{key} = \"{crate_value}\"")),
             "{locale}/{key}: the pinned crate value moved — retire the pin"
         );
+        // The pin is an allowance for a DIVERGENCE, so the divergence must be
+        // real, and it must be real on BOTH sides at once: compare the two
+        // literals against each other, not the crate literal against "is it
+        // absent from vue". Otherwise a pair that drifted to the SAME wrong
+        // literal would read as still-divergent and slip through.
         let vue_text = std::fs::read_to_string(vue_locales.join(locale).join("components.json"))
             .expect("pinned locale's vue bundle readable");
-        assert!(
-            !vue_text.lines().any(
-                |line| line.contains(&format!("\"hikari::loadMore.{key}\": \"{crate_value}\""))
-            ),
-            "{locale}/{key}: the two sides now agree — retire the pin"
+        let vue_needle = format!("\"hikari::loadMore.{key}\": \"");
+        let vue_value = vue_text
+            .lines()
+            .find(|l| l.contains(&vue_needle))
+            .and_then(|l| l.split(&vue_needle).nth(1))
+            .and_then(|tail| tail.strip_suffix("\",").or_else(|| tail.strip_suffix('"')))
+            .unwrap_or_else(|| panic!("{locale}/{key}: pinned pair missing from the vue bundle"));
+        assert_ne!(
+            crate_value, &vue_value,
+            "{locale}/{key}: the two sides now agree (both {vue_value:?}) — retire the pin"
         );
     }
 }

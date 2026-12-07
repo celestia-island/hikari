@@ -1316,16 +1316,21 @@ mod tests {
     /// MUT:3 — the surface fall back to 8000, so the `2500` arm of the surface
     /// MUT:3 — test fails (it is the only path that carries a non-default value).
     ///
-    /// MUT:11 — flipping the `password_visible` `#[default]` to `true` makes
-    /// MUT:11 — the field open revealed (Vue's `revealing` starts false), and
-    /// MUT:11 — the `assert!(!props.password_visible)` below is the assertion
-    /// MUT:11 — that catches it. MEASURED: with that line removed the RENDERED
-    /// MUT:11 — arm below stays GREEN — it passes the field EXPLICITLY, so it
-    /// MUT:11 — pins "an explicit `false` wins over supplied reveal content",
-    /// MUT:11 — not the default. Do not re-point this note at it.
-    /// MUT:11 — (`#[default]` on a `bool` is always `false`; a truthy default
-    /// MUT:11 — would have to arrive through a hand-written `Default` impl,
-    /// MUT:11 — which `#[derive(Default)]` here does not have.)
+    /// What `assert!(!props.password_visible)` pins, stated exactly: the
+    /// generated `Default` writes `Default::default()` for EVERY field, and
+    /// `#[default]` is only a presence marker in `define_props` (it gates
+    /// whether the field joins the builder, never the value). So for a `bool`
+    /// this assertion pins `bool::default() == false` — a structural
+    /// consequence, NOT this crate's declaration. Deleting or editing the
+    /// `#[default]` attribute is invisible to it.
+    ///
+    /// MUT:11 — the knob's REAL guard is the rendered arm below: a host that
+    /// MUT:11 — asks for an unrevealed field (`password_visible: false`) while
+    /// MUT:11 — also supplying reveal content must still get the dot matrix,
+    /// MUT:11 — because Vue paints the lane only while `revealing`. Forwarding
+    /// MUT:11 — the content without consulting the flag, or defaulting the
+    /// MUT:11 — flag on inside the shell, puts `hk-pwd-reveal` in that render
+    /// MUT:11 — and fails both assertions.
     #[test]
     fn the_password_variant_defaults_the_reveal_knobs_like_vue() {
         let props = InputProps::default();
@@ -1341,10 +1346,11 @@ mod tests {
         );
         assert_eq!(props.host_password_strength, None);
 
-        // The knob's RENDERED consequence, independent of the default: an
-        // explicit `false` keeps the dot matrix even when the host supplies
-        // reveal content — Vue paints the lane only while `revealing`, and
-        // the content alone is not an instruction to reveal.
+        // See the test's MUT:11 note: this arm, not the default assertion
+        // above, is what guards the knob. An explicit `false` keeps the dot
+        // matrix even when the host supplies reveal content — Vue paints the
+        // lane only while `revealing`, and the content alone is not an
+        // instruction to reveal.
         use tairitsu_macros::rsx;
         let html = Input(InputProps {
             variant: InputVariant::Password,

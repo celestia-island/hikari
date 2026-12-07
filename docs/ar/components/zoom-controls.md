@@ -1,5 +1,5 @@
 ---
-title: أدوات التكبير (قديم)
+title: أدوات التكبير (قديمة)
 icon: maximize-2
 component:
   layer: layer3
@@ -8,7 +8,7 @@ component:
   rust: ZoomControls
 ---
 
-# ZoomControls أدوات التكبير (قديم)
+# ZoomControls أدوات التكبير (قديمة)
 
 `ZoomControls` هو مجموعة التكبير الأقدم في crate الخاص بـ Rust: زر تصغير، وقراءة نسبة اختيارية، وزر تكبير، وزر إعادة ضبط، موضوعة في صف سطري واحد. وخلالاً لـ [ZoomToolbar](./zoom-toolbar.md) الحالي فإنه يحمل مستوى التكبير **بنفسه**، في إشارة مبذورة من خاصية `zoom`.
 

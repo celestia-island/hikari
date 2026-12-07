@@ -1,5 +1,5 @@
 ---
-title: Раскрываемая панель (устаревший)
+title: Раскрываемая панель (устаревшая)
 icon: fold-vertical
 component:
   layer: layer2
@@ -8,7 +8,7 @@ component:
   rust: Collapse
 ---
 
-# Collapse (legacy) Раскрываемая панель (устаревший)
+# Collapse (legacy) Раскрываемая панель (устаревшая)
 
 `Collapse` — устаревшая поверхность миграции: раскрывающийся элемент только для Rust, который складывает блок содержимого хоста за кликабельный заголовок. Один вызов рендерит `div.hk-collapse` → `div.hk-collapse-header` (текстовый шеврон и слот заголовка) → `div.hk-collapse-content`, у которого `max-height` и `opacity` анимируются между `0` и `1000px` / `0` и `1`. В `packages/vue/src` нет ничего под таким именем.
 

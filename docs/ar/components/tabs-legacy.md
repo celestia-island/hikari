@@ -1,5 +1,5 @@
 ---
-title: تبويبات (قديم)
+title: تبويبات (قديمة)
 icon: panel-top-bottom-dashed
 component:
   layer: layer2
@@ -9,7 +9,7 @@ component:
   rust_parts: [TabPane]
 ---
 
-# Tabs (legacy) تبويبات (قديم)
+# Tabs (legacy) تبويبات (قديمة)
 
 `Tabs` حاوية التبويبات الأقدم في crate الخاص بـ Rust: صندوق `.hk-tabs` يحمل `.hk-tabs-nav` المشغّلات وشريط حبر، و`.hk-tabs-content` اللوحات. و`TabPane` الابن الذي يوفّر مشغّلاً واحداً ولوحة واحدة. وتوثّق هذه الصفحة **سطح ترحيل قديم** — فهو يُبقي صفحات Rust القائمة قابلة للبناء؛ والأسطح الجديدة ينبغي أن تستخدم شريط Vue، [HkTabs](./tabs.md).
 

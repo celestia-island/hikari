@@ -74,7 +74,7 @@
 - [Pastille](./components/badge.md)
 - [Carte](./components/card.md)
 - [Étiquette](./components/tag.md)
-- [Étiquette (ancien)](./components/tag-legacy.md)
+- [Étiquette (ancienne)](./components/tag-legacy.md)
 - [Pastille d'angle](./components/corner-badge.md)
 - [Puce à icône](./components/icon-chip.md)
 - [Ligne d'étiquettes à points](./components/tag-dot-row.md)
@@ -139,11 +139,11 @@
 - [Pas à pas](./components/stepper.md)
 - [Ancrage](./components/anchor.md)
 - [Fil d'Ariane (ancien)](./components/breadcrumb-legacy.md)
-- [Barre latérale (ancien)](./components/sidebar-legacy.md)
+- [Barre latérale (ancienne)](./components/sidebar-legacy.md)
 
 ## Menus et onglets {icon=list}
 - [Onglets](./components/tabs.md)
-- [Onglets (ancien)](./components/tabs-legacy.md)
+- [Onglets (anciens)](./components/tabs-legacy.md)
 - [Menu](./components/menu.md)
 - [Menu (ancien)](./components/menu-legacy.md)
 - [Panneau de menu](./components/menu-panel.md)
@@ -174,15 +174,15 @@
 - [Sélection de ligne](./components/row-selection.md)
 - [Tri](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [Couche de glisser (ancien)](./components/drag-layer.md)
+- [Couche de glisser (ancienne)](./components/drag-layer.md)
 
 ## Arborescences {icon=list-tree}
 - [Arborescence](./components/tree.md)
 - [Arborescence JSON](./components/json-tree.md)
 - [Nœud d'arborescence (ancien)](./components/tree-node.md)
 - [Repli (ancien)](./components/collapse.md)
-- [Arborescence virtuelle (ancien)](./components/virtual-tree.md)
-- [Arborescence par glisser-déposer (ancien)](./components/drag-drop-tree.md)
+- [Arborescence virtuelle (ancienne)](./components/virtual-tree.md)
+- [Arborescence par glisser-déposer (ancienne)](./components/drag-drop-tree.md)
 
 ## Champs fichier et composés {icon=file-input}
 - [Champ fichier](./components/file-field.md)
@@ -284,7 +284,7 @@
 - [Lecteur audio (ancien)](./components/audio-player.md)
 - [Lecteur vidéo (ancien)](./components/video-player.md)
 - [Barre d'outils de zoom](./components/zoom-toolbar.md)
-- [Contrôles de zoom (ancien)](./components/zoom-controls.md)
+- [Contrôles de zoom (anciens)](./components/zoom-controls.md)
 
 ## Lecteur multimédia {icon=play}
 - [Lecteur multimédia](./components/media-player.md)

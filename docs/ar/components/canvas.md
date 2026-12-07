@@ -1,5 +1,5 @@
 ---
-title: لوحة الرسم (قديم)
+title: لوحة الرسم (قديمة)
 icon: brush
 component:
   layer: layer3
@@ -8,7 +8,7 @@ component:
   rust: Canvas
 ---
 
-# Canvas لوحة الرسم (قديم)
+# Canvas لوحة الرسم (قديمة)
 
 `Canvas` هو أرقّ غلاف في crate الخاص بـ Rust: عنصر canvas واحد بسمتَّي `width` و`height` وصنف ونمط اختياريين. ولا يرسم شيئاً، ولا يملك سياقاً، ولا يشغّل حلقة — إنه صندوق يستطيع المضيف أن يستدعي عليه `getContext("2d")`.
 

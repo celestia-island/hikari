@@ -1,5 +1,5 @@
 ---
-title: Couche de glisser (ancien)
+title: Couche de glisser (ancienne)
 icon: move
 component:
   layer: layer2

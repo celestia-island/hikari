@@ -40,7 +40,7 @@ Le nom d'export visible est `HkSolarLocationEditor`, et le barillet l'épelle au
 
 La bande est l'`HkTabs` segmenté en mode bloc, avec trois options : timezone (glyphe d'horloge), ip (glyphe de globe) et manual (glyphe de punaise de carte). En choisir une ne change que l'**ébauche** — rien n'est appliqué avant OK. La ligne de principe sous la bande permute avec l'ébauche, si bien que le dialogue modal dit toujours ce que la stratégie sélectionnée ferait plutôt que ce que la stratégie courante fait déjà.
 
-Tout le dialogue modal est une fenêtre de largeur `sm` titrée « Daylight location », avec un pied Annuler / Appliquer. Annuler ferme sans appliquer et jette l'ébauche ; l'ouverture suivante la réamorce.
+Tout le dialogue modal est une fenêtre de largeur `sm` titrée « Position de l'horloge solaire », avec un pied Annuler / Appliquer. Annuler ferme sans appliquer et jette l'ébauche ; l'ouverture suivante la réamorce.
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -54,7 +54,7 @@ export default () => (
 
 Pour l'échelon **timezone**, la lecture montre l'identifiant de zone de l'appareil plus, quand le décalage standard en heures entières de la zone est l'un des 24 secteurs de la roue, le nom de bande traduit et ses villes d'exemple ; les zones hors de cette roue — les zones à demi-heure comme `Asia/Kolkata`, ou les zones en heures entières comme `Pacific/Apia` à +13 — retombent sur le décalage UTC exact (`UTC+05:30`, `UTC`) au lieu d'être étiquetées comme la bande la plus proche. Ce repli est un choix de correction délibéré, pas une troncature.
 
-Pour l'échelon **ip**, le dialogue modal sonde le moteur à l'entrée dans l'onglet et ne rapporte que les champs que la recherche a réellement renvoyés : IP, système autonome, organisation, une chaîne de régions et la zone horaire de l'IP. Une **première** sonde échouée montre la ligne d'échec ; un **rafraîchissement** échoué garde les dernières valeurs connues et le dit, au lieu de les contredire. Pendant qu'une sonde est en vol, la ligne montre un indicateur compact et la phrase d'attente repose sur un nœud visuellement caché, si bien que la région annonce encore ce qui se passe sans que le texte clignote.
+Pour l'échelon **ip**, le dialogue modal sonde le moteur à l'entrée dans l'onglet et ne rapporte que les champs que la recherche a réellement renvoyés : IP, source, système autonome, organisation, une chaîne de régions et la zone horaire de l'IP. La ligne de source nomme **quelle source de recherche enregistrée a répondu** — l'identifiant de l'entrée de registre estampillé par le balayage, pas une chaîne de fournisseur issue du corps de la réponse — et elle accompagne chaque lecture que produit le balayage, puisque celui-ci estampille l'identifiant de l'entrée qui a répondu. Seul un hôte qui n'a **aucune** source de recherche enregistrée n'a pas cette ligne : la sonde court-circuite vers l'état non configuré au lieu de construire une lecture. Une **première** sonde échouée montre la ligne d'échec ; un **rafraîchissement** échoué garde les dernières valeurs connues et le dit, au lieu de les contredire. Pendant qu'une sonde est en vol, la ligne montre un indicateur compact et la phrase d'attente repose sur un nœud visuellement caché, si bien que la région annonce encore ce qui se passe sans que le texte clignote.
 
 Chaque valeur est une pastille de copie : cliquez pour copier, le survol le dit. Les identifiants techniques (identifiants de zone, IP, ASN) utilisent la face monospace ; les longues valeurs en prose (listes de villes, chaînes de régions) se rendent comme une puce à retour à la ligne souple au lieu d'une pastille.
 
@@ -145,7 +145,7 @@ export default () => (
 
 ## Accessibilité
 
-- Le dialogue modal est un dialogue nommé (« Daylight location ») ; la bande de stratégie dedans porte `ariaLabel` = le même titre, pour que le radiogroup ne soit jamais un groupe sans nom dans un popover nommé.
+- Le dialogue modal est un dialogue nommé (« Position de l'horloge solaire ») ; la bande de stratégie dedans porte `ariaLabel` = le même titre, pour que le radiogroup ne soit jamais un groupe sans nom dans un popover nommé.
 - La bande est un `radiogroup` de boutons `radio` avec `aria-checked` et un tabindex mobile, si bien que les trois stratégies sont une étape de tabulation atteignable aux flèches — le même contrat que toute autre bande segmentée de la bibliothèque.
 - La ligne en vol de la sonde est `role="status"` avec `aria-live="polite"` : l'indicateur est décoratif et la phrase qui l'explique est visuellement cachée plutôt qu'absente, si bien qu'un utilisateur de lecteur d'écran est prévenu que la sonde tourne puis averti de son résultat.
 - La ligne d'échec est du texte visible à côté d'un vrai bouton « Retry », si bien que le chemin de reprise est atteignable sans lire la région de statut.

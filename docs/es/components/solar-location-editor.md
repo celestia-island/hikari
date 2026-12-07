@@ -40,7 +40,7 @@ El nombre de exportación visible es `HkSolarLocationEditor`, y el barrel tambi�
 
 La franja es el `HkTabs` segmentado en modo bloque, con tres opciones: timezone (glifo de reloj), ip (glifo de globo) y manual (glifo de marcador de mapa). Seleccionar una cambia solo el **borrador**: nada se aplica hasta Aceptar. La línea de principio bajo la franja cambia con el borrador, así que el modal siempre dice qué haría la estrategia seleccionada y no qué hace ya la estrategia actual.
 
-Todo el modal es una ventana de ancho `sm` titulada «Daylight location», con un pie Cancelar / Aplicar. Cancelar cierra sin aplicar y descarta el borrador; la siguiente apertura lo vuelve a sembrar.
+Todo el modal es una ventana de ancho `sm` titulada «Ubicación del reloj solar», con un pie Cancelar / Aplicar. Cancelar cierra sin aplicar y descarta el borrador; la siguiente apertura lo vuelve a sembrar.
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -54,7 +54,7 @@ export default () => (
 
 Para el peldaño **timezone** la lectura muestra el id de zona del dispositivo y, cuando el desplazamiento estándar en horas enteras de la zona es uno de los 24 sectores de la rueda, el nombre traducido de la banda y sus ciudades de ejemplo; las zonas fuera de esa rueda —zonas de media hora como `Asia/Kolkata`, o zonas de hora entera como `Pacific/Apia` en +13— recurren al desplazamiento UTC exacto (`UTC+05:30`, `UTC`) en lugar de etiquetarse como la banda más cercana. Esa reserva es una decisión deliberada de corrección, no un recorte.
 
-Para el peldaño **ip** el modal sondea el motor al entrar en la pestaña e informa solo de los campos que la consulta devolvió realmente: IP, sistema autónomo, organización, una cadena de regiones y la zona horaria de la IP. Un **primer** sondeo fallido muestra la línea de fallo; un **refresco** fallido conserva los últimos valores conocidos y lo dice, en lugar de contradecirlos. Mientras un sondeo está en curso la fila muestra un indicador compacto y la frase pendiente viaja en un nodo visualmente oculto, así que la región sigue anunciando lo que ocurre sin que el texto parpadee.
+Para el peldaño **ip** el modal sondea el motor al entrar en la pestaña e informa solo de los campos que la consulta devolvió realmente: IP, source, sistema autónomo, organización, una cadena de regiones y la zona horaria de la IP. La fila de source nombra **qué fuente de consulta registrada respondió** — el id de la entrada del registro que estampa el escaneo, no una cadena de proveedor del cuerpo de la respuesta — y acompaña a toda lectura que produzca el escaneo, porque el escaneo estampa el id de la entrada que respondió. Solo un host que no tenga registrada **ninguna** fuente de consulta se queda sin fila: el sondeo cortocircuita al estado sin configurar en lugar de construir una lectura. Un **primer** sondeo fallido muestra la línea de fallo; un **refresco** fallido conserva los últimos valores conocidos y lo dice, en lugar de contradecirlos. Mientras un sondeo está en curso la fila muestra un indicador compacto y la frase pendiente viaja en un nodo visualmente oculto, así que la región sigue anunciando lo que ocurre sin que el texto parpadee.
 
 Todo valor es una insignia de copia: haga clic para copiar, el hover lo dice. Los ids técnicos (ids de zona, IPs, ASN) usan la tipografía monoespaciada; los valores de prosa largos (listas de ciudades, cadenas de regiones) se renderizan como chip con ajuste suave en lugar de píldora.
 
@@ -145,7 +145,7 @@ export default () => (
 
 ## Accesibilidad
 
-- El modal es un diálogo con nombre («Daylight location»); la franja de estrategia de dentro lleva `ariaLabel` = el mismo título, así que el radiogroup nunca es un grupo sin nombre dentro de un popover con nombre.
+- El modal es un diálogo con nombre («Ubicación del reloj solar»); la franja de estrategia de dentro lleva `ariaLabel` = el mismo título, así que el radiogroup nunca es un grupo sin nombre dentro de un popover con nombre.
 - La franja es un `radiogroup` de botones `radio` con `aria-checked` y un tabindex móvil, así que las tres estrategias son una sola parada de tabulación alcanzable con las teclas de flecha: el mismo contrato que cualquier otra franja segmentada de la biblioteca.
 - La fila en curso del sondeo es `role="status"` con `aria-live="polite"`: el indicador es decorativo y la frase que lo explica está visualmente oculta en lugar de ausente, así que a un usuario de lector de pantalla se le dice que el sondeo está corriendo y después se le da el resultado.
 - La línea de fallo es texto visible junto a un botón real «Retry», así que la vía de recuperación es alcanzable sin leer la región de estado.

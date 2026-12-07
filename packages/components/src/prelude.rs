@@ -133,6 +133,12 @@ pub use crate::layout::{
     SidebarRailToggleProps, SolarLocationSettingProps, SpaceProps, StatusBarProps, StatusPillProps,
     StatusRowProps, StepFlowProps, TitleBarProps, WindowControlsProps,
 };
+// The layout family's action-bar slot vocabulary: `AdminHeaderProps::
+// header_action_slots` is declared in these types, so a host composing that
+// field cannot name it from the prelude's Props list alone.
+pub use crate::layout::action_bar::{
+    PageActionRegistration, PageActionSlot, page_action_render_order, page_action_slot_rank,
+};
 // Navigation component Props
 // `StepsProps` is the deprecated shim of `StepperProps`; re-exported so the
 // migration window keeps existing prelude users compiling.

@@ -27,7 +27,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 `Link` 是普通函式 `Link(LinkProps { … })`；在 `rsx!` 裡元素形式是 `Link { … }`，每個 prop 都可以省略——省略的 `href` 渲染 `href="#"`，即指向當前頁面。props DSL 只讀得懂帶括號的 `#[default(expr)]`；等號寫法 `#[default = "#"]` 會被解析成鍵值對並被靜默丟棄——這條連結因此長期對外是 `""`，而原始碼寫著 `"#"`；現在原始碼用巨集讀得懂的形式宣告了這個預設值。請傳你在意的 `String`，並傳子節點——那些就是文字，而樣式表不畫佔位。
 
-<!-- MUT-P1: 若 props DSL 改為接受 `#[default = expr]`，本句與它宣告的預設值同時失真——渲染出的 `href` 變回 `""`，且 `props_default_form_tests.rs::the_link_renders_its_documented_default_href` 轉紅。MUT-P2: 上游巨集改為對等號形直接報錯後，MUT-P1 的前提失效，請改寫本句而非刪掉錨點。 -->
+<!-- MUT:P1 — 若 props DSL 改為接受 `#[default = expr]`，本句與它宣告的預設值同時失真——渲染出的 `href` 變回 `""`，且 `props_default_form_tests.rs::the_link_renders_its_documented_default_href` 轉紅。MUT:P2 — 上游巨集改為對等號形直接報錯後，MUT:P1 的前提失效，請改寫本句而非刪掉錨點。 -->
 
 ## href 與 target
 

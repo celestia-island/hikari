@@ -27,7 +27,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 `Link` は通常の関数 `Link(LinkProps { … })` です。`rsx!` の中では要素形式 `Link { … }` になり、どのプロップも省略できます。`href` を省略すると `href="#"`、つまり現在のページがレンダリングされます。プロップスの DSL が読むのは括弧形式 `#[default(expr)]` だけで、等号形式 `#[default = "#"]` は名前と値の組として解析され、黙って捨てられます。このリンクは長らくソースに `"#"` と書きながら `""` を配っていましたが、いまはマクロが読む形式で既定値を宣言しています。意図した `String` を渡し、子も渡してください。子がテキストで、スタイルシートはプレースホルダーを描きません。
 
-<!-- MUT-P1: プロップスの DSL が `#[default = expr]` を受け入れるようになると、この文が宣言する既定値ごと破綻します——描画される `href` が `""` に戻り、`props_default_form_tests.rs::the_link_renders_its_documented_default_href` が赤になります。MUT-P2: 上流のマクロが等号形式をエラーにしたら MUT-P1 の前提は失効します。アンカーは消さず、この文を書き換えてください。 -->
+<!-- MUT:P1 — プロップスの DSL が `#[default = expr]` を受け入れるようになると、この文が宣言する既定値ごと破綻します——描画される `href` が `""` に戻り、`props_default_form_tests.rs::the_link_renders_its_documented_default_href` が赤になります。MUT:P2 — 上流のマクロが等号形式をエラーにしたら MUT:P1 の前提は失効します。アンカーは消さず、この文を書き換えてください。 -->
 
 ## href と target
 

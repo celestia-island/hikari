@@ -1,12 +1,13 @@
-//! The props DSL reads ONE spelling of a default, and the other one is silent.
+//! The props DSL silently discards the equals spelling of a default.
 //!
-//! `#[define_props]` (tairitsu-macros `props_dsl.rs`) walks a field's outer
-//! attributes looking for `attr.path().is_ident("default")` and then matches
-//! **only** `Meta::List` — the bracketed form `#[default(expr)]`. The equals
-//! spelling `#[default = expr]` parses as `Meta::NameValue`, falls through the
-//! `if let`, and the field quietly becomes `Default::default()`. There is no
-//! error, no warning and no unused-attribute diagnostic: the annotation is
-//! consumed and discarded.
+//! MEASURED EVIDENCE — one shape only, the equals form: `#[default = expr]` is
+//! silently discarded by tairitsu-macros' props DSL, so the field falls back to
+//! `Default::default()` with no error and no warning. (The extractor at
+//! `props_dsl.rs:37` tests `Meta::List`, which makes the mechanism obvious once
+//! you read it, but one losing spelling is what has been observed. A
+//! `#[default: = 1]` typo, for instance, breaks the MACRO ITSELF at compile
+//! time and does not reach this guard, so nothing here covers it. MUT:N2 and
+//! MUT:N4 are the mutations that hold this paragraph honest.)
 //!
 //! That is not a hypothetical. `LinkProps::href` shipped
 //! `#[default = "#"]` (hk-link, `basic/link.rs`) and rendered `href=""` for
@@ -22,14 +23,16 @@
 //!
 //! * every `.rs` file under `packages/*/src/**`, read from
 //!   `CARGO_MANIFEST_DIR/../..` so the scan does not depend on the working
-//!   directory cargo happened to use;
+//!   directory cargo happened to use (MUT:R6 — delete the `../..` hop and
+//!   every run reports 0 sources, which the `> 350` floor below reds);
 //! * from the line carrying `#[define_props]` to the `}` that closes the
 //!   struct BODY, measured by brace depth — every field line is inside the
-//!   block, whichever field it is. A head that never opens a `{` (a tuple or
-//!   unit struct) falls back to its balanced `)`, and
-//!   [`BLOCK_LINE_CEILING`] bounds every case. A second `#[define_props]`
-//!   met before a body closes ends the first block, so one malformed head
-//!   cannot swallow the next struct;
+//!   block, whichever field it is (MUT:R5: delete `braces += 1` and the
+//!   equals-form fixture below stops being reported). A head with no `{`
+//!   (a tuple or unit struct) falls back to its balanced `)`, and
+//!   [`BLOCK_LINE_CEILING`] bounds every case (MUT:R7). A second
+//!   `#[define_props]` met before a body closes ends the first block, so one
+//!   malformed head cannot swallow the next struct (MUT:R3);
 //! * inside that block: any attribute segment that opens with
 //!   `default`/`default:` followed by an `=`, skipping string literals.
 //!
@@ -42,7 +45,8 @@
 //! bracketed attribute that ends the block early, so the hole cannot reopen
 //! quietly.
 //!
-//! WHAT IT DOES NOT SCAN, on purpose:
+//! WHAT IT DOES NOT SCAN, on purpose (each item is a deliberate exclusion,
+//! and MUT:X3 pins that the first one stays legal):
 //!
 //! * `#[props(default = …)]` — a DIFFERENT attribute read by the
 //!   `#[component]` macro (`layout/grid.rs` uses `#[props(default = 12)]`
@@ -54,21 +58,22 @@
 //! * `.rs` files outside `packages/*/src` — the DSL is only applied there
 //!   (examples, benches and the Vue half do not take props structs).
 //! * `tairitsu-macros` — the macro lives in its own crate, not in this
-//!   repository. tairitsu-macros 0.6.0 and 0.6.2 both match `Meta::List` only
-//!   (`props_dsl.rs:37`), so the equals form is dropped without a diagnostic
-//!   in every released version this crate accepts (`^0.6`). The cure belongs
-//!   upstream — the field extractor should `compile_error!` (or at least
-//!   `syn::Error::new_spanned`) on a `Meta::NameValue`/`Meta::Path` `default`
-//!   it cannot honour — and is tracked outside this repository. Until then
-//!   this scan is the only thing standing between the spelling and a silent
-//!   regress.
+//!   repository. The one measured finding, in tairitsu-macros 0.6.0 and 0.6.2,
+//!   is the equals form dropped without a diagnostic; that is what this scan
+//!   covers, in every released version this crate accepts (`^0.6`). The cure
+//!   belongs upstream — the field extractor should `compile_error!` (or at
+//!   least `syn::Error::new_spanned`) on a `default` it cannot honour — and is
+//!   tracked outside this repository. Until then this scan is the only thing
+//!   standing between the equals spelling and a silent regress (MUT:N2 drops
+//!   the equals branch, and the equals fixture then stops being reported).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// A struct head that never closes (tuple struct, broken source) would
+/// A struct head with no closing `}` (tuple struct, broken source) would
 /// otherwise scan the rest of the file. `#[define_props]` heads close in a
-/// handful of lines; this ceiling only bounds the damage.
+/// handful of lines; this ceiling only bounds the damage — MUT:R7 (drop the
+/// ceiling and a head with no body scans to EOF).
 const BLOCK_LINE_CEILING: usize = 200;
 
 fn repo_root() -> PathBuf {
@@ -139,7 +144,9 @@ fn equals_default_at(line: &str) -> Option<usize> {
     let mut i = 0usize;
     let mut in_string = false;
     let mut escaped = false;
-    // Every `#` opens an attribute in Rust source — never inside a literal.
+    // Every `#` opens an attribute in Rust source — never inside a literal
+    // (MUT:N4: drop the literal skip ahead of this loop and the `#[doc = …]`
+    // fixture below is reported, which the control test reds).
     while i < chars.len() {
         let c = chars[i];
         if in_string {
@@ -230,9 +237,9 @@ fn equals_default_at(line: &str) -> Option<usize> {
 /// The body is delimited by brace depth, not by the first balanced `)`:
 /// an ordinary field list has no `(` at all, and measuring by `)` stopped at
 /// the head line and scanned zero field lines (`scans` reported the head as a
-/// one-line block). Paren depth is only the fallback for a head that never
-/// opens a `{` — a tuple or unit struct, or a broken source — and
-/// [`BLOCK_LINE_CEILING`] bounds every case.
+/// one-line block). Paren depth is only the fallback for a head with no `{`
+/// — a tuple or unit struct, or a broken source — and [`BLOCK_LINE_CEILING`]
+/// bounds every case; MUT:R1/R4 make both halves of the brace-depth rule red.
 fn block_range(lines: &[&str], head: usize) -> (usize, usize) {
     let mut braces: i64 = 0;
     let mut parens: i64 = 0;
@@ -340,32 +347,32 @@ fn scans(lines: &[&str]) -> Vec<(usize, String)> {
 /// `packages/*/src`, not about a field that happens to sit on the head line —
 /// that narrower claim was true and useless once.
 ///
-/// MUT-X1 (the live instance): change `packages/components/src/basic/link.rs`
-/// MUT-X1: back to `#[default = "#"]` on `href` → this test fails naming
-/// MUT-X1: `packages/components/src/basic/link.rs:9` with the message telling
-/// MUT-X1: the author to use `#[default(expr)]`.
+/// MUT:X1 (the live instance): change `packages/components/src/basic/link.rs`
+/// MUT:X1: back to `#[default = "#"]` on `href` → this test fails naming
+/// MUT:X1: `packages/components/src/basic/link.rs:9` with the message telling
+/// MUT:X1: the author to use `#[default(expr)]`.
 ///
-/// MUT-X2 (a field that is NOT first, in a real struct): add
-/// MUT-X2: `#[default = 99]` + `pub probe_gain: u8,` as the FIRST field of
-/// MUT-X2: `InputProps` in `packages/components/src/basic/input.rs` → this
-/// MUT-X2: test fails naming `packages/components/src/basic/input.rs:<line>`.
-/// MUT-X2: Before the brace-depth fix it stayed GREEN: the block ended at the
-/// MUT-X2: head line, so no field line was ever scanned.
+/// MUT:X2 (a field that is NOT first, in a real struct): add
+/// MUT:X2: `#[default = 99]` + `pub probe_gain: u8,` as the FIRST field of
+/// MUT:X2: `InputProps` in `packages/components/src/basic/input.rs` → this
+/// MUT:X2: test fails naming `packages/components/src/basic/input.rs:<line>`.
+/// MUT:X2: Before the brace-depth fix it stayed GREEN: the block ended at the
+/// MUT:X2: head line, so no field line was ever scanned.
 ///
-/// MUT-X3 (a legal bracketed attribute before the equals form): keep the
-/// MUT-X3: block's legal `#[props(default = …)]` and put the equals form on a
-/// MUT-X3: LATER field → still fails. The negative control below pins that
-/// MUT-X3: `#[props(default = 12)]` on its own stays GREEN; this scan matches
-/// MUT-X3: only the bare `default` attribute.
+/// MUT:X3 (a legal bracketed attribute before the equals form): keep the
+/// MUT:X3: block's legal `#[props(default = …)]` and put the equals form on a
+/// MUT:X3: LATER field → still fails. The negative control below pins that
+/// MUT:X3: `#[props(default = 12)]` on its own stays GREEN; this scan matches
+/// MUT:X3: only the bare `default` attribute.
 #[test]
 fn no_define_props_field_uses_the_silent_equals_form_of_default() {
     let root = repo_root();
     let mut sources = Vec::new();
     collect_sources(&root, &mut sources);
     assert!(
-        sources.len() > 100,
+        sources.len() > 350,
         "the scan found only {} Rust sources under packages/*/src — the walk is broken, so an \
-         empty result would prove nothing",
+         empty result would prove nothing. The tree has 372 such files (measured).",
         sources.len()
     );
 
@@ -395,13 +402,13 @@ fn no_define_props_field_uses_the_silent_equals_form_of_default() {
 /// Negative control: the scanner's boundaries, pinned on fixtures so the guard
 /// cannot be "fixed" into reporting legal code or into silence.
 ///
-/// MUT-N1: make `equals_default_at` return any `=` it finds → the
-/// MUT-N1: `#[props(default = 12)]` fixture below fails this test. MUT-N2:
-/// MUT-N2: drop the equals branch (match `Meta::List` only, as the macro
-/// MUT-N2: does) → the `#[default = "#"]` fixture stops being reported and
-/// MUT-N2: this test fails on its positive expectations. MUT-N3: delete the
-/// MUT-N3: leading-`//` skip → the prose fixture is reported and this test
-/// MUT-N3: fails.
+/// MUT:N1: make `equals_default_at` return any `=` it finds → the
+/// MUT:N1: `#[props(default = 12)]` fixture below fails this test. MUT:N2:
+/// MUT:N2: drop the equals branch (match `Meta::List` only, as the macro
+/// MUT:N2: does) → the `#[default = "#"]` fixture stops being reported and
+/// MUT:N2: this test fails on its positive expectations. MUT:N3: delete the
+/// MUT:N3: leading-`//` skip → the prose fixture is reported and this test
+/// MUT:N3: fails.
 #[test]
 fn the_scanner_separates_the_two_attributes_and_skips_prose() {
     // Positive: the equals form, in the bare struct-field position, across
@@ -466,16 +473,16 @@ fn the_scanner_separates_the_two_attributes_and_skips_prose() {
 /// struct — the shape that made the first version of this guard green while a
 /// live equals form sat in `InputProps`.
 ///
-/// MUT-R1: make `block_range` return the line of the first balanced `)` (the
-/// MUT-R1: pre-fix behaviour, measured: it returned `(0, 2)` for a real
-/// MUT-R1: struct) → the multi-field and leading-attribute fixtures below stop
-/// MUT-R1: reporting and this test fails. MUT-R2: stop at the first `;` inside
-/// MUT-R2: a body → the semicolon fixture reports nothing and this test fails.
-/// MUT-R3: let a second `#[define_props]` be swallowed by an unclosed block →
-/// MUT-R3: the two-structs fixture reports zero and this test fails. MUT-R4:
-/// MUT-R4: drop the `seen_struct` gate on the paren fallback → the
-/// MUT-R4: `#[deprecated(…)]`-above fixture stops reporting (measured: the
-/// MUT-R4: block closed at the attribute's `)`), and this test fails.
+/// MUT:R1: make `block_range` return the line of the first balanced `)` (the
+/// MUT:R1: pre-fix behaviour, measured: it returned `(0, 2)` for a real
+/// MUT:R1: struct) → the multi-field and leading-attribute fixtures below stop
+/// MUT:R1: reporting and this test fails. MUT:R2: stop at the first `;` inside
+/// MUT:R2: a body → the semicolon fixture reports nothing and this test fails.
+/// MUT:R3: let a second `#[define_props]` be swallowed by an unclosed block →
+/// MUT:R3: the two-structs fixture reports zero and this test fails. MUT:R4:
+/// MUT:R4: drop the `seen_struct` gate on the paren fallback → the
+/// MUT:R4: `#[deprecated(…)]`-above fixture stops reporting (measured: the
+/// MUT:R4: block closed at the attribute's `)`), and this test fails.
 #[test]
 fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
     // The real shape: a brace body, NO parentheses anywhere in the head, the
@@ -577,6 +584,67 @@ fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
     );
     assert_eq!(hits[0].0, 6, "{hits:?}");
 
+    // M-5: an equals form AFTER a clean block. `scans` restarts its depth
+    // counter at every `#[define_props]`, so a clean block ahead must neither
+    // consume the hit nor shift its line number. Deleting `braces += 1`
+    // reds this fixture (MUT:R5).
+    let clean_block_then_equals = [
+        "#[define_props]",
+        "pub struct CleanFirst {",
+        "    #[default(\"#\".to_string())]",
+        "    pub href: String,",
+        "}",
+        "",
+        "#[define_props]",
+        "pub struct EqualsSecond {",
+        "    pub a: u8,",
+        "    #[default = 7]",
+        "    pub b: u8,",
+        "}",
+    ];
+    let hits = scans(&clean_block_then_equals);
+    assert_eq!(
+        hits.len(),
+        1,
+        "the second block's equals form is reported even after a clean block: {hits:?}"
+    );
+    assert_eq!(hits[0].0, 10, "{hits:?}");
+
+    // M-5 (the self-check): a nested `{ … }` inside the body is what makes the
+    // `braces` counter load-bearing. Good code counts the head's `{` as 1 and
+    // the nested brace as 2, so the counter never returns to 0 before the
+    // struct's own `}` — and the block ends there. Delete `braces += 1` and
+    // the counter only ever DECREASES: it never equals 0 again, the `== 0`
+    // return never fires, and the block runs to BLOCK_LINE_CEILING, swallowing
+    // whatever struct follows (MUT:R5).
+    let nested_body = [
+        "#[define_props]",                 // 1
+        "pub struct Nested {",             // 2
+        "    pub seed: u8,",               // 3
+        "    pub handler: Option<u8> = {", // 4
+        "        1",                       // 5
+        "    },",                          // 6
+        "    #[default(7)]",               // 7
+        "    pub b: u8,",                  // 8
+        "}",                               // 9
+        "",                                // 10
+        "#[component]",                    // 11
+        "pub fn Thing() -> Element {",     // 12
+        "    rsx! { div { \"\" } }",       // 13
+        "}",                               // 14
+    ];
+    // The block must stop at the struct's own `}` (1-based line 9 -> index 8).
+    assert_eq!(
+        block_range(&nested_body, 0),
+        (0, 8),
+        "the block must end at the struct's own closing brace, not run on"
+    );
+    assert!(
+        scans(&nested_body).is_empty(),
+        "this block declares no equals form; a range that runs past it would \
+         report the next struct's lines"
+    );
+
     // Negative: a body whose defaults are all bracketed reports nothing.
     let clean = [
         "#[define_props]",
@@ -593,11 +661,11 @@ fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
 /// The live instance this guard was written for: `Link`'s documented default
 /// reaches the rendered anchor, not just the field.
 ///
-/// MUT-A1: `packages/components/src/basic/link.rs:9` back to
-/// MUT-A1: `#[default = "#"]` → the rendered `href` is `""` and this test
-/// MUT-A1: fails on `assert_eq!(href, "#")`. MUT-A2: make `Link` render a
-/// MUT-A2: constant `href` and ignore the prop → the render arm fails while
-/// MUT-A2: the field assertion above stays green, which is why both exist.
+/// MUT:A1: `packages/components/src/basic/link.rs:9` back to
+/// MUT:A1: `#[default = "#"]` → the rendered `href` is `""` and this test
+/// MUT:A1: fails on `assert_eq!(href, "#")`. MUT:A2: make `Link` render a
+/// MUT:A2: constant `href` and ignore the prop → the render arm fails while
+/// MUT:A2: the field assertion above stays green, which is why both exist.
 #[test]
 fn the_link_renders_its_documented_default_href() {
     use hikari_components::basic::link::{Link, LinkProps};
@@ -618,5 +686,21 @@ fn the_link_renders_its_documented_default_href() {
     assert_eq!(
         href, "#",
         "an omitted href must render the documented \"#\""
+    );
+
+    // MUT:A2 — the passthrough arm. A component that hard-coded `href` and
+    // ignored the prop would pass every assertion above; this one reds.
+    let custom = Link(LinkProps {
+        href: "/x".to_string(),
+        ..Default::default()
+    });
+    let VNode::Element(el) = &custom else {
+        panic!("Link must render an element, got {custom:?}");
+    };
+    assert_eq!(
+        el.attributes.get("href").map(String::as_str),
+        Some("/x"),
+        "a non-default href must be passed through verbatim, not replaced by \
+         the default"
     );
 }

@@ -40,7 +40,7 @@ El nombre de exportación visible es `HkSolarLocationEditor`, y el barrel tambi�
 
 La franja es el `HkTabs` segmentado en modo bloque, con tres opciones: timezone (glifo de reloj), ip (glifo de globo) y manual (glifo de marcador de mapa). Seleccionar una cambia solo el **borrador**: nada se aplica hasta Aceptar. La línea de principio bajo la franja cambia con el borrador, así que el modal siempre dice qué haría la estrategia seleccionada y no qué hace ya la estrategia actual.
 
-Todo el modal es una ventana de ancho `sm` titulada «Daylight location», con un pie Cancelar / Aplicar. Cancelar cierra sin aplicar y descarta el borrador; la siguiente apertura lo vuelve a sembrar.
+Todo el modal es una ventana de ancho `sm` titulada «Ubicación del reloj solar», con un pie Cancelar / Aplicar. Cancelar cierra sin aplicar y descarta el borrador; la siguiente apertura lo vuelve a sembrar.
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -145,7 +145,7 @@ export default () => (
 
 ## Accesibilidad
 
-- El modal es un diálogo con nombre («Daylight location»); la franja de estrategia de dentro lleva `ariaLabel` = el mismo título, así que el radiogroup nunca es un grupo sin nombre dentro de un popover con nombre.
+- El modal es un diálogo con nombre («Ubicación del reloj solar»); la franja de estrategia de dentro lleva `ariaLabel` = el mismo título, así que el radiogroup nunca es un grupo sin nombre dentro de un popover con nombre.
 - La franja es un `radiogroup` de botones `radio` con `aria-checked` y un tabindex móvil, así que las tres estrategias son una sola parada de tabulación alcanzable con las teclas de flecha: el mismo contrato que cualquier otra franja segmentada de la biblioteca.
 - La fila en curso del sondeo es `role="status"` con `aria-live="polite"`: el indicador es decorativo y la frase que lo explica está visualmente oculta en lugar de ausente, así que a un usuario de lector de pantalla se le dice que el sondeo está corriendo y después se le da el resultado.
 - La línea de fallo es texto visible junto a un botón real «Retry», así que la vía de recuperación es alcanzable sin leer la región de estado.

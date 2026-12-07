@@ -40,7 +40,7 @@ use hikari_components::layout::SolarLocationEditor;
 
 띠는 블록 모드의 분할 `HkTabs`이며 세 옵션이 있습니다: timezone(시계 글리프), ip(지구 글리프), manual(지도 핀 글리프)입니다. 하나를 고르면 **임시 값**만 바뀌고 OK 전에는 아무것도 적용되지 않습니다. 띠 아래의 원칙 줄은 임시 값과 함께 바뀌므로, 모달은 현재 전략이 이미 무엇을 하는지가 아니라 선택한 전략이 무엇을 할지를 항상 말합니다.
 
-모달 전체는 “Daylight location”이라는 제목의 `sm` 너비 창이며 Cancel / Apply 푸터를 가집니다. Cancel은 적용하지 않고 닫으며 임시 값을 버립니다; 다음에 열면 다시 시드합니다.
+모달 전체는 “태양 시계 위치”이라는 제목의 `sm` 너비 창이며 Cancel / Apply 푸터를 가집니다. Cancel은 적용하지 않고 닫으며 임시 값을 버립니다; 다음에 열면 다시 시드합니다.
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -145,7 +145,7 @@ export default () => (
 
 ## 접근성
 
-- 모달은 이름 있는 대화 상자(“Daylight location”)이며, 그 안의 전략 띠는 `ariaLabel`에 같은 제목을 실어므로 라디오 그룹이 이름 붙은 팝오버 안의 이름 없는 그룹이 되는 일은 없습니다.
+- 모달은 이름 있는 대화 상자(“태양 시계 위치”)이며, 그 안의 전략 띠는 `ariaLabel`에 같은 제목을 실어므로 라디오 그룹이 이름 붙은 팝오버 안의 이름 없는 그룹이 되는 일은 없습니다.
 - 띠는 `aria-checked`와 이동하는 tabindex를 가진 `radio` 버튼의 `radiogroup`이므로, 세 전략은 화살표 키로 닿는 하나의 Tab 정지점입니다 — 라이브러리의 다른 모든 분할 띠와 같은 계약입니다.
 - 조회의 진행 중 행은 `aria-live="polite"`가 붙은 `role="status"`입니다: 스피너는 장식이고 이를 설명하는 문장은 없는 것이 아니라 시각적으로 숨겨져 있으므로, 스크린 리더 사용자는 조회가 실행 중이라는 안내를 받은 뒤 그 결과를 안내받습니다.
 - 실패 줄은 실제 “Retry” 버튼 옆의 보이는 텍스트이므로, 상태 영역을 읽지 않고도 복구 경로에 닿을 수 있습니다.

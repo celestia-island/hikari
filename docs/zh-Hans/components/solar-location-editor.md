@@ -40,7 +40,7 @@ use hikari_components::layout::SolarLocationEditor;
 
 条是块模式下的分段 `HkTabs`，三个选项：timezone（时钟字形）、ip（地球字形）与 manual（地图钉字形）。选中它们只改**草稿**——OK 之前什么都不应用。条下方的原理行随草稿切换，所以模态框永远说的是所选策略会做什么，而不是当前策略已经在做什么。
 
-整个模态框是一扇 `sm` 宽、标题为 "Daylight location" 的窗口，带 Cancel / Apply 页脚。Cancel 关闭且不应用并丢弃草稿；下一次打开重新播种它。
+整个模态框是一扇 `sm` 宽、标题为 "太阳钟定位" 的窗口，带 Cancel / Apply 页脚。Cancel 关闭且不应用并丢弃草稿；下一次打开重新播种它。
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -145,7 +145,7 @@ export default () => (
 
 ## 无障碍
 
-- 模态框是带名称的对话框（"Daylight location"）；里面的策略条带 `ariaLabel` = 同一个标题，所以 radiogroup 永远不会是带名称弹层里的无名组。
+- 模态框是带名称的对话框（"太阳钟定位"）；里面的策略条带 `ariaLabel` = 同一个标题，所以 radiogroup 永远不会是带名称弹层里的无名组。
 - 条是由带 `aria-checked` 与轮转 tabindex 的 `radio` 按钮组成的 `radiogroup`，所以三个策略是一个 Tab 停靠点、用方向键可达——与库中其他每条分段条相同的契约。
 - 探测的在飞行是 `role="status"`，带 `aria-live="polite"`：转圈是装饰，解释它的那句话是视觉隐藏而不是缺席，所以读屏用户先被告知探测在运行，然后被告知结果。
 - 失败行是真正 "Retry" 按钮旁边的可见文本，所以恢复路径不必读状态区域就够得到。

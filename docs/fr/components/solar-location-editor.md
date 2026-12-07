@@ -40,7 +40,7 @@ Le nom d'export visible est `HkSolarLocationEditor`, et le barillet l'épelle au
 
 La bande est l'`HkTabs` segmenté en mode bloc, avec trois options : timezone (glyphe d'horloge), ip (glyphe de globe) et manual (glyphe de punaise de carte). En choisir une ne change que l'**ébauche** — rien n'est appliqué avant OK. La ligne de principe sous la bande permute avec l'ébauche, si bien que le dialogue modal dit toujours ce que la stratégie sélectionnée ferait plutôt que ce que la stratégie courante fait déjà.
 
-Tout le dialogue modal est une fenêtre de largeur `sm` titrée « Daylight location », avec un pied Annuler / Appliquer. Annuler ferme sans appliquer et jette l'ébauche ; l'ouverture suivante la réamorce.
+Tout le dialogue modal est une fenêtre de largeur `sm` titrée « Position de l'horloge solaire », avec un pied Annuler / Appliquer. Annuler ferme sans appliquer et jette l'ébauche ; l'ouverture suivante la réamorce.
 
 ```hikari tsx
 import { HkSolarLocationEditor } from "@celestia-island/hikari";
@@ -145,7 +145,7 @@ export default () => (
 
 ## Accessibilité
 
-- Le dialogue modal est un dialogue nommé (« Daylight location ») ; la bande de stratégie dedans porte `ariaLabel` = le même titre, pour que le radiogroup ne soit jamais un groupe sans nom dans un popover nommé.
+- Le dialogue modal est un dialogue nommé (« Position de l'horloge solaire ») ; la bande de stratégie dedans porte `ariaLabel` = le même titre, pour que le radiogroup ne soit jamais un groupe sans nom dans un popover nommé.
 - La bande est un `radiogroup` de boutons `radio` avec `aria-checked` et un tabindex mobile, si bien que les trois stratégies sont une étape de tabulation atteignable aux flèches — le même contrat que toute autre bande segmentée de la bibliothèque.
 - La ligne en vol de la sonde est `role="status"` avec `aria-live="polite"` : l'indicateur est décoratif et la phrase qui l'explique est visuellement cachée plutôt qu'absente, si bien qu'un utilisateur de lecteur d'écran est prévenu que la sonde tourne puis averti de son résultat.
 - La ligne d'échec est du texte visible à côté d'un vrai bouton « Retry », si bien que le chemin de reprise est atteignable sans lire la région de statut.

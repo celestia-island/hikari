@@ -344,8 +344,14 @@ fn the_scanner_separates_the_two_attributes_and_skips_prose() {
     // default, a longer identifier and prose.
     assert_eq!(equals_default_at("    #[default(\"#\".to_string())]"), None);
     assert_eq!(equals_default_at("    #[default]"), None);
-    assert_eq!(equals_default_at("    #[props(default = 12)] columns: u8,"), None);
-    assert_eq!(equals_default_at("    #[props(default)] class: String,"), None);
+    assert_eq!(
+        equals_default_at("    #[props(default = 12)] columns: u8,"),
+        None
+    );
+    assert_eq!(
+        equals_default_at("    #[props(default)] class: String,"),
+        None
+    );
     assert_eq!(equals_default_at("    #[default_value = 3]"), None);
     assert_eq!(equals_default_at("    #[doc = \"#[default = 1]\"]"), None);
     assert_eq!(equals_default_at("// #[default = \"#\"]"), None);
@@ -373,7 +379,11 @@ fn the_scanner_separates_the_two_attributes_and_skips_prose() {
     let mut with_equals = lines.to_vec();
     with_equals[2] = "    #[default = 1]";
     let hits = scans(&with_equals);
-    assert_eq!(hits.len(), 1, "the equals form must be reported once: {hits:?}");
+    assert_eq!(
+        hits.len(),
+        1,
+        "the equals form must be reported once: {hits:?}"
+    );
     assert_eq!(hits[0].0, 3, "the hit names its own line: {hits:?}");
 
     // A hit written in a comment or a doc comment is prose, not an attribute.
@@ -404,5 +414,8 @@ fn the_link_renders_its_documented_default_href() {
         .get("href")
         .cloned()
         .expect("the anchor must carry an href");
-    assert_eq!(href, "#", "an omitted href must render the documented \"#\"");
+    assert_eq!(
+        href, "#",
+        "an omitted href must render the documented \"#\""
+    );
 }

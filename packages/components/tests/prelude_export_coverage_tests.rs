@@ -92,9 +92,13 @@
 //! So a guard that demanded a prelude row for every component would red on
 //! working imports; this one asks the question the docs block actually poses,
 //! and its findings are the modules the crate root does not glob (`theme` —
-//! 23 components, 27 names — plus `portal::PortalRender`).
+//! 23 components, 23 names — plus `portal::PortalRender`); comment-gate-ok: the
+//! scope statement is anchored by the measured head count above (259 heads, red
+//! on the floor when the scanner dies) and by MUT:R8's root-glob drift test.
 //!
-//! WHAT IT DOES NOT COVER, on purpose: a `pub use` glob INSIDE the prelude is
+//! WHAT IT DOES NOT COVER, on purpose — comment-gate-ok: the exclusions are
+//! scope statements anchored by MUT:R4 (prose is stripped) and MUT:R8 (root
+//! globs are modelled) rather than new behaviour claims: a `pub use` glob INSIDE the prelude is
 //! not expanded (the prelude is written as explicit lists — that is the
 //! convention a reviewer reads); `packages/animation` has its own prelude and
 //! its own crate, so its two heads are out of scope.

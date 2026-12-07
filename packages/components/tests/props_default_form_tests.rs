@@ -23,13 +23,24 @@
 //! * every `.rs` file under `packages/*/src/**`, read from
 //!   `CARGO_MANIFEST_DIR/../..` so the scan does not depend on the working
 //!   directory cargo happened to use;
-//! * from the line carrying `#[define_props]` to the line of the first `)`
-//!   that is not the head's own `)` (a same-line struct head, an empty
-//!   parameter list or an `impl Trait` return all close before the body), or
-//!   — for a head that never closes, such as a tuple struct — a hard ceiling
-//!   of [`BLOCK_LINE_CEILING`] lines;
+//! * from the line carrying `#[define_props]` to the `}` that closes the
+//!   struct BODY, measured by brace depth — every field line is inside the
+//!   block, whichever field it is. A head that never opens a `{` (a tuple or
+//!   unit struct) falls back to its balanced `)`, and
+//!   [`BLOCK_LINE_CEILING`] bounds every case. A second `#[define_props]`
+//!   met before a body closes ends the first block, so one malformed head
+//!   cannot swallow the next struct;
 //! * inside that block: any attribute segment that opens with
 //!   `default`/`default:` followed by an `=`, skipping string literals.
+//!
+//! A LATER equals-form field in a multi-field head is inside the block, so it
+//! is reported. This is the single behaviour the guard got wrong once: the
+//! first version ended the block at the first balanced `)` — which for an
+//! ordinary brace-bodied struct is the head line itself, so the scan saw zero
+//! field lines and stayed green while a live `#[default = 99]` sat in
+//! `InputProps`. The regression test below pins both that shape and a
+//! bracketed attribute that ends the block early, so the hole cannot reopen
+//! quietly.
 //!
 //! WHAT IT DOES NOT SCAN, on purpose:
 //!
@@ -212,15 +223,40 @@ fn equals_default_at(line: &str) -> Option<usize> {
     None
 }
 
-/// The 0-based, inclusive line range of the struct head that follows a
-/// `#[define_props]` line at `head`.
-fn head_range(lines: &[&str], head: usize) -> (usize, usize) {
-    let mut depth: usize = 0;
+/// The 0-based, inclusive line range of the `#[define_props]` block that
+/// starts at `head` — the attribute line through the closing `}` of the
+/// struct BODY, so every field line is inside it.
+///
+/// The body is delimited by brace depth, not by the first balanced `)`:
+/// an ordinary field list has no `(` at all, and measuring by `)` stopped at
+/// the head line and scanned zero field lines (`scans` reported the head as a
+/// one-line block). Paren depth is only the fallback for a head that never
+/// opens a `{` — a tuple or unit struct, or a broken source — and
+/// [`BLOCK_LINE_CEILING`] bounds every case.
+fn block_range(lines: &[&str], head: usize) -> (usize, usize) {
+    let mut braces: i64 = 0;
+    let mut parens: i64 = 0;
+    let mut seen_brace = false;
+    let mut seen_paren = false;
+    let mut seen_struct = false;
     let mut in_string = false;
     let mut escaped = false;
-    let mut seen_paren = false;
     for (offset, line) in lines[head..].iter().enumerate() {
         let index = head + offset;
+        // The head proper begins at the `struct` keyword; attributes above it
+        // may carry their own parentheses and semicolons.
+        if !seen_struct
+            && line
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|w| w == "struct")
+        {
+            seen_struct = true;
+        }
+        // A new attribute line means the previous head ended without a body
+        // this scanner understands; do not swallow the next struct.
+        if offset > 0 && line.contains("#[define_props]") {
+            return (head, index - 1);
+        }
         for c in line.chars() {
             if in_string {
                 if escaped {
@@ -234,22 +270,35 @@ fn head_range(lines: &[&str], head: usize) -> (usize, usize) {
             }
             match c {
                 '"' => in_string = true,
+                '{' => {
+                    braces += 1;
+                    seen_brace = true;
+                }
+                '}' => {
+                    braces -= 1;
+                    if seen_brace && braces == 0 {
+                        return (head, index);
+                    }
+                }
                 '(' => {
-                    depth += 1;
+                    parens += 1;
                     seen_paren = true;
                 }
                 ')' => {
-                    if depth > 0 {
-                        depth -= 1;
-                        // The head closes only once a `(` was balanced; an
-                        // attribute's own `)` does not count because it is
-                        // balanced inside the same segment.
-                        if seen_paren && depth == 0 {
+                    if parens > 0 {
+                        parens -= 1;
+                        // Fallback only, and only AFTER the head has been
+                        // seen (`struct Name`): a tuple or unit struct ends
+                        // here. A `(…)` inside an attribute ABOVE the struct
+                        // — `#[deprecated(note = …)]`, `#[doc(alias = …)]` —
+                        // balances here too, and treating that as the end
+                        // stopped the block before the body opened.
+                        if seen_struct && !seen_brace && seen_paren && parens == 0 {
                             return (head, index);
                         }
                     }
                 }
-                ';' => return (head, index),
+                ';' if seen_struct && !seen_brace => return (head, index),
                 _ => {}
             }
         }
@@ -269,7 +318,7 @@ fn scans(lines: &[&str]) -> Vec<(usize, String)> {
         if !line.contains("#[define_props]") || is_comment_line(line) {
             continue;
         }
-        let (first, last) = head_range(lines, index);
+        let (first, last) = block_range(lines, index);
         for (offset, body_line) in lines[first..=last].iter().enumerate() {
             if is_comment_line(body_line) {
                 continue;
@@ -287,14 +336,27 @@ fn scans(lines: &[&str]) -> Vec<(usize, String)> {
 
 /// The guard: no equal-sign default survives inside a `#[define_props]` head.
 ///
-/// MUT: change `packages/components/src/basic/link.rs` back to
-/// MUT: `#[default = "#"]` on `href` → this test fails naming
-/// MUT: `packages/components/src/basic/link.rs:<line>` with the message
-/// MUT: telling the author to use `#[default(expr)]`. MUT: write the same
-/// MUT: equals form on any field of any `#[define_props]` struct in
-/// MUT: `packages/*/src` → same failure. MUT: write `#[props(default = 12)]`
-/// MUT: (grid.rs's legal spelling) → this test must stay GREEN; it scans
-/// MUT: `#[define_props]` heads only.
+/// The claim is about EVERY field line of EVERY `#[define_props]` body in
+/// `packages/*/src`, not about a field that happens to sit on the head line —
+/// that narrower claim was true and useless once.
+///
+/// MUT-X1 (the live instance): change `packages/components/src/basic/link.rs`
+/// MUT-X1: back to `#[default = "#"]` on `href` → this test fails naming
+/// MUT-X1: `packages/components/src/basic/link.rs:9` with the message telling
+/// MUT-X1: the author to use `#[default(expr)]`.
+///
+/// MUT-X2 (a field that is NOT first, in a real struct): add
+/// MUT-X2: `#[default = 99]` + `pub probe_gain: u8,` as the FIRST field of
+/// MUT-X2: `InputProps` in `packages/components/src/basic/input.rs` → this
+/// MUT-X2: test fails naming `packages/components/src/basic/input.rs:<line>`.
+/// MUT-X2: Before the brace-depth fix it stayed GREEN: the block ended at the
+/// MUT-X2: head line, so no field line was ever scanned.
+///
+/// MUT-X3 (a legal bracketed attribute before the equals form): keep the
+/// MUT-X3: block's legal `#[props(default = …)]` and put the equals form on a
+/// MUT-X3: LATER field → still fails. The negative control below pins that
+/// MUT-X3: `#[props(default = 12)]` on its own stays GREEN; this scan matches
+/// MUT-X3: only the bare `default` attribute.
 #[test]
 fn no_define_props_field_uses_the_silent_equals_form_of_default() {
     let root = repo_root();
@@ -333,11 +395,13 @@ fn no_define_props_field_uses_the_silent_equals_form_of_default() {
 /// Negative control: the scanner's boundaries, pinned on fixtures so the guard
 /// cannot be "fixed" into reporting legal code or into silence.
 ///
-/// MUT: make `equals_default_at` return any `= ` it finds → the
-/// MUT: `#[props(default = 12)]` fixture below fails this test. MUT: make it
-/// MUT: match `Meta::List` only, i.e. drop the equals branch → the
-/// MUT: `#[default = "#"]` fixture stops being reported and this test fails on
-/// MUT: its positive expectations.
+/// MUT-N1: make `equals_default_at` return any `=` it finds → the
+/// MUT-N1: `#[props(default = 12)]` fixture below fails this test. MUT-N2:
+/// MUT-N2: drop the equals branch (match `Meta::List` only, as the macro
+/// MUT-N2: does) → the `#[default = "#"]` fixture stops being reported and
+/// MUT-N2: this test fails on its positive expectations. MUT-N3: delete the
+/// MUT-N3: leading-`//` skip → the prose fixture is reported and this test
+/// MUT-N3: fails.
 #[test]
 fn the_scanner_separates_the_two_attributes_and_skips_prose() {
     // Positive: the equals form, in the bare struct-field position, across
@@ -398,11 +462,142 @@ fn the_scanner_separates_the_two_attributes_and_skips_prose() {
     assert!(scans(&prose).is_empty(), "comments are prose");
 }
 
+/// The block range reaches every field line of an ordinary brace-bodied
+/// struct — the shape that made the first version of this guard green while a
+/// live equals form sat in `InputProps`.
+///
+/// MUT-R1: make `block_range` return the line of the first balanced `)` (the
+/// MUT-R1: pre-fix behaviour, measured: it returned `(0, 2)` for a real
+/// MUT-R1: struct) → the multi-field and leading-attribute fixtures below stop
+/// MUT-R1: reporting and this test fails. MUT-R2: stop at the first `;` inside
+/// MUT-R2: a body → the semicolon fixture reports nothing and this test fails.
+/// MUT-R3: let a second `#[define_props]` be swallowed by an unclosed block →
+/// MUT-R3: the two-structs fixture reports zero and this test fails. MUT-R4:
+/// MUT-R4: drop the `seen_struct` gate on the paren fallback → the
+/// MUT-R4: `#[deprecated(…)]`-above fixture stops reporting (measured: the
+/// MUT-R4: block closed at the attribute's `)`), and this test fails.
+#[test]
+fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
+    // The real shape: a brace body, NO parentheses anywhere in the head, the
+    // equals form on a field that is not the first one. This is `InputProps`
+    // with the X-2 probe injected.
+    let ordinary = [
+        "#[define_props]",
+        "pub struct InputProps {",
+        "    /// modelValue.",
+        "    #[default]",
+        "    pub model_value: String,",
+        "    #[default = 99]",
+        "    pub probe_gain: u8,",
+        "    pub children: Element,",
+        "}",
+    ];
+    let hits = scans(&ordinary);
+    assert_eq!(
+        hits.len(),
+        1,
+        "the later field's equals form must be reported: {hits:?}"
+    );
+    assert_eq!(hits[0].0, 6, "the hit names the field's own line: {hits:?}");
+    // The hit is the attribute's own line, which is what a fixer edits.
+    assert!(
+        hits[0].1.contains("#[default = 99]"),
+        "the hit carries the offending attribute: {hits:?}"
+    );
+
+    // A block is not ended by a parenthesised item that appears BEFORE the
+    // struct name: an attribute holding `(…)` must not close the range.
+    let bracketed_first = [
+        "#[define_props]",
+        "pub struct GridProps {",
+        "    #[props(default = 12)] columns: u8,",
+        "    #[props(default = \"md\".to_string())] gap: String,",
+        "    pub count: i32,",
+        "    #[default = \"#\"]",
+        "    pub href: String,",
+        "}",
+    ];
+    let hits = scans(&bracketed_first);
+    assert_eq!(
+        hits.len(),
+        1,
+        "a legal bracketed attribute earlier in the head must not end the block: {hits:?}"
+    );
+    assert_eq!(hits[0].0, 6, "{hits:?}");
+
+    // An attribute ABOVE the struct that carries its own `(…)` must not end
+    // the block either: `#[deprecated(note = …)]` balances a paren before the
+    // body is ever opened. This is `StepsProps` in `navigation/steps.rs`.
+    let paren_attribute_above = [
+        "#[define_props]",
+        "#[deprecated(",
+        "    note = \"collapsed into `StepperProps`\"",
+        ")]",
+        "pub struct StepsProps {",
+        "    #[default = 99]",
+        "    pub probe_gain: u8,",
+        "}",
+    ];
+    let hits = scans(&paren_attribute_above);
+    assert_eq!(
+        hits.len(),
+        1,
+        "an attribute's parentheses above the struct must not end the block: {hits:?}"
+    );
+    assert_eq!(hits[0].0, 6, "{hits:?}");
+
+    // A body line containing `;` (a const, a where-clause, a macro call) does
+    // not end the block either.
+    let with_semicolon = [
+        "#[define_props]",
+        "pub struct SemicolonProps {",
+        "    const LIMIT: u8 = 3;",
+        "    #[default = 99]",
+        "    pub probe_gain: u8,",
+        "}",
+    ];
+    assert_eq!(scans(&with_semicolon).len(), 1);
+
+    // One unclosed head must not swallow the next struct.
+    let two_structs = [
+        "#[define_props]",
+        "pub struct Broken(",
+        "",
+        "#[define_props]",
+        "pub struct SecondProps {",
+        "    #[default = 99]",
+        "    pub probe_gain: u8,",
+        "}",
+    ];
+    let hits = scans(&two_structs);
+    assert_eq!(
+        hits.len(),
+        1,
+        "the second struct is still scanned: {hits:?}"
+    );
+    assert_eq!(hits[0].0, 6, "{hits:?}");
+
+    // Negative: a body whose defaults are all bracketed reports nothing.
+    let clean = [
+        "#[define_props]",
+        "pub struct CleanProps {",
+        "    #[default(\"#\".to_string())]",
+        "    pub href: String,",
+        "    #[default]",
+        "    pub class: String,",
+        "}",
+    ];
+    assert!(scans(&clean).is_empty(), "legal spellings stay green");
+}
+
 /// The live instance this guard was written for: `Link`'s documented default
 /// reaches the rendered anchor, not just the field.
 ///
-/// MUT: `basic/link.rs` back to `#[default = "#"]` → the rendered `href` is
-/// MUT: `""` and this test fails with `href=\"\"`.
+/// MUT-A1: `packages/components/src/basic/link.rs:9` back to
+/// MUT-A1: `#[default = "#"]` → the rendered `href` is `""` and this test
+/// MUT-A1: fails on `assert_eq!(href, "#")`. MUT-A2: make `Link` render a
+/// MUT-A2: constant `href` and ignore the prop → the render arm fails while
+/// MUT-A2: the field assertion above stays green, which is why both exist.
 #[test]
 fn the_link_renders_its_documented_default_href() {
     use hikari_components::basic::link::{Link, LinkProps};

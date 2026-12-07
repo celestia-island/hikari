@@ -27,6 +27,8 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 `Link` es una función simple, `Link(LinkProps { … })`; dentro de `rsx!` la forma de elemento es `Link { … }` y toda prop puede omitirse —un `href` omitido renderiza `href="#"`—, es decir, la página actual. El DSL de props solo lee la forma entre paréntesis `#[default(expr)]`; la escritura con signo igual `#[default = "#"]` se analiza como par nombre/valor y se descarta en silencio, y así este enlace estuvo mostrando `""` mientras su código decía `"#"`; ahora el código declara el valor por defecto en la forma que lee la macro. Pase el `String` que quiere decir, y pase hijos: esos son el texto, y la hoja no dibuja ningún marcador de posición.
 
+<!-- MUT-P1: si el DSL de props acepta `#[default = expr]`, esta frase y el valor por defecto que declara se vuelven falsos a la vez: el `href` renderizado vuelve a `""` y `props_default_form_tests.rs::the_link_renders_its_documented_default_href` se pone en rojo. MUT-P2: cuando la macro de origen convierta el signo igual en error, la premisa de MUT-P1 caduca: reescriba esta frase, no borre el ancla. -->
+
 ## Href y target
 
 `href` se escribe en el anclaje tal cual; el componente no lo normaliza ni lo valida, así que una cadena vacía es un enlace a la página actual. `target` se omite cuando está vacío: un `target` vacío equivale a no tener `target`, no a `target="_blank"`.

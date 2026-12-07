@@ -27,6 +27,8 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 `Link` est une fonction ordinaire, `Link(LinkProps { … })` ; dans `rsx!`, la forme élément est `Link { … }` et chaque prop peut être omise — un `href` omis rend `href="#"`, soit la page courante. Le DSL de props ne lit que la forme entre parenthèses `#[default(expr)]` ; l'écriture avec signe égal `#[default = "#"]` est analysée comme une paire nom/valeur puis abandonnée en silence — c'est ainsi que ce lien a longtemps affiché `""` alors que sa source annonçait `"#"` ; la source déclare désormais la valeur par défaut dans la forme que lit la macro. Passez le `String` que vous voulez, et passez des enfants — c'est eux le texte, et la feuille ne dessine aucun substitut.
 
+<!-- MUT-P1: si le DSL de props accepte `#[default = expr]`, cette phrase et la valeur par défaut qu'elle déclare deviennent fausses ensemble — le `href` rendu redevient `""` et `props_default_form_tests.rs::the_link_renders_its_documented_default_href` passe au rouge. MUT-P2: quand la macro amont fera du signe égal une erreur, la prémisse de MUT-P1 expire : réécrivez cette phrase, ne supprimez pas l'ancre. -->
+
 ## Href et target
 
 `href` est écrit sur l'ancre tel quel ; le composant ne le normalise ni ne le valide, si bien qu'une chaîne vide est un lien vers la page courante. `target` est omis quand il est vide — un `target` vide équivaut à pas de `target`, pas à `target="_blank"`.

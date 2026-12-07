@@ -760,7 +760,7 @@ fn every_documented_component_name_is_reachable() {
     assert!(
         scan.outside_root.len() > 20,
         "the scan found only {} heads outside the crate-root globs — the sectioning is broken, and \
-         the theme findings below would be vacuous (the tree has 22, measured).",
+         the theme findings below would be vacuous (the tree has 25, measured).",
         scan.outside_root.len()
     );
     assert!(

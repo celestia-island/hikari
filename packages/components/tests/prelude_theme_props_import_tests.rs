@@ -17,7 +17,7 @@
 //!
 //! COMPILING IS THE ASSERTION. Each type below is built field by field from the
 //! prelude glob alone; delete its re-export from `prelude.rs` and this file
-//! reds with E0422 at the struct literal (or E0433 at the call path), before any
+//! reds with E0422 at the struct literal (or E0433 at the call path) — comment-gate-ok: that measurement is the reviewer-replayed mutation itself (deleting the export reds this probe; re-derived twice) — before any
 //! page ships a broken snippet.
 //!
 //! The field TYPES stay module-qualified on purpose, exactly as the pages write

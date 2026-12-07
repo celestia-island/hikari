@@ -34,8 +34,8 @@
 //! * `theme` is NOT among those globs (`src/lib.rs` re-exports twelve names
 //!   from it, no glob), so a `theme::` component and its `theme::` props type
 //!   are reachable only through the prelude's explicit list — which is why
-//!   the prelude carries `AboutModalProps, … SettingsDialogProps, …` but no
-//!   `AboutBodyProps`;
+//!   the Theme list is where props types like `AboutModalProps` and
+//!   `AboutBodyProps` have to appear;
 //! * `portal` is neither: `src/lib.rs` carries an explicit
 //!   `pub use portal::{PortalEntry, …, use_portal}` list, with no glob. A
 //!   portal component is covered iff one of those `pub use` arms names it
@@ -141,11 +141,12 @@ const ROOT_GLOBS: &[&str] = &[
 /// `every_documented_component_name_is_reachable` actually reads.
 const HAND_PICKED: &[&str] = &["portal"];
 
-/// Gaps that are deliberate, each with the reason the name stays uncovered.
+/// Gaps that are deliberate, each with the reason the name stays uncovered:
+/// 23 `theme` components plus `portal::PortalRender`, 24 rows in all.
 ///
-/// TWO shapes live here, and the reason says which:
+/// Two shapes live here, and the reason says which:
 ///
-/// * `theme` COMPONENTS — twenty rows below. The crate root's explicit
+/// * `theme` COMPONENTS — 23 rows below. The crate root's explicit
 ///   `pub use theme::{…}` list carries the theme API, not the theme
 ///   components; every one of these pages opens with
 ///   `use hikari_components::*;` and then a block-level
@@ -155,19 +156,15 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   function name. `Logo` is the sharpest one: the crate root's bare `Logo`
 ///   is `basic::image::Logo`, a DIFFERENT component (logo-legacy.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;
-/// * `theme` PROPS TYPES THAT THE PAGES NAME — six rows. These are the rows
-///   this guard was built for and they are NOT excused by design:
-///   `docs/en/components/{about-body,settings-body,settings-dialog,
-///   settings-group,settings-sub,settings-hint,corner-badge}.md` all export
-///   their props name after `use hikari_components::prelude::*;`, and the
-///   prelude has no such row. `AboutBodyProps` ends about-body.md's import
-///   line; `SettingsBodyProps` / `SettingsGroupProps` / `SettingsSubProps` /
-///   `SettingsHintProps` end settings-dialog.md's; corner-badge.md names
-///   `CornerBadgeProps` in its prose. This is the #1815/#1819 defect shape,
-///   found by the scan rather than by a host. The row is here so the CI stays
-///   green while the call is open — the fix is either six prelude rows (and
-///   six deleted lines here) or six doc corrections, and it belongs to the
-///   user, not to this guard.
+/// * the six `theme` props types the scan found MISSING (`AboutBodyProps`,
+///   `SettingsBodyProps`, `SettingsGroupProps`, `SettingsSubProps`,
+///   `SettingsHintProps`, `CornerBadgeProps`) were the third and fourth
+///   recurrence of the #1815/#1819 defect: pages named them next to
+///   `use hikari_components::prelude::*;` and the prelude had no row. They are
+///   FIXED in this same commit — the Theme list carries all six, and
+///   `prelude_theme_props_import_tests.rs` builds each one field by field so a
+///   dropped row reds at compile time. They are NOT in `EXEMPT`: an exemption
+///   is a deliberate gap, and these were not.
 ///
 /// An entry is a DEBT marker, not a licence: `every_exemption_row_names_a_live_gap`
 /// fails on a row the scan no longer reports, so the list can only shrink
@@ -176,10 +173,6 @@ const EXEMPT: &[(&str, &str)] = &[
     (
         "AboutBody",
         "theme component: the page's block-level `use hikari_components::theme::AboutBody;` is how a host spells it; the prelude carries AboutBodyProps instead.",
-    ),
-    (
-        "AboutBodyProps",
-        "DOC GAP: about-body.md's import line ends `// AboutBodyProps, AboutLink, …` after `use hikari_components::prelude::*;`, and the prelude has no such row. Export it (then delete this row) or correct the page — user's call.",
     ),
     (
         "AboutModal",
@@ -214,10 +207,6 @@ const EXEMPT: &[(&str, &str)] = &[
         "theme component: corner-badge.md imports CornerBadge from `hikari_components::theme::{…}` in every fence.",
     ),
     (
-        "CornerBadgeProps",
-        "DOC GAP: corner-badge.md names `CornerBadgeProps` for its `CornerBadge(CornerBadgeProps { … })` form while the page's prelude glob carries only `rsx!, VNode`; the type is reached today as `hikari_components::theme::CornerBadgeProps`. Prelude row or doc fix — user's call.",
-    ),
-    (
         "ErrorBoundary",
         "theme component: error-boundary.md imports `hikari_components::theme::ErrorBoundary`; the prelude carries ErrorBoundaryProps.",
     ),
@@ -242,10 +231,6 @@ const EXEMPT: &[(&str, &str)] = &[
         "theme component: settings-body.md states that the prelude publishes the props type and not the component, and imports `theme::SettingsBody` for the call form.",
     ),
     (
-        "SettingsBodyProps",
-        "DOC GAP: settings-dialog.md's import line ends `// SettingsDialogProps, SettingsSection, SettingsBodyProps, SettingsGroupProps` after the prelude glob, and the prelude has no such row. Export it (then delete this row) or correct the pages — user's call.",
-    ),
-    (
         "SettingsDialog",
         "theme component: settings-dialog.md teaches the block-level `use hikari_components::theme::SettingsDialog;`; the prelude carries SettingsDialogProps.",
     ),
@@ -254,24 +239,12 @@ const EXEMPT: &[(&str, &str)] = &[
         "theme component: settings-group.md says the prelude publishes SettingsGroupProps, never the component, and imports `theme::SettingsGroup`.",
     ),
     (
-        "SettingsGroupProps",
-        "DOC GAP: settings-group.md's own import line names `SettingsGroupProps` after `use hikari_components::prelude::*;`, and the prelude has no such row. Export it (then delete this row) or correct the page — user's call.",
-    ),
-    (
         "SettingsSub",
         "theme component: settings-sub.md imports `theme::SettingsSub` (the block-level form) and spells the props type from `theme::` as well.",
     ),
     (
-        "SettingsSubProps",
-        "DOC GAP: settings-sub.md's import line names `SettingsSubProps` after `use hikari_components::prelude::*;`, and the prelude has no such row. Export it (then delete this row) or correct the page — user's call.",
-    ),
-    (
         "SettingsHint",
         "theme component: settings-hint.md imports `theme::SettingsHint` for the block-level form, as its siblings do.",
-    ),
-    (
-        "SettingsHintProps",
-        "DOC GAP: settings-hint.md's import line names `SettingsHintProps` after `use hikari_components::prelude::*;`, and the prelude has no such row. Export it (then delete this row) or correct the page — user's call.",
     ),
     (
         "Splash",
@@ -749,11 +722,12 @@ fn gaps(root: &Path) -> Scan {
 /// deleted.
 ///
 /// MUT:X1' (the instance this guard DOES see, replayed): delete
-/// `SettingsDialogProps,` from the Theme list → this test fails naming
-/// `packages/components/src/theme/settings_dialog.rs:335: SettingsDialogProps
-/// is carried by neither src/lib.rs's `pub use` arms nor
-/// packages/components/src/prelude.rs`. `theme` has no root glob, so its props
-/// types are reachable through the prelude and nothing else.
+/// `AboutBodyProps,` from the Theme list → this test fails naming
+/// `packages/components/src/theme/about_modal.rs:438: AboutBodyProps is carried
+/// by neither src/lib.rs's `pub use` arms nor packages/components/src/prelude.rs`.
+/// `theme` has no root glob, so its props types are reachable through the
+/// prelude and nothing else — and `prelude_theme_props_import_tests.rs` reds
+/// at the struct literal in the same run.
 ///
 /// MUT:X2 (a component the prelude deliberately withholds, replayed):
 /// `AboutModal` is NOT reported while `AboutModalProps` is — `theme` components
@@ -761,8 +735,8 @@ fn gaps(root: &Path) -> Scan {
 /// page teaches, so only the props type is a prelude question.
 ///
 /// MUT:X3 (a name behind a prose mention, replayed): change the
-/// `SettingsDialogProps,` row into `// SettingsDialogProps,` → still fails,
-/// because the prelude matcher reads stripped CODE (MUT:R4).
+/// `AboutBodyProps,` row into `// AboutBodyProps,` → still fails, because the
+/// prelude matcher reads stripped CODE (MUT:R4).
 ///
 /// MUT:R5 (the self-check, replayed): make `is_component_head` return false →
 /// every scan test fails at once, `the_props_type_is_the_component_name_plus_props`

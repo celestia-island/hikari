@@ -130,6 +130,7 @@ The component exposes an imperative surface: `scrollTo`, `scrollToElement`, `scr
 | `autoFollow` | `Boolean` | `false` | — |
 | `keyboardScroll` | `Boolean` | `true` | — |
 | `scrollRole` | `String` | `undefined` | — |
+| `scopeRole` | `String as PropType<ScrollRole>` | `undefined` | — |
 | `scrollLabel` | `String` | `undefined` | — |
 | `overscanScreens` | `Number` | `1` | — |
 | `align` | `String as PropType<ScrollAlign>` | `"start"` | — |

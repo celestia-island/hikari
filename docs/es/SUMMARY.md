@@ -284,7 +284,7 @@
 - [Reproductor de audio (heredado)](./components/audio-player.md)
 - [Reproductor de vídeo (heredado)](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
-- [Controles de zoom (heredados)](./components/zoom-controls.md)
+- [Controles de zoom (heredado)](./components/zoom-controls.md)
 
 ## Reproductor multimedia {icon=play}
 - [Reproductor multimedia](./components/media-player.md)

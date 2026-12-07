@@ -47,8 +47,6 @@ on:
 # filtered, an untracked cargo home is not) would read as a reconciliation
 # failure caused by the check itself. `runner.temp` is outside the workspace on
 # every self-hosted runner and is what the cache path below resolves.
-env:
-  CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -61,6 +59,10 @@ jobs:
     # never pays for the component tree.
     name: Reconcile generated bindings
     runs-on: [self-hosted, linux, x64, local]
+    # `runner` resolves only at STEP level. Declaring CARGO_HOME at workflow or
+    # job level made GitHub reject the whole file ("Unrecognized named-value:
+    # 'runner'"), so every run failed at parse time with zero jobs. Each step
+    # that touches cargo sets it itself.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -71,25 +73,31 @@ jobs:
           toolchain: stable
 
       - name: Cache cargo
-        # Same shape as the publish lane, plus the workflow-level `CARGO_HOME`
-        # defined above: registry and build output are cached together, so a
-        # rebuild after a master push fetches nothing. The key is scoped to
-        # `hikari-surface` — this job never builds the rest of the workspace.
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
+        # Registry and build output are cached together, under the same
+        # `CARGO_HOME` this step exports, so a rebuild after a master push
+        # fetches nothing. The key is scoped to `hikari-surface` — this job
+        # never builds the rest of the workspace.
         uses: actions/cache@v6
         with:
           path: |
-            ${{ env.CARGO_HOME }}
+            ${{ runner.temp }}/cargo-home-surface
             target/
           key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('packages/surface/Cargo.toml', '.cargo/config.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-surface-bindings-
 
       - name: Run the contract tests
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
         # The `ts` feature turns every `#[ts(export)]` into an export test and
         # keeps the cross-language checks (which read the committed bindings
         # with `include_str!`) in the same run.
         run: cargo test -p hikari-surface --lib --features ts
 
       - name: Regenerate and diff the bindings
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
         # The previous step already ran the suite with `ts`, which renders and
         # writes every binding, so by the time this step runs the export tests
         # are idempotent: `export_bindings` below rewrites the same content

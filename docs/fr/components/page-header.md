@@ -32,7 +32,7 @@ La forme Rust est une fonction ordinaire, `PageHeader(PageHeaderProps { … })`.
 
 ## Titre, icône, sous-titre et la variante `dense`
 
-Le titre est un vrai `h1.hk-page-header-title` contenant le texte du titre dans un `span.hk-page-header-title-text`, avec deux décorations facultatives autour : `icon` (un composant en Vue, un nœud préconstruit en Rust) atterrit dans `span.hk-page-header-icon`, une tuile teintée de 1,75 rem dans laquelle repose le glyphe, et un slot `lead` chevauche **avant** l'icône (une affordance de retour, typiquement) tout en restant dans le titre pour que la sémantique de titre survive.
+Le titre est un vrai `h1.hk-page-header-title` contenant le texte du titre dans un `span.hk-page-header-title-text`, avec deux décorations facultatives autour : `icon` (un composant en Vue, un nœud préconstruit en Rust) atterrit dans `span.hk-page-header-icon`, une boîte nue de 1,75 rem (délibérément sans pastille teintée : la couleur primaire du glyphe est tout l'accent) dans laquelle repose le glyphe, et un slot `lead` chevauche **avant** l'icône (une affordance de retour, typiquement) tout en restant dans le titre pour que la sémantique de titre survive.
 
 `subtitle` est un `p` sous le titre, rendu seulement quand il n'est pas vide. `dense` ajoute `hk-page-header-dense` — un titre plus petit avec un espacement plus serré — et c'est l'unique variante.
 
@@ -131,7 +131,7 @@ rsx! {
 
 ## Le nœud d'icône et la classe de fallthrough
 
-`icon` est le seul prop dont le type diffère vraiment : Vue prend un `Component` et appelle `h()` dessus, tandis que Rust prend un `Element` déjà construit et le dépose dans la même boîte `span.hk-page-header-icon`. La boîte — sa tuile de 1,75 rem et son voile de teinte — appartient à la feuille, pas au glyphe, donc les deux formes se ressemblent tant que le glyphe a une taille raisonnable.
+`icon` est le seul prop dont le type diffère vraiment : Vue prend un `Component` et appelle `h()` dessus, tandis que Rust prend un `Element` déjà construit et le dépose dans la même boîte `span.hk-page-header-icon`. La boîte — sa tuile de 1,75 rem, délibérément sans pastille teintée — appartient à la feuille, pas au glyphe, donc les deux formes se ressemblent tant que le glyphe a une taille raisonnable.
 
 Les deux systèmes d'icônes sont aussi différents : les pages Vue utilisent des composants lucide, les pages Rust utilisent `Icon { icon: MdiIcon::… }`. Choisissez un glyphe de même sens des deux côtés (les couples de cette page utilisent les équivalents SVG d'auteur / MDI) plutôt que de mirer un nom qui n'existe pas.
 

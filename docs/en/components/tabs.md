@@ -115,9 +115,10 @@ The two forms above are **not** two renderings of the same thing. The Vue side d
 What it does **not** carry, on purpose:
 
 - **no pill variant.** There is no Rust form of `tablist` / `tabpanel` semantics, of `renderPanels`, of the panel slots, or of the `mergeKeys` / `#merged` cell. A Rust page that needs a tab strip with panels builds the reveal itself, or uses the Vue component.
-- **no events and no state.** The node is static: no `on_change`, no signals, no context. `active_key` is whatever the host passes in; a press renders no handler, so a Rust-only page cannot change its own selection.
 - **no strip-level controls.** `disabled` (the whole-strip flag), `block` (`data-block` / slot-unit distribution), `startAction` / `endAction`, `scrollable`, `scrollbar` and per-option `icon` / `badge` / `span` / `actions` / `contextMenu` have no counterpart. A disabled option is expressed per option (`SegmentedTabOption::disabled`), which the mirror does honour.
 - **no keyboard.** The Vue strip owns arrow keys, Home and End because `role="radio"` buttons have no native behaviour; the static node ships none of that behaviour. The **tabindex contract** is mirrored, though: the active option carries no `tabindex` (it joins the page's Tab sequence) and every other trigger is `-1`, so the group is one Tab stop whose arrow keys are the host's to implement.
+
+**Controlled selection IS carried.** Each trigger binds `on_change` — the seat of Vue's `update:modelValue`. Activating a navigable (non-disabled) option publishes its `key`, and the host owns `active_key`: write it back to move the selection. Re-pressing the active option publishes nothing (Vue suppresses a re-press emit unconditionally; this mirror matches — a same-value controlled write-back is harmless but pointless). Disabled options publish nothing, and with no handler bound the node renders exactly as before.
 
 Passthrough attributes are the escape hatch for that last point: `SegmentedTabOption::attrs` writes `("name", "value")` pairs onto that trigger verbatim, **after** the mirror's own attributes, so a host's `data-pane`, `aria-controls` or `hx-*` hook can never be silently overwritten.
 
@@ -312,6 +313,7 @@ export default () => (
 | `items` | `Vec<SegmentedTabOption>` | `[]` | The options, in display order. |
 | `active_key` | `String` | `""` | The `key` of the active option. |
 | `aria_label` | `String` | `"".to_string()` | Accessible name for the radiogroup (mirrors HkTabs `ariaLabel`). |
+| `on_change` | `Option<EventHandler<String>>` | `None` | Fired when the user activates a navigable (non-disabled) option (Vue: `update:modelValue`, payload = the option's `key`). |
 | `class` | `String` | `""` | — |
 
 <!-- api:end -->

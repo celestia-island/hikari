@@ -14,7 +14,7 @@ vi.mock("./HkDrawer", async () => {
     props: {
       modelValue: { type: Boolean, default: false },
       side: { type: String, default: "left" },
-      size: { type: String, default: "280px" },
+      size: { type: String, default: "320px" },
       title: { type: String, default: undefined },
       panelClass: { type: String, default: undefined },
     },

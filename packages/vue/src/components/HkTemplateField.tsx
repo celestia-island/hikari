@@ -14,6 +14,7 @@ import { Trash2 } from "lucide-vue-next";
 import HButton from "./HkButton";
 import HkInput from "./HkInput";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { useBreakpoint } from "../runtime/useBreakpoint";
 import HkMenu from "./HkMenu";
 import HPopover from "./HkPopover";
@@ -110,6 +111,12 @@ export const HkTemplateField = defineComponent({
     "update:modelValue": (_v: string) => true,
   },
   setup(props, { emit }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
 
     // Field identity: the rendered label points at the editable (same
@@ -475,7 +482,7 @@ export const HkTemplateField = defineComponent({
       const viewport = editorRowsRef.value;
       const host = editorRowsHostRef.value;
       if (!viewport || !host) return;
-      editorRowsScrollbar = attachOverlayScrollbars(viewport, { axis: "vertical", host });
+      editorRowsScrollbar = attachOverlayScrollbars(viewport, { axis: "vertical", host, scope: scrollScope });
     }
 
     const editorDef = computed(() => tokenIndex.value.get(editorToken.value));

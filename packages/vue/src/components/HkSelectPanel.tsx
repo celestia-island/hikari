@@ -18,6 +18,7 @@ import { ancestorZoom } from "../runtime/cssZoom";
 import { popupViewportRect } from "../runtime/popupBounds";
 import { clampWithGutter, viewportGutterPx } from "../runtime/viewportGutter";
 import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import { useSurfaceTransition } from "../composables/useSurfaceTransition";
 import { useSurfaceMachine } from "../composables/useSurfaceMachine";
 import { useSizeMorph } from "../composables/useSizeMorph";
@@ -186,6 +187,12 @@ export default defineComponent({
     keydown: (_e: KeyboardEvent) => true,
   },
   setup(props, { emit, slots, expose }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const manager = usePopupManager();
     /** Nested caption attachment (round-1 verification finding,
      *  2026-11-17): a panel whose ANCHOR lives inside an above-titlebar
@@ -488,6 +495,7 @@ export default defineComponent({
       attachedShape = sheetMode.value ? "sheet-list" : hasPinnedHeader() ? "popout-body" : "panel";
       panelScrollbar = attachOverlayScrollbars(viewport, {
         axis: "vertical",
+        scope: scrollScope,
         // Both surfaces get an exact host: the popout host (panel + tracks)
         // and the sheet body wrapper (list only — the sheet panel also
         // carries the grabber/title bands, which rails must not span).

@@ -158,7 +158,7 @@ rsx! {
 
 ## Interaction
 
-The interactive card keeps `modelValue` in a `ref`: the ✕, the overlay press and Escape all emit `false`, and the host writes it back. Vue also pushes a `backGuard` history entry on open (default on, gated on `closable`) so the system back gesture closes the drawer instead of navigating the page, and restores focus to the opener after the leave. The Rust form has neither — its `on_close` is the single dismissal channel and the snapshot never runs it.
+The interactive card keeps `modelValue` in a `ref`: the ✕, the overlay press and Escape all emit `false`, and the host writes it back. Vue also pushes a `backGuard` history entry on open (default on, gated on `closable`) so the system back gesture closes the drawer instead of navigating the page, and restores focus to the opener after the leave. The Rust form has neither — its `on_close` is the single dismissal channel and the snapshot never runs it. On a touch device a left or right drawer also follows a horizontal drag: dragging past 35% of the panel width — or a fast flick — dismisses it, and a shorter drag snaps back.
 
 ```hikari tsx
 import { HkDrawer } from "@celestia-island/hikari";
@@ -197,6 +197,7 @@ export default () => (
 | `closable` | `Boolean` | `true` | — |
 | `overlay` | `Boolean` | `true` | — |
 | `size` | `String` | `"320px"` | — |
+| `headerless` | `Boolean` | `false` | — |
 | `padding` | `String as PropType<HkPad>` | `undefined` | — |
 | `panelClass` | `String` | `undefined` | — |
 | `backGuard` | `Boolean` | `true` | — |
@@ -221,6 +222,7 @@ export default () => (
 | `overlay` | `bool` | `true` | Render the dim overlay (Vue default true). |
 | `mask_closable` | `bool` | `true` | Let an overlay click dismiss the drawer (needs `closable` too; see the header note — Vue derives this from `closable`, the default keeps Vue's behaviour). |
 | `size` | `String` | `"320px".to_string()` | Docked-axis length: `width` on the vertical sides, `height` on the horizontal ones (Vue's `size`, default `"320px"`). |
+| `headerless` | `bool` | `false` | Suppress the visible header ROW — no title span, no ✕ — even when `title` is set (Vue's `headerless`). |
 | `padding` | `Option<HkPad>` | `None` | Body container-padding override (`--hk-pad`; see `utils::pad`). |
 | `panel_class` | `String` | `""` | Extra classes for the panel (Vue: `panelClass`). |
 | `header` | `Option<Element>` | `None` | Header slot content; replaces the title span when provided. |
@@ -238,6 +240,7 @@ export default () => (
 - On a phone the bottom dock is a sheet, not a full-screen page: it stays capped under the top inset so the window-stack chrome above it remains visible, and its footer keeps the home-bar safe area clear.
 - **[D]** The Rust panel writes `aria-label` *unconditionally* — `aria-label=""` when the drawer has no title — because rsx attributes cannot be omitted conditionally. You cannot reach the attribute from the host to add one; label a header-slot-only drawer from inside its content. Assistive technology ignores an empty label, so the practical result is an unnamed dialog rather than a mislabelled one.
 - The Rust panel ships no Tab trap and no focus restore, and Escape only reaches it while focus is inside the panel — a Rust-only page must move focus into the drawer after opening it (the panel is focusable through `tabindex="-1"`).
+- On touch devices a left or right panel is also a drag-to-dismiss surface (35% of the width, or a fast flick). Like the overlay it is pointer-only: the keyboard path to dismiss stays Escape, and the gesture is gated on `closable`.
 
 ## Related components
 

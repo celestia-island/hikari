@@ -115,9 +115,10 @@ rsx! {
 它刻意**不**帶的東西：
 
 - **沒有藥丸變體。** 沒有 `tablist` / `tabpanel` 語意、`renderPanels`、面板插槽或 `mergeKeys` / `#merged` 格的 Rust 形態。需要帶面板標籤條的 Rust 頁面自己建揭露，或用 Vue 元件。
-- **沒有事件也沒有狀態。** 節點是靜態的：沒有 `on_change`、沒有 signals、沒有 context。`active_key` 是宿主傳進來的任何東西；按壓不渲染處理器，所以純 Rust 頁面無法改變自己的選取。
 - **沒有條層級控制項。** `disabled`（整條旗標）、`block`（`data-block` / 插槽單位分配）、`startAction` / `endAction`、`scrollable`、`scrollbar` 與逐選項 `icon` / `badge` / `span` / `actions` / `contextMenu` 都沒有對應物。停用選項以逐選項表達（`SegmentedTabOption::disabled`），鏡像確實遵守。
 - **沒有鍵盤。** Vue 條擁有方向鍵、Home 與 End，因為 `role="radio"` 按鈕沒有原生行為；靜態節點不附那些行為的任何一部分。**tabindex 契約**確實被鏡像：作用中選項不帶 `tabindex`（它加入頁面的 Tab 序列），而其他每個觸發器都是 `-1`，所以這一組是一個 Tab 停靠點，其方向鍵由宿主實作。
+
+**受控選取是被承載的。** 每個觸發器綁定了 `on_change`——即 Vue `update:modelValue` 的座位。啟用一個可導航（未停用）的選項會發布它的 `key`，而 `active_key` 歸宿主所有：寫回它即可移動選取。重按當前選取項不發布（Vue 無條件抑制重按 emit；本鏡像照做——受控寫回同值無害但無意義）。停用的選項不發布任何東西；未綁定處理器時，節點的渲染與之前逐字相同。
 
 直通屬性是那一點的最後逃生口：`SegmentedTabOption::attrs` 把 `("name", "value")` 對逐字寫到那個觸發器上，在鏡像自己的屬性**之後**，所以宿主的 `data-pane`、`aria-controls` 或 `hx-*` 鉤子永不會被默默覆寫。
 
@@ -312,6 +313,7 @@ export default () => (
 | `items` | `Vec<SegmentedTabOption>` | `[]` | The options, in display order. |
 | `active_key` | `String` | `""` | The `key` of the active option. |
 | `aria_label` | `String` | `"".to_string()` | Accessible name for the radiogroup (mirrors HkTabs `ariaLabel`). |
+| `on_change` | `Option<EventHandler<String>>` | `None` | Fired when the user activates a navigable (non-disabled) option (Vue: `update:modelValue`, payload = the option's `key`). |
 | `class` | `String` | `""` | — |
 
 <!-- api:end -->

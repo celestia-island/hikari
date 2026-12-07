@@ -410,19 +410,16 @@ pub struct ModalProps {
     /// The per-instance identity the drag latch is keyed by (the
     /// `scene/node_canvas.rs` pattern). It carries no Vue prop — Vue keeps
     /// the latch in the component's own `setup` closure and needs no key.
-    /// Leave it unset and the frame simply never drags: an empty key aliases
-    /// every default-keyed frame into one registry slot, so the registry
-    /// short-circuits on `""`. A host with more than one draggable modal open
-    /// (or one that reopens while the host re-renders) gives each mount its
-    /// own stable string.
     ///
-    /// Two boundaries that follow from the shared registry: an unset key is
-    /// safe for ONE keyless frame, but two keyless draggable frames on one
-    /// page must not be used (they would share the latch) — derive a stable
-    /// key instead, as `feedback/persistent_toast.rs` and
-    /// `overlay/screen_identify.rs` do. And two frames passed the SAME
-    /// `instance_key` share one drag latch, so a host must not reuse a key
-    /// across mounts.
+    /// An unset key means the frame never drags: `modal_drag_start` refuses
+    /// `""`, so although a keyless press still writes the `""` slot
+    /// (`modal_press` has no key guard), nothing can ever read it back and
+    /// publish. Give a keyless frame a stable key of its own — as
+    /// `feedback/persistent_toast.rs` and `overlay/screen_identify.rs` do —
+    /// rather than leaving two of them on one page. Two frames passed the
+    /// same `instance_key` **do** share one drag latch: that is the key's
+    /// purpose (one mount re-rendering keeps its gesture), so a host must
+    /// not reuse a key across two live frames.
     #[default]
     pub instance_key: String,
 
@@ -970,7 +967,9 @@ mod tests {
     /// MUT: change `event.button != 0` to `false` (every button arms) → the
     /// MUT: secondary-button arm publishes and the test fails.
     /// MUT: drop `if !draggable { return None; }` from `modal_press` → the
-    /// MUT: `draggable: false` arm publishes and the test fails.
+    /// MUT: direct `modal_press(.., false, ..)` assertion below fails (it is
+    /// MUT: asserted on the return value AND on the registry, because the
+    /// MUT: move-side re-check would otherwise mask a stray latch).
     #[test]
     fn modal_drag_arms_only_a_primary_press_on_a_draggable_header() {
         // The chain is bound whether or not the frame is draggable (the gate
@@ -986,12 +985,42 @@ mod tests {
             );
         }
 
-        // `draggable: false`: a primary press arms nothing, a move publishes
-        // nothing.
+        // `draggable: false` — the PRESS gate itself.
+        //
+        // Pinned on `modal_press` directly, NOT through the header chain: with
+        // a `draggable: false` frame the move side re-checks the same flag
+        // (`modal_move`'s `!draggable` arm disarms and returns `None`), so a
+        // latch left behind by a broken press gate would be cleared before any
+        // observer of the PUBLISH could see it — the frame would still
+        // publish nothing, and an end-to-end assertion would stay green with
+        // the gate deleted (the M-6 false mutation j-r3 reported). The
+        // registry probe below is what makes the gate's absence visible.
+        //
+        // A non-empty `instance_key` is deliberate: the empty-key read guard
+        // in `modal_drag_start` would otherwise stand in for the draggable
+        // gate and hide its loss.
+        let key = "t3-not-draggable";
+        modal_clear_drag(key);
+        let rejected = modal_press(key, 0.0, 0.0, false, &pointer(10, 10, 0, 1));
+        assert!(
+            rejected.is_none(),
+            "a non-draggable frame rejects the press outright, got {rejected:?}"
+        );
+        assert!(
+            modal_drag_start(key).is_none(),
+            "a non-draggable press arms no latch (the registry stays empty)"
+        );
+        assert!(
+            !modal_with_drag(|starts| starts.contains_key(key)),
+            "nothing was written to the registry slot either"
+        );
+
+        // The same press and move THROUGH the header chain publishes nothing
+        // (the end-to-end shape a host would actually see).
         let quiet: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
         let quiet_log = Rc::clone(&quiet);
         let not_draggable = titled(ModalProps {
-            instance_key: "t3-not-draggable".to_string(),
+            instance_key: key.to_string(),
             on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
                 quiet_log.borrow_mut().push(shift);
             })),
@@ -1014,6 +1043,7 @@ mod tests {
             "a non-draggable frame publishes no shift, got {:?}",
             quiet.borrow()
         );
+        modal_clear_drag(key);
 
         // `draggable: true`: a primary press arms, the move publishes the
         // delta against the base shift the host passed in.
@@ -1247,6 +1277,191 @@ mod tests {
             !rest.contains("--hk-modal-shift"),
             "an undragged frame leaves both variables to the sheet's 0px fallback: {rest}"
         );
+    }
+
+    // ── T3b: `pointercancel` and the shared-key latch ─────────────────────
+
+    /// `pointercancel` disarms the latch (Vue: `onPointerCancel:
+    /// onHeaderPointerUp`). The chain carries the binding (`binds` in T3);
+    /// this test takes the binding the browser would take and proves the
+    /// registry empties and that the NEXT move publishes nothing — a stale
+    /// latch surviving a cancel would ghost-drag the frame on the next hover.
+    ///
+    /// MUT: delete `onpointercancel: header_pointercancel` from the header →
+    /// MUT: `fire(.., "pointercancel", ..)` panics on the unbound handler and
+    /// MUT: this test fails.
+    /// MUT: make the cancel closure a no-op (`|_| {}`) → the latch survives
+    /// MUT: and both assertions below fail.
+    #[test]
+    fn modal_pointercancel_retires_the_latch_and_the_next_move_publishes_nothing() {
+        let key = "t3b-cancel";
+        let seen: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let seen_log = Rc::clone(&seen);
+        let node = titled(ModalProps {
+            draggable: true,
+            instance_key: key.to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                seen_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+
+        // The binding EXISTS (the pre-`fire` assertion of this wave's gap).
+        assert!(
+            binds(&node, "hk-modal-header", "pointercancel"),
+            "the header binds pointercancel (Vue's onPointerCancel)"
+        );
+
+        // A live drag publishes once…
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(20, 20, 0, 1),
+        );
+        assert_eq!(
+            seen.borrow().clone(),
+            vec![(10.0, 10.0)],
+            "the armed drag publishes before the cancel"
+        );
+        assert!(
+            modal_drag_start(key).is_some(),
+            "the latch is live before the cancel"
+        );
+
+        // …the browser cancels the pointer (a touch interrupted by a
+        // scroll, a stylus taken out of range)…
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointercancel",
+            pointer(20, 20, 0, 0),
+        );
+        assert!(
+            modal_drag_start(key).is_none(),
+            "pointercancel retires the latch"
+        );
+        assert!(
+            !modal_with_drag(|starts| starts.contains_key(key)),
+            "the registry slot is gone, not merely unreadable"
+        );
+
+        // …and a later move publishes nothing even with a button held
+        // (`buttons = 1`), so the cancellation cannot be resurrected.
+        fire(
+            &node,
+            "hk-modal-header",
+            "pointermove",
+            pointer(90, 95, 0, 1),
+        );
+        assert_eq!(
+            seen.borrow().clone(),
+            vec![(10.0, 10.0)],
+            "no move republishes after a cancel, got {:?}",
+            seen.borrow()
+        );
+
+        modal_clear_drag(key);
+    }
+
+    /// Two frames passed the SAME `instance_key` share one drag latch — the
+    /// documented purpose of the key (one mount re-rendering keeps its
+    /// gesture). A press on frame A arms the registry slot; frame B's move
+    /// reads that same slot and publishes A's delta. The doc promised this
+    /// (`instance_key`'s "two frames passed the same key share one drag
+    /// latch"); before this test nothing pinned it.
+    ///
+    /// MUT: key the registry per frame (`modal_press`/`modal_move` on a
+    /// MUT: frame-unique id) → B's move finds no latch and publishes nothing,
+    /// MUT: so the cross-frame assertion fails.
+    #[test]
+    fn modal_frames_sharing_an_instance_key_share_one_drag_latch() {
+        let key = "t3b-shared";
+
+        let seen_b: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let seen_b_log = Rc::clone(&seen_b);
+        let frame_b = titled(ModalProps {
+            draggable: true,
+            instance_key: key.to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                seen_b_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+
+        // A press on A (a DIFFERENT render of the same key) arms the slot…
+        let seen_a: Rc<RefCell<Vec<(f64, f64)>>> = Rc::new(RefCell::new(Vec::new()));
+        let seen_a_log = Rc::clone(&seen_a);
+        let frame_a = titled(ModalProps {
+            draggable: true,
+            instance_key: key.to_string(),
+            on_drag_shift: Some(EventHandler::new(move |shift: (f64, f64)| {
+                seen_a_log.borrow_mut().push(shift);
+            })),
+            ..Default::default()
+        });
+        fire(
+            &frame_a,
+            "hk-modal-header",
+            "pointerdown",
+            pointer(10, 10, 0, 1),
+        );
+        assert!(
+            modal_drag_start(key).is_some(),
+            "A's press armed the shared slot"
+        );
+
+        // …and B's move drives that same latch: the delta is measured from
+        // A's press (10, 10), not from anything B saw.
+        fire(
+            &frame_b,
+            "hk-modal-header",
+            "pointermove",
+            pointer(40, 55, 0, 1),
+        );
+        assert_eq!(
+            seen_b.borrow().clone(),
+            vec![(30.0, 45.0)],
+            "B's move publishes the delta against A's press (the shared latch)"
+        );
+        assert!(
+            seen_a.borrow().is_empty(),
+            "A published nothing — it never saw a move: {:?}",
+            seen_a.borrow()
+        );
+
+        // One clear (a pointerup on either frame) discharges the shared slot
+        // for BOTH.
+        fire(
+            &frame_b,
+            "hk-modal-header",
+            "pointerup",
+            pointer(40, 55, 0, 0),
+        );
+        assert!(
+            modal_drag_start(key).is_none(),
+            "B's pointerup cleared the latch A armed"
+        );
+        fire(
+            &frame_b,
+            "hk-modal-header",
+            "pointermove",
+            pointer(60, 70, 0, 1),
+        );
+        assert_eq!(
+            seen_b.borrow().clone(),
+            vec![(30.0, 45.0)],
+            "the discharged latch publishes nothing further, got {:?}",
+            seen_b.borrow()
+        );
+
+        modal_clear_drag(key);
     }
 
     // ── T4: the `buttons == 0` release edge ───────────────────────────────

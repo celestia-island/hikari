@@ -59,6 +59,13 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Scroll chaining ends here (2026-12 scroll-scope slice): once the nav
+   * body hits its own end — the only case where its wheel is still native,
+   * since the scope arbiter redirects everything the primary can still
+   * absorb — the gesture must not climb out to the document behind.
+   * Same contract the popup family already carries (HkSelect.scss,
+   * HkPopover.scss, HkNotificationBell.scss…). */
+  overscroll-behavior: contain;
   /* Spends the rail's --hk-sidebar-scroll-tail (see top of file) — the
    * body deliberately does NOT re-declare it, or host retunes could
    * never reach the tail through inheritance. */

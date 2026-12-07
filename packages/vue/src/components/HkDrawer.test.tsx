@@ -328,3 +328,89 @@ describe("HkDrawer container padding contract", () => {
     expect(panel!.style.getPropertyValue("--hk-pad").trim()).toBe("0");
   });
 });
+
+/**
+ * The HEADERLESS drawer (2026-12-06 user ruling): the visible header ROW
+ * (title span + ✕) is redundant on surfaces that dismiss by tapping
+ * outside — the shell's mobile nav drawer. `headerless` suppresses the
+ * whole row even when `title` is set, while `title` KEEPS its semantics as
+ * the accessible name (panel `aria-label`) and the modal-stack breadcrumb
+ * label. Escape / overlay dismissal / focus management are untouched.
+ *
+ * MUT: gating the header row on `title || slots.header` without the
+ * `headerless` check turns the first case RED; clearing `aria-label` or
+ * skipping the breadcrumb registration turns the later cases RED.
+ */
+describe("HkDrawer headerless (chrome-less drawer)", () => {
+  async function settle(): Promise<void> {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+  }
+
+  function mountTitled(open: { value: boolean }, headerless: boolean, slots: Record<string, unknown> = {}) {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    containers.push(container);
+    const app = createApp({
+      setup() {
+        return () =>
+          h(HkDrawer, {
+            modelValue: open.value,
+            title: "Navigation",
+            headerless,
+            "onUpdate:modelValue": (v: boolean) => { open.value = v; },
+          }, slots as never);
+      },
+    });
+    mounts.push(app);
+    app.mount(container);
+    return app;
+  }
+
+  it("drops the header row and the ✕, keeps the aria-label", async () => {
+    const open = ref(true);
+    mountTitled(open, true);
+    await settle();
+
+    const panel = document.body.querySelector<HTMLElement>(".hk-drawer-panel")!;
+    expect(panel.querySelector(".hk-drawer-header"), "no header row").toBeNull();
+    expect(panel.querySelector(".hk-drawer-title"), "no title span").toBeNull();
+    expect(panel.querySelector(".hk-drawer-close"), "no ✕ button").toBeNull();
+    // The accessible name survives the missing row — the whole point of
+    // keeping `title` meaningful under `headerless`.
+    expect(panel.getAttribute("aria-label")).toBe("Navigation");
+
+    // The default (no headerless) keeps the row exactly as before.
+    const open2 = ref(true);
+    mountTitled(open2, false);
+    await settle();
+    const titled = document.body.querySelectorAll<HTMLElement>(".hk-drawer-panel")[1]!;
+    expect(titled.querySelector(".hk-drawer-header")).not.toBeNull();
+    expect(titled.querySelector(".hk-drawer-title")!.textContent).toBe("Navigation");
+    expect(titled.getAttribute("aria-label")).toBe("Navigation");
+  });
+
+  it("drops a header SLOT's row too, and still registers its breadcrumb", async () => {
+    const manager = usePopupManager();
+    const below = manager.register("modal", true, "Below");
+    try {
+      const open = ref(true);
+      mountTitled(open, true, {
+        header: () => h("div", { class: "custom-header" }, "custom"),
+      });
+      await settle();
+
+      const panel = document.body.querySelector<HTMLElement>(".hk-drawer-panel")!;
+      expect(panel.querySelector(".custom-header"), "the header slot's row is suppressed").toBeNull();
+
+      // The modal-stack breadcrumb still labels the layer by its title and
+      // can still close it — headerless is a RENDER gate, not a registry one.
+      expect(manager.closeAbove(below.id)).toBe(1);
+      await nextTick();
+      expect(open.value).toBe(false);
+    } finally {
+      manager.unregister(below.id);
+    }
+  });
+});

@@ -11,6 +11,7 @@ import { computed, defineComponent, onMounted, provide, ref, watch, type PropTyp
 import HkCrossfade from "./HkCrossfade";
 import HkDrawer from "./HkDrawer";
 import HkScrollContainer from "./HkScrollContainer";
+import { provideScrollScope } from "../composables/useScrollScope";
 import { useBreakpoint } from "../runtime/useBreakpoint";
 import { useI18n } from "../i18n/context";
 import { useActionBarCenter, useActionBarFooterCenter } from "../composables/useActionBar";
@@ -353,6 +354,14 @@ export const HkFaceShell = defineComponent({
      *  fixed bar outside the shell opt back in by passing an explicit
      *  value (e.g. `"var(--s-footer-height)"`). */
     footerHeight: { type: String, default: undefined },
+    /**
+     * Accessible name for the mobile nav drawer — NOT a visible title.
+     * The drawer renders `headerless` (2026-12-06 user ruling: the
+     * heading row is redundant on a phone, where tapping outside closes
+     * the drawer), so `navTitle` survives only as the panel's
+     * `aria-label` and the modal-stack breadcrumb label; `undefined`
+     * falls back to the i18n default label.
+     */
     navTitle: { type: String, default: undefined },
     /** Extra class for the mobile nav drawer's panel — a scoping hook for
      *  consumer chrome (theme/surface overrides). It is NOT a padding
@@ -421,6 +430,24 @@ export const HkFaceShell = defineComponent({
   setup(props, { slots, emit }) {
     const { t } = useI18n();
     const { width: viewportWidth } = useBreakpoint();
+    // ── the composed view's scroll scope (document mode only) ──────────
+    // The shell root hosts the scope's capture-phase arbiter, the shell's
+    // content viewport registers as the scope's "primary" (through the
+    // HkScrollContainer `scopeRole` prop → the overlay engine's attach),
+    // and every HkSidebar body under the shell registers "panel" — so a
+    // wheel intent over a sidebar feeds the content viewport first and
+    // falls back to the sidebar once the viewport is exhausted in that
+    // direction (the 2026-12 pointer-parked-on-sidebar ruling). Stage mode
+    // provides NOTHING: its faces own their scrolling and no arbiter may
+    // second-guess it. The arbiter itself lives on the shell root element
+    // (this div is stable across renders, so the install follows the ref).
+    const shellHostRef = ref<HTMLElement>();
+    if (props.contentMode !== "stage") {
+      provideScrollScope({
+        id: "hk-face-shell",
+        root: () => shellHostRef.value ?? null,
+      });
+    }
     // SSR-BLIND BREAKPOINT (2026-11-24 user report, phone screenshot): the
     // server has no viewport, so it rendered the DESKTOP layout while a
     // phone's first client pass wanted the drawer. The structures differ
@@ -634,7 +661,7 @@ export const HkFaceShell = defineComponent({
     }
 
     return () => (
-      <div class="s-admin-shell" data-shell-booting={mounted.value ? undefined : true}>
+      <div ref={shellHostRef} class="s-admin-shell" data-shell-booting={mounted.value ? undefined : true}>
         {slots.header && (
           <div style={{ flexShrink: 0 }}>
             {slots.header({
@@ -756,7 +783,7 @@ export const HkFaceShell = defineComponent({
             {props.contentMode === "stage" ? (
               renderContentStage()
             ) : (
-              <HkScrollContainer class="s-admin-shell-scroll">
+              <HkScrollContainer class="s-admin-shell-scroll" scopeRole="primary">
                 {/* The shell's FALLBACK dock (2026-11-09): wraps the
                     padded content so unmigrated pages and bare lists
                     still float the pill. A page that mounts its own dock
@@ -782,8 +809,17 @@ export const HkFaceShell = defineComponent({
               modelValue={sidebarOpen.value}
               onUpdate:modelValue={(v: boolean) => (sidebarOpen.value = v)}
               side="left"
-              size="280px"
+              // NO `size` here (2026-12-06 user ruling): the drawer falls
+              // back to HkDrawer's own 320px default, so the front-site
+              // drawers (which pass no size) and this shell drawer share
+              // ONE width source — HkDrawer's default — instead of the
+              // shell pinning a divergent 280px.
               title={props.navTitle ?? t("hikari::adminShell.navTitle", "Navigation")}
+              // The nav drawer has no visible title row (2026-12-06 user
+              // ruling: on a phone the tap-outside closes it, so a heading
+              // band is wasted height). `title` stays as the accessible
+              // name + breadcrumb label — see the navTitle prop doc.
+              headerless
               panelClass={props.drawerPanelClass}
               // NO BODY PADDING. The slot below is a nav PANEL, not prose:
               // every consumer fills it (`width={inDrawer ? "100%" : …}`) and

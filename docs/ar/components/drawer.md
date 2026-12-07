@@ -158,7 +158,7 @@ rsx! {
 
 ## التفاعل
 
-تُبقي البطاقة التفاعلية `modelValue` في `ref`: فزر ✕ والنقر على الطبقة وEscape كلها تُطلق `false`، والمضيف يكتبه عائداً. وتدفع Vue أيضاً سجلّ `backGuard` في التتبّع عند الفتح (مفعّل افتراضياً، مرهون بـ `closable`) فيغلق إيماءة الرجوع في النظام الدرجَ بدل التنقّل في الصفحة، وتعيد التركيز إلى من فتحه بعد الخروج. وصيغة Rust ليس فيها هذا ولا ذاك — فـ `on_close` فيها قناة الرفض الوحيدة، واللقطة لا تشغّلها أبداً.
+تُبقي البطاقة التفاعلية `modelValue` في `ref`: فزر ✕ والنقر على الطبقة وEscape كلها تُطلق `false`، والمضيف يكتبه عائداً. وتدفع Vue أيضاً سجلّ `backGuard` في التتبّع عند الفتح (مفعّل افتراضياً، مرهون بـ `closable`) فيغلق إيماءة الرجوع في النظام الدرجَ بدل التنقّل في الصفحة، وتعيد التركيز إلى من فتحه بعد الخروج. وصيغة Rust ليس فيها هذا ولا ذاك — فـ `on_close` فيها قناة الرفض الوحيدة، واللقطة لا تشغّلها أبداً. على شاشة اللمس، يتبع الدرج الأيسر أو الأيمن السحب الأفقي أيضًا: تجاوز 35% من عرض اللوحة — أو سحبة سريعة — يغلقه، والدفع الأقصر يعيده إلى مكانه.
 
 ```hikari tsx
 import { HkDrawer } from "@celestia-island/hikari";
@@ -196,6 +196,7 @@ export default () => (
 | `closable` | `Boolean` | `true` | — |
 | `overlay` | `Boolean` | `true` | — |
 | `size` | `String` | `"320px"` | — |
+| `headerless` | `Boolean` | `false` | — |
 | `padding` | `String as PropType<HkPad>` | `undefined` | — |
 | `panelClass` | `String` | `undefined` | — |
 | `backGuard` | `Boolean` | `true` | — |
@@ -220,6 +221,7 @@ export default () => (
 | `overlay` | `bool` | `true` | Render the dim overlay (Vue default true). |
 | `mask_closable` | `bool` | `true` | Let an overlay click dismiss the drawer (needs `closable` too; see the header note — Vue derives this from `closable`, the default keeps Vue's behaviour). |
 | `size` | `String` | `"320px".to_string()` | Docked-axis length: `width` on the vertical sides, `height` on the horizontal ones (Vue's `size`, default `"320px"`). |
+| `headerless` | `bool` | `false` | Suppress the visible header ROW — no title span, no ✕ — even when `title` is set (Vue's `headerless`). |
 | `padding` | `Option<HkPad>` | `None` | Body container-padding override (`--hk-pad`; see `utils::pad`). |
 | `panel_class` | `String` | `""` | Extra classes for the panel (Vue: `panelClass`). |
 | `header` | `Option<Element>` | `None` | Header slot content; replaces the title span when provided. |
@@ -237,6 +239,7 @@ export default () => (
 - على الهاتف يكون الرصيف الأسفل لوحةً لا صفحة ملء الشاشة: فيبقى مقيَّداً تحت الإزاحة العلوية فيظلّ هيكل مكدّس النوافذ فوقه مرئياً، ويبقي تذييله المنطقة الآمنة لشريط الصفحة الرئيسية خالية.
 - **[D]** تكتب لوحة Rust `aria-label` *بلا شرط* — `aria-label=""` حين لا عنوان للدرج — لأن سمات rsx لا يمكن حذفها شرطياً. ولا يمكنك الوصول إلى السمة من المضيف لإضافة واحدة؛ فسمِّ درجاً ترويسته من الفتحة وحدها من داخل محتواه. وتتجاهل التقنيات المساعدة التسمية الفارغة، فالنتيجة العملية حوار بلا اسم لا حوار مسمّى خطأً.
 - لا تشحن لوحة Rust حبس Tab ولا استعادة تركيز، وEscape لا يصلها إلا ما دام التركيز داخل اللوحة — فصفحة Rust وحدها يجب أن تنقل التركيز إلى الدرج بعد فتحه (واللوحة قابلة للتركيز عبر `tabindex="-1"`).
+- على أجهزة اللمس، تكون اللوحة اليمنى أو اليسرى أيضًا سطح إغلاق بالسحب (35% من العرض، أو سحبة سريعة). وكالطبقة العلوية، لا تستجيب إلا للمؤشر: مسار لوحة المفاتيح للإغلاق يبقى Escape، وتخضع هذه الحركة لـ `closable`.
 
 ## المكوّنات ذات الصلة
 

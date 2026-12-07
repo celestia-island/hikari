@@ -16,12 +16,20 @@
 //       span.hk-load-more-end role="status" {end note}        (state = end)
 //       Button {variant=ghost, size=sm, icon=ChevronDown,      (state != end)
 //               loading=state=="loading"}  {label}
-//       span.hk-load-more-count {shown} / {total}?             (both counts set)
+//       span.hk-load-more-count {shown} / {total}?             (both counts set,
+//                                                              state != end)
 //     span.hk-load-more-rule.hk-load-more-rule-end aria-hidden="true"
 //
 // The three states reuse the mirrored `HkButton` (ghost/sm + its own spinner)
 // exactly like Vue: `loading` morphs the SAME affordance in place instead of
 // swapping in a second spinner, so the row keeps a stable height.
+//
+// #1179 / user direction 2026-11-08 — the end sentence CARRIES the count:
+// in the `end` state the note itself reads "All N items listed" (the declared
+// `total`, else the delivered `shown`), and the mono counter stands down
+// there. The old terse note made the reader count the delivered rows, and a
+// "19 / 19" beside it read as duplication. The counter stays an
+// idle/loading affordance only.
 //
 // Deltas vs Vue (documented):
 //   * Vue's `loadMore` emit is [`LoadMoreProps::on_load_more`] (no payload, as
@@ -48,7 +56,8 @@ pub enum LoadMoreState {
     Idle,
     /// The SAME button with its built-in spinner.
     Loading,
-    /// A muted "reached the end" note replacing the button.
+    /// A muted count-carrying end note replacing the button (#1179: the
+    /// sentence itself reports the 共计 total).
     End,
 }
 
@@ -74,22 +83,49 @@ pub fn load_more_has_count(shown: Option<u32>, total: Option<u32>) -> bool {
 }
 
 /// The counter text (`"3 / 19"`), or `None` when either number is missing.
-pub fn load_more_count_text(shown: Option<u32>, total: Option<u32>) -> Option<String> {
+///
+/// This is the idle/loading affordance only. In the `end` state the sentence
+/// carries the count (see [`load_more_end_count`]) and the counter stands
+/// down, so a caller asking for `LoadMoreState::End` gets `None` — exactly
+/// Vue's `hasCount && props.state !== "end"` gate.
+pub fn load_more_count_text(
+    state: LoadMoreState,
+    shown: Option<u32>,
+    total: Option<u32>,
+) -> Option<String> {
+    if state == LoadMoreState::End {
+        return None;
+    }
     match (shown, total) {
         (Some(shown), Some(total)) => Some(format!("{shown} / {total}")),
         _ => None,
     }
 }
 
+/// The number the `end` sentence reports: the declared `total` when present,
+/// else the delivered `shown`, else none (Vue's `endCount` derivation).
+pub fn load_more_end_count(shown: Option<u32>, total: Option<u32>) -> Option<u32> {
+    total.or(shown)
+}
+
 /// The button label / end note for a state — the exact strings Vue passes to
 /// `useI18n().t` (its own keys, same English fallbacks).
-pub fn load_more_label(state: LoadMoreState) -> String {
+///
+/// The `end` note is the #1179 count-carrying sentence when a count is known
+/// and positive (`"All 19 items listed"`), else Vue's generic `end` fallback.
+/// Pass no counts for the generic note alone; [`LoadMore`] feeds the props in.
+pub fn load_more_label(state: LoadMoreState, shown: Option<u32>, total: Option<u32>) -> String {
     match state {
         LoadMoreState::Idle => hikari_i18n::t("components.hk.loadMore.more", "Load more"),
         LoadMoreState::Loading => hikari_i18n::t("components.hk.loadMore.loading", "Loading…"),
-        LoadMoreState::End => {
-            hikari_i18n::t("components.hk.loadMore.end", "You've reached the end")
-        }
+        LoadMoreState::End => match load_more_end_count(shown, total) {
+            // Vue: `endCount !== null && endCount > 0`.
+            Some(count) if count > 0 => {
+                hikari_i18n::t("components.hk.loadMore.endTotal", "All {n} items listed")
+                    .replace("{n}", &count.to_string())
+            }
+            _ => hikari_i18n::t("components.hk.loadMore.end", "All items listed"),
+        },
     }
 }
 
@@ -112,8 +148,8 @@ pub struct LoadMoreProps {
 #[component]
 pub fn LoadMore(props: LoadMoreProps) -> Element {
     let state = props.state;
-    let label = load_more_label(state);
-    let count_text = load_more_count_text(props.shown, props.total);
+    let label = load_more_label(state, props.shown, props.total);
+    let count_text = load_more_count_text(state, props.shown, props.total);
 
     let mut core = VElement::new("span").class("hk-load-more-core");
     if state == LoadMoreState::End {
@@ -209,21 +245,75 @@ mod tests {
         assert!(!load_more_has_count(None, Some(19)));
         assert!(load_more_has_count(Some(3), Some(19)));
         assert_eq!(
-            load_more_count_text(Some(3), Some(19)),
+            load_more_count_text(LoadMoreState::Idle, Some(3), Some(19)),
             Some("3 / 19".to_string())
         );
-        assert_eq!(load_more_count_text(Some(0), None), None);
+        assert_eq!(
+            load_more_count_text(LoadMoreState::Loading, Some(3), Some(19)),
+            Some("3 / 19".to_string())
+        );
+        assert_eq!(
+            load_more_count_text(LoadMoreState::Idle, Some(0), None),
+            None
+        );
+    }
+
+    /// #1179: the `end` sentence carries the count, so the counter stands
+    /// down there — Vue's `hasCount && props.state !== "end"` gate. Before
+    /// the alignment this test pinned the OLD behaviour (a `"19 / 19"`
+    /// counter beside a count-less note).
+    ///
+    /// MUT: drop the `state == End` arm from `load_more_count_text` → this
+    /// MUT: test fails on the `End` assertion.
+    #[test]
+    fn load_more_counter_stands_down_in_the_end_state() {
+        assert_eq!(
+            load_more_count_text(LoadMoreState::End, Some(19), Some(19)),
+            None,
+            "#1179: the end sentence carries the total, the counter stands down"
+        );
+        assert_eq!(
+            load_more_count_text(LoadMoreState::End, Some(3), None),
+            None,
+            "#1179: no counter in the end state whatever the counts"
+        );
+    }
+
+    /// #1179: the end count is the declared `total`, else the delivered
+    /// `shown`, else nothing (Vue's `endCount` derivation).
+    #[test]
+    fn load_more_end_count_prefers_the_total() {
+        assert_eq!(load_more_end_count(Some(3), Some(19)), Some(19));
+        assert_eq!(load_more_end_count(Some(3), None), Some(3));
+        assert_eq!(load_more_end_count(None, Some(19)), Some(19));
+        assert_eq!(load_more_end_count(None, None), None);
     }
 
     #[test]
     fn load_more_labels_match_the_vue_english_fallbacks() {
         // No locale is provided in unit tests, so these are the fallbacks Vue
         // ships with its own keys.
-        assert_eq!(load_more_label(LoadMoreState::Idle), "Load more");
-        assert_eq!(load_more_label(LoadMoreState::Loading), "Loading…");
         assert_eq!(
-            load_more_label(LoadMoreState::End),
-            "You've reached the end"
+            load_more_label(LoadMoreState::Idle, None, None),
+            "Load more"
+        );
+        assert_eq!(
+            load_more_label(LoadMoreState::Loading, None, None),
+            "Loading…"
+        );
+        // #1179: with a count known the end note carries it…
+        assert_eq!(
+            load_more_label(LoadMoreState::End, Some(19), Some(19)),
+            "All 19 items listed"
+        );
+        // …and falls back to Vue's generic `end` key without one (or at zero).
+        assert_eq!(
+            load_more_label(LoadMoreState::End, None, None),
+            "All items listed"
+        );
+        assert_eq!(
+            load_more_label(LoadMoreState::End, Some(0), Some(0)),
+            "All items listed"
         );
     }
 
@@ -269,8 +359,16 @@ mod tests {
         assert!(!html.contains("hk-load-more-count"), "{html}");
     }
 
+    /// #1179: the `end` state renders the count-CARRYING sentence and no
+    /// counter. Before the alignment this test pinned the old shape — a
+    /// fixed "You've reached the end" note with `19 / 19` beside it.
+    ///
+    /// MUT: return `LoadMoreState::End` from the generic `end` key (drop the
+    /// MUT: endTotal branch) → the sentence assertions fail.
+    /// MUT: drop the `state == End` arm from `load_more_count_text` → the
+    /// MUT: counter assertions fail.
     #[test]
-    fn load_more_end_renders_the_status_note_instead_of_the_button() {
+    fn load_more_end_renders_the_count_carrying_status_note() {
         let html = LoadMore(LoadMoreProps {
             state: LoadMoreState::End,
             shown: Some(19),
@@ -282,13 +380,41 @@ mod tests {
             "data-state=\"end\"",
             "hk-load-more-end",
             "role=\"status\"",
-            "You've reached the end",
-            "hk-load-more-count",
-            "19 / 19",
+            "All 19 items listed",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        // #1179: the counter stands down — the sentence already carries 19.
+        assert!(
+            !html.contains("hk-load-more-count"),
+            "no counter beside the count-carrying sentence: {html}"
+        );
+        assert!(!html.contains("19 / 19"), "{html}");
         assert!(!html.contains("hk-btn"), "{html}");
+
+        // No count at all → Vue's generic `end` note, still no counter.
+        let bare = LoadMore(LoadMoreProps {
+            state: LoadMoreState::End,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            bare.contains("All items listed"),
+            "an uncounted end keeps the generic note: {bare}"
+        );
+        assert!(!bare.contains("hk-load-more-count"), "{bare}");
+
+        // Only the delivered count known → the sentence carries IT.
+        let shown_only = LoadMore(LoadMoreProps {
+            state: LoadMoreState::End,
+            shown: Some(12),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            shown_only.contains("All 12 items listed"),
+            "the delivered count carries when no total is declared: {shown_only}"
+        );
     }
 
     #[test]

@@ -32,7 +32,7 @@ The Rust form is a plain function, `PageHeader(PageHeaderProps { … })`. `title
 
 ## Title, icon, subtitle and the `dense` variant
 
-The heading is a real `h1.hk-page-header-title` holding the title text in `span.hk-page-header-title-text`, with two optional decorations around it: `icon` (a component in Vue, a prebuilt node in Rust) lands in `span.hk-page-header-icon`, a 1.75rem tinted tile the glyph sits inside, and a `lead` slot rides **before** the icon (a back affordance, typically) while staying inside the heading so the heading semantics survive.
+The heading is a real `h1.hk-page-header-title` holding the title text in `span.hk-page-header-title-text`, with two optional decorations around it: `icon` (a component in Vue, a prebuilt node in Rust) lands in `span.hk-page-header-icon`, a bare 1.75rem box the glyph sits inside (no tinted plate — the primary glyph color is the whole accent), and a `lead` slot rides **before** the icon (a back affordance, typically) while staying inside the heading so the heading semantics survive.
 
 `subtitle` is a `p` under the heading, rendered only when it is non-empty. `dense` appends `hk-page-header-dense` — a smaller title with tighter spacing — and is the only variant.
 
@@ -131,7 +131,7 @@ rsx! {
 
 ## The icon node and the fallthrough class
 
-`icon` is the one prop whose type really differs: Vue takes a `Component` and calls `h()` on it, while Rust takes an already-built `Element` and drops it into the same `span.hk-page-header-icon` box. The box — its 1.75rem tile and tone wash — belongs to the sheet, not to the glyph, so both forms look the same as long as the glyph is sized reasonably.
+`icon` is the one prop whose type really differs: Vue takes a `Component` and calls `h()` on it, while Rust takes an already-built `Element` and drops it into the same `span.hk-page-header-icon` box. The box — its 1.75rem bare tile, deliberately plateless — belongs to the sheet, not to the glyph, so both forms look the same as long as the glyph is sized reasonably.
 
 The two icon systems are also different: Vue pages use lucide components, Rust pages use `Icon { icon: MdiIcon::… }`. Pick a glyph with the same meaning on both sides (the pairs in this page use the authored-SVG / MDI equivalents) rather than mirroring a name that does not exist.
 

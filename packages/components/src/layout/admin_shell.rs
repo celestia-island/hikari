@@ -19,7 +19,13 @@
 //       main.s-admin-shell-main [data-content-mode="document"]
 //         div.s-admin-shell-scroll [style="overflow:auto"]
 //           div [style="padding:{content_padding}"]   (content / crossfade)
-//       <Drawer side=left size=280px>                 (mobile only)
+//       <Drawer side=left size=320px headerless>      (mobile only — rendered
+//                                                     by FaceShell's own nav
+//                                                     drawer: this shell
+//                                                     delegates through
+//                                                     `admin_shell_face_props`,
+//                                                     it pins no drawer
+//                                                     props of its own)
 //     footer.s-status-bar                             (footer slot)
 //     {overlays slot}
 //
@@ -126,7 +132,9 @@ pub struct AdminShellProps {
     /// (injection-driven, see [`FaceShellProps::footer_height`]).
     pub footer_height: Option<String>,
 
-    /// Mobile nav drawer title.
+    /// Accessible name for the mobile nav drawer (NOT a visible title — the
+    /// drawer renders headerless; this feeds `aria-label` and the back-stack
+    /// breadcrumb, mirroring HkFaceShell's `nav_title`).
     pub nav_title: Option<String>,
 
     /// Extra class for the mobile nav drawer's panel.
@@ -412,6 +420,17 @@ mod tests {
         assert!(drawer.contains("hk-drawer-panel"), "{drawer}");
         assert!(drawer.contains("Tools"), "{drawer}");
         assert!(!drawer.contains("<aside"), "{drawer}");
+        // MUT: these pins only catch the contract when the FaceShell source
+        // is mutated (measured 2026-12-06: `headerless:false` + `280px` →
+        // this test FAILED 1/6; restored → 7 passed). Deleting the pins
+        // alone keeps this test green — measured too (M-d: 7 passed) —
+        // because face_shell's own test always catches the source
+        // inversion; the three assert the composition carries the
+        // 2026-12-06 contract (320px single-source width, headerless row,
+        // the forwarded nav_title as the accessible name).
+        assert!(drawer.contains("width:320px"), "{drawer}");
+        assert!(!drawer.contains("hk-drawer-header"), "{drawer}");
+        assert!(drawer.contains("aria-label=\"Tools\""), "{drawer}");
     }
 
     #[test]

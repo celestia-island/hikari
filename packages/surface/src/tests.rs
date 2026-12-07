@@ -462,10 +462,14 @@ fn catalog_revision_is_version_derived() {
 /// npm package rather than the crate — so the constant ships as one generated
 /// line next to the bindings, and the barrel re-exports it as a value.
 ///
-/// The `export_bindings_` prefix is load-bearing: the checks workflow runs
-/// `cargo test … export_bindings`, so this test regenerates the file in CI and
-/// the `git diff` / untracked steps right after it fail if the committed copy
-/// lags the constant.
+/// The detection does NOT come from this writer. It regenerates the file, so a
+/// stale copy is repaired on disk — but the assertion below reads the committed
+/// content through `include_str!`, frozen at compile time, so a run that first
+/// rewrites the file and then compares still sees the stale bytes and fails.
+/// (Observed 2026-12-07: the writer reported ok immediately before the
+/// mismatched assertion failed.) The `export_bindings_` prefix still matters —
+/// the checks workflow filters on it to make the regeneration happen at all —
+/// but it is the contract test, not a subsequent `git diff`, that catches drift.
 ///
 /// The root is anchored on the crate's own manifest directory, two levels above
 /// it — the same base the ts-rs export tests use for their `export_to` paths,

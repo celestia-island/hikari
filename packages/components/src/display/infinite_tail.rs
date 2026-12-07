@@ -19,8 +19,11 @@
 //         span.hk-load-more-rule[aria-hidden=true]
 //         span.hk-load-more-core
 //           span.hk-load-more-end[role=status] "{end note}"    (end)
+//             #1179: the end note carries the total ("All 19 items listed")
+//             and the counter stands down there
 //           Button{ghost/sm} "{load more|loading}"             (idle/loading)
-//           span.hk-load-more-count?                           ("shown / total")
+//           span.hk-load-more-count?                           ("shown / total",
+//                                                               idle/loading only)
 //         span.hk-load-more-rule.hk-load-more-rule-end[aria-hidden=true]
 //
 //   Skeletons (auto = true, state = loading)
@@ -57,11 +60,11 @@
 //     the mirror-only diagnostic attribute `data-lookahead` (next to Vue's
 //     `data-label`); both are inert for styling and let a host/DOM test read
 //     the threshold it must observe with.
-//   * The three strings ("Load more" / "Loading…" / "You've reached the end")
-//     live in the `LoadMore` mirror under the family `components.hk.loadMore.*`
-//     i18n keys — one home, exactly like Vue's shared `useI18n` call. The tail
-//     adds no string of its own (the sentinel is invisible geometry and the
-//     skeleton rows are `aria-hidden`).
+//   * The strings ("Load more" / "Loading…" / "All {n} items listed" / "All
+//     items listed") live in the `LoadMore` mirror under the family
+//     `components.hk.loadMore.*` i18n keys — one home, exactly like Vue's
+//     shared `useI18n` call. The tail adds no string of its own (the sentinel
+//     is invisible geometry and the skeleton rows are `aria-hidden`).
 
 use crate::display::load_more::{LoadMore, LoadMoreProps, LoadMoreState};
 use crate::display::skeleton::{Skeleton, SkeletonProps};
@@ -499,8 +502,17 @@ mod tests {
         assert!(!html.contains("hk-btn"), "{html}");
     }
 
+    /// #1179: the tail composes `LoadMore` verbatim, so it inherits the new
+    /// end semantics — the sentence carries the 共计 total and the counter
+    /// stands down there. Before the alignment this test pinned the OLD
+    /// shape (`3 / 19` beside a count-less note).
+    ///
+    /// MUT: pass `shown: None, total: None` into the EndNote branch's
+    /// MUT: `LoadMore` → the count-carrying sentence assertion fails.
+    /// MUT: drop the `state == End` arm from `load_more_count_text` → the
+    /// MUT: counter-stands-down assertion fails.
     #[test]
-    fn infinite_tail_renders_the_end_note_with_the_progress_counter() {
+    fn infinite_tail_end_note_carries_the_total_and_drops_the_counter() {
         let html = InfiniteTail(InfiniteTailProps {
             state: InfiniteTailState::End,
             shown: Some(3),
@@ -513,13 +525,41 @@ mod tests {
             "data-state=\"end\"",
             "hk-load-more-end",
             "role=\"status\"",
-            "hk-load-more-count",
-            "3 / 19",
+            "All 19 items listed",
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
+        // #1179: the counter stands down beside the count-carrying sentence.
+        assert!(
+            !html.contains("hk-load-more-count"),
+            "the tail inherits the count-carrying end note, no counter: {html}"
+        );
+        assert!(!html.contains("3 / 19"), "{html}");
         // The end note carries no button.
         assert!(!html.contains("hk-btn"), "{html}");
+    }
+
+    /// The idle/loading halves of the same composition keep their counter —
+    /// #1179 changed the `end` state only.
+    #[test]
+    fn infinite_tail_manual_button_keeps_the_counter_outside_the_end_state() {
+        let html = InfiniteTail(InfiniteTailProps {
+            auto: false,
+            state: InfiniteTailState::Loading,
+            shown: Some(3),
+            total: Some(19),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            "data-state=\"loading\"",
+            "hk-load-more-count",
+            "3 / 19",
+            "Loading…",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        assert!(!html.contains("hk-load-more-end"), "{html}");
     }
 
     #[test]

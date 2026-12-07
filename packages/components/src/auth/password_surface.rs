@@ -40,8 +40,10 @@
 // `update:modelValue` → `on_value_change`, the reveal intent →
 // `on_visibility_change`, and Vue's local refs (`revealing` / `focused` /
 // `capsLock` / `fullWidthPaused` / `allSelected` / `pendingClear`) → the
-// controlled pair `visible` + `feedback`. `revealStrategy` and
-// `revealAutoHideMs` have no analogue ([D1]); the `#prefix`/`#prefixIcon`/
+// controlled pair `visible` + `feedback`. `revealStrategy`, `revealAutoHideMs`
+// and `placeholderVariant` are carried as props but reach the DOM only as
+// data markers / an intent ([D1] no canvas, [D13] no timer); the marquee half
+// of `placeholderVariant` is not mirrored ([D8]) — the `#prefix`/`#prefixIcon`/
 // `#suffix`/`#suffixIcon` slots keep Vue's precedence (`#prefix` beats
 // `#prefixIcon`, an explicit suffix stands the built-in affordance down).
 //
@@ -81,6 +83,9 @@
 //     have no analogue (there is nothing to paint and no timer to run), and
 //     the dots paint in `currentColor` instead of the JS-sampled
 //     `--hi-color-primary-rgb` (Vue reads it off `document.documentElement`).
+//     The two knobs are still PROPS (parity): `revealStrategy` stamps
+//     `data-reveal-strategy` on the box and `revealAutoHideMs` drives the
+//     `on_auto_hide` intent below.
 //   [D2] NO DOCUMENT LISTENERS + the MOUSE FAMILY. Vue ends a hold-reveal on a
 //     `document`-level `pointerup` (once) plus `pointercancel`; tairitsu binds
 //     handlers to elements only (`tairitsu_vdom::DomOps` is element-scoped —
@@ -145,12 +150,21 @@
 //   [D11] a host `class` is appended to `.hk-pwd-box` and a host `style` is
 //     applied to it (Vue merges the fallthrough class/style itself, and
 //     `inheritAttrs: false` keeps them off the input).
+//   [D13] NO TIMER, and no `HkListTransition`. Vue arms `revealAutoHideMs`
+//     with `scheduleCronAfter(endReveal, ms)` and wraps each hint lane in a
+//     list transition; the surface ships neither (L48 — it stores nothing). The
+//     auto-hide survives as an INTENT: a toggle-mode press publishes
+//     `Some(delay)` (8000 default, `0` → `None`) through `on_auto_hide`, the
+//     host clears `visible` when its clock fires, and a hold-mode press
+//     publishes `None` (disarm). The hint lanes are plain
+//     `.hk-pwd-hint-lane` divs carrying the sheet's block display.
 //   [D12] string LENGTHS are counted in Unicode scalar values
 //     (`chars().count()`), where Vue counts UTF-16 code units: identical for
 //     BMP text, and an astral glyph (an emoji) counts once instead of twice —
 //     reachable only by the strength tiers and the policy's length rule.
 
 use std::cell::Cell;
+use std::sync::OnceLock;
 
 use hikari_i18n::t;
 
@@ -212,6 +226,93 @@ pub enum PasswordRevealTrigger {
     Hold,
     Toggle,
 }
+
+/// Vue's `revealStrategy` (`"filter" | "sweep" | "noise" | "plain"`, default
+/// `filter`) — WHAT the eye reveal paints (see the Vue component docblock).
+///
+/// The surface accepts the knob for API parity but has no canvas to paint on
+/// ([D1]): the reveal is host content ([`PasswordSurfaceProps::reveal_content`]),
+/// so the strategy reaches the DOM only as the
+/// `data-reveal-strategy="{filter|sweep|noise|plain}"` marker on `.hk-pwd-box`
+/// (a host can key its own content off it, and a test can pin that the prop is
+/// actually wired). Vue emits NO attribute — its strategies are canvas paint.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PasswordRevealStrategy {
+    #[default]
+    Filter,
+    Sweep,
+    Noise,
+    Plain,
+}
+
+impl PasswordRevealStrategy {
+    /// The Vue prop token.
+    pub fn token(self) -> &'static str {
+        match self {
+            PasswordRevealStrategy::Filter => "filter",
+            PasswordRevealStrategy::Sweep => "sweep",
+            PasswordRevealStrategy::Noise => "noise",
+            PasswordRevealStrategy::Plain => "plain",
+        }
+    }
+}
+
+/// Vue's `placeholderVariant` (`"marquee" | "truncate"`) — the overflow
+/// strategy for a placeholder longer than the input line.
+///
+/// On the PASSWORD path Vue takes it through to `HkPasswordSurface` (HkInput
+/// forwards `placeholderVariant` at `HkInput.tsx`), whose overlay mounts
+/// [`HkPlaceholderMarquee`] only for `marquee`; `truncate` is the sheet's own
+/// hard-cut ellipsis.
+///
+/// The default is `Marquee` because that is what Vue's `HkInput` ships and
+/// this surface is reached through it (`HkPasswordSurface`'s own prop default
+/// is `truncate` — `HkInput`'s is `marquee` — and the password path always
+/// arrives from `HkInput`).
+///
+/// Mirror delta: the marquee's scrolling copies are not mirrored ([D8] — no
+/// `HkPlaceholderMarquee`, no per-frame animation, and the measurement that
+/// decides whether the text actually overflows needs a `ResizeObserver` the
+/// crate has no pairing for). So `marquee` renders the SAME clipped static
+/// line `truncate` does — the degrade Vue takes whenever the text does not
+/// overflow — rather than a strip that cannot scroll. The chosen strategy is
+/// on the DOM as `data-placeholder-variant` on the lane.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PasswordPlaceholderVariant {
+    /// Vue's `HkInput` default (`placeholderVariant`, "marquee"): the
+    /// overflow strategy a caller gets without saying anything, because the
+    /// surface is reached through the `HkInput` password path.
+    #[default]
+    Marquee,
+    /// The sheet's own hard-cut ellipsis.
+    Truncate,
+}
+
+impl PasswordPlaceholderVariant {
+    /// The Vue prop token (also the lane's `data-placeholder-variant`).
+    pub fn token(self) -> &'static str {
+        match self {
+            PasswordPlaceholderVariant::Truncate => "truncate",
+            PasswordPlaceholderVariant::Marquee => "marquee",
+        }
+    }
+}
+
+/// Vue's `revealAutoHideMs` rule (`startReveal`, toggle branch): the delay
+/// before a forgotten reveal hides itself. `0` disables the timer, so it maps
+/// to `None` (there is no clock to arm); an absent prop takes Vue's 8000ms
+/// default.
+pub fn password_auto_hide_delay(ms: Option<u32>) -> Option<u32> {
+    match ms {
+        Some(0) => None,
+        Some(ms) => Some(ms),
+        None => Some(PASSWORD_AUTO_HIDE_DEFAULT_MS),
+    }
+}
+
+/// Vue's `revealAutoHideMs` default (8000). A `const` because
+/// `#[define_props]` takes a literal, not a path.
+pub const PASSWORD_AUTO_HIDE_DEFAULT_MS: u32 = 8000;
 
 /// Vue's `PasswordLevel` (the traffic-light step, `utils/password.ts`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -642,9 +743,17 @@ pub struct PasswordLanes {
 /// all-selected hint is NOT gated on `revealing` (it keeps showing over a live
 /// reveal; do not "fix" it, the Vue form does the same).
 pub fn password_lanes(has_value: bool, feedback: PasswordFeedback, visible: bool) -> PasswordLanes {
+    // Vue's three ternaries, plus one thing `revealing` alone does not say:
+    // a reveal over an EMPTY field reveals nothing (the canvas paints
+    // `modelValue`), so the placeholder must survive there. Vue reaches the
+    // same state from the other side — its eye refuses to start a reveal on an
+    // empty value (`startReveal` → `password_reveal_gate.can_reveal`) — while
+    // the mirror's controlled `visible` lets a host reveal an empty field (the
+    // sign-in card opens revealed and names the field until the user types).
+    let shown_reveal = visible && has_value;
     PasswordLanes {
-        placeholder: (!has_value || (feedback.pending_clear && feedback.focused)) && !visible,
-        blur_hint: has_value && !feedback.focused && !visible && !feedback.pending_clear,
+        placeholder: (!has_value || (feedback.pending_clear && feedback.focused)) && !shown_reveal,
+        blur_hint: has_value && !feedback.focused && !shown_reveal && !feedback.pending_clear,
         select_hint: feedback.focused && feedback.all_selected,
     }
 }
@@ -1055,6 +1164,9 @@ struct PasswordPublish {
     disabled: bool,
     readonly: bool,
     gate: PasswordRevealGate,
+    /// Vue: `revealAutoHideMs` — `None` = the 8000ms default.
+    auto_hide_ms: Option<u32>,
+    on_auto_hide: Option<EventHandler<Option<u32>>>,
 }
 
 impl PasswordPublish {
@@ -1062,6 +1174,20 @@ impl PasswordPublish {
         if let Some(handler) = self.on_feedback_change.as_ref() {
             handler.call(next);
         }
+    }
+
+    /// Vue's auto-hide clock, published as an INTENT: the delay the host must
+    /// run before it clears [`PasswordSurfaceProps::visible`] itself (`None` =
+    /// disarm). The surface ships no timer (L48 — it stores nothing), so the
+    /// host owns the clock exactly like it owns `visible`.
+    fn publish_auto_hide(&self, delay: Option<u32>) {
+        if let Some(handler) = self.on_auto_hide.as_ref() {
+            handler.call(delay);
+        }
+    }
+
+    fn auto_hide_ms(&self) -> Option<u32> {
+        password_auto_hide_delay(self.auto_hide_ms)
     }
 
     fn publish_visibility(&self, next: bool) {
@@ -1152,9 +1278,38 @@ impl PasswordPublish {
     /// Vue's `onPointerdown` on the eye: no focus steal. Mouse family —
     /// historical binding; the pointer family is typed on this wire since
     /// tairitsu 0.5.24 (ledger L88's window is closed).
+    ///
+    /// MUT:F2 / MUT:10 — a toggle reveal must be armed with
+    /// [`PasswordRevealGate::toggle`]; a press that slipped through arms or
+    /// disarmed unconditionally, or by the raw `trigger` instead of the gate,
+    /// fails
+    /// `a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold`.
     fn eye_press(&self, event: MouseEvent) {
         event.prevent_default();
         self.reveal_press();
+        // A toggled reveal must not linger forgotten on screen — Vue's
+        // `scheduleCronAfter(endReveal, revealAutoHideMs)` in `startReveal`.
+        //
+        // Armed off the GATE, and only when the gate actually STARTED a reveal:
+        // Vue arms the clock inside `startReveal` after its `!value || disabled`
+        // early return, so a press that reveals nothing schedules nothing.
+        // Reading `toggle` alone would arm a clock over no reveal (an empty
+        // toggle field, a disabled one), and the host's timer would then fire
+        // against a state it never entered. `can_reveal` is exactly that early
+        // return, so:
+        //
+        //   toggle + can_reveal  → `Some(delay)` (or `None` when disabled by 0)
+        //   anything else        → `None` (disarm: hold never had a clock; a
+        //                          refused press must not leave one armed, e.g.
+        //                          when `hold` → `toggle` flipped mid-press)
+        //
+        // MUT:F2 — arming on `self.gate.toggle` alone (without `can_reveal`)
+        // MUT:F2 — publishes `Some(..)` for the empty-value arm below.
+        if self.gate.toggle && self.gate.can_reveal {
+            self.publish_auto_hide(self.auto_hide_ms());
+        } else {
+            self.publish_auto_hide(None);
+        }
     }
 
     /// Vue's eye `onKeydown`: Space / Enter only, and held-key auto-repeat is
@@ -1247,6 +1402,34 @@ pub struct PasswordSurfaceProps {
     #[default]
     pub reveal_trigger: PasswordRevealTrigger,
 
+    /// What the reveal paints (Vue: `revealStrategy`, default `filter`). Carried
+    /// for parity and rendered as the `data-reveal-strategy` marker — the paint
+    /// itself is the host's `reveal_content` ([D1]).
+    #[default]
+    pub reveal_strategy: PasswordRevealStrategy,
+
+    /// The placeholder's overflow strategy (Vue: `placeholderVariant`). The
+    /// default is `Marquee`, following `HkInput` — the shell every password
+    /// field arrives through, and this surface is reached through it. Vue's
+    /// `HkPasswordSurface` prop default is `truncate`, so that spelling is
+    /// what a host takes only when it drives the surface DIRECTLY, outside
+    /// `HkInput`. Its rendered line is the sheet's own hard-cut ellipsis;
+    /// `marquee` marks the lane but cannot scroll ([D8], see
+    /// [`PasswordPlaceholderVariant`]).
+    #[default]
+    pub placeholder_variant: PasswordPlaceholderVariant,
+
+    /// Toggle mode only (Vue: `revealAutoHideMs`, default 8000, `0` disables):
+    /// the delay published through `on_auto_hide` when a toggle reveal is
+    /// pressed.
+    #[default(8000)]
+    pub reveal_auto_hide_ms: u32,
+
+    /// The auto-hide INTENT: `Some(ms)` = hide the reveal after this delay,
+    /// `None` = disarm. The host runs the clock and clears `visible` itself —
+    /// the surface ships no timer (L48).
+    pub on_auto_hide: Option<EventHandler<Option<u32>>>,
+
     /// The host classifier's verdict (Vue: the `strengthEvaluator` prop, [D5]);
     /// `None` uses [`password_level`].
     pub host_strength: Option<PasswordLevel>,
@@ -1276,6 +1459,28 @@ pub struct PasswordSurfaceProps {
     /// Host class, appended to `.hk-pwd-box`.
     #[default]
     pub class: String,
+
+    /// Host attributes set on the invisible `<input class="hk-pwd-input">` by
+    /// name, after the component's own — this is Vue's `{...restAttrs}` landing
+    /// spot (`HkPasswordSurface.tsx`: the spread sits on the input, after
+    /// `class="hk-pwd-input"`), and it is the element that must carry them: an
+    /// `aria-label` on the box `div` names nothing, a textbox is named on the
+    /// textbox.
+    ///
+    /// A typed prop rather than a root spread because the surface's return is a
+    /// FRAGMENT (the box plus the `.hk-pwd-hints` lane), so a caller holding the
+    /// node has no single root to bind to.
+    /// A name the surface renders itself takes the host's value; `class` /
+    /// `style` merge — `crate::utils::passthrough` semantics.
+    #[default]
+    pub input_attrs: Vec<(String, String)>,
+
+    /// Host attributes set on the BOX (`.hk-pwd-box`) — the mirror's own
+    /// affordance for styling hooks that belong to the surface chrome
+    /// (`data-*`, `title`). Vue has no equivalent: its spread only ever reaches
+    /// the input, so a caller that wants the box must style it through `class`.
+    #[default]
+    pub attrs: Vec<(String, String)>,
 
     /// Host style attribute on `.hk-pwd-box` (Vue: the fallthrough `style`).
     #[default]
@@ -1373,8 +1578,12 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
     } else {
         None
     };
-    // [D1]: the reveal is host content, and only while revealed.
-    let reveal_content = if props.visible {
+    // [D1]: the reveal is host content, and only while revealed. It also needs
+    // something TO reveal: Vue paints the canvas from `modelValue` and shows
+    // nothing for an empty field, and the lanes above stand down the moment
+    // `visible` is on — so an empty revealed box must keep the placeholder
+    // lane rather than hand the whole box to an empty reveal node.
+    let reveal_content = if props.visible && has_value {
         props.reveal_content.clone()
     } else {
         None
@@ -1421,6 +1630,8 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
         disabled: props.disabled,
         readonly: props.readonly,
         gate,
+        auto_hide_ms: Some(props.reveal_auto_hide_ms),
+        on_auto_hide: props.on_auto_hide.clone(),
     };
 
     let oninput_events = publish.clone();
@@ -1490,8 +1701,40 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
     let disabled = props.disabled;
     let readonly = props.readonly;
     let required = props.required;
+    // The reveal strategy is a MIRROR MARKER, not Vue DOM: Vue's strategy picks
+    // a canvas painter (HkPasswordSurface.tsx `draw`), and this surface's reveal
+    // is host content ([D1]). Stamped so the prop is wired and a host can key
+    // its own content off it — see `PasswordRevealStrategy`.
+    let reveal_strategy = props.reveal_strategy.token();
+    let placeholder_variant = props.placeholder_variant.token();
 
-    rsx! {
+    // Vue: `{...restAttrs}` sits ON THE INPUT (`HkPasswordSurface.tsx`), so the
+    // host attributes — `aria-label` above all — are set here, after the
+    // element's own, exactly like a spread attribute.
+    let field_node = rsx! {
+        input {
+            class: "hk-pwd-input",
+            "type": "password",
+            "value": value.clone(),
+            "name": props.name.clone(),
+            "id": props.id.clone(),
+            "autocomplete": autocomplete,
+            "data-1p-ignore": Some(""),
+            "data-lpignore": Some("true"),
+            disabled: disabled,
+            readonly: readonly,
+            required: required,
+            oninput: oninput,
+            onfocus: onfocus,
+            onblur: onblur,
+            onkeydown: onkeydown,
+            oncompositionstart: composition_start,
+            oncompositionend: composition_end,
+        }
+    };
+    let field_node = crate::utils::passthrough::onto_root(field_node, &props.input_attrs);
+
+    let box_node = rsx! {
         div {
             class: box_classes,
             style: style_attr,
@@ -1499,6 +1742,7 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
             "data-error": box_flags.error,
             "data-disabled": box_flags.disabled,
             "data-fw": box_flags.full_width,
+            "data-reveal-strategy": reveal_strategy,
             // End-of-press edges for the eye's hold-to-reveal (see the note on
             // `box_release` above): either one retires a reveal whose release
             // never reached the button itself.
@@ -1516,6 +1760,7 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
             if lanes.placeholder {
                 span {
                     class: "hk-pwd-placeholder",
+                    "data-placeholder-variant": placeholder_variant,
                     onmousedown: placeholder_press,
                     span { class: "hk-pwd-placeholder-text",
                         "{placeholder_text}"
@@ -1536,29 +1781,25 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
             }
             // [D1]: the revealed glyphs are host content, painted where Vue's
             // canvas reveal pass would be — after the text lanes, before the
-            // invisible input.
+            // invisible input. The `.hk-pwd-reveal` host is applied HERE rather
+            // than left to the caller: it is the lane's geometry (full bleed,
+            // above the dots, mono ink — see the sheet rows in `styles()`), and
+            // a caller that remembered the class would still have to reproduce
+            // the whole rule. The node rides inside it.
+            //
+            // MUT:F2c — unwrapping this host (rendering `{node}` bare) leaves
+            // MUT:F2c — the reveal lane unstyled and its class absent, killing
+            // MUT:F2c — `the_password_variant_renders_the_revealed_field`
+            // MUT:F2c — (`basic/input.rs`: it asserts `class="hk-pwd-reveal"`).
+            // MUT:F2c — MEASURED: this surface test was the one I named first and
+            // MUT:F2c — it stays GREEN — it never claims the class, only that the
+            // MUT:F2c — node is present/absent. Do not re-point this note at it.
             if let Some(node) = reveal_content {
-                {node}
+                span { class: "hk-pwd-reveal",
+                    {node}
+                }
             }
-            input {
-                class: "hk-pwd-input",
-                "type": "password",
-                "value": value.clone(),
-                "name": props.name.clone(),
-                "id": props.id.clone(),
-                "autocomplete": autocomplete,
-                "data-1p-ignore": Some(""),
-                "data-lpignore": Some("true"),
-                disabled: disabled,
-                readonly: readonly,
-                required: required,
-                oninput: oninput,
-                onfocus: onfocus,
-                onblur: onblur,
-                onkeydown: onkeydown,
-                oncompositionstart: composition_start,
-                oncompositionend: composition_end,
-            }
+            {field_node}
             if let Some(node) = strength_content {
                 {node}
             }
@@ -1581,9 +1822,18 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
                 }
             }
         }
+    };
+    // The host spread lands on the box (see `PasswordSurfaceProps::attrs`).
+    let box_node = crate::utils::passthrough::onto_root(box_node, &props.attrs);
+    rsx! {
+        {box_node}
         div {
             class: "hk-pwd-hints",
+            // Vue wraps each lane in `HListTransition tag="div"`; the transition
+            // WRAPPER is not mirrored (no transition groups here), only the host
+            // element — which the surface's sheet now styles as the lane slot.
             div {
+                class: "hk-pwd-hint-lane",
                 if feedback.caps_lock {
                     span {
                         class: "hk-pwd-hint",
@@ -1593,6 +1843,7 @@ pub fn PasswordSurface(props: PasswordSurfaceProps) -> Element {
                 }
             }
             div {
+                class: "hk-pwd-hint-lane",
                 if feedback.full_width {
                     span {
                         class: "hk-pwd-hint",
@@ -1611,7 +1862,43 @@ impl StyledComponent for PasswordSurfaceComponent {
         // `.hk-pwd*` names literal so this CSS matches the Vue build). The
         // sheet `@use`s HkPlaceholderMarquee + HkIconButtonVars-style shared
         // layers, so the closure table carries those rows too.
-        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkPasswordSurface.scss", no_hash }.0
+        //
+        // The ONE mirror addition (never hand-edited into the vendored copy —
+        // `sync-vue-mirror.py` would overwrite it): Vue wraps each hint lane in
+        // `HListTransition tag="div"`, so `.hk-pwd-hint`'s `display: inline-flex`
+        // … `margin-top` sits under an unstyled block wrapper there. The mirror
+        // renders the wrapper WITHOUT the transition group, so the rule is
+        // replayed on the lane marker to keep the rendered box identical.
+        // Concatenated ONCE per process (`&'static str` is the trait's return
+        // type, and this crate's MSRV keeps `const_format` / const `Vec` out;
+        // `scss!` is not const-evaluable, so the join cannot be a `const`).
+        // NUL-free input, so the stable leak is safe; the sheet is ~30KB and a
+        // process compiles it once.
+        static JOINED: OnceLock<String> = OnceLock::new();
+        JOINED
+            .get_or_init(|| {
+                let mut css = tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkPasswordSurface.scss", no_hash }
+                    .0
+                    .to_string();
+                css.push_str(".hk-pwd-hint-lane { display: block; }");
+                // The placeholder lane's two arms, spelled out (the sheet's
+                // `.hk-pwd-placeholder` rule is the `truncate` arm; the marker
+                // keeps it explicit for both and gives the marquee arm the same
+                // clip, since its scrolling copies are not mirrored).
+                css.push_str(
+                    ".hk-pwd-placeholder[data-placeholder-variant] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }",
+                );
+                // The reveal lane ([D1] — Vue paints it on the canvas). Host
+                // content lands right after the text lanes, so it overlays the
+                // box exactly where Vue's reveal pass draws: full bleed, above
+                // the dots (z-index 2 — the placeholder lane's is 1), the
+                // sheet's ink and mono metrics.
+                css.push_str(
+                    ".hk-pwd-reveal { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding-inline: var(--space-12); color: var(--color-text, currentColor); font-family: var(--font-mono, monospace); pointer-events: none; }",
+                );
+                css
+            })
+            .as_str()
     }
 
     fn name() -> &'static str {
@@ -1928,7 +2215,16 @@ mod tests {
         assert!(!entered.placeholder && !entered.blur_hint);
         let waiting = password_lanes(true, PasswordFeedback::default(), false);
         assert!(waiting.blur_hint && !waiting.placeholder);
-        // A live reveal stands both text lanes down…
+        // A live reveal stands both text lanes down — but only a reveal that
+        // has something to show. `shown_reveal = visible && has_value`:
+        // MUT:F2a — dropping `&& has_value` from `shown_reveal` makes this
+        // MUT:F2a — empty-but-revealed arm report `placeholder: false` and the
+        // MUT:F2a — assertion below fail (the field would go blank).
+        let empty_revealed = password_lanes(false, PasswordFeedback::default(), true);
+        assert!(
+            empty_revealed.placeholder && !empty_revealed.blur_hint,
+            "an empty revealed field keeps its placeholder"
+        );
         let revealed = password_lanes(true, PasswordFeedback::default(), true);
         assert!(!revealed.placeholder && !revealed.blur_hint);
         // …but the all-selected hint keeps showing (Vue has no reveal gate).
@@ -2113,6 +2409,8 @@ mod tests {
                 label_key: "components.hk.input.showPassword",
                 label_fallback: "Show password",
             },
+            auto_hide_ms: None,
+            on_auto_hide: None,
         };
         wiring.blur(FocusEvent::default());
         assert!(
@@ -2271,6 +2569,266 @@ mod tests {
 
     // ── the DOM contract ─────────────────────────────────────────────────
 
+    /// Vue's three reveal/placeholder knobs reach the DOM as the surface's
+    /// documented markers: `data-reveal-strategy` on the box (all four tokens)
+    /// and `data-placeholder-variant` on the lane.
+    ///
+    /// MUT:1 — hardcode the strategy marker to "filter" (or drop the lane
+    /// MUT:1 — marker) → the sweep / noise / plain / marquee arms fail.
+    #[test]
+    fn the_reveal_and_placeholder_knobs_are_stamped_on_the_dom() {
+        for (strategy, token) in [
+            (PasswordRevealStrategy::Filter, "filter"),
+            (PasswordRevealStrategy::Sweep, "sweep"),
+            (PasswordRevealStrategy::Noise, "noise"),
+            (PasswordRevealStrategy::Plain, "plain"),
+        ] {
+            assert_eq!(strategy.token(), token);
+            let html = PasswordSurface(PasswordSurfaceProps {
+                reveal_strategy: strategy,
+                ..Default::default()
+            })
+            .render_to_html();
+            let needle = format!(r#"data-reveal-strategy="{token}""#);
+            assert!(html.contains(&needle), "missing {needle}: {html}");
+        }
+
+        for (variant, token) in [
+            (PasswordPlaceholderVariant::Truncate, "truncate"),
+            (PasswordPlaceholderVariant::Marquee, "marquee"),
+        ] {
+            assert_eq!(variant.token(), token);
+            let html = PasswordSurface(PasswordSurfaceProps {
+                placeholder_variant: variant,
+                ..Default::default()
+            })
+            .render_to_html();
+            let needle = format!(r#"data-placeholder-variant="{token}""#);
+            assert!(html.contains(&needle), "missing {needle}: {html}");
+        }
+    }
+
+    /// Vue's `revealAutoHideMs` rule: absent → 8000, `0` → no clock, any other
+    /// value passes through.
+    ///
+    /// MUT:1b — mapping `0` to `Some(0)` (or `None` to `None`) fails both
+    /// MUT:1b — edges of this table.
+    #[test]
+    fn the_auto_hide_delay_mirrors_the_vue_rule() {
+        assert_eq!(password_auto_hide_delay(None), Some(8000));
+        assert_eq!(password_auto_hide_delay(Some(0)), None);
+        assert_eq!(password_auto_hide_delay(Some(2500)), Some(2500));
+        // The prop default IS Vue's default.
+        assert_eq!(PASSWORD_AUTO_HIDE_DEFAULT_MS, 8000);
+        assert_eq!(
+            PasswordSurfaceProps::default().reveal_auto_hide_ms,
+            PASSWORD_AUTO_HIDE_DEFAULT_MS
+        );
+    }
+
+    /// A TOGGLE press arms the host clock with the resolved delay; a HOLD press
+    /// disarms it (nothing is ever auto-hidden in hold mode). The gate refuses
+    /// an empty value either way, so no reveal (and no clock) is announced.
+    ///
+    /// The arm is gated on `can_reveal` too (F2): an empty or disabled field
+    /// publishes `None`, because Vue arms its auto-hide clock inside
+    /// `startReveal`, after that early return.
+    ///
+    /// MUT:1b — arming off the raw `trigger` instead of the gate, or arming in
+    /// MUT:1b — hold mode, publishes `Some(..)` where this expects `None`.
+    /// MUT:1b — dropping the `auto_hide_ms` plumbing (the hardcoded default
+    /// MUT:1b — path) fails the `0` arm.
+    #[test]
+    fn a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold() {
+        let seen = Rc::new(RefCell::new(Vec::<Option<u32>>::new()));
+        let sink = Rc::clone(&seen);
+        let node = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            reveal_trigger: PasswordRevealTrigger::Toggle,
+            reveal_auto_hide_ms: 2500,
+            on_auto_hide: Some(EventHandler::new(move |delay: Option<u32>| {
+                sink.borrow_mut().push(delay);
+            })),
+            ..Default::default()
+        });
+        // Drive the press through the render's own wiring.
+        assert!(
+            crate::testing::press_on(&node, "button", "hk-pwd-eye"),
+            "no eye button with a press listener is rendered"
+        );
+        assert_eq!(*seen.borrow(), vec![Some(2500)]);
+
+        // `0` disables the timer: armed with `None`.
+        seen.borrow_mut().clear();
+        let off = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            reveal_trigger: PasswordRevealTrigger::Toggle,
+            reveal_auto_hide_ms: 0,
+            on_auto_hide: Some(EventHandler::new({
+                let sink = Rc::clone(&seen);
+                move |delay: Option<u32>| sink.borrow_mut().push(delay)
+            })),
+            ..Default::default()
+        });
+        assert!(crate::testing::press_on(&off, "button", "hk-pwd-eye"));
+        assert_eq!(*seen.borrow(), vec![None]);
+
+        // Hold never arms — and an armed clock is disarmed on the next press.
+        seen.borrow_mut().clear();
+        let hold = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            reveal_auto_hide_ms: 2500,
+            on_auto_hide: Some(EventHandler::new({
+                let sink = Rc::clone(&seen);
+                move |delay: Option<u32>| sink.borrow_mut().push(delay)
+            })),
+            ..Default::default()
+        });
+        assert!(crate::testing::press_on(&hold, "button", "hk-pwd-eye"));
+        assert_eq!(*seen.borrow(), vec![None]);
+
+        // An EMPTY toggle field cannot reveal (Vue's `startReveal` early
+        // return), so the press arms NOTHING — the host is told `None`, not a
+        // delay for a reveal that never started. F2: the gate, not the trigger
+        // mode alone, decides the arm.
+        seen.borrow_mut().clear();
+        let empty = PasswordSurface(PasswordSurfaceProps {
+            reveal_trigger: PasswordRevealTrigger::Toggle,
+            reveal_auto_hide_ms: 2500,
+            on_auto_hide: Some(EventHandler::new({
+                let sink = Rc::clone(&seen);
+                move |delay: Option<u32>| sink.borrow_mut().push(delay)
+            })),
+            ..Default::default()
+        });
+        assert!(
+            crate::testing::press_on(&empty, "button", "hk-pwd-eye"),
+            "the eye renders without a value (only the reveal is gated)"
+        );
+        assert_eq!(
+            *seen.borrow(),
+            vec![None],
+            "an empty toggle field must not arm a clock"
+        );
+
+        // A disabled field renders no eye at all, so no clock can be armed.
+        seen.borrow_mut().clear();
+        let gone = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            reveal_trigger: PasswordRevealTrigger::Toggle,
+            disabled: true,
+            on_auto_hide: Some(EventHandler::new({
+                let sink = Rc::clone(&seen);
+                move |delay: Option<u32>| sink.borrow_mut().push(delay)
+            })),
+            ..Default::default()
+        });
+        assert!(
+            !crate::testing::press_on(&gone, "button", "hk-pwd-eye"),
+            "no eye on a disabled field"
+        );
+        assert!(seen.borrow().is_empty());
+    }
+
+    /// Host attributes land where Vue's spread puts them — ON THE INPUT — and
+    /// the box's own `attrs` prop stays a separate, cosmetic channel.
+    ///
+    /// MUT:16 — dropping `onto_root(field_node, &props.input_attrs)` leaves the
+    /// MUT:16 — input unnamed and this test fails.
+    #[test]
+    fn host_attributes_land_on_the_password_input() {
+        let html = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            class: "host".to_string(),
+            input_attrs: vec![
+                ("aria-label".to_string(), "Password".to_string()),
+                ("maxlength".to_string(), "64".to_string()),
+            ],
+            attrs: vec![("data-testid".to_string(), "pwd-box".to_string())],
+            ..Default::default()
+        })
+        .render_to_html();
+        let field = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-input"))
+            .unwrap_or_else(|| panic!("no input in {html}"));
+        assert!(field.contains(r#"aria-label="Password""#), "{field}");
+        assert!(field.contains(r#"maxlength="64""#), "{field}");
+        assert!(field.contains(r#"type="password""#), "{field}");
+        // The box carries its own channel only, never the input's entries.
+        let pwd_box = html
+            .split('<')
+            .find(|tag| tag.contains("hk-pwd-box"))
+            .unwrap_or_else(|| panic!("no box in {html}"));
+        assert!(pwd_box.contains(r#"data-testid="pwd-box""#), "{pwd_box}");
+        assert!(!pwd_box.contains("aria-label"), "{pwd_box}");
+        assert!(!pwd_box.contains("maxlength"), "{pwd_box}");
+        // `class` merges into the box's own class list (passthrough rule).
+        assert!(pwd_box.contains("hk-pwd-box-md host"), "{pwd_box}");
+    }
+
+    /// The reveal lane needs a value to carry: `reveal_content` is rendered only
+    /// while `visible && has_value` (Vue paints the canvas from `modelValue`,
+    /// so an empty revealed field shows nothing). Both arms are pinned.
+    ///
+    /// MUT:F2b — dropping `&& has_value` from the `reveal_content` gate renders
+    /// MUT:F2b — the host node over an empty field: the empty arm below fails.
+    #[test]
+    fn the_reveal_lane_needs_a_value_to_carry() {
+        use tairitsu_macros::rsx;
+
+        let filled = PasswordSurface(PasswordSurfaceProps {
+            value: "hunter2".to_string(),
+            visible: true,
+            reveal_content: Some(rsx! { span { class: "host-reveal", "hunter2" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(filled.contains(r#"class="host-reveal""#), "{filled}");
+
+        let empty = PasswordSurface(PasswordSurfaceProps {
+            value: String::new(),
+            visible: true,
+            reveal_content: Some(rsx! { span { class: "host-reveal", "" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            !empty.contains("host-reveal"),
+            "an empty revealed field renders no reveal content: {empty}"
+        );
+        // …and the placeholder stands in for it instead of leaving the box
+        // blank.
+        assert!(empty.contains(r#"class="hk-pwd-placeholder""#), "{empty}");
+    }
+
+    /// The hint lanes are the plain `.hk-pwd-hint-lane` wrappers Vue's
+    /// `HListTransition tag="div"` provides, and the sheet's allowable-display
+    /// rule is replayed on them (the mirror renders no transition group).
+    ///
+    /// MUT:1c — drop the lane class → the markers disappear from both lanes.
+    #[test]
+    fn the_hint_lanes_are_marked_and_styled() {
+        let html = PasswordSurface(PasswordSurfaceProps {
+            feedback: PasswordFeedback {
+                caps_lock: true,
+                full_width: true,
+                ..PasswordFeedback::default()
+            },
+            ..Default::default()
+        })
+        .render_to_html();
+        assert_eq!(
+            html.matches(r#"class="hk-pwd-hint-lane""#).count(),
+            2,
+            "{html}"
+        );
+        assert!(
+            PasswordSurfaceComponent::styles().contains(".hk-pwd-hint-lane { display: block; }"),
+            "the lane rule must ride the surface's sheet"
+        );
+    }
+
     #[test]
     fn password_props_default_matches_the_vue_props() {
         let props = PasswordSurfaceProps::default();
@@ -2290,6 +2848,17 @@ mod tests {
         assert_eq!(props.trailing, PasswordTrailing::Eye);
         assert_eq!(props.reveal_trigger, PasswordRevealTrigger::Hold);
         assert_eq!(props.host_strength, None);
+        // Vue: revealStrategy "filter", revealAutoHideMs 8000, and `HkInput`'s
+        // placeholderVariant default "marquee".
+        assert_eq!(props.reveal_strategy, PasswordRevealStrategy::Filter);
+        assert_eq!(props.reveal_auto_hide_ms, 8000);
+        // `HkInput`'s `placeholderVariant` default ("marquee") — the surface is
+        // reached through that component, so that is the default here.
+        assert_eq!(
+            props.placeholder_variant,
+            PasswordPlaceholderVariant::Marquee
+        );
+        assert!(props.on_auto_hide.is_none());
         assert_eq!(props.class, "");
         assert_eq!(props.style, "");
         assert!(props.prefix.is_none());

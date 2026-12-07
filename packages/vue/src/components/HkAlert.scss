@@ -97,7 +97,14 @@
 .hk-alert-text {
   /* Alert body = the same copy-this-error-detail content class as the
    * toast message and message-box text (L2 selection policy re-enables,
-   * 2026-10-29); the title above stays chrome. */
+   * 2026-10-29); the title above stays chrome.
+   *
+   * `pre-line` (2026-12-07): the same multiline contract HkMessageBox and
+   * HkEmergencyAlert already carry. The family copy standard authors a
+   * dash clause join as a newline (catalogCopyStandard, 2026-09-30), and
+   * without this rule an alert message would collapse "sentence\nclause"
+   * into one run — the join would silently become a space. */
+  white-space: pre-line;
   @include user-select(text);
   margin: 0;
   line-height: 1.5;

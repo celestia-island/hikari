@@ -71,6 +71,34 @@
   border-radius: var(--radius-lg, 0.75rem) 0 0 var(--radius-lg, 0.75rem);
 }
 
+/* Side-dock drag-to-close support (touch/pen only in TS; the CSS half is
+   side-scoped because the gesture exists only for the vertical docks):
+   - `touch-action: pan-y` hands VERTICAL panning to the engine's native
+     scroller (the body keeps its natural scroll, and the takeover fires
+     pointercancel → the drag resets) while horizontal translation stays
+     with the pointer stream;
+   - the base transform transition is what animates the RELEASE SNAP-BACK
+     (the inline frame is cleared in the same tick the dragging class
+     drops, so this is the only transition in the chain). It must not be
+     added to the shared `.hk-drawer-panel` rule — top/bottom sheets have
+     no X drag and their resting state needs no transform transition. */
+.hk-drawer-left,
+.hk-drawer-right {
+  touch-action: pan-y;
+  transition:
+    width var(--duration-normal, 0.3s) ease,
+    height var(--duration-normal, 0.3s) ease,
+    transform var(--duration-normal, 0.3s) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The finger-follow frame: per-pointermove inline transforms must reach
+   the compositor UNDELAYED — a transition here would make the panel lag
+   behind the finger. Declared after the side rules so it wins the
+   cascade at equal specificity (no !important). */
+.hk-drawer-dragging {
+  transition: none;
+}
+
 .hk-drawer-top {
   /* Below the caption band, same as the side panels. */
   top: var(--hk-chrome-band-inset, 0px);
@@ -291,10 +319,15 @@
    directions snap instead of animating — the surface machine's
    zero-duration probe (useSurfaceMachine.completeNow) finalizes open/
    close immediately. The overlay scrim's fade is already flattened by
-   the same media query inside scrim-fade().
+   the same media query inside scrim-fade(). The side-dock snap-back
+   (the release reset of a drag-to-close) joins them — the side rule
+   above arms that transition only in the resting state, so its
+   selectors sit in this block too.
    (house pattern: HkModal.scss / HkPopover.scss guards) */
 @media (prefers-reduced-motion: reduce) {
   .hk-drawer-panel,
+  .hk-drawer-left,
+  .hk-drawer-right,
   .hk-drawer-left-enter-active,
   .hk-drawer-right-enter-active,
   .hk-drawer-top-enter-active,

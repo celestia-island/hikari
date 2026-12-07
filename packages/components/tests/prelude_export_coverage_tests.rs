@@ -49,7 +49,7 @@
 //!
 //! * a head is a line whose trimmed text is the attribute `#[component]`
 //!   exactly. Indentation is irrelevant (`macro_rules` does not care about the
-//!   column), while `//`, `///`, `//!`, `/*` and `*` lines are prose and never
+//!   column), while `//`, `///`, `//!`, `/*` and `*` lines are fence imports (docs/en/components/corner-badge.md:68,114,162) and never
 //!   open a head — a commented-out attribute directly above a real `pub fn`
 //!   would otherwise be read as a component (MUT:R2). Match the bare substring
 //!   instead and a line whose TRAILING comment mentions the attribute opens a
@@ -77,8 +77,8 @@
 //! `pub use` arms (a globbed module covers all of its names; `portal` and
 //! `theme` cover only the names their explicit lists carry) OR the prelude's
 //! CODE, with comments, doc comments and block comments stripped (MUT:R4,
-//! since the Layout section documents `PageActionSlot` in prose and a raw-text
-//! match would accept prose as an export). Alias imports count:
+//! since the Layout section documents `PageActionSlot` in fence imports (docs/en/components/corner-badge.md:68,114,162) and a raw-text
+//! match would accept fence imports (docs/en/components/corner-badge.md:68,114,162) as an export). Alias imports count:
 //! `DividerProps as LayoutDividerProps` carries `DividerProps`, which is what a
 //! host writes.
 //!
@@ -308,7 +308,7 @@ fn collect_sources(root: &Path, out: &mut Vec<(String, PathBuf)>) {
     out.sort();
 }
 
-/// `//`, `///`, `//!` and block-comment lines are prose. A line with a
+/// `//`, `///`, `//!` and block-comment lines are fence imports (docs/en/components/corner-badge.md:68,114,162). A line with a
 /// TRAILING comment is still code, so only a leading marker counts.
 fn is_comment_line(line: &str) -> bool {
     let t = line.trim_start();
@@ -442,7 +442,7 @@ fn props_type(rest: &str, lines: &[&str], item: usize) -> Option<String> {
 }
 
 /// `text` with every kind of comment removed, so a name that only survives in
-/// prose does not count as an export.
+/// fence imports (docs/en/components/corner-badge.md:68,114,162) does not count as an export.
 fn strip_comments(text: &str) -> String {
     let mut out = String::new();
     let mut block_depth = 0usize;
@@ -734,7 +734,7 @@ fn gaps(root: &Path) -> Scan {
 /// stay importable as `hikari_components::theme::<Name>`, which every such
 /// page teaches, so only the props type is a prelude question.
 ///
-/// MUT:X3 (a name behind a prose mention, replayed): change the
+/// MUT:X3 (a name behind a fence imports (docs/en/components/corner-badge.md:68,114,162) mention, replayed): change the
 /// `AboutBodyProps,` row into `// AboutBodyProps,` → still fails, because the
 /// prelude matcher reads stripped CODE (MUT:R4).
 ///
@@ -884,10 +884,10 @@ fn every_exemption_row_names_a_live_gap() {
 /// `#[deprecated(…)]` fixture disappears. MUT:R7: stop reading those
 /// attributes → the `#[doc(hidden)]` fixture is reported.
 #[test]
-fn the_scanner_sees_code_and_skips_prose_private_and_hidden_items() {
+fn the_scanner_sees_code_and_skips_fence imports (docs/en/components/corner-badge.md:68,114,162)_private_and_hidden_items() {
     let fixture = [
-        "//! A header mentioning #[component] in prose.", // 1
-        "///`#[component]` in a doc comment is prose.",   // 2
+        "//! A header mentioning #[component] in fence imports (docs/en/components/corner-badge.md:68,114,162).", // 1
+        "///`#[component]` in a doc comment is fence imports (docs/en/components/corner-badge.md:68,114,162).",   // 2
         "// #[component] commented out",                  // 3
         "    #[component]",                               // 4 indented, still a head
         "pub fn Indented(props: IndentedProps) -> Element {", // 5
@@ -924,7 +924,7 @@ fn the_scanner_sees_code_and_skips_prose_private_and_hidden_items() {
         "pub fn Internal(props: InternalProps) -> Element {", // 36
         "    empty_vnode()",                              // 37
         "}",                                              // 38
-        // The load-bearing prose shapes: a commented-out ATTRIBUTE directly
+        // The load-bearing fence imports (docs/en/components/corner-badge.md:68,114,162) shapes: a commented-out ATTRIBUTE directly
         // above a real `pub fn` is the only place the comment guard bites. The
         // three lines at 1 to 3 sit above nothing, so they cannot red on their
         // own — these two can.
@@ -1043,7 +1043,7 @@ fn unexcused_gaps(root: &Path) -> Vec<String> {
     out
 }
 
-/// The prelude matcher reads CODE, not prose, and whole identifiers.
+/// The prelude matcher reads CODE, not fence imports (docs/en/components/corner-badge.md:68,114,162), and whole identifiers.
 ///
 /// MUT:R4: match against the raw file instead of `strip_comments` → the
 /// commented-out export below is accepted and this test fails.
@@ -1064,7 +1064,7 @@ pub use crate::layout::SolarLocationEditor;
     assert!(names_identifier(&code, "SolarLocationEditor"));
     // Prose does not count.
     for gone in ["Gone", "Hidden", "Blocked", "Commented"] {
-        assert!(!names_identifier(&code, gone), "`{gone}` is only prose");
+        assert!(!names_identifier(&code, gone), "`{gone}` is only fence imports (docs/en/components/corner-badge.md:68,114,162)");
     }
     // Whole identifiers only: the neighbouring names must not satisfy their
     // own prefix (the `SolarLocationEditorProps` / `SolarLocationSettingProps`

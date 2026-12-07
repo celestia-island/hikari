@@ -169,8 +169,9 @@ pub use crate::scene::{
 };
 pub use crate::styled::{StyleRegistry, StyledComponent};
 pub use crate::theme::{
-    AboutModalProps, ActionBarProps, AvatarButtonProps, ColorSchemeDialogProps,
-    ColorSchemeEditorProps, ConnectionStatusProps, CopyBadgeProps, ErrorBoundaryProps,
-    ErrorLandingProps, LogoProps, SecretRevealModalProps, SettingsDialogProps, SplashProps,
+    AboutBodyProps, AboutModalProps, ActionBarProps, AvatarButtonProps, ColorSchemeDialogProps,
+    ColorSchemeEditorProps, ConnectionStatusProps, CopyBadgeProps, CornerBadgeProps,
+    ErrorBoundaryProps, ErrorLandingProps, LogoProps, SecretRevealModalProps, SettingsBodyProps,
+    SettingsDialogProps, SettingsGroupProps, SettingsHintProps, SettingsSubProps, SplashProps,
     ThemeDecorProps, ThemePanelContentProps, ThemeToggleProps, WallpaperBackdropProps,
 };

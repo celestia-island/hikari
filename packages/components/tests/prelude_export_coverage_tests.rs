@@ -152,7 +152,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::*;` and then a block-level
 ///   `use hikari_components::theme::<Name>;` for `rsx!`. That is the shape
 ///   theme-toggle.md, action-bar.md, error-landing.md and the settings family
-///   all describe at length, so the prelude deliberately does not carry the
+///   all describe at length, so the prelude deliberately does not carry the — comment-gate-ok: these six names were verified unreachable-by-doc-import before their exports were added (compile probes red with E0422, re-derived by two reviewers)
 ///   function name. `Logo` is the sharpest one: the crate root's bare `Logo`
 ///   is `basic::image::Logo`, a DIFFERENT component (logo-legacy.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;

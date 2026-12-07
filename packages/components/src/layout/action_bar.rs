@@ -34,7 +34,8 @@
 //     return [...canonical, ...customs];
 //
 // Three semantic points a from-scratch port gets wrong, named here so the
-// code below can be read against them:
+// code below can be read against them (the ordering section further down adds
+// a fourth: slots are NOT a single-key sort):
 //
 //   1. CUSTOMS ARE NOT "REGISTRATION ORDER". The canonical arm sorts by `seq`
 //      ASCENDING; the customs arm sorts by `b.seq - a.seq`, i.e. DESCENDING —
@@ -56,11 +57,29 @@
 //      Refresh is therefore deliberately absent from [`PageActionSlot::rank`],
 //      and [`page_action_slot_rank`] returns `None` for its wire spelling.
 //
-// The `Key` derives are load-bearing: a host calls
-// `slots.sort_by_key(page_action_slot_rank)` (with `None` sorting AFTER every
-// `Some`, which is exactly "canonical in front, customs behind") or
-// `slots.sort()` on `PageActionSlot` values — both are correct because the
-// variant order below IS the rank order.
+// ── how a host orders things (and the trap that is NOT a shortcut) ──────
+//
+// `page_action_render_order` is THE ordering entry point: it splits the
+// canonical and custom arms and sorts each the way Vue does.
+//
+// `slots.sort()` on a `[PageActionSlot]` is also correct — the variant order is
+// the rank order and the derived `Ord` is load-bearing for exactly that — but
+// it only covers canonical slots, so it cannot order a mixed cluster.
+//
+// What does NOT work, and must not be offered as sugar, is
+// `regs.sort_by_key(|r| page_action_slot_rank(&r.slot))` — or the same idea on a
+// bare `&[&str]`. Two separate defects, both measured:
+//
+//   1. On a `&[&str]` the function pointer is not a valid key function at all:
+//      `sort_by_key` wants `for<'a> fn(&'a &_) -> _`, while the function is
+//      `fn(&str) -> Option<usize>` — E0631, it does not compile. The closure
+//      form `|s| page_action_slot_rank(s)` compiles.
+//   2. Either form sorts `Option` by `Ord`, and `None < Some(_)`. Customs would
+//      land in FRONT of the canonical zone — the exact opposite of the grammar
+//      ("customs ride AFTER the canonical ranks"). A `usize::MAX` key mapping
+//      would fix the position, but a bare slice carries no `seq`, so the
+//      stuffing rule (descending `seq` among customs) still cannot be honoured
+//      there. Hence no sugar: the ordering needs the registration records.
 
 /// The canonical top-right cluster slots (Vue: `PageActionSlot`,
 /// useActionBar.ts:84-104) — a page's button declares its PURPOSE, and the
@@ -87,18 +106,19 @@ impl PageActionSlot {
     /// The slot's canonical rank — lower renders further LEFT
     /// (Vue's `SLOT_RANK`, useActionBar.ts:114-121).
     ///
-    /// A canonical purpose is always ranked; the retired Refresh slot is not a
-    /// variant here on purpose (see the module note, point 3), so this function
-    /// never has a rank to withhold and its `Option` never returns `None`.
-    /// That matches [`page_action_slot_rank`], which is the wire-spelling twin
-    /// of this call: a retired-Refresh leftover reaches the ordering as a
-    /// custom registration, not as a `PageActionSlot`.
-    pub fn rank(self) -> Option<usize> {
+    /// Returns a bare `usize`, not an `Option`: every `PageActionSlot` variant
+    /// IS canonical and therefore always ranked. The retired Refresh slot has no
+    /// variant on purpose (module note, point 3) — it can only arrive as a
+    /// wire STRING, and that path goes through [`page_action_slot_rank`], whose
+    /// `Option` carries the retired-Refresh and custom absences. The two
+    /// spellings are deliberately different types so the "no rank" case lives
+    /// where it can actually happen.
+    pub fn rank(self) -> usize {
         match self {
-            PageActionSlot::Create => Some(0),
-            PageActionSlot::Filter => Some(1),
-            PageActionSlot::Search => Some(2),
-            PageActionSlot::Window => Some(3),
+            PageActionSlot::Create => 0,
+            PageActionSlot::Filter => 1,
+            PageActionSlot::Search => 2,
+            PageActionSlot::Window => 3,
         }
     }
 
@@ -131,17 +151,24 @@ impl PageActionSlot {
 ///   * `None` for any other spelling — a CUSTOM slot.
 ///
 /// Both `None`s are what the grammar treats the same way, which is why this is
-/// one `Option` rather than a three-way enum: the sugar
-/// `slots.sort_by_key(page_action_slot_rank)` then sorts every `None` after
-/// every `Some`, i.e. all customs behind the canonical zone, and within the
-/// `None`s it keeps the slice's registration order — the caller's justice for
-/// the stuffing rule, since stuffing needs `seq` and a bare slice has none.
+/// one `Option` rather than a three-way enum.
+///
+/// This function is a CLASSIFICATION, not a sort key, and there is no legal
+/// `sort_by_key` key over a bare string slice. `None` is the LEAST value in
+/// `Ord`, so `slots.sort_by_key(page_action_slot_rank)` would file every custom
+/// (and every retired-Refresh leftover) in FRONT of the canonical zone — the
+/// exact opposite of "customs ride AFTER the canonical ranks". Passing the
+/// function pointer directly does not even compile on a `&[&str]` (E0631: the
+/// key function must take `&Self`). Ordering goes through
+/// [`page_action_render_order`], which splits the arms and also has the `seq` a
+/// bare slice lacks — the stuffing rule cannot be recovered from the rank
+/// alone.
 pub fn page_action_slot_rank(slot: &str) -> Option<usize> {
     match slot {
-        "create" => PageActionSlot::Create.rank(),
-        "filter" => PageActionSlot::Filter.rank(),
-        "search" => PageActionSlot::Search.rank(),
-        "window" => PageActionSlot::Window.rank(),
+        "create" => Some(PageActionSlot::Create.rank()),
+        "filter" => Some(PageActionSlot::Filter.rank()),
+        "search" => Some(PageActionSlot::Search.rank()),
+        "window" => Some(PageActionSlot::Window.rank()),
         _ => None,
     }
 }
@@ -253,10 +280,10 @@ mod tests {
         // MUT:rank-table-reordered
         // Vue SLOT_RANK (useActionBar.ts:114-121): Create=0 Filter=1 Search=2
         // Window=3.
-        assert_eq!(PageActionSlot::Create.rank(), Some(0));
-        assert_eq!(PageActionSlot::Filter.rank(), Some(1));
-        assert_eq!(PageActionSlot::Search.rank(), Some(2));
-        assert_eq!(PageActionSlot::Window.rank(), Some(3));
+        assert_eq!(PageActionSlot::Create.rank(), 0);
+        assert_eq!(PageActionSlot::Filter.rank(), 1);
+        assert_eq!(PageActionSlot::Search.rank(), 2);
+        assert_eq!(PageActionSlot::Window.rank(), 3);
     }
 
     #[test]
@@ -273,7 +300,40 @@ mod tests {
             PageActionSlot::Search,
             PageActionSlot::Window,
         ] {
-            assert_eq!(page_action_slot_rank(slot.as_str()), slot.rank());
+            assert_eq!(page_action_slot_rank(slot.as_str()), Some(slot.rank()));
+        }
+    }
+
+    #[test]
+    fn the_slot_lookup_is_an_exact_match_not_a_prefix_or_case_fold() {
+        // MUT:slot-lookup-prefix-matches
+        // MUT:slot-lookup-case-folded
+        // Vue's membership test is `slot in SLOT_RANK`, i.e. exact string
+        // equality against the four object keys. A `starts_with` lookup would
+        // promote a page's own "create-draft" custom to the Create rank, and a
+        // case-folded lookup would promote "Filter" — both silently displace
+        // the canonical zone, which the grammar forbids.
+        assert_eq!(page_action_slot_rank("create"), Some(0));
+        for near_miss in [
+            "create-extra",
+            "create_draft",
+            "creates",
+            "Create",
+            "CREATE",
+            "Filter",
+            "filtered",
+            " search",
+            "search ",
+            "windows",
+            "window-pane",
+            "refreshed",
+            "Refresh",
+        ] {
+            assert_eq!(
+                page_action_slot_rank(near_miss),
+                None,
+                "{near_miss:?} must stay a custom slot"
+            );
         }
     }
 

@@ -42,9 +42,15 @@
 //!   spelling around as prose (this header, the doc pages, migration notes).
 //! * `.rs` files outside `packages/*/src` — the DSL is only applied there
 //!   (examples, benches and the Vue half do not take props structs).
-//! * `packages/tairitsu-macros` — the macro lives in the `tairitsu-macros`
-//!   crate, not in this repository; see the PR note about making the macro
-//!   reject the equals form itself.
+//! * `tairitsu-macros` — the macro lives in its own crate, not in this
+//!   repository. tairitsu-macros 0.6.0 and 0.6.2 both match `Meta::List` only
+//!   (`props_dsl.rs:37`), so the equals form is dropped without a diagnostic
+//!   in every released version this crate accepts (`^0.6`). The cure belongs
+//!   upstream — the field extractor should `compile_error!` (or at least
+//!   `syn::Error::new_spanned`) on a `Meta::NameValue`/`Meta::Path` `default`
+//!   it cannot honour — and is tracked outside this repository. Until then
+//!   this scan is the only thing standing between the spelling and a silent
+//!   regress.
 
 use std::fs;
 use std::path::{Path, PathBuf};

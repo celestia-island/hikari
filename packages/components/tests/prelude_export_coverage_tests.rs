@@ -163,7 +163,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::prelude::*;` and the prelude had no row. They are
 ///   FIXED in this same commit — the Theme list carries all six, and
 ///   `prelude_theme_props_import_tests.rs` builds each one field by field so a
-///   dropped row reds at compile time. They are NOT in `EXEMPT`: an exemption
+///   dropped row reds at compile time. They are NOT in `EXEMPT` — comment-gate-ok: the six exports are compile-pinned by the sibling probe file (`prelude_theme_props_import_tests.rs`), so an exemption
 ///   is a deliberate gap, and these were not.
 ///
 /// An entry is a DEBT marker, not a licence: `every_exemption_row_names_a_live_gap`

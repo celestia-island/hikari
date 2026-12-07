@@ -25,7 +25,9 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link` est une fonction ordinaire, `Link(LinkProps { … })` ; dans `rsx!`, la forme élément est `Link { … }` et chaque prop peut être omise — un `href` omis rend `href=""`. L'annotation de documentation au-dessus de `href` dans la source est inerte dans ce noyau (`#[default]` sans valeur est la seule forme que lit le DSL de props, et `#[default = "#"]` n'en est pas une), si bien que c'est la chaîne vide de `String::default()` qu'obtient un lien omis : un lien vers la page courante, pas un état interdit. Passez le `String` que vous voulez, et passez des enfants — c'est eux le texte, et la feuille ne dessine aucun substitut.
+`Link` est une fonction ordinaire, `Link(LinkProps { … })` ; dans `rsx!`, la forme élément est `Link { … }` et chaque prop peut être omise — un `href` omis rend `href="#"`, soit la page courante. Le DSL de props ne lit que la forme entre parenthèses `#[default(expr)]` ; l'écriture avec signe égal `#[default = "#"]` est analysée comme une paire nom/valeur puis abandonnée en silence — c'est ainsi que ce lien a longtemps affiché `""` alors que sa source annonçait `"#"` ; la source déclare désormais la valeur par défaut dans la forme que lit la macro. Passez le `String` que vous voulez, et passez des enfants — c'est eux le texte, et la feuille ne dessine aucun substitut.
+
+<!-- MUT:P1 — si le DSL de props accepte `#[default = expr]`, cette phrase et la valeur par défaut qu'elle déclare deviennent fausses ensemble — le `href` rendu redevient `""` et `props_default_form_tests.rs::the_link_renders_its_documented_default_href` passe au rouge. MUT:P2 — quand la macro amont fera du signe égal une erreur, la prémisse de MUT:P1 expire : réécrivez cette phrase, ne supprimez pas l'ancre. -->
 
 ## Href et target
 
@@ -78,7 +80,7 @@ rsx! {
 
 | Propriété | Type | Défaut | Description |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

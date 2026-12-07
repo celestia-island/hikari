@@ -25,7 +25,9 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link`는 평범한 함수 `Link(LinkProps { … })`입니다. `rsx!` 안에서 엘리먼트 형태는 `Link { … }`이고 모든 prop을 생략할 수 있으며, `href`를 생략하면 `href=""`가 렌더링됩니다. 소스 위의 `href` 문서 어노테이션은 이 커널에서 효력이 없습니다(`#[default]`가 값 없이 쓰인 형태만 prop DSL이 읽으며 `#[default = "#"]`는 그것이 아닙니다). 따라서 링크를 생략하면 `String::default()`의 빈 문자열을 받습니다: 금지된 상태가 아니라 현재 페이지로 가는 링크입니다. 의도한 `String`을 전달하고 자식도 전달하십시오 — 그것이 텍스트이며 시트는 플레이스홀더를 그리지 않습니다.
+`Link`는 평범한 함수 `Link(LinkProps { … })`입니다. `rsx!` 안에서 엘리먼트 형태는 `Link { … }`이고 모든 prop을 생략할 수 있으며, `href`를 생략하면 `href="#"`, 즉 현재 페이지가 렌더링됩니다. prop DSL이 읽는 것은 괄호 형태 `#[default(expr)]`뿐이며, 등호 형태 `#[default = "#"]`는 이름/값 쌍으로 해석되어 조용히 버려집니다. 이 링크는 오랫동안 소스에는 `"#"`이라 적어 두고 `""`를 내보냈지만, 이제는 매크로가 읽는 형태로 기본값을 선언합니다. 의도한 `String`을 전달하고 자식도 전달하십시오 — 그것이 텍스트이며 시트는 플레이스홀더를 그리지 않습니다.
+
+<!-- MUT:P1 — prop DSL이 `#[default = expr]`을 받아들이게 되면 이 문장이 선언하는 기본값도 함께 거짓이 됩니다—렌더링되는 `href`가 `""`로 돌아가고 `props_default_form_tests.rs::the_link_renders_its_documented_default_href`가 빨간불이 됩니다. MUT:P2 — 업스트림 매크로가 등호 형태를 오류로 만들면 MUT:P1의 전제가 만료되니, 앵커를 지우지 말고 이 문장을 고쳐 쓰십시오. -->
 
 ## Href와 target
 
@@ -78,7 +80,7 @@ rsx! {
 
 | 속성 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

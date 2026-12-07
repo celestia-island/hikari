@@ -25,7 +25,9 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link` is a plain function, `Link(LinkProps { … })`; inside `rsx!` the element form is `Link { … }` and every prop may be omitted — an omitted `href` renders `href=""`. The documentation annotation above `href` in the source is inert in this kernel (`#[default]` without a value is the only form the props DSL reads, and `#[default = "#"]` is not it), so the empty string of `String::default()` is what an omitted link gets: a link to the current page, not a forbidden state. Pass the `String` you mean, and pass children — those are the text, and the sheet draws no placeholder.
+`Link` is a plain function, `Link(LinkProps { … })`; inside `rsx!` the element form is `Link { … }` and every prop may be omitted — an omitted `href` renders `href="#"`, the current page. The props DSL reads only the bracketed form `#[default(expr)]`; the equals spelling `#[default = "#"]` parses as a name/value pair and is dropped in silence, which is how this link spent years advertising `""` while its source said `"#"` — the source declares the default now in the form the macro reads. Pass the `String` you mean, and pass children — those are the text, and the sheet draws no placeholder.
+
+<!-- MUT:P1 — make the props DSL honor `#[default = expr]` and this sentence plus the default it declares become false together — the rendered `href` flips to `""` and `props_default_form_tests.rs::the_link_renders_its_documented_default_href` goes red. MUT:P2 — fix the macro upstream so the equals form is a hard error and MUT:P1's premise expires; rewrite this sentence, do not delete the anchor. -->
 
 ## Href and target
 
@@ -78,7 +80,7 @@ rsx! {
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

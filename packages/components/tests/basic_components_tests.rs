@@ -229,4 +229,23 @@ mod tests {
             "Canvas component should render a <canvas> element"
         );
     }
+
+    // MUT:X1: `packages/components/src/basic/link.rs:9` back to
+    // MUT:X1: `#[default = "#"]` -> this assertion must go red with
+    // MUT:X1: `got ""`. It pins only the FIELD default, so it stays red even
+    // MUT:X1: when a range bug makes the source scan blind; the rendered-arm
+    // MUT:X1: test in props_default_form_tests.rs carries the other half.
+    // MUT:X1: (Proof it does not depend on the scan: temporarily re-break
+    // MUT:X1: `block_range` and this test still fails on link.rs.) This test
+    // MUT:X1: reads the FIELD, so it cannot go green through a scan bug; the
+    // MUT:X1: scan's own coverage is pinned by MUT:R1..R5 in the guard file.
+    #[test]
+    fn test_link_omitted_href_is_the_documented_hash() {
+        let props = hikari_components::basic::link::LinkProps::default();
+        assert_eq!(
+            props.href, "#",
+            "an omitted Link href should be the documented \"#\", got {:?}",
+            props.href
+        );
+    }
 }

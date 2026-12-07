@@ -6,7 +6,7 @@ use crate::styled::StyledComponent;
 
 #[define_props]
 pub struct LinkProps {
-    #[default = "#"]
+    #[default("#".to_string())]
     pub href: String,
 
     #[default]

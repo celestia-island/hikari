@@ -25,7 +25,9 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link` 是普通函数 `Link(LinkProps { … })`；在 `rsx!` 里元素写法是 `Link { … }`，每个 prop 都可以省略——省略 `href` 会渲染成 `href=""`。源码里 `href` 上方那条文档式注解在本内核中不生效（props DSL 只识别不带值的 `#[default]`，而 `#[default = "#"]` 不是这种形式），所以省略时拿到的是 `String::default()` 的空串：指向当前页的链接，而不是被拒绝的状态。请把想要的 `String` 显式传进来，并且一定要传子节点——那就是链接文本，样式表不会画出占位。
+`Link` 是普通函数 `Link(LinkProps { … })`；在 `rsx!` 里元素写法是 `Link { … }`，每个 prop 都可以省略——省略 `href` 会渲染成 `href="#"`，即指向当前页。props DSL 只识别带括号的 `#[default(expr)]`；等号写法 `#[default = "#"]` 会解析成键值对并被静默丢弃——这条链接因此长期对外是 `""`，而源码写着 `"#"`；现在源码用宏读得懂的形式声明了这个缺省。请把想要的 `String` 显式传进来，并且一定要传子节点——那就是链接文本，样式表不会画出占位。
+
+<!-- MUT:P1 — 若 props DSL 改为接受 `#[default = expr]`，本句与它声明的缺省同时失真——渲染出的 `href` 变回 `""`，且 `props_default_form_tests.rs::the_link_renders_its_documented_default_href` 转红。MUT:P2 — 上游宏改为对等号形直接报错后，MUT:P1 的前提失效，请改写本句而非删掉锚点。 -->
 
 ## href 与 target
 
@@ -78,7 +80,7 @@ rsx! {
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

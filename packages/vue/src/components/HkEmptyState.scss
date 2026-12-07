@@ -44,6 +44,14 @@
   margin: 0 0 var(--space-16, 1rem);
   max-width: 24rem;
   line-height: 1.5;
+  /* `pre-line` (2026-12-07): the same multiline contract the alert body
+   * carries (HkAlert `.hk-alert-text`, HkMessageBox, HkEmergencyAlert).
+   * The family copy standard authors a dash clause join as a newline
+   * (chest catalogCopyStandard, 2026-09-30), and the empty-state
+   * description is one of its consumers — without this rule a
+   * "sentence\nclause" join collapses into a single run and the authored
+   * two-line reading is lost. */
+  white-space: pre-line;
 }
 
 .hk-empty-action {

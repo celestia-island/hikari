@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 ## Título, descripción y acción
 
-`title` y `description` son las dos líneas de texto; ambas son opcionales y una cadena vacía no renderiza nada, así que un host puede pasar un valor que no haya calculado. El slot de acción se sitúa siempre bajo ellas en su propia caja: un [Button](./button.md), un enlace, un par de botones. En el espejo de Rust el slot es la prop de elemento `action`, y la caja se renderiza incluso cuando el slot está vacío, exactamente como en Vue.
+`title` y `description` son las dos líneas de texto; ambas son opcionales y una cadena vacía no renderiza nada, así que un host puede pasar un valor que no haya calculado. El slot de acción se sitúa siempre bajo ellas en su propia caja: un [Button](./button.md), un enlace, un par de botones. En el espejo de Rust el slot es la prop de elemento `action`, y la caja se renderiza incluso cuando el slot está vacío, exactamente como en Vue. Un salto de línea escrito en `description` se conserva como salto (la norma de redacción de los paneles escribe las uniones con guion como saltos de línea), así que un host puede pasar un texto de apoyo de varias líneas sin que se desplome en una sola.
 
 ```hikari tsx
 import { HkEmptyState, HkButton } from "@celestia-island/hikari";

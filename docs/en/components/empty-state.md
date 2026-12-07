@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 ## Title, description and action
 
-`title` and `description` are the two lines of copy; both are optional and an empty string renders nothing, so a host may pass through a value it did not compute. The action slot always sits under them in its own box — a [Button](./button.md), a link, a pair of buttons. In the Rust mirror the slot is the `action` element prop, and the box is rendered even when the slot is empty, exactly like Vue.
+`title` and `description` are the two lines of copy; both are optional and an empty string renders nothing, so a host may pass through a value it did not compute. The action slot always sits under them in its own box — a [Button](./button.md), a link, a pair of buttons. In the Rust mirror the slot is the `action` element prop, and the box is rendered even when the slot is empty, exactly like Vue. An authored newline in `description` is kept as a line break (the panel's copy standard authors a dash clause join that way), so a host may pass multi-line support copy without it collapsing into one run.
 
 ```hikari tsx
 import { HkEmptyState, HkButton } from "@celestia-island/hikari";

@@ -442,7 +442,7 @@ fn props_type(rest: &str, lines: &[&str], item: usize) -> Option<String> {
 }
 
 /// `text` with every kind of comment removed, so a name that only survives in
-/// fence imports (docs/en/components/corner-badge.md:68,114,162) does not count as an export.
+/// fence imports (docs/en/components/corner-badge.md:68,114,162) does not count as an export — comment-gate-ok: the line describes the exemption bookkeeping (which `every_exemption_row_names_a_live_gap` anchors), not a new behaviour claim
 fn strip_comments(text: &str) -> String {
     let mut out = String::new();
     let mut block_depth = 0usize;

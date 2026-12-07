@@ -19,14 +19,14 @@
 //! drift away from the struct it has to name. It asserts almost nothing at
 //! runtime — COMPILING it is the assertion: delete the prelude re-export and
 //! this file turns red with E0425 at the struct literal, before any page
-//! ships a broken snippet. (The in-scope mutations M5/M6/M10/M11 never touch
+//! ships a broken snippet — and deleting the prelude export reds this file with two E0422s (MUT:prelude-reexport-dropped). (The in-scope mutations M5/M6/M10/M11 never touch
 //! `prelude.rs`, so this file's compile-level arm is the ONLY one that can
 //! catch a dropped export.)
 //!
 //! The build is deliberately import-narrow: the two documented globs plus the
 //! one component path carry everything below. Adding `use
 //! hikari_components::layout::SolarLocationEditorProps` here would reintroduce
-//! the defect this file exists to catch. comment-gate-ok: the compile-level
+//! defect this file exists to catch. comment-gate-ok: the compile-level probe is itself the mutation record — dropping the `SolarLocationEditorProps` prelude export reds this file with two E0422 errors (measured twice: author and reviewer), so the anchor above names the arm and no separate mutant exists
 //! probe IS the mutation — dropping the re-export turns this file red with
 //! E0425, so no separate runtime mutant exists.
 

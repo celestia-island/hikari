@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 ## 標題、說明與動作
 
-`title` 與 `description` 是兩行文案；兩者都選填，而空字串什麼都不渲染，所以宿主可以把它沒有算過的值直接傳進來。動作插槽永遠坐在它們下方自己的盒子裡——一顆 [Button](./button.md)、一個連結、一對按鈕。在 Rust 鏡像裡插槽是 `action` 元素 prop，而就算插槽是空的盒子也會渲染，與 Vue 完全相同。
+`title` 與 `description` 是兩行文案；兩者都選填，而空字串什麼都不渲染，所以宿主可以把它沒有算過的值直接傳進來。動作插槽永遠坐在它們下方自己的盒子裡——一顆 [Button](./button.md)、一個連結、一對按鈕。在 Rust 鏡像裡插槽是 `action` 元素 prop，而就算插槽是空的盒子也會渲染，與 Vue 完全相同。`description` 裡自帶的換行會被保留成換行（面板文案標準把破折號並列寫成換行），因此宿主可以直接傳多行補充說明，不會被折疊成一行。
 
 ```hikari tsx
 import { HkEmptyState, HkButton } from "@celestia-island/hikari";

@@ -30,7 +30,7 @@ use hikari_components::prelude::*; // rsx!, VNode
 
 ## 제목, 설명, 동작
 
-`title`과 `description`은 두 줄의 문구이며, 둘 다 선택 사항이고 빈 문자열은 아무것도 렌더링하지 않으므로 호스트가 계산하지 않은 값을 그대로 넘길 수 있습니다. 동작 슬롯은 언제나 그 아래 자체 박스에 놓입니다 — [Button](./button.md), 링크, 버튼 한 쌍. Rust 미러에서 슬롯은 `action` 엘리먼트 프로퍼티이고, 박스는 Vue와 똑같이 슬롯이 비어 있어도 렌더링됩니다.
+`title`과 `description`은 두 줄의 문구이며, 둘 다 선택 사항이고 빈 문자열은 아무것도 렌더링하지 않으므로 호스트가 계산하지 않은 값을 그대로 넘길 수 있습니다. 동작 슬롯은 언제나 그 아래 자체 박스에 놓입니다 — [Button](./button.md), 링크, 버튼 한 쌍. Rust 미러에서 슬롯은 `action` 엘리먼트 프로퍼티이고, 박스는 Vue와 똑같이 슬롯이 비어 있어도 렌더링됩니다. `description`에 쓴 줄바꿈은 줄바꿈 그대로 유지됩니다(패널 문구 표준은 대시 병렬을 줄바꿈으로 씁니다). 따라서 여러 줄의 보조 문구를 그대로 넘겨도 한 줄로 접히지 않습니다.
 
 ```hikari tsx
 import { HkEmptyState, HkButton } from "@celestia-island/hikari";

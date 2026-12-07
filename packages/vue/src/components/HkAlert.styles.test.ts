@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,20 +24,45 @@ const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
 const css = compile(resolve(componentDir, "HkAlert.scss")).css;
 const flat = css.replace(/\n/g, " ");
 
-/** Body of the first rule whose selector equals `selector` exactly. */
+/** Body of the first rule whose selector equals `selector` exactly, with
+ *  comments removed: a commented-out declaration is NOT a declaration.
+ *  MUT: a commented-out `white-space: pre-line` inside the rule body
+ *  satisfied the raw-text form of this guard (2026-12-07 review C1); the
+ *  comment-strip closes it — measured red on the commented shape, green on
+ *  restore. */
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = flat.match(new RegExp(`(?:^|\\n| )${escaped}\\s*\\{([^}]*)\\}`));
   expect(match, `rule ${selector} must exist in the compiled sheet`).toBeTruthy();
-  return match![1];
+  return match![1].replace(/\/\*[\s\S]*?\*\//g, " ");
+}
+
+/** The LAST `white-space` declaration in the body, or null when the rule
+ *  carries none.
+ *  MUT: a `white-space: normal` appended after the declaration satisfied a
+ *  first-match matcher (2026-12-07 review F); last-declaration matching
+ *  closes it — measured red on the override shape, green on restore. */
+function lastWhitespace(body: string): string | null {
+  const hits = [...body.matchAll(/white-space\s*:\s*([^;]+);/g)];
+  return hits.length ? hits[hits.length - 1][1].trim() : null;
 }
 
 describe("HkAlert stylesheet contract (compiled)", () => {
+  it("the matcher reads the LAST white-space declaration, not the first", () => {
+    // Control on the matcher itself (2026-12-07 review M6 twin: same
+    // duplicated matcher, same first-match hole, same pin).
+    expect(lastWhitespace("color: red; white-space: pre-line; white-space: normal;")).toBe(
+      "normal",
+    );
+    expect(lastWhitespace("color: red;")).toBeNull();
+    expect(lastWhitespace("")).toBeNull();
+  });
+
   it("the alert body preserves authored newlines", () => {
-    expect(ruleBody(".hk-alert-text")).toContain("white-space: pre-line");
+    expect(lastWhitespace(ruleBody(".hk-alert-text"))).toBe("pre-line");
   });
 
   it("the title stays chrome (no pre-line on the heading)", () => {
-    expect(ruleBody(".hk-alert-title")).not.toContain("white-space");
+    expect(lastWhitespace(ruleBody(".hk-alert-title"))).toBeNull();
   });
 });

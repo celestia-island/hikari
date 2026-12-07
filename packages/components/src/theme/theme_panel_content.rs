@@ -113,6 +113,24 @@
 //     Vue's inline `<svg>` — the crate-wide delta `basic/button.rs`
 //     documents; the sheet's direct-child `> svg` pins therefore miss,
 //     and the Icon's inline px size carries the glyph box instead.
+//   * THE SOLAR ENTRY — sibling in the option cell, but NOT hover-gated,
+//     and with no right-click half. Vue attaches the entry to the auto
+//     option as `actions` + `contextMenu`; HkTabs renders the action in
+//     the option CELL beside the trigger (`div.hk-tabs-cell` >
+//     HkSupplementInset), inside an inset that COLLAPSES the action to
+//     hover/focus reveal, and the right-click item is served by the touch
+//     context-menu presenter. This mirror keeps the sibling shape — a
+//     button cannot nest a button (the nested form would put an
+//     interactive control inside a `role=radio`), and the vendored
+//     `HkTabs.scss` § "Option cell" hangs the geometry on the cell — so
+//     the tree is `div.hk-tabs-cell[role=presentation]` >
+//     `span.hk-supplement-inset` > ([radio trigger] + action button).
+//     What it does NOT carry: (a) the inset's collapse/reveal transition —
+//     the crate has no hover/focus reveal presenter for a strip, so the
+//     action is ALWAYS visible; (b) the `contextMenu` half — there is no
+//     touch context-menu host on a tab strip here, and the action IS the
+//     same opening, so a touch-first host keeps one affordance and one
+//     channel (`on_open_solar`).
 
 use hikari_i18n::t;
 use hikari_icons::{Icon, MdiIcon};
@@ -203,7 +221,7 @@ pub struct ThemeRowAction {
 
 /// The auto option's solar entry (Vue: `modeOptions()[0].actions` +
 /// `.contextMenu` — the "⋯" action and the right-click item, both calling
-/// `openSolarEditor`). True only in auto mode with an editor to open:
+/// `openSolarEditor`; this mirror carries the "⋯" only, see the header). True only in auto mode with an editor to open:
 /// outside auto Vue adds NEITHER, so the entry is hidden, not greyed — the
 /// sun clock drives the theme in `system` only.
 pub fn theme_panel_solar_entry(mode: ThemeMode, has_editor: bool) -> bool {
@@ -605,28 +623,44 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                         }
                                     };
                                     rsx! {
-                                        button {
-                                            class: "hk-tabs-trigger",
-                                            "type": "button",
-                                            role: "radio",
-                                            "aria-checked": if active { "true" } else { "false" },
-                                            tabindex: tabindex,
-                                            onclick: handler,
-                                            if let Some(icon) = glyph {
-                                                span { class: "hk-tabs-trigger-icon",
-                                                    Icon { icon: icon, size: 16 }
-                                                }
-                                            }
-                                            span { "{label}" }
-                                            if solar_entry {
+                                        // The option CELL (Vue's HkTabs
+                                        // `.hk-tabs-cell` + HkSupplementInset
+                                        // pair): the action button is the
+                                        // TRIGGER'S SIBLING, never its child —
+                                        // a button cannot nest a button, and
+                                        // the vendored sheet attaches the
+                                        // reveal/hover to the cell
+                                        // (`HkTabs.scss` § "Option cell").
+                                        div {
+                                            class: "hk-tabs-cell",
+                                            role: "presentation",
+                                            style: "--hk-tabs-span: 1",
+                                            span {
+                                                class: "hk-supplement-inset",
                                                 button {
-                                                    class: "hk-tabs-trigger-action",
+                                                    class: "hk-tabs-trigger",
                                                     "type": "button",
-                                                    "data-entry": "solar",
-                                                    "aria-label": solar_label.clone(),
-                                                    title: solar_label.clone(),
-                                                    onclick: solar_press,
-                                                    Icon { icon: MdiIcon::DotsHorizontal, size: 14 }
+                                                    role: "radio",
+                                                    "aria-checked": if active { "true" } else { "false" },
+                                                    tabindex: tabindex,
+                                                    onclick: handler,
+                                                    if let Some(icon) = glyph {
+                                                        span { class: "hk-tabs-trigger-icon",
+                                                            Icon { icon: icon, size: 16 }
+                                                        }
+                                                    }
+                                                    span { "{label}" }
+                                                }
+                                                if solar_entry {
+                                                    button {
+                                                        class: "hk-tabs-trigger-action",
+                                                        "type": "button",
+                                                        "data-entry": "solar",
+                                                        "aria-label": solar_label.clone(),
+                                                        title: solar_label.clone(),
+                                                        onclick: solar_press,
+                                                        Icon { icon: MdiIcon::DotsHorizontal, size: 14 }
+                                                    }
                                                 }
                                             }
                                         }
@@ -866,6 +900,8 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
             div { class: "hk-menu-slot hk-menu-slot--extra", {extra} }
         });
     }
+    // (An absent `menu_extra` contributes NO root: the walk in the tests
+    // counts real roots, and `VNode::Fragment` drops the empty vnode.)
     // Vue mounts the editor LAST in the fragment, after the scheme dialog.
     if let Some(editor) = props.solar_editor.clone() {
         // The panel owns the readout's retry channel only (Vue's editor
@@ -926,18 +962,6 @@ impl StyledComponent for ThemePanelContentComponent {
         // file header.
         tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkAddTile.scss", no_hash }
             .0
-    }
-
-    fn register(registry: &mut crate::styled::StyleRegistry) {
-        // The tile's table, plus the solar editor's — Vue's panel mounts
-        // `HkSolarLocationEditor` in the same render, and that component
-        // imports `HkSolarLocationSetting.scss`, so the panel's style
-        // footprint carries both sheets. Borrowed from the editor's
-        // already-compiled seat (no second compile of the same sheet).
-        registry.register(Self::name(), <Self as StyledComponent>::styles());
-        // (Only the name seat is spelled here; the table itself is the
-        // one the editor's own registration carries, so the CSS is
-        // compiled exactly once.)
     }
 
     fn name() -> &'static str {
@@ -1156,17 +1180,77 @@ mod tests {
     /// editor unconditionally.
     #[test]
     fn theme_panel_solar_entry_is_absent_without_the_editor() {
-        let html = ThemePanelContent(ThemePanelContentProps {
+        // Vue's `solarEditor: false` — the seat is NOT there at all. The
+        // assertions are the two RENDERED hooks (an entry, a modal); the
+        // localized label is not a usable probe (the panel's i18n context
+        // is whatever the host installed, and `Configure` never renders
+        // unless the entry exists).
+        let node = ThemePanelContent(ThemePanelContentProps {
             current_mode: ThemeMode::System,
             effective_mode: SchemeMode::Light,
             ..Default::default()
-        })
-        .render_to_html();
+        });
+        // Structural: the fragment's last root is the editor MOUNT, and
+        // the mount is a child component node (`div` roots are not). An
+        // absent seat must contribute NO fourth root — the render alone
+        // cannot tell, because a closed editor renders empty.
+        // Roots: [menu] + [dialog] — two with no slots. An editor mount
+        // would be a THIRD even while rendering empty, so the count is the
+        // structural witness a `contains("hk-solar-editor")` comparison
+        // cannot be.
+        assert_eq!(
+            panel_root_count(&node),
+            2,
+            "an absent seat adds no root (menu + dialog only)"
+        );
+        let html = node.render_to_html();
         assert!(!html.contains("hk-tabs-trigger-action"), "{html}");
         assert!(!html.contains(r#"data-entry="solar""#), "{html}");
         assert!(!html.contains("hk-solar-editor"), "{html}");
-        assert!(!html.contains("Sun clock location"), "{html}");
-        assert!(!html.contains("Configure"), "{html}");
+        assert!(!html.contains("hk-modal-root"), "{html}");
+
+        // The DISTINGUISHING case — a seat that is present and OPEN must
+        // render the surface. Without this half, "no editor" and "an
+        // editor mounted but closed" are the same empty render, so an
+        // unconditional default mount (`solar_editor.unwrap_or_default()`)
+        // would pass silently. This half makes it red.
+        let mounted = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(mounted.contains(r#"class="hk-solar-editor""#), "{mounted}");
+        assert!(mounted.contains("hk-modal-root"), "{mounted}");
+    }
+
+    /// MUT:absent-editor-defaults-to-a-mount — MEASURED EVIDENCE — the seat
+    /// is `Option`: `None` mounts nothing, `Some(open: false)` mounts a
+    /// CLOSED editor. Collapsing those two (a `unwrap_or_default()` at the
+    /// mount, or ignoring the caller's value) is invisible to an
+    /// "editor class absent" assertion alone, because a closed editor
+    /// renders empty too. This pins the middle state positively: the
+    /// closed seat is accepted and produces no surface.
+    #[test]
+    fn theme_panel_accepts_a_closed_editor_seat_without_rendering_it() {
+        let html = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: false,
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        // The ENTRY is live (it is the opener — Vue keeps the auto action
+        // while the modal is closed) …
+        assert!(html.contains(r#"data-entry="solar""#), "{html}");
+        // … and the modal itself is not rendered.
+        assert!(!html.contains("hk-modal-root"), "{html}");
+        assert!(!html.contains("hk-solar-editor"), "{html}");
     }
 
     /// T4b — `solar_editor` supplied in AUTO mode: the auto option gains
@@ -1199,10 +1283,28 @@ mod tests {
         let menu = html.find("s-theme-menu").expect("menu");
         let editor = html.find("hk-solar-editor").expect("editor");
         assert!(editor > menu, "{html}");
-        // The entry press is the open channel, not a mode change.
+        // The entry is the trigger's SIBLING inside the option cell (a button
+        // cannot nest a button; the vendored sheet's reveal contract hangs on
+        // the cell): the action sits after the trigger's closing tag.
+        let trigger_end = html.find(r#"</span></button>"#).expect("trigger close");
+        let action_at = html
+            .find(r#"class="hk-tabs-trigger-action""#)
+            .expect("action");
+        assert!(action_at > trigger_end, "{html}");
+        assert!(html.contains(r#"class="hk-tabs-cell""#), "{html}");
+        assert!(html.contains(r#"class="hk-supplement-inset""#), "{html}");
+
+        // The entry press is the open channel, not a mode change. Built
+        // with `open: true` on purpose: the editor MOUNTS in this arm, so
+        // deleting `solar_editor: props.solar_editor.clone()` from the
+        // mount (or the mount itself) reddens the two assertions above
+        // instead of passing over an empty render.
         let node = ThemePanelContent(ThemePanelContentProps {
             current_mode: ThemeMode::System,
-            solar_editor: Some(crate::layout::SolarLocationEditorProps::default()),
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                ..Default::default()
+            }),
             on_open_solar: Some(EventHandler::new({
                 let fired = fired.clone();
                 move |(): ()| fired.set(fired.get() + 1)
@@ -1243,6 +1345,280 @@ mod tests {
         click_entry(&node, &mut clicked);
         assert!(clicked, "the solar entry must be a clickable button");
         assert_eq!(fired.get(), 1, "the entry press reaches on_open_solar");
+    }
+
+    /// MUT:entry-to-applied-path-broken — MEASURED EVIDENCE — the whole exit
+    /// surface walked as a host would: the auto cell's "⋯" press opens
+    /// (`on_open_solar`), the host flips `open` in its `solar_editor` props,
+    /// the now-live modal's Apply closes (`on_solar_open_change(false)`) and
+    /// reports the drafted strategy (`on_solar_applied`). Any one of the
+    /// three links dropped (entry press, mount wiring, apply forwarding)
+    /// leaves this test at an empty log — and none of the three is visible
+    /// to the single-hop pins above, which is exactly the gap this closes.
+    #[test]
+    fn theme_panel_solar_entry_to_applied_is_one_wired_path() {
+        let log: std::rc::Rc<std::cell::RefCell<Vec<String>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let opened = std::rc::Rc::new(std::cell::Cell::new(false));
+
+        // Hop 1 — the CLOSED editor still renders the entry.
+        let (log_apply_1, log_close_1, log_apply_2, log_close_2) =
+            (log.clone(), log.clone(), log.clone(), log.clone());
+        let node = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: false,
+                draft_strategy: crate::layout::SolarLocationStrategy::Manual,
+                ..Default::default()
+            }),
+            on_open_solar: Some(EventHandler::new({
+                let opened = opened.clone();
+                let log = log.clone();
+                move |(): ()| {
+                    log.borrow_mut().push("open".to_string());
+                    opened.set(true);
+                }
+            })),
+            on_solar_open_change: Some(EventHandler::new(move |open: bool| {
+                log_close_1.borrow_mut().push(format!("open_change:{open}"));
+            })),
+            on_solar_applied: Some(EventHandler::new(
+                move |strategy: crate::layout::SolarLocationStrategy| {
+                    log_apply_1
+                        .borrow_mut()
+                        .push(format!("applied:{}", strategy.token()));
+                },
+            )),
+            ..Default::default()
+        });
+        // Closed: the entry is live, the modal is not rendered yet.
+        assert!(
+            node_has_entry(&node),
+            "the entry rides a closed editor (it is the opener)"
+        );
+
+        // Hop 1 fires the open channel.
+        assert!(click_entry_handler(&node), "entry press reachable");
+        assert!(opened.get(), "the entry press must reach on_open_solar");
+        assert_eq!(*log.borrow(), vec!["open".to_string()]);
+
+        // Hop 2 — the host rewrites `open: true` (the only state it owns)
+        // and the modal mounts with Apply wired.
+        let live = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                draft_strategy: crate::layout::SolarLocationStrategy::Manual,
+                ..Default::default()
+            }),
+            on_open_solar: Some(EventHandler::new({
+                let log = log.clone();
+                move |(): ()| log.borrow_mut().push("open".to_string())
+            })),
+            on_solar_open_change: Some(EventHandler::new(move |open: bool| {
+                log_close_2.borrow_mut().push(format!("open_change:{open}"));
+            })),
+            on_solar_applied: Some(EventHandler::new(
+                move |strategy: crate::layout::SolarLocationStrategy| {
+                    log_apply_2
+                        .borrow_mut()
+                        .push(format!("applied:{}", strategy.token()));
+                },
+            )),
+            ..Default::default()
+        });
+        let live_html = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(live_html.contains("hk-modal-root"), "{live_html}");
+        assert!(live_html.contains("hk-solar-editor"), "{live_html}");
+
+        // Hop 3 — Apply closes then reports (Vue's applyDraft order).
+        log.borrow_mut().clear();
+        assert!(
+            click_labeled_button(&live, "Apply"),
+            "the live editor's Apply is reachable"
+        );
+        assert_eq!(
+            *log.borrow(),
+            vec![
+                "open_change:false".to_string(),
+                "applied:manual".to_string()
+            ],
+            "apply must close the host's open flag, then report the strategy"
+        );
+    }
+
+    /// How many roots the panel's fragment carries. The panel is a
+    /// fragment (menu, optional menu-extra, optional editor, optional
+    /// dialog); the editor mount adds a ROOT when the seat is Some —
+    /// even when the editor renders empty (closed) — so the count is the
+    /// structural witness an HTML comparison cannot be.
+    fn panel_root_count(node: &Element) -> usize {
+        match node {
+            VNode::Fragment(parts) => parts.len(),
+            _ => 1,
+        }
+    }
+
+    fn node_has_entry(node: &Element) -> bool {
+        match node {
+            VNode::Element(el) => {
+                (el.tag == "button"
+                    && el
+                        .attributes
+                        .get("data-entry")
+                        .map(|value| value == "solar")
+                        .unwrap_or(false))
+                    || el.children.iter().any(node_has_entry)
+            }
+            VNode::Fragment(parts) => parts.iter().any(node_has_entry),
+            _ => false,
+        }
+    }
+
+    fn click_entry_handler(node: &Element) -> bool {
+        match node {
+            VNode::Element(el) => {
+                let is_entry = el
+                    .attributes
+                    .get("data-entry")
+                    .map(|value| value == "solar")
+                    .unwrap_or(false);
+                if el.tag == "button"
+                    && is_entry
+                    && let Some(handler) = el.event_handlers.get("click")
+                {
+                    handler.borrow_mut()(
+                        Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                    );
+                    return true;
+                }
+                el.children.iter().any(click_entry_handler)
+            }
+            VNode::Fragment(parts) => parts.iter().any(click_entry_handler),
+            _ => false,
+        }
+    }
+
+    /// MUT:panel-solar-applied-not-forwarded — MEASURED EVIDENCE — the panel
+    /// mounts the editor with `on_apply: props.on_solar_applied.clone()`.
+    /// Without that wiring the editor still applies (its own close fires),
+    /// but the panel's `solar-applied` surface — Vue's emit — goes silent.
+    /// Clicks the mounted editor's Apply and reads the panel's channel.
+    #[test]
+    fn theme_panel_forwards_the_editor_apply_to_the_panel_channel() {
+        let fired: std::rc::Rc<std::cell::RefCell<Vec<String>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = fired.clone();
+        let node = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                draft_strategy: crate::layout::SolarLocationStrategy::Ip,
+                ..Default::default()
+            }),
+            on_solar_applied: Some(EventHandler::new(
+                move |strategy: crate::layout::SolarLocationStrategy| {
+                    sink.borrow_mut().push(strategy.token().to_string());
+                },
+            )),
+            ..Default::default()
+        });
+        assert!(
+            click_labeled_button(&node, "Apply"),
+            "the mounted editor's Apply is reachable"
+        );
+        assert_eq!(*fired.borrow(), vec!["ip".to_string()]);
+    }
+
+    /// MUT:panel-solar-close-not-forwarded — MEASURED EVIDENCE — the panel
+    /// hands the editor `on_close: props.on_solar_open_change → false`
+    /// (Vue's `update:modelValue(false)`). Drop that mapping and the editor
+    /// closes itself while the host's `open` stays true: the modal reopens
+    /// on the next render. Asserts the boolean the host needs to write back.
+    #[test]
+    fn theme_panel_forwards_the_editor_close_to_the_panel_channel() {
+        let seen: std::rc::Rc<std::cell::RefCell<Vec<bool>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = seen.clone();
+        let node = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                ..Default::default()
+            }),
+            on_solar_open_change: Some(EventHandler::new(move |open: bool| {
+                sink.borrow_mut().push(open);
+            })),
+            ..Default::default()
+        });
+        assert!(
+            click_labeled_button(&node, "Cancel"),
+            "the mounted editor's Cancel is reachable"
+        );
+        assert_eq!(*seen.borrow(), vec![false]);
+    }
+
+    /// The test-side click driver: the button whose visible label is
+    /// `label`, fired with a synthetic click (ledger L48's mouse family —
+    /// a `.borrow_mut()` call on the handler is the whole event).
+    fn click_labeled_button(node: &Element, label: &str) -> bool {
+        match node {
+            VNode::Element(el) => {
+                if el.tag == "button"
+                    && el.children.iter().any(|child| match child {
+                        VNode::Text(text) => text.text == label,
+                        _ => false,
+                    })
+                    && let Some(handler) = el.event_handlers.get("click")
+                {
+                    handler.borrow_mut()(
+                        Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                    );
+                    return true;
+                }
+                el.children
+                    .iter()
+                    .any(|child| click_labeled_button(child, label))
+            }
+            VNode::Fragment(parts) => parts.iter().any(|child| click_labeled_button(child, label)),
+            _ => false,
+        }
+    }
+
+    /// MUT:panel-solar-editor-mount-dropped — MEASURED EVIDENCE — the panel
+    /// mounts the editor only when `solar_editor` is Some, and the mount is
+    /// the ONLY path from the entry to the surface. Deleting the mount
+    /// branch leaves the entry pressable but opens nothing, so this pins
+    /// both halves: Some(open) renders the modal, None does not.
+    #[test]
+    fn theme_panel_mounts_the_editor_only_when_the_seat_is_present() {
+        let mounted = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(mounted.contains(r#"class="hk-modal-root""#), "{mounted}");
+        assert!(mounted.contains(r#"class="hk-solar-editor""#), "{mounted}");
+
+        let empty = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!empty.contains("hk-modal-root"), "{empty}");
+        assert!(!empty.contains("hk-solar-editor"), "{empty}");
     }
 
     /// T4c — outside auto mode the entry is HIDDEN, not greyed (Vue's

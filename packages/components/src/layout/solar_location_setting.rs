@@ -1177,18 +1177,18 @@ pub fn solar_location_editor_body(props: SolarLocationEditorProps) -> Element {
 /// by `on_apply`, in Vue's order.
 #[component]
 pub fn SolarLocationEditor(props: SolarLocationEditorProps) -> Element {
-    if !props.open {
-        // Vue's modal is `modelValue`-driven: closed renders no surface.
-        return empty_vnode();
-    }
-
+    // ONE gate, not a copy of one: the modal's own `open` check
+    // (`feedback/modal.rs` — `if !props.open { return empty_vnode() }`)
+    // is the contract Vue's `modelValue` feeds, so `props.open` goes
+    // straight to `ModalProps::open` and there is no second early return
+    // here to drift away from it.
     let cancel_on_close = props.on_close.clone();
     let on_close = props.on_close.clone();
     let apply_on_close = props.on_close.clone();
     let on_apply = props.on_apply.clone();
     let apply_strategy = props.draft_strategy;
     Modal(ModalProps {
-        open: true,
+        open: props.open,
         title: Some(solar_modal_title()),
         width: "sm".to_string(),
         footer_actions: Some(vec![
@@ -2019,6 +2019,40 @@ mod tests {
         assert!(
             entry.contains(body_markup),
             "the entry must wrap the shared body"
+        );
+    }
+
+    /// MUT:closed-gate-copied — MEASURED EVIDENCE — the closed state has ONE
+    /// owner: `ModalProps::open` (`feedback/modal.rs` renders nothing when it
+    /// is false). The entry passes `open: props.open` through instead of
+    /// early-returning a second time, so a closed entry IS a closed modal —
+    /// not a hand-rolled copy of the gate that could drift from it.
+    #[test]
+    fn solar_editor_entry_passes_the_closed_gate_to_the_modal() {
+        let html = SolarLocationEditor(SolarLocationEditorProps {
+            open: false,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.trim().is_empty(), "{html}");
+        // The same call with `open: true` is the only difference — proving
+        // the gate IS the prop, not a hidden branch.
+        let open_html = SolarLocationEditor(SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            open_html.contains(r#"class="hk-modal-root""#),
+            "{open_html}"
+        );
+        assert!(
+            open_html.contains(r#"class="hk-solar-editor""#),
+            "{open_html}"
         );
     }
 

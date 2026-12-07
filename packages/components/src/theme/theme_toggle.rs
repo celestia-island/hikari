@@ -399,6 +399,52 @@ mod tests {
         assert!(html.contains(">Default<"), "{html}");
     }
 
+    /// MUT:theme-toggle-solar-pass-through-dropped — MEASURED EVIDENCE — the
+    /// toggle's `solar_editor` seat is forwarded to the panel verbatim
+    /// (`solar_editor: props.solar_editor.clone()` in the panel mount). Drop
+    /// that one line and a host that mounts ONLY the toggle silently loses
+    /// the editor: no auto-cell entry, no modal — with the props still
+    /// accepted and the channel still wired, which is the quiet failure this
+    /// pin exists to make loud.
+    #[test]
+    fn theme_toggle_forwards_the_solar_editor_to_the_panel() {
+        // None = Vue's `solarEditor: false`: no entry, no editor anywhere.
+        let bare = ThemeToggle(ThemeToggleProps {
+            open: true,
+            current_mode: ThemeMode::System,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!bare.contains(r#"data-entry="solar""#), "{bare}");
+        assert!(!bare.contains(r#"class="hk-solar-editor""#), "{bare}");
+
+        // Some(props) rides all the way through the popover to the panel.
+        let with_editor = ThemeToggle(ThemeToggleProps {
+            open: true,
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                draft_strategy: crate::layout::SolarLocationStrategy::Manual,
+                draft_time_zone: "Asia/Shanghai".to_string(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            with_editor.contains(r#"data-entry="solar""#),
+            "{with_editor}"
+        );
+        assert!(
+            with_editor.contains(r#"class="hk-solar-editor""#),
+            "{with_editor}"
+        );
+        assert!(
+            with_editor.contains(r#"data-strategy="manual""#),
+            "{with_editor}"
+        );
+    }
+
     #[test]
     fn theme_toggle_press_routes_the_toggle_through_the_open_channel() {
         let seen = std::rc::Rc::new(std::cell::Cell::new(None));

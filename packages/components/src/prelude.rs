@@ -130,8 +130,9 @@ pub use crate::layout::{
     DividerProps as LayoutDividerProps, DockBarProps, FaceShellProps, FlexBoxProps, FooterProps,
     HeaderPickerProps, LocalePickerPopupProps, LocalePickerProps, NavItemProps, NavSidebarProps,
     PageHeaderProps, PaneHolderProps, SectionCardProps, ShareBarProps, SidebarRailSwapProps,
-    SidebarRailToggleProps, SolarLocationSettingProps, SpaceProps, StatusBarProps, StatusPillProps,
-    StatusRowProps, StepFlowProps, TitleBarProps, WindowControlsProps,
+    SidebarRailToggleProps, SolarLocationEditorProps, SolarLocationSettingProps, SpaceProps,
+    StatusBarProps, StatusPillProps, StatusRowProps, StepFlowProps, TitleBarProps,
+    WindowControlsProps,
 };
 // The layout family's action-bar slot vocabulary: `AdminHeaderProps::
 // header_action_slots` is declared in these types, so a host composing that

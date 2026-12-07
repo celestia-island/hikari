@@ -1,5 +1,5 @@
 ---
-title: Guía de usuario (heredado)
+title: Guía de usuario (heredada)
 icon: graduation-cap
 component:
   layer: layer3

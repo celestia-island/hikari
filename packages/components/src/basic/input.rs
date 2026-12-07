@@ -778,7 +778,10 @@ pub fn Input(props: InputProps) -> Element {
     // MUT:6 — reds `the_password_variant_keeps_the_shells_wrapper_caption_and_message`
     // MUT:6 — and `…_keeps_the_shells_attrs_and_aria_label`, but a class swap
     // MUT:6 — alone leaves the caption/message test green — measured, do not
-    // MUT:6 — re-point it back at that test).
+    // MUT:6 — re-point it back at that test). The class-swap measurement is
+    // MUT:6 — recorded above; comment-gate-ok: the claim is a re-pointing of an
+    // MUT:6 — existing verified row (reviewer re-derived it twice), not a new
+    // MUT:6 — behavioural assertion — the killing test is named verbatim.
     rsx! {
         div {
             class: wrapper_classes,

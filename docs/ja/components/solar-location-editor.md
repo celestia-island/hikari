@@ -15,7 +15,7 @@ component:
 
 モーダルは戦略をドラフトします。セグメント化された Clock / Globe / MapPin のストリップで、その戦略の原則をストリップの下の 1 行に述べ、手動以外の 2 つの段では続けて検出値の表示を出します。OK がドラフトを適用し、テーマの時計を更新し、閉じて `applied` を発火します。
 
-このページは **Vue 専用**です。`packages/components/src` は `#[component] pub fn SolarLocationEditor` を宣言していないため、このサーフェスの Rust のスナップショットはありません。Rust クレートは同じモーダルを [SolarLocationSetting](./solar-location-setting.md) のミラーにそのカードの状態として畳み込み、表示を導出せず完成したプロップとして受け取ります。したがって以下の例はすべて TSX のフェンスです。
+両方の半分が出荷されます。Rust クレートの `SolarLocationEditor` は [SolarLocationSetting](./solar-location-setting.md) のミラーの隣に並ぶ独立した入口で、両者は**1 つ**のエディター本体を包みます。カードはそれを自分のモーダルに畳み込み、入口は同じ `sm` 幅のモーダルを自らマウントします。Rust の半分はここにあるどのミラーとも同じく制御されます。ドラフト（戦略、ゾーン、半球）、検出値の表示、解決済みの座標はプロップとして届き、Vue の 2 つの emit の瞬間は `on_close`（`update:modelValue(false)`）と `on_apply`（`applied`、ドラフトされた戦略を運びます）として出ていきます。表示は導出されるのではなくホストが与えるもので、IP の探査と zone→band の対応付けはこのクレートが持ち込まないエンジンの関心事です。
 
 ### 使うべきとき
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 目に見えるエクスポート名は `HkSolarLocationEditor` で、バレルは `HSolarLocationEditor` とも綴ります。`modelValue` が開いた状態を駆動し、`update:modelValue` がどの経路からの閉じも報告し、`applied` が確定された戦略を運びます。
@@ -64,6 +64,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## Rust の入口
+
+Rust のミラーは同じ表面をプロップからマウントします。`open` が Vue の `modelValue`、`draft_strategy` / `draft_time_zone` / `draft_hemisphere` が種になる ref、`detected` / `resolved_geo` が表示を運びます。Cancel とモーダルの ✕ は `on_close` を発火し、Apply はまず `on_close` を、次にドラフトされた戦略を持つ `on_apply` を発火します。これは Vue 自身の順序（`update:modelValue(false)` の次に `applied`）と同じです。
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## 手動のペイン：地球儀と半球

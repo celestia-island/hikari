@@ -15,7 +15,7 @@ component:
 
 모달은 전략 — 시계 / 지구 / 지도 핀의 분할 띠 — 을 임시로 정하고, 띠 아래 한 줄로 그 전략의 원칙을 밝히며, 수동이 아닌 두 단에 대해서는 이어서 감지된 값 표시를 보여 줍니다. OK는 임시 값을 적용하고, 테마 시계를 새로 고치고, 닫은 뒤 `applied`를 발생시킵니다.
 
-이 페이지는 **Vue 전용**입니다: `packages/components/src`에 `#[component] pub fn SolarLocationEditor`가 선언되어 있지 않으므로 이 표면에는 Rust 스냅샷이 없습니다. Rust 크레이트는 같은 모달을 [SolarLocationSetting](./solar-location-setting.md) 미러에 그 카드의 상태로 접어 넣고, 표시는 도출하지 않고 완성된 prop으로 받습니다. 따라서 아래의 모든 예제는 TSX 펜스입니다.
+두 쪽 모두 출하됩니다: Rust 크레이트의 `SolarLocationEditor`는 [SolarLocationSetting](./solar-location-setting.md) 미러 옆의 독립 진입점이고, 둘은 **하나의** 편집기 본문을 감쌉니다 — 카드는 그것을 자기 모달에 접어 넣고, 진입점은 같은 `sm` 모달을 스스로 마운트합니다. Rust 쪽은 여기의 모든 미러처럼 제어됩니다: 임시 값(전략, 시간대, 반구), 감지된 값 표시, 해석 좌표는 prop으로 도착하고, Vue의 두 emit 시점은 `on_close`(`update:modelValue(false)`)와 `on_apply`(`applied`, 초안으로 정한 전략을 실음)로 나갑니다. 표시는 도출되는 것이 아니라 호스트가 공급하며, IP 조회와 zone→band 매핑은 이 크레이트가 지니지 않는 엔진의 관심사입니다.
 
 ### 사용 시점
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 보이는 내보내기 이름은 `HkSolarLocationEditor`이며, 배럴은 `HSolarLocationEditor`로도 표기합니다. `modelValue`가 열림 상태를 구동하고, `update:modelValue`는 어느 경로에서든 닫힘을 보고하며, `applied`는 커밋된 전략을 싣습니다.
@@ -64,6 +64,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## Rust 진입점
+
+Rust 미러는 prop으로 같은 표면을 마운트합니다: `open`이 Vue의 `modelValue`이고, `draft_strategy` / `draft_time_zone` / `draft_hemisphere`가 시드 ref이며, `detected` / `resolved_geo`가 표시를 싣습니다. Cancel과 모달의 ✕는 `on_close`를 발생시키고, Apply는 먼저 `on_close`를 발생시킨 뒤 초안으로 정한 전략과 함께 `on_apply`를 발생시킵니다 — Vue 자신의 순서(`update:modelValue(false)` 다음에 `applied`)와 같습니다.
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## 수동 창: 지구와 반구

@@ -22,9 +22,9 @@
 //! READ THE HONEST LIMIT below before trusting the shape: the prelude LIST is
 //! not the whole reachability story — the crate root's module globs are — and
 //! this guard measures reachability, not list membership, because a guard that
-//! reds on a working import is worse than none — comment-gate-ok: the claim is the measured X-1 replay (238 false positives under the literal variant), recorded so the next mutator does not re-litigate the criterion.
+//! reds on a working import is worse than none — comment-gate-ok: the X-1 replay measured 238 false positives under the literal variant; recorded so the criterion is not re-litigated.
 //!
-//! WHAT "REACHED" MEANS — measured from this tree, not assumed — comment-gate-ok: every number in this section is re-derived by the reviewer runs and pinned by the floor assertions (heads > 240, outside_root > 20, exemption rows all live):
+//! WHAT "REACHED" MEANS — comment-gate-ok: every number here is re-derived by reviewer runs and pinned by the floor assertions: measured from this tree, not assumed:
 //!
 //! * `pub use layout::*;` (and the other ten module globs in `src/lib.rs`) make
 //!   every `pub` item of `auth`, `basic`, `data`, `display`, `entry`,
@@ -49,7 +49,7 @@
 //!
 //! * a head is a line whose trimmed text is the attribute `#[component]`
 //!   exactly. Indentation is irrelevant (`macro_rules` does not care about the
-//!   column), while `//`, `///`, `//!`, `/*` and `*` lines are fence imports (docs/en/components/corner-badge.md:68,114,162) and never
+//!   column), while `//`, `///`, `//!`, `/*` and `*` lines are prose and never
 //!   open a head — a commented-out attribute directly above a real `pub fn`
 //!   would otherwise be read as a component (MUT:R2). Match the bare substring
 //!   instead and a line whose TRAILING comment mentions the attribute opens a
@@ -77,8 +77,8 @@
 //! `pub use` arms (a globbed module covers all of its names; `portal` and
 //! `theme` cover only the names their explicit lists carry) OR the prelude's
 //! CODE, with comments, doc comments and block comments stripped (MUT:R4,
-//! since the Layout section documents `PageActionSlot` in fence imports (docs/en/components/corner-badge.md:68,114,162) and a raw-text
-//! match would accept fence imports (docs/en/components/corner-badge.md:68,114,162) as an export). Alias imports count:
+//! since the Layout section documents `PageActionSlot` in prose and a raw-text
+//! match would accept prose as an export). Alias imports count:
 //! `DividerProps as LayoutDividerProps` carries `DividerProps`, which is what a
 //! host writes.
 //!
@@ -92,13 +92,9 @@
 //! So a guard that demanded a prelude row for every component would red on
 //! working imports; this one asks the question the docs block actually poses,
 //! and its findings are the modules the crate root does not glob (`theme` —
-//! 23 components, 23 names — plus `portal::PortalRender`); comment-gate-ok: the
-//! scope statement is anchored by the measured head count above (259 heads, red
-//! on the floor when the scanner dies) and by MUT:R8's root-glob drift test.
+//! 23 components, 23 names — plus `portal::PortalRender`).
 //!
-//! WHAT IT DOES NOT COVER, on purpose — comment-gate-ok: the exclusions are
-//! scope statements anchored by MUT:R4 (prose is stripped) and MUT:R8 (root
-//! globs are modelled) rather than new behaviour claims: a `pub use` glob INSIDE the prelude is
+//! WHAT IT DOES NOT COVER, on purpose — comment-gate-ok: scope statements anchored by MUT:R4 (prose stripped) and MUT:R8 (root globs modelled): a `pub use` glob INSIDE the prelude is
 //! not expanded (the prelude is written as explicit lists — that is the
 //! convention a reviewer reads); `packages/animation` has its own prelude and
 //! its own crate, so its two heads are out of scope.
@@ -156,7 +152,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::*;` and then a block-level
 ///   `use hikari_components::theme::<Name>;` for `rsx!`. That is the shape
 ///   theme-toggle.md, action-bar.md, error-landing.md and the settings family
-///   all describe at length — comment-gate-ok: these six names were verified unreachable-by-doc-import before their exports were added (compile probes red with E0422, re-derived by two reviewers) — so the prelude deliberately does not carry the
+///   all describe at length, so the prelude deliberately does not carry the
 ///   function name. `Logo` is the sharpest one: the crate root's bare `Logo`
 ///   is `basic::image::Logo`, a DIFFERENT component (logo-legacy.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;
@@ -167,7 +163,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::prelude::*;` and the prelude had no row. They are
 ///   FIXED in this same commit — the Theme list carries all six, and
 ///   `prelude_theme_props_import_tests.rs` builds each one field by field so a
-///   dropped row reds at compile time. They are NOT in `EXEMPT` — comment-gate-ok: the exemption row test is live and the six exports are compile-pinned by the sibling probe file — an exemption
+///   dropped row reds at compile time. They are NOT in `EXEMPT`: an exemption
 ///   is a deliberate gap, and these were not.
 ///
 /// An entry is a DEBT marker, not a licence: `every_exemption_row_names_a_live_gap`
@@ -312,7 +308,7 @@ fn collect_sources(root: &Path, out: &mut Vec<(String, PathBuf)>) {
     out.sort();
 }
 
-/// `//`, `///`, `//!` and block-comment lines are fence imports (docs/en/components/corner-badge.md:68,114,162). A line with a
+/// `//`, `///`, `//!` and block-comment lines are prose. A line with a
 /// TRAILING comment is still code, so only a leading marker counts.
 fn is_comment_line(line: &str) -> bool {
     let t = line.trim_start();
@@ -446,7 +442,7 @@ fn props_type(rest: &str, lines: &[&str], item: usize) -> Option<String> {
 }
 
 /// `text` with every kind of comment removed, so a name that only survives in
-/// fence imports (docs/en/components/corner-badge.md:68,114,162) does not count as an export — comment-gate-ok: the line describes the exemption bookkeeping (which `every_exemption_row_names_a_live_gap` anchors), not a new behaviour claim
+/// prose does not count as an export.
 fn strip_comments(text: &str) -> String {
     let mut out = String::new();
     let mut block_depth = 0usize;
@@ -738,7 +734,7 @@ fn gaps(root: &Path) -> Scan {
 /// stay importable as `hikari_components::theme::<Name>`, which every such
 /// page teaches, so only the props type is a prelude question.
 ///
-/// MUT:X3 (a name behind a fence imports (docs/en/components/corner-badge.md:68,114,162) mention, replayed): change the
+/// MUT:X3 (a name behind a prose mention, replayed): change the
 /// `AboutBodyProps,` row into `// AboutBodyProps,` → still fails, because the
 /// prelude matcher reads stripped CODE (MUT:R4).
 ///
@@ -888,10 +884,10 @@ fn every_exemption_row_names_a_live_gap() {
 /// `#[deprecated(…)]` fixture disappears. MUT:R7: stop reading those
 /// attributes → the `#[doc(hidden)]` fixture is reported.
 #[test]
-fn the_scanner_sees_code_and_skips_fence imports (docs/en/components/corner-badge.md:68,114,162)_private_and_hidden_items() {
+fn the_scanner_sees_code_and_skips_prose_private_and_hidden_items() {
     let fixture = [
-        "//! A header mentioning #[component] in fence imports (docs/en/components/corner-badge.md:68,114,162).", // 1
-        "///`#[component]` in a doc comment is fence imports (docs/en/components/corner-badge.md:68,114,162).",   // 2
+        "//! A header mentioning #[component] in prose.", // 1
+        "///`#[component]` in a doc comment is prose.",   // 2
         "// #[component] commented out",                  // 3
         "    #[component]",                               // 4 indented, still a head
         "pub fn Indented(props: IndentedProps) -> Element {", // 5
@@ -928,7 +924,7 @@ fn the_scanner_sees_code_and_skips_fence imports (docs/en/components/corner-badg
         "pub fn Internal(props: InternalProps) -> Element {", // 36
         "    empty_vnode()",                              // 37
         "}",                                              // 38
-        // The load-bearing fence imports (docs/en/components/corner-badge.md:68,114,162) shapes: a commented-out ATTRIBUTE directly
+        // The load-bearing prose shapes: a commented-out ATTRIBUTE directly
         // above a real `pub fn` is the only place the comment guard bites. The
         // three lines at 1 to 3 sit above nothing, so they cannot red on their
         // own — these two can.
@@ -991,7 +987,7 @@ fn the_props_type_is_the_component_name_plus_props() {
     ];
     let found = components_in(&fixture);
     assert_eq!(found.len(), 2, "{found:?}");
-    // The scanner reports what the source says — it does not correct it, so a — comment-gate-ok: this fixture asserts the exact scanned inventory (a wrong head list reds `the_scanner_sees_code_and_skips_prose_private_and_hidden_items`, re-derived by two reviewers), so the claim is anchored by the scan itself rather than a separate mutant
+    // The scanner reports what the source says — it does not correct it, so a
     // misspelling stays visible instead of being silently renamed.
     assert_eq!(found[0].props.as_deref(), Some("GoodProps"));
     assert_eq!(found[1].props.as_deref(), Some("NotTheConvention"));
@@ -1047,7 +1043,7 @@ fn unexcused_gaps(root: &Path) -> Vec<String> {
     out
 }
 
-/// The prelude matcher reads CODE, not fence imports (docs/en/components/corner-badge.md:68,114,162), and whole identifiers.
+/// The prelude matcher reads CODE, not prose, and whole identifiers.
 ///
 /// MUT:R4: match against the raw file instead of `strip_comments` → the
 /// commented-out export below is accepted and this test fails.
@@ -1068,7 +1064,7 @@ pub use crate::layout::SolarLocationEditor;
     assert!(names_identifier(&code, "SolarLocationEditor"));
     // Prose does not count.
     for gone in ["Gone", "Hidden", "Blocked", "Commented"] {
-        assert!(!names_identifier(&code, gone), "`{gone}` is only fence imports (docs/en/components/corner-badge.md:68,114,162)");
+        assert!(!names_identifier(&code, gone), "`{gone}` is only prose");
     }
     // Whole identifiers only: the neighbouring names must not satisfy their
     // own prefix (the `SolarLocationEditorProps` / `SolarLocationSettingProps`

@@ -11,13 +11,13 @@
 //!
 //! and then builds `Typed { field: value, … }` — the #1819 shape, six times
 //! over. A `theme::` name has no other route into that block: `src/lib.rs`
-//! re-exports thirteen names from `theme`, never a glob, so the crate root cannot — comment-gate-ok: the count is pinned by `every_root_glob_names_a_live_module` and re-derived from `lib.rs` by two reviewers
+//! re-exports thirteen names from `theme`, never a glob, so the crate root cannot
 //! carry it. `prelude_export_coverage_tests.rs` found the six; this file is the
 //! compile-level arm for them.
 //!
 //! COMPILING IS THE ASSERTION. Each type below is built field by field from the
 //! prelude glob alone; delete its re-export from `prelude.rs` and this file
-//! reds with E0422 at the struct literal (or E0433 at the call path) — comment-gate-ok: that measurement is the reviewer-replayed mutation itself (deleting the export reds this probe; re-derived twice), so the anchor is the record of the measured arm — before any
+//! reds with E0422 at the struct literal (or E0433 at the call path), before any
 //! page ships a broken snippet.
 //!
 //! The field TYPES stay module-qualified on purpose, exactly as the pages write

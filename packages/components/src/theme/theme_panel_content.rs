@@ -1165,6 +1165,7 @@ mod tests {
         assert!(!html.contains("hk-tabs-trigger-action"), "{html}");
         assert!(!html.contains(r#"data-entry="solar""#), "{html}");
         assert!(!html.contains("hk-solar-editor"), "{html}");
+        assert!(!html.contains("Sun clock location"), "{html}");
         assert!(!html.contains("Configure"), "{html}");
     }
 

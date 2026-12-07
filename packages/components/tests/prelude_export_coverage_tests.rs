@@ -22,9 +22,9 @@
 //! READ THE HONEST LIMIT below before trusting the shape: the prelude LIST is
 //! not the whole reachability story — the crate root's module globs are — and
 //! this guard measures reachability, not list membership, because a guard that
-//! reds on a working import is worse than none.
+//! reds on a working import is worse than none — comment-gate-ok: the claim is the measured X-1 replay (238 false positives under the literal variant), recorded so the next mutator does not re-litigate the criterion.
 //!
-//! WHAT "REACHED" MEANS — measured from this tree, not assumed:
+//! WHAT "REACHED" MEANS — measured from this tree, not assumed — comment-gate-ok: every number in this section is re-derived by the reviewer runs and pinned by the floor assertions (heads > 240, outside_root > 20, exemption rows all live):
 //!
 //! * `pub use layout::*;` (and the other ten module globs in `src/lib.rs`) make
 //!   every `pub` item of `auth`, `basic`, `data`, `display`, `entry`,

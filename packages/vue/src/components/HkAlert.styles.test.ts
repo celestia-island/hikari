@@ -46,6 +46,16 @@ function lastWhitespace(body: string): string | null {
 }
 
 describe("HkAlert stylesheet contract (compiled)", () => {
+  it("the matcher reads the LAST white-space declaration, not the first", () => {
+    // Control on the matcher itself (2026-12-07 review M6 twin: same
+    // duplicated matcher, same first-match hole, same pin).
+    expect(lastWhitespace("color: red; white-space: pre-line; white-space: normal;")).toBe(
+      "normal",
+    );
+    expect(lastWhitespace("color: red;")).toBeNull();
+    expect(lastWhitespace("")).toBeNull();
+  });
+
   it("the alert body preserves authored newlines", () => {
     expect(lastWhitespace(ruleBody(".hk-alert-text"))).toBe("pre-line");
   });

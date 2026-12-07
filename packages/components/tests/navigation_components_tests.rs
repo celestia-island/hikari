@@ -434,6 +434,42 @@ mod tests {
         };
     }
 
+    /// The sheet paints `hk-step-finished` in the success colour: it belongs
+    /// to the steps BEFORE `current`, never to the ones still ahead. A fresh
+    /// wizard (`current: 0`) must not show its second step as already done.
+    #[test]
+    fn stepper_finishes_the_steps_behind_current_and_pends_the_rest() {
+        let html = hikari_components::navigation::Stepper(StepperProps {
+            current: 1,
+            total: 3,
+            direction: StepperDirection::Horizontal,
+            class: String::new(),
+        })
+        .render_to_html();
+        // Order matters: counting alone cannot tell the two arrangements apart
+        // (both give one of each), so read the status class of each step in
+        // document order.
+        let mut ranked: Vec<(&str, usize)> =
+            ["hk-step-finished", "hk-step-active", "hk-step-pending"]
+                .iter()
+                .map(|needle| {
+                    let at = html
+                        .match_indices(*needle)
+                        .next()
+                        .map(|(at, _)| at)
+                        .expect("every status appears once");
+                    (*needle, at)
+                })
+                .collect();
+        ranked.sort_by_key(|(_, at)| *at);
+        let order: Vec<&str> = ranked.into_iter().map(|(name, _)| name).collect();
+        assert_eq!(
+            order,
+            ["hk-step-finished", "hk-step-active", "hk-step-pending"],
+            "current: 1 of 3 → finished, active, pending in document order: {html}"
+        );
+    }
+
     #[test]
     fn test_stepper_props_default() {
         let props = StepperProps::default();

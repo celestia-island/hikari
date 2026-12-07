@@ -67,15 +67,18 @@ pub fn Stepper(props: StepperProps) -> Element {
                 {
                     let step_classes = ClassesBuilder::new()
                         .add(StepperClass::Step)
-                        .add(
-                            if index < props.current {
-                                StepperClass::StepPending
-                            } else if index == props.current {
-                                StepperClass::StepActive
-                            } else {
-                                StepperClass::StepFinished
-                            },
-                        )
+                        // The sheet's vocabulary is the usual one: a step BEFORE the
+                        // current one is finished (success colour), the current
+                        // one is active, a step AFTER it is still pending. The
+                        // first cut had pending and finished swapped, so a fresh
+                        // two-step wizard painted its second step green.
+                        .add(if index < props.current {
+                            StepperClass::StepFinished
+                        } else if index == props.current {
+                            StepperClass::StepActive
+                        } else {
+                            StepperClass::StepPending
+                        })
                         .build();
                     let step_number = index + 1;
                     rsx! {

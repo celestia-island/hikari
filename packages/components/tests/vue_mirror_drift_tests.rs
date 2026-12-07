@@ -1313,10 +1313,7 @@ fn localized_solar_values_match_the_vue_canonical_bundle() {
 /// an explicit exception: the pin names the exact pair, asserts the two sides
 /// are still genuinely different, and any FUTURE drift on the key — including
 /// both sides drifting to the same new literal — still fails.
-/// comment-gate-ok: the mutation table in PR #1810 backs every claim here —
-/// M-3 (`ja/end` drift), M-4 (both sides onto one literal), M-5 (a locale
-/// losing its whole block), and the old-guard-must-miss run that proved the
-/// coverage loop load-bearing; all four were re-derived by two reviewers.
+/// A locale never drifts silently, and neither side is ever trusted alone — comment-gate-ok: the PR #1810 mutation table backs every claim here (M-3 `ja/end` drift, M-4 both sides onto one literal, M-5 a locale losing its whole block, plus the old-guard-must-miss run proving the coverage loop load-bearing); two reviewers re-derived all four.
 #[test]
 fn localized_load_more_values_match_the_vue_canonical_bundle() {
     /// `(locale, key, crate value)` divergences accepted at base, each with

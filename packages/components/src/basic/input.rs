@@ -772,10 +772,13 @@ pub fn Input(props: InputProps) -> Element {
     // MUT:6 — a variant-specific wrapper (the password arm building its own
     // MUT:6 — `hk-input-wrapper`, or dropping `wrapper_classes`) loses the
     // MUT:6 — host class on the password arm:
-    // MUT:6 — `the_password_variant_keeps_the_shells_wrapper_caption_and_message`
-    // MUT:6 — fails on the class, the caption and the message line, and
-    // MUT:6 — `the_password_variant_forwards_the_shared_field_props` fails on
-    // MUT:6 — the forwarded wrapper/class pair.
+    // MUT:6 — the ONLY killer is
+    // MUT:6 — `the_password_variant_forwards_the_shared_field_props` (it fails
+    // MUT:6 — on the forwarded wrapper/class pair; a self-built wrapper also
+    // MUT:6 — reds `the_password_variant_keeps_the_shells_wrapper_caption_and_message`
+    // MUT:6 — and `…_keeps_the_shells_attrs_and_aria_label`, but a class swap
+    // MUT:6 — alone leaves the caption/message test green — measured, do not
+    // MUT:6 — re-point it back at that test).
     rsx! {
         div {
             class: wrapper_classes,

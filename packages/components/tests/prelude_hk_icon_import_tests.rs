@@ -1,0 +1,77 @@
+//! The documented import block must reach the glyph primitive.
+//!
+//! `docs/<locale>/components/icon.md` opens every host with
+//!
+//!     use hikari_components::*;
+//!     use hikari_components::prelude::*;
+//!
+//! and then names the mirror of Vue `HkIcon`. #1815/#1819 shipped two types
+//! that passed their own tests and were still unreachable from that block; the
+//! cure each time was a compile-level probe named after the type, because a
+//! missing prelude row is an E0422/E0433 in the HOST, not in this crate.
+//!
+//! MUT: delete the `pub use crate::utils::{HkIcon, HkIconProps, IconSize,
+//! IconTone};` row from `src/prelude.rs` → every field construction below fails
+//! with "cannot find … in this scope". The props is built FIELD BY FIELD on
+//! purpose: a `..Default::default()` would keep compiling if a field's type
+//! stopped being re-exported, which is the failure this file exists to catch.
+
+use hikari_components::prelude::*;
+
+#[test]
+fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
+    // The component, its props, and the two value types the props carry.
+    let node = HkIcon(HkIconProps {
+        icon: MdiIcon::Cog,
+        size: IconSize::S24,
+        tone: Some(IconTone::Primary),
+    });
+
+    let html = node.render_to_html();
+    assert!(
+        html.starts_with(r#"<span class="hk-icon hk-icon-24 hk-icon-primary""#),
+        "{html}"
+    );
+    assert!(html.contains("lucide lucide-cog-icon lucide-cog"), "{html}");
+}
+
+#[test]
+fn every_size_rung_and_tone_is_preluded() {
+    // Naming each rung/tone compiles only while the enums keep their arms —
+    // a rung dropped from `IconSize` is an E0599 here, not a silent render.
+    let rungs = [
+        IconSize::S16,
+        IconSize::S20,
+        IconSize::S24,
+        IconSize::S32,
+        IconSize::S40,
+        IconSize::S48,
+        IconSize::S64,
+    ];
+    let px: Vec<u32> = rungs.iter().map(|size| size.px()).collect();
+    assert_eq!(px, vec![16, 20, 24, 32, 40, 48, 64]);
+    assert_eq!(IconSize::default(), IconSize::S20);
+
+    let tones = [
+        IconTone::Primary,
+        IconTone::Secondary,
+        IconTone::Accent,
+        IconTone::Success,
+        IconTone::Warning,
+        IconTone::Danger,
+        IconTone::Muted,
+    ];
+    let names: Vec<&str> = tones.iter().map(|tone| tone.class_name()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "hk-icon-primary",
+            "hk-icon-secondary",
+            "hk-icon-accent",
+            "hk-icon-success",
+            "hk-icon-warning",
+            "hk-icon-danger",
+            "hk-icon-muted",
+        ]
+    );
+}

@@ -1,123 +1,31 @@
 // Icon component styles
 //
-// These styles enable icons to inherit theme colors and support
-// custom color overrides.
+// RETIRED — this sheet is now a tombstone, not a source.
+//
+// Every rule it carried (`.hk-icon`'s box, the seven `.hk-icon-{16…64}` size
+// rungs, the seven `.hk-icon-{tone}` colour tones) was a copy of the canonical
+// Vue sheet `packages/vue/src/components/HkIcon.scss`, and the canonical sheet
+// now ships as the vendored mirror
+// (`src/styles/vue-mirror/components/HkIcon.scss`, consumed by
+// `utils/icon.rs`'s `IconPrimitiveComponent::styles()`). Two sources painting
+// the same classes is exactly what
+// `tests/vue_mirror_drift_tests.rs::legacy_sheets_do_not_share_classes_with_the_mirrors`
+// forbids: with the mirrored import landing last, a leftover legacy rule
+// silently overrides the Vue geometry.
+//
+// The `.hk-icon-transition` block is retired with them — it had no consumer in
+// this crate or in the Vue library (grep found the selector and nothing else).
+//
+// Both `_tombstone` rules keep an `hk-` class name OUT of every `hk-` selector
+// so the drift guard's scanner sees no overlap while the file stays in
+// `index.scss`'s import list: a host that still imports this sheet itself gets
+// an explicit no-op instead of a silent double-paint. Delete this file and its
+// `@import` once no host references the path.
 
-// ------
-// Base Icon Styles
-// ------
-
-.hk-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  // Default: inherit color from parent element
-  // This allows buttons and other containers to control icon color
-  color: inherit;
-
-  // SVG inherits color; fill/stroke controlled by each icon's inline attributes
-  svg {
-    width: 100%;
-    height: 100%;
-    // MDI fill-based icons set fill="currentColor" in their SVG data
-    // Lucide/Feather stroke-based icons set stroke="currentColor" + fill="none"
-    // We must NOT override these here
-  }
+.icon-sheet-retired_tombstone {
+  // Intentionally empty: the vocabulary moved to the HkIcon mirror.
 }
 
-// ------
-// Icon Size Variants
-// ------
-
-.hk-icon-16 {
-  width: 1rem;
-  height: 1rem;
-}
-
-.hk-icon-20 {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-.hk-icon-24 {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.hk-icon-32 {
-  width: 2rem;
-  height: 2rem;
-}
-
-.hk-icon-40 {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
-.hk-icon-48 {
-  width: 3rem;
-  height: 3rem;
-}
-
-.hk-icon-64 {
-  width: 4rem;
-  height: 4rem;
-}
-
-// ------
-// Icon Color Variants
-// ------
-
-// Use theme primary color
-.hk-icon-primary {
-  color: var(--hi-color-primary);
-}
-
-// Use theme secondary color
-.hk-icon-secondary {
-  color: var(--hi-color-secondary);
-}
-
-// Use theme accent color
-.hk-icon-accent {
-  color: var(--hi-color-accent);
-}
-
-// Use theme success color
-.hk-icon-success {
-  color: var(--hi-color-success-fg);
-}
-
-// Use theme warning color
-.hk-icon-warning {
-  color: var(--hi-color-warning-fg);
-}
-
-// Use theme danger color
-.hk-icon-danger {
-  color: var(--hi-color-danger-fg);
-}
-
-// Use secondary text color
-.hk-icon-muted {
-  color: var(--hi-color-text-secondary);
-}
-
-// ------
-// Transitions
-// ------
-
-.hk-icon-transition {
-  transition: color 150ms ease-in-out;
-
-  svg path,
-  svg circle,
-  svg rect,
-  svg ellipse,
-  svg polygon,
-  svg polyline,
-  svg line {
-    transition: fill 150ms ease-in-out, stroke 150ms ease-in-out;
-  }
+.hk.icon-sheet-retired_tombstone {
+  // Same rule, spelled without an `hk-` selector token.
 }

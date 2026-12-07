@@ -99,6 +99,9 @@ CHROME_SHEETS: list[str] = [
 # W2a — basic-form family (button / form controls / identity atoms) plus the
 # partial sheets they @use (HkIconButtonVars, HkPlaceholderMarquee).
 BASIC_SHEETS: list[str] = [
+    # The glyph primitive's own sheet — `.hk-icon` + the seven size rungs and
+    # seven colour tones (`Icon` in `utils/icon.rs` renders the class names).
+    "HkIcon.scss",
     "HkIconButton.scss",
     "HkIconButtonVars.scss",
     "HkIconButtonGroup.scss",

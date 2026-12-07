@@ -154,8 +154,14 @@ pub fn page_action_slot_rank(slot: &str) -> Option<usize> {
 /// array position. The distinction matters wherever registrations from
 /// different scopes compose: the Vue counter lives on the bar
 /// ("one counter for every scope sharing this bar"), and this type inherits
-/// that contract — a host numbing registrations per piece must keep the number
-/// globally monotonic, or the stuffing rule's comparison loses its footing.
+/// that contract — a host numbering registrations per piece must keep the
+/// number globally monotonic, or the stuffing rule's comparison loses its
+/// footing.
+///
+/// `seq`'s two jobs differ by arm: a CANONICAL slot is keyed by `(rank, seq)`,
+/// so `seq` acts only as an INTRA-rank tiebreak; a CUSTOM slot has no rank and
+/// is ordered by `seq` ALONE (descending — see
+/// [`page_action_render_order`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PageActionRegistration {
     /// The button's purpose: a canonical [`PageActionSlot`] spelling, the
@@ -340,9 +346,12 @@ mod tests {
 
     #[test]
     fn ranks_window_right_of_search_left_of_customs() {
-        // MUT:window-rank-dropped
+        // MUT:window-rank-dropped MUT:refresh-rank-restored
         // The Vue pin's second case, which pins the whole ladder including the
-        // retired refresh slot riding with the customs.
+        // retired refresh slot riding with the customs. Both markers match the
+        // Vue case's own pair (useActionBar.test.ts:589): dropping the window
+        // rank moves the ladder, restoring a rank for the retired refresh slot
+        // pulls the leftover out of the customs zone — this case sees either.
         let regs = [
             reg("window", 0),
             reg("refresh", 1),

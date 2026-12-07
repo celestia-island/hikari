@@ -5,28 +5,31 @@ import { compile } from "sass";
 import { describe, expect, it } from "vitest";
 
 /**
- * Compiled-stylesheet guard for the alert body's multiline contract.
+ * Compiled-stylesheet guard for the empty-state description's multiline
+ * contract.
  *
  * Vitest stubs CSS, so nothing in the runtime suite can see a lost
  * `white-space` declaration: the family copy standard authors a dash
- * clause join as a `\n` line break (catalogCopyStandard, 2026-09-30), and
- * without `pre-line` on `.hk-alert-text` that join collapses into a space
- * — "sentence\nclause" renders as a run-on. HkMessageBox carries the same
- * rule for the same reason; this pins the alert face.
+ * clause join as a `\n` line break (chest catalogCopyStandard,
+ * 2026-09-30), and without `pre-line` on `.hk-empty-desc` that join
+ * collapses into a space — "sentence\nclause" renders as a run-on. The
+ * alert body carries the same rule for the same reason (HkAlert
+ * `.hk-alert-text`); this pins the empty-state face.
  *
- * MUT: dropping `white-space: pre-line` from `.hk-alert-text` reddens the
- * first case (2026-12-07: measured red, restored green).
- * MUT: moving the declaration onto `.hk-alert-title` reddens both cases —
- * the body would lose it and the title (chrome, not copy) would gain it.
+ * MUT: dropping `white-space: pre-line` from `.hk-empty-desc` reddens the
+ * description case (2026-12-07: measured red, restored green).
+ * MUT: moving the declaration onto `.hk-empty-title` reddens both cases —
+ * the description would lose it and the title (chrome, not copy) would
+ * gain it.
  */
 
 const componentDir = resolve(dirname(fileURLToPath(import.meta.url)));
-const css = compile(resolve(componentDir, "HkAlert.scss")).css;
+const css = compile(resolve(componentDir, "HkEmptyState.scss")).css;
 const flat = css.replace(/\n/g, " ");
 
 /** Body of the first rule whose selector equals `selector` exactly, with
  *  comments removed: a commented-out declaration is NOT a declaration, and
- *  the raw-text form of this guard let `/* white-space: pre-line; *​/`
+ *  the raw-text form of this guard let `/* white-space: pre-line; *\/`
  *  through (2026-12-07 review MUT C1 — measured green, now red). */
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -45,10 +48,12 @@ function lastWhitespace(body: string): string | null {
   return hits.length ? hits[hits.length - 1][1].trim() : null;
 }
 
-describe("HkAlert stylesheet contract (compiled)", () => {
+describe("HkEmptyState stylesheet contract (compiled)", () => {
   it("the matcher reads the LAST white-space declaration, not the first", () => {
-    // Control on the matcher itself (2026-12-07 review M6 twin: same
-    // duplicated matcher, same first-match hole, same pin).
+    // Control on the matcher itself (2026-12-07 review M6: flipping
+    // `hits[...]` to the first match passed every rule-level case, so a
+    // matcher regression would silently re-open the override hole the
+    // guard exists to close).
     expect(lastWhitespace("color: red; white-space: pre-line; white-space: normal;")).toBe(
       "normal",
     );
@@ -56,11 +61,11 @@ describe("HkAlert stylesheet contract (compiled)", () => {
     expect(lastWhitespace("")).toBeNull();
   });
 
-  it("the alert body preserves authored newlines", () => {
-    expect(lastWhitespace(ruleBody(".hk-alert-text"))).toBe("pre-line");
+  it("the empty-state description preserves authored newlines", () => {
+    expect(lastWhitespace(ruleBody(".hk-empty-desc"))).toBe("pre-line");
   });
 
   it("the title stays chrome (no pre-line on the heading)", () => {
-    expect(lastWhitespace(ruleBody(".hk-alert-title"))).toBeNull();
+    expect(lastWhitespace(ruleBody(".hk-empty-title"))).toBeNull();
   });
 });

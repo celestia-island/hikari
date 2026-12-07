@@ -334,7 +334,7 @@ fn no_define_props_field_uses_the_silent_equals_form_of_default() {
 /// MUT: its positive expectations.
 #[test]
 fn the_scanner_separates_the_two_attributes_and_skips_prose() {
-    // Positive: the eqauls form, in the bare struct-field position, across
+    // Positive: the equals form, in the bare struct-field position, across
     // the head's whole span.
     assert_eq!(equals_default_at("    #[default = \"#\"]"), Some(14));
     assert_eq!(equals_default_at("#[default=1]"), Some(9));

@@ -7,6 +7,7 @@ component:
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor
+  rust: SolarLocationEditor
 ---
 
 # SolarLocationEditor
@@ -15,7 +16,7 @@ component:
 
 The modal drafts a strategy — a segmented Clock / Globe / MapPin strip — states that strategy's principle in one line below the strip, and, for the two non-manual rungs, follows it with a detected-value readout. OK applies the draft, refreshes the theme clock, closes and fires `applied`.
 
-This page is **Vue only**: `packages/components/src` declares no `#[component] pub fn SolarLocationEditor`, so there is no Rust snapshot for this surface. The Rust crate folds the same modal into its [SolarLocationSetting](./solar-location-setting.md) mirror as state on that card, and takes the readout as a finished prop rather than deriving it. Every example below is therefore a TSX fence.
+Both halves ship: the Rust crate's `SolarLocationEditor` is a standalone entry beside the [SolarLocationSetting](./solar-location-setting.md) mirror, and the two wrap **one** editor body — the card folds it into its own modal, the entry mounts the same `sm` modal itself. The Rust half is CONTROLLED, like every mirror here: the draft (strategy, zone, hemisphere), the detected readout and the resolved coordinates arrive as props, and the two Vue emit moments leave as `on_close` (`update:modelValue(false)`) and `on_apply` (`applied`, carrying the drafted strategy). The readout is host-fed rather than derived — the IP probe and the zone→band mapping are engine concerns this crate does not carry.
 
 ### When to use it
 
@@ -29,9 +30,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 The visible export name is `HkSolarLocationEditor`, and the barrel also spells it `HSolarLocationEditor`. `modelValue` drives the open state; `update:modelValue` reports a close from any path, and `applied` carries the strategy that was committed.
@@ -64,6 +65,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## The Rust entry
+
+The Rust mirror mounts the same surface from props: `open` is Vue's `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` are the seed refs, and `detected` / `resolved_geo` carry the readouts. Cancel and the modal's ✕ fire `on_close`; Apply fires `on_close` first and then `on_apply` with the drafted strategy — Vue's own order (`update:modelValue(false)` then `applied`).
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## The manual pane: globe and hemisphere
@@ -99,6 +122,25 @@ export default () => (
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `applied` | `SolarLocationStrategy` |
+
+### Rust
+
+**Props** — `SolarLocationEditor`
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `bool` | `false` | Editor visibility (Vue: `modelValue`; the setting passes `true` because its own modal already gates it). |
+| `draft_strategy` | `SolarLocationStrategy` | `SolarLocationStrategy::Timezone` | The drafted strategy (Vue: `draftStrategy`). |
+| `draft_time_zone` | `String` | `""` | The drafted IANA zone id (Vue: `draftTimeZone`). |
+| `draft_hemisphere` | `SolarHemisphere` | `SolarHemisphere::North` | The drafted hemisphere (Vue: `draftHemisphere`) — NEVER re-derived from the zone; picking it is the point of the manual knob. |
+| `detected` | `Option<SolarDetectedReadout>` | `None` | The detected-value readout (Vue derives it; see `SolarLocationSettingProps::detected`). |
+| `resolved_geo` | `Option<SolarGeo>` | `None` | The manual pane's resolved readout. |
+| `on_retry_probe` | `Option<EventHandler<()>>` | `None` | The readout's retry affordance was pressed. |
+| `on_strategy_change` | `Option<EventHandler<SolarLocationStrategy>>` | `None` | A strategy option was picked in the editor. |
+| `on_time_zone_change` | `Option<EventHandler<String>>` | `None` | A globe band was picked (the zone only, never the hemisphere). |
+| `on_hemisphere_change` | `Option<EventHandler<SolarHemisphere>>` | `None` | A hemisphere option was picked. |
+| `on_apply` | `Option<EventHandler<SolarLocationStrategy>>` | `None` | OK was pressed; carries the drafted strategy (Vue's `applied`). |
+| `on_close` | `Option<EventHandler<()>>` | `None` | The modal asked to close (Vue emits `update:modelValue(false)` on ✕ / Cancel / after an apply; the standalone entry calls this). |
 
 <!-- api:end -->
 

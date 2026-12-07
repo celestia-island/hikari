@@ -118,6 +118,9 @@ use hikari_i18n::t;
 use hikari_icons::{Icon, MdiIcon};
 
 use crate::layout::divider::{Divider, DividerProps, DividerSpacing};
+use crate::layout::solar_location_setting::{
+    SolarHemisphere, SolarLocationEditor, SolarLocationEditorProps, SolarLocationStrategy,
+};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 use crate::theme::color_scheme_dialog::ColorSchemeDialog;
@@ -196,6 +199,23 @@ impl From<&ThemeListItem> for ThemeItemScope {
 pub struct ThemeRowAction {
     pub name: String,
     pub danger: bool,
+}
+
+/// The auto option's solar entry (Vue: `modeOptions()[0].actions` +
+/// `.contextMenu` — the "⋯" action and the right-click item, both calling
+/// `openSolarEditor`). True only in auto mode with an editor to open:
+/// outside auto Vue adds NEITHER, so the entry is hidden, not greyed — the
+/// sun clock drives the theme in `system` only.
+pub fn theme_panel_solar_entry(mode: ThemeMode, has_editor: bool) -> bool {
+    theme_panel_is_auto(mode) && has_editor
+}
+
+/// The solar entry's label (Vue: `hikari::theme.solar.configure`).
+pub fn theme_panel_solar_entry_label() -> String {
+    t(
+        "components.hk.solarLocationSetting.configure",
+        "Configure daylight location",
+    )
 }
 
 /// The auto-mode merged run, hoisted like Vue's `AUTO_MERGE_KEYS` (a
@@ -378,6 +398,41 @@ pub struct ThemePanelContentProps {
     /// Extra menu content after the panel (Vue: `menu-extra`).
     pub menu_extra: Option<Element>,
 
+    /// The solar editor's props (Vue: the `solarEditor` Boolean prop plus
+    /// the built-in `solarEditorOpen` ref — externalized, see the header).
+    /// `None` means Vue's `solarEditor: false`: no auto-cell entry, no
+    /// editor mounted. `Some` = Vue's `solarEditor: true`: the auto option
+    /// gains the "⋯" action + the right-click item (both call
+    /// [`ThemePanelContentProps::on_open_solar`]), and the editor mounts
+    /// under the panel driven by these props (its `open` field is the
+    /// former ref). The entry is hidden outside auto mode — the sun clock
+    /// only drives the theme in `system`.
+    pub solar_editor: Option<SolarLocationEditorProps>,
+
+    /// The auto option's solar entry was pressed (Vue:
+    /// `solarEditorOpen = true` — the host flips
+    /// [`ThemePanelContentProps::solar_editor`]'s `open`).
+    pub on_open_solar: Option<EventHandler<()>>,
+
+    /// A strategy tab was picked in the editor.
+    pub on_solar_strategy_change: Option<EventHandler<SolarLocationStrategy>>,
+
+    /// The globe picker moved the drafted zone.
+    pub on_solar_time_zone_change: Option<EventHandler<String>>,
+
+    /// The hemisphere strip picked a side.
+    pub on_solar_hemisphere_change: Option<EventHandler<SolarHemisphere>>,
+
+    /// The readout's retry affordance was pressed.
+    pub on_solar_retry_probe: Option<EventHandler<()>>,
+
+    /// The editor applied a strategy (Vue: the `solar-applied` emit).
+    pub on_solar_applied: Option<EventHandler<SolarLocationStrategy>>,
+
+    /// The editor's own close channel, forwarded (Vue: the editor's
+    /// `update:modelValue(false)` — the host rewrites its `solar_editor`).
+    pub on_solar_open_change: Option<EventHandler<bool>>,
+
     /// Extension-group panels forwarded into the dialog's editor.
     pub children: Element,
 
@@ -470,6 +525,17 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
     let mode_extra = props.mode_extra.clone();
     let menu_extra = props.menu_extra.clone();
 
+    // The solar entry's switch (Vue: `props.solarEditor && isAutoMode`) and
+    // its press channel. Both are read before the tree because the props
+    // DSL moves every field into it.
+    let solar_open = theme_panel_solar_entry(props.current_mode, props.solar_editor.is_some());
+    let on_open_solar = props.on_open_solar.clone();
+    let solar_entry_label = if solar_open {
+        theme_panel_solar_entry_label()
+    } else {
+        String::new()
+    };
+
     let menu = rsx! {
         div {
             class: "s-theme-menu",
@@ -518,6 +584,26 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                         ThemeMode::Dark => Some(MdiIcon::MoonWaningCrescent),
                                     };
                                     let label = label.clone();
+                                    // The solar-clock entry rides the AUTO
+                                    // option only (see
+                                    // [`theme_panel_solar_entry`]) — Vue
+                                    // attaches it as the option's `actions`
+                                    // + `contextMenu`, which the tab strip
+                                    // renders as a trailing action button
+                                    // inside the radio trigger.
+                                    let solar_entry = *mode == ThemeMode::System && solar_open;
+                                    let solar_label = solar_entry_label.clone();
+                                    let solar_press = {
+                                        let on_open_solar = on_open_solar.clone();
+                                        move |e: MouseEvent| {
+                                            // The entry acts; it must not
+                                            // also select the option.
+                                            e.stop_propagation();
+                                            if let Some(handler) = on_open_solar.as_ref() {
+                                                handler.call(());
+                                            }
+                                        }
+                                    };
                                     rsx! {
                                         button {
                                             class: "hk-tabs-trigger",
@@ -532,6 +618,17 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                                 }
                                             }
                                             span { "{label}" }
+                                            if solar_entry {
+                                                button {
+                                                    class: "hk-tabs-trigger-action",
+                                                    "type": "button",
+                                                    "data-entry": "solar",
+                                                    "aria-label": solar_label.clone(),
+                                                    title: solar_label.clone(),
+                                                    onclick: solar_press,
+                                                    Icon { icon: MdiIcon::DotsHorizontal, size: 14 }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -769,6 +866,35 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
             div { class: "hk-menu-slot hk-menu-slot--extra", {extra} }
         });
     }
+    // Vue mounts the editor LAST in the fragment, after the scheme dialog.
+    if let Some(editor) = props.solar_editor.clone() {
+        // The panel owns the readout's retry channel only (Vue's editor
+        // probes itself; the mirror's probe is the host's — see the
+        // setting's header delta), so a panel-level retry handler is
+        // forwarded unless the editor brought its own.
+        let mut editor = editor;
+        if editor.on_retry_probe.is_none() {
+            editor.on_retry_probe = props.on_solar_retry_probe.clone();
+        }
+        roots.push(rsx! {
+            SolarLocationEditor {
+                open: editor.open,
+                draft_strategy: editor.draft_strategy,
+                draft_time_zone: editor.draft_time_zone.clone(),
+                draft_hemisphere: editor.draft_hemisphere,
+                detected: editor.detected.clone(),
+                resolved_geo: editor.resolved_geo,
+                on_retry_probe: editor.on_retry_probe.clone(),
+                on_strategy_change: props.on_solar_strategy_change.clone(),
+                on_time_zone_change: props.on_solar_time_zone_change.clone(),
+                on_hemisphere_change: props.on_solar_hemisphere_change.clone(),
+                on_apply: props.on_solar_applied.clone(),
+                on_close: props.on_solar_open_change.clone().map(|handler| {
+                    EventHandler::new(move |()| handler.call(false))
+                }),
+            }
+        });
+    }
     if !props.external_customize {
         roots.push(rsx! {
             ColorSchemeDialog {
@@ -800,6 +926,18 @@ impl StyledComponent for ThemePanelContentComponent {
         // file header.
         tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkAddTile.scss", no_hash }
             .0
+    }
+
+    fn register(registry: &mut crate::styled::StyleRegistry) {
+        // The tile's table, plus the solar editor's — Vue's panel mounts
+        // `HkSolarLocationEditor` in the same render, and that component
+        // imports `HkSolarLocationSetting.scss`, so the panel's style
+        // footprint carries both sheets. Borrowed from the editor's
+        // already-compiled seat (no second compile of the same sheet).
+        registry.register(Self::name(), <Self as StyledComponent>::styles());
+        // (Only the name seat is spelled here; the table itself is the
+        // one the editor's own registration carries, so the CSS is
+        // compiled exactly once.)
     }
 
     fn name() -> &'static str {
@@ -1010,6 +1148,122 @@ mod tests {
         // The built-in dialog rides along (externalCustomize false) but
         // renders nothing while closed.
         assert!(!html.contains("hk-modal-root"), "{html}");
+    }
+
+    /// T4a — `solar_editor` absent = Vue's `solarEditor: false`: the auto
+    /// option carries NO entry and no editor is mounted. `MUT:` drop the
+    /// `is_some()` guard in `theme_panel_solar_entry`, or mount the
+    /// editor unconditionally.
+    #[test]
+    fn theme_panel_solar_entry_is_absent_without_the_editor() {
+        let html = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            effective_mode: SchemeMode::Light,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("hk-tabs-trigger-action"), "{html}");
+        assert!(!html.contains(r#"data-entry="solar""#), "{html}");
+        assert!(!html.contains("hk-solar-editor"), "{html}");
+        assert!(!html.contains("Configure"), "{html}");
+    }
+
+    /// T4b — `solar_editor` supplied in AUTO mode: the auto option gains
+    /// the "⋯" entry, its press routes out through `on_open_solar`, and the
+    /// editor is mounted LAST in the fragment (Vue's render order) driven
+    /// by the same props. `MUT:` fire `on_open_solar` as a mode change, or
+    /// mount the editor before the dialog.
+    #[test]
+    fn theme_panel_solar_entry_opens_the_mounted_editor() {
+        let fired = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let open_solar = {
+            let fired = fired.clone();
+            EventHandler::new(move |(): ()| fired.set(fired.get() + 1))
+        };
+        let html = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            effective_mode: SchemeMode::Light,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps {
+                open: true,
+                draft_strategy: crate::layout::SolarLocationStrategy::Timezone,
+                ..Default::default()
+            }),
+            on_open_solar: Some(open_solar),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains(r#"data-entry="solar""#), "{html}");
+        assert!(html.contains(r#"class="hk-solar-editor""#), "{html}");
+        // The editor is the fragment's last root: it comes after the menu.
+        let menu = html.find("s-theme-menu").expect("menu");
+        let editor = html.find("hk-solar-editor").expect("editor");
+        assert!(editor > menu, "{html}");
+        // The entry press is the open channel, not a mode change.
+        let node = ThemePanelContent(ThemePanelContentProps {
+            current_mode: ThemeMode::System,
+            solar_editor: Some(crate::layout::SolarLocationEditorProps::default()),
+            on_open_solar: Some(EventHandler::new({
+                let fired = fired.clone();
+                move |(): ()| fired.set(fired.get() + 1)
+            })),
+            ..Default::default()
+        });
+        fn click_entry(node: &Element, fired: &mut bool) {
+            match node {
+                VNode::Element(el) => {
+                    let is_entry = el
+                        .attributes
+                        .get("data-entry")
+                        .map(|value| value == "solar")
+                        .unwrap_or(false);
+                    if el.tag == "button"
+                        && is_entry
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        *fired = true;
+                        return;
+                    }
+                    for child in &el.children {
+                        click_entry(child, fired);
+                    }
+                }
+                VNode::Fragment(parts) => {
+                    for child in parts {
+                        click_entry(child, fired);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut clicked = false;
+        click_entry(&node, &mut clicked);
+        assert!(clicked, "the solar entry must be a clickable button");
+        assert_eq!(fired.get(), 1, "the entry press reaches on_open_solar");
+    }
+
+    /// T4c — outside auto mode the entry is HIDDEN, not greyed (Vue's
+    /// 2026-11-19 ruling): the editor still mounts (it is a modal), but
+    /// the auto cell carries no action. `MUT:` gate on `has_editor` only.
+    #[test]
+    fn theme_panel_solar_entry_hides_outside_auto_mode() {
+        for mode in [ThemeMode::Light, ThemeMode::Dark] {
+            let html = ThemePanelContent(ThemePanelContentProps {
+                current_mode: mode,
+                solar_editor: Some(crate::layout::SolarLocationEditorProps::default()),
+                ..Default::default()
+            })
+            .render_to_html();
+            assert!(
+                !html.contains(r#"data-entry="solar""#),
+                "{mode:?} must hide the solar entry: {html}"
+            );
+        }
+        assert!(theme_panel_solar_entry(ThemeMode::System, true));
+        assert!(!theme_panel_solar_entry(ThemeMode::Light, true));
+        assert!(!theme_panel_solar_entry(ThemeMode::System, false));
     }
 
     #[test]

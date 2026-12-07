@@ -327,13 +327,14 @@ impl StyleRegistry {
             HeaderPickerComponent, LocalePickerComponent, LocalePickerPopupComponent,
             NavItemComponent, NavSidebarComponent, PageHeaderComponent, PaneHolderComponent,
             SectionCardComponent, ShareBarComponent, SidebarRailSwapComponent,
-            SidebarRailToggleComponent, SolarLocationSettingComponent, StatusBarComponent,
-            StatusPillComponent, StatusRowComponent, StepFlowComponent, TitleBarComponent,
-            WindowControlsComponent,
+            SidebarRailToggleComponent, SolarLocationEditorComponent,
+            SolarLocationSettingComponent, StatusBarComponent, StatusPillComponent,
+            StatusRowComponent, StepFlowComponent, TitleBarComponent, WindowControlsComponent,
         };
         AdminShellComponent::register(self);
         SectionCardComponent::register(self);
         SolarLocationSettingComponent::register(self);
+        SolarLocationEditorComponent::register(self);
         AdminHeaderComponent::register(self);
         AdminTablePageComponent::register(self);
         FaceShellComponent::register(self);

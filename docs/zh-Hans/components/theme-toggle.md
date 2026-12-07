@@ -191,6 +191,7 @@ export default () => (
 | `item_trailing` | `Option<Callback<ThemeItemScope, Element>>` | `None` | — |
 | `menu_extra` | `Option<Element>` | `None` | — |
 | `children` | `Element` | `(empty)` | — |
+| `solar_editor` | `Option<crate::layout::solar_location_setting::SolarLocationEditorProps>` | `None` | The solar editor, forwarded verbatim to the panel. |
 | `on_open_change` | `Option<EventHandler<bool>>` | `None` | The menu asks to open/close (the trigger press, the popover's own backdrop/Esc close, and the panel's request-close all funnel here). |
 | `on_scheme_update` | `Option<EventHandler<crate::theme::color_scheme_editor::CustomTheme>>` | `None` | A theme was applied (Vue: `update:scheme` — re-emitted from the panel's dialog confirm). |
 | `on_open_customize` | `Option<EventHandler<()>>` | `None` | Customize pressed while `external_customize` (Vue: `open-customize`). |
@@ -202,6 +203,13 @@ export default () => (
 | `on_scheme_mode_change` | `Option<EventHandler<crate::theme::color_scheme_editor::SchemeMode>>` | `None` | — |
 | `on_scheme_name_change` | `Option<EventHandler<String>>` | `None` | — |
 | `on_scheme_picker_open_change` | `Option<EventHandler<Option<crate::theme::color_scheme_editor::SchemeEditKey>>>` | `None` | — |
+| `on_open_solar` | `Option<EventHandler<()>>` | `None` | The auto option's solar entry was pressed (host flips `open`). |
+| `on_solar_strategy_change` | `Option<EventHandler<crate::layout::solar_location_setting::SolarLocationStrategy>>` | `None` | — |
+| `on_solar_time_zone_change` | `Option<EventHandler<String>>` | `None` | — |
+| `on_solar_hemisphere_change` | `Option<EventHandler<crate::layout::solar_location_setting::SolarHemisphere>>` | `None` | — |
+| `on_solar_retry_probe` | `Option<EventHandler<()>>` | `None` | — |
+| `on_solar_applied` | `Option<EventHandler<crate::layout::solar_location_setting::SolarLocationStrategy>>` | `None` | — |
+| `on_solar_open_change` | `Option<EventHandler<bool>>` | `None` | — |
 
 <!-- api:end -->
 

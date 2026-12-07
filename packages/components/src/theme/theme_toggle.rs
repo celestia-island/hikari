@@ -146,6 +146,14 @@ pub struct ThemeToggleProps {
     pub menu_extra: Option<Element>,
     pub children: Element,
 
+    /// The solar editor, forwarded verbatim to the panel. `None` is the
+    /// Vue default (`solarEditor: false`): no auto-cell entry, no editor.
+    /// Vue's `HkThemeToggle` carries no `solarEditor` prop of its own —
+    /// the switch lives on the panel — so this pass-through lets a host
+    /// that only mounts the toggle still reach the editor; see
+    /// [`ThemePanelContentProps::solar_editor`] for the full contract.
+    pub solar_editor: Option<crate::layout::solar_location_setting::SolarLocationEditorProps>,
+
     // ── Channels ─────────────────────────────────────────────────────────
     /// The menu asks to open/close (the trigger press, the popover's own
     /// backdrop/Esc close, and the panel's request-close all funnel here).
@@ -178,6 +186,18 @@ pub struct ThemeToggleProps {
     pub on_scheme_name_change: Option<EventHandler<String>>,
     pub on_scheme_picker_open_change:
         Option<EventHandler<Option<crate::theme::color_scheme_editor::SchemeEditKey>>>,
+
+    /// The auto option's solar entry was pressed (host flips `open`).
+    pub on_open_solar: Option<EventHandler<()>>,
+    pub on_solar_strategy_change:
+        Option<EventHandler<crate::layout::solar_location_setting::SolarLocationStrategy>>,
+    pub on_solar_time_zone_change: Option<EventHandler<String>>,
+    pub on_solar_hemisphere_change:
+        Option<EventHandler<crate::layout::solar_location_setting::SolarHemisphere>>,
+    pub on_solar_retry_probe: Option<EventHandler<()>>,
+    pub on_solar_applied:
+        Option<EventHandler<crate::layout::solar_location_setting::SolarLocationStrategy>>,
+    pub on_solar_open_change: Option<EventHandler<bool>>,
 }
 
 #[component]
@@ -246,6 +266,7 @@ pub fn ThemeToggle(props: ThemeToggleProps) -> Element {
                     item_trailing: props.item_trailing.clone(),
                     menu_extra: props.menu_extra.clone(),
                     children: props.children.clone(),
+                    solar_editor: props.solar_editor.clone(),
                     on_mode_change: props.on_mode_change.clone(),
                     on_select_theme: props.on_select_theme.clone(),
                     on_delete_theme: props.on_delete_theme.clone(),
@@ -257,6 +278,13 @@ pub fn ThemeToggle(props: ThemeToggleProps) -> Element {
                     on_scheme_mode_change: props.on_scheme_mode_change.clone(),
                     on_scheme_name_change: props.on_scheme_name_change.clone(),
                     on_scheme_picker_open_change: props.on_scheme_picker_open_change.clone(),
+                    on_open_solar: props.on_open_solar.clone(),
+                    on_solar_strategy_change: props.on_solar_strategy_change.clone(),
+                    on_solar_time_zone_change: props.on_solar_time_zone_change.clone(),
+                    on_solar_hemisphere_change: props.on_solar_hemisphere_change.clone(),
+                    on_solar_retry_probe: props.on_solar_retry_probe.clone(),
+                    on_solar_applied: props.on_solar_applied.clone(),
+                    on_solar_open_change: props.on_solar_open_change.clone(),
                 }
             }
         }

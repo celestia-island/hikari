@@ -128,9 +128,30 @@
 //   * The action cluster's ORDER is the layout family's, not this file's:
 //     `header_action_slots` renders through `layout::action_bar::
 //     page_action_render_order` (canonical slots by rank, customs
-//     right-to-left), and `header_actions` is the RAW escape hatch that
-//     follows it — Vue relays one already-ordered `actions` array instead,
-//     so the wire form is richer and its empty default renders nothing.
+//     right-to-left), and `header_actions` renders AFTER the governed
+//     cluster in the order the host gave it — its rows are not ranked, not
+//     wrapped and not filtered, so a host order that disagrees with the
+//     grammar still reaches the DOM as written. That is the escape hatch's
+//     whole contract: it is the host's order, not this bar's. Vue relays one
+//     already-ordered `actions` array instead, so the wire form is richer and
+//     its empty default renders nothing.
+//   * THE CENTRE ZONE'S SHAPE DIFFERS, and this is the widest slot gap in the
+//     file. Vue declares the `center` slot as a RENDERER, `() => VNode[]`
+//     (`HkFaceShellHeaderSlot.center`, HkFaceShell.tsx:205-214, forwarded
+//     verbatim by `HkAdminShell`), and says why: "Kept a renderer, never
+//     VNodes: the read of the bar's `center.value` then happens in the
+//     CONSUMER's render effect, so a page that registers (or drops) its
+//     centre group repaints the header that renders it." Here it is
+//     `center: Option<Element>` — a SNAPSHOT taken when the host builds its
+//     props, with no re-read hook. That is a tairitsu-level limit, not a
+//     choice: a slot is an `Element`, and there is no `provide`/`inject` for
+//     an additive registration list (`use_signal` allocates per render and
+//     `use_state` shares one slot per component TYPE — ledger L48), so the
+//     Rust form cannot defer the read into this component's render effect.
+//     CONSEQUENCE for hosts: a centre group that changes after the header is
+//     built must re-render the header itself; passing the same `Element`
+//     twice shows the first snapshot. The alternative — re-reading the bar
+//     inside this component — has no channel to read through.
 
 use hikari_i18n::t;
 use hikari_icons::{Icon, MdiIcon};
@@ -585,9 +606,10 @@ pub struct AdminHeaderProps {
 
     /// The action cluster (Vue: `actions`, the action-bar channel's rows).
     ///
-    /// This is the RAW channel: the rows render in the order given, AFTER
-    /// [`Self::header_action_slots`]. A host that wants the grammar's order
-    /// registers through that field instead.
+    /// This is the unranked channel: it renders AFTER the governed cluster
+    /// ([`Self::header_action_slots`]) with the host's order preserved within
+    /// it — rows are not ranked, wrapped or filtered. A host that wants the
+    /// grammar's order registers through that field instead.
     #[default]
     pub header_actions: Vec<Element>,
 
@@ -1769,11 +1791,16 @@ mod tests {
 
     #[test]
     fn admin_header_empty_action_slots_render_exactly_the_base_dom() {
-        // T3 — the back-compat claim: an empty `header_action_slots` (its
-        // default) adds no node, so the output is byte-identical to the base
-        // markup. The base here is a full bar with every seat the cluster
-        // sits between (emergency stop, raw rows, theme toggle).
-        let base = AdminHeader(AdminHeaderProps {
+        // T3 — the BACK-COMPAT claim, asserted against a real baseline rather
+        // than against itself: an empty `header_action_slots` (its default)
+        // must contribute ZERO rows, and the bar must draw exactly the rows
+        // the host supplied through `header_actions`.
+        //
+        // The previous form compared two renders that were both empty and
+        // therefore equal by construction — it stayed green while an empty
+        // cluster emitted a phantom node. The counts below are the actual
+        // claim: the row hook appears once per supplied row and never more.
+        let html = AdminHeader(AdminHeaderProps {
             title: "Providers".to_string(),
             username: "ada".to_string(),
             user_email: "ada@example.test".to_string(),
@@ -1790,35 +1817,42 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
-        // The same props, spelled with the new field present-but-empty —
-        // which is what every existing caller's `..Default::default()`
-        // already produces; naming it explicitly proves the default is what
-        // keeps the DOM still.
-        let with_empty_slots = AdminHeader(AdminHeaderProps {
-            title: "Providers".to_string(),
-            username: "ada".to_string(),
-            user_email: "ada@example.test".to_string(),
-            user_groups: vec![AdminHeaderGroup {
-                id: "admins".to_string(),
-                name: "Administrators".to_string(),
-            }],
-            header_action_slots: Vec::new(),
-            show_emergency_stop: true,
-            emergency_stop_label: "Stop".to_string(),
+
+        // EXACTLY the one supplied row — no phantom from the empty cluster.
+        // MUT:header-slots-empty-cluster-emits-node — drawing anything for an
+        // empty cluster (a placeholder span, a wrapper) goes red here.
+        // The hook is matched in its ATTRIBUTE form: `s-admin-header-actions`
+        // is the WING and contains the row class as a substring.
+        assert_eq!(
+            html.matches("class=\"s-admin-header-action\"").count(),
+            1,
+            "an empty slot cluster must contribute no row: {html}"
+        );
+        assert_eq!(
+            cluster_order(&html),
+            vec!["raw-a"],
+            "only the host's raw row is in the cluster: {html}"
+        );
+        // The cluster really is empty: no governed row marker at all.
+        assert!(
+            !html.contains("data-slot-row"),
+            "no slot row may render from an empty cluster: {html}"
+        );
+
+        // A cluster with rows puts each of them in — one row, one node — so
+        // the next case cannot be explained by the hook being absent.
+        let two = AdminHeader(AdminHeaderProps {
+            header_action_slots: vec![slot_row("create", 0, "c"), slot_row("filter", 1, "f")],
             header_actions: vec![raw_row("raw-a")],
-            theme_toggle: Some(rsx! {
-                button { "type": "button", "data-theme-toggle": "1", "theme" }
-            }),
             ..Default::default()
         })
         .render_to_html();
         assert_eq!(
-            base, with_empty_slots,
-            "an empty slot cluster must be byte-identical to the base markup"
+            two.matches("class=\"s-admin-header-action\"").count(),
+            3,
+            "two governed rows + one raw row: {two}"
         );
-        // …and the base is not degenerate: the seat the cluster would take is
-        // occupied by exactly the raw row.
-        assert_eq!(cluster_order(&base), vec!["raw-a"], "{base}");
+        assert_eq!(cluster_order(&two), vec!["c", "f", "raw-a"], "{two}");
     }
 
     #[test]

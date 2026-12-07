@@ -25,7 +25,7 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link` es una función simple, `Link(LinkProps { … })`; dentro de `rsx!` la forma de elemento es `Link { … }` y toda prop puede omitirse —un `href` omitido renderiza `href=""`—. La anotación de documentación sobre `href` en el código fuente es inerte en este kernel (`#[default]` sin valor es la única forma que lee el DSL de props, y `#[default = "#"]` no lo es), así que lo que recibe un enlace omitido es la cadena vacía de `String::default()`: un enlace a la página actual, no un estado prohibido. Pase el `String` que quiere decir, y pase hijos: esos son el texto, y la hoja no dibuja ningún marcador de posición.
+`Link` es una función simple, `Link(LinkProps { … })`; dentro de `rsx!` la forma de elemento es `Link { … }` y toda prop puede omitirse —un `href` omitido renderiza `href="#"`—, es decir, la página actual. El DSL de props solo lee la forma entre paréntesis `#[default(expr)]`; la escritura con signo igual `#[default = "#"]` se analiza como par nombre/valor y se descarta en silencio, y así este enlace estuvo mostrando `""` mientras su código decía `"#"`; ahora el código declara el valor por defecto en la forma que lee la macro. Pase el `String` que quiere decir, y pase hijos: esos son el texto, y la hoja no dibuja ningún marcador de posición.
 
 ## Href y target
 
@@ -78,7 +78,7 @@ rsx! {
 
 | Propiedad | Tipo | Predeterminado | Descripción |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

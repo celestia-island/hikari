@@ -25,7 +25,7 @@ use hikari_components::*;          // Link, LinkProps
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Link` 是普通函式 `Link(LinkProps { … })`；在 `rsx!` 裡元素形式是 `Link { … }`，每個 prop 都可以省略——省略的 `href` 渲染 `href=""`。原始碼中 `href` 上方的文件註解在這個核心裡是無作用的（`#[default]` 不帶值是 props DSL 唯一會讀的形式，而 `#[default = "#"]` 不是），所以 `String::default()` 的空字串就是省略連結所得到的：一個指向當前頁面的連結，不是禁止狀態。請傳你在意的 `String`，並傳子節點——那些就是文字，而樣式表不畫佔位。
+`Link` 是普通函式 `Link(LinkProps { … })`；在 `rsx!` 裡元素形式是 `Link { … }`，每個 prop 都可以省略——省略的 `href` 渲染 `href="#"`，即指向當前頁面。props DSL 只讀得懂帶括號的 `#[default(expr)]`；等號寫法 `#[default = "#"]` 會被解析成鍵值對並被靜默丟棄——這條連結因此長期對外是 `""`，而原始碼寫著 `"#"`；現在原始碼用巨集讀得懂的形式宣告了這個預設值。請傳你在意的 `String`，並傳子節點——那些就是文字，而樣式表不畫佔位。
 
 ## href 與 target
 
@@ -78,7 +78,7 @@ rsx! {
 
 | 屬性 | 類型 | 預設值 | 說明 |
 | --- | --- | --- | --- |
-| `href` | `String` | `""` | — |
+| `href` | `String` | `"#".to_string()` | — |
 | `target` | `String` | `""` | — |
 | `class` | `String` | `""` | — |
 | `style` | `String` | `""` | — |

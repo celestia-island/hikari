@@ -15,7 +15,7 @@ component:
 
 Le dialogue modal ébauche une stratégie — une bande segmentée Horloge / Globe / Punaise de carte — énonce le principe de cette stratégie en une ligne sous la bande et, pour les deux échelons non manuels, la fait suivre d'une lecture de valeur détectée. OK applique l'ébauche, rafraîchit l'horloge de thème, ferme et émet `applied`.
 
-Cette page est **Vue uniquement** : `packages/components/src` ne déclare aucun `#[component] pub fn SolarLocationEditor`, donc il n'y a pas de capture Rust pour cette surface. La crate Rust replie le même dialogue modal dans son miroir [SolarLocationSetting](./solar-location-setting.md) comme état sur cette carte, et prend la lecture comme un prop déjà fait plutôt que de la dériver. Chaque exemple ci-dessous est donc une barrière TSX.
+Les deux moitiés sont livrées : le `SolarLocationEditor` de la crate Rust est une entrée autonome à côté du miroir [SolarLocationSetting](./solar-location-setting.md), et les deux enveloppent **un** seul corps d'éditeur — la carte le replie dans son propre dialogue modal, l'entrée monte elle-même le même dialogue modal `sm`. La moitié Rust est CONTRÔLÉE, comme tout miroir ici : l'ébauche (stratégie, zone, hémisphère), la lecture détectée et les coordonnées résolues arrivent en props, et les deux moments d'emit de Vue sortent en `on_close` (`update:modelValue(false)`) et `on_apply` (`applied`, portant la stratégie ébauchée). La lecture est nourrie par l'hôte plutôt que dérivée — la sonde d'IP et la correspondance zone→band sont des affaires de moteur que cette crate ne porte pas.
 
 ### Quand l'utiliser
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 Le nom d'export visible est `HkSolarLocationEditor`, et le barillet l'épelle aussi `HSolarLocationEditor`. `modelValue` pilote l'état d'ouverture ; `update:modelValue` rapporte une fermeture par n'importe quel chemin, et `applied` porte la stratégie qui a été validée.
@@ -64,6 +64,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## L'entrée Rust
+
+Le miroir Rust monte la même surface depuis les props : `open` est le `modelValue` de Vue, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` sont les refs d'amorçage, et `detected` / `resolved_geo` portent les lectures. Annuler et la ✕ du dialogue modal déclenchent `on_close` ; Appliquer déclenche d'abord `on_close`, puis `on_apply` avec la stratégie ébauchée — l'ordre propre à Vue (`update:modelValue(false)` puis `applied`).
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## Le volet manuel : globe et hémisphère

@@ -15,7 +15,7 @@ component:
 
 يصوغ الحوار استراتيجية — شريط مقسَّم: Clock / Globe / MapPin — ويعلن مبدأ تلك الاستراتيجية في سطر واحد تحت الشريط، ويتبعه، في الدرجتين غير اليدويتين، بقراءة القيمة المكتشَفة. وزر OK يطبّق المسودة، ويحدّث ساعة السمة، ويُغلق، ويُطلق `applied`.
 
-هذه الصفحة **في Vue وحدها**: فـ `packages/components/src` لا يعلن أي `#[component] pub fn SolarLocationEditor`، فلا لقطة Rust لهذا السطح. ويطوي crate الخاص بـ Rust الحوار نفسه في نظيره [SolarLocationSetting](./solar-location-setting.md) كحالة على تلك البطاقة، ويأخذ القراءة كخاصية جاهزة لا يشتقّها. ومن ثمّ فكل مثال أدناه سياج TSX.
+والنصفان كلاهما يُشحن: فـ `SolarLocationEditor` في crate الخاص بـ Rust مدخل مستقل إلى جانب نظير [SolarLocationSetting](./solar-location-setting.md)، والاثنان يلفّان **متن محرر واحد** — فالبطاقة تطويه في حوارها، والمدخل يُركّب الحوار نفسه بعرض `sm`. والنصف الخاص بـ Rust مقيَّد كما كل نظير هنا: فالمسودة (الاستراتيجية، والمنطقة، ونصف الكرة) وقراءة القيمة المكتشَفة والإحداثيات المحلولة تصل كخصائص، ولحظتا emit في Vue تخرجان كـ `on_close` (`update:modelValue(false)`) و`on_apply` (`applied` حاملةً الاستراتيجية الممسودة). والقراءة يغذّيها المضيف لا يشتقّها المكوّن — فسبر عنوان IP ومطابقة zone→band شأنان من شؤون المحرّك لا يحملهما هذا الـ crate.
 
 ### متى يُستخدم
 
@@ -29,9 +29,9 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 ```
 
 ```rust
-// No Rust counterpart: `packages/components/src` declares no
-// `#[component] pub fn SolarLocationEditor`. See the crate's
-// `theme::SolarLocationSetting` for the folded equivalent.
+use hikari_components::*;                        // SolarLocationEditor
+use hikari_components::prelude::*;               // SolarLocationEditorProps, rsx!, VNode
+use hikari_components::layout::SolarLocationEditor;
 ```
 
 اسم التصدير المرئي هو `HkSolarLocationEditor`، ويكتبه الـ barrel أيضاً `HSolarLocationEditor`. و`modelValue` تدفع حالة الفتح؛ و`update:modelValue` تُبلِّغ بإغلاق من أي مسار، و`applied` تحمل الاستراتيجية التي اعتُمدت.
@@ -64,6 +64,28 @@ import { HkSolarLocationEditor } from "@celestia-island/hikari";
 export default () => (
   <HkSolarLocationEditor modelValue={false} onUpdate:modelValue={() => {}} />
 );
+```
+
+## مدخل Rust
+
+يُركّب نظير Rust السطح نفسه من الخصائص: فـ `open` هو `modelValue` في Vue، و`draft_strategy` / `draft_time_zone` / `draft_hemisphere` هي المراجع المبذورة، و`detected` / `resolved_geo` تحملان القراءات. وزر Cancel وعلامة ✕ في الحوار يُطلقان `on_close`؛ وزر Apply يُطلق `on_close` أولاً ثم `on_apply` بالاستراتيجية الممسودة — وهو ترتيب Vue نفسه (`update:modelValue(false)` ثم `applied`).
+
+```hikari rust
+use hikari_components::*;
+
+SolarLocationEditor {
+    open: open,
+    draft_strategy: draft_strategy,
+    draft_time_zone: draft_zone.clone(),
+    draft_hemisphere: draft_hemisphere,
+    detected: detected.clone(),
+    resolved_geo: resolved_geo,
+    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
+    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
+    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
+    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
+    on_close: Some(EventHandler::new(move |()| on_close())),
+}
 ```
 
 ## اللوحة اليدوية: الكرة الأرضية ونصف الكرة

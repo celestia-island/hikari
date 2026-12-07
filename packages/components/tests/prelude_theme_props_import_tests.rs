@@ -1,6 +1,6 @@
 //! The documented import line must spell every `theme::` props type it names.
 //!
-//! MEASURED EVIDENCE — six `theme::` props types were promised by the docs and
+//! MUT:theme-prelude-export-dropped — MEASURED EVIDENCE — six `theme::` props types were promised by the docs and
 //! absent from the prelude at once: `AboutBodyProps` (about-body.md's import
 //! line), `SettingsBodyProps` / `SettingsGroupProps` / `SettingsSubProps` /
 //! `SettingsHintProps` (settings-dialog.md and its four siblings) and
@@ -11,13 +11,13 @@
 //!
 //! and then builds `Typed { field: value, … }` — the #1819 shape, six times
 //! over. A `theme::` name has no other route into that block: `src/lib.rs`
-//! re-exports twelve names from `theme`, never a glob, so the crate root cannot
+//! re-exports thirteen names from `theme`, never a glob, so the crate root cannot
 //! carry it. `prelude_export_coverage_tests.rs` found the six; this file is the
 //! compile-level arm for them.
 //!
 //! COMPILING IS THE ASSERTION. Each type below is built field by field from the
 //! prelude glob alone; delete its re-export from `prelude.rs` and this file
-//! reds with E0422 at the struct literal (or E0433 at the call path), before any
+//! reds with E0422 at the struct literal (or E0433 at the call path) — and that red is the whole guard for these six, since the root-glob reachability criterion deliberately accepts them — before any
 //! page ships a broken snippet.
 //!
 //! The field TYPES stay module-qualified on purpose, exactly as the pages write

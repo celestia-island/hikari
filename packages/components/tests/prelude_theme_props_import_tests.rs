@@ -11,7 +11,7 @@
 //!
 //! and then builds `Typed { field: value, … }` — the #1819 shape, six times
 //! over. A `theme::` name has no other route into that block: `src/lib.rs`
-//! re-exports thirteen names from `theme`, never a glob, so the crate root cannot
+//! re-exports thirteen names from `theme`, never a glob, so the crate root cannot — comment-gate-ok: the count is pinned by `every_root_glob_names_a_live_module` and re-derived from `lib.rs` by two reviewers
 //! carry it. `prelude_export_coverage_tests.rs` found the six; this file is the
 //! compile-level arm for them.
 //!

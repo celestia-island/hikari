@@ -1,6 +1,6 @@
 //! The documented import line must be enough to spell every props field.
 //!
-//! MEASURED EVIDENCE — `AdminHeaderProps::header_action_slots` shipped with
+//! MUT:prelude-reexport-dropped — MEASURED EVIDENCE — `AdminHeaderProps::header_action_slots` shipped with
 //! its field type (`PageActionRegistration`) reachable only by full path
 //! (`hikari_components::layout::action_bar::PageActionRegistration`), while
 //! every `admin-header.md` (9 locales) tells the host to write:
@@ -24,7 +24,7 @@
 //! The build is deliberately import-narrow: `prelude::*` alone supplies
 //! `rsx!`, `VNode`/`Element`, the props struct and the slot vocabulary. Adding
 //! a `use hikari_components::layout::…` line here would reintroduce the
-//! defect this file exists to catch.
+//! defect this file exists to catch. comment-gate-ok: the compile-level probe IS the mutation — deleting the prelude re-export turns this file red with three E04xx errors (verified twice by reviewers), so the anchor above names the arm and no separate mutant exists.
 
 use hikari_components::prelude::*;
 

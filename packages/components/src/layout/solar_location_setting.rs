@@ -110,11 +110,23 @@
 //   * NO READOUT ENGINE either. Vue's editor derives the detected-value
 //     rows itself (the device zone's band/cities for "timezone"; the
 //     IP-insight probe + its retry affordance for "ip"). The mirror takes
-//     the finished rows as [`SolarLocationSettingProps::detected`] — the
+//     the finished rows as [`SolarLocationEditorProps::detected`] — the
 //     host owns the probe and its state, the same seam as the engine
 //     delta above. `None` hides the block (Vue's manual pane has none);
 //     note the crate renders a Some block for ANY draft, manual
 //     included — Vue-identical hosts pass None there.
+//   * THE EDITOR IS ONE BODY, TWO ENTRIES (2026-11-19 direction, the
+//     extraction Vue itself made: the modal moved out of the card into
+//     `HkSolarLocationEditor`). [`solar_location_editor_body`] builds
+//     `div.hk-solar-editor` and everything under it ONCE; this card wraps
+//     it in its modal, and [`SolarLocationEditor`] — the standalone
+//     entry a host without the card mounts (the theme panel's auto
+//     option) — wraps the same node in the SAME `sm` modal. The card's
+//     `open`/`draft_*`/`detected`/`resolved_geo`/`on_*` props are the body
+//     arguments, so the two entries cannot drift; nothing is copied. The
+//     editor's own props struct ([`SolarLocationEditorProps`]) is one
+//     field WIDER (`open`), because a host that mounts figures out its own
+//     affordance — the card is always open inside its modal.
 //   * `HkTabs.scss` IS vendored now (2026-11-28, the `SegmentedTabs` SSR
 //     wave) and ships through both style lanes, so this editor's strip is
 //     styled by the family sheet. Its DOM hooks remain the same `hk-tabs*`
@@ -851,15 +863,145 @@ pub fn SolarLocationSetting(props: SolarLocationSettingProps) -> Element {
     }
 
     // ── the editor ─────────────────────────────────────────────────────
-    let modal_title = t(
+    let modal_title = solar_modal_title();
+    let editor = solar_location_editor_body(SolarLocationEditorProps {
+        open: true,
+        draft_strategy: props.draft_strategy,
+        draft_time_zone: props.draft_time_zone.clone(),
+        draft_hemisphere: props.draft_hemisphere,
+        detected: props.detected.clone(),
+        resolved_geo: props.resolved_geo,
+        on_retry_probe: props.on_retry_probe.clone(),
+        on_strategy_change: props.on_strategy_change.clone(),
+        on_time_zone_change: props.on_time_zone_change.clone(),
+        on_hemisphere_change: props.on_hemisphere_change.clone(),
+        // The setting's modal wraps this body itself; the body's own
+        // footer / close channels belong to the standalone entry.
+        ..Default::default()
+    });
+
+    let on_close = props.on_close.clone();
+    let on_apply = props.on_apply.clone();
+    let apply_strategy = props.draft_strategy;
+    let modal = Modal(ModalProps {
+        open: props.open,
+        title: Some(modal_title),
+        width: "sm".to_string(),
+        footer_actions: Some(vec![
+            ModalAction {
+                label: t("components.hk.solarLocationSetting.cancel", "Cancel"),
+                variant: ModalActionVariant::Secondary,
+                on_click: on_close.map(|handler| EventHandler::new(move |()| handler.call(()))),
+                ..Default::default()
+            },
+            ModalAction {
+                label: t("components.hk.solarLocationSetting.apply", "Apply"),
+                variant: ModalActionVariant::Primary,
+                on_click: on_apply
+                    .map(|handler| EventHandler::new(move |()| handler.call(apply_strategy))),
+                ..Default::default()
+            },
+        ]),
+        on_close: props
+            .on_close
+            .clone()
+            .map(|handler| EventHandler::new(move |_event: MouseEvent| handler.call(()))),
+        children: editor,
+        ..Default::default()
+    });
+
+    // Tree parity with Vue: the modal lives in the card's default slot
+    // (HkModal teleports its surface out in the browser; the crate
+    // renders the same tree in place).
+    let body = VElement::new("div")
+        .class("hk-card-body")
+        .child(row)
+        .child(modal);
+    VNode::Element(Box::new(card.child(VNode::Element(Box::new(body)))))
+}
+
+/// The editor surface's state — the SAME contract the settings card folds
+/// into its modal, lifted to a standalone entry so a host that never
+/// renders the card (the theme panel's auto option) can mount the editor
+/// itself. Vue spells these as the `HkSolarLocationEditor` draft refs plus
+/// the setting's `open` ref; the body builder below is shared by BOTH
+/// mirrors, so the two entries cannot drift apart.
+///
+/// `open` is carried for the standalone entry only: the body renders
+/// nothing while it is false, and it is the host's cue to re-seed the
+/// draft (`seedDraft()`) on the rising edge.
+#[define_props]
+pub struct SolarLocationEditorProps {
+    /// Editor visibility (Vue: `modelValue`; the setting passes `true`
+    /// because its own modal already gates it).
+    #[default]
+    pub open: bool,
+
+    /// The drafted strategy (Vue: `draftStrategy`).
+    #[default]
+    pub draft_strategy: SolarLocationStrategy,
+
+    /// The drafted IANA zone id (Vue: `draftTimeZone`).
+    pub draft_time_zone: String,
+
+    /// The drafted hemisphere (Vue: `draftHemisphere`) — NEVER re-derived
+    /// from the zone; picking it is the point of the manual knob.
+    #[default]
+    pub draft_hemisphere: SolarHemisphere,
+
+    /// The detected-value readout (Vue derives it; see
+    /// [`SolarLocationSettingProps::detected`]). `None` hides the block.
+    pub detected: Option<SolarDetectedReadout>,
+
+    /// The manual pane's resolved readout. `None` hides the line.
+    pub resolved_geo: Option<SolarGeo>,
+
+    /// The readout's retry affordance was pressed.
+    pub on_retry_probe: Option<EventHandler<()>>,
+
+    /// A strategy option was picked in the editor.
+    pub on_strategy_change: Option<EventHandler<SolarLocationStrategy>>,
+
+    /// A globe band was picked (the zone only, never the hemisphere).
+    pub on_time_zone_change: Option<EventHandler<String>>,
+
+    /// A hemisphere option was picked.
+    pub on_hemisphere_change: Option<EventHandler<SolarHemisphere>>,
+
+    /// OK was pressed; carries the drafted strategy (Vue's `applied`).
+    pub on_apply: Option<EventHandler<SolarLocationStrategy>>,
+
+    /// The modal asked to close (Vue emits `update:modelValue(false)` on
+    /// ✕ / Cancel / after an apply; the standalone entry calls this).
+    pub on_close: Option<EventHandler<()>>,
+}
+
+/// The editor's modal title (Vue: `hikari::theme.solar.title`, also the
+/// strategy strip's accessible name).
+pub fn solar_modal_title() -> String {
+    t(
         "components.hk.solarLocationSetting.title",
         "Sun clock location",
-    );
+    )
+}
+
+/// The editor surface itself: the strategy strip, the principle line, the
+/// detected readout and the manual pane — Vue's `div.hk-solar-editor`,
+/// WITHOUT the modal chrome around it (see the header DOM contract).
+///
+/// One builder, two entries: [`SolarLocationSetting`] wraps it in its own
+/// modal (it is always open there), and
+/// [`crate::layout::SolarLocationEditor`] wraps it in the same modal for
+/// hosts that open the editor from their own affordance. Nothing is
+/// re-implemented per entry — the arguments ARE the draft, so the surface
+/// renders identically wherever it came from.
+pub fn solar_location_editor_body(props: SolarLocationEditorProps) -> Element {
+    let title = solar_modal_title();
     let strategy_on_change = props.on_strategy_change.clone();
     let strategy_strip = solar_segmented_strip(
         &solar_strategy_options(),
         props.draft_strategy.token(),
-        &modal_title,
+        &title,
         &Some(EventHandler::new(move |key: String| {
             if let (Some(handler), Some(strategy)) =
                 (strategy_on_change.as_ref(), solar_strategy_from_token(&key))
@@ -1016,44 +1158,74 @@ pub fn SolarLocationSetting(props: SolarLocationSettingProps) -> Element {
         editor = editor.child(VNode::Element(Box::new(manual)));
     }
 
+    VNode::Element(Box::new(editor))
+}
+
+/// The standalone editor entry — Vue's `HkSolarLocationEditor`: the same
+/// surface [`solar_location_editor_body`] builds, wrapped in the same
+/// `sm` modal (title, Cancel / Apply footer) the settings card carries.
+/// A host that owns its own affordance (the theme panel's auto option,
+/// any settings page) mounts this instead of the card; the card keeps its
+/// own Edit button and folds the identical body into its own modal.
+///
+/// CONTROLLED, like every mirror here: the draft arrives as props and the
+/// intents leave through `on_*` channels. Vue's two emit moments map
+/// one-to-one — Cancel / the modal's ✕ → [`SolarLocationEditorProps::on_close`]
+/// (`update:modelValue(false)`), Apply → [`SolarLocationEditorProps::on_apply`]
+/// (`applied`, carrying the drafted strategy) — and Vue's own
+/// `update:modelValue(false)` on apply is spelled as `on_close` followed
+/// by `on_apply`, in Vue's order.
+#[component]
+pub fn SolarLocationEditor(props: SolarLocationEditorProps) -> Element {
+    // ONE gate, not a copy of one: the modal's own `open` check
+    // (`feedback/modal.rs` — `if !props.open { return empty_vnode() }`)
+    // is the contract Vue's `modelValue` feeds, so `props.open` goes
+    // straight to `ModalProps::open` and there is no second early return
+    // here to drift away from it.
+    let cancel_on_close = props.on_close.clone();
     let on_close = props.on_close.clone();
+    let apply_on_close = props.on_close.clone();
     let on_apply = props.on_apply.clone();
     let apply_strategy = props.draft_strategy;
-    let modal = Modal(ModalProps {
+    Modal(ModalProps {
         open: props.open,
-        title: Some(modal_title),
+        title: Some(solar_modal_title()),
         width: "sm".to_string(),
         footer_actions: Some(vec![
             ModalAction {
                 label: t("components.hk.solarLocationSetting.cancel", "Cancel"),
                 variant: ModalActionVariant::Secondary,
-                on_click: on_close.map(|handler| EventHandler::new(move |()| handler.call(()))),
+                on_click: cancel_on_close
+                    .map(|handler| EventHandler::new(move |()| handler.call(()))),
                 ..Default::default()
             },
             ModalAction {
                 label: t("components.hk.solarLocationSetting.apply", "Apply"),
                 variant: ModalActionVariant::Primary,
-                on_click: on_apply
-                    .map(|handler| EventHandler::new(move |()| handler.call(apply_strategy))),
+                // Vue's apply order on THIS channel: the close is emitted
+                // BEFORE `applied` (`update:modelValue(false)` then
+                // `applied`), so the host that unmounts on close still
+                // hears the strategy.
+                on_click: on_apply.map(|handler| {
+                    let close_after = apply_on_close.clone();
+                    EventHandler::new(move |()| {
+                        if let Some(close) = close_after.as_ref() {
+                            close.call(());
+                        }
+                        handler.call(apply_strategy);
+                    })
+                }),
                 ..Default::default()
             },
         ]),
-        on_close: props
-            .on_close
-            .clone()
-            .map(|handler| EventHandler::new(move |_event: MouseEvent| handler.call(()))),
-        children: VNode::Element(Box::new(editor)),
+        on_close: Some(EventHandler::new(move |_event: MouseEvent| {
+            if let Some(close) = on_close.as_ref() {
+                close.call(());
+            }
+        })),
+        children: solar_location_editor_body(props),
         ..Default::default()
-    });
-
-    // Tree parity with Vue: the modal lives in the card's default slot
-    // (HkModal teleports its surface out in the browser; the crate
-    // renders the same tree in place).
-    let body = VElement::new("div")
-        .class("hk-card-body")
-        .child(row)
-        .child(modal);
-    VNode::Element(Box::new(card.child(VNode::Element(Box::new(body)))))
+    })
 }
 
 impl StyledComponent for SolarLocationSettingComponent {
@@ -1065,6 +1237,22 @@ impl StyledComponent for SolarLocationSettingComponent {
 
     fn name() -> &'static str {
         "solar-location-setting"
+    }
+}
+
+/// The standalone editor's style seat. Vue ships ONE sheet for both
+/// surfaces (`HkSolarLocationEditor.tsx` imports `./HkSolarLocationSetting.scss`
+/// — there is no `HkSolarLocationEditor.scss`), so this seat reuses the
+/// setting's already-compiled table instead of compiling a copy.
+pub struct SolarLocationEditorComponent;
+
+impl StyledComponent for SolarLocationEditorComponent {
+    fn styles() -> &'static str {
+        <SolarLocationSettingComponent as StyledComponent>::styles()
+    }
+
+    fn name() -> &'static str {
+        "solar-location-editor"
     }
 }
 
@@ -1621,6 +1809,267 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"aria-checked="true""#), "{html}");
+    }
+
+    #[test]
+    fn solar_editor_entry_defaults_match_the_vue_props() {
+        let props = SolarLocationEditorProps::default();
+        // Vue: `modelValue: { type: Boolean, default: false }`.
+        assert!(!props.open);
+        assert_eq!(props.draft_strategy, SolarLocationStrategy::Timezone);
+        assert_eq!(props.draft_time_zone, "");
+        assert_eq!(props.draft_hemisphere, SolarHemisphere::North);
+        assert!(props.detected.is_none());
+        assert!(props.resolved_geo.is_none());
+        assert!(props.on_retry_probe.is_none());
+        assert!(props.on_strategy_change.is_none());
+        assert!(props.on_time_zone_change.is_none());
+        assert!(props.on_hemisphere_change.is_none());
+        assert!(props.on_apply.is_none());
+        assert!(props.on_close.is_none());
+    }
+
+    /// T1 — `open = true` renders EXACTLY the body the settings card
+    /// renders, from the same arguments (the shared builder is the whole
+    /// point of the extraction). `MUT:` delete the body call in
+    /// `SolarLocationEditor` / fork a second copy of the markup.
+    #[test]
+    fn solar_editor_entry_renders_the_shared_editor_body_when_open() {
+        let props = SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            draft_hemisphere: SolarHemisphere::North,
+            resolved_geo: Some(SolarGeo {
+                lat: 31.23,
+                lng: 120.0,
+            }),
+            ..Default::default()
+        };
+        let html = SolarLocationEditor(props.clone()).render_to_html();
+        let body = solar_location_editor_body(SolarLocationEditorProps {
+            open: true,
+            ..props
+        })
+        .render_to_html();
+        assert!(!body.is_empty(), "the shared body must render");
+        // The body rides whole inside the modal's body slot (the modal
+        // wraps it in its own scroll frame, so compare the body subtree,
+        // not the whole document).
+        let body_markup = body
+            .strip_prefix("<div")
+            .and_then(|rest| rest.find('>').map(|i| &rest[i + 1..]))
+            .and_then(|rest| rest.strip_suffix("</div>"))
+            .expect("the body's outer div unwraps");
+        assert!(
+            html.contains(body_markup),
+            "the entry must render the shared body verbatim:\n{html}\n---\n{body}"
+        );
+        for needle in [
+            r#"class="hk-solar-editor""#,
+            r#"data-strategy="manual""#,
+            r#"class="hk-solar-hint""#,
+            r#"class="hk-solar-manual""#,
+            "hk-timezone-globe",
+            r#"class="hk-solar-hemisphere""#,
+            "Sun clock resolves to ≈ 31.2, 120.0",
+            // The modal frame both entries share.
+            "Sun clock location",
+            ">Cancel<",
+            ">Apply<",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The card's own Edit/summary row is NOT part of the editor entry
+        // (the compiled CSS carries the selector text of both, which is
+        // per-component, not per-render — so probe the rendered hooks).
+        assert!(!html.contains(r#"class="hk-solar-row""#), "{html}");
+        assert!(!html.contains(r#"class="hk-solar-summary""#), "{html}");
+    }
+
+    /// T2 — closed renders nothing at all (Vue: the modal's `modelValue`).
+    /// `MUT:` drop the early return in `SolarLocationEditor`.
+    #[test]
+    fn solar_editor_entry_renders_nothing_when_closed() {
+        let html = SolarLocationEditor(SolarLocationEditorProps {
+            open: false,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.trim().is_empty(), "closed must render nothing: {html}");
+        assert!(!html.contains("hk-solar-editor"), "{html}");
+        assert!(!html.contains("Sun clock location"), "{html}");
+    }
+
+    /// T3 — the emit moments: Cancel closes only; Apply closes THEN fires
+    /// `applied` with the drafted strategy (Vue's `applyDraft` order).
+    /// `MUT:` swap the two apply calls, or report the seed strategy
+    /// instead of the drafted one.
+    #[test]
+    fn solar_editor_entry_fires_close_then_applied_on_apply() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let log: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let (close_log, apply_log) = (log.clone(), log.clone());
+        let props = SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Ip,
+            on_close: Some(EventHandler::new(move |(): ()| {
+                close_log.borrow_mut().push("close".to_string());
+            })),
+            on_apply: Some(EventHandler::new(move |strategy: SolarLocationStrategy| {
+                apply_log
+                    .borrow_mut()
+                    .push(format!("applied:{}", strategy.token()));
+            })),
+            ..Default::default()
+        };
+        let node = SolarLocationEditor(props);
+        let html = node.render_to_html();
+        assert!(html.contains(">Apply<"), "{html}");
+        assert!(html.contains(">Cancel<"), "{html}");
+
+        // The footer buttons carry their wired handlers; click them in
+        // order (Cancel first, then Apply) and read the log.
+        fn click_button(node: &Element, label: &str) -> bool {
+            match node {
+                VNode::Element(el) => {
+                    if el.tag == "button"
+                        && el.children.iter().any(|child| match child {
+                            VNode::Text(text) => text.text == label,
+                            _ => false,
+                        })
+                        && let Some(handler) = el.event_handlers.get("click")
+                    {
+                        handler.borrow_mut()(
+                            Box::new(MouseEvent::default()) as Box<dyn tairitsu_vdom::EventData>
+                        );
+                        return true;
+                    }
+                    el.children.iter().any(|child| click_button(child, label))
+                }
+                VNode::Fragment(parts) => parts.iter().any(|child| click_button(child, label)),
+                _ => false,
+            }
+        }
+
+        assert!(click_button(&node, "Cancel"), "cancel action reachable");
+        assert_eq!(
+            *log.borrow(),
+            vec!["close".to_string()],
+            "cancel closes without applying"
+        );
+
+        log.borrow_mut().clear();
+        assert!(click_button(&node, "Apply"), "apply action reachable");
+        assert_eq!(
+            *log.borrow(),
+            vec!["close".to_string(), "applied:ip".to_string()],
+            "apply must close first, then report the drafted strategy"
+        );
+
+        // Re-rendering with the closed state drops the surface.
+        let closed = SolarLocationEditor(SolarLocationEditorProps {
+            open: false,
+            draft_strategy: SolarLocationStrategy::Ip,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(closed.trim().is_empty(), "{closed}");
+    }
+
+    /// T4 — the card and the editor entry render ONE body: the card's
+    /// modal wraps the very node the standalone entry wraps.
+    /// `MUT:` fork the card's body so the two render different markup.
+    #[test]
+    fn solar_setting_and_the_editor_entry_share_one_body() {
+        let body = solar_location_editor_body(SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        let body_markup = body
+            .strip_prefix("<div")
+            .and_then(|rest| rest.find('>').map(|i| &rest[i + 1..]))
+            .and_then(|rest| rest.strip_suffix("</div>"))
+            .expect("the body's outer div unwraps");
+        let card = SolarLocationSetting(SolarLocationSettingProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        let entry = SolarLocationEditor(SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            card.contains(body_markup),
+            "the card must fold the shared body"
+        );
+        assert!(
+            entry.contains(body_markup),
+            "the entry must wrap the shared body"
+        );
+    }
+
+    /// MUT:closed-gate-copied — MEASURED EVIDENCE — the closed state has ONE
+    /// owner: `ModalProps::open` (`feedback/modal.rs` renders nothing when it
+    /// is false). The entry passes `open: props.open` through instead of
+    /// early-returning a second time, so a closed entry IS a closed modal —
+    /// not a hand-rolled copy of the gate that could drift from it.
+    #[test]
+    fn solar_editor_entry_passes_the_closed_gate_to_the_modal() {
+        let html = SolarLocationEditor(SolarLocationEditorProps {
+            open: false,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.trim().is_empty(), "{html}");
+        // The same call with `open: true` is the only difference — proving
+        // the gate IS the prop, not a hidden branch.
+        let open_html = SolarLocationEditor(SolarLocationEditorProps {
+            open: true,
+            draft_strategy: SolarLocationStrategy::Manual,
+            draft_time_zone: "Asia/Shanghai".to_string(),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            open_html.contains(r#"class="hk-modal-root""#),
+            "{open_html}"
+        );
+        assert!(
+            open_html.contains(r#"class="hk-solar-editor""#),
+            "{open_html}"
+        );
+    }
+
+    #[test]
+    fn solar_editor_entry_styles_reuse_the_setting_sheet() {
+        assert_eq!(
+            SolarLocationEditorComponent::name(),
+            "solar-location-editor"
+        );
+        assert_eq!(
+            SolarLocationEditorComponent::styles(),
+            SolarLocationSettingComponent::styles(),
+            "Vue ships one sheet for both surfaces"
+        );
+        let mut registry = crate::styled::StyleRegistry::default();
+        SolarLocationEditorComponent::register(&mut registry);
+        assert!(registry.has("solar-location-editor"));
     }
 
     #[test]

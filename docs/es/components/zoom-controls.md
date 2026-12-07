@@ -1,5 +1,5 @@
 ---
-title: Controles de zoom (heredado)
+title: Controles de zoom (heredados)
 icon: maximize-2
 component:
   layer: layer3

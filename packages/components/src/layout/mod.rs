@@ -15,6 +15,10 @@
 //! - Space - Spacing component
 //!
 
+// The action-bar slot palette and render order — the Rust half of Vue's
+// `useActionBar` ordering contract (`SLOT_RANK` + `orderActionRegistrations`).
+// Pure (no component, no sheet), so it is not registered in `styled.rs`.
+pub mod action_bar;
 pub mod admin_header;
 pub mod admin_shell;
 pub mod admin_table_page;

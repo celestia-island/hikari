@@ -234,6 +234,7 @@ La primera tarjeta es la parada de emergencia enganchada con un grupo central pr
 | `compact` | `bool` | `false` | Compact bar (`s-glass-header--compact`). |
 | `chrome` | `bool` | `false` | Chrome inset (`s-glass-header--chrome`): pass true iff the bar renders the window controls, so the right inset follows the window-controls contract instead of the content inset. |
 | `header_actions` | `Vec<Element>` | `[]` | The action cluster (Vue: `actions`, the action-bar channel's rows). |
+| `header_action_slots` | `Vec<(PageActionRegistration, Element)>` | `[]` | The header action cluster WITH slot identity (Vue: the ranked `provideActionBar` registrations, relayed as the header slot's `actions` VNodes). |
 | `username` | `String` | `""` | Signed-in name: the avatar fallback letter, the dropdown identity block and the pending-state branch. |
 | `avatar_url` | `String` | `""` | Avatar image URL (empty renders the letter fallback). |
 | `user_email` | `String` | `""` | Signed-in email (the dropdown identity block's second line). |

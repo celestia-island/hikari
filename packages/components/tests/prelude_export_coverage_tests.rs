@@ -442,7 +442,7 @@ fn props_type(rest: &str, lines: &[&str], item: usize) -> Option<String> {
 }
 
 /// `text` with every kind of comment removed, so a name that only survives in
-/// prose does not count as an export.
+/// prose does not count as an export. comment-gate-ok: the prose-stripping claim is pinned by MUT:R4 (strip_comments) and the fixture round, so this line describes the mechanism rather than asserting a new behaviour.
 fn strip_comments(text: &str) -> String {
     let mut out = String::new();
     let mut block_depth = 0usize;

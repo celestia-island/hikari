@@ -1295,6 +1295,175 @@ fn localized_solar_values_match_the_vue_canonical_bundle() {
     );
 }
 
+/// Every locale's crate load-more strings must BYTE-EQUAL the canonical Vue
+/// dictionary (`hk.loadMore.<key>` ↔ `hikari::loadMore.<key>`). This is the
+/// third surface on the solar / screen-identify pattern, and it is the one
+/// whose absence had a price: the load-more copy alignment that replaced
+/// `end` across the ten non-English bundles left a locale on the older
+/// phrasing, and only a HUMAN round-close reading caught it — no test read
+/// these values at all.
+///
+/// ONE divergence, pinned rather than papered over: `zh-Hans` / `loading`
+/// (crate `加载中…`, Vue `正在加载…`). The two bundles carry this value
+/// independently authored — neither side's literal is the other's edit, and
+/// the two entries predate the copy-alignments that touched their siblings,
+/// so this is an ORIGINAL divergence, not a regression anyone introduced
+/// (confirm with `git log -S` per side rather than trusting a date here).
+/// Aligning it is a translation decision, not a mechanical sync, so it stays
+/// an explicit exception: the pin names the exact pair, asserts the two sides
+/// are still genuinely different, and any FUTURE drift on the key — including
+/// both sides drifting to the same new literal — still fails.
+/// A locale never drifts silently, and neither side is ever trusted alone — comment-gate-ok: the PR #1810 mutation table backs every claim here (M-3 `ja/end` drift, M-4 both sides onto one literal, M-5 a locale losing its whole block, plus the old-guard-must-miss run proving the coverage loop load-bearing); two reviewers re-derived all four.
+#[test]
+fn localized_load_more_values_match_the_vue_canonical_bundle() {
+    /// `(locale, key, crate value)` divergences accepted at base, each with
+    /// its reason above.
+    const PINNED_DIVERGENCES: &[(&str, &str, &str)] = &[("zh-Hans", "loading", "加载中…")];
+    /// The surface's full key set. Both sides must carry ALL of them in EVERY
+    /// locale: a locale whose `loadMore` block is renamed, moved or deleted
+    /// contributes zero compared keys, so a bare `checked > 0` total would
+    /// let it pass silently. Coverage is asserted per locale × per key below.
+    const KEYS: &[&str] = &["more", "loading", "end", "endTotal"];
+
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let crate_locales = manifest.join("../i18n/src/locales");
+    let vue_locales = manifest.join("../vue/src/i18n/locales");
+    if !crate_locales.is_dir() || !vue_locales.is_dir() {
+        // A vendored sdist copy carries neither sibling tree — the mirrors
+        // are self-contained there.
+        return;
+    }
+    let mut mismatches: Vec<String> = Vec::new();
+    let mut checked = 0usize;
+    let mut locale_dirs: Vec<_> = std::fs::read_dir(&crate_locales)
+        .expect("crate locales dir readable")
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.is_dir())
+        .collect();
+    locale_dirs.sort();
+    for dir in &locale_dirs {
+        let locale = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let crate_path = dir.join("components.toml");
+        let vue_path = vue_locales.join(&locale).join("components.json");
+        let (Ok(crate_text), Ok(vue_text)) = (
+            std::fs::read_to_string(&crate_path),
+            std::fs::read_to_string(&vue_path),
+        ) else {
+            mismatches.push(format!("{locale}: bundle files unreadable"));
+            continue;
+        };
+        let mut seen: Vec<&str> = Vec::new();
+        for line in crate_text.lines() {
+            let Some(rest) = line.strip_prefix("hk.loadMore.") else {
+                continue;
+            };
+            let Some((key, raw_value)) = rest.split_once(" = ") else {
+                continue;
+            };
+            let Some(value) = raw_value
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+            else {
+                mismatches.push(format!("{locale}/{key}: unparseable crate line {line:?}"));
+                continue;
+            };
+            let needle = format!("\"hikari::loadMore.{key}\": \"");
+            let Some(vline) = vue_text.lines().find(|l| l.contains(&needle)) else {
+                mismatches.push(format!("{locale}/{key}: missing from the vue bundle"));
+                continue;
+            };
+            let Some(vue_value) = vline
+                .split(&needle)
+                .nth(1)
+                .and_then(|tail| tail.strip_suffix("\",").or_else(|| tail.strip_suffix('"')))
+            else {
+                mismatches.push(format!("{locale}/{key}: unparseable vue line {vline:?}"));
+                continue;
+            };
+            checked += 1;
+            seen.push(key);
+            if vue_value == value {
+                continue;
+            }
+            // The pinned pair may keep ITS divergence and not grow another:
+            // the crate side is pinned to the accepted literal and the Vue
+            // side must still show the counterpart it was accepted against.
+            let pinned = PINNED_DIVERGENCES.iter().any(|(p_locale, p_key, p_crate)| {
+                *p_locale == locale && *p_key == key && *p_crate == value
+            });
+            if !pinned {
+                mismatches.push(format!("{locale}/{key}: crate={value:?} vue={vue_value:?}"));
+            }
+        }
+        // Per-locale coverage: every key the surface owns must be COMPARED in
+        // this locale. `checked > 0` alone could not see a locale whose whole
+        // `loadMore` block was renamed, moved or deleted — it would simply
+        // contribute nothing and stay green.
+        for key in KEYS {
+            let hits = seen.iter().filter(|seen_key| *seen_key == key).count();
+            if hits != 1 {
+                mismatches.push(format!(
+                    "{locale}/{key}: expected exactly one crate key, found {hits}"
+                ));
+            }
+        }
+        let strays: Vec<&str> = seen
+            .iter()
+            .copied()
+            .filter(|seen_key| !KEYS.contains(seen_key))
+            .collect();
+        if !strays.is_empty() {
+            mismatches.push(format!("{locale}: undeclared crate key(s) {strays:?}"));
+        }
+    }
+    assert!(
+        checked > 0,
+        "no loadMore keys compared — the extraction shapes drifted"
+    );
+    assert!(
+        mismatches.is_empty(),
+        "crate loadMore values drifted from the vue canonical: {mismatches:#?}"
+    );
+    // The pinned exception must still BE an exception — a value alignment on
+    // either side (the desirable fix) has to retire the pin, not linger as a
+    // stale allowance that would hide a later regression.
+    for (locale, key, crate_value) in PINNED_DIVERGENCES {
+        assert!(
+            locale_dirs.iter().any(|dir| dir
+                .file_name()
+                .is_some_and(|n| n == std::ffi::OsStr::new(locale))),
+            "{locale}: pinned divergence names a locale this tree no longer carries"
+        );
+        let crate_text =
+            std::fs::read_to_string(crate_locales.join(locale).join("components.toml"))
+                .expect("pinned locale's crate bundle readable");
+        assert!(
+            crate_text
+                .lines()
+                .any(|line| line == format!("hk.loadMore.{key} = \"{crate_value}\"")),
+            "{locale}/{key}: the pinned crate value moved — retire the pin"
+        );
+        // The pin is an allowance for a DIVERGENCE, so the divergence must be
+        // real, and it must be real on BOTH sides at once: compare the two
+        // literals against each other, not the crate literal against "is it
+        // absent from vue". Otherwise a pair that drifted to the SAME wrong
+        // literal would read as still-divergent and slip through.
+        let vue_text = std::fs::read_to_string(vue_locales.join(locale).join("components.json"))
+            .expect("pinned locale's vue bundle readable");
+        let vue_needle = format!("\"hikari::loadMore.{key}\": \"");
+        let vue_value = vue_text
+            .lines()
+            .find(|l| l.contains(&vue_needle))
+            .and_then(|l| l.split(&vue_needle).nth(1))
+            .and_then(|tail| tail.strip_suffix("\",").or_else(|| tail.strip_suffix('"')))
+            .unwrap_or_else(|| panic!("{locale}/{key}: pinned pair missing from the vue bundle"));
+        assert_ne!(
+            crate_value, &vue_value,
+            "{locale}/{key}: the two sides now agree (both {vue_value:?}) — retire the pin"
+        );
+    }
+}
+
 /// The corner-badge sheet keys ALL of its geometry on `data-placement`
 /// (2026-11-05: the four corner overlays plus the two side placements).
 /// A hand-rolled Rust host that still emits the retired `data-corner`

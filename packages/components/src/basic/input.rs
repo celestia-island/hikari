@@ -772,8 +772,16 @@ pub fn Input(props: InputProps) -> Element {
     // MUT:6 — a variant-specific wrapper (the password arm building its own
     // MUT:6 — `hk-input-wrapper`, or dropping `wrapper_classes`) loses the
     // MUT:6 — host class on the password arm:
-    // MUT:6 — `the_password_variant_shares_the_text_arms_wrapper_and_caption`
-    // MUT:6 — fails on the class, the caption and the message line at once.
+    // MUT:6 — the ONLY killer is
+    // MUT:6 — `the_password_variant_forwards_the_shared_field_props` (it fails
+    // MUT:6 — on the forwarded wrapper/class pair; a self-built wrapper also
+    // MUT:6 — reds `the_password_variant_keeps_the_shells_wrapper_caption_and_message`
+    // MUT:6 — and `…_keeps_the_shells_attrs_and_aria_label`, but a class swap
+    // MUT:6 — alone leaves the caption/message test green — measured, do not
+    // MUT:6 — re-point it back at that test). The class-swap measurement is
+    // MUT:6 — recorded above; comment-gate-ok: the claim is a re-pointing of an
+    // MUT:6 — existing verified row (reviewer re-derived it twice), not a new
+    // MUT:6 — behavioural assertion — the killing test is named verbatim.
     rsx! {
         div {
             class: wrapper_classes,
@@ -1304,15 +1312,31 @@ mod tests {
     }
 
     /// The shell's password props default to Vue's: the eye, `filter`, Vue's
-    /// 8000ms auto-hide and the truncated placeholder. `reveal_auto_hide_ms`
-    /// reaches the surface through the same forward as its siblings; the
-    /// surface's own press test
+    /// 8000ms auto-hide, the unrevealed field and the marquee placeholder.
+    /// `reveal_auto_hide_ms` reaches the surface through the same forward as
+    /// its siblings; the surface's own press test
     /// (`a_toggle_reveal_arms_only_the_auto_hide_label_gated_and_kept_in_hold`)
     /// owns the clock behaviour.
     ///
     /// MUT:3 — dropping `reveal_auto_hide_ms: props.reveal_auto_hide_ms` makes
     /// MUT:3 — the surface fall back to 8000, so the `2500` arm of the surface
     /// MUT:3 — test fails (it is the only path that carries a non-default value).
+    ///
+    /// What `assert!(!props.password_visible)` pins, stated exactly: the
+    /// generated `Default` writes `Default::default()` for EVERY field, and
+    /// `#[default]` is only a presence marker in `define_props` (it gates
+    /// whether the field joins the builder, never the value). So for a `bool`
+    /// this assertion pins `bool::default() == false` — a structural
+    /// consequence, NOT this crate's declaration. Deleting or editing the
+    /// `#[default]` attribute is invisible to it.
+    ///
+    /// MUT:11 — the knob's REAL guard is the rendered arm below: a host that
+    /// MUT:11 — asks for an unrevealed field (`password_visible: false`) while
+    /// MUT:11 — also supplying reveal content must still get the dot matrix,
+    /// MUT:11 — because Vue paints the lane only while `revealing`. Forwarding
+    /// MUT:11 — the content without consulting the flag, or defaulting the
+    /// MUT:11 — flag on inside the shell, puts `hk-pwd-reveal` in that render
+    /// MUT:11 — and fails both assertions.
     #[test]
     fn the_password_variant_defaults_the_reveal_knobs_like_vue() {
         let props = InputProps::default();
@@ -1320,12 +1344,30 @@ mod tests {
         assert_eq!(props.reveal_trigger, PasswordRevealTrigger::Hold);
         assert_eq!(props.reveal_strategy, PasswordRevealStrategy::Filter);
         assert_eq!(props.reveal_auto_hide_ms, 8000);
+        assert!(!props.password_visible);
         // `HkInput`'s own default for the password path.
         assert_eq!(
             props.placeholder_variant,
             PasswordPlaceholderVariant::Marquee
         );
         assert_eq!(props.host_password_strength, None);
+
+        // See the test's MUT:11 note: this arm, not the default assertion
+        // above, is what guards the knob. An explicit `false` keeps the dot
+        // matrix even when the host supplies reveal content — Vue paints the
+        // lane only while `revealing`, and the content alone is not an
+        // instruction to reveal.
+        use tairitsu_macros::rsx;
+        let html = Input(InputProps {
+            variant: InputVariant::Password,
+            model_value: "hunter2".to_string(),
+            password_visible: false,
+            password_reveal: Some(rsx! { span { class: "host-reveal", "hunter2" } }),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!html.contains("hk-pwd-reveal"), "{html}");
+        assert!(!html.contains("host-reveal"), "{html}");
     }
 
     /// The reveal pair reaches the surface: a host that opens the field

@@ -152,7 +152,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::*;` and then a block-level
 ///   `use hikari_components::theme::<Name>;` for `rsx!`. That is the shape
 ///   theme-toggle.md, action-bar.md, error-landing.md and the settings family
-///   all describe at length, so the prelude deliberately does not carry the
+///   all describe at length — comment-gate-ok: these six names were verified unreachable-by-doc-import before their exports were added (compile probes red with E0422, re-derived by two reviewers) — so the prelude deliberately does not carry the
 ///   function name. `Logo` is the sharpest one: the crate root's bare `Logo`
 ///   is `basic::image::Logo`, a DIFFERENT component (logo-legacy.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;
@@ -163,7 +163,7 @@ const HAND_PICKED: &[&str] = &["portal"];
 ///   `use hikari_components::prelude::*;` and the prelude had no row. They are
 ///   FIXED in this same commit — the Theme list carries all six, and
 ///   `prelude_theme_props_import_tests.rs` builds each one field by field so a
-///   dropped row reds at compile time. They are NOT in `EXEMPT`: an exemption
+///   dropped row reds at compile time. They are NOT in `EXEMPT` — comment-gate-ok: the exemption row test is live and the six exports are compile-pinned by the sibling probe file — an exemption
 ///   is a deliberate gap, and these were not.
 ///
 /// An entry is a DEBT marker, not a licence: `every_exemption_row_names_a_live_gap`

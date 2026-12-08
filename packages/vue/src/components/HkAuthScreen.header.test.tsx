@@ -91,3 +91,35 @@ describe("HkAuthScreen header slot", () => {
     expect(header?.querySelector("i")?.textContent).toBe("two");
   });
 });
+  it("MUT:header-normalization-boundary — a RAW NULL inside a fragment renders no header element and does not crash", () => {
+    // Removing normalizeLikeVue from the recursion crashes the whole screen
+    // on `null.type` (R13's S0) — this pin is what makes that mutation red.
+    const c = mount(
+      h(HkAuthScreen, null, {
+        header: () => h(Fragment, null, [null, h("b", "kept")]),
+      }),
+    );
+    expect(c.querySelector(".hk-auth-screen-header")).not.toBeNull();
+    expect(c.querySelector(".hk-auth-screen-header b")?.textContent).toBe("kept");
+  });
+
+  it("MUT:header-fragment-keep — an empty fragment does not survive the filter as content", () => {
+    // MUT-I (children != null keeps `[]`) would render an empty wrapper
+    // for this shape (R14 measured it surviving).
+    const c = mount(h(HkAuthScreen, null, { header: () => h(Fragment, null, []) }));
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+  });
+
+  it("MUT:header-boolean-drop — a bare false in the filter still renders nothing", () => {
+    // MUT-J (dropping the boolean branch) would leak `false` as content.
+    const c = mount(h(HkAuthScreen, null, { header: () => [false] }));
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+  });
+
+  it("MUT:header-scalar-text — an empty-string child is dropped but non-blank text renders", () => {
+    const empty = mount(h(HkAuthScreen, null, { header: () => [""] }));
+    expect(empty.querySelector(".hk-auth-screen-header")).toBeNull();
+    const filled = mount(h(HkAuthScreen, null, { header: () => ["kept"] }));
+    expect(filled.querySelector(".hk-auth-screen-header")).not.toBeNull();
+    expect(filled.querySelector(".hk-auth-screen-header")?.textContent).toBe("kept");
+  });

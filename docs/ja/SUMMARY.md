@@ -243,6 +243,7 @@
 - [サインインカード](./components/sign-in-card.md)
 - [MFA 検証カード](./components/mfa-verify-card.md)
 - [認証チャネルリスト](./components/auth-channel-list.md)
+- [ログインモード](./components/login-modes.md)
 
 ## 状態とフィードバック {icon=bell-ring}
 - [エラーバウンダリ](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [設定グループ](./components/settings-group.md)
 - [設定サブ](./components/settings-sub.md)
 - [設定ヒント](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [ログインモード](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

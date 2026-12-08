@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-Отказ, пришедший кодом провайдера, читается лучше с общей таблицей: `description={oauthErrorLine(code, t)}` (см. [режимы входа](./layer3/login-modes.md#sign-in-error-codes)).
+Отказ, пришедший кодом провайдера, читается лучше с общей таблицей: `description={oauthErrorLine(code, t)}` (см. [режимы входа](./login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — оболочка, на которой построен этот экран.
 - [AuthCard](./auth-card.md) — та же грамматика карточки для поверхности, у которой есть поля.
 - [Alert](./alert.md) — строка ошибки, которую передача при ошибке, истечении или запрете рендерит для своего описания.
-- [режимы входа](./layer3/login-modes.md#sign-in-error-codes) — таблица кодов ошибок RFC 6749 / OIDC и `oauthErrorText`.
+- [режимы входа](./login-modes.md#sign-in-error-codes) — таблица кодов ошибок RFC 6749 / OIDC и `oauthErrorText`.
 - [Button](./button.md) — кнопка, в которую превращаются встроенные действия `retry` / `back`.

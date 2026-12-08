@@ -2750,9 +2750,12 @@ describe("label first-line anchoring", () => {
     const imported = [
       ...host.matchAll(/@import\s+['"]\.\/vue-mirror\/components\/([\w-]+)\.scss['"]/g),
     ].map((m) => m[1]);
-    // (157: the SSR segmented wave added `HkTabs` — the mirror + both lanes
-    // are co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
-    expect(imported.length, "mirror imports the regex reads").toBe(157);
+    // (158: the SSR segmented wave added `HkTabs` — the mirror + both lanes
+    // are co-pinned in the Rust `vue_mirror_drift_tests` registry needle;
+    // #1824's glyph primitive added `HkIcon` as the 158th import but missed
+    // this pin, which left the full suite red — the legacy `components/`
+    // collapse.scss retirement in #1830 keeps the vue-mirror set untouched.)
+    expect(imported.length, "mirror imports the regex reads").toBe(158);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);
     for (const name of ["HkCheckbox", "HkRadio", "HkSwitch", "HkLabel"]) {

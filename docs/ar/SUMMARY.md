@@ -174,13 +174,13 @@
 - [اختيار صف](./components/row-selection.md)
 - [ترتيب](./components/sort.md)
 - [تقليب](./components/pagination.md)
-- [طبقة السحب (قديمة)](./components/drag-layer.md)
+- [طبقة السحب](./components/drag-layer.md)
 
 ## الأشجار {icon=list-tree}
 - [شجرة](./components/tree.md)
 - [شجرة JSON](./components/json-tree.md)
 - [عقدة شجرة (قديمة)](./components/tree-node.md)
-- [طيّ (قديم)](./components/collapse.md)
+- [طيّ](./components/collapse.md)
 - [شجرة افتراضية (قديمة)](./components/virtual-tree.md)
 - [شجرة السحب والإفلات (قديمة)](./components/drag-drop-tree.md)
 

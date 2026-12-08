@@ -1,37 +1,54 @@
 ---
-title: طيّ (قديم)
+title: طيّ
 icon: fold-vertical
 component:
   layer: layer2
   group: trees
   order: 40
+  vue: HkCollapse
   rust: Collapse
 ---
 
-# Collapse طيّ (قديم)
+# Collapse
 
-`Collapse` سطح ترحيل قديم: كشف خاص بـ Rust وحده يطوي كتلة من محتوى المضيف خلف ترويسة قابلة للنقر. يستدعي واحد يرسم `div.hk-collapse` ← `div.hk-collapse-header` (سهم نصي وفتحة ترويسة) ← `div.hk-collapse-content` يُحرَّك `max-height` و`opacity` فيها بين `0` و`1000px` / `0` و`1`. و`packages/vue/src` لا يشحن شيئاً بهذا الاسم.
+`HkCollapse` في Vue و`Collapse` في Rust مكوّن واحد بنصفين: كشف يطوي كتلة من محتوى المضيف خلف ترويسة قابلة للنقر. فاستدعاء واحد يرسم `div.hk-collapse` ← `div.hk-collapse-header` (سهم نصي مع المحتوى) ← `div.hk-collapse-content` يُحرَّك `max-height` و`opacity` فيه بين `0` / `1000px` و`0` / `1`. ويأخذ النصفان سطح الحقول الخمسة نفسه (`expanded`، و`duration`، و`animated`، و`class`، و`onExpand` / `on_expand`) حول محتوى الأبناء نفسه، ويفعلان به الشيئين المفاجئين نفسهما — فالأبناء يُرسمون مرتين، وراية الفتح خاصة. وهو مرآة تكافؤ مع القديم: موجود كي ترسم صفحة Rust وصفحة Vue الطيّة نفسها، لا كي تختاره الأسطح الجديدة.
 
-- **المحتوى يظهر مرتين.** فالعنصر `children` يُرسم في الترويسة *و* في المتن — هذا ما يفعله المصدر، وهو السبب الرئيسي لعدم بناء سطح جديد على هذا المكوّن. اقرأ «الأبناء أنفسهم، مرتين» أدناه قبل أن تستخدمه.
-- الأسطح الجديدة تطوي بطيّات [JsonTree](./json-tree.md) الخاصة به (حمولات JSON)، أو صفوف [TreeNode](./tree-node.md) المفتوحة، أو بـ `v-if` / `if` عادي في المضيف؛ ومكتبة Vue تطوي بـ `<Transition>` يكتبها المضيف.
-- سلسلة مجموعات قابلة للطيّ في لوحة واحدة نمطُ مضيف هنا، لا مكوّن: فهذه مجموعة واحدة، بلا تنسيق أكورديون، وبلا أيقونة، وبلا `aria-expanded`.
+- الكشف الذي ينبغي لسطح جديد أن يمدّ يده إليه هو [HkExpansionPanel](./expansion-panel.md): ترويسة زر حقيقية بـ`aria-expanded`، وحالة فتح مُتحكَّم بها أو مزروعة، وحركة `grid-template-rows` لا تقتطع أبداً.
+- وطيّ حمولة JSON هو [HkJsonTree](./json-tree.md)، الذي يملك فتحه وإغلاقه لكل صف بدل تسليمك كتلة مطويّة واحدة.
+- وشجرة تُفتح صفوفها فرادى هي [TreeNode](./tree-node.md) — كشف الصف من العصر نفسه، بسهمه الخاص.
 
 ## الاستيراد
 
-```rust
-use hikari_components::*;          // Collapse, CollapseComponent
-use hikari_components::prelude::*; // CollapseProps, rsx!, VNode
+```tsx
+import { HkCollapse } from "@celestia-island/hikari";
 ```
 
-`Collapse` دالة عادية، `Collapse(CollapseProps { … })`. ولكل خاصية قيمة افتراضية إلا `children`، فداخل `rsx!` لا يجب تمرير إلا الأبناء: فقيمة `expanded` الافتراضية `false`، و`duration` هي `200` (بالملي ثانية)، و`animated` هي `true`، و`class` هي `""`، و`on_expand` هي `None`. و`CollapseProps` موجودة في الـ prelude؛ أما `CollapseComponent` (مقبض ورقة الأنماط) فليست كذلك، وقلّما تحتاج إليها صفحة.
+```rust
+use hikari_components::*;          // Collapse, CollapseComponent
+use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
+```
 
 ## الترويسة والسهم وعلم الفتح
 
-الترويسة `div` بنمط سطري مثبَّت يجعلها تبدو قابلة للنقر (`cursor: pointer`، صف flex، فراغ 8px) و`onclick` يقلب إشارة الفتح الداخلية ثم يُبلِّغ بالقيمة **الجديدة** عبر `on_expand: Option<EventHandler<bool>>`. والسهم هو النص الحرفي `"›"` في `span.hk-collapse-arrow`، مدوَّر `0deg` عند الإغلاق و`90deg` عند الفتح عبر `transform` سطري، مع أخذ مدّة الدوران من `duration`.
+الترويسة `div` بنمط سطري يجعلها تبدو قابلة للنقر (`cursor: pointer`، وصف flex، وفراغ 8px) وضغطتها تقلب إشارة الفتح الداخلية ثم تُبلِّغ بالقيمة **الجديدة** عبر `onExpand` / `on_expand`. والسهم هو النص الحرفي `"›"` في `span.hk-collapse-arrow`، مدوَّر `0deg` عند الإغلاق و`90deg` عند الفتح، مع أخذ الدوران مدّته من `duration`.
 
-وعلم الفتح خاص: فـ `expanded` تبذر إشارة (`use_signal(() => props.expanded)`) ولا شيء يقرأها عائدةً. فالمضيف يستطيع ضبط الحالة **الابتدائية** لكنه لا يستطيع إغلاق مجموعة من الخارج، ولا معرفة ما فعله المستخدم إلا عبر `on_expand`، ولا إبقاء مجموعات عدة متزامنة.
+وعلم الفتح خاص في النصفين: فـ `expanded` **تبذره** مرة واحدة (`use_signal(|| props.expanded)` في Rust، و`ref(props.expanded)` في Vue) ولا شيء يقرأ الخاصية عائدةً بعدها. فالمضيف يستطيع ضبط الحالة الابتدائية لكنه لا يستطيع إغلاق مجموعة من الخارج، ولا معرفة ما فعله المستخدم إلا عبر الاستدعاء العكسي، ولا إبقاء مجموعات عدة متزامنة. والأب الذي يريد أكورديوناً يملك الحالة ولا يستخدم هذا المكوّن.
 
-و`animated: false` تزيل نص الانتقال لكنها **لا** تزيل فرق الفتح/الإغلاق: فالارتفاع والعتامة ما زالا يتبدّلان، لكن التبدّل لحظي.
+و`animated: false` تزيل نصوص الانتقال لكنها **لا** تزيل فرق الفتح/الإغلاق: فالارتفاع والعتامة ما زالا يتبدّلان، لكن التبدّل لحظي.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Deployment settings</HkCollapse>
+    <HkCollapse>Worker pool</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -42,13 +59,32 @@ rsx! {
 }
 ```
 
-اللقطة ساكنة: `expanded: true` ترسم الحالة المفتوحة، ومعالج الضغط لا يُشغَّل أبداً.
+والمجموعتان إطاران ساكنان: فـ `expanded: true` تبذر الحالة المفتوحة، ولا ضغطة تُشغَّل في لقطة.
 
 ## الأبناء أنفسهم، مرتين
 
-يُستنسخ `props.children` في فتحة الترويسة (`span.hk-collapse-header-content`) **و** في المتن (`div.hk-collapse-inner`). ومع ابن نصي واحد يُقرأ ذلك مقبولاً عن غير قصد — فتظهر الكلمات نفسها عنواناً للترويسة ثم تظهر مرة أخرى متنأً — أما مع أي محتوى منظَّم فتُكرَّر الكتلة: نسختان من كل عنصر تحكم، ونسختان من كل عنوان، ومجموعتان من المعرّفات. ولا يقدّم المكوّن خاصية ترويسة منفصلة، فلا يستطيع المضيف تمرير «عنوان هنا ومتن هناك».
+يُرسَم `children` — الفتحة الافتراضية في Vue — في فتحة الترويسة (`span.hk-collapse-header-content`) **و** في المتن (`div.hk-collapse-inner`). ومع ابن نصي واحد يُقرأ ذلك مقبولاً عن غير قصد: فتظهر الكلمات نفسها عنواناً للترويسة ثم تظهر مرة أخرى متناً. أما مع أي محتوى منظَّم فتُكرَّر الكتلة — نسختان من كل عنصر تحكم، ونسختان من كل عنوان، ومجموعتان من المعرّفات — والترويسة تنمو وتنكمش مع المتن، فالمجموعة المغلقة تُعلن نص متنها عنواناً لها.
 
-وقراءتها مقترنةً بالطيّ تعني أيضاً أن الترويسة تنمو وتنكمش مع المتن — فالمجموعة المغلقة تُظهر محتواها كعنوانها. فإن ورثت صفحة تستخدم `Collapse`، فتوقّع أن تستبدلها بترويسة على مستوى المضيف ومتن شرطي عادي، لا أن ترقّع حولها.
+ولا توجد خاصية ترويسة منفصلة في أي من النصفين، فلا يستطيع المضيف تمرير «عنوان هنا، ومتن هناك». والمرآة تحفظ الشكل بقصد: فتغييره سيجعل `HkCollapse` مكوّناً مختلفاً عن `Collapse`، والتكافؤ هو مغزى هذا السطح.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+const rows: CSSProperties = { display: "grid", gap: "4px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse class="host-collapse" expanded>
+      <div style={rows}>
+        <span>Replicas</span>
+        <span>3</span>
+      </div>
+    </HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,24 +101,103 @@ rsx! {
 }
 ```
 
-## الأحجام والتوقيت وورقة الأنماط
+والبطاقة تُظهر التكرار صريحاً: فكتلة الصفين تظهر مرة ترويسةً ومرة متناً.
 
-`max-height` هي قناة الحركة وهي **مثبَّتة عند `1000px`** عند الفتح — فالمحتوى الأطول من ذلك يُقتطع، والمحتوى الأقصر بكثير منه يمضي معظم الانتقال غير مرئي لأن الارتفاع يُحرَّك عبر الـ `1000px` كاملة بينما يتولّى منحدر العتامة العمل المرئي. و`duration` تحرّك انتقال الارتفاع والعتامة ودوران السهم جميعاً؛ ولا توجد خاصية تنعيم (والأنماط السطرية تستخدم `ease-in-out`).
+## التوقيت والقصّ والورقتان
 
-وثمّة ورقتا أنماط وأرقامهما مختلفة: فـ `CollapseComponent::styles()` الخاص بالمكوّن يكتب تباعد صف 0.5rem وسهماً صغيراً بدوران `0.2s`، بينما ورقة السجل التي يستوردها الـ crate فعلاً (`styles/components/collapse.scss` عبر `styles/index.scss`) تكتب تباعد `8px 12px` وسهماً 16px مع غسيل عند التحويم و`0.2s` نفسها. وقائمة الأصناف تقول أكثر مما تستعمله الورقتان: فالمكوّن يصدر `hk-collapse-collapsed` للحالة المغلقة و`hk-collapse-expanded` للمفتوحة، لكن **لا قاعدة في أي من الورقتين لصنف الإغلاق** — فالمظهر المغلق يأتي كله من القاعدة المشتركة `.hk-collapse-content { max-height: 0; opacity: 0 }`، ومن ثمّ فصنفا الحالة غير متناظرَين ولا يغيّر شيئاً إلا صنف الفتح. وتُلحَق `class` بـ `hk-collapse` الخارجي وحده (فتُعرض `hk-collapse <class>`، بمسافة حرفية حتى وهي فارغة)، فعلى جلد المضيف أن يصل إلى الداخل بمحدِّد سليل.
+`max-height` هي قناة الحركة وهي مثبَّتة عند `1000px` عند الفتح، في النصفين. فالمحتوى الأطول من ذلك يُقتطع، والمحتوى الأقصر بكثير منه يمضي معظم الانتقال غير مرئي، لأن الارتفاع يُحرَّك عبر الـ `1000px` كاملة بينما يتولّى منحدر العتامة العمل المرئي. و`duration` تحرّك انتقال الارتفاع وانتقال العتامة ودوران السهم معاً؛ ولا توجد خاصية تنعيم، فالنصفان يثبّتان `ease-in-out`.
+
+يدرّس النصفان الورقة نفسها: فـ `styles()` في Rust تستهلك النسخة المُورَّدة من `HkCollapse.scss` — وهي الورقة ذاتها التي يستوردها النصف المكتوب بـ Vue — لذا فحشو الترويسة وحجم السهم وكل الأرقام الأخرى متطابقة بالبناء. كانت الورقة الثابتة القديمة `styles/components/collapse.scss` ترسم نسخة ثالثة بأرقام مختلفة (حشو `8px 12px`، وغسيل تحويم ونشاط، وسهم 16px)؛ وقد أُقيلت مع هذا التوصيل. ولا قاعدة في أي من الورقتين لصنف الإغلاق — فالمظهر المغلق يأتي كله من القاعدة المشتركة `.hk-collapse-content { opacity: 0 }` زائد `max-height: 0` السطري، فصنفا الحالة غير متناظرَين ولا يغيّر شيئاً إلا صنف الفتح.
+
+و`class` تحطّ على جذر `hk-collapse` الخارجي: فVue تلحقها متى كانت غير فارغة، وRust تُنسّقها داخلاً بمسافة حرفية حتى وهي فارغة، فعلى جلد المضيف أن يصل إلى الداخل بمحدِّد سليل على أي من الجانبين.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Default fold</HkCollapse>
+    <HkCollapse expanded duration={600}>Slow fold</HkCollapse>
+    <HkCollapse expanded animated={false}>No transition</HkCollapse>
+    <HkCollapse expanded duration={0}>Instant fold</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:12px;max-width:420px",
-        Collapse { expanded: true, duration: 0, "Instant fold" }
-        Collapse { expanded: true, animated: false, duration: 200, "No transition" }
+        Collapse { expanded: true, "Default fold" }
         Collapse { expanded: true, duration: 600, "Slow fold" }
+        Collapse { expanded: true, animated: false, "No transition" }
+        Collapse { expanded: true, duration: 0, "Instant fold" }
     }
 }
 ```
 
+و`animated: false` و`duration: 0` تبدوان متشابهتين في إطار ساكن وتتصرفان بشكل مختلف في المتصفح: فالأولى تُسقط الانتقال كلياً، والثانية تحرّك عبر انتقال بطول صفر.
+
+## مرآة، لا الكشف الجديد
+
+كانت مكتبة Vue تملك `HCollapse` مرة ثم أزالته: فورقتها وحركة `max-height` فيها لم تبلغا الحد المطلوب أبداً، والبرميل ما زال يحمل تعليق الشاهد الذي يقول ذلك — مع قرار أن الكتابة القديمة لا تعود. فـ `HkCollapse` ليس إحياءً لذلك المكوّن: إنه `Collapse` في Rust منسوخاً حقلاً بحقل، سطح تكافؤ مع القديم **بلا اسم مستعار `HCollapse`**. والصفحة التي تريد كشفاً ينبغي أن تفتح [HkExpansionPanel](./expansion-panel.md): ترويسة `<button>` بـ`aria-expanded`، ومتن يتحرّك على مسار شبكة بدل `max-height` مخمَّن، وفتحة إجراء لاحقة، وسطر عنوان فرعي.
+
+والمثال يضع الاثنين جنباً إلى جنب. فكلاهما مجموعتان مطويّتان؛ والثانية وحدها مُعلَنة، وقابلة للتشغيل بلوحة المفاتيح، وآمنة مع المحتوى الطويل.
+
+```hikari tsx
+import { HkCollapse, HkExpansionPanel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Worker pool</HkCollapse>
+    <HkExpansionPanel title="Worker pool" subtitle="Four workers, two spare" defaultOpen>
+      <p style="margin:0">Scaling is capped at six workers per queue.</p>
+    </HkExpansionPanel>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        Collapse { expanded: true, "Worker pool" }
+        ExpansionPanel {
+            open: true,
+            title: "Worker pool".to_string(),
+            subtitle: Some("Four workers, two spare".to_string()),
+            p { style: "margin:0", "Scaling is capped at six workers per queue." }
+        }
+    }
+}
+```
+
+## إمكانية الوصول
+
+- **الترويسة `div`** في النصفين، لا `<button>` ولا `<summary>`: فهي غير قابلة للتركيز، وبلا دور، وغير قابلة للتشغيل من لوحة المفاتيح إطلاقاً. والضغط بالمؤشر هو الطريق الوحيد لطيّ مجموعة.
+- ولا شيء يُعلن حالة الفتح: فلا `aria-expanded`، ولا `aria-controls`. والسهم `›` نص في `span` عادي بلا تسمية، فقارئ الشاشة لا يستطيع تمييز أي المجموعات مفتوح، ويقرأ الرمز كعلامة ترقيم شاردة.
+- والمتن المغلق **غير مخفي** عن شجرة إمكانية الوصول — فليس فيه إلا `max-height: 0` و`opacity: 0` — فمحتوى المجموعة المغلقة ما زال يُعلَن (مرتين، وفقاً للتكرار أعلاه)، وأي عنصر تحكم قابل للتركيز داخله يبقى بلوغاً بـ Tab رغم أنه غير مرئي. وهذا خلل، لا مقايضة.
+- ولأن الأبناء يُرسمون في الترويسة أيضاً، تُعلن المجموعة المغلقة نص متنها تسميةً لترويستها.
+- و`duration: 0` و`animated: false` لا تغيّران شيئاً من ذلك: فغياب مسار لوحة المفاتيح ليس مسألة توقيت.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `expanded` | `Boolean` | `false` | — |
+| `duration` | `Number` | `200` | — |
+| `animated` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onExpand` | `Function as PropType<(expanded: boolean) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -99,17 +214,10 @@ rsx! {
 
 <!-- api:end -->
 
-## إمكانية الوصول
-
-- **الترويسة `div`**، لا `<button>` ولا `<summary>`: فهي غير قابلة للتركيز، وبلا دور، وغير قابلة للتشغيل من لوحة المفاتيح إطلاقاً. والطريق الوحيد لطيّ مجموعة هو ضغطة بالمؤشر.
-- لا شيء يُعلن حالة الفتح. فلا `aria-expanded`، ولا `aria-controls`، والسهم `›` نصي في `span` عادي بلا تسمية، فقارئ الشاشة الذي ينتقل في الصفحة لا يعرف أي المجموعات مفتوح، ويُقرأ الرمز المدوَّر كعلامة ترقيم شاردة.
-- المحتوى **غير مخفي** عند الإغلاق في شجرة إمكانية الوصول — إذ يُعطى `max-height: 0` و`opacity: 0` من CSS فقط، وكلتاهما تبقيانه في DOM ومن ثمّ في ترتيب القراءة. فمحتوى المجموعة المغلقة ما زال يُعلَن (مرتين، وفاقاً للتكرار أعلاه)، وأي عنصر تحكم قابل للتركيز داخلها يبقى قابلاً للوصول بـ Tab رغم أنه غير مرئي. وهذا خلل حقيقي، لا مقايضة.
-- ولأن الأبناء تُرسم في الترويسة أيضاً، تُعلن المجموعة المغلقة نص متنها كتسمية للترويسة.
-- والمجموعة بـ `duration: 0` أو `animated: false` ما زالت عنصر تحكم خاصاً بالمؤشر وحده: فغياب مسار لوحة المفاتيح ليس مسألة توقيت.
-
 ## المكوّنات ذات الصلة
 
-- [TreeNode](./tree-node.md) — العقدة القديمة بسهمها الخاص؛ الفكرة نفسها في الكشف، مطبَّقةً على الصفوف.
-- [JsonTree](./json-tree.md) — عارض الطيّ المدعوم، بجذر `role="tree"` حقيقي.
-- [Tree](./tree.md) — الشجرة المدعومة، التي تملك الفتح والإغلاق دون مكوّن كشف منفصل.
-- [DragDropTree](./drag-drop-tree.md) — سطح الشجرة القديم الآخر في هذه المجموعة.
+- [HkExpansionPanel](./expansion-panel.md) — الكشف الذي ينبغي للأسطح الجديدة أن تستخدمه.
+- [HkJsonTree](./json-tree.md) — عارض الطيّ المدعوم، بجذر `role="tree"` حقيقي.
+- [TreeNode](./tree-node.md) — كشف الصف القديم بسهمه الخاص.
+- [HkTree](./tree.md) — الشجرة المدعومة، التي تملك الفتح والإغلاق دون مكوّن كشف منفصل.
+- [HkSectionCard](./section-card.md) — قسم معنون لا يُطوى.

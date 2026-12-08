@@ -1,0 +1,56 @@
+// VENDORED MIRROR — byte-identical re-copy of the canonical Vue sheet
+// under packages/vue/src (the Vue library is the design-system source of
+// truth; the Rust crate compiles this copy so both forms ship the same
+// CSS, and so the crates.io sdist — which cannot reach ../vue — stays
+// self-contained).
+//
+// Edit the upstream sheet, then: python3 scripts/sync-vue-mirror.py
+// Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
+// VENDORED MIRROR — do not hand-edit here.
+
+/* HkCollapse — the legacy disclosure: a clickable header (text chevron plus
+   the header slot) folding a body whose max-height and opacity animate.
+   Ported from the Rust component's own sheet (`data/collapse.rs`,
+   `CollapseComponent::styles`). */
+
+@use "../styles/polyfill" as *;
+
+.hk-collapse {
+  display: flex;
+  flex-direction: column;
+}
+
+.hk-collapse-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  /* A header that looks clickable must not turn presses into accidental
+     clipboard selections of its label. */
+  @include user-select(none);
+}
+
+.hk-collapse-arrow {
+  display: inline-block;
+  font-size: 0.75rem;
+  transition: transform 0.2s ease-in-out;
+}
+
+.hk-collapse-header-content {
+  flex: 1;
+}
+
+.hk-collapse-content {
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.2s ease-in-out, opacity 0.2s ease-in-out;
+}
+
+.hk-collapse-content.hk-collapse-expanded {
+  opacity: 1;
+}
+
+.hk-collapse-inner {
+  padding: 0.5rem 0;
+}

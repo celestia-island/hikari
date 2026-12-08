@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ const channel = ref(plan.defaultChannel ?? "");
 Настройка оператора всегда важнее: `label` или `icon` поставщика, заданные в конфигурации развёртывания, не заменяются. Встроенное имя берётся только когда метка выродилась в id (`hkProviderLabelIsId`), встроенный значок — только когда сервер его не прислал. Развёртывание, где этот поставщик не настроен, не меняется — по умолчанию при самостоятельном размещении остаются локальные логин и пароль.
 
 Из hand-off следует ещё одно правило отображения: у канала перенаправления (sso) второй ступени обычно нет, поэтому `step="verify"` на нём показывает тело учётной записи как защитный вариант. Если хост получил список факторов через hand-off OAuth и передаёт `verifyFactors`, канал sso отрисовывает ступень проверки так же, как канал с учётными данными, — иначе развёртывание «только SSO» с MFA зайдёт в тупик.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Свойства**
+
+| Имя | Тип | По умолчанию | Обязательный |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**События**
+
+| Событие | Полезная нагрузка |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

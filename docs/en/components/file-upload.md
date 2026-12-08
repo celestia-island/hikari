@@ -1,113 +1,182 @@
 ---
-title: File Upload (legacy)
+title: File Upload
 icon: upload
 component:
   layer: layer2
   group: fields
   order: 100
+  vue: HkFileUpload
   rust: FileUpload
 ---
 
-# File Upload (legacy)
+# File Upload
 
-`FileUpload` is a legacy Rust surface: a dashed drop box around a transparent native `<input type="file">`, with a large upload glyph, a line of copy and an optional list of the picked names. It is kept so existing Rust pages keep building — new code should reach for [HkFileField](./file-field.md), which has a Vue counterpart and the full field chrome.
+`HkFileUpload` in Vue and `FileUpload` in Rust are the same component: a dashed box around a transparent native `<input type="file">`, with an upload glyph, one line of copy and an optional list of the picked names. The box is the hit area, the input underneath is the control, and the only behaviour either half has is the change path — a press opens the browser's picker and the reported names come back as the input's raw value, split on commas. Both halves take the same nine fields, and both deliberately do **not** handle a drop (see "Status, and the drop that was removed").
 
-- Reach for it only while migrating a Rust page that already draws this shape. On a new surface use [HkFileField](./file-field.md): a caption, a message line, a clear button and the same hidden native input, with behaviour that is documented on both sides.
-- It has **no Vue counterpart**: no `HkFileUpload` exists in the Vue barrel, so there is no live TSX example on this page and no Vue half to compare the Rust component against.
-- The affordance says "Click or drag file to upload", but only the click half is real today — see the drop note below.
-- For a path string instead of a file, use [HkFilePickerField](./file-picker-field.md).
+- When the box needs to behave like a field — a caption, a message line, a clear button, leaf names recovered from the picker's fake path — reach for [HkFileField](./file-field.md); it covers the same input with real field chrome on both halves.
+- When the value is a path string rather than a file, use [HkFilePickerField](./file-picker-field.md).
+- When the file lives on a remote filesystem, use [HkFileBrowserDialog](./file-browser-dialog.md).
 
 ## Import
 
-```rust
-use hikari_components::*;          // FileUpload, FileUploadStatus
-use hikari_components::prelude::*; // rsx!, VNode, EventHandler
+```tsx
+import { HkFileUpload } from "@celestia-island/hikari";
 ```
 
-The component is a plain function, `FileUpload(FileUploadProps { … })`, and every field may be omitted inside `rsx!`. It takes no `id`, no `label` and no message line — the copy inside the box is `upload_text`, and the only reporting channels are `on_files` and `on_error`.
+```rust
+use hikari_components::*;          // FileUpload, FileUploadStatus
+use hikari_components::prelude::*; // FileUploadProps, rsx!, VNode, EventHandler
+```
 
-## The box, the copy and the preview list
+The Rust form is a plain function, `FileUpload(FileUploadProps { … })`, and every field may be omitted inside `rsx!`. It takes no `id`, no `label` and no message line — the copy inside the box is `uploadText` / `upload_text`, and the only reporting channels are `onFiles` / `on_files` and the declared-but-unused `onError` / `on_error`. Vue's spelling is the camel form of the Rust fields: `maxSize`, `showPreview`, `uploadText`, `onFiles`, `onError`.
 
-The box is `.hk-file-upload` (a 2px dashed border, 2rem of padding, centered content) inside a `.hk-file-upload-wrapper` that takes the full width; `class` and `style` are appended to that wrapper, not to the box. The content is an `Icon { MdiIcon::Upload }` at 32, the `upload_text` line, and — while `show_preview` is on and files have been recorded — one `.hk-file-upload-file` row per name.
+## The box, the wrapper and the copy
 
-`accept` is a plain string on the native input (empty by default, so no filter), `multiple` forwards to the input, and `max_size` (10 MB by default) is declared on the props but never read: nothing in the component compares a size. The names in the preview are exactly what the input's `change` value contained, split on commas.
+The box is `.hk-file-upload` (a 2px dashed border, 2rem of padding, centered content) inside a `.hk-file-upload-wrapper` that takes the full width. `class` and `style` land on that **wrapper**, not on the dashed box, so a host skin reaches the box through a descendant selector. Inside are the upload glyph, the `uploadText` line, and — while `showPreview` is on and names have been recorded — one `.hk-file-upload-file` row per name.
+
+`accept` is a plain string passed straight to the native input (empty by default, which means no filter — there is no validation on either half), and `multiple` forwards to the input. `maxSize` (10 MB by default) is declared on both halves and **never compared**: nothing in either component measures a file, so a host that needs a limit checks it in its own `onFiles` handler.
+
+The default copy is the crate's own English literal on both sides (`"Click or drag file to upload"`), not a catalogue key — so it is the caller's job to pass a translated `uploadText`, and the caller's judgement whether the sentence should promise a drag at all.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload accept=".csv,.json" multiple uploadText="Click or drag a CSV export" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:12px;max-width:420px",
         FileUpload {
             accept: ".csv,.json".to_string(),
             multiple: true,
-            show_preview: true,
             upload_text: "Click or drag a CSV export".to_string(),
         }
     }
 }
 ```
 
-The card is a still frame, so the preview list is absent: the names are recorded by the change handler, and a snapshot never runs one. What the card does show is the tagline the copy produces.
+The card is a still frame, so the preview list is absent: names are recorded by the change handler, and a snapshot never runs one.
 
-## The status enum and the report channel
+## The change path and the preview list
 
-`FileUploadStatus` has five variants — `Idle` (the default), `Dragging`, `Uploading`, `Success`, `Error` — and each maps to a modifier class on the box (`.hk-file-upload-dragging`, `-uploading`, `-success`, `-error`). Only one of them is ever reached by the component itself: a non-empty change sets `Success`. `Uploading`, `Error` and the asset's `on_error` are declared surface that no code path writes, so treat them as unreachable until something sets them.
+The transparent input covers the box — absolutely positioned, `opacity: 0`, `cursor: pointer` — and the visible area underneath is `pointer-events: none`, so a press anywhere on the box lands on the input and opens the picker. When the value arrives, both halves do the same thing: split on commas, trim each part, drop the empties, store the list, report it through `onFiles` / `on_files`, and set the status to `Success`. An empty value returns early — nothing recorded, nothing reported.
 
-`[D]` **The drop half is deliberately removed on this host.** The zone used to bind `dragover` / `dragleave` / `drop`, but the browser glue routes every `drag*` event through the generic channel, whose payload carries only the type string — the typed handlers never ran, and `DataTransfer.files`, the only source of dropped names, is not on that channel. Removing it was the call: a highlight that invites a drop it cannot honour advertises an affordance the component cannot satisfy, and the browser default (navigating to the dropped file) is at least honest. That is why `FileUploadStatus::Dragging` and the `.hk-file-upload-dragging` rule are unreachable, and why the default copy still says "Click or drag file to upload".
+The reported strings are exactly what the input's `value` contained: the browser's fake path (`C:\fakepath\\…` on some platforms, a directory-prefixed name on others), not leaf names. A host that needs names alone should parse them, which is what [HkFileField](./file-field.md) does for you.
 
-The report channel is one `ChangeEvent`: the value is split on commas, trimmed and filtered, then handed to `on_files` as `Vec<String>` in the same breath as the preview list is stored. A change with an empty value returns early — nothing is recorded, nothing is reported.
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import { ref, type CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "420px" };
+const readout: CSSProperties = { margin: 0, fontSize: "12px", opacity: 0.7 };
+
+export default {
+  setup() {
+    const reported = ref<string[]>([]);
+
+    return () => (
+      <div style={frame}>
+        <HkFileUpload
+          multiple
+          onFiles={(files: string[]) => {
+            reported.value = files;
+          }}
+        />
+        <p style={readout}>Reported: {reported.value.length}</p>
+      </div>
+    );
+  },
+};
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:8px;max-width:420px",
         FileUpload {
-            upload_text: "Attach the signed pages".to_string(),
             multiple: true,
+            on_files: Some(EventHandler::new(|files: Vec<String>| {
+                let _ = files;
+            })),
+        }
+        p { style: "margin:0;font-size:12px;opacity:0.7", "Reported: 0" }
+    }
+}
+```
+
+The Rust half is a snapshot, so the handler is declared and never called; the Vue half is live and the readout moves when a file is picked.
+
+## Status, and the drop that was removed
+
+`FileUploadStatus` has five variants — `Idle` (the default), `Dragging`, `Uploading`, `Success` and `Error` — and each maps to a modifier class on the box (`.hk-file-upload-dragging`, `-uploading`, `-success`, `-error`). Only one is ever written by either component: a non-empty change sets `Success`. `Dragging`, `Uploading`, `Error` and `onError` / `on_error` are declared surface that **no code path writes** — and no prop exposes the status either: the flag is private on both halves, so a host cannot drive these states through the declared surface at all. The variants and the modifier classes stay for their stable shape. Treat them as unreachable until something else sets them.
+
+The drop half is deliberately absent on both halves, and the reasoning is worth knowing because the copy still promises it. The box used to bind `dragover` / `dragleave` / `drop`, but the browser glue routes every `drag*` event through a generic channel whose payload carries only the type string: the typed handlers never ran, and `DataTransfer.files` — the only source of dropped names — is not on that channel at all. Restoring the highlight alone was rejected, because a zone that invites a drop it cannot honour advertises an affordance the component cannot satisfy, and accepting the drop would mean swallowing the browser's own default (navigating to the dropped file) to discard the user's file silently. Picking files still works: the input's `change` event is a typed channel.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload showPreview={false} uploadText="Choose the signed pages" />
+    <HkFileUpload uploadText="Attach the manifest" showPreview />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        FileUpload {
+            upload_text: "Choose the signed pages".to_string(),
             show_preview: false,
         }
-    }
-}
-```
-
-With `show_preview: false` the box keeps only the glyph and the line, which is the shape to use when your own list lives outside the component.
-
-## Interaction and the replacement
-
-There is nothing interactive to demonstrate on this page — the component has **no** Vue half, and a Rust snapshot executes nothing, so a TSX fence here would have nothing to compile against. The behaviour to know is the `change` path: the operator presses the box (the transparent input fills it), the browser opens its picker, the change value arrives as a fake path, and the component reports those raw strings, not leaf names. `[D]` [HkFileField](./file-field.md) covers the same ground better: it recovers leaf names from the fake path (`picked_files_from_change_value`), it draws a caption and a message line, it offers a clear button and a selection summary, and it is mirrored in Vue.
-
-```hikari rust
-rsx! {
-    div { style: "display:grid;gap:16px;max-width:420px",
         FileUpload {
-            upload_text: "Legacy zone".to_string(),
-        }
-        FileField {
-            id: Some("replacement".to_string()),
-            label: Some("Replacement".to_string()),
-            hint: Some("The mirrored field: caption, message line, clear button.".to_string()),
-            accept: Some(".csv,.json".to_string()),
+            upload_text: "Attach the manifest".to_string(),
+            show_preview: true,
         }
     }
 }
 ```
 
-The second box in the card is the replacement side by side — the same hidden native input under a documented field.
+With `showPreview: false` the box keeps only the glyph and the line, which is the shape to use when the list lives outside the component.
 
 ## Accessibility
 
-- The native `<input type="file">` is the interactive element: it is absolutely positioned to cover the box at `opacity: 0`, so it is reachable by Tab, Enter and Space with the browser's own file-picker semantics. There is no `label` element, no caption and no `aria-label` in the markup — the visible copy is a `<p>` outside the input, and assistive technology gets no name from it.
-- The area it covers is `pointer-events: none`, which keeps the click on the input; the glyph and the text are therefore not separate targets.
-- The upload glyph is an `Icon` with no text alternative, and the preview rows are plain `div`s with no list semantics.
-- The copy promises a drop the component does not handle, which is a wording problem as much as a behaviour one — pass your own `upload_text` if the promise matters.
-- There is no error, hint or busy announcement: `on_error`, `Uploading` and `Error` are unreachable, and nothing writes `aria-live`.
-
-## Related components
-
-- [HkFileField](./file-field.md) — the replacement: mirrored, captioned, with a message line and a clear button.
-- [HkFilePickerField](./file-picker-field.md) — when the value is a path rather than a file.
-- [HkFileBrowserDialog](./file-browser-dialog.md) — when the file lives on a remote filesystem.
-- [HkInput](./input.md) — the plain text field, when nothing is being uploaded.
+- The native `<input type="file">` is the interactive element: it covers the box at `opacity: 0`, so it is reachable by Tab, Enter and Space with the browser's own file-picker semantics.
+- There is no `label` element, no caption and no `aria-label` in either half's markup. The visible copy is a `<p>` outside the input, so assistive technology gets **no name** for the control — pair the box with your own visible `<label for>` or an `aria-label`.
+- The covered area is `pointer-events: none`, which keeps the press on the input; the glyph and the text are therefore not separate targets.
+- The glyph is decorative: the Vue half marks it `aria-hidden="true"`, the Rust half passes the same class and size to `Icon` with no label. The preview rows are plain `div`s with no list semantics.
+- The default copy promises a drop the component does not handle. That is a wording problem as much as a behaviour one: pass your own `uploadText` if the promise matters.
+- There is no error, hint or busy announcement: `onError`, the `Uploading` and `Error` variants are unreachable, and nothing writes `aria-live`.
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `multiple` | `Boolean` | `false` | — |
+| `accept` | `String` | `""` | — |
+| `maxSize` | `Number` | `10485760` | — |
+| `showPreview` | `Boolean` | `true` | — |
+| `uploadText` | `String` | `"Click or drag file to upload"` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
+| `onFiles` | `Function as PropType<(files: string[]) => void>` | `undefined` | — |
+| `onError` | `Function as PropType<(message: string) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -126,3 +195,10 @@ The second box in the card is the replacement side by side — the same hidden n
 | `on_error` | `Option<EventHandler<String>>` | `None` | — |
 
 <!-- api:end -->
+
+## Related components
+
+- [HkFileField](./file-field.md) — the same input with a caption, a message line and a clear button.
+- [HkFilePickerField](./file-picker-field.md) — when the value is a path rather than a file.
+- [HkFileBrowserDialog](./file-browser-dialog.md) — when the file lives on a remote filesystem.
+- [HkInput](./input.md) — the plain text field, when nothing is being uploaded.

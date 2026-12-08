@@ -281,13 +281,13 @@ impl StyleRegistry {
     pub fn register_display_components(&mut self) {
         use crate::display::{
             CommentComponent, CountdownDigitComponent, CrossfadeComponent, DiffViewerComponent,
-            EmptyStateComponent, HoverRevealActionComponent, ImageLightboxComponent,
-            ImagePreviewComponent, ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
-            ListTransitionComponent, LoadMoreComponent, LogWindowComponent,
-            MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
-            MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
-            StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
-            TransitionContainerComponent,
+            DragLayerComponent, EmptyStateComponent, HoverRevealActionComponent,
+            ImageLightboxComponent, ImagePreviewComponent, ImageViewerComponent,
+            InfiniteTailComponent, JsonTreeComponent, ListTransitionComponent, LoadMoreComponent,
+            LogWindowComponent, MarkdownRendererComponent, MediaControlBarComponent,
+            MediaPlayerComponent, MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent,
+            SkeletonComponent, StepGuideComponent, TagComponent, TerminalComponent,
+            TimelineComponent, TransitionContainerComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);
@@ -302,6 +302,10 @@ impl StyleRegistry {
         ListTransitionComponent::register(self);
         TransitionContainerComponent::register(self);
         InfiniteTailComponent::register(self);
+        // The drag layer compiles the vendored HkDragLayer.scss mirror; the
+        // overlay paints nothing until a host flips `is_dragging`, but the
+        // sheet must ship with the bundle regardless (the #1830 needle guard).
+        DragLayerComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

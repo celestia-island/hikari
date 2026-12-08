@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ const channel = ref(plan.defaultChannel ?? "");
 運營者的自設永遠優先：部署設定裡給出的 provider `label` 或 `icon` 不會被替換。只有當 label 退化為 id 時才用內建名（判斷用 `hkProviderLabelIsId`），只有服務端沒給 icon 時才用內建圖示。沒有設定該 provider 的部署毫無變化——自部署預設仍是本地賬密登入。
 
 另有一條渲染規則來自 hand-off：跳轉（sso）通道本來沒有第二步，所以對它傳 `step="verify"` 會作為兜底渲染賬號主體。宿主若從 OAuth 回呼收到了二次驗證因子表並傳入 `verifyFactors`，該 sso 通道便會像賬密通道一樣渲染驗證步驟——否則「僅 SSO + 啟用 MFA」的部署會走死。
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**屬性**
+
+| 名稱 | 類型 | 預設值 | 必填 |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

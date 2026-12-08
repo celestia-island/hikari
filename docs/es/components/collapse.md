@@ -1,37 +1,55 @@
 ---
-title: Colapso (heredado)
+title: Colapso
 icon: fold-vertical
 component:
   layer: layer2
   group: trees
   order: 40
+  vue: HkCollapse
   rust: Collapse
 ---
 
-# Collapse (legacy) Colapso (heredado)
+# Collapse
 
-`Collapse` es una superficie de migración heredada: un disclosure exclusivo de Rust que pliega un bloque de contenido del host detrás de una cabecera clicable. Una llamada renderiza `div.hk-collapse` → un `div.hk-collapse-header` (un cheurón de texto y un slot de cabecera) → un `div.hk-collapse-content` cuyo `max-height` y `opacity` se animan entre `0` y `1000px` / `0` y `1`. `packages/vue/src` no incluye nada con ese nombre.
+`HkCollapse` en Vue y `Collapse` en Rust son un componente con dos mitades: un disclosure que pliega un bloque de contenido del host detrás de una cabecera clicable. Una sola llamada renderiza `div.hk-collapse` → un `div.hk-collapse-header` (un cheurón de texto más el contenido) → un `div.hk-collapse-content` cuyo `max-height` y `opacity` se animan entre `0` / `1000px` y `0` / `1`. Ambas mitades toman la misma superficie de cinco campos (`expanded`, `duration`, `animated`, `class`, `onExpand` / `on_expand`) alrededor del mismo contenido hijo, y ambas hacen las mismas dos cosas sorprendentes con él: los hijos se renderizan dos veces, y la marca de abierto es privada. Es un espejo de paridad heredada: existe para que una página de Rust y una página de Vue dibujen el mismo plegado, no para que las superficies nuevas lo elijan.
 
-- **El contenido aparece dos veces.** El elemento `children` se renderiza en *la cabecera y* en el cuerpo: eso es lo que hace el código fuente, y es la razón principal para no construir una superficie nueva sobre este componente. Lea «Los mismos hijos, dos veces» abajo antes de usarlo.
-- Las superficies nuevas se pliegan con los colapsos propios de [JsonTree](./json-tree.md) (cargas JSON), con las filas abiertas de [TreeNode](./tree-node.md), o con un simple `v-if` / `if` en el host; la biblioteca de Vue se pliega con un `<Transition>` que escribe el host.
-- Una serie de grupos colapsables en un panel es aquí un patrón de host, no un componente: esto es un grupo, sin coordinación de acordeón, sin icono y sin `aria-expanded`.
+- El disclosure al que debería recurrir una superficie nueva es [HkExpansionPanel](./expansion-panel.md): una cabecera de botón real con `aria-expanded`, un estado abierto controlado o sembrado, y una animación `grid-template-rows` que nunca recorta.
+- Plegar una carga JSON es cosa de [HkJsonTree](./json-tree.md), que posee su propio expandir/colapsar por fila en lugar de entregar un único bloque plegado.
+- Un árbol cuyas filas se abren individualmente es [TreeNode](./tree-node.md): el disclosure a nivel de fila de la misma época, con su propia flecha.
+
 
 ## Importación
 
-```rust
-use hikari_components::*;          // Collapse, CollapseComponent
-use hikari_components::prelude::*; // CollapseProps, rsx!, VNode
+```tsx
+import { HkCollapse } from "@celestia-island/hikari";
 ```
 
-`Collapse` es una función simple, `Collapse(CollapseProps { … })`. Toda prop tiene un valor predeterminado salvo `children`, así que dentro de `rsx!` los hijos son lo único que debe pasarse: `expanded` vale `false` por defecto, `duration` `200` (milisegundos), `animated` `true`, `class` `""` y `on_expand` `None`. `CollapseProps` está en el prelude; `CollapseComponent` (el handle de la hoja de estilos) no, y una página casi nunca lo necesita.
+```rust
+use hikari_components::*;          // Collapse, CollapseComponent
+use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
+```
 
 ## La cabecera, el cheurón y la marca de abierto
 
-La cabecera es un `div` con un estilo en línea codificado que la hace parecer clicable (`cursor: pointer`, una fila flex, un hueco de 8px) y un `onclick` que alterna la señal interna de abierto y luego informa del **nuevo** valor mediante `on_expand: Option<EventHandler<bool>>`. El cheurón es el texto literal `"›"` en `span.hk-collapse-arrow`, girado `0deg` cuando está cerrado y `90deg` cuando está abierto mediante un `transform` en línea, con la duración de la rotación tomada de `duration`.
+La cabecera es un `div` cuyo estilo en línea la hace parecer clicable (`cursor: pointer`, una fila flex, un hueco de 8px) y cuya pulsación alterna la señal interna de abierto y después informa del **nuevo** valor mediante `onExpand` / `on_expand`. El cheurón es el texto literal `"›"` en `span.hk-collapse-arrow`, girado `0deg` cuando está cerrado y `90deg` cuando está abierto, con la duración de la rotación tomada de `duration`.
 
-La marca de abierto es privada: `expanded` siembra una señal (`use_signal(() => props.expanded)`) y nada la vuelve a leer. Un host puede por lo tanto fijar el estado **inicial** pero no puede cerrar un grupo desde fuera, no puede saber qué hizo el usuario salvo por `on_expand`, y no puede mantener varios grupos sincronizados.
+La marca de abierto es privada en ambas mitades: `expanded` la **siembra** una vez (`use_signal(|| props.expanded)` en Rust, `ref(props.expanded)` en Vue) y nada vuelve a leer la prop después. Un host puede por lo tanto fijar el estado inicial pero no puede cerrar un grupo desde fuera, no puede saber qué hizo el usuario salvo por la devolución de llamada, y no puede mantener varios grupos sincronizados. Un padre que quiera un acordeón posee el estado y no usa este componente.
 
-`animated: false` elimina la cadena de transición pero **no** la diferencia abierto/cerrado: la altura y la opacidad siguen cambiando, solo que cambian al instante.
+`animated: false` elimina las cadenas de transición pero **no** la diferencia abierto/cerrado: la altura y la opacidad siguen cambiando, solo que cambian al instante.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Deployment settings</HkCollapse>
+    <HkCollapse>Worker pool</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -42,13 +60,32 @@ rsx! {
 }
 ```
 
-La instantánea es una foto fija: `expanded: true` dibuja el estado abierto y el manejador de pulsación nunca se ejecuta.
+Ambos grupos son fotogramas fijos: `expanded: true` siembra el estado abierto, y en una instantánea no se ejecuta ninguna pulsación.
 
-## Los mismos hijos, dos veces
+## Los hijos, dos veces
 
-`props.children` se clona en el slot de cabecera (`span.hk-collapse-header-content`) **y** en el cuerpo (`div.hk-collapse-inner`). Con un único hijo de texto eso se lee aceptablemente por accidente —las mismas palabras aparecen como título de cabecera y otra vez como cuerpo—, pero con cualquier contenido estructurado el bloque se duplica: dos copias de cada control, dos de cada título, dos conjuntos de ids. El componente no ofrece una prop de cabecera separada, así que un host no puede pasar «un título aquí, un cuerpo allá».
+`children` —el slot predeterminado en Vue— se renderiza en el slot de cabecera (`span.hk-collapse-header-content`) **y** en el cuerpo (`div.hk-collapse-inner`). Con un único hijo de texto eso se lee aceptablemente por accidente: las mismas palabras aparecen como título de cabecera y otra vez como cuerpo. Con cualquier contenido estructurado el bloque se duplica —dos copias de cada control, dos de cada título, dos conjuntos de ids— y la cabecera crece y se encoge con el cuerpo, así que un grupo cerrado anuncia el texto de su propio cuerpo como título.
 
-Leído junto con el plegado, esto también significa que la cabecera crece y se encoge con el cuerpo: un grupo cerrado muestra su contenido como título. Si hereda una página que usa `Collapse`, cuente con reemplazarlo por una cabecera a nivel de host más un cuerpo condicional corriente, en lugar de parchearlo.
+Ninguna de las dos mitades tiene una prop de cabecera separada, así que un host no puede pasar «un título aquí, un cuerpo allá». El espejo mantiene la forma deliberadamente: cambiarla haría de `HkCollapse` un componente distinto de `Collapse`, y la paridad es el punto de esta superficie.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+const rows: CSSProperties = { display: "grid", gap: "4px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse class="host-collapse" expanded>
+      <div style={rows}>
+        <span>Replicas</span>
+        <span>3</span>
+      </div>
+    </HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,24 +102,103 @@ rsx! {
 }
 ```
 
-## Dimensionado, temporización y la hoja de estilos
+La tarjeta muestra la duplicación con claridad: el bloque de dos filas aparece una vez como cabecera y una vez como cuerpo.
 
-`max-height` es el canal de animación y está **codificado en `1000px`** cuando está abierto: el contenido más alto que eso se recorta, y el contenido mucho más bajo pasa la mayor parte de la transición invisible porque la altura se anima a lo largo de los `1000px` completos mientras la rampa de opacidad hace el trabajo visible. `duration` mueve tanto la transición de altura y opacidad como la rotación del cheurón; no hay prop de easing (los estilos en línea usan `ease-in-out`).
+## Temporización, el recorte y las dos hojas
 
-Existen dos hojas de estilos y sus números difieren: la `CollapseComponent::styles()` del propio componente escribe un relleno de fila de 0.5rem y una flecha pequeña con una rotación de `0.2s`, mientras que la hoja del registro que el crate importa de verdad (`styles/components/collapse.scss`, a través de `styles/index.scss`) escribe un relleno de `8px 12px`, una flecha de 16px con un velo al pasar por encima y los mismos `0.2s`. La lista de clases dice más de lo que las hojas usan: el componente emite `hk-collapse-collapsed` para el estado cerrado y `hk-collapse-expanded` para el abierto, pero **ninguna de las dos hojas tiene regla para la clase collapsed**: el aspecto cerrado viene del todo de la regla base compartida `.hk-collapse-content { max-height: 0; opacity: 0 }`, así que las dos clases de estado no son simétricas y solo la abierta cambia algo. `class` se añade solo al `hk-collapse` externo (se renderiza como `hk-collapse <class>`, con un espacio literal incluso vacío), así que un skin de host tiene que entrar mediante un selector de descendiente.
+`max-height` es el canal de la animación y está codificado en `1000px` cuando el grupo está abierto, en ambas mitades. El contenido más alto que eso se recorta, y el contenido mucho más bajo pasa la mayor parte de la transición invisible, porque la altura se anima a lo largo de los `1000px` completos mientras la rampa de opacidad hace el trabajo visible. `duration` mueve a la vez la transición de altura, la de opacidad y la rotación del cheurón; no hay prop de easing, ambas mitades codifican `ease-in-out`.
+
+Las dos mitades compilan la misma hoja: el `styles()` de Rust consume la copia vendida de `HkCollapse.scss` — exactamente la hoja que importa la mitad de Vue — así que el relleno de la cabecera, el tamaño del cheurón y todos los demás números son idénticos por construcción. Una hoja estática legada, `styles/components/collapse.scss`, pintaba antes una tercera copia con otros números (relleno de `8px 12px`, velo al pasar y al estar activo, cheurón de 16px); queda retirada con este cableado. Ninguna de las dos hojas tiene regla para la clase collapsed: el aspecto cerrado viene del todo de la regla base compartida `.hk-collapse-content { opacity: 0 }` más el `max-height: 0` en línea, así que las dos clases de estado no son simétricas y solo la abierta cambia algo.
+
+`class` aterriza en la raíz externa `hk-collapse`: Vue la añade cuando no está vacía, Rust la formatea dentro con un espacio literal incluso cuando está vacía, así que un skin de host sigue teniendo que entrar mediante un selector de descendiente en cualquiera de los dos lados.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Default fold</HkCollapse>
+    <HkCollapse expanded duration={600}>Slow fold</HkCollapse>
+    <HkCollapse expanded animated={false}>No transition</HkCollapse>
+    <HkCollapse expanded duration={0}>Instant fold</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:12px;max-width:420px",
-        Collapse { expanded: true, duration: 0, "Instant fold" }
-        Collapse { expanded: true, animated: false, duration: 200, "No transition" }
+        Collapse { expanded: true, "Default fold" }
         Collapse { expanded: true, duration: 600, "Slow fold" }
+        Collapse { expanded: true, animated: false, "No transition" }
+        Collapse { expanded: true, duration: 0, "Instant fold" }
     }
 }
 ```
 
+`animated: false` y `duration: 0` se parecen en un fotograma fijo y se comportan de forma distinta en un navegador: el primero descarta la transición por completo, el segundo anima a través de una de longitud cero.
+
+## Un espejo, no el disclosure nuevo
+
+La biblioteca de Vue tuvo un `HCollapse` y lo retiró: su hoja de estilos y su animación de `max-height` nunca alcanzaron el listón, y el barrel (`packages/vue/src/index.ts`) todavía lleva el comentario lápida que lo dice, junto con la decisión de que la ortografía antigua no vuelve. `HkCollapse` no es por lo tanto un resurgir de aquel componente: es el `Collapse` de Rust espejado campo por campo, una superficie de paridad heredada **sin alias `HCollapse`**. Una página que quiera un disclosure debería abrir [HkExpansionPanel](./expansion-panel.md): una cabecera `<button>` con `aria-expanded`, un cuerpo que se anima sobre una pista de cuadrícula en lugar de un `max-height` conjeturado, un slot de acción final y una línea de subtítulo.
+
+El ejemplo pone los dos lado a lado. Ambos son grupos plegados; solo el segundo se anuncia, es operable por teclado y es seguro con contenido alto.
+
+```hikari tsx
+import { HkCollapse, HkExpansionPanel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Worker pool</HkCollapse>
+    <HkExpansionPanel title="Worker pool" subtitle="Four workers, two spare" defaultOpen>
+      <p style="margin:0">Scaling is capped at six workers per queue.</p>
+    </HkExpansionPanel>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        Collapse { expanded: true, "Worker pool" }
+        ExpansionPanel {
+            open: true,
+            title: "Worker pool".to_string(),
+            subtitle: Some("Four workers, two spare".to_string()),
+            p { style: "margin:0", "Scaling is capped at six workers per queue." }
+        }
+    }
+}
+```
+
+## Accesibilidad
+
+- **La cabecera es un `div`** en ambas mitades, no un `<button>` ni un `<summary>`: no es enfocable, no tiene rol y no es operable desde el teclado en absoluto. Una pulsación de puntero es la única forma de plegar un grupo.
+- Nada anuncia el estado abierto: no hay `aria-expanded`, no hay `aria-controls`. El cheurón es un `›` de texto en un span simple sin etiqueta, así que un lector de pantalla no puede saber qué grupos están abiertos y lee el glifo como un signo de puntuación suelto.
+- El cuerpo cerrado **no queda oculto** al árbol de accesibilidad —solo recibe `max-height: 0` y `opacity: 0`—, así que el contenido de un grupo cerrado se sigue anunciando (dos veces, según la duplicación de arriba), y cualquier control enfocable de dentro sigue siendo alcanzable por Tab aunque sea invisible. Eso es un defecto, no un compromiso.
+- Como los hijos se renderizan también en la cabecera, un grupo cerrado anuncia el texto de su cuerpo como etiqueta de su cabecera.
+- `duration: 0` y `animated: false` no cambian nada de esto: la falta de ruta de teclado no es un problema de temporización.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `expanded` | `Boolean` | `false` | — |
+| `duration` | `Number` | `200` | — |
+| `animated` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onExpand` | `Function as PropType<(expanded: boolean) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -99,17 +215,10 @@ rsx! {
 
 <!-- api:end -->
 
-## Accesibilidad
-
-- **La cabecera es un `div`**, no un `<button>` ni un `<summary>`: no es enfocable, no tiene rol y no es operable desde el teclado en absoluto. La única forma de plegar un grupo es una pulsación de puntero.
-- Nada anuncia el estado abierto. No hay `aria-expanded`, no hay `aria-controls`, y el cheurón es un `›` de texto en un span simple sin etiqueta, así que un lector de pantalla que recorre la página no puede saber qué grupos están abiertos, y el glifo girado se lee como un signo de puntuación suelto.
-- El contenido **no queda oculto** al cerrarse en el árbol de accesibilidad: solo recibe `max-height: 0` y `opacity: 0` por CSS, ambos mantienen el contenido en el DOM y por lo tanto en el orden de lectura. El contenido de un grupo cerrado se sigue anunciando (dos veces, según la duplicación de arriba), y cualquier control enfocable de dentro sigue siendo alcanzable por Tab aunque sea invisible. Eso es un defecto genuino, no un compromiso.
-- Como los hijos se renderizan también en la cabecera, un grupo cerrado anuncia el texto de su cuerpo como etiqueta de la cabecera.
-- Un grupo con `duration: 0` o `animated: false` sigue siendo un control solo de puntero: la falta de ruta de teclado no es un problema de temporización.
-
 ## Componentes relacionados
 
-- [TreeNode](./tree-node.md) — el nodo heredado con su propia flecha; la misma idea de disclosure, aplicada a filas.
-- [JsonTree](./json-tree.md) — el visor plegable soportado, con una raíz real `role="tree"`.
-- [Tree](./tree.md) — el árbol soportado, que posee la apertura y el cierre sin un componente de disclosure separado.
-- [DragDropTree](./drag-drop-tree.md) — la otra superficie de árbol heredada de este grupo.
+- [HkExpansionPanel](./expansion-panel.md) — el disclosure que deberían usar las superficies nuevas.
+- [HkJsonTree](./json-tree.md) — el visor plegable soportado, con una raíz real `role="tree"`.
+- [TreeNode](./tree-node.md) — el disclosure de fila heredado con su propia flecha.
+- [HkTree](./tree.md) — el árbol soportado, que posee la apertura y el cierre sin un componente de disclosure separado.
+- [HkSectionCard](./section-card.md) — una sección con título que no se pliega.

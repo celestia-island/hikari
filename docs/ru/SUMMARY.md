@@ -174,13 +174,13 @@
 - [Выбор строки](./components/row-selection.md)
 - [Сортировка](./components/sort.md)
 - [Постраничный вывод](./components/pagination.md)
-- [Слой перетаскивания (устаревший)](./components/drag-layer.md)
+- [Слой перетаскивания](./components/drag-layer.md)
 
 ## Деревья {icon=list-tree}
 - [Дерево](./components/tree.md)
 - [Дерево JSON](./components/json-tree.md)
 - [Узел дерева (устаревший)](./components/tree-node.md)
-- [Раскрываемая панель (устаревшая)](./components/collapse.md)
+- [Раскрываемая панель](./components/collapse.md)
 - [Виртуальное дерево (устаревшее)](./components/virtual-tree.md)
 - [Дерево перетаскивания (устаревшее)](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [Поле файла](./components/file-field.md)
 - [Поле выбора файла](./components/file-picker-field.md)
 - [Диалог просмотра файлов](./components/file-browser-dialog.md)
-- [Загрузка файлов (устаревшая)](./components/file-upload.md)
+- [Загрузка файлов](./components/file-upload.md)
 - [Поле ползунка](./components/slider-field.md)
 - [Локализованное поле](./components/localized-input.md)
 - [Превью изображения](./components/image-preview.md)

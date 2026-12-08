@@ -113,45 +113,7 @@ pub fn Collapse(props: CollapseProps) -> Element {
 
 impl StyledComponent for CollapseComponent {
     fn styles() -> &'static str {
-        r#"
-.hk-collapse {
-    display: flex;
-    flex-direction: column;
-}
-
-.hk-collapse-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0.5rem 0;
-    cursor: pointer;
-    user-select: none;
-}
-
-.hk-collapse-arrow {
-    display: inline-block;
-    font-size: 0.75rem;
-    transition: transform 0.2s ease-in-out;
-}
-
-.hk-collapse-header-content {
-    flex: 1;
-}
-
-.hk-collapse-content {
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.2s ease-in-out, opacity 0.2s ease-in-out;
-}
-
-.hk-collapse-content.hk-collapse-expanded {
-    opacity: 1;
-}
-
-.hk-collapse-inner {
-    padding: 0.5rem 0;
-}
-"#
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCollapse.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

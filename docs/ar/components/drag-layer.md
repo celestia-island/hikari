@@ -1,68 +1,112 @@
 ---
-title: طبقة السحب (قديمة)
+title: طبقة السحب
 icon: move
 component:
   layer: layer2
   group: tables-lists
   order: 210
+  vue: HkDragLayer
   rust: DragLayer
 ---
 
-# DragLayer طبقة السحب (قديمة)
+# DragLayer
 
-`DragLayer` هو تصوير السحب الأقدم في crate الخاص بـ Rust: تراكب مثبَّت يغطّي منفذ العرض ويرسم **بطاقة معاينة عائمة** عند موضع `(x, y)` بالإضافة إلى منطقة «أفلِت هنا» مركزية اختيارية، ما دام `is_dragging` مساوياً لـ true. و`DragItem` هو الشكل الذي يملأ المعاينة. وتوثّق هذه الصفحة **سطح ترحيل قديم** — فهو يُبقي صفحات Rust القائمة قابلة للبناء؛ وينبغي للأسطح الجديدة أن تستخدم [DraggableList](./draggable-list.md) أو [DraggableGrid](./draggable-grid.md)، اللذين يمثّلان زوج الحالة والعلامات الحالي للسحب.
+`HkDragLayer` في Vue و`DragLayer` في Rust هما المكوّن نفسه على جانبَي حدود الـ crate: تراكب مثبَّت يغطّي منفذ العرض كاملاً لا يرسم إلا ما دام سحب جارياً — بطاقة معاينة عائمة متمركزة عند المؤشر، مع تلميح «أفلِت هنا» مركزي اختياري. وسطح الخصائص هو الحقول الخمسة نفسها في النصفين (`dragItem` / `drag_item`، و`position`، و`isDragging` / `is_dragging`، و`showDropZones` / `show_drop_zones`، و`class`)، ولا يملك أيٌّ من النصفين الإيماءة: فالمضيف يحسب الإحداثيات والراية ويمرّرهما، والطبقة ترسمهما.
 
-- **لا نظير في Vue، ولا نسخة مطابقة.** فلا يوجد `HkDragLayer`: فهذا مكوّن خاص بـ Rust وحده بقي من الـ crate السابق للنسخة المطابقة، ولا يتشارك اسمه مع شيء في barrel الخاص بـ Vue.
-- لا تملك **أي حركة إيمائية** — لا الضغط، ولا اختبار الإصابة، ولا الإفلات. فالمضيف يحسب `position` و`is_dragging` بنفسه ويمرّرهما؛ والطبقة ترسمهما.
-- والزوج الحالي يرسم تغذية السحب الراجعة **داخل** سطح المصدر (صف مخفَّت، وحافة إدراج، وصف شبحي). استخدمهما إلا إذا كانت صفحة ما زالت تعتمد على بطاقة معاينة حرّة العوم.
+- قائمة قابلة لإعادة الترتيب ترسم تغذية سحبها الراجعة في مكانها هي [HkDraggableList](./draggable-list.md) — فهي تملك الضغطة والعتبة والشبح وعلامة الإدراج، فلا حاجة إلى بطاقة عائمة.
+- وشبكة يقع إفلاتها في خانة حقيقية أو في صف إضافة هو [HkDraggableGrid](./draggable-grid.md)؛ فعقد علاماته يحلّ محل الإحداثيات التي تطلبها هذه الطبقة.
+- وحين تكون حاجتك إلى التموضع لا إلى تصوير سحب، فـ [HkFloatingLayer](./floating-layer.md) هو الشريط المثبَّت على منفذ العرض والنافذ للمؤشر — فكرة الطبقية نفسها بلا بطاقة معاينة ولا راية سحب.
 
 ## الاستيراد
+
+```tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // DragLayer, DragItem
 use hikari_components::prelude::*; // DragLayerProps, rsx!, VNode
 ```
 
-`DragLayer` دالة عادية، `DragLayer(DragLayerProps { … })`. ويجوز داخل `rsx!` حذف كل خاصية: فـ `drag_item` هي `None`، و`position` هي `(0, 0)`، وكلا المنطقيَّين `false`، و`class` هي السلسلة الفارغة.
+الصيغة في Rust دالة عادية، `DragLayer(DragLayerProps { … })`، ولكل حقل قيمة افتراضية، فيجوز داخل `rsx!` حذف كل خاصية. وتأخذ صيغة Vue الحقول نفسها بكتابة Vue: فـ `dragItem` و`isDragging` و`showDropZones` هي الصيغة الحرفية الكبيرة لـ `drag_item` و`is_dragging` و`show_drop_zones`، وحقول العنصر نفسه هي `id` و`label` و`itemType` مقابل `id` و`label` و`item_type` في Rust.
 
 ## بطاقة المعاينة والموضع
 
-لا يرسم التراكب شيئاً إطلاقاً إلا إذا كانت `is_dragging` صحيحة — فالمكوّن كله شرطي، فتستطيع الصفحة تركيبَه بلا شرط دون أن تكلّف شيئاً ما دام لا سحب جارياً. ومع تفعيل العلم يصير `drag_item` (معرّف و`label` و`item_type`) بطاقة واحدة: التسمية في السطر الأول والنوع تحتها، وكلاهما نص عادي. وتُوضَع البطاقة من زوج `position`، مكتوباً في العقدة كـ `left: {x}px; top: {y}px` — فالمضيف يحوّل إحداثيات مؤشره، وهذا المكوّن لا يقرأ المؤشر أبداً.
+مع تفعيل الراية وتسليم عنصر يصير العنصر بطاقةً واحدة: `label` في السطر الأول و`itemType` تحته، وكلاهما نص عادي بمقاسي 14px و12px. وتُوضَع البطاقة من زوج `position`، مكتوباً في العقدة كـ `left: {x}px; top: {y}px` مع `translate(-50%, -50%)` خاص بها، فالزوج هو نقطة المؤشر التي تتدلّى منها البطاقة لا زاويتها العليا اليسرى. ويكتب النصفان الإحداثيات حرفياً — فالطبقة لا تقرأ المؤشر أبداً، ولا تقيس صفاً، ولا تحوّل شيئاً، فالمضيف الذي يحسب بكسلات منفذ العرض يمرّر بكسلات منفذ العرض.
 
-وتُلحَق `class` بقائمة أصناف الجذر من سلسلة الصفحة نفسها، إلى جانب صنف طبقة السحب من اللوحة — وهو خطاف المضيف الوحيد الذي تعتمد عليه الصفحات التي ما زالت تستخدم هذا المكوّن.
+`id` حقل سجلات المضيف؛ يُحمل في العنصر ولا يُرسم أبداً. والبطاقة تحمل حركة دخول بتلاشٍ وقياس (150ms)، وهي ما لا تُظهره اللقطة أدناه ويدفعها الإيماء الحي مرة واحدة عند كل بدء سحب.
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [420, 180];
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "360px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragLayer
+      dragItem={{ id: "task-42", label: "Refactor the billing adapter", itemType: "Task" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "display:grid;gap:12px",
+    div { style: "display:grid;gap:8px;max-width:360px",
         DragLayer {
             drag_item: Some(DragItem {
                 id: "task-42".to_string(),
                 label: "Refactor the billing adapter".to_string(),
                 item_type: "Task".to_string(),
             }),
-            position: (24, 24),
+            position: (420, 180),
             is_dragging: true,
         }
     }
 }
 ```
 
-لقطة ثابتة للمعاينة القديمة: البطاقة عند (24, 24). فالتراكب نفسه مثبَّت على منفذ العرض ويرسم فوق كل شيء، فتعرضه معاينة الصفحة وحدها فوق سطح المثال بطبيعتها.
+البطاقة إطار ساكن: فاللقطة تركّب الطبقة والراية مفعّلة أصلاً، فالإحداثيات ثابتة ولا شيء يتبع مؤشراً.
 
-## تراكب منطقة الإفلات
+## تلميح الإفلات
 
-تضيف `show_drop_zones` كتلة ثانية داخل التراكب نفسه: حاوية منطقة تغطّي كل شيء وتحوي صندوقاً متقطّعاً واحداً «أفلِت هنا»، مركزاً بنمطه السطري الخاص، بإطار متقطّع من اللون الأساسي وصبغة فاتحة. وهو **تلميح حضور، لا هدف إفلات** — فجذر التراكب `pointer-events: none`، فالصندوق خامل للمؤشر أيّاً قال قاعدة `:hover` الخاصة بالورقة؛ وعليه فالمضيف الذي يحتاج أهداف إفلات حقيقية ينفّذها ويوصلها بنفسه. ومثل البطاقة، لا يُرسم إلا ما دام `is_dragging` مفعّلاً.
+`showDropZones` تضيف كتلة ثانية داخل التراكب نفسه: حاوية منطقة تغطّي كل شيء وتحوي صندوقاً واحداً متقطّعاً «أفلِت هنا»، مركزاً بنمطه السطري الخاص، بإطار متقطّع من اللون الأساسي وصبغة فاتحة وقاعدة تحويم. وذلك الصندوق **تلميح حضور، لا هدف إفلات** — فجذر التراكب `pointer-events: none`، فالصندوق خامل للمؤشر وقاعدة `:hover` الخاصة بالورقة لا يمكن أن تنطلق أبداً. والمضيف الذي يحتاج أهداف إفلات حقيقية ينفّذها ويوصلها خارج هذه الطبقة.
+
+ونص التلميح هو السلسلة الوحيدة التي ليست خاصية، ويملؤها النصفان بطريقتين: فVue تقرأ مفتاح الكتالوج `hikari::dragLayer.dropHere`، فيتبع التلميح لغة الصفحة؛ أما Rust فيكتب النص الحرفي `"Drop here"`. فمرّر جملة مترجمة عبر نسختك الخاصة إن كان على جانب Rust أن يطابق، أو أبقِ التلميح مطفأً وأعلن الهدف الصالح بنفسك.
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [800, 240];
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "360px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragLayer
+      dragItem={{ id: "asset-7", label: "hero-banner.webp", itemType: "Asset" }}
+      position={spot}
+      isDragging
+      showDropZones
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "display:grid;gap:12px",
+    div { style: "display:grid;gap:8px;max-width:360px",
         DragLayer {
             drag_item: Some(DragItem {
                 id: "asset-7".to_string(),
                 label: "hero-banner.webp".to_string(),
                 item_type: "Asset".to_string(),
             }),
-            position: (160, 40),
+            position: (800, 240),
             is_dragging: true,
             show_drop_zones: true,
         }
@@ -70,14 +114,127 @@ rsx! {
 }
 ```
 
-## الترحيل بعيداً عنه
+## المفتاح وخطاف الصنف
 
-يستبدل الزوج الحالي نصفي هذا المكوّن بترتيب معكوس: فـ **تغذية السحب الراجعة** ترسمها الآن سطح المصدر نفسه — `data-dragging` على الصف أو الخلية، وحواف `data-placeholder` / `data-placeholder-row`، والصف الشبحي في الشبكة، وصنف الشبح المركَّب من المضيف — و**الموضع** لم يعد خاصية بل قياساً يملكه المضيف (`draggable_list_placeholder_for`، و`draggable_grid_row_for` / `draggable_grid_col_for` تأخذ نقاط المنتصف لا البكسلات).
+المكوّن كله شرطي، مرتين: فـ `isDragging` تبوّب التراكب، و`dragItem` / `showDropZones` تبوّبان الكتلتين داخله. فيجوز للصفحة أن تركّب الطبقة بلا شرط ولا تدفع شيئاً ما دام لا سحب جارياً — فVue تعيد `null`، وRust تعيد `VNode::empty()`، ولا يُصدر أيٌّ منهما غلافاً. و`class` تُلحَق بقائمة أصناف الجذر المثبَّت نفسها (`hk-drag-layer`) وهي خطاف المضيف: فنصف Vue يُسقط سلسلة فارغة بدل إلحاقها، ونصف Rust يُلحق معها المسافة اللاحقة، ولا يظهر أيٌّ من الفرقين.
 
-وما لا يقدّمه الزوج الأحدث لصفحة مهاجرة هو معاينة حرّة العوم منفصلة عن القائمة. فإن احتاجت صفحة إليها بحق، فتراكب من المضيف يشترك في صنف الشبح المنعكس (`hk-draggable-list-ghost` أو `hk-draggable-grid-ghost`) يرسم بقواعد الورقة نفسها التي يعمل بها وقت التشغيل في Vue — وهذا هو الشكل المدعوم؛ فأبقِ `DragLayer` ما دام الترحيل جارياً فقط.
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [420, 560];
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "360px" };
+const note: CSSProperties = { fontSize: "12px", opacity: 0.7 };
+
+export default () => (
+  <div style={column}>
+    <p style={note}>Idle: this instance paints nothing at all.</p>
+    <HkDragLayer position={spot} />
+    <p style={note}>Live: the same instance with the flag on.</p>
+    <HkDragLayer
+      class="host-drag-layer"
+      dragItem={{ id: "row-9", label: "Quarterly report", itemType: "Document" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:360px",
+        p { style: "font-size:12px;opacity:0.7", "Idle: this instance paints nothing at all." }
+        DragLayer { position: (420, 560) }
+        p { style: "font-size:12px;opacity:0.7", "Live: the same instance with the flag on." }
+        DragLayer {
+            class: "host-drag-layer".to_string(),
+            drag_item: Some(DragItem {
+                id: "row-9".to_string(),
+                label: "Quarterly report".to_string(),
+                item_type: "Document".to_string(),
+            }),
+            position: (420, 560),
+            is_dragging: true,
+        }
+    }
+}
+```
+
+## معاينة منفصلة مقابل تغذية داخل السطح
+
+الزوج الذي حلّ محل معظم مواضع استدعاء هذا المكوّن يرسم تغذيته **داخل** سطح المصدر: صف مخفَّت، وحافة إدراج، وصف شبحي، مدفوعة بسمتَي `data-dragging` و`data-placeholder` على الصفوف نفسها. وتلك المكوّنات تقيس نقاط المنتصف لا البكسلات، فيسلّمها المضيف فهرساً لا زوج إحداثيات.
+
+وما لا يقدّمه الزوج الأحدث للصفحة هو معاينة منفصلة عن القائمة. فإن احتاجت صفحة إليها بحق، فهذا هو الشكل المشحون لها — والبطاقة رقيقة بقصد: سطران من النص وبلا أي تفاعل، لأن كل ما يهمّ في الإيماءة يبقى عند المضيف. وتراكب يبنيه المضيف ويشترك في صنف الشبح المنعكس (`hk-draggable-list-ghost` أو `hk-draggable-grid-ghost`) يرسم بقواعد الورقة نفسها التي يعمل بها وقت التشغيل في Vue، وهو الجواب المدعوم الآخر.
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [820, 560];
+const column: CSSProperties = { display: "grid", gap: "6px", maxWidth: "360px" };
+const row: CSSProperties = {
+  padding: "8px 12px",
+  border: "1px solid #d4d4d8",
+  borderRadius: "6px",
+};
+const lifted: CSSProperties = { ...row, opacity: 0.4 };
+
+export default () => (
+  <div style={column}>
+    <div style={lifted}>Billing adapter</div>
+    <div style={row}>Session store</div>
+    <div style={row}>Retry policy</div>
+    <HkDragLayer
+      dragItem={{ id: "row-billing", label: "Billing adapter", itemType: "Row" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:6px;max-width:360px",
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px;opacity:0.4", "Billing adapter" }
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px", "Session store" }
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px", "Retry policy" }
+        DragLayer {
+            drag_item: Some(DragItem {
+                id: "row-billing".to_string(),
+                label: "Billing adapter".to_string(),
+                item_type: "Row".to_string(),
+            }),
+            position: (820, 560),
+            is_dragging: true,
+        }
+    }
+}
+```
+
+## إمكانية الوصول
+
+- التراكب لا يُعلن شيئاً. فهو طبقة مثبَّتة من `div`s عادية ونص بلا أدوار، وبلا منطقة حيّة، وبلا تركيز، فلا يتعلّم مستخدم قارئ الشاشة شيئاً عند بدء السحب ولا عند انتهائه.
+- والتلميح نص زخرفي داخل طبقة `pointer-events: none`: ليس زراً، وغير قابل للتركيز، ولا يُعلَن هدفاً. فلا تعتمد عليه أبداً لإبلاغ أن الإفلات صالح.
+- ولا يُبلغ أيٌّ من النصفين بلوحة المفاتيح، وسطرا البطاقة لا يُقرآن إلا إن انتقل المستخدم إلى الطبقة، وهو ما لا يستطيعه عادةً.
+- ولأن المضيف يملك الإيماءة فهو يملك المسار المتاح أيضاً: أعلن بدء السحب ونتيجة الإفلات في منطقتك الحيّة، ووفّر بديلاً بلوحة المفاتيح (أزرار نقل، أو قائمة إعادة ترتيب) حيثما كان الترتيب يهمّ.
+- والقيد نفسه ينطبق على الزوج داخل السطح — فمقابضه زخرفة وإعادة ترتيبه بالمؤشر وحده — فالانتقال إليهما يضيّق السطح لكنه لا يمنحك مسار لوحة مفاتيح بذاته.
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `dragItem` | <code>Object as PropType&lt;HkDragItem &#124; null&gt;</code> | `null` | — |
+| `position` | `Array as unknown as PropType<[number, number]>` | `() => [0, 0]` | — |
+| `isDragging` | `Boolean` | `false` | — |
+| `showDropZones` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
 
 ### Rust
 
@@ -93,16 +250,9 @@ rsx! {
 
 <!-- api:end -->
 
-## إمكانية الوصول
-
-- التراكب غير مرئي للتقنيات المساعِدة بالمعنى المهم: فهو طبقة مثبَّتة من `div`s عادية ونص، بلا أدوار، وبلا منطقة حيّة، وبلا تركيز. فلا يتعلّم مستخدمو قارئ الشاشة منه شيئاً — فالسحب لا يُعلَن عند بدئه ولا عند انتهائه.
-- صندوق «أفلِت هنا» نص زخرفي داخل طبقة `pointer-events: none`. وهو ليس زراً، وغير قابل للتركيز، وغير قابل للتعليم؛ فلا تعتمد عليه لإبلاغ هدف صالح.
-- تُقرأ تسمية البطاقة ونص نوعها بترتيب DOM إن انتقل المستخدم إلى الطبقة، وهو ما لن يفعله عادةً — فالطبقة غير قابلة للتركيز.
-- ولأن المضيف يملك الحركة الإيمائية، فهو يملك المسار المتاح أيضاً: أعلن بدء السحب ونتيجة الإفلات في منطقتك الحيّة، ووفّر بديلاً بلوحة المفاتيح (أزرار نقل، أو قائمة إعادة ترتيب) إن كان الترتيب يهمّ.
-- الزوج الحالي ([DraggableList](./draggable-list.md)، و[DraggableGrid](./draggable-grid.md)) يعاني القيد نفسه — فمقابضه زخرفة وإعادة الترتيب بالمؤشر وحده — فالترحيل يضيّق السطح لكنه لا يحلّ مسار لوحة المفاتيح بذاته.
-
 ## المكوّنات ذات الصلة
 
-- [DraggableList](./draggable-list.md) — القائمة الحالية القابلة لإعادة الترتيب، بتغذية سحب راجعة داخل السطح.
-- [DraggableGrid](./draggable-grid.md) — الشبكة الحالية القابلة لإعادة الترتيب، بفتحة إضافة وصف شبحي.
-- الزوج الحالي بلا معاينة عائمة إطلاقاً: فكلاهما يرسم تغذيته في المكان، والشبح المركَّب من المضيف أقرب بديل لبطاقة هذه الطبقة.
+- [HkDraggableList](./draggable-list.md) — القائمة الحالية القابلة لإعادة الترتيب، بتغذية سحب راجعة داخل السطح.
+- [HkDraggableGrid](./draggable-grid.md) — الشبكة الحالية القابلة لإعادة الترتيب، بفتحة إضافة وصف شبحي.
+- [HkFloatingLayer](./floating-layer.md) — كروم مثبَّت على منفذ العرض ونافذ للمؤشر، بلا بطاقة معاينة.
+- [HkDragDropTree](./drag-drop-tree.md) — سطح إعادة ترتيب الشجرة في Rust، الذي يحمل أهداف إفلات حقيقية.

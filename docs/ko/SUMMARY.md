@@ -174,13 +174,13 @@
 - [행 선택](./components/row-selection.md)
 - [정렬](./components/sort.md)
 - [페이지네이션](./components/pagination.md)
-- [드래그 레이어 (레거시)](./components/drag-layer.md)
+- [드래그 레이어](./components/drag-layer.md)
 
 ## 트리 {icon=list-tree}
 - [트리](./components/tree.md)
 - [JSON 트리](./components/json-tree.md)
 - [트리 노드 (레거시)](./components/tree-node.md)
-- [접기 (레거시)](./components/collapse.md)
+- [접기](./components/collapse.md)
 - [가상 트리 (레거시)](./components/virtual-tree.md)
 - [드래그 앤 드롭 트리 (레거시)](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [파일 필드](./components/file-field.md)
 - [파일 선택기 필드](./components/file-picker-field.md)
 - [파일 탐색 대화 상자](./components/file-browser-dialog.md)
-- [파일 업로드 (레거시)](./components/file-upload.md)
+- [파일 업로드](./components/file-upload.md)
 - [슬라이더 필드](./components/slider-field.md)
 - [다국어 입력 필드](./components/localized-input.md)
 - [이미지 미리 보기](./components/image-preview.md)

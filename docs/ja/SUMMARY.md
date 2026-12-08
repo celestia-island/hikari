@@ -174,13 +174,13 @@
 - [行選択](./components/row-selection.md)
 - [ソート](./components/sort.md)
 - [ページネーション](./components/pagination.md)
-- [ドラッグレイヤー（旧）](./components/drag-layer.md)
+- [ドラッグレイヤー](./components/drag-layer.md)
 
 ## ツリー {icon=list-tree}
 - [ツリー](./components/tree.md)
 - [JSON ツリー](./components/json-tree.md)
 - [ツリーノード（旧）](./components/tree-node.md)
-- [コラプス（旧）](./components/collapse.md)
+- [コラプス](./components/collapse.md)
 - [仮想ツリー（旧）](./components/virtual-tree.md)
 - [ドラッグ＆ドロップツリー（旧）](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [ファイルフィールド](./components/file-field.md)
 - [ファイルピッカーフィールド](./components/file-picker-field.md)
 - [ファイルブラウザーダイアログ](./components/file-browser-dialog.md)
-- [ファイルアップロード（旧）](./components/file-upload.md)
+- [ファイルアップロード](./components/file-upload.md)
 - [スライダーフィールド](./components/slider-field.md)
 - [ローカライズ入力](./components/localized-input.md)
 - [イメージプレビュー](./components/image-preview.md)

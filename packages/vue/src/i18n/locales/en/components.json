@@ -484,5 +484,6 @@
   "hikari::oauthError.unconfigured": "This sign-in method is not configured for this deployment. Ask an administrator to finish the setup.",
   "hikari::oauthError.unknown_provider": "This sign-in method is not configured for this deployment. Ask an administrator to finish the setup.",
   "hikari::oauthError.not_configured": "This sign-in method is not configured for this deployment. Ask an administrator to finish the setup.",
-  "hikari::oauthError.unknown": "Unknown sign-in error"
+  "hikari::oauthError.unknown": "Unknown sign-in error",
+  "hikari::dragLayer.dropHere": "Drop here"
 }

@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -189,3 +189,44 @@ The central identity provider (`provider: "erp"` in the login-policy document) h
 Operators still win: a provider `label` or `icon` set in the deployment's own configuration is never replaced. The built-in name is used only when the label has degenerated to the id (`hkProviderLabelIsId`), and the built-in icon only when the server supplied none. A deployment that does not configure this provider is unchanged — the self-hosted default is still local username/password.
 
 One rendering rule follows from the hand-off: a redirect (sso) channel normally has no second step, so `step="verify"` on it shows the account body as a fail-safe. A host that received an MFA ladder through the OAuth hand-off passes `verifyFactors`, and the sso channel then renders the step-up like a credentials channel — otherwise an SSO-only deployment with MFA would dead-end.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**Emits**
+
+| Event | Payload |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

@@ -174,7 +174,7 @@
 - [Selección de fila](./components/row-selection.md)
 - [Ordenación](./components/sort.md)
 - [Paginación](./components/pagination.md)
-- [Capa de arrastre (heredada)](./components/drag-layer.md)
+- [Capa de arrastre](./components/drag-layer.md)
 
 ## Árboles {icon=list-tree}
 - [Árbol](./components/tree.md)

@@ -174,7 +174,7 @@
 - [اختيار صف](./components/row-selection.md)
 - [ترتيب](./components/sort.md)
 - [تقليب](./components/pagination.md)
-- [طبقة السحب (قديمة)](./components/drag-layer.md)
+- [طبقة السحب](./components/drag-layer.md)
 
 ## الأشجار {icon=list-tree}
 - [شجرة](./components/tree.md)

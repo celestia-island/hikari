@@ -174,7 +174,7 @@
 - [行選択](./components/row-selection.md)
 - [ソート](./components/sort.md)
 - [ページネーション](./components/pagination.md)
-- [ドラッグレイヤー（旧）](./components/drag-layer.md)
+- [ドラッグレイヤー](./components/drag-layer.md)
 
 ## ツリー {icon=list-tree}
 - [ツリー](./components/tree.md)

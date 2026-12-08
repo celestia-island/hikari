@@ -174,7 +174,7 @@
 - [행 선택](./components/row-selection.md)
 - [정렬](./components/sort.md)
 - [페이지네이션](./components/pagination.md)
-- [드래그 레이어 (레거시)](./components/drag-layer.md)
+- [드래그 레이어](./components/drag-layer.md)
 
 ## 트리 {icon=list-tree}
 - [트리](./components/tree.md)

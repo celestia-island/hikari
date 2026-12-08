@@ -174,7 +174,7 @@
 - [Sélection de ligne](./components/row-selection.md)
 - [Tri](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [Couche de glisser (ancienne)](./components/drag-layer.md)
+- [Couche de glisser](./components/drag-layer.md)
 
 ## Arborescences {icon=list-tree}
 - [Arborescence](./components/tree.md)

@@ -176,7 +176,7 @@
 - [RowSelection](./components/row-selection.md)
 - [Sort](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [DragLayer (legacy)](./components/drag-layer.md)
+- [DragLayer](./components/drag-layer.md)
 
 ## Trees {icon=list-tree}
 - [Tree](./components/tree.md)

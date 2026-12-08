@@ -174,7 +174,7 @@
 - [Выбор строки](./components/row-selection.md)
 - [Сортировка](./components/sort.md)
 - [Постраничный вывод](./components/pagination.md)
-- [Слой перетаскивания (устаревший)](./components/drag-layer.md)
+- [Слой перетаскивания](./components/drag-layer.md)
 
 ## Деревья {icon=list-tree}
 - [Дерево](./components/tree.md)

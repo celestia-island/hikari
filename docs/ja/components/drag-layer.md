@@ -1,68 +1,112 @@
 ---
-title: ドラッグレイヤー（旧）
+title: ドラッグレイヤー
 icon: move
 component:
   layer: layer2
   group: tables-lists
   order: 210
+  vue: HkDragLayer
   rust: DragLayer
 ---
 
-# DragLayer (legacy)
+# DragLayer
 
-`DragLayer` は Rust クレートの古いドラッグの視覚化です。ビューポート全体に固定されたオーバーレイで、`is_dragging` が true の間、`(x, y)` の位置に**浮かぶプレビューのカード**を描画し、任意で中央に「Drop here」のゾーンも描画します。プレビューを満たすのが `DragItem` の形です。このページは**旧式の移行用サーフェス**を扱います。既存の Rust ページがビルドし続けられるようにするもので、新しいサーフェスでは [DraggableList](./draggable-list.md) か [DraggableGrid](./draggable-grid.md) を使ってください。これらのドラッグの状態とマーカーの契約が現在の組です。
+`HkDragLayer`（Vue）と `DragLayer`（Rust）は、クレート境界の両側にある同じコンポーネントです。ビューポート全体に固定されたオーバーレイで、ドラッグが進行しているあいだだけ描画します。ポインターを中心に浮かぶプレビューのカードと、任意で中央に置かれる「Drop here」のヒントです。プロップの面はどちらの半分も同じ 5 つのフィールド（`dragItem` / `drag_item`、`position`、`isDragging` / `is_dragging`、`showDropZones` / `show_drop_zones`、`class`）で、ジェスチャーはどちらの半分も所有しません。ホストが座標とフラグを計算して渡し、レイヤーがそれを描きます。
 
-- **Vue の対応物もミラーもありません。** `HkDragLayer` は存在せず、これはミラー以前のクレートから残った Rust 専用のコンポーネントで、Vue のバレルの中で名を共有するものは何もありません。
-- **ジェスチャーを所有しません**。押下も、ヒットテストも、ドロップもです。ホストが `position` と `is_dragging` を自分で計算して渡し、レイヤーがそれを描きます。
-- 現在の組はドラッグのフィードバックをソースの面の*内側*に描きます（暗くなった行、挿入の端、ファントム行）。ページが自由に浮くプレビューのカードにいまだに依存していない限り、そちらを使ってください。
+- その場で自分のドラッグのフィードバックを描く並べ替え可能なリストは [HkDraggableList](./draggable-list.md) です。押下、しきい値、ゴースト、挿入のマーカーを所有するので、浮かぶカードは要りません。
+- ドロップが本物のセルのスロットや追加の行に落ちるグリッドは [HkDraggableGrid](./draggable-grid.md) です。そのマーカーの契約が、このレイヤーが求める座標に代わります。
+- 必要なのがドラッグの視覚化ではなく配置そのものであれば、[HkFloatingLayer](./floating-layer.md) がポインターを透過するビューポート固定の帯です。プレビューのカードもドラッグのフラグもない、同じレイヤーの着想です。
 
 ## インポート
+
+```tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // DragLayer, DragItem
 use hikari_components::prelude::*; // DragLayerProps, rsx!, VNode
 ```
 
-`DragLayer` は通常の関数 `DragLayer(DragLayerProps { … })` です。`rsx!` の中ではすべてのプロップを省略できます。`drag_item` は `None`、`position` は `(0, 0)`、2 つの真偽値はどちらも `false`、`class` は空文字列です。
+Rust の形は通常の関数 `DragLayer(DragLayerProps { … })` で、すべてのフィールドにデフォルトがあるので、`rsx!` の中ではどのプロップも省略できます。Vue の形は同じフィールドを Vue のつづりで取ります。`dragItem`、`isDragging`、`showDropZones` は `drag_item`、`is_dragging`、`show_drop_zones` のキャメル形で、項目自身のフィールドは `id`、`label`、`itemType` となり、Rust の `id`、`label`、`item_type` に対応します。
 
 ## プレビューのカードと位置
 
-`is_dragging` が true でない限り、オーバーレイはまったく何も描画しません。コンポーネント全体が条件付きなので、ページは無条件にマウントでき、ドラッグが走っていない間は何のコストも払いません。フラグがオンのとき、`drag_item`（id、`label`、`item_type`）は 1 つのカードになります。1 行目にラベル、その下に型で、どちらも普通のテキストです。カードは `position` の組から配置され、ノードに `left: {x}px; top: {y}px` として書き込まれます。ポインターの座標を変換するのはホストで、このコンポーネントはポインターを決して読みません。
+フラグがオンで項目が渡されると、その項目は 1 枚のカードになります。1 行目に `label`、その下に `itemType` で、どちらも 14px と 12px の素のテキストです。カードは `position` の組で配置され、ノードに `left: {x}px; top: {y}px` として書き込まれ、自身の `translate(-50%, -50%)` を持ちます。そのためこの組は、カードの左上ではなく、カードがぶら下がるポインターの点です。どちらの半分も座標をそのまま書き込みます。レイヤーはポインターを読まず、行を計測せず、何も変換しないので、ビューポートのピクセルを計算するホストはビューポートのピクセルを渡します。
 
-`class` はページ自身の文字列からルートのクラス一覧に追加され、パレットのドラッグレイヤーのクラスと並びます。このコンポーネントをいまだに使うページが頼っている唯一のホストのフックです。
+`id` はホストの記帳用のフィールドです。項目に載って運ばれますが、描画はされません。カードにはフェードとスケールの登場アニメーション（150ms）があり、下のスナップショットには現れず、ライブのジェスチャーではドラッグの開始ごとに 1 回払います。
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [420, 180];
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "360px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragLayer
+      dragItem={{ id: "task-42", label: "Refactor the billing adapter", itemType: "Task" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "display:grid;gap:12px",
+    div { style: "display:grid;gap:8px;max-width:360px",
         DragLayer {
             drag_item: Some(DragItem {
                 id: "task-42".to_string(),
                 label: "Refactor the billing adapter".to_string(),
                 item_type: "Task".to_string(),
             }),
-            position: (24, 24),
+            position: (420, 180),
             is_dragging: true,
         }
     }
 }
 ```
 
-旧式のプレビューの静止した 1 コマです。カードは (24, 24) にあります。オーバーレイ自体はビューポートに固定され、何もの上にも描かれるので、ページだけのプレビューでも例の面の上に自然に見えます。
+カードは静止した 1 コマです。スナップショットはフラグがすでにオンの状態でレイヤーをマウントするので、座標は固定され、ポインターを追うものは何もありません。
 
-## ドロップゾーンのオーバーレイ
+## ドロップのヒント
 
-`show_drop_zones` は同じオーバーレイの中に 2 つ目のブロックを足します。全面に広がるゾーンのコンテナが破線の「Drop here」のボックスを 1 つ保持し、自前のインラインスタイルで中央に寄せられ、プライマリの色の破線の縁と淡い色をまとっています。それは**存在のヒントであって、ドロップの対象ではありません**。オーバーレイのルートは `pointer-events: none` なので、シート自身の `:hover` の規則が何を言おうとボックスはポインターに無反応であり、本物のドロップの対象が必要なホストは自分で実装して配線します。カードと同じく、`is_dragging` がオンの間だけ描画されます。
+`showDropZones` は同じオーバーレイの中に 2 つ目のブロックを足します。全面に広がるゾーンのコンテナが破線の「Drop here」のボックスを 1 つ保持し、自前のインラインスタイルで中央に寄せられ、プライマリの色の破線の縁、淡い色、そしてホバーの規則を持ちます。そのボックスは **存在のヒントであって、ドロップの対象ではありません**。オーバーレイのルートは `pointer-events: none` なので、ボックスはポインターに無反応であり、シート自身の `:hover` の規則は決して発火できません。本物のドロップの対象が必要なホストは、このレイヤーの外側で実装して配線します。
+
+ヒントのテキストはプロップではない唯一の文字列で、2 つの半分がそれを別々に埋めます。Vue はカタログのキー `hikari::dragLayer.dropHere` を読むので、ヒントはページのロケールに従います。Rust はリテラルの `"Drop here"` を書きます。Rust 側を一致させねばならないなら、翻訳した文を自前のコピーとして渡してください。あるいはヒントをオフのままにし、有効な対象を自分でアナウンスしてください。
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [800, 240];
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "360px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragLayer
+      dragItem={{ id: "asset-7", label: "hero-banner.webp", itemType: "Asset" }}
+      position={spot}
+      isDragging
+      showDropZones
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "display:grid;gap:12px",
+    div { style: "display:grid;gap:8px;max-width:360px",
         DragLayer {
             drag_item: Some(DragItem {
                 id: "asset-7".to_string(),
                 label: "hero-banner.webp".to_string(),
                 item_type: "Asset".to_string(),
             }),
-            position: (160, 40),
+            position: (800, 240),
             is_dragging: true,
             show_drop_zones: true,
         }
@@ -70,14 +114,127 @@ rsx! {
 }
 ```
 
-## そこからの移行
+## スイッチとクラスのフック
 
-現在の組はこのコンポーネントの 2 つの半分を逆の順序で置き換えます。**ドラッグのフィードバック**はいまやソースの面自身が描画し（行やセルの `data-dragging`、`data-placeholder` / `data-placeholder-row` の端、グリッドのファントム行、ホストがマウントするゴーストのクラス）、**位置**はもうプロップではなく、ホストが所有する計測です（`draggable_list_placeholder_for`、`draggable_grid_row_for` / `draggable_grid_col_for` はピクセルではなく中点を取ります）。
+コンポーネント全体が条件付きで、しかも二重です。`isDragging` がオーバーレイを制し、`dragItem` / `showDropZones` がその中の 2 つのブロックを制します。したがってページはレイヤーを無条件にマウントでき、ドラッグが走っていない間は何のコストも払いません。Vue は `null` を返し、Rust は `VNode::empty()` を返し、どちらもラッパーを出しません。`class` は固定のルート自身のクラス一覧（`hk-drag-layer`）に追加され、ホストのフックになります。Vue の半分は空文字列なら追加せずに捨て、Rust の半分はそれとともに末尾の空白も追加しますが、どちらの違いも見えません。
 
-新しい組が移行するページに与えないものは、リストから切り離された自由に浮くプレビューです。ページが本当にそれを必要とするなら、ミラーされたゴーストのクラス（`hk-draggable-list-ghost` か `hk-draggable-grid-ghost`）を選ぶホストのオーバーレイが、Vue のランタイムと同じシートの規則で描画します。それがサポートされる形で、`DragLayer` は移行が進行している間だけ保ってください。
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [420, 560];
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "360px" };
+const note: CSSProperties = { fontSize: "12px", opacity: 0.7 };
+
+export default () => (
+  <div style={column}>
+    <p style={note}>Idle: this instance paints nothing at all.</p>
+    <HkDragLayer position={spot} />
+    <p style={note}>Live: the same instance with the flag on.</p>
+    <HkDragLayer
+      class="host-drag-layer"
+      dragItem={{ id: "row-9", label: "Quarterly report", itemType: "Document" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:360px",
+        p { style: "font-size:12px;opacity:0.7", "Idle: this instance paints nothing at all." }
+        DragLayer { position: (420, 560) }
+        p { style: "font-size:12px;opacity:0.7", "Live: the same instance with the flag on." }
+        DragLayer {
+            class: "host-drag-layer".to_string(),
+            drag_item: Some(DragItem {
+                id: "row-9".to_string(),
+                label: "Quarterly report".to_string(),
+                item_type: "Document".to_string(),
+            }),
+            position: (420, 560),
+            is_dragging: true,
+        }
+    }
+}
+```
+
+## 切り離されたプレビューと面の中のフィードバック
+
+このコンポーネントの呼び出し箇所の大半を置き換えた組は、フィードバックをソースの面の**内側**に描きます。暗くなった行、挿入の端、ファントム行で、行自身の `data-dragging` と `data-placeholder` の属性が動かします。それらのコンポーネントはピクセルではなく中点を計測するので、ホストは座標の組ではなくインデックスを渡します。
+
+新しい組がページに与えないものは、リストから切り離されたプレビューです。ページが本当にそれを必要とするなら、これがその出荷済みの形であり、カードは意図的に薄いままです。2 行のテキストだけでインタラクションはなく、ジェスチャーについて興味深いことはすべてホストに残ります。ミラーされたゴーストのクラス（`hk-draggable-list-ghost` か `hk-draggable-grid-ghost`）を選ぶホストのオーバーレイは、Vue のランタイムと同じシートの規則で描画し、もう 1 つのサポートされる答えです。
+
+```hikari tsx
+import { HkDragLayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const spot: [number, number] = [820, 560];
+const column: CSSProperties = { display: "grid", gap: "6px", maxWidth: "360px" };
+const row: CSSProperties = {
+  padding: "8px 12px",
+  border: "1px solid #d4d4d8",
+  borderRadius: "6px",
+};
+const lifted: CSSProperties = { ...row, opacity: 0.4 };
+
+export default () => (
+  <div style={column}>
+    <div style={lifted}>Billing adapter</div>
+    <div style={row}>Session store</div>
+    <div style={row}>Retry policy</div>
+    <HkDragLayer
+      dragItem={{ id: "row-billing", label: "Billing adapter", itemType: "Row" }}
+      position={spot}
+      isDragging
+    />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:6px;max-width:360px",
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px;opacity:0.4", "Billing adapter" }
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px", "Session store" }
+        div { style: "padding:8px 12px;border:1px solid #d4d4d8;border-radius:6px", "Retry policy" }
+        DragLayer {
+            drag_item: Some(DragItem {
+                id: "row-billing".to_string(),
+                label: "Billing adapter".to_string(),
+                item_type: "Row".to_string(),
+            }),
+            position: (820, 560),
+            is_dragging: true,
+        }
+    }
+}
+```
+
+## アクセシビリティ
+
+- オーバーレイは何もアナウンスしません。ロールもライブリージョンもフォーカスもない、素の `div` とテキストからなる固定のレイヤーなので、スクリーンリーダーのユーザーはドラッグが始まっても終わっても何も学べません。
+- ヒントは `pointer-events: none` のレイヤーの中の装飾的なテキストです。ボタンでも、フォーカス可能でも、対象としてアナウンスされるものでもありません。ドロップが有効であることを伝えるためにそれに頼らないでください。
+- どちらの半分もキーボードからは到達できず、カードの 2 行はユーザーがレイヤーの中へナビゲートしたときだけ読まれますが、通常それはできません。
+- ジェスチャーをホストが所有するので、アクセシブルな経路もホストが所有します。ドラッグの開始とドロップの結果を自前のライブリージョンでアナウンスし、順序が重要などこでもキーボードの代替（移動のボタン、並べ替えのメニュー）を用意してください。
+- 同じ制限は面の中の組にも当てはまります。グリップは装飾で、並べ替えはポインター専用なので、そちらへ移っても面は狭まりますが、それだけでキーボードの経路が手に入るわけではありません。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `dragItem` | <code>Object as PropType&lt;HkDragItem &#124; null&gt;</code> | `null` | — |
+| `position` | `Array as unknown as PropType<[number, number]>` | `() => [0, 0]` | — |
+| `isDragging` | `Boolean` | `false` | — |
+| `showDropZones` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
 
 ### Rust
 
@@ -93,16 +250,9 @@ rsx! {
 
 <!-- api:end -->
 
-## アクセシビリティ
-
-- オーバーレイは、重要な意味で支援技術から見えません。素の `div` とテキストからなる固定のレイヤーで、ロールもライブリージョンもフォーカスもありません。スクリーンリーダーのユーザーはそこから何も学びません。ドラッグは始まるときも読み上げられず、終わるときも読み上げられません。
-- 「Drop here」のボックスは `pointer-events: none` のレイヤーの中の装飾的なテキストです。ボタンでも、フォーカス可能でも、教えられるものでもありません。有効な対象を伝えるためにそれに頼らないでください。
-- カードのラベルと型のテキストは、ユーザーがレイヤーの中をナビゲートすれば DOM の順で読まれますが、通常それは起こりません。レイヤーはフォーカス可能ではないからです。
-- ジェスチャーをホストが所有するので、アクセシブルな経路もホストが所有します。ドラッグの開始とドロップの結果を自前のライブリージョンで読み上げ、順序が重要ならキーボードの代替（移動のボタン、並べ替えのメニュー）を用意してください。
-- 現在の組（[DraggableList](./draggable-list.md)、[DraggableGrid](./draggable-grid.md)）も同じ制限を持ちます。グリップは装飾で、並べ替えはポインター専用です。移行は面を狭めますが、それだけでキーボードの経路を解決するわけではありません。
-
 ## 関連コンポーネント
 
-- [DraggableList](./draggable-list.md) — 面の中でのドラッグのフィードバックを備える、現在の並べ替え可能なリスト。
-- [DraggableGrid](./draggable-grid.md) — 追加スロットとファントム行を備える、現在の並べ替え可能なグリッド。
-- 現在の組には浮かぶプレビューがまったくありません。どちらもフィードバックをその場で描き、ホストがマウントするゴーストがこのレイヤーのカードの最も近い置き換えです。
+- [HkDraggableList](./draggable-list.md) — 面の中でのドラッグのフィードバックを備える、現在の並べ替え可能なリスト。
+- [HkDraggableGrid](./draggable-grid.md) — 追加スロットとファントム行を備える、現在の並べ替え可能なグリッド。
+- [HkFloatingLayer](./floating-layer.md) — プレビューのカードのない、ポインターを透過するビューポート固定のクロームです。
+- [HkDragDropTree](./drag-drop-tree.md) — 本物のドロップの対象を備える、Rust のツリー並べ替えの面です。

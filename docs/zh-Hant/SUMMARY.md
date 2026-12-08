@@ -174,7 +174,7 @@
 - [行選擇](./components/row-selection.md)
 - [排序](./components/sort.md)
 - [分頁](./components/pagination.md)
-- [拖拽圖層（舊件）](./components/drag-layer.md)
+- [拖拽圖層](./components/drag-layer.md)
 
 ## 樹狀 {icon=list-tree}
 - [樹](./components/tree.md)

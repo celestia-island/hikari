@@ -36,11 +36,14 @@ problem here, never a pass: those are the exact shapes that once dropped
 every flat key to English at runtime. Scope note: the runtime merges
 EVERY `*.json` under a locale directory in glob order, so a value in
 `components.json` can be overwritten later by the `platform` / `errors` /
-`time` bundles — that cross-file order is outside this gate's surface
-(those bundles have no crate-side counterpart FILE; the 5 same-name keys
-/ 26 drifts they DO carry are recorded in the rename-family study), so
-within the components pair the compared value and the runtime resolution
-match.
+`time` bundles — that cross-file order is outside this gate's surface.
+The overlap is real and measured, not empty: the platform bundle alone
+carries 5 same-name keys with the crate (the captcha / clipboard family;
+zero value drifts at en, 26 summed across the other locales), so for
+THOSE keys the compared copy may not be the displayed copy — none of
+them is pinned today, so no verdict flips at this head, and the count
+plus the full rename-family mapping live in the A-project study they
+feed.
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -189,8 +192,9 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
                     )
                 else:
                     problems.append(
-                        f"{path}: {key}.{sub_key} is {type(sub_value).__name__} "
-                        f"— Object.assign binds it, so t() never sees a string"
+                        f"{path}: {key}.{sub_key} is of type "
+                        f"{type(sub_value).__name__} — Object.assign binds "
+                        f"it, so t() never sees a string"
                     )
         elif isinstance(value, list):
             problems.append(
@@ -287,6 +291,13 @@ def check(
             )
     frozen = set(baseline["keys"])
     retired = set(baseline["retired"])
+    still_live = sorted(retired & inventory)
+    if still_live:
+        problems.append(
+            f"the retired key(s) {still_live} are still same-name on the shared "
+            f"surface — retirement requires the key to leave BOTH bundles; a "
+            f"retired entry never exempts a live key's values"
+        )
     vanished = sorted(frozen - inventory - retired)
     if vanished:
         problems.append(
@@ -388,8 +399,9 @@ def tighten_at(
         # target is gone, and exists() alone follows the link.
         print(
             f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
-            f"channel and {baseline_path} already exists; pin new drifts in a "
-            f"reviewed PR instead"
+            f"channel and {baseline_path} is already occupied (a file, or "
+            f"even a dangling symlink); pin new drifts in a reviewed PR "
+            f"instead"
         )
         return 1
     problems: list[str] = []
@@ -588,12 +600,18 @@ def run_selftest() -> int:
                 f"the runtime resolves the flat leaf")
     # A retired key may leave the surface without turning everything red —
     # and its stale pins are moot: the message's promised remedy ("retire
-    # the pin and the frozen entry") must be applicable incrementally.
+    # the pin and the frozen entry") must be applicable incrementally. A
+    # retired key that is STILL live goes red instead (retired-still-live).
     scenario("retired-key-leaves",
              {"en/components.toml": TOML.format(k="a.new", v="x")},
              {"en/components.json": JSONF.format(k="a.new", v="x")},
              {"floor": 1, "keys": ["a.old"], "retired": ["a.old"],
               "drifts": {"en": {"a.old": "old"}}}, None)
+    scenario("retired-still-live",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": "{}\n"},
+             {"floor": 1, "keys": ["a.b"], "retired": ["a.b"],
+              "drifts": {"en": {"a.b": "x"}}}, "still same-name on the shared")
     # Escape sequences parse per format: a TOML-escaped quote equals the JSON
     # quote once parsed — not a drift.
     scenario("escape-parity",

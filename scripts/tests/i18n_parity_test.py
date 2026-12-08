@@ -149,11 +149,7 @@ class I18nParityTest(unittest.TestCase):
             baseline_path.write_text(json.dumps(
                 {"floor": 1, "keys": ["btn.ok"], "retired": [],
                  "drifts": {"en": {"btn.ok": "OK"}}}), encoding="utf-8")
-            problems, _stats, _ = self.run_check(
-                {"en/components.toml": toml_bundle({"btn.ok": "OK — retire the pin"})},
-                {"en/components.json": json_bundle({"btn.ok": "Okay"})},
-                {"keys": ["btn.ok"], "drifts": {"en": {"btn.ok": "OK"}}},
-            )
+            problems, _stats = ip.check(baseline_path, crate_tree, vue_tree)
             self.assertTrue(any("no longer describes" in p for p in problems))
             buffer = io.StringIO()
             with redirect_stdout(buffer):
@@ -198,6 +194,18 @@ class I18nParityTest(unittest.TestCase):
             {"floor": 1, "keys": ["a.old"], "retired": ["a.old"]},
         )
         self.assertEqual(problems, [])
+
+    def test_retired_key_still_live_is_red(self):  # MUT:C1
+        # retiring a key that is STILL on the shared surface (retracted from
+        # one bundle only) must go red: a retired entry never exempts a live
+        # key's values
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({})},
+            {"floor": 1, "keys": ["a.b"], "retired": ["a.b"]},
+        )
+        self.assertTrue(any("still same-name on the shared surface" in p
+                            for p in problems))
 
     def test_non_uniform_same_name_sets_are_red(self):  # MUT:C1
         problems, _stats, _ = self.run_check(

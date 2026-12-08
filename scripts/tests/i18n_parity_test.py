@@ -172,6 +172,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("locale sets differ" in p for p in problems))
 
     def test_mass_drop_names_its_keys(self):
+        # MUT:C1 — mass-drop everywhere: every vanished key is named
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.c": "x"})},
@@ -180,6 +181,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("no longer same-name on both sides" in p for p in problems))
 
     def test_count_preserving_rename_cannot_hide(self):
+        # MUT:C1 — a count-preserving rename cannot hide
         # Every locale renames a.b -> a.z on BOTH sides at once: the count
         # stays 1, uniformity holds — only the frozen key list sees it.
         problems, _stats, _ = self.run_check(
@@ -487,6 +489,8 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(after["keys"], ["a.b", "a.c"])
 
     def test_tool_runs_as_a_script(self):
+        # MUT:cli — the __main__ guard: deleting it makes the script a
+        # silent exit-0 no-op that the lane's verdict grep cannot see
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "i18n_parity.py"), "--selftest"],
             capture_output=True, text=True, timeout=120,

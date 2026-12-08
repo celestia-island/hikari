@@ -222,8 +222,11 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
                         f"it, so t() never sees a string"
                     )
         elif isinstance(value, list):
+            # the runtime reaches this shape through the object arm and
+            # spreads it with Object.assign — NOT with Object.entries (that
+            # wrapper runs over the domain object, never over the value)
             problems.append(
-                f"{path}: {key!r} is a list — Object.entries binds its index "
+                f"{path}: {key!r} is a list — Object.assign binds its index "
                 f'keys ("0", "1", …) into the message map, so its strings '
                 f"land under keys no one looks up"
             )

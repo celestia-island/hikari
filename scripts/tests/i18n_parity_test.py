@@ -292,7 +292,12 @@ class I18nParityTest(unittest.TestCase):
                  '{"components": {"hikari::a.b": "x"}, "hikari::a.c": ["y"]}\n'},
             {},
         )
-        self.assertTrue(any("binds its index keys" in p for p in problems))
+        hit = [p for p in problems if "binds its index keys" in p]
+        self.assertTrue(hit, "the list shape must name its index-key binding")
+        self.assertTrue(any("Object.assign" in p for p in hit),
+                        "the message must name Object.assign, which is what "
+                        "spreads a top-level list (Object.entries only walks "
+                        "the domain object)")
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": '["not an object"]\n'},
@@ -491,10 +496,10 @@ class I18nParityTest(unittest.TestCase):
 
     def test_tool_runs_as_a_script(self):
         # MUT:cli — the __main__ guard: deleting it makes the script a
-        # silent exit-0 no-op that the lane's verdict grep cannot see. The
-        # scenario count is asserted BY VALUE here so a `${len(ran)}` that
-        # silently reports 0 is caught (the summary would otherwise stay
-        # green with an empty battery).
+        # silent exit-0 no-op that the lane's verdict grep cannot see.
+        # This asserts the printed summary line; the separately-pinned
+        # derivation (that the number FOLLOWS the counter) lives in
+        # test_scenario_count_is_derived.
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "i18n_parity.py"), "--selftest"],
             capture_output=True, text=True, timeout=120,

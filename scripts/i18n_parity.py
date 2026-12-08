@@ -55,10 +55,12 @@ displayed copy; none of them is pinned today, so no verdict flips.
   and a reviewed PR records it in `retired` — a mass rename is just many
   per-key reds, each one naming its key, so no count can hide (MUT:C1).
   New shared keys join freely and `--tighten` folds them into the frozen
-  list; the list never shrinks by itself. Retiring a still-live key does
-  not shrink it either — the still-live red fires until the key really
-  leaves both bundles, and the frozen-list edit is part of the same
-  reviewed retirement;
+  list; the list never shrinks by itself. A retirement is authorized by
+  exactly one reviewed baseline edit — the `retired` entry — and the
+  frozen name stays forever as its tombstone: while the key is still
+  carried by either bundle the still-live red keeps the tree unmergeable,
+  and once it has left both bundles the shrink is green BY that edit, so
+  no surface can shrink without a reviewed diff showing it;
 * same-name VALUES must be equal. A differing value is a drift, and drifts
   live in the baseline as `(locale, key) -> crate value` pins with the same
   contract as the in-tree load-more pins: the pin names an ORIGINAL

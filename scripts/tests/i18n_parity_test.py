@@ -90,7 +90,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(stats["shared_keys"], 1)
 
-    def test_flat_leaf_shape_is_compared(self):  # MUT:C4
+    def test_flat_leaf_shape_is_compared(self):
         # The vue key sits at the TOP level (the appended-at-the-bottom style
         # the runtime merges) — it must count exactly like the nested one.
         problems, stats, _ = self.run_check(
@@ -101,7 +101,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("unpinned drift" in p for p in problems))
         self.assertEqual(stats["shared_keys"], 1)
 
-    def test_unpinned_drift_is_red(self):  # MUT:C4
+    def test_unpinned_drift_is_red(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK"})},
             {"en/components.json": json_bundle({"btn.ok": "Okay"})},
@@ -117,7 +117,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
-    def test_aligned_pin_must_retire(self):  # MUT:C2
+    def test_aligned_pin_must_retire(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK"})},
             {"en/components.json": json_bundle({"btn.ok": "OK"})},
@@ -125,7 +125,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("retire the pin" in p for p in problems))
 
-    def test_moved_pin_is_red(self):  # MUT:C5
+    def test_moved_pin_is_red(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK2"})},
             {"en/components.json": json_bundle({"btn.ok": "Okay"})},
@@ -158,7 +158,7 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 1, "a crafted moved pin must not be absorbed")
             self.assertIn("may not rewrite over", buffer.getvalue())
 
-    def test_missing_locale_is_red(self):  # MUT:C6
+    def test_missing_locale_is_red(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"}),
              "fr/components.toml": toml_bundle({"a.b": "y"})},
@@ -167,7 +167,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("locale sets differ" in p for p in problems))
 
-    def test_mass_drop_names_its_keys(self):  # MUT:C1
+    def test_mass_drop_names_its_keys(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.c": "x"})},
@@ -175,7 +175,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("no longer same-name on both sides" in p for p in problems))
 
-    def test_count_preserving_rename_cannot_hide(self):  # MUT:C1
+    def test_count_preserving_rename_cannot_hide(self):
         # Every locale renames a.b -> a.z on BOTH sides at once: the count
         # stays 1, uniformity holds — only the frozen key list sees it.
         problems, _stats, _ = self.run_check(
@@ -188,7 +188,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(
             any("no longer same-name on both sides" in p for p in problems))
 
-    def test_retired_key_leaves_cleanly(self):  # MUT:C1
+    def test_retired_key_leaves_cleanly(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.new": "x"})},
             {"en/components.json": json_bundle({"a.new": "x"})},
@@ -208,7 +208,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("still same-name on the shared surface" in p
                             for p in problems))
 
-    def test_non_uniform_same_name_sets_are_red(self):  # MUT:C1
+    def test_non_uniform_same_name_sets_are_red(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"}),
              "fr/components.toml": toml_bundle({"a.b": "y", "a.c": "z"})},
@@ -218,7 +218,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("same-name key set differs" in p for p in problems))
 
-    def test_unreadable_bundle_is_red(self):  # MUT:C3
+    def test_unreadable_bundle_is_red(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": "{ not json"},
@@ -226,7 +226,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("unreadable json" in p for p in problems))
 
-    def test_runtime_skipped_shapes_are_red(self):  # MUT:C3
+    def test_runtime_skipped_shapes_are_red(self):
         # null / deep object at top level: the runtime skips or binds them
         # silently — the gate names them instead.
         problems, _stats, _ = self.run_check(
@@ -244,7 +244,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("Object.assign" in p for p in problems))
 
-    def test_bound_section_entries_and_arrays_are_named(self):  # MUT:C3
+    def test_bound_section_entries_and_arrays_are_named(self):
         # Section direct entries that Object.assign binds without producing
         # a string, and arrays whose strings land under index keys, each
         # name their own mechanism — none may pass silently.
@@ -276,7 +276,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("top level is not an object" in p for p in problems))
 
-    def test_shadow_conflict_names_both_values(self):  # MUT:C3
+    def test_shadow_conflict_names_both_values(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             vue_file = root / "en" / "components.json"
@@ -312,7 +312,33 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
-    def test_foreign_baseline_field_is_rejected(self):  # MUT:C3
+    def test_malformed_baseline_shape_is_named(self):
+        # a baseline whose keys field is not a list is REFUSED with the
+        # shape message, never a raw traceback (MUT:C3)
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"keys": {"a": "b"}},
+        )
+        self.assertTrue(any("baseline shape is not" in p for p in problems))
+
+    def test_non_string_entries_are_named(self):
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {'keys': [1, 2]},
+        )
+        self.assertTrue(any("carries a non-string entry" in p for p in problems))
+
+    def test_non_object_pin_map_is_named(self):
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"drifts": {"en": "x"}},
+        )
+        self.assertTrue(any("is not an object" in p for p in problems))
+
+    def test_foreign_baseline_field_is_rejected(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.b": "x"})},
@@ -320,7 +346,7 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("unexpected baseline field" in p for p in problems))
 
-    def test_tighten_refuses_growth_and_widen_bootstraps(self):  # MUT:C7
+    def test_tighten_refuses_growth_and_widen_bootstraps(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             crate_tree = write_tree(root / "crate",
@@ -370,7 +396,7 @@ class I18nParityTest(unittest.TestCase):
             after = json.loads(baseline_path.read_text())
             self.assertEqual(after["keys"], ["a.b", "a.c"])
 
-    def test_tool_runs_as_a_script(self):  # MUT:cli
+    def test_tool_runs_as_a_script(self):
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "i18n_parity.py"), "--selftest"],
             capture_output=True, text=True, timeout=120,

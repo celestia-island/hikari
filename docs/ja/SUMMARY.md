@@ -188,7 +188,7 @@
 - [ファイルフィールド](./components/file-field.md)
 - [ファイルピッカーフィールド](./components/file-picker-field.md)
 - [ファイルブラウザーダイアログ](./components/file-browser-dialog.md)
-- [ファイルアップロード（旧）](./components/file-upload.md)
+- [ファイルアップロード](./components/file-upload.md)
 - [スライダーフィールド](./components/slider-field.md)
 - [ローカライズ入力](./components/localized-input.md)
 - [イメージプレビュー](./components/image-preview.md)

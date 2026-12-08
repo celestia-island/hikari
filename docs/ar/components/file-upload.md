@@ -5,91 +5,178 @@ component:
   layer: layer2
   group: fields
   order: 100
+  vue: HkFileUpload
   rust: FileUpload
 ---
 
-# FileUpload رفع ملف
+# File Upload
 
-`FileUpload` سطح قديم في Rust: صندوق إفلات متقطّع الإطار حول `<input type="file">` أصلي شفاف، برمز رفع كبير، وسطر نص، وقائمة اختيارية بالأسماء المنتقاة. وأُبقي كي تظل صفحات Rust القائمة تُبنى — والشيفرة الجديدة يجب أن تلجأ إلى [HkFileField](./file-field.md)، الذي له نظير في Vue وكروم الحقل الكامل.
+`HkFileUpload` في Vue و`FileUpload` في Rust المكوّن نفسه: صندوق متقطّع الإطار حول `<input type="file">` أصلي شفاف، برمز رفع، وسطر نص واحد، وقائمة اختيارية بالأسماء المنتقاة. فالصندوق هو منطقة الإصابة، والحقل تحته هو عنصر التحكم، والسلوك الوحيد عند أي من النصفين هو مسار التغيير — فالضغطة تفتح منتقي المتصفح والأسماء المُبلَّغ عنها تعود كقيمة الحقل الخام، مقطّعةً على الفواصل. ويأخذ النصفان الحقول التسعة نفسها، وكلاهما **لا** يعالج إفلاتاً بقصد (انظر «الحالة، والإفلات الذي أُزيل»).
 
-- لجأ إليه فقط أثناء ترحيل صفحة Rust ترسم هذا الشكل أصلاً. وفي سطح جديد استخدم [HkFileField](./file-field.md): تعليق، وسطر رسالة، وزر محو، والحقل الأصلي المخفي نفسه، بسلوك موثَّق في الجانبين.
-- **لا نظير له في Vue**: فـ`HkFileUpload` غير موجود في برميل Vue، فلا مثال TSX حيّاً في هذه الصفحة ولا نصف Vue يُقارَن به مكوّن Rust.
-- الأداة تقول "Click or drag file to upload"، لكن نصف النقر وحده حقيقي اليوم — انظر ملاحظة الإفلات أدناه.
-- لسلسلة مسار بدل ملف استخدم [HkFilePickerField](./file-picker-field.md).
+- حين يحتاج الصندوق إلى أن يتصرّف كحقل — تعليق، وسطر رسالة، وزر محو، وأسماء طرفية مستعادة من مسار المنتقي المزيّف — فمدّ يدك إلى [HkFileField](./file-field.md)؛ فهو يغطّي الحقل نفسه بكروم حقل حقيقي في النصفين.
+- وحين تكون القيمة سلسلة مسار لا ملفاً، استخدم [HkFilePickerField](./file-picker-field.md).
+- وحين يعيش الملف على نظام ملفات بعيد، استخدم [HkFileBrowserDialog](./file-browser-dialog.md).
 
 ## الاستيراد
 
-```rust
-use hikari_components::*;          // FileUpload, FileUploadStatus
-use hikari_components::prelude::*; // rsx!, VNode, EventHandler
+```tsx
+import { HkFileUpload } from "@celestia-island/hikari";
 ```
 
-المكوّن دالة عادية، `FileUpload(FileUploadProps { … })`، ويجوز حذف كل حقل داخل `rsx!`. وهو لا يأخذ `id` ولا `label` ولا سطر رسالة — فالنص داخل الصندوق هو `upload_text`، وقناتا الإبلاغ الوحيدتان `on_files` و`on_error`.
+```rust
+use hikari_components::*;          // FileUpload, FileUploadStatus
+use hikari_components::prelude::*; // FileUploadProps, rsx!, VNode, EventHandler
+```
 
-## الصندوق والنص وقائمة المعاينة
+الصيغة في Rust دالة عادية، `FileUpload(FileUploadProps { … })`، ويجوز حذف كل حقل داخل `rsx!`. وهو لا يأخذ `id` ولا `label` ولا سطر رسالة — فالنص داخل الصندوق هو `uploadText` / `upload_text`، وقناتا الإبلاغ الوحيدتان هما `onFiles` / `on_files` و`onError` / `on_error` المعلنة بلا استعمال. وكتابة Vue هي الصيغة الحرفية الكبيرة لحقول Rust: `maxSize`، و`showPreview`، و`uploadText`، و`onFiles`، و`onError`.
 
-الصندوق هو `.hk-file-upload` (إطار متقطّع بسماكة 2px، وحشو 2rem، ومحتوى متمركز) داخل `.hk-file-upload-wrapper` يأخذ العرض كاملاً؛ و`class` و`style` تُضافان إلى ذلك الغلاف لا إلى الصندوق. والمحتوى `Icon { MdiIcon::Upload }` بمقاس 32، وسطر `upload_text`، — وما دام `show_preview` مطفأة والأسماء مسجَّلة — صف `.hk-file-upload-file` لكل اسم.
+## الصندوق والغلاف والنص
 
-`accept` سلسلة عادية على الحقل الأصلي (فارغة افتراضياً، فلا مرشّح)، و`multiple` تُمرَّر إلى الحقل، و`max_size` (10 MB افتراضياً) معلنة في الخصائص لكن لا تُقرأ أبداً: لا شيء في المكوّن يقارن حجماً. والأسماء في المعاينة هي بالضبط ما احتوته قيمة `change` للحقل، مقطّعةً على الفواصل.
+الصندوق هو `.hk-file-upload` (إطار متقطّع بسماكة 2px، وحشو 2rem، ومحتوى متمركز) داخل `.hk-file-upload-wrapper` يأخذ العرض كاملاً. و`class` و`style` تحطّان على ذلك **الغلاف**، لا على الصندوق المتقطّع، فعلى جلد المضيف أن يصل إلى الصندوق بمحدِّد سليل. وفي الداخل رمز الرفع، وسطر `uploadText`، — وما دام `showPreview` مفعّلة والأسماء مسجَّلة — صف `.hk-file-upload-file` لكل اسم.
+
+`accept` سلسلة عادية تُمرَّر مباشرةً إلى الحقل الأصلي (فارغة افتراضياً، أي بلا مرشّح — ولا تحقّق في أي من النصفين)، و`multiple` تُمرَّر إلى الحقل. و`maxSize` (10 MB افتراضياً) معلنة في النصفين و**لا تُقارَن أبداً**: فلا شيء في أي من المكوّنين يقيس ملفاً، فالمضيف الذي يحتاج حدّاً يفحصه في معالج `onFiles` الخاص به.
+
+والنص الافتراضي هو النص الإنجليزي الحرفي للـ crate نفسه في الجانبين (`"Click or drag file to upload"`)، لا مفتاح كتالوج — فتمرير `uploadText` مترجمة عمل المستدعي، والحكم على ما إذا كان ينبغي للجملة أن تعِد بسحب أصلاً حكمُه هو.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload accept=".csv,.json" multiple uploadText="Click or drag a CSV export" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:12px;max-width:420px",
         FileUpload {
             accept: ".csv,.json".to_string(),
             multiple: true,
-            show_preview: true,
             upload_text: "Click or drag a CSV export".to_string(),
         }
     }
 }
 ```
 
-البطاقة إطار جامد، فقائمة المعاينة غائبة: فالأسماء يسجّلها معالج التغيير، واللقطة لا تشغّله أبداً. وما تُظهره البطاقة هو السطر الذي ينتجه النص.
+والبطاقة إطار ساكن، فقائمة المعاينة غائبة: فالأسماء يسجّلها معالج التغيير، واللقطة لا تشغّله أبداً.
 
-## معدّد الحالة وقناة التقرير
+## مسار التغيير وقائمة المعاينة
 
-لـ`FileUploadStatus` خمسة متغيّرات — `Idle` (الافتراضي) و`Dragging` و`Uploading` و`Success` و`Error` — وكل واحد يُسقط إلى صنف معدِّل على الصندوق (`.hk-file-upload-dragging` و`-uploading` و`-success` و`-error`). وواحد منه فقط يبلغه المكوّن نفسه أبداً: تغيير غير فارغ يضبط `Success`. أما `Uploading` و`Error` و`on_error` الخاصة بالأصل فسطح معلن لا يكتبه أي مسار شيفرة، فاعاملها غير بلوغة إلى أن يضبطها شيء.
+الحقل الشفاف يغطّي الصندوق — موضَّعاً بإحداثيات مطلقة، بـ`opacity: 0`، و`cursor: pointer` — والمنطقة المرئية تحته `pointer-events: none`، فضغطة في أي موضع من الصندوق تحطّ على الحقل وتفتح المنتقي. وحين تصل القيمة يفعل النصفان الشيء نفسه: يقطّعان على الفواصل، ويقلّمان كل جزء، ويُسقطان الفراغات، ويحفظان القائمة، ويبلّغان عنها عبر `onFiles` / `on_files`، ويضبطان الحالة إلى `Success`. والقيمة الفارغة تعود مبكراً — لا شيء يُسجَّل، ولا شيء يُبلَّغ عنه.
 
-`[D]` **نصف الإفلات أُزيل من هذا المضيف بقصد.** كان المنطقة يربط `dragover` / `dragleave` / `drop`، لكن صمغ المتصفح يوجّه كل حدث `drag*` عبر القناة العامة، التي لا تحمل حمولتها إلا سلسلة النوع — فلم تعمل المعالجات المطبوعة أبداً، و`DataTransfer.files`، المصدر الوحيد للأسماء المُفلَتة، ليس على تلك القناة. وإزالته كانت القرار: فالإبراز الذي يدعو إلى إفلات لا يستطيع الوفاء به يعلن أداة لا يستطيع المكوّن تلبيتها، والافتراضي في المتصفح (الانتقال إلى الملف المُفلَت) أصدق على الأقل. ولهذا `FileUploadStatus::Dragging` وقاعدة `.hk-file-upload-dragging` غير بلوغتين، ولهذا ما زال النص الافتراضي يقول "Click or drag file to upload".
+والسلاسل المُبلَّغ عنها هي بالضبط ما احتوته `value` الحقل: مسار المتصفح المزيّف (`C:\fakepath\\…` على بعض المنصات، واسم مسبوقاً بدليل على غيرها)، لا الأسماء الطرفية. فعلى المضيف الذي يحتاج الأسماء وحدها أن يحلّلها، وهو ما يفعله [HkFileField](./file-field.md) لك.
 
-قناة التقرير هي `ChangeEvent` واحد: تُقطَّع القيمة على الفواصل وتُقلَّم وتُرشَّح، ثم تُسلَّم إلى `on_files` بوصفها `Vec<String>` في النفس نفسه الذي تُحفظ فيه قائمة المعاينة. والتغيير بقيمة فارغة يعود مبكراً — لا شيء يُسجَّل، ولا شيء يُبلَّغ عنه.
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import { ref, type CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "420px" };
+const readout: CSSProperties = { margin: 0, fontSize: "12px", opacity: 0.7 };
+
+export default {
+  setup() {
+    const reported = ref<string[]>([]);
+
+    return () => (
+      <div style={frame}>
+        <HkFileUpload
+          multiple
+          onFiles={(files: string[]) => {
+            reported.value = files;
+          }}
+        />
+        <p style={readout}>Reported: {reported.value.length}</p>
+      </div>
+    );
+  },
+};
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:8px;max-width:420px",
         FileUpload {
-            upload_text: "Attach the signed pages".to_string(),
             multiple: true,
+            on_files: Some(EventHandler::new(|files: Vec<String>| {
+                let _ = files;
+            })),
+        }
+        p { style: "margin:0;font-size:12px;opacity:0.7", "Reported: 0" }
+    }
+}
+```
+
+ونصف Rust لقطة، فالمعالج معلَن ولا يُستدعى أبداً؛ ونصف Vue حيّ والقراءة تتغيّر متى انتُقي ملف.
+
+## الحالة، والإفلات الذي أُزيل
+
+لـ`FileUploadStatus` خمسة متغيّرات — `Idle` (الافتراضي)، و`Dragging`، و`Uploading`، و`Success`، و`Error` — وكل واحد يُسقط إلى صنف معدِّل على الصندوق (`.hk-file-upload-dragging` و`-uploading` و`-success` و`-error`). ولا يُكتب واحد منها إلا من المكوّنين: فالتغيير غير الفارغ يضبط `Success`. أما `Dragging` و`Uploading` و`Error` و`onError` / `on_error` فسطح معلن **لا يكتبه أي مسار شيفرة**، أُبقي كي تبقى أصناف التعديل ومتغيّرات التعداد متاحة لمضيف يقودها بيده. فاعاملها غير بلوغة إلى أن يضبطها شيء آخر.
+
+ونصف الإفلات غائب بقصد من النصفين، والسبب جدير بالمعرفة لأن النص ما زال يعد به. كان الصندوق يربط `dragover` / `dragleave` / `drop`، لكن صمغ المتصفح يوجّه كل حدث `drag*` عبر قناة عامة لا تحمل حمولتها إلا سلسلة النوع: فالمعالجات المطبوعة لم تعمل أبداً، و`DataTransfer.files` — المصدر الوحيد للأسماء المُفلَتة — ليس على تلك القناة إطلاقاً. وأُعيد رفض إحياء الإبراز وحده، لأن منطقة تدعو إلى إفلات لا تستطيع الوفاء به تعلن أداة لا يستطيع المكوّن تلبيتها، وقبول الإفلات كان سيعني ابتلاع الافتراضي في المتصفح نفسه (الانتقال إلى الملف المُفلَت) لإسقاط ملف المستخدم صامتاً. وانتقاء الملفات ما زال يعمل: فحدث `change` الخاص بالحقل قناة مطبوعة.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload showPreview={false} uploadText="Choose the signed pages" />
+    <HkFileUpload uploadText="Attach the manifest" showPreview />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        FileUpload {
+            upload_text: "Choose the signed pages".to_string(),
             show_preview: false,
         }
-    }
-}
-```
-
-مع `show_preview: false` يحفظ الصندوق الرمز والسطر وحدهما، وهو الشكل الذي تستخدمه حين تكون قائمتك الخاصة خارج المكوّن.
-
-## التفاعل والبديل
-
-لا شيء تفاعلي يُعرض في هذه الصفحة — فالمكوّن **لا** نصف له في Vue، ولقطة Rust لا تنفّذ شيئاً، فسياج TSX هنا لا شيء يُترجَم أمامه. والسلوك الجدير بالمعرفة هو مسار `change`: يضغط المشغّل الصندوق (فيملؤه الحقل الشفاف)، ويفتح المتصفح منتقيه، وتصل قيمة التغيير مساراً مزيّفاً، ويبلّغ المكوّن عن تلك السلاسل الخام لا الأسماء الطرفية. `[D]` و[HkFileField](./file-field.md) يغطّي الأرض نفسها أفضل: إنه يستعيد الأسماء الطرفية من المسار المزيّف (`picked_files_from_change_value`)، ويرسم تعليقاً وسطر رسالة، ويعرض زر محو وملخّص تحديد، وله نظير في Vue.
-
-```hikari rust
-rsx! {
-    div { style: "display:grid;gap:16px;max-width:420px",
         FileUpload {
-            upload_text: "Legacy zone".to_string(),
-        }
-        FileField {
-            id: Some("replacement".to_string()),
-            label: Some("Replacement".to_string()),
-            hint: Some("The mirrored field: caption, message line, clear button.".to_string()),
-            accept: Some(".csv,.json".to_string()),
+            upload_text: "Attach the manifest".to_string(),
+            show_preview: true,
         }
     }
 }
 ```
+
+ومع `showPreview: false` يحفظ الصندوق الرمز والسطر وحدهما، وهو الشكل الذي تستخدمه حين تكون القائمة خارج المكوّن.
+
+## إمكانية الوصول
+
+- `<input type="file">` الأصلي هو العنصر التفاعلي: إنه يغطّي الصندوق عند `opacity: 0`، فهو بلوغ بـ Tab وEnter وSpace بدلالات منتقي الملفات الخاصة بالمتصفح.
+- ولا عنصر `label` ولا تعليق ولا `aria-label` في ترميز أي من النصفين. فالنص الظاهر `<p>` خارج الحقل، والتقنيات المساعدة لا تنال **اسماً** لعنصر التحكم — فاقرن الصندوق بـ`<label for>` مرئي خاص بك أو بـ`aria-label`.
+- والمنطقة المغطّاة `pointer-events: none`، وهذا يحفظ الضغطة على الحقل؛ فالرمز والنص ليسا هدفين منفصلين.
+- والرمز زخرفي: فنصف Vue يوسمه `aria-hidden="true"`، ونصف Rust يمرّر الصنف والمقاس نفسيهما إلى `Icon` بلا تسمية. وصفوف المعاينة `div`s عادية بلا دلالات قائمة.
+- والنص الافتراضي يعد بإفلات لا يعالجه المكوّن. وهذه مشكلة صياغة بقدر ما هي مشكلة سلوك: فمرّر `uploadText` الخاصة بك إن كان الوعد يهمّ.
+- ولا إعلان خطأ ولا تلميح ولا انشغال: فـ `onError` ومتغيّرا `Uploading` و`Error` غير بلوغة، ولا شيء يكتب `aria-live`.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `multiple` | `Boolean` | `false` | — |
+| `accept` | `String` | `""` | — |
+| `maxSize` | `Number` | `10485760` | — |
+| `showPreview` | `Boolean` | `true` | — |
+| `uploadText` | `String` | `"Click or drag file to upload"` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
+| `onFiles` | `Function as PropType<(files: string[]) => void>` | `undefined` | — |
+| `onError` | `Function as PropType<(message: string) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -109,19 +196,9 @@ rsx! {
 
 <!-- api:end -->
 
-الصندوق الثاني في البطاقة هو البديل جنباً إلى جنب — الحقل الأصلي المخفي نفسه تحت حقل موثَّق.
-
-## إمكانية الوصول
-
-- `<input type="file">` الأصلي هو العنصر التفاعلي: إنه موضَّع بإحداثيات مطلقة كي يغطّي الصندوق عند `opacity: 0`، فيُبلغ بـTab وEnter وSpace بدلالات منتقي الملفات الخاصة بالمتصفح. ولا عنصر `label` ولا تعليق ولا `aria-label` في الترميز — فالنص الظاهر `<p>` خارج الحقل، والتقنيات المساعدة لا تنال منه اسماً.
-- المنطقة التي يغطّيها `pointer-events: none`، وهذا يحفظ النقرة على الحقل؛ فالرمز والنص ليسا هدفين منفصلين.
-- رمز الرفع `Icon` بلا بديل نصي، وصفوف المعاينة `div` عادية بلا دلالات قائمة.
-- النص يوعد بإفلات لا يعالجه المكوّن، وهذه مشكلة صياغة بقدر ما هي مشكلة سلوك — فمرّر `upload_text` الخاصة بك إن كان الوعد يهمّ.
-- لا إعلان خطأ ولا تلميح ولا انشغال: فـ`on_error` و`Uploading` و`Error` غير بلوغة، ولا شيء يكتب `aria-live`.
-
 ## المكوّنات ذات الصلة
 
-- [HkFileField](./file-field.md) — البديل: معكوس، وبتعليق، وبسطر رسالة وزر محو.
+- [HkFileField](./file-field.md) — الحقل نفسه بتعليق وسطر رسالة وزر محو.
 - [HkFilePickerField](./file-picker-field.md) — حين تكون القيمة مساراً لا ملفاً.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — حين يعيش الملف على نظام ملفات بعيد.
 - [HkInput](./input.md) — حقل النص العادي، حين لا يُرفع شيء.

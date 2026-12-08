@@ -188,7 +188,7 @@
 - [檔案欄位](./components/file-field.md)
 - [檔案路徑欄位](./components/file-picker-field.md)
 - [檔案瀏覽對話框](./components/file-browser-dialog.md)
-- [檔案上傳（舊版）](./components/file-upload.md)
+- [檔案上傳](./components/file-upload.md)
 - [滑桿欄位](./components/slider-field.md)
 - [多語言輸入框](./components/localized-input.md)
 - [圖片預覽](./components/image-preview.md)

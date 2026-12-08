@@ -188,7 +188,7 @@
 - [Champ fichier](./components/file-field.md)
 - [Champ de sélection de fichier](./components/file-picker-field.md)
 - [Dialogue de navigation de fichiers](./components/file-browser-dialog.md)
-- [Téléversement de fichier (ancien)](./components/file-upload.md)
+- [Téléversement de fichier](./components/file-upload.md)
 - [Champ curseur](./components/slider-field.md)
 - [Champ localisé](./components/localized-input.md)
 - [Aperçu](./components/image-preview.md)

@@ -188,7 +188,7 @@
 - [Поле файла](./components/file-field.md)
 - [Поле выбора файла](./components/file-picker-field.md)
 - [Диалог просмотра файлов](./components/file-browser-dialog.md)
-- [Загрузка файлов (устаревшая)](./components/file-upload.md)
+- [Загрузка файлов](./components/file-upload.md)
 - [Поле ползунка](./components/slider-field.md)
 - [Локализованное поле](./components/localized-input.md)
 - [Превью изображения](./components/image-preview.md)

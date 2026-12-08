@@ -190,7 +190,7 @@
 - [File Field](./components/file-field.md)
 - [File Picker Field](./components/file-picker-field.md)
 - [File Browser Dialog](./components/file-browser-dialog.md)
-- [File Upload (legacy)](./components/file-upload.md)
+- [File Upload](./components/file-upload.md)
 - [Slider Field](./components/slider-field.md)
 - [Localized Input](./components/localized-input.md)
 - [Image Preview](./components/image-preview.md)

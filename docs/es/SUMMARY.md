@@ -188,7 +188,7 @@
 - [Campo de archivo](./components/file-field.md)
 - [Campo selector de archivos](./components/file-picker-field.md)
 - [Diálogo de exploración de ficheros](./components/file-browser-dialog.md)
-- [Carga de archivos (heredada)](./components/file-upload.md)
+- [Carga de archivos](./components/file-upload.md)
 - [Campo deslizador](./components/slider-field.md)
 - [Campo localizado](./components/localized-input.md)
 - [Previsualización de imagen](./components/image-preview.md)

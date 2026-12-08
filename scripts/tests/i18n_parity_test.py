@@ -321,18 +321,91 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("two values" in p for p in problems))
 
     def test_a_key_without_its_prefix_is_red(self):
+        # Crate side: the `hk.` registration prefix is a hard convention —
+        # a bare crate key is a problem, never a compared leaf.
         problems, _stats, _ = self.run_check(
             {"en/components.toml": '[components]\na.b = "x"\n'},
             {"en/components.json": json_bundle({"a.b": "x"})},
             {},
         )
         self.assertTrue(any("lacks the" in p for p in problems))
+
+    def test_a_bare_vue_key_is_a_served_leaf(self):
+        # Vue side: the runtime serves every string leaf under its literal
+        # key — the `hikari::` prefix is a components.json convention, not
+        # a runtime one (time.json serves bare `common.time.*` keys). A
+        # bare vue key therefore joins the same-name surface and its drift
+        # is named, exactly like a prefixed key's. (MUT:S3.)
+        problems, stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": '{"components": {"a.b": "y"}}\n'},
+            {"keys": [], "retired": [], "drifts": {}},
+        )
+        self.assertFalse(any("lacks the" in p for p in problems))
+        self.assertTrue(any("unpinned drift" in p for p in problems))
+
+    def test_a_cross_file_shadow_is_named_and_pinned(self):
+        # platform.json sorts after components.json, so the runtime shows
+        # platform's copy; the disagreement is red until the baseline
+        # `shadows` section pins that exact (locale, key, file values)
+        # triple. (MUT:S1/MUT:S2 — pin, move-detect, retirement.)
+        vue = {
+            "en/components.json": json_bundle({"a.b": "old"}),
+            "en/platform.json": '{"hikari::a.b": "new"}\n',
+        }
+        # The crate declares the RESOLVED ("new") value so the only question
+        # each case answers is the shadow one.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "new"})}, vue, {})
+        self.assertTrue(any("unpinned cross-file shadow" in p for p in problems))
+        # Pinned = green. The pin records every carrying file's value.
+        pinned = {"en": {"a.b": {"components.json": "old", "platform.json": "new"}}}
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "new"})}, vue,
+            {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": pinned})
+        self.assertEqual(problems, [])
+        # A moved shadow is red: the pin no longer describes the state.
+        vue2 = {
+            "en/components.json": json_bundle({"a.b": "old"}),
+            "en/platform.json": '{"hikari::a.b": "changed"}\n',
+        }
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "new"})}, vue2,
+            {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": pinned})
+        self.assertTrue(any("pinned shadow moved" in p for p in problems))
+        # An aligned-away shadow must retire its pin — the same reviewed-PR
+        # flow a drift pin uses.
+        vue3 = {
+            "en/components.json": json_bundle({"a.b": "same"}),
+            "en/platform.json": '{"hikari::a.b": "same"}\n',
+        }
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "new"})}, vue3,
+            {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": pinned})
+        self.assertTrue(any("no longer disagrees" in p for p in problems))
+
+    def test_the_compared_vue_value_is_the_late_file_copy(self):
+        # The crate↔vue drift comparison must use the value the RUNTIME
+        # resolves — the later bundle's copy — not the shadowed one.
+        # (MUT:S1's resolution half.)
+        vue = {
+            "en/components.json": json_bundle({"a.b": "old"}),
+            "en/platform.json": '{"hikari::a.b": "new"}\n',
+        }
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "new"})}, vue, {})
+        # crate == runtime-resolved value: no drift, only the shadow itself.
+        self.assertFalse(any("unpinned drift" in p for p in problems))
+        self.assertTrue(any("unpinned cross-file shadow" in p for p in problems))
+
+    def test_a_locale_dir_without_bundles_is_a_problem(self):
+        # en/ exists on both sides but carries no *.json bundle on the vue
+        # side — the runtime would merge nothing, and that is a problem,
+        # never a silent empty map. (MUT:S4.)
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
-            {"en/components.json": '{"components": {"a.b": "x"}}\n'},
-            {},
-        )
-        self.assertTrue(any("lacks the" in p for p in problems))
+            {"en/README.md": "not a bundle\n"}, {})
+        self.assertTrue(any("no *.json bundle" in p for p in problems))
 
     def test_escape_sequences_parse_per_format(self):
         problems, _stats, _ = self.run_check(
@@ -473,7 +546,7 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
                 {"keys": ["a.b"], "retired": [],
-                 "drifts": {"en": {"a.b": "OK"}}},
+                 "drifts": {"en": {"a.b": "OK"}}, "shadows": {}},
             )
             # Alignment retires the pin via a shrink; the frozen key list holds.
             (vue_tree / "en" / "components.json").write_text(
@@ -483,7 +556,7 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
-                {"keys": ["a.b"], "retired": [], "drifts": {}},
+                {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": {}},
             )
             # New shared keys join the frozen list.
             (crate_tree / "en" / "components.toml").write_text(

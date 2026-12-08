@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ const channel = ref(plan.defaultChannel ?? "");
 運用者の設定が常に優先される: デプロイ設定で与えた provider の `label` や `icon` を置き換えることはない。内蔵名を使うのは label が id に退化しているときだけ（`hkProviderLabelIsId` で判定）、内蔵アイコンを使うのはサーバーが icon を渡さなかったときだけ。この provider を設定していないデプロイは一切変わらない——セルフホストの既定は従来どおりローカルのユーザー名／パスワード。
 
 さらにもう一つ、ハンドオフに由来する描画規則がある: リダイレクト（sso）チャネルは本来二段目を持たないため、`step="verify"` を渡すとフェイルセーフとしてアカウント本文を表示する。OAuth のハンドオフで二段階認証の因子表を受け取ったホストが `verifyFactors` を渡した場合、その sso チャネルは資格情報チャネルと同じく検証ステップを描画する——さもなければ「SSO のみ＋MFA」のデプロイは行き止まりになる。
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**イベント**
+
+| イベント | ペイロード |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

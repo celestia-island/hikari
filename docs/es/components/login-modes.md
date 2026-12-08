@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ El proveedor de identidad central (`provider: "erp"` en el documento de polític
 La configuración del operador siempre gana: un `label` o un `icon` de proveedor definidos en la configuración del despliegue nunca se sustituyen. El nombre integrado se usa solo cuando la etiqueta ha degenerado al id (`hkProviderLabelIsId`), y el icono integrado solo cuando el servidor no envió ninguno. Un despliegue que no configura este proveedor no cambia: el valor predeterminado autoalojado sigue siendo usuario y contraseña locales.
 
 Una regla de representación se deriva del hand-off: un canal de redirección (sso) normalmente no tiene segunda etapa, así que `step="verify"` en él muestra el cuerpo de la cuenta como salvaguarda. Si el host recibió una lista de factores por el hand-off de OAuth y pasa `verifyFactors`, ese canal sso representa la etapa de verificación igual que un canal de credenciales; de lo contrario, un despliegue «solo SSO» con MFA quedaría sin salida.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**Eventos**
+
+| Evento | Argumento |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

@@ -50,7 +50,7 @@ function rows(c: Element): Row[] {
 }
 
 function mouse(type: string, el: HTMLElement, init: MouseEventInit = {}) {
-  // mouseenter/mouseleave never bubble in a real DOM — dispatching them
+  // mouseenter/mouseleave do not bubble in a real DOM — dispatching them
   // bubbling would fire the ancestor rows' own enter handlers and the
   // gesture state would not match a real pointer walk.
   const bubbles = type !== "mouseenter" && type !== "mouseleave";
@@ -115,7 +115,7 @@ describe("HkDragDropTree", () => {
 
   it("an ARMED release on the source row is still rejected by the commit handler (from == to)", async () => {
     // The second layer, matching the Rust
-    // `a_click_never_commits_a_drop_through_the_handler` pin: the gesture is
+    // the Rust handler-level pin (a click commits no drop through the handler): the gesture is
     // genuinely armed and `commitDrop` runs with dragged == target, so the
     // from == to gate inside the HANDLER (not just the pure predicate) is
     // what rejects the drop. Deleting that gate must red this test.

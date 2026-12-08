@@ -2750,7 +2750,7 @@ describe("label first-line anchoring", () => {
     const imported = [
       ...host.matchAll(/@import\s+['"]\.\/vue-mirror\/components\/([\w-]+)\.scss['"]/g),
     ].map((m) => m[1]);
-    // (161: the pin tracks the LIVE import set, never a frozen count. The
+    // (161: the pin tracks the LIVE import set, does not freeze a count. The
     // trail: the SSR segmented wave added `HkTabs`; #1824's glyph primitive
     // added `HkIcon` as the 158th import but missed this pin, which left the
     // full suite red until #1830 re-grounded it; the tree-family mirror wave

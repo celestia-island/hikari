@@ -179,10 +179,10 @@
 ## Arborescences {icon=list-tree}
 - [Arborescence](./components/tree.md)
 - [Arborescence JSON](./components/json-tree.md)
-- [Nœud d'arborescence (ancien)](./components/tree-node.md)
+- [Nœud d'arborescence](./components/tree-node.md)
 - [Repli](./components/collapse.md)
-- [Arborescence virtuelle (ancienne)](./components/virtual-tree.md)
-- [Arborescence par glisser-déposer (ancienne)](./components/drag-drop-tree.md)
+- [Arborescence virtuelle](./components/virtual-tree.md)
+- [Arborescence par glisser-déposer](./components/drag-drop-tree.md)
 
 ## Champs fichier et composés {icon=file-input}
 - [Champ fichier](./components/file-field.md)

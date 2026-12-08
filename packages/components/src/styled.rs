@@ -162,7 +162,7 @@ impl StyleRegistry {
             FilterOperatorIconComponent, FilterPanelComponent, FilterTriggerComponent,
             GaugeRingComponent, PaginationButtonComponent, PaginationComponent, SelectionComponent,
             SelectionGridComponent, SelectionWaterfallComponent, SortComponent, StatCardComponent,
-            TableComponent, TagDotRowComponent, TreeComponent, TreemapComponent,
+            TableComponent, TagDotRowComponent, TreeComponent, TreeNodeComponent, TreemapComponent,
             TreemapStageComponent, TrendChartComponent, UserPickerComponent,
             VirtualScrollComponent, WaterfallComponent,
         };
@@ -170,6 +170,7 @@ impl StyleRegistry {
         TagDotRowComponent::register(self);
         UserPickerComponent::register(self);
         TreeComponent::register(self);
+        TreeNodeComponent::register(self);
         PaginationComponent::register(self);
         BarChartComponent::register(self);
         CardListComponent::register(self);

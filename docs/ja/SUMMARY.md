@@ -179,10 +179,10 @@
 ## ツリー {icon=list-tree}
 - [ツリー](./components/tree.md)
 - [JSON ツリー](./components/json-tree.md)
-- [ツリーノード（旧）](./components/tree-node.md)
+- [ツリーノード](./components/tree-node.md)
 - [コラプス](./components/collapse.md)
-- [仮想ツリー（旧）](./components/virtual-tree.md)
-- [ドラッグ＆ドロップツリー（旧）](./components/drag-drop-tree.md)
+- [仮想ツリー](./components/virtual-tree.md)
+- [ドラッグ＆ドロップツリー](./components/drag-drop-tree.md)
 
 ## ファイルと複合フィールド {icon=file-input}
 - [ファイルフィールド](./components/file-field.md)

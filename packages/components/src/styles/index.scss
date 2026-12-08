@@ -654,6 +654,14 @@
 @import './vue-mirror/components/HkWaterfall.scss';
 @import './vue-mirror/components/HkTable.scss';
 @import './vue-mirror/components/HkTree.scss';
+// The legacy tree family's mirrors (TreeNode / VirtualTree / DragDropTree):
+// DragDropTree and VirtualTree previously shipped chrome through the legacy
+// static sheets (styles/components/drag.scss + virtual-scroll.scss), which
+// retired with this wave — these imports are their replacement, and
+// TreeNode's first paint ever.
+@import './vue-mirror/components/HkTreeNode.scss';
+@import './vue-mirror/components/HkVirtualTree.scss';
+@import './vue-mirror/components/HkDragDropTree.scss';
 @import './vue-mirror/components/HkFilterBar.scss';
 @import './vue-mirror/components/HkFilterChip.scss';
 @import './vue-mirror/components/HkFilterPanel.scss';
@@ -813,11 +821,9 @@
 
 @import './components/anchor.scss';
 @import './components/cascader.scss';
-@import './components/drag.scss';
 @import './components/flex.scss';
 @import './components/pagination_jump_modal.scss';
 @import './components/selection.scss';
 @import './components/sort.scss';
 @import './components/stepper.scss';
 @import './components/transfer.scss';
-@import './components/virtual-scroll.scss';

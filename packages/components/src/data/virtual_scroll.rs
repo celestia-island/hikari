@@ -163,7 +163,13 @@ pub fn VirtualTree(props: VirtualTreeProps) -> Element {
 
 impl StyledComponent for VirtualScrollComponent {
     fn styles() -> &'static str {
-        include_str!(concat!(env!("OUT_DIR"), "/styles/virtual-scroll.css"))
+        // The canonical Vue sheet, consumed directly (the `empty_state`
+        // wiring precedent): the legacy OUT_DIR stub of
+        // `styles/components/virtual-scroll.scss` retired with the mirror
+        // wave — that sheet painted `hk-virtual-scroll-*` classes this
+        // component never emitted, so the mirror is the family's first
+        // sheet that actually matches the runtime markup.
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkVirtualTree.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

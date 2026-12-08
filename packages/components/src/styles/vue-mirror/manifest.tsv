@@ -87,6 +87,9 @@ components/HkPillToggleGroup.scss	components/HkPillToggleGroup.scss
 components/HkSelectionGrid.scss	components/HkSelectionGrid.scss
 components/HkSelectionWaterfall.scss	components/HkSelectionWaterfall.scss
 components/HkCardList.scss	components/HkCardList.scss
+components/HkTreeNode.scss	components/HkTreeNode.scss
+components/HkVirtualTree.scss	components/HkVirtualTree.scss
+components/HkDragDropTree.scss	components/HkDragDropTree.scss
 components/HkEmptyState.scss	components/HkEmptyState.scss
 components/HkQrCode.scss	components/HkQrCode.scss
 components/HkSkeleton.scss	components/HkSkeleton.scss

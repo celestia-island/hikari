@@ -5,6 +5,13 @@ use hikari_palette::classes::{ClassesBuilder, TreeNodeClass};
 
 use crate::data::{TreeNodeArrow, TreeNodeContent, TreeNodeLabel};
 use crate::prelude::*;
+use crate::styled::StyledComponent;
+
+/// The stylesheet handle for the tree-node family's chrome. The Rust
+/// component itself ships no sheet of its own — its classes reached the
+/// wasm build unpainted — so this is the family's first paint, consumed
+/// from the canonical Vue sheet (the `empty_state` wiring precedent).
+pub struct TreeNodeComponent;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct TreeNodeData {
@@ -141,5 +148,40 @@ pub fn TreeNode(props: TreeNodeProps) -> Element {
                 }
             }
         }
+    }
+}
+
+impl StyledComponent for TreeNodeComponent {
+    fn styles() -> &'static str {
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkTreeNode.scss", no_hash }.0
+    }
+
+    fn name() -> &'static str {
+        "tree-node"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tree_node_styles_come_from_the_canonical_vue_sheet() {
+        let css = TreeNodeComponent::styles();
+        for needle in [
+            ".hk-tree-node",
+            ".hk-tree-node-content",
+            ".hk-tree-node-arrow",
+            ".hk-tree-node-children",
+        ] {
+            assert!(
+                css.contains(needle),
+                "tree-node css must carry {needle}: {css}"
+            );
+        }
+        assert!(
+            !css.contains("CSS generation failed"),
+            "scss compilation failed for the mirrored tree-node sheet"
+        );
     }
 }

@@ -269,6 +269,18 @@ export {
 export { type TreeNode, type TreeSize, type TreeRowScope } from "./components/HkTree";
 export { type DragListItem } from "./components/HkDraggableList";
 export { type GridItem } from "./components/HkDraggableGrid";
+// The legacy tree family's data/gesture types, named after the Rust crate's
+// own exports so the two halves' vocabularies stay one (TreeNodeData,
+// VirtualTreeNodeData, DragTreeNodeData, DropTarget/DropEvent/DropPosition).
+export { type TreeNodeData } from "./components/HkTreeNode";
+export {
+  type DragTreeNodeData,
+  type DropTarget,
+  type DropEvent,
+  type DropPosition,
+  type DragLeaveAction,
+} from "./components/HkDragDropTree";
+export { type VirtualTreeNodeData } from "./components/HkVirtualTree";
 export { type MinimapBox, type MinimapRect } from "./components/HkMinimap";
 export {
   type Board3DEngine,
@@ -1042,6 +1054,15 @@ export type { HkDonutEntry, HkDonutSlice } from "./components/donutGeometry";
 export { default as HkDockBar } from "./components/HkDockBar";
 export { default as HkCurrencySelect, type HkCurrencyGroup } from "./components/HkCurrencySelect";
 export { default as HkDrawer } from "./components/HkDrawer";
+// The legacy tree reorder surface (DragDropTree), mirrored from the Rust
+// crate: same mouse-driven press-arm-commit gesture, same class names.
+export { default as HkDragDropTree } from "./components/HkDragDropTree";
+export {
+  DRAG_ARM_PX,
+  dragPressArmed,
+  dragLeaveAction,
+  dragDropMoves,
+} from "./components/HkDragDropTree";
 export { default as HkDragLayer } from "./components/HkDragLayer";
 export type { HkDragItem } from "./components/HkDragLayer";
 export { default as HkEditableTable, type HkEditableColumn, type HkEditableCellSlotProps, type HkEditableRowErrorSlotProps } from "./components/HkEditableTable";
@@ -1135,6 +1156,8 @@ export { default as HkTable, type HkRowManageGate, type HkTableRow, type HkTable
 export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";
+export { default as HkTreeNode } from "./components/HkTreeNode";
+export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileUpload } from "./components/HkFileUpload";
 export { default as HkFileBrowserDialog } from "./components/HkFileBrowserDialog";

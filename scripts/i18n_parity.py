@@ -42,8 +42,12 @@ key names the other bundles share with the crate, and where their values
 drift) is recomputed by the rename-family work it feeds, whose study
 measured 5 shared key names at en — zero value drifts there, 26 summed
 across the other locales — as of its own date, not as an invariant of
-this gate. For keys in that overlap the compared copy may not be the
-displayed copy; none of them is pinned today, so no verdict flips.
+this gate. For those names the blindness is structural, not partial: the
+crate declares them, `platform.json` answers them, and `components.json`
+does not carry them at all — this gate has NO value to compare, and a
+wrong platform value for them is invisible here. The rename-family work
+is what watches them; none of them is pinned today, so no verdict
+flips.
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -60,7 +64,12 @@ displayed copy; none of them is pinned today, so no verdict flips.
   contract, not a runtime invariant: a hand edit may REMOVE an entry
   (downgrading that key from surface-frozen to compared-only — its values
   keep being compared either way), and that removal is visible as a
-  deleted line in the reviewed diff of whatever PR makes it. What the GATE
+  deleted line in the reviewed diff of whatever PR makes it. The same
+  visibility rule covers RENAMES: when a key is renamed on both sides the
+  old name trips no net at all (it is gone from every bundle), so
+  recording it in `retired` inside the same PR that renames it makes the
+  tree green — the rename itself is the line the reviewer audits, and
+  there is no earlier head for this gate to remember. What the GATE
   catches on its own is the dishonest direction: a `retired` entry that
   claims a key still carried by either bundle goes red (MUT:C1), and a
   frozen name that vanishes from the surface without a retirement goes
@@ -322,8 +331,9 @@ def check(
     if still_live:
         problems.append(
             f"the retired key(s) {still_live} are still same-name on the shared "
-            f"surface — retirement requires the key to leave BOTH bundles; a "
-            f"retired entry never exempts a live key's values"
+            f"surface — a retired entry never exempts a live key's values; "
+            f"restore the key, or land the retirement in the same reviewed PR "
+            f"that moves it off the surface"
         )
     vanished = sorted(frozen - inventory - retired)
     if vanished:

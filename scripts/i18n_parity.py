@@ -23,11 +23,20 @@ This tool reads both bundles per locale and holds that claim by force.
 The Vue side is read the way the RUNTIME reads it
 (`packages/vue/src/i18n/context.ts`): a top-level string entry is a flat
 leaf, a top-level object entry is a legacy domain section whose direct
-entries are spread into the message map. Anything the runtime would silently
-skip (null, numbers, booleans) or silently overwrite (the same key in both
-shapes with different values — the runtime keeps the flat leaf) is a problem
-here, never a pass: those are the exact shapes that once dropped every flat
-key to English at runtime.
+entries are spread into the message map. `Object.assign` resolves a shadow
+by FILE ORDER — a later entry overwrites an earlier one, and since the flat
+leaves are appended after the `components` section, the flat value is what
+the runtime shows — so on a shadow conflict this reader keeps the LAST
+value it saw (same order) while naming both sides as a problem: the gate
+compares the copy a user actually sees. Anything the runtime would silently
+skip (null, numbers, booleans at the top level) or bind uselessly (an
+object or null as a section's direct entry — `Object.assign` copies it, so
+the key can never resolve to a string) is a problem here, never a pass:
+those are the exact shapes that once dropped every flat key to English at
+runtime. One scope note: the runtime merges EVERY `*.json` under a locale
+directory; this gate reads the `components.json` pair only — the
+`platform` / `errors` / `time` bundles have no crate-side counterpart file
+and belong to the rename-family work.
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -149,9 +158,11 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
         if previous is not None and previous != value:
             problems.append(
                 f"{path}: {key!r} carries two values — flat {value!r} vs "
-                f"nested {previous!r}; the runtime keeps the flat one"
+                f"nested {previous!r}; Object.assign keeps whichever comes "
+                f"later in the file, so the compared value is {value!r}"
             )
-            return
+        # Object.assign resolution is file order; this loop walks the same
+        # order, so the overwrite reproduces the runtime's live value.
         out[stripped] = value
 
     for key, value in raw.items():
@@ -159,13 +170,24 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
             leaf(key, value, "flat")
         elif isinstance(value, dict):
             for sub_key, sub_value in value.items():
-                if not isinstance(sub_value, str):
+                if isinstance(sub_value, str):
+                    leaf(sub_key, sub_value, f"nested {key!r}")
+                elif sub_value is None:
                     problems.append(
-                        f"{path}: {key}.{sub_key} is not a string — Object.assign "
-                        f"would bind it into the runtime's message map"
+                        f"{path}: {key}.{sub_key} is null — Object.assign binds "
+                        f"the null, so t() sees a falsy value, never a string"
                     )
-                    continue
-                leaf(sub_key, sub_value, f"nested {key!r}")
+                elif isinstance(sub_value, dict):
+                    problems.append(
+                        f"{path}: {key}.{sub_key} is an object — Object.assign "
+                        f"binds the object, so the key can never resolve to a "
+                        f"string (t() falls back to English)"
+                    )
+                else:
+                    problems.append(
+                        f"{path}: {key}.{sub_key} is {type(sub_value).__name__} "
+                        f"— Object.assign binds it, so t() never sees a string"
+                    )
         else:
             problems.append(
                 f"{path}: {key!r} is {type(value).__name__} — the runtime "
@@ -303,7 +325,8 @@ def check(
             if key not in same_name.get(loc, set()):
                 problems.append(
                     f"{loc}/{key}: the pinned key is no longer same-name on both "
-                    f"sides — retire the pin"
+                    f"sides — restore the key, or retire the pin and the frozen "
+                    f"entry in a reviewed PR"
                 )
 
     stats = {
@@ -339,11 +362,18 @@ def tighten_at(
 ) -> int:
     """Rewrite the baseline: drift set may only shrink; keys and floor only grow.
 
-    `allow_widen` is the bootstrap channel: it writes the drifts the tree
-    carries today (growing the pin set), which is how the initial baseline
-    lands — its PR body carries the review, the flag never rides in a
-    maintenance PR. (MUT:C7)
+    `allow_widen` is the bootstrap channel and is guarded to be exactly that:
+    it refuses whenever a baseline file ALREADY exists, so a maintenance PR
+    cannot use it to absorb a red tree — deleting the baseline is itself a
+    reviewed act. (MUT:C7)
     """
+    if allow_widen and baseline_path.exists():
+        print(
+            f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
+            f"channel and {baseline_path} already exists; pin new drifts in a "
+            f"reviewed PR instead"
+        )
+        return 1
     problems: list[str] = []
     old = read_baseline(baseline_path, problems)
     old_pins = sum(len(v) for v in old["drifts"].values())
@@ -518,13 +548,26 @@ def run_selftest() -> int:
                   '{"components": {"hikari::a.b": "x", "hikari::a.c": {"deep": "y"}}}\n'},
              {"floor": 0, "keys": [], "retired": [], "drifts": {}},
              "Object.assign")
-    # The same key in BOTH shapes with different values: the runtime keeps
-    # the flat one silently — here it names both sides instead.
+    # The same key in BOTH shapes with different values: Object.assign keeps
+    # whichever comes later in the file (today: the flat leaf), and the gate
+    # names both sides — the compared value must be the one the runtime shows.
     scenario("shadow-conflict",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json":
                   '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
              {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "two values")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        vue_file = root / "vue" / "en" / "components.json"
+        vue_file.parent.mkdir(parents=True)
+        vue_file.write_text(
+            '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n',
+            encoding="utf-8")
+        loaded = load_vue(vue_file, [])
+        if loaded.get("a.b") != "flat":
+            failures.append(
+                f"shadow-resolution: reader stored {loaded.get('a.b')!r}, "
+                f"the runtime resolves the flat leaf")
     # A retired key may leave the surface without turning everything red.
     scenario("retired-key-leaves",
              {"en/components.toml": TOML.format(k="a.new", v="x")},
@@ -559,15 +602,20 @@ def run_selftest() -> int:
         if tighten_at(baseline_path, crate_tree, vue_tree) == 0:
             failures.append("tighten-new-drift: tighten should have refused")
         # bootstrap: --allow-widen writes today's drifts AND folds the frozen
-        # key list in (grow-only).
-        baseline_path.write_text(json.dumps(
-            {"floor": 1, "keys": [], "retired": [], "drifts": {}}))
+        # key list in (grow-only). The guard requires the tree to have NO
+        # baseline, so bootstrap removes it — deleting a baseline is itself
+        # a reviewed act.
+        baseline_path.unlink(missing_ok=True)
         if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) != 0:
             failures.append("tighten-widen: bootstrap should have written")
         after = json.loads(baseline_path.read_text())
         if after != {"floor": 1, "keys": ["a.b"], "retired": [],
                      "drifts": {"en": {"a.b": "OK"}}}:
             failures.append(f"tighten-widen: unexpected baseline {after}")
+        # the bootstrap channel is guarded: with a baseline present it refuses,
+        # so a maintenance PR cannot launder a red tree through --allow-widen
+        if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) == 0:
+            failures.append("tighten-widen-guard: existing baseline must refuse widen")
         # ...and shrinks a retired drift while never lowering floor or keys.
         (vue_tree / "en" / "components.json").write_text(JSONF.format(k="a.b", v="OK"))
         if tighten_at(baseline_path, crate_tree, vue_tree) != 0:

@@ -207,12 +207,17 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("Object.assign" in p for p in problems))
 
     def test_shadow_conflict_names_both_values(self):  # MUT:C3
-        problems, _stats, _ = self.run_check(
-            {"en/components.toml": toml_bundle({"a.b": "x"})},
-            {"en/components.json":
-                 '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
-            {},
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vue_file = root / "en" / "components.json"
+            vue_file.parent.mkdir(parents=True)
+            vue_file.write_text(
+                '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n',
+                encoding="utf-8")
+            loaded = ip.load_vue(vue_file, problems := [])
+            # Object.assign keeps whichever comes later in the file — the
+            # compared value must be the one the runtime resolves to.
+            self.assertEqual(loaded.get("a.b"), "flat")
         self.assertTrue(any("two values" in p for p in problems))
 
     def test_a_key_without_its_prefix_is_red(self):
@@ -261,6 +266,9 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 1, "tighten must refuse to absorb a new drift")
             self.assertIn("may not rewrite over", buffer.getvalue())
             self.assertIn("unpinned drift", buffer.getvalue())
+            # bootstrap: --allow-widen requires the tree to have NO baseline
+            # (the guard refuses when one exists), so bootstrap removes it.
+            baseline_path.unlink()
             buffer = io.StringIO()
             with redirect_stdout(buffer):
                 code = ip.tighten_at(baseline_path, crate_tree, vue_tree,

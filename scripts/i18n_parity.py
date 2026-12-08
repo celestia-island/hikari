@@ -291,7 +291,14 @@ def check(
             )
     frozen = set(baseline["keys"])
     retired = set(baseline["retired"])
-    still_live = sorted(retired & inventory)
+    # "Live" means present on EITHER side: a key retracted from one bundle
+    # but still carried by the other is a live key the runtime still reads
+    # out of the surviving side, so retiring it must go red (the
+    # same-name intersection alone would miss exactly that shape).
+    surface: set[str] = set()
+    for crate_map, vue_map in bundles.values():
+        surface |= set(crate_map) | set(vue_map)
+    still_live = sorted(retired & surface)
     if still_live:
         problems.append(
             f"the retired key(s) {still_live} are still same-name on the shared "

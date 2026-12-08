@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, nextTick } from "vue";
+import { createApp, h, nextTick, ref } from "vue";
 
 import HkVirtualTree from "./HkVirtualTree";
 
@@ -83,6 +83,62 @@ describe("HkVirtualTree", () => {
     expect(c.querySelectorAll("[data-key]").length).toBe(18);
     const spacer = c.querySelector(".hk-virtual-tree-viewport > div") as HTMLElement;
     expect(spacer.style.height).toBe("3200px");
+  });
+
+  describe("height parsing (the Rust f64 grammar, not the unitless subset)", () => {
+    function tallData() {
+      return Array.from({ length: 100 }, (_, i) => ({
+        id: `row-${i}`,
+        title: `Row ${i}`,
+        disabled: false,
+        children: [],
+      }));
+    }
+    const itemCount = (c: Element) => c.querySelectorAll("[data-key]").length;
+
+    it("a unitless number parses for real: 500 → ceil(500/32)=16 → 21 rows", () => {
+      const c = mount(h(HkVirtualTree, { data: tallData(), itemHeight: 32, height: "500" }));
+      expect(itemCount(c)).toBe(21);
+    });
+
+    it("a unit-carrying string still falls back to 400: '400px' → 18 rows", () => {
+      const c = mount(h(HkVirtualTree, { data: tallData(), itemHeight: 32, height: "400px" }));
+      expect(itemCount(c)).toBe(18);
+    });
+
+    it("'NaN' parses as f64 NaN and saturates the count to 0: only the overscan pad", () => {
+      const c = mount(h(HkVirtualTree, { data: tallData(), itemHeight: 32, height: "NaN" }));
+      // visible_count = ceil(NaN/32) as usize → 0; end = min(0+0+5, 100) = 5.
+      expect(itemCount(c)).toBe(5);
+    });
+
+    it("'inf' parses as f64 Infinity and saturates the count to the bound: the whole tree", () => {
+      const c = mount(h(HkVirtualTree, { data: tallData(), itemHeight: 32, height: "inf" }));
+      // visible_count = ceil(inf/32) as usize → the bound; end clamps to len.
+      expect(itemCount(c)).toBe(100);
+    });
+
+    it("itemHeight 0 divides by zero: the count saturates and every row renders", () => {
+      const c = mount(h(HkVirtualTree, { data: tallData(), itemHeight: 0 }));
+      // ceil(400/0) = inf → the usize bound; start = floor(0/0)=NaN → 0.
+      expect(itemCount(c)).toBe(100);
+    });
+
+    it("a runtime height change re-derives the window (the Vue half re-parses)", async () => {
+      const height = ref("200");
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkVirtualTree, { data: tallData(), itemHeight: 32, height: height.value }),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
+      // ceil(200/32)=7 → 12 rows with overscan.
+      expect(itemCount(container)).toBe(12);
+      height.value = "400px";
+      await nextTick();
+      expect(itemCount(container)).toBe(18);
+    });
   });
 
   it("a disabled row carries the disabled class on the row itself", () => {

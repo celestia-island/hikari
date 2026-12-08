@@ -90,7 +90,7 @@ describe("HkAuthScreen header slot", () => {
     expect(header?.querySelector("b")?.textContent).toBe("one");
     expect(header?.querySelector("i")?.textContent).toBe("two");
   });
-});
+
   it("MUT:header-normalization-boundary — a RAW NULL inside a fragment renders no header element and does not crash", () => {
     // Removing normalizeLikeVue from the recursion crashes the whole screen
     // on `null.type` (R13's S0) — this pin is what makes that mutation red.
@@ -110,9 +110,26 @@ describe("HkAuthScreen header slot", () => {
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 
-  it("MUT:header-boolean-drop — a bare false in the filter still renders nothing", () => {
-    // MUT-J (dropping the boolean branch) would leak `false` as content.
-    const c = mount(h(HkAuthScreen, null, { header: () => [false] }));
+  it("MUT:header-boolean-drop — a VERBATIM false inside a fragment still renders nothing", () => {
+    // MUT-J (dropping the boolean branch) leaks `false` as content — but
+    // only for a VERBATIM false inside a fragment: fragment children skip
+    // vue's boundary normalization. A top-level [false] is normalized to a
+    // comment by vue itself and never reaches the boolean branch (R15
+    // measured this exact pin shape as a false guard).
+    const c = mount(
+      h(HkAuthScreen, null, { header: () => h(Fragment, null, [false]) }),
+    );
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+  });
+
+  it("MUT:header-fragment-scalar — a scalar fragment children is dropped, not leaked", () => {
+    // MUT-I (`!!children` -> `children != null`) is only reachable for a
+    // SCALAR `children` — R15 measured this shape as the difference:
+    // absent under the real filter, leaked as text under the mutation.
+    // (Real JSX cannot produce scalar children.)
+    const c = mount(
+      h(HkAuthScreen, null, { header: () => h(Fragment, "", []) }),
+    );
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 
@@ -123,3 +140,4 @@ describe("HkAuthScreen header slot", () => {
     expect(filled.querySelector(".hk-auth-screen-header")).not.toBeNull();
     expect(filled.querySelector(".hk-auth-screen-header")?.textContent).toBe("kept");
   });
+});

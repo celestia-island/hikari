@@ -492,5 +492,6 @@
   "hikari::dragLayer.dropHere": "放到這裡",
   "hikari::carousel.slideLabel": "第 {n} 張",
   "hikari::carousel.play": "播放",
-  "hikari::carousel.pause": "暫停"
+  "hikari::carousel.pause": "暫停",
+  "hikari::zoomControls.reset": "重設為 100%"
 }

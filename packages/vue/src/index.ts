@@ -1180,6 +1180,7 @@ export { default as HkMediaControlBar } from "./components/HkMediaControlBar";
 export { default as HkMediaSlider } from "./components/HkMediaSlider";
 export { default as HkMediaVisualizer } from "./components/HkMediaVisualizer";
 export { default as HkImageViewer } from "./components/HkImageViewer";
+export { default as HkZoomControls } from "./components/HkZoomControls";
 export { default as HkZoomToolbar } from "./components/HkZoomToolbar";
 export { default as HkMinimap } from "./components/HkMinimap";
 export {

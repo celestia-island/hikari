@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "ここにドロップ",
   "hikari::carousel.slideLabel": "スライド{n}",
   "hikari::carousel.play": "再生",
-  "hikari::carousel.pause": "一時停止"
+  "hikari::carousel.pause": "一時停止",
+  "hikari::zoomControls.reset": "100% にリセット"
 }

@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "Отпустите здесь",
   "hikari::carousel.slideLabel": "Слайд {n}",
   "hikari::carousel.play": "Воспроизвести",
-  "hikari::carousel.pause": "Пауза"
+  "hikari::carousel.pause": "Пауза",
+  "hikari::zoomControls.reset": "Сбросить до 100%"
 }

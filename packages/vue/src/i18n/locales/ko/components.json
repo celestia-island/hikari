@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "여기에 놓기",
   "hikari::carousel.slideLabel": "슬라이드 {n}",
   "hikari::carousel.play": "재생",
-  "hikari::carousel.pause": "일시정지"
+  "hikari::carousel.pause": "일시정지",
+  "hikari::zoomControls.reset": "100%로 초기화"
 }

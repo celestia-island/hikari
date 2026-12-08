@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "أفلت هنا",
   "hikari::carousel.slideLabel": "الشريحة {n}",
   "hikari::carousel.play": "تشغيل",
-  "hikari::carousel.pause": "إيقاف مؤقت"
+  "hikari::carousel.pause": "إيقاف مؤقت",
+  "hikari::zoomControls.reset": "إعادة الضبط إلى 100%"
 }

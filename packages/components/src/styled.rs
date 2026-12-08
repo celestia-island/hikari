@@ -288,7 +288,7 @@ impl StyleRegistry {
             MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
             MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
             StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
-            TransitionContainerComponent,
+            TransitionContainerComponent, ZoomControlsComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);
@@ -311,6 +311,10 @@ impl StyleRegistry {
         // never registered, so its sheet shipped in no registry bundle until
         // the legacy-wave wiring (the .hk-carousel needle guard).
         CarouselComponent::register(self);
+        // Same story for the zoom controls (the .hk-zoom-controls needle
+        // guard): the older cluster compiled nothing into any bundle until
+        // the legacy-wave wiring registered it here.
+        ZoomControlsComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

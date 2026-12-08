@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "Suelta aquí",
   "hikari::carousel.slideLabel": "Diapositiva {n}",
   "hikari::carousel.play": "Reproducir",
-  "hikari::carousel.pause": "Pausa"
+  "hikari::carousel.pause": "Pausa",
+  "hikari::zoomControls.reset": "Restablecer al 100 %"
 }

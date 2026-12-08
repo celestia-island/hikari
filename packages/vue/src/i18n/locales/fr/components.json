@@ -488,5 +488,6 @@
   "hikari::dragLayer.dropHere": "Déposer ici",
   "hikari::carousel.slideLabel": "Diapositive {n}",
   "hikari::carousel.play": "Lecture",
-  "hikari::carousel.pause": "Pause"
+  "hikari::carousel.pause": "Pause",
+  "hikari::zoomControls.reset": "Réinitialiser à 100 %"
 }

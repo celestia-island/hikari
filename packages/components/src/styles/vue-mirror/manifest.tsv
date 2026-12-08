@@ -111,6 +111,7 @@ components/HkJsonTree.scss	components/HkJsonTree.scss
 components/HkMarkdownRenderer.scss	components/HkMarkdownRenderer.scss
 components/HkDiffViewer.scss	components/HkDiffViewer.scss
 components/HkCarousel.scss	components/HkCarousel.scss
+components/HkZoomControls.scss	components/HkZoomControls.scss
 components/HkPageHeader.scss	components/HkPageHeader.scss
 components/HkTitleBar.scss	components/HkTitleBar.scss
 components/HkWindowControls.scss	components/HkWindowControls.scss

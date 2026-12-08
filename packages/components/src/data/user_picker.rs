@@ -793,8 +793,9 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
             // primitive — `mi.icon` on the Vue side normalizes to the 16px
             // desktop box, so the mirror pins the same 16, and Vue's
             // `aria-hidden="true"` travels on the cell span. Delta vs Vue
-            // (documented, the toast.rs precedent): the packed MDI
-            // `account-group` twin stands in for the lucide glyph.
+            // (same shape as feedback/toast.rs's documented glyph delta):
+            // the packed MDI `account-group` twin stands in for the lucide
+            // `UsersRound` glyph.
             row = row.child(rsx! {
                 span {
                     class: "hk-user-picker-row-kind",

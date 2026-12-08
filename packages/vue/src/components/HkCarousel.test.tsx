@@ -128,7 +128,7 @@ describe("HkCarousel", () => {
   it("autoplay arms a one-shot timer: one slide per arm, re-armed by a pause toggle", async () => {
     // The Rust effect auto-tracks only the paused flag (the interval and the
     // count are captured copies there), so each arm fires ONCE — advancing
-    // one slide — and never re-arms on its own. A pause/unpause cycle
+    // one slide — and stops there; re-arming is the host's move. A pause/unpause cycle
     // re-arms. (The Vue watcher ALSO re-arms on an interval or count change
     // — a documented divergence from the Rust half; the fire itself stays
     // one-shot on both.)
@@ -138,7 +138,7 @@ describe("HkCarousel", () => {
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-100%)");
     // Without `infinite` the armed tick would stop at the last slide; keep
-    // driving ticks: the timer does NOT re-arm by itself.
+    // driving ticks: the timer re-arms through the pause gate alone.
     await vi.advanceTimersByTimeAsync(300);
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-100%)");

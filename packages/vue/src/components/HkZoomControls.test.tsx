@@ -51,7 +51,7 @@ describe("HkZoomControls", () => {
   it("clamps the step buttons at the bands, deriving from the current value", async () => {
     const c = cluster({ zoom: 400, maxZoom: 400 });
     const [out, inn, reset] = buttons(c);
-    // Seeded at the ceiling: zoom-in renders disabled, reset never does...
+    // Seeded at the ceiling: zoom-in renders disabled while reset stays enabled.
     expect(inn.disabled).toBe(true);
     expect(inn.className).toContain("hk-zoom-controls-button-disabled");
     expect(reset.disabled).toBe(false);

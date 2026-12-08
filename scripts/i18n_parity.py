@@ -37,8 +37,10 @@ every flat key to English at runtime. Scope note: the runtime merges
 EVERY `*.json` under a locale directory in path order (`import.meta.glob`
 keys sort lexicographically; `Object.assign` keeps the later file's
 value), so this reader merges the whole directory the same way — a key a
-later bundle (`platform` / `errors` / `time`) duplicates from
-`components.json` resolves to the LATER file's copy, and a shadow whose
+later bundle duplicates from
+`components.json` resolves to the LATER file's copy (the live duplicator
+today is `platform.json`; `errors` / `time` are section-shaped and
+duplicate nothing today), and a shadow whose
 two files disagree is a problem unless the baseline `shadows` section
 pins that exact disagreement (MUT:S1). The pin exists because the
 disagreement is live user-visible truth (the runtime shows the later
@@ -247,24 +249,39 @@ def load_vue_bundle(
     runtime does.
 
     `import.meta.glob("./locales/**/*.json")` hands the runtime every
-    bundle under the locale, keyed by path, and its keys iterate in sorted
-    path order; each bundle feeds the same `buildLocaleMessages` loop
-    `load_vue` mirrors per file, and `Object.assign` resolves a key that
-    several bundles carry by keeping the LAST file's copy. This reader
-    walks the same sorted order into one map. A key two files carry with
-    the SAME value merges invisibly (harmless duplication, nothing to
-    name); a key two files carry with DIFFERENT values is a live shadow —
-    the runtime shows the later file's copy — and is returned in the
-    second map so `check` can hold it against the baseline `shadows` pins
-    (MUT:S1).
+    bundle under the locale — the `**` is RECURSIVE, so this reader
+    rglobs the same surface and sorts on the path relative to the locale
+    directory. That relative string sort IS the runtime's order: Vite's
+    own glob plugin `.sort()`s the matched ABSOLUTE paths
+    (`vite/dist/node/chunks/node.js:29569-29577`), and a plain string
+    sort on paths sharing the locale-directory prefix orders identically
+    to one on the relative remainders — the same comparison, character
+    for character. Measured on this repo's tree (Vite 8.2.0 +
+    tinyglobby 0.2.17): the runtime resolves
+    `["components.json", "components/components.json", "components/x.json"]`
+    where the reader's sort returns exactly that. Each bundle feeds the
+    same `buildLocaleMessages` loop `load_vue` mirrors per file, and
+    `Object.assign` resolves a key that several bundles carry by keeping
+    the LAST file's copy. This reader walks the same sorted order into
+    one map. A key two files carry with the SAME value merges invisibly
+    (harmless duplication, nothing to name); a key two files carry with
+    DIFFERENT values is a live shadow — the runtime shows the later
+    file's copy — and is returned in the second map so `check` can hold
+    it against the baseline `shadows` pins (MUT:S1). Carriers are keyed
+    by the path RELATIVE to the locale directory: two nested bundles may
+    share a basename, and a pin that merged them would silently drop one
+    value (MUT:S5).
     """
-    files = sorted(loc_dir.glob("*.json"), key=lambda p: p.name)
+    files = sorted(
+        loc_dir.rglob("*.json"), key=lambda p: p.relative_to(loc_dir).as_posix()
+    )
     if not files:
         problems.append(f"{loc_dir}: no *.json bundle the runtime would merge")
         return {}, {}
     out: dict[str, str] = {}
     carriers: dict[str, dict[str, str]] = {}
     for path in files:
+        rel = path.relative_to(loc_dir).as_posix()
         for key, value in load_vue(path, problems).items():
             # Object.assign keeps the later file's copy — the merged map
             # records exactly what the runtime resolves. Whether that
@@ -272,7 +289,7 @@ def load_vue_bundle(
             # decided once against the baseline `shadows` section, so the
             # merge itself reports no shadow problem of its own.
             out[key] = value
-            carriers.setdefault(key, {})[path.name] = value
+            carriers.setdefault(key, {})[rel] = value
     shadows = {
         key: dict(sorted(entries.items()))
         for key, entries in sorted(carriers.items())
@@ -494,8 +511,8 @@ def check(
             if key not in live_shadows.get(loc, {}):
                 problems.append(
                     f"{loc}/{key}: the pinned shadow no longer disagrees — the "
-                    f"bundles were aligned or the key left a bundle; retire "
-                    f"the pin in a reviewed PR"
+                    f"bundles were aligned or the key left a bundle; "
+                    f"retire the pin"
                 )
 
     stats = {
@@ -509,9 +526,10 @@ def check(
 
 def current_drifts(
     crate_tree: Path, vue_tree: Path, problems: list[str]
-) -> tuple[dict[str, dict[str, str]], set[str]]:
-    """The drift set the tree carries right now, plus the same-name inventory."""
-    bundles, _shadows = collect_bundles(crate_tree, vue_tree, problems)
+) -> tuple[dict[str, dict[str, str]], set[str], dict[str, dict[str, dict[str, str]]]]:
+    """The drift set, the same-name inventory, and the live cross-file
+    shadow map the tree carries right now."""
+    bundles, shadows = collect_bundles(crate_tree, vue_tree, problems)
     same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
     drifts: dict[str, dict[str, str]] = {}
     for loc in sorted(bundles):
@@ -524,7 +542,7 @@ def current_drifts(
     inventory: set[str] = set()
     for entries in same_name.values():
         inventory |= entries
-    return drifts, inventory
+    return drifts, inventory, shadows
 
 
 def tighten_at(
@@ -545,14 +563,15 @@ def tighten_at(
         print(
             f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
             f"channel and {baseline_path} is already occupied (a file, or "
-            f"even a dangling symlink); pin new drifts in a reviewed PR "
+            f"even a dangling symlink); hand-pin new drifts in a reviewed "
+            f"PR "
             f"instead"
         )
         return 1
     problems: list[str] = []
     old = read_baseline(baseline_path, problems)
     old_pins = sum(len(v) for v in old["drifts"].values())
-    drifts, inventory = current_drifts(crate_tree, vue_tree, problems)
+    drifts, inventory, live_shadows = current_drifts(crate_tree, vue_tree, problems)
     if problems:
         for problem in problems:
             print(problem)
@@ -561,7 +580,8 @@ def tighten_at(
     if not allow_widen:
         # The one refusal a tighten needs: the tree is red for a reason a
         # tighten may not rewrite over. A drift the two sides aligned away
-        # (a retirement) is the only red it answers; a NEW drift, a moved
+        # (a retirement) — or a cross-file shadow the bundles aligned away —
+        # is the only red it answers; a NEW drift, a NEW shadow, a moved
         # pin, a vanished key, a still-live retired key all block here — and
         # the blocking problems name themselves, so a new drift is still
         # named per key, never silently absorbed.
@@ -593,7 +613,7 @@ def tighten_at(
     baseline_path.write_text(
         json.dumps(
             {"drifts": drifts, "keys": keys,
-             "retired": old["retired"], "shadows": old["shadows"]},
+             "retired": old["retired"], "shadows": live_shadows},
             ensure_ascii=False, indent=2, sort_keys=True,
         ) + "\n",
         encoding="utf-8",
@@ -742,6 +762,26 @@ def run_selftest() -> int:
              {"en/components.json":
                   '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
              {"keys": [], "retired": [], "drifts": {}}, "two values")
+    # A cross-file shadow (two bundles carry one key with different values)
+    # is red until the baseline `shadows` section pins that disagreement —
+    # unpinned names both files and values. (MUT:S1)
+    scenario("cross-file-shadow",
+             {"en/components.toml": TOML.format(k="a.b", v="new")},
+             {"en/components.json": JSONF.format(k="a.b", v="old"),
+              "en/platform.json": '{"hikari::a.b": "new"}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {},
+              "shadows": {}},
+             "unpinned cross-file shadow")
+    # ...and a pinned shadow whose files were aligned answers `--tighten`:
+    # the pin retires exactly like an aligned drift pin. (MUT:S2)
+    scenario("shadow-retire",
+             {"en/components.toml": TOML.format(k="a.b", v="old")},
+             {"en/components.json": JSONF.format(k="a.b", v="old"),
+              "en/platform.json": '{"hikari::a.b": "old"}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {},
+              "shadows": {"en": {"a.b": {"components.json": "old",
+                                         "platform.json": "new"}}}},
+             "retire the pin")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         vue_file = root / "vue" / "en" / "components.json"
@@ -754,6 +794,51 @@ def run_selftest() -> int:
             failures.append(
                 f"shadow-resolution: reader stored {loaded.get('a.b')!r}, "
                 f"the runtime resolves the flat leaf")
+    # CROSS-FILE resolution: the merged map must carry the LATER bundle's
+    # copy. This is the guard that fails loudly if anyone flips the merge
+    # order — every current multi-carried name is crate-disjoint, so a
+    # flipped order would otherwise stay green on the real tree.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        vue_dir = root / "vue" / "en"
+        vue_dir.mkdir(parents=True)
+        (vue_dir / "components.json").write_text(
+            JSONF.format(k="a.b", v="early"), encoding="utf-8")
+        (vue_dir / "platform.json").write_text(
+            '{"hikari::a.b": "late"}\n', encoding="utf-8")
+        loaded, shadows = load_vue_bundle(vue_dir, [])
+        if loaded.get("a.b") != "late":
+            failures.append(
+                f"cross-file-resolution: reader stored {loaded.get('a.b')!r}, "
+                f"the runtime resolves the later bundle's copy")
+        if shadows.get("a.b") != {"components.json": "early",
+                                  "platform.json": "late"}:
+            failures.append(
+                f"cross-file-resolution: shadow map {shadows.get('a.b')!r} "
+                f"does not name both carriers")
+        # Basename collision across nested bundles (MUT:S5): two sub-bundles
+        # may share a filename — the carrier keys are full relative paths,
+        # so both values survive into the shadow map.
+        (vue_dir / "nest1").mkdir()
+        (vue_dir / "nest2").mkdir()
+        (vue_dir / "nest1" / "same.json").write_text(
+            '{"hikari::c.d": "one"}\n', encoding="utf-8")
+        (vue_dir / "nest2" / "same.json").write_text(
+            '{"hikari::c.d": "two"}\n', encoding="utf-8")
+        loaded2, shadows2 = load_vue_bundle(vue_dir, [])
+        # The merged value must be the LAST-sorting carrier's copy — this is
+        # the assertion that fails if anyone flips the merge order (the
+        # shadow map alone is order-invariant here: both carriers sort
+        # before nothing, so reversed order preserves the map).
+        if loaded2.get("c.d") != "two":
+            failures.append(
+                f"basename-collision: merged value {loaded2.get('c.d')!r}, "
+                f"the runtime resolves the last-sorting carrier's copy")
+        if shadows2.get("c.d") != {"nest1/same.json": "one",
+                                   "nest2/same.json": "two"}:
+            failures.append(
+                f"basename-collision: shadow map {shadows2.get('c.d')!r} "
+                f"merged two distinct nested carriers")
     # A retired key may leave the surface without turning everything red —
     # and its stale pins are moot: the message's promised remedy ("retire
     # the pin and the frozen entry") must be applicable incrementally. A

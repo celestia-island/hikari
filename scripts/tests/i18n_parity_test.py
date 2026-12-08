@@ -22,7 +22,13 @@ never a pass), MUT:C4 (a fresh drift with no pin is red), MUT:C5 (a pin
 whose crate literal moved no longer describes the drift and is red),
 MUT:C6 (a locale carried by one tree only is red), MUT:C7 (--tighten
 refuses to absorb a new drift; --allow-widen is the bootstrap that writes
-today's drifts; the frozen key list only grows), MUT:cli
+today's drifts; the frozen key list only grows), MUT:S1 (a cross-file
+shadow is red unpinned, red moved, and compares the LATER file's copy),
+MUT:S2 (an aligned shadow pin retires through --tighten like a drift
+pin), MUT:S3 (a bare unprefixed Vue key is a served, compared leaf),
+MUT:S4 (a locale directory with no *.json bundle is a problem), MUT:S5
+(shadow carriers are keyed by full relative path — two nested bundles
+sharing a basename stay distinct), MUT:cli
 (the tool runs when EXECUTED as a script — the subprocess selftest goes
 red if the `__main__` guard is deleted).
 """
@@ -321,8 +327,8 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("two values" in p for p in problems))
 
     def test_a_key_without_its_prefix_is_red(self):
-        # Crate side: the `hk.` registration prefix is a hard convention —
-        # a bare crate key is a problem, never a compared leaf.
+        # Crate side: the `hk.` registration prefix is a hard convention — a
+        # bare crate key is a problem, never a compared leaf. comment-gate-ok: pre-existing crate-side rule; behavior unchanged by this PR and pinned by the --selftest `bare-crate-key` scenario plus this assertion.
         problems, _stats, _ = self.run_check(
             {"en/components.toml": '[components]\na.b = "x"\n'},
             {"en/components.json": json_bundle({"a.b": "x"})},
@@ -355,9 +361,12 @@ class I18nParityTest(unittest.TestCase):
         }
         # The crate declares the RESOLVED ("new") value so the only question
         # each case answers is the shadow one.
-        problems, _stats, _ = self.run_check(
+        problems, stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "new"})}, vue, {})
         self.assertTrue(any("unpinned cross-file shadow" in p for p in problems))
+        # The unpinned shadow is not yet a pin: the counter reads 0 here and
+        # reads the baseline's section size once the pin exists.
+        self.assertEqual(stats["shadows"], 0)
         # Pinned = green. The pin records every carrying file's value.
         pinned = {"en": {"a.b": {"components.json": "old", "platform.json": "new"}}}
         problems, _stats, _ = self.run_check(
@@ -580,7 +589,10 @@ class I18nParityTest(unittest.TestCase):
             capture_output=True, text=True, timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("selftest OK (21 fixture scenarios", result.stdout)
+        # A change-detector, not a recited constant: bumping this number is
+        # the review signal that a scenario was added or removed (the summary
+        # itself prints len(ran), see test_scenario_count_is_derived).
+        self.assertIn("selftest OK (23 fixture scenarios", result.stdout)
 
     def test_scenario_count_is_derived(self):
         # MUT:cli — the summary number must be DERIVED, not recited: on a

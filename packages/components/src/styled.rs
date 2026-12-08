@@ -280,14 +280,15 @@ impl StyleRegistry {
     #[cfg(feature = "display")]
     pub fn register_display_components(&mut self) {
         use crate::display::{
-            CommentComponent, CountdownDigitComponent, CrossfadeComponent, DiffViewerComponent,
-            DragLayerComponent, EmptyStateComponent, HoverRevealActionComponent,
-            ImageLightboxComponent, ImagePreviewComponent, ImageViewerComponent,
-            InfiniteTailComponent, JsonTreeComponent, ListTransitionComponent, LoadMoreComponent,
-            LogWindowComponent, MarkdownRendererComponent, MediaControlBarComponent,
-            MediaPlayerComponent, MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent,
-            SkeletonComponent, StepGuideComponent, TagComponent, TerminalComponent,
-            TimelineComponent, TransitionContainerComponent,
+            CarouselComponent, CommentComponent, CountdownDigitComponent, CrossfadeComponent,
+            DiffViewerComponent, DragLayerComponent, EmptyStateComponent,
+            HoverRevealActionComponent, ImageLightboxComponent, ImagePreviewComponent,
+            ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
+            ListTransitionComponent, LoadMoreComponent, LogWindowComponent,
+            MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
+            MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
+            StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
+            TransitionContainerComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);
@@ -306,6 +307,10 @@ impl StyleRegistry {
         // overlay paints nothing until a host flips `is_dragging`, but the
         // sheet must ship with the bundle regardless (the #1830 needle guard).
         DragLayerComponent::register(self);
+        // The carousel compiles the vendored HkCarousel.scss mirror; it was
+        // never registered, so its sheet shipped in no registry bundle until
+        // the legacy-wave wiring (the .hk-carousel needle guard).
+        CarouselComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

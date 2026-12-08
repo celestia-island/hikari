@@ -1,35 +1,64 @@
 ---
-title: カルーセル（旧）
+title: カルーセル
 icon: gallery-horizontal
 component:
   layer: layer3
   group: canvas-visualization
   order: 250
+  vue: HkCarousel
   rust: Carousel
 ---
 
-# カルーセル（旧）
+# Carousel
 
-`Carousel` は Rust クレートの画像や内容のスライダーです。渡した子を横にスクロールするトラック、一対の矢印ボタン、インジケーターのドットか線、そして任意の自動再生タイマーと一時停止の切り替えからなります。クレートで唯一のスライドショーのコンポーネントです。
+`HkCarousel`（Vue）と `Carousel`（Rust）は crate の境界をまたぐ同じコンポーネントです。画像/コンテンツのスライダー——渡した子を載せて水平に並進するトラックと、丸い矢印ボタンのペア、ドットかラインのインジケーター、一時停止スイッチ付きの自動再生タイマーです。クレートで唯一のスライドショー部品であり、旧式とのパリティを保つミラーです。Rust のページと Vue のページが同じ帯を描けるようにするために存在し、新しいサーフェスがこれを選ぶべきだからではありません。
 
-このページは **旧来の移行用サーフェス** を扱います。`Carousel` はコンポーネントページができる前に Rust クレートへ定着したもので、**Vue の双子はありません**。`packages/vue/src` は `HkCarousel` を出荷しておらず、Vue のバレルからエクスポートされることもありません。Rust ホストが使い続けられるように、また置き換えが移行元として明示的な契約を持てるように、ここで文書化しています。その形は凍結されたものとして扱い、新しいスライドショーの標準パターンとは見なさないでください。
-
-- スライドのモデルは「トラックの子、1 つが 1 スライド」です。`total` はフラグメントの子の数であり、要素でない子（テキストノード、入れ子のフラグメント）は数を壊します。そのためデータ駆動のギャラリーの土台としては不適切です。画像の配列を持つホストは、ストリップ自体を描画するほうがよいでしょう。
-- 遅い読み込みや壊れた読み込みを生き延びる必要のある静止画像 1 枚は [ImagePreview](./image-preview.md)、ページの上に全画面で開く静止画像は [ImageLightbox](./image-lightbox.md) です。レーンに並ぶカードのストリップは [Kanban](./kanban.md) です。
-- 同じ旧来のメディアファミリーのオーディオとビデオの半分は [AudioPlayer (legacy)](./audio-player.md) と [VideoPlayer (legacy)](./video-player.md) です。
+- スライドのモデルは「トラックの子、1 子 1 スライド」です。枚数は渡した子の数そのままで、コンポーネントはスライドに幅をまったく設定しません——トラックを満たさない子は `translateX` の計算を壊します。だからデータ駆動のギャラリーの土台には向きません。画像の配列を持つホストは帯を自前で描くほうが賢明です。
+- 読み込みが遅い・壊れても耐える 1 枚の静止画は [ImagePreview](./image-preview.md)、ページの上に全画面で開く 1 枚は [ImageLightbox](./image-lightbox.md)、レーンに並ぶカードの帯は [Kanban](./kanban.md) です。
+- 同じ旧メディア一族のオーディオとビデオの半分は [AudioPlayer (legacy)](./audio-player.md) と [VideoPlayer (legacy)](./video-player.md) です。
 
 ## インポート
+
+```tsx
+import { HkCarousel } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // Carousel, CarouselIndicatorPosition, CarouselIndicatorType
 use hikari_components::prelude::*; // CarouselProps, rsx!, VNode
 ```
 
-`Carousel` は通常の関数 `Carousel(CarouselProps { … })` で、`rsx!` の中では要素形式 `Carousel { … }` になります。子がスライド（デフォルトスロット）なので、渡す子の数がそのままスライドの数です。
+両半分とも同じ 8 フィールドの面を受け取ります。Rust の形は `Carousel(CarouselProps { … })` で——`rsx!` 内では要素形の `Carousel { … }`——子がスライドです。既定スロットなので、渡した子の数*が*枚数です。Vue の形は同じフィールドを `autoplay`、`showArrows`、`indicatorPosition`、`indicatorType`、`showPause`、`infinite`、`initialPaused` と綴り、スライドは既定スロットに入れます。
+
+**[D]** ひとつの意図的なミラーの逸脱：Rust の半分は `VNode::Fragment` の子を数えるので、フラグメントでない 1 つの子（裸の要素やテキストノード）は 0 枚と数えられます。Vue の半分は既定スロットの子を数えます——ノードの種別を問わず、どの子も 1 スライドです。両半分に要素のリストを渡せば一致します。
 
 ## スライドとトラック
 
-ルートは `div.hk-carousel`（relative、`overflow: hidden`、小さな角丸、コンテナの背景）で、その中の `div.hk-carousel-track` は flex の行で、インラインスタイルは `-100% × currentIndex` の `translateX` です。したがってトラックの各子は、**子自身がトラックを満たせば** スライド 1 つ分の幅です。コンポーネントはスライドに幅を設定しないので、素朴な `<div>` のリストがカードの行ではなく全面幅のブロックの積み重ねになるのはこの罠です。各子に明示的な幅か `flex: 0 0 100%` を与えてください。
+根は `div.hk-carousel`（relative、`overflow: hidden`、小さな角丸、コンテナの背景）で、その内の `div.hk-carousel-track` は flex の行で、インラインスタイルは `-100% × currentIndex` の `translateX` です。したがってトラックのどの子も、**その子自身がトラックを満たすなら** 1 スライド幅です。コンポーネントはスライドに幅を設定しないので、素朴な `<div>` の並びがカードの列ではなく全幅の塊になる罠はここにあります。各子に明示的な幅か `flex: 0 0 100%` を与えてください。
+
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "140px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={frame}>
+    <HkCarousel autoplay={0} showPause={false}>
+      <div style={{ ...slide, background: "#1d232c" }}>Slide one</div>
+      <div style={{ ...slide, background: "#161b22" }}>Slide two</div>
+      <div style={{ ...slide, background: "#0d1117" }}>Slide three</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -45,13 +74,40 @@ rsx! {
 }
 ```
 
-`autoplay: 0` のときタイマーは決して仕掛からないので、一時停止ボタンも描画されません（`show_pause && autoplay > 0 && total > 1`）。
+`autoplay: 0` にするとタイマーは永久に武装せず、一時停止ボタンも描画されません（`show_pause && autoplay > 0 && total > 1`）。
 
-## 矢印、インジケーター、一時停止の切り替え
+## 矢印、インジケーター、一時停止スイッチ
 
-`show_arrows`（既定 `true`）は絶対配置の丸いボタン 2 つ、`‹` と `›` を描画します。直径 40px、両側から 16px 内側に入り、垂直方向は中央です。スライドが 1 つ以下のときはどちらも `disabled` です。`indicator_type` は `Dots`（下から 16px に中央寄せした 8px のドットの列）、`Line`（幅いっぱいの 4px の帯）、`Hidden` を選びます。`indicator_position` は `Bottom` / `Top` / `Left` / `Right` を指名しますが、シートに実際に届くのは bottom と top だけです。left と right はインジケーターを非表示に潰します。インジケーターのクラスはドットの列か下の線であり、位置の切り替えに垂直方向のケースの CSS がないからです。
+`show_arrows`（既定 `true`）は絶対配置の丸いボタン 2 つ、`‹` と `›`、40px 角、両側から 16px 内側・垂直中央に描きます。スライドが 1 枚以下のときは両方 `disabled` です。`indicator_type` は `Dots`（底から 16px 上の、中央揃えの 8px ボタンの列）、`Line`（4px の全幅バー——その中にドットの列が*まだ入ります*。帯のコンテナは 1 回しか作られず、両半分ともドットはその中へ広げられるからです）、`Hidden` を選びます。`indicator_position` は `Bottom` / `Top` / `Left` / `Right` を指名しますが、シートに実際に届くのは bottom と top だけです。left と right は帯を `hk-carousel-indicators-hidden` に折りたたみます。インジケーターのクラスはドットの列か底のラインで、位置のスイッチに縦配置の CSS がないからです。
 
-ドットは本物の button 要素で、`aria-label="Slide {n}"` を帯び、スライドが 1 つ以下のときは `disabled`、アクティブなものが `hk-carousel-dot-active` を得ます。各ドットの押下はインデックスを直接書き込みます。
+ドットは `aria-label="Slide {n}"` を持つ本物の button 要素で、スライドが 1 枚以下なら `disabled`、アクティブなものは `hk-carousel-dot-active` を帯びます。各ドットの押下はインデックスを直接書きます。ローカリゼーションのsplitがひとつ：Vue の半分は帯のコピーをカタログから読み（`hikari::carousel.slideLabel`、`hikari::carousel.play`、`hikari::carousel.pause`）、名前はページの言語に従います。Rust の半分は英語のリテラルを書きます。矢印の字形は裸の `‹` / `›` テキストで、両半分ともアクセス可能な名前を持ちません。
+
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "120px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={column}>
+    <HkCarousel autoplay={0} showPause={false}>
+      <div style={{ ...slide, background: "#1d232c" }}>Dots</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+    <HkCarousel autoplay={0} showPause={false} showArrows={false} indicatorType="line">
+      <div style={{ ...slide, background: "#1d232c" }}>Line, no arrows</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -77,11 +133,34 @@ rsx! {
 
 ## 自動再生、`infinite`、`initial_paused`
 
-`autoplay` は **ミリ秒の間隔** です（既定 `5000`、`0` で無効）。タイマーは `use_effect` を通して再設定されるワンショットの `set_timeout` で、各ティックは `autoplay` ミリ秒後に発火し、効果は間隔、一時停止のフラグ、スライドの数のどれかが変わったときだけ再実行されます。**インデックスが変わっても再実行されない** ので、タイマーは一度だけ仕掛けられ、それが進めるスライドはその時点でのインデックスです。
+`autoplay` は**ミリ秒の間隔**です（既定 `5000`、`0` はタイマーを、それとともに一時停止ボタンも無効にします）。タイマーは両半分とも**ワンショット**です。それを武装するエフェクトが自動追跡するのは一時停止フラグだけ（間隔と枚数は捕獲されたコピーで依存ではありません）。だから各武装は `autoplay` ミリ秒後に 1 度発火し、**1 枚**進めて、自分では二度と再武装しません——武装 1 回につき 1 枚進みます。一時停止と解除の 1 循環がエフェクトを再実行し、タイマーをもう 1 度武装します。
 
-`infinite` は終端で何が起きるかを決めます。`infinite` なら次のインデックスが折り返し、なければ最後のスライドで止まります。ただしタイマーは再設定を続けるので、自動再生で infinite でないカルーセルは、終端に達してからも永久に時計を占め続けます。ループしないギャラリーには `autoplay: 0` を設定してください。
+`infinite` は発火が終端で何をするかを決めます。`infinite` があれば次のインデックスは折り返し、なければ最後のスライドで止まります——それでも武装済みの発火は起きるので、再武装を繰り返しても無操作が積み重なるだけです。ループしないギャラリーは `autoplay: 0` にしてください。矢印ボタンは両半分とも `infinite` にかかわらず両端で折り返します。
 
-`initial_paused` は一時停止のフラグを初期化します。一時停止ボタン（`show_pause && autoplay > 0 && total > 1` のときだけ表示）はそれを切り替え、再生と一時停止のグリフを `aria-label` の「Play」/「Pause」とともに入れ替えます。
+`initial_paused` は一時停止フラグを播種します。一時停止ボタン（`show_pause && autoplay > 0 && total > 1` のときだけ現れます）はそれを切り替え、再生と一時停止の字形を交換し、`aria-label` に "Play" / "Pause"（Vue は上のカタログキー、Rust はリテラル）を持ちます。
+
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "130px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={frame}>
+    <HkCarousel autoplay={4000} infinite initialPaused indicatorType="line">
+      <div style={{ ...slide, background: "#1d232c" }}>Paused at start</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -98,17 +177,31 @@ rsx! {
 }
 ```
 
-スナップショットは一時停止の状態を示します。一時停止ボタンは再生のグリフと「Play」のラベルを帯びます。スナップショットはタイマーを決して実行しないので、間隔が何であれ止まっているスライドは最初のものです。
+スナップショットが示すのは一時停止状態です。一時停止ボタンは再生の字形と "Play" のラベルを帯びます。スナップショットはタイマーを回さないので、間隔が何であれ、止まっているスライドは最初の 1 枚です。
 
-## ソースの注記 — 移行が引き継いではいけないもの
+## ソース注記：移行が引き継いではいけないもの
 
-- **スライドに幅がありません。** トラックはあなたの子からなる flex の行で、コンポーネントはどれにもスライドの幅を割り当てません。トラックを満たさない子は `translateX` の計算とずれてしまいます。ギャラリーを包むのではなく自分で組むべき最大の理由がこれです。
-- **`indicator_position` は一部が効きません。** `Top` と `Bottom` はどちらも同じドットの列のクラス一覧に写像され、`Left` / `Right` はインジケーターを `hk-carousel-indicators-hidden` に潰します。シートに垂直方向のインジケーターの規則がないからです。
-- **`show_slider` 風の追加はここにはありません** が、相当する欠落はあります。カルーセルに `class` や `style` のプロップがないので、ホストは祖先セレクターなしにルートのサイズやテーマを変えられません。
-- **タイマーは終端に関係なく再設定されます。** `infinite` がないと、インデックスは最後のスライドで進むのを止めますが、タイムアウトは予約され続けます。
+- **スライドに幅がない。** トラックは子の flex 行で、コンポーネントはどの子にもスライド幅を与えません。トラックを満たさない子は `translateX` の計算からずれます。ギャラリーを包むのではなく自作する最大の理由です。
+- **`indicator_position` は部分的に不活性。** `Top` も `Bottom` も同じドット列のクラスリストへ写り、`Left` / `Right` は帯を `hk-carousel-indicators-hidden` へ折りたたみます。シートに縦インジケーターの規則がないからです。
+- **武装 1 回につき 1 発。** 自動再生タイマーは武装ごとにちょうど 1 枚進み、一時停止の切り替えによってしか再武装しません——区間ループではありません。連続した自動再生が欲しいページは本物のタイマーを所有し、インデックスを駆動します（このミラーの矢印とドットが書き込み経路です）。
+- **カルーセルに `class` や `style` の prop がない**：ホストは祖先セレクターなしには根の寸法や主題を変えられません。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `autoplay` | `Number` | `5000` | — |
+| `showArrows` | `Boolean` | `true` | — |
+| `indicatorPosition` | `String as PropType<HkCarouselIndicatorPosition>` | `"bottom"` | — |
+| `indicatorType` | `String as PropType<HkCarouselIndicatorType>` | `"dots"` | — |
+| `showPause` | `Boolean` | `true` | — |
+| `infinite` | `Boolean` | `false` | — |
+| `initialPaused` | `Boolean` | `false` | — |
 
 ### Rust
 
@@ -129,12 +222,13 @@ rsx! {
 
 ## アクセシビリティ
 
-- 矢印はグリフ（`‹` / `›`）だけを運び、`aria-label` がありません。そのためスクリーンリーダーはそれらを「button」と 2 回読み上げます。ドットには名前（「Slide 1」「Slide 2」）があるので、ドットの列がより使いやすいコントロールになります。
-- `role="region"` も `aria-roledescription="carousel"` もライブ領域もありません。スライドを変えても何も読み上げられず、ストリップを見ていなかったユーザーは動いたことを知りません。
-- 自動再生はモーションと内容の変化の源で、モーション低減の設定を尊重せず、ホバーやフォーカスで自動的に止まることもありません。`initial_paused: true`（または `autoplay: 0`）を渡すのが、ホストが自前の一時停止を配線するまでの唯一安全な既定です。
-- 各スライドはあなたが描画したものです。画像なら本物の alt テキストを付けてください。カルーセルは何も加えません。
-- スライドの内容は画面に出ているかどうかにかかわらず DOM にあります（トラックは平行移動しているのであって、フィルタリングしていません）。そのためスクリーンリーダーはすべてのスライドを読み、タブ順もそのすべてを歩きます。
+- 矢印は字形（`‹` / `›`）だけを帯び、`aria-label` を持ちません（両半分とも）。スクリーンリーダーは「ボタン」と 2 度読み上げます。ドットには名前（"Slide 1"、"Slide 2"——Vue ではローカライズ、Rust では英語リテラル）があり、それがドット列のほうが使いやすい理由です。
+- `role="region"` も `aria-roledescription="carousel"` もライブリージョンもありません。スライドが変わっても何も告げず、帯を見ていなかったユーザーは動いたことを知りません。
+- 自動再生は動きとコンテンツ変化の源で、reduced-motion の設定を尊重せず、ホバーやフォーカスでの自動一時停止もありません。ホストが自前の一時停止を配線するまで、`initial_paused: true`（または `autoplay: 0`）が唯一の安全な既定です——そして武装 1 回につき 1 発のタイマーでは、連続した動きにはそもそもホスト駆動のループが要ります。
+- 各スライドはあなたが描いたものそのものです。画像なら本物の alt テキストを与えてください。カルーセルは何も足しません。
+- スライドの内容は画面に見えていようとなかろうと DOM の中にあります（トラックは平行移動であってフィルタではありません）。スクリーンリーダーは全スライドを読み、タブ順はすべてを歩きます。
 
 ## 関連コンポーネント
 
-- [ImagePreview](./image-preview.md) — 読み込み、エラー、再試行の状態を持つ単一画像のタイル。ストリップではなく 1 枚の絵向けです。
+- [ImagePreview](./image-preview.md) — 読み込み・エラー・再試行の状態を持つ 1 枚の静止画タイル。帯ではなく 1 枚に。
+- [ImageLightbox](./image-lightbox.md) — ページの上に開く 1 枚の全画面ビューアー。

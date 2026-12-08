@@ -203,6 +203,10 @@ DISPLAY_SHEETS: list[str] = [
     "HkJsonTree.scss",
     "HkMarkdownRenderer.scss",
     "HkDiffViewer.scss",
+    # Legacy-parity mirror of the pre-mirror crate surface (Carousel); its
+    # styles() compiles this sheet (the legacy static carousel.scss retired
+    # with the wiring).
+    "HkCarousel.scss",
 ]
 
 # W5 — layout + nav family. The shell compositions (AdminShell/AdminHeader/

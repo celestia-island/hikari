@@ -953,6 +953,11 @@ export { default as HkButton } from "./components/HkButton";
 export { default as HkCanvas } from "./components/HkCanvas";
 export { default as HkNotificationBell } from "./components/HkNotificationBell";
 export { default as HkCard } from "./components/HkCard";
+export { default as HkCarousel } from "./components/HkCarousel";
+export type {
+  HkCarouselIndicatorPosition,
+  HkCarouselIndicatorType,
+} from "./components/HkCarousel";
 export { default as HkCheckbox } from "./components/HkCheckbox";
 export { default as HkCollapse } from "./components/HkCollapse";
 export { default as HkColorPicker } from "./components/HkColorPicker";

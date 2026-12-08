@@ -5,33 +5,60 @@ component:
   layer: layer3
   group: canvas-visualization
   order: 250
+  vue: HkCarousel
   rust: Carousel
 ---
 
-# Carousel (legacy)
+# Carousel
 
-`Carousel` 是 Rust crate 里的图片 / 内容滑块：一条由你传入的子节点组成的水平滚动轨道、一对箭头按钮、指示点或指示线，以及一个带暂停开关的可选自动播放计时器。它是 crate 里唯一一个幻灯片组件。
+`HkCarousel`（Vue）与 `Carousel`（Rust）是跨 crate 边界的同一个组件：一个图片/内容滑块——一段水平平移的轨道，装着你传入的 children，一对圆形箭头按钮，指示点或指示线，以及带暂停开关的自动播放计时器。它是 crate 里唯一的幻灯片组件，而且是一面旧件对齐的镜子：存在是为了让 Rust 页面与 Vue 页面能画出同一条轨道，而不是为了让新表面选它。
 
-本页记录的是一处**旧件迁移面**。`Carousel` 在组件页面出现之前就已在 Rust crate 里定型，它**没有 Vue 孪生**——`packages/vue/src` 不提供 `HkCarousel`，所以 Vue 的 barrel 里没有任何东西导出它。记录这个组件，是为了让 Rust 宿主能继续使用它，也为了让替代方案有一份明确的契约可以迁移；请把它的形状看作已冻结，而不是新轮播的家族范式。
-
-- 幻灯片模型是「轨道的子节点，一个子节点一张幻灯片」：`total` 是片段里子节点的数量，而一个不是元素的子节点（一个文本节点、一个嵌套片段）会破坏这个计数。这就使它成为数据驱动画廊的错误底座——手里有一组图片数组的宿主，最好自己渲染那条条带。
-- 必须扛过缓慢或失败加载的单张静图是 [ImagePreview](./image-preview.md)；在页面上全屏打开的单张静图是 [ImageLightbox](./image-lightbox.md)。在泳道里排布的卡片条带是 [Kanban](./kanban.md)。
-- 同一个旧件媒体家族里的音频与视频那一半是 [AudioPlayer（旧件）](./audio-player.md) 与 [VideoPlayer（旧件）](./video-player.md)。
+- 幻灯片模型是「轨道的 children，一个 child 一张」：张数就是你传入的 child 数，而组件不给幻灯片设任何宽度——不填满轨道的 child 会破坏 `translateX` 的数学。这使它成为数据驱动画廊的错误底座——手里有一组图片的宿主最好自己渲染这条轨道。
+- 一张必须扛过慢加载或加载失败的静态图是 [ImagePreview](./image-preview.md)；在页面上全屏打开的单张静态图是 [ImageLightbox](./image-lightbox.md)。按泳道铺开的一条卡片带是 [Kanban](./kanban.md)。
+- 同一旧件媒体族的音频与视频两半是 [AudioPlayer (legacy)](./audio-player.md) 与 [VideoPlayer (legacy)](./video-player.md)。
 
 ## 导入
 
-`Carousel` 是普通函数 `Carousel(CarouselProps { … })`；在 `rsx!` 里元素写法是 `Carousel { … }`。它的子节点就是幻灯片——默认插槽——所以你传入的子节点数量*就是*幻灯片数量。
+```tsx
+import { HkCarousel } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // Carousel, CarouselIndicatorPosition, CarouselIndicatorType
 use hikari_components::prelude::*; // CarouselProps, rsx!, VNode
 ```
 
+两半接收同样八字段的表面。Rust 形态是 `Carousel(CarouselProps { … })`——在 `rsx!` 里是元素形态 `Carousel { … }`——它的 children 就是幻灯片：默认槽，你传入的 child 数量*就是*张数。Vue 形态把同样几个字段拼作 `autoplay`、`showArrows`、`indicatorPosition`、`indicatorType`、`showPause`、`infinite` 与 `initialPaused`，幻灯片放默认槽里。
+
+**[D]** 一处刻意的镜像分岔：Rust 半边数的是 `VNode::Fragment` 的 children，单个非 fragment 的 child（裸元素或文本节点）会数成零张；Vue 半边数的是默认槽的 children——每个 child 都是一张，无论节点种类。给两半喂元素列表，它们就一致。
+
 ## 幻灯片与轨道
 
-根节点是 `div.hk-carousel`（相对定位、`overflow: hidden`、一个小圆角、一个容器背景）；里面的 `div.hk-carousel-track` 是一条 flex 行，其内联样式是 `-100% × currentIndex` 的 `translateX`。因此轨道的每个子节点都有一张幻灯片的宽度**前提是子节点自己填满轨道**——组件不给幻灯片设任何宽度，这正是那个陷阱：把朴素的一串 `<div>` 变成一堆全宽块，而不是一排卡片。请给每个子节点一个显式宽度，或 `flex: 0 0 100%`。
+根是 `div.hk-carousel`（relative、`overflow: hidden`、小圆角、容器背景）；其内 `div.hk-carousel-track` 是一行 flex，内联样式是 `-100% × currentIndex` 的 `translateX`。于是轨道的每个 child 都是一张幻灯片宽，**前提是 child 自己填满轨道**——组件不给幻灯片设宽度，这正是把一串朴素的 `<div>` 变成一叠全宽块而非一排卡片的陷阱。给每个 child 显式宽度或 `flex: 0 0 100%`。
 
-`autoplay: 0` 时计时器从不武装，所以暂停按钮也不会渲染（`show_pause && autoplay > 0 && total > 1`）。
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "140px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={frame}>
+    <HkCarousel autoplay={0} showPause={false}>
+      <div style={{ ...slide, background: "#1d232c" }}>Slide one</div>
+      <div style={{ ...slide, background: "#161b22" }}>Slide two</div>
+      <div style={{ ...slide, background: "#0d1117" }}>Slide three</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -47,11 +74,40 @@ rsx! {
 }
 ```
 
+设 `autoplay: 0` 后计时器永不武装，暂停按钮也不渲染（`show_pause && autoplay > 0 && total > 1`）。
+
 ## 箭头、指示器与暂停开关
 
-`show_arrows`（默认 `true`）渲染两个绝对定位的圆形按钮，`‹` 与 `›`，直径 40px，距每侧各 16px 并垂直居中。幻灯片至多一张时两者都 `disabled`。`indicator_type` 选 `Dots`（一排居中、距底部 16px 的 8px 点）、`Line`（一条 4px 通栏）或 `Hidden`；`indicator_position` 提名 `Bottom` / `Top` / `Left` / `Right`，但实际只有 bottom 与 top 到达样式表——left 与 right 会把指示器折叠成隐藏，因为指示器的类是点行或底部的线，那个位置开关对垂直情形没有任何 CSS。
+`show_arrows`（默认 `true`）渲染两个绝对定位的圆形按钮，`‹` 与 `›`，40px 见方，距两侧 16px、垂直居中。至多一张幻灯片时两者都 `disabled`。`indicator_type` 选 `Dots`（底部上方 16px 处的一排居中 8px 按钮）、`Line`（4px 全宽横条——它里面仍装着那排点，因为条带容器只建一次、点被铺进其中，两半皆然）或 `Hidden`；`indicator_position` 提名 `Bottom` / `Top` / `Left` / `Right`，但只有 bottom 与 top 真正到达样式表——left 与 right 把条带折叠成 `hk-carousel-indicators-hidden`，因为指示器类就是点排或底线，位置开关没有竖排情形的 CSS。
 
-点是真正的 button 元素，携带 `aria-label="Slide {n}"`，幻灯片至多一张时 `disabled`，活动的那一个得到 `hk-carousel-dot-active`。每个点的按压直接写入索引。
+点是真实的 button 元素，带 `aria-label="Slide {n}"`，至多一张幻灯片时 `disabled`，激活的一枚带 `hk-carousel-dot-active`。每枚点的按压直接写索引。一处本地化分岔：Vue 半边从目录读条带文案（`hikari::carousel.slideLabel`、`hikari::carousel.play`、`hikari::carousel.pause`），名字跟随页面语言；Rust 半边写英文文字量。箭头字形是裸的 `‹` / `›` 文本，两半都没有可访问名称。
+
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "24px", maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "120px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={column}>
+    <HkCarousel autoplay={0} showPause={false}>
+      <div style={{ ...slide, background: "#1d232c" }}>Dots</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+    <HkCarousel autoplay={0} showPause={false} showArrows={false} indicatorType="line">
+      <div style={{ ...slide, background: "#1d232c" }}>Line, no arrows</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -77,13 +133,34 @@ rsx! {
 
 ## 自动播放、`infinite` 与 `initial_paused`
 
-`autoplay` 是**毫秒间隔**（默认 `5000`；`0` 禁用）。计时器是一个一次性的 `set_timeout`，通过 `use_effect` 重新武装：每次滴答在 `autoplay` 毫秒之后触发，而该 effect 只在间隔、暂停标志或幻灯片数量变化时重跑——**索引变化时它不会**重跑，所以计时器只武装一次，它推进到的那张幻灯片就是那一刻索引所在的那一张。
+`autoplay` 是**毫秒区间**（默认 `5000`；`0` 会连计时器带暂停按钮一起禁掉）。计时器在两半都是**一次性**的：武装它的 effect 只自动追踪暂停标志（区间与张数是被捕获的副本，不是依赖），所以每次武装在 `autoplay` 毫秒后触发、前进**一张**、然后绝不自行重新武装——每次武装前进一张。一次暂停/恢复循环会重跑 effect，把计时器再武装一次。
 
-`infinite` 决定末尾如何：有 `infinite` 时下一个索引回绕，没有时移动在最后一张幻灯片停下——但计时器会持续重新武装，所以一个自动播放、非无限的轮播在抵达末尾之后会永远占着时钟。非循环画廊请设 `autoplay: 0`。
+`infinite` 决定触发到尽头时怎么办：带 `infinite` 下一索引会回绕，不带则停在最后一张——但已武装的那次触发照常发生，反复重新武装也只是多几次空操作。不循环的画廊请设 `autoplay: 0`。箭头按钮在两半都无论 `infinite` 与否、两端都回绕。
 
-`initial_paused` 播种暂停标志；暂停按钮（只在 `show_pause && autoplay > 0 && total > 1` 时显示）切换它，并在播放与暂停字形之间互换，`aria-label` 为 "Play" / "Pause"。
+`initial_paused` 播种暂停标志；暂停按钮（只在 `show_pause && autoplay > 0 && total > 1` 时出现）切换它，并在播放与暂停字形之间交换，带 `aria-label` "Play" / "Pause"（Vue 是上述目录键，Rust 是文字量）。
 
-快照展示的是暂停态：暂停按钮带播放字形与 "Play" 标签。快照从不跑计时器，所以无论间隔说什么，它停着的那张都是第一张。
+```hikari tsx
+import { HkCarousel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { maxWidth: "360px" };
+const slide: CSSProperties = {
+  flex: "0 0 100%",
+  height: "130px",
+  display: "grid",
+  placeItems: "center",
+  color: "#c9d1d9",
+};
+
+export default () => (
+  <div style={frame}>
+    <HkCarousel autoplay={4000} infinite initialPaused indicatorType="line">
+      <div style={{ ...slide, background: "#1d232c" }}>Paused at start</div>
+      <div style={{ ...slide, background: "#161b22" }}>Second</div>
+    </HkCarousel>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -100,15 +177,31 @@ rsx! {
 }
 ```
 
-## 源码头注记：迁移时不该继承的东西
+快照展示的是暂停态：暂停按钮带播放字形与 "Play" 标签。快照从不运行计时器，所以无论区间是多少，它停在第一张上。
 
-- **幻灯片没有宽度。** 轨道是你子节点组成的 flex 行，而组件不给他们任何幻灯片宽度；没有填满轨道的子节点会与 `translateX` 的算法错位。这是「自己搭画廊，而不是包一个」的第一大理由。
-- **`indicator_position` 部分是惰性的。** `Top` 与 `Bottom` 映射到同一份点行类名列表，而 `Left` / `Right` 把指示器折叠成 `hk-carousel-indicators-hidden`，因为样式表没有垂直指示器规则。
-- **`show_slider` 那一类附加项这里没有**——但等价的缺口在：轮播上没有 `class` 或 `style` prop，所以宿主无法不用祖先选择器就给根节点定尺寸或改主题。
-- **计时器无视结尾地重新武装。** 没有 `infinite` 时，索引在最后一张幻灯片停住，而超时仍在持续被安排。
+## 源码注记：迁移不得继承什么
+
+- **幻灯片没有宽度。** 轨道是你 children 的一行 flex，组件不给他们任何一张指定宽度；不填满轨道的 child 会漂离 `translateX` 的数学。这是「自建画廊而非包一层」的头号理由。
+- **`indicator_position` 部分失效。** `Top` 与 `Bottom` 都映射到同一份点排类列表，`Left` / `Right` 把条带折叠成 `hk-carousel-indicators-hidden`，因为样式表没有竖排指示器规则。
+- **每次武装一次触发。** 自动播放计时器每次武装只前进一张，只能靠一次暂停开关重新武装——它不是区间循环。想要持续自动播放的页面自己拥有真正的计时器并驱动索引（本镜像的箭头与点就是写入路径）。
+- **轮播没有 `class` 与 `style` prop**：宿主无法不经祖先选择器就给根定尺寸或换主题。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**属性**
+
+| 名称 | 类型 | 默认值 | 必填 |
+| --- | --- | --- | --- |
+| `autoplay` | `Number` | `5000` | — |
+| `showArrows` | `Boolean` | `true` | — |
+| `indicatorPosition` | `String as PropType<HkCarouselIndicatorPosition>` | `"bottom"` | — |
+| `indicatorType` | `String as PropType<HkCarouselIndicatorType>` | `"dots"` | — |
+| `showPause` | `Boolean` | `true` | — |
+| `infinite` | `Boolean` | `false` | — |
+| `initialPaused` | `Boolean` | `false` | — |
 
 ### Rust
 
@@ -129,12 +222,13 @@ rsx! {
 
 ## 无障碍
 
-- 箭头只带一个字形（`‹` / `›`），没有 `aria-label`，所以屏幕阅读器会把它们播报两次「button」。点则有名称（"Slide 1"、"Slide 2"），这正是点行成为更可用控件的原因。
-- 没有 `role="region"`、没有 `aria-roledescription="carousel"`、也没有 live region：切换幻灯片什么都不播报，而一个没在盯着那条条带的用户不会知道它动了。
-- 自动播放是一处动效与内容变化来源，既不尊重减少动效偏好，也不会在悬停或聚焦时自动暂停。在宿主接上自己的暂停之前，传 `initial_paused: true`（或 `autoplay: 0`）是唯一安全的默认值。
-- 每张幻灯片就是你渲染的那个东西：如果它是图片，给它真正的 alt 文字；轮播自己不加任何东西。
-- 无论是否在屏幕上，幻灯片内容都在 DOM 里（轨道是被平移，而不是被过滤），所以屏幕阅读器会把每张幻灯片都读一遍，而 Tab 顺序会把它们全部走一遍。
+- 箭头只带字形（`‹` / `›`）而没有 `aria-label`（两半皆然），屏幕阅读器会把它们播报成两声「按钮」。点有名字（"Slide 1"、"Slide 2"——Vue 里本地化，Rust 里英文文字量），这正是点排更可用的原因。
+- 没有 `role="region"`、没有 `aria-roledescription="carousel"`、没有 live region：切换幻灯片什么都不播报，没盯着轨道的用户不会知道它动过。
+- 自动播放是动效与内容变化源，不尊重 reduced-motion 偏好，也没有悬停/聚焦自动暂停。宿主自己接暂停之前，传 `initial_paused: true`（或 `autoplay: 0`）是唯一安全的默认——而且每次武装一次触发的计时器意味着持续运动本来就需要宿主驱动的循环。
+- 每张幻灯片就是你渲染的东西：如果是图片，给它真实的 alt 文本；轮播一个都不加。
+- 幻灯片内容无论在不在屏上都在 DOM 里（轨道是平移，不是过滤），屏幕阅读器会读每张，Tab 序会走遍所有。
 
 ## 相关组件
 
-- [ImagePreview](./image-preview.md)——带加载、错误与重试状态的单图格，用于一张图片而不是一条条带。
+- [ImagePreview](./image-preview.md) — 带加载、错误与重试态的单图瓦片，用于一张图而非一条带。
+- [ImageLightbox](./image-lightbox.md) — 在页面上打开单张图的全屏查看器。

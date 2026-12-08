@@ -1,0 +1,124 @@
+/* HkCarousel — the slide-show strip: a flex track translated by
+   `translateX(-{index × 100}%)`, round ‹/› arrows, a dots/line indicator
+   strip and a pause/play round button. Ported from the Rust component's
+   own sheet (`display/carousel.rs`, `CarouselComponent::styles`). */
+
+.hk-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--hi-color-bg-container);
+}
+
+[data-theme="dark"] .hk-carousel {
+  background-color: var(--hi-surface);
+}
+
+.hk-carousel-track {
+  display: flex;
+  transition: transform 0.3s ease-in-out;
+}
+
+.hk-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.hk-carousel-arrow:hover {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.hk-carousel-arrow:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.hk-carousel-arrow-prev {
+  left: 16px;
+}
+
+.hk-carousel-arrow-next {
+  right: 16px;
+}
+
+.hk-carousel-indicators {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.hk-carousel-indicators-dots {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hk-carousel-indicators-line {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.hk-carousel-indicators-hidden {
+  display: none;
+}
+
+.hk-carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.5);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hk-carousel-dot:hover {
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+.hk-carousel-dot-active {
+  background-color: var(--hi-color-primary);
+  transform: scale(1.2);
+}
+
+.hk-carousel-pause {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.hk-carousel-pause:hover {
+  background-color: rgba(0, 0, 0, 0.7);
+}

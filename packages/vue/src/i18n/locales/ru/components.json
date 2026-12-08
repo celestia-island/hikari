@@ -485,5 +485,8 @@
   "hikari::oauthError.unknown_provider": "Этот способ входа не настроен в этой установке. Попросите администратора завершить настройку.",
   "hikari::oauthError.not_configured": "Этот способ входа не настроен в этой установке. Попросите администратора завершить настройку.",
   "hikari::oauthError.unknown": "Неизвестная ошибка входа",
-  "hikari::dragLayer.dropHere": "Отпустите здесь"
+  "hikari::dragLayer.dropHere": "Отпустите здесь",
+  "hikari::carousel.slideLabel": "Слайд {n}",
+  "hikari::carousel.play": "Воспроизвести",
+  "hikari::carousel.pause": "Пауза"
 }

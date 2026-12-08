@@ -502,6 +502,27 @@ class I18nParityTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("selftest OK (21 fixture scenarios", result.stdout)
 
+    def test_scenario_count_is_derived(self):
+        # MUT:cli — the summary number must be DERIVED, not recited: on a
+        # copy whose `ran.append` is neutralised the summary must report 0.
+        # A hardcoded `21` (or any literal) survives that copy, so this is
+        # the assertion that separates a count from a constant.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            src = (SCRIPTS / "i18n_parity.py").read_text(encoding="utf-8")
+            mutated = src.replace("ran.append(name)", "pass  # neutralised")
+            self.assertNotEqual(mutated, src, "the counter line moved")
+            (root / "scripts" / "i18n_parity.py").write_text(
+                mutated, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(root / "scripts" / "i18n_parity.py"),
+                 "--selftest"],
+                capture_output=True, text=True, timeout=120,
+            )
+        self.assertIn("(0 fixture scenarios", result.stdout,
+                      "the summary did not follow the counter")
+
     def test_cli_exit_follows_the_verdict(self):
         # MUT:C9 — the verdict->exit mapping, end to end: the script is
         # copied into a temp ROOT (its ROOT is <script>/..), so the CLI

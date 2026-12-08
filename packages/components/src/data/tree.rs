@@ -94,6 +94,7 @@
 //     the cursor contract above.
 
 use crate::prelude::*;
+use crate::utils::{HkIcon, IconSize};
 use crate::styled::StyledComponent;
 
 pub struct TreeComponent;
@@ -677,7 +678,7 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         parts.push(rsx! {
             span {
                 class: icon_classes,
-                {Icon(IconProps { icon, size: 13, ..Default::default() })}
+                HkIcon { icon, size: IconSize::S16 }
             }
         });
     }

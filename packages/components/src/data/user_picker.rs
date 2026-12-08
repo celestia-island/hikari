@@ -186,6 +186,7 @@ use crate::overlay::select_panel::{
 };
 use crate::platform;
 use crate::prelude::*;
+use crate::utils::{HkIcon, IconSize};
 use crate::styled::StyledComponent;
 
 pub struct UserPickerComponent;
@@ -796,12 +797,13 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
             // glyph and carries no text of its own, so Vue's `aria-hidden`
             // has no mirrored attribute — the row keeps Vue's
             // `data-kind="group"`.
-            row = row.child(Icon(IconProps {
-                icon: MdiIcon::AccountGroup,
-                size: 16,
-                class: "hk-user-picker-row-kind".to_string(),
-                ..Default::default()
-            }));
+            row = row.child(rsx! {
+                span {
+                    class: "hk-user-picker-row-kind",
+                    aria_hidden: "true",
+                    HkIcon { icon: MdiIcon::AccountGroup, size: IconSize::S16 }
+                }
+            });
         }
         let mut main = VElement::new("span").class("hk-user-picker-row-main");
         main = main.child(VNode::Element(Box::new(

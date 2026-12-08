@@ -128,7 +128,9 @@ describe("HkAuthScreen header slot", () => {
     // absent under the real filter, leaked as text under the mutation.
     // (Real JSX cannot produce scalar children.)
     const c = mount(
-      h(HkAuthScreen, null, { header: () => h(Fragment, "", []) }),
+      h(HkAuthScreen, null, {
+        header: () => h(Fragment, null, "" as unknown as string[]),
+      }),
     );
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });

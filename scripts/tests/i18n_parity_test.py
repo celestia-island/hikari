@@ -345,6 +345,52 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("carries a non-string entry" in p for p in problems))
 
+    def test_pin_left_surface_is_named(self):
+        # a pinned key that LEAVES the surface (retracted from one bundle)
+        # while its pin remains must be NAMED, never silently clean — the
+        # pin-liveness net's own branch (MUT:C8)
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({})},
+            {"keys": ["a.b"], "drifts": {"en": {"a.b": "x"}}},
+        )
+        self.assertTrue(any("no longer same-name on both sides" in p for p in problems))
+
+    def test_tighten_refusal_prints_every_blocking_problem(self):  # MUT:C7
+        # the round-8 uncapping: a refusal must print EVERY blocking problem.
+        # Rename one pinned key on both sides in TWELVE locales: the twelve
+        # per-locale remedy lines (plus the shrink line) must all appear —
+        # a silent first-ten slice would drop three of them
+        locs = [f"l{i:02d}" for i in range(12)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = write_tree(
+                root / "crate",
+                {f"{loc}/components.toml": toml_bundle({"a.b": "v"}) for loc in locs})
+            vue_tree = write_tree(
+                root / "vue",
+                {f"{loc}/components.json": json_bundle({"a.b": "v"}) for loc in locs})
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(
+                {"keys": ["a.b"], "retired": [],
+                 "drifts": {loc: {"a.b": "v"} for loc in locs}}), encoding="utf-8")
+            # rename on both sides everywhere: every locale's pin turns stale
+            for loc in locs:
+                (crate_tree / loc / "components.toml").write_text(
+                    toml_bundle({"a.c": "v"}), encoding="utf-8")
+                (vue_tree / loc / "components.json").write_text(
+                    json_bundle({"a.c": "v"}), encoding="utf-8")
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = ip.tighten_at(baseline_path, crate_tree, vue_tree)
+            self.assertEqual(code, 1)
+            output = buffer.getvalue()
+            named = [loc for loc in locs if f"{loc}/a.b" in output]
+            self.assertEqual(len(named), 12,
+                             f"the refusal printed only {len(named)} of 12 "
+                             f"per-locale remedy lines")
+            self.assertIn("13 blocking problem(s) above", output)
+
     def test_non_object_pin_map_is_named(self):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},

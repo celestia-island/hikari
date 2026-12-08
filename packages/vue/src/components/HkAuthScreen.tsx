@@ -58,7 +58,18 @@ export const HkAuthScreen = defineComponent({
   setup(props, { slots }) {
     return () => (
       <div class="hk-auth-screen">
-        {slots.header && <header class="hk-auth-screen-header">{slots.header()}</header>}
+        {(() => {
+          // A slot that renders NOTHING must not leave a zero-height
+          // wrapper behind: `slots.header && …` only checks that the slot
+          // was PROVIDED (erp's UserShell passes one whose anonymous
+          // posture renders empty — #410's screenshot shows the strip gone
+          // but `.hk-auth-screen-header` still holding its margin).
+          // Render once, then decide on the vnode array itself.
+          const header = slots.header?.();
+          return header && header.length > 0 ? (
+            <header class="hk-auth-screen-header">{header}</header>
+          ) : null;
+        })()}
         <main class="hk-auth-screen-stage">{slots.default?.()}</main>
         {(slots.footer || props.beian.length > 0) && (
           <footer class="hk-auth-screen-footer">

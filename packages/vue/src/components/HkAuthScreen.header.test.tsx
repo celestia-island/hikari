@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h } from "vue";
 
 import HkAuthScreen from "./HkAuthScreen";
@@ -13,6 +13,15 @@ function mount(node: ReturnType<typeof h>) {
   mounts.push({ app, container });
   return container;
 }
+
+afterEach(() => {
+  // House style (HkAuthHandoff.test.tsx): every mount is torn down, so a
+  // failing case cannot leave a live app in document.body for the next one.
+  for (const { app, container } of mounts.splice(0)) {
+    app.unmount();
+    container.remove();
+  }
+});
 
 describe("HkAuthScreen header slot", () => {
   it("renders the header element when the slot has content", () => {

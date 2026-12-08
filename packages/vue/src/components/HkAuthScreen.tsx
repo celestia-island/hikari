@@ -59,11 +59,14 @@ export const HkAuthScreen = defineComponent({
     return () => (
       <div class="hk-auth-screen">
         {(() => {
-          // A slot that renders NOTHING must not leave a zero-height
-          // wrapper behind: `slots.header && …` only checks that the slot
-          // was PROVIDED (erp's UserShell passes one whose anonymous
-          // posture renders empty — #410's screenshot shows the strip gone
-          // but `.hk-auth-screen-header` still holding its margin).
+          // A slot that renders NOTHING must not emit the header element:
+          // `slots.header && …` only checks that the slot was PROVIDED
+          // (erp's UserShell passes one whose anonymous posture returns
+          // raw `null` — #410). The element is zero-height either way
+          // (`.hk-auth-screen-header` has no margin/padding/border and the
+          // parent has no gap — R9 measured the earlier "holds its margin"
+          // wording as false), so the cost is semantic: an empty `<header>`
+          // is an empty banner landmark in the accessibility tree.
           // Render once, then decide on the REAL children: vue's slot
           // normalization wraps a raw `null`/`undefined` return into a
           // length-1 `[Comment]` placeholder, so array length alone cannot

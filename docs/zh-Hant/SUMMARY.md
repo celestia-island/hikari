@@ -180,7 +180,7 @@
 - [樹](./components/tree.md)
 - [JSON 樹](./components/json-tree.md)
 - [樹節點（舊件）](./components/tree-node.md)
-- [折疊面板（舊件）](./components/collapse.md)
+- [折疊面板](./components/collapse.md)
 - [虛擬樹（舊件）](./components/virtual-tree.md)
 - [拖拽排序樹（舊版）](./components/drag-drop-tree.md)
 

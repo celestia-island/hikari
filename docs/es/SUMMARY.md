@@ -180,7 +180,7 @@
 - [Árbol](./components/tree.md)
 - [Árbol JSON](./components/json-tree.md)
 - [Nodo de árbol (heredado)](./components/tree-node.md)
-- [Colapso (heredado)](./components/collapse.md)
+- [Colapso](./components/collapse.md)
 - [Árbol virtual (heredado)](./components/virtual-tree.md)
 - [Árbol de arrastrar y soltar (heredado)](./components/drag-drop-tree.md)
 

@@ -1,37 +1,55 @@
 ---
-title: Collapse (legacy)
+title: Collapse
 icon: fold-vertical
 component:
   layer: layer2
   group: trees
   order: 40
+  vue: HkCollapse
   rust: Collapse
 ---
 
-# Collapse (legacy)
+# Collapse
 
-`Collapse` is a legacy migration surface: a Rust-only disclosure that folds a block of host content away behind a clickable header. One call renders `div.hk-collapse` → a `div.hk-collapse-header` (a text chevron and a header slot) → a `div.hk-collapse-content` whose `max-height` and `opacity` animate between `0` and `1000px` / `0` and `1`. `packages/vue/src` ships nothing by that name.
+`HkCollapse` in Vue and `Collapse` in Rust are one component with two halves: a disclosure that folds a block of host content away behind a clickable header. One call renders `div.hk-collapse` → a `div.hk-collapse-header` (a text chevron plus the content) → a `div.hk-collapse-content` whose `max-height` and `opacity` animate between `0` / `1000px` and `0` / `1`. Both halves take the same five-field surface (`expanded`, `duration`, `animated`, `class`, `onExpand` / `on_expand`) around the same child content, and both do the same two surprising things with it — the children are rendered twice, and the open flag is private. It is a legacy-parity mirror: it exists so a Rust page and a Vue page can draw the same fold, not so new surfaces should pick it.
 
-- **The content appears twice.** The `children` element is rendered in *both* the header and the body — that is what the source does, and it is the main reason not to build a new surface on this component. Read "The same children, twice" below before you use it.
-- New surfaces fold with [JsonTree](./json-tree.md)'s own collapses (JSON payloads), [TreeNode](./tree-node.md)'s open rows, or a plain `v-if` / `if` in the host; the Vue library folds with a `<Transition>` the host writes.
-- A run of collapsible groups in one panel is a host pattern here, not a component: this is one group, with no accordion coordination, no icon and no `aria-expanded`.
+- A disclosure a new surface should reach for is [HkExpansionPanel](./expansion-panel.md): a real button header with `aria-expanded`, a controlled or seeded open state, and a `grid-template-rows` animation that never clips.
+- Folding a JSON payload is [HkJsonTree](./json-tree.md), which owns its own expand/collapse per row instead of handing you one folded block.
+- A tree whose rows open individually is [TreeNode](./tree-node.md) — the same era's row-level disclosure, with its own arrow.
+
 
 ## Import
 
-```rust
-use hikari_components::*;          // Collapse, CollapseComponent
-use hikari_components::prelude::*; // CollapseProps, rsx!, VNode
+```tsx
+import { HkCollapse } from "@celestia-island/hikari";
 ```
 
-`Collapse` is a plain function, `Collapse(CollapseProps { … })`. Every prop has a default except `children`, so inside `rsx!` the children are the only thing that must be passed: `expanded` defaults to `false`, `duration` to `200` (milliseconds), `animated` to `true`, `class` to `""` and `on_expand` to `None`. `CollapseProps` is in the prelude; `CollapseComponent` (the stylesheet handle) is not, and a page almost never needs it.
+```rust
+use hikari_components::*;          // Collapse, CollapseComponent
+use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
+```
 
 ## The header, the chevron and the open flag
 
-The header is a `div` with a hard-coded inline style that makes it look clickable (`cursor: pointer`, a flex row, an 8px gap) and an `onclick` that flips the internal open signal and then reports the **new** value through `on_expand: Option<EventHandler<bool>>`. The chevron is the literal text `"›"` in `span.hk-collapse-arrow`, rotated `0deg` when closed and `90deg` when open by an inline `transform`, with the rotation duration taken from `duration`.
+The header is a `div` whose inline style makes it look clickable (`cursor: pointer`, a flex row, an 8px gap) and whose press flips the internal open signal, then reports the **new** value through `onExpand` / `on_expand`. The chevron is the literal text `"›"` in `span.hk-collapse-arrow`, rotated `0deg` while closed and `90deg` while open, with the rotation taking its time from `duration`.
 
-The open flag is private: `expanded` seeds a signal (`use_signal(() => props.expanded)`) and nothing reads it back. A host can therefore set the **initial** state but cannot close a group from outside, cannot know what the user did except through `on_expand`, and cannot keep several groups in step.
+The open flag is private on both halves: `expanded` **seeds** it once (`use_signal(|| props.expanded)` in Rust, `ref(props.expanded)` in Vue) and nothing reads the prop back afterwards. A host can therefore set the initial state but cannot close a group from outside, cannot learn what the user did except through the callback, and cannot keep several groups in step. A parent that wants an accordion owns the state and does not use this component.
 
-`animated: false` removes the transition string but **not** the open/closed difference: the height and opacity still switch, they just switch instantly.
+`animated: false` removes the transition strings but **not** the open/closed difference: the height and the opacity still switch, they just switch instantly.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Deployment settings</HkCollapse>
+    <HkCollapse>Worker pool</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -42,13 +60,32 @@ rsx! {
 }
 ```
 
-The snapshot is a still: `expanded: true` draws the open state and the press handler is never run.
+Both groups are still frames: `expanded: true` seeds the open state, and no press runs in a snapshot.
 
-## The same children, twice
+## The children, twice
 
-`props.children` is cloned into the header slot (`span.hk-collapse-header-content`) **and** into the body (`div.hk-collapse-inner`). With a single text child that reads acceptably by accident — the same words appear as the header title and again as the body — but with any structured content the block is duplicated: two copies of every control, two of every heading, two sets of ids. The component offers no separate header prop, so a host cannot pass "a title here, a body there".
+`children` — the default slot in Vue — is rendered in the header slot (`span.hk-collapse-header-content`) **and** in the body (`div.hk-collapse-inner`). With a single text child that reads acceptably by accident: the same words appear as the header title and again as the body. With any structured content the block is duplicated — two copies of every control, two of every heading, two sets of ids — and the header grows and shrinks with the body, so a closed group advertises its own body text as its title.
 
-Read together with the fold, this also means the header grows and shrinks with the body — a closed group shows its content as its title. If you inherit a page that uses `Collapse`, expect to replace it with a host-level header plus an ordinary conditional body rather than to patch around it.
+There is no separate header prop on either half, so a host cannot pass "a title here, a body there". The mirror keeps the shape deliberately: changing it would make `HkCollapse` a different component from `Collapse`, and parity is the point of this surface.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+const rows: CSSProperties = { display: "grid", gap: "4px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse class="host-collapse" expanded>
+      <div style={rows}>
+        <span>Replicas</span>
+        <span>3</span>
+      </div>
+    </HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,24 +102,103 @@ rsx! {
 }
 ```
 
-## Sizing, timing and the stylesheet
+The card shows the duplication plainly: the two-row block appears once as the header and once as the body.
 
-`max-height` is the animation channel and it is **hard-coded at `1000px`** when open — content taller than that is clipped, and content much shorter than that spends most of the transition invisible because the height is animating across the full `1000px` while the opacity ramp is doing the visible work. `duration` moves both the height and the opacity transition and the chevron rotation; there is no easing prop (the inline styles use `ease-in-out`).
+## Timing, the clamp and the two sheets
 
-Two stylesheets exist and their numbers differ: the component's own `CollapseComponent::styles()` writes a 0.5rem row padding and a small arrow with a `0.2s` rotation, while the registry sheet the crate actually imports (`styles/components/collapse.scss`, through `styles/index.scss`) writes `8px 12px` padding, a 16px arrow with a hover wash and the same `0.2s`. The class list says more than the sheets use: the component emits `hk-collapse-collapsed` for the closed state and `hk-collapse-expanded` for the open one, but **neither sheet has a rule for the collapsed class** — the closed look comes entirely from the shared `.hk-collapse-content { max-height: 0; opacity: 0 }` base rule, so the two state classes are not symmetric and only the open one changes anything. `class` is appended to the outer `hk-collapse` only (it renders as `hk-collapse <class>`, with a literal space even when empty), so a host skin has to reach in through a descendant selector.
+`max-height` is the animation channel and it is hard-coded at `1000px` when open, on both halves. Content taller than that is clipped, and content much shorter than that spends most of the transition invisible, because the height animates across the full `1000px` while the opacity ramp does the visible work. `duration` moves the height transition, the opacity transition and the chevron rotation together; there is no easing prop, both halves hard-code `ease-in-out`.
+
+Two stylesheets exist for the Rust component and their numbers differ: its own `styles()` writes a 0.5rem header padding and a `0.75rem` chevron, while the registry sheet it compiles from `styles/components/collapse.scss` writes `8px 12px` padding, a hover and active wash, and a 16px chevron. Neither sheet has a rule for the collapsed class — the closed look comes entirely from the shared `.hk-collapse-content { opacity: 0 }` base rule plus the inline `max-height: 0`, so the two state classes are not symmetric and only the open one changes anything. `HkCollapse` ports the component's own sheet, so the two halves' header padding and chevron size differ by source rather than by data.
+
+`class` lands on the outer `hk-collapse` root: Vue appends it when non-empty, Rust formats it in with a literal space even when empty, so a host skin still has to reach in through a descendant selector on either side.
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Default fold</HkCollapse>
+    <HkCollapse expanded duration={600}>Slow fold</HkCollapse>
+    <HkCollapse expanded animated={false}>No transition</HkCollapse>
+    <HkCollapse expanded duration={0}>Instant fold</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:12px;max-width:420px",
-        Collapse { expanded: true, duration: 0, "Instant fold" }
-        Collapse { expanded: true, animated: false, duration: 200, "No transition" }
+        Collapse { expanded: true, "Default fold" }
         Collapse { expanded: true, duration: 600, "Slow fold" }
+        Collapse { expanded: true, animated: false, "No transition" }
+        Collapse { expanded: true, duration: 0, "Instant fold" }
     }
 }
 ```
 
+`animated: false` and `duration: 0` look alike in a still frame and behave differently in a browser: the first drops the transition entirely, the second animates through a zero-length one.
+
+## A mirror, not the new disclosure
+
+The Vue library had an `HCollapse` once and removed it: its sheet and its `max-height` animation never met the bar, and the barrel still carries the tombstone comment that says so — together with the decision that the old spelling is not coming back. `HkCollapse` is therefore not a revival of that component: it is the Rust `Collapse` mirrored field for field, a legacy-parity surface with **no `HCollapse` alias**. A page that wants a disclosure should open [HkExpansionPanel](./expansion-panel.md): a `<button>` header with `aria-expanded`, a body that animates on a grid track instead of a guessed `max-height`, a trailing action slot, and a subtitle line.
+
+The example puts the two side by side. Both are folded groups; only the second one is announced, keyboard-operable and safe with tall content.
+
+```hikari tsx
+import { HkCollapse, HkExpansionPanel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Worker pool</HkCollapse>
+    <HkExpansionPanel title="Worker pool" subtitle="Four workers, two spare" defaultOpen>
+      <p style="margin:0">Scaling is capped at six workers per queue.</p>
+    </HkExpansionPanel>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        Collapse { expanded: true, "Worker pool" }
+        ExpansionPanel {
+            open: true,
+            title: "Worker pool".to_string(),
+            subtitle: Some("Four workers, two spare".to_string()),
+            p { style: "margin:0", "Scaling is capped at six workers per queue." }
+        }
+    }
+}
+```
+
+## Accessibility
+
+- **The header is a `div`** on both halves, not a `<button>` and not a `<summary>`: not focusable, no role, and not operable from the keyboard at all. A pointer press is the only way to fold a group.
+- Nothing announces the open state: no `aria-expanded`, no `aria-controls`. The chevron is a text `›` in a plain span with no label, so a screen reader cannot tell which groups are open and reads the glyph as stray punctuation.
+- The closed body is **not hidden** from the accessibility tree — only `max-height: 0` and `opacity: 0` — so a closed group's content is still announced (twice, per the duplication above), and any focusable control inside it stays reachable by Tab while invisible. That is a defect, not a trade-off.
+- Because the children render in the header too, a closed group announces its body text as its header label.
+- `duration: 0` and `animated: false` change none of this: the missing keyboard path is not a timing issue.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `expanded` | `Boolean` | `false` | — |
+| `duration` | `Number` | `200` | — |
+| `animated` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onExpand` | `Function as PropType<(expanded: boolean) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -99,17 +215,10 @@ rsx! {
 
 <!-- api:end -->
 
-## Accessibility
-
-- **The header is a `div`**, not a `<button>` and not a `<summary>`: it is not focusable, it has no role, and it is not operable from the keyboard at all. The only way to fold a group is a pointer press.
-- Nothing announces the open state. There is no `aria-expanded`, no `aria-controls`, and the chevron is a text `›` in a plain span with no label, so a screen reader moving through the page cannot tell which groups are open, and the rotated glyph is read as a stray punctuation character.
-- The content is **not hidden** when closed in the accessibility tree — it is only given `max-height: 0` and `opacity: 0` by CSS, both of which keep it in the DOM and therefore in the reading order. A closed group's content is still announced (twice, per the duplication above), and any focusable control inside it is still reachable by Tab even though it is invisible. That is a genuine defect, not a trade-off.
-- Because the children render in the header too, a closed group announces its body text as the header label.
-- A group with `duration: 0` or `animated: false` is still a pointer-only control: the missing keyboard path is not a timing issue.
-
 ## Related components
 
-- [TreeNode](./tree-node.md) — the legacy node with its own arrow; the same disclosure idea, applied to rows.
-- [JsonTree](./json-tree.md) — the supported folding viewer, with a real `role="tree"` root.
-- [Tree](./tree.md) — the supported tree, which owns opening and closing without a separate disclosure component.
-- [DragDropTree](./drag-drop-tree.md) — the other legacy tree surface in this group.
+- [HkExpansionPanel](./expansion-panel.md) — the disclosure new surfaces should use.
+- [HkJsonTree](./json-tree.md) — the supported folding viewer, with a real `role="tree"` root.
+- [TreeNode](./tree-node.md) — the legacy row disclosure with its own arrow.
+- [HkTree](./tree.md) — the supported tree, which owns opening and closing without a separate disclosure component.
+- [HkSectionCard](./section-card.md) — a titled section that does not fold.

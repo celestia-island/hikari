@@ -5,33 +5,51 @@ component:
   layer: layer2
   group: trees
   order: 40
+  vue: HkCollapse
   rust: Collapse
 ---
 
-# Collapse 折叠面板
+# Collapse
 
-`Collapse` 是一个旧件的迁移表面：仅 Rust 的披露控件，把一块宿主内容折起来藏在可点击的标题后面。一次调用渲染出 `div.hk-collapse` → 一个 `div.hk-collapse-header`（一个文字折叠箭头和一个标题插槽）→ 一个 `div.hk-collapse-content`，后者的 `max-height` 与 `opacity` 在 `0` 与 `1000px` / `0` 与 `1` 之间做动画。`packages/vue/src` 里没有叫这个名字的东西。
+`HkCollapse`（Vue）与 `Collapse`（Rust）是同一个组件的两半：一个披露控件，把一块宿主内容折起来藏在可点击的标题后面。一次调用渲染出 `div.hk-collapse` → 一个 `div.hk-collapse-header`（一个文字折叠箭头加上内容）→ 一个 `div.hk-collapse-content`，后者的 `max-height` 与 `opacity` 在 `0` / `1000px` 与 `0` / `1` 之间做动画。两半围绕同样的子内容接收同样五字段的表面（`expanded`、`duration`、`animated`、`class`、`onExpand` / `on_expand`），而且两半都拿它做同样两件出人意料的事——children 被渲染两遍，打开标记是私有的。它是一面旧件对齐的镜子：存在是为了让 Rust 页面与 Vue 页面能画出同一个折叠，而不是为了让新表面选它。
 
-- **内容会出现两次。** `children` 元素被渲染在标题**和**主体两处——源码就是这么做的，这也是不要在这个组件上构建新界面的主要原因。用之前请先读下面的「同一份 children，渲染两遍」。
-- 新界面请用 [JsonTree](./json-tree.md) 自己的折叠（JSON 载荷）、[TreeNode](./tree-node.md) 的打开行，或宿主里一个普通的 `v-if` / `if`；Vue 库则用宿主自己写的 `<Transition>` 来折叠。
-- 一个面板里的一串可折叠分组，在这里是宿主模式而不是组件：这里只有一个分组，没有手风琴协同、没有图标，也没有 `aria-expanded`。
+- 新表面应当去拿的披露控件是 [HkExpansionPanel](./expansion-panel.md)：一个真正的按钮标题，带 `aria-expanded`、受控或播种过的打开状态，以及一段从不裁切的 `grid-template-rows` 动画。
+- 折起一份 JSON 载荷用 [HkJsonTree](./json-tree.md)，它逐行掌管自己的展开/收起，而不是交给你一整块折起来的东西。
+- 行各自打开的一棵树是 [TreeNode](./tree-node.md)——同一时代的行级披露控件，带自己的箭头。
+
 
 ## 导入
 
-```rust
-use hikari_components::*;          // Collapse, CollapseComponent
-use hikari_components::prelude::*; // CollapseProps, rsx!, VNode
+```tsx
+import { HkCollapse } from "@celestia-island/hikari";
 ```
 
-`Collapse` 是一个普通函数，`Collapse(CollapseProps { … })`。除 `children` 之外每个 prop 都有默认值，所以在 `rsx!` 里 children 是唯一必须传的东西：`expanded` 默认 `false`，`duration` 默认 `200`（毫秒），`animated` 默认 `true`，`class` 默认 `""`，`on_expand` 默认 `None`。`CollapseProps` 在 prelude 里；`CollapseComponent`（样式表句柄）不在，而页面几乎永远用不到它。
+```rust
+use hikari_components::*;          // Collapse, CollapseComponent
+use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
+```
 
 ## 标题、折叠箭头与打开标记
 
-标题是一个 `div`，带一段写死的行内样式让它看起来可点击（`cursor: pointer`、flex 行、8px 间距），并带一个 `onclick`，它翻转内部的打开信号，然后通过 `on_expand: Option<EventHandler<bool>>` 上报**新**值。折叠箭头是 `span.hk-collapse-arrow` 里的字面文字 `"›"`，关闭时用行内 `transform` 旋转 `0deg`、打开时旋转 `90deg`，旋转时长取自 `duration`。
+标题是一个 `div`，它的内联样式让它看起来可点击（`cursor: pointer`、flex 行、8px 间距），按下会翻转内部的打开信号，然后通过 `onExpand` / `on_expand` 上报**新**值。折叠箭头是 `span.hk-collapse-arrow` 里的字面文字 `"›"`，关闭时旋转 `0deg`、打开时旋转 `90deg`，旋转时长取自 `duration`。
 
-打开标记是私有的：`expanded` 只是给一个信号播种（`use_signal(() => props.expanded)`），没有任何东西读回它。因此宿主可以设置**初始**状态，却无法从外部关闭一个分组，除 `on_expand` 之外无法知道用户做了什么，也无法让多个分组保持同步。
+打开标记在两半都是私有的：`expanded` 只给它**播种**一次（Rust 里是 `use_signal(|| props.expanded)`，Vue 里是 `ref(props.expanded)`），之后没有任何东西把这个 prop 读回来。因此宿主可以设定初始状态，却无法从外部关闭一个分组、无法在回调之外知道用户做了什么，也无法让多个分组保持同步。想要手风琴的父层自己拥有状态，不用这个组件。
 
 `animated: false` 去掉的是过渡字符串，而**不是**开合差异：高度与不透明度仍然切换，只是切换得很干脆。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Deployment settings</HkCollapse>
+    <HkCollapse>Worker pool</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -42,13 +60,32 @@ rsx! {
 }
 ```
 
-快照是静止的一帧：`expanded: true` 画出打开状态，按下处理器从不运行。
+两个分组都是静止的一帧：`expanded: true` 播种了打开状态，而快照里不会有任何按下发生。
 
 ## 同一份 children，渲染两遍
 
-`props.children` 被克隆进标题插槽（`span.hk-collapse-header-content`）**也**克隆进主体（`div.hk-collapse-inner`）。若 children 只有一段文字，这碰巧读起来还能接受——同样的字先作为标题、再作为主体出现——但只要有结构化内容，整块就被复制了：每个控件两份、每个标题两份、两套 id。组件没有单独的标题 prop，所以宿主无法做到「这里放标题，那里放内容」。
+`children`——Vue 里是默认插槽——被渲染在标题插槽（`span.hk-collapse-header-content`）**和**主体（`div.hk-collapse-inner`）两处。只有一段文字子节点时这碰巧还能读：同样的字先作为标题出现，再作为主体出现。只要有结构化内容，整块就被复制了——每个控件两份、每个标题两份、两套 id——而且标题会随主体一起变大变小，于是一个关闭的分组把自己的主体文字当作标题展示。
 
-和折叠行为合起来看，这还意味着标题会随主体一起变大变小——一个关闭的分组把自己的内容当作标题显示。如果你接手了某个用到 `Collapse` 的页面，请预期用一个宿主级的标题加一个普通的条件主体把它替换掉，而不是在它周围打补丁。
+两半都没有单独的标题 prop，所以宿主无法做到「这里放标题，那里放内容」。镜子刻意保留这个形状：改了它，`HkCollapse` 就成了与 `Collapse` 不同的组件，而这个表面的要点正是对齐。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+const rows: CSSProperties = { display: "grid", gap: "4px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse class="host-collapse" expanded>
+      <div style={rows}>
+        <span>Replicas</span>
+        <span>3</span>
+      </div>
+    </HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,24 +102,103 @@ rsx! {
 }
 ```
 
-## 尺寸、时序与样式表
+这张卡把重复显示得很清楚：那两行组成的块先是作为标题出现一次，然后作为主体又出现一次。
 
-`max-height` 是动画通道，而它在打开时**写死为 `1000px`**——比这更高的内容会被裁切，而比这矮得多的内容在过渡的大部分时间里是不可见的，因为高度要在整个 `1000px` 上做动画，真正让人看得见的是不透明度的渐变。`duration` 同时控制高度与不透明度的过渡以及折叠箭头的旋转；没有缓动 prop（行内样式用的是 `ease-in-out`）。
+## 时序、钳制与两张样式表
 
-存在两张样式表，而且它们的数值不一致：组件自带的 `CollapseComponent::styles()` 写的是 0.5rem 的行内边距和一个带 `0.2s` 旋转的小箭头，而 crate 实际导入的注册表样式表（`styles/components/collapse.scss`，经 `styles/index.scss`）写的是 `8px 12px` 内边距、一个带悬停底色的 16px 箭头，以及同样的 `0.2s`。类名列表说的比样式表用到的多：组件在关闭状态发出 `hk-collapse-collapsed`、在打开状态发出 `hk-collapse-expanded`，但**两张样式表都没有针对 collapsed 类的规则**——关闭的外观完全来自共享的 `.hk-collapse-content { max-height: 0; opacity: 0 }` 基础规则，所以这两个状态类并不对称，只有打开那个改变了任何东西。`class` 只被追加到外层的 `hk-collapse` 上（渲染成 `hk-collapse <class>`，即使为空也带一个字面空格），所以宿主的皮肤只能通过后代选择器伸进去。
+`max-height` 是动画通道，而且在打开时被写死为 `1000px`，两半都一样。比这更高的内容会被裁切，而比这矮得多的内容在过渡的大部分时间里是不可见的，因为高度要在整个 `1000px` 上做动画，真正让它看得见的是不透明度的渐变。`duration` 同时推进高度过渡、不透明度过渡与折叠箭头的旋转；没有缓动 prop，两半都写死 `ease-in-out`。
+
+Rust 组件存在两张样式表，数值并不一致：它自带的 `styles()` 写的是 0.5rem 的标题内边距和一个 `0.75rem` 的箭头，而它编译所用的注册表样式表 `styles/components/collapse.scss` 写的是 `8px 12px` 内边距、一层悬停与按下底色，以及一个 16px 的箭头。两张表都没有针对 collapsed 类的规则——关闭的外观完全来自共享的 `.hk-collapse-content { opacity: 0 }` 基础规则加上内联的 `max-height: 0`，所以两个状态类并不对称，只有打开那个改变了任何东西。`HkCollapse` 移植的是组件自带的那张表，所以两半的标题内边距与箭头大小差异来自源，而不是来自数据。
+
+`class` 落在最外层 `hk-collapse` 根上：Vue 在非空时追加它，Rust 即使为空也会带一个字面空格把它格式化进去，所以宿主的皮肤在两侧都仍然必须用后代选择器伸进去。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Default fold</HkCollapse>
+    <HkCollapse expanded duration={600}>Slow fold</HkCollapse>
+    <HkCollapse expanded animated={false}>No transition</HkCollapse>
+    <HkCollapse expanded duration={0}>Instant fold</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:12px;max-width:420px",
-        Collapse { expanded: true, duration: 0, "Instant fold" }
-        Collapse { expanded: true, animated: false, duration: 200, "No transition" }
+        Collapse { expanded: true, "Default fold" }
         Collapse { expanded: true, duration: 600, "Slow fold" }
+        Collapse { expanded: true, animated: false, "No transition" }
+        Collapse { expanded: true, duration: 0, "Instant fold" }
     }
 }
 ```
 
+`animated: false` 与 `duration: 0` 在静止帧里看起来一样，在浏览器里行为不同：前者整个去掉过渡，后者走一段零长度的过渡。
+
+## 一面镜子，而不是新的披露控件
+
+Vue 库曾经有一个 `HCollapse`，后来把它删掉了：它的样式表与 `max-height` 动画始终没达到标准，而 barrel 里至今留着那条说明这件事的墓碑注释——连同「旧拼写不会回来」的决定。所以 `HkCollapse` 不是那个组件的复活：它是 Rust `Collapse` 逐字段镜像出来的东西，一个**没有 `HCollapse` 别名**的旧件对齐表面。想要披露控件的页面应当打开 [HkExpansionPanel](./expansion-panel.md)：一个带 `aria-expanded` 的 `<button>` 标题、一个在网格轨道上而不是在猜出来的 `max-height` 上做动画的主体、一个尾部动作插槽，以及一行副标题。
+
+这个示例把两者并排摆开。两者都是折起来的分组；只有第二个会被播报、能用键盘操作，并且对很高的内容也安全。
+
+```hikari tsx
+import { HkCollapse, HkExpansionPanel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Worker pool</HkCollapse>
+    <HkExpansionPanel title="Worker pool" subtitle="Four workers, two spare" defaultOpen>
+      <p style="margin:0">Scaling is capped at six workers per queue.</p>
+    </HkExpansionPanel>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        Collapse { expanded: true, "Worker pool" }
+        ExpansionPanel {
+            open: true,
+            title: "Worker pool".to_string(),
+            subtitle: Some("Four workers, two spare".to_string()),
+            p { style: "margin:0", "Scaling is capped at six workers per queue." }
+        }
+    }
+}
+```
+
+## 无障碍
+
+- **标题在两半里都是一个 `div`**，不是 `<button>`，也不是 `<summary>`：不可聚焦、没有角色、完全无法用键盘操作。折起一个分组的唯一方式是用指针按一下。
+- 没有任何东西播报打开状态：没有 `aria-expanded`、没有 `aria-controls`。折叠箭头是普通 span 里的文字 `›`、没有标签，所以屏幕阅读器无法分辨哪些分组是打开的，而那个字形会被读成多余的标点符号。
+- 关闭的主体**并没有**从无障碍树里隐藏——只有 `max-height: 0` 与 `opacity: 0`——所以一个关闭分组的内容仍然会被播报（按上面的重复，是两遍），而它里面任何可聚焦控件即使不可见也仍能被 Tab 到达。那是缺陷，不是取舍。
+- 因为 children 也渲染在标题里，一个关闭的分组会把它的主体文字当作标题标签播报出来。
+- `duration: 0` 与 `animated: false` 都改变不了这些：缺失的键盘路径不是时序问题。
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**属性**
+
+| 名称 | 类型 | 默认值 | 必填 |
+| --- | --- | --- | --- |
+| `expanded` | `Boolean` | `false` | — |
+| `duration` | `Number` | `200` | — |
+| `animated` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onExpand` | `Function as PropType<(expanded: boolean) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -99,17 +215,10 @@ rsx! {
 
 <!-- api:end -->
 
-## 无障碍
-
-- **标题是一个 `div`**，不是 `<button>`，也不是 `<summary>`：它不可聚焦、没有角色，也完全无法用键盘操作。折起一个分组的唯一方式是用指针按一下。
-- 没有任何东西播报打开状态。没有 `aria-expanded`、没有 `aria-controls`，折叠箭头是普通 span 里的文字 `›`、没有标签，所以屏幕阅读器用户浏览页面时无法分辨哪些分组是打开的，而那个旋转过的字形会被读成一个多余的标点符号。
-- 关闭时内容在无障碍树里**并没有被隐藏**——CSS 只给了它 `max-height: 0` 和 `opacity: 0`，两者都让它留在 DOM 里，因而也留在阅读顺序里。一个关闭分组的内容仍然会被播报（而且是按上面的重复播报两遍），它里面任何可聚焦控件即使不可见也仍能被 Tab 到达。这是实打实的缺陷，不是取舍。
-- 因为 children 也渲染在标题里，一个关闭的分组会把它的主体文字当作标题标签播报出来。
-- `duration: 0` 或 `animated: false` 的分组仍然只能指针操作：缺键盘路径不是时序问题。
-
 ## 相关组件
 
-- [TreeNode](./tree-node.md)——带自己箭头的旧件节点；同一套披露思路，作用在行上。
-- [JsonTree](./json-tree.md)——受支持的折叠查看器，有真正的 `role="tree"` 根。
-- [Tree](./tree.md)——受支持的树，无需单独的披露组件即可自行掌管开合。
-- [DragDropTree](./drag-drop-tree.md)——本组里另一个旧件树形表面。
+- [HkExpansionPanel](./expansion-panel.md)——新表面应当使用的披露控件。
+- [HkJsonTree](./json-tree.md)——受支持的折叠查看器，有真正的 `role="tree"` 根。
+- [TreeNode](./tree-node.md)——带自己箭头的旧件行披露控件。
+- [HkTree](./tree.md)——受支持的树，无需单独的披露组件即可自行掌管开合。
+- [HkSectionCard](./section-card.md)——带标题、但不折叠的分区。

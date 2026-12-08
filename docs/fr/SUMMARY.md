@@ -180,7 +180,7 @@
 - [Arborescence](./components/tree.md)
 - [Arborescence JSON](./components/json-tree.md)
 - [Nœud d'arborescence (ancien)](./components/tree-node.md)
-- [Repli (ancien)](./components/collapse.md)
+- [Repli](./components/collapse.md)
 - [Arborescence virtuelle (ancienne)](./components/virtual-tree.md)
 - [Arborescence par glisser-déposer (ancienne)](./components/drag-drop-tree.md)
 

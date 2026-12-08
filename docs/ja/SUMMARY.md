@@ -180,7 +180,7 @@
 - [ツリー](./components/tree.md)
 - [JSON ツリー](./components/json-tree.md)
 - [ツリーノード（旧）](./components/tree-node.md)
-- [コラプス（旧）](./components/collapse.md)
+- [コラプス](./components/collapse.md)
 - [仮想ツリー（旧）](./components/virtual-tree.md)
 - [ドラッグ＆ドロップツリー（旧）](./components/drag-drop-tree.md)
 

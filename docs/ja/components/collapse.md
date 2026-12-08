@@ -1,37 +1,55 @@
 ---
-title: コラプス（旧）
+title: コラプス
 icon: fold-vertical
 component:
   layer: layer2
   group: trees
   order: 40
+  vue: HkCollapse
   rust: Collapse
 ---
 
-# コラプス（旧）
+# Collapse
 
-`Collapse` は旧来の移行用サーフェスで、Rust 専用の開閉部品です。クリック可能なヘッダーの後ろにホストのコンテンツのブロックを折りたたんで隠します。1 回の呼び出しで `div.hk-collapse` → `div.hk-collapse-header`（テキストのシェブロンとヘッダースロット）→ `div.hk-collapse-content`（`max-height` と `opacity` が `0` と `1000px` / `0` と `1` のあいだでアニメーションする）を描画します。`packages/vue/src` にはこの名前のものは何もありません。
+`HkCollapse`（Vue）と `Collapse`（Rust）は 2 つの半分を持つ 1 つのコンポーネントです。クリック可能なヘッダーの後ろに、ホストのコンテンツのブロックを折りたたんで隠す開閉部品です。1 回の呼び出しで `div.hk-collapse` → `div.hk-collapse-header`（テキストのシェブロンとそのコンテンツ）→ `div.hk-collapse-content` を描画し、その `max-height` と `opacity` が `0` / `1000px` と `0` / `1` のあいだでアニメーションします。どちらの半分も同じ 5 つのフィールドの面（`expanded`、`duration`、`animated`、`class`、`onExpand` / `on_expand`）を同じ子のコンテンツの周りに取り、どちらもそれに対して同じ 2 つの驚くべきことをします。children が 2 回描画されることと、開閉フラグが非公開であることです。これは旧式とのパリティを保つミラーです。Rust のページと Vue のページが同じ折りたたみを描けるようにするために存在し、新しいサーフェスがこれを選ぶべきだからではありません。
 
-- **コンテンツが 2 回現れます。** `children` 要素はヘッダーと本文の *両方* に描画されます。ソースはそうなっており、これがこのコンポーネントの上に新しいサーフェスを組まない主な理由です。使う前に下の「同じ子が 2 度」を読んでください。
-- 新しいサーフェスは、[JsonTree](./json-tree.md) 自身の折りたたみ（JSON ペイロード）、[TreeNode](./tree-node.md) の開いている行、あるいはホスト内の素の `v-if` / `if` で折りたたみます。Vue ライブラリではホストが `<Transition>` を書いて折りたたみます。
-- 1 つのパネルに複数の折りたたみグループを並べるのは、ここではホストのパターンでありコンポーネントではありません。これは 1 つのグループで、アコーディオンの連携もアイコンも `aria-expanded` もありません。
+- 新しいサーフェスが手に取るべき開閉部品は [HkExpansionPanel](./expansion-panel.md) です。`aria-expanded` を持つ本物のボタンのヘッダー、制御された、あるいは seed された開閉状態、そして決してクリップしない `grid-template-rows` のアニメーションを備えます。
+- JSON のペイロードを折りたたむのは [HkJsonTree](./json-tree.md) です。折りたたまれたブロックを 1 つ渡すのではなく、行ごとに自前の開閉を持ちます。
+- 行が個別に開くツリーは [TreeNode](./tree-node.md) です。同じ時代の行レベルの開閉部品で、自前の矢印を持ちます。
+
 
 ## インポート
 
-```rust
-use hikari_components::*;          // Collapse, CollapseComponent
-use hikari_components::prelude::*; // CollapseProps, rsx!, VNode
+```tsx
+import { HkCollapse } from "@celestia-island/hikari";
 ```
 
-`Collapse` は通常の関数 `Collapse(CollapseProps { … })` です。`children` を除くすべてのプロップに既定値があるので、`rsx!` の中では children だけが必ず渡すものになります。`expanded` の既定は `false`、`duration` は `200`（ミリ秒）、`animated` は `true`、`class` は `""`、`on_expand` は `None` です。`CollapseProps` はプレリュードにありますが、`CollapseComponent`（スタイルシートのハンドル）は入っておらず、ページが必要とすることはまずありません。
+```rust
+use hikari_components::*;          // Collapse, CollapseComponent
+use hikari_components::prelude::*; // CollapseProps, rsx!, VNode, EventHandler
+```
 
 ## ヘッダー、シェブロン、開閉フラグ
 
-ヘッダーは `div` で、クリック可能に見せるハードコードされたインラインスタイル（`cursor: pointer`、flex 行、8px のギャップ）と、内部の開閉シグナルを反転させてから **新しい** 値を `on_expand: Option<EventHandler<bool>>` で報告する `onclick` を持ちます。シェブロンは `span.hk-collapse-arrow` の中の文字どおりの `"›"` テキストで、閉じているときは `0deg`、開いているときは `90deg` にインラインの `transform` で回転し、回転の時間は `duration` から取ります。
+ヘッダーは `div` で、そのインラインスタイルがクリック可能に見せ（`cursor: pointer`、flex の行、8px のギャップ）、押下が内部の開閉シグナルを反転させてから、**新しい** 値を `onExpand` / `on_expand` で報告します。シェブロンは `span.hk-collapse-arrow` の中の文字どおりのテキスト `"›"` で、閉じているあいだは `0deg`、開いているあいだは `90deg` に回転し、回転の時間は `duration` から取ります。
 
-開閉フラグは非公開です。`expanded` がシグナルを初期化し（`use_signal(() => props.expanded)`）、読み戻すものは何もありません。したがってホストは **初期** 状態を設定できますが、外からグループを閉じることも、`on_expand` 以外でユーザーの操作を知ることも、複数のグループを同期させることもできません。
+開閉フラグはどちらの半分でも非公開です。`expanded` はそれを一度だけ **seed** し（Rust では `use_signal(|| props.expanded)`、Vue では `ref(props.expanded)`）、その後プロップを読み戻すものは何もありません。したがってホストは初期状態を設定できますが、外からグループを閉じることも、コールバック以外でユーザーが何をしたかを知ることも、複数のグループを同期させることもできません。アコーディオンを求める親は状態を自分で所有し、このコンポーネントは使いません。
 
-`animated: false` はトランジション文字列を取り除きますが、開閉の **違い** は取り除きません。高さと不透明度はなお切り替わり、ただ即座に切り替わるだけです。
+`animated: false` はトランジションの文字列を取り除きますが、開閉の **違い** は取り除きません。高さと不透明度はなお切り替わり、ただ即座に切り替わるだけです。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Deployment settings</HkCollapse>
+    <HkCollapse>Worker pool</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -42,13 +60,32 @@ rsx! {
 }
 ```
 
-スナップショットは静止画です。`expanded: true` は開いた状態を描画し、押下ハンドラーは一度も実行されません。
+どちらのグループも静止したコマです。`expanded: true` が開いた状態を seed し、スナップショットでは押下が一度も実行されません。
 
-## 同じ子が 2 度
+## children は 2 回
 
-`props.children` はヘッダースロット（`span.hk-collapse-header-content`）**および** 本文（`div.hk-collapse-inner`）にクローンされます。単一のテキスト子なら偶然まともに読めます（同じ語句がヘッダーのタイトルとして現れ、また本文として現れる）が、構造を持つコンテンツではブロックが複製されます。すべてのコントロールが 2 つ、すべての見出しが 2 つ、id の集合も 2 組です。このコンポーネントには独立したヘッダー用プロップがないので、ホストは「ここにタイトル、そこに本文」と渡すことができません。
+`children`（Vue ではデフォルトスロット）はヘッダーのスロット（`span.hk-collapse-header-content`）**および** 本文（`div.hk-collapse-inner`）に描画されます。単一のテキストの子なら偶然まともに読めます。同じ語句がヘッダーのタイトルとして現れ、また本文として現れるのです。構造を持つコンテンツではブロックが複製されます。すべてのコントロールが 2 つ、すべての見出しが 2 つ、id の集合も 2 組です。しかもヘッダーが本文とともに伸び縮みするので、閉じたグループは自分の本文のテキストをタイトルとして掲げることになります。
 
-折りたたみとあわせて読むと、ヘッダーが本文とともに伸び縮みすることも意味します。閉じたグループはそのコンテンツをタイトルとして表示するのです。`Collapse` を使っているページを引き継いだなら、その回りを継ぎ足すのではなく、ホスト側のヘッダーとごく普通の条件付き本文に置き換えることを想定してください。
+どちらの半分にも独立したヘッダー用のプロップがないので、ホストは「ここにタイトル、そこに本文」と渡すことができません。ミラーはこの形を意図的に保ちます。変えれば `HkCollapse` は `Collapse` とは別のコンポーネントになってしまい、パリティこそがこのサーフェスの要点だからです。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+const rows: CSSProperties = { display: "grid", gap: "4px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse class="host-collapse" expanded>
+      <div style={rows}>
+        <span>Replicas</span>
+        <span>3</span>
+      </div>
+    </HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,24 +102,103 @@ rsx! {
 }
 ```
 
-## サイズ、タイミング、スタイルシート
+カードは複製をはっきり示しています。2 行のブロックがヘッダーとして一度、本文としてもう一度現れます。
 
-`max-height` がアニメーションのチャネルで、開いているときは **`1000px` にハードコード** されています。それより高いコンテンツは切り取られ、それよりずっと低いコンテンツはトランジションの大半のあいだ見えません。高さが `1000px` 全体を animate するあいだ、見える仕事をしているのは不透明度のランプだからです。`duration` は高さのトランジション、不透明度のトランジション、シェブロンの回転のすべてを動かします。イージングのプロップはありません（インラインスタイルは `ease-in-out` を使います）。
+## タイミング、クランプ、2 つのシート
 
-スタイルシートが 2 つあり、その数値は異なります。コンポーネント自身の `CollapseComponent::styles()` は 0.5rem の行パディングと、`0.2s` で回転する小さな矢印を書きます。一方、クレートが実際にインポートするレジストリのシート（`styles/components/collapse.scss`、`styles/index.scss` 経由）は `8px 12px` のパディング、ホバーのウォッシュ付きの 16px の矢印、そして同じ `0.2s` を書きます。クラス名の一覧はシートが使う以上を語ります。コンポーネントは閉じた状態に `hk-collapse-collapsed` を、開いた状態に `hk-collapse-expanded` を出しますが、**どちらのシートにも collapsed クラスの規則はありません**。閉じた見た目は共有の `.hk-collapse-content { max-height: 0; opacity: 0 }` 基本規則から完全に来ているので、2 つの状態クラスは対称ではなく、何かを変えるのは開いたほうだけです。`class` は外側の `hk-collapse` にだけ追加される（空でもリテラルの空白をはさんで `hk-collapse <class>` として描画される）ので、ホストのスキンは子孫セレクターで内側に入り込む必要があります。
+`max-height` がアニメーションのチャネルで、開いているときはどちらの半分でも `1000px` にハードコードされています。それより高いコンテンツは切り取られ、それよりずっと低いコンテンツはトランジションの大半のあいだ見えません。高さが `1000px` 全体をアニメーションするあいだ、目に見える仕事をしているのは不透明度のランプだからです。`duration` は高さのトランジション、不透明度のトランジション、シェブロンの回転をまとめて動かします。イージングのプロップはなく、どちらの半分も `ease-in-out` をハードコードしています。
+
+Rust のコンポーネントにはスタイルシートが 2 つあり、その数値は異なります。自身の `styles()` は 0.5rem のヘッダーのパディングと `0.75rem` のシェブロンを書き、`styles/components/collapse.scss` からコンパイルされるレジストリのシートは `8px 12px` のパディング、ホバーとアクティブのウォッシュ、16px のシェブロンを書きます。どちらのシートにも collapsed クラスの規則はありません。閉じた見た目は完全に、共有の `.hk-collapse-content { opacity: 0 }` の基本規則とインラインの `max-height: 0` から来ているので、2 つの状態クラスは対称ではなく、何かを変えるのは開いたほうだけです。`HkCollapse` はコンポーネント自身のシートを移植するので、2 つの半分のヘッダーのパディングとシェブロンのサイズは、データではなくソースによって異なります。
+
+`class` は外側の `hk-collapse` のルートに着きます。Vue は空でなければ追加し、Rust は空でもリテラルの空白をはさんで組み込みます。そのためホストのスキンはどちらの側でも子孫セレクターで内側に入り込まねばなりません。
+
+```hikari tsx
+import { HkCollapse } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Default fold</HkCollapse>
+    <HkCollapse expanded duration={600}>Slow fold</HkCollapse>
+    <HkCollapse expanded animated={false}>No transition</HkCollapse>
+    <HkCollapse expanded duration={0}>Instant fold</HkCollapse>
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:12px;max-width:420px",
-        Collapse { expanded: true, duration: 0, "Instant fold" }
-        Collapse { expanded: true, animated: false, duration: 200, "No transition" }
+        Collapse { expanded: true, "Default fold" }
         Collapse { expanded: true, duration: 600, "Slow fold" }
+        Collapse { expanded: true, animated: false, "No transition" }
+        Collapse { expanded: true, duration: 0, "Instant fold" }
     }
 }
 ```
 
+`animated: false` と `duration: 0` は静止したコマでは同じに見え、ブラウザでは別の振る舞いをします。前者はトランジションを完全に落とし、後者は長さゼロのトランジションを通してアニメーションします。
+
+## 新しい開閉部品ではなくミラー
+
+Vue ライブラリにはかつて `HCollapse` があり、それは取り除かれました。そのシートと `max-height` のアニメーションは基準に届かず、バレルはいまもそう述べる墓標のコメントを抱えています。あわせて、古いつづりは戻ってこないという判断もそこにあります。したがって `HkCollapse` はそのコンポーネントの復活ではありません。Rust の `Collapse` をフィールドごとに写したもので、旧式とのパリティのためのサーフェスであり、**`HCollapse` の別名はありません**。開閉部品を求めるページは [HkExpansionPanel](./expansion-panel.md) を開くべきです。`aria-expanded` を持つ `<button>` のヘッダー、見当で決めた `max-height` ではなくグリッドのトラックでアニメーションする本文、末尾のアクションのスロット、そして補足の行を備えます。
+
+例は 2 つを並べたものです。どちらも折りたたまれたグループですが、アナウンスされ、キーボードで操作でき、背の高いコンテンツでも安全なのは 2 つ目だけです。
+
+```hikari tsx
+import { HkCollapse, HkExpansionPanel } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={column}>
+    <HkCollapse expanded>Worker pool</HkCollapse>
+    <HkExpansionPanel title="Worker pool" subtitle="Four workers, two spare" defaultOpen>
+      <p style="margin:0">Scaling is capped at six workers per queue.</p>
+    </HkExpansionPanel>
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        Collapse { expanded: true, "Worker pool" }
+        ExpansionPanel {
+            open: true,
+            title: "Worker pool".to_string(),
+            subtitle: Some("Four workers, two spare".to_string()),
+            p { style: "margin:0", "Scaling is capped at six workers per queue." }
+        }
+    }
+}
+```
+
+## アクセシビリティ
+
+- **ヘッダーは `div` です**（どちらの半分でも）。`<button>` でも `<summary>` でもなく、フォーカス可能ではなく、ロールもなく、キーボードからはまったく操作できません。グループを折りたたむ唯一の方法はポインターによる押下です。
+- 開いた状態をアナウンスするものは何もありません。`aria-expanded` も `aria-controls` もありません。シェブロンはラベルのない素の span の中のテキスト `›` なので、スクリーンリーダーはどのグループが開いているか分からず、グリフをはぐれた句読点として読み上げます。
+- 閉じた本文はアクセシビリティツリーから **隠されません**。`max-height: 0` と `opacity: 0` を与えられるだけなので、閉じたグループのコンテンツはなお（上記の複製により 2 回）アナウンスされ、その中のフォーカス可能なコントロールは見えないまま Tab で到達できます。これはトレードオフではなく、不具合です。
+- children はヘッダーにも描画されるので、閉じたグループは本文のテキストをヘッダーのラベルとしてアナウンスします。
+- `duration: 0` と `animated: false` はこのどれも変えません。キーボードの経路の欠如はタイミングの問題ではありません。
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `expanded` | `Boolean` | `false` | — |
+| `duration` | `Number` | `200` | — |
+| `animated` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onExpand` | `Function as PropType<(expanded: boolean) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -99,17 +215,10 @@ rsx! {
 
 <!-- api:end -->
 
-## アクセシビリティ
-
-- **ヘッダーは `div` です。** `<button>` でも `<summary>` でもないので、フォーカス可能ではなく、ロールもなく、キーボードからはまったく操作できません。グループを折りたたむ唯一の方法はポインターによる押下です。
-- 開いた状態をアナウンスするものは何もありません。`aria-expanded` も `aria-controls` もなく、シェブロンはラベルのない素の span の中のテキスト `›` です。そのためページを移動するスクリーンリーダーはどのグループが開いているか分からず、回転したグリフははぐれた句読点として読み上げられます。
-- 閉じているときもコンテンツはアクセシビリティツリーから **隠されません**。CSS で `max-height: 0` と `opacity: 0` を与えられるだけで、どちらも要素を DOM に、したがって読み上げ順に残します。閉じたグループのコンテンツはなお（上記の複製により 2 回）読み上げられ、その中のフォーカス可能なコントロールは見えないのに Tab で到達できます。これはトレードオフではなく、本物の不具合です。
-- children はヘッダーにも描画されるので、閉じたグループは本文のテキストをヘッダーのラベルとして読み上げます。
-- `duration: 0` や `animated: false` のグループもポインター専用のコントロールのままです。キーボード経路の欠如はタイミングの問題ではありません。
-
 ## 関連コンポーネント
 
-- [TreeNode](./tree-node.md) — 自前の矢印を持つ旧来のノード。同じ開閉の着想を行に適用したものです。
-- [JsonTree](./json-tree.md) — サポート対象の折りたたみビューアー。本物の `role="tree"` ルートを持ちます。
-- [Tree](./tree.md) — サポート対象のツリー。別の開閉コンポーネントなしで開閉を担います。
-- [DragDropTree](./drag-drop-tree.md) — このグループにあるもう 1 つの旧来のツリーサーフェス。
+- [HkExpansionPanel](./expansion-panel.md) — 新しいサーフェスが使うべき開閉部品です。
+- [HkJsonTree](./json-tree.md) — サポート対象の折りたたみビューアーで、本物の `role="tree"` のルートを持ちます。
+- [TreeNode](./tree-node.md) — 自前の矢印を持つ旧式の行の開閉部品です。
+- [HkTree](./tree.md) — サポート対象のツリーで、別の開閉コンポーネントなしに開閉を所有します。
+- [HkSectionCard](./section-card.md) — 折りたたまない、タイトル付きのセクションです。

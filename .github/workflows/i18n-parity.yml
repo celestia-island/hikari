@@ -2,14 +2,19 @@
 #
 # Every dual-form component page pulls its copy from one of two bundles: the
 # crate reads `packages/i18n/src/locales/<locale>/components.toml`
-# (`hk.<family>.<key>`), Vue reads `packages/vue/src/i18n/locales/<locale>/
-# components.json` (`"hikari::<family>.<key>"`). scripts/i18n_parity.py reads
-# both bundles per locale, holds the same-name key surface by a frozen key
+# (`hk.<family>.<key>`), Vue reads every `*.json` under
+# `packages/vue/src/i18n/locales/<locale>/` the way the runtime merges them
+# (path-ordered `import.meta.glob`; keys carry the `hikari::` prefix by
+# components.json convention — bare keys are served too).
+# scripts/i18n_parity.py reads
+# all bundles per locale, holds the same-name key surface by a frozen key
 # list (`keys`, with explicit `retired` exits), and
 # holds every same-name value equal except the drifts pinned in its ratchet
 # baseline (`scripts/i18n_parity_baseline.json`) — a drift may be aligned
 # (which retires the pin and turns red until --tighten shrinks the set) but
-# never silently replaced (MUT:C2). This lane runs it on every master push, so a copy
+# never silently replaced (MUT:C2). Cross-file value disagreements
+# (`shadows`) are pinned the same way. This lane runs it on every master
+# push, so a copy
 # that drifts fails here, not on a reader's screen.
 #
 # Sub-minute, no compile: this is the trunk "basic check" class (CI trigger

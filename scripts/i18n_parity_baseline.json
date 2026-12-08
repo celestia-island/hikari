@@ -8,6 +8,8 @@
       "avatar.fallback": "؟",
       "board3d.unavailable": "العرض ثلاثي الأبعاد غير متاح على هذا الجهاز",
       "calendarHeatmap.summary": "الاستخدام اليومي خلال {weeks} من الأسابيع",
+      "captcha.placeholder": "التحقق غير مُهيّأ لهذا النشر (لم يُقدَّم مفتاح للموقع)",
+      "captcha.title": "فحص أمني",
       "dateTimePicker.pickDate": "اختر تاريخًا ووقتًا",
       "filterPanel.op.approx": "يحتوي",
       "filterPanel.op.gte": "أكبر من أو يساوي",
@@ -31,6 +33,10 @@
     },
     "de": {
       "breadcrumb.label": "Navigationspfad",
+      "captcha.loading": "Verifizierungs-Widget wird geladen…",
+      "captcha.placeholder": "Die Verifizierung ist für diese Bereitstellung nicht konfiguriert (kein Site-Schlüssel angegeben)",
+      "captcha.prompt": "Schließen Sie die Verifizierung unten ab, um fortzufahren",
+      "clipboard.clickToCopy": "Zum Kopieren klicken",
       "errorBoundary.retry": "Wiederholen",
       "filterPanel.op.gte": "größer oder gleich",
       "filterPanel.op.lte": "kleiner oder gleich",
@@ -70,6 +76,8 @@
       "affixPicker.selected": "Seleccionado",
       "affixPicker.unset": "Sin definir",
       "board3d.unavailable": "La vista 3D no está disponible en este dispositivo",
+      "captcha.placeholder": "La verificación no está configurada para esta implementación (no se proporcionó clave de sitio)",
+      "captcha.prompt": "Completa la verificación a continuación para continuar",
       "dateTimePicker.pickDate": "Elige una fecha y una hora",
       "errorBoundary.title": "Error de componente",
       "filterPanel.op.approx": "contiene",
@@ -109,6 +117,10 @@
       "affixPicker.remove": "Supprimer",
       "affixPicker.selected": "Sélectionné",
       "affixPicker.selectedCount": "{count} sélectionné(s)",
+      "captcha.placeholder": "La vérification n'est pas configurée pour ce déploiement (aucune clé de site fournie)",
+      "captcha.prompt": "Effectuez la vérification ci-dessous pour continuer",
+      "captcha.title": "Contrôle de sécurité",
+      "clipboard.clickToCopy": "Cliquer pour copier",
       "errorBoundary.title": "Erreur de composant",
       "filterPanel.op.approx": "contient",
       "filterPanel.op.gte": "supérieur ou égal",
@@ -148,6 +160,10 @@
       "calendarHeatmap.less": "少ない",
       "calendarHeatmap.more": "多い",
       "calendarHeatmap.summary": "{weeks} 週間の日別使用量",
+      "captcha.loading": "確認ウィジェットを読み込み中…",
+      "captcha.placeholder": "このデプロイでは確認が構成されていません（サイトキーが指定されていません）",
+      "captcha.prompt": "続行するには、以下の確認を完了してください",
+      "clipboard.clickToCopy": "クリックしてコピー",
       "dateTimePicker.nextYears": "次の 12 年",
       "dateTimePicker.prevYears": "前の 12 年",
       "filterBar.trigger": "フィルター",
@@ -182,6 +198,9 @@
       "affixPicker.unset": "설정 안 됨",
       "affixPicker.useCustom": "“{query}” 사용",
       "calendarHeatmap.summary": "{weeks}주 동안의 일별 사용량",
+      "captcha.loading": "인증 위젯 불러오는 중…",
+      "captcha.placeholder": "이 배포에서는 인증이 구성되지 않았습니다(사이트 키가 제공되지 않음)",
+      "captcha.prompt": "계속하려면 아래에서 인증을 완료하세요",
       "filterPanel.all": "모두",
       "filterPanel.op.approx": "포함",
       "filterPanel.op.gt": "보다 큼",
@@ -214,6 +233,7 @@
     },
     "pt": {
       "affixPicker.selected": "Selecionado",
+      "captcha.placeholder": "A verificação não está configurada para esta implantação (nenhuma chave de site fornecida)",
       "filterPanel.op.approx": "contém",
       "filterPanel.op.gte": "maior ou igual",
       "filterPanel.op.lte": "menor ou igual",
@@ -263,6 +283,9 @@
       "calendarHeatmap.less": "较少",
       "calendarHeatmap.more": "较多",
       "calendarHeatmap.summary": "近 {weeks} 周的每日使用量",
+      "captcha.placeholder": "此部署未配置验证（未提供站点密钥）",
+      "captcha.prompt": "完成下方验证以继续",
+      "captcha.title": "安全检查",
       "dateTimePicker.nextMonth": "下个月",
       "dateTimePicker.nextYears": "往后 12 年",
       "dateTimePicker.prevMonth": "上个月",
@@ -304,6 +327,9 @@
       "calendarHeatmap.less": "較少",
       "calendarHeatmap.more": "較多",
       "calendarHeatmap.summary": "近 {weeks} 週的每日使用量",
+      "captcha.placeholder": "此部署未設定驗證（未提供站點金鑰）",
+      "captcha.prompt": "完成下方驗證以繼續",
+      "captcha.title": "安全性檢查",
       "dateTimePicker.nextMonth": "下個月",
       "dateTimePicker.nextYears": "往後 12 年",
       "dateTimePicker.prevMonth": "上個月",
@@ -367,6 +393,11 @@
     "calendarHeatmap.less",
     "calendarHeatmap.more",
     "calendarHeatmap.summary",
+    "captcha.loading",
+    "captcha.placeholder",
+    "captcha.prompt",
+    "captcha.title",
+    "clipboard.clickToCopy",
     "confirmDialog.cancel",
     "confirmDialog.confirm",
     "dateTimePicker.back",
@@ -500,5 +531,293 @@
     "zoomToolbar.zoomIn",
     "zoomToolbar.zoomOut"
   ],
-  "retired": []
+  "retired": [],
+  "shadows": {
+    "ar": {
+      "auth.solvingChallenge": {
+        "components.json": "جارٍ التحقق…",
+        "platform.json": "جارٍ حل التحدّي…"
+      },
+      "secret.notice": {
+        "components.json": "يُعرض مرة واحدة فقط",
+        "platform.json": "يُعرض هذا السر مرة واحدة فقط. انسخه واحفظه قبل الإغلاق"
+      },
+      "secret.title": {
+        "components.json": "السر",
+        "platform.json": "سر"
+      },
+      "theme.editScheme": {
+        "components.json": "تعديل المخطط",
+        "platform.json": "تعديل نظام الألوان…"
+      },
+      "theme.mode": {
+        "components.json": "الوضع",
+        "platform.json": "وضع السمة"
+      },
+      "theme.themes": {
+        "components.json": "السمات",
+        "platform.json": "سمات الألوان"
+      }
+    },
+    "de": {
+      "auth.solvingChallenge": {
+        "components.json": "Herausforderung wird verifiziert…",
+        "platform.json": "Proof-of-Work wird gelöst…"
+      },
+      "secret.notice": {
+        "components.json": "Wird nur einmal angezeigt",
+        "platform.json": "Dieses Geheimnis wird nur einmal angezeigt. Kopieren und speichern Sie es vor dem Schließen"
+      },
+      "theme.customThemeName": {
+        "components.json": "Benutzerdefiniertes Thema",
+        "platform.json": "Benutzerdefiniertes Design"
+      },
+      "theme.deleteTheme": {
+        "components.json": "Thema löschen",
+        "platform.json": "Design löschen"
+      },
+      "theme.editScheme": {
+        "components.json": "Farbschema bearbeiten",
+        "platform.json": "Farbschema bearbeiten…"
+      },
+      "theme.mode": {
+        "components.json": "Modus",
+        "platform.json": "Design-Modus"
+      },
+      "theme.themeName": {
+        "components.json": "Themenname",
+        "platform.json": "Designname"
+      },
+      "theme.themes": {
+        "components.json": "Themen",
+        "platform.json": "Farbschemata"
+      }
+    },
+    "en": {
+      "secret.notice": {
+        "components.json": "Shown only once",
+        "platform.json": "This secret is shown only once. Copy and store it before closing"
+      },
+      "theme.editScheme": {
+        "components.json": "Edit scheme",
+        "platform.json": "Edit color scheme…"
+      },
+      "theme.mode": {
+        "components.json": "Mode",
+        "platform.json": "Theme mode"
+      },
+      "theme.themes": {
+        "components.json": "Themes",
+        "platform.json": "Color themes"
+      }
+    },
+    "es": {
+      "auth.solvingChallenge": {
+        "components.json": "Verificando desafío…",
+        "platform.json": "Verificando el desafío…"
+      },
+      "secret.notice": {
+        "components.json": "Se muestra solo una vez",
+        "platform.json": "Este secreto se muestra solo una vez. Cópielo y guárdelo antes de cerrar"
+      },
+      "theme.editScheme": {
+        "components.json": "Editar esquema",
+        "platform.json": "Editar esquema de color…"
+      },
+      "theme.mode": {
+        "components.json": "Modo",
+        "platform.json": "Modo de tema"
+      },
+      "theme.themes": {
+        "components.json": "Temas",
+        "platform.json": "Temas de color"
+      }
+    },
+    "fr": {
+      "auth.solvingChallenge": {
+        "components.json": "Vérification du défi…",
+        "platform.json": "Résolution du défi de preuve de travail…"
+      },
+      "secret.notice": {
+        "components.json": "Affiché une seule fois",
+        "platform.json": "Ce secret n'est affiché qu'une seule fois. Copiez-le et conservez-le avant de fermer"
+      },
+      "theme.editScheme": {
+        "components.json": "Modifier la palette",
+        "platform.json": "Modifier le schéma de couleurs…"
+      },
+      "theme.mode": {
+        "components.json": "Mode",
+        "platform.json": "Mode du thème"
+      },
+      "theme.themes": {
+        "components.json": "Thèmes",
+        "platform.json": "Thèmes de couleurs"
+      }
+    },
+    "ja": {
+      "auth.solvingChallenge": {
+        "components.json": "検証中…",
+        "platform.json": "チャレンジを検証中…"
+      },
+      "protocol.decline": {
+        "components.json": "辞退",
+        "platform.json": "拒否"
+      },
+      "secret.notice": {
+        "components.json": "一度だけ表示されます",
+        "platform.json": "このシークレットは一度だけ表示されます。閉じる前にコピーして保存してください"
+      },
+      "theme.editScheme": {
+        "components.json": "配色を編集",
+        "platform.json": "配色を編集…"
+      },
+      "theme.extendedColors": {
+        "components.json": "拡張色",
+        "platform.json": "拡張カラー"
+      },
+      "theme.mode": {
+        "components.json": "モード",
+        "platform.json": "テーマモード"
+      },
+      "theme.themes": {
+        "components.json": "テーマ",
+        "platform.json": "配色テーマ"
+      }
+    },
+    "ko": {
+      "auth.solvingChallenge": {
+        "components.json": "확인 중…",
+        "platform.json": "챌린지 검증 중…"
+      },
+      "protocol.decline": {
+        "components.json": "거절",
+        "platform.json": "거부"
+      },
+      "secret.notice": {
+        "components.json": "한 번만 표시됩니다",
+        "platform.json": "이 비밀은 한 번만 표시됩니다. 닫기 전에 복사하여 저장하세요"
+      },
+      "secret.title": {
+        "components.json": "비밀 키",
+        "platform.json": "비밀"
+      },
+      "theme.customThemeName": {
+        "components.json": "사용자 정의 테마",
+        "platform.json": "사용자 지정 테마"
+      },
+      "theme.editScheme": {
+        "components.json": "색상 구성표 편집",
+        "platform.json": "색 구성표 편집…"
+      },
+      "theme.mode": {
+        "components.json": "모드",
+        "platform.json": "테마 모드"
+      },
+      "theme.themes": {
+        "components.json": "테마",
+        "platform.json": "색상 테마"
+      }
+    },
+    "pt": {
+      "auth.solvingChallenge": {
+        "components.json": "Verificando desafio…",
+        "platform.json": "A verificar o desafio…"
+      },
+      "secret.notice": {
+        "components.json": "Exibido apenas uma vez",
+        "platform.json": "Este segredo é mostrado apenas uma vez. Copie e guarde antes de fechar"
+      },
+      "theme.editScheme": {
+        "components.json": "Editar esquema",
+        "platform.json": "Editar esquema de cores…"
+      },
+      "theme.mode": {
+        "components.json": "Modo",
+        "platform.json": "Modo do tema"
+      },
+      "theme.themes": {
+        "components.json": "Temas",
+        "platform.json": "Temas de cores"
+      }
+    },
+    "ru": {
+      "auth.solvingChallenge": {
+        "components.json": "Проверка…",
+        "platform.json": "Проверка задания…"
+      },
+      "secret.notice": {
+        "components.json": "Показывается только один раз",
+        "platform.json": "Этот секрет показывается только один раз. Скопируйте и сохраните его до закрытия"
+      },
+      "theme.editScheme": {
+        "components.json": "Изменить схему",
+        "platform.json": "Изменить цветовую схему…"
+      },
+      "theme.mode": {
+        "components.json": "Режим",
+        "platform.json": "Режим темы"
+      },
+      "theme.themes": {
+        "components.json": "Темы",
+        "platform.json": "Цветовые темы"
+      }
+    },
+    "zh-Hans": {
+      "auth.solvingChallenge": {
+        "components.json": "正在验证…",
+        "platform.json": "正在验证挑战…"
+      },
+      "secret.notice": {
+        "components.json": "仅显示一次",
+        "platform.json": "此密钥仅显示一次，请先复制并妥善保存"
+      },
+      "theme.editScheme": {
+        "components.json": "编辑配色方案",
+        "platform.json": "编辑配色方案…"
+      },
+      "theme.extendedColors": {
+        "components.json": "扩展颜色",
+        "platform.json": "扩展配色"
+      },
+      "theme.mode": {
+        "components.json": "模式",
+        "platform.json": "主题模式"
+      },
+      "theme.themes": {
+        "components.json": "主题",
+        "platform.json": "配色主题"
+      }
+    },
+    "zh-Hant": {
+      "auth.solvingChallenge": {
+        "components.json": "正在驗證…",
+        "platform.json": "正在驗證挑戰…"
+      },
+      "secret.notice": {
+        "components.json": "僅顯示一次",
+        "platform.json": "此金鑰僅顯示一次，請先複製並妥善保存"
+      },
+      "secret.title": {
+        "components.json": "密鑰",
+        "platform.json": "金鑰"
+      },
+      "theme.editScheme": {
+        "components.json": "編輯配色",
+        "platform.json": "編輯配色方案…"
+      },
+      "theme.extendedColors": {
+        "components.json": "擴充顏色",
+        "platform.json": "擴充配色"
+      },
+      "theme.mode": {
+        "components.json": "模式",
+        "platform.json": "主題模式"
+      },
+      "theme.themes": {
+        "components.json": "主題",
+        "platform.json": "配色主題"
+      }
+    }
+  }
 }

@@ -508,6 +508,14 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-icon-button",
         ".hk-icon-group",
         ".hk-icon-chip",
+        // The glyph primitive's own sheet (`HkIcon.scss`): the wrapper box and
+        // its size rungs. Since the legacy `components/icon.scss` retired,
+        // `HkIcon.scss` is the ONLY source of these rules — a registry that
+        // forgets to register `IconPrimitiveComponent` ships a zero-width
+        // glyph, and nothing else in the bundle would red.
+        ".hk-icon-16",
+        ".hk-icon-64",
+        ".hk-icon-primary",
         ".hk-label",
         ".hk-radio",
         ".hk-select",
@@ -931,6 +939,11 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
     const KNOWN_DUAL_SOURCES: [&str; 12] = [
+        // "hk-icon" stays listed: three nested rules in input_wrapper.scss (×2,
+        // focus-visible colour) and link.scss (width:1em) predate the primitive
+        // and are NOT copies of the mirror. The retired icon.scss tombstone no
+        // longer hides them, so they surface here by design. Follow-ups own a
+        // nested-selector-aware scanner and migrating those three rules.
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",

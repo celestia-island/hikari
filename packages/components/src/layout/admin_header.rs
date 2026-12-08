@@ -58,7 +58,7 @@
 //           {user_menu_items}                         (host account rows)
 //           button.hk-menu-row [data-checked] [data-danger]
 //             span.hk-menu-check [data-on]             (reserved column)
-//             span.hk-menu-item-icon                   (Icon 16)
+//             span.hk-menu-item-icon                   (HkIcon 16)
 //             span.hk-menu-label {label}
 //             span.hk-menu-more                         (branch rows)
 //           … a branch row's children render as a nested hk-menu-level
@@ -154,7 +154,7 @@
 //     inside this component — has no channel to read through.
 
 use hikari_i18n::t;
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::basic::{
     Badge, BadgeProps, BadgeSize, BadgeVariant, Button, ButtonProps, ButtonSize, ButtonVariant,
@@ -426,18 +426,17 @@ pub fn admin_header_menu_title(label: Option<&String>) -> String {
 /// lucide-{name}` class pair, the host class a component passes through
 /// (`class=` on the lucide component lands on the svg itself) and the automatic
 /// `aria-hidden="true"`.
+///
+/// The frame itself is the glyph primitive's
+/// ([`crate::utils::lucide_svg_markup`]) so one glyph has one serialization
+/// crate-wide; a host class is spliced into the same `class` attribute.
 fn lucide_icon_svg(name: &str, size: u32, body: &str, host_class: &str) -> String {
-    let host = if host_class.is_empty() {
-        String::new()
+    let markup = crate::utils::lucide_svg_markup(name, size, body);
+    if host_class.is_empty() {
+        markup
     } else {
-        format!(" {host_class}")
-    };
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size}\" height=\"{size}\" \
-         viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
-         stroke-linecap=\"round\" stroke-linejoin=\"round\" \
-         class=\"lucide lucide-{name}-icon lucide-{name}{host}\" aria-hidden=\"true\">{body}</svg>"
-    )
+        markup.replace("\" aria-hidden", &format!(" {host_class}\" aria-hidden"))
+    }
 }
 
 /// lucide `check`'s path (`<Check size={12} />`).
@@ -448,14 +447,10 @@ const LUCIDE_MENU_BODY: &str = r#"<line x1="4" x2="20" y1="12" y2="12"></line><l
 
 /// A glyph mounted through `dangerous_inner_html` on its own
 /// `style="display:contents"` host (ledger L49: an rsx `svg {}` child lands in
-/// the HTML namespace). Only trusted static markup travels this path.
+/// the HTML namespace). Only trusted static markup travels this path — the
+/// primitive's own [`crate::utils::svg_host`] is the crate-wide one.
 fn glyph_host(markup: &str) -> Element {
-    rsx! {
-        span {
-            style: "display:contents",
-            dangerous_inner_html: markup,
-        }
-    }
+    crate::utils::svg_host(markup)
 }
 
 /// Vue's presence-only marker: `data-*` carries `"true"` while the flag is on
@@ -505,7 +500,10 @@ fn menu_row(
             }
             if let Some(icon) = icon {
                 span { class: "hk-menu-item-icon",
-                    Icon { icon, size: 16 }
+                    HkIcon {
+                        icon,
+                        size: IconSize::S16,
+                    }
                 }
             }
             span { class: "hk-menu-label", {label} }
@@ -1511,6 +1509,15 @@ mod tests {
             html.matches("s-admin-header-avatar-img").count() == 1,
             "only the trigger carries the trigger-image hook: {html}"
         );
+        // Every menu row's leading glyph is the primitive's 16px rung (Vue:
+        // `<HkIcon name={icon} size={16} />`), so the wrapper is a `span`
+        // sized by the sheet rather than a `div` carrying inline px.
+        assert!(
+            html.contains(r#"<span class="hk-menu-item-icon"><span class="hk-icon hk-icon-16">"#),
+            "{html}"
+        );
+        assert!(!html.contains("<div class=\"hk-icon\""), "{html}");
+        assert!(!html.contains("width:16px"), "{html}");
         // `data-checked` is presence-only: the unchecked locale rows omit it.
         assert!(!html.contains("data-checked=\"false\""), "{html}");
     }

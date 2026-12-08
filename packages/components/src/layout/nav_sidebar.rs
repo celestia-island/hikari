@@ -16,8 +16,8 @@
 //   nav[.host-class]                    (the band inside the panel's slot)
 //     <NavItem row>                     (per item; key = item.key)
 //        span.hk-nav-item-icon          ← ALWAYS rendered: Vue's `icon` slot is
-//          div.hk-icon > svg            a function, so it is truthy even when
-//                                       the icon key is unknown (empty span)
+//          span.hk-icon.hk-icon-16      a function, so it is truthy even when
+//            span[display:contents]>svg the icon key is unknown (empty span)
 //        span.hk-nav-item-label
 //          span.s-nav-item-content      (host-scoped classes, `s-` prefix)
 //            span.s-nav-item-label      {item.label}
@@ -61,6 +61,9 @@ use hikari_icons::MdiIcon;
 use super::nav_item::{NavItem, NavItemProps};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
+// The glyph primitive (Vue `HkIcon`): the row's 16px rung comes from its
+// sheet, not from an inline width.
+use crate::utils::{HkIcon, IconSize};
 
 pub struct NavSidebarComponent;
 
@@ -149,7 +152,10 @@ pub fn nav_sidebar_icon(key: &str) -> Option<MdiIcon> {
 fn nav_sidebar_icon_slot(key: &str) -> Element {
     match nav_sidebar_icon(key) {
         Some(icon) => rsx! {
-            Icon { icon, size: NAV_SIDEBAR_ICON_PX }
+            HkIcon {
+                icon,
+                size: IconSize::S16,
+            }
         },
         None => empty_vnode(),
     }
@@ -382,6 +388,17 @@ mod tests {
         // Three rows, three icon cells: the unknown key keeps an EMPTY cell
         // (Vue's icon slot is a truthy function even when it renders null).
         assert_eq!(html.matches("hk-nav-item-icon").count(), 3, "{html}");
+        // The two known keys draw the primitive's `span.hk-icon.hk-icon-16`
+        // inside their cells — Vue's `h(IconComp, { size: 16 })` — and the
+        // unknown key draws nothing.
+        assert_eq!(
+            html.matches(r#"<span class="hk-icon hk-icon-16">"#).count(),
+            2,
+            "{html}"
+        );
+        // No inline size on the wrapper: the rung is the sheet's rule, which
+        // is what lets a host shrink the glyph.
+        assert!(!html.contains("width:16px"), "{html}");
         // The band itself carries no class when the host passes none — Vue's
         // `<nav>` has none of its own.
         assert!(!html.contains(r#"<nav class"#), "{html}");

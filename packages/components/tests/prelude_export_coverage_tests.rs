@@ -40,6 +40,10 @@
 //!   `pub use portal::{PortalEntry, …, use_portal}` list, with no glob. A
 //!   portal component is covered iff one of those `pub use` arms names it
 //!   (`PortalProvider` does, through `provider::{…}`);
+//! * `utils` is HAND_PICKED: it has no `pub use utils::*;` glob (the module is
+//!   helpers, not a family), and its one component — the glyph primitive
+//!   `HkIcon` (`utils/icon.rs`) — reaches the host through an explicit
+//!   prelude row instead;
 //! * everything else is a gap: a name that neither a `src/lib.rs` `pub use`
 //!   arm nor the prelude's own code carries.
 //!
@@ -139,7 +143,7 @@ const ROOT_GLOBS: &[&str] = &[
 /// `every_root_glob_names_a_live_module` checks the module exists; the
 /// `pub use` arms it carries are what
 /// `every_documented_component_name_is_reachable` actually reads.
-const HAND_PICKED: &[&str] = &["portal"];
+const HAND_PICKED: &[&str] = &["portal", "utils"];
 
 /// Gaps that are deliberate, each with the reason the name stays uncovered:
 /// 23 `theme` components plus `portal::PortalRender`, 24 rows in all.

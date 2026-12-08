@@ -89,7 +89,10 @@
 //     handler calling `prevent_default()` and NOT emitting); the buttons carry
 //     the native attribute, so the handler can never fire.
 
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
+
+// The glyph primitive (Vue `HkIcon`) + the row's size rung.
+use crate::utils::{HkIcon, IconSize};
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -102,7 +105,7 @@ pub const NAV_ITEM_INDENT_STEP_PX: u32 = 16;
 
 /// The leading icon cell: `--hk-menu-item-icon-box` (16px) from the vendored
 /// menu-item grammar. Vue passes child icons bare and lets the sheet normalize
-/// them; the mirror's `.hk-icon` wrapper is a real box, so it takes the cell
+/// them; the mirror's `.hk-icon.hk-icon-16` wrapper is a real box, so it takes the cell
 /// size directly.
 pub const NAV_ITEM_ICON_BOX_PX: u32 = 16;
 
@@ -118,11 +121,7 @@ const NAV_ITEM_ARROW_EXPANDED_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/
 /// suppresses an element's own children, so the markup cannot sit beside a
 /// sibling — the crate-wide SVG rule).
 fn glyph_host(markup: &'static str) -> Element {
-    VNode::Element(Box::new(
-        VElement::new("span")
-            .style("display:contents")
-            .dangerous_inner_html(markup),
-    ))
+    crate::utils::svg_host(markup)
 }
 
 /// Vue `utils/safeHref.ts` `isSafeHref`: the scheme allowlist for `href`
@@ -281,7 +280,10 @@ fn nav_item_children_block(children: &[NavItemChild]) -> Element {
         if let Some(icon) = child.icon {
             row = row.child(rsx! {
                 span { class: "hk-nav-item-icon",
-                    Icon { icon, size: NAV_ITEM_ICON_BOX_PX }
+                    HkIcon {
+                        icon,
+                        size: IconSize::S16,
+                    }
                 }
             });
         }
@@ -739,6 +741,49 @@ mod tests {
         }
         // Child rows carry no `data-disabled` and no click contract.
         assert!(!expanded.contains("data-disabled"), "{expanded}");
+    }
+
+    /// MUT: the child-icon arm rendering `HkIcon { icon, size: IconSize::S24 }`
+    /// — the row's leading cell must be the primitive's 16px rung, not a
+    /// larger one (`--hk-menu-item-icon-box`).
+    #[test]
+    fn nav_item_child_icon_uses_the_primitives_16px_rung() {
+        let html = NavItem(NavItemProps {
+            expanded: true,
+            sub_items: vec![NavItemChild {
+                id: "child-a".to_string(),
+                label: "Child A".to_string(),
+                icon: Some(MdiIcon::Cog),
+                ..Default::default()
+            }],
+            children: label("Group"),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(
+            html.contains(r#"<span class="hk-nav-item-icon"><span class="hk-icon hk-icon-16">"#),
+            "{html}"
+        );
+        // The svg keeps lucide's frame; the rung is the only size authority.
+        assert!(
+            html.contains("class=\"lucide lucide-cog-icon lucide-cog\""),
+            "{html}"
+        );
+        assert!(!html.contains("width:16px"), "{html}");
+        // A child without an icon still omits the icon cell entirely.
+        let bare = NavItem(NavItemProps {
+            expanded: true,
+            sub_items: vec![NavItemChild {
+                id: "child-b".to_string(),
+                label: "Child B".to_string(),
+                ..Default::default()
+            }],
+            children: label("Group"),
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(!bare.contains("hk-nav-item-icon"), "{bare}");
     }
 
     #[test]

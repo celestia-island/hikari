@@ -104,6 +104,10 @@ impl StyleRegistry {
             TagInputComponent, TemplateTextComponent, TextareaComponent, TimeZoneGlobeComponent,
             TokenInputComponent,
         };
+        // The glyph primitive (Vue `HkIcon`). Registered FIRST of the family
+        // that consumes it: `HkIcon.scss` is the only source of `.hk-icon` and
+        // its size rungs since the legacy `components/icon.scss` retired.
+        crate::utils::IconPrimitiveComponent::register(self);
         ArrowComponent::register(self);
         BackgroundComponent::register(self);
         ButtonComponent::register(self);

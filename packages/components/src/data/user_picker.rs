@@ -174,7 +174,7 @@
 #![allow(clippy::type_complexity)]
 #![allow(clippy::too_many_arguments)]
 use hikari_i18n::t;
-use hikari_icons::{Icon, IconProps, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::basic::button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 use crate::basic::search_input::{SearchInput, SearchInputProps};

@@ -243,6 +243,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("must land in every locale" in p for p in problems))
 
     def test_unreadable_bundle_is_red(self):
+        # MUT:C3 — a bundle that cannot parse names itself
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": "{ not json"},
@@ -367,6 +368,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("baseline shape is not" in p for p in problems))
 
     def test_non_string_entries_are_named(self):
+        # MUT:C3 — a baseline entry that is not a string names itself
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.b": "x"})},

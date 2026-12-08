@@ -45,5 +45,10 @@ jobs:
         run: |
           set -o pipefail
           log="${{ runner.temp }}/i18n-check.log"
-          python3 scripts/i18n_parity.py check | tee "$log"
-          grep -Eq "i18n_parity: (check OK|FAILED)" "$log"
+          python3 scripts/i18n_parity.py check 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          # the verdict grep is a silence guard, not the verdict: a missing
+          # line also fails, and `rc` is what the step exits with (a bare
+          # trailing grep would OVERWRITE a red python exit with 0)
+          grep -Eq "i18n_parity: (check OK|FAILED)" "$log" || rc=1
+          exit "$rc"

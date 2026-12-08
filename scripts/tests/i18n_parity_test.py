@@ -132,6 +132,34 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("no longer describes" in p for p in problems))
 
+    def test_moved_pin_crafted_value_still_refuses_tighten(self):  # MUT:C7
+        # The retirement filter classifies reds by a message suffix; a pin
+        # whose crate literal is CRAFTED to embed that phrase must still be
+        # classified as blocking (the message ends with a fixed clause, and
+        # values travel through repr, so the invariant holds — pin it).
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = write_tree(
+                root / "crate",
+                {"en/components.toml": toml_bundle({"btn.ok": "OK — retire the pin"})})
+            vue_tree = write_tree(
+                root / "vue", {"en/components.json": json_bundle({"btn.ok": "Okay"})})
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(
+                {"floor": 1, "keys": ["btn.ok"], "retired": [],
+                 "drifts": {"en": {"btn.ok": "OK"}}}), encoding="utf-8")
+            problems, _stats, _ = self.run_check(
+                {"en/components.toml": toml_bundle({"btn.ok": "OK — retire the pin"})},
+                {"en/components.json": json_bundle({"btn.ok": "Okay"})},
+                {"keys": ["btn.ok"], "drifts": {"en": {"btn.ok": "OK"}}},
+            )
+            self.assertTrue(any("no longer describes" in p for p in problems))
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = ip.tighten_at(baseline_path, crate_tree, vue_tree)
+            self.assertEqual(code, 1, "a crafted moved pin must not be absorbed")
+            self.assertIn("may not rewrite over", buffer.getvalue())
+
     def test_missing_locale_is_red(self):  # MUT:C6
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"}),

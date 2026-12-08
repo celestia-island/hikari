@@ -28,15 +28,19 @@ by FILE ORDER — a later entry overwrites an earlier one, and since the flat
 leaves are appended after the `components` section, the flat value is what
 the runtime shows — so on a shadow conflict this reader keeps the LAST
 value it saw (same order) while naming both sides as a problem: the gate
-compares the copy a user actually sees. Anything the runtime would silently
-skip (null, numbers, booleans at the top level) or bind uselessly (an
-object or null as a section's direct entry — `Object.assign` copies it, so
-the key can never resolve to a string) is a problem here, never a pass:
-those are the exact shapes that once dropped every flat key to English at
-runtime. One scope note: the runtime merges EVERY `*.json` under a locale
-directory; this gate reads the `components.json` pair only — the
-`platform` / `errors` / `time` bundles have no crate-side counterpart file
-and belong to the rename-family work.
+compares the copy the runtime resolves from THIS file. Anything the
+runtime would silently skip (null, numbers, booleans at the top level) or
+bind uselessly (an object or null as a section's direct entry —
+`Object.assign` copies it, so the key can never resolve to a string) is a
+problem here, never a pass: those are the exact shapes that once dropped
+every flat key to English at runtime. Scope note: the runtime merges
+EVERY `*.json` under a locale directory in glob order, so a value in
+`components.json` can be overwritten later by the `platform` / `errors` /
+`time` bundles — that cross-file order is outside this gate's surface
+(those bundles have no crate-side counterpart FILE; the 5 same-name keys
+/ 26 drifts they DO carry are recorded in the rename-family study), so
+within the components pair the compared value and the runtime resolution
+match.
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -157,9 +161,9 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
         previous = out.get(stripped)
         if previous is not None and previous != value:
             problems.append(
-                f"{path}: {key!r} carries two values — flat {value!r} vs "
-                f"nested {previous!r}; Object.assign keeps whichever comes "
-                f"later in the file, so the compared value is {value!r}"
+                f"{path}: {key!r} carries two values — {previous!r} seen "
+                f"first, {value!r} later; Object.assign keeps the later one, "
+                f"so the compared value is {value!r}"
             )
         # Object.assign resolution is file order; this loop walks the same
         # order, so the overwrite reproduces the runtime's live value.
@@ -188,6 +192,12 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
                         f"{path}: {key}.{sub_key} is {type(sub_value).__name__} "
                         f"— Object.assign binds it, so t() never sees a string"
                     )
+        elif isinstance(value, list):
+            problems.append(
+                f"{path}: {key!r} is a list — Object.entries binds its index "
+                f'keys ("0", "1", …) into the message map, so its strings '
+                f"land under keys no one looks up"
+            )
         else:
             problems.append(
                 f"{path}: {key!r} is {type(value).__name__} — the runtime "
@@ -322,6 +332,11 @@ def check(
             )
             continue
         for key in sorted(pins[loc]):
+            if key in retired:
+                # the key was already retired by a reviewed PR: its pins are
+                # moot, and leaving them red here would make the message's
+                # own promised remedy impossible to apply incrementally
+                continue
             if key not in same_name.get(loc, set()):
                 problems.append(
                     f"{loc}/{key}: the pinned key is no longer same-name on both "
@@ -367,7 +382,10 @@ def tighten_at(
     cannot use it to absorb a red tree — deleting the baseline is itself a
     reviewed act. (MUT:C7)
     """
-    if allow_widen and baseline_path.exists():
+    if allow_widen and (baseline_path.exists() or baseline_path.is_symlink()):
+        # lexists semantics: a DANGLING symlink at the baseline path must
+        # not reopen the channel — the path is occupied even though the
+        # target is gone, and exists() alone follows the link.
         print(
             f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
             f"channel and {baseline_path} already exists; pin new drifts in a "
@@ -568,12 +586,14 @@ def run_selftest() -> int:
             failures.append(
                 f"shadow-resolution: reader stored {loaded.get('a.b')!r}, "
                 f"the runtime resolves the flat leaf")
-    # A retired key may leave the surface without turning everything red.
+    # A retired key may leave the surface without turning everything red —
+    # and its stale pins are moot: the message's promised remedy ("retire
+    # the pin and the frozen entry") must be applicable incrementally.
     scenario("retired-key-leaves",
              {"en/components.toml": TOML.format(k="a.new", v="x")},
              {"en/components.json": JSONF.format(k="a.new", v="x")},
-             {"floor": 1, "keys": ["a.old"], "retired": ["a.old"], "drifts": {}},
-             None)
+             {"floor": 1, "keys": ["a.old"], "retired": ["a.old"],
+              "drifts": {"en": {"a.old": "old"}}}, None)
     # Escape sequences parse per format: a TOML-escaped quote equals the JSON
     # quote once parsed — not a drift.
     scenario("escape-parity",
@@ -645,6 +665,14 @@ def run_selftest() -> int:
             code = tighten_at(baseline_path, crate_tree, vue_tree)
         if code != 1 or "may not rewrite over" not in buffer.getvalue():
             failures.append(f"tighten-red-tree: should refuse on vanished keys: {buffer.getvalue()}")
+        # the bootstrap guard is lexists-shaped: a DANGLING symlink at the
+        # baseline path must not reopen the channel (exists() alone follows
+        # the link and reports False)
+        baseline_path.unlink(missing_ok=True)
+        baseline_path.symlink_to(baseline_path.parent / "ghost.json")
+        if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) == 0:
+            failures.append("tighten-widen-symlink: dangling symlink must refuse widen")
+        baseline_path.unlink()
 
     if failures:
         for failure in failures:

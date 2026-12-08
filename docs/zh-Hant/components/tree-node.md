@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // TreeNodeProps, TreeNodeArrowProps, TreeNod
 
 `TreeNode` 渲染 `li`，帶 `role="treeitem"`、`data-node-key`、`data-level`（永遠 `"0"`——見下方缺陷備註），以及三個寫成渲染器以**底線**而不是連字號發出的屬性的 ARIA 字串：`aria_expanded`（開啟旗標，葉節點是 `"false"`）、`aria_selected` 與 `aria_disabled`——所以沒有輔助技術把它們看成 ARIA（見下方缺陷備註）。它也在被交給 `node_children` 時加上 `hk-tree-node-parent`，並從旗標加上 `hk-tree-node-selected` / `hk-tree-node-disabled`。
 
-**兩個原始碼缺陷，在快照裡重現：** 那三個屬性以**底線**寫出。`rsx!` 屬性位置不把 snake_case key 轉成帶連字號的，所以標記帶 `aria_expanded` / `aria_selected` / `aria_disabled`，而輔助技術不讀它們——元件完全不播報狀態。`TreeNodeArrow` 對 `aria_hidden` 有同樣問題（渲染成 `aria_hidden="true"`）。另外，`data-level` 從 `usize` 經 `"data-level": level` 寫出，而屬性寫入器對每個值都發出**字串索引** `"0"`；真實深度仍到達內縮，因為 `level` 也以整數傳給 `TreeNodeContent`。兩者都不是本頁能承諾的行為——請把兩者當成元件裡要修的缺陷，而不是契約。
+**兩個原始碼缺陷，在快照裡重現：** 那三個屬性以**底線**寫出。`rsx!` 屬性位置不把 snake_case key 轉成帶連字號的，所以標記帶 `aria_expanded` / `aria_selected` / `aria_disabled`，而輔助技術不讀它們——元件完全不播報狀態。`TreeNodeArrow` 對 `aria_hidden` 曾有同樣問題，已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中**修復**。另外，`data-level` 從 `usize` 經 `"data-level": level` 寫出，而屬性寫入器對每個值都發出**字串索引** `"0"`；真實深度仍到達內縮，因為 `level` 也以整數傳給 `TreeNodeContent`。兩者都不是本頁能承諾的行為——請把兩者當成元件裡要修的缺陷，而不是契約。
 
 開啟旗標是**內部的**：`expanded` 種下 signal（`use_signal(() => props.expanded)`），而箭頭與內容列各翻轉同一個 signal——所以宿主能設初始狀態但讀不回來，也沒有事件回報翻轉。`level` 只寫到 `data-level`；內縮是內部 `TreeNodeContent` 的工作，它把 `level` 乘 24px。
 
@@ -64,7 +64,7 @@ rsx! {
 
 ## 三個內部零件
 
-`TreeNodeArrow` 是雪佛龍格。啟用時它渲染 `span.hk-tree-node-arrow`（開著時加上 `hk-tree-node-arrow-expanded`）持有 14px `Arrow`——crate 自己的箭頭字形，開著時朝**下**、關著時朝**右**——在 span 上設 `aria_hidden="true"`（**以底線渲染，所以什麼都藏不住**），並在呼叫它的 `onclick` 之前停止傳播，所以列處理器永看不到雪佛龍按壓。停用時它改渲染空的 `span.hk-tree-node-arrow-placeholder` 且完全不接處理器，那就是為什麼停用的列沒有雪佛龍可點。
+`TreeNodeArrow` 是雪佛龍格。啟用時它渲染 `span.hk-tree-node-arrow`（開著時加上 `hk-tree-node-arrow-expanded`）持有 14px `Arrow`——crate 自己的箭頭字形，開著時朝**下**、關著時朝**右**——在 span 上設 `"aria-hidden": "true"`（已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中修復），並在呼叫它的 `onclick` 之前停止傳播，所以列處理器永看不到雪佛龍按壓。停用時它改渲染空的 `span.hk-tree-node-arrow-placeholder` 且完全不接處理器，那就是為什麼停用的列沒有雪佛龍可點。
 
 `TreeNodeContent` 是列條：`div.hk-tree-node-content`、`padding-left: {level * 24}px`、停用時的 `hi-tree-node-disabled`（`hi-` 前綴是原始碼自己的拼法，不是這裡的錯字），而它的 `onclick` 由同一個旗標閘控。`TreeNodeLabel` 是兩個 span 的**片段**——`span.hk-tree-node-icon`（只在傳了 `icon` 元素時）與帶文字的 `span.hk-tree-node-label`——所以它不貢獻自己的包裝。
 
@@ -174,7 +174,7 @@ rsx! {
 ## 無障礙
 
 - `li` 是 `role="treeitem"` 但它的容器是宿主的標記：元件不發出自己的 `role="tree"`，而子節點 `ul` 只在開著時是 `role="group"`。沒有 `role="tree"` 祖先地巢狀節點的宿主會產生孤兒 item 角色——請包住頂層（並在那個包裝上放 `aria-label`，因為 `TreeNode` 裡沒有東西命名這棵樹）。
-- **狀態屬性不被輔助技術讀取。** `aria-expanded` / `aria-selected` / `aria-disabled` 以 `aria_expanded` / `aria_selected` / `aria_disabled` 到達 DOM（已在渲染快照驗證），而雪佛龍上的 `aria-hidden` 同樣退化為 `aria_hidden`。所以螢幕閱讀器看到沒有展開、選取或停用狀態的 `treeitem`，而雪佛龍字形作為無標籤行內元素暴露。修屬性 key 是元件變更，不是宿主設定。
+- **狀態屬性不被輔助技術讀取。** `aria-expanded` / `aria-selected` / `aria-disabled` 以 `aria_expanded` / `aria_selected` / `aria_disabled` 到達 DOM（已在渲染快照驗證）；雪佛龍上的 `aria-hidden` 已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中**修復**。所以螢幕閱讀器看到沒有展開、選取或停用狀態的 `treeitem`，而雪佛龍字形作為無標籤行內元素暴露。修屬性 key 是元件變更，不是宿主設定。
 - 完全沒有寫 `aria-level`，而它的替代 `data-level` 在每列都渲染成 `"0"`（見上方缺陷備註），所以被播報的結構與資料屬性都不帶深度。只有嵌套與每層 24px 內距說出列在哪裡。
 - `data-node-key` 是宿主對一列的唯一穩定手柄，因為元件不寫 `id`；出於同樣理由 `aria-activedescendant` 式接線不可能。
 - **沒有鍵盤路徑。** `li` 不可聚焦而內容列是帶點擊處理器的純 `div`：沒有 `tabindex`、沒有鍵綁定、沒有漫遊游標。`TreeNode` 樹只能用指標打開。`Tree` 正好加上這些（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、方向鍵）；遷移是取得鍵盤存取的方式。

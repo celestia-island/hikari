@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // TreeNodeProps, TreeNodeArrowProps, TreeNod
 
 `TreeNode` は `li` を描画し、`role="treeitem"`、`data-node-key`、`data-level`（常に `"0"`。下の不具合の注記を参照）を付け、さらに 3 つの ARIA 文字列を属性として書き出しますが、レンダラーはそれらをダッシュではなく **アンダースコア** で出力します。すなわち `aria_expanded`（開いているフラグ。葉の場合は `"false"`）、`aria_selected`、`aria_disabled` です。したがって支援技術はこれらを ARIA として認識しません（下の不具合の注記を参照）。さらに `node_children` を渡されたときは `hk-tree-node-parent` を、フラグに応じて `hk-tree-node-selected` / `hk-tree-node-disabled` も付けます。
 
-**ソースの不具合が 2 つあり、スナップショットに再現されています。** 3 つの属性が **アンダースコア** で書かれています。`rsx!` の属性位置は snake_case のキーをダッシュ区切りに変換しないため、マークアップには `aria_expanded` / `aria_selected` / `aria_disabled` が載り、支援技術はそれを読めません。つまりコンポーネントはいかなる状態も読み上げません。`TreeNodeArrow` も `aria_hidden`（`aria_hidden="true"` として描画）で同じ問題を抱えています。別件として、`data-level` は `usize` から `"data-level": level` を通して書かれるため、属性ライターがどの値でも **文字列インデックス** `"0"` として出力します。実際の深さはなおインデントに届いていますが、それは `level` が整数として `TreeNodeContent` にも渡されているからです。どちらもこのページが約束できる挙動ではありません。いずれも契約ではなく、コンポーネント側で直すべきバグとして扱ってください。
+**ソースの不具合が 2 つあり、スナップショットに再現されています。** 3 つの属性が **アンダースコア** で書かれています。`rsx!` の属性位置は snake_case のキーをダッシュ区切りに変換しないため、マークアップには `aria_expanded` / `aria_selected` / `aria_disabled` が載り、支援技術はそれを読めません。つまりコンポーネントはいかなる状態も読み上げません。`TreeNodeArrow` も `aria_hidden` で同じ問題を抱えていましたが、これは [#1833](https://github.com/celestia-island/hikari/pull/1833) で**修正済み**です。別件として、`data-level` は `usize` から `"data-level": level` を通して書かれるため、属性ライターがどの値でも **文字列インデックス** `"0"` として出力します。実際の深さはなおインデントに届いていますが、それは `level` が整数として `TreeNodeContent` にも渡されているからです。どちらもこのページが約束できる挙動ではありません。いずれも契約ではなく、コンポーネント側で直すべきバグとして扱ってください。
 
 開閉フラグは **内部状態** です。`expanded` はシグナルを初期化し（`use_signal(() => props.expanded)`）、矢印と内容行がそれぞれ同じシグナルを反転させます。つまりホストは初期状態を設定できますが読み戻すことはできず、反転を通知するイベントもありません。`level` は `data-level` に書かれるだけで、インデントは内側の `TreeNodeContent` の仕事であり、`level` に 24px を掛けます。
 
@@ -64,7 +64,7 @@ rsx! {
 
 ## 内側の 3 ピース
 
-`TreeNodeArrow` はシェブロンのセルです。有効なときは 14px の `Arrow`（クレート自身の矢印グリフで、開いているときは **下**、閉じているときは **右** を向く）を入れた `span.hk-tree-node-arrow`（開いているあいだは `hk-tree-node-arrow-expanded` も付く）を描画し、その span に `aria_hidden="true"` を設定し（**アンダースコアで描画されるため何も隠しません**）、`onclick` を呼ぶ前にイベントの伝播を止めます。したがって行のハンドラーがシェブロンの押下を受け取ることはありません。無効なときは代わりに空の `span.hk-tree-node-arrow-placeholder` を描画し、ハンドラーを一切配線しないので、無効な行にはクリックするシェブロンがありません。
+`TreeNodeArrow` はシェブロンのセルです。有効なときは 14px の `Arrow`（クレート自身の矢印グリフで、開いているときは **下**、閉じているときは **右** を向く）を入れた `span.hk-tree-node-arrow`（開いているあいだは `hk-tree-node-arrow-expanded` も付く）を描画し、その span に `"aria-hidden": "true"` を設定し（[#1833](https://github.com/celestia-island/hikari/pull/1833) で修正済み）、`onclick` を呼ぶ前にイベントの伝播を止めます。したがって行のハンドラーがシェブロンの押下を受け取ることはありません。無効なときは代わりに空の `span.hk-tree-node-arrow-placeholder` を描画し、ハンドラーを一切配線しないので、無効な行にはクリックするシェブロンがありません。
 
 `TreeNodeContent` は行の帯です。`div.hk-tree-node-content`、`padding-left: {level * 24}px`、無効なときは `hi-tree-node-disabled`（`hi-` 接頭辞はソース自身の綴りで、ここの打ち間違いではありません）、そして同じフラグで制御される `onclick` を持ちます。`TreeNodeLabel` は 2 つの span の **フラグメント** です。`span.hk-tree-node-icon`（`icon` 要素が渡されたときだけ）とテキストを持つ `span.hk-tree-node-label` からなり、自前のラッパーは寄与しません。
 
@@ -174,7 +174,7 @@ rsx! {
 ## アクセシビリティ
 
 - `li` は `role="treeitem"` ですが、そのコンテナはホストのマークアップです。コンポーネント自身は `role="tree"` を出さず、子の `ul` も開いているあいだだけ `role="group"` です。`role="tree"` の祖先なしでノードを入れ子にすると、孤立した項目ロールが生まれます。最上位を包んでください（`TreeNode` にはツリーに名前を付けるものが何もないので、そのラッパーに `aria-label` を付けてください）。
-- **状態属性は支援技術によって読まれません。** `aria-expanded` / `aria-selected` / `aria-disabled` は `aria_expanded` / `aria_selected` / `aria_disabled` として DOM に届き（描画済みスナップショットで確認済み）、シェブロンの `aria-hidden` も同様に `aria_hidden` へ退化します。そのためスクリーンリーダーは、展開・選択・無効の状態を持たない `treeitem` を見ることになり、シェブロンのグリフはラベルのないインライン要素として公開されます。属性キーの修正はコンポーネントの変更であり、ホストの設定ではありません。
+- **状態属性は支援技術によって読まれません。** `aria-expanded` / `aria-selected` / `aria-disabled` は `aria_expanded` / `aria_selected` / `aria_disabled` として DOM に届き（描画済みスナップショットで確認済み）。シェブロンの `aria-hidden` は [#1833](https://github.com/celestia-island/hikari/pull/1833) で**修正済み**です。そのためスクリーンリーダーは、展開・選択・無効の状態を持たない `treeitem` を見ることになり、シェブロンのグリフはラベルのないインライン要素として公開されます。属性キーの修正はコンポーネントの変更であり、ホストの設定ではありません。
 - `aria-level` はまったく書かれず、その代役の `data-level` もどの行でも `"0"` として描画されるので（上の不具合の注記を参照）、読み上げられる構造にもデータ属性にも深さは入りません。行がどこにあるかを示すのは、入れ子と 1 レベルあたり 24px のパディングだけです。
 - コンポーネントは `id` を書かないため、ホストが行に対して持つ安定した手がかりは `data-node-key` だけです。同じ理由で `aria-activedescendant` 形式の配線はできません。
 - **キーボードの経路は存在しません。** `li` はフォーカス可能ではなく、内容行はクリックハンドラーを持つただの `div` です。`tabindex` もキー割り当てなく、ロービングカーソルもありません。`TreeNode` のツリーはポインターでしか開けません。`Tree` はまさにこれを補います（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、矢印キー）。キーボードアクセスを得るには移行するのが正道です。

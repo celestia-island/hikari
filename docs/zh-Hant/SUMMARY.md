@@ -285,7 +285,7 @@
 - [音訊播放器（舊版）](./components/audio-player.md)
 - [影片播放器（舊件）](./components/video-player.md)
 - [縮放工具列](./components/zoom-toolbar.md)
-- [縮放控件](./components/zoom-controls.md)
+- [縮放控制項](./components/zoom-controls.md)
 
 ## 媒體播放器 {icon=play}
 - [媒體播放器](./components/media-player.md)

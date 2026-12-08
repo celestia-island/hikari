@@ -1,5 +1,5 @@
 ---
-title: 縮放控件
+title: 縮放控制項
 icon: maximize-2
 component:
   layer: layer3

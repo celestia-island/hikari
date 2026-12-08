@@ -133,7 +133,7 @@ rsx! {
 
 ## Autoplay, `infinite` and `initial_paused`
 
-`autoplay` is a **millisecond interval** (`5000` by default; `0` disables the timer and, with it, the pause button). The timer is a **one-shot** on both halves: the effect that arms it auto-tracks only the paused flag (the interval and the slide count are captured copies, not dependencies), so each arm fires `autoplay` milliseconds later, advances **one** slide, and never re-arms by itself — advancing one slide per arm. A pause/unpause cycle re-runs the effect and re-arms the timer once.
+`autoplay` is a **millisecond interval** (`5000` by default; `0` disables the timer and, with it, the pause button). The timer is a **one-shot** on both halves: each arm fires `autoplay` milliseconds later, advances **one** slide, and never re-arms by itself — a pause/unpause cycle re-arms it once. In Rust the arming effect auto-tracks only the paused flag (the interval and the slide count are captured copies there); the Vue mirror watches all three, so a changed interval or count re-arms its timer too — a documented divergence between the halves. Pausing does **not** cancel an armed tick: the Rust effect has no cleanup (the timeout handle is discarded), so a fire armed before the pause still lands afterwards, advancing one more slide before the carousel goes quiet. The Vue mirror keeps that quirk deliberately; its other re-arm points (a new interval, a new count, unpausing) do drop a leftover timer first, so at most one fire is ever in flight.
 
 `infinite` decides what a fire does at the end: with `infinite` the next index wraps, and without it the movement stops at the last slide — but the armed tick still fires, so re-arming repeatedly costs nothing more than no-ops. Set `autoplay: 0` for a non-looping gallery. The arrow buttons wrap at both ends on both halves regardless of `infinite`.
 
@@ -183,7 +183,7 @@ The snapshot shows the paused state: the pause button carries the play glyph and
 
 - **A slide has no width.** The track is a flex row of your children, and the component assigns none of them a slide width; a child that does not fill the track drifts out of alignment with the `translateX` maths. This is the single biggest reason to build a gallery rather than wrap one.
 - **`indicator_position` is partly inert.** `Top` and `Bottom` both map to the same dot-row class list, and `Left` / `Right` collapse the strip to `hk-carousel-indicators-hidden` because the sheet has no vertical indicator rule.
-- **One tick per arm.** The autoplay timer advances exactly one slide per arm and only re-arms through a pause toggle — it is not an interval loop. A page that wants continuous autoplay owns a real timer and drives the index (this mirror's arrows and dots are the write path).
+- **One tick per arm.** The autoplay timer advances exactly one slide per arm and only re-arms through a pause toggle — it is not an interval loop — and pausing does not cancel an armed tick: a fire armed before the pause still lands one slide late. A page that wants continuous autoplay owns a real timer and drives the index (this mirror's arrows and dots are the write path).
 - **No `class` or `style` prop on the carousel**: a host cannot size or theme the root without an ancestor selector.
 
 <!-- api:start -->

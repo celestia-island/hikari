@@ -533,8 +533,16 @@ pub fn board_fit_k_floor(fit_k: f64, min_k: f64) -> f64 {
 pub fn board_fit(content: BoardRect, viewport: BoardViewport, pad: f64, cap: f64) -> BoardCamera {
     let avail_w = (viewport.w - pad * 2.0).max(0.0);
     let avail_h = (viewport.h - pad * 2.0).max(0.0);
-    let kw = if content.w > 0.0 { avail_w / content.w } else { cap };
-    let kh = if content.h > 0.0 { avail_h / content.h } else { cap };
+    let kw = if content.w > 0.0 {
+        avail_w / content.w
+    } else {
+        cap
+    };
+    let kh = if content.h > 0.0 {
+        avail_h / content.h
+    } else {
+        cap
+    };
     let k = cap.min(kw.min(kh));
     BoardCamera::new(
         (viewport.w - content.w * k) / 2.0 - content.x * k,
@@ -1751,7 +1759,12 @@ mod tests {
         // scale the unfloored span produced (which paints a mirrored board).
         let wide = BoardRect::new(0.0, 0.0, 1538.0, 266.0);
         for (vw, vh) in [(0.0, 0.0), (0.0, 304.0), (2.0, 304.0), (40.0, 40.0)] {
-            let degenerate = board_fit(wide, BoardViewport::new(vw, vh), BOARD_FIT_PAD, BOARD_FIT_CAP);
+            let degenerate = board_fit(
+                wide,
+                BoardViewport::new(vw, vh),
+                BOARD_FIT_PAD,
+                BOARD_FIT_CAP,
+            );
             assert_eq!(degenerate.k, 0.0, "degenerate viewport {vw}x{vh}");
         }
         // A fitted framing below minK installs a lower floor so the next clamp

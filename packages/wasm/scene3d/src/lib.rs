@@ -285,28 +285,29 @@ impl bindings::Guest for Scene3d {
             })
             .collect();
         let spec = build_fleet_scene_spec(&native_rows);
-        let to_body = |b: &FleetBodySpec| bindings::celestia::hikari_scene3d::types::FleetBodySpec {
-            id: b.id.clone(),
-            label: b.label.clone(),
-            status: b.status.clone(),
-            online: b.online,
-            detail: b.detail.clone(),
-            role: b.role.clone(),
-            color: (b.color.0 as f32, b.color.1 as f32, b.color.2 as f32),
-            radius: b.radius as f32,
-            orbit_center: (
-                b.orbit_center.0 as f32,
-                b.orbit_center.1 as f32,
-                b.orbit_center.2 as f32,
-            ),
-            orbit_radius: b.orbit_radius as f32,
-            orbit_period_sec: b.orbit_period_sec as f32,
-            orbit_phase: b.orbit_phase as f32,
-            orbit_tilt: b.orbit_tilt as f32,
-            spin_period_sec: b.spin_period_sec as f32,
-            satellites: b.satellites,
-            satellite_total: b.satellite_total,
-        };
+        let to_body =
+            |b: &FleetBodySpec| bindings::celestia::hikari_scene3d::types::FleetBodySpec {
+                id: b.id.clone(),
+                label: b.label.clone(),
+                status: b.status.clone(),
+                online: b.online,
+                detail: b.detail.clone(),
+                role: b.role.clone(),
+                color: (b.color.0 as f32, b.color.1 as f32, b.color.2 as f32),
+                radius: b.radius as f32,
+                orbit_center: (
+                    b.orbit_center.0 as f32,
+                    b.orbit_center.1 as f32,
+                    b.orbit_center.2 as f32,
+                ),
+                orbit_radius: b.orbit_radius as f32,
+                orbit_period_sec: b.orbit_period_sec as f32,
+                orbit_phase: b.orbit_phase as f32,
+                orbit_tilt: b.orbit_tilt as f32,
+                spin_period_sec: b.spin_period_sec as f32,
+                satellites: b.satellites,
+                satellite_total: b.satellite_total,
+            };
         bindings::celestia::hikari_scene3d::types::FleetSceneSpec {
             stars: spec.stars.iter().map(&to_body).collect(),
             planets: spec.planets.iter().map(&to_body).collect(),

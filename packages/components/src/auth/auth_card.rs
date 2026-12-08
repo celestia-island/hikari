@@ -409,7 +409,11 @@ mod tests {
         // contract (the per-class loop above only asserts what the card
         // NEEDS; it cannot see an addition). The div contracts live in
         // `sign_in_card.rs`; this arm keeps the card's own sheet honest.
-        for retired in [".s-auth-methods", ".s-auth-methods-divider", ".hk-alt-signin"] {
+        for retired in [
+            ".s-auth-methods",
+            ".s-auth-methods-divider",
+            ".hk-alt-signin",
+        ] {
             assert!(
                 !css.contains(retired),
                 "the vendored admin tokens must not style the retired selector {retired:?}"

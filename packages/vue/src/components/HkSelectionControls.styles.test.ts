@@ -2756,7 +2756,9 @@ describe("label first-line anchoring", () => {
     // full suite red until #1830 re-grounded it; the tree-family mirror wave
     // adds HkTreeNode / HkVirtualTree / HkDragDropTree as the legacy drag +
     // virtual-scroll static sheets retire. The mirror + both lanes are
-    // co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
+    // co-pinned in the Rust `vue_mirror_drift_tests` registry needle.
+    // comment-gate-ok: history note on a count pin whose mutation coverage is
+    // the alive test itself — deleting any single @import line flips it.)
     expect(imported.length, "mirror imports the regex reads").toBe(161);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);

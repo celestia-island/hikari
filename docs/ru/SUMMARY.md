@@ -264,8 +264,8 @@
 - [Пустой холст](./components/blank-canvas.md)
 - [Холст узлов](./components/node-canvas.md)
 - [Канбан-доска](./components/kanban.md)
-- [Холст (устаревший)](./components/canvas.md)
-- [Карусель (устаревшая)](./components/carousel.md)
+- [Холст](./components/canvas.md)
+- [Карусель](./components/carousel.md)
 - [Столбчатая диаграмма](./components/bar-chart.md)
 - [Кольцевая диаграмма](./components/donut-chart.md)
 - [График тренда](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [Аудиоплеер (устаревший)](./components/audio-player.md)
 - [Видеоплеер (устаревший)](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
-- [Управление масштабом (устаревшее)](./components/zoom-controls.md)
+- [Управление масштабом](./components/zoom-controls.md)
 
 ## Медиаплеер {icon=play}
 - [Медиаплеер](./components/media-player.md)

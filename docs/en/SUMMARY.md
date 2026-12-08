@@ -266,8 +266,8 @@
 - [BlankCanvas](./components/blank-canvas.md)
 - [NodeCanvas](./components/node-canvas.md)
 - [Kanban](./components/kanban.md)
-- [Canvas (legacy)](./components/canvas.md)
-- [Carousel (legacy)](./components/carousel.md)
+- [Canvas](./components/canvas.md)
+- [Carousel](./components/carousel.md)
 - [BarChart](./components/bar-chart.md)
 - [DonutChart](./components/donut-chart.md)
 - [TrendChart](./components/trend-chart.md)
@@ -287,7 +287,7 @@
 - [AudioPlayer (legacy)](./components/audio-player.md)
 - [VideoPlayer (legacy)](./components/video-player.md)
 - [ZoomToolbar](./components/zoom-toolbar.md)
-- [ZoomControls (legacy)](./components/zoom-controls.md)
+- [ZoomControls](./components/zoom-controls.md)
 
 ## MediaPlayer {icon=play}
 - [MediaPlayer](./components/media-player.md)

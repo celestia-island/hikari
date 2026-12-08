@@ -264,8 +264,8 @@
 - [빈 캔버스](./components/blank-canvas.md)
 - [노드 캔버스](./components/node-canvas.md)
 - [칸반](./components/kanban.md)
-- [캔버스 (레거시)](./components/canvas.md)
-- [캐러셀 (레거시)](./components/carousel.md)
+- [캔버스](./components/canvas.md)
+- [캐러셀](./components/carousel.md)
 - [막대 차트](./components/bar-chart.md)
 - [도넛 차트](./components/donut-chart.md)
 - [추세 차트](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [오디오 플레이어 (레거시)](./components/audio-player.md)
 - [비디오 플레이어 (레거시)](./components/video-player.md)
 - [줌 툴바](./components/zoom-toolbar.md)
-- [줌 컨트롤 (레거시)](./components/zoom-controls.md)
+- [줌 컨트롤](./components/zoom-controls.md)
 
 ## 미디어 플레이어 {icon=play}
 - [미디어 플레이어](./components/media-player.md)

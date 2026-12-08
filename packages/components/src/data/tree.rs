@@ -95,7 +95,6 @@
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
-use crate::utils::{HkIcon, IconSize};
 
 pub struct TreeComponent;
 

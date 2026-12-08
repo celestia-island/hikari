@@ -60,7 +60,7 @@
 //               div.hk-user-picker-row [role=option] [aria-selected]
 //                   [data-checked?] [.is-selected] [data-kind=group?]
 //                   (per hit; kind=group renders a leading
-//                    div.hk-icon.hk-user-picker-row-kind glyph — MDI
+//                    span.hk-user-picker-row-kind > span.hk-icon glyph — MDI
 //                account-group, the packed twin of Vue's lucide
 //                UsersRound — before the name column)
 //             span.hk-user-picker-row-main
@@ -187,7 +187,6 @@ use crate::overlay::select_panel::{
 use crate::platform;
 use crate::prelude::*;
 use crate::styled::StyledComponent;
-use crate::utils::{HkIcon, IconSize};
 
 pub struct UserPickerComponent;
 
@@ -794,8 +793,6 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
             // normalizes to the 16px desktop box, so the mirror pins the
             // same 16. Delta vs Vue (documented, the toast.rs precedent):
             // the packed MDI `account-group` twin stands in for the lucide
-            // glyph and carries no text of its own, so Vue's `aria-hidden`
-            // has no mirrored attribute — the row keeps Vue's
             // `data-kind="group"`.
             row = row.child(rsx! {
                 span {

@@ -944,7 +944,6 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         // and are NOT copies of the mirror. The retired icon.scss tombstone no
         // longer hides them, so they surface here by design. Follow-ups own a
         // nested-selector-aware scanner and migrating those three rules.
-        
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",

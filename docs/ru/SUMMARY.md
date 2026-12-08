@@ -243,6 +243,7 @@
 - [Карточка входа](./components/sign-in-card.md)
 - [Карточка подтверждения MFA](./components/mfa-verify-card.md)
 - [Список каналов входа](./components/auth-channel-list.md)
+- [Режимы входа](./components/login-modes.md)
 
 ## Состояние и обратная связь {icon=bell-ring}
 - [Граница ошибок](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [Группа настроек](./components/settings-group.md)
 - [Подраздел настроек](./components/settings-sub.md)
 - [Подсказка настроек](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [Режимы входа](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

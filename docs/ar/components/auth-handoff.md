@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-الرفض الذي يعود في صورة رمز من المزوّد يُقرأ أفضل مع الجدول المشترك: `description={oauthErrorLine(code, t)}` (انظر [أوضاع تسجيل الدخول](./layer3/login-modes.md#sign-in-error-codes)).
+الرفض الذي يعود في صورة رمز من المزوّد يُقرأ أفضل مع الجدول المشترك: `description={oauthErrorLine(code, t)}` (انظر [أوضاع تسجيل الدخول](./login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — الصدَف الذي تُبنى عليه هذه الشاشة.
 - [AuthCard](./auth-card.md) — قواعد البطاقة نفسها لسطح فيه حقول.
 - [Alert](./alert.md) — سطر الخطأ الذي يرسمه تسليم فاشل أو منتهٍ أو ممنوع لوصفه.
-- [أوضاع تسجيل الدخول](./layer3/login-modes.md#sign-in-error-codes) — جدول رموز أخطاء RFC 6749 / OIDC و`oauthErrorText`.
+- [أوضاع تسجيل الدخول](./login-modes.md#sign-in-error-codes) — جدول رموز أخطاء RFC 6749 / OIDC و`oauthErrorText`.
 - [Button](./button.md) — الزر الذي تصير إليه إجراءات `retry` / `back` المدمجة.

@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-以供應商錯誤碼形式回來的拒絕，搭配共用的對照表讀起來更順：`description={oauthErrorLine(code, t)}`（見 [登入模式](./layer3/login-modes.md#sign-in-error-codes)）。
+以供應商錯誤碼形式回來的拒絕，搭配共用的對照表讀起來更順：`description={oauthErrorLine(code, t)}`（見 [登入模式](./login-modes.md#sign-in-error-codes)）。
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) —— 這個畫面所建於其上的外殼。
 - [AuthCard](./auth-card.md) —— 同樣的卡片文法，用於有欄位的表面。
 - [Alert](./alert.md) —— 失敗、已過期或無權進入的交接為其 description 所渲染的錯誤行。
-- [登入模式](./layer3/login-modes.md#sign-in-error-codes) —— RFC 6749 / OIDC 錯誤碼對照表與 `oauthErrorText`。
+- [登入模式](./login-modes.md#sign-in-error-codes) —— RFC 6749 / OIDC 錯誤碼對照表與 `oauthErrorText`。
 - [Button](./button.md) —— 內建的 `retry` / `back` 動作所變成的按鈕。

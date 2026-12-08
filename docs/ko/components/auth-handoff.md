@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-제공자 코드로 돌아온 거부는 공유 표와 함께 읽으면 더 낫습니다: `description={oauthErrorLine(code, t)}`([로그인 모드](./layer3/login-modes.md#sign-in-error-codes) 참조).
+제공자 코드로 돌아온 거부는 공유 표와 함께 읽으면 더 낫습니다: `description={oauthErrorLine(code, t)}`([로그인 모드](./login-modes.md#sign-in-error-codes) 참조).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — 이 화면이 올라가 있는 셸입니다.
 - [AuthCard](./auth-card.md) — 필드가 있는 표면을 위한 같은 카드 문법입니다.
 - [Alert](./alert.md) — 실패, 만료 또는 금지 핸드오프가 그 설명을 위해 렌더링하는 오류 줄입니다.
-- [로그인 모드](./layer3/login-modes.md#sign-in-error-codes) — RFC 6749 / OIDC 오류 코드 표와 `oauthErrorText`.
+- [로그인 모드](./login-modes.md#sign-in-error-codes) — RFC 6749 / OIDC 오류 코드 표와 `oauthErrorText`.
 - [Button](./button.md) — 내장 `retry` / `back` 액션이 되는 버튼입니다.

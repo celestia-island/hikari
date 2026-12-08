@@ -1,3 +1,14 @@
+---
+title: 登入模式
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # 登入模式
 
 Hikari 提供同一套登入流程（`HkLoginFlow`），並在它周圍提供三樣東西，讓每個 Celestia 前端都能從服務端的登入策略文件掛載相同的登入介面：發現介面卡、跳轉螢幕，以及可以成為真實連結的頻道行。

@@ -73,7 +73,7 @@ export default () => (
 );
 ```
 
-如果拒绝是以错误码形式返回的，配合共享码表读起来更顺：`description={oauthErrorLine(code, t)}`（见 [登录模式](./layer3/login-modes.md#登录错误码)）。
+如果拒绝是以错误码形式返回的，配合共享码表读起来更顺：`description={oauthErrorLine(code, t)}`（见 [登录模式](./login-modes.md#登录错误码)）。
 
 ## 跳转契约
 
@@ -228,5 +228,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md)——这个屏幕所基于的外壳。
 - [AuthCard](./auth-card.md)——同一套卡片语法，用于带字段的界面。
 - [Alert](./alert.md)——失败、已过期或无权限的交接页用来渲染其描述的那条错误行。
-- [登录模式](./layer3/login-modes.md#登录错误码)——RFC 6749 / OIDC 错误码表与 `oauthErrorText`。
+- [登录模式](./login-modes.md#登录错误码)——RFC 6749 / OIDC 错误码表与 `oauthErrorText`。
 - [Button](./button.md)——内置 `retry` / `back` 动作变成的那个按钮。

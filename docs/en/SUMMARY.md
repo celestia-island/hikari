@@ -245,6 +245,7 @@
 - [SignInCard](./components/sign-in-card.md)
 - [MfaVerifyCard](./components/mfa-verify-card.md)
 - [AuthChannelList](./components/auth-channel-list.md)
+- [Login Modes](./components/login-modes.md)
 
 ## Status & Feedback {icon=bell-ring}
 - [ErrorBoundary](./components/error-boundary.md)
@@ -363,8 +364,5 @@
 - [SettingsGroup](./components/settings-group.md)
 - [SettingsSub](./components/settings-sub.md)
 - [SettingsHint](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [Login Modes](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

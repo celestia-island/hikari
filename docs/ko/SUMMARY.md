@@ -243,6 +243,7 @@
 - [로그인 카드](./components/sign-in-card.md)
 - [2단계 인증 확인 카드](./components/mfa-verify-card.md)
 - [인증 채널 목록](./components/auth-channel-list.md)
+- [로그인 모드](./components/login-modes.md)
 
 ## 상태 및 피드백 {icon=bell-ring}
 - [에러 경계](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [설정 그룹](./components/settings-group.md)
 - [설정 하위 블록](./components/settings-sub.md)
 - [설정 힌트](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [로그인 모드](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

@@ -1,3 +1,14 @@
+---
+title: أوضاع تسجيل الدخول
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # أوضاع تسجيل الدخول
 
 يوفر Hikari تدفق تسجيل دخول واحدًا (`HkLoginFlow`) وثلاثة عناصر حوله تتيح لكل واجهة أمامية من Celestia تركيب واجهة تسجيل الدخول نفسها من مستند سياسة تسجيل الدخول الخاص بالخادم: محوّل اكتشاف، وشاشة تمرير، وصوفوف قنوات قادرة على أن تكون روابط حقيقية.

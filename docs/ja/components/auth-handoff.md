@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-プロバイダーのコードとして返ってきた拒否は、共有の表と組み合わせると読みやすくなります。`description={oauthErrorLine(code, t)}`（[ログインモード](./layer3/login-modes.md#sign-in-error-codes) を参照）
+プロバイダーのコードとして返ってきた拒否は、共有の表と組み合わせると読みやすくなります。`description={oauthErrorLine(code, t)}`（[ログインモード](./login-modes.md#sign-in-error-codes) を参照）
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — この画面が組み立てられているシェル。
 - [AuthCard](./auth-card.md) — フィールドを持つサーフェス向けの、同じカード文法。
 - [Alert](./alert.md) — 失敗、期限切れ、禁止のハンドオフが説明として描画するエラー行。
-- [ログインモード](./layer3/login-modes.md#sign-in-error-codes) — RFC 6749 / OIDC のエラーコード表と `oauthErrorText`。
+- [ログインモード](./login-modes.md#sign-in-error-codes) — RFC 6749 / OIDC のエラーコード表と `oauthErrorText`。
 - [Button](./button.md) — 組み込みの `retry` / `back` アクションが使うボタン。

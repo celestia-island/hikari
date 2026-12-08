@@ -44,5 +44,6 @@ jobs:
         # the VERDICT line, not just any script output.
         run: |
           set -o pipefail
-          python3 scripts/i18n_parity.py check | tee "$RUNNER_TEMP/i18n-check.log"
-          grep -Eq "i18n_parity: (check OK|FAILED)" "$RUNNER_TEMP/i18n-check.log"
+          log="${{ runner.temp }}/i18n-check.log"
+          python3 scripts/i18n_parity.py check | tee "$log"
+          grep -Eq "i18n_parity: (check OK|FAILED)" "$log"

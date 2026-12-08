@@ -788,12 +788,13 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
         }
         if is_group {
             row = row.attr("data-kind", "group");
-            // The group-kind glyph (Vue's leading `UsersRound`): the
-            // grammar's leading icon cell — `mi.icon` on the Vue side
-            // normalizes to the 16px desktop box, so the mirror pins the
-            // same 16. Delta vs Vue (documented, the toast.rs precedent):
-            // the packed MDI `account-group` twin stands in for the lucide
-            // `data-kind="group"`.
+            // The group-kind glyph (Vue's leading `UsersRound`): a plain
+            // `span.hk-user-picker-row-kind` cell wrapping the `HkIcon`
+            // primitive — `mi.icon` on the Vue side normalizes to the 16px
+            // desktop box, so the mirror pins the same 16, and Vue's
+            // `aria-hidden="true"` travels on the cell span. Delta vs Vue
+            // (documented, the toast.rs precedent): the packed MDI
+            // `account-group` twin stands in for the lucide glyph.
             row = row.child(rsx! {
                 span {
                     class: "hk-user-picker-row-kind",

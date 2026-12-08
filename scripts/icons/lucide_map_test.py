@@ -7,7 +7,9 @@
 # module is caught: the packed bytes change and the golden byte-compare
 # reds; MUT:G3 — an MDI1-era blob in place of the archive never passes: the
 # golden check reds, and the Rust-side `packed_geometry_is_lucide_not_mdi`
-# pin reds with it.
+# pin reds with it; MUT:G4 — retargeting one consumed row to another existing
+# module and re-packing is caught by `check_glyph_intent` here and by
+# `consumed_glyph_intent_is_pinned` in the Rust twin, both naming the row.
 """Checks for the `MdiIcon` → lucide table and the `LUC1` archive.
 
 Run standalone (`python3 scripts/icons/lucide_map_test.py`) or through cargo:
@@ -24,10 +26,18 @@ What is checked:
 * **consumed rows**: every `MdiIcon::<Variant>` reference under
   `packages/**` (outside `packages/icons/src/mdi_minimal.rs` itself) resolves
   to a Display string with a row;
+* **glyph intent**: the pin table in `packages/icons/tests/lucide_data_tests.rs`
+  (`GLYPH_INTENT`, written by `gen_glyph_intent.py`) still equals the geometry
+  these modules name for every consumed Display string — the check that a
+  retarget to another existing module cannot pass while every byte still
+  looks valid;
 * **golden**: the committed `resources/lucide_icons.dat` is byte-identical to
   what the packer writes when forced onto the node_modules source of truth
   (`--only node_modules`) — ADJ-8: the release the Vue twins render with is
-  the one the archive must carry.
+  the one the archive must carry. Only this check needs the pinned release on
+  disk: a bare checkout skips it, and `LUCIDE_GOLDEN_REQUIRED=1` turns the
+  skip into a failure named `GOLDEN-SKIPPED` (the CI lanes set it, so a
+  missing release there cannot pass as a clean run).
 """
 from __future__ import annotations
 
@@ -75,10 +85,14 @@ def check_targets_exist() -> list[str]:
     return problems
 
 
-def check_consumed_rows() -> list[str]:
-    """Every `MdiIcon::<Variant>` used by a consumer has a mapping."""
-    problems: list[str] = []
-    variants = {v: d for v, d in packer.parse_display_names(packer.MDI_MINIMAL_PATH).items()}
+def consumed_variants() -> list[dict[str, object]]:
+    """Every `MdiIcon::<Variant>` reference a consumer under `packages/**` makes.
+
+    One walk, returned as records so both the row check below and
+    `gen_glyph_intent.py` read the same notion of "consumed" — a second scan
+    with its own skip list would let the two drift.
+    """
+    records: list[dict[str, object]] = []
     for root_name in CONSUMED_ROOTS:
         root = WORKSPACE_ROOT / root_name
         for dirpath, dirnames, filenames in os.walk(root):
@@ -91,12 +105,59 @@ def check_consumed_rows() -> list[str]:
                     continue
                 text = path.read_text(errors="ignore")
                 for variant in re.findall(r"MdiIcon::([A-Za-z0-9_]+)", text):
-                    display = variants.get(variant)
-                    if display is None:
-                        problems.append(f"{path}: MdiIcon::{variant} is not an enum variant")
-                    elif display not in lucide_map.LUCIDE_MAP:
-                        problems.append(f"{path}: MdiIcon::{variant} ('{display}') is unmapped")
+                    records.append({"path": path, "variant": variant})
+    return records
+
+
+def consumed_displays() -> set[str]:
+    """The Display strings reached by at least one consumed variant."""
+    variants = packer.parse_display_names(packer.MDI_MINIMAL_PATH)
+    return {
+        variants[record["variant"]]
+        for record in consumed_variants()
+        if record["variant"] in variants
+    }
+
+
+def check_consumed_rows() -> list[str]:
+    """Every `MdiIcon::<Variant>` used by a consumer has a mapping."""
+    problems: list[str] = []
+    variants = {v: d for v, d in packer.parse_display_names(packer.MDI_MINIMAL_PATH).items()}
+    for record in consumed_variants():
+        path, variant = record["path"], record["variant"]
+        display = variants.get(variant)
+        if display is None:
+            problems.append(f"{path}: MdiIcon::{variant} is not an enum variant")
+        elif display not in lucide_map.LUCIDE_MAP:
+            problems.append(f"{path}: MdiIcon::{variant} ('{display}') is unmapped")
     return problems
+
+
+def check_glyph_intent() -> list[str]:
+    """The committed pin block equals the one these modules derive.
+
+    The block is what makes a retarget visible: the Rust twin asserts that
+    `get()` serializes exactly the geometry each row names, and it can only do
+    that if this side keeps the block in step with the mapping and the lucide
+    release. Staleness here is a failure, not a hint — the whole point of a pin
+    is that it moves when the source moves.
+    """
+    import gen_glyph_intent
+
+    rows, unconsumed = gen_glyph_intent.build_rows()
+    expected = gen_glyph_intent.render(rows, unconsumed)
+    source = gen_glyph_intent.RUST_TABLE.read_text()
+    bounds = gen_glyph_intent.pin_block_bounds(source)
+    if bounds is None:
+        return [f"{gen_glyph_intent.RUST_TABLE}: no glyph-intent pin block"]
+    committed = source[bounds[0] : bounds[1]]
+    if committed == expected:
+        return []
+    return [
+        f"{gen_glyph_intent.RUST_TABLE}: the glyph-intent pin block is stale against "
+        "lucide_map.py + the pinned lucide release — run "
+        "`python3 scripts/icons/gen_glyph_intent.py` (after re-packing) and commit"
+    ]
 
 
 def packed_bytes(*args: str) -> bytes:
@@ -112,6 +173,21 @@ def packed_bytes(*args: str) -> bytes:
 
 
 def check_golden() -> list[str]:
+    """The committed archive against the release the Vue twins render with.
+
+    Without that release installed there is nothing to compare against. A
+    developer checkout skips (the mapping and on-disk checks above still run);
+    with `LUCIDE_GOLDEN_REQUIRED=1` — the CI lanes set it — a missing release is
+    a failure of its own, named so it cannot be read as a stale archive.
+    """
+    if not LUCIDE_DIST_DIR.is_dir():
+        if os.environ.get("LUCIDE_GOLDEN_REQUIRED") == "1":
+            return [
+                f"LUCIDE_GOLDEN_REQUIRED=1 but the pinned lucide release is not "
+                f"installed: {LUCIDE_DIST_DIR} is missing — the golden compare "
+                "cannot run (GOLDEN-SKIPPED)"
+            ]
+        return []
     committed = PACKED_ARCHIVE.read_bytes()
     regenerated = packed_bytes("--only", "node_modules")
     if committed == regenerated:
@@ -136,7 +212,18 @@ def describe_archive(path: Path) -> dict[str, int | str]:
 
 
 def run() -> list[str]:
-    problems = check_exhaustive() + check_targets_exist() + check_consumed_rows() + check_golden()
+    """Every check, degraded honestly where the pinned release is absent.
+
+    Without the release the on-disk, glyph-intent and golden checks have no
+    source to read: they are reported as skipped, except when
+    `LUCIDE_GOLDEN_REQUIRED=1` says this lane must have it. A bare checkout then
+    sees a reduced but truthful green, not a traceback.
+    """
+    problems = check_exhaustive() + check_consumed_rows()
+    if LUCIDE_DIST_DIR.is_dir():
+        problems += check_targets_exist() + check_glyph_intent() + check_golden()
+    else:
+        problems += check_golden()
     return problems
 
 
@@ -151,7 +238,13 @@ def main() -> int:
         for problem in problems:
             print(f"  FAIL {problem}")
         return 1
-    print("  OK — mapping exhaustive, targets on disk, archive golden")
+    if LUCIDE_DIST_DIR.is_dir():
+        print("  OK — mapping exhaustive, targets on disk, archive golden")
+    else:
+        print(
+            "  OK — mapping exhaustive; on-disk, glyph-intent and golden checks "
+            f"SKIPPED (no pinned release at {LUCIDE_DIST_DIR})"
+        )
     return 0
 
 

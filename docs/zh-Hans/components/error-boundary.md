@@ -118,7 +118,7 @@ export default () => (
 );
 ```
 
-`[D]` 重试按钮的字形是 `MdiIcon::Loading`，打包进来的 MDI 环形箭头标记——图标集里没有 lucide 的 `RefreshCw`。而且落地页的复制动作在这个运行时里没有剪贴板：它发出 `on_copy`，由 Rust 宿主执行写入并负责反馈。
+`[D]` 重试按钮的字形是 `MdiIcon::Loading`，打包进来的 lucide `loader-circle` 标记——所固定的发布版里没有 `RefreshCw`。而且落地页的复制动作在这个运行时里没有剪贴板：它发出 `on_copy`，由 Rust 宿主执行写入并负责反馈。
 
 `fallback` 会替换整张卡片。Vue 里它是 `(formattedError, retry)` 的函数——重试闭包被递进来，所以宿主的卡片无需接触边界就能重试。`[D]` Rust 里它只接收格式化后的错误：`Option<Rc<dyn Fn(&str) -> Element>>`，重试动词和捕获本身一样归宿主。
 

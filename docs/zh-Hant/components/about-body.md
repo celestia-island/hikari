@@ -154,7 +154,7 @@ rsx! { div { {credits_card()} } }
 
 `footer_links` 是法律聲明，有兩種形狀：`filings_as_chips` 會把它們渲染成自己的 `data-slot="filings"` 晶片群組（桌機方向），預設則渲染成單純的 `.s-about-modal-footer-links` 文字列（對話框方向）。版權是無條件的：一個低調的 `Badge` 寫著 `© {year} {holder}`，其中 holder 取自 `copyright`，否則取 `app_name`。
 
-**[D]** 鏡像刻意偏離 Vue 的地方：**沒有品牌圖記**——打包的 MDI 集沒有 GitHub 標記，所以純圖示的連結把「GitHub」顯示成它的文字，而不是一個標記；`backdrop` 是 `Element`（Vue 取的是工廠函式），並且掛在一個被裁切、對指標不作用、帶 `aria-hidden` 的兄弟層上；年份是由 `platform::now_timestamp()` 經純曆法轉換器算出，而不是 `new Date().getFullYear()`；可見性／aria／語氣規則則匯出成純函式（`about_visible_links`、`about_link_aria_label`、`about_meta_tone`、…），好讓宿主預先算出同樣的判斷。還有一處不對稱值得直說：`children`（宿主的尾端內容，即 Vue 的預設插槽）在鏡像裡是 `Option<Element>`，接在版權頁腳之後。
+**[D]** 鏡像刻意偏離 Vue 的地方：**沒有品牌圖記**——打包的 lucide 集沒有 GitHub 標記，所以純圖示的連結把「GitHub」顯示成它的文字，而不是一個標記；`backdrop` 是 `Element`（Vue 取的是工廠函式），並且掛在一個被裁切、對指標不作用、帶 `aria-hidden` 的兄弟層上；年份是由 `platform::now_timestamp()` 經純曆法轉換器算出，而不是 `new Date().getFullYear()`；可見性／aria／語氣規則則匯出成純函式（`about_visible_links`、`about_link_aria_label`、`about_meta_tone`、…），好讓宿主預先算出同樣的判斷。還有一處不對稱值得直說：`children`（宿主的尾端內容，即 Vue 的預設插槽）在鏡像裡是 `Option<Element>`，接在版權頁腳之後。
 
 ```hikari tsx
 import { HkAboutBody, type HAboutLink } from "@celestia-island/hikari";

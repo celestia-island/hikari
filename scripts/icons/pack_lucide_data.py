@@ -60,6 +60,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import struct
 import sys
@@ -71,10 +72,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lucide_map import LUCIDE_MAP  # noqa: E402
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def _lucide_dist_dir(workspace_root: Path = WORKSPACE_ROOT) -> Path:
+    """The pinned lucide release's icon modules, resolved from the workspace root.
+
+    Anchored at the workspace root (the same `WORKSPACE_ROOT` every script in
+    this directory uses) rather than at a path relative to this file, so the
+    lookup does not move when the file does and does not depend on the caller's
+    working directory. `LUCIDE_DIST_DIR` names that release's own
+    `dist/esm/icons` directory, for a checkout whose `lucide-vue-next` is not
+    installed under `packages/vue`; `LUCIDE_NODE_MODULES` names the
+    `node_modules` directory that holds it. Both are validated, so a typo
+    cannot silently point the archive at a different release.
+    """
+    override = os.environ.get("LUCIDE_DIST_DIR")
+    if override:
+        dist = Path(override).expanduser()
+        if not (dist / "lucide-vue-next").is_dir():
+            raise SystemExit(
+                f"LUCIDE_DIST_DIR={override} is not a lucide-vue-next dist directory"
+            )
+        return dist / "lucide-vue-next" / "dist" / "esm" / "icons"
+    node_modules = os.environ.get("LUCIDE_NODE_MODULES")
+    root = (
+        Path(node_modules).expanduser()
+        if node_modules
+        else workspace_root / "packages" / "vue" / "node_modules"
+    )
+    return root / "lucide-vue-next" / "dist" / "esm" / "icons"
+
+
+LUCIDE_DIST_DIR = _lucide_dist_dir()
 DEFAULT_ICONS_DIR = WORKSPACE_ROOT / "icons" / "lucide"
 DEFAULT_OUTPUT = WORKSPACE_ROOT / "packages" / "icons" / "resources" / "lucide_icons.dat"
-VUE_PACKAGE_JSON = WORKSPACE_ROOT / "packages" / "vue" / "node_modules" / "lucide-vue-next" / "package.json"
-LUCIDE_DIST_DIR = VUE_PACKAGE_JSON.parent / "dist" / "esm" / "icons"
 MDI_MINIMAL_PATH = WORKSPACE_ROOT / "packages" / "icons" / "src" / "mdi_minimal.rs"
 
 MAGIC = b"LUC1"

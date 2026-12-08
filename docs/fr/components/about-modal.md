@@ -126,7 +126,7 @@ Les licences et les liens externes partagent un seul moteur de rendu. Chaque lis
 
 **[D]** Quatre différences entre le dialogue Vue et le miroir Rust, toutes délibérées :
 
-- **Pas de glyphe de marque.** Le jeu MDI embarqué n'a pas la marque GitHub, donc l'icône de tête n'est jamais rendue et `s-about-modal-link-has-icon` n'est jamais émis. Un lien à icône seule serait alors invisible mais focalisable, donc le miroir imprime le *nom* de marque (« GitHub ») comme texte visible — la même chaîne que Vue utilise comme nom accessible.
+- **Pas de glyphe de marque.** Le jeu lucide embarqué n'a pas la marque GitHub, donc l'icône de tête n'est jamais rendue et `s-about-modal-link-has-icon` n'est jamais émis. Un lien à icône seule serait alors invisible mais focalisable, donc le miroir imprime le *nom* de marque (« GitHub ») comme texte visible — la même chaîne que Vue utilise comme nom accessible.
 - **`backdrop` est un `Element`, pas une fabrique.** Vue prend un `() => unknown` pour que la couche puisse rebâtir un sous-arbre vivant ; le miroir prend le sous-arbre lui-même et ne possède toujours que le rognage et l'inertie au pointeur.
 - **L'année passe par l'horloge.** Vue lit `new Date().getFullYear()` ; le miroir fait passer `platform::now_timestamp()` par un convertisseur de calendrier civil pur, si bien que la valeur est déterministe sous test et toujours vivante dans le navigateur.
 - **Le repli de titre est le paquet i18n.** Le miroir lit `components.hk.aboutModal.title` par `hikari-i18n` plutôt que par le contexte de Vue ; le cadre lui-même est le `Modal` miré, et c'est pourquoi `content_class`, les slots d'en-tête et le slot de matière au niveau de la fenêtre sont absents ici.

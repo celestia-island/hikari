@@ -43,6 +43,14 @@ jobs:
         # lane that executed the feature-gated tests (15 `#[test]` fns behind
         # `tauri` in packages/host), and the old recipe ran `cargo test --workspace`
         # (default features only). One lane, but the widest one.
+        #
+        # LUCIDE_GOLDEN_REQUIRED=1: the icon tests compare the committed archive
+        # against the pinned lucide release. This lane has no pnpm install, so
+        # the release is absent unless the shared node_modules symlink covers it;
+        # with the variable set, an absent release fails the lane (GOLDEN-SKIPPED)
+        # instead of the golden compare silently skipping to a green.
+        env:
+          LUCIDE_GOLDEN_REQUIRED: "1"
         run: cargo test --workspace --all-features
 
 

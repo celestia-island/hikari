@@ -66,7 +66,7 @@ rsx! {
 }
 ```
 
-Ambas tarjetas son las mismas cuatro formas, pero el **icono es donde los dos tiempos de ejecución se separan**: Vue toma una referencia de componente (`icon={Server}`, renderizada a 16px en `chip` y 13px en `ring`), el espejo toma un `Option<MdiIcon>` tipado. Los dos conjuntos de iconos no se solapan mucho: el conjunto MDI mínimo no tiene glifo de servidor ni de disco, así que las tarjetas de Rust de arriba llevan una marca de verificación donde las tarjetas TSX llevan un servidor y una CPU. Elija el icono de Rust de la lista de nombres MDI, no del nombre lucide que usó en el lado de Vue.
+Ambas tarjetas son las mismas cuatro formas, pero el **icono es donde los dos tiempos de ejecución se separan**: Vue toma una referencia de componente (`icon={Server}`, renderizada a 16px en `chip` y 13px en `ring`), el espejo toma un `Option<MdiIcon>` tipado. Los dos conjuntos de iconos no se solapan mucho: el conjunto lucide incluido no tiene glifo `server` ni `hard-drive`, así que las tarjetas de Rust de arriba llevan una marca de verificación donde las tarjetas TSX llevan un servidor y una CPU. Elija el icono de Rust de la lista de nombres `MdiIcon` (cada nombre es una cadena Display que dibuja un glifo lucide), no copiando el nombre lucide que usó en el lado de Vue.
 
 ## Valores, porcentajes y la línea de pista
 

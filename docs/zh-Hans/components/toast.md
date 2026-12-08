@@ -109,7 +109,7 @@ rsx! {
 
 每个类型有默认时长：`error` / `warning` 30 秒，`success` / `info` 3 秒，`loading` 永不（`0`）；逐次调用的 `duration` 会覆盖它，`0` 意思是「等 ✕」。时钟在每次向该槽位推送时**重新起算**。多条消息堆叠时，正文以 out-in 方式换到最新那条（约 150 ms 的窗口）——你在快照里看到的卡片是那次轮换的单独一帧，永远不是动画。
 
-> **Rust 差异，源码里写明的。** store 是一个线程本地单例、被每个 `Toast` 宿主共享，所以两个挂载着的宿主渲染同一摞；样式表的 `hk-toast-enter/leave/move` 过渡类与离开几何钉位没有复刻（被移除的槽位在下次渲染时就不在了）；容器就地渲染——`position: fixed` 干活——并失去 overlay 根的层叠栅栏；`error` 用 `MdiIcon::Alert`、`success` 用 `MdiIcon::Check`，因为 lucide 的 `XCircle` / `CheckCircle` 没有打包的 MDI 孪生。
+> **Rust 差异，源码里写明的。** store 是一个线程本地单例、被每个 `Toast` 宿主共享，所以两个挂载着的宿主渲染同一摞；样式表的 `hk-toast-enter/leave/move` 过渡类与离开几何钉位没有复刻（被移除的槽位在下次渲染时就不在了）；容器就地渲染——`position: fixed` 干活——并失去 overlay 根的层叠栅栏；`error` 用 `MdiIcon::Alert`、`success` 用 `MdiIcon::Check`，这些名字画的是 lucide 的 `circle-alert` 与 `check`，而不是 Vue 所用的 `XCircle` / `CheckCircle` 这对孪生。
 
 > **数字字面量。** 上面的示例用不带数字分隔符的写法拼出时长（`Some(30000)`），与类型默认值的读法一致（`error` / `warning` 30 秒，`success` / `info` 3 秒）。这是风格而非限制——`Some(30_000)` 这种分组写法也是普通 Rust，能正常编译。
 

@@ -93,7 +93,7 @@ Sin prop `fallback` la landing incorporada es [ErrorLanding](./error-landing.md)
 - el slot de detalles: un [JsonTree](./json-tree.md) de `{ name, message, stack?, boundary? }`, donde `boundary` es el nombre de la frontera;
 - la fila de acciones: un único botón `Retry` cuya etiqueta `retryLabel` puede anular.
 
-`[D]` El glifo del botón de reintentar es `MdiIcon::Loading`, la marca de flecha circular de MDI incluida: el conjunto de iconos no tiene el `RefreshCw` de lucide. Y la acción de copiar de la landing no tiene portapapeles en este tiempo de ejecución: dispara `on_copy`, y un host de Rust realiza la escritura y posee la respuesta.
+`[D]` El glifo del botón de reintentar es `MdiIcon::Loading`, la marca `loader-circle` de lucide incluida: la versión fijada no tiene `RefreshCw`. Y la acción de copiar de la landing no tiene portapapeles en este tiempo de ejecución: dispara `on_copy`, y un host de Rust realiza la escritura y posee la respuesta.
 
 `fallback` sustituye toda la tarjeta. En Vue es una función de `(formattedError, retry)`: el cierre de reintento se entrega, así que la tarjeta del host puede reintentar sin tocar la frontera. `[D]` En Rust solo toma el error formateado: `Option<Rc<dyn Fn(&str) -> Element>>`, con el verbo de reintentar en manos del host como la captura misma.
 

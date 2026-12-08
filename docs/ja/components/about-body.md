@@ -154,7 +154,7 @@ rsx! { div { {credits_card()} } }
 
 `footer_links` は法的な届け出で、2 つの形を持ちます。`filings_as_chips` はそれらを独自の `data-slot="filings"` のチップのグループとして描画し（デスクトップの方針）、デフォルトは素の `.s-about-modal-footer-links` のテキストの行を描画します（モーダルの方針）。著作権は無条件です。`© {year} {holder}` と読む控えめな `Badge` で、ホルダーは `copyright`、なければ `app_name` です。
 
-**[D]** ミラーが意図的に Vue から離れるところです。**ブランドのグリフはありません**。梱包された MDI のセットに GitHub の印がないので、アイコンだけのリンクは印ではなくテキストとして「GitHub」を表示します。`backdrop` は `Element`（Vue はファクトリーを取ります）で、クリップされポインタに不活性な兄弟のレイヤーに `aria-hidden` で乗ります。年は `new Date().getFullYear()` の代わりに、純粋な暦の変換器を通した `platform::now_timestamp()` から計算されます。そして可視性/aria/トーンの規則は純粋な関数（`about_visible_links`、`about_link_aria_label`、`about_meta_tone` など）としてエクスポートされるので、ホストは同じ決定を事前に計算できます。もう 1 つの非対称性を率直に述べておきます。`children`（ホストの末尾の内容、Vue のデフォルトスロット）はミラーでは `Option<Element>` で、著作権のフッターの後に追加されます。
+**[D]** ミラーが意図的に Vue から離れるところです。**ブランドのグリフはありません**。梱包された lucide のセットに GitHub の印がないので、アイコンだけのリンクは印ではなくテキストとして「GitHub」を表示します。`backdrop` は `Element`（Vue はファクトリーを取ります）で、クリップされポインタに不活性な兄弟のレイヤーに `aria-hidden` で乗ります。年は `new Date().getFullYear()` の代わりに、純粋な暦の変換器を通した `platform::now_timestamp()` から計算されます。そして可視性/aria/トーンの規則は純粋な関数（`about_visible_links`、`about_link_aria_label`、`about_meta_tone` など）としてエクスポートされるので、ホストは同じ決定を事前に計算できます。もう 1 つの非対称性を率直に述べておきます。`children`（ホストの末尾の内容、Vue のデフォルトスロット）はミラーでは `Option<Element>` で、著作権のフッターの後に追加されます。
 
 ```hikari tsx
 import { HkAboutBody, type HAboutLink } from "@celestia-island/hikari";

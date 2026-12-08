@@ -1,4 +1,4 @@
-import { defineComponent, type PropType } from "vue";
+import { Comment, defineComponent, type PropType } from "vue";
 
 import "./HkAuthScreen.scss";
 
@@ -64,9 +64,16 @@ export const HkAuthScreen = defineComponent({
           // was PROVIDED (erp's UserShell passes one whose anonymous
           // posture renders empty — #410's screenshot shows the strip gone
           // but `.hk-auth-screen-header` still holding its margin).
-          // Render once, then decide on the vnode array itself.
-          const header = slots.header?.();
-          return header && header.length > 0 ? (
+          // Render once, then decide on the REAL children: vue's slot
+          // normalization wraps a raw `null`/`undefined` return into a
+          // length-1 `[Comment]` placeholder, so array length alone cannot
+          // tell "empty" — the placeholder vnodes must be filtered out
+          // (R3 measured `header: () => null` surviving a length-only
+          // guard as `<!---->`).
+          const header = (slots.header?.() ?? []).filter(
+            (vnode) => vnode.type !== Comment,
+          );
+          return header.length > 0 ? (
             <header class="hk-auth-screen-header">{header}</header>
           ) : null;
         })()}

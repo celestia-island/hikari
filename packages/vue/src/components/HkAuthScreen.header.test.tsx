@@ -21,12 +21,23 @@ describe("HkAuthScreen header slot", () => {
     expect(c.querySelector(".hk-auth-screen-header b")?.textContent).toBe("brand");
   });
 
-  it("MUT:empty-header-wrapper — a slot that renders nothing leaves NO header element", () => {
-    // erp's UserShell passes a header slot whose anonymous posture renders
-    // empty (#410): `slots.header && …` only checks the slot was PROVIDED,
-    // so `.hk-auth-screen-header` survived with its margins and held a
-    // zero-height box in the anonymous stage.
+  it("MUT:empty-header-wrapper — a slot returning RAW NULL leaves NO header element", () => {
+    // erp's UserShell passes a header slot whose anonymous posture returns
+    // `null` (#410) — and vue normalizes that raw null into a length-1
+    // `[Comment]` placeholder, which is why the length-only guard survived
+    // it. (R3 measured `header: () => null` rendering as `<!---->` under
+    // the old guard.)
+    const c = mount(h(HkAuthScreen, null, { header: () => null }));
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+  });
+
+  it("a slot returning an empty ARRAY also leaves no header element", () => {
     const c = mount(h(HkAuthScreen, null, { header: () => [] }));
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
+  });
+
+  it("a slot returning undefined leaves no header element", () => {
+    const c = mount(h(HkAuthScreen, null, { header: () => undefined }));
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 

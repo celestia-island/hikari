@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -490,13 +491,46 @@ class I18nParityTest(unittest.TestCase):
 
     def test_tool_runs_as_a_script(self):
         # MUT:cli — the __main__ guard: deleting it makes the script a
-        # silent exit-0 no-op that the lane's verdict grep cannot see
+        # silent exit-0 no-op that the lane's verdict grep cannot see. The
+        # scenario count is asserted BY VALUE here so a `${len(ran)}` that
+        # silently reports 0 is caught (the summary would otherwise stay
+        # green with an empty battery).
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "i18n_parity.py"), "--selftest"],
             capture_output=True, text=True, timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("selftest OK", result.stdout)
+        self.assertIn("selftest OK (21 fixture scenarios", result.stdout)
+
+    def test_cli_exit_follows_the_verdict(self):
+        # MUT:C9 — the verdict->exit mapping, end to end: the script is
+        # copied into a temp ROOT (its ROOT is <script>/..), so the CLI
+        # resolves the temp trees and exits 1 on a red one. A check() that
+        # printed FAILED but returned 0 would make the lane decorative
+        # (pipefail carries this exit), so both directions are driven.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            shutil.copy(SCRIPTS / "i18n_parity.py", root / "scripts" / "i18n_parity.py")
+            write_tree(root / "packages" / "i18n" / "src" / "locales",
+                       {"en/components.toml": toml_bundle({"a.b": "OK"})})
+            write_tree(root / "packages" / "vue" / "src" / "i18n" / "locales",
+                       {"en/components.json": json_bundle({"a.b": "OK"})})
+            (root / "scripts" / "i18n_parity_baseline.json").write_text(
+                json.dumps({"keys": ["a.b"], "retired": [], "drifts": {}}),
+                encoding="utf-8")
+            script = str(root / "scripts" / "i18n_parity.py")
+            clean = subprocess.run([sys.executable, script, "check"],
+                                   capture_output=True, text=True, timeout=120)
+            (root / "packages" / "vue" / "src" / "i18n" / "locales" / "en"
+             / "components.json").write_text(json_bundle({"a.b": "Okay"}),
+                                             encoding="utf-8")
+            red = subprocess.run([sys.executable, script, "check"],
+                                 capture_output=True, text=True, timeout=120)
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+        self.assertIn("check OK", clean.stdout)
+        self.assertEqual(red.returncode, 1, red.stdout + red.stderr)
+        self.assertIn("FAILED", red.stdout)
 
 
 if __name__ == "__main__":

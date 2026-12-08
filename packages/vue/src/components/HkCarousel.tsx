@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-vue-next";
-import { computed, defineComponent, ref, watch, type PropType } from "vue";
+import { onUnmounted, computed, defineComponent, ref, watch, type PropType } from "vue";
 
 import { useI18n } from "../i18n/context";
 import "./HkCarousel.scss";
@@ -47,9 +47,9 @@ export default defineComponent({
      *  track holds more than one slide. */
     showPause: { type: Boolean, default: true },
     /** With `infinite`, the autoplay timer wraps past the last slide; without
-     *  it the index stops at the last slide while the timer keeps re-arming
-     *  (the Rust source's shape — see the component page). The arrow buttons
-     *  wrap on BOTH halves regardless of this flag. */
+     *  it a fire on the last slide is a no-op (the Rust source's shape — see
+     *  the component page). The arrow buttons wrap on BOTH halves regardless
+     *  of this flag. */
     infinite: { type: Boolean, default: false },
     /** Seeds the internal paused flag. Like the Rust `use_signal`, the flag
      *  is private afterwards: the prop is read once at mount. */
@@ -79,16 +79,35 @@ export default defineComponent({
       isPaused.value = !isPaused.value;
     };
 
-    // Autoplay: a one-shot timer re-armed whenever the interval, the paused
-    // flag or the slide count changes — NOT when the index changes. It arms
-    // on mount (the Rust `use_effect` runs its closure once at mount too)
-    // and `infinite` decides whether the tick wraps or stops at the last
-    // slide.
+    // Autoplay: a ONE-SHOT timer. Each arm fires `interval` ms later,
+    // advances one slide, and never re-arms by itself; a pause/unpause cycle
+    // is the re-arm (the Rust `use_effect` auto-tracks only the paused flag —
+    // the interval and the count are captured copies on that half). The Vue
+    // watcher additionally re-arms on an interval or slide-count change — a
+    // documented divergence, kept so a live interval edit takes hold.
+    // PAUSING mirrors the Rust effect's missing cleanup: flipping `isPaused`
+    // re-runs the watcher into its paused early-return while the ARMED tick
+    // stays alive, so the fire still lands afterwards and advances one more
+    // slide before the carousel goes quiet (the quirk is written up in the
+    // component page). Every OTHER re-arm point — a new interval, a new
+    // count, unpausing — drops a leftover timer first, so at most one armed
+    // fire is ever in flight; unmount cancels it.
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const disarm = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    onUnmounted(disarm);
     watch(
       [() => props.autoplay, isPaused, total],
       ([interval, paused, count]) => {
-        if (interval === 0 || paused || count === 0) return;
-        const timer = setTimeout(() => {
+        if (paused) return;
+        disarm();
+        if (interval === 0 || count === 0) return;
+        timer = setTimeout(() => {
+          timer = null;
           const current = currentIndex.value;
           const next = props.infinite
             ? (current + 1) % count
@@ -97,7 +116,6 @@ export default defineComponent({
               : current;
           if (next !== current) currentIndex.value = next;
         }, interval);
-        return () => clearTimeout(timer);
       },
       { immediate: true, flush: "post" },
     );

@@ -127,8 +127,11 @@ describe("HkCarousel", () => {
 
   it("autoplay arms a one-shot timer: one slide per arm, re-armed by a pause toggle", async () => {
     // The Rust effect auto-tracks only the paused flag (the interval and the
-    // count are captured copies), so each arm fires ONCE — advancing one
-    // slide — and never re-arms on its own. A pause/unpause cycle re-arms.
+    // count are captured copies there), so each arm fires ONCE — advancing
+    // one slide — and never re-arms on its own. A pause/unpause cycle
+    // re-arms. (The Vue watcher ALSO re-arms on an interval or count change
+    // — a documented divergence from the Rust half; the fire itself stays
+    // one-shot on both.)
     vi.useFakeTimers();
     const c = carousel({ autoplay: 50, showPause: false });
     await vi.advanceTimersByTimeAsync(50);
@@ -141,26 +144,71 @@ describe("HkCarousel", () => {
     expect(trackTransform(c)).toBe("translateX(-100%)");
   });
 
-  it("a pause/unpause cycle re-arms the one-shot timer", async () => {
+  it("pausing leaves the armed tick alive: one more slide still lands", async () => {
+    // The Rust effect has no cleanup — flipping `is_paused` re-runs it into
+    // the paused early-return while the DISCARDED timeout handle keeps its
+    // deadline, so a fire armed before the pause still lands afterwards and
+    // advances one more slide. The mirror keeps that quirk: pausing must NOT
+    // cancel the armed tick (component page, "Autoplay" section).
     vi.useFakeTimers();
     const c = carousel({ autoplay: 50, showPause: true });
+    const pause = c.querySelector(".hk-carousel-pause") as HTMLElement;
+    pause.click();
+    await nextTick();
     await vi.advanceTimersByTimeAsync(50);
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-100%)");
+  });
+
+  it("after that landed fire a paused carousel never advances again", async () => {
+    vi.useFakeTimers();
+    const c = carousel({ autoplay: 50, showPause: true });
     const pause = c.querySelector(".hk-carousel-pause") as HTMLElement;
-    // Pause (no arm while paused), then unpause: the effect re-runs and
-    // arms once more.
     pause.click();
     await nextTick();
-    await vi.advanceTimersByTimeAsync(300);
+    // The survivor fires ONCE at its original deadline…
+    await vi.advanceTimersByTimeAsync(50);
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-100%)");
+    // …and nothing re-arms behind it: the paused arm gate returns early.
+    await vi.advanceTimersByTimeAsync(60000);
+    await nextTick();
+    expect(trackTransform(c)).toBe("translateX(-100%)");
+  });
+
+  it("autoplay defaults to 5000 ms", async () => {
+    // Mutation guard for the prop default (Rust's `CarouselProps::default`
+    // asserts the same 5000): a flipped default turns this red on one of the
+    // two probes — an earlier default moves at the first probe, a later one
+    // fails to move at the second.
+    vi.useFakeTimers();
+    const c = carousel({ showPause: false });
+    await vi.advanceTimersByTimeAsync(4999);
+    await nextTick();
+    expect(trackTransform(c)).toBe("translateX(-0%)");
+    await vi.advanceTimersByTimeAsync(1);
+    await nextTick();
+    expect(trackTransform(c)).toBe("translateX(-100%)");
+  });
+
+  it("a pause/unpause cycle re-arms the one-shot timer", async () => {
+    vi.useFakeTimers();
+    const c = carousel({ autoplay: 50, showPause: true }, 4);
+    const pause = c.querySelector(".hk-carousel-pause") as HTMLElement;
+    // Pause BEFORE the first fire: the armed tick still lands once (the
+    // mirrored quirk), then the paused carousel is quiet.
+    pause.click();
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(350);
+    await nextTick();
+    expect(trackTransform(c)).toBe("translateX(-100%)");
+    // Unpausing re-arms the timer once: another interval, another slide —
+    // and no re-arm follows that fire either.
     pause.click();
     await nextTick();
     await vi.advanceTimersByTimeAsync(50);
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-200%)");
-    // The last slide is the end without `infinite`: further ticks are no-ops.
     await vi.advanceTimersByTimeAsync(300);
     await nextTick();
     expect(trackTransform(c)).toBe("translateX(-200%)");
@@ -184,6 +232,7 @@ describe("HkCarousel", () => {
   });
 
   it("the pause button toggles glyph and label", async () => {
+    vi.useFakeTimers();
     const c = carousel({ autoplay: 50 });
     const pause = c.querySelector(".hk-carousel-pause") as HTMLElement;
     expect(pause.getAttribute("aria-label")).toBe("Pause");
@@ -191,11 +240,14 @@ describe("HkCarousel", () => {
     pause.click();
     await nextTick();
     expect(pause.getAttribute("aria-label")).toBe("Play");
-    // Paused: the timer does not advance the track.
-    vi.useFakeTimers();
+    // Paused: the armed tick still lands once — one more slide (the Rust
+    // effect has no cleanup; the mirror keeps the quirk) — then quiet.
+    await vi.advanceTimersByTimeAsync(50);
+    await nextTick();
+    expect(trackTransform(c)).toBe("translateX(-100%)");
     await vi.advanceTimersByTimeAsync(60000);
     await nextTick();
-    expect(trackTransform(c)).toBe("translateX(-0%)");
+    expect(trackTransform(c)).toBe("translateX(-100%)");
   });
 
   it("initialPaused seeds the private paused flag", async () => {

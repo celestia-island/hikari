@@ -271,6 +271,12 @@ export { type GridItem } from "./components/HkDraggableGrid";
 // VirtualTreeNodeData, DragTreeNodeData, DropTarget/DropEvent/DropPosition).
 export { type TreeNodeData } from "./components/HkTreeNode";
 export {
+  type DragTreeNodeData,
+  type DropTarget,
+  type DropEvent,
+  type DropPosition,
+  type DragLeaveAction,
+} from "./components/HkDragDropTree";
 export { type VirtualTreeNodeData } from "./components/HkVirtualTree";
 export { type MinimapBox, type MinimapRect } from "./components/HkMinimap";
 export {
@@ -1044,8 +1050,15 @@ export type { HkDonutEntry, HkDonutSlice } from "./components/donutGeometry";
 export { default as HkDockBar } from "./components/HkDockBar";
 export { default as HkCurrencySelect, type HkCurrencyGroup } from "./components/HkCurrencySelect";
 export { default as HkDrawer } from "./components/HkDrawer";
+// The legacy tree reorder surface (DragDropTree), mirrored from the Rust
 // crate: same mouse-driven press-arm-commit gesture, same class names.
+export { default as HkDragDropTree } from "./components/HkDragDropTree";
 export {
+  DRAG_ARM_PX,
+  dragPressArmed,
+  dragLeaveAction,
+  dragDropMoves,
+} from "./components/HkDragDropTree";
 export { default as HkEditableTable, type HkEditableColumn, type HkEditableCellSlotProps, type HkEditableRowErrorSlotProps } from "./components/HkEditableTable";
 // The shared edge-glow painter: the feathered primary-gradient band behind
 // HkScrollContainer's selectionHint and overflowGlow, exported so a host can

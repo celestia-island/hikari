@@ -1,41 +1,86 @@
 ---
-title: شجرة السحب والإفلات (قديمة)
+title: شجرة السحب والإفلات
 icon: arrow-up-down
 component:
   layer: layer2
   group: trees
   order: 60
+  vue: HkDragDropTree
   rust: DragDropTree
 ---
 
-# DragDropTree شجرة السحب والإفلات (قديمة)
+# DragDropTree
 
-`DragDropTree` واجهة ترحيل قديمة: سطح إعادة ترتيب الشجرة بالسحب بالفأرة في حزمة Rust. يرسم `div.hk-drag-drop-tree` من الصفوف (`div.hk-drag-node`، كلٌّ بمقبض `⋮⋮` وعنوان وأبنائه متداخلين مستوى أعمق)، ويحوّل ضغطةً وإفلاتاً عبر الصفوف إلى حدث إفلات. ولا تشحن `packages/vue/src` نظيراً؛ فسطح إعادة الترتيب في مكتبة Vue قائمة مسطّحة قابلة للسحب، لا شجرة.
+`HkDragDropTree` في Vue و`DragDropTree` في Rust هما سطح إعادة ترتيب الشجرة القديم نفسه على جانبَي حدود الـ crate:‏ `div.hk-drag-drop-tree` من الصفوف (`div.hk-drag-node`، كلٌّ بمقبض `⋮⋮` وعنوان وأبنائه متداخلين مستوى أعمق)، وضغطة وإفلات عبر الصفوف يتحوّلان إلى `DropEvent` واحد. ويشغّل النصفان **آلة الحالات ذاتها المقودة بالفأرة** — تُسجَّل الضغطة عند `mousedown`، وتُسلَّح بعد عتبة 5px، وتُبرَز صفاً صفًّا تحت المؤشر، وتُودَع عند الإفلات — ولا يستعمل أيٌّ من النصفين سحب HTML5 الأصلي. وسطح الخصائص هو الحقول السبعة نفسها (`data` و`draggable` و`dropAllowed` / `drop_allowed` و`class` ورداءات الإيماءة الثلاثة `allowDrag` / `allow_drag` و`allowDrop` / `allow_drop` و`onDrop` / `on_drop`)، ويصدّر النصفان حولها المصطلحات نفسها (`DropTarget` و`DropEvent` و`DropPosition` و`DRAG_ARM_PX` والقواعد النقية `dragPressArmed` / `drag_press_armed` و`dragLeaveAction` / `drag_leave_action` و`dragDropMoves` / `drag_drop_moves`).
 
-`RenderDragNode`، صفّ العقدة المتكرّر، هو موطن الضغط والشبح وخطّ الإفلات — لكنه `#[component] fn` خاص، ليس جزءاً من الواجهة العامة: فبنية خصائصه `RenderDragNodeProps` معاد تصديرها وفي التمهيد، أما الدالة نفسها فلا يُسمَّى إلا من داخل الحزمة، فالمضيف لا يستطيع استدعاءها ولا لفّها.
-
-- **هذه إيماءة فأرة، لا سحب HTML5 أصلي.** فالصفوف لم تعد تحمل `draggable`؛ وإعادة الترتيب مربوطة بـ `mousedown` / `mousemove` / `mouseenter` / `mouseleave` / `mouseup` (انظر "الإيماءة"). والتشغيل البيني للسحب الأصلي، وصورة السحب في المتصفح، وإعادة الترتيب باللمس — كلها ذهبت معه: نتائج موثقة، لا توصيلات ناقصة.
-- الشجرة **عرض زائد إشعار بإعادة ترتيب**، لا محرّك تعديل بيانات: فهي لا تعيد كتابة `data` أبداً. المضيف يطبّق النقل ويعيد الرسم.
-- لشجرة عادية بلا إعادة ترتيب استخدم [Tree](./tree.md)؛ ولترميز العقدة القديم [TreeNode](./tree-node.md).
+- **هذه إيماءة فأرة لا سحب HTML5 أصلي.** الصفوف لا تحمل خاصية `draggable` في أيٍّ من النصفين؛ فإعادة الترتيب مربوطة بـ `mousedown` / `mousemove` / `mouseenter` / `mouseleave` / `mouseup` (انظر «الإيماءة»). والتعامل مع السحب الأصلي وصورة السحب في المتصفح وإعادة الترتيب باللمس غير متاحة — وهي عواقب موثَّقة لإعادة الربط في السطر L88 من نصف Rust، وتحفظها مرآة Vue بأمانة.
+- الشجرة **عرض يتبعه إعلام بإعادة ترتيب**، لا مُبدِّل بيانات: فهي لا تعيد كتابة `data` أبداً. وتطبيق النقل والرسم من جديد من شأن المضيف.
+- فشجرة عادية بلا إعادة ترتيب فاستعمل [Tree](./tree.md)؛ وترميز العقدة القديم فـ [TreeNode](./tree-node.md)؛ وقائمة مسطّحة بالقواعد نفسها فـ [HkDraggableList](./draggable-list.md) — فقاعدة مسافة التسليح عنده هي التي يتبعها `DRAG_ARM_PX`.
 
 ## الاستيراد
 
-```rust
-use hikari_components::*;          // DragDropTree, DragTreeNodeData, DragDropTreeProps, RenderDragNodeProps,
-                                   // DropTarget, DropEvent, DropPosition, DragLeaveAction,
-                                   // drag_press_armed, drag_leave_action, drag_commit_drop, drag_drop_moves
-use hikari_components::prelude::*; // DragDropTreeProps, RenderDragNodeProps, rsx!, VNode
+```tsx
+import {
+  HkDragDropTree,
+  DRAG_ARM_PX,
+  dragPressArmed,
+  dragLeaveAction,
+  dragDropMoves,
+} from "@celestia-island/hikari";
+import type {
+  DragTreeNodeData,
+  DropTarget,
+  DropEvent,
+  DropPosition,
+  DragLeaveAction,
+} from "@celestia-island/hikari";
 ```
 
-`DragDropTree` دالة عادية، `DragDropTree(DragDropTreeProps { … })`. وداخل `rsx!` يمكن حذف كل خاصية إلا `data`: فـ `draggable` و`drop_allowed` افتراضياً `true`، وردود النداء الثلاثة `None`. و`DragTreeNodeData` بنية `#[define_props]` كل افتراضياتها فارغة، فيعمل `..Default::default()` حين لا تحتاج إلا `item_key` و`title`.
+```rust
+use hikari_components::*;          // DragDropTree, DragTreeNodeData, DropTarget, DropEvent, DropPosition,
+                                   // DragLeaveAction, DRAG_ARM_PX, drag_press_armed, drag_leave_action,
+                                   // drag_commit_drop, drag_drop_moves
+use hikari_components::prelude::*; // DragDropTreeProps, rsx!, VNode
+```
+
+الصيغة في Rust دالة عادية، `DragDropTree(DragDropTreeProps { … })`. وداخل `rsx!` يجوز حذف كل خاصية عدا `data`: فـ `draggable` و`drop_allowed` افتراضهما `true`، والرداءات الثلاثة افتراضها `None`. و`DragTreeNodeData` بنية `#[define_props]` افتراضاتها كلها فارغة، فتعمل `..Default::default()` إن لم تكن تحتاج إلا `item_key` و`title`. ومُصيّر الصفوف المتكرِّر خاص في نصف Rust (`RenderDragNode`، ليس جزءًا من السطح العام)؛ ونصف Vue يصيّر الصفوف بطريقة النفس عبر إغلاق داخلي، فلا يطلب أيٌّ من النصفين من المضيف أن يبني الصفوف.
 
 ## الإيماءة
 
-إعادة الترتيب إيماءة **من خطوتين**. فـ `mousedown` على صفّ لا يفعل إلا *تسجيل* الضغطة (`item_key`، `client_x`، `client_y`) في `thread_local` على مستوى الوحدة؛ ولا يُنشر السحب حتى يتجاوز المؤشر `DRAG_ARM_PX` (5px، أكثر من 5 تماماً) — فـ `drag_press_armed` هي القاعدة، وتُطلق من `mousemove` في الصف **أو** من `mouseenter`، لأن نقرة سريعة قد تخرج من صفّ المصدر قبل أن يهبط عليه حدث حركة. وفي تلك اللحظة فقط يظهر الشبح، ويُكتب المفتاح المسحوب، ويُطلق `allow_drag` بـ `(key, true)`.
+إعادة الترتيب إيماءة من **خطوتين**، ويشغّل النصفان البوّابتين نفسين:
 
-و`mouseenter` على صفّ آخر يُبرزه (`hk-drag-node-drag-over`) ويرسم `div.hk-drop-line` تحته؛ و`mouseleave` يمسح الإبراز. و`mouseup` يلتزم: فيوقف الصف انتشار الحدث، ويتجاهل أي زر غير الرئيسي، ويستدعي `drag_commit_drop`، وهي — بشرط أن يكون الهدف صفاً **مختلفاً** (فـ `drag_drop_moves` يرفض `from == to`، فالإفلات على صفّ المصدر نقرة لا إعادة ترتيب) — تُطلق `allow_drop` ثم `on_drop` بـ `DropEvent`، وتُقاعد الإيماءة في كل الأحوال.
+1. **التسليح** — إنّ `mousedown` على صف لا يسجّل الضغطة فحسب (المفتاح و`clientX` و`clientY`)؛ فالسحب لا يُنشر قبل أن يتجاوز المؤشر `DRAG_ARM_PX` (5px، أكبر تمامًا من 5 — قاعدة `dragPressArmed` / `drag_press_armed`، وهي العودة المبكرة نفسها `Math.hypot(...) <= ARM_PX` التي يشغّلها `HkDraggableList`). وينطلق التسليح من `mousemove` للصف **أو** من `mouseenter`، لأن رفّة سريعة قد تترك الصف المصدر قبل أن تهبط عليه حركة؛ فمفتاح المصدر يأتي دائمًا من الضغطة المعلَّقة، لا من الصف الذي دخل إليه المؤشر. وعند تلك اللحظة فقط ينهض الشبح، ويُكتب المفتاح المسحوب، وينطلق `allowDrag` مرة واحدة بـ `(key, true)` — إعلام لا حقّ نقض.
+2. **الإيداع** — والإفلات على الصف التي بدأت عندها الضغطة نقرة CLICK لا إعادة ترتيب (`dragDropMoves` / `drag_drop_moves` يرفض `from == to`، وهو الرفض نفسه الذي تطبّقه قاعدة إعادة ترتيب منتقي الترويسة)، ويسحب الإيماءة **بلا** إصدار. والإفلات على صف مختلف ينطلق `allowDrop` ثم `onDrop` مع `DropEvent`، ويسحب الإيماءة في الحالين.
 
-والإفلات على حشو الشجرة أو خارجها تُقاعده `mouseup` / `mouseleave` في الجذر، وهو أقرب حافة تملكها الحزمة إلى `pointerup` على مستوى المستند في Vue؛ و`drag_leave_action` هي القاعدة التي يقف خلفها مسار الخروج.
+`mouseenter` على صف يبرزه (`hk-drag-node-drag-over`) ويرسم تحته `div.hk-drop-line` ما دامت `drop_allowed` مشتعلة؛ و`mouseleave` يمحو الإبراز. والإيداع للزر الأساسي وحده، والصف يوقف التسلسل فلا يستطيع صف متداخل أن يودع إفلاتًا ثانيًا.
+
+ومغادرة السطح على طريق بديل `window pointerup` (`dragLeaveAction` / `drag_leave_action`): فالضغطة المعلَّقة تُسحب باتّهاء (لم يُسلَّح شيء)، والسحب المُسلَّح يُسحب ما لم ينجُ من الخروج هدف drag-over — وذلك ما يمحو شبحًا تركه إفلاتٌ فوق كروم النظام. و`mouseup` الجذر يسحب إفلاتًا هبط على حشوة الشجرة.
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: DragTreeNodeData[] = [
+  {
+    itemKey: "alpha",
+    title: "Alpha",
+    nodeChildren: [{ itemKey: "beta", title: "Beta", nodeChildren: [], disabled: false }],
+    disabled: false,
+  },
+  { itemKey: "gamma", title: "Gamma", nodeChildren: [], disabled: false },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "320px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragDropTree
+      data={data}
+      onDrop={(e) => console.log(`move ${e.draggedKey} into ${e.targetKey}`)}
+    />
+  </div>
+);
+```
 
 ```hikari rust
 let data = vec![
@@ -54,13 +99,32 @@ rsx! {
 }
 ```
 
-اللقطة ساكنة: الصفوف ومقابضها تُرسم، ولا وجود لحالة إيماءة لأن لا معالج جرى.
+اللقطة إطار ساكن: الصفوف ومقابضها ترسم، ولا وجود لحالة إيماءة لأن أي معالج لم يعمل.
 
-## موضع الإفلات، وما يبلّغ عنه الإفلات فعلاً
+## موضع الإفلات وما يبلغ عنه الإفلات فعلًا
 
-لـ `DropPosition` ثلاث قيم (`Before`، `After`، `Inside`، وأولها الافتراضي)، ويحمل `DropTarget` `{ target_key, position }` — لكن مسار الالتزام **يثبّت `DropPosition::Inside` ثابتاً** في كل إفلات يُطلقه. فلا يُنتج هذا المكوّن المتغيّران الآخران في التعداد أبداً، فلا يستطيع المضيف بناء "إدراج فوق / تحت" من `on_drop` وحده؛ فالموضع المُبلَّغ عنه يقول دائماً "داخل الهدف". و`allow_drop` يُطلق أولاً (إشعار — فمعالجه يُعيد وحدة، فلا يستطيع الاعتراض)، ثم `on_drop`.
+لـ `DropPosition` ثلاث قيم (`Before` و`After` و`Inside`)، و`DropTarget` يحمل `{ targetKey, position }` / `{ target_key, position }` — لكن مسار الإيداع **يشفّر `Inside` حرفيًّا** لكل إفلات يُصدره، في النصفين. أما قيمتا التعداد الأخريان فلا يُنتَجان أبدًا، فلا يستطيع المضيف أن يبني «أدرج فوق / تحت» من `onDrop` وحده؛ فالموضع المُبلَّغ عنه يقول دائمًا «داخل الهدف». وينطلق `allowDrop` أولًا (وهو إعلام أيضًا — فمعالجه لا يملك حقّ النقض)، ثم `onDrop`.
 
-و`allow_drag` بالشكل نفسه: إشعار عند التسليح، لا فحص إذن. فالصفّ الذي يجب ألا يبدأ سحباً يُرفض بـ `draggable: false` على الشجرة أو `disabled` على العقدة (فمعالج الضغط يفحص كليهما قبل تسجيل أي شيء)، لا بالعودة من دالة الاستدعاء.
+ولـ `allowDrag` الشكل نفسه: فهو إعلام في لحظة التسليح لا فحص إذن. فالصف الذي يجب ألّا يبدأ سحبًا يرفضه `draggable: false` على الشجرة أو `disabled: true` على العقدة (معالج الضغطة يفحص الاثنين قبل أن يسجّل شيئًا)، لا عائد الرداء. و`drop_allowed: false` / `dropAllowed: false` تبوب **الإبراز وخط الإفلات فقط** — والإفلات يودَع رغم ذلك.
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData, DropEvent } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: DragTreeNodeData[] = [
+  { itemKey: "alpha", title: "Alpha", nodeChildren: [], disabled: false },
+  { itemKey: "beta", title: "Beta", nodeChildren: [], disabled: false },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "320px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragDropTree data={data} onDrop={(e: DropEvent) => console.log(e.targetKey)} />
+    <HkDragDropTree data={data} draggable={false} dropAllowed={false} />
+  </div>
+);
+```
 
 ```hikari rust
 let calls = EventHandler::new(|_event: DropEvent| {});
@@ -89,15 +153,41 @@ rsx! {
 }
 ```
 
-اللقطة ساكنة: تعرض الصفوف نفسها والإيماءة معطّلة. فمع `draggable: false` يغيب رمز `⋮⋮` من كل مقبض (فهو مشروط بـ `draggable` وبألا تكون العقدة معطّلة)، بينما تظلّ الصفوف والأبناء تُرسم — فتُقرأ الشجرة الثانية قائمة عادية، وهو بالضبط الشكل الذي وُجد هذا العلم لأجله.
+مع `draggable: false` يزول المحرف `⋮⋮` من كل مقبض (إنه مبوّب على `draggable` وعلى كون العقدة غير `disabled`)، بينما الصفوف والأبناء يواصلون الرسم — فتُقرأ الشجرة الثانية قائمةً مسطّحة، وهي بالضبط الشكل الذي وُجدت له هذه الراية.
 
 ## الصفوف والمقابض والعمق
 
-كل عقدة `div.hk-drag-node` (مع `hk-drag-node-dragging` / `-drag-over` / `-disabled`)، تحوي `div.hk-drag-handle` ← رمز `⋮⋮` (فقط حين `draggable` وليست `disabled`) ← `div.hk-node-content` بالعنوان، وأثناء السحب `div.hk-drag-ghost`. والأبناء يذهبون إلى `div.hk-node-children`، مُزاحاً بمقدار `--hi-drag-indent` من الورقة (24px).
+كل عقدة `div.hk-drag-node` (بالإضافة إلى `hk-drag-node-dragging` / `-drag-over` / `-disabled`)، تحوي `div.hk-drag-handle` → المحرف `⋮⋮` (فقط إذا `draggable` ولم تكن `disabled`) → `div.hk-node-content` بالعنوان، وأثناء السحب `div.hk-drag-ghost`. والأبناء يدخلون في `div.hk-node-children`، مزاحين بـ `--hi-drag-indent` من الورقة (24px). ويشحن النصفان لهذا الكروم الورقة نفسها — فنصف Rust يترجم ورقة السجل القديم (`styles/components/drag.scss`)، وانعكاس نصف Vue هو نقلتها — فيرسم الشبح وخط الإفلات وجدار التعطيل على نحوٍ مطابق.
 
-التداخل يحمله `depth`، لكن لا شيء مرئي يستهلكه: فالورقة تُزيح عبر أغلفة `.hk-node-children` المتداخلة، و`depth` نفسه لا يسافر إلا نازلاً في التكرار (ولا يُكتب في الترميز). والعقدة `disabled` تخفت، وتأخذ `cursor: not-allowed` — وبقاعدة الورقة — `pointer-events: none`، وهو ما يخرج شجرتها الفرعية كلها من متناول المؤشر، لا العقدة وحدها.
+والتداخل يحمله `depth`، لكن لا شيء مرئي يستهلكه: فالورقة تزحزح عبر أغلفة `.hk-node-children` المتداخلة، و`depth` نفسه ينحدر في العودية فقط. والعقدة `disabled` تخفت، وتنال `cursor: not-allowed`، ثم — بقاعدة الورقة — `pointer-events: none`، وهو ما يخرج من مدى المؤشر شجرتها الفرعية كلها، لا العقدة وحدها.
 
-الشجرة لا تُسطَّح ولا تُطوى: فكل عقدة ترسم أبناءها بلا شرط، فشجرة كبيرة تُرسم بكاملها ولا يمكن طيّها.
+والشجرة لا تُسطَّح ولا تُطوى: فكل عقدة تصيّر أبناءها بلا شرط، فالشجرة الكبيرة تُرسَم كاملةً ولا يمكن طيّها.
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData } from "@celestia-island/hikari";
+
+const data: DragTreeNodeData[] = [
+  {
+    itemKey: "root",
+    title: "Root",
+    nodeChildren: [
+      {
+        itemKey: "child",
+        title: "Child",
+        nodeChildren: [
+          { itemKey: "grandchild", title: "Grandchild", nodeChildren: [], disabled: false },
+        ],
+        disabled: false,
+      },
+      { itemKey: "off", title: "Disabled", nodeChildren: [], disabled: true },
+    ],
+    disabled: false,
+  },
+];
+
+export default () => <HkDragDropTree data={data} class="host-drag" />;
+```
 
 ```hikari rust
 let data = vec![
@@ -122,8 +212,23 @@ rsx! {
     DragDropTree { data, class: "host-drag".to_string() }
 }
 ```
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `data` | `Array as PropType<DragTreeNodeData[]>` | — | ✓ |
+| `draggable` | `Boolean` | `true` | — |
+| `dropAllowed` | `Boolean` | `true` | — |
+| `allowDrag` | `Function as PropType<(key: string, ok: boolean) => void>` | `undefined` | — |
+| `allowDrop` | `Function as PropType<(target: DropTarget, ok: boolean) => void>` | `undefined` | — |
+| `onDrop` | `Function as PropType<(event: DropEvent) => void>` | `undefined` | — |
+| `class` | `String` | `""` | — |
 
 ### Rust
 
@@ -143,16 +248,16 @@ rsx! {
 
 ## إمكانية الوصول
 
-- **السطح كله بالمؤشر وحده.** فالصفوف `div`s: بلا `tabindex` ولا دور ولا ارتباطات مفاتيح، ولا مقابل لـ "انقل لأعلى / انقل لأسفل". فمستخدم لوحة المفاتيح أو قارئة الشاشة لا يستطيع إعادة ترتيب أي شيء، ولا أن يعلم أصلاً أن إعادة الترتيب موجودة.
-- **لا دلالات شجرة.** فالجذر `div.hk-drag-drop-tree` بلا `role="tree"`، والصفوف بلا `role="treeitem"` ولا `aria-level`، ولا `aria-grabbed` / `aria-dropeffect` (وكلاهما مهمَل، وغائب هنا على أي حال). والتداخل لا يُعلَن عن شيء.
-- **لا إعلان حيّ للإيماءة.** فالشبح وخطّ الإفلات والإبراز `div`s بأصناف فقط — بلا نصّ وبلا منطقة `aria-live` — فتغيير هدف الإفلات غير مرئي لقارئة الشاشة حتى لو كان الصفّ قابلاً للتركيز.
-- مقبض `⋮⋮` نصّ عادي في `span` بلا تسمية: فيُقرأ كقوسين راسيين بلا تفسير، وهو العنصر الوحيد الذي يقول "هذا الصفّ يتحرّك".
-- العقدة `disabled` خافتة وميتة للمؤشر، لكن لا شيء يُعلن الحالة؛ وصنف `hk-drag-node-disabled` هو الحامل الوحيد.
-- للإيماءة أيضاً **انفتاح بالمؤشر وحده** لا مفرّ منه: فالتسليح يشترط `mousemove` يتجاوز 5px، وشاشة اللمس لا تُنتج `mousemove` إطلاقاً، فإعادة الترتيب غير متاحة على أجهزة اللمس.
+- **السطح كله بالمؤشر وحده، في النصفين.** الصفوف `div`s: بلا `tabindex`، وبلا دور، وبلا ربط مفاتيح، وبلا مقابل لـ «انقل لأعلى / لأسفل». ولا يستطيع مستخدم لوحة المفاتيح أو قارئ الشاشة إعادة ترتيب شيء، ولا حتى أن يعلم أن لإعادة الترتيب وجودًا.
+- **لا دلالة شجرة.** فالجذر `div.hk-drag-drop-tree` بلا `role="tree"`، والصفوف بلا `role="treeitem"` ولا `aria-level`، ولا يوجد `aria-grabbed` / `aria-dropeffect` (وكلاهما مهجور، وغائب هنا أصلًا). والتداخل لا يُعلَن شيئًا.
+- **لا إعلان حيّ للإيماءة.** فالشبح وخط الإفلات والإبراز `div`s بأصناف فقط — بلا نص، وبلا منطقة `aria-live` — فتغيّر هدف الإفلات غير مرئي لقارئ الشاشة حتى لو كان الصف قابلًا للتركيز.
+- والمقبض `⋮⋮` نص عادي في `span` بلا تسمية: يُقرأ قوسين قطع عموديين بلا تفسير، وهو الدليل الوحيد الذي يقول «هذا الصف يُنقل».
+- والعقدة `disabled` خافتة وخاملة للمؤشر، لكن لا شيء يعلن الحالة؛ فالصنف `hk-drag-node-disabled` هو الحامل الوحيد.
+- وللإيماءة أيضًا **افتتاح للمؤشر وحده**، لا مفرّ منه: فالتسليح يتطلب `mousemove` يتجاوز 5px، وشاشة اللمس لا تنتج `mousemove` أصلًا، فإعادة الترتيب غير متاحة على أجهزة اللمس. والمضيف الذي يحتاج إعادة ترتيب باللمس يحتاج سطحًا آخر.
 
 ## المكوّنات ذات الصلة
 
-- [Tree](./tree.md) — الشجرة المدعومة بالطيّ والتحديد ومؤشر لوحة مفاتيح.
+- [Tree](./tree.md) — الشجرة المدعومة، بالطي والانتقاء ومؤشر لوحة مفاتيح.
 - [TreeNode](./tree-node.md) — ترميز العقدة القديم، بلا إيماءة إعادة الترتيب.
-- [VirtualTree](./virtual-tree.md) — منفذ التسطيح القديم للأشجار الكبيرة.
-- `HkDraggableList` — سطح إعادة الترتيب في Vue، لقائمة مسطّحة؛ وقاعدة مسافة تسليحه هي ما يتبعها `DRAG_ARM_PX`.
+- [VirtualTree](./virtual-tree.md) — منفذ التسطيح القديم للشجرات الكبيرة.
+- [HkDraggableList](./draggable-list.md) — سطح إعادة الترتيب في Vue لقائمة مسطّحة؛ فقاعدة مسافة التسليح عنده هي التي يتبعها `DRAG_ARM_PX`.

@@ -22,7 +22,7 @@ export default defineComponent({
      *  `left`/`top`. The layer never reads the pointer itself — the host owns
      *  the gesture and passes the pair in. */
     position: {
-      type: Array as PropType<[number, number]>,
+      type: Array as unknown as PropType<[number, number]>,
       default: () => [0, 0],
     },
     /** Master switch: the whole component is a conditional and renders

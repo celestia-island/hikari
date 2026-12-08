@@ -102,6 +102,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertEqual(stats["shared_keys"], 1)
 
     def test_unpinned_drift_is_red(self):
+        # MUT:C4 — a fresh drift with no pin is red
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK"})},
             {"en/components.json": json_bundle({"btn.ok": "Okay"})},
@@ -118,6 +119,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_aligned_pin_must_retire(self):
+        # MUT:C2 — both sides agreeing while pinned is red until tighten
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK"})},
             {"en/components.json": json_bundle({"btn.ok": "OK"})},
@@ -126,6 +128,7 @@ class I18nParityTest(unittest.TestCase):
         self.assertTrue(any("retire the pin" in p for p in problems))
 
     def test_moved_pin_is_red(self):
+        # MUT:C5 — a pin whose crate literal moved no longer describes it
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"btn.ok": "OK2"})},
             {"en/components.json": json_bundle({"btn.ok": "Okay"})},
@@ -159,6 +162,7 @@ class I18nParityTest(unittest.TestCase):
             self.assertIn("may not rewrite over", buffer.getvalue())
 
     def test_missing_locale_is_red(self):
+        # MUT:C6 — a locale carried by one tree only is red
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"}),
              "fr/components.toml": toml_bundle({"a.b": "y"})},
@@ -225,6 +229,7 @@ class I18nParityTest(unittest.TestCase):
                             for p in problems))
 
     def test_non_uniform_same_name_sets_are_red(self):
+        # MUT:C1 — locale uniformity is keyed per NAME (order-independent)
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"}),
              "fr/components.toml": toml_bundle({"a.b": "y", "a.c": "z"})},

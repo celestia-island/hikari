@@ -508,6 +508,14 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-icon-button",
         ".hk-icon-group",
         ".hk-icon-chip",
+        // The glyph primitive's own sheet (`HkIcon.scss`): the wrapper box and
+        // its size rungs. Since the legacy `components/icon.scss` retired,
+        // `HkIcon.scss` is the ONLY source of these rules — a registry that
+        // forgets to register `IconPrimitiveComponent` ships a zero-width
+        // glyph, and nothing else in the bundle would red.
+        ".hk-icon-16",
+        ".hk-icon-64",
+        ".hk-icon-primary",
         ".hk-label",
         ".hk-radio",
         ".hk-select",
@@ -930,11 +938,19 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
 
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 12] = [
+    const KNOWN_DUAL_SOURCES: [&str; 11] = [
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",
-        "hk-icon",
+        // `hk-icon` was retired from this list: the legacy
+        // `components/icon.scss` that duplicated the box + rungs + tones is a
+        // tombstone now, and `HkIcon.scss` is the only source. The THREE
+        // remaining `.hk-icon` hits are descendants of other legacy owners —
+        // `input_wrapper.scss` (two focus-visible overrides) and
+        // `link.scss` (`.hk-link-icon`'s 1em box) — which style a glyph in
+        // their own context and are not duplicates of the primitive's rules.
+        // A NEW `.hk-icon` box rule in a legacy sheet re-enters the report,
+        // because this scanner sees only the line's first selector token.
         "hk-icon-button",
         "hk-icon-button-icon",
         "hk-input-wrapper",

@@ -33,6 +33,34 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
         "{html}"
     );
     assert!(html.contains("lucide lucide-cog-icon lucide-cog"), "{html}");
+
+    // The TONELESS form (`color` unset in Vue): the class list stops after the
+    // rung — no trailing space, no tone class — and the glyph still draws.
+    let plain = HkIcon(HkIconProps {
+        icon: MdiIcon::Cog,
+        size: IconSize::S16,
+        tone: None,
+    })
+    .render_to_html();
+    assert!(
+        plain.starts_with(r#"<span class="hk-icon hk-icon-16""#),
+        "the toneless wrapper is `hk-icon` + the rung and nothing else: {plain}"
+    );
+    for tone in [
+        "hk-icon-primary",
+        "hk-icon-secondary",
+        "hk-icon-accent",
+        "hk-icon-success",
+        "hk-icon-warning",
+        "hk-icon-danger",
+        "hk-icon-muted",
+    ] {
+        assert!(!plain.contains(tone), "unexpected {tone}: {plain}");
+    }
+    assert!(
+        plain.contains("lucide lucide-cog-icon lucide-cog"),
+        "{plain}"
+    );
 }
 
 #[test]

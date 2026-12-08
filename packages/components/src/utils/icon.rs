@@ -367,20 +367,58 @@ mod tests {
 
     // ── the glyph: lucide's svg frame ───────────────────────────────────
 
-    /// MUT: `fill=\"none\"` → `fill=\"currentColor\"` in [`lucide_svg_markup`]
-    /// (a fill that overrides the MDI path data).
+    /// The frame is asserted as INDEPENDENT LITERALS, one requirement per line,
+    /// not as a re-typed copy of [`lucide_svg_markup`].
+    ///
+    /// The first version of this test built one `format!` that restated the
+    /// serializer character for character, which is a SELF-REFERENTIAL anchor:
+    /// r2 flipped the code site and the expectation together
+    /// (`fill=\"none\"` → `fill=\"currentColor\"` in both) and the suite
+    /// stayed green. The requirements below are spelled one attribute at a
+    /// time so a two-place flip cannot survive it.
+    ///
+    /// MUT: `fill=\"none\"` → `fill=\"currentColor\"` at the code site in
+    /// [`lucide_svg_markup`] (a fill that overrides the MDI path data).
     #[test]
     fn icon_svg_frame_is_lucide_v1_attribute_set() {
         let html = icon(MdiIcon::Cog, IconSize::S20, None);
-        let expected = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" \
-             viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
-             stroke-linecap=\"round\" stroke-linejoin=\"round\" \
-             class=\"lucide lucide-{}-icon lucide-{}\" aria-hidden=\"true\">",
-            MdiIcon::Cog,
-            MdiIcon::Cog
+
+        // Attributes lucide's `defaultAttributes` always writes, verbatim.
+        for needle in [
+            "xmlns=\"http://www.w3.org/2000/svg\"",
+            "viewBox=\"0 0 24 24\"",
+            // `fill:none` + a `currentColor` stroke is what makes a lucide
+            // glyph a stroke drawing; a `currentColor` fill would paint the
+            // outline solid.
+            "fill=\"none\"",
+            "stroke=\"currentColor\"",
+            "stroke-width=\"2\"",
+            "stroke-linecap=\"round\"",
+            "stroke-linejoin=\"round\"",
+            // Decorative glyph: no accessible name of its own.
+            "aria-hidden=\"true\"",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The size overrides ride on the svg, not on the wrapper.
+        assert!(html.contains("width=\"20\" height=\"20\""), "{html}");
+        // The class pair, as one literal (`<name>-icon` alias + kebab name).
+        assert!(
+            html.contains("class=\"lucide lucide-cog-icon lucide-cog\""),
+            "{html}"
         );
-        assert!(html.contains(&expected), "{html}");
+        // The negative half, scoped to the svg's OWN opening tag: the frame
+        // must not carry a solid fill. (The MDI body's `<path fill="currentColor">`
+        // is the glyph's own ink and is expected — asserting against the whole
+        // html would red on a correct render.)
+        let svg_tag = &html[html.find("<svg ").expect("an svg")..];
+        let svg_tag = &svg_tag[..svg_tag.find('>').expect("a close")];
+        assert!(
+            !svg_tag.contains("fill=\"currentColor\""),
+            "the svg frame must not carry a solid fill: {svg_tag}"
+        );
+        // And the body DOES carry it — the fill lives on the path, not the frame.
+        assert!(html.contains("<path fill=\"currentColor\""), "{html}");
     }
 
     /// MUT: `class=\"lucide lucide-{name}-icon lucide-{name}\"` →
@@ -490,19 +528,43 @@ mod tests {
     #[test]
     fn icon_styles_come_from_the_canonical_vue_sheet() {
         let css = crate::test_css::without_comments(IconPrimitiveComponent::styles());
-        for needle in [
-            ".hk-icon {",
-            "display: inline-flex",
-            ".hk-icon-16",
-            "width: 1rem",
-            ".hk-icon-64",
-            "width: 4rem",
-            ".hk-icon-primary",
-            "var(--hi-color-primary)",
-            ".hk-icon-muted",
-            "var(--hi-color-text-secondary)",
-        ] {
+        for needle in [".hk-icon {", "display: inline-flex"] {
             assert!(css.contains(needle), "missing {needle} in the sheet");
+        }
+        // ALL SEVEN size rungs, each with the rem value the rung names — this
+        // is the per-component table the UI actually reads, so a rung dropped
+        // from it is a glyph drawn at no size at all.
+        for (rung, rem) in [
+            (".hk-icon-16", "width: 1rem"),
+            (".hk-icon-20", "width: 1.25rem"),
+            (".hk-icon-24", "width: 1.5rem"),
+            (".hk-icon-32", "width: 2rem"),
+            (".hk-icon-40", "width: 2.5rem"),
+            (".hk-icon-48", "width: 3rem"),
+            (".hk-icon-64", "width: 4rem"),
+        ] {
+            assert!(css.contains(rung), "missing size rung {rung} in the sheet");
+            let at = css.find(rung).expect("checked above");
+            let rule = &css[at..(at + 160).min(css.len())];
+            assert!(rule.contains(rem), "rung {rung} must declare {rem}: {rule}");
+        }
+        // ALL SEVEN colour tones, each reading the palette channel Vue names.
+        for (tone, channel) in [
+            (".hk-icon-primary", "var(--hi-color-primary)"),
+            (".hk-icon-secondary", "var(--hi-color-secondary)"),
+            (".hk-icon-accent", "var(--hi-color-accent)"),
+            (".hk-icon-success", "var(--hi-color-success-fg)"),
+            (".hk-icon-warning", "var(--hi-color-warning-fg)"),
+            (".hk-icon-danger", "var(--hi-color-danger-fg)"),
+            (".hk-icon-muted", "var(--hi-color-text-secondary)"),
+        ] {
+            assert!(css.contains(tone), "missing tone {tone} in the sheet");
+            let at = css.find(tone).expect("checked above");
+            let rule = &css[at..(at + 120).min(css.len())];
+            assert!(
+                rule.contains(channel),
+                "tone {tone} must read {channel}: {rule}"
+            );
         }
         // The svg fills the rung: the one rule that turns a size class into a
         // drawn size.

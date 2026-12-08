@@ -213,12 +213,12 @@ class I18nParityTest(unittest.TestCase):
 
     def test_retired_key_still_live_is_red_from_crate_side(self):
         # MUT:C1 — the mirror direction: the key lives in the CRATE bundle
-        # only. Together with the vue-side fixture above this pins the
-        # union: a net narrowed to either single side lets one of the two
-        # go silent
+        # only, the vue side is empty. Together with the vue-side fixture
+        # above this pins the union: a net narrowed to either single side
+        # lets one of the two directions go silent
         problems, _stats, _ = self.run_check(
-            {"en/components.toml": toml_bundle({})},
-            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({})},
             {"keys": ["a.b"], "retired": ["a.b"]},
         )
         self.assertTrue(any("still same-name on the shared surface" in p

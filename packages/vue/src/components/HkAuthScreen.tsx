@@ -1,4 +1,4 @@
-import { defineComponent, type PropType } from "vue";
+import { Comment, createCommentVNode, createTextVNode, Fragment, Text, defineComponent, type PropType, type VNode } from "vue";
 
 import "./HkAuthScreen.scss";
 
@@ -40,6 +40,51 @@ export interface HkAuthScreenBeianEntry {
  * </HkAuthScreen>
  * ```
  */
+/** Whether a vnode would render anything at all. `vue` normalizes a
+ *  slot's raw `null`/`undefined`/`false`/`''` into comment placeholders or
+ *  keeps them in the children array verbatim, so neither the array's
+ *  length nor a truthy `children` answers "will this be visible": a
+ *  length-1 array holding `false` renders as `<!---->` (R12's probe).
+ *  Comment placeholders are empty by definition; an empty fragment renders
+ *  as a comment too; anything else (elements, text, non-empty fragments,
+ *  slot functions left to the slot author) counts as content. */
+function rendersSomething(raw: unknown): boolean {
+  // Recursion descends into FRAGMENT children, which vue keeps VERBATIM
+  // (normalizeSlotValue only runs at the slot boundary — R13 measured a
+  // raw `null` inside a fragment surviving as `null.type` and crashing the
+  // whole screen under the previous recursion). So the boundary must
+  // normalize each child itself: nullish/booleans render as comments,
+  // anything else as text, and only real vnodes descend.
+  const vnode = normalizeLikeVue(raw);
+  const type = vnode.type as unknown;
+  // Comment placeholders render as `<!---->` — nothing.
+  if (type === Comment) return false;
+  // Blank text renders as nothing.
+  if (type === Text && !String(vnode.children ?? "").trim()) return false;
+  // Fragment: recurse element-wise through the (verbatim) children.
+  if (type === Fragment) {
+    const children = vnode.children;
+    if (Array.isArray(children)) return children.some(rendersSomething);
+    if (typeof children === "function") return true;
+    return !!children;
+  }
+  return true;
+}
+
+/// `vue`'s normalizeVNode is not a public export, so this is the four-line
+/// equivalent (runtime-core.esm-bundler.js:5298): nullish/booleans become
+/// comment placeholders, everything non-object becomes text, real vnodes
+/// pass through.
+function normalizeLikeVue(value: unknown): VNode {
+  if (value === null || value === undefined || typeof value === "boolean") {
+    return createCommentVNode("");
+  }
+  if (typeof value === "object") {
+    return value as VNode;
+  }
+  return createTextVNode(String(value));
+}
+
 export const HkAuthScreen = defineComponent({
   name: "HkAuthScreen",
   props: {
@@ -58,7 +103,28 @@ export const HkAuthScreen = defineComponent({
   setup(props, { slots }) {
     return () => (
       <div class="hk-auth-screen">
-        {slots.header && <header class="hk-auth-screen-header">{slots.header()}</header>}
+        {(() => {
+          // A slot that renders NOTHING must not emit the header element:
+          // `slots.header && …` only checks that the slot was PROVIDED
+          // (erp's UserShell passes one whose anonymous posture returns
+          // raw `null` — #410). The element is zero-height either way
+          // (`.hk-auth-screen-header` has no margin/padding/border and the
+          // parent has no gap — R9 measured the earlier "holds its margin"
+          // wording as false), so the cost is semantic: an empty `<header>`
+          // is an empty banner landmark in the accessibility tree.
+          // Render once, then decide on the REAL children: vue's slot
+          // normalization wraps a raw `null`/`undefined` return into a
+          // length-1 `[Comment]` placeholder, so array length alone cannot
+          // tell "empty" — the placeholder vnodes must be filtered out
+          // (R3 measured `header: () => null` surviving a length-only
+          // guard as `<!---->`).
+          const header = (slots.header?.() ?? []).filter((vnode) =>
+            rendersSomething(vnode),
+          );
+          return header.length > 0 ? (
+            <header class="hk-auth-screen-header">{header}</header>
+          ) : null;
+        })()}
         <main class="hk-auth-screen-stage">{slots.default?.()}</main>
         {(slots.footer || props.beian.length > 0) && (
           <footer class="hk-auth-screen-footer">

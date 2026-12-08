@@ -55,12 +55,16 @@ displayed copy; none of them is pinned today, so no verdict flips.
   and a reviewed PR records it in `retired` — a mass rename is just many
   per-key reds, each one naming its key, so no count can hide (MUT:C1).
   New shared keys join freely and `--tighten` folds them into the frozen
-  list; the list never shrinks by itself. A retirement is authorized by
-  exactly one reviewed baseline edit — the `retired` entry — and the
-  frozen name stays forever as its tombstone: while the key is still
-  carried by either bundle the still-live red keeps the tree unmergeable,
-  and once it has left both bundles the shrink is green BY that edit, so
-  no surface can shrink without a reviewed diff showing it;
+  list; the list never shrinks BY THE TOOL — `--tighten` only grows it
+  and never resurrects a retired name. The list is still a reviewed-surface
+  contract, not a runtime invariant: a hand edit may REMOVE an entry
+  (downgrading that key from surface-frozen to compared-only — its values
+  keep being compared either way), and that removal is visible as a
+  deleted line in the reviewed diff of whatever PR makes it. What the GATE
+  catches on its own is the dishonest direction: a `retired` entry that
+  claims a key still carried by either bundle goes red (MUT:C1), and a
+  frozen name that vanishes from the surface without a retirement goes
+  red per key;
 * same-name VALUES must be equal. A differing value is a drift, and drifts
   live in the baseline as `(locale, key) -> crate value` pins with the same
   contract as the in-tree load-more pins: the pin names an ORIGINAL
@@ -442,12 +446,13 @@ def tighten_at(
         retirement = [p for p in all_problems if p.endswith("retire the pin")]
         blocking = [p for p in all_problems if p not in retirement]
         if blocking:
-            for problem in blocking[:10]:
+            for problem in blocking:
                 print(problem)
             print(
-                "i18n_parity: tighten refused — the tree is red for reasons a "
-                "tighten may not rewrite over (align the drifts, or restore / "
-                "explicitly retire the keys in a reviewed PR)"
+                f"i18n_parity: tighten refused — {len(blocking)} blocking "
+                f"problem(s) above; the tree is red for reasons a tighten "
+                f"may not rewrite over (align the drifts, or restore / "
+                f"explicitly retire the keys in a reviewed PR)"
             )
             return 1
     grew = {

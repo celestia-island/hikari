@@ -312,6 +312,21 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
+    def test_unreadable_baseline_is_named(self):  # MUT:C3
+        # the fourth integrity guard: a corrupt baseline names itself —
+        # exercised by every scenario for free, pinned here by name
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = write_tree(
+                root / "crate",
+                {"en/components.toml": toml_bundle({"a.b": "x"})})
+            vue_tree = write_tree(
+                root / "vue", {"en/components.json": json_bundle({"a.b": "x"})})
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text("{ not json", encoding="utf-8")
+            problems, _stats = ip.check(baseline_path, crate_tree, vue_tree)
+        self.assertTrue(any("unreadable baseline" in p for p in problems))
+
     def test_malformed_baseline_shape_is_named(self):
         # a baseline whose keys field is not a list is REFUSED with the
         # shape message, never a raw traceback (MUT:C3)

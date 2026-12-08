@@ -1,3 +1,13 @@
+// VENDORED MIRROR — byte-identical re-copy of the canonical Vue sheet
+// under packages/vue/src (the Vue library is the design-system source of
+// truth; the Rust crate compiles this copy so both forms ship the same
+// CSS, and so the crates.io sdist — which cannot reach ../vue — stays
+// self-contained).
+//
+// Edit the upstream sheet, then: python3 scripts/sync-vue-mirror.py
+// Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
+// VENDORED MIRROR — do not hand-edit here.
+
 /* HkDragLayer — the fixed full-viewport drag overlay: a floating preview
    card at the host's (x, y) plus an optional centred "Drop here" hint.
    Ported from the Rust component's own sheet (`display/drag_layer.rs`,

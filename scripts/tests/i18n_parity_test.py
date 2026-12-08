@@ -132,11 +132,12 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("no longer describes" in p for p in problems))
 
-    def test_moved_pin_crafted_value_still_refuses_tighten(self):  # MUT:C7
+    def test_moved_pin_crafted_value_still_refuses_tighten(self):
         # The retirement filter classifies reds by a message suffix; a pin
         # whose crate literal is CRAFTED to embed that phrase must still be
         # classified as blocking (the message ends with a fixed clause, and
         # values travel through repr, so the invariant holds — pin it).
+        # MUT:C7
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             crate_tree = write_tree(

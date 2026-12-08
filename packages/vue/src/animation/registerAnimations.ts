@@ -157,3 +157,7 @@ registerCssAnimation("hk-edge-glow-breathe", { infinite: true });
 // band and drops the loops (house pattern, see HkSkeleton).
 registerCssAnimation("hk-emergency-breathe", { infinite: true });
 registerCssAnimation("hk-emergency-signal", { infinite: true });
+// components/HkDragLayer.scss — the drag preview card's fade-in (plays
+// once): the floating preview scales from 0.9 and fades up when a drag
+// starts. One shot: the card holds its end state for the whole drag.
+registerCssAnimation("hi-drag-preview-fade-in");

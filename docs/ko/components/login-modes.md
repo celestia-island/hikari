@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ const channel = ref(plan.defaultChannel ?? "");
 운영자 설정이 언제나 우선한다: 배포 설정에서 지정한 provider `label`이나 `icon`은 절대 덮어쓰지 않는다. 내장 이름은 label이 id로 퇴화했을 때만(`hkProviderLabelIsId`로 판정), 내장 아이콘은 서버가 icon을 주지 않았을 때만 쓴다. 이 provider를 설정하지 않은 배포는 아무것도 달라지지 않는다—셀프 호스팅 기본값은 여전히 로컬 사용자 이름/비밀번호다.
 
 핸드오프에서 나오는 표시 규칙이 하나 더 있다: 리다이렉트(sso) 채널은 원래 두 번째 단계가 없으므로 `step="verify"`를 넘기면 안전장치로 계정 본문을 보여 준다. OAuth 핸드오프로 2차 인증 요소 목록을 받은 호스트가 `verifyFactors`를 넘기면, 그 sso 채널은 자격 증명 채널처럼 검증 단계를 렌더링한다—그렇지 않으면 "SSO 전용 + MFA" 배포가 막다른 길에 빠진다.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**속성**
+
+| 이름 | 타입 | 기본값 | 필수 |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**이벤트**
+
+| 이벤트 | 페이로드 |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

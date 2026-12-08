@@ -12,7 +12,7 @@
 //   div.hk-error-landing.is-{tone} [.is-inline] [.is-fill]
 //     div.hk-error-landing__card
 //       {brand slot}                                  (no wrapper of its own)
-//       div.hk-error-landing__icon [aria-hidden]      (tone icon, 28px)
+//       div.hk-error-landing__icon [aria-hidden]      (tone icon, S32 rung)
 //       [code || status] div.hk-error-landing__meta
 //         span.hk-badge.hk-badge-{tone}.hk-error-landing__code
 //              [data-size=sm data-mono] {code}        (badge class falls
@@ -321,11 +321,7 @@ pub fn ErrorLanding(props: ErrorLandingProps) -> Element {
         VElement::new("div")
             .class("hk-error-landing__icon")
             .attr("aria-hidden", "true")
-            .child(Icon(IconProps {
-                icon: props.tone.icon(),
-                size: 28,
-                ..Default::default()
-            })),
+            .child(rsx! { HkIcon { icon: props.tone.icon(), size: IconSize::S32 } }),
     )));
 
     if has_meta {
@@ -357,11 +353,7 @@ pub fn ErrorLanding(props: ErrorLandingProps) -> Element {
         let label_row = VElement::new("div")
             .class("hk-error-landing__details-label")
             .attr("aria-hidden", "true")
-            .child(Icon(IconProps {
-                icon: MdiIcon::Code,
-                size: 11,
-                ..Default::default()
-            }))
+            .child(rsx! { HkIcon { icon: MdiIcon::Code, size: IconSize::S16 } })
             .child(VNode::Text(VText::new(&details_label)));
         let body = VElement::new("div")
             .class("hk-error-landing__details-body")

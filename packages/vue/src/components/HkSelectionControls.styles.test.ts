@@ -2750,12 +2750,13 @@ describe("label first-line anchoring", () => {
     const imported = [
       ...host.matchAll(/@import\s+['"]\.\/vue-mirror\/components\/([\w-]+)\.scss['"]/g),
     ].map((m) => m[1]);
-    // (161: the tree-family mirror wave added HkTreeNode / HkVirtualTree /
-    // HkDragDropTree when it retired the legacy drag + virtual-scroll static
-    // sheets. The pin had already drifted on trunk — 158 live imports pinned
-    // at 157 — so this wave re-grounds it on the live set, which it tracks,
-    // never a frozen count; the mirror + both lanes are co-pinned in the
-    // Rust `vue_mirror_drift_tests` registry needle.)
+    // (161: the pin tracks the LIVE import set, never a frozen count. The
+    // trail: the SSR segmented wave added `HkTabs`; #1824's glyph primitive
+    // added `HkIcon` as the 158th import but missed this pin, which left the
+    // full suite red until #1830 re-grounded it; the tree-family mirror wave
+    // adds HkTreeNode / HkVirtualTree / HkDragDropTree as the legacy drag +
+    // virtual-scroll static sheets retire. The mirror + both lanes are
+    // co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
     expect(imported.length, "mirror imports the regex reads").toBe(161);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);

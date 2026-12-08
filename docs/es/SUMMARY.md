@@ -174,13 +174,13 @@
 - [Selección de fila](./components/row-selection.md)
 - [Ordenación](./components/sort.md)
 - [Paginación](./components/pagination.md)
-- [Capa de arrastre (heredada)](./components/drag-layer.md)
+- [Capa de arrastre](./components/drag-layer.md)
 
 ## Árboles {icon=list-tree}
 - [Árbol](./components/tree.md)
 - [Árbol JSON](./components/json-tree.md)
 - [Nodo de árbol](./components/tree-node.md)
-- [Colapso (heredado)](./components/collapse.md)
+- [Colapso](./components/collapse.md)
 - [Árbol virtual](./components/virtual-tree.md)
 - [Árbol de arrastrar y soltar](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [Campo de archivo](./components/file-field.md)
 - [Campo selector de archivos](./components/file-picker-field.md)
 - [Diálogo de exploración de ficheros](./components/file-browser-dialog.md)
-- [Carga de archivos (heredada)](./components/file-upload.md)
+- [Carga de archivos](./components/file-upload.md)
 - [Campo deslizador](./components/slider-field.md)
 - [Campo localizado](./components/localized-input.md)
 - [Previsualización de imagen](./components/image-preview.md)

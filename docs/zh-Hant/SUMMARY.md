@@ -174,13 +174,13 @@
 - [行選擇](./components/row-selection.md)
 - [排序](./components/sort.md)
 - [分頁](./components/pagination.md)
-- [拖拽圖層（舊件）](./components/drag-layer.md)
+- [拖拽圖層](./components/drag-layer.md)
 
 ## 樹狀 {icon=list-tree}
 - [樹](./components/tree.md)
 - [JSON 樹](./components/json-tree.md)
 - [樹節點](./components/tree-node.md)
-- [折疊面板（舊件）](./components/collapse.md)
+- [折疊面板](./components/collapse.md)
 - [虛擬樹](./components/virtual-tree.md)
 - [拖拽排序樹](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [檔案欄位](./components/file-field.md)
 - [檔案路徑欄位](./components/file-picker-field.md)
 - [檔案瀏覽對話框](./components/file-browser-dialog.md)
-- [檔案上傳（舊版）](./components/file-upload.md)
+- [檔案上傳](./components/file-upload.md)
 - [滑桿欄位](./components/slider-field.md)
 - [多語言輸入框](./components/localized-input.md)
 - [圖片預覽](./components/image-preview.md)

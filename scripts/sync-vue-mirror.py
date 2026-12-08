@@ -120,6 +120,10 @@ BASIC_SHEETS: list[str] = [
     "HkCard.scss",
     # The dot tones HkIconButton references (vue: hk-corner-badge-<tone>).
     "HkCornerBadge.scss",
+    # Legacy-parity mirrors of the pre-mirror crate surfaces (Collapse and
+    # FileUpload), shipped from the same registry as every other sheet.
+    "HkCollapse.scss",
+    "HkFileUpload.scss",
 ]
 
 # W2b — advanced inputs (numeric, chip/token, date/time, file, colour, FAB)
@@ -247,6 +251,8 @@ OVERLAY_SHEETS: list[str] = [
     "HkCaptchaWidget.scss",
     "HkProtocolModal.scss",
     "HkCookieConsent.scss",
+    # Fixed full-viewport drag preview (legacy-parity mirror of DragLayer).
+    "HkDragLayer.scss",
 ]
 
 # W7 — scene3d family (boards, canvases, drag grids, minimaps).

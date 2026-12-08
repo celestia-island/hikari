@@ -17,6 +17,9 @@ export { default as HCard } from "./components/HkCard";
 export { default as HCheckbox } from "./components/HkCheckbox";
 // HCollapse was removed (v0.5.0): its tree-node-grade styling and
 // broken max-height animation never met the MD3 bar. Use HExpansionPanel.
+// The Rust Collapse now mirrors as `HkCollapse` (legacy-parity surface only,
+// no `HCollapse` alias — that removal decision stands for the old spelling);
+// new surfaces still fold with HExpansionPanel.
 export { default as HColorPicker } from "./components/HkColorPicker";
 export { HColorSchemeDialog, type HCustomTheme } from "./components/HkColorSchemeDialog";
 export { HkColorSchemeEditor } from "./components/HkColorSchemeEditor";
@@ -962,6 +965,7 @@ export { default as HkButton } from "./components/HkButton";
 export { default as HkNotificationBell } from "./components/HkNotificationBell";
 export { default as HkCard } from "./components/HkCard";
 export { default as HkCheckbox } from "./components/HkCheckbox";
+export { default as HkCollapse } from "./components/HkCollapse";
 export { default as HkColorPicker } from "./components/HkColorPicker";
 export { default as HkCopyBadge } from "./components/HkCopyBadge";
 export { default as HkConfirmDialog } from "./components/HkConfirmDialog";
@@ -1059,6 +1063,8 @@ export {
   dragLeaveAction,
   dragDropMoves,
 } from "./components/HkDragDropTree";
+export { default as HkDragLayer } from "./components/HkDragLayer";
+export type { HkDragItem } from "./components/HkDragLayer";
 export { default as HkEditableTable, type HkEditableColumn, type HkEditableCellSlotProps, type HkEditableRowErrorSlotProps } from "./components/HkEditableTable";
 // The shared edge-glow painter: the feathered primary-gradient band behind
 // HkScrollContainer's selectionHint and overflowGlow, exported so a host can
@@ -1153,6 +1159,7 @@ export { default as HkTextarea } from "./components/HkTextarea";
 export { default as HkTreeNode } from "./components/HkTreeNode";
 export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
+export { default as HkFileUpload } from "./components/HkFileUpload";
 export { default as HkFileBrowserDialog } from "./components/HkFileBrowserDialog";
 export { default as HkFilePickerField } from "./components/HkFilePickerField";
 export { default as HkToast } from "./components/HkToast";

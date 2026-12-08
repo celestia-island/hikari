@@ -174,13 +174,13 @@
 - [Sélection de ligne](./components/row-selection.md)
 - [Tri](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [Couche de glisser (ancienne)](./components/drag-layer.md)
+- [Couche de glisser](./components/drag-layer.md)
 
 ## Arborescences {icon=list-tree}
 - [Arborescence](./components/tree.md)
 - [Arborescence JSON](./components/json-tree.md)
 - [Nœud d'arborescence](./components/tree-node.md)
-- [Repli (ancien)](./components/collapse.md)
+- [Repli](./components/collapse.md)
 - [Arborescence virtuelle](./components/virtual-tree.md)
 - [Arborescence par glisser-déposer](./components/drag-drop-tree.md)
 
@@ -188,7 +188,7 @@
 - [Champ fichier](./components/file-field.md)
 - [Champ de sélection de fichier](./components/file-picker-field.md)
 - [Dialogue de navigation de fichiers](./components/file-browser-dialog.md)
-- [Téléversement de fichier (ancien)](./components/file-upload.md)
+- [Téléversement de fichier](./components/file-upload.md)
 - [Champ curseur](./components/slider-field.md)
 - [Champ localisé](./components/localized-input.md)
 - [Aperçu](./components/image-preview.md)

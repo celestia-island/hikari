@@ -1,113 +1,182 @@
 ---
-title: Carga de archivos (heredada)
+title: Carga de archivos
 icon: upload
 component:
   layer: layer2
   group: fields
   order: 100
+  vue: HkFileUpload
   rust: FileUpload
 ---
 
-# File Upload (legacy) Carga de archivos (heredada)
+# File Upload
 
-`FileUpload` es una superficie heredada de Rust: una caja de soltada discontinua alrededor de un `<input type="file">` nativo transparente, con un glifo grande de subida, una línea de texto y una lista opcional de los nombres elegidos. Se conserva para que las páginas de Rust existentes sigan compilando; el código nuevo debería recurrir a [HkFileField](./file-field.md), que tiene contrapartida en Vue y todo el cromo de campo.
+`HkFileUpload` en Vue y `FileUpload` en Rust son el mismo componente: una caja discontinua alrededor de un `<input type="file">` nativo transparente, con un glifo de subida, una línea de texto y una lista opcional de los nombres elegidos. La caja es el área de impacto, el input de debajo es el control, y el único comportamiento que tiene cualquiera de las dos mitades es la ruta de cambio: una pulsación abre el selector del navegador y los nombres informados vuelven como el valor crudo del input, dividido por comas. Ambas mitades toman los mismos nueve campos, y ambas deliberadamente **no** manejan una soltada (véase «Estado, y la soltada que se retiró»).
 
-- Recurra a él solo mientras migra una página de Rust que ya dibuja esta forma. En una superficie nueva use [HkFileField](./file-field.md): una leyenda, una línea de mensaje, un botón de limpiar y el mismo input nativo oculto, con comportamiento documentado en ambos lados.
-- **No tiene contrapartida en Vue**: no existe ningún `HkFileUpload` en el barrel de Vue, así que no hay ejemplo TSX en vivo en esta página ni mitad de Vue con la que comparar el componente de Rust.
-- El recurso dice «Click or drag file to upload», pero hoy solo es real la mitad del clic: véase la nota sobre la soltada abajo.
-- Para una cadena de ruta en lugar de un archivo, use [HkFilePickerField](./file-picker-field.md).
+- Cuando la caja necesita comportarse como un campo —una leyenda, una línea de mensaje, un botón de limpiar, nombres de hoja recuperados de la ruta falsa del selector—, recurra a [HkFileField](./file-field.md); cubre el mismo input con cromo de campo real en ambas mitades.
+- Cuando el valor es una cadena de ruta en lugar de un archivo, use [HkFilePickerField](./file-picker-field.md).
+- Cuando el archivo vive en un sistema de archivos remoto, use [HkFileBrowserDialog](./file-browser-dialog.md).
 
 ## Importación
 
-```rust
-use hikari_components::*;          // FileUpload, FileUploadStatus
-use hikari_components::prelude::*; // rsx!, VNode, EventHandler
+```tsx
+import { HkFileUpload } from "@celestia-island/hikari";
 ```
 
-El componente es una función simple, `FileUpload(FileUploadProps { … })`, y todo campo puede omitirse dentro de `rsx!`. No toma `id`, ni `label`, ni línea de mensaje: el texto dentro de la caja es `upload_text`, y los únicos canales de reporte son `on_files` y `on_error`.
+```rust
+use hikari_components::*;          // FileUpload, FileUploadStatus
+use hikari_components::prelude::*; // FileUploadProps, rsx!, VNode, EventHandler
+```
 
-## La caja, el texto y la lista de vista previa
+La forma en Rust es una función simple, `FileUpload(FileUploadProps { … })`, y todo campo puede omitirse dentro de `rsx!`. No toma `id`, ni `label`, ni línea de mensaje: el texto dentro de la caja es `uploadText` / `upload_text`, y los únicos canales de reporte son `onFiles` / `on_files` y el `onError` / `on_error` declarado pero sin uso. La ortografía de Vue es la forma camel de los campos de Rust: `maxSize`, `showPreview`, `uploadText`, `onFiles`, `onError`.
 
-La caja es `.hk-file-upload` (un borde discontinuo de 2px, 2rem de relleno, contenido centrado) dentro de un `.hk-file-upload-wrapper` que ocupa todo el ancho; `class` y `style` se añaden a ese envoltorio, no a la caja. El contenido es un `Icon { MdiIcon::Upload }` a 32, la línea `upload_text` y, mientras `show_preview` está activo y se han registrado archivos, una fila `.hk-file-upload-file` por nombre.
+## La caja, el envoltorio y el texto
 
-`accept` es una cadena simple en el input nativo (vacía por defecto, así que sin filtro), `multiple` se reenvía al input, y `max_size` (10 MB por defecto) se declara en las props pero nunca se lee: nada en el componente compara un tamaño. Los nombres de la vista previa son exactamente lo que contenía el valor `change` del input, dividido por comas.
+La caja es `.hk-file-upload` (un borde discontinuo de 2px, 2rem de relleno, contenido centrado) dentro de un `.hk-file-upload-wrapper` que ocupa todo el ancho. `class` y `style` aterrizan en ese **envoltorio**, no en la caja discontinua, así que un skin de host alcanza la caja mediante un selector de descendiente. Dentro están el glifo de subida, la línea `uploadText` y —mientras `showPreview` está activo y se han registrado nombres— una fila `.hk-file-upload-file` por nombre.
+
+`accept` es una cadena simple que se pasa directamente al input nativo (vacía por defecto, lo que significa sin filtro: no hay validación en ninguna de las dos mitades), y `multiple` se reenvía al input. `maxSize` (10 MB por defecto) se declara en ambas mitades y **nunca se compara**: nada en ninguno de los dos componentes mide un archivo, así que un host que necesite un límite lo comprueba en su propio manejador `onFiles`.
+
+El texto predeterminado es el literal inglés del propio crate en ambos lados (`"Click or drag file to upload"`), no una clave de catálogo, así que es tarea de quien llama pasar un `uploadText` traducido, y juicio suyo si la frase debería prometer siquiera un arrastre.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload accept=".csv,.json" multiple uploadText="Click or drag a CSV export" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:12px;max-width:420px",
         FileUpload {
             accept: ".csv,.json".to_string(),
             multiple: true,
-            show_preview: true,
             upload_text: "Click or drag a CSV export".to_string(),
         }
     }
 }
 ```
 
-La tarjeta es un fotograma fijo, así que la lista de vista previa no aparece: los nombres los registra el manejador de cambio, y una instantánea nunca ejecuta uno. Lo que sí muestra la tarjeta es el eslogan que produce el texto.
+La tarjeta es un fotograma fijo, así que la lista de vista previa no aparece: los nombres los registra el manejador de cambio, y una instantánea nunca ejecuta uno.
 
-## El enum de estado y el canal de reporte
+## La ruta de cambio y la lista de vista previa
 
-`FileUploadStatus` tiene cinco variantes —`Idle` (el valor predeterminado), `Dragging`, `Uploading`, `Success`, `Error`— y cada una se asigna a una clase modificadora en la caja (`.hk-file-upload-dragging`, `-uploading`, `-success`, `-error`). Solo una de ellas la alcanza el componente mismo: un change no vacío fija `Success`. `Uploading`, `Error` y el `on_error` del recurso son superficie declarada que ninguna ruta de código escribe, así que trátelas como inalcanzables hasta que algo las fije.
+El input transparente cubre la caja —posicionado en absoluto, `opacity: 0`, `cursor: pointer`— y el área visible de debajo es `pointer-events: none`, así que una pulsación en cualquier punto de la caja cae en el input y abre el selector. Cuando llega el valor, ambas mitades hacen lo mismo: dividir por comas, recortar cada parte, descartar las vacías, guardar la lista, informar de ella mediante `onFiles` / `on_files` y fijar el estado en `Success`. Un valor vacío retorna pronto: nada registrado, nada informado.
 
-`[D]` **La mitad de soltada se ha retirado deliberadamente en este host.** La zona solía vincular `dragover` / `dragleave` / `drop`, pero el pegamento del navegador encamina todos los eventos `drag*` por el canal genérico, cuya carga lleva solo la cadena de tipo: los manejadores tipados nunca se ejecutaban, y `DataTransfer.files`, la única fuente de nombres soltados, no está en ese canal. Retirarlo fue la decisión: un resalte que invita a una soltada que no puede cumplir anuncia un recurso que el componente no puede satisfacer, y el comportamiento predeterminado del navegador (navegar al archivo soltado) al menos es honesto. Por eso `FileUploadStatus::Dragging` y la regla `.hk-file-upload-dragging` son inalcanzables, y por eso el texto predeterminado sigue diciendo «Click or drag file to upload».
+Las cadenas informadas son exactamente lo que contenía el `value` del input: la ruta falsa del navegador (`C:\fakepath\\…` en algunas plataformas, un nombre con prefijo de directorio en otras), no nombres de hoja. Un host que necesite solo los nombres debería analizarlas, que es lo que [HkFileField](./file-field.md) hace por usted.
 
-El canal de reporte es un único `ChangeEvent`: el valor se divide por comas, se recorta y se filtra, y después se entrega a `on_files` como `Vec<String>` al mismo tiempo que se guarda la lista de vista previa. Un change con valor vacío retorna pronto: no se registra nada y no se informa de nada.
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import { ref, type CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "420px" };
+const readout: CSSProperties = { margin: 0, fontSize: "12px", opacity: 0.7 };
+
+export default {
+  setup() {
+    const reported = ref<string[]>([]);
+
+    return () => (
+      <div style={frame}>
+        <HkFileUpload
+          multiple
+          onFiles={(files: string[]) => {
+            reported.value = files;
+          }}
+        />
+        <p style={readout}>Reported: {reported.value.length}</p>
+      </div>
+    );
+  },
+};
+```
 
 ```hikari rust
 rsx! {
-    div { style: "max-width:420px",
+    div { style: "display:grid;gap:8px;max-width:420px",
         FileUpload {
-            upload_text: "Attach the signed pages".to_string(),
             multiple: true,
+            on_files: Some(EventHandler::new(|files: Vec<String>| {
+                let _ = files;
+            })),
+        }
+        p { style: "margin:0;font-size:12px;opacity:0.7", "Reported: 0" }
+    }
+}
+```
+
+La mitad de Rust es una instantánea, así que el manejador se declara y nunca se llama; la mitad de Vue está en vivo y el recuento mostrado se actualiza cuando se elige un archivo.
+
+## Estado, y la soltada que se retiró
+
+`FileUploadStatus` tiene cinco variantes —`Idle` (la predeterminada), `Dragging`, `Uploading`, `Success` y `Error`— y cada una se asigna a una clase modificadora en la caja (`.hk-file-upload-dragging`, `-uploading`, `-success`, `-error`). Solo una la escribe alguna de las dos mitades: un change no vacío fija `Success`. `Dragging`, `Uploading`, `Error` y `onError` / `on_error` son superficie declarada que **ninguna ruta de código escribe** — y ningún prop expone el estado: la bandera es privada en las dos mitades, así que un host no puede manejar estos estados por la superficie declarada en absoluto. Las variantes y las clases modificadoras siguen ahí para conservar su forma estable. Trátelas como inalcanzables hasta que algo más las fije.
+
+La soltada está deliberadamente ausente en ambas mitades, y el razonamiento merece conocerse porque el texto todavía la promete. La caja solía vincular `dragover` / `dragleave` / `drop`, pero el pegamento del navegador encamina todos los eventos `drag*` por un canal genérico cuya carga lleva solo la cadena de tipo: los manejadores tipados nunca se ejecutaban, y `DataTransfer.files` —la única fuente de nombres soltados— no está en ese canal en absoluto. Restaurar solo el resalte fue rechazado, porque una zona que invita a una soltada que no puede cumplir anuncia un recurso que el componente no puede satisfacer, y aceptar la soltada significaría tragarse el comportamiento predeterminado del navegador (navegar al archivo soltado) para descartar en silencio el archivo del usuario. Elegir archivos sigue funcionando: el evento `change` del input es un canal tipado.
+
+```hikari tsx
+import { HkFileUpload } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "12px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkFileUpload showPreview={false} uploadText="Choose the signed pages" />
+    <HkFileUpload uploadText="Attach the manifest" showPreview />
+  </div>
+);
+```
+
+```hikari rust
+rsx! {
+    div { style: "display:grid;gap:12px;max-width:420px",
+        FileUpload {
+            upload_text: "Choose the signed pages".to_string(),
             show_preview: false,
         }
-    }
-}
-```
-
-Con `show_preview: false` la caja conserva solo el glifo y la línea, que es la forma que hay que usar cuando su propia lista vive fuera del componente.
-
-## Interacción y el reemplazo
-
-No hay nada interactivo que demostrar en esta página: el componente **no** tiene mitad de Vue, y una instantánea de Rust no ejecuta nada, así que un fence TSX aquí no tendría contra qué compilar. El comportamiento que hay que conocer es la ruta `change`: el operador pulsa la caja (el input transparente la llena), el navegador abre su selector, el valor de cambio llega como una ruta falsa, y el componente informa de esas cadenas crudas, no de nombres de hoja. `[D]` [HkFileField](./file-field.md) cubre el mismo terreno mejor: recupera los nombres de hoja de la ruta falsa (`picked_files_from_change_value`), dibuja una leyenda y una línea de mensaje, ofrece un botón de limpiar y un resumen de la selección, y está espejado en Vue.
-
-```hikari rust
-rsx! {
-    div { style: "display:grid;gap:16px;max-width:420px",
         FileUpload {
-            upload_text: "Legacy zone".to_string(),
-        }
-        FileField {
-            id: Some("replacement".to_string()),
-            label: Some("Replacement".to_string()),
-            hint: Some("The mirrored field: caption, message line, clear button.".to_string()),
-            accept: Some(".csv,.json".to_string()),
+            upload_text: "Attach the manifest".to_string(),
+            show_preview: true,
         }
     }
 }
 ```
 
-La segunda caja de la tarjeta es el reemplazo lado a lado: el mismo input nativo oculto bajo un campo documentado.
+Con `showPreview: false` la caja conserva solo el glifo y la línea, que es la forma que hay que usar cuando la lista vive fuera del componente.
 
 ## Accesibilidad
 
-- El `<input type="file">` nativo es el elemento interactivo: está posicionado en absoluto para cubrir la caja con `opacity: 0`, así que es alcanzable por Tab, Enter y Espacio con las propias semánticas de selector de archivos del navegador. No hay elemento `label`, ni leyenda, ni `aria-label` en el marcado: el texto visible es un `<p>` fuera del input, y la tecnología de asistencia no obtiene nombre de él.
-- El área que cubre es `pointer-events: none`, lo que mantiene el clic en el input; el glifo y el texto no son por lo tanto objetivos separados.
-- El glifo de subida es un `Icon` sin alternativa textual, y las filas de vista previa son `div`s simples sin semántica de lista.
-- El texto promete una soltada que el componente no maneja, lo cual es tanto un problema de redacción como de comportamiento: pase su propio `upload_text` si la promesa importa.
-- No hay anuncio de error, de pista ni de ocupado: `on_error`, `Uploading` y `Error` son inalcanzables, y nada escribe `aria-live`.
-
-## Componentes relacionados
-
-- [HkFileField](./file-field.md) — el reemplazo: espejado, con leyenda, con una línea de mensaje y un botón de limpiar.
-- [HkFilePickerField](./file-picker-field.md) — cuando el valor es una ruta en lugar de un archivo.
-- [HkFileBrowserDialog](./file-browser-dialog.md) — cuando el archivo vive en un sistema de archivos remoto.
-- [HkInput](./input.md) — el campo de texto simple, cuando no se está subiendo nada.
+- El `<input type="file">` nativo es el elemento interactivo: cubre la caja con `opacity: 0`, así que es alcanzable por Tab, Enter y Espacio con las propias semánticas de selector de archivos del navegador.
+- No hay elemento `label`, ni leyenda, ni `aria-label` en el marcado de ninguna de las dos mitades. El texto visible es un `<p>` fuera del input, así que la tecnología de asistencia no obtiene **ningún nombre** para el control: empareje la caja con su propio `<label for>` visible o con un `aria-label`.
+- El área cubierta es `pointer-events: none`, lo que mantiene la pulsación en el input; el glifo y el texto no son por lo tanto objetivos separados.
+- El glifo es decorativo: la mitad de Vue lo marca `aria-hidden="true"`, la mitad de Rust pasa la misma clase y tamaño a `Icon` sin etiqueta. Las filas de vista previa son `div`s simples sin semántica de lista.
+- El texto predeterminado promete una soltada que el componente no maneja. Eso es un problema de redacción tanto como de comportamiento: pase su propio `uploadText` si la promesa importa.
+- No hay anuncio de error, de pista ni de ocupado: `onError` y las variantes `Uploading` y `Error` son inalcanzables, y nada escribe `aria-live`.
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Propiedades**
+
+| Nombre | Tipo | Predeterminado | Obligatorio |
+| --- | --- | --- | --- |
+| `multiple` | `Boolean` | `false` | — |
+| `accept` | `String` | `""` | — |
+| `maxSize` | `Number` | `10485760` | — |
+| `showPreview` | `Boolean` | `true` | — |
+| `uploadText` | `String` | `"Click or drag file to upload"` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
+| `onFiles` | `Function as PropType<(files: string[]) => void>` | `undefined` | — |
+| `onError` | `Function as PropType<(message: string) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -126,3 +195,10 @@ La segunda caja de la tarjeta es el reemplazo lado a lado: el mismo input nativo
 | `on_error` | `Option<EventHandler<String>>` | `None` | — |
 
 <!-- api:end -->
+
+## Componentes relacionados
+
+- [HkFileField](./file-field.md) — el mismo input con una leyenda, una línea de mensaje y un botón de limpiar.
+- [HkFilePickerField](./file-picker-field.md) — cuando el valor es una ruta en lugar de un archivo.
+- [HkFileBrowserDialog](./file-browser-dialog.md) — cuando el archivo vive en un sistema de archivos remoto.
+- [HkInput](./input.md) — el campo de texto simple, cuando no se está subiendo nada.

@@ -5,7 +5,7 @@ component:
   layer: layer3
   group: auth-identity
   order: 604
-  vue: hkLoginPlanFromDiscovery
+  vue: HkLoginFlow
   parent: login-flow
 ---
 
@@ -107,3 +107,44 @@ const channel = ref(plan.defaultChannel ?? "");
 تبقى إعدادات المشغّل هي الأولى دائمًا: لا يُستبدل `label` أو `icon` للمزوّد إذا حُدِّدا في إعدادات النشر. لا يُستخدم الاسم المضمَّن إلا حين ينحدر التسمية إلى المعرّف نفسه (`hkProviderLabelIsId`)، ولا تُستخدم الأيقونة المضمَّنة إلا حين لا يرسل الخادم أيقونة. أمّا النشر الذي لا يضبط هذا المزوّد فلا يتغيّر فيه شيء — فالافتراضي عند الاستضافة الذاتية يظل اسم المستخدم وكلمة المرور المحليين.
 
 وثمّة قاعدة عرض إضافية نابعة من تسليم الجلسة (hand-off): قناة إعادة التوجيه (sso) لا تملك عادةً خطوة ثانية، لذا فإن تمرير `step="verify"` فيها يعرض متن الحساب كإجراء احتياطي. أمّا إذا وصلت إلى المضيف قائمة عوامل التحقق عبر تسليم OAuth ومرّرها في `verifyFactors`، فإن قناة sso تعرض خطوة التحقق شأنها شأن قناة بيانات الاعتماد — وإلا وقع النشر الذي يعتمد «SSO فقط» مع MFA في طريق مسدود.
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `channels` | `asPropType<HkLoginChannel[]>(Array)` | — | ✓ |
+| `modelValue` | `String` | — | ✓ |
+| `step` | <code>String as PropType&lt;"account" &#124; "verify"&gt;</code> | `"account"` | — |
+| `loading` | `Boolean` | `false` | — |
+| `logoSrc` | `String` | `undefined` | — |
+| `title` | `String` | `undefined` | — |
+| `subtitle` | `String` | `undefined` | — |
+| `verifyTitle` | `String` | `undefined` | — |
+| `verifySubtitle` | `String` | `undefined` | — |
+| `initialUsername` | `String` | `""` | — |
+| `verifyFactors` | `Array as PropType<readonly string[]>` | `() => []` | — |
+| `verifyProven` | `String` | `undefined` | — |
+| `verifyAccountName` | `String` | `""` | — |
+| `verifyLoading` | `Boolean` | `false` | — |
+| `verifyResending` | `Boolean` | `false` | — |
+| `passkeyRetryHint` | `String` | `undefined` | — |
+| `verifyShowFactorPicker` | `Boolean` | `true` | — |
+
+**الأحداث**
+
+| الحدث | الحمولة |
+| --- | --- |
+| `update:modelValue` | `string` |
+| `account-submit` | `string, string, string` |
+| `sso-click` | `string` |
+| `provider-select` | `string, string` |
+| `verify` | `HkMfaFactor, string` |
+| `verify-resend` | — |
+| `verify-back` | — |
+
+<!-- api:end -->

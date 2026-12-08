@@ -176,13 +176,13 @@
 - [RowSelection](./components/row-selection.md)
 - [Sort](./components/sort.md)
 - [Pagination](./components/pagination.md)
-- [DragLayer (legacy)](./components/drag-layer.md)
+- [DragLayer](./components/drag-layer.md)
 
 ## Trees {icon=list-tree}
 - [Tree](./components/tree.md)
 - [JsonTree](./components/json-tree.md)
 - [TreeNode](./components/tree-node.md)
-- [Collapse (legacy)](./components/collapse.md)
+- [Collapse](./components/collapse.md)
 - [VirtualTree](./components/virtual-tree.md)
 - [DragDropTree](./components/drag-drop-tree.md)
 
@@ -190,7 +190,7 @@
 - [File Field](./components/file-field.md)
 - [File Picker Field](./components/file-picker-field.md)
 - [File Browser Dialog](./components/file-browser-dialog.md)
-- [File Upload (legacy)](./components/file-upload.md)
+- [File Upload](./components/file-upload.md)
 - [Slider Field](./components/slider-field.md)
 - [Localized Input](./components/localized-input.md)
 - [Image Preview](./components/image-preview.md)

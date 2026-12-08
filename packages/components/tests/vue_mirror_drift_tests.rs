@@ -701,6 +701,13 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-modal-body-scroll",
         ".hk-markdown",
         ".hk-diff-viewer",
+        // The #1830 trio: DragLayer, Collapse and FileUpload compile their
+        // vendored mirrors through the components' own `styles()` (the legacy
+        // static collapse.scss third copy is retired with the wiring), so the
+        // registry bundle must carry these three families or the wiring fell out.
+        ".hk-drag-layer",
+        ".hk-collapse",
+        ".hk-file-upload",
     ] {
         assert!(
             bundle.contains(needle),

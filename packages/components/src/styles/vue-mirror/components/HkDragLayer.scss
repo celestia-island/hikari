@@ -1,0 +1,95 @@
+// VENDORED MIRROR — byte-identical re-copy of the canonical Vue sheet
+// under packages/vue/src (the Vue library is the design-system source of
+// truth; the Rust crate compiles this copy so both forms ship the same
+// CSS, and so the crates.io sdist — which cannot reach ../vue — stays
+// self-contained).
+//
+// Edit the upstream sheet, then: python3 scripts/sync-vue-mirror.py
+// Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
+// VENDORED MIRROR — do not hand-edit here.
+
+/* HkDragLayer — the fixed full-viewport drag overlay: a floating preview
+   card at the host's (x, y) plus an optional centred "Drop here" hint.
+   Ported from the Rust component's own sheet (`display/drag_layer.rs`,
+   `DragLayerComponent::styles`). */
+
+.hk-drag-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.hk-drag-layer-drop-zone-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+}
+
+.hk-drag-layer-drop-zone {
+  position: absolute;
+  min-width: 100px;
+  min-height: 60px;
+  border: 2px dashed var(--hi-color-primary);
+  border-radius: var(--radius-md, 8px);
+  background-color: rgba(var(--hi-color-primary-rgb, 139, 92, 246), 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--hi-color-primary);
+  transition: all 0.2s ease;
+}
+
+.hk-drag-layer-drop-zone:hover {
+  background-color: rgba(var(--hi-color-primary-rgb, 139, 92, 246), 0.15);
+  border-style: solid;
+}
+
+.hk-drag-layer-drag-preview {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: hi-drag-preview-fade-in 0.15s ease;
+}
+
+@keyframes hi-drag-preview-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.hk-drag-layer-drag-preview-content {
+  background-color: var(--hi-color-bg-container);
+  border: 1px solid var(--hi-color-border);
+  border-radius: var(--radius-md, 8px);
+  padding: 12px 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+[data-theme="dark"] .hk-drag-layer-drag-preview-content {
+  background-color: var(--hi-surface);
+}
+
+.hk-drag-layer-drag-preview-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hi-text-primary);
+}
+
+.hk-drag-layer-drag-preview-type {
+  font-size: 12px;
+  color: var(--hi-text-secondary);
+}

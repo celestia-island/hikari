@@ -1,4 +1,4 @@
-import { Comment, Fragment, defineComponent, type PropType } from "vue";
+import { Comment, Fragment, Text, defineComponent, type PropType, type VNode } from "vue";
 
 import "./HkAuthScreen.scss";
 
@@ -40,6 +40,31 @@ export interface HkAuthScreenBeianEntry {
  * </HkAuthScreen>
  * ```
  */
+/** Whether a vnode would render anything at all. `vue` normalizes a
+ *  slot's raw `null`/`undefined`/`false`/`''` into comment placeholders or
+ *  keeps them in the children array verbatim, so neither the array's
+ *  length nor a truthy `children` answers "will this be visible": a
+ *  length-1 array holding `false` renders as `<!---->` (R12's probe).
+ *  Comment placeholders are empty by definition; an empty fragment renders
+ *  as a comment too; anything else (elements, text, non-empty fragments,
+ *  slot functions left to the slot author) counts as content. */
+function rendersSomething(vnode: VNode): boolean {
+  const type = vnode.type as unknown;
+  // Comment placeholders render as `<!---->` — nothing.
+  if (type === Comment) return false;
+  // Text with no content renders as nothing.
+  if (type === Text && !String(vnode.children ?? "").trim()) return false;
+  // Fragment: recurse into the normalized children (an empty fragment's
+  // children is `[]` — truthy, so a length check is required); anything
+  // else with a symbol type is vue's own plumbing and counts as content.
+  if (type === Fragment) {
+    const children = vnode.children;
+    if (Array.isArray(children)) return (children as VNode[]).some(rendersSomething);
+    return !!children;
+  }
+  return true;
+}
+
 export const HkAuthScreen = defineComponent({
   name: "HkAuthScreen",
   props: {
@@ -73,26 +98,9 @@ export const HkAuthScreen = defineComponent({
           // tell "empty" — the placeholder vnodes must be filtered out
           // (R3 measured `header: () => null` surviving a length-only
           // guard as `<!---->`).
-          const header = (slots.header?.() ?? []).filter((vnode) => {
-            // A placeholder comment carries no content, and neither does an
-            // EMPTY fragment (R11: `<></>` normalizes to one Fragment vnode
-            // whose children are empty) — both would render as nothing, so
-            // both are dropped. A NON-empty fragment is kept whole: its
-            // children are real vnodes vue will render.
-            if (vnode.type === Comment) return false;
-            // A fragment with no children at all normalizes to nothing; a
-            // fragment WITH children is kept whole (vue renders its
-            // children directly, and they may be strings, vnodes, or a
-            // keyed shape — `children` here is whatever vue normalized).
-            if (vnode.type !== Fragment) return true;
-            // An empty fragment's children is `[]` (truthy!) — a length
-            // check is what distinguishes it from a content-bearing one
-            // (R11's probe: `<></>` normalizes to one Fragment vnode with
-            // `children: []`). A slot FUNCTION child is kept (vue renders
-            // it; its emptiness is the slot author's business).
-            if (Array.isArray(vnode.children)) return vnode.children.length > 0;
-            return !!vnode.children;
-          });
+          const header = (slots.header?.() ?? []).filter((vnode) =>
+            rendersSomething(vnode),
+          );
           return header.length > 0 ? (
             <header class="hk-auth-screen-header">{header}</header>
           ) : null;

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, Fragment, h } from "vue";
-
 import HkAuthScreen from "./HkAuthScreen";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
@@ -34,8 +33,7 @@ describe("HkAuthScreen header slot", () => {
     // erp's UserShell passes a header slot whose anonymous posture returns
     // `null` (#410) — and vue normalizes that raw null into a length-1
     // `[Comment]` placeholder, which is why the length-only guard survived
-    // it. (R3 measured `header: () => null` rendering as `<!---->` under
-    // the old guard.)
+    // it (R3 measured `header: () => null` rendering as `<!---->`).
     const c = mount(h(HkAuthScreen, null, { header: () => null }));
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
@@ -55,6 +53,24 @@ describe("HkAuthScreen header slot", () => {
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 
+  it("R12's leak family — non-empty arrays of empty content — leave no header element", () => {
+    // R12's probes: `[false]`, `[null]`, `[""]` and an empty nested
+    // fragment all normalize to length-1 comment placeholders. A
+    // length-only guard sees one vnode and renders `<header><!---->`
+    // instead of nothing.
+    for (const render of [() => [false], () => [null], () => [""], () => h(Fragment, null, [])]) {
+      const c = mount(h(HkAuthScreen, null, { header: render }));
+      expect(c.querySelector(".hk-auth-screen-header"), String(render)).toBeNull();
+    }
+  });
+
+  it("a CONTENT-bearing fragment still renders through the filter", () => {
+    // The counterpart to the probe above: the filter must not swallow
+    // fragments that actually hold vnodes or text.
+    const c = mount(h(HkAuthScreen, null, { header: () => h(Fragment, null, [h("b", "kept")]) }));
+    expect(c.querySelector(".hk-auth-screen-header b")?.textContent).toBe("kept");
+  });
+
   it("a TEXT-ONLY slot still renders the header element", () => {
     // MUT:header-filter-too-wide — filtering `Text` vnodes as well as the
     // comment placeholder would silently swallow a plain-text header
@@ -62,16 +78,6 @@ describe("HkAuthScreen header slot", () => {
     const c = mount(h(HkAuthScreen, null, { header: () => "plain text" }));
     expect(c.querySelector(".hk-auth-screen-header")).not.toBeNull();
     expect(c.querySelector(".hk-auth-screen-header")?.textContent).toContain("plain text");
-  });
-
-  it("an EMPTY-FRAGMENT slot leaves no header element", () => {
-    // R11's M10 survived and its narrow-form probe (`<>{cond && <X/>}</>`)
-    // is the most common conditional-slot idiom: a fragment wrapping nothing
-    // still normalizes to a single Comment placeholder, so this must red on
-    // a length-only guard, not on a wider filter (which would kill
-    // content-bearing fragments).
-    const c = mount(h(HkAuthScreen, null, { header: () => h(Fragment, null, []) }));
-    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 
   it("a MULTI-vnode slot renders every child", () => {

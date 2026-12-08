@@ -35,7 +35,7 @@ Rust の形は 4 つの素の関数です — `TreeNode(TreeNodeProps { … })` 
 
 どちらの半分も同じスケルトンを描画します。行は `role="treeitem"`、`data-node-key`、`data-level`、そして `node_children` を渡されたときに付け加えられる `hk-tree-node-parent`、さらにフラグからの `hk-tree-node-selected` / `hk-tree-node-disabled` を持つ `li`（Vue）/ `li`（Rust）です。その中のコンテンツ帯（`div.hk-tree-node-content`）が押下を担います。親では開閉シグナルを反転させてクリックを報告し（`click` / `onclick`）、その中の矢印セルは `stop_propagation` 付きで同じシグナルを反転させるので、シェブロンの押下が行の押下になることはありません。無効な行は両方を吸収し、その矢印は空の `span.hk-tree-node-arrow-placeholder` として描画されます。
 
-状態属性は半分同士が目に見えて違うところです — Rust 半分が抱え、Vue 半分が再現しない不具合です。Rust は **snake_case** のままである `rsx!` キーを通して 3 つの属性を書くので、マークアップには `aria_expanded` / `aria_selected` / `aria_disabled`（加えてシェブロン上の `aria_hidden`）が載り、支援技術はそれを読みません。また `data-level` は属性位置の `usize` から書かれ、レンダラーはどの値でも文字列インデックス `"0"` として出力します。Vue 半分は正しい `aria-expanded` / `aria-selected` / `aria-disabled` / `aria-hidden` と `data-level` の実際の深さを書きます。インデントだけが両半分で同じ経路です。コンテンツ帯のインライン `padding-left: level * 24px` です。Rust のつづりは、そのコンポーネントで直すべきバグとして扱い、契約として扱わないでください。
+状態属性は、半分同士が今も目に見えて違うところです — Rust 半分が抱え、Vue 半分が再現しない不具合です。Rust は **snake_case** のままである `rsx!` キーを通して 3 つの属性を書くので、マークアップには `aria_expanded` / `aria_selected` / `aria_disabled` が載り、支援技術はそれを読みません。シェブロンの `aria_hidden` はかつて同じ問題を抱えましたが、[#1833](https://github.com/celestia-island/hikari/pull/1833) で**修正済み**です。今ではシェブロンは Vue 半分とまったく同じように支援技術から隠れます。`data-level` は最初から不具合の一部ではありません。属性ライターは整数経路で `usize` をそのまま**実際の**深さとして出力し、子行は `data-level="1"` を載せます — Vue 半分が `data-level` に書く実際の深さと同じです（描画スナップショットに対して確認済み）。だから深さの経路とインデントは両半分で共有されます。`data-level` と、コンテンツ帯のインライン `padding-left: level * 24px` です。Rust の 3 つのアンダースコアつづりは、そのコンポーネントで直すべきバグとして扱い、契約として扱わないでください。
 
 開閉フラグは **内部** です。`expanded` がそれを seed し（Rust では `use_signal(|| props.expanded)`、Vue では `ref(props.expanded)`）、矢印とコンテンツ帯がそれぞれ同じセルを反転させます。つまりホストは初期状態を設定できますが読み戻すことはできず、折りたたみを報告するイベントもありません。子は `node_children` から `level + 1` で組み立てられ、再帰が運ぶのはデータフィールドだけです。親の `icon`、`expanded`、`selected`、クリック報告は捨てられるので、入れ子行は誰かがクリックするまで常に閉じています。
 
@@ -86,7 +86,7 @@ rsx! {
 
 `icon` は Rust では描画済みの要素（`Option<Element>`）を、Vue ではコンポーネント（`PropType<Component>`）を取ります。どちらでもラベルの前に `span.hk-tree-node-icon` の中に着地します。`TreeNodeLabel` — ラベル半分 — は 2 つの span の **フラグメント** です。アイコンセル（アイコンが渡されたときだけ）とテキストを持つ `span.hk-tree-node-label` です。自前のラッパーは寄与せず、どちらの半分も発明しません。
 
-`TreeNodeArrow` はシェブロンのセルです。有効なときは `span.hk-tree-node-arrow`（開いているあいだは `hk-tree-node-arrow-expanded` も）を描画し、14px のシェブロン — 開いているときは **下**、閉じているときは **右** を向きます。Vue のシートは同じグリフの回転としてそれを描きます — を入れ、反転の前に伝播を止めます。無効なときはどちらの半分もプレースホルダー span を描画し、ハンドラーを一切配線しないので、無効な行にはクリックするシェブロンがありません。`TreeNodeContent` は行の帯です。`div.hk-tree-node-content`、`padding-left: {level * 24}px`、無効なときは `hi-tree-node-disabled`（`hi-` 接頭辞はソース自身のつづりで、ここの打ち間違いではありません — Vue ミラーは帯に同じ文字通りのクラスを載せます）。
+`TreeNodeArrow` はシェブロンのセルです。有効なときは `span.hk-tree-node-arrow`（開いているあいだは `hk-tree-node-arrow-expanded` も）を描画し、14px のシェブロン — 開いているときは **下**、閉じているときは **右** を向きます。Vue のシートは同じグリフの回転としてそれを描きます — を入れ、span には `"aria-hidden": "true"` を設定し（このアンダースコアつづりは [#1833](https://github.com/celestia-island/hikari/pull/1833) で**修正済み**です）、反転の前に伝播を止めます。無効なときはどちらの半分もプレースホルダー span を描画し、ハンドラーを一切配線しないので、無効な行にはクリックするシェブロンがありません。`TreeNodeContent` は行の帯です。`div.hk-tree-node-content`、`padding-left: {level * 24}px`、無効なときは `hi-tree-node-disabled`（`hi-` 接頭辞はソース自身のつづりで、ここの打ち間違いではありません — Vue ミラーは帯に同じ文字通りのクラスを載せます）。
 
 ```hikari tsx
 import { HkTreeNode } from "@celestia-island/hikari";
@@ -235,7 +235,7 @@ rsx! {
 ## アクセシビリティ
 
 - `li` は `role="treeitem"` ですが、そのコンテナはホストのマークアップです。どちらの半分も自分の `role="tree"` は出さず、子の `ul` も開いているあいだだけ `role="group"` です。最上位は自分で包み、そのラッパーに `aria-label` を付けてください。コンポーネントにはツリーに名前を付けるものが何もないからです。
-- **スクリーンリーダーが見るものは半分で違います。** Vue 半分は正しい `aria-expanded` / `aria-selected` / `aria-disabled` と `data-level` の実際の深さを書きます。Rust 半分の属性キーは `aria_expanded` / `aria_selected` / `aria_disabled`（およびシェブロン上の `aria_hidden`）に退化するので、支援技術はその状態をまったく読みません。どちらの半分も `aria-level` を書きません。
+- **スクリーンリーダーが見るものは半分で違います。** Vue 半分は正しい `aria-expanded` / `aria-selected` / `aria-disabled` を書きます。Rust 半分の属性キーは `aria_expanded` / `aria_selected` / `aria_disabled` に退化するので、支援技術はその状態をまったく読みません。シェブロンの `aria_hidden` は [#1833](https://github.com/celestia-island/hikari/pull/1833) で**修正済み**で、このグリフはもう無ラベル要素として漏れません。`data-level` は**どちらの半分も**実際の深さを書きます（Rust は `usize` をそのまま出力し、入れ子の行は `data-level="1"` と読めます）。`aria-level` はどちらの半分も書きません。
 - `data-node-key` はホストが行に対して持つ唯一の安定した手がかりです。どちらの半分も `id` を書かないからです。同じ理由で `aria-activedescendant` 形式の配線は不可能です。
 - **どちらの半分にもキーボードの経路は存在しません。** `li` はフォーカス可能ではなく、コンテンツ帯はクリックハンドラーを持つただの `div` です。`tabindex` もキー割り当てもなく、ロービングカーソルもありません。`Tree` はまさにこれを補います（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、矢印キー）。キーボードアクセスを得るには移行するのが正道です。
 - 無効状態はどこにも読み上げられません。行は DOM の意味ではクリック可能なままです — ハンドラーはブラウザーではなくフラグを確認します — そして Vue のシートが帯に置く `pointer-events: none` は描画であって意味ではありません。

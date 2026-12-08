@@ -35,7 +35,7 @@ Rust 的形态是四个普通函数——`TreeNode(TreeNodeProps { … })` 加�
 
 两半渲染同一个骨架：行是一个 `li`（Vue）/ `li`（Rust），带 `role="treeitem"`、`data-node-key`、`data-level`，以及在被交给 `node_children` 时加上的 `hk-tree-node-parent`，再加上来自标记的 `hk-tree-node-selected` / `hk-tree-node-disabled`。它里面的内容条带（`div.hk-tree-node-content`）掌握按下：在父行上它翻转打开信号并上报点击（`click` / `onclick`）；它里面的箭头格用 `stop_propagation` 翻转同一个信号，所以折叠箭头的按下永远不是行的按下。禁用行把两者都吞掉，它的箭头渲染成一个空的 `span.hk-tree-node-arrow-placeholder`。
 
-状态属性是两半看得见差异的地方——一个 Rust 半携带而 Vue 半不重现的缺陷：Rust 通过保持 **snake_case** 的 `rsx!` 键写这三个属性，所以标记里带的是 `aria_expanded` / `aria_selected` / `aria_disabled`（外加折叠箭头上的 `aria_hidden`），辅助技术不读它们；而且它的 `data-level` 从属性位置上的一个 `usize` 写出，渲染器对每个值都发成字符串下标 `"0"`。Vue 半写正确的 `aria-expanded` / `aria-selected` / `aria-disabled` / `aria-hidden`，以及 `data-level` 里的真实深度。只有缩进在两半走同一条通道：内容条带的内联 `padding-left: level * 24px`。把 Rust 的拼法当作那个组件里要修的 bug，而不是契约。
+状态属性是两半至今仍看得见差异的地方——一个 Rust 半携带而 Vue 半不重现的缺陷：Rust 通过保持 **snake_case** 的 `rsx!` 键写这三个属性，所以标记里带的是 `aria_expanded` / `aria_selected` / `aria_disabled`，辅助技术不读它们。折叠箭头的 `aria_hidden` 曾有同样的问题，已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 修复，所以折叠箭头现在和 Vue 那半一样对辅助技术隐藏。`data-level` 从来不是缺陷的一部分：属性写入器走整数路径，把 `usize` 逐字写成**真实**深度——子行带的是 `data-level="1"`——和 Vue 半写进 `data-level` 的真实深度完全一致（已对渲染快照核实）。因此深度通道与缩进是两半共享的：`data-level` 加上内容条带的内联 `padding-left: level * 24px`。把这三个下划线拼法当作那个组件里要修的 bug，而不是契约。
 
 打开标记是**内部的**：`expanded` 给它播种（Rust 里是 `use_signal(|| props.expanded)`，Vue 里是 `ref(props.expanded)`），箭头与内容条带各自翻转同一个格子——所以宿主能设初始状态却读不回来，也没有任何事件上报一次折叠。子行从 `node_children` 在 `level + 1` 上构建，而递归只携带数据字段：父行的 `icon`、`expanded`、`selected` 与点击上报都被丢弃，所以嵌套行在被点击之前永远是关着的。
 
@@ -86,7 +86,7 @@ rsx! {
 
 `icon` 在 Rust 里取一个已渲染的元素（`Option<Element>`），在 Vue 里取一个组件（`PropType<Component>`）；无论哪种它都落在标签之前的 `span.hk-tree-node-icon` 里。`TreeNodeLabel`——标签那一半——是两个 span 组成的**片段**：图标格（只在传了图标时）和带文字的 `span.hk-tree-node-label`。它不贡献自己的包裹元素，两半也都不发明一个。
 
-`TreeNodeArrow` 是折叠箭头格：启用时它渲染 `span.hk-tree-node-arrow`（开着的时段加上 `hk-tree-node-arrow-expanded`），持有一个 14px 的折叠箭头——开着时朝**下**、关着时朝**右**，Vue 样式表把它画成同一字形的旋转——并在翻转之前停止传播。禁用时两半都渲染占位符 span，完全不上处理器，这就是禁用行没有折叠箭头可点的原因。`TreeNodeContent` 是行条带：`div.hk-tree-node-content`、`padding-left: {level * 24}px`，禁用时带 `hi-tree-node-disabled`（`hi-` 前缀是源自己的拼法，不是这里的错字——Vue 镜像在条带上带同一个字面类）。
+`TreeNodeArrow` 是折叠箭头格：启用时它渲染 `span.hk-tree-node-arrow`（开着的时段加上 `hk-tree-node-arrow-expanded`），持有一个 14px 的折叠箭头——开着时朝**下**、关着时朝**右**，Vue 样式表把它画成同一字形的旋转——在 span 上设 `"aria-hidden": "true"`（这一处下划线拼法已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) **修复**），并在翻转之前停止传播。禁用时两半都渲染占位符 span，完全不上处理器，这就是禁用行没有折叠箭头可点的原因。`TreeNodeContent` 是行条带：`div.hk-tree-node-content`、`padding-left: {level * 24}px`，禁用时带 `hi-tree-node-disabled`（`hi-` 前缀是源自己的拼法，不是这里的错字——Vue 镜像在条带上带同一个字面类）。
 
 ```hikari tsx
 import { HkTreeNode } from "@celestia-island/hikari";
@@ -235,7 +235,7 @@ rsx! {
 ## 无障碍
 
 - `li` 是 `role="treeitem"`，但它的容器是宿主的标记：两半都不发出自己的 `role="tree"`，子行的 `ul` 也只在开着时是 `role="group"`。请自己把顶层包起来，并把 `aria-label` 放在那个包裹上，因为组件里没有任何东西给树命名。
-- **屏幕阅读器看到的东西在两半不同。** Vue 半写正确的 `aria-expanded` / `aria-selected` / `aria-disabled` 与 `data-level` 里的真实深度；Rust 半的属性键退化成 `aria_expanded` / `aria_selected` / `aria_disabled`（外加折叠箭头上的 `aria_hidden`），所以没有任何辅助技术读到它的状态。两半都不写 `aria-level`。
+- **屏幕阅读器看到的东西在两半不同。** Vue 半写正确的 `aria-expanded` / `aria-selected` / `aria-disabled`；Rust 半的属性键退化成 `aria_expanded` / `aria_selected` / `aria_disabled`，所以没有任何辅助技术读到它的状态。折叠箭头的 `aria_hidden` 已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) **修复**，这个字形不再以无标签元素泄漏。`data-level` 在**两半**都写真实深度（Rust 把 `usize` 逐字渲染出来——嵌套行读作 `data-level="1"`）；`aria-level` 两半都不写。
 - `data-node-key` 是宿主在行上唯一的稳定抓手，因为两半都不写 `id`；出于同样的原因，`aria-activedescendant` 式的接线不可能做到。
 - **两半都不存在键盘路径。** `li` 不可聚焦，内容条带是一个带点击处理器的普通 `div`：没有 `tabindex`、没有按键绑定、没有漫游光标。`Tree` 补上的恰好就是这些（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、方向键）；迁移才是获得键盘访问的途径。
 - 禁用状态哪里都不播报：这一行在 DOM 意义上仍然可点击——处理器检查的是标记而不是浏览器——而 Vue 样式表在条带上的 `pointer-events: none` 是画出来的，不是语义。

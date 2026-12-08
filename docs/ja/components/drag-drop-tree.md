@@ -157,7 +157,7 @@ rsx! {
 
 ## 行、ハンドル、深さ
 
-各ノードは `div.hk-drag-node`（加えて `hk-drag-node-dragging` / `-drag-over` / `-disabled`）で、`div.hk-drag-handle` → `⋮⋮` の字形（`draggable` で、かつ `disabled` でないときだけ）→ タイトルの入った `div.hk-node-content` を含み、ドラッグ中はさらに `div.hk-drag-ghost` を含みます。子は `div.hk-node-children` に入り、シートの `--hi-drag-indent`（24px）で字下げされます。このクロームのために両半分が同梱するのは同じシートです。Rust 半分は旧来のレジストリのシート（`styles/components/drag.scss`）をコンパイルし、Vue 半分のミラーはその移植です。だからゴーストも、ドロップラインも、無効の壁も同じように描かれます。
+各ノードは `div.hk-drag-node`（加えて `hk-drag-node-dragging` / `-drag-over` / `-disabled`）で、`div.hk-drag-handle` → `⋮⋮` の字形（`draggable` で、かつ `disabled` でないときだけ）→ タイトルの入った `div.hk-node-content` を含み、ドラッグ中はさらに `div.hk-drag-ghost` を含みます。子は `div.hk-node-children` に入り、シートの `--hi-drag-indent`（24px）で字下げされます。このクロームのために両半分が同梱するのは同じシートです。Rust 半分はベンダー化されたミラーのシートそのもの（`vue-mirror/components/HkDragDropTree.scss`。旧来の `styles/components/drag.scss` はミラーウェーブで引退しました）をコンパイルし、Vue 半分が取り込むのはまさにそれがミラーしているシートです。だからゴーストも、ドロップラインも、無効の壁も同じように描かれます。
 
 入れ子は `depth` が運びますが、それを消費する可視のものは何もありません。シートは入れ子の `.hk-node-children` のラッパーを通じて字下げし、`depth` 自体は再帰の下へ渡されるだけです。`disabled` のノードは薄暗くなり、`cursor: not-allowed` を得て、さらにシートの規則により `pointer-events: none` となります。これはノードだけでなく、その部分木の全体をポインターの届く範囲から外します。
 

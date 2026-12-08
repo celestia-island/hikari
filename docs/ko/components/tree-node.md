@@ -35,7 +35,7 @@ Rust 형태는 네 개의 평범한 함수입니다 — `TreeNode(TreeNodeProps 
 
 양쪽 반쪽 모두 같은 골격을 렌더링합니다: 행은 `role="treeitem"`, `data-node-key`, `data-level`, `node_children`을 넘겨받았을 때 더해지는 `hk-tree-node-parent`, 그리고 플래그에서 오는 `hk-tree-node-selected` / `hk-tree-node-disabled`를 가진 `li`(Vue) / `li`(Rust)입니다. 그 안의 콘텐츠 스트립(`div.hk-tree-node-content`)이 누름을 소유합니다: 부모에서는 열림 시그널을 뒤집고 클릭을 보고하며(`click` / `onclick`), 그 안의 화살표 셀은 `stop_propagation`으로 같은 시그널을 뒤집으므로, 셰브론 누름이 결코 행 누름이 되지 않습니다. 비활성 행은 둘 다 삼키고 그 화살표는 빈 `span.hk-tree-node-arrow-placeholder`로 렌더링됩니다.
 
-상태 속성은 반쪽들이 눈에 보이게 갈리는 곳입니다 — Rust 반쪽이 지니고 Vue 반쪽이 재현하지 않는 결함입니다: Rust는 **snake_case**로 남는 `rsx!` 키를 통해 세 속성을 쓰므로 마크업이 `aria_expanded` / `aria_selected` / `aria_disabled`(셰브론의 `aria_hidden` 더한)를 나르고, 보조 기술은 그것을 읽지 않습니다. 그리고 그 `data-level`은 속성 위치의 `usize`에서 쓰이는데, 렌더러는 모든 값을 문자열 인덱스 `"0"`으로 내보냅니다. Vue 반쪽은 올바른 `aria-expanded` / `aria-selected` / `aria-disabled` / `aria-hidden`과 `data-level`의 실제 깊이를 씁니다. 들여쓰기만이 양쪽에서 같은 통로입니다: 콘텐츠 스트립의 인라인 `padding-left: level * 24px`. Rust 표기는 그 컴포넌트에서 고칠 버그로 취급하시고 계약으로 취급하지 마십시오.
+상태 속성은 이제도 반쪽들이 눈에 보이게 갈리는 유일한 곳입니다 — Rust 반쪽이 지니고 Vue 반쪽이 재현하지 않는 결함입니다: Rust는 **snake_case**로 남는 `rsx!` 키를 통해 세 속성을 쓰므로 마크업이 `aria_expanded` / `aria_selected` / `aria_disabled`를 나르고, 보조 기술은 그것을 읽지 않습니다. 셰브론의 `aria_hidden`은 한때 같은 문제를 지녔지만 [#1833](https://github.com/celestia-island/hikari/pull/1833)에서 **수정되었습니다**. 이제 셰브론은 Vue 반쪽과 똑같이 보조 기술에게 숨겨집니다. `data-level`은 결함의 일부였던 적이 없습니다: 속성 라이터는 정수 경로로 `usize`를 그대로 **실제** 깊이로 내보내고, 자식 행은 `data-level="1"`을 나릅니다 — Vue 반쪽이 `data-level`에 쓰는 실제 깊이와 같습니다(렌더링 스냅샷으로 확인). 따라서 깊이 통로와 들여쓰기는 양쪽이 공유합니다: `data-level`과 콘텐츠 스트립의 인라인 `padding-left: level * 24px`. 세 개의 밑줄 표기는 그 컴포넌트에서 고칠 버그로 취급하시고 계약으로 취급하지 마십시오.
 
 열림 플래그는 **내부**입니다: `expanded`가 그것을 시드하고(Rust에서는 `use_signal(|| props.expanded)`, Vue에서는 `ref(props.expanded)`) 화살표와 콘텐츠 스트립이 각각 그 같은 셀을 뒤집습니다 — 그래서 호스트는 초기 상태를 설정할 수 있지만 되읽을 수는 없고, 접힘을 보고하는 이벤트도 없습니다. 자식은 `node_children`에서 `level + 1`에서 만들어지고, 재귀는 데이터 필드만 나릅니다: 부모의 `icon`, `expanded`, `selected`, 클릭 보고는 버려지므로, 중첩된 행은 누군가 클릭할 때까지 항상 닫혀 있습니다.
 
@@ -86,7 +86,7 @@ rsx! {
 
 `icon`은 Rust에서는 렌더링된 엘리먼트(`Option<Element>`), Vue에서는 컴포넌트(`PropType<Component>`)를 받습니다. 어느 쪽이든 레이블 앞의 `span.hk-tree-node-icon` 안에 착지합니다. `TreeNodeLabel` — 레이블 반쪽 — 은 두 span의 **프래그먼트**입니다: 아이콘 셀(아이콘이 넘어왔을 때만)과 텍스트를 담은 `span.hk-tree-node-label`. 자체 래퍼를 기여하지 않고 어느 반쪽도 그것을 발명하지 않습니다.
 
-`TreeNodeArrow`는 셰브론 셀입니다: 활성일 때 `span.hk-tree-node-arrow`(열려 있는 동안 `hk-tree-node-arrow-expanded` 추가)를 렌더링하고 14px 셰브론을 담으며 — 열려 있으면 **아래**, 닫혀 있으면 **오른쪽**을 가리킵니다. Vue 시트는 같은 글리프의 회전으로 그것을 그립니다 — 토글하기 전에 전파를 멈춥니다. 비활성이면 양쪽 반쪽 모두 플레이스홀더 span을 렌더링하고 핸들러를 전혀 배선하지 않으며, 그래서 비활성 행에는 클릭할 셰브론이 없습니다. `TreeNodeContent`는 행 스트립입니다: `div.hk-tree-node-content`, `padding-left: {level * 24}px`, 비활성일 때 `hi-tree-node-disabled`(`hi-` 접두사는 소스 자신의 표기이며 여기 오타가 아닙니다 — Vue 미러가 스트립에 같은 문자 그대로의 클래스를 나릅니다).
+`TreeNodeArrow`는 셰브론 셀입니다: 활성일 때 `span.hk-tree-node-arrow`(열려 있는 동안 `hk-tree-node-arrow-expanded` 추가)를 렌더링하고 14px 셰브론을 담으며 — 열려 있으면 **아래**, 닫혀 있으면 **오른쪽**을 가리킵니다. Vue 시트는 같은 글리프의 회전으로 그것을 그립니다 — span에 `"aria-hidden": "true"`를 설정하고(이 밑줄 표기는 [#1833](https://github.com/celestia-island/hikari/pull/1833)에서 **수정되었습니다**) 토글하기 전에 전파를 멈춥니다. 비활성이면 양쪽 반쪽 모두 플레이스홀더 span을 렌더링하고 핸들러를 전혀 배선하지 않으며, 그래서 비활성 행에는 클릭할 셰브론이 없습니다. `TreeNodeContent`는 행 스트립입니다: `div.hk-tree-node-content`, `padding-left: {level * 24}px`, 비활성일 때 `hi-tree-node-disabled`(`hi-` 접두사는 소스 자신의 표기이며 여기 오타가 아닙니다 — Vue 미러가 스트립에 같은 문자 그대로의 클래스를 나릅니다).
 
 ```hikari tsx
 import { HkTreeNode } from "@celestia-island/hikari";
@@ -235,7 +235,7 @@ rsx! {
 ## 접근성
 
 - `li`는 `role="treeitem"`이지만 그 컨테이너는 호스트의 마크업입니다: 어느 반쪽도 자체 `role="tree"`를 내보내지 않고, 자식 `ul`은 열려 있는 동안에만 `role="group"`입니다. 최상위는 직접 감싸고 그 래퍼에 `aria-label`을 두십시오. 컴포넌트 안의 어떤 것도 트리에 이름을 붙이지 않으므로.
-- **스크린 리더가 보는 것은 반쪽마다 다릅니다.** Vue 반쪽은 올바른 `aria-expanded` / `aria-selected` / `aria-disabled`와 `data-level`의 실제 깊이를 쓰고, Rust 반쪽의 속성 키는 `aria_expanded` / `aria_selected` / `aria_disabled`(셰브론의 `aria_hidden` 포함)로 떨어지므로, 어떤 보조 기술도 그 상태를 전혀 읽지 않습니다. 어느 반쪽도 `aria-level`을 쓰지 않습니다.
+- **스크린 리더가 보는 것은 반쪽마다 다릅니다.** Vue 반쪽은 올바른 `aria-expanded` / `aria-selected` / `aria-disabled`를 쓰고, Rust 반쪽의 속성 키는 `aria_expanded` / `aria_selected` / `aria_disabled`로 떨어지므로, 어떤 보조 기술도 그 상태를 전혀 읽지 않습니다. 셰브론의 `aria_hidden`은 [#1833](https://github.com/celestia-island/hikari/pull/1833)에서 **수정되었고**, 이 글리프는 더 이상 라벨 없는 요소로 새어 나오지 않습니다. `data-level`은 **양쪽 반쪽 모두** 실제 깊이를 씁니다(Rust는 `usize`를 그대로 렌더링하며 — 중첩 행은 `data-level="1"`로 읽힙니다). `aria-level`은 어느 반쪽도 쓰지 않습니다.
 - `data-node-key`는 호스트가 행에 대해 가진 유일한 안정된 손잡이입니다. 어느 반쪽도 `id`를 쓰지 않기 때문입니다. 같은 이유로 `aria-activedescendant` 방식의 배선은 불가능합니다.
 - **어느 반쪽에도 키보드 경로가 존재하지 않습니다.** `li`는 포커스를 받지 않고 콘텐츠 스트립은 클릭 핸들러가 붙은 평범한 `div`입니다: `tabindex`도, 키 바인딩도, 로빙 커서도 없습니다. `Tree`가 정확히 이것을 더합니다(`role="tree"`, `tabindex="0"`, `aria-activedescendant`, 방향키); 마이그레이션이 키보드 접근을 얻는 방법입니다.
 - 비활성은 어디에서도 알려지지 않습니다: 행은 DOM 의미에서 여전히 클릭 가능합니다 — 핸들러는 브라우저가 아니라 플래그를 확인합니다 — 그리고 Vue 시트가 스트립에 두는 `pointer-events: none`은 그리기이지 의미가 아닙니다.

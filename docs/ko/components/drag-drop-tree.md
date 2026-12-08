@@ -157,7 +157,7 @@ rsx! {
 
 ## 행, 핸들, 깊이
 
-각 노드는 `div.hk-drag-node`(거기에 `hk-drag-node-dragging` / `-drag-over` / `-disabled`가 더해짐)이며, 그 안에 `div.hk-drag-handle` → `⋮⋮` 글리프(`draggable`이고 `disabled`가 아닐 때만) → 제목을 지닌 `div.hk-node-content`가 들어 있고, 드래그 중에는 `div.hk-drag-ghost`도 들어 있습니다. 자식들은 `div.hk-node-children`으로 들어가며 시트의 `--hi-drag-indent`(24px)로 들여 써집니다. 이 크롬을 위해 양쪽이 싣는 것은 같은 시트입니다 — Rust 쪽은 레거시 레지스트리 시트(`styles/components/drag.scss`)를 컴파일하고 Vue 쪽의 미러는 그 이식입니다 — 그래서 유령도, 드롭 선도, 비활성의 벽도 똑같이 그려집니다.
+각 노드는 `div.hk-drag-node`(거기에 `hk-drag-node-dragging` / `-drag-over` / `-disabled`가 더해짐)이며, 그 안에 `div.hk-drag-handle` → `⋮⋮` 글리프(`draggable`이고 `disabled`가 아닐 때만) → 제목을 지닌 `div.hk-node-content`가 들어 있고, 드래그 중에는 `div.hk-drag-ghost`도 들어 있습니다. 자식들은 `div.hk-node-children`으로 들어가며 시트의 `--hi-drag-indent`(24px)로 들여 써집니다. 이 크롬을 위해 양쪽이 싣는 것은 같은 시트입니다 — Rust 쪽은 벤더링된 미러 시트 그 자체(`vue-mirror/components/HkDragDropTree.scss`. 낡은 `styles/components/drag.scss`는 미러 물결에서 은퇴했습니다)를 컴파일하고, Vue 쪽이 들여오는 것은 바로 그것이 미러링하는 시트입니다 — 그래서 유령도, 드롭 선도, 비활성의 벽도 똑같이 그려집니다.
 
 중첩은 `depth`가 실어 나르지만 눈에 보이는 것은 아무것도 그것을 소비하지 않습니다: 시트는 중첩된 `.hk-node-children` 래퍼를 통해 들여 쓰고, `depth` 자체는 재귀를 따라 아래로만 전달됩니다. `disabled` 노드는 흐려지고 `cursor: not-allowed`를 얻으며 — 시트의 규칙에 따라 — `pointer-events: none`이 됩니다. 이것은 노드만이 아니라 그 전체 서브트리를 포인터의 닿는 범위에서 빼냅니다.
 

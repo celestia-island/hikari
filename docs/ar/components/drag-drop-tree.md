@@ -157,7 +157,7 @@ rsx! {
 
 ## الصفوف والمقابض والعمق
 
-كل عقدة `div.hk-drag-node` (بالإضافة إلى `hk-drag-node-dragging` / `-drag-over` / `-disabled`)، تحوي `div.hk-drag-handle` → المحرف `⋮⋮` (فقط إذا `draggable` ولم تكن `disabled`) → `div.hk-node-content` بالعنوان، وأثناء السحب `div.hk-drag-ghost`. والأبناء يدخلون في `div.hk-node-children`، مزاحين بـ `--hi-drag-indent` من الورقة (24px). ويشحن النصفان لهذا الكروم الورقة نفسها — فنصف Rust يترجم ورقة السجل القديم (`styles/components/drag.scss`)، وانعكاس نصف Vue هو نقلتها — فيرسم الشبح وخط الإفلات وجدار التعطيل على نحوٍ مطابق.
+كل عقدة `div.hk-drag-node` (بالإضافة إلى `hk-drag-node-dragging` / `-drag-over` / `-disabled`)، تحوي `div.hk-drag-handle` → المحرف `⋮⋮` (فقط إذا `draggable` ولم تكن `disabled`) → `div.hk-node-content` بالعنوان، وأثناء السحب `div.hk-drag-ghost`. والأبناء يدخلون في `div.hk-node-children`، مزاحين بـ `--hi-drag-indent` من الورقة (24px). ويشحن النصفان لهذا الكروم الورقة نفسها — فنصف Rust يترجم ورقة المرآة المنسوخة نفسها (`vue-mirror/components/HkDragDropTree.scss`؛ وورقة `styles/components/drag.scss` القديمة تقاعدت مع موجة المرايا)، ونصف Vue يستورد الورقة عينها التي يرآتها — فيرسم الشبح وخط الإفلات وجدار التعطيل على نحوٍ مطابق.
 
 والتداخل يحمله `depth`، لكن لا شيء مرئي يستهلكه: فالورقة تزحزح عبر أغلفة `.hk-node-children` المتداخلة، و`depth` نفسه ينحدر في العودية فقط. والعقدة `disabled` تخفت، وتنال `cursor: not-allowed`، ثم — بقاعدة الورقة — `pointer-events: none`، وهو ما يخرج من مدى المؤشر شجرتها الفرعية كلها، لا العقدة وحدها.
 

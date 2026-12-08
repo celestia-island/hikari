@@ -35,7 +35,7 @@ Rust 的形態是四個普通函式——`TreeNode(TreeNodeProps { … })` 加�
 
 兩半渲染同一個骨架：列是一個 `li`（Vue）/ `li`（Rust），帶 `role="treeitem"`、`data-node-key`、`data-level`，以及在被交給 `node_children` 時加上的 `hk-tree-node-parent`，再加上來自旗標的 `hk-tree-node-selected` / `hk-tree-node-disabled`。它裡面的內容條（`div.hk-tree-node-content`）掌握按壓：在父列上它翻轉開啟 signal 並回報點擊（`click` / `onclick`）；它裡面的箭頭格用 `stop_propagation` 翻轉同一個 signal，所以雪佛龍的按壓永遠不是列的按壓。停用列把兩者都吞掉，它的箭頭渲染成一個空的 `span.hk-tree-node-arrow-placeholder`。
 
-狀態屬性是兩半看得出差異的地方——一個 Rust 半帶著而 Vue 半不重現的缺陷：Rust 透過保持 **snake_case** 的 `rsx!` key 寫這三個屬性，所以標記帶的是 `aria_expanded` / `aria_selected` / `aria_disabled`（外加雪佛龍上的 `aria_hidden`），輔助技術不讀它們；而且它的 `data-level` 從屬性位置上的一個 `usize` 寫出，渲染器對每個值都發出字串索引 `"0"`。Vue 半寫正確的 `aria-expanded` / `aria-selected` / `aria-disabled` / `aria-hidden`，以及 `data-level` 裡的真實深度。只有內縮在兩半走同一條通道：內容條的內聯 `padding-left: level * 24px`。把 Rust 的拼法當成那個元件裡要修的缺陷，而不是契約。
+狀態屬性是兩半至今仍看得出差異的地方——一個 Rust 半帶著而 Vue 半不重現的缺陷：Rust 透過保持 **snake_case** 的 `rsx!` key 寫這三個屬性，所以標記帶的是 `aria_expanded` / `aria_selected` / `aria_disabled`，輔助技術不讀它們。雪佛龍的 `aria_hidden` 曾有同樣的問題，已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 修復，所以雪佛龍現在跟 Vue 那半一樣對輔助技術隱藏。`data-level` 從來不是缺陷的一部分：屬性寫入器走整數路徑，把 `usize` 逐字寫成**真實**深度——子列帶的是 `data-level="1"`——和 Vue 半寫進 `data-level` 的真實深度完全一致（已對渲染快照核實）。因此深度通道與內縮是兩半共享的：`data-level` 加上內容條的內聯 `padding-left: level * 24px`。把這三個底線拼法當成那個元件裡要修的缺陷，而不是契約。
 
 開啟旗標是**內部的**：`expanded` 種下它（Rust 裡是 `use_signal(|| props.expanded)`，Vue 裡是 `ref(props.expanded)`），箭頭與內容條各自翻轉同一個格子——所以宿主能設初始狀態卻讀不回來，也沒有事件回報一次摺疊。子列從 `node_children` 在 `level + 1` 上建出，而遞迴只帶資料欄位：父列的 `icon`、`expanded`、`selected` 與點擊回報都被丟掉，所以巢狀列在被點之前永遠是關的。
 
@@ -86,7 +86,7 @@ rsx! {
 
 `icon` 在 Rust 裡取一個已渲染的元素（`Option<Element>`），在 Vue 裡取一個元件（`PropType<Component>`）；無論哪種它都落在標籤之前的 `span.hk-tree-node-icon` 裡。`TreeNodeLabel`——標籤那一半——是兩個 span 組成的**片段**：圖示格（只在傳了圖示時）與帶文字的 `span.hk-tree-node-label`。它不貢獻自己的包裝，兩半也都不發明一個。
 
-`TreeNodeArrow` 是雪佛龍格：啟用時它渲染 `span.hk-tree-node-arrow`（開著時加上 `hk-tree-node-arrow-expanded`），持有 14px 的雪佛龍——開著時朝**下**、關著時朝**右**，Vue 樣式表把它畫成同一字形的旋轉——並在翻轉之前停止傳播。停用時兩半都渲染佔位 span，完全不接處理器，那就是停用列沒有雪佛龍可點的原因。`TreeNodeContent` 是列條：`div.hk-tree-node-content`、`padding-left: {level * 24}px`，停用時帶 `hi-tree-node-disabled`（`hi-` 前綴是原始碼自己的拼法，不是這裡的錯字——Vue 鏡像在條上帶同一個字面類別）。
+`TreeNodeArrow` 是雪佛龍格：啟用時它渲染 `span.hk-tree-node-arrow`（開著時加上 `hk-tree-node-arrow-expanded`），持有 14px 的雪佛龍——開著時朝**下**、關著時朝**右**，Vue 樣式表把它畫成同一字形的旋轉——在 span 上設 `"aria-hidden": "true"`（這一處底線拼法已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) **修復**），並在翻轉之前停止傳播。停用時兩半都渲染佔位 span，完全不接處理器，那就是停用列沒有雪佛龍可點的原因。`TreeNodeContent` 是列條：`div.hk-tree-node-content`、`padding-left: {level * 24}px`，停用時帶 `hi-tree-node-disabled`（`hi-` 前綴是原始碼自己的拼法，不是這裡的錯字——Vue 鏡像在條上帶同一個字面類別）。
 
 ```hikari tsx
 import { HkTreeNode } from "@celestia-island/hikari";
@@ -235,7 +235,7 @@ rsx! {
 ## 無障礙
 
 - `li` 是 `role="treeitem"` 但它的容器是宿主的標記：兩半都不發出自己的 `role="tree"`，子列的 `ul` 也只在開著時是 `role="group"`。請自己包住頂層，並在那個包裝上放 `aria-label`，因為元件裡沒有東西命名這棵樹。
-- **螢幕閱讀器看到的東西在兩半不同。** Vue 半寫正確的 `aria-expanded` / `aria-selected` / `aria-disabled` 與 `data-level` 裡的真實深度；Rust 半的屬性 key 退化成 `aria_expanded` / `aria_selected` / `aria_disabled`（外加雪佛龍上的 `aria_hidden`），所以沒有任何輔助技術讀到它的狀態。兩半都不寫 `aria-level`。
+- **螢幕閱讀器看到的東西在兩半不同。** Vue 半寫正確的 `aria-expanded` / `aria-selected` / `aria-disabled`；Rust 半的屬性 key 退化成 `aria_expanded` / `aria_selected` / `aria_disabled`，所以沒有任何輔助技術讀到它的狀態。雪佛龍的 `aria_hidden` 已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) **修復**，這個字形不再以無標籤元素洩漏。`data-level` 在**兩半**都寫真實深度（Rust 把 `usize` 逐字渲染出來——巢套列讀作 `data-level="1"`）；`aria-level` 兩半都不寫。
 - `data-node-key` 是宿主對一列的唯一穩定手柄，因為兩半都不寫 `id`；出於同樣理由，`aria-activedescendant` 式接線不可能。
 - **兩半都不存在鍵盤路徑。** `li` 不可聚焦，而內容條是帶點擊處理器的純 `div`：沒有 `tabindex`、沒有鍵綁定、沒有漫遊游標。`Tree` 正好加上這些（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、方向鍵）；遷移是取得鍵盤存取的方式。
 - 停用哪裡都不播報：列在 DOM 意義上仍可點——處理器檢查旗標而不是瀏覽器——而 Vue 樣式表在條上的 `pointer-events: none` 是繪製，不是語意。

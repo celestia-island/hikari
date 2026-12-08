@@ -157,7 +157,7 @@ rsx! {
 
 ## 列、把手與深度
 
-每個節點都是一個 `div.hk-drag-node`（外加 `hk-drag-node-dragging` / `-drag-over` / `-disabled`），裡面裝著 `div.hk-drag-handle` → `⋮⋮` 字形（僅當 `draggable` 且未 `disabled`）→ 帶標題的 `div.hk-node-content`，拖曳進行中還有 `div.hk-drag-ghost`。子節點進入 `div.hk-node-children`，由樣式表的 `--hi-drag-indent`（24px）縮排。兩半為這層外觀出貨的是同一份樣式表——Rust 半編譯的是舊版註冊表樣式（`styles/components/drag.scss`），Vue 半的鏡像就是它的移植——所以鬼影、放置線與停用的隔離牆畫得一模一樣。
+每個節點都是一個 `div.hk-drag-node`（外加 `hk-drag-node-dragging` / `-drag-over` / `-disabled`），裡面裝著 `div.hk-drag-handle` → `⋮⋮` 字形（僅當 `draggable` 且未 `disabled`）→ 帶標題的 `div.hk-node-content`，拖曳進行中還有 `div.hk-drag-ghost`。子節點進入 `div.hk-node-children`，由樣式表的 `--hi-drag-indent`（24px）縮排。兩半為這層外觀出貨的是同一份樣式表——Rust 半直接編譯 vendored 鏡像樣式表本身（`vue-mirror/components/HkDragDropTree.scss`；舊的 `styles/components/drag.scss` 已隨鏡像波退役），Vue 半引入的正是它所鏡像的那份——所以鬼影、放置線與停用的隔離牆畫得一模一樣。
 
 巢狀由 `depth` 攜帶，但沒有任何可見的東西消費它：樣式表透過巢狀的 `.hk-node-children` 包裝層縮排，`depth` 本身只沿著遞迴往下傳。`disabled` 節點變暗，得到 `cursor: not-allowed`，並且——按樣式表的規則——`pointer-events: none`，這把它的整棵子樹都移出了指標可及範圍，而不只是這個節點。
 

@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // VirtualTreeProps, rsx!, VNode
 
 ## 視窗，以及它如何移動
 
-`height` 是 CSS 字串而不是數字：兩半都為視窗區的行內樣式逐字保留它，同時也解析它來算放得下幾列（`container_height / item_height`，向上取整）。解析是 Rust 形態的 `height.parse::<f64>().unwrap_or(400.0)`——只有**無單位**字串解析得了，所以 `"400px"`——預設值——回落到 `400.0`，而寫 `"60vh"` 或 `"24rem"` 的宿主默默得到同樣的 400px 視窗；Vue 這一半跑同樣的規則，所以字串帶單位時兩個視窗也同樣移動。間隔物由攤平後的列數定尺寸，所以捲動條反映整棵樹，即使 DOM 裡只有一窗的列。
+`height` 是 CSS 字串而不是數字：兩半都為視窗區的行內樣式逐字保留它，同時也解析它來算放得下幾列（`container_height / item_height`，向上取整）。解析是 Rust 形態的 `height.parse::<f64>().unwrap_or(400.0)`，Vue 半鏡像了**完整的 `f64` 語法**：**無單位**的十進位（可帶指數）解析得了，`inf` / `infinity` / `nan`（大小寫不敏感、可帶正負號）也行——`"NaN"` 解析成 NaN，`"inf"` 解析成 ±Infinity；其餘一切——預設的 `"400px"`、所有帶單位的（`"60vh"`、`"24rem"`）與空字串——解析失敗，回落到 `400.0`。之後的計算鏡像 Rust 的 `as usize` 飽和轉換：NaN/±Inf 算出的列數會飽和——`"NaN"` 的高度只剩 `overscan` 墊列可見，`"inf"` 的高度把視窗擴到整棵樹。Vue 半跑同一套語法與同一套飽和，所以就算遇到這些奇異值，兩個視窗也同樣移動。間隔物由攤平後的列數定尺寸，所以捲動條反映整棵樹，即使 DOM 裡只有一窗的列。
 
 捲動是兩半用不同配線到達同一個數的地方：位置是 signal/ref，寫它的處理器是視窗區的捲動事件。Rust 處理器**只為 `wasm32` 編譯**（它經平台輔助項 `get_scroll_top_by_selector(".hk-virtual-tree-viewport")` 讀偏移），所以在任何其他目標上它的視窗永不前進；Vue 這一半綁原生 `scroll` 事件並直接讀 `scrollTop`，所以同一個回呼（`onScroll` / `on_scroll`，攜帶偏移）在任何瀏覽器都可用，而在伺服器上根本不觸發。兩個視窗算術是同樣三行：`start = floor(scrollTop / item_height)`、可見列數 `ceil(window / item_height)`，以及兩端補上的 `overscan` 列。
 
@@ -83,7 +83,7 @@ rsx! {
 
 在大樹面前用這個之前，列查找值得知道：每個可見列，元件都在整個攤平清單裡搜該節點的 id 以還原它的索引——每次渲染每個可見列一次 O(n) 掃描，所以成本隨樹長大，那正是這個元件該避免的事。重複的 id 在兩半裡都塌到第一次出現的槽上。
 
-**樣式表的歷史：** crate 自己的樣式表（`styles/components/virtual-scroll.scss`）為這個元件從不發出的 `hk-virtual-scroll-*` 名字設定樣式——這個不匹配讓 Rust 的列一直沒被畫。隨 Vue 這一半出貨的鏡像樣式表則為元件實際渲染的類別（`hk-virtual-tree` 視窗區外裝、列文字、停用著色）設定樣式，所以 Vue 這一半是這個家族第一個有畫的形態；Rust 這一半可以像其他樣式表一樣，經 vendored 鏡像採用它。
+**樣式表的歷史：** crate 自己的樣式表（`styles/components/virtual-scroll.scss`）為這個元件從不發出的 `hk-virtual-scroll-*` 名字設定樣式——這個不匹配讓 Rust 的列一直沒被畫。那份舊樣式表已隨鏡像波退役，Rust 這一半現在直接從註冊表編譯 vendored 鏡像樣式表（`vue-mirror/components/HkVirtualTree.scss`）：匹配執行期標記的那份樣式表是這個家族唯一的繪製來源，兩半都從它渲染。
 
 ```hikari tsx
 import { HkVirtualTree } from "@celestia-island/hikari";
@@ -129,7 +129,7 @@ rsx! {
 ## 呼叫方該規劃的行為
 
 - **每個節點都可見。** 沒有方式篩選、折疊或隱藏分支；要顯示部分樹，請交進剪過的 `data`。
-- **視窗在資料已知之前就定尺寸。** `container_height` 從 `height` 算一次、在反應視窗之外，所以執行期改 `height` 不會重新推導可見數量。
+- **視窗在資料已知之前就定好了尺寸——高度一變兩半就分道。** Rust 半把 `container_height` 一次釘死（memo 不再讀 `height`），執行期改 `height` 不會重新推導可見列數；Vue 半對 `height` 反應式地重新解析（`computed`），同樣的改動會移動它的視窗。
 - **捲動回報由環境閘控。** Rust 這一半只在 wasm 下回報；Vue 這一半在每次真的捲動事件上回報。靜態快照在兩半裡都渲染視窗零——那就是本頁沒有互動範例的原因。
 - **偏移是逐節點的，不是逐視窗的。** 可見列從它們在攤平清單裡的絕對索引渲染，所以切片是**所有**列的視窗、從捲動偏移附近開始——起始之上的 `overscan` 列每次渲染都包含，而比視窗短的樹完整渲染。
 - **沒有載入或空狀態。** 空 `data` 在兩半裡都渲染帶零高間隔物的外殼。

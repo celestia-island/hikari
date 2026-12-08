@@ -157,7 +157,7 @@ rsx! {
 
 ## 行、抓手与深度
 
-每个节点都是一个 `div.hk-drag-node`（外加 `hk-drag-node-dragging` / `-drag-over` / `-disabled`），里面装着 `div.hk-drag-handle` → `⋮⋮` 字形（仅当 `draggable` 且未 `disabled`）→ 带标题的 `div.hk-node-content`，拖拽进行中还有 `div.hk-drag-ghost`。子节点进入 `div.hk-node-children`，由样式表的 `--hi-drag-indent`（24px）缩进。两半为这层外观发布的是同一份样式表——Rust 半编译的是旧件注册表样式（`styles/components/drag.scss`），Vue 半的镜像就是它的移植——所以残影、放置线与禁用的隔离墙画得一模一样。
+每个节点都是一个 `div.hk-drag-node`（外加 `hk-drag-node-dragging` / `-drag-over` / `-disabled`），里面装着 `div.hk-drag-handle` → `⋮⋮` 字形（仅当 `draggable` 且未 `disabled`）→ 带标题的 `div.hk-node-content`，拖拽进行中还有 `div.hk-drag-ghost`。子节点进入 `div.hk-node-children`，由样式表的 `--hi-drag-indent`（24px）缩进。两半为这层外观发布的是同一份样式表——Rust 半直接编译 vendored 镜像样式表本身（`vue-mirror/components/HkDragDropTree.scss`；旧的 `styles/components/drag.scss` 已随镜像波退役），Vue 半引入的正是它所镜像的那份——所以残影、放置线与禁用的隔离墙画得一模一样。
 
 嵌套由 `depth` 携带，但没有任何可见的东西消费它：样式表通过嵌套的 `.hk-node-children` 包装层缩进，`depth` 本身只沿着递归往下传。`disabled` 节点变暗，得到 `cursor: not-allowed`，并且——按样式表的规则——`pointer-events: none`，这把它的整棵子树都移出了指针可达范围，而不只是这个节点。
 

@@ -1,3 +1,14 @@
+---
+title: Modes de connexion
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # Modes de connexion
 
 Hikari fournit un seul flux de connexion (`HkLoginFlow`) et, autour de lui, trois éléments qui permettent à chaque front-end Celestia de monter la même interface de connexion à partir du document de politique de connexion du serveur : un adaptateur de découverte, un écran de relais et des lignes de canal capables de devenir de vrais liens.

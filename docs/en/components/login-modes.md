@@ -1,3 +1,14 @@
+---
+title: Login Modes
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # Login Modes
 
 Hikari ships one sign-in flow (`HkLoginFlow`) and three things around it that let every Celestia front end mount the same login UI from the server's login-policy document: a discovery adapter, a hand-off screen, and link-capable channel rows.

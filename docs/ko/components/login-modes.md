@@ -1,3 +1,14 @@
+---
+title: 로그인 모드
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # 로그인 모드
 
 Hikari는 하나의 로그인 흐름(`HkLoginFlow`)과, 그 주변의 세 가지 요소를 제공하여 모든 Celestia 프런트엔드가 서버의 로그인 정책 문서로부터 같은 로그인 UI를 마운트할 수 있게 합니다. 디스커버리 어댑터, 핸드오프 화면, 그리고 실제 링크가 될 수 있는 채널 행입니다.

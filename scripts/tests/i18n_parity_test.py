@@ -13,7 +13,8 @@ the lane step greps for the summary line precisely so a silent no-op turns
 red there too.
 
 Mutation anchors: MUT:C1 (the frozen key list: a same-name key that leaves
-the surface is red until explicitly retired — a cardinality-preserving
+the surface is red until the key has left BOTH bundles and a reviewed PR
+records it in `retired` — a cardinality-preserving
 rename cannot hide; each vanished key names itself), MUT:C2 (an
 aligned pin retires — both sides agreeing while pinned is red until
 --tighten shrinks the set), MUT:C3 (a bundle that cannot parse is red,
@@ -315,7 +316,7 @@ class I18nParityTest(unittest.TestCase):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.b": "x"})},
-            {"floor": 1},
+            {"stale_count": 1},
         )
         self.assertTrue(any("unexpected baseline field" in p for p in problems))
 

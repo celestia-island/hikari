@@ -36,14 +36,14 @@ problem here, never a pass: those are the exact shapes that once dropped
 every flat key to English at runtime. Scope note: the runtime merges
 EVERY `*.json` under a locale directory in glob order, so a value in
 `components.json` can be overwritten later by the `platform` / `errors` /
-`time` bundles — that cross-file order is outside this gate's surface.
-The overlap is real and measured, not empty: the platform bundle alone
-carries 5 same-name keys with the crate (the captcha / clipboard family;
-zero value drifts at en, 26 summed across the other locales), so for
-THOSE keys the compared copy may not be the displayed copy — none of
-them is pinned today, so no verdict flips at this head, and the count
-plus the full rename-family mapping live in the A-project study they
-feed.
+`time` bundles — that cross-file order is outside this gate's surface,
+and this gate deliberately does NOT freeze it: the overlap set (which
+key names the other bundles share with the crate, and where their values
+drift) is recomputed by the rename-family work it feeds, whose study
+measured 5 shared key names at en — zero value drifts there, 26 summed
+across the other locales — as of its own date, not as an invariant of
+this gate. For keys in that overlap the compared copy may not be the
+displayed copy; none of them is pinned today, so no verdict flips.
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -51,11 +51,14 @@ feed.
   that vanishes from one locale but not its siblings is a rename, not a
   translation;
 * that set is FROZEN in the baseline (`keys`): a same-name key that
-  disappears from the surface is red until a reviewed PR moves it to
-  `retired` — a mass rename is just many per-key reds, each one naming
-  its key, so no count can hide (MUT:C1). New shared keys join freely
-  and `--tighten` folds them into the frozen list; the list never
-  shrinks by itself;
+  disappears from the surface is red until the key has left BOTH bundles
+  and a reviewed PR records it in `retired` — a mass rename is just many
+  per-key reds, each one naming its key, so no count can hide (MUT:C1).
+  New shared keys join freely and `--tighten` folds them into the frozen
+  list; the list never shrinks by itself. Retiring a still-live key does
+  not shrink it either — the still-live red fires until the key really
+  leaves both bundles, and the frozen-list edit is part of the same
+  reviewed retirement;
 * same-name VALUES must be equal. A differing value is a drift, and drifts
   live in the baseline as `(locale, key) -> crate value` pins with the same
   contract as the in-tree load-more pins: the pin names an ORIGINAL
@@ -65,7 +68,10 @@ feed.
   drift set (MUT:C2).
 
 Keys with NO name counterpart across the two trees are out of scope here:
-that is the rename-family mapping work, not this stop-bleed. The bundles
+that is the rename-family mapping work, not this stop-bleed. Names are
+compared as raw strings with no Unicode normalization — a bundle that
+changed its encoding form (NFC vs NFD) would read as renamed keys and go
+through the mapping work, not silently through this gate. The bundles
 are parsed (tomllib / json), not line-grepped, so an escape-sequence
 difference between the two formats cannot masquerade as a drift.
 
@@ -177,21 +183,23 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
         elif isinstance(value, dict):
             for sub_key, sub_value in value.items():
                 if isinstance(sub_value, str):
-                    leaf(sub_key, sub_value, f"nested {key!r}")
+                    leaf(sub_key, sub_value, f"section {key!r}")
                 elif sub_value is None:
                     problems.append(
-                        f"{path}: {key}.{sub_key} is null — Object.assign binds "
-                        f"the null, so t() sees a falsy value, never a string"
+                        f"{path}: section {key!r} entry {sub_key!r} is null — "
+                        f"Object.assign binds the null, so t() sees a falsy "
+                        f"value, never a string"
                     )
                 elif isinstance(sub_value, dict):
                     problems.append(
-                        f"{path}: {key}.{sub_key} is an object — Object.assign "
-                        f"binds the object, so the key can never resolve to a "
-                        f"string (t() falls back to English)"
+                        f"{path}: section {key!r} entry {sub_key!r} is an "
+                        f"object — Object.assign binds the object, so the key "
+                        f"can never resolve to a string (t() falls back to "
+                        f"English)"
                     )
                 else:
                     problems.append(
-                        f"{path}: {key}.{sub_key} is of type "
+                        f"{path}: section {key!r} entry {sub_key!r} is of type "
                         f"{type(sub_value).__name__} — Object.assign binds "
                         f"it, so t() never sees a string"
                     )
@@ -469,7 +477,6 @@ def run_selftest() -> int:
     """Offline fixtures: every rule bites, and every allowance is narrow."""
     failures: list[str] = []
     ran: list[str] = []
-    ran: list[str] = []
 
     def scenario(name: str, crate_files: dict[str, str], vue_files: dict[str, str],
                  baseline: dict, expect: str | None) -> list[str]:
@@ -633,7 +640,7 @@ def run_selftest() -> int:
     scenario("foreign-baseline-field",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
-             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+             {"stale_count": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
              "unexpected baseline field")
 
     # tighten refuses to absorb a NEW drift...
@@ -709,7 +716,8 @@ def run_selftest() -> int:
         print(f"i18n_parity: selftest FAILED ({len(failures)} scenario(s))")
         return 1
     print(f"i18n_parity: selftest OK ({len(ran)} fixture scenarios + tighten "
-          "refuse/widen/shrink/frozen-keys-grow/red-tree-refusal)")
+          "refuse/widen/shrink/frozen-keys-grow/retired-still-live/"
+          "red-tree-refusal)")
     return 0
 
 

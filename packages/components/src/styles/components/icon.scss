@@ -19,8 +19,9 @@
 // This file publishes NO `hk-` selector of its own any more — the one rule
 // below is an explicitly foreign class, so the drift guard's scanner
 // (`legacy_sheets_do_not_share_classes_with_the_mirrors`) attributes the
-// remaining `.hk-icon` hits to their real owners and the `hk-icon` entry left
-// `KNOWN_DUAL_SOURCES` in this same change. It stays in `index.scss`'s import
+// remaining `.hk-icon` hits to their real owners. The `hk-icon` row STAYS in
+// `KNOWN_DUAL_SOURCES`: three nested rules in input_wrapper.scss and link.scss
+// are live dual sources (not copies). It stays in `index.scss`'s import
 // list so a host that still imports this sheet itself gets an explicit no-op
 // instead of a silent double-paint. Delete this file and its `@import` once no
 // host references the path.

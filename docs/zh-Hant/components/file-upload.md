@@ -115,7 +115,7 @@ Rust 那一半是快照，所以處理器宣告了卻從不被呼叫；Vue 那�
 
 ## 狀態，以及被移除的拖放
 
-`FileUploadStatus` 有五個變體——`Idle`（預設）、`Dragging`、`Uploading`、`Success` 與 `Error`——各自對映到盒子上的修飾類別（`.hk-file-upload-dragging`、`-uploading`、`-success`、`-error`）。兩個元件都只會寫其中一個：非空的變更設 `Success`。`Dragging`、`Uploading`、`Error` 與 `onError` / `on_error` 是宣告了卻**沒有任何程式路徑會寫**的表面，留著是為了讓修飾類別與列舉變體仍可供手動驅動它們的宿主使用。在有東西設定它們之前，請把它們當成到不了。
+`FileUploadStatus` 有五個變體——`Idle`（預設）、`Dragging`、`Uploading`、`Success` 與 `Error`——各自對映到盒子上的修飾類別（`.hk-file-upload-dragging`、`-uploading`、`-success`、`-error`）。兩個元件都只會寫其中一個：非空的變更設 `Success`。`Dragging`、`Uploading`、`Error` 與 `onError` / `on_error` 是宣告了卻**沒有任何程式路徑會寫**的表面——也沒有任何 prop 暴露這個狀態：旗標在兩半裡都是私有的，所以宿主根本無法透過宣告的表面驅動這些狀態。變體與修飾類別只是為保持穩定形狀而留著。在有東西設定它們之前，請把它們當成到不了。
 
 拖放那一半在兩半都刻意缺席，而理由值得知道，因為文案仍承諾它。盒子以前會綁 `dragover` / `dragleave` / `drop`，但瀏覽器膠水把每個 `drag*` 事件都路由到一個泛用通道，而它的負載只帶型別字串：有型別的處理器從未執行，而唯一提供被放下名稱的來源 `DataTransfer.files` 根本不在那條通道上。只把高亮恢復也被否決了，因為一個邀請它無法兌現的拖放的區，等於宣傳元件滿足不了的可負擔性；而接受拖放則意味著要吞掉瀏覽器自己的預設行為（導覽到被放下的檔案），才能悄悄丟掉使用者的檔案。選取檔案仍然可行：input 的 `change` 事件是有型別的通道。
 

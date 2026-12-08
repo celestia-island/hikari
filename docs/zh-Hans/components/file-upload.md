@@ -115,7 +115,7 @@ Rust 那一半是快照，所以处理器只是被声明、从不被调用；Vue
 
 ## 状态，以及被移除的那半拖放
 
-`FileUploadStatus` 有五个变体——`Idle`（默认）、`Dragging`、`Uploading`、`Success` 与 `Error`——每一个都映射到框上的一个修饰类（`.hk-file-upload-dragging`、`-uploading`、`-success`、`-error`）。两半都只写过其中一个：一次非空的 change 会置为 `Success`。`Dragging`、`Uploading`、`Error` 与 `onError` / `on_error` 都是声明了却**没有任何代码路径写入**的表面，留着是为了让那些修饰类与枚举变体对手工驱动它们的宿主依然可用。在有别的东西设置它们之前，请把它们视为不可达。
+`FileUploadStatus` 有五个变体——`Idle`（默认）、`Dragging`、`Uploading`、`Success` 与 `Error`——每一个都映射到框上的一个修饰类（`.hk-file-upload-dragging`、`-uploading`、`-success`、`-error`）。两半都只写过其中一个：一次非空的 change 会置为 `Success`。`Dragging`、`Uploading`、`Error` 与 `onError` / `on_error` 都是声明了却**没有任何代码路径写入**的表面——也没有任何 prop 暴露这个状态：旗标在两半里都是私有的，所以宿主根本无法透过声明的表面驱动这些状态。变体与修饰类只是为保持稳定形状而留着。在有别的东西设置它们之前，请把它们视为不可达。
 
 拖放那一半在两半都刻意缺席，而理由值得知道，因为文案至今仍在承诺它。这个框曾经绑定 `dragover` / `dragleave` / `drop`，但浏览器的胶水层把每一个 `drag*` 事件都走一条通用通道，而那条通道的载荷只携带类型字符串：带类型的那几个处理器从未运行过，而 `DataTransfer.files`——被拖入文件名的唯一来源——根本不在这条通道上。只恢复高亮被否掉了，因为一个邀请你拖放却兑现不了的区域，等于在宣传这个组件满足不了的交互；而接受这次放下就意味着吞掉浏览器自己的默认行为（导航到被拖入的文件），静默丢掉用户的文件。选取文件仍然可用：输入的 `change` 事件是一条带类型的通道。
 

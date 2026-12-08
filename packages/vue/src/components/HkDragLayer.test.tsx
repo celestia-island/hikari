@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h } from "vue";
 
 import HkDragLayer from "./HkDragLayer";
+import { setLocale } from "../i18n/context";
+import jaBundle from "../i18n/locales/ja/components.json";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 
@@ -78,5 +80,19 @@ describe("HkDragLayer", () => {
     const root = c.querySelector(".hk-drag-layer") as HTMLElement;
     expect(root.className).toContain("host-layer");
     expect(root.className).toContain("hk-drag-layer");
+  });
+
+  it("renders the drop hint from the hikari::dragLayer.dropHere key", async () => {
+    // The hint must come from the locale bundle, not a hard-coded literal:
+    // under ja the key resolves to the bundle's value, which differs from
+    // the English fallback a typo would silently render.
+    await setLocale("ja");
+    const c = mount(
+      h(HkDragLayer, { dragItem: ITEM, isDragging: true, showDropZones: true }),
+    );
+    const zone = c.querySelector(".hk-drag-layer-drop-zone") as HTMLElement;
+    expect(zone.textContent).toBe(jaBundle["hikari::dragLayer.dropHere"]);
+    // setLocale mutates module-global i18n state — restore the default.
+    await setLocale("en");
   });
 });

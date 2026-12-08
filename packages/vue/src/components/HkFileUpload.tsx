@@ -9,7 +9,9 @@ import "./HkFileUpload.scss";
  *  itself only ever writes `success` (a non-empty change). `dragging`,
  *  `uploading` and `error` are declared surface whose code paths were
  *  removed with the OS-file drop half (`basic/file_upload.rs`, ledger L88) —
- *  the modifier classes stay so hosts can drive them by hand. */
+ *  and the status flag is private (no prop takes it), so a host cannot
+ *  drive them through the declared surface either; the variants and
+ *  modifier classes stay for the stable shape. */
 export type HkFileUploadStatus = "idle" | "dragging" | "uploading" | "success" | "error";
 
 const STATUS_CLASS: Record<HkFileUploadStatus, string | null> = {

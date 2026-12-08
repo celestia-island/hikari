@@ -1,34 +1,66 @@
 ---
-title: شجرة افتراضية (قديمة)
+title: شجرة افتراضية
 icon: align-vertical-space-around
 component:
   layer: layer2
   group: trees
   order: 50
+  vue: HkVirtualTree
   rust: VirtualTree
 ---
 
-# VirtualTree (legacy) شجرة افتراضية (قديمة)
+# VirtualTree
 
-`VirtualTree` سطح ترحيل قديم: منفذ تمرير في Rust وحده لشجرة كبيرة ممدَّدة مسبقاً. فهو يبسّط شجرة `data` كاملة إلى قائمة واحدة من أزواج `(node, depth)`، ويقايس مباعداً على `rows × item_height`، ويرسم الصفوف داخل نافذة التمرير وحدهما مع `overscan` صفوف إضافية فوق وتحت — كل صف مثبَّت عند `top: index × item_height` بـ `padding-left: depth × 24px`. و`packages/vue/src` لا يشحن ما يقاربه؛ فأقرب مُبسِّط قوائم في Vue عائلة مكوّنات أخرى.
+`HkVirtualTree` في Vue و`VirtualTree` في Rust هما أداة النوافذ القديمة نفسها على جانبي حدّ الـ crate: منفذ تمرير لشجرة كبيرة ممدَّدة مسبقاً. ويبسّط النصفان شجرة `data` كاملة إلى قائمة واحدة من أزواج `(node, depth)`، ويقايسان مباعداً على `rows × item_height`، ويرسمان الصفوف داخل نافذة التمرير وحدها مع `overscan` صفوف إضافية فوق وتحت — كل صف مثبَّت عند `top: index × item_height` بـ `padding-left: depth × 24px`. وسطح الخصائص هو الحقول الستة نفسها (`data`، و`height`، و`itemHeight` / `item_height`، و`overscan`، و`class`، وتقرير التمرير: خاصية `onScroll` في Vue مقابل `on_scroll` في Rust). وهو مرآة تكافؤ مع القديم: موجود كي ترسم صفحة Rust وصفحة Vue النافذة نفسها، لا كي تختاره الأسطح الجديدة.
 
-- **وهو لا يطوي.** فكل عقدة ممدَّدة دائماً — `flatten` تتداخل في كل ابن بلا شرط، والمكوّن لا يملك مجموعة مفتوحة ولا سهماً ولا `on_toggle`. فهو أداة نوافذ لا عنصر تحكم بشجرة.
+- **وهو لا يطوي.** فكل عقدة ممدَّدة دائماً — مشي البسط يتداخل في كل ابن بلا شرط، والمكوّن لا يملك مجموعة مفتوحة ولا سهماً ولا مبدّلاً. فهو أداة نوافذ لا عنصر تحكم بشجرة.
 - ولشجرة حقيقية بالطيّ والتحديد ومؤشر لوحة مفاتيح استخدم [Tree](./tree.md)؛ ولحمولة JSON استخدم [JsonTree](./json-tree.md)؛ وللترميز القديم لكل عقدة [TreeNode](./tree-node.md).
 
 ## الاستيراد
+
+```tsx
+import { HkVirtualTree } from "@celestia-island/hikari";
+import type { VirtualTreeNodeData } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // VirtualTree, VirtualTreeNodeData, VirtualScrollComponent
 use hikari_components::prelude::*; // VirtualTreeProps, rsx!, VNode
 ```
 
-`VirtualTree` دالة عادية، `VirtualTree(VirtualTreeProps { … })`. و`VirtualTreeNodeData` (نوع البيانات) **ليست** في الـ prelude — فخُذها من جذر الـ crate. وداخل `rsx!` يجوز حذف كل خاصية إلا `data`: فـ `height` افتراضيتها `"400px"`، و`item_height` `32`، و`overscan` `5`، و`on_scroll` `None`.
+`VirtualTree` دالة عادية، `VirtualTree(VirtualTreeProps { … })`. و`VirtualTreeNodeData` (نوع البيانات) **ليست** في الـ prelude — فخُذها من جذر الـ crate. وداخل `rsx!` يجوز حذف كل خاصية إلا `data`: فـ `height` افتراضيتها `"400px"`، و`item_height` `32`، و`overscan` `5`، و`on_scroll` `None`. وشكل Vue يأخذ الحقول نفسها بإملاء Vue ويشترط `data`.
 
 ## النافذة وكيف تتحرّك
 
-`height` سلسلة CSS لا رقماً: فيحفظها المكوّن حرفياً لمنفذ العرض ويحلّلها أيضاً بـ `parse::<f64>()` ليقيس كم صفاً يتّسع (`container_height / item_height`، مقرَّباً لأعلى). ولا تُحلَّل إلا سلسلة **بلا وحدة**، فـ `"400px"` — الافتراضية — ترجع إلى `400.0`، ومضيف يكتب `"60vh"` أو `"24rem"` ينال بصمت ارتفاع نافذة 400px نفسه، ونافذة `"240px"` ما زالت تعتقد أنها بارتفاع 400px. والمباعد مقاس من عدد الصفوف المبسَّطة، فشريط التمرير يعكس الشجرة كلها رغم أن نافذة صفوف فقط موجودة في DOM.
+`height` سلسلة CSS لا رقماً: يحفظها النصفان حرفياً لنمط منفذ العرض السطري ويحلّلانها أيضاً ليقيسا كم صفاً يتّسع (`container_height / item_height`، مقرَّباً لأعلى). والتحليل هو `height.parse::<f64>().unwrap_or(400.0)` لشكل Rust — لا تُحلَّل إلا سلسلة **بلا وحدة**، فـ `"400px"` — الافتراضية — ترجع إلى `400.0`، ومضيف يكتب `"60vh"` أو `"24rem"` ينال بصمت النافذة 400px نفسها؛ ونصف Vue يشغّل القاعدة نفسها، فتتحرّك النافذتان متطابقتين حتى حين تحمل السلسلة وحدات. والمباعد مقاس من عدد الصفوف المبسَّطة، فشريط التمرير يعكس الشجرة كلها رغم أن نافذة صفوف فقط موجودة في DOM.
 
-والتمرير هو الجزء المثير: فالموضع `use_signal(0.0)` ومعالج `onscroll` الذي يكتبه يُترجم **لـ `wasm32` وحده** (`#[cfg(target_arch = "wasm32")]`)، لأنه يقرأ موضع التمرير عبر مساعد المنصة `get_scroll_top_by_selector(".hk-virtual-tree-viewport")`. وعلى أي هدف آخر جسم المعالج فارغ — فلا تتحرّك الإشارة أبداً، ولا تتقدّم النافذة، واللقطة تُظهر دائماً النافذة الأولى المتبوعة بـ `overscan`. و`on_scroll` تحمل `f64` وتُطلق في مسار wasm وحده.
+والتمرير حيث يبلغ النصفان الرقم نفسه بأسلاك مختلفة: فالموضع إشارة/ref والمعالج الذي يكتبه حدث تمرير منفذ العرض. ومعالج Rust يُترجم **لـ `wasm32` وحده** (يقرأ الإزاحة عبر مساعد المنصة `get_scroll_top_by_selector(".hk-virtual-tree-viewport")`)، فعلى أي هدف آخر لا تتقدّم نافذته أبداً؛ ونصف Vue يربط حدث `scroll` الأصلي ويقرأ `scrollTop` مباشرة، فالاستدعاء نفسه (`onScroll` / `on_scroll`، حامل الإزاحة) يعمل في أي متصفح ولا يُطلق في الخادم ببساطة أبداً. وحسابتا النافذتين هما الأسطر الثلاثة نفسها: `start = floor(scrollTop / item_height)`، والعدد المرئي `ceil(window / item_height)`، وصفوف `overscan` تُلحق بالطرفين.
+
+```hikari tsx
+import { HkVirtualTree } from "@celestia-island/hikari";
+import type { VirtualTreeNodeData } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: VirtualTreeNodeData[] = [
+  {
+    id: "app",
+    title: "App",
+    disabled: false,
+    children: [
+      { id: "app-api", title: "API", disabled: false, children: [] },
+      { id: "app-worker", title: "Worker", disabled: false, children: [] },
+    ],
+  },
+  { id: "docs", title: "Docs", disabled: false, children: [] },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkVirtualTree data={data} height="120px" itemHeight={32} />
+  </div>
+);
+```
 
 ```hikari rust
 let data = vec![
@@ -43,13 +75,41 @@ rsx! {
 }
 ```
 
-اللقطة ساكنة: فبلا حدث تمرير من wasm تجلس النافذة عند الإزاحة 0، والصفان تحت الفتحة المرئية ببساطة لا يُبنيان.
+واللقطة ساكنة: فبلا تمرير تجلس النافذة عند الإزاحة 0، والصفوف تحت الفتحة المرئية ببساطة لا تُبنى.
 
-## الصفوف والعمق وورقة الأنماط التي لا تطابق
+## الصفوف والعمق والورقة التي تطابق أخيراً
 
-الصف `div` يحمل الصنف **نفسه** الذي يحمله الجذر — `hk-virtual-tree` (رمز `VirtualScrollClass::VirtualTree`) — مع توضيع مطلق سطري وسمة `data-key` تحمل معرّف العقدة؛ وداخله `span.hk-tree-node-content` تحمل العنوان. فالجذر والصفوف يتشاركان اسم صنف واحداً ولا يتمايزان إلا بـ `overflow: hidden; height: …` السطريين في الجذر وبغياب `data-key` في الجذر. والعمق لا يبلغ إلا `padding-left` السطري، فالتنديد بصري. و`disabled` تضيف `hk-tree-node-disabled` — اسماً لا تعرفه ورقة الأنماط (انظر أدناه) — و**لا** تمنع الصف من الرسم: فلا معالج نقر على صف إطلاقاً، فالعقدة المعطَّلة لا تتمايز عن الممكَّنة إلا بذلك الصنف الخامل.
+الصف `div` يحمل الصنف **نفسه** الذي يحمله الجذر — `hk-virtual-tree` — مع توضيع مطلق سطري وسمة `data-key` تحمل معرّف العقدة؛ وداخله `span.hk-tree-node-content` تحمل العنوان. فالجذر والصفوف يتشاركان اسم صنف واحداً ولا يتمايزان إلا بـ `overflow: hidden; height: …` السطريين في الجذر وبغياب `data-key` في الجذر. والعمق لا يبلغ إلا `padding-left` السطري، فالتنديد بصري. و`disabled` تضيف `hk-tree-node-disabled` و**لا** تمنع الصف من الرسم: فلا معالج نقر على صف إطلاقاً، فالعقدة المعطَّلة لا تتمايز عن الممكَّنة إلا بالرسم.
 
-وبحث الصف يستحق المعرفة قبل وضع هذا أمام شجرة كبيرة: فلكل صف مرئي يبحث المكوّن في القائمة المبسَّطة كلها عن معرّف العقدة (`position(|(n, _)| n.id == item.id)`) ليستعيد فهرسه — مسح O(n) لكل صف مرئي في كل عرض، فالكلفة تنمو مع الشجرة، وهو بالضبط ما يُفترض أن يتجنّبه المكوّن.
+وبحث الصف يستحق المعرفة قبل وضع هذا أمام شجرة كبيرة: فلكل صف مرئي يبحث المكوّن في القائمة المبسَّطة كلها عن معرّف العقدة ليستعيد فهرسه — مسح O(n) لكل صف مرئي في كل عرض، فالكلفة تنمو مع الشجرة، وهو بالضبط ما يُفترض أن يتجنّبه المكوّن. والمعرّفات المكرَّرة تنهار على فتحة أول ظهور، في النصفين.
+
+**تاريخ الورقة:** ورقة الـ crate نفسه (`styles/components/virtual-scroll.scss`) تنسّق أسماء `hk-virtual-scroll-*` التي لا يُطلقها هذا المكوّن أبداً — عدم تطابق ترك صفوف Rust بلا رسم. وورقة المرآة المشحونة مع نصف Vue تنسّق الأصناف التي يرسمها المكوّن فعلاً (زينة منفذ العرض `hk-virtual-tree`، ونص الصفوف، ورسم المعطَّل)، فهو نصف Vue هو أول شكل مرسوم في العائلة؛ ونصف Rust يستطيع تبنّيها عبر المرآة المنسوخة كأي ورقة أخرى.
+
+```hikari tsx
+import { HkVirtualTree } from "@celestia-island/hikari";
+import type { VirtualTreeNodeData } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: VirtualTreeNodeData[] = [
+  {
+    id: "top",
+    title: "Root",
+    disabled: false,
+    children: [
+      { id: "child", title: "Child", disabled: false, children: [] },
+      { id: "off", title: "Disabled child", disabled: true, children: [] },
+    ],
+  },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkVirtualTree data={data} height="160px" itemHeight={36} overscan={5} />
+    <HkVirtualTree data={data} height="160px" itemHeight={36} overscan={0} class="host-virtual" />
+  </div>
+);
+```
 
 ```hikari rust
 let data = vec![
@@ -66,15 +126,34 @@ rsx! {
 }
 ```
 
-**عدم تطابق الورقة (خلل في المصدر، ظاهر في اللقطة):** ورقة الأنماط التي يشحنها هذا المكوّن (`styles/components/virtual-scroll.scss`، مستوردة من `styles/index.scss`) تنسّق `.hk-virtual-scroll`، و`.hk-virtual-scroll-item` و`.hk-virtual-scroll-content` — أسماء استخدمها مكوّن *آخر* — بينما يرسم هذا المكوّن `hk-virtual-tree` / `hk-virtual-tree-viewport`. فلا قاعدة من الورقة تطابق، واسم صنف الجذر `hk-virtual-tree` يهبط أيضاً على كل صف؛ والمباعدات والتوضيع المطلق وهندسة الصفوف كلها من الأنماط السطرية وحدها. فاعتبر الرسم ترميز الحالة النهائية لا الورقة أعلاه.
-
 ## سلوك على المستدعي أن يخطّط له
 
 - **كل عقدة مرئية.** فلا سبيل إلى ترشيح فرع أو طيّه أو إخفائه؛ ولعرض شجرة جزئية مرّر `data` مشذَّبة.
-- **النافذة مقاسة قبل معرفة البيانات.** فـ `container_height` تحسب مرة واحدة من `height`، خارج الـ memos، فتغيير `height` وقت التشغيل لا يعيد اشتقاق العدد المرئي.
-- **إشارة التمرير مبوَّبة بالهدف.** فمضيف غير wasm (وتشمل لقطة التوثيق المرسومة على الخادم) يرسم النافذة صفراً إلى الأبد — ولهذا لا مثال تفاعل في هذه الصفحة: لا شيء للتفاعل معه خارج المتصفح.
-- **الإزاحات لكل عقدة لا لكل نافذة.** فالصفوف المرئية تُرسم من فهرسها المطلق في القائمة المبسَّطة، فالشريحة نافذة من **كل** الصفوف تبدأ قرب موضع التمرير — وصفوف `overscan` فوق البداية مشمولة في كل عرض، وهو المقصود، لكنه يعني أيضاً أن شجرة أقصر من النافذة تُرسم كاملة (وهو ما تُظهره كل لقطة هنا).
-- **لا حالة تحميل ولا فارغة.** فـ `data` الفارغة ترسم الهيكل بمباعد بارتفاع صفر؛ وقاعدتا `.hk-virtual-scroll-empty` / `-loading` في الورقة تخصّان الأسماء الأخرى ولا تظهران أبداً.
+- **النافذة مقاسة قبل معرفة البيانات.** فـ `container_height` تحسب مرة واحدة من `height`، خارج النافذة التفاعلية، فتغيير `height` وقت التشغيل لا يعيد اشتقاق العدد المرئي.
+- **تقرير التمرير مبوَّب بالبيئة.** فنصف Rust يُبلِّغ تحت wasm وحده؛ ونصف Vue يُبلِّغ عند كل حدث تمرير حقيقي. واللقطة الساكنة ترسم النافذة صفراً في النصفين — ولهذا لا مثال تفاعل في هذه الصفحة.
+- **الإزاحات لكل عقدة لا لكل نافذة.** فالصفوف المرئية تُرسم من فهرسها المطلق في القائمة المبسَّطة، فالشريحة نافذة من **كل** الصفوف تبدأ قرب موضع التمرير — وصفوف `overscan` فوق البداية مشمولة في كل عرض، والشجرة الأقصر من النافذة تُرسم كاملة.
+- **لا حالة تحميل ولا فارغة.** فـ `data` الفارغة ترسم الهيكل بمباعد بارتفاع صفر في النصفين.
+
+```hikari tsx
+import { HkVirtualTree } from "@celestia-island/hikari";
+import type { VirtualTreeNodeData } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: VirtualTreeNodeData[] = Array.from({ length: 12 }, (_, index) => ({
+  id: `node-${index}`,
+  title: `Row ${index}`,
+  disabled: false,
+  children: [],
+}));
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "420px" };
+
+export default () => (
+  <div style={frame}>
+    <HkVirtualTree data={data} height="96px" itemHeight={24} />
+    <HkVirtualTree data={data} height="96px" itemHeight={24} />
+  </div>
+);
+```
 
 ```hikari rust
 let data = (0..12)
@@ -92,8 +171,22 @@ rsx! {
     }
 }
 ```
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `data` | `Array as PropType<VirtualTreeNodeData[]>` | — | ✓ |
+| `height` | `String` | `"400px"` | — |
+| `itemHeight` | `Number` | `32` | — |
+| `overscan` | `Number` | `5` | — |
+| `class` | `String` | `""` | — |
+| `onScroll` | `Function as PropType<(scrollTop: number) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -112,8 +205,8 @@ rsx! {
 
 ## إمكانية الوصول
 
-- **الجذر ليس منطقة مسمّاة.** فالجذر `div.hk-virtual-tree` عادي بلا `role="tree"` ولا `aria-label` ولا `aria-multiselectable`؛ والصفوف كذلك لا تحمل `role="treeitem"` ولا `aria-level`. فما يناله قارئ الشاشة سلسلة `div`s تحوي نصاً، والتنديد معبَّر عنه بالتباعد وحده — والصفوف تتشارك اسم صنف الجذر، فلا يستطيع حتى محدد على جانب المضيف التمييز بينهما بلا `data-key`.
-- **ومنفذ العرض منطقة تمرير لا يستطيع دخولها.** فالممرّر `div.hk-virtual-tree-viewport` بـ `overflow-y: auto` وبلا `tabindex`، فهو ليس محطة تركيز؛ ولا يستطيع مستخدم لوحة المفاتيح تمريره بالأسهم إلا أن يقرّر المتصفح ذلك، والصفوف التي لم ترسمها النافذة ليست في شجرة إمكانية الوصول إطلاقاً — فيتغيّر المحتوى المعلَن كلما مرّر مستخدم المؤشر.
+- **الجذر ليس منطقة مسمّاة.** فالجذر `div.hk-virtual-tree` عادي بلا `role="tree"` ولا `aria-label`؛ والصفوف كذلك لا تحمل `role="treeitem"` ولا `aria-level`. فما يناله قارئ الشاشة سلسلة `div`s تحوي نصاً، والتنديد معبَّر عنه بالتباعد وحده — والصفوف تتشارك اسم صنف الجذر، فلا يستطيع حتى محدد على جانب المضيف التمييز بينهما بلا `data-key`.
+- **ومنفذ العرض منطقة تمرير لا يدخلها مستخدم لوحة مفاتيح.** فالممرّر `div.hk-virtual-tree-viewport` بـ `overflow-y: auto` وبلا `tabindex`، فهو ليس محطة تركيز؛ والصفوف التي لم ترسمها النافذة ليست في شجرة إمكانية الوصول إطلاقاً — فيتغيّر المحتوى المعلَن كلما مرّر مستخدم المؤشر.
 - **لا صف قابل للتركيز ولا شيء محدَّد أو ممدَّد.** فلا `aria-selected` ولا `aria-expanded` ولا `aria-disabled` في مكان، و`disabled` محمولة باسم صنف خامل، فالعقدة المعطَّلة تُعلَن تماماً كالممكَّنة.
 - والمباعد (`position:absolute; height: rows × item_height; pointer-events: none`) `div` فارغ؛ غير مؤذٍ للقارئ لكنه العنصر الوحيد الذي يقول للصفحة كم طول القائمة، وهو غير مكشوف.
 - ولأن النافذة المرئية وحدها موجودة في DOM، **فالبحث داخل الصفحة و"اقرأ الكل" في قارئ الشاشة يريان كسراً من القائمة**. فلقائمة كبيرة يمكن الوصول إليها يحتاج المضيف أدواته (مرشّحاً، أو مُصفِّح صفحات) لا مُبسِّطاً خالصاً.

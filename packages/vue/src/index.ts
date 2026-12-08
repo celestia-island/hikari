@@ -266,10 +266,12 @@ export {
 export { type TreeNode, type TreeSize, type TreeRowScope } from "./components/HkTree";
 export { type DragListItem } from "./components/HkDraggableList";
 export { type GridItem } from "./components/HkDraggableGrid";
-// The legacy tree family's data type, named after the Rust crate's own
-// export so the two halves' vocabularies stay one.
+// The legacy tree family's data/gesture types, named after the Rust crate's
+// own exports so the two halves' vocabularies stay one (TreeNodeData,
+// VirtualTreeNodeData, DragTreeNodeData, DropTarget/DropEvent/DropPosition).
 export { type TreeNodeData } from "./components/HkTreeNode";
 export {
+export { type VirtualTreeNodeData } from "./components/HkVirtualTree";
 export { type MinimapBox, type MinimapRect } from "./components/HkMinimap";
 export {
   type Board3DEngine,
@@ -1136,6 +1138,7 @@ export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";
 export { default as HkTreeNode } from "./components/HkTreeNode";
+export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileBrowserDialog } from "./components/HkFileBrowserDialog";
 export { default as HkFilePickerField } from "./components/HkFilePickerField";

@@ -1,0 +1,34 @@
+/* HkVirtualTree — the windowed viewport for a large, always-expanded tree.
+
+   The geometry is written inline by the component — window size, the spacer
+   heights, every row's absolute top/left/right/height pinning and the depth
+   indentation — mirroring the Rust source's own inline styles, so this sheet
+   only carries chrome the inline styles do not: the viewport scrollbar, the
+   row text and the disabled row paint (the disabled class arrives from the
+   component's class builder as `hk-tree-node-disabled` on a row that also
+   carries `hk-virtual-tree`).
+
+   The crate's own legacy sheet (`styles/components/virtual-scroll.scss`)
+   paints `hk-virtual-scroll-*` classes the component never emits — this
+   mirror styles the classes the component actually renders instead, so the
+   two sheets share no class name. */
+
+.hk-virtual-tree-viewport {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hi-color-border, #646464) transparent;
+}
+
+.hk-virtual-tree .hk-tree-node-content {
+  font-size: 14px;
+  color: var(--hi-text-primary, rgba(0, 0, 0, 0.88));
+  white-space: nowrap;
+}
+
+.hk-virtual-tree.hk-tree-node-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.hk-virtual-tree.hk-tree-node-disabled .hk-tree-node-content {
+  color: var(--hi-text-placeholder, rgba(127, 127, 127, 0.75));
+}

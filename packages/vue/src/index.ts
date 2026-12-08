@@ -266,6 +266,10 @@ export {
 export { type TreeNode, type TreeSize, type TreeRowScope } from "./components/HkTree";
 export { type DragListItem } from "./components/HkDraggableList";
 export { type GridItem } from "./components/HkDraggableGrid";
+// The legacy tree family's data type, named after the Rust crate's own
+// export so the two halves' vocabularies stay one.
+export { type TreeNodeData } from "./components/HkTreeNode";
+export {
 export { type MinimapBox, type MinimapRect } from "./components/HkMinimap";
 export {
   type Board3DEngine,
@@ -1038,6 +1042,8 @@ export type { HkDonutEntry, HkDonutSlice } from "./components/donutGeometry";
 export { default as HkDockBar } from "./components/HkDockBar";
 export { default as HkCurrencySelect, type HkCurrencyGroup } from "./components/HkCurrencySelect";
 export { default as HkDrawer } from "./components/HkDrawer";
+// crate: same mouse-driven press-arm-commit gesture, same class names.
+export {
 export { default as HkEditableTable, type HkEditableColumn, type HkEditableCellSlotProps, type HkEditableRowErrorSlotProps } from "./components/HkEditableTable";
 // The shared edge-glow painter: the feathered primary-gradient band behind
 // HkScrollContainer's selectionHint and overflowGlow, exported so a host can
@@ -1129,6 +1135,7 @@ export { default as HkTable, type HkRowManageGate, type HkTableRow, type HkTable
 export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";
+export { default as HkTreeNode } from "./components/HkTreeNode";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileBrowserDialog } from "./components/HkFileBrowserDialog";
 export { default as HkFilePickerField } from "./components/HkFilePickerField";

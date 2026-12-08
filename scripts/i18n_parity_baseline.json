@@ -338,7 +338,6 @@
       "userPicker.selectedCount": "已選擇 {count} 項"
     }
   },
-  "floor": 160,
   "keys": [
     "adminHeader.adminGroup",
     "adminHeader.avatar",

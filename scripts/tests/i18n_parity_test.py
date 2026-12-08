@@ -14,14 +14,14 @@ red there too.
 
 Mutation anchors: MUT:C1 (the frozen key list: a same-name key that leaves
 the surface is red until explicitly retired — a cardinality-preserving
-rename cannot hide; the floor backstop bites mass shrinks), MUT:C2 (an
+rename cannot hide; each vanished key names itself), MUT:C2 (an
 aligned pin retires — both sides agreeing while pinned is red until
 --tighten shrinks the set), MUT:C3 (a bundle that cannot parse is red,
 never a pass), MUT:C4 (a fresh drift with no pin is red), MUT:C5 (a pin
 whose crate literal moved no longer describes the drift and is red),
 MUT:C6 (a locale carried by one tree only is red), MUT:C7 (--tighten
 refuses to absorb a new drift; --allow-widen is the bootstrap that writes
-today's drifts; the frozen key list and the floor only grow), MUT:cli
+today's drifts; the frozen key list only grows), MUT:cli
 (the tool runs when EXECUTED as a script — the subprocess selftest goes
 red if the `__main__` guard is deleted).
 """
@@ -71,7 +71,7 @@ class I18nParityTest(unittest.TestCase):
             root = Path(tmp)
             crate_tree = write_tree(root / "crate", crate_files)
             vue_tree = write_tree(root / "vue", vue_files)
-            merged = {"floor": 0, "keys": [], "retired": [], "drifts": {}}
+            merged = {"keys": [], "retired": [], "drifts": {}}
             merged.update(baseline)
             baseline_path = root / "baseline.json"
             baseline_path.write_text(json.dumps(merged), encoding="utf-8")
@@ -147,7 +147,7 @@ class I18nParityTest(unittest.TestCase):
                 root / "vue", {"en/components.json": json_bundle({"btn.ok": "Okay"})})
             baseline_path = root / "baseline.json"
             baseline_path.write_text(json.dumps(
-                {"floor": 1, "keys": ["btn.ok"], "retired": [],
+                {"keys": ["btn.ok"], "retired": [],
                  "drifts": {"en": {"btn.ok": "OK"}}}), encoding="utf-8")
             problems, _stats = ip.check(baseline_path, crate_tree, vue_tree)
             self.assertTrue(any("no longer describes" in p for p in problems))
@@ -166,13 +166,13 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("locale sets differ" in p for p in problems))
 
-    def test_floor_bites_when_surface_shrinks(self):  # MUT:C1
+    def test_mass_drop_names_its_keys(self):  # MUT:C1
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.c": "x"})},
-            {"floor": 1, "keys": ["a.b"]},
+            {"keys": ["a.b"]},
         )
-        self.assertTrue(any("below the baseline floor" in p for p in problems))
+        self.assertTrue(any("no longer same-name on both sides" in p for p in problems))
 
     def test_count_preserving_rename_cannot_hide(self):  # MUT:C1
         # Every locale renames a.b -> a.z on BOTH sides at once: the count
@@ -182,7 +182,7 @@ class I18nParityTest(unittest.TestCase):
              "fr/components.toml": toml_bundle({"a.z": "y"})},
             {"en/components.json": json_bundle({"a.z": "x"}),
              "fr/components.json": json_bundle({"a.z": "y"})},
-            {"floor": 2, "keys": ["a.b"]},
+            {"keys": ["a.b"]},
         )
         self.assertTrue(
             any("no longer same-name on both sides" in p for p in problems))
@@ -191,18 +191,18 @@ class I18nParityTest(unittest.TestCase):
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.new": "x"})},
             {"en/components.json": json_bundle({"a.new": "x"})},
-            {"floor": 1, "keys": ["a.old"], "retired": ["a.old"]},
+            {"keys": ["a.old"], "retired": ["a.old"]},
         )
         self.assertEqual(problems, [])
 
-    def test_retired_key_still_live_is_red(self):  # MUT:C1
-        # retiring a key that is STILL on the shared surface (retracted from
-        # one bundle only) must go red: a retired entry never exempts a live
-        # key's values
+    def test_retired_key_still_live_is_red(self):
+        # MUT:C1 — retiring a key that is STILL on the shared surface
+        # (retracted from one bundle only) must go red: a retired entry
+        # never exempts a live key's values
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({})},
-            {"floor": 1, "keys": ["a.b"], "retired": ["a.b"]},
+            {"keys": ["a.b"], "retired": ["a.b"]},
         )
         self.assertTrue(any("still same-name on the shared surface" in p
                             for p in problems))
@@ -243,6 +243,38 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertTrue(any("Object.assign" in p for p in problems))
 
+    def test_bound_section_entries_and_arrays_are_named(self):  # MUT:C3
+        # Section direct entries that Object.assign binds without producing
+        # a string, and arrays whose strings land under index keys, each
+        # name their own mechanism — none may pass silently.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json":
+                 '{"components": {"hikari::a.b": "x", "hikari::a.c": null}}\n'},
+            {},
+        )
+        self.assertTrue(any("binds the null" in p for p in problems))
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json":
+                 '{"components": {"hikari::a.b": "x", "hikari::a.c": 7}}\n'},
+            {},
+        )
+        self.assertTrue(any("is of type int" in p for p in problems))
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json":
+                 '{"components": {"hikari::a.b": "x"}, "hikari::a.c": ["y"]}\n'},
+            {},
+        )
+        self.assertTrue(any("binds its index keys" in p for p in problems))
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": '["not an object"]\n'},
+            {},
+        )
+        self.assertTrue(any("top level is not an object" in p for p in problems))
+
     def test_shadow_conflict_names_both_values(self):  # MUT:C3
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -279,13 +311,13 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
-    def test_boolean_floor_is_rejected(self):  # MUT:C3
+    def test_foreign_baseline_field_is_rejected(self):  # MUT:C3
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({"a.b": "x"})},
-            {"floor": True},
+            {"floor": 1},
         )
-        self.assertTrue(any("baseline shape" in p for p in problems))
+        self.assertTrue(any("unexpected baseline field" in p for p in problems))
 
     def test_tighten_refuses_growth_and_widen_bootstraps(self):  # MUT:C7
         with tempfile.TemporaryDirectory() as tmp:
@@ -296,7 +328,7 @@ class I18nParityTest(unittest.TestCase):
                                   {"en/components.json": json_bundle({"a.b": "Okay"})})
             baseline_path = root / "baseline.json"
             baseline_path.write_text(json.dumps(
-                {"floor": 1, "keys": [], "retired": [], "drifts": {}}))
+                {"keys": [], "retired": [], "drifts": {}}))
             buffer = io.StringIO()
             with redirect_stdout(buffer):
                 code = ip.tighten_at(baseline_path, crate_tree, vue_tree)
@@ -313,10 +345,10 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
-                {"floor": 1, "keys": ["a.b"], "retired": [],
+                {"keys": ["a.b"], "retired": [],
                  "drifts": {"en": {"a.b": "OK"}}},
             )
-            # Alignment retires the pin via a shrink; floor and keys hold.
+            # Alignment retires the pin via a shrink; the frozen key list holds.
             (vue_tree / "en" / "components.json").write_text(
                 json_bundle({"a.b": "OK"}), encoding="utf-8")
             with redirect_stdout(io.StringIO()):
@@ -324,9 +356,9 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
-                {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+                {"keys": ["a.b"], "retired": [], "drifts": {}},
             )
-            # New shared keys join the frozen list; the floor only grows.
+            # New shared keys join the frozen list.
             (crate_tree / "en" / "components.toml").write_text(
                 '[components]\nhk.a.b = "OK"\nhk.a.c = "X"\n')
             (vue_tree / "en" / "components.json").write_text(
@@ -335,7 +367,6 @@ class I18nParityTest(unittest.TestCase):
                 code = ip.tighten_at(baseline_path, crate_tree, vue_tree)
             self.assertEqual(code, 0)
             after = json.loads(baseline_path.read_text())
-            self.assertEqual(after["floor"], 2)
             self.assertEqual(after["keys"], ["a.b", "a.c"])
 
     def test_tool_runs_as_a_script(self):  # MUT:cli

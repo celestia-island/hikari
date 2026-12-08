@@ -3,9 +3,9 @@
 
     python3 scripts/i18n_parity.py            # check (the default)
     python3 scripts/i18n_parity.py check      # same thing, spelled out
-    python3 scripts/i18n_parity.py --tighten  # rewrite the drift set (may only
-                                              #   shrink); floor and the frozen
-                                              #   key list only grow
+    python3 scripts/i18n_parity.py --tighten  # rewrite the drift set (may
+                                              #   only shrink); the frozen key
+                                              #   list only grows
     python3 scripts/i18n_parity.py --tighten --allow-widen  # bootstrap only:
                                               #   write the drifts the tree
                                               #   carries today (the bootstrap
@@ -52,11 +52,10 @@ feed.
   translation;
 * that set is FROZEN in the baseline (`keys`): a same-name key that
   disappears from the surface is red until a reviewed PR moves it to
-  `retired` — so a rename that preserves the key count cannot slip past a
-  cardinality check (MUT:C1). New shared keys join freely and `--tighten`
-  folds them into the frozen list; the list never shrinks by itself;
-* the floor (`floor`) is kept as a belt-and-suspenders backstop over the
-  same game: it may grow, never shrink;
+  `retired` — a mass rename is just many per-key reds, each one naming
+  its key, so no count can hide (MUT:C1). New shared keys join freely
+  and `--tighten` folds them into the frozen list; the list never
+  shrinks by itself;
 * same-name VALUES must be equal. A differing value is a drift, and drifts
   live in the baseline as `(locale, key) -> crate value` pins with the same
   contract as the in-tree load-more pins: the pin names an ORIGINAL
@@ -219,34 +218,41 @@ def locale_dirs(tree: Path, problems: list[str]) -> list[str]:
 
 
 def read_baseline(path: Path, problems: list[str]) -> dict:
-    """`{floor, keys, retired, drifts}`; a MISSING file bootstraps empty."""
+    """`{keys, retired, drifts}`; a MISSING file bootstraps empty."""
     try:
         baseline = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        # Bootstrap shape: no baseline yet means no allowances and floor 0 —
-        # every drift goes red until the bootstrap PR writes one. Only a
-        # CORRUPT baseline is a problem.
-        return {"floor": 0, "keys": [], "retired": [], "drifts": {}}
+        # Bootstrap shape: no baseline yet means no allowances — every drift
+        # goes red until the bootstrap PR writes one. Only a CORRUPT
+        # baseline is a problem.
+        return {"keys": [], "retired": [], "drifts": {}}
     except (OSError, json.JSONDecodeError) as exc:
         problems.append(f"{path}: unreadable baseline ({exc})")
-        return {"floor": 0, "keys": [], "retired": [], "drifts": {}}
-    shape = {"floor": int, "keys": list, "retired": list, "drifts": dict}
+        return {"keys": [], "retired": [], "drifts": {}}
+    shape = {"keys": list, "retired": list, "drifts": dict}
     if not isinstance(baseline, dict) or any(
         not isinstance(baseline.get(field), kind) for field, kind in shape.items()
-    ) or isinstance(baseline.get("floor"), bool):
+    ):
         problems.append(
-            f"{path}: baseline shape is not {{floor, keys, retired, drifts}} "
-            f"of (int, str[], str[], object)"
+            f"{path}: baseline shape is not {{keys, retired, drifts}} "
+            f"of (str[], str[], object)"
         )
-        return {"floor": 0, "keys": [], "retired": [], "drifts": {}}
+        return {"keys": [], "retired": [], "drifts": {}}
+    foreign = sorted(set(baseline) - set(shape))
+    if foreign:
+        problems.append(
+            f"{path}: unexpected baseline field(s) {foreign} — the frozen key "
+            f"list IS the surface guard; a count beside it is a stale contract"
+        )
+        return {"keys": [], "retired": [], "drifts": {}}
     for field in ("keys", "retired"):
         if any(not isinstance(entry, str) for entry in baseline[field]):
             problems.append(f"{path}: baseline {field} carries a non-string entry")
-            return {"floor": 0, "keys": [], "retired": [], "drifts": {}}
+            return {"keys": [], "retired": [], "drifts": {}}
     for loc, loc_pins in baseline["drifts"].items():
         if not isinstance(loc_pins, dict):
             problems.append(f"{path}: drifts[{loc!r}] is not an object")
-            return {"floor": 0, "keys": [], "retired": [], "drifts": {}}
+            return {"keys": [], "retired": [], "drifts": {}}
     return baseline
 
 
@@ -311,12 +317,6 @@ def check(
             f"same-name surface shrank below the frozen baseline: "
             f"{len(vanished)} key(s) no longer same-name on both sides "
             f"(renamed?) — retire them explicitly or restore them: {vanished}"
-        )
-    floor = baseline["floor"]
-    if len(inventory - retired) < floor:
-        problems.append(
-            f"same-name inventory {len(inventory - retired)} fell below the "
-            f"baseline floor {floor} — the shared surface shrank (mass rename?)"
         )
 
     pins = baseline["drifts"]
@@ -393,12 +393,13 @@ def current_drifts(
 def tighten_at(
     baseline_path: Path, crate_tree: Path, vue_tree: Path, allow_widen: bool = False
 ) -> int:
-    """Rewrite the baseline: drift set may only shrink; keys and floor only grow.
+    """Rewrite the baseline: the drift set may only shrink; the frozen key
+    list only grows.
 
     `allow_widen` is the bootstrap channel and is guarded to be exactly that:
-    it refuses whenever a baseline file ALREADY exists, so a maintenance PR
-    cannot use it to absorb a red tree — deleting the baseline is itself a
-    reviewed act. (MUT:C7)
+    it refuses whenever the baseline path is occupied (a file — or even a
+    dangling symlink), so a maintenance PR cannot use it to absorb a red
+    tree — deleting the baseline is itself a reviewed act. (MUT:C7)
     """
     if allow_widen and (baseline_path.exists() or baseline_path.is_symlink()):
         # lexists semantics: a DANGLING symlink at the baseline path must
@@ -424,9 +425,9 @@ def tighten_at(
         # The one refusal a tighten needs: the tree is red for a reason a
         # tighten may not rewrite over. A drift the two sides aligned away
         # (a retirement) is the only red it answers; a NEW drift, a moved
-        # pin, a vanished key, a floor breach all block here — and the
-        # blocking problems name themselves, so a new drift is still named
-        # per key, never silently absorbed.
+        # pin, a vanished key, a still-live retired key all block here — and
+        # the blocking problems name themselves, so a new drift is still
+        # named per key, never silently absorbed.
         all_problems, _stats = check(baseline_path, crate_tree, vue_tree)
         retirement = [p for p in all_problems if p.endswith("retire the pin")]
         blocking = [p for p in all_problems if p not in retirement]
@@ -446,12 +447,11 @@ def tighten_at(
     }
     grew = {loc: entries for loc, entries in grew.items() if entries}
     keys = sorted(set(old["keys"]) | inventory)
-    floor = max(old["floor"], len(inventory))
     new_pins = sum(len(v) for v in drifts.values())
     marker = " (WIDENED: --allow-widen)" if grew else ""
     baseline_path.write_text(
         json.dumps(
-            {"drifts": drifts, "floor": floor, "keys": keys,
+            {"drifts": drifts, "keys": keys,
              "retired": old["retired"]},
             ensure_ascii=False, indent=2, sort_keys=True,
         ) + "\n",
@@ -459,8 +459,8 @@ def tighten_at(
     )
     print(
         f"i18n_parity: baseline rewritten — {old_pins}→{new_pins} drift(s) "
-        f"pinned, {len(old['keys'])}→{len(keys)} frozen key(s), floor "
-        f"{old['floor']}→{floor} → {baseline_path}{marker}"
+        f"pinned, {len(old['keys'])}→{len(keys)} frozen key(s) → "
+        f"{baseline_path}{marker}"
     )
     return 0
 
@@ -468,9 +468,12 @@ def tighten_at(
 def run_selftest() -> int:
     """Offline fixtures: every rule bites, and every allowance is narrow."""
     failures: list[str] = []
+    ran: list[str] = []
+    ran: list[str] = []
 
     def scenario(name: str, crate_files: dict[str, str], vue_files: dict[str, str],
                  baseline: dict, expect: str | None) -> list[str]:
+        ran.append(name)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             crate_tree = root / "crate"
@@ -494,48 +497,48 @@ def run_selftest() -> int:
 
     TOML = '[components]\nhk.{k} = "{v}"\n'
     JSONF = '{{"components": {{"hikari::{k}": "{v}"}}}}\n'
-    # Clean tree, one shared key (nested shape), floor met, key frozen.
+    # Clean tree, one shared key (nested shape), key frozen.
     scenario("clean", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
              {"en/components.json": JSONF.format(k="btn.ok", v="OK")},
-             {"floor": 1, "keys": ["btn.ok"], "retired": [], "drifts": {}}, None)
+             {"keys": ["btn.ok"], "retired": [], "drifts": {}}, None)
     # The FLAT leaf shape counts: a same-name pair where the vue key sits at
     # the top level is compared exactly like the nested one.
     scenario("flat-leaf-parity",
              {"en/components.toml": TOML.format(k="loadMore.loading", v="加载中…")},
              {"en/components.json": '{"hikari::loadMore.loading": "正在加载…"}\n'},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "unpinned drift")
+             {"keys": [], "retired": [], "drifts": {}}, "unpinned drift")
     # Unpinned drift bites.
     scenario("unpinned-drift", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
              {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
-             {"floor": 1, "keys": ["btn.ok"], "retired": [], "drifts": {}},
+             {"keys": ["btn.ok"], "retired": [], "drifts": {}},
              "unpinned drift")
     # A pinned divergence passes while the two sides still differ.
     scenario("pinned-drift", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
              {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
-             {"floor": 1, "keys": ["btn.ok"], "retired": [],
+             {"keys": ["btn.ok"], "retired": [],
               "drifts": {"en": {"btn.ok": "OK"}}}, None)
     # Alignment retires the pin: both sides agreeing is red while pinned.
     scenario("aligned-pin", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
              {"en/components.json": JSONF.format(k="btn.ok", v="OK")},
-             {"floor": 1, "keys": ["btn.ok"], "retired": [],
+             {"keys": ["btn.ok"], "retired": [],
               "drifts": {"en": {"btn.ok": "OK"}}}, "retire the pin")
     # A pin whose crate literal moved no longer describes the drift.
     scenario("moved-pin", {"en/components.toml": TOML.format(k="btn.ok", v="OK2")},
              {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
-             {"floor": 1, "keys": ["btn.ok"], "retired": [],
+             {"keys": ["btn.ok"], "retired": [],
               "drifts": {"en": {"btn.ok": "OK"}}}, "no longer describes")
     # A locale on one side only is red.
     scenario("missing-locale",
              {"en/components.toml": TOML.format(k="a.b", v="x"),
               "fr/components.toml": TOML.format(k="a.b", v="y")},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
-             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
              "locale sets differ")
-    # A mass rename below the floor is red.
-    scenario("below-floor", {"en/components.toml": TOML.format(k="a.b", v="x")},
+    # A mass rename is many per-key reds: the frozen list names the key.
+    scenario("renamed-away", {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": JSONF.format(k="a.c", v="x")},
-             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
-             "below the baseline floor")
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
+             "no longer same-name on both sides")
     # A cardinality-preserving rename cannot hide: the frozen key list bites
     # where a bare count would pass (MUT:C1's whole point).
     scenario("count-preserving-rename",
@@ -543,7 +546,7 @@ def run_selftest() -> int:
               "fr/components.toml": TOML.format(k="a.b", v="y")},
              {"en/components.json": JSONF.format(k="a.z", v="x"),
               "fr/components.json": JSONF.format(k="a.z", v="y")},
-             {"floor": 2, "keys": ["a.b"], "retired": [], "drifts": {}},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
              "no longer same-name on both sides")
     # Non-uniform same-name sets across locales are red: fr carries a.c on
     # BOTH sides, en carries neither — the intersection keeps a.c only in fr.
@@ -553,37 +556,37 @@ def run_selftest() -> int:
              {"en/components.json": JSONF.format(k="a.b", v="x"),
               "fr/components.json":
                   '{"components": {"hikari::a.b": "y", "hikari::a.c": "z"}}\n'},
-             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
              "same-name key set differs")
     # Unparseable vue bundle is red, never a pass. (MUT:C3)
     scenario("bad-json", {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": "{ not json"},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "unreadable json")
+             {"keys": [], "retired": [], "drifts": {}}, "unreadable json")
     # A key without its prefix is red on both formats.
     scenario("bare-crate-key", {"en/components.toml": '[components]\na.b = "x"\n'},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "lacks the")
+             {"keys": [], "retired": [], "drifts": {}}, "lacks the")
     scenario("bare-vue-key", {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": '{"components": {"a.b": "x"}}\n'},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "lacks the")
+             {"keys": [], "retired": [], "drifts": {}}, "lacks the")
     # A value the runtime would silently skip (null / number / bool / nested
     # object past one level) is a problem here, never a pass.
     scenario("skipped-null",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": '{"components": {"hikari::a.b": "x"}, "hikari::a.c": null}\n'},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}},
+             {"keys": [], "retired": [], "drifts": {}},
              "skips it silently")
     scenario("extra-crate-table",
              {"en/components.toml":
                   '[components]\nhk.a.b = "x"\n[other]\nhk.a.c = "y"\n'},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}},
+             {"keys": [], "retired": [], "drifts": {}},
              "unexpected top-level table")
     scenario("deep-nesting",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json":
                   '{"components": {"hikari::a.b": "x", "hikari::a.c": {"deep": "y"}}}\n'},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}},
+             {"keys": [], "retired": [], "drifts": {}},
              "Object.assign")
     # The same key in BOTH shapes with different values: Object.assign keeps
     # whichever comes later in the file (today: the flat leaf), and the gate
@@ -592,7 +595,7 @@ def run_selftest() -> int:
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json":
                   '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
-             {"floor": 0, "keys": [], "retired": [], "drifts": {}}, "two values")
+             {"keys": [], "retired": [], "drifts": {}}, "two values")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         vue_file = root / "vue" / "en" / "components.json"
@@ -612,25 +615,26 @@ def run_selftest() -> int:
     scenario("retired-key-leaves",
              {"en/components.toml": TOML.format(k="a.new", v="x")},
              {"en/components.json": JSONF.format(k="a.new", v="x")},
-             {"floor": 1, "keys": ["a.old"], "retired": ["a.old"],
+             {"keys": ["a.old"], "retired": ["a.old"],
               "drifts": {"en": {"a.old": "old"}}}, None)
     scenario("retired-still-live",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": "{}\n"},
-             {"floor": 1, "keys": ["a.b"], "retired": ["a.b"],
+             {"keys": ["a.b"], "retired": ["a.b"],
               "drifts": {"en": {"a.b": "x"}}}, "still same-name on the shared")
     # Escape sequences parse per format: a TOML-escaped quote equals the JSON
     # quote once parsed — not a drift.
     scenario("escape-parity",
              {"en/components.toml": '[components]\nhk.a.b = "say \\"hi\\""\n'},
              {"en/components.json": '{"components": {"hikari::a.b": "say \\"hi\\""}}\n'},
-             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}}, None)
-    # A boolean floor is not an int (bool is an int subclass in Python).
-    scenario("bool-floor",
+             {"keys": ["a.b"], "retired": [], "drifts": {}}, None)
+    # A FOREIGN baseline field (e.g. a stale count contract) is red, never
+    # silently ignored.
+    scenario("foreign-baseline-field",
              {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
-             {"floor": True, "keys": [], "retired": [], "drifts": {}},
-             "baseline shape")
+             {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+             "unexpected baseline field")
 
     # tighten refuses to absorb a NEW drift...
     with tempfile.TemporaryDirectory() as tmp:
@@ -643,7 +647,7 @@ def run_selftest() -> int:
         (vue_tree / "en" / "components.json").write_text(JSONF.format(k="a.b", v="Okay"))
         baseline_path = root / "baseline.json"
         baseline_path.write_text(json.dumps(
-            {"floor": 1, "keys": [], "retired": [], "drifts": {}}))
+            {"keys": [], "retired": [], "drifts": {}}))
         if tighten_at(baseline_path, crate_tree, vue_tree) == 0:
             failures.append("tighten-new-drift: tighten should have refused")
         # bootstrap: --allow-widen writes today's drifts AND folds the frozen
@@ -654,30 +658,30 @@ def run_selftest() -> int:
         if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) != 0:
             failures.append("tighten-widen: bootstrap should have written")
         after = json.loads(baseline_path.read_text())
-        if after != {"floor": 1, "keys": ["a.b"], "retired": [],
+        if after != {"keys": ["a.b"], "retired": [],
                      "drifts": {"en": {"a.b": "OK"}}}:
             failures.append(f"tighten-widen: unexpected baseline {after}")
         # the bootstrap channel is guarded: with a baseline present it refuses,
         # so a maintenance PR cannot launder a red tree through --allow-widen
         if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) == 0:
             failures.append("tighten-widen-guard: existing baseline must refuse widen")
-        # ...and shrinks a retired drift while never lowering floor or keys.
+        # ...and shrinks a retired drift; the frozen key list holds.
         (vue_tree / "en" / "components.json").write_text(JSONF.format(k="a.b", v="OK"))
         if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
             failures.append("tighten-shrink: tighten should have rewritten")
         after = json.loads(baseline_path.read_text())
-        if after != {"floor": 1, "keys": ["a.b"], "retired": [], "drifts": {}}:
+        if after != {"keys": ["a.b"], "retired": [], "drifts": {}}:
             failures.append(f"tighten-shrink: unexpected baseline {after}")
-        # a widened floor never falls back, and new keys join the frozen list
+        # new keys join the frozen list
         (crate_tree / "en" / "components.toml").write_text(
             '[components]\nhk.a.b = "OK"\nhk.a.c = "X"\n')
         (vue_tree / "en" / "components.json").write_text(
             '{"components": {"hikari::a.b": "OK", "hikari::a.c": "X"}}\n')
         if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
-            failures.append("tighten-floor-grow: should have rewritten")
+            failures.append("tighten-keys-grow: should have rewritten")
         after = json.loads(baseline_path.read_text())
-        if after["floor"] != 2 or after["keys"] != ["a.b", "a.c"]:
-            failures.append(f"tighten-floor-grow: floor/keys did not grow: {after}")
+        if after["keys"] != ["a.b", "a.c"]:
+            failures.append(f"tighten-keys-grow: keys did not grow: {after}")
         # a tree red for a NON-retirement reason (a vanished key) refuses to
         # be rewritten over: the rename must be restored or retired in a
         # reviewed PR
@@ -704,8 +708,8 @@ def run_selftest() -> int:
             print(failure)
         print(f"i18n_parity: selftest FAILED ({len(failures)} scenario(s))")
         return 1
-    print("i18n_parity: selftest OK (20 fixture scenarios + tighten "
-          "refuse/widen/shrink/floor-and-keys-grow/red-tree-refusal)")
+    print(f"i18n_parity: selftest OK ({len(ran)} fixture scenarios + tighten "
+          "refuse/widen/shrink/frozen-keys-grow/red-tree-refusal)")
     return 0
 
 
@@ -714,7 +718,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("mode", nargs="?", default="check", choices=["check"])
     parser.add_argument("--tighten", action="store_true",
                         help="rewrite the baseline (drifts may only shrink; "
-                             "keys and floor only grow)")
+                             "refuse/widen/shrink/frozen-keys-grow/red-tree-refusal)")
     parser.add_argument("--allow-widen", action="store_true",
                         help="with --tighten: bootstrap channel, write the "
                              "drifts the tree carries today")

@@ -282,7 +282,7 @@
 - [Sistema estelar](./components/star-system.md)
 
 ## Multimedia y visores {icon=clapperboard}
-- [Reproductor de audio (heredado)](./components/audio-player.md)
+- [Reproductor de audio](./components/audio-player.md)
 - [Reproductor de vídeo (heredado)](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
 - [Controles de zoom (heredados)](./components/zoom-controls.md)

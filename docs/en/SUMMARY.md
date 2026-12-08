@@ -284,7 +284,7 @@
 - [StarSystem](./components/star-system.md)
 
 ## Media & Viewers {icon=clapperboard}
-- [AudioPlayer (legacy)](./components/audio-player.md)
+- [AudioPlayer](./components/audio-player.md)
 - [VideoPlayer (legacy)](./components/video-player.md)
 - [ZoomToolbar](./components/zoom-toolbar.md)
 - [ZoomControls (legacy)](./components/zoom-controls.md)

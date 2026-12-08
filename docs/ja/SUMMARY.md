@@ -282,7 +282,7 @@
 - [星系](./components/star-system.md)
 
 ## メディアとビューアー {icon=clapperboard}
-- [オーディオプレーヤー（旧）](./components/audio-player.md)
+- [オーディオプレーヤー](./components/audio-player.md)
 - [ビデオプレーヤー（旧）](./components/video-player.md)
 - [ズームツールバー](./components/zoom-toolbar.md)
 - [ズームコントロール（旧）](./components/zoom-controls.md)

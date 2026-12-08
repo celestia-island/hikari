@@ -282,7 +282,7 @@
 - [Звёздная система](./components/star-system.md)
 
 ## Медиа и просмотрщики {icon=clapperboard}
-- [Аудиоплеер (устаревший)](./components/audio-player.md)
+- [Аудиоплеер](./components/audio-player.md)
 - [Видеоплеер (устаревший)](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
 - [Управление масштабом (устаревшее)](./components/zoom-controls.md)

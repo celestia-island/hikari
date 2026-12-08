@@ -282,7 +282,7 @@
 - [Système stellaire](./components/star-system.md)
 
 ## Média et visionneuses {icon=clapperboard}
-- [Lecteur audio (ancien)](./components/audio-player.md)
+- [Lecteur audio](./components/audio-player.md)
 - [Lecteur vidéo (ancien)](./components/video-player.md)
 - [Barre d'outils de zoom](./components/zoom-toolbar.md)
 - [Contrôles de zoom (anciens)](./components/zoom-controls.md)

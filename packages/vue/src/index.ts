@@ -954,6 +954,10 @@ export { default as HkAdaptiveDialog } from "./components/HkAdaptiveDialog";
 export { default as HkAdaptiveTabs } from "./components/HkAdaptiveTabs";
 export { default as HkAlert } from "./components/HkAlert";
 export { default as HkAmbientLayer } from "./components/HkAmbientLayer";
+// The legacy audio card (AudioPlayer), mirrored from the Rust crate:
+// same header/info/transport anatomy, same class names.
+export { default as HkAudioPlayer } from "./components/HkAudioPlayer";
+export { type HkAudioPlayerSize } from "./components/HkAudioPlayer";
 export { default as HkAvatar } from "./components/HkAvatar";
 export { default as HkBadge } from "./components/HkBadge";
 export { default as HkBoard } from "./components/HkBoard";

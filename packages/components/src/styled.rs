@@ -307,6 +307,13 @@ impl StyleRegistry {
         // overlay paints nothing until a host flips `is_dragging`, but the
         // sheet must ship with the bundle regardless (the #1830 needle guard).
         DragLayerComponent::register(self);
+        // The legacy audio card (production/audio_player.rs) compiles the
+        // vendored HkAudioPlayer.scss mirror. Its sheet was never
+        // registered anywhere before this wave — the crate shipped the
+        // component with NO paint at all — so this is its first
+        // registration (the `.hk-audio-player` needle reds exactly that).
+        use crate::production::AudioPlayerComponent;
+        AudioPlayerComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

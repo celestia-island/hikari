@@ -712,6 +712,10 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-drag-layer",
         ".hk-collapse",
         ".hk-file-upload",
+        // The legacy audio card compiles its vendored mirror the same way
+        // (#1830 form); before its first registration the crate shipped the
+        // component with no paint at all.
+        ".hk-audio-player",
     ] {
         assert!(
             bundle.contains(needle),

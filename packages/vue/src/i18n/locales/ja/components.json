@@ -485,5 +485,6 @@
   "hikari::oauthError.unknown_provider": "このデプロイではこのサインイン方法が設定されていません。管理者に設定の完了を依頼してください。",
   "hikari::oauthError.not_configured": "このデプロイではこのサインイン方法が設定されていません。管理者に設定の完了を依頼してください。",
   "hikari::oauthError.unknown": "不明なサインインエラー",
-  "hikari::dragLayer.dropHere": "ここにドロップ"
+  "hikari::dragLayer.dropHere": "ここにドロップ",
+  "hikari::audioPlayer.coverAlt": "オーディオのカバー"
 }

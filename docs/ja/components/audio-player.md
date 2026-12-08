@@ -1,24 +1,27 @@
 ---
-title: オーディオプレーヤー（旧）
+title: オーディオプレーヤー
 icon: music
 component:
   layer: layer3
   group: media-viewer
   order: 160
+  vue: HkAudioPlayer
   rust: AudioPlayer
 ---
 
-# オーディオプレーヤー（旧）
+# オーディオプレーヤー
 
-`AudioPlayer` は Rust 専用のメディアカードです。任意のカバー画像の脇に任意のタイトルとアーティストを置き、その下にブラウザー自身のコントロールを持つネイティブの HTML5 audio 要素を敷きます。Rust のページで「ここに曲がある」を示す最小のものです。
-
-このページは **旧来の移行用サーフェス** を扱います。`AudioPlayer` はコンポーネントページができる前に Rust クレートへ定着したもので、**Vue の双子はありません**。`packages/vue/src` は `HkAudioPlayer` を出荷しておらず、Vue のバレルからエクスポートされることもないので、他のページが説明している共有スタイルシートのミラーにもここには対応物がありません。Rust ホストが使い続けられるように、また置き換えが移行元として明示的な契約を持てるように、ここで文書化しています。その形は凍結されたものとして扱い、新しいオーディオ UI の標準パターンとは見なさないでください。
+Vue の `HkAudioPlayer` と Rust の `AudioPlayer` は、クレート境界の両側にある同じコンポーネントです。任意のカバー画像の脇に任意のタイトルとアーティストを置き、その下にブラウザー自身のコントロールを持つネイティブの HTML5 audio 要素を敷くメディアカードで、ページに「ここに曲がある」を示す最小のものです。プロップの表面は両半分で同じ 11 フィールド（`src`、`title`、`artist`、`cover`、`autoplay`、`controls`、`loop_`、`muted`、`size`、`class`、`style`）で、どちらの半分もトランスポートを所有しません。再生、シーク、音量、経過時間はライブラリのものではなくブラウザーのものです。
 
 - プレーヤー全体が 1 つの audio 要素です。再生操作、シーク、音量、経過時間はライブラリのものではなくブラウザーのものです。カスタムのトランスポートバー（スクラバー、波形、音量のラダー）が必要なページでは、素の audio 要素を囲むホストのマークアップであり、このコンポーネントのプロップではありません。
 - リストの項目として描画される曲（カバー、タイトル、再生時間を持つ行）はリストの行であって、このカードではありません。Vue 側の静止画像ファミリーは [ImagePreview](./image-preview.md)（読み込みとエラーの状態を持つタイル）と [ImageLightbox](./image-lightbox.md)（全ウィンドウ表示）を参照してください。
 - このクレートがまだ持っている素のキャンバス要素は [Canvas (legacy)](./canvas.md) です。2 つは「ネイティブ要素を包む」という同じ姿勢を共有しています。
 
 ## インポート
+
+```tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // AudioPlayer, AudioPlayerSize
@@ -27,9 +30,29 @@ use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 
 `AudioPlayer` は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`rsx!` の中では要素形式 `AudioPlayer { … }` になります。`src` と `size` を除くすべてのフィールドに既定値があります。`AudioPlayerProps` はプロップ構造体なので、必須フィールドの省略は実行時の驚きではなくビルドエラーになります。`src` はメディアの URL で、`size` は `AudioPlayerSize::Small` / `::Medium` / `::Large` のいずれかです。
 
+Rust の形は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`src` と `size` を除くすべてのフィールドに既定値があります。必須フィールドの省略は実行時の驚きではなくビルドエラーです。Vue の形は同じフィールドを Vue のつづりで受けます。`title`、`artist`、`cover` は Rust が `Option<String>` を読むところの素の文字列で（空文字列が両半分の「不在」です）、`size` は小文字の段名（`"small"` / `"medium"` / `"large"`。Rust の列挙は `AudioPlayerSize::Small` / `::Medium` / `::Large`）、そして `loop_` は両半分で末尾アンダースコアを保ちます。`loop` は Rust のキーワードで、Vue が同じつづりを運ぶことで 2 つのプロップ名がひとつのままになります。
+
 ## カバー、タイトル、アーティスト
 
 ヘッダーの行は常に描画され、その 2 つの半分はそれぞれ条件付きです。`cover` は画像の URL で、固定の正方形の箱の中の画像要素になり、alt テキストは `title` から取り、なければ文字どおり `"Audio cover"` になります。`title` と `artist` は情報列の 2 つのテキスト行で、それぞれ存在するときだけ描画されるので、どちらも持たないプレーヤーはトランスポートの上に空のヘッダー帯を表示します。ヘッダーがまったくなくなるわけではありません。
+
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "380px" };
+
+export default () => (
+  <div style={frame}>
+    <HkAudioPlayer
+      src="https://example.com/audio/field-recording-01.mp3"
+      title="Field recording 01"
+      artist="Ada"
+      cover="https://example.com/covers/field-01.png"
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -46,6 +69,21 @@ rsx! {
 ## サイズ
 
 `size` はクラス一覧の 3 番目を選び、カードの `max-width` とヘッダーの寸法を変えます。`Small` は幅 280px でカバー 48px、ヘッダーのインセット 12px、`Medium` は 360px でカバー 64px と 16px、`Large` は 480px でカバー 80px と 20px です。タイトルとアーティストの文字もそれに合わせて一段上がります。幅はコンテナの `max-width` なので、狭い列の中でもカードは縮みます。
+
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const row: CSSProperties = { display: "flex", gap: "16px", alignItems: "flex-start", flexWrap: "wrap" as const };
+
+export default () => (
+  <div style={row}>
+    <HkAudioPlayer src="https://example.com/audio/a.mp3" title="Small" size="small" />
+    <HkAudioPlayer src="https://example.com/audio/b.mp3" title="Medium" size="medium" />
+    <HkAudioPlayer src="https://example.com/audio/c.mp3" title="Large" size="large" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -75,6 +113,35 @@ rsx! {
 
 `class` はサイズのクラスのあとに追加され、`style` はコンテナに書き込まれるので、ホストはシートを分岐させずに 1 つのインスタンスをテーマ付けしたりサイズ指定したりできます。シートは `--hi-*` の変数ファミリーを読み、`--hi-color-bg-container` / `--hi-surface` をカードに、`--hi-text-primary` / `--hi-text-secondary` を 2 つのテキスト行に使います。
 
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "16px", maxWidth: "380px" };
+
+export default () => (
+  <div style={column}>
+    <HkAudioPlayer
+      src="https://example.com/audio/loop.mp3"
+      title="Looping bed"
+      artist="Ambience"
+      autoplay
+      loop_
+      muted
+      size="small"
+    />
+    <HkAudioPlayer
+      src="https://example.com/audio/silent.mp3"
+      title="Controls off"
+      controls={false}
+      class="host-audio"
+      style="max-width:320px"
+      size="small"
+    />
+  </div>
+);
+```
+
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:16px;max-width:380px",
@@ -103,12 +170,28 @@ rsx! {
 
 ここにはコンポーネント自体が誤っている点が 3 つあります。移行のときに特定できるよう、またそのまま真似るべき挙動としてではなく、列挙しています。
 
-- **`loop_` は属性にきれいに届きません。** 描画は `r#loop: props.loop_` を書きます。つまり生の識別子 `r#loop` の直後に props のフィールド `loop_` が続き、シートもそのどちらも読み戻しません。スナップショットが属性を示すまでは `loop_: true` を未検証として扱ってください。ループが必要なホストは audio 要素自体を所有すべきです。
-- **`size` はクラス一覧を変えるだけで、シートのサイズ規則はコンテナ自身のクラスにスコープされています。** `Sm` / `Md` / `Lg` は `.hk-audio-player-sm` などに対する子孫セレクターで `max-width` とヘッダーの寸法を変えるので、コンテナで `class` を上書きするホストはサイズのクラスと上書きを両立できますが、`style` だけを変えるホストはサイズの寸法を得ても幅は得られません。
-- **`style` はコンテナの属性にすぎません。** パーツごとのスタイルフックはなく、カバーの箱と 2 つのテキスト行はシートだけでサイズが決まります。
+- **Rust の `loop_` は属性にきれいに届きません。** Rust の描画は `r#loop: props.loop_` を書きます。つまり生の識別子 `r#loop` の直後に props のフィールド `loop_` が続き、シートもそのどちらも読み戻しません。スナップショットが属性を示すまで、Rust 半分では `loop_: true` を未検証として扱ってください。そこでループが必要なホストは audio 要素自体を所有すべきです。Vue 半分は同じフラグをホストと同じ方法で結ぶので、loop 属性が証明されるのはその側だけです。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `src` | `String` | — | ✓ |
+| `title` | `String` | `""` | — |
+| `artist` | `String` | `""` | — |
+| `cover` | `String` | `""` | — |
+| `autoplay` | `Boolean` | `false` | — |
+| `controls` | `Boolean` | `true` | — |
+| `loop_` | `Boolean` | `false` | — |
+| `muted` | `Boolean` | `false` | — |
+| `size` | `String as unknown as PropType<HkAudioPlayerSize>` | `"medium"` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -132,11 +215,10 @@ rsx! {
 
 ## アクセシビリティ
 
-- トランスポートはブラウザー自身の `<audio controls>` ウィジェットです。キーボードで操作でき、ブラウザーが読み上げ、ブラウザーがローカライズするもので、このコンポーネントはラベルを何も加えません。`controls: false` では要素はまったくフォーカスできません。
-- カバー画像の alt テキストは `title` から取り、なければ汎用の `"Audio cover"` になります。したがって装飾的なカバーが曲名として読み上げられます。画像が純粋な装飾なら `cover` を渡さないか、名前の重複を受け入れてください。
-- `title` と `artist` はただの `div` で見出しではないので、カードはページに項目を追加しません。
-- `autoplay` と `muted: false` の組み合わせは、すべての現代ブラウザーの自動再生ポリシーでブロックされます。現実的に動く組み合わせは `autoplay` と `muted` で、ユーザーがネイティブのコントロールからミュートを解除します。
+- カバー画像の alt テキストは `title` から取り、なければ汎用のカバー文言（Vue 半分では `hikari::audioPlayer.coverAlt`、Rust 半分では英語のリテラル）に落ちます。したがって装飾的なカバーが曲名として読み上げられます。画像が純粋な装飾なら `cover` を渡さないか、名前の重複を受け入れてください。
 
 ## 関連コンポーネント
+
+- [ビデオプレーヤー](./video-player.md) — 同じ旧来メディアペアの動画半分で、同じ方法で作られています。
 
 - [Canvas (legacy)](./canvas.md) — このクレートの、単一のネイティブ要素を包むもう 1 つの旧来のラッパー。

@@ -282,7 +282,7 @@
 - [星系場景](./components/star-system.md)
 
 ## 媒體與查看器 {icon=clapperboard}
-- [音訊播放器（舊版）](./components/audio-player.md)
+- [音訊播放器](./components/audio-player.md)
 - [影片播放器（舊件）](./components/video-player.md)
 - [縮放工具列](./components/zoom-toolbar.md)
 - [縮放控制（舊件）](./components/zoom-controls.md)

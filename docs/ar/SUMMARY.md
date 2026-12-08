@@ -282,7 +282,7 @@
 - [نظام نجوم](./components/star-system.md)
 
 ## الوسائط والعارضات {icon=clapperboard}
-- [مشغّل صوت (قديم)](./components/audio-player.md)
+- [مشغّل صوت](./components/audio-player.md)
 - [فيديو (قديم)](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
 - [أدوات التكبير (قديمة)](./components/zoom-controls.md)

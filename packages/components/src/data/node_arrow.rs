@@ -59,7 +59,7 @@ pub fn TreeNodeArrow(props: TreeNodeArrowProps) -> Element {
         rsx! {
             span {
                 class: arrow_class,
-                aria_hidden: "true",
+                "aria-hidden": "true",
                 onclick: move |e: MouseEvent| {
                     e.stop_propagation();
                     handler.call(e);

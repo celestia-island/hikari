@@ -60,7 +60,7 @@
 //               div.hk-user-picker-row [role=option] [aria-selected]
 //                   [data-checked?] [.is-selected] [data-kind=group?]
 //                   (per hit; kind=group renders a leading
-//                    div.hk-icon.hk-user-picker-row-kind glyph — MDI
+//                    span.hk-user-picker-row-kind > span.hk-icon glyph — MDI
 //                account-group, the packed twin of Vue's lucide
 //                UsersRound — before the name column)
 //             span.hk-user-picker-row-main
@@ -174,7 +174,7 @@
 #![allow(clippy::type_complexity)]
 #![allow(clippy::too_many_arguments)]
 use hikari_i18n::t;
-use hikari_icons::{Icon, IconProps, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::basic::button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 use crate::basic::search_input::{SearchInput, SearchInputProps};
@@ -793,15 +793,14 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
             // normalizes to the 16px desktop box, so the mirror pins the
             // same 16. Delta vs Vue (documented, the toast.rs precedent):
             // the packed MDI `account-group` twin stands in for the lucide
-            // glyph and carries no text of its own, so Vue's `aria-hidden`
-            // has no mirrored attribute — the row keeps Vue's
             // `data-kind="group"`.
-            row = row.child(Icon(IconProps {
-                icon: MdiIcon::AccountGroup,
-                size: 16,
-                class: "hk-user-picker-row-kind".to_string(),
-                ..Default::default()
-            }));
+            row = row.child(rsx! {
+                span {
+                    class: "hk-user-picker-row-kind",
+                    "aria-hidden": "true",
+                    HkIcon { icon: MdiIcon::AccountGroup, size: IconSize::S16 }
+                }
+            });
         }
         let mut main = VElement::new("span").class("hk-user-picker-row-main");
         main = main.child(VNode::Element(Box::new(

@@ -1,35 +1,57 @@
 ---
-title: 畫布（舊件）
+title: 畫布
 icon: brush
 component:
   layer: layer3
   group: canvas-visualization
   order: 240
+  vue: HkCanvas
   rust: Canvas
 ---
 
-# Canvas 畫布（舊件）
+# Canvas
 
-`Canvas` 是 Rust crate 最薄的包裝：一個帶 `width` 與 `height` 屬性、選填 class 與 style 的單一 canvas 元素。它什麼都不畫、不擁有 context、也不跑迴圈——它就是宿主可以在上面呼叫 `getContext("2d")` 的一個盒子。
+`HkCanvas`（Vue）與 `Canvas`（Rust）是跨 crate 邊界的同一個元件：crate 裡最薄的一層表面——一個 canvas 元素，帶 `width` 與 `height` 屬性，以及可選的 class 與 style。它什麼都不畫、不擁有上下文、不跑循環；它是宿主可以在其上呼叫 `getContext("2d")` 的一個盒子。它是一面舊件對齊的鏡子：存在是為了讓 Rust 頁面與 Vue 頁面能畫出同一個空盒子，而不是為了讓新表面選它。
 
-本頁記載的是一個**舊版遷移表面**。`Canvas` 在元件頁存在之前就落腳在 Rust crate 裡，而且**沒有 Vue 對應件**——`packages/vue/src` 沒有 `HkCanvas`，所以 Vue barrel 裡沒有任何東西匯出它。記載它是為了讓 Rust 宿主能繼續使用；需要內容之上帶攝影機的新表面應該去找 [NodeCanvas](./node-canvas.md)，它的 `canvas.hk-node-canvas-canvas` 層是同一個想法，只是攝影機、邊層與覆蓋層都已經接好。
+- 新表面若需要在內容之上有一臺相機，應當用 [NodeCanvas](./node-canvas.md)，它的 `canvas.hk-node-canvas-canvas` 層就是同一個想法，只是相機、連線層與浮層都已經接好。
+- 文件名承諾的比它交付的多：`basic/canvas.rs` 的標題寫著「Canvas component with requestAnimationFrame integration」，但 prop 與渲染都從不提 `requestAnimationFrame`——兩半都是如此。沒有幀回調、沒有模式開關、沒有 resize 觀察者——只有那個元素。
+- Rust 文件*確實*定義、卻從未使用的是 `CanvasMode` 枚舉（`Once` / `Loop`，預設 `Once`）。沒有 prop 攜帶它，也沒有任何程式碼路徑讀它，所以它是一個對渲染樹毫無影響的匯出類型；Vue 半邊根本不帶這個死枚舉。
+- 如果目標是渲染器可以測量、宿主可以乾淨釋放的滿幅掛載點，那是 [BlankCanvas](./blank-canvas.md)；如果目標是內容之上的相機，那是 [NodeCanvas](./node-canvas.md)。
 
-- 檔名承諾的比它交付的多：`basic/canvas.rs` 的標題是「Canvas component with requestAnimationFrame integration」，而 props 與渲染都沒有在任何地方提到 `requestAnimationFrame`。沒有幀回呼、沒有模式開關、沒有尺寸觀察器——就只有那個元素。
-- 檔案*確實*定義卻從未使用的，是一個 `CanvasMode` 列舉（`Once` / `Loop`，預設 `Once`）。沒有 prop 帶它，也沒有程式路徑讀它，所以它是一個對渲染樹毫無影響的匯出型別。
-- 若目標是一個渲染器能量測、宿主能乾淨丟棄的滿版掛載，那是 [BlankCanvas](./blank-canvas.md)；若是內容之上的攝影機，那是 [NodeCanvas](./node-canvas.md)。
+## 導入
 
-## 匯入
+```tsx
+import { HkCanvas } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // Canvas
 use hikari_components::prelude::*; // rsx!, VNode
 ```
 
-`Canvas` 在 crate 的元件中不尋常：它**行內**宣告參數，而不是經由 props 結構，所以沒有 `CanvasProps` 可匯入，而 `#[props(default)]` 標記才是給 `class` 與 `style` 空字串預設值的東西。在 `rsx!` 裡它與其他元素一樣被呼叫——`Canvas { width: 320, height: 180 }`——`width` 與 `height` 必填，`class` / `style` 選填。
+兩半接收同樣四個字段。Rust 形態在 crate 的元件裡頗為特殊：它**內聯**聲明參數，而不是通過屬性結構體，所以沒有 `CanvasProps` 可導入，而是 `#[props(default)]` 標記賦予 `class` 與 `style` 空字符串預設值。Vue 形態把同樣幾個字段拼作 `width`、`height`、`class` 與 `style`，其中 `width` 與 `height` 同樣必填。
 
-## 元素與它兩個必填尺寸
+## 元素與兩個必填尺寸
 
-`width` 與 `height` 是 `u32`，被寫成 canvas 的 `width` / `height` **屬性**——以裝置像素計的繪製緩衝尺寸，不是 CSS 盒。沒有給 CSS 尺寸的 prop，所以在 640px 寬容器裡、以 320×180 屬性渲染的 canvas，會以它的屬性尺寸顯示（樣式表只設定 `display: block`、一點點圓角與透明背景）。想讓兩個尺寸不同的宿主，請把它們寫進 `style`，並把屬性設成它實際會繪製的緩衝解析度。
+`width` 與 `height` 寫成 canvas 的 `width` / `height` **屬性**——設備像素裡的繪圖緩衝區尺寸，不是 CSS 盒子。沒有 CSS 尺寸的 prop，所以在 640px 寬容器裡以 320×180 屬性渲染的 canvas 按屬性尺寸顯示（樣式表只設 `display: block`、一個小圓角和透明背景）。想讓兩個尺寸不一致的宿主把 CSS 尺寸寫進 `style`，把屬性設成它真正要繪製的緩衝區分辨率。
+
+```hikari tsx
+import { HkCanvas } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const row: CSSProperties = {
+  display: "flex",
+  gap: "16px",
+  alignItems: "flex-start",
+};
+
+export default () => (
+  <div style={row}>
+    <HkCanvas width={160} height={100} style="background:#101418;border:1px solid #30363d" />
+    <HkCanvas width={240} height={140} style="background:#161b22;border:1px solid #30363d" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -48,11 +70,24 @@ rsx! {
 }
 ```
 
-## `class`、`style` 與類別合併規則
+## `class`、`style` 與類合併規則
 
-`class` 不是單純接上去：若為空，元素得到字面的 `hk-canvas`；若不為空，兩者以空格連接（`hk-canvas host-canvas`）。這對 CSS 順序有關係——你的類別永遠在函式庫的**之後**，所以同特異度下你的規則勝出，不需要任何 `!important`。
+`class` 不是簡單追加：為空時元素得到字面量 `hk-canvas`，不為空時兩者以空格連接（`hk-canvas host-canvas`）。這對 CSS 次序有影響——你的類永遠排在庫的類**之後**，等特異性下你的規則勝出，不需要任何 `!important`。兩半應用同一條規則（Vue 裡是 `props.class ? \`hk-canvas ${props.class}\` : "hk-canvas"`，Rust 裡是同一個 `format!`）。
 
-`style` 非空時原樣寫到元素上，空時省略，宿主就是這樣加上背景、邊框或明確的 CSS 尺寸。樣式表自己的規則只貢獻 `display: block`、`border-radius: var(--radius-sm, 4px)` 與 `background-color: transparent`。
+`style` 非空時逐字寫到元素上，為空時省略——宿主就是這樣加背景、邊框或顯式 CSS 尺寸的。樣式表自己的規則——兩半都從同一份 vendored `HkCanvas.scss` 鏡像編譯——只貢獻 `display: block`、`border-radius: var(--radius-sm, 4px)` 與 `background-color: transparent`。
+
+```hikari tsx
+import { HkCanvas } from "@celestia-island/hikari";
+
+export default () => (
+  <HkCanvas
+    width={200}
+    height={120}
+    class="host-canvas"
+    style="width:100%;max-width:320px;background:#0d1117;border-radius:12px"
+  />
+);
+```
 
 ```hikari rust
 rsx! {
@@ -65,9 +100,27 @@ rsx! {
 }
 ```
 
-## 在有尺寸的容器裡，以及列印時
+## 定尺寸容器裡，以及打印時
 
-元素只從 `style` 取得它的盒子，所以宿主最常想要的兩件事——填滿卡片的 canvas，與固定繪製表面的 canvas——是兩種不同的 style。第一種設 `width:100%` 與一個 `height`（繪製緩衝不跟隨 CSS 盒，所以緩衝維持屬性尺寸，由瀏覽器縮放）；第二種兩個都設，讓屬性作為緩衝解析度。
+元素只從 `style` 拿盒子，所以宿主最常想要的兩件事——填滿卡片的 canvas，和固定繪圖面的 canvas——是兩種不同的樣式。前者設 `width:100%` 加一個 `height`（繪圖緩衝區不跟隨 CSS 盒子，緩衝區保持在屬性尺寸，瀏覽器做縮放）；後者兩者都設，屬性即緩衝區分辨率。
+
+```hikari tsx
+import { HkCanvas } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", maxWidth: "360px" };
+
+export default () => (
+  <div style={column}>
+    <HkCanvas
+      width={320}
+      height={160}
+      style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px"
+    />
+    <HkCanvas width={64} height={64} class="host-swatch" style="background:#1f6feb" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -87,18 +140,29 @@ rsx! {
 }
 ```
 
-第一個 canvas 會延伸到容器，而它的緩衝維持 320×160，所以在 320×160 繪製的宿主得到的是略微模糊的放大，而不是清晰重繪。第二個是單純的 64×64 色塊。兩種情況都不會在元件內觸發任何程式碼：沒有尺寸監聽器，所以尺寸變更時重新渲染是宿主的事。
+第一塊 canvas 拉伸到容器寬度而緩衝區保持 320×160，所以按 320×160 繪製的宿主得到的是輕微發虛的放大而不是清晰重繪。第二塊是一個樸素的 64×64 色塊。兩種情況都不會觸發元件內部的任何程式碼——兩半皆然：沒有 resize 監聽者，尺寸變化時的重繪歸宿主管。
 
-## 為什麼它還在，以及該用什麼取代
+## 它為什麼還在這裡，以及該用什麼替代
 
-- **沒有 context，沒有生命週期。** 元件從不呼叫 `getContext`、從不處理 `devicePixelRatio`、也從不對尺寸變更作反應。往裡面繪製的宿主擁有這一切——包括在元素的 CSS 尺寸變更時清空緩衝，因為繪製緩衝不跟隨 CSS 盒。
-- **沒有無障礙可負擔性。** 裸 canvas 被播報成沒有名稱、沒有替代內容的圖片；沒有 `aria-label` prop，也沒有子節點可以放替代文字。
-- **`CanvasMode` 是死的。** `Once` / `Loop` 的區別暗示一個這個元件沒有的幀迴圈；不要建在它上面。
+- **沒有上下文，沒有生命周期。** 兩半都不呼叫 `getContext`、不處理 `devicePixelRatio`、不對 resize 做反應。往裡畫的宿主自己擁有這一切——包括元素 CSS 尺寸變化時清空緩衝區，因為繪圖緩衝區不跟隨 CSS 盒子。
+- **沒有無障礙設施。** 裸 canvas 被播報為沒有名字、沒有後備內容的圖片；沒有 `aria-label` prop，也沒有可以放後備文本的 children。
+- **`CanvasMode` 是死的。** `Once` / `Loop` 的區分暗示了一個這個元件並不存在的幀循環；不要在它上面構建。
 
-超出「一個空的 canvas 元素」之外的任何東西，請偏好 [NodeCanvas](./node-canvas.md)（攝影機、邊、覆蓋層、小地圖與已記載的 LOD 模型，而 canvas 層已經定位好）或 [BlankCanvas](./blank-canvas.md)（帶就緒閘門的量測掛載，所以渲染器永遠不會對著 0 × 0 的盒子初始化）。
+超出「一個空 canvas 元素」的需求，請選 [NodeCanvas](./node-canvas.md)（相機、連線、浮層、小地圖與有據可查的 LOD 模型，canvas 層已就位）或 [BlankCanvas](./blank-canvas.md)（帶就緒閘門的測量式滿幅掛載點，渲染器不會對著 0 × 0 的盒子初始化）。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**屬性**
+
+| 名稱 | 類型 | 預設值 | 必填 |
+| --- | --- | --- | --- |
+| `width` | `Number` | — | ✓ |
+| `height` | `Number` | — | ✓ |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -115,11 +179,12 @@ rsx! {
 
 ## 無障礙
 
-- 元素是裸 canvas：沒有角色、沒有無障礙名稱、沒有替代內容，所以螢幕閱讀器使用者被告知那裡有一個 canvas，別的沒有。元件不提供加名稱的方式——宿主必須包住它並為包裝命名。
-- 裡面沒有任何東西可聚焦，也沒有鍵盤路徑，因為根本沒有互動模型。
-- 畫進緩衝的任何資訊性圖形對輔助技術都是不可見的：文字替代是宿主的責任，放在包裝裡面或旁邊。
-- 位圖 canvas 依賴解析度：屬性定義固有尺寸，所以在高 DPI 顯示器上，把容器拉伸會產生模糊的圖片，除非宿主自己以裝置像素尺寸渲染緩衝。
+- 元素是一塊裸 canvas：沒有 role、沒有可訪問名稱、沒有後備內容，螢幕閱讀器用戶只被告知這裡有一個 canvas，別無其他。元件不提供加名字的途徑——宿主必須包一層並在包裝上標註。
+- 內部沒有任何可聚焦的東西，也沒有鍵盤路徑，因為根本不存在交互模型。
+- 畫進緩衝區的任何信息圖形對輔助技術都不可見：文本替代由宿主負責，放在包裝內部或旁邊。
+- 位圖 canvas 依賴分辨率：屬性定義固有尺寸，容器拉伸它會在高 DPI 屏上產生模糊的圖像，除非宿主自己按設備像素尺寸渲染緩衝區。
 
 ## 相關元件
 
-- [NodeCanvas](./node-canvas.md) —— 帶 canvas 層、內容之上帶攝影機的表面，適合超出一個空元素之外的任何東西。
+- [NodeCanvas](./node-canvas.md) — 內容之上的相機式表面，帶 canvas 層，用於超出空元素的一切。
+- [BlankCanvas](./blank-canvas.md) — 帶就緒閘門的測量式滿幅掛載點。

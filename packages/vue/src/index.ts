@@ -950,6 +950,7 @@ export { default as HkEmergencyAlert } from "./components/HkEmergencyAlert";
 export { default as HkEmergencySnoozeTray } from "./components/HkEmergencySnoozeTray";
 export { default as HkBreadcrumb } from "./components/HkBreadcrumb";
 export { default as HkButton } from "./components/HkButton";
+export { default as HkCanvas } from "./components/HkCanvas";
 export { default as HkNotificationBell } from "./components/HkNotificationBell";
 export { default as HkCard } from "./components/HkCard";
 export { default as HkCheckbox } from "./components/HkCheckbox";

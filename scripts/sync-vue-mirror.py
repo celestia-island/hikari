@@ -124,6 +124,9 @@ BASIC_SHEETS: list[str] = [
     # FileUpload), shipped from the same registry as every other sheet.
     "HkCollapse.scss",
     "HkFileUpload.scss",
+    # The drawing-buffer box (basic/canvas.rs) — legacy-parity mirror of the
+    # legacy sync wave; its styles() compiles this sheet.
+    "HkCanvas.scss",
 ]
 
 # W2b — advanced inputs (numeric, chip/token, date/time, file, colour, FAB)

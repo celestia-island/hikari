@@ -32,7 +32,7 @@ use hikari_components::prelude::*; // TreeNodeProps, TreeNodeArrowProps, TreeNod
 
 `TreeNode` 渲染的 `li` 带 `role="treeitem"`、`data-node-key`、`data-level`（永远是 `"0"`——见下面的缺陷说明），以及三个写成属性的 ARIA 字符串——渲染器会**用下划线**而不是连字符输出它们：`aria_expanded`（打开标记，叶子节点为 `"false"`）、`aria_selected` 和 `aria_disabled`，因此没有任何辅助技术会把它们当作 ARIA（见下面的缺陷说明）。在拿到 `node_children` 时它还会加上 `hk-tree-node-parent`，并根据标记加上 `hk-tree-node-selected` / `hk-tree-node-disabled`。
 
-**两处源码缺陷，在快照里原样保留：** 这三个属性是用**下划线**写的。`rsx!` 的属性位置不会把 snake_case 的键转换成连字符形式，所以标记里实际带的是 `aria_expanded` / `aria_selected` / `aria_disabled`，辅助技术不会读取它们——这个组件因此根本不播报任何状态。`TreeNodeArrow` 的 `aria_hidden` 有同样的问题（渲染出来是 `aria_hidden="true"`）。另外，`data-level` 是从 `usize` 经 `"data-level": level` 写出的，属性写入器对每个值都输出成**字符串下标**，即 `"0"`；真实深度仍然能到达缩进，因为 `level` 同时也以整数形式传给了 `TreeNodeContent`。这两点都不是本页能承诺的行为——请把两者都当作要在组件里修的 bug，而不是契约。
+**两处源码缺陷，在快照里原样保留：** 这三个属性是用**下划线**写的。`rsx!` 的属性位置不会把 snake_case 的键转换成连字符形式，所以标记里实际带的是 `aria_expanded` / `aria_selected` / `aria_disabled`，辅助技术不会读取它们——这个组件因此根本不播报任何状态。`TreeNodeArrow` 的 `aria_hidden` 曾有同样的问题，已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中**修复**。另外，`data-level` 是从 `usize` 经 `"data-level": level` 写出的，属性写入器对每个值都输出成**字符串下标**，即 `"0"`；真实深度仍然能到达缩进，因为 `level` 同时也以整数形式传给了 `TreeNodeContent`。这两点都不是本页能承诺的行为——请把两者都当作要在组件里修的 bug，而不是契约。
 
 打开标记是**内部**的：`expanded` 只是给一个信号播种（`use_signal(() => props.expanded)`），折叠箭头和内容行各自翻转同一个信号——所以宿主能设置初始状态却读不回来，也没有任何事件会上报一次翻转。`level` 只被写进 `data-level`；缩进是内层 `TreeNodeContent` 的事，它把 `level` 乘以 24px。
 
@@ -64,7 +64,7 @@ rsx! {
 
 ## 三个内部部件
 
-`TreeNodeArrow` 是折叠箭头格。启用时它渲染 `span.hk-tree-node-arrow`（打开时再带 `hk-tree-node-arrow-expanded`），里面是一个 14px 的 `Arrow`——crate 自己的箭头字形，打开时朝**下**、关闭时朝**右**——在该 span 上设置 `aria_hidden="true"`（**带下划线渲染，所以什么都隐藏不了**），并在调用自己的 `onclick` 之前阻止冒泡，因此行处理器永远看不到折叠箭头的按下。禁用时它改为渲染一个空的 `span.hk-tree-node-arrow-placeholder`，完全不上处理器，这就是禁用行没有折叠箭头可点的原因。
+`TreeNodeArrow` 是折叠箭头格。启用时它渲染 `span.hk-tree-node-arrow`（打开时再带 `hk-tree-node-arrow-expanded`），里面是一个 14px 的 `Arrow`——crate 自己的箭头字形，打开时朝**下**、关闭时朝**右**——在该 span 上设置 `"aria-hidden": "true"`（已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中修复），并在调用自己的 `onclick` 之前阻止冒泡，因此行处理器永远看不到折叠箭头的按下。禁用时它改为渲染一个空的 `span.hk-tree-node-arrow-placeholder`，完全不上处理器，这就是禁用行没有折叠箭头可点的原因。
 
 `TreeNodeContent` 是行条带：`div.hk-tree-node-content`、`padding-left: {level * 24}px`，禁用时带 `hi-tree-node-disabled`，它的 `onclick` 也由同一个标记把关。`TreeNodeLabel` 是**两个 span 组成的片段**——`span.hk-tree-node-icon`（仅在传入 `icon` 元素时）与带文字的 `span.hk-tree-node-label`——所以它自己不提供任何包裹元素。
 
@@ -174,7 +174,7 @@ rsx! {
 ## 无障碍
 
 - `li` 是 `role="treeitem"`，但它的容器是宿主自己的标记：组件不自己发出 `role="tree"`，子项 `ul` 也只在打开时是 `role="group"`。把节点嵌在没有 `role="tree"` 祖先的地方的宿主，会造出一个孤立条目的角色——请把顶层包起来（并在这个包裹元素上放 `aria-label`，因为 `TreeNode` 里没有任何东西给树命名）。
-- **状态属性不会被辅助技术读取。** `aria-expanded` / `aria-selected` / `aria-disabled` 到达 DOM 时是 `aria_expanded` / `aria_selected` / `aria_disabled`（已在渲染出的快照中核实），折叠箭头上的 `aria-hidden` 同样退化成 `aria_hidden`。所以屏幕阅读器看到的是一个没有展开、选择或禁用状态的 `treeitem`，折叠箭头字形则被暴露成一个没有标签的行内元素。修这些属性键是组件改动，不是宿主设置。
+- **状态属性不会被辅助技术读取。** `aria-expanded` / `aria-selected` / `aria-disabled` 到达 DOM 时是 `aria_expanded` / `aria_selected` / `aria_disabled`（已在渲染出的快照中核实）；折叠箭头上的 `aria-hidden` 已在 [#1833](https://github.com/celestia-island/hikari/pull/1833) 中**修复**。所以屏幕阅读器看到的是一个没有展开、选择或禁用状态的 `treeitem`，折叠箭头字形则被暴露成一个没有标签的行内元素。修这些属性键是组件改动，不是宿主设置。
 - `aria-level` 完全没有写出，而它的替身 `data-level` 在每一行上都渲染成 `"0"`（见上面的缺陷说明），所以无论是播报的结构还是那个 data 属性都不携带深度。只有嵌套关系和每层 24px 的内边距说明了一行在哪儿。
 - `data-node-key` 是宿主在行上唯一的稳定抓手，因为组件不写 `id`；出于同样的原因，`aria-activedescendant` 式的接线也不可能做到。
 - **不存在键盘路径。** `li` 不可聚焦，内容行是一个带点击处理器的普通 `div`：没有 `tabindex`、没有按键绑定、没有漫游光标。`TreeNode` 树只能用指针打开。`Tree` 补上的恰好就是这些（`role="tree"`、`tabindex="0"`、`aria-activedescendant`、方向键）；迁移才是获得键盘访问的途径。

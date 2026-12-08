@@ -2750,9 +2750,13 @@ describe("label first-line anchoring", () => {
     const imported = [
       ...host.matchAll(/@import\s+['"]\.\/vue-mirror\/components\/([\w-]+)\.scss['"]/g),
     ].map((m) => m[1]);
-    // (157: the SSR segmented wave added `HkTabs` — the mirror + both lanes
-    // are co-pinned in the Rust `vue_mirror_drift_tests` registry needle.)
-    expect(imported.length, "mirror imports the regex reads").toBe(157);
+    // (161: the tree-family mirror wave added HkTreeNode / HkVirtualTree /
+    // HkDragDropTree when it retired the legacy drag + virtual-scroll static
+    // sheets. The pin had already drifted on trunk — 158 live imports pinned
+    // at 157 — so this wave re-grounds it on the live set, which it tracks,
+    // never a frozen count; the mirror + both lanes are co-pinned in the
+    // Rust `vue_mirror_drift_tests` registry needle.)
+    expect(imported.length, "mirror imports the regex reads").toBe(161);
     expect(imported.length, "mirror imports in the host stylesheet").toBeGreaterThan(100);
     const at = (name: string) => imported.indexOf(name);
     for (const name of ["HkCheckbox", "HkRadio", "HkSwitch", "HkLabel"]) {

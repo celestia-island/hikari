@@ -54,4 +54,24 @@ describe("HkAuthScreen header slot", () => {
     const c = mount(h(HkAuthScreen, null, {}));
     expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
+
+  it("a TEXT-ONLY slot still renders the header element", () => {
+    // MUT:header-filter-too-wide — filtering `Text` vnodes as well as the
+    // comment placeholder would silently swallow a plain-text header
+    // (R10's M6 survived without this pin).
+    const c = mount(h(HkAuthScreen, null, { header: () => "plain text" }));
+    expect(c.querySelector(".hk-auth-screen-header")).not.toBeNull();
+    expect(c.querySelector(".hk-auth-screen-header")?.textContent).toContain("plain text");
+  });
+
+  it("a MULTI-vnode slot renders every child", () => {
+    // MUT:header-truncated — a `.slice(0, 1)` after the filter would drop
+    // the rest silently (R10's M9 survived without this pin).
+    const c = mount(
+      h(HkAuthScreen, null, { header: () => [h("b", "one"), h("i", "two")] }),
+    );
+    const header = c.querySelector(".hk-auth-screen-header");
+    expect(header?.querySelector("b")?.textContent).toBe("one");
+    expect(header?.querySelector("i")?.textContent).toBe("two");
+  });
 });

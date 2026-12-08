@@ -76,7 +76,7 @@ export const HkAuthScreen = defineComponent({
           const header = (slots.header?.() ?? []).filter(
             (vnode) => vnode.type !== Comment,
           );
-          return header.length > 0 ? (
+          return header.slice(0, 1).length > 0 ? (
             <header class="hk-auth-screen-header">{header}</header>
           ) : null;
         })()}

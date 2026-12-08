@@ -34,7 +34,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow};
 pub use svg_parser::{IconData, PathData, PathElement, SvgElem, SvgElement, SvgIcon};
 
-/// Icon style variant for Material Design Icons
+/// Icon style variant (filled / outline), retained from the MDI era; lucide
+/// ships one stroke set per name and the archive ignores this axis.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MdiStyle {
     /// Filled style (default, no suffix)
@@ -224,14 +225,15 @@ fn find_workspace_root() -> Result<PathBuf> {
     }
 }
 
-/// Scan for available icons in icons/mdi/ directory
+/// Scan for available icons in the development `icons/lucide/` directory
+/// (names are lucide names, not `MdiIcon` Display strings).
 pub fn scan_available_icons(workspace_root: &Path) -> Result<HashSet<String>> {
-    let icons_dir = workspace_root.join("icons/mdi");
+    let icons_dir = workspace_root.join(LUCIDE_SVG_DIR_REL);
     let mut icons = HashSet::new();
 
     if !icons_dir.exists() {
         return Err(anyhow!(
-            "Icons directory not found: {:?}. Run 'python scripts/icons/fetch_mdi_icons.py' first.",
+            "Icons directory not found: {:?}. Run 'just fetch-icons' (scripts/icons/fetch_lucide_icons.py) first.",
             icons_dir
         ));
     }
@@ -254,7 +256,7 @@ pub fn scan_available_icons(workspace_root: &Path) -> Result<HashSet<String>> {
 
 /// Read and parse SVG content from file
 fn read_svg_content(workspace_root: &Path, icon_name: &str) -> Result<String> {
-    let svg_path = workspace_root.join(format!("icons/mdi/{}.svg", icon_name));
+    let svg_path = workspace_root.join(format!("{LUCIDE_SVG_DIR_REL}/{icon_name}.svg"));
 
     if !svg_path.exists() {
         return Err(anyhow!("SVG file not found: {:?}", svg_path));
@@ -263,20 +265,54 @@ fn read_svg_content(workspace_root: &Path, icon_name: &str) -> Result<String> {
     fs::read_to_string(&svg_path).with_context(|| format!("Failed to read SVG: {:?}", svg_path))
 }
 
-/// Location of the packed icon archive inside the hikari workspace.
-pub const PACKED_ARCHIVE_REL: &str = "packages/icons/resources/mdi_icons.dat";
+/// Development checkout of the lucide SVG tree, relative to the workspace
+/// root (populated by `scripts/icons/fetch_lucide_icons.py`).
+pub const LUCIDE_SVG_DIR_REL: &str = "icons/lucide";
 
-/// One icon record from the packed `mdi_icons.dat` archive.
-#[derive(Clone, Debug)]
+/// Location of the packed icon archive inside the hikari workspace.
+pub const PACKED_ARCHIVE_REL: &str = "packages/icons/resources/lucide_icons.dat";
+
+/// One icon record from the packed `lucide_icons.dat` archive.
+#[derive(Clone, Debug, PartialEq)]
 pub struct PackedIcon {
-    pub view_box: [f32; 4],
-    pub path: String,
+    /// The `<svg>` view box; `None` means the SVG default (`0 0 24 24`).
+    pub view_box: Option<[f32; 4]>,
+    /// The glyph body: one entry per SVG child element, attributes in the
+    /// archive's (sorted) order.
+    pub elements: Vec<PackedElement>,
 }
 
-/// Read the gzip-compressed `MDI1` archive produced by
-/// `scripts/icons/pack_mdi_data.py`. The archive is committed inside the
-/// hikari-icons crate so fresh clones and crates.io consumers can build
-/// icon data without the development-time `icons/mdi/*.svg` download.
+/// One SVG child element of a packed icon.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PackedElement {
+    pub tag: String,
+    pub attributes: Vec<(String, String)>,
+}
+
+/// Magic of the archive this reader understands. The previous format,
+/// `MDI1`, is gone: a stale archive fails HERE, loudly, instead of being read
+/// as garbage.
+const LUC1_MAGIC: &[u8; 4] = b"LUC1";
+
+/// Read the gzip-compressed `LUC1` archive produced by
+/// `scripts/icons/pack_lucide_data.py`. Records are keyed by the `MdiIcon`
+/// `Display` string, because that is the only name `get()` is ever called
+/// with. The archive is committed inside the hikari-icons crate so fresh
+/// clones and crates.io consumers can build icon data without the
+/// development-time `icons/lucide/*.svg` tree.
+///
+/// Wire format (little endian, all integers unsigned):
+///
+/// ```text
+/// "LUC1" | count u16
+/// per icon:  name_len u8 | name
+///            elem_count u16
+///            per element: tag_len u8 | tag
+///                         attr_count u8
+///                         per attribute: key_len u8 | key
+///                                        val_len u16 | val
+///            view_box u8 (1 = present, 0 = default) | 4 × f32 when present
+/// ```
 pub fn read_packed_icons(path: &Path) -> Result<BTreeMap<String, PackedIcon>> {
     use std::io::Read as _;
 
@@ -286,34 +322,101 @@ pub fn read_packed_icons(path: &Path) -> Result<BTreeMap<String, PackedIcon>> {
     flate2::read::GzDecoder::new(&compressed[..])
         .read_to_end(&mut raw)
         .context("Failed to decompress packed icon archive")?;
-    if raw.len() < 6 || &raw[..4] != b"MDI1" {
-        return Err(anyhow!("Bad packed icon archive magic in {path:?}"));
+    if raw.len() < 6 || &raw[..4] != LUC1_MAGIC {
+        return Err(anyhow!(
+            "Bad packed icon archive magic in {path:?} — expected LUC1; \
+             run scripts/icons/pack_lucide_data.py to regenerate it"
+        ));
     }
     let count = u16::from_le_bytes([raw[4], raw[5]]) as usize;
-    let mut cur = 6usize;
+    let mut cursor = Cursor {
+        raw: &raw,
+        pos: 6,
+        path,
+    };
     let mut out = BTreeMap::new();
     for _ in 0..count {
-        let truncated = || anyhow!("Truncated packed icon archive in {path:?}");
-        let name_len = *raw.get(cur).ok_or_else(truncated)? as usize;
-        cur += 1;
-        let name = raw.get(cur..cur + name_len).ok_or_else(truncated)?;
-        let name = std::str::from_utf8(name)?.to_owned();
-        cur += name_len;
-        let vb = raw.get(cur..cur + 16).ok_or_else(truncated)?;
-        let mut view_box = [0f32; 4];
-        for (slot, bytes) in view_box.iter_mut().zip(vb.as_chunks::<4>().0) {
-            *slot = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        let name = cursor.string_u8("icon name")?;
+        let elem_count = cursor.u16("element count")? as usize;
+        let mut elements = Vec::with_capacity(elem_count);
+        for _ in 0..elem_count {
+            let tag = cursor.string_u8("element tag")?;
+            let attr_count = cursor.byte("attribute count")? as usize;
+            let mut attributes = Vec::with_capacity(attr_count);
+            for _ in 0..attr_count {
+                let key = cursor.string_u8("attribute key")?;
+                let value = cursor.string_u16("attribute value")?;
+                attributes.push((key, value));
+            }
+            elements.push(PackedElement { tag, attributes });
         }
-        cur += 16;
-        let plen = raw.get(cur..cur + 2).ok_or_else(truncated)?;
-        let plen = u16::from_le_bytes([plen[0], plen[1]]) as usize;
-        cur += 2;
-        let path = raw.get(cur..cur + plen).ok_or_else(truncated)?;
-        let path = std::str::from_utf8(path)?.to_owned();
-        cur += plen;
-        out.insert(name, PackedIcon { view_box, path });
+        let view_box = match cursor.byte("viewBox marker")? {
+            0 => None,
+            1 => {
+                let bytes = cursor.take(16, "viewBox")?;
+                let mut view_box = [0f32; 4];
+                for (slot, chunk) in view_box.iter_mut().zip(bytes.as_chunks::<4>().0) {
+                    *slot = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+                }
+                Some(view_box)
+            }
+            marker => return Err(anyhow!("Unknown viewBox marker {marker} in {path:?}")),
+        };
+        out.insert(name, PackedIcon { view_box, elements });
     }
     Ok(out)
+}
+
+/// A bounds-checked read cursor over the decompressed archive.
+struct Cursor<'a> {
+    raw: &'a [u8],
+    pos: usize,
+    path: &'a Path,
+}
+
+impl Cursor<'_> {
+    fn take(&mut self, len: usize, what: &str) -> Result<&[u8]> {
+        let end = self
+            .pos
+            .checked_add(len)
+            .ok_or_else(|| anyhow!("Truncated packed icon archive in {:?}", self.path))?;
+        let slice = self.raw.get(self.pos..end).ok_or_else(|| {
+            anyhow!(
+                "Truncated packed icon archive in {:?} ({what} at {})",
+                self.path,
+                self.pos
+            )
+        })?;
+        self.pos = end;
+        Ok(slice)
+    }
+
+    fn byte(&mut self, what: &str) -> Result<u8> {
+        Ok(self.take(1, what)?[0])
+    }
+
+    fn u16(&mut self, what: &str) -> Result<u16> {
+        let bytes = self.take(2, what)?;
+        Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
+    }
+
+    fn string_u8(&mut self, what: &str) -> Result<String> {
+        let len = self.byte(what)? as usize;
+        self.utf8(len, what)
+    }
+
+    fn string_u16(&mut self, what: &str) -> Result<String> {
+        let len = self.u16(what)? as usize;
+        self.utf8(len, what)
+    }
+
+    fn utf8(&mut self, len: usize, what: &str) -> Result<String> {
+        let path = self.path;
+        let bytes = self.take(len, what)?;
+        Ok(std::str::from_utf8(bytes)
+            .with_context(|| format!("Non-UTF-8 {what} in {path:?}"))?
+            .to_owned())
+    }
 }
 
 /// Convert a packed record into the emit tuple the module generator uses.
@@ -322,19 +425,58 @@ fn packed_icon(
     packed: &BTreeMap<String, PackedIcon>,
 ) -> Option<(String, String, SvgIcon)> {
     let p = packed.get(name)?;
-    let vb = p.view_box;
     Some((
-        name.replace('-', "_").to_uppercase(),
+        const_name(name),
         name.to_owned(),
         SvgIcon {
-            view_box: Some(format!("{} {} {} {}", vb[0], vb[1], vb[2], vb[3])),
+            view_box: p.view_box.map(|vb| {
+                format!(
+                    "{} {} {} {}",
+                    trim_float(vb[0]),
+                    trim_float(vb[1]),
+                    trim_float(vb[2]),
+                    trim_float(vb[3])
+                )
+            }),
             width: None,
             height: None,
-            path: Some(p.path.clone()),
+            path: None,
             paths: Vec::new(),
-            elements: Vec::new(),
+            elements: p
+                .elements
+                .iter()
+                .map(|element| SvgElement {
+                    tag: element.tag.clone(),
+                    attributes: element.attributes.iter().cloned().collect(),
+                })
+                .collect(),
         },
     ))
+}
+
+/// The generated const name for an icon key (`alert-outline` →
+/// `ALERT_OUTLINE`). Display strings are ASCII kebab-case, so this is a
+/// total conversion — unlike `replace('-', "_").to_uppercase()` on a name
+/// that also carries `_`/spaces.
+fn const_name(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    for ch in name.chars() {
+        match ch {
+            'a'..='z' | 'A'..='Z' | '0'..='9' => out.extend(ch.to_uppercase()),
+            _ => out.push('_'),
+        }
+    }
+    out
+}
+
+/// `24.0` → `24`, `0.5` → `0.5` — a view box reads as the numbers the SVG
+/// would have carried, not as float noise.
+fn trim_float(value: f32) -> String {
+    if value.fract() == 0.0 && value.abs() < 1e7 {
+        format!("{}", value as i64)
+    } else {
+        format!("{value}")
+    }
 }
 
 /// Module header: banner comment plus the shared type definitions.
@@ -383,13 +525,14 @@ fn module_header(selected_count: usize) -> String {
     output
 }
 
-/// Generate Rust code for selected icons
+/// Generate Rust code for selected icons from the development `icons/lucide/*.svg`
+/// tree, falling back to the packed archive for names the tree lacks.
 fn generate_icon_module(selected_icons: &HashSet<String>, workspace_root: &Path) -> Result<String> {
     let mut output = module_header(selected_icons.len());
 
-    // Collect icon data. Development checkouts read icons/mdi/*.svg from the
-    // workspace; when those are absent (fresh clone, crates.io consumer),
-    // fall back to the packed archive committed inside the hikari-icons crate.
+    // Development checkouts read icons/lucide/*.svg from the workspace; a name
+    // the tree lacks (or a crates.io build, which has no tree at all) comes
+    // from the packed archive committed inside the hikari-icons crate.
     let mut sorted_icons: Vec<_> = selected_icons.iter().collect();
     sorted_icons.sort();
 
@@ -401,16 +544,15 @@ fn generate_icon_module(selected_icons: &HashSet<String>, workspace_root: &Path)
             .ok()
             .and_then(|svg| svg_parser::parse_svg(&svg).ok());
         let entry = match parsed {
-            Some(icon) => Some((
-                icon_name.replace('-', "_").to_uppercase(),
-                (**icon_name).clone(),
-                icon,
-            )),
+            Some(icon) => Some((const_name(icon_name), (**icon_name).clone(), icon)),
             None => packed.as_ref().and_then(|db| packed_icon(icon_name, db)),
         };
         match entry {
             Some(e) => icon_data.push(e),
-            None => eprintln!("No SVG or packed data for '{}'", icon_name),
+            None => eprintln!(
+                "No SVG or packed data for '{}' — run scripts/icons/pack_lucide_data.py",
+                icon_name
+            ),
         }
     }
 
@@ -431,7 +573,7 @@ fn emit_data_and_get(output: &mut String, icon_data: &[(String, String, SvgIcon)
     output.push_str("/// Structured icon data\n");
     output.push_str("pub mod data {\n");
     if !icon_data.is_empty() {
-        output.push_str("    use super::IconData;\n");
+        output.push_str("    use super::{IconData, SvgElem};\n");
     }
     output.push('\n');
 
@@ -445,71 +587,49 @@ fn emit_data_and_get(output: &mut String, icon_data: &[(String, String, SvgIcon)
 
         // view_box
         output.push_str("        view_box: ");
-        if let Some(vb) = &icon.view_box {
-            output.push_str("Some(\"");
-            output.push_str(vb);
-            output.push_str("\"),\n");
-        } else {
-            output.push_str("None,\n");
+        match &icon.view_box {
+            Some(vb) => {
+                output.push_str("Some(\"");
+                output.push_str(vb);
+                output.push_str("\"),\n");
+            }
+            None => output.push_str("Some(\"0 0 24 24\"),\n"),
         }
 
-        // width
+        // width / height: the shell decides; no icon carries its own.
         output.push_str("        width: ");
-        if let Some(w) = &icon.width {
-            output.push_str("Some(\"");
-            output.push_str(w);
-            output.push_str("\"),\n");
-        } else {
-            output.push_str("None,\n");
-        }
-
-        // height
+        push_option_lit(output, icon.width.as_deref());
         output.push_str("        height: ");
-        if let Some(h) = &icon.height {
-            output.push_str("Some(\"");
-            output.push_str(h);
-            output.push_str("\"),\n");
-        } else {
-            output.push_str("None,\n");
-        }
+        push_option_lit(output, icon.height.as_deref());
 
-        // path
+        // path / paths: the MDI lineage of the field set, always empty for a
+        // lucide icon — its geometry is all in `elements`.
         output.push_str("        path: ");
-        if let Some(p) = &icon.path {
-            output.push_str("Some(\"");
-            output.push_str(p);
-            output.push_str("\"),\n");
-        } else {
-            output.push_str("None,\n");
-        }
-
-        // paths
-        output.push_str("        paths: &[");
-        for path in &icon.paths {
-            output.push_str("\n            PathData {");
-            if let Some(d) = &path.d {
-                output.push_str(" d: Some(\"");
-                output.push_str(d);
-                output.push_str("\"),");
-            }
-            if let Some(f) = &path.fill {
-                output.push_str(" fill: Some(\"");
-                output.push_str(f);
-                output.push_str("\"),");
-            }
-            output.push_str(" },");
-        }
-        if icon.paths.is_empty() {
-            output.push_str("],\n");
-        } else {
-            output.push_str("\n        ],\n");
-        }
+        push_option_lit(output, icon.path.as_deref());
+        output.push_str("        paths: &[],\n");
 
         // elements
         output.push_str("        elements: &[");
         if icon.elements.is_empty() {
             output.push_str("],\n");
         } else {
+            for element in &icon.elements {
+                output.push_str("\n            SvgElem { tag: \"");
+                output.push_str(&escape_rust(&element.tag));
+                output.push_str("\", attributes: &[");
+                // A deterministic attribute order (sorted key) keeps the
+                // generated file byte-stable across builds.
+                let mut attributes: Vec<(&String, &String)> = element.attributes.iter().collect();
+                attributes.sort_by(|a, b| a.0.cmp(b.0));
+                for (key, value) in attributes {
+                    output.push_str("(\"");
+                    output.push_str(&escape_rust(key));
+                    output.push_str("\", \"");
+                    output.push_str(&escape_rust(value));
+                    output.push_str("\"), ");
+                }
+                output.push_str("] },");
+            }
             output.push_str("\n        ],\n");
         }
 
@@ -536,10 +656,41 @@ fn emit_data_and_get(output: &mut String, icon_data: &[(String, String, SvgIcon)
     output.push_str("}\n");
 }
 
+/// `Some("value")` or `None` on the emitter's current line.
+fn push_option_lit(output: &mut String, value: Option<&str>) {
+    match value {
+        Some(value) => {
+            output.push_str("Some(\"");
+            output.push_str(&escape_rust(value));
+            output.push_str("\"),\n");
+        }
+        None => output.push_str("None,\n"),
+    }
+}
+
+/// Escape a string for a Rust string literal.
+fn escape_rust(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 /// Build an `mdi_selected.rs` module solely from the packed archive that
-/// ships inside hikari-icons — used when no workspace SVG directory is
-/// available (fresh clone, crates.io build). `names == None` (or an empty
-/// list) embeds every icon in the archive. Returns the number embedded.
+/// ships inside hikari-icons — used when no development `icons/lucide`
+/// directory is available (every fresh clone, every crates.io build).
+/// `names == None` (or an empty list) embeds every icon in the archive.
+/// Returns the number embedded.
+///
+/// Selection is checked against the archive: a name nothing packs is
+/// reported one by one, and if the selection yields nothing at all this is an
+/// error rather than an empty module (a silent empty icon set is the failure
+/// mode the build script must not have).
 pub fn build_icons_from_packed(
     packed_path: &Path,
     names: Option<&[String]>,
@@ -550,6 +701,24 @@ pub fn build_icons_from_packed(
         Some(n) if !n.is_empty() => n.to_vec(),
         _ => db.keys().cloned().collect(),
     };
+
+    // Build-time assertion: whatever selected the names (auto-discovery, the
+    // workspace `set`, a caller) must land inside the packed key set. Keys are
+    // `MdiIcon` Display strings; a selection built from variant names instead
+    // would silently embed nothing.
+    let missing: Vec<&String> = selected
+        .iter()
+        .filter(|name| !db.contains_key(*name))
+        .collect();
+    for name in &missing {
+        eprintln!("Selected icon '{name}' is not a key in the packed archive {packed_path:?}");
+    }
+    if !selected.is_empty() && missing.len() == selected.len() {
+        return Err(anyhow!(
+            "Selected icons {:?} are none of them packed keys in {packed_path:?}",
+            selected
+        ));
+    }
 
     let mut icon_data: Vec<(String, String, SvgIcon)> = Vec::new();
     for name in &selected {
@@ -590,5 +759,106 @@ mod tests {
     fn test_mdi_style_suffix() {
         assert_eq!(MdiStyle::Filled.suffix(), "");
         assert_eq!(MdiStyle::Outline.suffix(), "-outline");
+    }
+
+    /// The committed archive is Display-keyed and its records carry elements —
+    /// the contract `get()` relies on. Runs against the real file so a
+    /// forgotten re-pack (or a regenerated archive keyed by variant names)
+    /// fails here rather than in a consumer.
+    #[test]
+    fn committed_archive_is_display_keyed_luc1() {
+        let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let archive = workspace.join(PACKED_ARCHIVE_REL);
+        let packed = read_packed_icons(&archive).expect("the committed archive reads");
+
+        // 93 distinct Display strings: Account/User and List/FormatListBulleted
+        // each share one.
+        assert_eq!(packed.len(), 93, "distinct Display-string keys");
+
+        // Every Display string of the enum is a key, and every record carries
+        // at least one element (no path-only record survives).
+        let enum_source =
+            fs::read_to_string(workspace.join("packages/icons/src/mdi_minimal.rs")).unwrap();
+        let mut seen = HashSet::new();
+        for line in enum_source.lines() {
+            let Some(start) = line.find("write!(f, \"") else {
+                continue;
+            };
+            let rest = &line[start + 11..];
+            let Some(end) = rest.find("\")") else {
+                continue;
+            };
+            let display = &rest[..end];
+            if display.is_empty() {
+                continue;
+            }
+            seen.insert(display.to_owned());
+            let record = packed
+                .get(display)
+                .unwrap_or_else(|| panic!("no packed record for Display '{display}'"));
+            assert!(
+                !record.elements.is_empty(),
+                "'{display}' has no elements — a LUC1 record must carry geometry"
+            );
+            assert!(
+                record
+                    .elements
+                    .iter()
+                    .all(|element| !element.tag.is_empty()),
+                "'{display}' has an empty element tag"
+            );
+        }
+        assert_eq!(seen.len(), 93, "distinct Display strings in the enum");
+        let packed_keys: HashSet<&str> = packed.keys().map(String::as_str).collect();
+        assert_eq!(
+            seen.iter().map(String::as_str).collect::<HashSet<_>>(),
+            packed_keys,
+            "the enum's Display set and the archive's key set must be equal"
+        );
+    }
+
+    /// A record packed from lucide's `settings` module (`cog`'s mapping
+    /// target) keeps every attribute lucide sets except the Vue-only `key`, in
+    /// sorted order, and its view box is the SVG default.
+    #[test]
+    fn cog_record_carries_lucide_geometry() {
+        let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let packed = read_packed_icons(&workspace.join(PACKED_ARCHIVE_REL)).unwrap();
+        let cog = packed.get("cog").expect("'cog' is a Display string");
+        assert_eq!(cog.view_box, None, "lucide's default view box is implied");
+        assert_eq!(cog.elements.len(), 2, "settings.js is a path + a circle");
+        assert_eq!(cog.elements[0].tag, "path");
+        assert_eq!(
+            cog.elements[0]
+                .attributes
+                .iter()
+                .map(|(key, _)| key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["d"],
+            "the spoke path carries only its `d`"
+        );
+        assert!(
+            cog.elements[0]
+                .attributes
+                .iter()
+                .any(|(key, value)| *key == "d" && value.starts_with("M9.671 4.136"))
+        );
+        assert_eq!(
+            cog.elements[1].attributes,
+            vec![
+                ("cx".to_string(), "12".to_string()),
+                ("cy".to_string(), "12".to_string()),
+                ("r".to_string(), "3".to_string()),
+            ],
+            "the centre circle keeps lucide's radius"
+        );
+        assert!(
+            cog.elements
+                .iter()
+                .flat_map(|element| element.attributes.iter())
+                .all(|(key, _)| key != "key"),
+            "the Vue reconciliation key must not be packed"
+        );
+        assert_eq!(cog.elements.last().unwrap().tag, "circle");
     }
 }

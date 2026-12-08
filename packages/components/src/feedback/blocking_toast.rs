@@ -122,8 +122,9 @@ impl BlockingToastVariant {
 
     /// The card glyph (Vue: `renderIcon`).
     ///
-    /// Delta vs Vue (documented): lucide `XCircle` has no packed MDI twin;
-    /// the danger card renders `MdiIcon::Alert`.
+    /// Delta vs Vue (documented): the danger card renders `MdiIcon::Alert`
+    /// (`circle-alert`), not lucide's `XCircle` — the crate has no `XCircle`
+    /// key, and `close` now draws lucide's bare `x` stroke.
     pub fn default_icon(self) -> MdiIcon {
         match self {
             BlockingToastVariant::Info => MdiIcon::Information,

@@ -26,17 +26,6 @@ jobs:
           toolchain: nightly
           components: rustfmt
 
-      - name: Cache MDI icons
-        id: mdi-cache
-        uses: actions/cache@v6
-        with:
-          path: icons/mdi
-          key: mdi-icons-v1
-
-      - name: Fetch MDI icons
-        if: steps.mdi-cache.outputs.cache-hit != 'true'
-        run: python3 scripts/icons/fetch_mdi_icons.py
-
       - name: Generate icon modules
         run: cargo build -p hikari-icons
 

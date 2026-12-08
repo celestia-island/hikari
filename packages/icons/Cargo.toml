@@ -3,10 +3,10 @@ name = "hikari-icons"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
-description = "Material Design Icons (MDI) integration for the Hikari design system"
+description = "Lucide glyph data for the Hikari design system (typed MdiIcon keys)"
 repository.workspace = true
 license-file.workspace = true
-keywords = ["icons", "mdi", "material-design", "design-system", "ui"]
+keywords = ["icons", "lucide", "design-system", "ui", "svg"]
 categories = ["gui", "wasm"]
 
 # Note: icon *selection* and *dynamic-fetch* are NOT Cargo features. They are

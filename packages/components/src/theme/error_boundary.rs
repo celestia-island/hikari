@@ -40,8 +40,9 @@
 //                                             [boundary]})
 //                       actions = [Retry button]
 //
-// Deltas vs Vue (documented): the Retry glyph is `MdiIcon::Loading` (the
-// packed MDI circular-arrow mark) — the set has no lucide `RefreshCw`; the
+// Deltas vs Vue (documented): the Retry glyph is `MdiIcon::Loading` (lucide's
+// `loader-circle` — one arc, the set's circular mark) — the crate has no
+// `RefreshCw` key; the
 // `fallback` renderer takes the FORMATTED error only (Vue's second `retry`
 // argument is host-owned here, like the capture itself); and the copy verb
 // rides the landing's `on_copy` channel (no clipboard in wasip2 — see the

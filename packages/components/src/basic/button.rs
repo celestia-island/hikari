@@ -32,10 +32,10 @@
 //     name string through `HIcon` (size 16) and wraps it in `.hk-btn-icon`;
 //     the Rust icon set is a typed enum with no runtime name registry, so the
 //     host passes the glyph vnode (conventionally
-//     `Icon { icon: MdiIcon::X, size: 16 }`) and the mirror keeps the same
-//     `.hk-btn-icon` / `.hk-btn-suffix` boxes around it. Consequence: an
-//     empty-string name cannot be told apart from `None` (Vue treats `""` as
-//     "no glyph").
+//     `HkIcon { icon: MdiIcon::Close, size: IconSize::S16 }`) and the mirror
+//     keeps the same `.hk-btn-icon` / `.hk-btn-suffix` boxes around it.
+//     Consequence: an empty-string name cannot be told apart from `None`
+//     (Vue treats `""` as "no glyph").
 //   * `{...attrs}` passthrough has no tairitsu equivalent. The DOM-relevant
 //     keys are explicit props: `button_type` (Vue: `attrs.type || "button"`),
 //     `autofocus`, `style`, `class` (Vue merges `attrs.class` into the class

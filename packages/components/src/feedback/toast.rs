@@ -68,10 +68,11 @@
 //     the item hands it the joined text.
 //   * POPUP MANAGER — the container z-index rides the sheet's
 //     `--hk-overlay-z-toast` fallback (100) instead of a registered band.
-//   * ICONS — lucide `XCircle` / `CheckCircle` have no packed MDI twin:
-//     error renders `MdiIcon::Alert`, success `MdiIcon::Check` (the same
-//     documented delta as the `HkAlert` mirror). `loading` renders the
-//     sheet's own spinner div, exactly like Vue.
+//   * ICONS — Vue draws lucide `XCircle` / `CheckCircle` / `Info`; the crate
+//     keys glyphs by `MdiIcon`, whose set has no XCircle row, so error renders
+//     `MdiIcon::Alert` (`circle-alert`) and success `MdiIcon::Check` (the same
+//     documented delta as the `HkAlert` mirror). `loading` renders the sheet's
+//     own spinner div, exactly like Vue.
 //   * STATE HOME — the store's rotation state lives in the module-level
 //     store (not in per-item hooks) so it survives the parent re-render that
 //     a tairitsu `use_signal` write triggers; Vue keeps it in the item's
@@ -159,9 +160,9 @@ impl ToastType {
     /// The item glyph (Vue: `renderIcon`). `None` means the sheet's CSS
     /// spinner (`hk-toast-loading-spinner`) replaces it.
     ///
-    /// Delta vs Vue (documented): lucide `XCircle` / `CheckCircle` have no
-    /// packed MDI twin — error is `Alert`, success is `Check`, matching the
-    /// `HkAlert` mirror's icon delta.
+    /// Delta vs Vue (documented): the crate has no `XCircle` key — error is
+    /// `Alert` (`circle-alert`), success is `Check`, matching the `HkAlert`
+    /// mirror's icon delta.
     pub fn default_icon(self) -> Option<MdiIcon> {
         match self {
             ToastType::Error => Some(MdiIcon::Alert),

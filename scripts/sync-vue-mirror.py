@@ -218,6 +218,10 @@ DISPLAY_SHEETS: list[str] = [
     # directly), so no dual-sources debt remains.
     "HkAudioPlayer.scss",
     "HkVideoPlayer.scss",
+    # Legacy-parity mirror of the pre-mirror crate guided-tour surface
+    # (UserGuide, display/user_guide.rs) — same shape: its inline
+    # styles() string IS the geometry, now compiled from this mirror.
+    "HkUserGuide.scss",
 ]
 
 # W5 — layout + nav family. The shell compositions (AdminShell/AdminHeader/

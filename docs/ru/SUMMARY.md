@@ -349,7 +349,7 @@
 - [Уведомление о cookie](./components/cookie-consent.md)
 - [Карточка модели](./components/model-card.md)
 - [Руководство по шагам](./components/step-guide.md)
-- [Руководство пользователя (устаревшее)](./components/user-guide.md)
+- [Руководство пользователя](./components/user-guide.md)
 - [Заставка](./components/splash.md)
 
 ## Диалог «О программе» {icon=info}

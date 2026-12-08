@@ -349,7 +349,7 @@
 - [Cookie 同意](./components/cookie-consent.md)
 - [モデルカード](./components/model-card.md)
 - [ステップガイド](./components/step-guide.md)
-- [ユーザーガイド（旧）](./components/user-guide.md)
+- [ユーザーガイド](./components/user-guide.md)
 - [スプラッシュ](./components/splash.md)
 
 ## アバウトモーダル {icon=info}

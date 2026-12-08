@@ -349,7 +349,7 @@
 - [Cookie 同意](./components/cookie-consent.md)
 - [模型卡片](./components/model-card.md)
 - [步驟指南](./components/step-guide.md)
-- [使用指南（舊件）](./components/user-guide.md)
+- [使用指南](./components/user-guide.md)
 - [開場屏](./components/splash.md)
 
 ## 關於對話框 {icon=info}

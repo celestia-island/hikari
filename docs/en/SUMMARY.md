@@ -351,7 +351,7 @@
 - [CookieConsent](./components/cookie-consent.md)
 - [ModelCard](./components/model-card.md)
 - [StepGuide](./components/step-guide.md)
-- [UserGuide (legacy)](./components/user-guide.md)
+- [UserGuide](./components/user-guide.md)
 - [Splash](./components/splash.md)
 
 ## AboutModal {icon=info}

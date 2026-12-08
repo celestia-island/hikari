@@ -490,5 +490,8 @@
   "hikari::oauthError.not_configured": "本部署尚未設定該登入方式。請讓管理員完成設定。",
   "hikari::oauthError.unknown": "未知登入錯誤",
   "hikari::dragLayer.dropHere": "放到這裡",
-  "hikari::audioPlayer.coverAlt": "音訊封面"
+  "hikari::audioPlayer.coverAlt": "音訊封面",
+  "hikari::userGuide.skip": "跳過",
+  "hikari::userGuide.next": "下一步",
+  "hikari::userGuide.finish": "完成"
 }

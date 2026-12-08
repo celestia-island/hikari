@@ -486,5 +486,8 @@
   "hikari::oauthError.not_configured": "Этот способ входа не настроен в этой установке. Попросите администратора завершить настройку.",
   "hikari::oauthError.unknown": "Неизвестная ошибка входа",
   "hikari::dragLayer.dropHere": "Отпустите здесь",
-  "hikari::audioPlayer.coverAlt": "Обложка аудио"
+  "hikari::audioPlayer.coverAlt": "Обложка аудио",
+  "hikari::userGuide.skip": "Пропустить",
+  "hikari::userGuide.next": "Далее",
+  "hikari::userGuide.finish": "Готово"
 }

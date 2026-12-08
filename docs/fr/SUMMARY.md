@@ -349,7 +349,7 @@
 - [Consentement aux cookies](./components/cookie-consent.md)
 - [Carte de modèle](./components/model-card.md)
 - [Guide par étapes](./components/step-guide.md)
-- [Guide utilisateur (ancien)](./components/user-guide.md)
+- [Guide utilisateur](./components/user-guide.md)
 - [Écran de démarrage](./components/splash.md)
 
 ## Dialogue À propos {icon=info}

@@ -486,5 +486,8 @@
   "hikari::oauthError.not_configured": "Cette méthode de connexion n'est pas configurée pour ce déploiement. Demandez à un administrateur de terminer l'installation.",
   "hikari::oauthError.unknown": "Erreur de connexion inconnue",
   "hikari::dragLayer.dropHere": "Déposer ici",
-  "hikari::audioPlayer.coverAlt": "Pochette audio"
+  "hikari::audioPlayer.coverAlt": "Pochette audio",
+  "hikari::userGuide.skip": "Passer",
+  "hikari::userGuide.next": "Suivant",
+  "hikari::userGuide.finish": "Terminer"
 }

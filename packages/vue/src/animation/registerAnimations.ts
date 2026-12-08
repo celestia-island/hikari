@@ -161,3 +161,7 @@ registerCssAnimation("hk-emergency-signal", { infinite: true });
 // once): the floating preview scales from 0.9 and fades up when a drag
 // starts. One shot: the card holds its end state for the whole drag.
 registerCssAnimation("hi-drag-preview-fade-in");
+// components/HkUserGuide.scss — the guided-tour card's fade-in (plays
+// once): the card rises 8px as it appears. One shot: the card holds its
+// end state while the step shows.
+registerCssAnimation("hi-user-guide-fade-in");

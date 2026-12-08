@@ -307,6 +307,13 @@ impl StyleRegistry {
         // overlay paints nothing until a host flips `is_dragging`, but the
         // sheet must ship with the bundle regardless (the #1830 needle guard).
         DragLayerComponent::register(self);
+        // The guided-tour card (display/user_guide.rs) compiles the
+        // vendored HkUserGuide.scss mirror. Like the two production media
+        // cards below, its sheet was never registered anywhere before
+        // this wave, so this is its first registration (the
+        // `.hk-user-guide` needle reds exactly that).
+        use crate::display::UserGuideComponent;
+        UserGuideComponent::register(self);
         // The legacy audio card (production/audio_player.rs) compiles the
         // vendored HkAudioPlayer.scss mirror. Its sheet was never
         // registered anywhere before this wave — the crate shipped the

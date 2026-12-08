@@ -715,9 +715,12 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         // The legacy audio card compiles its vendored mirror the same way
         // (#1830 form); before its first registration the crate shipped the
         // component with no paint at all. The video card rides the same
-        // wave with the same shape.
+        // wave with the same shape. The guided-tour card (display) rides
+        // the same wave: first registration, vendored mirror, keyframes
+        // included.
         ".hk-audio-player",
         ".hk-video-player",
+        ".hk-user-guide",
     ] {
         assert!(
             bundle.contains(needle),

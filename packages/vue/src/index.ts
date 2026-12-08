@@ -1104,6 +1104,10 @@ export { default as HkNumberInput } from "./components/HkNumberInput";
 export { default as HkPhoneInput } from "./components/HkPhoneInput";
 export { default as HkAffixPicker } from "./components/HkAffixPicker";
 export { default as HkAddTile } from "./components/HkAddTile";
+// The legacy guided-tour overlay (UserGuide), mirrored from the Rust
+// crate: same overlay + tooltip card, same controlled index.
+export { default as HkUserGuide } from "./components/HkUserGuide";
+export { type HkUserGuidePlacement, type HkUserGuideStep } from "./components/HkUserGuide";
 export { default as HkUserPicker, type HkUserOption } from "./components/HkUserPicker";
 export { default as HkPhaseTransition } from "./components/HkPhaseTransition";
 export { default as HkGaugeRing } from "./components/HkGaugeRing";

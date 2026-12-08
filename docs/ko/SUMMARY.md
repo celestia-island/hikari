@@ -349,7 +349,7 @@
 - [쿠키 동의](./components/cookie-consent.md)
 - [모델 카드](./components/model-card.md)
 - [단계 안내](./components/step-guide.md)
-- [사용자 가이드 (레거시)](./components/user-guide.md)
+- [사용자 가이드](./components/user-guide.md)
 - [스플래시](./components/splash.md)
 
 ## 정보 모달 {icon=info}

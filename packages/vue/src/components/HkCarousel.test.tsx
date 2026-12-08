@@ -102,7 +102,7 @@ describe("HkCarousel", () => {
 
   it("indicator_type line paints the bar (with the dots inside, like Rust); hidden removes the strip", () => {
     // The Rust half builds the dot buttons and spreads them into the strip
-    // whenever the strip renders — the line variant is the full-width bar
+    // each time the strip renders — the line variant is the full-width bar
     // CONTAINER with the dot row inside it. The mirror keeps that shape.
     const line = carousel({ autoplay: 0, showPause: false, indicatorType: "line" });
     expect(line.querySelector(".hk-carousel-indicators-line")).not.toBeNull();

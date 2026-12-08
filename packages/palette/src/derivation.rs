@@ -22,7 +22,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::stock::{stock_default, StockRgb, StockTokenScheme};
+use crate::stock::{StockRgb, StockTokenScheme, stock_default};
 
 /// The mode a scheme is derived for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,11 +54,19 @@ fn scheme_of(mode: StockMode) -> StockTokenScheme {
 
 fn channel_to_linear(v: u8) -> f64 {
     let s = f64::from(v) / 255.0;
-    if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    if s <= 0.04045 {
+        s / 12.92
+    } else {
+        ((s + 0.055) / 1.055).powf(2.4)
+    }
 }
 
 fn linear_to_channel(v: f64) -> u8 {
-    let s = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+    let s = if v <= 0.003_130_8 {
+        v * 12.92
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    };
     let clamped = s.clamp(0.0, 1.0);
     // JS Math.round: half away from zero — identical to f64::round for the
     // non-negative values this produces (s is clamped to [0, 1]).
@@ -101,7 +109,8 @@ const CHROMA_SAMPLES: u32 = 48;
 const CHROMA_REFINE_STEPS: u32 = 24;
 
 fn in_gamut(lin: &[f64; 3]) -> bool {
-    lin.iter().all(|v| (GAMUT_EPSILON..=1.0 + GAMUT_EPSILON).contains(v))
+    lin.iter()
+        .all(|v| (GAMUT_EPSILON..=1.0 + GAMUT_EPSILON).contains(v))
 }
 
 /// A tiny adapter so the guards read like the TS original's operators
@@ -120,7 +129,11 @@ impl NumberF {
 
     fn wrap_degrees(v: f64) -> f64 {
         let wrapped = v % 360.0;
-        if wrapped < 0.0 { wrapped + 360.0 } else { wrapped }
+        if wrapped < 0.0 {
+            wrapped + 360.0
+        } else {
+            wrapped
+        }
     }
 }
 
@@ -224,7 +237,11 @@ fn rgb_to_oklch(c: StockRgb) -> (f64, f64, f64) {
 fn srgb_luminance(c: StockRgb) -> f64 {
     let f = |v: u8| -> f64 {
         let s = f64::from(v) / 255.0;
-        if s <= 0.039_28 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+        if s <= 0.039_28 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.212_6 * f(c.r) + 0.715_2 * f(c.g) + 0.072_2 * f(c.b)
 }
@@ -243,11 +260,16 @@ fn contrast_ratio(a: StockRgb, b: StockRgb) -> f64 {
 /// saturated fills (Bootstrap and Radix both ship white on them).
 #[must_use]
 fn solid_ink(c: StockRgb) -> StockRgb {
-    let luminance = (0.212_6 * f64::from(c.r) + 0.715_2 * f64::from(c.g) + 0.072_2 * f64::from(c.b)) / 255.0;
+    let luminance =
+        (0.212_6 * f64::from(c.r) + 0.715_2 * f64::from(c.g) + 0.072_2 * f64::from(c.b)) / 255.0;
     if luminance > 0.65 {
         StockRgb { r: 0, g: 0, b: 0 }
     } else {
-        StockRgb { r: 255, g: 255, b: 255 }
+        StockRgb {
+            r: 255,
+            g: 255,
+            b: 255,
+        }
     }
 }
 
@@ -267,7 +289,10 @@ fn mix_token(a: StockRgb, b: StockRgb, t: f64) -> StockRgb {
 /// order and keeps the candidate CLOSEST to the original lightness.
 #[must_use]
 fn readable_on(fg: StockRgb, backgrounds: &[StockRgb], target: f64) -> StockRgb {
-    if backgrounds.iter().all(|bg| contrast_ratio(fg, *bg) >= target) {
+    if backgrounds
+        .iter()
+        .all(|bg| contrast_ratio(fg, *bg) >= target)
+    {
         return fg;
     }
     let (l, c, h) = rgb_to_oklch(fg);
@@ -276,7 +301,10 @@ fn readable_on(fg: StockRgb, backgrounds: &[StockRgb], target: f64) -> StockRgb 
     for step in 0..=400_u32 {
         let li = f64::from(step) / 400.0;
         let candidate = oklch_to_rgb(li, c, h);
-        if backgrounds.iter().all(|bg| contrast_ratio(candidate, *bg) >= target) {
+        if backgrounds
+            .iter()
+            .all(|bg| contrast_ratio(candidate, *bg) >= target)
+        {
             let dist = (li - l).abs();
             if dist < best_dist {
                 best_dist = dist;
@@ -284,7 +312,11 @@ fn readable_on(fg: StockRgb, backgrounds: &[StockRgb], target: f64) -> StockRgb 
             }
         }
     }
-    let white = StockRgb { r: 255, g: 255, b: 255 };
+    let white = StockRgb {
+        r: 255,
+        g: 255,
+        b: 255,
+    };
     let black = StockRgb { r: 0, g: 0, b: 0 };
     best.unwrap_or_else(|| {
         if contrast_ratio(white, backgrounds[0]) >= contrast_ratio(black, backgrounds[0]) {
@@ -322,9 +354,21 @@ pub fn stock_vars(mode: StockMode) -> BTreeMap<String, String> {
     let on_info = solid_ink(tokens.info);
     let tint = |fill: StockRgb| mix_token(tokens.background, fill, 0.1);
     let tint_s = |fill: StockRgb| mix_token(tokens.surface, fill, 0.1);
-    let success_fg = readable_on(tokens.success, &[tint(tokens.success), tint_s(tokens.success)], 4.5);
-    let error_fg = readable_on(tokens.error, &[tint(tokens.error), tint_s(tokens.error)], 4.5);
-    let warning_fg = readable_on(tokens.warning, &[tint(tokens.warning), tint_s(tokens.warning)], 4.5);
+    let success_fg = readable_on(
+        tokens.success,
+        &[tint(tokens.success), tint_s(tokens.success)],
+        4.5,
+    );
+    let error_fg = readable_on(
+        tokens.error,
+        &[tint(tokens.error), tint_s(tokens.error)],
+        4.5,
+    );
+    let warning_fg = readable_on(
+        tokens.warning,
+        &[tint(tokens.warning), tint_s(tokens.warning)],
+        4.5,
+    );
     let info_fg = readable_on(tokens.info, &[tint(tokens.info), tint_s(tokens.info)], 4.5);
 
     let mut out = BTreeMap::new();
@@ -352,7 +396,10 @@ pub fn stock_vars(mode: StockMode) -> BTreeMap<String, String> {
     put("--color-surface", channels(tokens.surface));
     put("--color-selected-bg", channels(tokens.selected_background));
     put("--color-selected-text", channels(tokens.selected_text));
-    put("--color-status-bar-bg", channels(tokens.status_bar_background));
+    put(
+        "--color-status-bar-bg",
+        channels(tokens.status_bar_background),
+    );
     put("--color-success", channels(tokens.success));
     put("--color-error", channels(tokens.error));
     put("--color-warning", channels(tokens.warning));
@@ -362,9 +409,15 @@ pub fn stock_vars(mode: StockMode) -> BTreeMap<String, String> {
     put("--hi-color-secondary", rgb_var("--color-secondary"));
     put("--hi-color-surface", rgb_var("--color-surface"));
     put("--hi-color-background", rgb_var("--color-background"));
-    put("--hi-color-border", "rgb(var(--color-border) / 15%)".to_string());
+    put(
+        "--hi-color-border",
+        "rgb(var(--color-border) / 15%)".to_string(),
+    );
     put("--hi-color-text-primary", rgb_var("--color-text"));
-    put("--hi-color-text-secondary", rgb_var("--color-text-secondary"));
+    put(
+        "--hi-color-text-secondary",
+        rgb_var("--color-text-secondary"),
+    );
     put("--hi-color-muted", rgb_var("--color-muted"));
     put("--hi-color-on-primary", rgb_var("--color-on-primary"));
     put("--hi-color-text-on-primary", rgb_var("--color-on-primary"));
@@ -400,11 +453,17 @@ pub fn stock_vars(mode: StockMode) -> BTreeMap<String, String> {
         "--hi-color-info-fg",
         format!("rgb({} {} {})", info_fg.r, info_fg.g, info_fg.b),
     );
-    put("--hi-color-bg-subtle", "rgb(var(--color-text) / 4%)".to_string());
+    put(
+        "--hi-color-bg-subtle",
+        "rgb(var(--color-text) / 4%)".to_string(),
+    );
     put("--hi-color-bg-elevated", rgb_var("--color-surface"));
     put("--hi-color-bg-container", rgb_var("--color-surface"));
     put("--hi-color-bg-canvas", rgb_var("--color-background"));
-    put("--hi-secondary-bg", "rgb(var(--color-text) / 6%)".to_string());
+    put(
+        "--hi-secondary-bg",
+        "rgb(var(--color-text) / 6%)".to_string(),
+    );
     out
 }
 

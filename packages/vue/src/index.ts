@@ -17,6 +17,9 @@ export { default as HCard } from "./components/HkCard";
 export { default as HCheckbox } from "./components/HkCheckbox";
 // HCollapse was removed (v0.5.0): its tree-node-grade styling and
 // broken max-height animation never met the MD3 bar. Use HExpansionPanel.
+// The Rust Collapse now mirrors as `HkCollapse` (legacy-parity surface only,
+// no `HCollapse` alias — that removal decision stands for the old spelling);
+// new surfaces still fold with HExpansionPanel.
 export { default as HColorPicker } from "./components/HkColorPicker";
 export { HColorSchemeDialog, type HCustomTheme } from "./components/HkColorSchemeDialog";
 export { HkColorSchemeEditor } from "./components/HkColorSchemeEditor";

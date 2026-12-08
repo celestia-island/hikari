@@ -181,10 +181,10 @@
 ## Trees {icon=list-tree}
 - [Tree](./components/tree.md)
 - [JsonTree](./components/json-tree.md)
-- [TreeNode (legacy)](./components/tree-node.md)
+- [TreeNode](./components/tree-node.md)
 - [Collapse (legacy)](./components/collapse.md)
-- [VirtualTree (legacy)](./components/virtual-tree.md)
-- [DragDropTree (legacy)](./components/drag-drop-tree.md)
+- [VirtualTree](./components/virtual-tree.md)
+- [DragDropTree](./components/drag-drop-tree.md)
 
 ## File & Composite Fields {icon=file-input}
 - [File Field](./components/file-field.md)

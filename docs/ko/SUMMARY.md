@@ -179,10 +179,10 @@
 ## 트리 {icon=list-tree}
 - [트리](./components/tree.md)
 - [JSON 트리](./components/json-tree.md)
-- [트리 노드 (레거시)](./components/tree-node.md)
+- [트리 노드](./components/tree-node.md)
 - [접기 (레거시)](./components/collapse.md)
-- [가상 트리 (레거시)](./components/virtual-tree.md)
-- [드래그 앤 드롭 트리 (레거시)](./components/drag-drop-tree.md)
+- [가상 트리](./components/virtual-tree.md)
+- [드래그 앤 드롭 트리](./components/drag-drop-tree.md)
 
 ## 파일 및 복합 필드 {icon=file-input}
 - [파일 필드](./components/file-field.md)

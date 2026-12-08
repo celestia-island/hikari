@@ -179,10 +179,10 @@
 ## Árboles {icon=list-tree}
 - [Árbol](./components/tree.md)
 - [Árbol JSON](./components/json-tree.md)
-- [Nodo de árbol (heredado)](./components/tree-node.md)
+- [Nodo de árbol](./components/tree-node.md)
 - [Colapso (heredado)](./components/collapse.md)
-- [Árbol virtual (heredado)](./components/virtual-tree.md)
-- [Árbol de arrastrar y soltar (heredado)](./components/drag-drop-tree.md)
+- [Árbol virtual](./components/virtual-tree.md)
+- [Árbol de arrastrar y soltar](./components/drag-drop-tree.md)
 
 ## Campos de archivo y compuestos {icon=file-input}
 - [Campo de archivo](./components/file-field.md)

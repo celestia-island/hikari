@@ -179,10 +179,10 @@
 ## Деревья {icon=list-tree}
 - [Дерево](./components/tree.md)
 - [Дерево JSON](./components/json-tree.md)
-- [Узел дерева (устаревший)](./components/tree-node.md)
+- [Узел дерева](./components/tree-node.md)
 - [Раскрываемая панель (устаревшая)](./components/collapse.md)
-- [Виртуальное дерево (устаревшее)](./components/virtual-tree.md)
-- [Дерево перетаскивания (устаревшее)](./components/drag-drop-tree.md)
+- [Виртуальное дерево](./components/virtual-tree.md)
+- [Дерево перетаскивания](./components/drag-drop-tree.md)
 
 ## Файловые и составные поля {icon=file-input}
 - [Поле файла](./components/file-field.md)

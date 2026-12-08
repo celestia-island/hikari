@@ -1,9 +1,32 @@
-// Drag and drop component styles
-// Drag and drop for tree node reordering
+// VENDORED MIRROR — byte-identical re-copy of the canonical Vue sheet
+// under packages/vue/src (the Vue library is the design-system source of
+// truth; the Rust crate compiles this copy so both forms ship the same
+// CSS, and so the crates.io sdist — which cannot reach ../vue — stays
+// self-contained).
+//
+// Edit the upstream sheet, then: python3 scripts/sync-vue-mirror.py
+// Drift guard: packages/components/tests/vue_mirror_drift_tests.rs
+// VENDORED MIRROR — do not hand-edit here.
 
-// CSS variables for drag colors (can be overridden by theme)
+/* HkDragDropTree — the legacy tree reorder surface's sheet.
+
+   Ported from the Rust component's own sheet (`styles/components/drag.scss`,
+   the registry copy the wasm build compiles into DragComponent::styles), so
+   both forms ship the same chrome: the :root drag variables, the node row
+   and its dragging / drag-over / disabled states, the handle, the ghost and
+   the drop line. The rows carry NO `draggable` attribute in either form —
+   the reorder is mouse-driven (the L88 rebinding) — so the old native-drag
+   cursor block survives below only as a documented dead rule.
+
+   Two value-level deviations from the ported source, both house rules:
+   `user-select` goes through the polyfill partial's mixin (the prefix is
+   authored here, not left to a consumer's minifier), and the `--hi-color-*`
+   fallback literals are the canonical seed hexes from tokenInventory. */
+
+@use "../styles/polyfill" as *;
+
 :root {
-  --hi-drag-indicator-color: var(--hi-color-primary, #4fd1c5);
+  --hi-drag-indicator-color: var(--hi-color-primary, #7aa2f7);
   --hi-drag-indicator-glow: rgba(79, 209, 197, 0.8);
   --hi-drag-ghost-bg: rgba(79, 209, 197, 0.1);
   --hi-drag-handle-color: var(--hi-color-text-tertiary, #a0aec0);
@@ -33,10 +56,13 @@
   padding: 4px 8px;
   border-radius: var(--radius-sm, 4px);
   cursor: move;
-  user-select: none;
+  @include user-select(none);
   transition: background 0.2s ease, box-shadow 0.2s ease;
   background: transparent;
 
+  /* Dead in both forms: no row carries `draggable` any more (a native drag
+     would steal the gesture from the mouse path), so this cursor pair can
+     never match. Kept only to keep the two sheets line-for-line cousins. */
   &[draggable="true"] {
     cursor: grab;
 

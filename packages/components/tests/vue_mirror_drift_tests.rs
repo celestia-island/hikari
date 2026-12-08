@@ -567,6 +567,13 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-waterfall",
         ".hk-table-host",
         ".hk-tree",
+        // The legacy tree family (TreeNode / VirtualTree / DragDropTree):
+        // the registry must ship their mirrored chrome — DragDropTree and
+        // VirtualTree previously rode the retired legacy static sheets, and
+        // TreeNode had no paint at all before this wave.
+        ".hk-tree-node",
+        ".hk-virtual-tree",
+        ".hk-drag-drop-tree",
         ".hk-filter-bar",
         ".hk-filter-chip-anchor",
         ".hk-filter-panel",

@@ -1,0 +1,104 @@
+/* HkTreeNode — the legacy hand-assembled tree row: one `<li class="hk-tree-node">`
+   holding an indented content strip (arrow, optional icon, label) plus, while
+   open, a nested `<ul class="hk-tree-node-children">`.
+
+   The Rust side (`data/node.rs` + its three inner pieces) ships NO sheet of its
+   own — these classes reached the wasm build unpainted. This sheet is the
+   family's only paint, written against the classes the component actually
+   emits at runtime; the geometry the Rust source writes inline
+   (`padding-left: level * 24px` on the content strip) stays inline here too.
+
+   `.hk-tree-node` itself is also painted by HkTree.scss (the modern tree's
+   own row class); the two rules are independent and this sheet only adds the
+   list-reset the legacy `li` needs. */
+
+.hk-tree-node {
+  list-style: none;
+}
+
+.hk-tree-node-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+/* The disabled paint rides TWO class spellings, both emitted by the source:
+   `hk-tree-node-disabled` on the `li` (ClassesBuilder) and the literal
+   `hi-tree-node-disabled` on the content strip (a hard-coded string there). */
+.hk-tree-node-disabled > .hk-tree-node-content {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hk-tree-node-content.hi-tree-node-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.hk-tree-node-content:hover {
+  background: var(--hi-color-background-light, rgba(127, 127, 127, 0.08));
+}
+
+.hk-tree-node-disabled > .hk-tree-node-content:hover {
+  background: transparent;
+}
+
+.hk-tree-node-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--hi-text-secondary, rgba(127, 127, 127, 0.85));
+  flex: none;
+}
+
+.hk-tree-node-arrow svg {
+  transition: transform 0.2s ease;
+}
+
+.hk-tree-node-arrow-expanded svg {
+  transform: rotate(90deg);
+}
+
+.hk-tree-node-arrow-placeholder {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.hk-tree-node-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--hi-text-secondary, rgba(127, 127, 127, 0.85));
+}
+
+.hk-tree-node-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hk-tree-node-label {
+  font-size: 14px;
+  color: var(--hi-text-primary, rgba(0, 0, 0, 0.88));
+}
+
+.hk-tree-node-selected > .hk-tree-node-content {
+  background: var(
+    --hi-color-primary-light,
+    rgba(127, 127, 127, 0.12)
+  );
+  color: var(--hi-color-primary);
+}
+
+.hk-tree-node-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

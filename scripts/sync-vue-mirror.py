@@ -177,6 +177,17 @@ DATA_SHEETS: list[str] = [
     "HkSelectionGrid.scss",
     "HkSelectionWaterfall.scss",
     "HkCardList.scss",
+    # Legacy-parity mirrors of the pre-mirror crate tree surfaces (TreeNode /
+    # VirtualTree / DragDropTree), shipped from the same registry as every
+    # other sheet. TreeNode had NO crate-side sheet (this chrome is the
+    # family's first paint); VirtualTree's crate sheet targets classes the
+    # component never emits; DragDropTree's legacy crate sheet
+    # (styles/components/drag.scss) retired with the mirror wave — the
+    # component compiles this mirror sheet directly, so it is the family's
+    # only paint and no dual-sources debt remains.
+    "HkTreeNode.scss",
+    "HkVirtualTree.scss",
+    "HkDragDropTree.scss",
 ]
 
 # W4 — display + media family. HkCountdownDigit has no sheet of its own.

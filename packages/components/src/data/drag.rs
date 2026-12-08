@@ -595,7 +595,12 @@ fn RenderDragNode(props: RenderDragNodeProps) -> Element {
 
 impl StyledComponent for DragComponent {
     fn styles() -> &'static str {
-        tairitsu_macros::scss! { file: "src/styles/components/drag.scss", no_hash }.0
+        // The canonical Vue sheet, consumed directly (the `empty_state`
+        // wiring precedent): the legacy static sheet
+        // `styles/components/drag.scss` this component used to compile
+        // retired with the mirror wave, so this is the family's only paint
+        // and the two halves cannot drift.
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkDragDropTree.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

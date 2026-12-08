@@ -1,41 +1,86 @@
 ---
-title: ドラッグ＆ドロップツリー（旧）
+title: ドラッグ＆ドロップツリー
 icon: arrow-up-down
 component:
   layer: layer2
   group: trees
   order: 60
+  vue: HkDragDropTree
   rust: DragDropTree
 ---
 
-# DragDropTree（旧）
+# DragDropTree
 
-`DragDropTree` は旧来の移行用サーフェスで、Rust クレートのマウス駆動のツリー並べ替えサーフェスです。行からなる `div.hk-drag-drop-tree`（各行は `div.hk-drag-node` で、`⋮⋮` ハンドル、タイトル、1 段深く入れ子にした子を持つ）を描画し、行をまたいだ押下と解放をドロップイベントに変えます。`packages/vue/src` には対応物はありません。Vue ライブラリの並べ替えサーフェスはフラットなドラッグ可能リストで、ツリーではありません。
+`HkDragDropTree`（Vue）と `DragDropTree`（Rust）は、クレート境界の両側にある同じ旧来のツリー並べ替えサーフェスです。行からなる `div.hk-drag-drop-tree`（各行は `div.hk-drag-node` で、`⋮⋮` ハンドル、タイトル、1 段深く入れ子にした子を持ちます）と、行をまたぐ押下と解放が 1 つの `DropEvent` に変わります。両半分は **同じマウス駆動の状態機械** を走らせます。押下は `mousedown` で記録され、5px のしきい値を越えるとアームされ、ポインターの下で行ごとにハイライトされ、解放でコミットされます。そしてどちらの半分もネイティブの HTML5 ドラッグアンドドロップは使いません。プロップの面は同じ 7 つのフィールド（`data`、`draggable`、`dropAllowed` / `drop_allowed`、`class`、そして 3 つのジェスチャーコールバック `allowDrag` / `allow_drag`、`allowDrop` / `allow_drop`、`onDrop` / `on_drop`）で、両半分はその周辺に同じ語彙（`DropTarget`、`DropEvent`、`DropPosition`、`DRAG_ARM_PX`、純粋な規則 `dragPressArmed` / `drag_press_armed`、`dragLeaveAction` / `drag_leave_action`、`dragDropMoves` / `drag_drop_moves`）をエクスポートします。
 
-再帰的なノード行である `RenderDragNode` が、押下・ゴースト・ドロップラインの住処です。ただしこれは非公開の `#[component] fn` で、公開サーフェスには含まれません。プロップ構造体 `RenderDragNodeProps` は再エクスポートされプレリュードにもありますが、関数自体はクレート内部からしか名指せないので、ホストはそれを呼ぶことも包むこともできません。
-
-- **これはマウスのジェスチャであって、ネイティブの HTML5 ドラッグではありません。** 行はもう `draggable` を持ちません。並べ替えは `mousedown` / `mousemove` / `mouseenter` / `mouseleave` / `mouseup` に結び付いています（「ジェスチャ」参照）。ネイティブドラッグとの相互運用、ブラウザーのドラッグ画像、タッチでの並べ替えは、すべてそれとともに失われました。配線漏れではなく、文書化された帰結です。
-- ツリーは **ビューと並べ替え通知** であり、データの変更者ではありません。`data` を書き換えることは決してなく、ホストが移動を適用して再描画します。
-- 並べ替えのない素のツリーには [Tree](./tree.md) を、旧来のノードマークアップには [TreeNode](./tree-node.md) を使ってください。
+- **これはマウスのジェスチャーであって、ネイティブの HTML5 ドラッグではありません。** どちらの半分の行も `draggable` 属性を持ちません。並べ替えは `mousedown` / `mousemove` / `mouseenter` / `mouseleave` / `mouseup` に結び付いています（「ジェスチャー」を参照）。ネイティブドラッグとの相互運用、ブラウザのドラッグイメージ、タッチでの並べ替えは利用できません。Rust 半分の L88 の再結合に文書化された結果であり、ミラーが忠実に保っています。
+- このツリーは **ビューと並べ替えの通知** であって、データを変更するものではありません。`data` を書き換えることは決してありません。移動を適用して再レンダリングするのはホストです。
+- 並べ替えのない普通のツリーには [Tree](./tree.md) を、旧来のノードのマークアップには [TreeNode](./tree-node.md) を、同じ文法を持つフラットなリストには [HkDraggableList](./draggable-list.md) を使ってください。`DRAG_ARM_PX` が従っているのは、そちらのアーム距離の規則です。
 
 ## インポート
 
-```rust
-use hikari_components::*;          // DragDropTree, DragTreeNodeData, DragDropTreeProps, RenderDragNodeProps,
-                                   // DropTarget, DropEvent, DropPosition, DragLeaveAction,
-                                   // drag_press_armed, drag_leave_action, drag_commit_drop, drag_drop_moves
-use hikari_components::prelude::*; // DragDropTreeProps, RenderDragNodeProps, rsx!, VNode
+```tsx
+import {
+  HkDragDropTree,
+  DRAG_ARM_PX,
+  dragPressArmed,
+  dragLeaveAction,
+  dragDropMoves,
+} from "@celestia-island/hikari";
+import type {
+  DragTreeNodeData,
+  DropTarget,
+  DropEvent,
+  DropPosition,
+  DragLeaveAction,
+} from "@celestia-island/hikari";
 ```
 
-`DragDropTree` は通常の関数 `DragDropTree(DragDropTreeProps { … })` です。`rsx!` の中では `data` を除くすべてのプロップを省略できます。`draggable` と `drop_allowed` の既定は `true`、3 つのコールバックはいずれも `None` です。`DragTreeNodeData` は `#[define_props]` の構造体で、既定値はすべて空なので、`item_key` と `title` だけが必要なときは `..Default::default()` が使えます。
+```rust
+use hikari_components::*;          // DragDropTree, DragTreeNodeData, DropTarget, DropEvent, DropPosition,
+                                   // DragLeaveAction, DRAG_ARM_PX, drag_press_armed, drag_leave_action,
+                                   // drag_commit_drop, drag_drop_moves
+use hikari_components::prelude::*; // DragDropTreeProps, rsx!, VNode
+```
 
-## ジェスチャ
+Rust の形は通常の関数 `DragDropTree(DragDropTreeProps { … })` です。`rsx!` の中では `data` を除くすべてのプロップを省略できます。`draggable` と `drop_allowed` のデフォルトは `true`、3 つのコールバックのデフォルトは `None` です。`DragTreeNodeData` は `#[define_props]` の構造体で、デフォルトがすべて空なので、`item_key` と `title` しか必要としないなら `..Default::default()` が機能します。再帰的な行レンダラーは Rust 半分では非公開です（`RenderDragNode`、公開サーフェスの一部ではありません）。Vue 半分は同じように内部のクロージャで行をレンダリングするので、どちらの半分もホストに行を組ませません。
 
-並べ替えは **2 段階** のジェスチャです。行の `mousedown` は押下（`item_key`、`client_x`、`client_y`）をモジュールレベルの `thread_local` に *記録* するだけです。ドラッグはポインターが `DRAG_ARM_PX`（5px、厳密に 5 より大きい）を超えて動くまで公開されません。規則は `drag_press_armed` で、行の `mousemove` から *または* `mouseenter` から発火します。素早いフリックでは move イベントが届く前に元の行を離れてしまうからです。まさにその瞬間にだけゴーストが現れ、ドラッグ中のキーが書かれ、`allow_drag` が `(key, true)` で発火します。
+## ジェスチャー
 
-別の行の `mouseenter` はその行をハイライトし（`hk-drag-node-drag-over`）、その下に `div.hk-drop-line` を描きます。`mouseleave` はハイライトを消します。`mouseup` が確定させます。行は伝播を止め、プライマリ以外のボタンを無視し、`drag_commit_drop` を呼びます。これは対象が **別の** 行であれば（`drag_drop_moves` は `from == to` を拒否するので、元の行での解放はクリックであって並べ替えではありません）、まず `allow_drop` を、次に `DropEvent` 付きの `on_drop` を発火し、いずれの場合もジェスチャを終えます。
+並べ替えは **2 段階**のジェスチャーで、両半分は同じ 2 つのゲートを走らせます：
 
-ツリーのパディング上やツリーの外での解放は、ルートの `mouseup` / `mouseleave` によって終了します。これは Vue のドキュメントレベルの `pointerup` にコンポーネントが持てる最も近い端です。`drag_leave_action` は離脱経路の背後にある規則です。
+1. **アーム** — 行の上の `mousedown` は押下を*記録*するだけです（キー、`clientX`、`clientY`）。ポインターが `DRAG_ARM_PX`（5px、厳密に 5 より大きい——`dragPressArmed` / `drag_press_armed` がその規則で、`HkDraggableList` が走らせる `Math.hypot(...) <= ARM_PX` の早期リターンと同じ）を越えて動くまで、ドラッグは公開されません。アームはその行の `mousemove` **または** `mouseenter` から発火します。素早いフリックは move イベントがソースの行に届く前にその行を離れてしまうことがあるからです。ソースのキーは常に保留中の押下から来るのであって、ポインターが入った行から来るのではありません。その瞬間になって初めて、ゴーストが立ち上がり、ドラッグされるキーが書き込まれ、`allowDrag` が `(key, true)` とともに 1 回発火します——拒否権ではなく、通知です。
+2. **コミット** — 押下が始まった行の上での解放は CLICK であって、並べ替えではありません（`dragDropMoves` / `drag_drop_moves` は `from == to` を拒否します。ヘッダーピッカーの並べ替え規則が適用するのと同じ拒否です）。そしてこのときジェスチャーは emit **なし**で退けられます。別の行の上での解放は `allowDrop` を発火させ、次いで `DropEvent` とともに `onDrop` を発火させ、どちらにせよジェスチャーを退けます。
+
+行の上の `mouseenter` はその行をハイライトし（`hk-drag-node-drag-over`）、`drop_allowed` がオンのあいだ `div.hk-drop-line` をその下に描きます。`mouseleave` はハイライトを消します。コミットするのは主ボタンだけで、行は伝播を止めるので、入れ子の行が 2 つ目のドロップをコミットすることはありません。
+
+サーフェスを離れるのは `window pointerup` の代役（`dragLeaveAction` / `drag_leave_action`）です。保留中の押下はそのまま退けられ（アームされたものは何もない）、アーム済みのドラッグは、ドラッグオーバーの対象が退出を生き延びていない限り退けられます。これが、OS のクロームの上での解放が残したゴーストを消す仕組みです。ルートの `mouseup` は、ツリーの余白に着地した解放を退けます。
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: DragTreeNodeData[] = [
+  {
+    itemKey: "alpha",
+    title: "Alpha",
+    nodeChildren: [{ itemKey: "beta", title: "Beta", nodeChildren: [], disabled: false }],
+    disabled: false,
+  },
+  { itemKey: "gamma", title: "Gamma", nodeChildren: [], disabled: false },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "320px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragDropTree
+      data={data}
+      onDrop={(e) => console.log(`move ${e.draggedKey} into ${e.targetKey}`)}
+    />
+  </div>
+);
+```
 
 ```hikari rust
 let data = vec![
@@ -54,13 +99,32 @@ rsx! {
 }
 ```
 
-スナップショットは静止画です。行とハンドルは描画され、ハンドラーが実行されていないのでジェスチャ状態は存在しません。
+スナップショットは静止した 1 コマです。行とハンドルは描画され、ハンドラーは何も走っていないので、ジェスチャーの状態は存在しません。
 
 ## ドロップ位置と、ドロップが実際に報告するもの
 
-`DropPosition` には 3 つの値（`Before`、`After`、`Inside`。最初が既定）があり、`DropTarget` は `{ target_key, position }` を運びます。しかし確定の経路は、発行するどのドロップについても **`DropPosition::Inside` をハードコード** しています。この列挙の残り 2 つの値はこのコンポーネントでは決して生成されないので、ホストは `on_drop` だけから「上に挿入／下に挿入」を組み立てられません。報告される位置は常に「対象の内側」です。`allow_drop` が先に発火し（通知です。ハンドラーは unit を返すので拒否権はありません）、そのあとに `on_drop` が続きます。
+`DropPosition` には 3 つの値（`Before`、`After`、`Inside`）があり、`DropTarget` は `{ targetKey, position }` / `{ target_key, position }` を運びます。しかしコミットの経路は、両半分で発行するすべてのドロップに対して **`Inside` をハードコードします**。列挙の他の 2 つの変種は決して生成されないので、ホストは `onDrop` だけから「上 / 下への挿入」を組み立てられません。報告される位置は常に「対象の内側」を言います。`allowDrop` が先に発火し（これも通知です。そのハンドラーに拒否権はありません）、次いで `onDrop` が発火します。
 
-`allow_drag` も同じ形です。アーム時の通知であって、許可判定ではありません。ドラッグを始めてはいけない行は、コールバックからリターンすることで拒否するのではなく、ツリーの `draggable: false` かノードの `disabled` に限ります（押下ハンドラーは何かを記録する前に両方を確認します）。
+`allowDrag` も同じ形です。それは権限の検査ではなく、アームの時点での通知です。ドラッグを始めてはいけない行は、コールバックの戻り値ではなく、ツリーの `draggable: false` かノードの `disabled: true` で拒まれます（押下のハンドラーは何かを記録する前に両方を検査します）。`drop_allowed: false` / `dropAllowed: false` が堰にするのは **ハイライトとドロップラインだけ** です。解放はそれでもコミットします。
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData, DropEvent } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const data: DragTreeNodeData[] = [
+  { itemKey: "alpha", title: "Alpha", nodeChildren: [], disabled: false },
+  { itemKey: "beta", title: "Beta", nodeChildren: [], disabled: false },
+];
+const frame: CSSProperties = { display: "grid", gap: "16px", maxWidth: "320px" };
+
+export default () => (
+  <div style={frame}>
+    <HkDragDropTree data={data} onDrop={(e: DropEvent) => console.log(e.targetKey)} />
+    <HkDragDropTree data={data} draggable={false} dropAllowed={false} />
+  </div>
+);
+```
 
 ```hikari rust
 let calls = EventHandler::new(|_event: DropEvent| {});
@@ -89,15 +153,41 @@ rsx! {
 }
 ```
 
-スナップショットは静止画で、ジェスチャを無効にした同じ行を示します。`draggable: false` では `⋮⋮` グリフがすべてのハンドルから消え（`draggable` とノードが無効でないことに依存して制御されます）、一方で行と子は描画され続けます。そのため 2 つ目のツリーは素のリストに見え、これはまさにこのフラグの狙いどおりの形です。
+`draggable: false` にすると、すべてのハンドルから `⋮⋮` の字形が消えます（`draggable` と、ノードが無効でないことに堰どめされているものです）。一方、行と子は描画を続けます。したがって 2 つ目のツリーは普通のリストに読めます。それこそがこのフラグの狙う形です。
 
 ## 行、ハンドル、深さ
 
-各ノードは `div.hk-drag-node`（加えて `hk-drag-node-dragging` / `-drag-over` / `-disabled`）で、`div.hk-drag-handle` → `⋮⋮` グリフ（`draggable` でかつ `disabled` でないときだけ）→ タイトルを入れた `div.hk-node-content` を含み、ドラッグ中は `div.hk-drag-ghost` も含みます。子は `div.hk-node-children` に入り、シートの `--hi-drag-indent`（24px）でインデントされます。
+各ノードは `div.hk-drag-node`（加えて `hk-drag-node-dragging` / `-drag-over` / `-disabled`）で、`div.hk-drag-handle` → `⋮⋮` の字形（`draggable` で、かつ `disabled` でないときだけ）→ タイトルの入った `div.hk-node-content` を含み、ドラッグ中はさらに `div.hk-drag-ghost` を含みます。子は `div.hk-node-children` に入り、シートの `--hi-drag-indent`（24px）で字下げされます。このクロームのために両半分が同梱するのは同じシートです。Rust 半分はベンダー化されたミラーのシートそのもの（`vue-mirror/components/HkDragDropTree.scss`。旧来の `styles/components/drag.scss` はミラーウェーブで引退しました）をコンパイルし、Vue 半分が取り込むのはまさにそれがミラーしているシートです。だからゴーストも、ドロップラインも、無効の壁も同じように描かれます。
 
-入れ子は `depth` で伝えられますが、それを使う可視のものはありません。シートは入れ子の `.hk-node-children` ラッパーを通してインデントし、`depth` 自体は再帰を下に流れるだけです（マークアップには書かれません）。`disabled` のノードは暗くなり、`cursor: not-allowed` を獲得し、シートの規則により `pointer-events: none` になるので、ノードだけではなくサブツリー全体がポインターの届かないところに出ます。
+入れ子は `depth` が運びますが、それを消費する可視のものは何もありません。シートは入れ子の `.hk-node-children` のラッパーを通じて字下げし、`depth` 自体は再帰の下へ渡されるだけです。`disabled` のノードは薄暗くなり、`cursor: not-allowed` を得て、さらにシートの規則により `pointer-events: none` となります。これはノードだけでなく、その部分木の全体をポインターの届く範囲から外します。
 
-ツリーは平坦化されず、折りたためません。すべてのノードが無条件に子を描画するので、大きなツリーは全部描画され、折りたたむことができません。
+このツリーはフラット化も折りたたみもしません。すべてのノードは子を無条件にレンダリングするので、大きなツリーは全体が描画され、折りたためません。
+
+```hikari tsx
+import { HkDragDropTree } from "@celestia-island/hikari";
+import type { DragTreeNodeData } from "@celestia-island/hikari";
+
+const data: DragTreeNodeData[] = [
+  {
+    itemKey: "root",
+    title: "Root",
+    nodeChildren: [
+      {
+        itemKey: "child",
+        title: "Child",
+        nodeChildren: [
+          { itemKey: "grandchild", title: "Grandchild", nodeChildren: [], disabled: false },
+        ],
+        disabled: false,
+      },
+      { itemKey: "off", title: "Disabled", nodeChildren: [], disabled: true },
+    ],
+    disabled: false,
+  },
+];
+
+export default () => <HkDragDropTree data={data} class="host-drag" />;
+```
 
 ```hikari rust
 let data = vec![
@@ -126,6 +216,20 @@ rsx! {
 <!-- api:start -->
 ## API
 
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `data` | `Array as PropType<DragTreeNodeData[]>` | — | ✓ |
+| `draggable` | `Boolean` | `true` | — |
+| `dropAllowed` | `Boolean` | `true` | — |
+| `allowDrag` | `Function as PropType<(key: string, ok: boolean) => void>` | `undefined` | — |
+| `allowDrop` | `Function as PropType<(target: DropTarget, ok: boolean) => void>` | `undefined` | — |
+| `onDrop` | `Function as PropType<(event: DropEvent) => void>` | `undefined` | — |
+| `class` | `String` | `""` | — |
+
 ### Rust
 
 **プロップ** — `DragDropTree`
@@ -144,16 +248,16 @@ rsx! {
 
 ## アクセシビリティ
 
-- **サーフェス全体がポインター専用です。** 行は `div` で、`tabindex` もロールもキー割り当てもなく、「上へ移動／下へ移動」に相当するものもありません。キーボードやスクリーンリーダーの利用者は何も並べ替えられず、並べ替えが存在することすら知ることができません。
-- **ツリーの意味づけがありません。** ルートの `div.hk-drag-drop-tree` に `role="tree"` はなく、行にも `role="treeitem"` も `aria-level` もありません。`aria-grabbed` / `aria-dropeffect` もありません（どちらも非推奨で、そもそもここにはありません）。入れ子は何も読み上げられません。
-- **ジェスチャのライブ通知がありません。** ゴースト、ドロップライン、ハイライトはクラスだけを持つ `div` で、テキストも `aria-live` 領域もありません。そのためドロップ対象の変化は、行がフォーカス可能であったとしてもスクリーンリーダーには見えません。
-- `⋮⋮` ハンドルはラベルのない `span` の中の素のテキストで、説明のない 2 つの縦方向の省略記号として読まれます。そして「この行は動く」と告げる唯一の手がかりです。
-- `disabled` のノードは暗くされポインターも効かなくなりますが、状態を読み上げるものは何もなく、`hk-drag-node-disabled` クラスだけがそれを伝えます。
-- このジェスチャには避けられない **ポインター専用の開始** もあります。アームには 5px を超える `mousemove` が必要で、タッチ画面は `mousemove` をまったく発生させないので、タッチ端末では並べ替えができません。
+- **サーフェスの全体が、両半分ともポインター専用です。** 行は `div` です。`tabindex` も、ロールも、キーの割り当てもなく、「上へ移動 / 下へ移動」に相当するものもありません。キーボードやスクリーンリーダーのユーザーは何も並べ替えられず、並べ替えが存在することすら知り得ません。
+- **ツリーのセマンティクスがありません。** ルートの `div.hk-drag-drop-tree` に `role="tree"` はなく、行に `role="treeitem"` と `aria-level` はなく、`aria-grabbed` / `aria-dropeffect` もありません（どちらも非推奨で、そもそもここには存在しません）。入れ子は何もないものとしてアナウンスされます。
+- **ジェスチャーのライブアナウンスがありません。** ゴーストもドロップラインもハイライトも、クラスのついた `div` でしかありません。テキストも `aria-live` リージョンもないので、行がフォーカス可能だったとしても、ドロップ対象の変化はスクリーンリーダーには見えません。
+- `⋮⋮` のハンドルはラベルのない `span` の中の素のテキストです。説明のない 2 つの縦リーダーとして読まれ、「この行は動く」と語る唯一の手がかりです。
+- `disabled` のノードは薄暗くポインターに不感ですが、その状態をアナウンスするものは何もありません。`hk-drag-node-disabled` のクラスが唯一の運び手です。
+- ジェスチャーには避けられない **ポインター専用の入口** もあります。アームには 5px を越える `mousemove` が必要で、タッチスクリーンは `mousemove` をまったく出さないので、並べ替えはタッチデバイスでは使えません。タッチでの並べ替えが必要なホストには、別のサーフェスが必要です。
 
 ## 関連コンポーネント
 
-- [Tree](./tree.md) — 折りたたみ・選択・キーボードカーソルを備えたサポート対象のツリー。
-- [TreeNode](./tree-node.md) — 並べ替えジェスチャのない旧来のノードマークアップ。
-- [VirtualTree](./virtual-tree.md) — 大きなツリー向けの旧来のフラット化ビューポート。
-- `HkDraggableList` — フラットなリスト向けの Vue 並べ替えサーフェス。そのアーム距離の規則が `DRAG_ARM_PX` の手本です。
+- [Tree](./tree.md) — 折りたたみ、選択、キーボードのカーソルを備えた、サポートされているツリー。
+- [TreeNode](./tree-node.md) — 並べ替えのジェスチャーのない、旧来のノードのマークアップ。
+- [VirtualTree](./virtual-tree.md) — 大きなツリーのための、旧来のフラット化ビューポート。
+- [HkDraggableList](./draggable-list.md) — フラットなリストのための Vue の並べ替えサーフェス。`DRAG_ARM_PX` が従っているのは、そちらのアーム距離の規則です。

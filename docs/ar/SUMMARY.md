@@ -179,10 +179,10 @@
 ## الأشجار {icon=list-tree}
 - [شجرة](./components/tree.md)
 - [شجرة JSON](./components/json-tree.md)
-- [عقدة شجرة (قديمة)](./components/tree-node.md)
+- [عقدة شجرة](./components/tree-node.md)
 - [طيّ](./components/collapse.md)
-- [شجرة افتراضية (قديمة)](./components/virtual-tree.md)
-- [شجرة السحب والإفلات (قديمة)](./components/drag-drop-tree.md)
+- [شجرة افتراضية](./components/virtual-tree.md)
+- [شجرة السحب والإفلات](./components/drag-drop-tree.md)
 
 ## حقول الملفات والحقول المركّبة {icon=file-input}
 - [حقل ملف](./components/file-field.md)

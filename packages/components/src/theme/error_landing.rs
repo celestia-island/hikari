@@ -12,7 +12,7 @@
 //   div.hk-error-landing.is-{tone} [.is-inline] [.is-fill]
 //     div.hk-error-landing__card
 //       {brand slot}                                  (no wrapper of its own)
-//       div.hk-error-landing__icon [aria-hidden]      (tone icon, 28px)
+//       div.hk-error-landing__icon [aria-hidden]      (tone icon, S32 rung)
 //       [code || status] div.hk-error-landing__meta
 //         span.hk-badge.hk-badge-{tone}.hk-error-landing__code
 //              [data-size=sm data-mono] {code}        (badge class falls

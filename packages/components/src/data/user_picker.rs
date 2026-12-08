@@ -186,8 +186,8 @@ use crate::overlay::select_panel::{
 };
 use crate::platform;
 use crate::prelude::*;
-use crate::utils::{HkIcon, IconSize};
 use crate::styled::StyledComponent;
+use crate::utils::{HkIcon, IconSize};
 
 pub struct UserPickerComponent;
 

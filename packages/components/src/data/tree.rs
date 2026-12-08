@@ -62,7 +62,7 @@
 //     sheet has no spinner). Nothing is allocated or remembered here — the
 //     host fills `children` and drops the key.
 //   * the row's leading icon is a typed `MdiIcon` (Vue takes a component) at
-//     Vue's `size: 13`, rendered through the crate's `Icon`.
+//     Vue's `size: 13`, rendered through the `HkIcon` primitive.
 //   * `TreeNodeRow`'s `slots.row` custom row renderer is not mirrored: the
 //     row body is data (`icon` / `status` / `tag` / `tagLabel` / `label`).
 //   * a row click also reports the active row (the keyboard cursor follows the
@@ -94,8 +94,8 @@
 //     the cursor contract above.
 
 use crate::prelude::*;
-use crate::utils::{HkIcon, IconSize};
 use crate::styled::StyledComponent;
+use crate::utils::{HkIcon, IconSize};
 
 pub struct TreeComponent;
 

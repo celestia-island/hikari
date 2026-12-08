@@ -938,7 +938,7 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
 
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 12] = [
+    const KNOWN_DUAL_SOURCES: [&str; 18] = [
         // "hk-icon" stays listed: three nested rules in input_wrapper.scss (×2,
         // focus-visible colour) and link.scss (width:1em) predate the primitive
         // and are NOT copies of the mirror. The retired icon.scss tombstone no
@@ -959,6 +959,17 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         "hk-logo",
         // Legacy menu.scss also paints hk-menu-list; retires with that sheet.
         "hk-menu-list",
+        // The legacy collapse.scss static sheet paints the same six classes the
+        // Rust `Collapse` emits at runtime through its `StyledComponent`, so the
+        // new Vue mirror (HkCollapse.scss) necessarily shares them; this is a
+        // third copy of one component's geometry, not two components colliding.
+        // Retires with the legacy sheet once the Collapse family folds below.
+        "hk-collapse",
+        "hk-collapse-arrow",
+        "hk-collapse-content",
+        "hk-collapse-expanded",
+        "hk-collapse-header",
+        "hk-collapse-header-content",
     ];
     let legacy = classes_in(&legacy_files);
     let mirrored = classes_in(&mirror_files);

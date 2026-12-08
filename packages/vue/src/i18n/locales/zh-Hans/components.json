@@ -488,5 +488,6 @@
   "hikari::oauthError.unconfigured": "本部署尚未配置该登录方式。请让管理员完成配置。",
   "hikari::oauthError.unknown_provider": "本部署尚未配置该登录方式。请让管理员完成配置。",
   "hikari::oauthError.not_configured": "本部署尚未配置该登录方式。请让管理员完成配置。",
-  "hikari::oauthError.unknown": "未知登录错误"
+  "hikari::oauthError.unknown": "未知登录错误",
+  "hikari::dragLayer.dropHere": "放置到这里"
 }

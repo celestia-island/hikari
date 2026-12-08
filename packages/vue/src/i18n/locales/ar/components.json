@@ -484,5 +484,6 @@
   "hikari::oauthError.unconfigured": "طريقة تسجيل الدخول هذه غير مهيّأة في هذا النشر. اطلب من المسؤول إكمال الإعداد.",
   "hikari::oauthError.unknown_provider": "طريقة تسجيل الدخول هذه غير مهيّأة في هذا النشر. اطلب من المسؤول إكمال الإعداد.",
   "hikari::oauthError.not_configured": "طريقة تسجيل الدخول هذه غير مهيّأة في هذا النشر. اطلب من المسؤول إكمال الإعداد.",
-  "hikari::oauthError.unknown": "خطأ غير معروف في تسجيل الدخول"
+  "hikari::oauthError.unknown": "خطأ غير معروف في تسجيل الدخول",
+  "hikari::dragLayer.dropHere": "أفلت هنا"
 }

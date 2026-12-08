@@ -484,5 +484,6 @@
   "hikari::oauthError.unconfigured": "Diese Anmeldemethode ist für diese Installation nicht konfiguriert. Bitte lassen Sie einen Administrator die Einrichtung abschließen.",
   "hikari::oauthError.unknown_provider": "Diese Anmeldemethode ist für diese Installation nicht konfiguriert. Bitte lassen Sie einen Administrator die Einrichtung abschließen.",
   "hikari::oauthError.not_configured": "Diese Anmeldemethode ist für diese Installation nicht konfiguriert. Bitte lassen Sie einen Administrator die Einrichtung abschließen.",
-  "hikari::oauthError.unknown": "Unbekannter Anmeldefehler"
+  "hikari::oauthError.unknown": "Unbekannter Anmeldefehler",
+  "hikari::dragLayer.dropHere": "Hier ablegen"
 }

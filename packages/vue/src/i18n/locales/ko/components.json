@@ -484,5 +484,6 @@
   "hikari::oauthError.unconfigured": "이 배포에서는 이 로그인 방식이 설정되어 있지 않습니다. 관리자에게 설정 완료를 요청하세요.",
   "hikari::oauthError.unknown_provider": "이 배포에서는 이 로그인 방식이 설정되어 있지 않습니다. 관리자에게 설정 완료를 요청하세요.",
   "hikari::oauthError.not_configured": "이 배포에서는 이 로그인 방식이 설정되어 있지 않습니다. 관리자에게 설정 완료를 요청하세요.",
-  "hikari::oauthError.unknown": "알 수 없는 로그인 오류"
+  "hikari::oauthError.unknown": "알 수 없는 로그인 오류",
+  "hikari::dragLayer.dropHere": "여기에 놓기"
 }

@@ -570,8 +570,12 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         // The legacy tree family (TreeNode / VirtualTree / DragDropTree):
         // the registry must ship their mirrored chrome — DragDropTree and
         // VirtualTree previously rode the retired legacy static sheets, and
-        // TreeNode had no paint at all before this wave.
-        ".hk-tree-node",
+        // TreeNode had no paint at all before this wave. `.hk-tree-node`
+        // itself is NOT load-bearing here: `HkTree.scss` (the modern tree,
+        // a different registration) paints the same class, so a needle on it
+        // survives deleting `TreeNodeComponent::register`. `.hk-tree-node-arrow`
+        // exists only in `HkTreeNode.scss`.
+        ".hk-tree-node-arrow",
         ".hk-virtual-tree",
         ".hk-drag-drop-tree",
         ".hk-filter-bar",

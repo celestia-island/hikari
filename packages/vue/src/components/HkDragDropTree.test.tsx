@@ -113,6 +113,51 @@ describe("HkDragDropTree", () => {
     expect(alpha.el.className).not.toContain("hk-drag-node-dragging");
   });
 
+  it("an ARMED release on the source row is still rejected by the commit handler (from == to)", async () => {
+    // The second layer, matching the Rust
+    // `a_click_never_commits_a_drop_through_the_handler` pin: the gesture is
+    // genuinely armed and `commitDrop` runs with dragged == target, so the
+    // from == to gate inside the HANDLER (not just the pure predicate) is
+    // what rejects the drop. Deleting that gate must red this test.
+    const drops: DropEvent[] = [];
+    const c = mount(h(HkDragDropTree, { data: DATA, onDrop: (e) => drops.push(e) }));
+    const [alpha] = rows(c);
+    mouse("mousedown", alpha.el, { clientX: 100, clientY: 100, button: 0 });
+    mouse("mousemove", alpha.el, { clientX: 112, clientY: 100, button: 0 });
+    await nextTick();
+    // The arm really happened — otherwise the rejection below is trivial.
+    expect(alpha.el.className).toContain("hk-drag-node-dragging");
+    mouse("mouseup", alpha.el, { clientX: 112, clientY: 100, button: 0 });
+    await nextTick();
+    expect(drops).toEqual([]);
+    // The gesture retires either way: no ghost, no dragging class.
+    expect(c.querySelector(".hk-drag-ghost")).toBeNull();
+    expect(alpha.el.className).not.toContain("hk-drag-node-dragging");
+  });
+
+  it("a row entered with no button held retires an armed drag, and the later release commits nothing", async () => {
+    // The `buttons == 0` retirement branch on mouseenter (the Vue mirror of
+    // the Rust handler's same branch): a pointer that enters a row with the
+    // button already up cannot be mid-drag, so the armed gesture retires
+    // instead of highlighting — and a later release has nothing to commit.
+    const drops: DropEvent[] = [];
+    const c = mount(h(HkDragDropTree, { data: DATA, onDrop: (e) => drops.push(e) }));
+    const rowEls = rows(c);
+    mouse("mousedown", rowEls[0].el, { clientX: 100, clientY: 100, button: 0 });
+    mouse("mousemove", rowEls[0].el, { clientX: 112, clientY: 100, button: 0 });
+    await nextTick();
+    expect(rowEls[0].el.className).toContain("hk-drag-node-dragging");
+    mouse("mouseenter", rowEls[1].el, { clientX: 112, clientY: 100, buttons: 0 });
+    await nextTick();
+    // Retired on entry: the drag is no longer armed.
+    expect(rowEls[0].el.className).not.toContain("hk-drag-node-dragging");
+    expect(c.querySelector(".hk-drag-ghost")).toBeNull();
+    // The stale release after the retirement commits nothing.
+    mouse("mouseup", rowEls[1].el, { clientX: 112, clientY: 100, button: 0 });
+    await nextTick();
+    expect(drops).toEqual([]);
+  });
+
   it("a sub-threshold jitter never arms the ghost", async () => {
     const c = mount(h(HkDragDropTree, { data: DATA }));
     const [alpha] = rows(c);

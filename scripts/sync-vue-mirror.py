@@ -178,9 +178,10 @@ DATA_SHEETS: list[str] = [
     # VirtualTree / DragDropTree), shipped from the same registry as every
     # other sheet. TreeNode had NO crate-side sheet (this chrome is the
     # family's first paint); VirtualTree's crate sheet targets classes the
-    # component never emits; DragDropTree's crate sheet (styles/components/
-    # drag.scss) paints the same classes this mirror does — that overlap is
-    # the KNOWN_DUAL_SOURCES debt in vue_mirror_drift_tests.rs.
+    # component never emits; DragDropTree's legacy crate sheet
+    # (styles/components/drag.scss) retired with the mirror wave — the
+    # component compiles this mirror sheet directly, so it is the family's
+    # only paint and no dual-sources debt remains.
     "HkTreeNode.scss",
     "HkVirtualTree.scss",
     "HkDragDropTree.scss",

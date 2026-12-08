@@ -489,5 +489,9 @@
   "hikari::oauthError.unknown_provider": "本部署尚未配置该登录方式。请让管理员完成配置。",
   "hikari::oauthError.not_configured": "本部署尚未配置该登录方式。请让管理员完成配置。",
   "hikari::oauthError.unknown": "未知登录错误",
-  "hikari::dragLayer.dropHere": "放置到这里"
+  "hikari::dragLayer.dropHere": "放置到这里",
+  "hikari::carousel.slideLabel": "第 {n} 张",
+  "hikari::carousel.play": "播放",
+  "hikari::carousel.pause": "暂停",
+  "hikari::zoomControls.reset": "重置为 100%"
 }

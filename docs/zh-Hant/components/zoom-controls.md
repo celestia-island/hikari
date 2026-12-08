@@ -1,37 +1,55 @@
 ---
-title: 縮放控制（舊件）
+title: 縮放控制項
 icon: maximize-2
 component:
   layer: layer3
   group: media-viewer
   order: 190
+  vue: HkZoomControls
   rust: ZoomControls
 ---
 
-# ZoomControls 縮放控制（舊件）
+# ZoomControls
 
-`ZoomControls` 是 Rust crate 較舊的縮放簇：縮小按鈕、選填的百分比讀數、放大按鈕與重設按鈕，排在一條行內列上。與當前的 [ZoomToolbar](./zoom-toolbar.md) 不同，它**自己**持有縮放級別，在由 `zoom` prop 種下的 signal 裡。
+`HkZoomControls`（Vue）與 `ZoomControls`（Rust）是跨 crate 邊界的同一個元件：老一輩的縮放簇——一個縮小按鈕、一個可選的百分比讀數、一個放大按鈕和一個重置按鈕，排在一行內聯行上。不像現在的 [ZoomToolbar](./zoom-toolbar.md)，它自己**持有**縮放級別，從 `zoom` prop 播種一次。它是一面舊件對齊的鏡子：存在是為了讓 Rust 頁面與 Vue 頁面能畫出同一個簇，而不是為了讓新表面選它。
 
-本頁記載一個**舊版遷移表面**。`ZoomControls` 在元件頁存在之前落腳在 Rust crate 裡，而它**沒有 Vue 雙胞胎**——`packages/vue/src` 不附 `HkZoomControls`，所以 Vue barrel 裡沒有東西匯出它。記載這個元件是為了讓 Rust 宿主繼續用它，也讓替代品看起來是刻意的；新表面應該用 [ZoomToolbar](./zoom-toolbar.md)，那是標準 Vue 元件的一對一鏡像，並使用當前的 token 家族與類別名。
+- 兩者**不是**換了層皮的同一個元件。`ZoomToolbar` 無狀態：每個意圖都是一個事件，相機歸宿主管。`ZoomControls` 有狀態：它變更自己的信號、自己鉗制結果，並通過 `on_zoom_change` / `onZoomChange` 匯報新級別。同時掛載 `ZoomControls` 和一個也持有相機的查看器，你會得到兩個互相競爭的真相源。
+- 令牌族也不同。這個簇的樣式表寫的是 `--hi-*`（`--hi-color-bg-elevated`、`--hi-text-secondary`、`--hi-surface`），而工具欄鏡像 Vue 樣式表的 `--color-*` / `--space-*` 族。只主題化其中一族的宿主會讓另一個失去樣式。
+- 自帶相機的平移縮放表面是 [ImagePreview](./image-preview.md) 或 [NodeCanvas](./node-canvas.md)。
 
-- 兩者**不是**同一元件換皮。`ZoomToolbar` 無狀態：每個意圖都是事件而宿主擁有攝影機。`ZoomControls` 有狀態：它改動自己的 `use_signal`、自己夾限結果、並經由 `on_zoom_change` 回報新級別。掛載 `ZoomControls` 與也擁有攝影機的檢視器，你會得到兩個相爭的真相來源。
-- token 家族也不同。這個元件的樣式表用 `--hi-*`（`--hi-color-bg-elevated`、`--hi-text-secondary`、`--hi-surface`）寫，而工具列鏡像 Vue 樣式表的 `--color-*` / `--space-*` 家族。只為一個家族上主題的宿主，會讓其中一個沒有樣式。
-- 自帶攝影機的平移縮放表面是 [ImagePreview](./image-preview.md) 或 [NodeCanvas](./node-canvas.md)。
+## 導入
 
-## 匯入
+```tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // ZoomControls
 use hikari_components::prelude::*; // ZoomControlsProps, rsx!, VNode
 ```
 
-`ZoomControls` 是普通函式 `ZoomControls(ZoomControlsProps { … })`；在 `rsx!` 裡元素形式是 `ZoomControls { … }`，而每個 prop 都可以省略。
+兩半接收同樣八字段的表面；Vue 形態拼作 `zoom`、`minZoom`、`maxZoom`、`step`、`showPercentage`、`showSlider`、`class` 與 `onZoomChange`，而且每個 prop 都有預設值，宿主可以全部省略。
 
-## 級別、步進與夾限
+## 級別、步長與鉗制
 
-`zoom` 是**整數百分比**（`100` 是靜止級別，也是預設）。`step`（`25`）在放大時加上、縮小時減去，而結果被夾限：放大取 `min(max_zoom)`，縮小取 `saturating_sub(step)` 後 `max(min_zoom)`，所以兩個方向都對下溢安全。`min_zoom` 預設 `25`、`max_zoom` 預設 `400`。
+`zoom` 是**整數百分比**（`100` 是靜息級別，也是預設值）。`step`（`25`）在放大時加上、縮小時減去，結果被鉗制：放大取 `max_zoom` 上限，縮小以 `min_zoom` 託底，兩個方向都留在帶內。`min_zoom` 預設 `25`，`max_zoom` 預設 `400`。
 
-按鈕的停用狀態由**當前 signal 值**推導，不是由 prop：`can_zoom_in` 是 `zoom.get() < max_zoom` 而 `can_zoom_out` 是 `zoom.get() > min_zoom`。重設按鈕永不停用——它永遠渲染，而按它不論帶都寫 `100`，所以把 `min_zoom` 設在 `100` 以上的宿主，得到一個落在它自己地板之下的重設。
+按鈕的禁用態從**當前信號值**推導，而不是從 prop：級別低於 `max_zoom` 時放大可用，高於 `min_zoom` 時縮小可用——所以播種在自己帶外的簇仍然渲染出正確的禁用半邊。重置按鈕永不禁用——它總是渲染，按下就把 `100` 寫進去，不管帶是什麼，所以把 `min_zoom` 設到 `100` 以上的宿主會得到一個落到自己託底之下的重置。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls />
+    <HkZoomControls zoom={400} maxZoom={400} />
+    <HkZoomControls zoom={25} minZoom={25} />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -43,13 +61,28 @@ rsx! {
 }
 ```
 
-第一簇在 100% 而兩個步進按鈕都活著。第二簇釘在 `max_zoom` 天花板，所以它的放大按鈕渲染成停用。第三簇在地板並停用縮小。停用狀態既是 `disabled` 屬性也是 `hk-zoom-controls-button-disabled` 類別。
+第一簇停在 100%，兩個步進按鈕都可用。第二簇釘在 `max_zoom` 上限，所以它的放大按鈕渲染為禁用。第三簇在託底，禁用了縮小。禁用態既是 `disabled` 屬性也是 `hk-zoom-controls-button-disabled` 類。
 
-## 讀數與滑桿旗標
+## 讀數與滑杆標誌
 
-`show_percentage`（`true`）渲染 `div.hk-zoom-controls-percentage`，以裸整數加 `%` 顯示當前值。它是表格數字、置中，並給 50px 最小寬度，好讓數字改變時簇不抖動。
+`show_percentage`（`true`）渲染 `div.hk-zoom-controls-percentage`，內容是當前值加一個裸整數和一個 `%`。它是表格數字、居中、帶 50px 最小寬度，讓簇不隨位數變化而抖動。
 
-`show_slider`**有宣告但不渲染**。樣式表帶 `.hk-zoom-controls-slider` 規則而 `ZoomControlsProps` 暴露旗標，但渲染函式完全不發出滑桿元素，所以設成 `true` 在 DOM 裡什麼都不改。請把它當死重：想要滑桿的宿主在簇旁自己畫一個。
+`show_slider` 在兩半都是**聲明了但不渲染**。樣式錶帶著一條 `.hk-zoom-controls-slider` 規則，prop 表面暴露這個標誌，但渲染函數根本不發出滑杆元素，所以把它設成 `true` 不會改變 DOM 的任何東西。把它當死重：想要滑杆的宿主在簇旁邊自己畫一個。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls zoom={150} showPercentage={false} />
+    <HkZoomControls zoom={150} />
+    <HkZoomControls zoom={175} step={25} minZoom={50} maxZoom={200} />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -61,11 +94,30 @@ rsx! {
 }
 ```
 
-## 回報變更與 `class`
+## 匯報變化與 `class`
 
-`on_zoom_change` 是 `Option<EventHandler<u32>>`，在 signal 寫入**之後**以夾限後的新值觸發。三個處理器都呼叫它，那才讓宿主能把級別鏡像進自己的模型。元件仍保有自己的副本——prop 是種子，不是受控值——所以寫回 `zoom` 的宿主應該預期內部 signal 會勝出，直到元件重新掛載。
+`on_zoom_change` 在 Rust 是 `Option<EventHandler<u32>>`，Vue 是 `onZoomChange`，它在內部值寫入**之後**觸發，帶著鉗制後的新值。三個處理器都會呼叫它，宿主由此把級別鏡像進自己的模型。元件仍然保留自己的副本——prop 是種子，不是受控值——所以把值回寫進 `zoom` 的宿主應當預期內部信號獲勝，直到元件重掛。
 
-`class` 在 `hk-zoom-controls` 之後接在容器的類別清單上。沒有 `style` prop。
+一處本地化分岔：重置按鈕的工具提示在 Vue 讀目錄鍵 `hikari::zoomControls.reset`，跟隨頁面語言；Rust 寫文字量 `title="Reset to 100%"`。`class` 追加到容器的類列表裡、排在 `hk-zoom-controls` 之後（Vue 半邊遇到空字符串會直接不追加，Rust 半邊連尾隨空格一起追加，但兩者都看不出差別）。沒有 `style` prop。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls
+      zoom={100}
+      class="host-zoom-cluster"
+      step={10}
+      minZoom={50}
+      maxZoom={150}
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -81,16 +133,31 @@ rsx! {
 }
 ```
 
-## 原始碼備註：遷移不得繼承什麼
+## 源碼註記：遷移不得繼承什麼
 
-- **沒有寫回路徑的種子 prop。** `zoom` 種下 `use_signal` 一次；prop 改變時沒有東西重新同步它。擁有攝影機的宿主無法讓這個元件跟隨它——那是替代品被寫成無狀態的結構原因。
-- **重設忽略帶。** `handle_reset` 無條件寫 `100`，即使 `min_zoom > 100` 或 `max_zoom < 100`，所以重設可能落在兩個步進按鈕所強制的範圍之外。
-- **`show_slider` 什麼都不做**，如上面所述。
+- **沒有回寫路徑的種子 prop。** `zoom` 只播種一次內部信號；prop 變化時沒有任何再同步。擁有相機的宿主無法讓這個元件跟隨它——這正是替代品寫成無狀態的結構性理由。
+- **重置無視帶。** 重置處理器無條件寫 `100`，即便 `min_zoom > 100` 或 `max_zoom < 100`，所以重置可能落到兩個步進按鈕所執行的帶之外。
+- **`show_slider` 什麼都不做**，如上所述。
 
-這些都不是新程式碼該繞過的缺陷；它們是偏好 [ZoomToolbar](./zoom-toolbar.md) 的理由。
+這些都不是新程式碼裡要繞的坑；它們正是選 [ZoomToolbar](./zoom-toolbar.md) 的理由。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**屬性**
+
+| 名稱 | 類型 | 預設值 | 必填 |
+| --- | --- | --- | --- |
+| `zoom` | `Number` | `100` | — |
+| `minZoom` | `Number` | `25` | — |
+| `maxZoom` | `Number` | `400` | — |
+| `step` | `Number` | `25` | — |
+| `showPercentage` | `Boolean` | `true` | — |
+| `showSlider` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `onZoomChange` | `Function as PropType<(zoom: number) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -111,11 +178,11 @@ rsx! {
 
 ## 無障礙
 
-- 三顆按鈕是原生按鈕元素。縮小與放大按鈕**沒有無障礙名稱**——它們只含圖示，而重設按鈕上唯一的文字是它的 `title="Reset to 100%"`，那是瀏覽器當回落名稱用的。螢幕閱讀器使用者聽到「button, button, Reset to 100%」，所以請在簇的包裝上放 `aria-label`，或自己用帶標籤的控制項包住每顆按鈕。
-- 圖示是 18px 的 `Icon { icon: MdiIcon::Minus | MagnifyPlus | Magnify }`。它們沒有標 `aria-hidden`，所以螢幕閱讀器可能停在那個行內 SVG 上；圖示集不附自己的標題文字。
-- 讀數默默改變。沒有 `role="status"` 也沒有即時區域，所以按兩次放大的鍵盤使用者什麼都聽不到——新級別只是可見。
-- `disabled` 是原生的，所以限值把按鈕移出 Tab 順序而不是就地變灰。
+- 三個按鈕都是原生 button 元素。縮小與放大按鈕**沒有可訪問名稱**——它們只含一個圖標，重置按鈕上唯一的文本是 `title="Reset to 100%"`（Vue 是目錄鍵，Rust 是文字量），瀏覽器拿它當後備名稱。螢幕閱讀器用戶聽到的是「按鈕、按鈕、Reset to 100%」，所以把 `aria-label` 放到簇的包裝上，或者用你自己的帶標籤控件包住每個按鈕。
+- 圖標是 18px 的記號——減號、放大加號和一個放大鏡，Rust 用 crate 的 MDI 集，Vue 用 lucide。它們沒有標 `aria-hidden`，螢幕閱讀器可能停在內聯 SVG 上；圖標集自己也不加標題文本。
+- 讀數靜默變化。沒有 `role="status"` 也沒有 live region，連按兩次放大的鍵盤用戶什麼也聽不到——新級別只可見。
+- `disabled` 是原生的，所以到達限制會把按鈕移出 Tab 序，而不是原地變灰。
 
 ## 相關元件
 
-- [ZoomToolbar](./zoom-toolbar.md) —— 標準 Vue 簇的無狀態鏡像；新表面上這個元件的替代品。
+- [ZoomToolbar](./zoom-toolbar.md) — 典範 Vue 簇的無狀態鏡像；新表面上取代這個元件的選擇。

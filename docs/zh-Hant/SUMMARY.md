@@ -264,8 +264,8 @@
 - [空白畫布](./components/blank-canvas.md)
 - [節點畫布](./components/node-canvas.md)
 - [看板](./components/kanban.md)
-- [畫布（舊件）](./components/canvas.md)
-- [輪播（舊版）](./components/carousel.md)
+- [畫布](./components/canvas.md)
+- [輪播](./components/carousel.md)
 - [柱狀圖](./components/bar-chart.md)
 - [環形圖](./components/donut-chart.md)
 - [趨勢圖](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [音訊播放器（舊版）](./components/audio-player.md)
 - [影片播放器（舊件）](./components/video-player.md)
 - [縮放工具列](./components/zoom-toolbar.md)
-- [縮放控制（舊件）](./components/zoom-controls.md)
+- [縮放控制項](./components/zoom-controls.md)
 
 ## 媒體播放器 {icon=play}
 - [媒體播放器](./components/media-player.md)

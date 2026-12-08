@@ -485,5 +485,9 @@
   "hikari::oauthError.unknown_provider": "Este método de login não está configurado nesta instalação. Peça a um administrador para concluir a configuração.",
   "hikari::oauthError.not_configured": "Este método de login não está configurado nesta instalação. Peça a um administrador para concluir a configuração.",
   "hikari::oauthError.unknown": "Erro de login desconhecido",
-  "hikari::dragLayer.dropHere": "Solte aqui"
+  "hikari::dragLayer.dropHere": "Solte aqui",
+  "hikari::carousel.slideLabel": "Slide {n}",
+  "hikari::carousel.play": "Reproduzir",
+  "hikari::carousel.pause": "Pausar",
+  "hikari::zoomControls.reset": "Redefinir para 100%"
 }

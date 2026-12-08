@@ -1,37 +1,55 @@
 ---
-title: ズームコントロール（旧）
+title: ズームコントロール
 icon: maximize-2
 component:
   layer: layer3
   group: media-viewer
   order: 190
+  vue: HkZoomControls
   rust: ZoomControls
 ---
 
-# ZoomControls（旧）
+# ZoomControls
 
-`ZoomControls` は Rust クレートの旧来のズームクラスタです。ズームアウトのボタン、任意のパーセント表示、ズームインのボタン、リセットのボタンが 1 つのインライン行に並びます。現在の [ZoomToolbar](./zoom-toolbar.md) と違い、ズームレベルを **自身で** 保持し、`zoom` プロップから初期化したシグナルに入れます。
+`HkZoomControls`（Vue）と `ZoomControls`（Rust）は crate の境界をまたぐ同じコンポーネントです。旧世代のズームクラスタ——ズームアウトのボタン、任意のパーセント読み取り、ズームインのボタン、リセットのボタンを 1 つのインライン行に並べたものです。現在の [ZoomToolbar](./zoom-toolbar.md) と違って、ズームレベルを**それ自身で**持ち、`zoom` prop から一度播種します。これは旧式とのパリティを保つミラーです。Rust のページと Vue のページが同じクラスタを描けるようにするために存在し、新しいサーフェスがこれを選ぶべきだからではありません。
 
-このページは **旧来の移行用サーフェス** を扱います。`ZoomControls` はコンポーネントページができる前に Rust クレートへ定着したもので、**Vue の双子はありません**。`packages/vue/src` は `HkZoomControls` を出荷しておらず、Vue のバレルからエクスポートされることもありません。Rust ホストが使い続けられるように、また置き換えが意図的であるように、ここで文書化しています。新しいサーフェスは [ZoomToolbar](./zoom-toolbar.md) を使うべきです。それは標準の Vue コンポーネントの 1 対 1 のミラーで、現在のトークンファミリーとクラス名を使っています。
-
-- 両者は見た目を変えただけの同じコンポーネントでは **ありません**。`ZoomToolbar` は無状態で、意図はすべてイベントであり、カメラはホストが所有します。`ZoomControls` は状態を持ち、自身の `use_signal` を変更し、結果を自分で制限し、新しいレベルを `on_zoom_change` で報告します。`ZoomControls` と、カメラも所有するビューアーを同時にマウントすると、真実の源が 2 つ競合します。
-- トークンファミリーも異なります。このコンポーネントのシートは `--hi-*`（`--hi-color-bg-elevated`、`--hi-text-secondary`、`--hi-surface`）で書かれ、ツールバーは Vue のシートの `--color-*` / `--space-*` ファミリーをミラーします。片方のファミリーだけをテーマ付けするホストは、どちらかがスタイルなしになります。
-- 自前のカメラを備えたパンとズームのサーフェスは [ImagePreview](./image-preview.md) か [NodeCanvas](./node-canvas.md) です。
+- 2 つは**皮を変えただけの同じコンポーネントではありません**。`ZoomToolbar` はステートレスです。すべての意図がイベントで、カメラはホストの所有物です。`ZoomControls` はステートフルです。自分のシグナルを書き換え、結果を自分でクランプし、新しいレベルを `on_zoom_change` / `onZoomChange` で報告します。`ZoomControls` とカメラも所有するビューアーを同時にマウントすると、競合する 2 つの真実の源を得ます。
+- トークンの族も違います。このクラスタのシートは `--hi-*`（`--hi-color-bg-elevated`、`--hi-text-secondary`、`--hi-surface`）で書かれ、ツールバーは Vue のシートの `--color-*` / `--space-*` 族を写します。片方の族だけをテーマ化するホストは、もう片方をスタイルなしで受け取ります。
+- 自前のカメラを載せたパン・ズームのサーフェスは [ImagePreview](./image-preview.md) か [NodeCanvas](./node-canvas.md) です。
 
 ## インポート
+
+```tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // ZoomControls
 use hikari_components::prelude::*; // ZoomControlsProps, rsx!, VNode
 ```
 
-`ZoomControls` は通常の関数 `ZoomControls(ZoomControlsProps { … })` で、`rsx!` の中では要素形式 `ZoomControls { … }` になり、どのプロップも省略できます。
+両半分とも同じ 8 フィールドの面を受け取ります。Vue の形は `zoom`、`minZoom`、`maxZoom`、`step`、`showPercentage`、`showSlider`、`class`、`onZoomChange` と綴り、すべての prop に既定値があるので、ホストは全部省略してもかまいません。
 
 ## レベル、ステップ、クランプ
 
-`zoom` は **整数のパーセント** です（`100` が静止レベルで既定値）。ズームインで `step`（`25`）が加算され、ズームアウトで減算され、結果は制限されます。ズームインは `min(max_zoom)`、ズームアウトは `saturating_sub(step)` のあとに `max(min_zoom)` を取るので、どちらの方向もアンダーフローに対して安全です。`min_zoom` の既定は `25`、`max_zoom` は `400` です。
+`zoom` は**整数のパーセント**です（`100` が静止レベルで既定）。`step`（`25`）はズームインで加算され、ズームアウトで減算され、結果はクランプされます。ズームインは `max_zoom` の天井を取り、ズームアウトは `min_zoom` を床にします。どちらの方向も帯の中に留まります。`min_zoom` の既定は `25`、`max_zoom` の既定は `400` です。
 
-ボタンの無効状態はプロップではなく **現在のシグナルの値** から導かれます。`can_zoom_in` は `zoom.get() < max_zoom`、`can_zoom_out` は `zoom.get() > min_zoom` です。リセットボタンは決して無効にならず、常に描画され、押すと帯に関係なく `100` を書き込むので、`min_zoom` を `100` より上に設定したホストは、自分の下限より下に着地するリセットを得ます。
+ボタンの無効状態は **prop ではなく現在のシグナル値**から導かれます。レベルが `max_zoom` 未満のあいだズームインが有効で、`min_zoom` 超過のあいだズームアウトが有効です——帯の外に播種されたクラスタでも、正しい無効の半分を描きます。リセットのボタンは決して無効になりません——常に描画され、押せば帯を問わず `100` を書きます。`min_zoom` を `100` 以上に設定したホストは、自分の床より下に着地するリセットを受け取ります。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls />
+    <HkZoomControls zoom={400} maxZoom={400} />
+    <HkZoomControls zoom={25} minZoom={25} />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -43,13 +61,28 @@ rsx! {
 }
 ```
 
-最初のクラスタは 100% で、両方のステップボタンが生きています。2 つ目は `max_zoom` の上限に固定され、ズームインのボタンが無効で描画されます。3 つ目は下限にあり、ズームアウトが無効です。無効状態は `disabled` 属性と `hk-zoom-controls-button-disabled` クラスの両方です。
+最初のクラスタは 100% で両方のステップボタンが生きています。2 つ目は `max_zoom` の天井に釘付けなので、ズームインのボタンが無効で描画されます。3 つ目は床にいてズームアウトを無効にします。無効状態は `disabled` 属性でもあり `hk-zoom-controls-button-disabled` クラスでもあります。
 
-## 表示とスライダーのフラグ
+## 読み取りとスライダーフラグ
 
-`show_percentage`（`true`）は `div.hk-zoom-controls-percentage` を、現在の値を裸の整数と `%` で描画します。等幅数字で中央寄せ、最小幅 50px なので、桁が変わってもクラスタが揺れません。
+`show_percentage`（`true`）は `div.hk-zoom-controls-percentage` を描き、中身は現在の値の生の整数と `%` です。表形式数字で、中央揃え、50px の最小幅を与えられ、桁数が変わってもクラスタが揺れません。
 
-`show_slider` は **宣言されているが描画されません**。シートは `.hk-zoom-controls-slider` の規則を持ち、`ZoomControlsProps` はフラグを公開していますが、レンダー関数はスライダーの要素をまったく出力しないので、`true` にしても DOM で何も変わりません。死んだ重りとして扱ってください。スライダーが必要なホストはクラスタの脇に自分で描きます。
+`show_slider` は両半分とも**宣言されるだけで描画されません**。シートは `.hk-zoom-controls-slider` の規則を運び、prop の面はフラグを露出しますが、描画関数はスライダー要素をまったく出力しないので、`true` にしても DOM は何も変わりません。死に重みとして扱ってください。スライダーが欲しいホストはクラスタの隣に自前で描きます。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls zoom={150} showPercentage={false} />
+    <HkZoomControls zoom={150} />
+    <HkZoomControls zoom={175} step={25} minZoom={50} maxZoom={200} />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -63,9 +96,28 @@ rsx! {
 
 ## 変更の報告と `class`
 
-`on_zoom_change` は `Option<EventHandler<u32>>` で、シグナルが書き込まれた **あとに**、制限済みの新しい値で発火します。3 つのハンドラーすべてから呼ばれるので、ホストはそれを自分のモデルにミラーできます。コンポーネントはなお自前のコピーを保持します（プロップは種であり、制御された値ではありません）。したがって `zoom` に書き戻すホストは、コンポーネントが再マウントされるまで内部のシグナルが勝つと期待すべきです。
+`on_zoom_change` は Rust では `Option<EventHandler<u32>>`、Vue では `onZoomChange` で、内部値が書かれた**後**に発火し、クランプ済みの新しい値を渡します。3 つのハンドラーすべてから呼ばれ、それによってホストはレベルを自分のモデルへ写せます。コンポーネントはそれでも自分のコピーを保持します——prop は種子であって制御値ではありません——`zoom` に書き戻すホストは、コンポーネントが再マウントするまで内部のシグナルが勝つと心得るべきです。
 
-`class` はコンテナのクラス一覧の `hk-zoom-controls` のあとに追加されます。`style` プロップはありません。
+ローカリゼーションのsplitがひとつ：リセットボタンのツールチップは Vue ではカタログキー `hikari::zoomControls.reset` を読み、ページの言語に従います。Rust はリテラルの `title="Reset to 100%"` を書きます。`class` はコンテナのクラスリストに `hk-zoom-controls` の後ろへ足されます（Vue の半分は空文字列を足す代わりに落とし、Rust の半分は後続の空白ごと足しますが、どちらの違いも見えません）。`style` の prop はありません。
+
+```hikari tsx
+import { HkZoomControls } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "12px", justifyItems: "start" };
+
+export default () => (
+  <div style={column}>
+    <HkZoomControls
+      zoom={100}
+      class="host-zoom-cluster"
+      step={10}
+      minZoom={50}
+      maxZoom={150}
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -81,16 +133,31 @@ rsx! {
 }
 ```
 
-## ソースの注記 — 移行が引き継いではいけないもの
+## ソース注記：移行が引き継いではいけないもの
 
-- **書き戻しの経路のない種プロップ。** `zoom` は `use_signal` を一度初期化するだけで、プロップが変わっても何も再同期しません。カメラを所有するホストはこのコンポーネントを追従させられません。置き換えが無状態で書かれた構造的な理由がこれです。
-- **リセットは帯を無視します。** `handle_reset` は `min_zoom > 100` や `max_zoom < 100` でも無条件に `100` を書き込むので、リセットが 2 つのステップボタンが強制する範囲の外に着地し得ます。
-- **`show_slider` は何もしません**（上記のとおり）。
+- **書き戻し経路のない種子 prop。** `zoom` は内部シグナルを一度播種するだけで、prop が変わっても再同期するものはありません。カメラを所有するホストはこのコンポーネントを追従させられません——それが代替品がステートレスで書かれた構造的な理由です。
+- **リセットは帯を無視する。** リセットのハンドラーは `100` を無条件に書きます。`min_zoom > 100` や `max_zoom < 100` でもそうなので、リセットは 2 つのステップボタンが守る範囲の外に着地しえます。
+- **`show_slider` は何もしない**、上のとおりです。
 
-これらはいずれも新しいコードで回避すべきバグではなく、[ZoomToolbar](./zoom-toolbar.md) を優先する理由です。
+これらは新しいコードで回避すべきバグではありません。[ZoomToolbar](./zoom-toolbar.md) を選ぶべき理由です。
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `zoom` | `Number` | `100` | — |
+| `minZoom` | `Number` | `25` | — |
+| `maxZoom` | `Number` | `400` | — |
+| `step` | `Number` | `25` | — |
+| `showPercentage` | `Boolean` | `true` | — |
+| `showSlider` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `onZoomChange` | `Function as PropType<(zoom: number) => void>` | `undefined` | — |
 
 ### Rust
 
@@ -111,11 +178,11 @@ rsx! {
 
 ## アクセシビリティ
 
-- 3 つのボタンはネイティブの button 要素です。ズームアウトとズームインのボタンには **アクセシブルな名前がありません**。中身はアイコンだけで、リセットボタンの唯一のテキストは `title="Reset to 100%"` で、ブラウザーがそれをフォールバックの名前として使います。スクリーンリーダーの利用者は「button, button, Reset to 100%」と聞くので、クラスタのラッパーに `aria-label` を付けるか、各ボタンを自前のラベル付きコントロールで包んでください。
-- アイコンは 18px の `Icon { icon: MdiIcon::Minus | MagnifyPlus | Magnify }` です。`aria-hidden` は付いていないので、スクリーンリーダーはインライン SVG の上で止まるかもしれません。アイコンセットは自前のタイトルテキストを加えません。
-- 表示は黙って変わります。`role="status"` もライブ領域もないので、ズームインを 2 回押したキーボード利用者は何も聞こえません。新しいレベルは見えるだけです。
-- `disabled` はネイティブなので、限界はボタンをその場で灰色にするのではなく、タブ順から外します。
+- 3 つのボタンはネイティブの button 要素です。ズームアウトとズームインのボタンには**アクセス可能な名前がありません**——中身はアイコンだけで、リセットのボタンにテキストとしてあるのは `title="Reset to 100%"`（Vue ではカタログキー、Rust ではリテラル）だけで、ブラウザはそれをフォールバック名として使います。スクリーンリーダーのユーザーは「ボタン、ボタン、Reset to 100%」を聞きます。ですからクラスタのラッパーに `aria-label` を置くか、各自のラベル付きコントロールで各ボタンを包んでください。
+- アイコンは 18px の記号です——マイナス、拡大プラス、虫眼鏡。Rust はクレートの MDI セットを、Vue は lucide を運びます。それらは `aria-hidden` を付けられていないので、スクリーンリーダーはインライン SVG の上で止まりえます。アイコンセット自身はタイトルテキストを足しません。
+- 読み取りは静かに変わります。`role="status"` もライブリージョンもないので、ズームインを 2 回押したキーボードのユーザーは何も聞きません——新しいレベルは見えるだけです。
+- `disabled` はネイティブなので、限界はタブ順からボタンを外します。その場で灰色にするのではありません。
 
 ## 関連コンポーネント
 
-- [ZoomToolbar](./zoom-toolbar.md) — 標準の Vue クラスタの無状態のミラー。新しいサーフェスでこのコンポーネントの置き換えになります。
+- [ZoomToolbar](./zoom-toolbar.md) — 正典 Vue クラスタのステートレスなミラー。新しいサーフェスでのこのコンポーネントの代替。

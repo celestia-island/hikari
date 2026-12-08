@@ -38,13 +38,7 @@ pub fn Canvas(
 
 impl StyledComponent for CanvasComponent {
     fn styles() -> &'static str {
-        r#"
-.hk-canvas {
-    display: block;
-    border-radius: var(--radius-sm, 4px);
-    background-color: transparent;
-}
-"#
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCanvas.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

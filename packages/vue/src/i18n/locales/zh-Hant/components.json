@@ -489,5 +489,9 @@
   "hikari::oauthError.unknown_provider": "本部署尚未設定該登入方式。請讓管理員完成設定。",
   "hikari::oauthError.not_configured": "本部署尚未設定該登入方式。請讓管理員完成設定。",
   "hikari::oauthError.unknown": "未知登入錯誤",
-  "hikari::dragLayer.dropHere": "放到這裡"
+  "hikari::dragLayer.dropHere": "放到這裡",
+  "hikari::carousel.slideLabel": "第 {n} 張",
+  "hikari::carousel.play": "播放",
+  "hikari::carousel.pause": "暫停",
+  "hikari::zoomControls.reset": "重設為 100%"
 }

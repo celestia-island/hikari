@@ -264,8 +264,8 @@
 - [Lienzo en blanco](./components/blank-canvas.md)
 - [Lienzo de nodos](./components/node-canvas.md)
 - [Tablero Kanban](./components/kanban.md)
-- [Lienzo (heredado)](./components/canvas.md)
-- [Carrusel (heredado)](./components/carousel.md)
+- [Lienzo](./components/canvas.md)
+- [Carrusel](./components/carousel.md)
 - [Gráfico de barras](./components/bar-chart.md)
 - [Gráfico de anillo](./components/donut-chart.md)
 - [Gráfico de tendencia](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [Reproductor de audio (heredado)](./components/audio-player.md)
 - [Reproductor de vídeo (heredado)](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
-- [Controles de zoom (heredados)](./components/zoom-controls.md)
+- [Controles de zoom](./components/zoom-controls.md)
 
 ## Reproductor multimedia {icon=play}
 - [Reproductor multimedia](./components/media-player.md)

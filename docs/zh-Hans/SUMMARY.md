@@ -286,7 +286,7 @@
 - [音频播放器](./components/audio-player.md)
 - [视频播放器](./components/video-player.md)
 - [缩放工具栏](./components/zoom-toolbar.md)
-- [缩放控制](./components/zoom-controls.md)
+- [缩放控件](./components/zoom-controls.md)
 
 ## 媒体播放器 {icon=play}
 - [媒体播放器](./components/media-player.md)

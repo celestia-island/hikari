@@ -264,8 +264,8 @@
 - [ブランクキャンバス](./components/blank-canvas.md)
 - [ノードキャンバス](./components/node-canvas.md)
 - [カンバン](./components/kanban.md)
-- [キャンバス（旧）](./components/canvas.md)
-- [カルーセル（旧）](./components/carousel.md)
+- [キャンバス](./components/canvas.md)
+- [カルーセル](./components/carousel.md)
 - [棒グラフ](./components/bar-chart.md)
 - [ドーナツグラフ](./components/donut-chart.md)
 - [トレンドチャート](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [オーディオプレーヤー（旧）](./components/audio-player.md)
 - [ビデオプレーヤー（旧）](./components/video-player.md)
 - [ズームツールバー](./components/zoom-toolbar.md)
-- [ズームコントロール（旧）](./components/zoom-controls.md)
+- [ズームコントロール](./components/zoom-controls.md)
 
 ## メディアプレーヤー {icon=play}
 - [メディアプレーヤー](./components/media-player.md)

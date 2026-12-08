@@ -485,5 +485,9 @@
   "hikari::oauthError.unknown_provider": "Este método de inicio de sesión no está configurado en este despliegue. Pide a un administrador que termine la configuración.",
   "hikari::oauthError.not_configured": "Este método de inicio de sesión no está configurado en este despliegue. Pide a un administrador que termine la configuración.",
   "hikari::oauthError.unknown": "Error de inicio de sesión desconocido",
-  "hikari::dragLayer.dropHere": "Suelta aquí"
+  "hikari::dragLayer.dropHere": "Suelta aquí",
+  "hikari::carousel.slideLabel": "Diapositiva {n}",
+  "hikari::carousel.play": "Reproducir",
+  "hikari::carousel.pause": "Pausa",
+  "hikari::zoomControls.reset": "Restablecer al 100 %"
 }

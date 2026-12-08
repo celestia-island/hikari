@@ -56,8 +56,8 @@ flips.
   translation;
 * that set is FROZEN in the baseline (`keys`): a same-name key that
   disappears from the surface is red until the key has left BOTH bundles
-  and a reviewed PR records it in `retired` — a mass rename is just many
-  per-key reds, each one naming its key, so no count can hide (MUT:C1).
+  and a reviewed PR records it in `retired` — a mass rename is one red
+  that names every vanished key, so no count can hide (MUT:C1).
   New shared keys join freely and `--tighten` folds them into the frozen
   list; the list never shrinks BY THE TOOL — `--tighten` only grows it
   and never resurrects a retired name. The list is still a reviewed-surface
@@ -65,11 +65,14 @@ flips.
   (downgrading that key from surface-frozen to compared-only — its values
   keep being compared either way), and that removal is visible as a
   deleted line in the reviewed diff of whatever PR makes it. The same
-  visibility rule covers RENAMES: when a key is renamed on both sides the
-  old name trips no net at all (it is gone from every bundle), so
-  recording it in `retired` inside the same PR that renames it makes the
-  tree green — the rename itself is the line the reviewer audits, and
-  there is no earlier head for this gate to remember. What the GATE
+  visibility rule covers RENAMES, with one qualifier: when a key is
+  renamed on both sides the OLD name trips no net at all (it is gone
+  from every bundle), so recording it in `retired` inside the same PR
+  that renames it clears the vanished red. That is not "green" for a
+  PINNED key: the pin did not follow the rename, so the new name starts
+  as an unpinned drift and the PR must either pin it or align it in the
+  same change — both lines of the same reviewed diff, and there is no
+  earlier head for this gate to remember. What the GATE
   catches on its own is the dishonest direction: a `retired` entry that
   claims a key still carried by either bundle goes red (MUT:C1), and a
   frozen name that vanishes from the surface without a retirement goes
@@ -311,12 +314,22 @@ def check(
 
     same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
     inventory: set[str] = next(iter(same_name.values()), set())
-    for loc in sorted(same_name):
-        if same_name[loc] != inventory:
+    # Locale-uniformity, keyed per NAME rather than per reference locale: a
+    # name present in some locales but missing in others is a partial rename,
+    # and naming the key plus its missing locales cannot depend on which
+    # locale happens to sort first (a reference-locale rename would otherwise
+    # be the silent direction).
+    all_locs = set(same_name)
+    coverage: dict[str, set[str]] = {}
+    for loc, names in same_name.items():
+        for name in names:
+            coverage.setdefault(name, set()).add(loc)
+    for name in sorted(coverage):
+        if len(coverage[name]) != len(all_locs):
+            missing = sorted(all_locs - coverage[name])
             problems.append(
-                f"{loc}: same-name key set differs from the other locales: "
-                f"missing={sorted(inventory - same_name[loc])} "
-                f"extra={sorted(same_name[loc] - inventory)}"
+                f"{name}: same-name in {len(coverage[name])} locale(s) but "
+                f"missing in {missing} — a rename must land in every locale"
             )
     frozen = set(baseline["keys"])
     retired = set(baseline["retired"])
@@ -454,6 +467,9 @@ def tighten_at(
         # named per key, never silently absorbed.
         all_problems, _stats = check(baseline_path, crate_tree, vue_tree)
         retirement = [p for p in all_problems if p.endswith("retire the pin")]
+        if retirement:
+            for problem in retirement:
+                print(f"i18n_parity: answering {problem}")
         blocking = [p for p in all_problems if p not in retirement]
         if blocking:
             for problem in blocking:
@@ -581,7 +597,7 @@ def run_selftest() -> int:
               "fr/components.json":
                   '{"components": {"hikari::a.b": "y", "hikari::a.c": "z"}}\n'},
              {"keys": ["a.b"], "retired": [], "drifts": {}},
-             "same-name key set differs")
+             "must land in every locale")
     # Unparseable vue bundle is red, never a pass. (MUT:C3)
     scenario("bad-json", {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": "{ not json"},

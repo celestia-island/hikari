@@ -199,10 +199,26 @@ class I18nParityTest(unittest.TestCase):
     def test_retired_key_still_live_is_red(self):
         # MUT:C1 — retiring a key that is STILL on the shared surface
         # (retracted from one bundle only) must go red: a retired entry
-        # never exempts a live key's values
+        # never exempts a live key's values. The fixture is VUE-side-only:
+        # the key lives in components.json, not in the crate — which is the
+        # only shape that distinguishes the union surface from a
+        # crate-only net (a crate-side fixture passes under both)
         problems, _stats, _ = self.run_check(
-            {"en/components.toml": toml_bundle({"a.b": "x"})},
-            {"en/components.json": json_bundle({})},
+            {"en/components.toml": toml_bundle({})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"keys": ["a.b"], "retired": ["a.b"]},
+        )
+        self.assertTrue(any("still same-name on the shared surface" in p
+                            for p in problems))
+
+    def test_retired_key_still_live_is_red_from_crate_side(self):
+        # MUT:C1 — the mirror direction: the key lives in the CRATE bundle
+        # only. Together with the vue-side fixture above this pins the
+        # union: a net narrowed to either single side lets one of the two
+        # go silent
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
             {"keys": ["a.b"], "retired": ["a.b"]},
         )
         self.assertTrue(any("still same-name on the shared surface" in p
@@ -216,7 +232,7 @@ class I18nParityTest(unittest.TestCase):
              "fr/components.json": json_bundle({"a.b": "y", "a.c": "z"})},
             {"keys": ["a.b"]},
         )
-        self.assertTrue(any("same-name key set differs" in p for p in problems))
+        self.assertTrue(any("must land in every locale" in p for p in problems))
 
     def test_unreadable_bundle_is_red(self):
         problems, _stats, _ = self.run_check(
@@ -312,9 +328,9 @@ class I18nParityTest(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
-    def test_unreadable_baseline_is_named(self):  # MUT:C3
+    def test_unreadable_baseline_is_named(self):
         # the fourth integrity guard: a corrupt baseline names itself —
-        # exercised by every scenario for free, pinned here by name
+        # exercised by every scenario for free, pinned here by name (MUT:C3)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             crate_tree = write_tree(
@@ -347,17 +363,25 @@ class I18nParityTest(unittest.TestCase):
 
     def test_pin_left_surface_is_named(self):
         # a pinned key that LEAVES the surface (retracted from one bundle)
-        # while its pin remains must be NAMED, never silently clean — the
-        # pin-liveness net's own branch (MUT:C8)
+        # while its pin remains must be NAMED by the pin-liveness net's own
+        # branch (MUT:C8) — with an ISOLATING fixture: no other frozen key,
+        # so the frozen-shrink line has nothing to name and the assertion
+        # can only be satisfied by this branch's own message
         problems, _stats, _ = self.run_check(
             {"en/components.toml": toml_bundle({"a.b": "x"})},
             {"en/components.json": json_bundle({})},
-            {"keys": ["a.b"], "drifts": {"en": {"a.b": "x"}}},
+            {"keys": [], "drifts": {"en": {"a.b": "x"}}},
         )
-        self.assertTrue(any("no longer same-name on both sides" in p for p in problems))
+        self.assertTrue(any(
+            "the pinned key is no longer same-name on both sides" in p
+            for p in problems))
+        self.assertFalse(any(
+            "same-name surface shrank below the frozen baseline" in p
+            for p in problems))
 
-    def test_tighten_refusal_prints_every_blocking_problem(self):  # MUT:C7
-        # the round-8 uncapping: a refusal must print EVERY blocking problem.
+    def test_tighten_refusal_prints_every_blocking_problem(self):
+        # the round-8 uncapping: a refusal must print EVERY blocking problem
+        # (MUT:C7).
         # Rename one pinned key on both sides in TWELVE locales: the twelve
         # per-locale remedy lines (plus the shrink line) must all appear —
         # a silent first-ten slice would drop three of them

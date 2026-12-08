@@ -61,10 +61,11 @@ default:
 check-tairitsu-packager:
     @{{py}} -c "import pathlib,sys; p=pathlib.Path('{{tairitsu_packager_manifest}}'); sys.exit(0) if p.exists() else (print(f'[ERROR] Missing tairitsu-packager: {p}'), sys.exit(1))"
 
-# Fetch MDI icons (optional - tairitsu will also handle this)
+# Fetch lucide SVGs + repack the archive (optional - a fresh clone builds
+# from the committed archive and needs neither)
 fetch-icons:
-    @echo "  →  Fetching MDI icons..."
-    @{{py}} scripts/icons/fetch_mdi_icons.py
+    @{{py}} scripts/icons/fetch_lucide_icons.py
+    @{{py}} scripts/icons/pack_lucide_data.py
 
 # ------
 # Build tasks

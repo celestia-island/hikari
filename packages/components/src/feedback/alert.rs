@@ -56,7 +56,8 @@ impl AlertVariant {
     }
 
     /// The default icon per variant. Delta vs Vue (documented): success
-    /// renders `Check` — the packed MDI set has no `CheckCircle`.
+    /// renders `Check` — the crate has no `CheckCircle`/`circle-check` key
+    /// (Vue's `CheckCircle` resolves to lucide `circle-check`).
     pub fn default_icon(self) -> MdiIcon {
         match self {
             AlertVariant::Error | AlertVariant::Warning => MdiIcon::AlertTriangle,
@@ -311,8 +312,8 @@ mod tests {
 
     #[test]
     fn alert_variant_default_icons() {
-        // Delta vs Vue (documented): the packed MDI set has no CheckCircle,
-        // so success falls to Check; error/warning share AlertTriangle.
+        // Delta vs Vue (documented): the crate has no CheckCircle, so success
+        // falls to Check; error/warning share AlertTriangle.
         assert_eq!(AlertVariant::Error.default_icon(), MdiIcon::AlertTriangle);
         assert_eq!(AlertVariant::Warning.default_icon(), MdiIcon::AlertTriangle);
         assert_eq!(AlertVariant::Info.default_icon(), MdiIcon::Information);

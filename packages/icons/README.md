@@ -1,6 +1,7 @@
 # hikari-icons
 
-Type-safe Material Design Icons (MDI) integration for Dioxus with 7,447 icons.
+Type-safe lucide glyph data for the Tairitsu framework: one closed `MdiIcon` enum
+(95 variants, compile-time keys) over 93 packed lucide outlines.
 
 ## Installation
 
@@ -27,10 +28,13 @@ For complete API documentation, icon shortcuts, and dynamic icon usage, see [doc
 
 ## Features
 
-- **7,447 MDI Icons** - Complete Material Design Icons collection
-- **Type-Safe Enum** - Compile-time icon name checking
+- **lucide geometry** - the stroke outlines `lucide-vue-next` renders, packed as
+  `LUC1` in `resources/lucide_icons.dat` (scripts/icons/pack_lucide_data.py)
+- **Type-Safe Enum** - `MdiIcon` is a closed set; a name that is not packed does
+  not compile
 - **Inline SVG Rendering** - No external requests or icon fonts
-- **Zero Runtime Overhead** - Icons loaded on-demand
+- **No download to build** - the committed archive is the build input; the
+  `icons/lucide/*.svg` tree is optional development material
 - **Convenient Shortcuts** - Helper functions for common icons
 
 ## Dynamic Icons
@@ -40,3 +44,6 @@ warning: **Important**: When dynamically changing icons (e.g., theme toggle), us
 ## License
 
 Licensed under the [Synthetic Source License (SySL), Version 1.0](../../LICENSE).
+
+The bundled glyph geometry is lucide's, ISC-licensed — see
+[THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES).

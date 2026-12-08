@@ -158,12 +158,12 @@ impl MfaStep {
         }
     }
 
-    /// The picker glyph. Delta vs Vue (documented): `lucide-vue-next`'s
-    /// `KeyRound` / `FilePenLine` have no packed `MdiIcon` twin — the crate's
-    /// set is a deliberately small subset — so the OTP step wears
-    /// `ClockOutline` (the time-based code) and the recovery step `FileEdit`
-    /// (the printed recovery sheet), the same nearest-glyph call the `Alert`
-    /// and `Toast` mirrors document.
+    /// The picker glyph. Delta vs Vue (documented): Vue draws `KeyRound` /
+    /// `FilePenLine`; the crate's `MdiIcon` set has no key glyph, so the OTP
+    /// step wears `ClockOutline` (`clock`, the time-based code) and the
+    /// recovery step `FileEdit` (`file-pen` — lucide's pen-on-a-page, the same
+    /// family as `FilePenLine`), the same nearest-glyph call the `Alert` and
+    /// `Toast` mirrors document.
     pub fn icon(self) -> MdiIcon {
         match self {
             MfaStep::Otp => MdiIcon::ClockOutline,

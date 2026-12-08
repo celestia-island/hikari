@@ -792,10 +792,10 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
             // `span.hk-user-picker-row-kind` cell wrapping the `HkIcon`
             // primitive — `mi.icon` on the Vue side normalizes to the 16px
             // desktop box, so the mirror pins the same 16, and Vue's
-            // `aria-hidden="true"` travels on the cell span. Delta vs Vue
-            // (same shape as feedback/toast.rs's documented glyph delta):
-            // the packed MDI `account-group` twin stands in for the lucide
-            // `UsersRound` glyph.
+            // `aria-hidden="true"` travels on the cell span. Glyph: the
+            // packed `account-group` record is lucide `users` (the two-person
+            // outline), so the render is one glyph family with Vue's
+            // `UsersRound` rather than a stand-in from another icon set.
             row = row.child(rsx! {
                 span {
                     class: "hk-user-picker-row-kind",
@@ -1637,11 +1637,14 @@ mod tests {
             1,
             "only the group-kind row carries the glyph"
         );
-        // The packed account-group path renders (not the build script's
-        // help-circle fallback — get("account-group") must resolve).
+        // The packed account-group glyph renders (not the build script's
+        // fallback — get("account-group") must resolve). `account-group` maps
+        // to lucide's `users`, whose first child is this path; the pin is a
+        // stable PREFIX of it, so a re-pack keeps the regression anchored
+        // while a wrong glyph (the fallback, or an MDI path) fails it.
         assert!(
-            html.contains("M12,5.5A3.5,3.5"),
-            "the glyph must be the packed account-group path, not the fallback: {html}"
+            html.contains("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"),
+            "the glyph must be lucide's `users` geometry for account-group: {html}"
         );
         assert!(
             !html.contains("M12 2C6.48 2 2 6.48"),

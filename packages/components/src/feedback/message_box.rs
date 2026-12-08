@@ -116,8 +116,9 @@ impl MessageBoxTone {
     }
 
     /// Vue: success CheckCircle2 / warning AlertTriangle / danger
-    /// ShieldAlert / info Info. Delta: the packed MDI set has no
-    /// ShieldAlert/CheckCircle (documented) — Alert/Check stand in.
+    /// ShieldAlert / info Info. Delta (retained from the MDI-era mirror): the
+    /// crate has no ShieldAlert/CheckCircle2 key — Alert (`circle-alert`) and
+    /// Check stand in.
     pub fn icon(self) -> MdiIcon {
         match self {
             MessageBoxTone::Info => MdiIcon::Information,

@@ -41,28 +41,34 @@
 //     runtime; the crate's icon set is a closed enum with no runtime name
 //     registry, so an unknown name cannot be expressed (Vue's fallback
 //     `Info` glyph is [`MdiIcon::Information`] here when a host wants it).
-//   * The glyph BODY is the crate's MDI data, so the drawn shape differs from
-//     lucide's for the same semantic key. The box, the wrapper class list and
-//     the svg attribute/class set are the shared part; the path data is the
-//     icon set's.
+//   * The glyph BODY is lucide's own geometry: the packed `LUC1` archive
+//     carries the element list lucide-vue-next's `<name>.js` module carries
+//     (`<path>`, `<circle>`, `<rect>`, `<line>`, `<polyline>` … with their
+//     attributes), so the drawn shape, the box, the wrapper class list and the
+//     svg attribute/class set are ALL shared with Vue. The archive is keyed by
+//     the `MdiIcon` Display string and each Display string carries the lucide
+//     glyph the mapping table (`scripts/icons/lucide_map.py`) names for it.
 //   * `size` is the closed [`IconSize`] set of seven rungs, mirroring Vue's
 //     `16 | 20 | 24 | 32 | 40 | 48 | 64` prop (default 20). A host that needs
 //     a one-off pixel size should not reach for this primitive — that is what
 //     the legacy `hikari_icons::Icon` (int px) still does.
 //   * `color` is Vue's seven-tone union as [`IconTone`]; `None` keeps
 //     `currentColor` (the inherited ink, Vue's unset `color`).
-//   * The `close` / `back` FUNCTIONAL keys (material-pack SVG overrides, a
-//     host-registered runtime glyph family) are not mirrored: their payload is
-//     a raw SVG string that arrives from host configuration, which is exactly
-//     what a typed icon set does not have. `close` maps to [`MdiIcon::Close`],
-//     which is the same glyph the built-in alias resolves to in Vue.
+//   * The `close` / `back` FUNCTIONAL keys (host-registered runtime glyph
+//     overrides) are not mirrored: their payload is a raw SVG string that
+//     arrives from host configuration, which is exactly what a typed icon set
+//     does not have. `close` maps to [`MdiIcon::Close`], which is the same
+//     glyph the built-in alias resolves to in Vue.
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
 use hikari_icons::{MdiIcon, get};
 
-pub use hikari_icons::PathData as IconPathData;
+/// The packed record shape (view box + element list), re-exported for hosts
+/// that serialize a glyph themselves.
+pub use hikari_icons::IconData as IconRecordData;
+pub use hikari_icons::SvgElem as IconSvgElem;
 
 pub struct IconPrimitiveComponent;
 
@@ -176,35 +182,27 @@ pub fn lucide_svg_markup(name: &str, size_px: u32, body: &str) -> String {
     )
 }
 
-/// One [`MdiIcon`]'s body markup: one `<path fill="currentColor" d="…"/>` per
-/// path in the icon's data (`IconData::path` first, then `paths`), then each
-/// extra [`SvgElem`](hikari_icons::SvgElem) with its attributes in source
-/// order. `None` when the icon carries no drawable data.
+/// One [`MdiIcon`]'s body markup: every element of the icon's lucide geometry
+/// as `<tag key="value" …/>`, attributes in the order the archive stores them.
 ///
-/// The `None` arm is UNREACHABLE in the packaged build: the packed archive
-/// carries data for all 95 `MdiIcon` variants, so every member resolves. It
-/// exists because a consumer that narrows
-/// `[workspace.metadata.hikari.icons] set` to an explicit list can have a
-/// member whose data was not selected — and the primitive must then emit an
-/// empty frame rather than a broken one. `icon_body_absent_when_the_set_carries_no_data`
-/// pins the predicate; no test can pin the arm itself without such a build.
-pub fn mdi_icon_body(icon: MdiIcon) -> Option<String> {
+/// A lucide glyph is a stroke drawing whose ink comes from the frame
+/// (`fill="none" stroke="currentColor"`), so the body MUST NOT carry a
+/// `fill="currentColor"` — lucide sets `fill` on exactly the two elements that
+/// draw a solid dot (`palette`'s dots, `key-round`'s …), and the archive
+/// carries those as-is while leaving every other element fill-free.
+///
+/// `None` when the icon has no data. Every one of the 95 `MdiIcon` variants
+/// resolves in the packaged build (the archive packs all 93 Display strings),
+/// so the `None` arm is only reachable through a build whose
+/// `[workspace.metadata.hikari.icons] set` narrowed the icons away (it then
+/// emits the wrapper with no `<svg>`, Vue's own `get()`-miss shape).
+pub fn icon_body(icon: MdiIcon) -> Option<String> {
     let data = get(&icon.to_string())?;
     let mut body = String::new();
-    if let Some(d) = data.path {
-        body.push_str(&format!("<path fill=\"currentColor\" d=\"{d}\"/>"));
-    }
-    for path in data.paths {
-        body.push_str("<path");
-        if let Some(d) = path.d {
-            body.push_str(&format!(" d=\"{d}\""));
-        }
-        body.push_str(" fill=\"currentColor\"/>");
-    }
     for element in data.elements {
         body.push('<');
         body.push_str(element.tag);
-        for (key, value) in element.attributes {
+        for &(key, value) in element.attributes {
             body.push_str(&format!(" {key}=\"{value}\""));
         }
         body.push_str("/>");
@@ -247,8 +245,8 @@ pub struct HkIconProps {
 pub fn HkIcon(props: HkIconProps) -> Element {
     let classes = icon_classes(props.size, props.tone);
     let width = props.size.px();
-    let body = mdi_icon_body(props.icon)
-        .map(|body| lucide_svg_markup(&props.icon.to_string(), width, &body));
+    let body =
+        icon_body(props.icon).map(|body| lucide_svg_markup(&props.icon.to_string(), width, &body));
     rsx! {
         span { class: classes,
             {svg_host(body.as_deref().unwrap_or_default())}
@@ -408,17 +406,31 @@ mod tests {
             "{html}"
         );
         // The negative half, scoped to the svg's OWN opening tag: the frame
-        // must not carry a solid fill. (The MDI body's `<path fill="currentColor">`
-        // is the glyph's own ink and is expected — asserting against the whole
-        // html would red on a correct render.)
+        // must not carry a solid fill.
         let svg_tag = &html[html.find("<svg ").expect("an svg")..];
         let svg_tag = &svg_tag[..svg_tag.find('>').expect("a close")];
         assert!(
             !svg_tag.contains("fill=\"currentColor\""),
             "the svg frame must not carry a solid fill: {svg_tag}"
         );
-        // And the body DOES carry it — the fill lives on the path, not the frame.
-        assert!(html.contains("<path fill=\"currentColor\""), "{html}");
+        // …and neither does the BODY. A lucide glyph is a stroke drawing: an
+        // MDI-era `<path fill="currentColor">` would repaint this glyph solid
+        // (or, on a bare outline path, paint it as a blob). The whole document
+        // is checked, so a fill reintroduced on the body cannot pass.
+        assert!(
+            !html.contains("fill=\"currentColor\""),
+            "a lucide body must not carry a currentColor fill: {html}"
+        );
+        // The body is lucide's own geometry — lucide v1.0.0 `settings` is the
+        // spoke-hexagon path plus its centre circle, attributes intact.
+        assert!(
+            html.contains("<circle cx=\"12\" cy=\"12\" r=\"3\"/>"),
+            "{html}"
+        );
+        assert!(
+            html.contains("<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0"),
+            "{html}"
+        );
     }
 
     /// MUT: `class=\"lucide lucide-{name}-icon lucide-{name}\"` →
@@ -435,16 +447,17 @@ mod tests {
         assert!(markup.contains("width=\"16\" height=\"16\""), "{markup}");
     }
 
-    /// MUT: `mdi_icon_body` returning `Some(body)` for an empty loop body —
+    /// MUT: `icon_body` returning `Some(body)` for an empty loop body —
     /// i.e. dropping the `if body.is_empty() { return None; }` guard.
     #[test]
-    fn icon_body_is_the_mdi_path_data() {
-        let body = mdi_icon_body(MdiIcon::Cog).expect("cog ships data");
-        assert!(
-            body.starts_with("<path fill=\"currentColor\" d=\""),
-            "{body}"
-        );
+    fn icon_body_is_the_lucide_element_data() {
+        let body = icon_body(MdiIcon::Cog).expect("cog ships data");
+        assert!(body.starts_with("<path d=\""), "{body}");
+        assert!(!body.contains("fill=\"currentColor\""), "{body}");
         assert!(!body.contains("<svg"), "{body}");
+        // Every element is self-closing SVG: 14 children for lucide's cog.
+        assert_eq!(body.matches("<path ").count(), 1, "{body}");
+        assert_eq!(body.matches("<circle ").count(), 1, "{body}");
 
         let html = icon(MdiIcon::Cog, IconSize::S20, None);
         assert!(html.contains(&body), "{html}");
@@ -459,7 +472,7 @@ mod tests {
     ///
     /// MUT-pinned as a guard, not as a reachable path: the packaged set carries
     /// data for every one of the 95 `MdiIcon` variants this build ships (see
-    /// the note in [`mdi_icon_body`]), so flipping the `body.is_empty()` arm to
+    /// the note in [`icon_body`]), so flipping the `body.is_empty()` arm to
     /// `if false` leaves every other test green — the branch is unobservable
     /// until a consumer narrows `[workspace.metadata.hikari.icons] set` to an
     /// explicit list. This test drives the same predicate the branch uses
@@ -469,7 +482,7 @@ mod tests {
     fn icon_body_absent_when_the_set_carries_no_data() {
         // The build's set: every variant resolves, and each resolves to a body.
         for icon in [MdiIcon::Cog, MdiIcon::Close, MdiIcon::Information] {
-            assert!(mdi_icon_body(icon).is_some(), "{icon:?} ships data");
+            assert!(icon_body(icon).is_some(), "{icon:?} ships data");
         }
         // A name outside the set (what a narrowed `set` would produce) carries
         // no drawable data — the predicate the empty-body arm reads.

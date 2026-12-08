@@ -33,17 +33,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Cache MDI icons
-        id: mdi-cache
-        uses: actions/cache@v6
-        with:
-          path: icons/mdi
-          key: mdi-icons-v1
-
-      - name: Fetch MDI icons
-        if: steps.mdi-cache.outputs.cache-hit != 'true'
-        run: python3 scripts/icons/fetch_mdi_icons.py
-
       - name: Setup toolchain
         uses: dtolnay/rust-toolchain@stable
         with:

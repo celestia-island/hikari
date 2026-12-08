@@ -176,7 +176,7 @@ pub fn SidebarSection(props: SidebarSectionProps) -> Element {
             div {
                 class: children_class,
                 "data-expanded": expanded_attr,
-                aria_hidden: aria_hidden_val,
+                "aria-hidden": aria_hidden_val,
 
                 {props.children}
             }
@@ -289,7 +289,7 @@ pub fn SidebarItem(props: SidebarItemProps) -> Element {
                 div {
                     class: item_children_class,
                     "data-expanded": expanded_attr,
-                    aria_hidden: aria_hidden_val,
+                    "aria-hidden": aria_hidden_val,
 
                     // Render nested items
                     {items.clone()}

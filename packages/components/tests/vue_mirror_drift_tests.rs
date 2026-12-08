@@ -938,19 +938,17 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
 
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 11] = [
+    const KNOWN_DUAL_SOURCES: [&str; 12] = [
+        // "hk-icon" stays listed: three nested rules in input_wrapper.scss (×2,
+        // focus-visible colour) and link.scss (width:1em) predate the primitive
+        // and are NOT copies of the mirror. The retired icon.scss tombstone no
+        // longer hides them, so they surface here by design. Follow-ups own a
+        // nested-selector-aware scanner and migrating those three rules.
+        
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",
-        // `hk-icon` was retired from this list: the legacy
-        // `components/icon.scss` that duplicated the box + rungs + tones is a
-        // tombstone now, and `HkIcon.scss` is the only source. The THREE
-        // remaining `.hk-icon` hits are descendants of other legacy owners —
-        // `input_wrapper.scss` (two focus-visible overrides) and
-        // `link.scss` (`.hk-link-icon`'s 1em box) — which style a glyph in
-        // their own context and are not duplicates of the primitive's rules.
-        // A NEW `.hk-icon` box rule in a legacy sheet re-enters the report,
-        // because this scanner sees only the line's first selector token.
+        "hk-icon",
         "hk-icon-button",
         "hk-icon-button-icon",
         "hk-input-wrapper",

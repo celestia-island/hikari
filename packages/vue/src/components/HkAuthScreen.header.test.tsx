@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h } from "vue";
+import { createApp, Fragment, h } from "vue";
 
 import HkAuthScreen from "./HkAuthScreen";
 
@@ -62,6 +62,16 @@ describe("HkAuthScreen header slot", () => {
     const c = mount(h(HkAuthScreen, null, { header: () => "plain text" }));
     expect(c.querySelector(".hk-auth-screen-header")).not.toBeNull();
     expect(c.querySelector(".hk-auth-screen-header")?.textContent).toContain("plain text");
+  });
+
+  it("an EMPTY-FRAGMENT slot leaves no header element", () => {
+    // R11's M10 survived and its narrow-form probe (`<>{cond && <X/>}</>`)
+    // is the most common conditional-slot idiom: a fragment wrapping nothing
+    // still normalizes to a single Comment placeholder, so this must red on
+    // a length-only guard, not on a wider filter (which would kill
+    // content-bearing fragments).
+    const c = mount(h(HkAuthScreen, null, { header: () => h(Fragment, null, []) }));
+    expect(c.querySelector(".hk-auth-screen-header")).toBeNull();
   });
 
   it("a MULTI-vnode slot renders every child", () => {

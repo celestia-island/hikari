@@ -1,4 +1,4 @@
-import { Comment, defineComponent, type PropType } from "vue";
+import { Comment, Fragment, defineComponent, type PropType } from "vue";
 
 import "./HkAuthScreen.scss";
 
@@ -73,10 +73,27 @@ export const HkAuthScreen = defineComponent({
           // tell "empty" — the placeholder vnodes must be filtered out
           // (R3 measured `header: () => null` surviving a length-only
           // guard as `<!---->`).
-          const header = (slots.header?.() ?? []).filter(
-            (vnode) => vnode.type !== Comment,
-          );
-          return header.slice(0, 1).length > 0 ? (
+          const header = (slots.header?.() ?? []).filter((vnode) => {
+            // A placeholder comment carries no content, and neither does an
+            // EMPTY fragment (R11: `<></>` normalizes to one Fragment vnode
+            // whose children are empty) — both would render as nothing, so
+            // both are dropped. A NON-empty fragment is kept whole: its
+            // children are real vnodes vue will render.
+            if (vnode.type === Comment) return false;
+            // A fragment with no children at all normalizes to nothing; a
+            // fragment WITH children is kept whole (vue renders its
+            // children directly, and they may be strings, vnodes, or a
+            // keyed shape — `children` here is whatever vue normalized).
+            if (vnode.type !== Fragment) return true;
+            // An empty fragment's children is `[]` (truthy!) — a length
+            // check is what distinguishes it from a content-bearing one
+            // (R11's probe: `<></>` normalizes to one Fragment vnode with
+            // `children: []`). A slot FUNCTION child is kept (vue renders
+            // it; its emptiness is the slot author's business).
+            if (Array.isArray(vnode.children)) return vnode.children.length > 0;
+            return !!vnode.children;
+          });
+          return header.length > 0 ? (
             <header class="hk-auth-screen-header">{header}</header>
           ) : null;
         })()}

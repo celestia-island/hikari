@@ -1,3 +1,14 @@
+---
+title: Modos de inicio de sesión
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # Modos de inicio de sesión
 
 Hikari ofrece un único flujo de inicio de sesión (`HkLoginFlow`) y, a su alrededor, tres piezas que permiten a cada front-end de Celestia montar la misma interfaz de inicio de sesión a partir del documento de política de inicio de sesión del servidor: un adaptador de descubrimiento, una pantalla de traspaso y filas de canal capaces de ser enlaces reales.

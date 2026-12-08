@@ -243,6 +243,7 @@
 - [Tarjeta de inicio de sesión](./components/sign-in-card.md)
 - [Tarjeta de verificación MFA](./components/mfa-verify-card.md)
 - [Lista de canales de autenticación](./components/auth-channel-list.md)
+- [Modos de inicio de sesión](./components/login-modes.md)
 
 ## Estado y retroalimentación {icon=bell-ring}
 - [Frontera de errores](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [Grupo de ajustes](./components/settings-group.md)
 - [Subbloque de ajustes](./components/settings-sub.md)
 - [Pista de ajustes](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [Modos de inicio de sesión](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

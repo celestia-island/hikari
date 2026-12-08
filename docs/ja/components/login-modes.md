@@ -1,3 +1,14 @@
+---
+title: ログインモード
+icon: git-fork
+component:
+  layer: layer3
+  group: auth-identity
+  order: 604
+  vue: hkLoginPlanFromDiscovery
+  parent: login-flow
+---
+
 # ログインモード
 
 Hikari はひとつのサインインフロー（`HkLoginFlow`）と、その周囲に三つの部品を提供します。これにより、すべての Celestia フロントエンドはサーバーのログインポリシードキュメントから同じログイン UI をマウントできます。ディスカバリアダプター、ハンドオフ画面、そして本物のリンクになれるチャネル行です。

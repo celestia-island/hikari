@@ -7,6 +7,7 @@ component:
   order: 655
   parent: theme-toggle
   vue: HkSolarLocationEditor
+  rust: SolarLocationEditor
 ---
 
 # SolarLocationEditor 일광 위치 편집기

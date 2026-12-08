@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-Un rechazo que llega como código de proveedor se lee mejor con la tabla compartida: `description={oauthErrorLine(code, t)}` (véase [modos de inicio de sesión](./layer3/login-modes.md#sign-in-error-codes)).
+Un rechazo que llega como código de proveedor se lee mejor con la tabla compartida: `description={oauthErrorLine(code, t)}` (véase [modos de inicio de sesión](./login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -229,5 +229,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — el shell sobre el que se construye esta pantalla.
 - [AuthCard](./auth-card.md) — la misma gramática de tarjeta para una superficie que tiene campos.
 - [Alert](./alert.md) — la línea de error que un traspaso fallido, caducado o prohibido renderiza en su lugar.
-- [modos de inicio de sesión](./layer3/login-modes.md#sign-in-error-codes) — la tabla de códigos de error RFC 6749 / OIDC y `oauthErrorText`.
+- [modos de inicio de sesión](./login-modes.md#sign-in-error-codes) — la tabla de códigos de error RFC 6749 / OIDC y `oauthErrorText`.
 - [Button](./button.md) — el botón en que se convierten las acciones incorporadas `retry` / `back`.

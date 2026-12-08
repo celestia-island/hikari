@@ -243,6 +243,7 @@
 - [بطاقة الدخول](./components/sign-in-card.md)
 - [تأكيد MFA](./components/mfa-verify-card.md)
 - [قائمة قنوات المصادقة](./components/auth-channel-list.md)
+- [أوضاع تسجيل الدخول](./components/login-modes.md)
 
 ## الحالة والتغذية الراجعة {icon=bell-ring}
 - [حدّ الأخطاء](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [مجموعة إعدادات](./components/settings-group.md)
 - [كتلة إعدادات فرعية](./components/settings-sub.md)
 - [تلميح إعدادات](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [أوضاع تسجيل الدخول](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

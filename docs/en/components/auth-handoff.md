@@ -57,7 +57,7 @@ export default () => (
 );
 ```
 
-A refusal that came back as a provider code reads better with the shared table: `description={oauthErrorLine(code, t)}` (see [login modes](./layer3/login-modes.md#sign-in-error-codes)).
+A refusal that came back as a provider code reads better with the shared table: `description={oauthErrorLine(code, t)}` (see [login modes](./login-modes.md#sign-in-error-codes)).
 
 ```hikari tsx
 import { HkAuthHandoff } from "@celestia-island/hikari";
@@ -231,5 +231,5 @@ export default () => (
 - [AuthScreen](./auth-screen.md) — the shell this screen is built on, and the screen a `screen={false}` host supplies itself.
 - [AuthCard](./auth-card.md) — the same card grammar for a surface that has fields.
 - [Alert](./alert.md) — the error line a failed, expired or forbidden hand-off renders for its description.
-- [login modes](./layer3/login-modes.md#sign-in-error-codes) — the RFC 6749 / OIDC error-code table and `oauthErrorText`.
+- [login modes](./login-modes.md#sign-in-error-codes) — the RFC 6749 / OIDC error-code table and `oauthErrorText`.
 - [Button](./button.md) — the button the built-in `retry` / `back` actions become.

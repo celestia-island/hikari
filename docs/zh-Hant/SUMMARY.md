@@ -243,6 +243,7 @@
 - [登入卡片](./components/sign-in-card.md)
 - [多因素驗證卡片](./components/mfa-verify-card.md)
 - [登入渠道列表](./components/auth-channel-list.md)
+- [登入模式](./components/login-modes.md)
 
 ## 狀態與回饋 {icon=bell-ring}
 - [錯誤邊界](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [設定組](./components/settings-group.md)
 - [設定子區塊](./components/settings-sub.md)
 - [設定提示](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [登入模式](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

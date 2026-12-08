@@ -243,6 +243,7 @@
 - [Carte de connexion](./components/sign-in-card.md)
 - [Carte de vérification MFA](./components/mfa-verify-card.md)
 - [Liste de canaux d'authentification](./components/auth-channel-list.md)
+- [Modes de connexion](./components/login-modes.md)
 
 ## État et retour d'information {icon=bell-ring}
 - [Frontière d'erreur](./components/error-boundary.md)
@@ -361,8 +362,5 @@
 - [Groupe de réglages](./components/settings-group.md)
 - [Sous-réglages](./components/settings-sub.md)
 - [Indication de réglage](./components/settings-hint.md)
-
-# Legacy component pages {icon=history}
-- [Modes de connexion](./components/layer3/login-modes.md)
 
 <!-- component-nav:end -->

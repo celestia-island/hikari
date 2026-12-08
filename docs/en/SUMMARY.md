@@ -285,7 +285,7 @@
 
 ## Media & Viewers {icon=clapperboard}
 - [AudioPlayer](./components/audio-player.md)
-- [VideoPlayer (legacy)](./components/video-player.md)
+- [VideoPlayer](./components/video-player.md)
 - [ZoomToolbar](./components/zoom-toolbar.md)
 - [ZoomControls (legacy)](./components/zoom-controls.md)
 

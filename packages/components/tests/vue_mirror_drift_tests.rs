@@ -714,8 +714,10 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-file-upload",
         // The legacy audio card compiles its vendored mirror the same way
         // (#1830 form); before its first registration the crate shipped the
-        // component with no paint at all.
+        // component with no paint at all. The video card rides the same
+        // wave with the same shape.
         ".hk-audio-player",
+        ".hk-video-player",
     ] {
         assert!(
             bundle.contains(needle),

@@ -283,7 +283,7 @@
 
 ## Média et visionneuses {icon=clapperboard}
 - [Lecteur audio](./components/audio-player.md)
-- [Lecteur vidéo (ancien)](./components/video-player.md)
+- [Lecteur vidéo](./components/video-player.md)
 - [Barre d'outils de zoom](./components/zoom-toolbar.md)
 - [Contrôles de zoom (anciens)](./components/zoom-controls.md)
 

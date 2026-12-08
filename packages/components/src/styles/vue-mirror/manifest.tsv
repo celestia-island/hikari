@@ -113,6 +113,7 @@ components/HkJsonTree.scss	components/HkJsonTree.scss
 components/HkMarkdownRenderer.scss	components/HkMarkdownRenderer.scss
 components/HkDiffViewer.scss	components/HkDiffViewer.scss
 components/HkAudioPlayer.scss	components/HkAudioPlayer.scss
+components/HkVideoPlayer.scss	components/HkVideoPlayer.scss
 components/HkPageHeader.scss	components/HkPageHeader.scss
 components/HkTitleBar.scss	components/HkTitleBar.scss
 components/HkWindowControls.scss	components/HkWindowControls.scss

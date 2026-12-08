@@ -283,7 +283,7 @@
 
 ## Медиа и просмотрщики {icon=clapperboard}
 - [Аудиоплеер](./components/audio-player.md)
-- [Видеоплеер (устаревший)](./components/video-player.md)
+- [Видеоплеер](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
 - [Управление масштабом (устаревшее)](./components/zoom-controls.md)
 

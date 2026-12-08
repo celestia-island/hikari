@@ -283,7 +283,7 @@
 
 ## Multimedia y visores {icon=clapperboard}
 - [Reproductor de audio](./components/audio-player.md)
-- [Reproductor de vídeo (heredado)](./components/video-player.md)
+- [Reproductor de vídeo](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
 - [Controles de zoom (heredados)](./components/zoom-controls.md)
 

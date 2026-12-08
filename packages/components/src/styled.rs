@@ -312,8 +312,11 @@ impl StyleRegistry {
         // registered anywhere before this wave — the crate shipped the
         // component with NO paint at all — so this is its first
         // registration (the `.hk-audio-player` needle reds exactly that).
-        use crate::production::AudioPlayerComponent;
+        use crate::production::{AudioPlayerComponent, VideoPlayerComponent};
         AudioPlayerComponent::register(self);
+        // The video card rides the same wave: same production module, same
+        // first-ever registration, same vendored-mirror compilation.
+        VideoPlayerComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

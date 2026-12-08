@@ -1161,6 +1161,9 @@ export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";
 export { default as HkTreeNode } from "./components/HkTreeNode";
+// The legacy video card (VideoPlayer), mirrored from the Rust crate: the
+// same bordered frame around a native `<video controls>`.
+export { default as HkVideoPlayer } from "./components/HkVideoPlayer";
 export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileUpload } from "./components/HkFileUpload";

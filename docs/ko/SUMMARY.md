@@ -283,7 +283,7 @@
 
 ## 미디어 및 뷰어 {icon=clapperboard}
 - [오디오 플레이어](./components/audio-player.md)
-- [비디오 플레이어 (레거시)](./components/video-player.md)
+- [비디오 플레이어](./components/video-player.md)
 - [줌 툴바](./components/zoom-toolbar.md)
 - [줌 컨트롤 (레거시)](./components/zoom-controls.md)
 

@@ -212,11 +212,12 @@ DISPLAY_SHEETS: list[str] = [
     "HkMarkdownRenderer.scss",
     "HkDiffViewer.scss",
     # Legacy-parity mirrors of the pre-mirror crate media surfaces
-    # (AudioPlayer, then VideoPlayer with the next wave), shipped from the
-    # same registry as every other sheet. Neither has a crate-side static
-    # sheet (the inline styles() strings ARE the geometry; each compiles
-    # this mirror sheet directly), so no dual-sources debt remains.
+    # (AudioPlayer / VideoPlayer), shipped from the same registry as every
+    # other sheet. Neither has a crate-side static sheet (the inline
+    # styles() strings ARE the geometry; each compiles this mirror sheet
+    # directly), so no dual-sources debt remains.
     "HkAudioPlayer.scss",
+    "HkVideoPlayer.scss",
 ]
 
 # W5 — layout + nav family. The shell compositions (AdminShell/AdminHeader/

@@ -283,7 +283,7 @@
 
 ## الوسائط والعارضات {icon=clapperboard}
 - [مشغّل صوت](./components/audio-player.md)
-- [فيديو (قديم)](./components/video-player.md)
+- [فيديو](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
 - [أدوات التكبير (قديمة)](./components/zoom-controls.md)
 

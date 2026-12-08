@@ -36,4 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check the two i18n bundles against each other
-        run: python3 scripts/i18n_parity.py check
+        # pipefail: the python exit code must survive the tee. The grep is
+        # the silent-no-op guard — with the `__main__` guard deleted the
+        # script still exits 0 but prints NOTHING, and a trunk lane that
+        # silently stopped enforcing is worse than a red one.
+        run: |
+          set -o pipefail
+          python3 scripts/i18n_parity.py check | tee "$RUNNER_TEMP/i18n-check.log"
+          grep -q "i18n_parity:" "$RUNNER_TEMP/i18n-check.log"

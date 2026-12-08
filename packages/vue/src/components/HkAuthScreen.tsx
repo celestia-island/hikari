@@ -48,21 +48,41 @@ export interface HkAuthScreenBeianEntry {
  *  Comment placeholders are empty by definition; an empty fragment renders
  *  as a comment too; anything else (elements, text, non-empty fragments,
  *  slot functions left to the slot author) counts as content. */
-function rendersSomething(vnode: VNode): boolean {
+function rendersSomething(raw: unknown): boolean {
+  // Recursion descends into FRAGMENT children, which vue keeps VERBATIM
+  // (normalizeSlotValue only runs at the slot boundary — R13 measured a
+  // raw `null` inside a fragment surviving as `null.type` and crashing the
+  // whole screen under the previous recursion). So the boundary must
+  // normalize each child itself: nullish/booleans render as comments,
+  // anything else as text, and only real vnodes descend.
+  const vnode = normalizeLikeVue(raw);
   const type = vnode.type as unknown;
   // Comment placeholders render as `<!---->` — nothing.
   if (type === Comment) return false;
-  // Text with no content renders as nothing.
+  // Blank text renders as nothing.
   if (type === Text && !String(vnode.children ?? "").trim()) return false;
-  // Fragment: recurse into the normalized children (an empty fragment's
-  // children is `[]` — truthy, so a length check is required); anything
-  // else with a symbol type is vue's own plumbing and counts as content.
+  // Fragment: recurse element-wise through the (verbatim) children.
   if (type === Fragment) {
     const children = vnode.children;
-    if (Array.isArray(children)) return (children as VNode[]).some(rendersSomething);
+    if (Array.isArray(children)) return children.some(rendersSomething);
+    if (typeof children === "function") return true;
     return !!children;
   }
   return true;
+}
+
+/// `vue`'s normalizeVNode is not a public export, so this is the four-line
+/// equivalent (runtime-core.esm-bundler.js:5298): nullish/booleans become
+/// comment placeholders, everything non-object becomes text, real vnodes
+/// pass through.
+function normalizeLikeVue(value: unknown): VNode {
+  if (value === null || typeof value === "boolean") {
+    return Comment as unknown as VNode;
+  }
+  if (typeof value === "object") {
+    return value as VNode;
+  }
+  return Text as unknown as VNode;
 }
 
 export const HkAuthScreen = defineComponent({

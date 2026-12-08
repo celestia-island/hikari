@@ -146,11 +146,6 @@
   ],
   "input": [
     "autoGrowMax",
-    "passwordTrailing",
-    "placeholderVariant",
-    "revealAutoHideMs",
-    "revealStrategy",
-    "revealTrigger",
     "strengthEvaluator",
     "type"
   ],
@@ -302,9 +297,6 @@
   ],
   "theme-decor": [
     "decorProps"
-  ],
-  "theme-panel-content": [
-    "solarEditor"
   ],
   "theme-toggle": [
     "itemActions"

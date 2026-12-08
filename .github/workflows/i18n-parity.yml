@@ -1,0 +1,54 @@
+# The two runtimes must say the same strings.
+#
+# Every dual-form component page pulls its copy from one of two bundles: the
+# crate reads `packages/i18n/src/locales/<locale>/components.toml`
+# (`hk.<family>.<key>`), Vue reads `packages/vue/src/i18n/locales/<locale>/
+# components.json` (`"hikari::<family>.<key>"`). scripts/i18n_parity.py reads
+# both bundles per locale, holds the same-name key surface by a frozen key
+# list (`keys`, with explicit `retired` exits), and
+# holds every same-name value equal except the drifts pinned in its ratchet
+# baseline (`scripts/i18n_parity_baseline.json`) — a drift may be aligned
+# (which retires the pin and turns red until --tighten shrinks the set) but
+# never silently replaced (MUT:C2). This lane runs it on every master push, so a copy
+# that drifts fails here, not on a reader's screen.
+#
+# Sub-minute, no compile: this is the trunk "basic check" class (CI trigger
+# policy: non-heavy stem, filtered push, hosted runner).
+name: i18n dual-source gate
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  i18n-parity:
+    name: Crate and Vue bundles say the same strings
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the two i18n bundles against each other
+        # pipefail: the python exit code must survive the tee. The grep is
+        # the silent-no-op guard — with the `__main__` guard deleted the
+        # script still exits 0 but prints NOTHING, and a trunk lane that
+        # silently stopped enforcing is worse than a red one. The grep pins
+        # the VERDICT line, not just any script output.
+        run: |
+          set -o pipefail
+          log="${{ runner.temp }}/i18n-check.log"
+          python3 scripts/i18n_parity.py check 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+          # the verdict grep is a silence guard, not the verdict: a missing
+          # line also fails, and `rc` is what the step exits with (a bare
+          # trailing grep would OVERWRITE a red python exit with 0)
+          grep -Eq "i18n_parity: (check OK|FAILED)" "$log" || rc=1
+          exit "$rc"

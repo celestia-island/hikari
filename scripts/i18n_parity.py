@@ -1,0 +1,788 @@
+#!/usr/bin/env python3
+"""Vue↔Rust i18n bundle parity, held by a ratchet baseline.
+
+    python3 scripts/i18n_parity.py            # check (the default)
+    python3 scripts/i18n_parity.py check      # same thing, spelled out
+    python3 scripts/i18n_parity.py --tighten  # rewrite the drift set (may
+                                              #   only shrink); the frozen key
+                                              #   list only grows
+    python3 scripts/i18n_parity.py --tighten --allow-widen  # bootstrap only:
+                                              #   write the drifts the tree
+                                              #   carries today (the bootstrap
+                                              #   PR's body is the review)
+    python3 scripts/i18n_parity.py --selftest # offline, no repository
+
+Every component page that renders in BOTH runtimes pulls its copy from one
+of two bundles: the crate reads `packages/i18n/src/locales/<locale>/
+components.toml` (`hk.<family>.<key>`), Vue reads `packages/vue/src/i18n/
+locales/<locale>/components.json` (`"hikari::<family>.<key>"`). A page that
+documents both halves claims the two are the same component, so the copy a
+Rust host shows and the copy the Vue app shows must be the same string.
+This tool reads both bundles per locale and holds that claim by force.
+
+The Vue side is read the way the RUNTIME reads it
+(`packages/vue/src/i18n/context.ts`): a top-level string entry is a flat
+leaf, a top-level object entry is a legacy domain section whose direct
+entries are spread into the message map. `Object.assign` resolves a shadow
+by FILE ORDER — a later entry overwrites an earlier one, and since the flat
+leaves are appended after the `components` section, the flat value is what
+the runtime shows — so on a shadow conflict this reader keeps the LAST
+value it saw (same order) while naming both sides as a problem: the gate
+compares the copy the runtime resolves from THIS file. Anything the
+runtime would silently skip (null, numbers, booleans at the top level) or
+bind uselessly (an object or null as a section's direct entry —
+`Object.assign` copies it, so the key can never resolve to a string) is a
+problem here, never a pass: those are the exact shapes that once dropped
+every flat key to English at runtime. Scope note: the runtime merges
+EVERY `*.json` under a locale directory in glob order, so a value in
+`components.json` can be overwritten later by the `platform` / `errors` /
+`time` bundles — that cross-file order is outside this gate's surface,
+and this gate deliberately does NOT freeze it: the overlap set (which
+key names the other bundles share with the crate, and where their values
+drift) is recomputed by the rename-family work it feeds, whose study
+measured 5 shared key names at en — zero value drifts there, 26 summed
+across the other locales — as of its own date, not as an invariant of
+this gate. For those names the blindness is structural, not partial: the
+crate declares them, `platform.json` answers them, and `components.json`
+does not carry them at all — this gate has NO value to compare, and a
+wrong platform value for them is invisible here. The rename-family work
+is what watches them; none of them is pinned today, so no verdict
+flips.
+
+* every locale directory on one side must exist on the other;
+* the SAME-NAME key set — keys whose full name matches once the `hk.` /
+  `hikari::` prefix is stripped — must be identical in every locale. A key
+  that vanishes from one locale but not its siblings is a rename, not a
+  translation;
+* that set is FROZEN in the baseline (`keys`): a same-name key that
+  disappears from the surface is red until the key has left BOTH bundles
+  and a reviewed PR records it in `retired` — a mass rename is one red
+  that names every vanished key, so no count can hide (MUT:C1).
+  New shared keys join freely and `--tighten` folds them into the frozen
+  list; the list never shrinks BY THE TOOL — `--tighten` only grows it
+  and never resurrects a retired name. The list is still a reviewed-surface
+  contract, not a runtime invariant: a hand edit may REMOVE an entry
+  (downgrading that key from surface-frozen to compared-only — its values
+  keep being compared either way), and that removal is visible as a
+  deleted line in the reviewed diff of whatever PR makes it. The same
+  visibility rule covers RENAMES, with one qualifier: when a key is
+  renamed on both sides the OLD name trips no net at all (it is gone
+  from every bundle), so recording it in `retired` inside the same PR
+  that renames it clears the vanished red. That is not "green" for a
+  PINNED key: the pin did not follow the rename, so the new name starts
+  as an unpinned drift and the PR must either pin it or align it in the
+  same change — both lines of the same reviewed diff, and there is no
+  earlier head for this gate to remember. What the GATE
+  catches on its own is the dishonest direction: a `retired` entry that
+  claims a key still carried by either bundle goes red (MUT:C1), and a
+  frozen name that vanishes from the surface without a retirement goes
+  red per key;
+* same-name VALUES must be equal. A differing value is a drift, and drifts
+  live in the baseline as `(locale, key) -> crate value` pins with the same
+  contract as the in-tree load-more pins: the pin names an ORIGINAL
+  divergence, the two sides must still genuinely differ, and any future
+  movement on the key — including both sides drifting to the same new
+  literal — retires the pin and turns red until `--tighten` shrinks the
+  drift set (MUT:C2).
+
+Keys with NO name counterpart across the two trees are out of scope here:
+that is the rename-family mapping work, not this stop-bleed. Names are
+compared as raw strings with no Unicode normalization — a bundle that
+changed its encoding form (NFC vs NFD) would read as renamed keys and go
+through the mapping work, not silently through this gate. The bundles
+are parsed (tomllib / json), not line-grepped, so an escape-sequence
+difference between the two formats cannot masquerade as a drift.
+
+Nothing here is allowed to pass on an unreadable input: a bundle that
+fails to parse, a key missing its prefix, a non-string value, a locale
+present on one side only, a corrupt baseline — each names its file and
+fails (MUT:C3).
+
+Exit codes: 0 clean, 1 a parity problem, 2 usage or a tree that cannot be
+read at all.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+import tempfile
+import tomllib
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CRATE_TREE = ROOT / "packages" / "i18n" / "src" / "locales"
+VUE_TREE = ROOT / "packages" / "vue" / "src" / "i18n" / "locales"
+BASELINE = Path(__file__).resolve().parent / "i18n_parity_baseline.json"
+
+CRATE_PREFIX = "hk."
+VUE_PREFIX = "hikari::"
+
+
+def load_crate(path: Path, problems: list[str]) -> dict[str, str]:
+    """Parse one locale's `components.toml` into `{stripped name: value}`."""
+    try:
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        problems.append(f"{path}: unreadable toml ({exc})")
+        return {}
+    section = raw.get("components")
+    if not isinstance(section, dict):
+        problems.append(f"{path}: no [components] table")
+        return {}
+    for extra in sorted(set(raw) - {"components"}):
+        problems.append(
+            f"{path}: unexpected top-level table [{extra}] — the crate side "
+            f"declares exactly one [components] table; this one is never compared"
+        )
+    flat: dict[str, str] = {}
+
+    def walk(node: dict, dotted_prefix: str) -> None:
+        for key, value in node.items():
+            dotted = f"{dotted_prefix}.{key}" if dotted_prefix else key
+            if isinstance(value, dict):
+                walk(value, dotted)
+            elif isinstance(value, str):
+                if not dotted.startswith(CRATE_PREFIX):
+                    problems.append(f"{path}: key {dotted!r} lacks the {CRATE_PREFIX!r} prefix")
+                else:
+                    flat[dotted[len(CRATE_PREFIX):]] = value
+            else:
+                problems.append(f"{path}: {dotted} is not a string")
+
+    walk(section, "")
+    return flat
+
+
+def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
+    """Parse one locale's `components.json` the way the runtime does.
+
+    Mirrors `packages/vue/src/i18n/context.ts` `buildLocaleMessages`: a
+    top-level string entry is a flat leaf; a top-level object entry is a
+    legacy domain section whose DIRECT entries spread into the map (a
+    deeper object would bind an object into the runtime's `Messages` — a
+    broken shape, so a problem here). Entries the runtime silently skips
+    (null / numbers / booleans) are problems here too, and a key present in
+    BOTH shapes with different values names both sides — the runtime keeps
+    the flat leaf, silently.
+    """
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"{path}: unreadable json ({exc})")
+        return {}
+    if not isinstance(raw, dict):
+        problems.append(f"{path}: top level is not an object")
+        return {}
+    out: dict[str, str] = {}
+
+    def leaf(key: str, value: str, origin: str) -> None:
+        if not key.startswith(VUE_PREFIX):
+            problems.append(f"{path}: key {key!r} lacks the {VUE_PREFIX!r} prefix ({origin})")
+            return
+        stripped = key[len(VUE_PREFIX):]
+        previous = out.get(stripped)
+        if previous is not None and previous != value:
+            problems.append(
+                f"{path}: {key!r} carries two values — {previous!r} seen "
+                f"first, {value!r} later; Object.assign keeps the later one, "
+                f"so the compared value is {value!r}"
+            )
+        # Object.assign resolution is file order; this loop walks the same
+        # order, so the overwrite reproduces the runtime's live value.
+        out[stripped] = value
+
+    for key, value in raw.items():
+        if isinstance(value, str):
+            leaf(key, value, "flat")
+        elif isinstance(value, dict):
+            for sub_key, sub_value in value.items():
+                if isinstance(sub_value, str):
+                    leaf(sub_key, sub_value, f"section {key!r}")
+                elif sub_value is None:
+                    problems.append(
+                        f"{path}: section {key!r} entry {sub_key!r} is null — "
+                        f"Object.assign binds the null, so t() sees a falsy "
+                        f"value, never a string"
+                    )
+                elif isinstance(sub_value, dict):
+                    problems.append(
+                        f"{path}: section {key!r} entry {sub_key!r} is an "
+                        f"object — Object.assign binds the object, so the key "
+                        f"can never resolve to a string (t() falls back to "
+                        f"English)"
+                    )
+                else:
+                    problems.append(
+                        f"{path}: section {key!r} entry {sub_key!r} is of type "
+                        f"{type(sub_value).__name__} — Object.assign binds "
+                        f"it, so t() never sees a string"
+                    )
+        elif isinstance(value, list):
+            # the runtime reaches this shape through the object arm and
+            # spreads it with Object.assign — NOT with Object.entries (that
+            # wrapper runs over the domain object, never over the value)
+            problems.append(
+                f"{path}: {key!r} is a list — Object.assign binds its index "
+                f'keys ("0", "1", …) into the message map, so its strings '
+                f"land under keys no one looks up"
+            )
+        else:
+            problems.append(
+                f"{path}: {key!r} is {type(value).__name__} — the runtime "
+                f"skips it silently, which is how flat keys once fell back "
+                f"to English"
+            )
+    return out
+
+
+def locale_dirs(tree: Path, problems: list[str]) -> list[str]:
+    if not tree.is_dir():
+        problems.append(f"{tree}: locale tree missing")
+        return []
+    return sorted(p.name for p in tree.iterdir() if p.is_dir())
+
+
+def read_baseline(path: Path, problems: list[str]) -> dict:
+    """`{keys, retired, drifts}`; a MISSING file bootstraps empty."""
+    try:
+        baseline = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        # Bootstrap shape: no baseline yet means no allowances — every drift
+        # goes red until the bootstrap PR writes one. Only a CORRUPT
+        # baseline is a problem.
+        return {"keys": [], "retired": [], "drifts": {}}
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"{path}: unreadable baseline ({exc})")
+        return {"keys": [], "retired": [], "drifts": {}}
+    shape = {"keys": list, "retired": list, "drifts": dict}
+    if not isinstance(baseline, dict) or any(
+        not isinstance(baseline.get(field), kind) for field, kind in shape.items()
+    ):
+        problems.append(
+            f"{path}: baseline shape is not {{keys, retired, drifts}} "
+            f"of (str[], str[], object)"
+        )
+        return {"keys": [], "retired": [], "drifts": {}}
+    foreign = sorted(set(baseline) - set(shape))
+    if foreign:
+        problems.append(
+            f"{path}: unexpected baseline field(s) {foreign} — the frozen key "
+            f"list IS the surface guard; a count beside it is a stale contract"
+        )
+        return {"keys": [], "retired": [], "drifts": {}}
+    for field in ("keys", "retired"):
+        if any(not isinstance(entry, str) for entry in baseline[field]):
+            problems.append(f"{path}: baseline {field} carries a non-string entry")
+            return {"keys": [], "retired": [], "drifts": {}}
+    for loc, loc_pins in baseline["drifts"].items():
+        if not isinstance(loc_pins, dict):
+            problems.append(f"{path}: drifts[{loc!r}] is not an object")
+            return {"keys": [], "retired": [], "drifts": {}}
+    return baseline
+
+
+def collect_bundles(
+    crate_tree: Path, vue_tree: Path, problems: list[str]
+) -> dict[str, tuple[dict[str, str], dict[str, str]]]:
+    """Per-locale `(crate map, vue map)` for every locale both trees carry."""
+    crate_locs = locale_dirs(crate_tree, problems)
+    vue_locs = locale_dirs(vue_tree, problems)
+    crate_only = sorted(set(crate_locs) - set(vue_locs))
+    vue_only = sorted(set(vue_locs) - set(crate_locs))
+    if crate_only or vue_only:
+        problems.append(
+            f"locale sets differ: crate-only={crate_only} vue-only={vue_only}"
+        )
+    bundles: dict[str, tuple[dict[str, str], dict[str, str]]] = {}
+    for loc in sorted(set(crate_locs) & set(vue_locs)):
+        crate = load_crate(crate_tree / loc / "components.toml", problems)
+        vue = load_vue(vue_tree / loc / "components.json", problems)
+        bundles[loc] = (crate, vue)
+    return bundles
+
+
+def check(
+    baseline_path: Path = BASELINE,
+    crate_tree: Path = CRATE_TREE,
+    vue_tree: Path = VUE_TREE,
+) -> tuple[list[str], dict[str, int]]:
+    """Every parity problem in the tree, plus the counters for the summary."""
+    problems: list[str] = []
+    baseline = read_baseline(baseline_path, problems)
+    bundles = collect_bundles(crate_tree, vue_tree, problems)
+
+    same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
+    inventory: set[str] = next(iter(same_name.values()), set())
+    # Locale-uniformity, keyed per NAME rather than per reference locale: a
+    # name present in some locales but missing in others is a partial rename,
+    # and naming the key plus its missing locales cannot depend on which
+    # locale happens to sort first (a reference-locale rename would otherwise
+    # be the silent direction).
+    all_locs = set(same_name)
+    coverage: dict[str, set[str]] = {}
+    for loc, names in same_name.items():
+        for name in names:
+            coverage.setdefault(name, set()).add(loc)
+    for name in sorted(coverage):
+        if len(coverage[name]) != len(all_locs):
+            missing = sorted(all_locs - coverage[name])
+            problems.append(
+                f"{name}: same-name in {len(coverage[name])} locale(s) but "
+                f"missing in {missing} — a rename must land in every locale"
+            )
+    frozen = set(baseline["keys"])
+    retired = set(baseline["retired"])
+    # "Live" means present on EITHER side: a key retracted from one bundle
+    # but still carried by the other is a live key the runtime still reads
+    # out of the surviving side, so retiring it must go red (the
+    # same-name intersection alone would miss exactly that shape).
+    surface: set[str] = set()
+    for crate_map, vue_map in bundles.values():
+        surface |= set(crate_map) | set(vue_map)
+    still_live = sorted(retired & surface)
+    if still_live:
+        problems.append(
+            f"the retired key(s) {still_live} are still same-name on the shared "
+            f"surface — a retired entry never exempts a live key's values; "
+            f"restore the key, or land the retirement in the same reviewed PR "
+            f"that moves it off the surface"
+        )
+    vanished = sorted(frozen - inventory - retired)
+    if vanished:
+        problems.append(
+            f"same-name surface shrank below the frozen baseline: "
+            f"{len(vanished)} key(s) no longer same-name on both sides "
+            f"(renamed?) — retire them explicitly or restore them: {vanished}"
+        )
+
+    pins = baseline["drifts"]
+    for loc in sorted(bundles):
+        crate, vue = bundles[loc]
+        loc_pins = pins.get(loc, {})
+        for key in sorted(same_name[loc]):
+            crate_value, vue_value = crate[key], vue[key]
+            if crate_value == vue_value:
+                if key in loc_pins:
+                    problems.append(
+                        f"{loc}/{key}: the two sides now agree ({crate_value!r}) "
+                        f"— retire the pin"
+                    )
+                continue
+            if key not in loc_pins:
+                problems.append(
+                    f"{loc}/{key}: unpinned drift crate={crate_value!r} vue={vue_value!r}"
+                )
+            elif loc_pins[key] != crate_value:
+                problems.append(
+                    f"{loc}/{key}: the pinned crate value moved "
+                    f"({loc_pins[key]!r} -> {crate_value!r}) — the pin no longer "
+                    f"describes this drift"
+                )
+    for loc in sorted(pins):
+        if loc not in bundles:
+            problems.append(
+                f"{baseline_path}: drifts pins locale {loc!r}, which this tree "
+                f"no longer carries"
+            )
+            continue
+        for key in sorted(pins[loc]):
+            if key in retired:
+                # the key was already retired by a reviewed PR: its pins are
+                # moot, and leaving them red here would make the message's
+                # own promised remedy impossible to apply incrementally
+                continue
+            if key not in same_name.get(loc, set()):
+                problems.append(
+                    f"{loc}/{key}: the pinned key is no longer same-name on both "
+                    f"sides — restore the key, or retire the pin and the frozen "
+                    f"entry in a reviewed PR"
+                )
+
+    stats = {
+        "locales": len(bundles),
+        "shared_keys": len(inventory),
+        "pins": sum(len(v) for v in baseline["drifts"].values()),
+    }
+    return problems, stats
+
+
+def current_drifts(
+    crate_tree: Path, vue_tree: Path, problems: list[str]
+) -> tuple[dict[str, dict[str, str]], set[str]]:
+    """The drift set the tree carries right now, plus the same-name inventory."""
+    bundles = collect_bundles(crate_tree, vue_tree, problems)
+    same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
+    drifts: dict[str, dict[str, str]] = {}
+    for loc in sorted(bundles):
+        crate, vue = bundles[loc]
+        loc_drifts = {
+            key: crate[key] for key in sorted(same_name[loc]) if crate[key] != vue[key]
+        }
+        if loc_drifts:
+            drifts[loc] = loc_drifts
+    inventory: set[str] = set()
+    for entries in same_name.values():
+        inventory |= entries
+    return drifts, inventory
+
+
+def tighten_at(
+    baseline_path: Path, crate_tree: Path, vue_tree: Path, allow_widen: bool = False
+) -> int:
+    """Rewrite the baseline: the drift set may only shrink; the frozen key
+    list only grows.
+
+    `allow_widen` is the bootstrap channel and is guarded to be exactly that:
+    it refuses whenever the baseline path is occupied (a file — or even a
+    dangling symlink), so a maintenance PR cannot use it to absorb a red
+    tree — deleting the baseline is itself a reviewed act. (MUT:C7)
+    """
+    if allow_widen and (baseline_path.exists() or baseline_path.is_symlink()):
+        # lexists semantics: a DANGLING symlink at the baseline path must
+        # not reopen the channel — the path is occupied even though the
+        # target is gone, and exists() alone follows the link.
+        print(
+            f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
+            f"channel and {baseline_path} is already occupied (a file, or "
+            f"even a dangling symlink); pin new drifts in a reviewed PR "
+            f"instead"
+        )
+        return 1
+    problems: list[str] = []
+    old = read_baseline(baseline_path, problems)
+    old_pins = sum(len(v) for v in old["drifts"].values())
+    drifts, inventory = current_drifts(crate_tree, vue_tree, problems)
+    if problems:
+        for problem in problems:
+            print(problem)
+        print("i18n_parity: tighten refused — the tree itself has problems")
+        return 1
+    if not allow_widen:
+        # The one refusal a tighten needs: the tree is red for a reason a
+        # tighten may not rewrite over. A drift the two sides aligned away
+        # (a retirement) is the only red it answers; a NEW drift, a moved
+        # pin, a vanished key, a still-live retired key all block here — and
+        # the blocking problems name themselves, so a new drift is still
+        # named per key, never silently absorbed.
+        all_problems, _stats = check(baseline_path, crate_tree, vue_tree)
+        retirement = [p for p in all_problems if p.endswith("retire the pin")]
+        if retirement:
+            for problem in retirement:
+                print(f"i18n_parity: answering {problem}")
+        blocking = [p for p in all_problems if p not in retirement]
+        if blocking:
+            for problem in blocking:
+                print(problem)
+            print(
+                f"i18n_parity: tighten refused — {len(blocking)} blocking "
+                f"problem(s) above; the tree is red for reasons a tighten "
+                f"may not rewrite over (align the drifts, or restore / "
+                f"explicitly retire the keys in a reviewed PR)"
+            )
+            return 1
+    grew = {
+        loc: {k: v for k, v in loc_drifts.items()
+              if old["drifts"].get(loc, {}).get(k) != v}
+        for loc, loc_drifts in drifts.items()
+    }
+    grew = {loc: entries for loc, entries in grew.items() if entries}
+    keys = sorted(set(old["keys"]) | inventory)
+    new_pins = sum(len(v) for v in drifts.values())
+    marker = " (WIDENED: --allow-widen)" if grew else ""
+    baseline_path.write_text(
+        json.dumps(
+            {"drifts": drifts, "keys": keys,
+             "retired": old["retired"]},
+            ensure_ascii=False, indent=2, sort_keys=True,
+        ) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"i18n_parity: baseline rewritten — {old_pins}→{new_pins} drift(s) "
+        f"pinned, {len(old['keys'])}→{len(keys)} frozen key(s) → "
+        f"{baseline_path}{marker}"
+    )
+    return 0
+
+
+def run_selftest() -> int:
+    """Offline fixtures: every rule bites, and every allowance is narrow."""
+    failures: list[str] = []
+    ran: list[str] = []
+
+    def scenario(name: str, crate_files: dict[str, str], vue_files: dict[str, str],
+                 baseline: dict, expect: str | None) -> list[str]:
+        ran.append(name)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = root / "crate"
+            vue_tree = root / "vue"
+            for rel, text in crate_files.items():
+                path = crate_tree / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            for rel, text in vue_files.items():
+                path = vue_tree / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(baseline, ensure_ascii=False),
+                                     encoding="utf-8")
+            problems, _stats = check(baseline_path, crate_tree, vue_tree)
+            hit = any(expect in p for p in problems) if expect else not problems
+            if not hit:
+                failures.append(f"{name}: expected {expect or 'clean'}, got {problems}")
+            return problems
+
+    TOML = '[components]\nhk.{k} = "{v}"\n'
+    JSONF = '{{"components": {{"hikari::{k}": "{v}"}}}}\n'
+    # Clean tree, one shared key (nested shape), key frozen.
+    scenario("clean", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
+             {"en/components.json": JSONF.format(k="btn.ok", v="OK")},
+             {"keys": ["btn.ok"], "retired": [], "drifts": {}}, None)
+    # The FLAT leaf shape counts: a same-name pair where the vue key sits at
+    # the top level is compared exactly like the nested one.
+    scenario("flat-leaf-parity",
+             {"en/components.toml": TOML.format(k="loadMore.loading", v="加载中…")},
+             {"en/components.json": '{"hikari::loadMore.loading": "正在加载…"}\n'},
+             {"keys": [], "retired": [], "drifts": {}}, "unpinned drift")
+    # Unpinned drift bites.
+    scenario("unpinned-drift", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
+             {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
+             {"keys": ["btn.ok"], "retired": [], "drifts": {}},
+             "unpinned drift")
+    # A pinned divergence passes while the two sides still differ.
+    scenario("pinned-drift", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
+             {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
+             {"keys": ["btn.ok"], "retired": [],
+              "drifts": {"en": {"btn.ok": "OK"}}}, None)
+    # Alignment retires the pin: both sides agreeing is red while pinned.
+    scenario("aligned-pin", {"en/components.toml": TOML.format(k="btn.ok", v="OK")},
+             {"en/components.json": JSONF.format(k="btn.ok", v="OK")},
+             {"keys": ["btn.ok"], "retired": [],
+              "drifts": {"en": {"btn.ok": "OK"}}}, "retire the pin")
+    # A pin whose crate literal moved no longer describes the drift.
+    scenario("moved-pin", {"en/components.toml": TOML.format(k="btn.ok", v="OK2")},
+             {"en/components.json": JSONF.format(k="btn.ok", v="Okay")},
+             {"keys": ["btn.ok"], "retired": [],
+              "drifts": {"en": {"btn.ok": "OK"}}}, "no longer describes")
+    # A locale on one side only is red.
+    scenario("missing-locale",
+             {"en/components.toml": TOML.format(k="a.b", v="x"),
+              "fr/components.toml": TOML.format(k="a.b", v="y")},
+             {"en/components.json": JSONF.format(k="a.b", v="x")},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
+             "locale sets differ")
+    # A mass rename is many per-key reds: the frozen list names the key.
+    scenario("renamed-away", {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": JSONF.format(k="a.c", v="x")},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
+             "no longer same-name on both sides")
+    # A cardinality-preserving rename cannot hide: the frozen key list bites
+    # where a bare count would pass (MUT:C1's whole point).
+    scenario("count-preserving-rename",
+             {"en/components.toml": TOML.format(k="a.b", v="x"),
+              "fr/components.toml": TOML.format(k="a.b", v="y")},
+             {"en/components.json": JSONF.format(k="a.z", v="x"),
+              "fr/components.json": JSONF.format(k="a.z", v="y")},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
+             "no longer same-name on both sides")
+    # Non-uniform same-name sets across locales are red: fr carries a.c on
+    # BOTH sides, en carries neither — the intersection keeps a.c only in fr.
+    scenario("non-uniform",
+             {"en/components.toml": TOML.format(k="a.b", v="x"),
+              "fr/components.toml": '[components]\nhk.a.b = "y"\nhk.a.c = "z"\n'},
+             {"en/components.json": JSONF.format(k="a.b", v="x"),
+              "fr/components.json":
+                  '{"components": {"hikari::a.b": "y", "hikari::a.c": "z"}}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {}},
+             "must land in every locale")
+    # Unparseable vue bundle is red, never a pass. (MUT:C3)
+    scenario("bad-json", {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": "{ not json"},
+             {"keys": [], "retired": [], "drifts": {}}, "unreadable json")
+    # A key without its prefix is red on both formats.
+    scenario("bare-crate-key", {"en/components.toml": '[components]\na.b = "x"\n'},
+             {"en/components.json": JSONF.format(k="a.b", v="x")},
+             {"keys": [], "retired": [], "drifts": {}}, "lacks the")
+    scenario("bare-vue-key", {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": '{"components": {"a.b": "x"}}\n'},
+             {"keys": [], "retired": [], "drifts": {}}, "lacks the")
+    # A value the runtime would silently skip (null / number / bool / nested
+    # object past one level) is a problem here, never a pass.
+    scenario("skipped-null",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": '{"components": {"hikari::a.b": "x"}, "hikari::a.c": null}\n'},
+             {"keys": [], "retired": [], "drifts": {}},
+             "skips it silently")
+    scenario("extra-crate-table",
+             {"en/components.toml":
+                  '[components]\nhk.a.b = "x"\n[other]\nhk.a.c = "y"\n'},
+             {"en/components.json": JSONF.format(k="a.b", v="x")},
+             {"keys": [], "retired": [], "drifts": {}},
+             "unexpected top-level table")
+    scenario("deep-nesting",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json":
+                  '{"components": {"hikari::a.b": "x", "hikari::a.c": {"deep": "y"}}}\n'},
+             {"keys": [], "retired": [], "drifts": {}},
+             "Object.assign")
+    # The same key in BOTH shapes with different values: Object.assign keeps
+    # whichever comes later in the file (today: the flat leaf), and the gate
+    # names both sides — the compared value must be the one the runtime shows.
+    scenario("shadow-conflict",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json":
+                  '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
+             {"keys": [], "retired": [], "drifts": {}}, "two values")
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        vue_file = root / "vue" / "en" / "components.json"
+        vue_file.parent.mkdir(parents=True)
+        vue_file.write_text(
+            '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n',
+            encoding="utf-8")
+        loaded = load_vue(vue_file, [])
+        if loaded.get("a.b") != "flat":
+            failures.append(
+                f"shadow-resolution: reader stored {loaded.get('a.b')!r}, "
+                f"the runtime resolves the flat leaf")
+    # A retired key may leave the surface without turning everything red —
+    # and its stale pins are moot: the message's promised remedy ("retire
+    # the pin and the frozen entry") must be applicable incrementally. A
+    # retired key that is STILL live goes red instead (retired-still-live).
+    scenario("retired-key-leaves",
+             {"en/components.toml": TOML.format(k="a.new", v="x")},
+             {"en/components.json": JSONF.format(k="a.new", v="x")},
+             {"keys": ["a.old"], "retired": ["a.old"],
+              "drifts": {"en": {"a.old": "old"}}}, None)
+    scenario("retired-still-live",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": "{}\n"},
+             {"keys": ["a.b"], "retired": ["a.b"],
+              "drifts": {"en": {"a.b": "x"}}}, "still same-name on the shared")
+    # Escape sequences parse per format: a TOML-escaped quote equals the JSON
+    # quote once parsed — not a drift.
+    scenario("escape-parity",
+             {"en/components.toml": '[components]\nhk.a.b = "say \\"hi\\""\n'},
+             {"en/components.json": '{"components": {"hikari::a.b": "say \\"hi\\""}}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {}}, None)
+    # A FOREIGN baseline field (e.g. a stale count contract) is red, never
+    # silently ignored.
+    scenario("foreign-baseline-field",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": JSONF.format(k="a.b", v="x")},
+             {"stale_count": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
+             "unexpected baseline field")
+
+    # tighten refuses to absorb a NEW drift...
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        crate_tree = root / "crate"
+        vue_tree = root / "vue"
+        (crate_tree / "en").mkdir(parents=True)
+        (vue_tree / "en").mkdir(parents=True)
+        (crate_tree / "en" / "components.toml").write_text(TOML.format(k="a.b", v="OK"))
+        (vue_tree / "en" / "components.json").write_text(JSONF.format(k="a.b", v="Okay"))
+        baseline_path = root / "baseline.json"
+        baseline_path.write_text(json.dumps(
+            {"keys": [], "retired": [], "drifts": {}}))
+        if tighten_at(baseline_path, crate_tree, vue_tree) == 0:
+            failures.append("tighten-new-drift: tighten should have refused")
+        # bootstrap: --allow-widen writes today's drifts AND folds the frozen
+        # key list in (grow-only). The guard requires the tree to have NO
+        # baseline, so bootstrap removes it — deleting a baseline is itself
+        # a reviewed act.
+        baseline_path.unlink(missing_ok=True)
+        if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) != 0:
+            failures.append("tighten-widen: bootstrap should have written")
+        after = json.loads(baseline_path.read_text())
+        if after != {"keys": ["a.b"], "retired": [],
+                     "drifts": {"en": {"a.b": "OK"}}}:
+            failures.append(f"tighten-widen: unexpected baseline {after}")
+        # the bootstrap channel is guarded: with a baseline present it refuses,
+        # so a maintenance PR cannot launder a red tree through --allow-widen
+        if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) == 0:
+            failures.append("tighten-widen-guard: existing baseline must refuse widen")
+        # ...and shrinks a retired drift; the frozen key list holds.
+        (vue_tree / "en" / "components.json").write_text(JSONF.format(k="a.b", v="OK"))
+        if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
+            failures.append("tighten-shrink: tighten should have rewritten")
+        after = json.loads(baseline_path.read_text())
+        if after != {"keys": ["a.b"], "retired": [], "drifts": {}}:
+            failures.append(f"tighten-shrink: unexpected baseline {after}")
+        # new keys join the frozen list
+        (crate_tree / "en" / "components.toml").write_text(
+            '[components]\nhk.a.b = "OK"\nhk.a.c = "X"\n')
+        (vue_tree / "en" / "components.json").write_text(
+            '{"components": {"hikari::a.b": "OK", "hikari::a.c": "X"}}\n')
+        if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
+            failures.append("tighten-keys-grow: should have rewritten")
+        after = json.loads(baseline_path.read_text())
+        if after["keys"] != ["a.b", "a.c"]:
+            failures.append(f"tighten-keys-grow: keys did not grow: {after}")
+        # a tree red for a NON-retirement reason (a vanished key) refuses to
+        # be rewritten over: the rename must be restored or retired in a
+        # reviewed PR
+        (crate_tree / "en" / "components.toml").write_text(
+            '[components]\nhk.a.b = "OK"\nhk.a.z = "X"\n')
+        (vue_tree / "en" / "components.json").write_text(
+            '{"components": {"hikari::a.b": "OK", "hikari::a.z": "X"}}\n')
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = tighten_at(baseline_path, crate_tree, vue_tree)
+        if code != 1 or "may not rewrite over" not in buffer.getvalue():
+            failures.append(f"tighten-red-tree: should refuse on vanished keys: {buffer.getvalue()}")
+        # the bootstrap guard is lexists-shaped: a DANGLING symlink at the
+        # baseline path must not reopen the channel (exists() alone follows
+        # the link and reports False)
+        baseline_path.unlink(missing_ok=True)
+        baseline_path.symlink_to(baseline_path.parent / "ghost.json")
+        if tighten_at(baseline_path, crate_tree, vue_tree, allow_widen=True) == 0:
+            failures.append("tighten-widen-symlink: dangling symlink must refuse widen")
+        baseline_path.unlink()
+
+    if failures:
+        for failure in failures:
+            print(failure)
+        print(f"i18n_parity: selftest FAILED ({len(failures)} scenario(s))")
+        return 1
+    print(f"i18n_parity: selftest OK ({len(ran)} fixture scenarios + tighten "
+          "refuse/widen/shrink/frozen-keys-grow/retired-still-live/"
+          "red-tree-refusal)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("mode", nargs="?", default="check", choices=["check"])
+    parser.add_argument("--tighten", action="store_true",
+                        help="rewrite the baseline (drifts may only shrink; "
+                             "refuse/widen/shrink/frozen-keys-grow/red-tree-refusal)")
+    parser.add_argument("--allow-widen", action="store_true",
+                        help="with --tighten: bootstrap channel, write the "
+                             "drifts the tree carries today")
+    parser.add_argument("--selftest", action="store_true",
+                        help="offline fixture battery, no repository needed")
+    _args = parser.parse_args(argv)
+    if _args.selftest:
+        return run_selftest()
+    if _args.tighten:
+        return tighten_at(BASELINE, CRATE_TREE, VUE_TREE, _args.allow_widen)
+    problems, stats = check()
+    for problem in problems:
+        print(problem)
+    verdict = "check OK" if not problems else f"FAILED ({len(problems)} problem(s))"
+    print(
+        f"i18n_parity: {verdict} — {stats['locales']} locale(s) compared, "
+        f"{stats['shared_keys']} same-name key(s), {stats['pins']} drift(s) pinned"
+    )
+    return 0 if not problems else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

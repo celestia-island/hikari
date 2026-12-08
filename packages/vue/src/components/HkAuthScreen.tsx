@@ -1,4 +1,4 @@
-import { Comment, Fragment, Text, defineComponent, type PropType, type VNode } from "vue";
+import { Comment, createCommentVNode, createTextVNode, Fragment, Text, defineComponent, type PropType, type VNode } from "vue";
 
 import "./HkAuthScreen.scss";
 
@@ -49,6 +49,8 @@ export interface HkAuthScreenBeianEntry {
  *  as a comment too; anything else (elements, text, non-empty fragments,
  *  slot functions left to the slot author) counts as content. */
 function rendersSomething(raw: unknown): boolean {
+  // eslint-disable-next-line no-console
+  console.log("[RS] typeof:", typeof raw, "| val:", String(raw).slice(0, 30));
   // Recursion descends into FRAGMENT children, which vue keeps VERBATIM
   // (normalizeSlotValue only runs at the slot boundary — R13 measured a
   // raw `null` inside a fragment surviving as `null.type` and crashing the
@@ -76,13 +78,13 @@ function rendersSomething(raw: unknown): boolean {
 /// comment placeholders, everything non-object becomes text, real vnodes
 /// pass through.
 function normalizeLikeVue(value: unknown): VNode {
-  if (value === null || typeof value === "boolean") {
-    return Comment as unknown as VNode;
+  if (value === null || value === undefined || typeof value === "boolean") {
+    return createCommentVNode("");
   }
   if (typeof value === "object") {
     return value as VNode;
   }
-  return Text as unknown as VNode;
+  return createTextVNode(String(value));
 }
 
 export const HkAuthScreen = defineComponent({

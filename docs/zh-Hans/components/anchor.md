@@ -15,7 +15,7 @@ component:
 本页记录的是一处**旧件迁移面**。`Anchor` 在组件页面出现之前就落在 Rust crate 里，而 `packages/vue/src` 不提供 `HkAnchor`，所以它没有 Vue 孪生，也没有共享样式表镜像。它的形态很窄——一条纯文本按钮的固定侧轨，加上宿主的内容——而平滑滚动行为只在 crate 编译到 `wasm32` 时存在：在其他任何目标上，按下处理器只移动活动标记。新工作里，宿主自己的目录标记就是替代品；在卡片里放一份标题列表，并给滚动容器设 `scroll-behavior: smooth`，覆盖同样的需求，还不用固定定位和依赖目标的滚动。
 
 - 这条轨道是为长文档搭的：每个 `href` 都是片段（`"#section-id"`），而每个目标都必须是同一文档某处带该 `id` 的元素。
-- 在页面之间导航而不是在页内导航的菜单是 `Menu` 或 [Sidebar 侧边栏（旧件）](./sidebar-legacy.md)。
+- 在页面之间导航而不是在页内导航的菜单是 `Menu` 或 [Sidebar 侧边栏（Rust 版）](./sidebar-rust.md)。
 - 展示序列中的位置、不含链接的步骤条是 [Stepper](./stepper.md)。
 
 ## 导入
@@ -132,6 +132,6 @@ rsx! {
 
 ## 相关组件
 
-- [Sidebar 侧边栏（旧件）](./sidebar-legacy.md)——链接指向别的页面而不是别的标题时，用那棵 Rust 导航树。
+- [Sidebar 侧边栏（Rust 版）](./sidebar-rust.md)——链接指向别的页面而不是别的标题时，用那棵 Rust 导航树。
 - [Stepper](./stepper.md)——位置重要而链接不重要时，用那条序列条。
 - [Layout](./layout.md)——通常承载文档各分区的旧框架。

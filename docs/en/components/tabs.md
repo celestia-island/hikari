@@ -15,7 +15,7 @@ component:
 
 - Reach for `pill` when the options are peers of one content area and exactly one area is on screen; reach for `segmented` when the choice is a form value (a filter, a unit, a density) and nothing is revealed below it.
 - The Rust form, `SegmentedTabs`, mirrors the **segmented variant only** — it is a rendering subset, not a second implementation of the pill strip. The difference is the subject of the second section below.
-- The deprecated Rust `Tabs` shares this page's name and is a different component altogether: see [Tabs (legacy)](./tabs-legacy.md). A strip that folds into one row on narrow screens is [AdaptiveTabs](./adaptive-tabs.md).
+- The deprecated Rust `Tabs` shares this page's name and is a different component altogether: see [Tabs (Rust)](./tabs-rust.md). A strip that folds into one row on narrow screens is [AdaptiveTabs](./adaptive-tabs.md).
 
 ## Import
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## Related components
 
-- [Tabs (legacy)](./tabs-legacy.md) — the deprecated Rust `Tabs` / `TabPane`: same name, a different component, no Vue counterpart.
+- [Tabs (Rust)](./tabs-rust.md) — the deprecated Rust `Tabs` / `TabPane`: same name, a different component, no Vue counterpart.
 - [AdaptiveTabs](./adaptive-tabs.md) — a tab bar that folds overflowing options into one menu row instead of scrolling them.
 - [PillToggleGroup](./pill-toggle-group.md) — the same pill chrome for a multi-choice toggle rather than one selection.
 - [MenuPanel](./menu-panel.md) — the menu list container, when the strip's options open menus rather than panels.

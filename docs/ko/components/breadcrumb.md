@@ -14,7 +14,7 @@ component:
 
 - 경로는 계층에서의 위치를 설명합니다 — 워크스페이스, 그다음 그룹, 그다음 레코드입니다. 열린 오버레이의 스택에는 창 체인을 나열하는 스트립인 [ModalBreadcrumb](./modal-breadcrumb.md)을 쓰십시오. 이 컴포넌트가 아닙니다.
 - 이미 여러 동등한 패널이 있는 페이지 안에서 그것들 사이를 전환하는 것은 경로가 아니라 탭 스트립입니다: 브레드크럼 항목은 조상을 가리키고, 탭은 형제를 가리킵니다.
-- 이 페이지는 Vue 전용입니다. Rust 크레이트는 `HkBreadcrumb`의 미러를 제공하지 않으며, 자체 `Breadcrumb`는 무관한 레거시 컴포넌트로 [Breadcrumb (legacy)](./breadcrumb-legacy.md)에 문서화되어 있고 이 컴포넌트의 번역이 아닙니다.
+- 이 페이지는 Vue 전용입니다. Rust 크레이트는 `HkBreadcrumb`의 미러를 제공하지 않으며, 자체 `Breadcrumb`는 무관한 레거시 컴포넌트로 [Breadcrumb (Rust)](./breadcrumb-rust.md)에 문서화되어 있고 이 컴포넌트의 번역이 아닙니다.
 
 ## 임포트
 

@@ -14,7 +14,7 @@ component:
 
 - もう 1 つの変種 `variant="sidebar"` はポップアップではありません。開くものを持たない、ドロワーや設定のレール用の、折りたたみ可能なグループを持つインラインの縦のナビゲーションのリストです。
 - 行はこのコンポーネントが描画しますが、単一行の文法は [MenuActionItem](./menu-action-item.md)（アクションの行）、[MenuIdentityItem](./menu-identity-item.md)（人物 / ワークスペースのヘッダーの行）、[MenuSection](./menu-section.md)（キャプション付きの連なり）のもので、それらの行が住む素のコンテナは [MenuPanel](./menu-panel.md) です。
-- Rust クレートの `Menu` はこのページと同じ名前を共有しますが、別のコンポーネントです。[Menu (legacy)](./menu-legacy.md) を参照してください。
+- Rust クレートの `Menu` はこのページと同じ名前を共有しますが、別のコンポーネントです。[Menu (Rust)](./menu-rust.md) を参照してください。
 
 ## インポート
 
@@ -223,7 +223,7 @@ export default () => {
 
 ## 関連コンポーネント
 
-- [Menu (legacy)](./menu-legacy.md) — Rust の `Menu` / `MenuItem` / `SubMenu` です。同じ名前の、ミラーされない別のコンポーネントです。
+- [Menu (Rust)](./menu-rust.md) — Rust の `Menu` / `MenuItem` / `SubMenu` です。同じ名前の、ミラーされない別のコンポーネントです。
 - [MenuPanel](./menu-panel.md) — 両方の言語が出荷する素のメニューのコンテナで、常に開いているメニュー向けです。
 - [MenuActionItem](./menu-action-item.md)、[MenuIdentityItem](./menu-identity-item.md)、[MenuSection](./menu-section.md) — このメニューの文法が組み立てられる行とキャプション付きの連なりです。
 - [NavSidebar](./nav-sidebar.md) と [NavItem](./nav-item.md) — リストがアクションではなくルートであるときの、ナビゲーションの帯と行です。

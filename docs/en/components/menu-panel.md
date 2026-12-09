@@ -15,7 +15,7 @@ component:
 
 - The Vue form is a pure shell: no drawer or popover dependency, no state, no emits. Drop it into a drawer footer, a popup body, a dropdown, or any other host as the vertical list of rows.
 - The rows are other components: [MenuActionItem](./menu-action-item.md) for an action, [MenuIdentityItem](./menu-identity-item.md) for a person or workspace header, [MenuSection](./menu-section.md) for a captioned run.
-- For a menu that opens from a trigger and cascades, use [HkMenu](./menu.md) — it draws its own rows and does not use this panel. The Rust crate's older inline menu is [Menu (legacy)](./menu-legacy.md).
+- For a menu that opens from a trigger and cascades, use [HkMenu](./menu.md) — it draws its own rows and does not use this panel. The Rust crate's older inline menu is [Menu (Rust)](./menu-rust.md).
 
 ## Import
 

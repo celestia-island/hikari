@@ -75,7 +75,7 @@
 - [徽标](./components/badge.md)
 - [卡片](./components/card.md)
 - [标签](./components/tag.md)
-- [标签（旧件）](./components/tag-legacy.md)
+- [标签（Rust 版）](./components/tag-rust.md)
 - [角标](./components/corner-badge.md)
 - [图标芯片](./components/icon-chip.md)
 - [标签圆点行](./components/tag-dot-row.md)
@@ -93,7 +93,7 @@
 ## 文本与图标 {icon=type}
 - [图标](./components/icon.md)
 - [标志](./components/logo.md)
-- [标志（旧件）](./components/logo-legacy.md)
+- [标志（Rust 版）](./components/logo-rust.md)
 - [键盘按键](./components/kbd.md)
 - [标签文本](./components/label.md)
 - [引用块](./components/quote.md)
@@ -139,14 +139,14 @@
 - [时间线](./components/timeline.md)
 - [步骤条](./components/stepper.md)
 - [锚点导航](./components/anchor.md)
-- [面包屑（旧件）](./components/breadcrumb-legacy.md)
-- [侧边栏（旧件）](./components/sidebar-legacy.md)
+- [面包屑（Rust 版）](./components/breadcrumb-rust.md)
+- [侧边栏（Rust 版）](./components/sidebar-rust.md)
 
 ## 菜单与标签页 {icon=list}
 - [标签页](./components/tabs.md)
-- [标签页（旧件）](./components/tabs-legacy.md)
+- [标签页（Rust 版）](./components/tabs-rust.md)
 - [菜单](./components/menu.md)
-- [菜单（旧件）](./components/menu-legacy.md)
+- [菜单（Rust 版）](./components/menu-rust.md)
 - [菜单面板](./components/menu-panel.md)
 - [菜单动作项](./components/menu-action-item.md)
 - [菜单身份项](./components/menu-identity-item.md)
@@ -308,7 +308,7 @@
 - [Markdown 渲染器](./components/markdown-renderer.md)
 - [Mermaid 图表](./components/mermaid-diagram.md)
 - [富文本编辑器](./components/rich-text-editor.md)
-- [Markdown 编辑器（旧件）](./components/markdown-editor-legacy.md)
+- [Markdown 编辑器（Rust 版）](./components/markdown-editor-rust.md)
 
 ## 窗口与桌面 {icon=app-window}
 - [角标文本](./components/corner-text.md)

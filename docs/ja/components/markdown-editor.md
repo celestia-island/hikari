@@ -19,7 +19,7 @@ component:
 
 - [MarkdownRenderer](./markdown-renderer.md) — プレビューペインを描画するレンダラーです。
 - [MermaidDiagram](./mermaid-diagram.md) — 空の言語タグ ` ` の直後に `mermaid ` を置いたフェンスがなる図のサーフェスで、ホストがエンジンを登録したときのものです。
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — 同じ名前を持ち、コードを共有しない、古い Rust 専用のエディターです。
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — 同じ名前を持ち、コードを共有しない、古い Rust 専用のエディターです。
 - [RichTextEditor](./rich-text-editor.md) — Rust 専用のツールバーシェルで、Vue 側を持たない別のコンポーネントです。
 
 ### 使うべきとき
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-どちらの側もプレーンなプロップを渡します。`[D]` 2 つの名前は 1 つのものの 2 通りの綴りではなく、**異なるコンポーネント**を指します。Vue のエクスポートは `HkMarkdownEditor`（そしてこちらが複合のメインページです）で、クレートのルートの `MarkdownEditor` は [MarkdownEditor (legacy)](./markdown-editor-legacy.md) として文書化された古い Rust 専用のエディターです。`HkMarkdownEditor` に Rust のミラーはありません。このページの例にある Rust のバスは旧版のもので、すべての違いは以下で明示します。
+どちらの側もプレーンなプロップを渡します。`[D]` 2 つの名前は 1 つのものの 2 通りの綴りではなく、**異なるコンポーネント**を指します。Vue のエクスポートは `HkMarkdownEditor`（そしてこちらが複合のメインページです）で、クレートのルートの `MarkdownEditor` は [MarkdownEditor (Rust)](./markdown-editor-rust.md) として文書化された古い Rust 専用のエディターです。`HkMarkdownEditor` に Rust のミラーはありません。このページの例にある Rust のバスは旧版のもので、すべての違いは以下で明示します。
 
 このモジュールがエクスポートする 2 つの純粋なヘルパー、`applyWrap` と `applyLinePrefix` は、自前のツールバーで同じ選択範囲の意味論を求めるホストが単体で使えます。
 

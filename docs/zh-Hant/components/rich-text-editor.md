@@ -18,7 +18,7 @@ component:
 ### 何時使用
 
 - 只有當 Rust 頁面已經掛載它、而視覺外殼就是那一頁所需要的全部時才用它；這裡沒有任何東西可編輯。
-- 可用的編輯器是 [MarkdownEditor](./markdown-editor.md)（Vue，雙窗格）與它的 Rust 舊版同名件 [MarkdownEditor (legacy)](./markdown-editor-legacy.md)。
+- 可用的編輯器是 [MarkdownEditor](./markdown-editor.md)（Vue，雙窗格）與它的 Rust 舊版同名件 [MarkdownEditor (Rust)](./markdown-editor-rust.md)。
 - 沒有 Vue 一側：`packages/vue/src/index.ts` 不匯出 `RichTextEditor`，也不存在 `HkRichTextEditor`。
 
 ## 匯入
@@ -80,7 +80,7 @@ rsx! {
 
 編輯器外殼之外所需的一切都缺席：沒有插入點、沒有選取、沒有復原、沒有貼上處理、沒有格式狀態、沒有圖片處理、沒有唯讀模式，也沒有事件。段落規則（`.hk-rich-text-editor-editor p`）與空狀態佔位描述的是這個元件永不產生的 DOM——它寫文字，永不寫段落元素，也永不寫 `data-placeholder` 屬性——所以那些規則對任何消費者都是暗的。
 
-`[D]` 真正需要編輯的 Rust 頁面，舊版 [MarkdownEditor (legacy)](./markdown-editor-legacy.md) 才是擁有 textarea 與變更通道的元件；這一個兩者都沒有。
+`[D]` 真正需要編輯的 Rust 頁面，舊版 [MarkdownEditor (Rust)](./markdown-editor-rust.md) 才是擁有 textarea 與變更通道的元件；這一個兩者都沒有。
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## 相關元件
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) —— 帶真正 textarea 與變更通道的 Rust 編輯器，當 Rust 頁面真的需要輸入時。
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) —— 帶真正 textarea 與變更通道的 Rust 編輯器，當 Rust 頁面真的需要輸入時。

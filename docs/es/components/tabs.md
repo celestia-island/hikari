@@ -15,7 +15,7 @@ component:
 
 - Recurra a `pill` cuando las opciones sean pares de una misma área de contenido y haya exactamente un área en pantalla; recurra a `segmented` cuando la elección sea un valor de formulario (un filtro, una unidad, una densidad) y no se revele nada debajo.
 - La forma de Rust, `SegmentedTabs`, espeja **solo la variante segmented**: es un subconjunto de renderizado, no una segunda implementación de la tira de píldoras. La diferencia es el tema de la segunda sección de abajo.
-- El `Tabs` de Rust obsoleto comparte el nombre de esta página y es un componente enteramente distinto: véase [Tabs (heredado)](./tabs-legacy.md). Una tira que se pliega en una fila en pantallas estrechas es [AdaptiveTabs](./adaptive-tabs.md).
+- El `Tabs` de Rust obsoleto comparte el nombre de esta página y es un componente enteramente distinto: véase [Tabs (Rust)](./tabs-rust.md). Una tira que se pliega en una fila en pantallas estrechas es [AdaptiveTabs](./adaptive-tabs.md).
 
 ## Importación
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## Componentes relacionados
 
-- [Tabs (heredado)](./tabs-legacy.md) — el `Tabs` / `TabPane` de Rust, obsoleto: mismo nombre, componente distinto, sin contrapartida en Vue.
+- [Tabs (Rust)](./tabs-rust.md) — el `Tabs` / `TabPane` de Rust, obsoleto: mismo nombre, componente distinto, sin contrapartida en Vue.
 - [AdaptiveTabs](./adaptive-tabs.md) — una barra de pestañas que pliega las opciones desbordadas en una fila de menú en lugar de desplazarlas.
 - [PillToggleGroup](./pill-toggle-group.md) — el mismo cromo de píldoras para un conmutador de elección múltiple en lugar de una única selección.
 - [MenuPanel](./menu-panel.md) — el contenedor de lista de menú, cuando las opciones de la tira abren menús en lugar de paneles.

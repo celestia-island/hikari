@@ -12,7 +12,7 @@ component:
 
 `HkTag` es el chip de Vue: una etiqueta compacta codificada por tono para un token, un filtro o una selección, con un glifo inicial opcional y un botón de cerrar opcional cuya × la quita. El botón de cerrar es el botón de icono estándar de la biblioteca en su escalón de 16px, así que el chip y el resto del cromo comparten una sola gramática de botón. Recurra a él cuando el usuario pueda ver —o descartar— una entidad adjunta a algo.
 
-- Solo de Vue: la raíz del crate no tiene espejo de esta página. Un componente de Rust con el mismo nombre, `Tag`, es la superficie de migración más antigua con un marcado distinto; está documentado en [Tag (legacy)](./tag-legacy.md), y los dos **no** son espejos uno del otro.
+- Solo de Vue: la raíz del crate no tiene espejo de esta página. Un componente de Rust con el mismo nombre, `Tag`, es la superficie de migración más antigua con un marcado distinto; está documentado en [Tag (Rust)](./tag-rust.md), y los dos **no** son espejos uno del otro.
 - Un estado estático que no puede descartarse es un [Badge](./badge.md).
 - Un campo que recoge varias etiquetas en un valor de array es [HkTagInput](./tag-input.md); compone chips como este dentro del campo.
 
@@ -138,7 +138,7 @@ export default () => {
 
 ## Componentes relacionados
 
-- [Tag (legacy)](./tag-legacy.md) — la superficie de migración de Rust con el mismo nombre, que no es un espejo de este chip.
+- [Tag (Rust)](./tag-rust.md) — la superficie de migración de Rust con el mismo nombre, que no es un espejo de este chip.
 - [Badge](./badge.md) — una etiqueta estática codificada por tono sin botón de cerrar.
 - [HkTagInput](./tag-input.md) — el campo que convierte una lista de etiquetas en un valor de array.
 - [HkCornerBadge](./corner-badge.md) — una marca anclada a la esquina de otro elemento.

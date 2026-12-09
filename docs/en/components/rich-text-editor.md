@@ -18,7 +18,7 @@ The component's own header says it plainly: it is a **basic implementation** tha
 ### When to use it
 
 - Reach for it only if a Rust page already mounts it and the visual shell is all that page needs; nothing here edits.
-- The working editors are [MarkdownEditor](./markdown-editor.md) (Vue, two panes) and its Rust legacy namesake [MarkdownEditor (legacy)](./markdown-editor-legacy.md).
+- The working editors are [MarkdownEditor](./markdown-editor.md) (Vue, two panes) and its Rust legacy namesake [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - There is no Vue side: `packages/vue/src/index.ts` exports no `RichTextEditor`, and no `HkRichTextEditor` exists.
 
 ## Import
@@ -80,7 +80,7 @@ rsx! {
 
 Everything an editor needs beyond the shell is absent: no cursor, no selection, no undo, no paste handling, no formatting state, no image handling, no read-only mode, and no event. The CSS rules for paragraphs (`.hk-rich-text-editor-editor p`) and the empty-state placeholder describe a DOM this component never produces — it writes text, never paragraph elements, and never the `data-placeholder` attribute — so those rules stay dark for any consumer.
 
-`[D]` For a Rust page that genuinely needs editing, the legacy [MarkdownEditor (legacy)](./markdown-editor-legacy.md) is the component that has a textarea and a change channel; this one has neither.
+`[D]` For a Rust page that genuinely needs editing, the legacy [MarkdownEditor (Rust)](./markdown-editor-rust.md) is the component that has a textarea and a change channel; this one has neither.
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## Related components
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — the Rust editor with a real textarea and a change channel, when a Rust page actually needs input.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — the Rust editor with a real textarea and a change channel, when a Rust page actually needs input.

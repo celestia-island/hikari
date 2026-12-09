@@ -14,7 +14,7 @@ component:
 
 - Con `mobile` el mismo panel se convierte en un cajón a pantalla completa: el host lo conmuta, y un clic en el área de superposición emite `close`.
 - Las filas de dentro del cuerpo son [NavItem](./nav-item.md)s, o una banda entera de ellas de [NavSidebar](./nav-sidebar.md). Una ruta de migas sobre la página es [Breadcrumb](./breadcrumb.md).
-- Esta página es solo de Vue: el `Sidebar` del crate de Rust es un componente heredado sin relación, documentado en [Sidebar (legacy)](./sidebar-legacy.md), así que no existe espejo de este panel. Para el propio conmutador de riel véase [SidebarRailToggle](./sidebar-rail-toggle.md); para su traspaso de contenido, [SidebarRailSwap](./sidebar-rail-swap.md).
+- Esta página es solo de Vue: el `Sidebar` del crate de Rust es un componente heredado sin relación, documentado en [Sidebar (Rust)](./sidebar-rust.md), así que no existe espejo de este panel. Para el propio conmutador de riel véase [SidebarRailToggle](./sidebar-rail-toggle.md); para su traspaso de contenido, [SidebarRailSwap](./sidebar-rail-swap.md).
 
 ## Importación
 

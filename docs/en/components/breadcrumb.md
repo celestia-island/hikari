@@ -14,7 +14,7 @@ component:
 
 - The trail describes a position in a hierarchy — workspace, then group, then record. For the stack of open overlays, the strip that lists the window chain is [ModalBreadcrumb](./modal-breadcrumb.md), not this component.
 - Inside a page that already has several peer panels, switching between them is a tab strip, not a trail: a crumb points at an ancestor, a tab at a sibling.
-- This page is Vue-only. The Rust crate ships no mirror of `HkBreadcrumb`; its own `Breadcrumb` is an unrelated legacy component, documented on [Breadcrumb (legacy)](./breadcrumb-legacy.md), and is not a translation of this one.
+- This page is Vue-only. The Rust crate ships no mirror of `HkBreadcrumb`; its own `Breadcrumb` is an unrelated legacy component, documented on [Breadcrumb (Rust)](./breadcrumb-rust.md), and is not a translation of this one.
 
 ## Import
 

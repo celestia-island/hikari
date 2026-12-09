@@ -76,7 +76,7 @@
 - [Badge](./components/badge.md)
 - [Card](./components/card.md)
 - [Tag](./components/tag.md)
-- [Tag (legacy)](./components/tag-legacy.md)
+- [Tag (Rust)](./components/tag-rust.md)
 - [CornerBadge](./components/corner-badge.md)
 - [IconChip](./components/icon-chip.md)
 - [TagDotRow](./components/tag-dot-row.md)
@@ -94,7 +94,7 @@
 ## Text & Icons {icon=type}
 - [Icon](./components/icon.md)
 - [Logo](./components/logo.md)
-- [Logo (legacy)](./components/logo-legacy.md)
+- [Logo (Rust)](./components/logo-rust.md)
 - [Kbd](./components/kbd.md)
 - [Label](./components/label.md)
 - [Quote](./components/quote.md)
@@ -140,14 +140,14 @@
 - [Timeline](./components/timeline.md)
 - [Stepper](./components/stepper.md)
 - [Anchor](./components/anchor.md)
-- [Breadcrumb (legacy)](./components/breadcrumb-legacy.md)
-- [Sidebar (legacy)](./components/sidebar-legacy.md)
+- [Breadcrumb (Rust)](./components/breadcrumb-rust.md)
+- [Sidebar (Rust)](./components/sidebar-rust.md)
 
 ## Menus & Tabs {icon=list}
 - [Tabs](./components/tabs.md)
-- [Tabs (legacy)](./components/tabs-legacy.md)
+- [Tabs (Rust)](./components/tabs-rust.md)
 - [Menu](./components/menu.md)
-- [Menu (legacy)](./components/menu-legacy.md)
+- [Menu (Rust)](./components/menu-rust.md)
 - [MenuPanel](./components/menu-panel.md)
 - [MenuActionItem](./components/menu-action-item.md)
 - [MenuIdentityItem](./components/menu-identity-item.md)
@@ -309,7 +309,7 @@
 - [MarkdownRenderer](./components/markdown-renderer.md)
 - [MermaidDiagram](./components/mermaid-diagram.md)
 - [RichTextEditor](./components/rich-text-editor.md)
-- [MarkdownEditor (legacy)](./components/markdown-editor-legacy.md)
+- [MarkdownEditor (Rust)](./components/markdown-editor-rust.md)
 
 ## Window & Desktop Chrome {icon=app-window}
 - [CornerText](./components/corner-text.md)

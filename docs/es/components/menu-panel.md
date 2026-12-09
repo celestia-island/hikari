@@ -15,7 +15,7 @@ component:
 
 - La forma de Vue es una cáscara pura: sin dependencia de cajón o popover, sin estado, sin emits. Colóquela en el pie de un cajón, en el cuerpo de un popup, en un desplegable, o en cualquier otro host como la lista vertical de filas.
 - Las filas son otros componentes: [MenuActionItem](./menu-action-item.md) para una acción, [MenuIdentityItem](./menu-identity-item.md) para una cabecera de persona o espacio de trabajo, [MenuSection](./menu-section.md) para una tirada con leyenda.
-- Para un menú que se abre desde un disparador y cascada, use [HkMenu](./menu.md): dibuja sus propias filas y no usa este panel. El menú en línea más antiguo del crate de Rust es [Menu (legacy)](./menu-legacy.md).
+- Para un menú que se abre desde un disparador y cascada, use [HkMenu](./menu.md): dibuja sus propias filas y no usa este panel. El menú en línea más antiguo del crate de Rust es [Menu (Rust)](./menu-rust.md).
 
 ## Importación
 

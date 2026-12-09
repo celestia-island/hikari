@@ -14,7 +14,7 @@ component:
 
 - Son autre variante, `variant="sidebar"`, n'est pas du tout un popup : c'est une liste de navigation verticale en ligne avec des groupes repliables, pour un tiroir ou un rail de réglages qui n'a rien à ouvrir.
 - Les lignes sont dessinées par ce composant ; la grammaire d'une ligne unique appartient à [MenuActionItem](./menu-action-item.md) (une ligne d'action), [MenuIdentityItem](./menu-identity-item.md) (une ligne d'en-tête de personne / d'espace de travail) et [MenuSection](./menu-section.md) (une suite légendée), et le conteneur simple dans lequel ces lignes vivent est [MenuPanel](./menu-panel.md).
-- Le `Menu` de la crate Rust partage le nom de cette page et est un composant différent : voir [Menu (ancien)](./menu-legacy.md).
+- Le `Menu` de la crate Rust partage le nom de cette page et est un composant différent : voir [Menu (Rust)](./menu-rust.md).
 
 ## Importation
 
@@ -223,7 +223,7 @@ Plusieurs comportements découlent du rendu par `HkSelectPanel` plutôt que de q
 
 ## Composants associés
 
-- [Menu (ancien)](./menu-legacy.md) — le `Menu` / `MenuItem` / `SubMenu` Rust : même nom, un composant différent, non miré.
+- [Menu (Rust)](./menu-rust.md) — le `Menu` / `MenuItem` / `SubMenu` Rust : même nom, un composant différent, non miré.
 - [MenuPanel](./menu-panel.md) — le conteneur de menu simple que les deux langages livrent, pour un menu toujours ouvert.
 - [MenuActionItem](./menu-action-item.md), [MenuIdentityItem](./menu-identity-item.md), [MenuSection](./menu-section.md) — les lignes et la suite légendée dont la grammaire de ce menu est faite.
 - [NavSidebar](./nav-sidebar.md) et [NavItem](./nav-item.md) — la bande et la ligne de navigation, quand la liste est faite de routes plutôt que d'actions.

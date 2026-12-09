@@ -74,7 +74,7 @@
 - [バッジ](./components/badge.md)
 - [カード](./components/card.md)
 - [タグ](./components/tag.md)
-- [タグ（旧）](./components/tag-legacy.md)
+- [タグ（Rust 版）](./components/tag-rust.md)
 - [コーナーバッジ](./components/corner-badge.md)
 - [アイコンチップ](./components/icon-chip.md)
 - [タグドット行](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## テキストとアイコン {icon=type}
 - [アイコン](./components/icon.md)
 - [ロゴ](./components/logo.md)
-- [ロゴ（旧）](./components/logo-legacy.md)
+- [ロゴ（Rust 版）](./components/logo-rust.md)
 - [キーボードキー](./components/kbd.md)
 - [ラベル](./components/label.md)
 - [引用](./components/quote.md)
@@ -138,14 +138,14 @@
 - [タイムライン](./components/timeline.md)
 - [ステッパー](./components/stepper.md)
 - [アンカー](./components/anchor.md)
-- [パンくずリスト（旧）](./components/breadcrumb-legacy.md)
-- [サイドバー（旧）](./components/sidebar-legacy.md)
+- [パンくずリスト（Rust 版）](./components/breadcrumb-rust.md)
+- [サイドバー（Rust 版）](./components/sidebar-rust.md)
 
 ## メニューとタブ {icon=list}
 - [タブ](./components/tabs.md)
-- [タブ（旧）](./components/tabs-legacy.md)
+- [タブ（Rust 版）](./components/tabs-rust.md)
 - [メニュー](./components/menu.md)
-- [メニュー（旧）](./components/menu-legacy.md)
+- [メニュー（Rust 版）](./components/menu-rust.md)
 - [メニューパネル](./components/menu-panel.md)
 - [メニューアクション項目](./components/menu-action-item.md)
 - [メニュー識別項目](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [マークダウンレンダラー](./components/markdown-renderer.md)
 - [Mermaid 図](./components/mermaid-diagram.md)
 - [リッチテキストエディター](./components/rich-text-editor.md)
-- [マークダウンエディター（旧）](./components/markdown-editor-legacy.md)
+- [マークダウンエディター（Rust 版）](./components/markdown-editor-rust.md)
 
 ## ウィンドウとデスクトップ {icon=app-window}
 - [コーナーテキスト](./components/corner-text.md)

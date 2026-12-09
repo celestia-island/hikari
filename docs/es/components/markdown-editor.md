@@ -19,7 +19,7 @@ Este es un **compuesto**. Cada uno de sus cuatro hijos tiene una página:
 
 - [MarkdownRenderer](./markdown-renderer.md) — el renderizador que pinta el panel de vista previa.
 - [MermaidDiagram](./mermaid-diagram.md) — la superficie de diagrama en que se convierte un fence ` ```mermaid ` cuando el host registró un motor.
-- [MarkdownEditor (heredado)](./markdown-editor-legacy.md) — el editor más antiguo solo de Rust con el mismo nombre y sin código compartido.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — el editor más antiguo solo de Rust con el mismo nombre y sin código compartido.
 - [RichTextEditor](./rich-text-editor.md) — el shell de barra de herramientas solo de Rust, un componente distinto sin lado de Vue.
 
 ### Cuándo usarlo
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Ambos lados pasan props simples. `[D]` Los dos nombres describen **componentes distintos**, no dos grafías de uno: la exportación de Vue es `HkMarkdownEditor` (y es la página principal del compuesto), mientras el `MarkdownEditor` de la raíz del crate es el editor más antiguo solo de Rust documentado como [MarkdownEditor (heredado)](./markdown-editor-legacy.md). No hay espejo de Rust de `HkMarkdownEditor`; el bus de Rust de los ejemplos de esta página es el heredado, y cada diferencia está marcada abajo.
+Ambos lados pasan props simples. `[D]` Los dos nombres describen **componentes distintos**, no dos grafías de uno: la exportación de Vue es `HkMarkdownEditor` (y es la página principal del compuesto), mientras el `MarkdownEditor` de la raíz del crate es el editor más antiguo solo de Rust documentado como [MarkdownEditor (Rust)](./markdown-editor-rust.md). No hay espejo de Rust de `HkMarkdownEditor`; el bus de Rust de los ejemplos de esta página es el heredado, y cada diferencia está marcada abajo.
 
 Los dos ayudantes puros que exporta este módulo —`applyWrap` y `applyLinePrefix`— son utilizables por sí solos por un host que quiera la misma semántica de selección en su propia barra de herramientas.
 

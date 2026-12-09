@@ -15,7 +15,7 @@ component:
 
 - Recourez à `pill` quand les options sont des pairs d'une même zone de contenu et qu'exactement une zone est à l'écran ; recourez à `segmented` quand le choix est une valeur de formulaire (un filtre, une unité, une densité) et que rien n'est révélé en dessous.
 - La forme Rust, `SegmentedTabs`, ne reflète **que la variante segmentée** — c'est un sous-ensemble de rendu, pas une seconde implémentation de la bande à pastilles. La différence fait l'objet de la seconde section ci-dessous.
-- Le `Tabs` Rust déprécié partage le nom de cette page et est un composant tout différent : voir [Tabs (ancien)](./tabs-legacy.md). Une bande qui se replie en une rangée sur les écrans étroits est [AdaptiveTabs](./adaptive-tabs.md).
+- Le `Tabs` Rust déprécié partage le nom de cette page et est un composant tout différent : voir [Tabs (Rust)](./tabs-rust.md). Une bande qui se replie en une rangée sur les écrans étroits est [AdaptiveTabs](./adaptive-tabs.md).
 
 ## Importation
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## Composants associés
 
-- [Tabs (ancien)](./tabs-legacy.md) — le `Tabs` / `TabPane` Rust déprécié : même nom, un composant différent, aucun pendant Vue.
+- [Tabs (Rust)](./tabs-rust.md) — le `Tabs` / `TabPane` Rust déprécié : même nom, un composant différent, aucun pendant Vue.
 - [AdaptiveTabs](./adaptive-tabs.md) — une barre d'onglets qui replie les options débordantes dans une rangée de menu au lieu de les faire défiler.
 - [PillToggleGroup](./pill-toggle-group.md) — le même habillage de pastille pour une bascule à choix multiple plutôt qu'une sélection unique.
 - [MenuPanel](./menu-panel.md) — le conteneur de liste de menu, quand les options de la bande ouvrent des menus plutôt que des panneaux.

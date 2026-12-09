@@ -12,7 +12,7 @@ component:
 
 `HkTag` 是 Vue 一侧的芯片：给令牌、筛选或已选项用的紧凑、按色调编码的标签，可带一个前置字形，也可带一个关掉它的 × 关闭按钮。关闭按钮是库内标准图标按钮的 16px 档，于是芯片与其余 chrome 共用同一套按钮语法。当用户能看到——或能移除——附着在某物上的一个实体时用它。
 
-- 仅 Vue：crate 根没有本页的镜像。有一个同名的 Rust 组件 `Tag`，那是另一套标记的旧件，文档在 [Tag（旧件）](./tag-legacy.md)，两者**互为非镜像**。
+- 仅 Vue：crate 根没有本页的镜像。有一个同名的 Rust 组件 `Tag`，那是另一套标记的旧件，文档在 [Tag（Rust 版）](./tag-rust.md)，两者**互为非镜像**。
 - 不能被移除的静态状态用 [Badge](./badge.md)。
 - 把多个标签收集成一个数组值的字段是 [HkTagInput](./tag-input.md)：它在字段内部组合的正是这种芯片。
 
@@ -138,7 +138,7 @@ export default () => {
 
 ## 相关组件
 
-- [Tag（旧件）](./tag-legacy.md)——同名的 Rust 迁移期组件，与这个芯片不是镜像关系。
+- [Tag（Rust 版）](./tag-rust.md)——同名的 Rust 迁移期组件，与这个芯片不是镜像关系。
 - [Badge](./badge.md)——没有关闭按钮的静态按色调编码标签。
 - [HkTagInput](./tag-input.md)——把标签列表变成数组值的字段。
 - [HkCornerBadge](./corner-badge.md)——锚定在别的元素角落上的标记。

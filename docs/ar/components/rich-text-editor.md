@@ -18,7 +18,7 @@ component:
 ### متى تستخدمه
 
 - فاستخدمه فقط إن كانت صفحة Rust تركّبه أصلاً والغلاف البصري كل ما تحتاجه؛ فلا شيء هنا يحرّر.
-- والمحرران العاملان [MarkdownEditor](./markdown-editor.md) (Vue، بلوحتين) وشقيقه القديم في Rust [MarkdownEditor (legacy)](./markdown-editor-legacy.md).
+- والمحرران العاملان [MarkdownEditor](./markdown-editor.md) (Vue، بلوحتين) وشقيقه القديم في Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - ولا جانب Vue: فـ `packages/vue/src/index.ts` لا يصدّر `RichTextEditor`، ولا وجود لـ `HkRichTextEditor`.
 
 ## الاستيراد
@@ -78,7 +78,7 @@ rsx! {
 
 وكل ما يحتاجه المحرر يتجاوز الغلاف غائب: فلا مؤشر، ولا تحديد، ولا تراجع، ولا معالجة لصق، ولا حالة تنسيق، ولا معالجة صور، ولا نمط للقراءة فقط، ولا حدث. وقواعد CSS للفقرات (`.hk-rich-text-editor-editor p`) وعنصر النائب لحالة الفراغ تصف DOM لا ينتجه هذا المكوّن أبداً — فهو يكتب نصاً، ولا يكتب عناصر فقرة أبداً، ولا سمة `data-placeholder` — فتلك القواعد تبقى معتمة لأي مستهلك.
 
-`[D]` ولصفحة Rust تحتاج التحرير فعلاً، فالمحرر القديم [MarkdownEditor (legacy)](./markdown-editor-legacy.md) هو المكوّن الذي فيه textarea وقناة تغيير؛ وهذا لا يملك أياً منهما.
+`[D]` ولصفحة Rust تحتاج التحرير فعلاً، فالمحرر القديم [MarkdownEditor (Rust)](./markdown-editor-rust.md) هو المكوّن الذي فيه textarea وقناة تغيير؛ وهذا لا يملك أياً منهما.
 
 ```hikari rust
 rsx! {
@@ -119,5 +119,5 @@ rsx! {
 
 ## المكوّنات ذات الصلة
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — محرر Rust بـ `<textarea>` حقيقية وقناة تغيير، عندما تحتاج صفحة Rust إدخالاً فعلاً.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — محرر Rust بـ `<textarea>` حقيقية وقناة تغيير، عندما تحتاج صفحة Rust إدخالاً فعلاً.
 

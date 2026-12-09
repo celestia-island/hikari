@@ -19,7 +19,7 @@ C'est un **composite**. Ses quatre enfants ont chacun une page :
 
 - [MarkdownRenderer](./markdown-renderer.md) — le moteur de rendu qui peint le volet d'aperçu.
 - [MermaidDiagram](./mermaid-diagram.md) — la surface de diagramme en laquelle devient une barrière ` ```mermaid `, quand l'hôte a enregistré un moteur.
-- [MarkdownEditor (ancien)](./markdown-editor-legacy.md) — l'éditeur Rust plus ancien, du même nom et sans code partagé.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — l'éditeur Rust plus ancien, du même nom et sans code partagé.
 - [RichTextEditor](./rich-text-editor.md) — la coquille de barre d'outils réservée à Rust, un autre composant sans côté Vue.
 
 ### Quand l'utiliser
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Les deux côtés passent de simples props. `[D]` Les deux noms décrivent **des composants différents**, pas deux graphies d'un même : l'export Vue est `HkMarkdownEditor` (et c'est la page principale du composite), tandis que le `MarkdownEditor` de racine de crate est l'éditeur Rust plus ancien documenté comme [MarkdownEditor (ancien)](./markdown-editor-legacy.md). Il n'y a aucun miroir Rust de `HkMarkdownEditor` ; le bus Rust des exemples de cette page est l'hérité, et chaque différence est marquée plus bas.
+Les deux côtés passent de simples props. `[D]` Les deux noms décrivent **des composants différents**, pas deux graphies d'un même : l'export Vue est `HkMarkdownEditor` (et c'est la page principale du composite), tandis que le `MarkdownEditor` de racine de crate est l'éditeur Rust plus ancien documenté comme [MarkdownEditor (Rust)](./markdown-editor-rust.md). Il n'y a aucun miroir Rust de `HkMarkdownEditor` ; le bus Rust des exemples de cette page est l'hérité, et chaque différence est marquée plus bas.
 
 Les deux aides pures que ce module exporte — `applyWrap` et `applyLinePrefix` — sont utilisables seules par un hôte qui veut la même sémantique de sélection dans sa propre barre d'outils.
 

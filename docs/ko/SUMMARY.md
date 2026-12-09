@@ -74,7 +74,7 @@
 - [배지](./components/badge.md)
 - [카드](./components/card.md)
 - [태그](./components/tag.md)
-- [태그 (레거시)](./components/tag-legacy.md)
+- [태그 (Rust 버전)](./components/tag-rust.md)
 - [모서리 배지](./components/corner-badge.md)
 - [아이콘 칩](./components/icon-chip.md)
 - [태그 점 행](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## 텍스트와 아이콘 {icon=type}
 - [아이콘](./components/icon.md)
 - [로고](./components/logo.md)
-- [로고 (레거시)](./components/logo-legacy.md)
+- [로고 (Rust 버전)](./components/logo-rust.md)
 - [키보드 키](./components/kbd.md)
 - [레이블](./components/label.md)
 - [인용](./components/quote.md)
@@ -138,14 +138,14 @@
 - [타임라인](./components/timeline.md)
 - [스텝퍼](./components/stepper.md)
 - [앵커](./components/anchor.md)
-- [브레드크럼 (레거시)](./components/breadcrumb-legacy.md)
-- [사이드바 (레거시)](./components/sidebar-legacy.md)
+- [브레드크럼 (Rust 버전)](./components/breadcrumb-rust.md)
+- [사이드바 (Rust 버전)](./components/sidebar-rust.md)
 
 ## 메뉴와 탭 {icon=list}
 - [탭](./components/tabs.md)
-- [탭 (레거시)](./components/tabs-legacy.md)
+- [탭 (Rust 버전)](./components/tabs-rust.md)
 - [메뉴](./components/menu.md)
-- [메뉴 (레거시)](./components/menu-legacy.md)
+- [메뉴 (Rust 버전)](./components/menu-rust.md)
 - [메뉴 패널](./components/menu-panel.md)
 - [메뉴 동작 항목](./components/menu-action-item.md)
 - [메뉴 정체성 항목](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [마크다운 렌더러](./components/markdown-renderer.md)
 - [머메이드 다이어그램](./components/mermaid-diagram.md)
 - [리치 텍스트 에디터](./components/rich-text-editor.md)
-- [마크다운 편집기 (레거시)](./components/markdown-editor-legacy.md)
+- [마크다운 편집기 (Rust 버전)](./components/markdown-editor-rust.md)
 
 ## 창 및 데스크톱 {icon=app-window}
 - [모서리 텍스트](./components/corner-text.md)

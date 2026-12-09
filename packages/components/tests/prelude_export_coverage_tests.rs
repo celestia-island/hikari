@@ -156,9 +156,12 @@ const HAND_PICKED: &[&str] = &["portal", "utils"];
 ///   `use hikari_components::*;` and then a block-level
 ///   `use hikari_components::theme::<Name>;` for `rsx!`. That is the shape
 ///   theme-toggle.md, action-bar.md, error-landing.md and the settings family
-///   all describe at length, so the prelude deliberately does not carry the — comment-gate-ok: these six names were verified unreachable-by-doc-import before their exports were added (compile probes red with E0422, re-derived by two reviewers)
-///   function name. `Logo` is the sharpest one: the crate root's bare `Logo`
-///   is `basic::image::Logo`, a DIFFERENT component (logo-legacy.md exists to
+///   all describe at length, so the prelude leaves out the function name.
+///   MUT:prelude-doc-import-scan — the doc-import scan in this file catches
+///   any page that would import these names from the prelude, so a page rename
+///   cannot widen the exempt set (mutation: point a fixture at the prelude and
+///   the scan reds). `Logo` is the sharpest one: the crate root's bare `Logo`
+///   is `basic::image::Logo`, a DIFFERENT component (logo-rust.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;
 /// * the six `theme` props types the scan found MISSING (`AboutBodyProps`,
 ///   `SettingsBodyProps`, `SettingsGroupProps`, `SettingsSubProps`,
@@ -228,7 +231,7 @@ const EXEMPT: &[(&str, &str)] = &[
     ),
     (
         "Logo",
-        "theme component whose bare name the crate root already spends on a DIFFERENT component (basic::image::Logo, see logo-legacy.md); logo.md's every fence imports `theme::logo::{Logo, LogoProps, LogoSize}`.",
+        "theme component whose bare name the crate root already spends on a DIFFERENT component (basic::image::Logo, see logo-rust.md); logo.md's every fence imports `theme::logo::{Logo, LogoProps, LogoSize}`.",
     ),
     (
         "SettingsBody",

@@ -15,7 +15,7 @@ component:
 Esta página documenta una **superficie de migración heredada**. `Anchor` se asentó en el crate de Rust antes de que existieran las páginas de componentes, y `packages/vue/src` no incluye ningún `HkAnchor`, así que no hay réplica en Vue ni espejo de hoja de estilos compartida. Su forma es estrecha —un riel lateral fijo de botones de texto plano más el contenido del host— y el desplazamiento suave solo existe cuando el crate se compila para `wasm32`: en cualquier otro destino el manejador de pulsación solo mueve el marcador activo. Para trabajo nuevo, el propio marcado de tabla de contenidos de un host es el reemplazo; una lista de títulos dentro de una tarjeta, con `scroll-behavior: smooth` en el contenedor de desplazamiento, cubre el mismo terreno sin el posicionamiento fijo y sin el desplazamiento limitado por destino.
 
 - El riel está pensado para un documento largo: cada `href` es un fragmento (`"#section-id"`) y cada objetivo debe ser un elemento que lleve ese `id` en algún punto del mismo documento.
-- Un menú que navega entre páginas en lugar de dentro de una es `Menu` o [Sidebar (legacy)](./sidebar-legacy.md).
+- Un menú que navega entre páginas en lugar de dentro de una es `Menu` o [Sidebar (Rust)](./sidebar-rust.md).
 - Una barra de pasos que muestra la posición en una secuencia, sin enlaces, es [Stepper](./stepper.md).
 
 ## Importación
@@ -132,6 +132,6 @@ rsx! {
 
 ## Componentes relacionados
 
-- [Sidebar (legacy)](./sidebar-legacy.md) — el árbol de navegación de Rust, cuando los enlaces van a otras páginas en lugar de a otros títulos.
+- [Sidebar (Rust)](./sidebar-rust.md) — el árbol de navegación de Rust, cuando los enlaces van a otras páginas en lugar de a otros títulos.
 - [Stepper](./stepper.md) — la barra de secuencia, cuando importa la posición y ningún enlace.
 - [Layout](./layout.md) — el marco heredado que suele contener las secciones de un documento.

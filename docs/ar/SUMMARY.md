@@ -74,7 +74,7 @@
 - [شعار](./components/badge.md)
 - [بطاقة](./components/card.md)
 - [وسم](./components/tag.md)
-- [وسم (قديم)](./components/tag-legacy.md)
+- [وسم (Rust)](./components/tag-rust.md)
 - [شعار ركني](./components/corner-badge.md)
 - [حبّة أيقونة](./components/icon-chip.md)
 - [صف نقاط الوسوم](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## النص والأيقونات {icon=type}
 - [أيقونة](./components/icon.md)
 - [شعار](./components/logo.md)
-- [شعار (قديم)](./components/logo-legacy.md)
+- [شعار (Rust)](./components/logo-rust.md)
 - [مفتاح](./components/kbd.md)
 - [تسمية](./components/label.md)
 - [اقتباس](./components/quote.md)
@@ -138,14 +138,14 @@
 - [خط زمني](./components/timeline.md)
 - [شريط الخطوات](./components/stepper.md)
 - [مرتكز تنقّل](./components/anchor.md)
-- [مسار التنقّل (قديم)](./components/breadcrumb-legacy.md)
-- [شريط جانبي (قديم)](./components/sidebar-legacy.md)
+- [مسار التنقّل (Rust)](./components/breadcrumb-rust.md)
+- [شريط جانبي (Rust)](./components/sidebar-rust.md)
 
 ## القوائم وعلامات التبويب {icon=list}
 - [تبويبات](./components/tabs.md)
-- [تبويبات (قديمة)](./components/tabs-legacy.md)
+- [تبويبات (Rust)](./components/tabs-rust.md)
 - [قائمة](./components/menu.md)
-- [قائمة (قديمة)](./components/menu-legacy.md)
+- [قائمة (Rust)](./components/menu-rust.md)
 - [لوحة القائمة](./components/menu-panel.md)
 - [عنصر إجراء في القائمة](./components/menu-action-item.md)
 - [عنصر هوية في القائمة](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [عارض markdown](./components/markdown-renderer.md)
 - [مخطط Mermaid](./components/mermaid-diagram.md)
 - [محرر نص منسَّق](./components/rich-text-editor.md)
-- [محرر markdown (قديم)](./components/markdown-editor-legacy.md)
+- [محرر markdown (Rust)](./components/markdown-editor-rust.md)
 
 ## النوافذ وسطح المكتب {icon=app-window}
 - [نص ركني](./components/corner-text.md)

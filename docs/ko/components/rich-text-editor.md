@@ -18,7 +18,7 @@ component:
 ### 사용 시점
 
 - Rust 페이지가 이미 이를 마운트하고 그 페이지에 시각적 셸만 있으면 될 때만 사용하십시오. 여기서 실제로 편집되는 것은 없습니다.
-- 실제로 동작하는 에디터는 [MarkdownEditor](./markdown-editor.md)(Vue, 두 개의 창)와 그 Rust 레거시 동명 컴포넌트인 [MarkdownEditor (legacy)](./markdown-editor-legacy.md)입니다.
+- 실제로 동작하는 에디터는 [MarkdownEditor](./markdown-editor.md)(Vue, 두 개의 창)와 그 Rust 레거시 동명 컴포넌트인 [MarkdownEditor (Rust)](./markdown-editor-rust.md)입니다.
 - Vue 쪽은 없습니다: `packages/vue/src/index.ts`가 `RichTextEditor`를 내보내지 않으며, `HkRichTextEditor`도 존재하지 않습니다.
 
 ## 임포트
@@ -80,7 +80,7 @@ rsx! {
 
 에디터가 셸 너머로 필요로 하는 모든 것이 빠져 있습니다: 커서, 선택, 실행 취소, 붙여넣기 처리, 서식 상태, 이미지 처리, 읽기 전용 모드, 이벤트가 없습니다. 문단(`.hk-rich-text-editor-editor p`)과 빈 상태 플레이스홀더에 대한 CSS 규칙은 이 컴포넌트가 결코 만들어 내지 않는 DOM을 서술합니다 — 텍스트만 쓰고 문단 엘리먼트도, `data-placeholder` 속성도 결코 쓰지 않습니다 — 따라서 그 규칙들은 어떤 사용자에게도 켜지지 않고 남습니다.
 
-`[D]` 편집이 진짜로 필요한 Rust 페이지에는 레거시 [MarkdownEditor (legacy)](./markdown-editor-legacy.md)가 textarea와 변경 채널을 가진 컴포넌트입니다. 이 컴포넌트에는 둘 다 없습니다.
+`[D]` 편집이 진짜로 필요한 Rust 페이지에는 레거시 [MarkdownEditor (Rust)](./markdown-editor-rust.md)가 textarea와 변경 채널을 가진 컴포넌트입니다. 이 컴포넌트에는 둘 다 없습니다.
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## 관련 컴포넌트
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — Rust 페이지가 실제로 입력을 필요로 할 때, 실제 textarea와 변경 채널을 가진 Rust 에디터입니다.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — Rust 페이지가 실제로 입력을 필요로 할 때, 실제 textarea와 변경 채널을 가진 Rust 에디터입니다.

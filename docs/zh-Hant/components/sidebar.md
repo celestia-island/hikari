@@ -14,7 +14,7 @@ component:
 
 - 帶 `mobile` 時同一個面板變成全螢幕抽屜：宿主切換它，而點覆蓋區發出 `close`。
 - 內容體裡的列是 [NavItem](./nav-item.md)，或來自 [NavSidebar](./nav-sidebar.md) 的整條帶。頁面上方的麵包屑軌跡是 [Breadcrumb](./breadcrumb.md)。
-- 本頁僅限 Vue：Rust crate 的 `Sidebar` 是不相關的舊版元件，記載於 [Sidebar 側欄（舊件）](./sidebar-legacy.md)，所以這個面板沒有鏡像。軌道切換器本身見 [SidebarRailToggle](./sidebar-rail-toggle.md)；它的內容交接見 [SidebarRailSwap](./sidebar-rail-swap.md)。
+- 本頁僅限 Vue：Rust crate 的 `Sidebar` 是不相關的舊版元件，記載於 [Sidebar 側欄（Rust 版）](./sidebar-rust.md)，所以這個面板沒有鏡像。軌道切換器本身見 [SidebarRailToggle](./sidebar-rail-toggle.md)；它的內容交接見 [SidebarRailSwap](./sidebar-rail-swap.md)。
 
 ## 匯入
 

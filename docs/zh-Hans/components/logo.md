@@ -15,7 +15,7 @@ component:
 
 - 工具栏或菜单里的第 N 个字形是 [HkIcon](./icon.md)；标志是代表产品本体的那唯一一枚。
 - 点回首页的标志用 `href`：根元素变成 `<a>`，盒子不变。
-- Rust 页面里有**两个**叫 `Logo` 的组件。本页是 Vue 标志的镜像，路径为 `theme::logo::Logo`，下方示例用命名 import 写明了这一点。crate 根的 `Logo` 是一个更早、互不相干的图片组件，见 [Logo 标志（旧件）](./logo-legacy.md)；两者**互不镜像**。
+- Rust 页面里有**两个**叫 `Logo` 的组件。本页是 Vue 标志的镜像，路径为 `theme::logo::Logo`，下方示例用命名 import 写明了这一点。crate 根的 `Logo` 是一个更早、互不相干的图片组件，见 [Logo 标志（Rust 版）](./logo-rust.md)；两者**互不镜像**。
 
 ## 导入
 
@@ -25,7 +25,7 @@ import { HkLogo } from "@celestia-island/hikari";
 
 Rust 镜像在本页无法 import，理由值得直说，而不是糊过去。
 
-镜像是 `theme::logo::Logo`。`theme` 对它做的是**隐式**再导出（`theme/mod.rs` 里的 `pub use logo::*;`），所以只要某个文件对 crate 根做了 glob import，`Logo` 与 `LogoProps` 就都在作用域里。rsx 宏会把一个组件块展开成 `LogoProps { … }`，而 crate 根**也**再导出了一个更早的 `LogoProps`，它属于 [Logo 标志（旧件）](./logo-legacy.md)：在文档门禁动用的两条 glob import（`use hikari_components::*;` 加 `use hikari_components::prelude::*;`）之下，rustc 报的是 `` error[E0659]: `LogoProps` is ambiguous ``。
+镜像是 `theme::logo::Logo`。`theme` 对它做的是**隐式**再导出（`theme/mod.rs` 里的 `pub use logo::*;`），所以只要某个文件对 crate 根做了 glob import，`Logo` 与 `LogoProps` 就都在作用域里。rsx 宏会把一个组件块展开成 `LogoProps { … }`，而 crate 根**也**再导出了一个更早的 `LogoProps`，它属于 [Logo 标志（Rust 版）](./logo-rust.md)：在文档门禁动用的两条 glob import（`use hikari_components::*;` 加 `use hikari_components::prelude::*;`）之下，rustc 报的是 `` error[E0659]: `LogoProps` is ambiguous ``。
 
 三条出路都对真实门禁包装做过编译验证：`theme::Logo { … }` 与 `basic::image::Logo { … }` 因宏只接受裸标识符而失败；命名 import `use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};` 能消歧 `LogoProps`，但宏随后会在组件**本地**名字旁边找 `LogoProps`，而别名 import（`Logo as ThemeLogo`）把这个期望一起改了名——于是唯一能到达镜像的写法就是普通的 `Logo`，而它正好是消歧所捕获的那个标识符。在两个 `LogoProps` 再导出之一退役之前，本页不提供 Rust 示例；镜像的渲染契约直接引自 `packages/components/src/theme/logo.rs`，真正经过编译的是 [Kbd](./kbd.md) 与 [Label](./label.md) 两页，它们的 props 结构体没有歧义。
 
@@ -207,7 +207,7 @@ export default () => {
 
 <!-- api:end -->
 
-**两种写法之间的差异。** 请先读这一段，再决定信不信上面那张 Rust 表。`Logo` 是 crate 里唯一重名的名字，而 `component_api` 会把本页的 `component.rust: Logo` 解析到 crate 根 `basic/image.rs` 里的那个——也就是更早的 [Logo 标志（旧件）](./logo-legacy.md)。所以表里列的是那个组件的字段（`src: String`、`alt`、`height`、`max_width`、`class`），不是镜像的字段。
+**两种写法之间的差异。** 请先读这一段，再决定信不信上面那张 Rust 表。`Logo` 是 crate 里唯一重名的名字，而 `component_api` 会把本页的 `component.rust: Logo` 解析到 crate 根 `basic/image.rs` 里的那个——也就是更早的 [Logo 标志（Rust 版）](./logo-rust.md)。所以表里列的是那个组件的字段（`src: String`、`alt`、`height`、`max_width`、`class`），不是镜像的字段。
 
 本页所讲的 `theme::logo` 镜像吃的是另一个结构体：
 
@@ -219,7 +219,7 @@ export default () => {
 | `href` | `Option<String>` | `None`——走 `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None`——原样转出宿主的按下 |
 
-这五个字段就是镜像自身文件头所记、也是它单元测试所构造的字段；本页围栏无法真正跑它们（见[导入](#导入)），所以这张表引自 `packages/components/src/theme/logo.rs`，而不是生成物。上面那张生成表归属 [Logo 标志（旧件）](./logo-legacy.md)。
+这五个字段就是镜像自身文件头所记、也是它单元测试所构造的字段；本页围栏无法真正跑它们（见[导入](#导入)），所以这张表引自 `packages/components/src/theme/logo.rs`，而不是生成物。上面那张生成表归属 [Logo 标志（Rust 版）](./logo-rust.md)。
 
 ## 无障碍
 
@@ -231,7 +231,7 @@ export default () => {
 
 ## 相关组件
 
-- [Logo 标志（旧件）](./logo-legacy.md)——crate 根的 `Logo`：一个更早的图片组件，与本页的 Rust 名相同，不是它的镜像。
+- [Logo 标志（Rust 版）](./logo-rust.md)——crate 根的 `Logo`：一个更早的图片组件，与本页的 Rust 名相同，不是它的镜像。
 - [HkIcon](./icon.md)——所有非品牌标志的字形原语。
 - [HkAvatar](./avatar.md)——同样有占位面思路的身份头像，尺寸按人物来。
 - [EmptyState](./empty-state.md)——标志通常就坐在邀请文案上方。

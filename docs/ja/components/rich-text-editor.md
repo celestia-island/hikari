@@ -18,7 +18,7 @@ component:
 ### 使うべきとき
 
 - Rust のページがすでにこれをマウントしていて、そのページが必要としているのが視覚的な外装だけである場合に限り使ってください。ここでは何も編集しません。
-- 実際に機能するエディターは [MarkdownEditor](./markdown-editor.md)（Vue、2 ペイン）と、その Rust の旧版の同名品 [MarkdownEditor (legacy)](./markdown-editor-legacy.md) です。
+- 実際に機能するエディターは [MarkdownEditor](./markdown-editor.md)（Vue、2 ペイン）と、その Rust の旧版の同名品 [MarkdownEditor (Rust)](./markdown-editor-rust.md) です。
 - Vue 側はありません。`packages/vue/src/index.ts` は `RichTextEditor` をエクスポートせず、`HkRichTextEditor` も存在しません。
 
 ## インポート
@@ -80,7 +80,7 @@ rsx! {
 
 外装を越えてエディターが必要とするものはすべて欠けています。カーソル、選択範囲、取り消し、貼り付けの処理、書式の状態、画像の処理、読み取り専用モード、イベントのいずれもありません。段落の CSS 規則（`.hk-rich-text-editor-editor p`）と空状態のプレースホルダーは、このコンポーネントが決して生成しない DOM を記述しています。テキストを書き、段落要素は決して書かず、`data-placeholder` 属性も決して書きません。そのためそれらの規則はどの消費者にとっても暗いままです。
 
-`[D]` 本当に編集が必要な Rust のページには、テキストエリアと変更チャネルを持つのは旧版の [MarkdownEditor (legacy)](./markdown-editor-legacy.md) です。こちらはどちらも持っていません。
+`[D]` 本当に編集が必要な Rust のページには、テキストエリアと変更チャネルを持つのは旧版の [MarkdownEditor (Rust)](./markdown-editor-rust.md) です。こちらはどちらも持っていません。
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## 関連コンポーネント
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — Rust のページが実際に入力を必要とするとき、本物のテキストエリアと変更チャネルを持つ Rust のエディターです。
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — Rust のページが実際に入力を必要とするとき、本物のテキストエリアと変更チャネルを持つ Rust のエディターです。

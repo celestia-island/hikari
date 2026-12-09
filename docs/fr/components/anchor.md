@@ -15,7 +15,7 @@ component:
 Cette page documente une **surface de migration héritée**. `Anchor` s'est installé dans la crate Rust avant l'existence des pages de composants, et `packages/vue/src` ne fournit aucun `HkAnchor`, donc il n'y a ni jumeau Vue ni miroir de feuille de style partagé. Sa forme est étroite — un rail latéral fixe de boutons en texte nu plus le contenu de l'hôte — et le comportement de défilement fluide n'existe que lorsque la crate est compilée pour `wasm32` : sur toute autre cible, le gestionnaire de pression ne déplace que le marqueur actif. Pour les nouveaux travaux, le balisage de table des matières propre à l'hôte est le remplacement ; une liste de titres dans une carte, avec `scroll-behavior: smooth` sur le conteneur de défilement, couvre le même terrain sans le positionnement fixe ni le défilement conditionné par la cible.
 
 - Le rail est fait pour un document long : chaque `href` est un fragment (`"#section-id"`) et chaque cible doit être un élément portant cet `id` quelque part dans le même document.
-- Un menu qui navigue entre des pages plutôt qu'à l'intérieur d'une page est `Menu` ou [Sidebar (ancien)](./sidebar-legacy.md).
+- Un menu qui navigue entre des pages plutôt qu'à l'intérieur d'une page est `Menu` ou [Sidebar (Rust)](./sidebar-rust.md).
 - Une barre d'étapes qui montre la position dans une séquence, sans liens, est [Stepper](./stepper.md).
 
 ## Importation
@@ -132,6 +132,6 @@ rsx! {
 
 ## Composants associés
 
-- [Sidebar (ancien)](./sidebar-legacy.md) — l'arbre de navigation Rust, quand les liens mènent à d'autres pages plutôt qu'à d'autres titres.
+- [Sidebar (Rust)](./sidebar-rust.md) — l'arbre de navigation Rust, quand les liens mènent à d'autres pages plutôt qu'à d'autres titres.
 - [Stepper](./stepper.md) — la barre de séquence, quand la position compte et qu'aucun lien ne compte.
 - [Layout](./layout.md) — le cadre hérité qui contient habituellement les sections d'un document.

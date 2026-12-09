@@ -14,7 +14,7 @@ component:
 
 - Другой его вариант, `variant="sidebar"`, — вовсе не поповер: это встроенный вертикальный навигационный список со сворачиваемыми группами, для выдвижной панели или рейки настроек, где открывать нечего.
 - Строки рисует этот компонент; грамматика одной строки принадлежит [MenuActionItem](./menu-action-item.md) (строка действия), [MenuIdentityItem](./menu-identity-item.md) (строка шапки с человеком или рабочим пространством) и [MenuSection](./menu-section.md) (отягчённый подписью набор), а прямой контейнер, в котором живут эти строки, — [MenuPanel](./menu-panel.md).
-- `Menu` из крейта Rust делит имя этой страницы и является другим компонентом: см. [Menu (legacy)](./menu-legacy.md).
+- `Menu` из крейта Rust делит имя этой страницы и является другим компонентом: см. [Menu (Rust)](./menu-rust.md).
 
 ## Импорт
 
@@ -218,7 +218,7 @@ export default () => {
 
 ## Связанные компоненты
 
-- [Menu (legacy)](./menu-legacy.md) — `Menu` / `MenuItem` / `SubMenu` на Rust: то же имя, другой, не зеркалированный компонент.
+- [Menu (Rust)](./menu-rust.md) — `Menu` / `MenuItem` / `SubMenu` на Rust: то же имя, другой, не зеркалированный компонент.
 - [MenuPanel](./menu-panel.md) — простой контейнер меню, поставляемый обоими языками, для меню, которое всегда открыто.
 - [MenuActionItem](./menu-action-item.md), [MenuIdentityItem](./menu-identity-item.md), [MenuSection](./menu-section.md) — строки и отягчённый подписью набор, из которых построена грамматика этого меню.
 - [NavSidebar](./nav-sidebar.md) и [NavItem](./nav-item.md) — навигационная полоса и строка, когда список — это маршруты, а не действия.

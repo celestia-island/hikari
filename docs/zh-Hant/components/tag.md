@@ -12,7 +12,7 @@ component:
 
 `HkTag` 是 Vue 晶片：給 token、篩選或選取用的緊湊語氣編碼標籤，帶選填的前導字形與選填的關閉按鈕，其 × 移除它。關閉按鈕是函式庫標準圖示按鈕的 16px 級，所以晶片與其餘外觀共用一套按鈕文法。當使用者能看見——或移除——附在某物上的實體時用它。
 
-- 僅限 Vue：crate 根沒有本頁的鏡像。同名的 Rust 元件 `Tag` 是較舊的遷移表面，標記不同；記載於 [Tag 標籤（舊件）](./tag-legacy.md)，而兩者**不是**彼此的鏡像。
+- 僅限 Vue：crate 根沒有本頁的鏡像。同名的 Rust 元件 `Tag` 是較舊的遷移表面，標記不同；記載於 [Tag 標籤（Rust 版）](./tag-rust.md)，而兩者**不是**彼此的鏡像。
 - 不能關閉的靜態狀態是 [Badge](./badge.md)。
 - 把好幾個標籤收集成陣列值的欄位是 [HkTagInput](./tag-input.md)；它在欄位裡組合像這個的晶片。
 
@@ -138,7 +138,7 @@ export default () => {
 
 ## 相關元件
 
-- [Tag 標籤（舊件）](./tag-legacy.md) —— 同名的 Rust 遷移表面，不是這個晶片的鏡像。
+- [Tag 標籤（Rust 版）](./tag-rust.md) —— 同名的 Rust 遷移表面，不是這個晶片的鏡像。
 - [Badge](./badge.md) —— 沒有關閉按鈕的靜態語氣編碼標籤。
 - [HkTagInput](./tag-input.md) —— 把標籤清單變成陣列值的欄位。
 - [HkCornerBadge](./corner-badge.md) —— 錨在另一元素角落的標記。

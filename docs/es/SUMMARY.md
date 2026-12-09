@@ -282,8 +282,8 @@
 - [Sistema estelar](./components/star-system.md)
 
 ## Multimedia y visores {icon=clapperboard}
-- [Reproductor de audio (heredado)](./components/audio-player.md)
-- [Reproductor de vídeo (heredado)](./components/video-player.md)
+- [Reproductor de audio](./components/audio-player.md)
+- [Reproductor de vídeo](./components/video-player.md)
 - [Barra de zoom](./components/zoom-toolbar.md)
 - [Controles de zoom](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [Consentimiento de cookies](./components/cookie-consent.md)
 - [Tarjeta de modelo](./components/model-card.md)
 - [Guía de pasos](./components/step-guide.md)
-- [Guía de usuario (heredada)](./components/user-guide.md)
+- [Guía de usuario](./components/user-guide.md)
 - [Pantalla de presentación](./components/splash.md)
 
 ## Diálogo «Acerca de» {icon=info}

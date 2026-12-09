@@ -69,30 +69,11 @@ pub fn VideoPlayer(props: VideoPlayerProps) -> Element {
 
 impl StyledComponent for VideoPlayerComponent {
     fn styles() -> &'static str {
-        r#"
-.hk-video-player {
-    background-color: var(--hi-color-bg-container);
-    border: 1px solid var(--hi-color-border);
-    border-radius: var(--radius-md, 8px);
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-}
-
-.hk-video-player video {
-    width: 100%;
-    display: block;
-    background-color: #000;
-}
-
-.hk-video-player video::-webkit-media-controls-panel {
-    background-color: var(--hi-color-bg-elevated);
-}
-
-.hk-video-player video::-webkit-media-controls-current-time-display,
-.hk-video-player video::-webkit-media-controls-time-remaining-display {
-    color: var(--hi-color-text-primary);
-}
-"#
+        // The sheet compiles the vendored HkVideoPlayer.scss mirror (the
+        // empty_state.rs form) — the same rules the inline string carried,
+        // verified per selector against the Rust geometry before the
+        // wiring (4/4, order and declarations included).
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkVideoPlayer.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

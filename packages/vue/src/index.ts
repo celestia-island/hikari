@@ -954,6 +954,10 @@ export { default as HkAdaptiveDialog } from "./components/HkAdaptiveDialog";
 export { default as HkAdaptiveTabs } from "./components/HkAdaptiveTabs";
 export { default as HkAlert } from "./components/HkAlert";
 export { default as HkAmbientLayer } from "./components/HkAmbientLayer";
+// The legacy audio card (AudioPlayer), mirrored from the Rust crate:
+// same header/info/transport anatomy, same class names.
+export { default as HkAudioPlayer } from "./components/HkAudioPlayer";
+export { type HkAudioPlayerSize } from "./components/HkAudioPlayer";
 export { default as HkAvatar } from "./components/HkAvatar";
 export { default as HkBadge } from "./components/HkBadge";
 export { default as HkBoard } from "./components/HkBoard";
@@ -1106,6 +1110,10 @@ export { default as HkNumberInput } from "./components/HkNumberInput";
 export { default as HkPhoneInput } from "./components/HkPhoneInput";
 export { default as HkAffixPicker } from "./components/HkAffixPicker";
 export { default as HkAddTile } from "./components/HkAddTile";
+// The legacy guided-tour overlay (UserGuide), mirrored from the Rust
+// crate: same overlay + tooltip card, same controlled index.
+export { default as HkUserGuide } from "./components/HkUserGuide";
+export { type HkUserGuidePlacement, type HkUserGuideStep } from "./components/HkUserGuide";
 export { default as HkUserPicker, type HkUserOption } from "./components/HkUserPicker";
 export { default as HkPhaseTransition } from "./components/HkPhaseTransition";
 export { default as HkGaugeRing } from "./components/HkGaugeRing";
@@ -1163,6 +1171,9 @@ export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";
 export { default as HkTreeNode } from "./components/HkTreeNode";
+// The legacy video card (VideoPlayer), mirrored from the Rust crate: the
+// same bordered frame around a native `<video controls>`.
+export { default as HkVideoPlayer } from "./components/HkVideoPlayer";
 export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileUpload } from "./components/HkFileUpload";

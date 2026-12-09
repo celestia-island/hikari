@@ -282,8 +282,8 @@
 - [نظام نجوم](./components/star-system.md)
 
 ## الوسائط والعارضات {icon=clapperboard}
-- [مشغّل صوت (قديم)](./components/audio-player.md)
-- [فيديو (قديم)](./components/video-player.md)
+- [مشغّل صوت](./components/audio-player.md)
+- [فيديو](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
 - [أدوات التكبير](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [موافقة ملفات تعريف الارتباط](./components/cookie-consent.md)
 - [بطاقة نموذج](./components/model-card.md)
 - [دليل الخطوات](./components/step-guide.md)
-- [دليل المستخدم (قديم)](./components/user-guide.md)
+- [دليل المستخدم](./components/user-guide.md)
 - [شاشة بداية](./components/splash.md)
 
 ## حوار التعريف {icon=info}

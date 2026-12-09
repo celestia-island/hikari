@@ -350,7 +350,7 @@
 - [Cookie 同意](./components/cookie-consent.md)
 - [模型卡片](./components/model-card.md)
 - [步骤引导](./components/step-guide.md)
-- [用户引导（旧件）](./components/user-guide.md)
+- [用户引导](./components/user-guide.md)
 - [启动屏](./components/splash.md)
 
 ## 关于对话框 {icon=info}

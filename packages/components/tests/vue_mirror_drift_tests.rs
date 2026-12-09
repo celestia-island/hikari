@@ -712,6 +712,15 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-drag-layer",
         ".hk-collapse",
         ".hk-file-upload",
+        // The legacy audio card compiles its vendored mirror the same way
+        // (#1830 form); before its first registration the crate shipped the
+        // component with no paint at all. The video card rides the same
+        // wave with the same shape. The guided-tour card (display) rides
+        // the same wave: first registration, vendored mirror, keyframes
+        // included.
+        ".hk-audio-player",
+        ".hk-video-player",
+        ".hk-user-guide",
         // The legacy-wave batch C trio: Canvas, Carousel and ZoomControls
         // compile their vendored mirrors through their own `styles()` (the
         // legacy static carousel.scss third copy is retired with the wiring),

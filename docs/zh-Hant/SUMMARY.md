@@ -282,8 +282,8 @@
 - [星系場景](./components/star-system.md)
 
 ## 媒體與查看器 {icon=clapperboard}
-- [音訊播放器（舊版）](./components/audio-player.md)
-- [影片播放器（舊件）](./components/video-player.md)
+- [音訊播放器](./components/audio-player.md)
+- [影片播放器](./components/video-player.md)
 - [縮放工具列](./components/zoom-toolbar.md)
 - [縮放控制項](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [Cookie 同意](./components/cookie-consent.md)
 - [模型卡片](./components/model-card.md)
 - [步驟指南](./components/step-guide.md)
-- [使用指南（舊件）](./components/user-guide.md)
+- [使用指南](./components/user-guide.md)
 - [開場屏](./components/splash.md)
 
 ## 關於對話框 {icon=info}

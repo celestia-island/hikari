@@ -5,7 +5,9 @@
     python3 scripts/i18n_parity.py check      # same thing, spelled out
     python3 scripts/i18n_parity.py --tighten  # rewrite the drift set (may
                                               #   only shrink); the frozen key
-                                              #   list only grows
+                                              #   list only grows, and the
+                                              #   rename-pair section is
+                                              #   written back verbatim
     python3 scripts/i18n_parity.py --tighten --allow-widen  # bootstrap only:
                                               #   write the drifts the tree
                                               #   carries today (the bootstrap
@@ -81,7 +83,47 @@ same reviewed-PR flow that retires a drift pin (MUT:S2).
   divergence, the two sides must still genuinely differ, and any future
   movement on the key — including both sides drifting to the same new
   literal — retires the pin and turns red until `--tighten` shrinks the
-  drift set (MUT:C2).
+  drift set (MUT:C2);
+* RENAME PAIRS pinned in the baseline (`pairs`) are checked the way a frozen
+  same-name key is, across the name gap. A pair is
+  `"<crate_stripped_name>": "<vue_stripped_name>"` — the same component
+  bundle under two different names (the crate family `solarLocationSetting`
+  is the Vue family `theme.solar`; same string, different name). For EVERY
+  locale both trees carry, the crate key must exist (MUT:P1), the vue key
+  must exist (MUT:P1), and the two VALUES must be equal (MUT:P2). A side
+  that loses the key is red naming the locale, the pair, and which side
+  lost it: a rename must land in every locale, on both sides — the same rule
+  a same-name key follows, extended across the name gap. The value rule has
+  no `drifts` escape on purpose: a pinned pair is an ASSERTION that the two
+  names denote one string, and the phase-pinned families were chosen
+  because their values are equal in every locale (MAPPING.md §9 第 1 期
+  "键段全同，值全等"). A value that drifts therefore reds naming both
+  values, and the PR must either ALIGN the copies (the honest fix — these
+  are one string) or REMOVE the pair and pin the drift under the vue name
+  (an admission that the two names are two strings). Either way it is a
+  hand edit in a reviewed diff; there is no third state where a pair is
+  pinned AND allowed to disagree.
+  Pairs only GROW BY REVIEWED HAND EDIT, exactly like `retired` is only
+  retired by hand: `--tighten` writes the section back verbatim and never
+  derives it from families (a derived mapping would re-pair whatever the
+  crate happens to name alike — a rename would silently follow, which is
+  everything an A-project pin exists to stop; MUT:P3). A pair leaves the
+  pin only through a `retired_pairs` tombstone — the tombstone names the
+  CRATE side of the retired pair, and one whose crate key still lives
+  anywhere reds, because a retirement that leaves the key served would be
+  a lie (MUT:P5). Deleting a `pairs` entry WITHOUT a tombstone is a hand
+  edit a reviewer can see in the diff, but the gate cannot; the tombstone
+  is what makes the removal state checkable. Protection is OPT-IN per
+  pair: an unpinned cross-name drift reds nowhere, so the pin set is the
+  contract, not a derived surface. A pair whose two names are EQUAL is
+  corrupt (MUT:P4): same-name keys are already held by `keys` + `drifts`,
+  and a self-pair would only let a hand edit claim a same-name key is a
+  rename. The bootstrap channel writes `pairs: {}` and no tombstones
+  (phase 1 pairs are hand-measured, not auto-derived).
+  Deleting a pairs ENTRY without a tombstone is visible only in the diff —
+  the gate cannot remember a pin that the baseline no longer carries, so a
+  family CAN walk out that way and only review catches it (the tombstone
+  channel is what makes the removal state checkable; MUT:P5).
 
 Keys with NO name counterpart across the two trees are out of scope here:
 that is the rename-family mapping work, not this stop-bleed. Names are
@@ -306,8 +348,10 @@ def locale_dirs(tree: Path, problems: list[str]) -> list[str]:
 
 
 def read_baseline(path: Path, problems: list[str]) -> dict:
-    """`{keys, retired, drifts, shadows}`; a MISSING file bootstraps empty."""
-    empty = {"keys": [], "retired": [], "drifts": {}, "shadows": {}}
+    """`{keys, retired, drifts, shadows, pairs}`; a MISSING file bootstraps
+    empty."""
+    empty = {"keys": [], "retired": [], "drifts": {}, "shadows": {}, "pairs": {},
+             "retired_pairs": []}
     try:
         baseline = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -323,19 +367,32 @@ def read_baseline(path: Path, problems: list[str]) -> dict:
         not isinstance(baseline.get(field), kind) for field, kind in shape.items()
     ):
         problems.append(
-            f"{path}: baseline shape is not {{keys, retired, drifts, shadows?}} "
-            f"of (str[], str[], object, object?)"
+            f"{path}: baseline shape is not "
+            f"{{keys, retired, drifts, shadows?, pairs?, retired_pairs?}} "
+            f"of (str[], str[], object, object?, object?, list?)"
         )
         return empty
-    # A baseline predating the shadows section reads as "no shadow pins" —
-    # the cross-file shadows then surface unpinned and the PR that extends
-    # the reader must extend the baseline in the same reviewed act. A
-    # PRESENT shadows field with the wrong type is corrupt, not transitional.
+    # A baseline predating the shadows / pairs section reads as "no pins
+    # there" — the live cross-file shadows (or the rename families a later
+    # PR pins) then surface unpinned and the PR that extends the reader
+    # must extend the baseline in the same reviewed act. A PRESENT field
+    # with the wrong type is corrupt, not transitional.
     if not isinstance(baseline.get("shadows", {}), dict):
         problems.append(f"{path}: baseline shadows is not an object")
         return empty
-    baseline = {**baseline, "shadows": baseline.get("shadows", {})}
-    foreign = sorted(set(baseline) - set(shape) - {"shadows"})
+    if not isinstance(baseline.get("pairs", {}), dict):
+        problems.append(f"{path}: baseline pairs is not an object")
+        return empty
+    if not isinstance(baseline.get("retired_pairs", []), list):
+        problems.append(f"{path}: baseline retired_pairs is not a list")
+        return empty
+    baseline = {
+        **baseline,
+        "shadows": baseline.get("shadows", {}),
+        "pairs": baseline.get("pairs", {}),
+        "retired_pairs": baseline.get("retired_pairs", []),
+    }
+    foreign = sorted(set(baseline) - set(shape) - {"shadows", "pairs", "retired_pairs"})
     if foreign:
         problems.append(
             f"{path}: unexpected baseline field(s) {foreign} — the frozen key "
@@ -353,6 +410,24 @@ def read_baseline(path: Path, problems: list[str]) -> dict:
                     f"{path}: {field}[{top_key!r}] is not an object"
                 )
                 return empty
+    # `pairs` is flat: `{crate_stripped_name: vue_stripped_name}`. A
+    # non-string side is corrupt; so is a SELF-PAIR (the two names equal),
+    # which would let a hand edit claim a same-name key is a rename when
+    # `keys` + `drifts` already hold it (MUT:P4).
+    for crate_name, vue_name in baseline["pairs"].items():
+        if not isinstance(vue_name, str):
+            problems.append(
+                f"{path}: pairs[{crate_name!r}] is not a string — a pair maps "
+                f"one crate name to one vue name"
+            )
+            return empty
+        if crate_name == vue_name:
+            problems.append(
+                f"{path}: pairs[{crate_name!r}] is a self-pair — the two sides "
+                f"carry the same name, so `keys` + `drifts` already hold it; "
+                f"a pair is for a RENAME across different names"
+            )
+            return empty
     return baseline
 
 
@@ -515,11 +590,71 @@ def check(
                     f"retire the pin"
                 )
 
+    # Rename pairs: `<crate name> -> <vue name>` pinned in the baseline, held
+    # in EVERY locale both trees carry. The families were pinned because
+    # their values are equal in every locale (MAPPING.md §9 第 1 期), so a
+    # pair asserts three things at once — the crate key exists, the vue key
+    # exists, and the two values agree — and each assertion reds with its
+    # own named message (MUT:P1 missing side, MUT:P2 unequal values). The
+    # value rule has NO `drifts` escape: a drift on a pinned pair must be
+    # either aligned or the pair REMOVED (which turns the drift into an
+    # ordinary same-key question), never pinned-and-allowed-to-disagree.
+    pair_pins = baseline["pairs"]
+    for crate_key in sorted(pair_pins):
+        vue_key = pair_pins[crate_key]
+        for loc in sorted(bundles):
+            crate, vue = bundles[loc]
+            lost = [
+                side for side, source, key in (
+                    ("crate", crate, crate_key), ("vue", vue, vue_key))
+                if key not in source
+            ]
+            if lost:
+                present = [s for s, _src, _k in (
+                    ("crate", crate, crate_key), ("vue", vue, vue_key))
+                    if s not in lost]
+                still = (f"; the {present[0]} side still carries it"
+                         if present else "")
+                problems.append(
+                    f"{loc}: the pinned rename pair {crate_key!r} -> "
+                    f"{vue_key!r} lost its {' and '.join(lost)} key{still} — "
+                    f"a rename must land in every locale, on both sides; "
+                    f"restore it, or drop the pair in a reviewed PR"
+                )
+                continue
+            crate_value, vue_value = crate[crate_key], vue[vue_key]
+            if crate_value != vue_value:
+                problems.append(
+                    f"{loc}: the pinned rename pair {crate_key!r} -> "
+                    f"{vue_key!r} no longer agrees — crate={crate_value!r} "
+                    f"vue={vue_value!r}; align the copies, or drop the pair "
+                    f"in a reviewed PR (a drift on a renamed pair has no "
+                    f"same-name pin to ride)"
+                )
+
+    # A retired rename pair whose crate key still lives anywhere is the
+    # MUT:C1 shape: the tombstone claims the pair left, the crate side still
+    # serves it, so the retirement is a lie until the key actually leaves
+    # (MUT:P5).
+    for name in sorted(baseline.get("retired_pairs", [])):
+        still_live = [
+            loc for loc in sorted(bundles)
+            if name in bundles[loc][0]
+        ]
+        if still_live:
+            problems.append(
+                f"the retired rename pair {name!r} is still live in the crate "
+                f"bundle in {len(still_live)} locale(s) ({still_live[:3]}…) — "
+                f"a retirement claims the pair left the surface; restore it, "
+                f"or land the removal in the same reviewed PR that retires it"
+            )
+
     stats = {
         "locales": len(bundles),
         "shared_keys": len(inventory),
         "pins": sum(len(v) for v in baseline["drifts"].values()),
         "shadows": sum(len(v) for v in baseline["shadows"].values()),
+        "pairs": len(pair_pins),
     }
     return problems, stats
 
@@ -550,6 +685,12 @@ def tighten_at(
 ) -> int:
     """Rewrite the baseline: the drift set may only shrink; the frozen key
     list only grows.
+
+    The `pairs` section is written back VERBATIM (MUT:P3): rename pairs are a
+    hand-measured mapping, so `--tighten` never derives them from what the
+    trees happen to name alike — a derived mapping would follow a rename
+    instead of freezing it. A bootstrap (`allow_widen`) starts them empty
+    for the same reason; phase-1 pairs are added by hand in a reviewed diff.
 
     `allow_widen` is the bootstrap channel and is guarded to be exactly that:
     it refuses whenever the baseline path is occupied (a file — or even a
@@ -613,14 +754,17 @@ def tighten_at(
     baseline_path.write_text(
         json.dumps(
             {"drifts": drifts, "keys": keys,
-             "retired": old["retired"], "shadows": live_shadows},
+             "retired": old["retired"], "shadows": live_shadows,
+             "pairs": old["pairs"],
+             "retired_pairs": old.get("retired_pairs", [])},
             ensure_ascii=False, indent=2, sort_keys=True,
         ) + "\n",
         encoding="utf-8",
     )
     print(
         f"i18n_parity: baseline rewritten — {old_pins}→{new_pins} drift(s) "
-        f"pinned, {len(old['keys'])}→{len(keys)} frozen key(s) → "
+        f"pinned, {len(old['keys'])}→{len(keys)} frozen key(s), "
+        f"{len(old['pairs'])} rename pair(s) kept → "
         f"{baseline_path}{marker}"
     )
     return 0
@@ -866,6 +1010,64 @@ def run_selftest() -> int:
              {"en/components.json": JSONF.format(k="a.b", v="x")},
              {"stale_count": 1, "keys": ["a.b"], "retired": [], "drifts": {}},
              "unexpected baseline field")
+    # A pinned rename pair whose two keys exist everywhere with equal
+    # values is green — the pair itself is the only claim it makes.
+    scenario("pinned-pair",
+             {"en/components.toml": TOML.format(k="crate.fam.a", v="Same")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Same")},
+             {"keys": [], "retired": [], "drifts": {},
+              "pairs": {"crate.fam.a": "vue.fam.a"}}, None)
+    # ...but a pair whose VUE side lost the key in one locale is red,
+    # naming the locale, the pair, and the side that lost it (MUT:P1).
+    scenario("pair-lost-vue-side",
+             {"en/components.toml": TOML.format(k="crate.fam.a", v="Same"),
+              "fr/components.toml": TOML.format(k="crate.fam.a", v="Idem")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Same"),
+              "fr/components.json": JSONF.format(k="vue.fam.other", v="Idem")},
+             {"keys": [], "retired": [], "drifts": {},
+              "pairs": {"crate.fam.a": "vue.fam.a"}},
+             "lost its vue key")
+    # ...and the mirror: the CRATE side lost it — one direction alone would
+    # leave the other silent.
+    scenario("pair-lost-crate-side",
+             {"en/components.toml": TOML.format(k="crate.fam.a", v="Same"),
+              "fr/components.toml": TOML.format(k="crate.fam.other", v="Idem")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Same"),
+              "fr/components.json": JSONF.format(k="vue.fam.a", v="Idem")},
+             {"keys": [], "retired": [], "drifts": {},
+              "pairs": {"crate.fam.a": "vue.fam.a"}},
+             "lost its crate key")
+    # A pinned pair whose values drift is red NAMING BOTH VALUES — there is
+    # no drifts escape for a pair; it is aligned or dropped (MUT:P2).
+    scenario("pair-value-drift",
+             {"en/components.toml": TOML.format(k="crate.fam.a", v="Same")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Different")},
+             {"keys": [], "retired": [], "drifts": {},
+              "pairs": {"crate.fam.a": "vue.fam.a"}},
+             "no longer agrees")
+    # A self-pair (both names equal) is a corrupt baseline: same-name keys
+    # are held by `keys` + `drifts`, so a pair there is a hand edit wearing
+    # a rename's clothes (MUT:P4).
+    # MUT:P5 — a retired rename pair whose crate key still lives anywhere
+    # reds: the tombstone claims the pair left, the crate still serves it.
+    scenario("retired-pair-still-live",
+             {"en/components.toml": TOML.format(k="old.fam.a", v="Same")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Same")},
+             {"keys": [], "retired": [], "drifts": {}, "shadows": {},
+              "pairs": {}, "retired_pairs": ["old.fam.a"]},
+             "still live in the crate bundle")
+    # ...and an honest retirement (the crate key is really gone) is green.
+    scenario("retired-pair-honest",
+             {"en/components.toml": TOML.format(k="other.key", v="X")},
+             {"en/components.json": JSONF.format(k="vue.fam.a", v="Same")},
+             {"keys": [], "retired": [], "drifts": {}, "shadows": {},
+              "pairs": {}, "retired_pairs": ["old.fam.a"]},
+             None)
+    scenario("pair-self-pair",
+             {"en/components.toml": TOML.format(k="a.b", v="x")},
+             {"en/components.json": JSONF.format(k="a.b", v="x")},
+             {"keys": ["a.b"], "retired": [], "drifts": {},
+              "pairs": {"a.b": "a.b"}}, "is a self-pair")
 
     # tighten refuses to absorb a NEW drift...
     with tempfile.TemporaryDirectory() as tmp:
@@ -890,7 +1092,8 @@ def run_selftest() -> int:
             failures.append("tighten-widen: bootstrap should have written")
         after = json.loads(baseline_path.read_text())
         if after != {"keys": ["a.b"], "retired": [],
-                     "drifts": {"en": {"a.b": "OK"}}, "shadows": {}}:
+                     "drifts": {"en": {"a.b": "OK"}}, "shadows": {},
+                     "pairs": {}, "retired_pairs": []}:
             failures.append(f"tighten-widen: unexpected baseline {after}")
         # the bootstrap channel is guarded: with a baseline present it refuses,
         # so a maintenance PR cannot launder a red tree through --allow-widen
@@ -902,7 +1105,7 @@ def run_selftest() -> int:
             failures.append("tighten-shrink: tighten should have rewritten")
         after = json.loads(baseline_path.read_text())
         if after != {"keys": ["a.b"], "retired": [], "drifts": {},
-                     "shadows": {}}:
+                     "shadows": {}, "pairs": {}, "retired_pairs": []}:
             failures.append(f"tighten-shrink: unexpected baseline {after}")
         # new keys join the frozen list
         (crate_tree / "en" / "components.toml").write_text(
@@ -914,6 +1117,24 @@ def run_selftest() -> int:
         after = json.loads(baseline_path.read_text())
         if after["keys"] != ["a.b", "a.c"]:
             failures.append(f"tighten-keys-grow: keys did not grow: {after}")
+        # ...and a pinned rename pair SURVIVES a tighten byte for byte: the
+        # section is a hand-measured mapping, never derived from the tree
+        # (MUT:P3). The trees rename alike here, so a derived section would
+        # have re-paired them — verbatim is the only honest write.
+        pair_baseline = {**after, "pairs": {"crate.fam.a": "vue.fam.a"}}
+        baseline_path.write_text(json.dumps(pair_baseline), encoding="utf-8")
+        (crate_tree / "en" / "components.toml").write_text(
+            '[components]\nhk.a.b = "OK"\nhk.a.c = "X"\n'
+            'hk.crate.fam.a = "Same"\n')
+        (vue_tree / "en" / "components.json").write_text(
+            '{"components": {"hikari::a.b": "OK", "hikari::a.c": "X", '
+            '"hikari::vue.fam.a": "Same"}}\n')
+        if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
+            failures.append("tighten-pairs-verbatim: should have rewritten")
+        after = json.loads(baseline_path.read_text())
+        if after["pairs"] != {"crate.fam.a": "vue.fam.a"}:
+            failures.append(
+                f"tighten-pairs-verbatim: pairs changed: {after.get('pairs')}")
         # a tree red for a NON-retirement reason (a vanished key) refuses to
         # be rewritten over: the rename must be restored or retired in a
         # reviewed PR
@@ -941,8 +1162,8 @@ def run_selftest() -> int:
         print(f"i18n_parity: selftest FAILED ({len(failures)} scenario(s))")
         return 1
     print(f"i18n_parity: selftest OK ({len(ran)} fixture scenarios + tighten "
-          "refuse/widen/shrink/frozen-keys-grow/retired-still-live/"
-          "red-tree-refusal)")
+          "refuse/widen/shrink/frozen-keys-grow/pairs-verbatim/"
+          "retired-still-live/red-tree-refusal)")
     return 0
 
 
@@ -969,7 +1190,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"i18n_parity: {verdict} — {stats['locales']} locale(s) compared, "
         f"{stats['shared_keys']} same-name key(s), {stats['pins']} drift(s) "
-        f"pinned, {stats['shadows']} shadow(s) pinned"
+        f"pinned, {stats['shadows']} shadow(s) pinned, {stats['pairs']} "
+        f"rename pair(s) pinned"
     )
     return 0 if not problems else 1
 

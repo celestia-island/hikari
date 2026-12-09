@@ -73,7 +73,8 @@ Rust 镜像从 prop 挂载同一个表面：`open` 就是 Vue 的 `modelValue`�
 
 ```hikari rust
 use hikari_components::layout::{
-    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+    SolarDetectedBadge, SolarDetectedReadout, SolarDetectedRow, SolarDetectedStatus,
+    SolarHemisphere, SolarLocationStrategy, SolarProbeStatus, SOLAR_DEFAULT_GEO,
 };
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
@@ -82,13 +83,39 @@ let on_hemisphere = EventHandler::new(|_hemisphere: SolarHemisphere| {});
 let on_applied = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_close = EventHandler::new(|()| {});
 
+let detected = SolarDetectedReadout {
+    rows: vec![
+        SolarDetectedRow {
+            label: "Detected zone".to_string(),
+            badges: vec![SolarDetectedBadge {
+                text: "Asia/Shanghai".to_string(),
+                mono: true,
+                wrap: false,
+            }],
+        },
+        SolarDetectedRow {
+            label: "IP geo".to_string(),
+            badges: vec![SolarDetectedBadge {
+                text: "31.23, 121.47".to_string(),
+                mono: true,
+                wrap: false,
+            }],
+        },
+    ],
+    status: Some(SolarDetectedStatus {
+        status: SolarProbeStatus::Probing,
+        message: "IP lookup in flight".to_string(),
+        retry_label: None,
+    }),
+};
+
 rsx! {
     SolarLocationEditor {
         open: true,
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: Some(SolarDetectedReadout::default()),
+        detected: Some(detected),
         resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),

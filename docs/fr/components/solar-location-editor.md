@@ -72,7 +72,9 @@ export default () => (
 Le miroir Rust monte la même surface depuis les props : `open` est le `modelValue` de Vue, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` sont les refs d'amorçage, et `detected` / `resolved_geo` portent les lectures. Annuler et la ✕ du dialogue modal déclenchent `on_close` ; Appliquer déclenche d'abord `on_close`, puis `on_apply` avec la stratégie ébauchée — l'ordre propre à Vue (`update:modelValue(false)` puis `applied`).
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -86,8 +88,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

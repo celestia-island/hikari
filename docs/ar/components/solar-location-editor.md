@@ -72,7 +72,9 @@ export default () => (
 يُركّب نظير Rust السطح نفسه من الخصائص: فـ `open` هو `modelValue` في Vue، و`draft_strategy` / `draft_time_zone` / `draft_hemisphere` هي المراجع المبذورة، و`detected` / `resolved_geo` تحملان القراءات. وزر Cancel وعلامة ✕ في الحوار يُطلقان `on_close`؛ وزر Apply يُطلق `on_close` أولاً ثم `on_apply` بالاستراتيجية الممسودة — وهو ترتيب Vue نفسه (`update:modelValue(false)` ثم `applied`).
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -86,8 +88,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

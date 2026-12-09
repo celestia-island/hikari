@@ -164,7 +164,7 @@ El lado de Rust de ese bucle son las props que recibió: `current_path`, `entrie
 
 - [HkFileField](./file-field.md) — el campo con valor de entrada que monta este diálogo en modo remoto.
 - [HkFilePickerField](./file-picker-field.md) — el campo de ruta cuyo backend `remote` monta este diálogo.
-- [File Upload (heredado)](./file-upload.md) — la zona de soltar de trazos discontinuos heredada de Rust, cuando el destino es un fichero local.
+- [File Upload](./file-upload.md) — la caja de selección discontinua y desnuda en ambas mitades, cuando el destino es un fichero local.
 - [HkModal](./modal.md) — el marco de ventana dentro del que ambas implementaciones ponen esta superficie.
 - [HkInput](./input.md) — el campo de texto plano para una ruta que no necesita exploración.
 - [HkSliderField](./slider-field.md) — la fila encajonada de la familia de campos, cuando la entrada del diálogo es un ajuste numérico.

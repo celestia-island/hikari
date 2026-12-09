@@ -241,4 +241,4 @@ La carte Rust ne livre délibérément aucun glyphe : le jeu de `MdiIcon` n'a ni
 
 ## Composants associés
 
-- [UserGuide (ancien)](./user-guide.md) — la surcouche de visite guidée plus ancienne de la crate Rust ; un autre composant avec un autre travail, conservé pour les pages en migration.
+- [UserGuide](./user-guide.md) — la surcouche de visite guidée, reflétée des deux moitiés (`HkUserGuide` / `UserGuide`) ; un autre composant avec un autre travail.

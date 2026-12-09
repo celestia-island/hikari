@@ -222,5 +222,5 @@ Three things here are wrong in the component itself. They are listed so a migrat
 
 ## Related components
 
-- [VideoPlayer](./video-player.md) — the video half of the same legacy media pair, built the same way.
+- [VideoPlayer](./video-player.md) — the video half of the same media pair, built the same way.
 - [Canvas (legacy)](./canvas.md) — the crate's other legacy wrapper around a single native element.

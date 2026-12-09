@@ -241,4 +241,4 @@ The Rust card deliberately ships no glyphs: `MdiIcon`'s set has no download or c
 
 ## Related components
 
-- [UserGuide (legacy)](./user-guide.md) — the Rust crate's older guided-tour overlay; a different component with a different job, kept for migrating pages.
+- [UserGuide](./user-guide.md) — the guided-tour overlay, mirrored on both halves (`HkUserGuide` / `UserGuide`); a different component with a different job.

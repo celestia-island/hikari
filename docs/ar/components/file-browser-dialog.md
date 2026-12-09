@@ -223,7 +223,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) — الحقل من نوع مداخل، الذي يركّب هذا الحوار في الوضع البعيد.
 - [HkFilePickerField](./file-picker-field.md) — حقل المسار الذي يركّب هذا الحوار خلف `remote`.
-- [File Upload (legacy)](./file-upload.md) — منطقة الإفلات المتقطّعة القديمة في Rust، حين يكون الهدف ملفاً محلياً.
+- [File Upload](./file-upload.md) — صندوق الانتقاء المتقطّع العار على النصفين، حين يكون الهدف ملفاً محلياً.
 - [HkModal](./modal.md) — إطار النافذة الذي يضع فيه كلا التنفيذين هذا السطح.
 - [HkInput](./input.md) — حقل النص العادي لمسار لا يحتاج تصفّحاً.
 - [HkSliderField](./slider-field.md) — الصف المؤطَّر في عائلة الحقول، حين يكون مدخل الحوار إعداداً رقمياً.

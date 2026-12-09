@@ -236,7 +236,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) — الشقيق ذو المداخل: كائنات ملفات بدل سلسلة مسار.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — سطح التصفّح البعيد الذي يركّبه خلف `remote`.
-- [File Upload (legacy)](./file-upload.md) — منطقة الإفلات المتقطّعة القديمة في Rust حول حقل ملف أصلي.
+- [File Upload](./file-upload.md) — صندوق الانتقاء المتقطّع العار حول حقل ملف أصلي، على النصفين.
 - [HkInput](./input.md) — حقل النص العادي حين لا حاجة إلى شعار ولا زر Browse.
 - [HkSliderField](./slider-field.md) — الصف المؤطَّر بعنصر تحكم حيّ داخله، لقيمة رقم لا مسار.
 

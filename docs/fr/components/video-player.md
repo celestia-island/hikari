@@ -15,7 +15,7 @@ component:
 
 - L'en-tête du fichier dit la même chose que la page : ceci enveloppe l'élément natif de façon plate et minimale, et des contrôles sur mesure appartiennent à un hôte ou à un lecteur tiers. Si une page a besoin d'un curseur à chapitres, d'une bascule image-dans-l'image ou d'une échelle de qualités, c'est du travail d'hôte autour d'un élément vidéo nu.
 - Une image fixe avec états de chargement et d'erreur intégrés est [ImagePreview](./image-preview.md) ; une image fixe ouverte en plein écran par-dessus la page est [ImageLightbox](./image-lightbox.md). Ni l'une ni l'autre ne joue de média.
-- La moitié audio de la même paire héritée est [AudioPlayer (ancien)](./audio-player.md).
+- La moitié audio de la même paire est [AudioPlayer](./audio-player.md).
 
 ## Importation
 
@@ -194,4 +194,4 @@ Ce sont des défauts, pas des fonctionnalités ; ne les transportez pas dans un 
 
 ## Composants associés
 
-- [Lecteur audio](./audio-player.md) — la moitié audio de la même paire média héritée, construite de la même façon.
+- [Lecteur audio](./audio-player.md) — la moitié audio de la même paire média, construite de la même façon.

@@ -219,6 +219,6 @@ Tres cosas aquí están mal en el componente mismo. Se listan para que una migra
 
 ## Componentes relacionados
 
-- [Reproductor de vídeo](./video-player.md) — la mitad de vídeo del mismo par de medios heredado, construido de la misma manera.
+- [Reproductor de vídeo](./video-player.md) — la mitad de vídeo del mismo par de medios, construido de la misma manera.
 
 - [Canvas (legacy)](./canvas.md) — el otro envoltorio heredado del crate alrededor de un único elemento nativo.

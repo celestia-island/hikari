@@ -10,7 +10,7 @@ component:
 
 # AutoComplete
 
-`AutoComplete` is a legacy migration surface: a text field with a dropdown of suggestions that opens while the field is focused. It filters its own options by prefix as the host feeds values back in, and it reports every selection through one callback. They are legacy migration surfaces kept for existing pages; new code should prefer [Input](./input.md) with a suggestion list the host renders itself — the crate now ships field primitives whose popup is a host decision rather than a fixed dropdown.
+`AutoComplete` is a legacy migration surface: a text field with a dropdown of suggestions that opens while the field is focused. It filters its own options by prefix as the host feeds values back in, and it reports every selection through one callback. It is a legacy migration surface kept for existing pages; new code should prefer [Input](./input.md) with a suggestion list the host renders itself — the crate now ships field primitives whose popup is a host decision rather than a fixed dropdown.
 
 - Reach for it while migrating a page that already uses this shape: a controlled value, a list of plain strings, and one callback for "the user picked something".
 - Its selection semantics are deliberately simple: the callback fires on a keystroke as well as on a pick, so the host can treat it as "the value changed" and filter externally if it wants to.

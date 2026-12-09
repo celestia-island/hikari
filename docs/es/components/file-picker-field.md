@@ -186,7 +186,7 @@ El canal de Rust son las mismas dos escrituras: `oninput` transporta todo el tex
 
 - [HkFileField](./file-field.md) — el hermano con valor de entrada: objetos de archivo en lugar de una cadena de ruta.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — la superficie de navegación remota que monta el backend `remote`.
-- [File Upload (legacy)](./file-upload.md) — la zona de soltada discontinua heredada de Rust alrededor de un input de archivo nativo.
+- [File Upload](./file-upload.md) — la caja de selección discontinua y desnuda alrededor de un input de archivo nativo, en ambas mitades.
 - [HkInput](./input.md) — el campo de texto simple cuando no se necesita insignia ni botón Browse.
 - [HkSliderField](./slider-field.md) — la fila en caja con un control vivo dentro, para un valor que es un número en lugar de una ruta.
 

@@ -15,7 +15,7 @@ component:
 
 - 幻灯片模型是「轨道的 children，一个 child 一张」：张数就是你传入的 child 数，而组件不给幻灯片设任何宽度——不填满轨道的 child 会破坏 `translateX` 的数学。这使它成为数据驱动画廊的错误底座——手里有一组图片的宿主最好自己渲染这条轨道。
 - 一张必须扛过慢加载或加载失败的静态图是 [ImagePreview](./image-preview.md)；在页面上全屏打开的单张静态图是 [ImageLightbox](./image-lightbox.md)。按泳道铺开的一条卡片带是 [Kanban](./kanban.md)。
-- 同一旧件媒体族的音频与视频两半是 [AudioPlayer (legacy)](./audio-player.md) 与 [VideoPlayer (legacy)](./video-player.md)。
+- 同一媒体族的音频与视频两半是 [AudioPlayer](./audio-player.md) 与 [VideoPlayer](./video-player.md)。
 
 ## 导入
 

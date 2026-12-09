@@ -219,6 +219,6 @@ Trois choses ici sont fausses dans le composant lui-même. Elles sont listées p
 
 ## Composants associés
 
-- [Lecteur vidéo](./video-player.md) — la moitié vidéo de la même paire média héritée, construite de la même façon.
+- [Lecteur vidéo](./video-player.md) — la moitié vidéo de la même paire média, construite de la même façon.
 
 - [Canvas (ancien)](./canvas.md) — l'autre enveloppe héritée de la crate autour d'un seul élément natif.

@@ -186,7 +186,7 @@ Rust の経路も同じ 2 つの書き込みです。`oninput` がフィール�
 
 - [HkFileField](./file-field.md) — 項目を扱う兄弟で、パスの文字列ではなくファイルオブジェクトを使います。
 - [HkFileBrowserDialog](./file-browser-dialog.md) — `remote` バックエンドがマウントするリモート閲覧の面です。
-- [File Upload (legacy)](./file-upload.md) — ネイティブのファイル入力の周りの、旧式の Rust の破線ドロップゾーンです。
+- [File Upload](./file-upload.md) — ネイティブのファイル入力の周りの、両半分にある素の破線ピッカーボックスです。
 - [HkInput](./input.md) — バッジも参照ボタンも不要なときのプレーンテキストのフィールドです。
 - [HkSliderField](./slider-field.md) — 中に生きたコントロールを持つ箱入りの行で、パスではなく数値の値向けです。
 

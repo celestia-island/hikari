@@ -14,7 +14,7 @@ component:
 `HkFileField` 是那个看得见的文件输入字段：一段标题、一个带边框的框、一个说明按下它会做什么的触发器（文件加号字形加上占位文案或当前选中项）、选中之后才出现的清除按钮、框下方的消息行，以及在本地模式下它自带的那枚隐藏原生 `<input type="file">`。宿主再也不用自己渲染一个裸文件输入框了
 
 - `modelValue` 是一个已选文件的列表，所以无论只允许一条还是允许多条（`multiple`），这个字段都是同一个形状。每一项都带 `name`，远程模式下还带一个远程 `path`；Vue 的条目在本地选中时还会带上浏览器的 `File`。
-- 这个字段只负责**命名**选中的东西，不负责运输它：Vue 把 `File` 对象交给你，FileUpload（旧件，见 [File Upload (legacy)](./file-upload.md)）画的是虚线点击 / 拖放区，而操作员还能手打的那种路径字符串属于 [HkFilePickerField](./file-picker-field.md)。
+- 这个字段只负责**命名**选中的东西，不负责运输它：Vue 把 `File` 对象交给你，[File Upload](./file-upload.md) 在两半上都画虚线点击区，而操作员还能手打的那种路径字符串属于 [HkFilePickerField](./file-picker-field.md)。
 - 要在远程文件系统上看目录树，用这个字段的远程模式——它会自己挂载 [HkFileBrowserDialog](./file-browser-dialog.md)。
 
 ## 导入
@@ -196,7 +196,7 @@ Rust 那边的通道形状相同：`on_files` 收到下一份选中项（一次�
 
 - [HkFilePickerField](./file-picker-field.md) —— 那个路径字符串的兄弟：同样的外壳，中间是一个可手打的路径。
 - [HkFileBrowserDialog](./file-browser-dialog.md) —— 这个字段在远程模式下挂载的远程浏览器。
-- [File Upload (legacy)](./file-upload.md) —— 旧件的 Rust 虚线拖放区；新代码请优先用本字段。
+- [File Upload](./file-upload.md) —— 两半上那只裸的虚线选择框；新代码请优先用本字段。
 - [HkImagePreview](./image-preview.md) —— 当选中的文件是一张应当就地预览的图片时。
 - [HkInput](./input.md) —— 带同样标题与消息行的纯文本字段。
 - [HkSliderField](./slider-field.md) —— fields 家族里另一个带框的行：里面是实时滑块，而不是文件触发器。

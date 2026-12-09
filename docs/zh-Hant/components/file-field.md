@@ -14,7 +14,7 @@ component:
 `HkFileField` 是可見的檔案輸入欄位：一個說明、一個帶框線的盒子、一個說出按下去會做什麼的觸發器（檔案加號字形加上佔位或當前選取）、選到東西之後的清除按鈕、盒子下方的訊息行，以及本機模式下它自己那個隱藏的原生 `<input type="file">`。宿主再也不用渲染裸檔案輸入。
 
 - `modelValue` 是已選檔案的清單，所以不論允許一個還是多個（`multiple`），欄位都相同。每個條目帶 `name`，遠端模式另帶遠端 `path`；Vue 的條目在本機選取時還帶瀏覽器的 `File`。
-- 欄位命名選取，不運送選取：Vue 交給你 `File` 物件，FileUpload（舊版，見 [File Upload (legacy)](./file-upload.md)）畫虛線的點擊／拖放區，而操作者也能手打的字串路徑屬於 [HkFilePickerField](./file-picker-field.md)。
+- 欄位命名選取，不運送選取：Vue 交給你 `File` 物件，[File Upload](./file-upload.md) 在兩半上都畫虛線點擊區，而操作者也能手打的字串路徑屬於 [HkFilePickerField](./file-picker-field.md)。
 - 遠端檔案系統上的資料夾樹，由欄位的遠端模式自己掛載 [HkFileBrowserDialog](./file-browser-dialog.md)。
 
 ## 匯入
@@ -196,7 +196,7 @@ Rust 通道形狀相同：`on_files` 收到下一個選取（原生變更，或�
 
 - [HkFilePickerField](./file-picker-field.md) —— 路徑字串手足：同樣外觀包著手打的路徑。
 - [HkFileBrowserDialog](./file-browser-dialog.md) —— 這個欄位在遠端模式所掛載的遠端瀏覽器。
-- [File Upload (legacy)](./file-upload.md) —— 舊版 Rust 虛線拖放區；新程式碼請偏好這個欄位。
+- [File Upload](./file-upload.md) —— 兩半上那隻裸的虛線選取框；新程式碼請偏好這個欄位。
 - [HkImagePreview](./image-preview.md) —— 當選到的檔案是該就地預覽的圖片時。
 - [HkInput](./input.md) —— 帶同樣說明與訊息行的純文字欄位。
 - [HkSliderField](./slider-field.md) —— 欄位家族另一個裝框列：活的滑桿而不是檔案觸發器。

@@ -164,7 +164,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) —— 在遠端模式掛載這個對話框的條目值欄位。
 - [HkFilePickerField](./file-picker-field.md) —— `remote` 後端掛載這個對話框的路徑欄位。
-- [File Upload (legacy)](./file-upload.md) —— 目標是本機檔案時的舊版 Rust 虛線拖放區。
+- [File Upload](./file-upload.md) —— 兩半上那隻裸的虛線選取框，當目標是本機檔案時。
 - [HkModal](./modal.md) —— 兩種實作都把這個表面放進去的視窗框架。
 - [HkInput](./input.md) —— 不需要瀏覽的路徑所用的純文字欄位。
 - [HkSliderField](./slider-field.md) —— 欄位家族的裝框列，當對話框的輸入是數值設定時。

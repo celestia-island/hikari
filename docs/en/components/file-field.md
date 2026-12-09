@@ -14,7 +14,7 @@ component:
 `HkFileField` is the visible file-input field: a caption, a bordered box, a trigger that says what pressing it does (a file-plus glyph plus the placeholder or the current selection), a clear button once something is picked, the message line under the box, and in local mode its own hidden native `<input type="file">`. Hosts never render a bare file input again
 
 - `modelValue` is a list of picked files, so the field is the same whether one entry is allowed or many (`multiple`). Each entry carries a `name`, and in remote mode a remote `path`; the Vue entry also carries the browser `File` when one was picked locally.
-- The field names the selection, it does not transport it: Vue hands you `File` objects, FileUpload (legacy, see [File Upload (legacy)](./file-upload.md)) draws a dashed click/drop zone, and a path string the operator can also type belongs in [HkFilePickerField](./file-picker-field.md).
+- The field names the selection, it does not transport it: Vue hands you `File` objects, [File Upload](./file-upload.md) draws a dashed click zone on both halves, and a path string the operator can also type belongs in [HkFilePickerField](./file-picker-field.md).
 - For a folder tree on the remote filesystem, the field's remote mode mounts [HkFileBrowserDialog](./file-browser-dialog.md) itself.
 
 ## Import
@@ -196,7 +196,7 @@ A second, smaller one: the present-state markers are written as attribute **valu
 
 - [HkFilePickerField](./file-picker-field.md) — the path-string sibling: the same chrome around a typed path.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — the remote browser this field mounts in remote mode.
-- [File Upload (legacy)](./file-upload.md) — the legacy Rust dashed drop zone; prefer this field in new code.
+- [File Upload](./file-upload.md) — the bare dashed picker box on both halves; prefer this field in new code.
 - [HkImagePreview](./image-preview.md) — when the picked file is an image that should preview in place.
 - [HkInput](./input.md) — the plain text field with the same caption and message line.
 - [HkSliderField](./slider-field.md) — the other boxed row in the fields family: a live slider instead of a file trigger.

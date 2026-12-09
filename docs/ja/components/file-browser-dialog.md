@@ -164,7 +164,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) — リモートモードでこのダイアログをマウントする、項目を扱うフィールドです。
 - [HkFilePickerField](./file-picker-field.md) — `remote` バックエンドがこのダイアログをマウントする、パスのフィールドです。
-- [File Upload (legacy)](./file-upload.md) — 対象がローカルのファイルであるときの、旧式の Rust の破線ドロップゾーンです。
+- [File Upload](./file-upload.md) — 対象がローカルのファイルであるときの、両半分にある素の破線ピッカーボックスです。
 - [HkModal](./modal.md) — 両方の実装がこの面を中に入れるウィンドウの枠です。
 - [HkInput](./input.md) — 閲覧を必要としないパス用のプレーンテキストのフィールドです。
 - [HkSliderField](./slider-field.md) — ダイアログへの入力が数値の設定であるときの、フィールドファミリーの箱入りの行です。

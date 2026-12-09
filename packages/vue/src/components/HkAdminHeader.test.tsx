@@ -579,6 +579,15 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     expect(rowOrder(withEditor)).toEqual(["avatar", "locale", "locale:en", "locale:zh-Hans", "logout"]);
   });
 
+  it("leaves a signed-in header with no avatar editor and no other rows just logout", async () => {
+    // The shape a host with an identity but no account surfaces mounts:
+    // before the guard its menu offered one row that opened nothing. MUT:avatar-row-without-editor — drop the guard
+    // and an "avatar" row returns to this list.
+    const c = mount(headerNode({ logoutLabel: "Log out" }));
+    await openMenu(c);
+    expect(rowOrder(c)).toEqual(["logout"]);
+  });
+
   it("renders user-menu-extra rows in the dropdown tail and close() dismisses the menu", async () => {
     const c = mount(
       headerNode({ logoutLabel: "Log out" }, {
@@ -613,7 +622,7 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // (M4) each change this list.
     const c = mount(
       headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
-          "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+        "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
         "user-menu-items": ({ close }: { close?: () => void }) => [
           hostRow("Change password", () => close?.()),
           hostRow("Account center", () => close?.()),
@@ -648,7 +657,7 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // MUT:M1 MUT:M2: host rows dropped below logout, or repeated before
     // every row, both break this list.
     const c = mount(headerNode({ logoutLabel: "Log out" }, {
-        "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+      "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
       "user-menu-items": () => hostRow("Change password"),
     }));
     await openMenu(c);
@@ -662,7 +671,7 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // (The avatar editor is mounted: the Avatar row is the editor's
     // trigger — see the next case for a header without one.)
     const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
-        "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+      "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
     }));
     const menu = (await openMenu(c))!;
     expect(menuRows(c).map((r) => r.dataset.key)).toEqual([

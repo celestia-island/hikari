@@ -1330,6 +1330,15 @@ mod tests {
         let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
         assert_eq!(keys, vec!["avatar", "locale", "go-to-frontend", "logout"]);
         assert_eq!(items[0].label, "Avatar");
+        // The row carries the editor's glyph (Vue: `icon: Camera`).
+        // MUT:avatar-row-icon-unpinned — drop this line and the assertion
+        // below it keeps passing, so the glyph is pinned HERE, not by the
+        // row's presence.
+        assert_eq!(
+            items[0].icon,
+            Some(MdiIcon::Image),
+            "the Avatar row's glyph"
+        );
         assert_eq!(items[1].label, "Language");
         assert_eq!(items[3].label, "Logout");
         assert!(items[3].danger, "logout is the danger row");

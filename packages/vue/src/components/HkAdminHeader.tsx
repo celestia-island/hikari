@@ -308,9 +308,9 @@ export const HkAdminHeader = defineComponent({
       }
       // The Avatar row is the EDITOR's trigger — it opens the host's
       // `avatar-modal` surface — so it follows the slot's PRESENCE: a host
-      // whose accounts carry no avatar editor (arona's console) omits the
-      // slot and gets no row; a host that must not list the row omits the
-      // slot too — a provided slot keeps the row whatever its body renders.
+      // that mounts no editor omits the slot and gets no row (its click
+      // would open nothing), while a host that mounts one keeps the row
+      // whatever its body renders.
       const items: HkMenuItem[] = [];
       if (slots["avatar-modal"]) {
         items.push({

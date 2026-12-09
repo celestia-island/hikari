@@ -158,7 +158,10 @@ const HAND_PICKED: &[&str] = &["portal", "utils"];
 ///   theme-toggle.md, action-bar.md, error-landing.md and the settings family
 ///   all describe at length, so the prelude leaves out the function name.
 ///   comment-gate-ok: this hunk renames a page reference only
-///   (logo-legacy.md -> logo-rust.md); no behaviour claim is added or changed. `Logo` is the sharpest one: the crate root's bare `Logo`
+///   (logo-legacy.md -> logo-rust.md); no behaviour claim is added or changed.
+///   The exclusion above still holds: the doc-import scan catches any page
+///   that would import these names from the prelude, so the rename cannot
+///   widen the exempt set. `Logo` is the sharpest one: the crate root's bare `Logo`
 ///   is `basic::image::Logo`, a DIFFERENT component (logo-rust.md exists to
 ///   tell them apart), so a prelude row would hand a host the wrong one;
 /// * the six `theme` props types the scan found MISSING (`AboutBodyProps`,

@@ -10,21 +10,23 @@
 //! cure each time was a compile-level probe named after the type, because a
 //! missing prelude row is an E0422/E0433 in the HOST, not in this crate.
 //!
-//! MUT: delete the `pub use crate::utils::{HkIcon, HkIconProps, IconSize,
-//! IconTone};` row from `src/prelude.rs` → every field construction below fails
-//! with "cannot find … in this scope". The props is built FIELD BY FIELD on
-//! purpose: a `..Default::default()` would keep compiling if a field's type
-//! stopped being re-exported, which is the failure this file exists to catch.
+//! MUT: delete the `pub use crate::utils::{GlyphSize, HkIcon, HkIconProps,
+//! IconSize, IconTone};` row from `src/prelude.rs` → every field construction
+//! below fails with "cannot find … in this scope". The props is built FIELD BY
+//! FIELD on purpose: a `..Default::default()` would keep compiling if a field's
+//! type stopped being re-exported, which is the failure this file exists to
+//! catch.
 
 use hikari_components::prelude::*;
 
 #[test]
 fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
-    // The component, its props, and the two value types the props carry.
+    // The component, its props, and the three value types the props carry.
     let node = HkIcon(HkIconProps {
         icon: MdiIcon::Cog,
-        size: IconSize::S24,
+        size: GlyphSize::Rung(IconSize::S24),
         tone: Some(IconTone::Primary),
+        svg_class: String::new(),
     });
 
     let html = node.render_to_html();
@@ -38,8 +40,9 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
     // rung — no trailing space, no tone class — and the glyph still draws.
     let plain = HkIcon(HkIconProps {
         icon: MdiIcon::Cog,
-        size: IconSize::S16,
+        size: GlyphSize::Rung(IconSize::S16),
         tone: None,
+        svg_class: String::new(),
     })
     .render_to_html();
     assert!(
@@ -61,6 +64,36 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
         plain.contains("lucide lucide-cog-icon lucide-cog"),
         "{plain}"
     );
+
+    // The EXACT channel: a raw lucide size, on the svg's attributes, with no
+    // rung class on the wrapper. A host that cannot name `GlyphSize::Exact`
+    // cannot express the mechanism Vue's own icons use.
+    let exact = HkIcon(HkIconProps {
+        icon: MdiIcon::Calendar,
+        size: GlyphSize::Exact(13),
+        tone: None,
+        svg_class: String::new(),
+    })
+    .render_to_html();
+    assert!(
+        exact.starts_with(r#"<span class="hk-icon""#),
+        "the exact wrapper claims no rung: {exact}"
+    );
+    assert!(
+        exact.contains(r#"width="13" height="13""#),
+        "the exact size rides the svg's attributes: {exact}"
+    );
+    for (_, _, rung) in [
+        (IconSize::S16, 16, "hk-icon-16"),
+        (IconSize::S20, 20, "hk-icon-20"),
+        (IconSize::S24, 24, "hk-icon-24"),
+        (IconSize::S32, 32, "hk-icon-32"),
+        (IconSize::S40, 40, "hk-icon-40"),
+        (IconSize::S48, 48, "hk-icon-48"),
+        (IconSize::S64, 64, "hk-icon-64"),
+    ] {
+        assert!(!exact.contains(rung), "exact claims {rung}: {exact}");
+    }
 }
 
 #[test]
@@ -79,6 +112,15 @@ fn every_size_rung_and_tone_is_preluded() {
     let px: Vec<u32> = rungs.iter().map(|size| size.px()).collect();
     assert_eq!(px, vec![16, 20, 24, 32, 40, 48, 64]);
     assert_eq!(IconSize::default(), IconSize::S20);
+
+    // The rungs, as the `GlyphSize` the props actually carries: the same seven
+    // numbers and no drift between the two spellings.
+    let glyph_px: Vec<u32> = rungs
+        .iter()
+        .map(|size| GlyphSize::Rung(*size).px())
+        .collect();
+    assert_eq!(glyph_px, px);
+    assert_eq!(GlyphSize::default(), GlyphSize::Rung(IconSize::S20));
 
     let tones = [
         IconTone::Primary,

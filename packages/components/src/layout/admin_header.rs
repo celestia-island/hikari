@@ -502,7 +502,7 @@ fn menu_row(
                 span { class: "hk-menu-item-icon",
                     HkIcon {
                         icon,
-                        size: IconSize::S16,
+                        size: GlyphSize::Rung(IconSize::S16),
                     }
                 }
             }

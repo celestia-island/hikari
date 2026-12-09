@@ -8,7 +8,8 @@
 // compiled with `no_hash` so `.hk-icon`, the seven size rungs and the seven
 // colour tones are literal and identical in both forms.
 //
-// DOM contract — Vue's render output, branch for branch:
+// DOM contract — the RUNG channel is Vue's `HkIcon` render output, branch for
+// branch:
 //
 //   span.hk-icon.hk-icon-{size}[.hk-icon-{tone}]
 //     <svg xmlns=… width=… height=… viewBox="0 0 24 24" fill="none"
@@ -25,6 +26,26 @@
 // the way it does in Vue. The previous form of this primitive (`hikari_icons::
 // Icon`) rendered `div.hk-icon` with inline `width/height` px, which vetoed
 // every such rule — the systemic downgrade [D] audit L2.
+//
+// Two size channels, because Vue has two mechanisms (study
+// `_reports/hkicon-exact-20261208` §2, §4 Shape B):
+//
+//   * [`IconSize`] — a rung class on the span (Vue's `HkIcon`), the only place
+//     Vue ever asks for a glyph by rung. Unchanged: the wrapper carries no
+//     style, the rung's stylesheet rule owns the box.
+//   * [`GlyphSize::Exact`] — a pixel number on the `<svg>`'s `width`/`height`
+//     ATTRIBUTES, with the span staying a bare `hk-icon`. This is Vue's
+//     dominant mechanism: a raw `lucide-vue-next` icon (`<Calendar size={14}/>`)
+//     carries `width="14" height="14"` on its svg and has no rung at all.
+//     Emitting a rung for such a site (or dropping the wrapper) would claim a
+//     box its host does not have.
+//
+// The exact channel deliberately keeps ONE property of the rung channel: the
+// span is still a `.hk-icon` box with NO inline size, and the svg is the only
+// element given a number — as an attribute. Presentation attributes lose to
+// author CSS, so a host rule (`.hk-icon-button-icon svg`, `.hk-tree-icon svg`)
+// still wins exactly where it wins in Vue; an inline style on the wrapper
+// would not, and that is audit item [D].
 //
 // The `<svg>` keeps lucide's attribute set and class pair byte for byte. That
 // matters twice: the sheet sizes `.hk-icon svg { width: 100%; height: 100% }`
@@ -48,10 +69,12 @@
 //     svg attribute/class set are ALL shared with Vue. The archive is keyed by
 //     the `MdiIcon` Display string and each Display string carries the lucide
 //     glyph the mapping table (`scripts/icons/lucide_map.py`) names for it.
-//   * `size` is the closed [`IconSize`] set of seven rungs, mirroring Vue's
-//     `16 | 20 | 24 | 32 | 40 | 48 | 64` prop (default 20). A host that needs
-//     a one-off pixel size should not reach for this primitive — that is what
-//     the legacy `hikari_icons::Icon` (int px) still does.
+//   * `size` is [`GlyphSize`]: either the closed [`IconSize`] set of seven
+//     rungs, mirroring Vue's `16 | 20 | 24 | 32 | 40 | 48 | 64` prop (default
+//     20), or [`GlyphSize::Exact`] — a pixel number on the svg's `width`/
+//     `height` attributes, mirroring the raw lucide component Vue renders
+//     outside `HkIcon`. The exact form emits NO rung class: a site that needs
+//     14px must not claim the 16px rung's box.
 //   * `color` is Vue's seven-tone union as [`IconTone`]; `None` keeps
 //     `currentColor` (the inherited ink, Vue's unset `color`).
 //   * The `close` / `back` FUNCTIONAL keys (host-registered runtime glyph
@@ -159,10 +182,83 @@ impl IconTone {
 
 /// The wrapper's class list in Vue's order: `hk-icon`, the size rung, then the
 /// tone when one is set (`props.color ? \`hk-icon-${props.color}\` : ""`).
+///
+/// ONLY the rung channel reaches this function: an [`GlyphSize::Exact`] site
+/// has no rung to name, and [`GlyphSize::classes`] is the entry point that
+/// keeps it from claiming one.
 pub fn icon_classes(size: IconSize, tone: Option<IconTone>) -> String {
     match tone {
         Some(tone) => format!("hk-icon {} {}", size.class_name(), tone.class_name()),
         None => format!("hk-icon {}", size.class_name()),
+    }
+}
+
+/// One glyph's size, in the two mechanisms Vue itself uses.
+///
+/// * [`GlyphSize::Rung`] — Vue's `HkIcon` (`<HkIcon name="x" size={16}/>`): the
+///   span carries `hk-icon-16` and the sheet's rung rule owns the box.
+/// * [`GlyphSize::Exact`] — a raw `lucide-vue-next` icon (`<Calendar size={14}/>`):
+///   the svg carries `width="14" height="14"` as ATTRIBUTES and the span
+///   carries no rung, because Vue renders no rung there.
+///
+/// A site must take the channel its Vue twin takes. Passing `Exact(16)` where
+/// Vue renders `<HkIcon size={16}/>` (or the reverse) is a mechanism change
+/// even when the number agrees — see the study's §2 and §6.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GlyphSize {
+    /// Vue's rung channel: `span.hk-icon.hk-icon-{n}` sized by the sheet.
+    Rung(IconSize),
+    /// Vue's raw-lucide channel: `width`/`height` attributes on the svg.
+    Exact(u32),
+}
+
+impl Default for GlyphSize {
+    /// Vue's `HkIcon size` default: the 20px rung.
+    fn default() -> Self {
+        GlyphSize::Rung(IconSize::S20)
+    }
+}
+
+impl GlyphSize {
+    /// A rung from the closed [`IconSize`] set.
+    pub const fn rung(size: IconSize) -> Self {
+        GlyphSize::Rung(size)
+    }
+
+    /// The size, in CSS pixels, this glyph draws at.
+    pub fn px(self) -> u32 {
+        match self {
+            GlyphSize::Rung(size) => size.px(),
+            GlyphSize::Exact(px) => px,
+        }
+    }
+
+    /// The span's class list for this size, in Vue's order.
+    ///
+    /// MUT: `GlyphSize::Exact(_) => icon_classes(IconSize::S20, tone)` (an exact
+    /// site printing the rung it does not use).
+    pub fn classes(self, tone: Option<IconTone>) -> String {
+        match self {
+            GlyphSize::Rung(size) => icon_classes(size, tone),
+            // Vue's raw lucide has no rung class; the tone is still the same
+            // `.hk-icon-{tone}` rule (it colours the wrapper, not the box).
+            GlyphSize::Exact(_) => match tone {
+                Some(tone) => format!("hk-icon {}", tone.class_name()),
+                None => "hk-icon".to_string(),
+            },
+        }
+    }
+}
+
+impl From<IconSize> for GlyphSize {
+    fn from(size: IconSize) -> Self {
+        GlyphSize::Rung(size)
+    }
+}
+
+impl From<u32> for GlyphSize {
+    fn from(px: u32) -> Self {
+        GlyphSize::Exact(px)
     }
 }
 
@@ -174,11 +270,31 @@ pub fn icon_classes(size: IconSize, tone: Option<IconTone>) -> String {
 /// by hand (`layout::admin_header::lucide_icon_svg`), so one glyph has one
 /// serialization crate-wide.
 pub fn lucide_svg_markup(name: &str, size_px: u32, body: &str) -> String {
+    lucide_svg_markup_with_class(name, size_px, "", body)
+}
+
+/// [`lucide_svg_markup`] with the host's extra classes spliced into the svg's
+/// class list, immediately after `lucide` — Vue's own position for a lucide
+/// component's `class` attribute (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`
+/// renders `class="lucide hk-dtp-trigger-chev lucide-chevron-right-icon lucide-chevron-right"`,
+/// the shape `layout::nav_item`'s `NAV_ITEM_ARROW_SVG` already hard-codes).
+///
+/// The hook exists because the class sometimes belongs to the GLYPH, not to a
+/// box: `.hk-dtp-trigger-chev.is-open { transform: rotate(180deg) }` rotates
+/// the svg Vue puts that class on. An empty `extra` is exactly
+/// [`lucide_svg_markup`] — the two-argument shape is byte-identical.
+pub fn lucide_svg_markup_with_class(name: &str, size_px: u32, extra: &str, body: &str) -> String {
+    let extra = extra.trim();
+    let class = if extra.is_empty() {
+        format!("lucide lucide-{name}-icon lucide-{name}")
+    } else {
+        format!("lucide {extra} lucide-{name}-icon lucide-{name}")
+    };
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size_px}\" height=\"{size_px}\" \
          viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
          stroke-linecap=\"round\" stroke-linejoin=\"round\" \
-         class=\"lucide lucide-{name}-icon lucide-{name}\" aria-hidden=\"true\">{body}</svg>"
+         class=\"{class}\" aria-hidden=\"true\">{body}</svg>"
     )
 }
 
@@ -233,20 +349,31 @@ pub struct HkIconProps {
     #[default(MdiIcon::Help)]
     pub icon: MdiIcon,
 
-    /// The size rung (Vue: `size`, default 20).
-    #[default(IconSize::S20)]
-    pub size: IconSize,
+    /// The size: a rung ([`GlyphSize::Rung`], Vue's `HkIcon size`) or an exact
+    /// pixel number ([`GlyphSize::Exact`], a raw lucide icon's `size`).
+    #[default(GlyphSize::Rung(IconSize::S20))]
+    pub size: GlyphSize,
 
     /// The ink tone (Vue: `color`; unset keeps `currentColor`).
     pub tone: Option<IconTone>,
+
+    /// Extra classes for the glyph's `<svg>` — Vue's `class` ATTRIBUTE on the
+    /// lucide component, which lands on the svg and nowhere else
+    /// (`<ChevronRight size={14} class="hk-dtp-trigger-chev" />`). A host that
+    /// needs the wrapper to carry a class composes around this component; an
+    /// exact-size site must never put a box class here, because the class
+    /// rides inside the svg.
+    #[default(String::new())]
+    pub svg_class: String,
 }
 
 #[component]
 pub fn HkIcon(props: HkIconProps) -> Element {
-    let classes = icon_classes(props.size, props.tone);
+    let classes = props.size.classes(props.tone);
     let width = props.size.px();
-    let body =
-        icon_body(props.icon).map(|body| lucide_svg_markup(&props.icon.to_string(), width, &body));
+    let body = icon_body(props.icon).map(|body| {
+        lucide_svg_markup_with_class(&props.icon.to_string(), width, &props.svg_class, &body)
+    });
     rsx! {
         span { class: classes,
             {svg_host(body.as_deref().unwrap_or_default())}
@@ -275,7 +402,21 @@ mod tests {
     }
 
     fn icon(icon: MdiIcon, size: IconSize, tone: Option<IconTone>) -> String {
-        render(HkIcon(HkIconProps { icon, size, tone }))
+        render(HkIcon(HkIconProps {
+            icon,
+            size: GlyphSize::Rung(size),
+            tone,
+            svg_class: String::new(),
+        }))
+    }
+
+    fn exact(icon: MdiIcon, px: u32, tone: Option<IconTone>) -> String {
+        render(HkIcon(HkIconProps {
+            icon,
+            size: GlyphSize::Exact(px),
+            tone,
+            svg_class: String::new(),
+        }))
     }
 
     // ── the wrapper: Vue's `span.hk-icon.hk-icon-{n}` ───────────────────
@@ -361,6 +502,276 @@ mod tests {
         assert_eq!(IconTone::Warning.class_name(), "hk-icon-warning");
         assert_eq!(IconTone::Danger.class_name(), "hk-icon-danger");
         assert_eq!(IconTone::Muted.class_name(), "hk-icon-muted");
+    }
+
+    // ── the exact channel: Vue's raw lucide `<Icon size={N}/>` ──────────
+
+    /// The exact channel puts the number on the `<svg>`'s `width`/`height`
+    /// ATTRIBUTES (lucide's own mechanism — `Icon.js:32-33` copies `size` into
+    /// both) and claims NO rung: the span is a bare `hk-icon`.
+    ///
+    /// Asserted as independent literals, never as a re-typed copy of the
+    /// serializer — the same anti-self-reference rule the frame test spells
+    /// out.
+    ///
+    /// MUT: `GlyphSize::Exact(_) => icon_classes(IconSize::S20, tone)` (an
+    /// exact site claiming a rung), or emitting the size as an inline `style`
+    /// on the span (`style: "width:14px;height:14px"`), or as an inline style
+    /// on the svg instead of the attribute.
+    #[test]
+    fn exact_size_rides_the_svg_attributes_and_claims_no_rung() {
+        let html = exact(MdiIcon::Calendar, 14, None);
+        assert!(
+            html.starts_with(r#"<span class="hk-icon""#),
+            "the exact wrapper keeps the bare hk-icon class: {html}"
+        );
+        // No rung class of ANY value — not just the one 14 would be closest to.
+        for (_, _, rung) in rungs() {
+            assert!(!html.contains(rung), "exact must not claim {rung}: {html}");
+        }
+        // The number is the svg's attribute pair, first two after `xmlns`.
+        assert!(
+            html.contains(r#"width="14" height="14" viewBox="0 0 24 24""#),
+            "the size must be the svg's width/height attributes: {html}"
+        );
+        // The wrapper carries NO inline size at all (audit [D]): an inline
+        // box vetoes every host shrink rule. This is the same requirement the
+        // rung channel keeps, and it holds for the exact channel too.
+        assert!(!html.contains("style=\"width"), "{html}");
+        assert!(!html.contains("width:14px"), "{html}");
+        // The svg is still lucide's frame, class pair and all.
+        assert!(
+            html.contains("class=\"lucide lucide-calendar-icon lucide-calendar\""),
+            "{html}"
+        );
+        assert!(html.contains("aria-hidden=\"true\""), "{html}");
+        // The paint-inert host is still the only wrapper between span and svg.
+        assert!(html.contains("<span style=\"display:contents\">"), "{html}");
+        assert!(html.contains("</svg></span></span>"), "{html}");
+    }
+
+    /// Every exact size renders the same three-part contract (bare wrapper,
+    /// no rung, svg attribute pair), so a per-size special case cannot hide.
+    ///
+    /// MUT: a `GlyphSize::Exact` arm that drops the svg's `height` (a glyph
+    /// sized on one axis only).
+    #[test]
+    fn exact_sizes_are_a_set_of_px_numbers_not_rungs() {
+        for px in [10u32, 11, 12, 13, 14, 15, 16, 18, 22, 28] {
+            let html = exact(MdiIcon::ChevronDown, px, None);
+            assert!(
+                html.starts_with(r#"<span class="hk-icon""#),
+                "px {px}: {html}"
+            );
+            assert!(
+                html.contains(&format!(r#"width="{px}" height="{px}""#)),
+                "px {px}: the svg must carry both axes: {html}"
+            );
+            for rung_class in [
+                "hk-icon-16",
+                "hk-icon-20",
+                "hk-icon-24",
+                "hk-icon-32",
+                "hk-icon-40",
+                "hk-icon-48",
+                "hk-icon-64",
+            ] {
+                assert!(
+                    !html.contains(rung_class),
+                    "px {px} claims {rung_class}: {html}"
+                );
+            }
+        }
+        // `16` is the one number both channels can express: the MECHANISM, not
+        // the number, decides the class list (Vue's `HkIcon size={16}` vs a raw
+        // `<X size={16}/>`), so the two renderings differ by design.
+        let rung_16 = icon(MdiIcon::Close, IconSize::S16, None);
+        let exact_16 = exact(MdiIcon::Close, 16, None);
+        assert!(
+            rung_16.starts_with(r#"<span class="hk-icon hk-icon-16""#),
+            "{rung_16}"
+        );
+        assert!(
+            exact_16.starts_with(r#"<span class="hk-icon""#),
+            "{exact_16}"
+        );
+        // …and the svg itself is byte-identical: the same 16px frame.
+        let svg_of = |html: &str| {
+            let at = html.find("<svg ").expect("an svg");
+            html[at..].to_string()
+        };
+        assert_eq!(svg_of(&rung_16), svg_of(&exact_16));
+    }
+
+    /// The exact channel still honours the tone (it colours the wrapper, not
+    /// the box), in the same `hk-icon hk-icon-{tone}` order Vue writes.
+    ///
+    /// MUT: the exact arm dropping the tone (`None => "hk-icon"` used for both
+    /// arms), which silently un-colours every migrated warning/danger glyph.
+    #[test]
+    fn exact_size_keeps_the_tone_class() {
+        let html = exact(MdiIcon::Alert, 15, Some(IconTone::Warning));
+        assert!(
+            html.starts_with(r#"<span class="hk-icon hk-icon-warning""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"width="15" height="15""#), "{html}");
+        for rung_class in ["hk-icon-16", "hk-icon-20", "hk-icon-24"] {
+            assert!(!html.contains(rung_class), "{html}");
+        }
+    }
+
+    /// A host class rides the `<svg>`, in Vue's position for a lucide `class`
+    /// attribute (`class="lucide {host} lucide-{name}-icon lucide-{name}"`) —
+    /// never the wrapper, where `.hk-dtp-trigger-chev.is-open`'s rotation and
+    /// every other glyph rule would miss it.
+    ///
+    /// MUT: `svg_class` appended AFTER the lucide pair (a class list Vue never
+    /// emits), or the class landing on the span instead of the svg.
+    #[test]
+    fn host_classes_ride_the_svg_in_vues_position() {
+        let html = render(HkIcon(HkIconProps {
+            icon: MdiIcon::ChevronDown,
+            size: GlyphSize::Exact(14),
+            tone: None,
+            svg_class: "hk-dtp-trigger-chev is-open".to_string(),
+        }));
+        assert!(
+            html.starts_with(r#"<span class="hk-icon""#),
+            "the span keeps ONLY the primitive's own class: {html}"
+        );
+        assert!(
+            html.contains(
+                r#"class="lucide hk-dtp-trigger-chev is-open lucide-chevron-down-icon lucide-chevron-down""#
+            ),
+            "the host class must sit after `lucide`: {html}"
+        );
+        assert!(html.contains(r#"width="14" height="14""#), "{html}");
+
+        // An empty/whitespace class is the two-argument frame, byte for byte.
+        for empty in ["", "   "] {
+            let with_empty = render(HkIcon(HkIconProps {
+                icon: MdiIcon::ChevronDown,
+                size: GlyphSize::Rung(IconSize::S16),
+                tone: None,
+                svg_class: empty.to_string(),
+            }));
+            assert_eq!(
+                with_empty,
+                icon(MdiIcon::ChevronDown, IconSize::S16, None),
+                "an empty host class must not change a single byte"
+            );
+        }
+    }
+
+    /// The RUNG channel's rendered markup, pinned byte for byte as the literal
+    /// the exact channel must leave untouched. A migration that changes a rung
+    /// site's DOM (a style attribute, an extra class, a moved svg) reds here.
+    ///
+    /// This is the "before/after" anchor for every unmigrated site: the strings
+    /// below are what `HkIcon { size: IconSize::S16 }` rendered BEFORE the exact
+    /// channel existed, and what it must still render.
+    ///
+    /// MUT: `icon_wrapper_carries_no_inline_size`'s target coming back (any of
+    /// the three strings gains a `style=`), or `icon_classes` reordering.
+    #[test]
+    fn rung_sites_render_byte_identical_markup() {
+        assert_eq!(
+            svg_open_tag(MdiIcon::Cog, IconSize::S16, None),
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" \
+             viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
+             stroke-linecap=\"round\" stroke-linejoin=\"round\" \
+             class=\"lucide lucide-cog-icon lucide-cog\" aria-hidden=\"true\">",
+            "a Rung site's svg opening tag must not move"
+        );
+        assert_eq!(
+            svg_open_tag(MdiIcon::Cog, IconSize::S20, None),
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" \
+             viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
+             stroke-linecap=\"round\" stroke-linejoin=\"round\" \
+             class=\"lucide lucide-cog-icon lucide-cog\" aria-hidden=\"true\">",
+        );
+        // The toneless 16px rung, pinned as the FULL opening markup a migrated
+        // call site's neighbours still render (`s-theme` glyphs, nav chevrons).
+        let html = icon(MdiIcon::Cog, IconSize::S16, None);
+        assert!(
+            html.starts_with(
+                "<span class=\"hk-icon hk-icon-16\">\
+                 <span style=\"display:contents\"><svg xmlns=\"http://www.w3.org/2000/svg\" \
+                 width=\"16\" height=\"16\""
+            ),
+            "{html}"
+        );
+        // The toned form keeps Vue's `hk-icon {rung} {tone}` order and the
+        // rung still owns the box (no style on the span).
+        let html = icon(MdiIcon::Cog, IconSize::S24, Some(IconTone::Danger));
+        assert!(
+            html.starts_with(
+                "<span class=\"hk-icon hk-icon-24 hk-icon-danger\"><span style=\"display:contents\">"
+            ),
+            "{html}"
+        );
+        assert!(!html.contains("style=\"width"), "{html}");
+    }
+
+    /// `GlyphSize::from` keeps the two channels one keystroke apart from the
+    /// call sites that already hold an `IconSize` (the rung sites), and
+    /// `px()`/`Default` agree with the rung table.
+    ///
+    /// MUT: `impl From<u32> for GlyphSize` mapping to `Rung(IconSize::S20)`
+    /// (an exact site silently becoming a 20px rung), or `Default` drifting off
+    /// the 20px rung (Vue's `HkIcon size` default).
+    #[test]
+    fn glyph_size_conversions_and_defaults_match_the_rung_table() {
+        assert_eq!(GlyphSize::default(), GlyphSize::Rung(IconSize::S20));
+        assert_eq!(
+            GlyphSize::from(IconSize::S24),
+            GlyphSize::Rung(IconSize::S24)
+        );
+        assert_eq!(
+            GlyphSize::rung(IconSize::S32),
+            GlyphSize::Rung(IconSize::S32)
+        );
+        for (size, px, class_name) in rungs() {
+            assert_eq!(GlyphSize::from(size).px(), px);
+            assert_eq!(
+                GlyphSize::from(size).classes(None),
+                format!("hk-icon {class_name}")
+            );
+        }
+        // A bare u32 means the EXACT channel — the raw-lucide mechanism — so a
+        // number never silently becomes a rung.
+        assert_eq!(GlyphSize::from(14u32), GlyphSize::Exact(14));
+        assert_eq!(GlyphSize::from(14u32).px(), 14);
+        assert_eq!(GlyphSize::from(14u32).classes(None), "hk-icon");
+        // The exact channel is constructible from a runtime number, the reason
+        // it is not a closed rung set: Vue's twin passes props through.
+        let runtime = 13u32;
+        assert_eq!(GlyphSize::from(runtime).classes(None), "hk-icon");
+    }
+
+    /// The rung table as `(IconSize, px, class)` — one source for the tests that
+    /// must sweep all seven.
+    fn rungs() -> [(IconSize, u32, &'static str); 7] {
+        [
+            (IconSize::S16, 16, "hk-icon-16"),
+            (IconSize::S20, 20, "hk-icon-20"),
+            (IconSize::S24, 24, "hk-icon-24"),
+            (IconSize::S32, 32, "hk-icon-32"),
+            (IconSize::S40, 40, "hk-icon-40"),
+            (IconSize::S48, 48, "hk-icon-48"),
+            (IconSize::S64, 64, "hk-icon-64"),
+        ]
+    }
+
+    /// The rendered markup up to and including the svg's opening `>` — the part
+    /// a size channel decides, with the glyph body (which the icon-data wave
+    /// owns) excluded.
+    fn svg_open_tag(glyph: MdiIcon, size: IconSize, tone: Option<IconTone>) -> String {
+        let html = icon(glyph, size, tone);
+        let at = html.find("<svg ").expect("an svg");
+        let tag = &html[at..];
+        tag[..=tag.find('>').expect("a close")].to_string()
     }
 
     // ── the glyph: lucide's svg frame ───────────────────────────────────
@@ -502,8 +913,9 @@ mod tests {
     fn icon_markup_lands_unescaped_under_its_host() {
         let node = HkIcon(HkIconProps {
             icon: MdiIcon::Check,
-            size: IconSize::S16,
+            size: GlyphSize::Rung(IconSize::S16),
             tone: None,
+            svg_class: String::new(),
         });
         // `dangerous_inner_html` does not reach `Debug`, but it is a
         // `dynamic_attributes` entry — a text child would be `VNode::Text`

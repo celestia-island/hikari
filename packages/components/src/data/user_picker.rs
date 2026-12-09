@@ -800,7 +800,7 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
                 span {
                     class: "hk-user-picker-row-kind",
                     "aria-hidden": "true",
-                    HkIcon { icon: MdiIcon::AccountGroup, size: IconSize::S16 }
+                    HkIcon { icon: MdiIcon::AccountGroup, size: GlyphSize::Rung(IconSize::S16) }
                 }
             });
         }

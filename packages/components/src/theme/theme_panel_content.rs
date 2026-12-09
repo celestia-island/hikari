@@ -109,10 +109,13 @@
 //     lane's identity rides tooltips; the crate has no Tooltip mirror
 //     yet) — icons ride `ThemeRowAction`'s future fields when a host
 //     needs them.
-//   * Glyph hosts are `div.hk-icon` (the crate's `Icon` mirror), not
-//     Vue's inline `<svg>` — the crate-wide delta `basic/button.rs`
-//     documents; the sheet's direct-child `> svg` pins therefore miss,
-//     and the Icon's inline px size carries the glyph box instead.
+//   * Glyph hosts are the primitive's bare `span.hk-icon` box (the exact
+//     channel: `GlyphSize::Exact(16|14)`), sized by the `width`/`height`
+//     attributes on the `<svg>` — Vue's own raw-lucide mechanism
+//     (`<Monitor size={16}/>`, `<Ellipsis size={14}/>`,
+//     `HkAddTile`'s `h(Icon, { size: props.compact ? 14 : 18 })`). The sheet's
+//     direct-child `> svg` pins therefore still miss on the wrapper, exactly as
+//     they miss in Vue, because the svg sits under a span in both forms.
 //   * THE SOLAR ENTRY — sibling in the option cell, but NOT hover-gated,
 //     and with no right-click half. Vue attaches the entry to the auto
 //     option as `actions` + `contextMenu`; HkTabs renders the action in
@@ -133,7 +136,7 @@
 //     channel (`on_open_solar`).
 
 use hikari_i18n::t;
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::layout::divider::{Divider, DividerProps, DividerSpacing};
 use crate::layout::solar_location_setting::{
@@ -646,7 +649,7 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                                     onclick: handler,
                                                     if let Some(icon) = glyph {
                                                         span { class: "hk-tabs-trigger-icon",
-                                                            Icon { icon: icon, size: 16 }
+                                                            HkIcon { icon: icon, size: GlyphSize::Exact(16) }
                                                         }
                                                     }
                                                     span { "{label}" }
@@ -659,7 +662,7 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                                         "aria-label": solar_label.clone(),
                                                         title: solar_label.clone(),
                                                         onclick: solar_press,
-                                                        Icon { icon: MdiIcon::DotsHorizontal, size: 14 }
+                                                        HkIcon { icon: MdiIcon::DotsHorizontal, size: GlyphSize::Exact(14) }
                                                     }
                                                 }
                                             }
@@ -680,7 +683,7 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                                     title: altitude_tip.clone(),
                                     "aria-label": altitude_tip.clone(),
                                     onclick: resolve_press,
-                                    Icon { icon: altitude_glyph, size: 16 }
+                                    HkIcon { icon: altitude_glyph, size: GlyphSize::Exact(16) }
                                     span { class: "s-theme-mode-autoalt-value",
                                         "{altitude_text}"
                                     }
@@ -886,7 +889,7 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
                 class: "hk-add-tile hk-add-tile--compact s-theme-item-customize",
                 "type": "button",
                 onclick: customize_press,
-                Icon { icon: MdiIcon::Plus, size: 14 }
+                HkIcon { icon: MdiIcon::Plus, size: GlyphSize::Exact(14) }
                 {t("components.hk.themePanelContent.customize", "Customize")}
             }
         }

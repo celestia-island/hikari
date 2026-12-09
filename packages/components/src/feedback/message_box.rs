@@ -31,11 +31,11 @@
 //     callbacks and ONE app-mounted host (Vue mounts a transient app per
 //     call). The macro-task mount / 360 ms reclaim / 5-minute safety net
 //     are Vue host-mounting lifecycle details with no analogue here;
-//   * the prompt field renders the crate's Input until the HkInput
-//     mirror lands (affixes ride prefix/suffix slots); the label and the
-//     validation message use `hk-message-box-prompt-label` /
-//     `hk-message-box-prompt-error`, which the Vue sheet does not style —
-//     they render as plain rows until the HkInput family is mirrored.
+//   * the prompt field renders the crate's Input, which compiles the
+//     vendored HkInput mirror (`basic/input.rs`; affixes ride prefix/suffix
+//     slots); the label and the validation message use
+//     `hk-message-box-prompt-label` / `hk-message-box-prompt-error`, which
+//     the Vue sheet does not style — they render as plain rows.
 //     Enter confirms the prompt (Vue: Enter while not composing).
 
 use std::rc::Rc;

@@ -20,7 +20,7 @@ component:
 ## Import
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen` has two props and three slots, and every one of them is optional — an empty `<HkAuthScreen />` is a valid centred stage with no header and no footer.
@@ -31,7 +31,7 @@ The rows are decided independently:
 
 - `div.hk-auth-screen-header` renders **only** when a `header` slot was given. It is a plain full-width strip: the brand row, a locale picker, whatever the host puts there.
 - `main.hk-auth-screen-stage` always renders. It is the flexible middle row (`flex: 1 1 auto`) with `align-items: center` and `justify-content: center`, plus a `var(--space-24, 1.5rem)` padding, and it holds the default slot.
-- `div.hk-auth-screen-footer` renders when **either** a `footer` slot was given **or** `beian` has entries. The footer slot content comes first, then the compliance block.
+- `div.hk-auth-screen-footer` renders when **either** a `footer` slot was given **or** `compliance` has entries. The footer slot content comes first, then the compliance block.
 
 That last condition is the one worth knowing: compliance lines alone are enough to produce a footer, and a footer slot alone produces one too. With neither, there is no footer element at all — not an empty padded strip at the bottom of the viewport.
 
@@ -58,23 +58,23 @@ The example boxes the shell, because the sheet claims `min-height: 100dvh` on th
 
 ## The compliance footer
 
-`beian` is a list of `{ title, url? }` entries — an ICP filing number, a public-security filing, a system name. Every entry renders as one line of `0.75rem` muted text, centred, in its own column, so a filing number never wraps mid-sequence.
+`compliance` is a list of `{ title, url? }` entries — an ICP filing number, a public-security filing, a system name. Every entry renders as one line of `0.75rem` muted text, centred, in its own column, so a filing number never wraps mid-sequence.
 
-An entry with `url` renders as an `<a>` that opens in a new tab with `rel="noopener noreferrer"`; an entry without one renders as a `<span>`. The whole list is a `nav.hk-auth-screen-beian`, and its accessible name comes from `beianAriaLabel` — the landmark stays unlabelled when the prop is unset, which is deliberate (a nav of filing links is self-describing) and is the one thing a screen-reader host with its own localised wording should pass.
+An entry with `url` renders as an `<a>` that opens in a new tab with `rel="noopener noreferrer"`; an entry without one renders as a `<span>`. The whole list is a `nav.hk-auth-screen-compliance`, and its accessible name comes from `complianceAriaLabel` — the landmark stays unlabelled when the prop is unset, which is deliberate (a nav of filing links is self-describing) and is the one thing a screen-reader host with its own localised wording should pass.
 
 Deployments source the values from their own configuration; hikari renders what it is given and validates nothing.
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | Name | Type | Default | Required |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - The stage is a real `<main>` element, so a page whose shell is the root gets a `main` landmark for free. Mounting two shells on one page produces two `main` landmarks, which no page should have — one shell per document.
 - The header strip is a `<header>` and the footer a `<footer>`: at the top level of the document those map to the `banner` and `contentinfo` landmarks. Nesting the shell inside an article or a section scopes them instead, so keep the shell outside any other landmark region.
-- The compliance block is a `nav` with no name unless `beianAriaLabel` is passed. A page with several `nav` landmarks (the filings plus a header menu) should name this one so a landmark jump can tell them apart.
+- The compliance block is a `nav` with no name unless `complianceAriaLabel` is passed. A page with several `nav` landmarks (the filings plus a header menu) should name this one so a landmark jump can tell them apart.
 - Filing links are ordinary anchors that open a new tab. Nothing announces the new tab in the link text — the `rel="noopener noreferrer"` is a security contract, not a hint. If the wording matters, put it in `title` ("opens the registry in a new tab").
 - The whole footer is painted by `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)` — muted ink, not a dedicated weak-ink token. On a page whose background is itself a tinted wash, that is the quietest text on screen — check the contrast if the filings are anything a visitor must read.
 - The shell adds no focus management and no keyboard handling: focus order is simply the reading order of the three rows, which is also the visual order.

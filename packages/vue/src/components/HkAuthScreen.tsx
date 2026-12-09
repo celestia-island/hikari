@@ -2,12 +2,12 @@ import { Comment, createCommentVNode, createTextVNode, Fragment, Text, defineCom
 
 import "./HkAuthScreen.scss";
 
-/** One compliance footer line entry (an ICP filing number, a public-
- *  security filing, …). Deployments source the values from their own
- *  configuration; hikari only renders what it is given. */
 /** @deprecated renamed to HkAuthScreenComplianceEntry (#1826 follow-up) — kept for one release. */
 export type HkAuthScreenBeianEntry = HkAuthScreenComplianceEntry;
 
+/** One compliance footer line entry (an ICP filing number, a public-
+ *  security filing, …). Deployments source the values from their own
+ *  configuration; hikari only renders what it is given. */
 export interface HkAuthScreenComplianceEntry {
   /** Display text, e.g. "京ICP备XXXXXXXX号-1". */
   title: string;

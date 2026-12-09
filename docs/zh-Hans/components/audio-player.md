@@ -19,9 +19,9 @@ Vue 侧的 `HkAudioPlayer` 与 Rust 侧的 `AudioPlayer` 是 crate 边界两侧�
 
 ## 导入
 
-`AudioPlayer` 是普通函数 `AudioPlayer(AudioPlayerProps { … })`；在 `rsx!` 里元素写法是 `AudioPlayer { … }`。除 `src` 与 `size` 之外每个字段都有默认值——`AudioPlayerProps` 是属性结构体，所以省略一个必填字段是构建错误，而不是运行期的意外。`src` 是媒体 URL，`size` 是 `AudioPlayerSize::Small` / `::Medium` / `::Large` 之一。
+`AudioPlayer` 是普通函数 `AudioPlayer(AudioPlayerProps { … })`；在 `rsx!` 里元素写法是 `AudioPlayer { … }`。`#[define_props]` 给每个字段都提供了默认值——`src` 默认空字符串、`size` 默认 `AudioPlayerSize::Medium`，与下方 API 表所印一致——严格说没有必填字段；实际使用中宿主总会显式传 `src`（空字符串什么都播不了），通常也传 `size`。`src` 是媒体 URL，`size` 是 `AudioPlayerSize::Small` / `::Medium` / `::Large` 之一。
 
-Rust 形态是普通函数 `AudioPlayer(AudioPlayerProps { … })`，除 `src` 和 `size` 外每个字段都有默认值——省略必填字段是构建错误，不是运行时的意外。Vue 形态用 Vue 的拼写接收同样的字段：`title`、`artist`、`cover` 是 Rust 读 `Option<String>` 之处的普通字符串（空字符串就是两侧的「缺省」），`size` 是小写的档位名（`"small"` / `"medium"` / `"large"`，Rust 枚举是 `AudioPlayerSize::Small` / `::Medium` / `::Large`），而 `loop_` 在两侧都保留尾部下划线——`loop` 在 Rust 是关键字，Vue 携带同样的拼写，让两个 prop 名保持同一个。
+Rust 形态是普通函数 `AudioPlayer(AudioPlayerProps { … })`，`#[define_props]` 让每个字段都有默认值（`src` 默认空字符串、`size` 默认 `AudioPlayerSize::Medium`），没有严格意义的必填字段——宿主通常会显式传入 `src` 和 `size`。Vue 形态用 Vue 的拼写接收同样的字段：`title`、`artist`、`cover` 是 Rust 读 `Option<String>` 之处的普通字符串（空字符串就是两侧的「缺省」），`size` 是小写的档位名（`"small"` / `"medium"` / `"large"`，Rust 枚举是 `AudioPlayerSize::Small` / `::Medium` / `::Large`），而 `loop_` 在两侧都保留尾部下划线——`loop` 在 Rust 是关键字，Vue 携带同样的拼写，让两个 prop 名保持同一个。
 
 ```tsx
 import { HkAudioPlayer } from "@celestia-island/hikari";

@@ -28,7 +28,7 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-The Rust form is a plain function, `VideoPlayer(VideoPlayerProps { … })`; `src` is the one field without a default, and every other field may be omitted in the element form. The Vue form takes the same fields with Vue's spelling: `poster` is a plain string on both halves (Rust's field is a `String`, not an option — the default empty string still writes the attribute, which most browsers read as "no poster"), and `loop_` keeps its trailing underscore on both halves — `loop` is a Rust keyword there, and Vue carries the same spelling so the two prop names stay one.
+The Rust form is a plain function, `VideoPlayer(VideoPlayerProps { … })`; `#[define_props]` gives every field a default — `src` the empty string, exactly as the API table below prints — so the element form compiles with any field omitted, though a host without `src` has nothing to play and always passes it explicitly. The Vue form takes the same fields with Vue's spelling: `poster` is a plain string on both halves (Rust's field is a `String`, not an option — the default empty string still writes the attribute, which most browsers read as "no poster"), and `loop_` keeps its trailing underscore on both halves — `loop` is a Rust keyword there, and Vue carries the same spelling so the two prop names stay one.
 
 ## The frame and the video
 

@@ -19,9 +19,9 @@ Vue 侧的 `HkVideoPlayer` 与 Rust 侧的 `VideoPlayer` 是 crate 边界两侧�
 
 ## 导入
 
-`VideoPlayer` 是普通函数 `VideoPlayer(VideoPlayerProps { … })`；在 `rsx!` 里元素写法是 `VideoPlayer { … }`。`src` 是唯一没有默认值的字段；其余每个字段在元素写法里都可以省略，取自己的 `Default`。
+`VideoPlayer` 是普通函数 `VideoPlayer(VideoPlayerProps { … })`；在 `rsx!` 里元素写法是 `VideoPlayer { … }`。`#[define_props]` 给每个字段都提供了默认值——`src` 默认空字符串，与下方 API 表所印一致——所以元素写法里任何字段都可以省略；只是没有 `src` 就没有可播的媒体，宿主总会显式传入它。
 
-Rust 形态是普通函数 `VideoPlayer(VideoPlayerProps { … })`；`src` 是唯一没有默认值的字段，其余字段在元素写法里都可省略。Vue 形态用 Vue 的拼写接收同样的字段：`poster` 在两侧都是普通字符串（Rust 的字段是 `String` 而非 Option——默认的空字符串照样写出属性，大多数浏览器把它读作「无海报」），而 `loop_` 在两侧都保留尾部下划线——`loop` 在 Rust 是关键字，Vue 携带同样的拼写，让两个 prop 名保持同一个。
+Rust 形态是普通函数 `VideoPlayer(VideoPlayerProps { … })`；`#[define_props]` 让每个字段都有默认值（`src` 默认空字符串），元素写法里字段都可省略——宿主总会显式传入 `src`。Vue 形态用 Vue 的拼写接收同样的字段：`poster` 在两侧都是普通字符串（Rust 的字段是 `String` 而非 Option——默认的空字符串照样写出属性，大多数浏览器把它读作「无海报」），而 `loop_` 在两侧都保留尾部下划线——`loop` 在 Rust 是关键字，Vue 携带同样的拼写，让两个 prop 名保持同一个。
 
 ```tsx
 import { HkVideoPlayer } from "@celestia-island/hikari";

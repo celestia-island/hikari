@@ -28,9 +28,9 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-`VideoPlayer` es una función simple, `VideoPlayer(VideoPlayerProps { … })`; dentro de `rsx!` la forma de elemento es `VideoPlayer { … }`. `src` es el único campo sin valor predeterminado; todo campo demás puede omitirse en la forma de elemento y toma su `Default`.
+`VideoPlayer` es una función simple, `VideoPlayer(VideoPlayerProps { … })`; dentro de `rsx!` la forma de elemento es `VideoPlayer { … }`. `#[define_props]` da a todos los campos un valor predeterminado — `src` la cadena vacía, tal como imprime la tabla API de abajo —, así que en la forma de elemento puede omitirse cualquier campo; solo que sin `src` no hay medio que reproducir, y el host siempre lo pasa explícitamente.
 
-La forma Rust es una función simple, `VideoPlayer(VideoPlayerProps { … })`; `src` es el único campo sin valor por defecto, y todos los demás pueden omitirse en la forma de elemento. La forma Vue toma los mismos campos con la ortografía de Vue: `poster` es una cadena plana en ambas mitades (el campo de Rust es un `String`, no una opción — la cadena vacía por defecto sigue escribiendo el atributo, y la mayoría de los navegadores lo leen como «sin póster»), y `loop_` conserva su guion bajo final en ambas mitades — `loop` es una palabra reservada de Rust, y Vue lleva la misma ortografía para que los dos nombres de prop sigan siendo uno.
+La forma Rust es una función simple, `VideoPlayer(VideoPlayerProps { … })`; `#[define_props]` da a todos los campos un valor por defecto (`src` la cadena vacía), y todos pueden omitirse en la forma de elemento. El host siempre pasa `src` explícitamente. La forma Vue toma los mismos campos con la ortografía de Vue: `poster` es una cadena plana en ambas mitades (el campo de Rust es un `String`, no una opción — la cadena vacía por defecto sigue escribiendo el atributo, y la mayoría de los navegadores lo leen como «sin póster»), y `loop_` conserva su guion bajo final en ambas mitades — `loop` es una palabra reservada de Rust, y Vue lleva la misma ortografía para que los dos nombres de prop sigan siendo uno.
 
 ## El marco y el vídeo
 

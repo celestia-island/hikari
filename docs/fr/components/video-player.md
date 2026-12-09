@@ -28,9 +28,9 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-`VideoPlayer` est une fonction ordinaire, `VideoPlayer(VideoPlayerProps { … })` ; dans `rsx!`, la forme élément est `VideoPlayer { … }`. `src` est le seul champ sans défaut ; chaque autre champ peut être omis dans la forme élément et prend son `Default`.
+`VideoPlayer` est une fonction ordinaire, `VideoPlayer(VideoPlayerProps { … })` ; dans `rsx!`, la forme élément est `VideoPlayer { … }`. `#[define_props]` donne à chaque champ une valeur par défaut — `src` la chaîne vide, exactement comme la table API ci-dessous l'imprime —, si bien que tout champ peut être omis dans la forme élément ; seulement, sans `src` il n'y a rien à lire, et l'hôte le passe toujours explicitement.
 
-La forme Rust est une fonction simple, `VideoPlayer(VideoPlayerProps { … })` ; `src` est le seul champ sans valeur par défaut, et tous les autres peuvent être omis dans la forme élément. La forme Vue prend les mêmes champs avec l'orthographe de Vue : `poster` est une chaîne simple des deux côtés (le champ Rust est un `String`, pas une option — la chaîne vide par défaut écrit quand même l'attribut, que la plupart des navigateurs lisent comme « pas de pochette »), et `loop_` garde son underscore final des deux côtés — `loop` est un mot-clé Rust, et Vue porte la même orthographe pour que les deux noms de prop n'en fassent qu'un.
+La forme Rust est une fonction simple, `VideoPlayer(VideoPlayerProps { … })` ; `#[define_props]` donne une valeur par défaut à chaque champ (`src` la chaîne vide), et tous peuvent être omis dans la forme élément. L'hôte passe toujours `src` explicitement. La forme Vue prend les mêmes champs avec l'orthographe de Vue : `poster` est une chaîne simple des deux côtés (le champ Rust est un `String`, pas une option — la chaîne vide par défaut écrit quand même l'attribut, que la plupart des navigateurs lisent comme « pas de pochette »), et `loop_` garde son underscore final des deux côtés — `loop` est un mot-clé Rust, et Vue porte la même orthographe pour que les deux noms de prop n'en fassent qu'un.
 
 ## Le cadre et la vidéo
 

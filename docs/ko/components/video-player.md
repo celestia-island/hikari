@@ -28,9 +28,9 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-`VideoPlayer`는 일반 함수 `VideoPlayer(VideoPlayerProps { … })`이고, `rsx!` 안에서는 요소 형태 `VideoPlayer { … }`입니다. `src`가 기본값이 없는 유일한 필드이며, 다른 모든 필드는 요소 형태에서 생략할 수 있고 `Default`를 취합니다.
+`VideoPlayer`는 일반 함수 `VideoPlayer(VideoPlayerProps { … })`이고, `rsx!` 안에서는 요소 형태 `VideoPlayer { … }`입니다. `#[define_props]`는 모든 필드에 기본값을 부여합니다(`src`는 빈 문자열. 아래 API 표와 같음). 요소 형태에서는 어떤 필드든 생략할 수 있지만, `src`가 없으면 재생할 미디어가 없으므로 호스트는 항상 명시적으로 전달합니다.
 
-Rust 형태는 일반 함수 `VideoPlayer(VideoPlayerProps { … })`이고 `src`가 기본값이 없는 유일한 필드이며, 나머지 필드는 요소 형태에서 생략할 수 있습니다. Vue 형태는 같은 필드를 Vue 철자로 받습니다. `poster`는 양쪽에서 평문 문자열입니다(Rust 필드는 옵션이 아니라 `String`이고, 기본 빈 문자열도 속성을 쓰며 대부분의 브라우저는 이를 "포스터 없음"으로 읽습니다). 그리고 `loop_`는 양쪽에서 뒤따르는 밑줄을 유지합니다. `loop`는 Rust 키워드이고, Vue가 같은 철자를 쓰므로 두 prop 이름이 하나로 남습니다.
+Rust 형태는 일반 함수 `VideoPlayer(VideoPlayerProps { … })`이고 `#[define_props]` 덕분에 모든 필드에 기본값이 있고(`src`는 빈 문자열), 요소 형태에서는 필드를 생략할 수 있습니다. 호스트는 `src`를 항상 명시적으로 전달합니다. Vue 형태는 같은 필드를 Vue 철자로 받습니다. `poster`는 양쪽에서 평문 문자열입니다(Rust 필드는 옵션이 아니라 `String`이고, 기본 빈 문자열도 속성을 쓰며 대부분의 브라우저는 이를 "포스터 없음"으로 읽습니다). 그리고 `loop_`는 양쪽에서 뒤따르는 밑줄을 유지합니다. `loop`는 Rust 키워드이고, Vue가 같은 철자를 쓰므로 두 prop 이름이 하나로 남습니다.
 
 ## 프레임과 비디오
 

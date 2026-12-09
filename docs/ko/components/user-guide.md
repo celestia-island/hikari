@@ -168,7 +168,7 @@ rsx! {
 이 컴포넌트에 관한 네 가지는 기능이 아니라 결함으로 여기에 기록합니다. 마이그레이션하는 페이지가 그것들에 기대어 만들면 안 되기 때문입니다.
 
 - **배치 클래스 목록이 Rust 절반에서 끝에 공백 하나를 남깁니다.** `ClassesBuilder`는 `class`가 `""`일 때도 밀어 넣으므로, Rust 카드는 후행 공백이 붙은 `class="hk-user-guide-container hk-user-guide-placement-right "`로 렌더링됩니다. DOM에서는 무해하지만 호스트가 class 속성을 정확히 일치시킬 수 없다는 뜻입니다. Vue 절반은 빈 `class`를 추가하지 않고 버립니다.
-- **`GuidePlacement`는 Rust 쪽에서 스스로와 어긋납니다.** 손으로 쓴 `Default` 구현은 `Bottom`, 파생 기본값은 `Top`입니다. `#[define_props]`는 prop 구조체의 리터럴 기본값에 파생판을 쓰고, 손으로 만든 `GuideStep { ..Default::default() }`는 손으로 쓴 판을 쓰므로, 같은 단계도 만드는 방법에 따라 위나 아래를 가리킬 수 있습니다. Vue의 배치 이름은 기본값이 `bottom` — 손으로 쓴 읽기입니다.
+- **`GuidePlacement`는 Rust 쪽에서 스스로와 어긋납니다.** `GuideStep`의 손으로 쓴 `Default` 구현은 `Bottom`, 열거형의 파생 기본값은 `Top`입니다. `#[define_props]`는 이 어긋남에 개입하지 않습니다. `steps`의 기본값은 빈 `Vec`이며 단계를 만들지 않습니다. 어느 기본값이 적용되는지는 호스트가 그 값을 어떻게 만드는지에만 달려 있습니다. `GuideStep::default()`는 아래를 가리고, 직접 호출한 `GuidePlacement::default()`는 위를 가리킵니다. Vue의 단계 타입에는 placement 기본값이 전혀 없으며, 각 단계의 `placement`는 필수입니다.
 - **`target`은 죽은 무게입니다.** 공개 구조체에 있고 앵커로 문서화되지만 어느 쪽의 코드 경로도 읽지 않습니다. 앵커링은 호스트의 일입니다.
 - **Rust 레이블은 하드코딩된 영어입니다.** `"Skip"` / `"Next"` / `"Finish"`는 Rust 컴포넌트 어디에도 i18n 키가 없습니다. Vue 절반은 `hikari::userGuide.skip` / `next` / `finish`를 읽으므로 레이블은 그쪽에서 현지화되고 크레이트에서는 그렇지 않습니다.
 

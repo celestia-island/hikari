@@ -28,9 +28,9 @@ use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-`AudioPlayer` دالة عادية، `AudioPlayer(AudioPlayerProps { … })`؛ وداخل `rsx!` شكل العنصر `AudioPlayer { … }`. وكل حقل له افتراض إلا `src` و`size` — فـ `AudioPlayerProps` بنية خصائص، والحقل المطلوب المحذوف خطأ بناء لا مفاجأة وقت التشغيل. و`src` عنوان URL للوسائط، و`size` إحدى `AudioPlayerSize::Small` / `::Medium` / `::Large`.
+`AudioPlayer` دالة عادية، `AudioPlayer(AudioPlayerProps { … })`؛ وداخل `rsx!` شكل العنصر `AudioPlayer { … }`. و`#[define_props]` يعطي كل حقل قيمة افتراضية — `src` السلسلة الفارغة و`size` هو `AudioPlayerSize::Medium`، تمامًا كما تطبعها جدول الـ API أدناه — فلا حقل مطلوبًا بدقة؛ عمليًا يمرّر المضيف `src` دائمًا صراحةً (السلسلة الفارغة لا تشغّل شيئًا) وغالبًا `size` أيضًا. و`src` عنوان URL للوسائط، و`size` إحدى `AudioPlayerSize::Small` / `::Medium` / `::Large`.
 
-شكل Rust دالة عادية `AudioPlayer(AudioPlayerProps { … })`، وكل الحقول لها قيمة افتراضية باستثناء `src` و`size` — حقل مطلوب محذوف هو خطأ بناء لا مفاجأة وقت تشغيل. أما شكل Vue فيأخذ الحقول نفسها بإملاء Vue: `title` و`artist` و`cover` سلاسل نصية عادية حيث يقرأ Rust `Option<String>` (السلسلة الفارغة هي حالة الغياب في النصفين)، و`size` اسم الدرجة بالأحرف الصغيرة (`"small"` / `"medium"` / `"large"`) حيث يكون تعداد Rust هو `AudioPlayerSize::Small` / `::Medium` / `::Large`، و`loop_` يحتفظ بشرطته السفلية اللاحقة في النصفين — `loop` كلمة مفتاحية في Rust، وVue تحمل الإملاء نفسه ليبقى اسما الخصائص واحدًا.
+شكل Rust دالة عادية `AudioPlayer(AudioPlayerProps { … })`، و`#[define_props]` يعطي كل الحقول قيمًا افتراضية (`src` السلسلة الفارغة، و`size` هو `AudioPlayerSize::Medium`)؛ فلا حقل مطلوبًا بدقة، والمضيف عادةً يمرر `src` و`size` صراحةً. أما شكل Vue فيأخذ الحقول نفسها بإملاء Vue: `title` و`artist` و`cover` سلاسل نصية عادية حيث يقرأ Rust `Option<String>` (السلسلة الفارغة هي حالة الغياب في النصفين)، و`size` اسم الدرجة بالأحرف الصغيرة (`"small"` / `"medium"` / `"large"`) حيث يكون تعداد Rust هو `AudioPlayerSize::Small` / `::Medium` / `::Large`، و`loop_` يحتفظ بشرطته السفلية اللاحقة في النصفين — `loop` كلمة مفتاحية في Rust، وVue تحمل الإملاء نفسه ليبقى اسما الخصائص واحدًا.
 
 ## الغلاف والعنوان والفنان
 

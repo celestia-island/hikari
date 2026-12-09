@@ -168,7 +168,7 @@ rsx! {
 这个组件有四件事在这里被记为缺陷而不是特性，因为迁移中的页面不应建立在它们之上：
 
 - **定位类列表在 Rust 半侧以一段多余的空格结尾。** 即使 `class` 是 `""`，`ClassesBuilder` 也会把它压进去，所以 Rust 卡片渲染出带尾随空格的 `class="hk-user-guide-container hk-user-guide-placement-right "`。在 DOM 里无害，但宿主没法精确匹配 class 属性；Vue 半侧会丢弃空的 `class` 而不是追加它。
-- **`GuidePlacement` 在 Rust 侧自相矛盾。** 手写的 `Default` 实现说 `Bottom`；派生的默认说 `Top`。由于 `#[define_props]` 给 prop 结构体的字面默认值用的是派生版，而手写的 `GuideStep { ..Default::default() }` 用的是手写版，同一个步骤可能因构建方式不同而朝上或朝下。Vue 的 placement 名默认是 `bottom`——手写的那个读法。
+- **`GuidePlacement` 在 Rust 侧自相矛盾。** `GuideStep` 手写的 `Default` 实现说 `Bottom`；枚举派生的默认说 `Top`。`#[define_props]` 不参与这场分歧：它给 `steps` 的默认是空 `Vec`，从不构建步骤——哪个默认生效只取决于宿主怎么构建这个值：`GuideStep::default()` 朝下，直接调用 `GuidePlacement::default()` 朝上。Vue 的 step 类型没有任何 placement 默认；每一步的 `placement` 都是必填。
 - **`target` 是死重。** 它在公开结构体里、被文档写成锚点，但两侧的任何代码路径都不读它。锚定是宿主的事。
 - **Rust 的标签是写死的英文。** `"Skip"` / `"Next"` / `"Finish"` 在 Rust 组件里没有任何 i18n 键；Vue 半侧读 `hikari::userGuide.skip` / `next` / `finish`，标签在那一侧会本地化，在 crate 里不会。
 

@@ -21,7 +21,9 @@ export default defineComponent({
   name: "HkAudioPlayer",
   props: {
     /** The media URL, handed to the native `<audio>` element verbatim. The
-     *  one field without a default on the Rust half, and required here. */
+     *  Rust half's `#[define_props]` default for it is the empty string
+     *  (every field there has a default); a host without media has nothing
+     *  to play, so it is required here. */
     src: { type: String, required: true },
     /** The track name, painted in the info column and used as the cover
      *  image's alt text. Rust's `Option<String>` — absent is the empty

@@ -28,9 +28,9 @@ use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-`AudioPlayer` は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`rsx!` の中では要素形式 `AudioPlayer { … }` になります。`src` と `size` を除くすべてのフィールドに既定値があります。`AudioPlayerProps` はプロップ構造体なので、必須フィールドの省略は実行時の驚きではなくビルドエラーになります。`src` はメディアの URL で、`size` は `AudioPlayerSize::Small` / `::Medium` / `::Large` のいずれかです。
+`AudioPlayer` は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`rsx!` の中では要素形式 `AudioPlayer { … }` になります。`#[define_props]` はすべてのフィールドに既定値を与えます（`src` は空文字列、`size` は `AudioPlayerSize::Medium`。下の API 表のとおり）。厳密には必須フィールドはありません。実際にはホストは必ず `src` を明示的に渡し（空文字列では何も再生できません）、たいてい `size` も渡します。`src` はメディアの URL で、`size` は `AudioPlayerSize::Small` / `::Medium` / `::Large` のいずれかです。
 
-Rust の形は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`src` と `size` を除くすべてのフィールドに既定値があります。必須フィールドの省略は実行時の驚きではなくビルドエラーです。Vue の形は同じフィールドを Vue のつづりで受けます。`title`、`artist`、`cover` は Rust が `Option<String>` を読むところの素の文字列で（空文字列が両半分の「不在」です）、`size` は小文字の段名（`"small"` / `"medium"` / `"large"`。Rust の列挙は `AudioPlayerSize::Small` / `::Medium` / `::Large`）、そして `loop_` は両半分で末尾アンダースコアを保ちます。`loop` は Rust のキーワードで、Vue が同じつづりを運ぶことで 2 つのプロップ名がひとつのままになります。
+Rust の形は通常の関数 `AudioPlayer(AudioPlayerProps { … })` で、`#[define_props]` によりすべてのフィールドに既定値があります（`src` は空文字列、`size` は `AudioPlayerSize::Medium`）。厳密な意味での必須フィールドはなく、ホストはたいてい `src` と `size` を明示的に渡します。Vue の形は同じフィールドを Vue のつづりで受けます。`title`、`artist`、`cover` は Rust が `Option<String>` を読むところの素の文字列で（空文字列が両半分の「不在」です）、`size` は小文字の段名（`"small"` / `"medium"` / `"large"`。Rust の列挙は `AudioPlayerSize::Small` / `::Medium` / `::Large`）、そして `loop_` は両半分で末尾アンダースコアを保ちます。`loop` は Rust のキーワードで、Vue が同じつづりを運ぶことで 2 つのプロップ名がひとつのままになります。
 
 ## カバー、タイトル、アーティスト
 

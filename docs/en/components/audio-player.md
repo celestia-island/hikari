@@ -28,7 +28,7 @@ use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-The Rust form is a plain function, `AudioPlayer(AudioPlayerProps { … })`, and every field has a default except `src` and `size` — an omitted required field is a build error rather than a runtime surprise. The Vue form takes the same fields with Vue's spelling: `title`, `artist` and `cover` are plain strings where Rust reads `Option<String>` (the empty string is the absent case on both halves), `size` is the lowercase rung name (`"small"` / `"medium"` / `"large"`) where the Rust enum is `AudioPlayerSize::Small` / `::Medium` / `::Large`, and `loop_` keeps its trailing underscore on both halves — `loop` is a Rust keyword there, and Vue carries the same spelling so the two prop names stay one.
+The Rust form is a plain function, `AudioPlayer(AudioPlayerProps { … })`, and `#[define_props]` gives every field a default — `src` the empty string and `size` `AudioPlayerSize::Medium`, exactly as the API table below prints them — so nothing is strictly required; in practice a host passes `src` explicitly (an empty string plays nothing) and usually `size` too. The Vue form takes the same fields with Vue's spelling: `title`, `artist` and `cover` are plain strings where Rust reads `Option<String>` (the empty string is the absent case on both halves), `size` is the lowercase rung name (`"small"` / `"medium"` / `"large"`) where the Rust enum is `AudioPlayerSize::Small` / `::Medium` / `::Large`, and `loop_` keeps its trailing underscore on both halves — `loop` is a Rust keyword there, and Vue carries the same spelling so the two prop names stay one.
 
 ## Cover, title and artist
 

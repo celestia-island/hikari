@@ -7,7 +7,8 @@ import "./HkUserGuide.scss";
 
 /** The card's placement rung: which side the arrow decoration sits on.
  *  Mirrors the Rust crate's `GuidePlacement` (`display/user_guide.rs`),
- *  `bottom` the default there. */
+ *  whose derived default is `top` — `bottom` is `GuideStep`'s hand-written
+ *  `Default`, not the enum's. */
 export type HkUserGuidePlacement = "top" | "bottom" | "left" | "right";
 
 /** One step of the tour. Mirrors the Rust crate's `GuideStep` field for
@@ -22,8 +23,9 @@ export interface HkUserGuideStep {
 export default defineComponent({
   name: "HkUserGuide",
   props: {
-    /** The scripted tour. The one field without a default on the Rust
-     *  half; an empty list renders nothing at all. */
+    /** The scripted tour. The Rust half's `#[define_props]` default for it
+     *  is an empty array, which renders nothing at all; it is required
+     *  here because a tour without steps is a no-op anyway. */
     steps: { type: Array as PropType<HkUserGuideStep[]>, required: true },
     /** The controlled index, clamped into the list on both halves: a
      *  `current` past the end renders the last step. The card never

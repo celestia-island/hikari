@@ -6,7 +6,9 @@ export default defineComponent({
   name: "HkVideoPlayer",
   props: {
     /** The media URL, handed to the native `<video>` element verbatim. The
-     *  one field without a default on the Rust half, and required here. */
+     *  Rust half's `#[define_props]` default for it is the empty string
+     *  (every field there has a default); a host without media has nothing
+     *  to play, so it is required here. */
     src: { type: String, required: true },
     /** The poster image URL, written straight onto the native attribute.
      *  Rust's field is a plain `String` (not an option), and the default

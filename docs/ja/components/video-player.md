@@ -28,9 +28,9 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-`VideoPlayer` は通常の関数 `VideoPlayer(VideoPlayerProps { … })` で、`rsx!` の中では要素形式 `VideoPlayer { … }` になります。既定値のないフィールドは `src` だけで、他のフィールドは要素形式で省略でき、その `Default` を取ります。
+`VideoPlayer` は通常の関数 `VideoPlayer(VideoPlayerProps { … })` で、`rsx!` の中では要素形式 `VideoPlayer { … }` になります。`#[define_props]` はすべてのフィールドに既定値を与えます（`src` は空文字列。下の API 表のとおり）。要素形式ではどのフィールドも省略できますが、`src` がなければ再生する媒体がないため、ホストは必ず明示的に渡します。
 
-Rust の形は通常の関数 `VideoPlayer(VideoPlayerProps { … })` で、既定値のないフィールドは `src` だけで、他のフィールドは要素形式では省略できます。Vue の形は同じフィールドを Vue のつづりで受けます。`poster` は両半分で素の文字列です（Rust のフィールドはオプションではなく `String` で、既定の空文字列でも属性は書かれ、ほとんどのブラウザーはそれを「ポスターなし」と読みます）。そして `loop_` は両半分で末尾アンダースコアを保ちます。`loop` は Rust のキーワードで、Vue が同じつづりを運ぶことで 2 つのプロップ名がひとつのままになります。
+Rust の形は通常の関数 `VideoPlayer(VideoPlayerProps { … })` で、`#[define_props]` によりすべてのフィールドに既定値があり（`src` は空文字列）、要素形式ではフィールドを省略できます。ホストは `src` を必ず明示的に渡します。Vue の形は同じフィールドを Vue のつづりで受けます。`poster` は両半分で素の文字列です（Rust のフィールドはオプションではなく `String` で、既定の空文字列でも属性は書かれ、ほとんどのブラウザーはそれを「ポスターなし」と読みます）。そして `loop_` は両半分で末尾アンダースコアを保ちます。`loop` は Rust のキーワードで、Vue が同じつづりを運ぶことで 2 つのプロップ名がひとつのままになります。
 
 ## 枠と動画
 

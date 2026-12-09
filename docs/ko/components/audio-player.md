@@ -28,9 +28,9 @@ use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-`AudioPlayer`는 평범한 함수 `AudioPlayer(AudioPlayerProps { … })`입니다. `rsx!` 안에서는 요소 형태가 `AudioPlayer { … }`입니다. `AudioPlayerProps`가 props 구조체이므로, 빠뜨린 필수 필드는 런타임 놀람이 아니라 빌드 오류입니다. 단, `src`와 `size`를 제외한 모든 필드에는 기본값이 있습니다. `src`는 미디어 URL이고 `size`는 `AudioPlayerSize::Small` / `::Medium` / `::Large` 중 하나입니다.
+`AudioPlayer`는 평범한 함수 `AudioPlayer(AudioPlayerProps { … })`입니다. `rsx!` 안에서는 요소 형태가 `AudioPlayer { … }`입니다. `#[define_props]`는 모든 필드에 기본값을 부여합니다(`src`는 빈 문자열, `size`는 `AudioPlayerSize::Medium`. 아래 API 표와 같음). 엄밀히는 필수 필드가 없습니다. 실제로는 호스트가 `src`를 항상 명시적으로 전달하고(빈 문자열로는 아무것도 재생되지 않음) 대개 `size`도 전달합니다. `src`는 미디어 URL이고 `size`는 `AudioPlayerSize::Small` / `::Medium` / `::Large` 중 하나입니다.
 
-Rust 형태는 일반 함수 `AudioPlayer(AudioPlayerProps { … })`이고 `src`와 `size`를 제외한 모든 필드에 기본값이 있습니다. 필수 필드를 생략하면 런타임 놀람이 아니라 빌드 오류입니다. Vue 형태는 같은 필드를 Vue 철자로 받습니다. `title`, `artist`, `cover`는 Rust가 `Option<String>`을 읽는 자리의 평문 문자열이고(빈 문자열이 양쪽의 "부재"입니다), `size`는 소문자 단계 이름(`"small"` / `"medium"` / `"large"`. Rust 열거형은 `AudioPlayerSize::Small` / `::Medium` / `::Large`), 그리고 `loop_`는 양쪽에서 뒤따르는 밑줄을 유지합니다. `loop`는 Rust 키워드이고, Vue가 같은 철자를 쓰므로 두 prop 이름이 하나로 남습니다.
+Rust 형태는 일반 함수 `AudioPlayer(AudioPlayerProps { … })`이고 `#[define_props]` 덕분에 모든 필드에 기본값이 있습니다(`src`는 빈 문자열, `size`는 `AudioPlayerSize::Medium`). 엄밀한 의미의 필수 필드는 없으며, 호스트는 대개 `src`와 `size`를 명시적으로 전달합니다. Vue 형태는 같은 필드를 Vue 철자로 받습니다. `title`, `artist`, `cover`는 Rust가 `Option<String>`을 읽는 자리의 평문 문자열이고(빈 문자열이 양쪽의 "부재"입니다), `size`는 소문자 단계 이름(`"small"` / `"medium"` / `"large"`. Rust 열거형은 `AudioPlayerSize::Small` / `::Medium` / `::Large`), 그리고 `loop_`는 양쪽에서 뒤따르는 밑줄을 유지합니다. `loop`는 Rust 키워드이고, Vue가 같은 철자를 쓰므로 두 prop 이름이 하나로 남습니다.
 
 ## 커버, 제목과 아티스트
 

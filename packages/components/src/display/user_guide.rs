@@ -228,11 +228,11 @@ pub fn UserGuide(props: UserGuideProps) -> Element {
 impl StyledComponent for UserGuideComponent {
     fn styles() -> &'static str {
         // The sheet compiles the vendored HkUserGuide.scss mirror (the
-        // empty_state.rs form) — the same rules the inline string carried,
-        // verified per selector against the Rust geometry before the
-        // wiring (27/27, the hi-user-guide-fade-in keyframes included).
-        // Compiling the sheet also retires the raw-string era's clipped
-        // percentage rendering: the progress dots come out round.
+        // empty_state.rs form), taking over from the earlier inline
+        // styles() string: the rules carry over unchanged, verified per
+        // selector against the Rust geometry before the wiring (27/27,
+        // the hi-user-guide-fade-in keyframes included) — geometry
+        // equivalent, no rendering behaviour change.
         tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkUserGuide.scss", no_hash }.0
     }
 

@@ -28,9 +28,9 @@ use hikari_components::*;          // VideoPlayer
 use hikari_components::prelude::*; // VideoPlayerProps, rsx!, VNode
 ```
 
-`VideoPlayer` 是普通函式 `VideoPlayer(VideoPlayerProps { … })`；在 `rsx!` 裡元素形式是 `VideoPlayer { … }`。`src` 是唯一沒有預設的欄位；其他每個欄位在元素形式都可以省略並取它的 `Default`。
+`VideoPlayer` 是普通函式 `VideoPlayer(VideoPlayerProps { … })`；在 `rsx!` 裡元素形式是 `VideoPlayer { … }`。`#[define_props]` 為每個欄位都提供了預設值——`src` 預設空字串，與下方 API 表所印一致——所以元素形式裡任何欄位都可以省略；只是沒有 `src` 就沒有可播的媒體，宿主總會顯式傳入它。
 
-Rust 形態是普通函式 `VideoPlayer(VideoPlayerProps { … })`；`src` 是唯一沒有預設的欄位，其餘欄位在元素形式裡都可省略。Vue 形態用 Vue 的拼寫接收同樣的欄位：`poster` 在兩側都是普通字串（Rust 的欄位是 `String` 而非 Option——預設的空字串照樣寫出屬性，大多數瀏覽器把它讀作「無海報」），而 `loop_` 在兩側都保留尾部底線——`loop` 在 Rust 是關鍵字，Vue 攜帶同樣的拼寫，讓兩個 prop 名保持同一個。
+Rust 形態是普通函式 `VideoPlayer(VideoPlayerProps { … })`；`#[define_props]` 讓每個欄位都有預設值（`src` 預設空字串），元素形式裡欄位都可省略——宿主總會顯式傳入 `src`。Vue 形態用 Vue 的拼寫接收同樣的欄位：`poster` 在兩側都是普通字串（Rust 的欄位是 `String` 而非 Option——預設的空字串照樣寫出屬性，大多數瀏覽器把它讀作「無海報」），而 `loop_` 在兩側都保留尾部底線——`loop` 在 Rust 是關鍵字，Vue 攜帶同樣的拼寫，讓兩個 prop 名保持同一個。
 
 ## 框架與影片
 

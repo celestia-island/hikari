@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
  * and the dot row — the render writes class names and nothing else. The
  * dots in particular rest on the sheet's `border-radius: 50%`: this file
  * compiles the sheet the way the Rust half now does (through the
- * vendored mirror), so the "clipped wedge" defect the raw-string era
- * carried stays dead.
+ * vendored mirror), which took over from the earlier inline styles()
+ * string with the geometry verified equivalent — no rendering change.
  *
  * MUT: dropping a placement arrow block reddens that placement's case.
  * MUT: dropping the `border-radius: 50%` from the dot reddens the dot

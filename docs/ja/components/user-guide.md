@@ -168,7 +168,7 @@ rsx! {
 このコンポーネントの 4 つの点は、機能ではなく不具合としてここに記録されています。移行するページがそれらに依存して作られては困るからです。
 
 - **配置クラスのリストが余分な空白で終わります（Rust 半分）。** `ClassesBuilder` は `class` が `""` のときも積むので、Rust のカードは末尾に空白の付いた `class="hk-user-guide-container hk-user-guide-placement-right "` で描画されます。DOM 上は無害ですが、ホストは class 属性を厳密に一致させられません。Vue 半分は空の `class` を追加せず落とします。
-- **`GuidePlacement` は Rust 側で食い違う。** 手書きの `Default` 実装は `Bottom`、derive で生成された既定値は `Top` を返します。`#[define_props]` はプロップ構造体のリテラル既定値に derive 版を使い、手組みの `GuideStep { ..Default::default() }` は手書き版を使うため、同じステップでも組み立て方によって上または下を指すことがあります。Vue の配置名は既定で `bottom` — 手書きの読みです。
+- **`GuidePlacement` は Rust 側で食い違う。** `GuideStep` の手書き `Default` 実装は `Bottom`、列挙型の derive 既定値は `Top` を返します。`#[define_props]` はこの食い違いに加担しません。`steps` の既定値は空の `Vec` で、ステップを構築することはありません。どちらの既定値が効くかは、ホストがその値をどう組み立てるかだけで決まります。`GuideStep::default()` は下を指し、直接の `GuidePlacement::default()` は上を指します。Vue のステップ型には placement の既定値がまったくなく、各ステップの `placement` は必須です。
 - **`target` は死んだ重り。** 公開構造体にあり、アンカーとして文書化されていますが、どちらの半分のコード経路も読みません。アンカリングはホストの仕事です。
 - **Rust のラベルはハードコードされた英語。** `"Skip"` / `"Next"` / `"Finish"` は Rust コンポーネントのどこにも i18n キーがありません。Vue 半分は `hikari::userGuide.skip` / `next` / `finish` を読むので、ラベルはそちらでローカライズされ、クレートではされません。
 

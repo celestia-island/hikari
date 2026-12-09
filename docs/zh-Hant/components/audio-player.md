@@ -28,9 +28,9 @@ use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-`AudioPlayer` 是普通函式 `AudioPlayer(AudioPlayerProps { … })`；在 `rsx!` 裡元素形式是 `AudioPlayer { … }`。除了 `src` 與 `size`，每個欄位都有預設值——`AudioPlayerProps` 是 props 結構，所以省略必填欄位是建置錯誤，而不是執行期意外。`src` 是媒體 URL，`size` 是 `AudioPlayerSize::Small` / `::Medium` / `::Large` 之一。
+`AudioPlayer` 是普通函式 `AudioPlayer(AudioPlayerProps { … })`；在 `rsx!` 裡元素形式是 `AudioPlayer { … }`。`#[define_props]` 為每個欄位都提供了預設值——`src` 預設空字串、`size` 預設 `AudioPlayerSize::Medium`，與下方 API 表所印一致——嚴格說沒有必填欄位；實務上宿主總會顯式傳 `src`（空字串什麼都播不了），通常也傳 `size`。`src` 是媒體 URL，`size` 是 `AudioPlayerSize::Small` / `::Medium` / `::Large` 之一。
 
-Rust 形態是普通函式 `AudioPlayer(AudioPlayerProps { … })`，除 `src` 和 `size` 外每個欄位都有預設值——省略必填欄位是建置錯誤，不是執行時的意外。Vue 形態用 Vue 的拼寫接收同樣的欄位：`title`、`artist`、`cover` 是 Rust 讀 `Option<String>` 之處的普通字串（空字串就是兩側的「缺省」），`size` 是小寫的檔位名（`"small"` / `"medium"` / `"large"`，Rust 列舉是 `AudioPlayerSize::Small` / `::Medium` / `::Large`），而 `loop_` 在兩側都保留尾部底線——`loop` 在 Rust 是關鍵字，Vue 攜帶同樣的拼寫，讓兩個 prop 名保持同一個。
+Rust 形態是普通函式 `AudioPlayer(AudioPlayerProps { … })`，`#[define_props]` 讓每個欄位都有預設值（`src` 預設空字串、`size` 預設 `AudioPlayerSize::Medium`），沒有嚴格意義的必填欄位——宿主通常會顯式傳入 `src` 與 `size`。Vue 形態用 Vue 的拼寫接收同樣的欄位：`title`、`artist`、`cover` 是 Rust 讀 `Option<String>` 之處的普通字串（空字串就是兩側的「缺省」），`size` 是小寫的檔位名（`"small"` / `"medium"` / `"large"`，Rust 列舉是 `AudioPlayerSize::Small` / `::Medium` / `::Large`），而 `loop_` 在兩側都保留尾部底線——`loop` 在 Rust 是關鍵字，Vue 攜帶同樣的拼寫，讓兩個 prop 名保持同一個。
 
 ## 封面、標題與演出者
 

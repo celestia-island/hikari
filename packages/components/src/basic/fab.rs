@@ -26,8 +26,14 @@
 //     (the `data-positioning`/`data-corner` markers stay available);
 //   * the icon is a typed `MdiIcon` (Vue resolves a name string through the
 //     icon registry; the Rust icon primitive has no name registry).
+//
+// Glyph sizing is the SHEET's (Shape C): Vue gives neither glyph a size prop —
+// the main one is sized by `.hk-fab[data-size] .hk-fab-button
+// .hk-fab-icon svg { calc($dim * 0.48) }` (16.32 / 20.16 / 24px) and the mini
+// one by `.hk-fab-mini-icon svg { width: 14px; height: 14px }`. The mirror
+// emits no size on either svg, so `data-size` stays the single owner.
 
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -88,6 +94,25 @@ impl FabSize {
             FabSize::Md => "md",
             FabSize::Lg => "lg",
         }
+    }
+
+    /// The button box, in px — the sheet's `$sizes` map
+    /// (`sm: 34px, md: 42px, lg: 50px`), repeated here only as the input of
+    /// [`FabSize::glyph_px`]; the button itself is sized by that rule.
+    pub fn button_px(self) -> u32 {
+        match self {
+            FabSize::Sm => 34,
+            FabSize::Md => 42,
+            FabSize::Lg => 50,
+        }
+    }
+
+    /// The glyph box the sheet computes: `calc($dim * 0.48)`, i.e. 16.32 /
+    /// 20.16 / 24px, rounded DOWN to whole px (16 / 20 / 24). The number is
+    /// documentation — the drawn glyph is sized by the sheet's rule, and this
+    /// value never reaches the markup.
+    pub fn glyph_px(self) -> u32 {
+        (self.button_px() as f64 * 0.48) as u32
     }
 }
 
@@ -232,7 +257,18 @@ pub fn Fab(props: FabProps) -> Element {
             });
             if let Some(icon) = action.icon {
                 button = button.child(rsx! {
-                    span { class: "hk-fab-mini-icon", Icon { icon, size: 18 } }
+                    // Shape C: `.hk-fab-mini-icon svg { width: 14px; height:
+                    // 14px }` owns this glyph, so the svg carries no size.
+                    span {
+                        class: "hk-fab-mini-icon",
+                        HkIcon {
+                            icon,
+                            size: GlyphSize::Exact(14),
+                            mechanism: GlyphMechanism::ParentCss,
+                            glyph_box: GlyphBox::Svg,
+                            svg_attr_host: false,
+                        }
+                    }
                 });
             }
             if let Some(label) = &action.label {
@@ -255,7 +291,24 @@ pub fn Fab(props: FabProps) -> Element {
 
     let glyph = match props.icon {
         Some(icon) => rsx! {
-            span { class: "hk-fab-icon", Icon { icon, size: 22 } }
+            // Shape C: the size is the sheet's, not a number. Vue renders
+            // `<span class="hk-fab-icon">{h(RegistryIcon)}</span>` with NO
+            // size prop, and the `$sizes` map
+            // (`.hk-fab[data-size="sm|md|lg"] .hk-fab-button .hk-fab-icon svg
+            // { width: calc($dim * 0.48) }`) computes the glyph from the
+            // button box — 16.32 / 20.16 / 24px, not the round 18/22 the
+            // mirror used to freeze. Emitting no size means the `data-size`
+            // attribute above is the single owner of the drawn glyph.
+            span {
+                class: "hk-fab-icon",
+                HkIcon {
+                    icon,
+                    size: GlyphSize::Exact(props.size.glyph_px()),
+                    mechanism: GlyphMechanism::ParentCss,
+                    glyph_box: GlyphBox::Svg,
+                    svg_attr_host: false,
+                }
+            }
         },
         None => rsx! {
             span {

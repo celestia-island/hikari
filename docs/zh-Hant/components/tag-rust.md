@@ -65,7 +65,7 @@ rsx! {
 
 ## 可關閉
 
-`closable` 附加持 crate 的 `MdiIcon::Close` 字形、12px 的 `<button class="hk-tag-close">`。那顆按鈕沒有文字也沒有無障礙名稱，而 `Tag` 沒有提供 prop 給它——它渲染的關閉是裸字形按鈕。按壓呼叫 `on_close`；晶片不自己移除，所以清單歸宿主。
+`closable` 附加持 crate 的 `MdiIcon::Close` 字形的 `<button class="hk-tag-close hk-icon-button-16">`。字形本身不帶尺寸：這是標準 16px 圖示按鈕檔位，盒子與字形都來自該族的尺寸階梯（`--hi-icon-button-icon-size: var(--hi-icon-size-xs)`，目前 12px），並隨重設該變數的主題一起移動。那顆按鈕沒有文字也沒有無障礙名稱，而 `Tag` 沒有提供 prop 給它——它渲染的關閉是裸字形按鈕。按壓呼叫 `on_close`；晶片不自己移除，所以清單歸宿主。
 
 處理器在移進閉包之前被複製，因為閉包是 `Fn` 而欄位在裡面被借用——快照不能按按鈕，所以樣本只展示接線。
 

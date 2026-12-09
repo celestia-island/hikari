@@ -15,7 +15,7 @@ component:
 
 - 콘텐츠가 **JSON**인 노드(타입 힌트와 클릭 복사로 객체나 배열을 보여 주는 것)는 [JsonTree](./json-tree.md)입니다. 이 페이지는 일반 행 트리입니다.
 - 레거시 트리 표면([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md))은 자체 데이터 타입을 가진 별도 컴포넌트이며, 이제 각각 레거시 패리티 미러로서 **양쪽 반쪽**에 모두 배포됩니다(`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — Rust 페이지와 Vue 페이지가 같은 행을 그릴 수 있도록 존재하는 것이지, 새 표면의 첫 선택이 아닙니다.
-- 행 문법은 [NavItem](./nav-item.md)이 사이드바 링크에 쓰는 것과 같습니다(셰브론 셀, 16px 아이콘 셀, 말줄임 레이블). 다만 내비게이션 행은 이동하고 트리 행은 엽니다.
+- 행 문법은 [NavItem](./nav-item.md)이 사이드바 링크에 쓰는 것과 같습니다(셰브론 셀, `data-size` 단계로 크기가 정해지는 아이콘 셀(14/16/18px), 말줄임 레이블). 다만 내비게이션 행은 이동하고 트리 행은 엽니다.
 
 ## 임포트
 

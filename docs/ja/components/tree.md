@@ -15,7 +15,7 @@ component:
 
 - 中身が **JSON** のノード——型ヒント付きでオブジェクトや配列を表示し、クリックでコピーする——は [JsonTree](./json-tree.md) です。このページは一般的な行のツリーです。
 - 旧式のツリーの面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）は独自のデータ型を持つ別のコンポーネントで、今ではそれぞれが旧式とのパリティを保つミラーとして**両半分**に出荷されています（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）— Rust のページと Vue のページが同じ行を描けるようにするために存在し、新しいサーフェスの第一候補ではありません。
-- 行の文法は [NavItem](./nav-item.md) がサイドバーのリンクに使うのと同じものです。シェブロンのセル、16px のアイコンのセル、省略記号で切り詰めたラベルです。ただ、ナビの行はナビゲートし、ツリーの行は開きます。
+- 行の文法は [NavItem](./nav-item.md) がサイドバーのリンクに使うのと同じものです。シェブロンのセル、`data-size` の段階でサイズが決まるアイコンのセル（14/16/18px）、省略記号で切り詰めたラベルです。ただ、ナビの行はナビゲートし、ツリーの行は開きます。
 
 ## インポート
 

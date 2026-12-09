@@ -262,6 +262,86 @@ impl From<u32> for GlyphSize {
     }
 }
 
+/// Vue's `slot` prop value on `HkIcon`.
+///
+/// Vue's primitive renders two different wrappers: the bare `<svg>` (the
+/// default, `slot === false`) and a `<span>` box (`slot === true`), which is
+/// what makes a RAW lucide `<Icon/>` (no `HkIcon` box of its own) fill a host
+/// cell — or what lets a parent CSS rule size it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum GlyphBox {
+    /// Vue's default: the `<svg>` alone, a sibling of its host's children.
+    Svg,
+    /// Vue's `slot`: `span.hk-icon[.hk-icon-{tone}]` around the `<svg>`.
+    #[default]
+    Span,
+}
+
+impl GlyphBox {
+    /// Whether the wrapper span is rendered.
+    pub fn renders_span(self) -> bool {
+        matches!(self, GlyphBox::Span)
+    }
+}
+
+/// How the glyph gets its size — Vue's four mechanisms, named (study
+/// `_reports/hkicon-exact-20261208` §2) so a call site states which one its
+/// twin uses instead of passing a number that happens to match today.
+///
+/// The two [`GlyphSize`] channels say *what number*; this type says *who owns
+/// the box*. They are orthogonal on purpose: a `M3` site and an `M2` site
+/// can both carry the same number and still differ the moment a theme retunes
+/// a variable, which is the divergence this type exists to prevent.
+///
+/// * [`GlyphMechanism::Intrinsic`] — **M2**, Vue's raw lucide `<Icon size={N}/>`:
+///   the number rides the svg's `width`/`height` attributes and NOTHING else
+///   sizes the glyph. The default, and what every exact-channel site had
+///   before this type existed.
+/// * [`GlyphMechanism::ParentCss`] — **M3/M4**, the size lives in a host
+///   stylesheet rule that targets the svg (`.hk-fab-icon svg`, `.hk-fab-mini-icon
+///   svg`, `.hk-checkbox-icon`, …) or a variable ladder
+///   (`svg { width: var(--hi-icon-button-icon-size) }`). The svg therefore
+///   carries NO `width`/`height` attribute. An attribute would only be a
+///   presentation hint the host rule overrides; leaving it out makes the rule
+///   the single owner of the box, so a retuned variable or a retuned
+///   `data-size` step moves this form exactly as it moves Vue. (Every host
+///   this channel is used in carries the rule — that half is pinned per family
+///   in `tests/hkicon_shape_c_channel_tests.rs`.)
+/// * [`GlyphMechanism::VueIconRung`] — **M1**, Vue's `HkIcon <name> size={rung}/>`:
+///   the span carries `hk-icon-{n}` and the sheet's rung rule owns the box.
+/// * [`GlyphMechanism::VueIconSlot`] — **M1 via the `slot` prop**: the same
+///   span box, but Vue itself writes `slot` (a raw lucide inside `.hk-icon`),
+///   so the glyph inherits `1rem` from `.hk-icon` and any parent cell rule.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum GlyphMechanism {
+    /// M2 — the svg's own `width`/`height` attributes carry the number.
+    #[default]
+    Intrinsic,
+    /// M3/M4 — a host stylesheet rule (or variable ladder) sizes the svg.
+    ParentCss,
+    /// M1 — Vue's `HkIcon` rung (`span.hk-icon.hk-icon-{n}`).
+    VueIconRung,
+    /// M1 through Vue's `HkIcon slot` prop (a raw lucide inside the box).
+    VueIconSlot,
+}
+
+impl GlyphMechanism {
+    /// The svg's `width`/`height` attribute pair: present only when the glyph
+    /// carries its OWN number ([`GlyphMechanism::Intrinsic`]).
+    ///
+    /// The pair is one string so the two axes can never drift apart, and so
+    /// "is this glyph self-sized" is one predicate rather than a per-axis
+    /// check a mutation could half-break.
+    pub fn svg_size_attributes(self, px: u32) -> Option<String> {
+        match self {
+            GlyphMechanism::Intrinsic => Some(format!("width=\"{px}\" height=\"{px}\" ")),
+            GlyphMechanism::ParentCss
+            | GlyphMechanism::VueIconRung
+            | GlyphMechanism::VueIconSlot => None,
+        }
+    }
+}
+
 /// The svg attribute/class frame every lucide glyph carries, with `width` /
 /// `height` set to the rung and `body` spliced in front of the close tag.
 ///
@@ -271,6 +351,88 @@ impl From<u32> for GlyphSize {
 /// serialization crate-wide.
 pub fn lucide_svg_markup(name: &str, size_px: u32, body: &str) -> String {
     lucide_svg_markup_with_class(name, size_px, "", body)
+}
+
+/// A glyph whose host stylesheet sizes it (study `_reports/hkicon-exact-20261208` §2.5).
+///
+/// Vue's wrapper is a `<span class="hk-toast-icon">` (or `.hk-fab-icon`, a
+/// `.hk-checkbox-icon` …) and the sizing rules inside those cells are often
+/// written as CHILD selectors — `.hk-selection-grid-header > svg`. A
+/// `display:contents` host is not an element box, so `>` can never match it
+/// and the rule cannot reach the svg underneath. This host is a real
+/// `inline-flex` box instead, so a child-combinator rule lands on it exactly
+/// as it does in Vue.
+pub fn glyph_payload(markup: &str) -> Element {
+    rsx! {
+        span {
+            style: "display:inline-flex",
+            dangerous_inner_html: markup,
+        }
+    }
+}
+
+/// Per-glyph SVG overrides a Shape C site needs on the frame itself.
+///
+/// Both are Vue props that land on the svg's attributes, so they belong to the
+/// glyph and not to its host box: `class` (`<ChevronRight size={12}
+/// class="hk-tree-chevron"/>`) and a `stroke-width` override the sheet's
+/// frame default of `2` cannot express.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct GlyphSvgMeta {
+    /// Classes spliced after `lucide`, Vue's position for a lucide `class`.
+    pub extra_class: String,
+    /// The svg's own `stroke-width` attribute (Vue:
+    /// `<ChevronRight stroke-width={1.5}/>`).
+    pub stroke_width: Option<String>,
+}
+
+impl GlyphSvgMeta {
+    /// No `stroke-width`, no extra class: the plain frame.
+    pub const fn new() -> GlyphSvgMeta {
+        GlyphSvgMeta {
+            extra_class: String::new(),
+            stroke_width: None,
+        }
+    }
+}
+
+/// The svg frame for a glyph that a HOST stylesheet sizes — the bytes lucide
+/// v1.0.0 writes, minus the two `width`/`height` presentation attributes.
+///
+/// Why minus: those attributes are what a raw `lucide-vue-next` component
+/// emits, and an author rule in the host sheet
+/// (`.hk-fab-icon svg { width: calc(42px * 0.48) }`) overrides them — which
+/// is the mechanism a Shape C site actually uses. Keeping a frozen px in the
+/// attribute would make the glyph look right only as long as the host rule and
+/// the frozen number agree; dropping the attributes makes the host rule the
+/// single owner of the box, exactly as in Vue. A `viewBox` is not a size, so
+/// the glyph still scales — and lucide's own `300 × 150` default for an
+/// attribute-less svg is unreachable here: every Shape C host in the mirror
+/// carries the sizing rule (see [`GlyphMechanism::ParentCss`] and the
+/// per-family sheet assertions in `tests/hkicon_shape_c_channel_tests.rs`).
+///
+/// `meta.stroke_width` mirrors a per-glyph `stroke-width` attribute the site
+/// passes (`HkTree.tsx`'s chevron is `stroke-width={1.5}`); `meta.extra_class`
+/// rides after `lucide`, Vue's position for a lucide class attribute.
+pub fn css_sized_svg_markup(name: &str, meta: &GlyphSvgMeta, body: &str) -> String {
+    let extra = meta.extra_class.trim();
+    let class = if extra.is_empty() {
+        format!("lucide lucide-{name}-icon lucide-{name}")
+    } else {
+        format!("lucide {extra} lucide-{name}-icon lucide-{name}")
+    };
+    // `stroke-width` is lucide's presentation attribute like the size pair is
+    // — but unlike the size pair it is a STYLE default, not a measurement, so
+    // it stays (`2` unless the site overrides it, e.g. the tree chevron's
+    // `1.5`). Only the size attributes go missing.
+    let stroke_width = meta.stroke_width.as_deref().unwrap_or("2");
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" \
+         viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" \
+         stroke-width=\"{stroke_width}\" \
+         stroke-linecap=\"round\" stroke-linejoin=\"round\" \
+         class=\"{class}\" aria-hidden=\"true\">{body}</svg>"
+    )
 }
 
 /// [`lucide_svg_markup`] with the host's extra classes spliced into the svg's
@@ -365,19 +527,67 @@ pub struct HkIconProps {
     /// rides inside the svg.
     #[default(String::new())]
     pub svg_class: String,
+
+    /// WHO sizes the glyph — Vue's four mechanisms (see [`GlyphMechanism`]).
+    ///
+    /// The default ([`GlyphMechanism::Intrinsic`]) is Vue's raw lucide
+    /// component and is what every migrated exact-channel site renders: the
+    /// number in `size` goes on the svg's `width`/`height` attributes. A Shape
+    /// C site (a wrapper rule one level up, or a CSS-variable ladder) sets
+    /// this to [`GlyphMechanism::ParentCss`], and the svg then carries no size
+    /// attributes at all — its host cell's rule decides, and it keeps
+    /// deciding when a theme retunes the variable behind it.
+    #[default(GlyphMechanism::Intrinsic)]
+    pub mechanism: GlyphMechanism,
+
+    /// Vue's `slot` prop: wrap the svg in `span.hk-icon` (see [`GlyphBox`]).
+    #[default(GlyphBox::Span)]
+    pub glyph_box: GlyphBox,
+
+    /// Whether the `<svg>` is wrapped in the paint-inert `display:contents`
+    /// host. `true` everywhere a host element already carries the box class
+    /// (`span.hk-fab-icon`, `.hk-checkbox-icon` …). `false` is Vue's raw
+    /// lucide shape — the svg IS the wrapper's child — and is the right choice
+    /// for a [`GlyphMechanism::ParentCss`] site whose host rule is written as a
+    /// CHILD selector (`.hk-selection-grid-header > svg`): a host that is not
+    /// an element box cannot match `>`.
+    #[default(true)]
+    pub svg_attr_host: bool,
+
+    /// The svg's own `stroke-width` (Vue: a per-glyph `stroke-width` prop).
+    pub stroke_width: Option<String>,
 }
 
 #[component]
 pub fn HkIcon(props: HkIconProps) -> Element {
     let classes = props.size.classes(props.tone);
     let width = props.size.px();
+    let meta = GlyphSvgMeta {
+        extra_class: props.svg_class.clone(),
+        stroke_width: props.stroke_width.clone(),
+    };
+    // Two frames, one glyph: an Intrinsic site keeps lucide's size ATTRIBUTES
+    // (Vue's raw component), a CSS-sized site emits the same bytes without
+    // them so its host rule is the only owner of the box.
     let body = icon_body(props.icon).map(|body| {
-        lucide_svg_markup_with_class(&props.icon.to_string(), width, &props.svg_class, &body)
-    });
-    rsx! {
-        span { class: classes,
-            {svg_host(body.as_deref().unwrap_or_default())}
+        let name = props.icon.to_string();
+        match props.mechanism.svg_size_attributes(width) {
+            Some(_) => lucide_svg_markup_with_class(&name, width, &props.svg_class, &body),
+            None => css_sized_svg_markup(&name, &meta, &body),
         }
+    });
+    let markup = body.as_deref().unwrap_or_default();
+    let payload = if props.svg_attr_host {
+        svg_host(markup)
+    } else {
+        glyph_payload(markup)
+    };
+    if props.glyph_box.renders_span() {
+        rsx! {
+            span { class: classes, {payload} }
+        }
+    } else {
+        payload
     }
 }
 
@@ -406,7 +616,7 @@ mod tests {
             icon,
             size: GlyphSize::Rung(size),
             tone,
-            svg_class: String::new(),
+            ..Default::default()
         }))
     }
 
@@ -415,7 +625,7 @@ mod tests {
             icon,
             size: GlyphSize::Exact(px),
             tone,
-            svg_class: String::new(),
+            ..Default::default()
         }))
     }
 
@@ -635,6 +845,7 @@ mod tests {
             size: GlyphSize::Exact(14),
             tone: None,
             svg_class: "hk-dtp-trigger-chev is-open".to_string(),
+            ..Default::default()
         }));
         assert!(
             html.starts_with(r#"<span class="hk-icon""#),
@@ -655,6 +866,7 @@ mod tests {
                 size: GlyphSize::Rung(IconSize::S16),
                 tone: None,
                 svg_class: empty.to_string(),
+                ..Default::default()
             }));
             assert_eq!(
                 with_empty,
@@ -662,6 +874,132 @@ mod tests {
                 "an empty host class must not change a single byte"
             );
         }
+    }
+
+    // ── the Shape C channel: the host stylesheet owns the box ───────────
+
+    /// The mechanism table: only [`GlyphMechanism::Intrinsic`] writes a size
+    /// pair, and every other mechanism is silent on both axes.
+    ///
+    /// MUT: `GlyphMechanism::ParentCss => Some(format!(…))` (the channel
+    /// silently degrading back into a frozen px), or a per-axis decision that
+    /// emits `width` without `height`.
+    #[test]
+    fn only_the_intrinsic_mechanism_writes_a_size_pair() {
+        assert_eq!(
+            GlyphMechanism::Intrinsic.svg_size_attributes(18),
+            Some("width=\"18\" height=\"18\" ".to_string())
+        );
+        for mechanism in [
+            GlyphMechanism::ParentCss,
+            GlyphMechanism::VueIconRung,
+            GlyphMechanism::VueIconSlot,
+        ] {
+            assert_eq!(
+                mechanism.svg_size_attributes(18),
+                None,
+                "{mechanism:?} must leave the size to its host"
+            );
+        }
+        assert_eq!(GlyphMechanism::default(), GlyphMechanism::Intrinsic);
+        assert_eq!(GlyphBox::default(), GlyphBox::Span);
+        assert!(GlyphBox::Span.renders_span());
+        assert!(!GlyphBox::Svg.renders_span());
+    }
+
+    /// A ParentCss site renders lucide's frame with the size pair gone and
+    /// everything else intact — the stroke default included (it is a style
+    /// default, not a measurement).
+    ///
+    /// MUT: `css_sized_svg_markup` keeping `width=`/`height=`, or dropping
+    /// `stroke-width` (every Shape C glyph would lose the family's line
+    /// weight).
+    #[test]
+    fn parent_css_frame_drops_the_size_pair_and_nothing_else() {
+        let body = icon_body(MdiIcon::Check).expect("check ships data");
+        let meta = GlyphSvgMeta {
+            extra_class: "hk-checkbox-icon".to_string(),
+            stroke_width: None,
+        };
+        let markup = css_sized_svg_markup("check", &meta, &body);
+        assert!(
+            !markup.contains(" width=\"") && !markup.contains(" height=\""),
+            "{markup}"
+        );
+        for needle in [
+            "xmlns=\"http://www.w3.org/2000/svg\"",
+            "viewBox=\"0 0 24 24\"",
+            "fill=\"none\"",
+            "stroke=\"currentColor\"",
+            "stroke-width=\"2\"",
+            "stroke-linecap=\"round\"",
+            "stroke-linejoin=\"round\"",
+            "class=\"lucide hk-checkbox-icon lucide-check-icon lucide-check\"",
+            "aria-hidden=\"true\"",
+        ] {
+            assert!(markup.contains(needle), "missing {needle}: {markup}");
+        }
+        assert!(markup.ends_with("</svg>"), "{markup}");
+        // A per-glyph stroke override replaces the default, not both.
+        let thin = css_sized_svg_markup(
+            "chevron-right",
+            &GlyphSvgMeta {
+                extra_class: "hk-tree-chevron".to_string(),
+                stroke_width: Some("1.5".to_string()),
+            },
+            "<path d=\"m9 18 6-6-6-6\"/>",
+        );
+        assert!(thin.contains("stroke-width=\"1.5\""), "{thin}");
+        assert!(!thin.contains("stroke-width=\"2\""), "{thin}");
+    }
+
+    /// Vue's `slot` prop vs the bare svg, and the two payload hosts: the
+    /// paint-inert `display:contents` host for a glyph a class on the `<svg>`
+    /// targets, an `inline-flex` box for a glyph a `>` rule must reach.
+    ///
+    /// MUT: `GlyphBox::Svg` still emitting the span, or `svg_attr_host: false`
+    /// falling back to `display:contents` (a contents host cannot match a
+    /// child combinator, so the family rule never lands).
+    #[test]
+    fn the_slot_box_and_the_payload_hosts_are_independent_choices() {
+        let svg_only = render(HkIcon(HkIconProps {
+            icon: MdiIcon::Check,
+            size: GlyphSize::Exact(14),
+            mechanism: GlyphMechanism::ParentCss,
+            glyph_box: GlyphBox::Svg,
+            svg_attr_host: false,
+            ..Default::default()
+        }));
+        assert!(
+            svg_only.starts_with("<span style=\"display:inline-flex\">"),
+            "{svg_only}"
+        );
+        assert!(!svg_only.contains("hk-icon"), "{svg_only}");
+
+        let boxed = render(HkIcon(HkIconProps {
+            icon: MdiIcon::Check,
+            size: GlyphSize::Exact(14),
+            mechanism: GlyphMechanism::ParentCss,
+            glyph_box: GlyphBox::Span,
+            svg_attr_host: false,
+            ..Default::default()
+        }));
+        assert!(boxed.starts_with(r#"<span class="hk-icon">"#), "{boxed}");
+        assert!(
+            boxed.contains("<span style=\"display:inline-flex\">"),
+            "{boxed}"
+        );
+
+        // The default host is still the contents span (every class-on-svg site).
+        let contents = render(HkIcon(HkIconProps {
+            icon: MdiIcon::Check,
+            size: GlyphSize::Exact(14),
+            ..Default::default()
+        }));
+        assert!(
+            contents.contains("<span style=\"display:contents\">"),
+            "{contents}"
+        );
     }
 
     /// The RUNG channel's rendered markup, pinned byte for byte as the literal
@@ -915,7 +1253,7 @@ mod tests {
             icon: MdiIcon::Check,
             size: GlyphSize::Rung(IconSize::S16),
             tone: None,
-            svg_class: String::new(),
+            ..Default::default()
         });
         // `dangerous_inner_html` does not reach `Debug`, but it is a
         // `dynamic_attributes` entry — a text child would be `VNode::Text`

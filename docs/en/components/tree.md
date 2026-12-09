@@ -15,7 +15,7 @@ component:
 
 - A node whose content is **JSON** — showing an object or array with type hints and copy-on-click — is [JsonTree](./json-tree.md); this page is the general row tree.
 - The legacy tree surfaces ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) are separate components with their own data types, and each now ships on **both halves** as a legacy-parity mirror (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — it exists so a Rust page and a Vue page can draw the same rows, not as the pick for new surfaces.
-- The row grammar is the same one [NavItem](./nav-item.md) uses for sidebar links — chevron cell, 16px icon cell, ellipsized label — but a nav row navigates and a tree row opens.
+- The row grammar is the same one [NavItem](./nav-item.md) uses for sidebar links — chevron cell, icon cell, ellipsized label — but a nav row navigates and a tree row opens. The icon cell is sized by the component's `data-size` ladder, not by the glyph: `.hk-tree-icon` draws at 14px on `xs`, 16px on `sm` and 18px on `md`, and the svg carries no size of its own (so a retuned ladder step moves every row's glyph with it).
 
 ## Import
 

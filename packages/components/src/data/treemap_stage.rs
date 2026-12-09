@@ -32,9 +32,12 @@
 //       div.hk-treemap-stage__empty              (a drilled level went empty)
 //       button.hk-treemap-stage__back-float[aria-label] (drilled levels only)
 //
-// The Vue stage paints DOM boxes too (no `<svg>`), so no
-// `dangerous_inner_html` host appears here; the one glyph (the back chevron)
-// rides the mirrored `Icon`, which owns its own inner-html host.
+// The Vue stage paints DOM boxes too (no `<svg>`), so only the one glyph (the
+// back chevron) needs an inner-html host, and the mirrored primitive owns it.
+// That glyph is a Shape C site: Vue slots a raw `<ChevronLeft size={16}/>`
+// into `<HkIconButton size={32}>`, whose own rule
+// (`span.hk-icon-button-icon svg { width: var(--hi-icon-button-icon-size) }`)
+// sizes it — the svg therefore carries no size attributes here.
 //
 // The layout core is `data::treemap`'s (shared, pure); this file adds the
 // stage's own pure geometry: the camera helpers, the drill-path resolution
@@ -70,7 +73,7 @@
 //     hint text in a native `title` next to its `aria-label`.
 //   * `HkIconButton` + the lucide `ChevronLeft` become a plain `button` with
 //     the sheet's own `.hk-treemap-stage__back-float` chrome and the mirrored
-//     `Icon` glyph.
+//     glyph primitive (Shape C: the S32 icon-button slot's variable ladder).
 //   * NESTED PREVIEW keeps every threshold of the Vue ladder (120×90 to paint,
 //     90×70 to recurse, depth ≤ 3, 2px minimum) and its flat-sibling
 //     coordinates (every depth keeps the TOP-LEVEL group's origin); only the
@@ -80,7 +83,7 @@
 //
 // Replaces nothing: the family had no stage treemap before this mirror.
 
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::data::treemap::{
     HK_TREEMAP_HEAD_SCRIM, TreemapCell, TreemapLayout, TreemapLayoutNode, TreemapNode,
@@ -733,7 +736,17 @@ pub fn TreemapStage(props: TreemapStageProps) -> Element {
                         style: back_style,
                         "aria-label": back_label,
                         onclick: back_click,
-                        Icon { icon: MdiIcon::ChevronLeft, size: 16 }
+                        // Shape C (Vue: `<HkIconButton size={32}>
+                        // {{ icon: () => <ChevronLeft size={16}/> }}`): the
+                        // slot's glyph is sized by the icon-button ladder, so
+                        // the svg carries no width/height of its own.
+                        HkIcon {
+                            icon: MdiIcon::ChevronLeft,
+                            size: GlyphSize::Exact(16),
+                            mechanism: GlyphMechanism::ParentCss,
+                            glyph_box: GlyphBox::Svg,
+                            svg_attr_host: false,
+                        }
                     }
                 }
             }

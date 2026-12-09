@@ -65,7 +65,7 @@ rsx! {
 
 ## Cerrable
 
-`closable` añade un `<button class="hk-tag-close">` que contiene el glifo `MdiIcon::Close` del crate a 12px. El botón no tiene texto ni nombre accesible, y `Tag` no ofrece ninguna prop para dárselo: el cerrar que renderiza es un botón de glifo desnudo. Una pulsación llama a `on_close`; el chip no se quita a sí mismo, así que el host posee la lista.
+`closable` añade un `<button class="hk-tag-close hk-icon-button-16">` que contiene el glifo `MdiIcon::Close` del crate. El glifo no lleva tamaño propio: el control es el escalón estándar de 16px del botón de icono, así que la caja y el glifo vienen los dos de la escalera de esa familia (`--hi-icon-button-icon-size: var(--hi-icon-size-xs)`, hoy 12px) y se mueven con el tema que la reajuste. El botón no tiene texto ni nombre accesible, y `Tag` no ofrece ninguna prop para dárselo: el cerrar que renderiza es un botón de glifo desnudo. Una pulsación llama a `on_close`; el chip no se quita a sí mismo, así que el host posee la lista.
 
 El manejador se clona antes de moverse al cierre, porque el cierre es `Fn` y el campo se toma prestado dentro de él: una instantánea no puede pulsar el botón, así que el ejemplo solo muestra el cableado.
 

@@ -59,14 +59,35 @@ pub fn Tag(props: TagProps) -> Element {
             {props.children}
 
             if props.closable {
+                // Vue's chip × is the STANDARD icon button at the S16 rung
+                // (`HkTag.tsx`: `<HkIconButton class="hk-tag-close" size={16}
+                // variant="ghost">` with `{{ icon: () => <X/> }}`), so its box
+                // (16px) and the glyph's (12px — `--hi-icon-button-icon-size:
+                // var(--hi-icon-size-xs)` on the S16 rung) both come from that
+                // component's sheet. The mirror builds the same cell here
+                // because this is the legacy Rust chip: `button.hk-tag-close`
+                // keeps the seat class the sheet's `.hk-tag-close` rule pads,
+                // and the glyph carries NO size of its own — the ladder owns
+                // it (see the StyledComponent impl below, which ships the
+                // icon-button rules for exactly this control).
                 button {
-                    class: TagClass::Close.as_class(),
+                    "type": "button",
+                    class: format!("{} hk-icon-button-16", TagClass::Close.as_class()),
                     onclick: move |e| {
                         if let Some(ref on_close) = props.on_close {
                             on_close.call(e);
                         }
                     },
-                    Icon { icon: MdiIcon::Close, size: 12, class: String::new(), color: String::new() }
+                    span {
+                        class: "hk-icon-button-icon",
+                        HkIcon {
+                            icon: MdiIcon::Close,
+                            size: GlyphSize::Exact(12),
+                            mechanism: GlyphMechanism::ParentCss,
+                            glyph_box: GlyphBox::Svg,
+                            svg_attr_host: false,
+                        }
+                    }
                 }
             }
         }
@@ -181,6 +202,37 @@ impl StyledComponent for TagComponent {
 .hk-tag-close:hover {
     opacity: 1;
     background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* The chip ✕ is the standard S16 icon button (see the render site): this chip
+ * is the legacy Rust original, so it does not mount the mirrored component
+ * and its sheet would otherwise never reach the control. These are the
+ * mirror's OWN rules, copied verbatim from the vendored
+ * `HkIconButtonVars.scss` / `HkIconButton.scss` — the size ladder plus the
+ * slot cell — so the glyph draws at the same `--hi-icon-button-icon-size`
+ * (`var(--hi-icon-size-xs)`, 12px) and moves with the theme that retunes it,
+ * exactly as on the Vue side. `.hk-tag-close` (above) still owns the seat
+ * padding and the hover ink. Drift guard:
+ * `tests/hkicon_exact_channel_tests.rs` compares these declarations with
+ * the vendored sheets. */
+.hk-tag-close.hk-icon-button-16 {
+    --hi-icon-button-size: 16px;
+    --hi-icon-button-icon-size: var(--hi-icon-size-xs);
+}
+
+.hk-tag-close > .hk-icon-button-icon {
+    width: var(--hi-icon-button-icon-size);
+    height: var(--hi-icon-button-icon-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
+.hk-tag-close > .hk-icon-button-icon > svg {
+    width: var(--hi-icon-button-icon-size);
+    height: var(--hi-icon-button-icon-size);
+    display: block;
 }
 "#
     }

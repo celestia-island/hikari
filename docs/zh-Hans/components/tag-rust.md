@@ -65,7 +65,7 @@ rsx! {
 
 ## 可关闭
 
-`closable` 追加一个 `<button class="hk-tag-close">`，里面是 crate 的 `MdiIcon::Close` 字形，12px。该按钮没有文字也没有可访问名，而 `Tag` 没有提供能给它加名字的 prop——它渲染的关闭入口就是一枚裸字形按钮。按下时调用 `on_close`；芯片不会把自己移除，列表归宿主所有。
+`closable` 追加一个 `<button class="hk-tag-close hk-icon-button-16">`，里面是 crate 的 `MdiIcon::Close` 字形。字形自身不带尺寸：这是标准 16px 图标按钮档，盒子与字形都来自该族的尺寸阶梯（`--hi-icon-button-icon-size: var(--hi-icon-size-xs)`，当前 12px），并随重设该变量的主题一起移动。该按钮没有文字也没有可访问名，而 `Tag` 没有提供能给它加名字的 prop——它渲染的关闭入口就是一枚裸字形按钮。按下时调用 `on_close`；芯片不会把自己移除，列表归宿主所有。
 
 处理器在移进闭包之前先克隆，因为闭包是 `Fn`、而字段只在里面被借用——快照按不下这个按钮，所以示例只展示接线。
 

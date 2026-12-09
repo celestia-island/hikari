@@ -13,7 +13,10 @@
 //       input.hk-checkbox-input  type={checkbox|radio} [checked] [disabled]
 //                                (onchange)
 //       span.hk-checkbox-dot                       (checked, type=radio)
-//       div.hk-icon.hk-checkbox-icon               (checked, type=checkbox)
+//       svg.hk-checkbox-icon                       (checked, type=checkbox;
+//                                                   the svg carries no size —
+//                                                   the sheet's class rules
+//                                                   own the 11/14/16 box)
 //       span.hk-checkbox-indeterminate             (indeterminate, checkbox)
 //     span.hk-label.hk-label-{size}                (label text / default slot)
 //
@@ -36,10 +39,13 @@
 // * `data-animating` is Vue-internal transient state (a 300 ms cron flag it
 //   flips after every toggle, and a `will-change` hint in the sheet); this form
 //   has no timers or signals, so the flag is never set.
-// * Vue's lucide `<Check size={14}>` maps to the crate's `Icon` +
-//   `MdiIcon::Check`, which adds one `div.hk-icon` wrapper above the `<svg>`;
-//   the px size follows the sheet's own scale (sm 11 · md 14 · lg 16) so the
-//   class stays the single source of the icon box.
+// * Vue's lucide `<Check size={14} class="hk-checkbox-icon"/>` maps to the
+//   crate's glyph primitive carrying the SAME class on the `<svg>` (Vue's
+//   `class` prop lands on the svg). The size is the sheet's, not a number:
+//   `.hk-checkbox-icon` and its `-sm` / `-lg` rungs own the 11 / 14 / 16px box,
+//   so the svg carries no `width`/`height` and a retuned rung moves both forms
+//   together. [`CheckboxSize::icon_px`] survives as the named scale (and as
+//   the primitive's documented number) but no longer paints.
 // * Vue emits NO `aria-*` on this control: the native `<input>` owns the role
 //   and the checked state, so an `aria-checked` on the shell would announce the
 //   state twice. The mirror adds none either (DOM parity over invention).
@@ -216,11 +222,21 @@ pub fn Checkbox(props: CheckboxProps) -> Element {
                     if input_type.is_radio() {
                         span { class: "hk-checkbox-dot" }
                     } else {
-                        Icon {
+                        // Shape C: Vue renders `<Check size={14}
+                        // class="hk-checkbox-icon"/>` and its sheet classifies
+                        // that class itself — `.hk-checkbox-icon { width: 14px;
+                        // height: 14px }`, with `-sm` / `-lg` rungs at 11 / 16.
+                        // The svg therefore carries no size of its own: the
+                        // class behind these rules is the only owner of the
+                        // box (a frozen px would freeze one rung and would
+                        // silently override the sm/lg steps).
+                        HkIcon {
                             icon: MdiIcon::Check,
-                            size: props.size.icon_px(),
-                            class: "hk-checkbox-icon".to_string(),
-                            color: String::new(),
+                            size: GlyphSize::Exact(props.size.icon_px()),
+                            mechanism: GlyphMechanism::ParentCss,
+                            glyph_box: GlyphBox::Svg,
+                            svg_attr_host: false,
+                            svg_class: "hk-checkbox-icon".to_string(),
                         }
                     }
                 }

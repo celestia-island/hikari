@@ -152,7 +152,7 @@ rsx! {
 }
 ```
 
-Vue 範例裡的晶片是 [Tag](./tag.md) 晶片。Rust crate 沒有那個元件的鏡像（它的 `Tag` 是不相關的舊版表面），所以 Rust 範例以 `span.hk-badge` 保留晶片外觀，那是函式庫徽章已在用的類別。
+Vue 範例裡的晶片是 [Tag](./tag.md) 晶片。Rust crate 沒有那個元件的鏡像（它的 `Tag` 是 Rust crate 原生元件，鏡像之前的原件），所以 Rust 範例以 `span.hk-badge` 保留晶片外觀，那是函式庫徽章已在用的類別。
 
 ## 回落字母，逐位元
 

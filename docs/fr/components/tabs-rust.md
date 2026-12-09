@@ -37,7 +37,7 @@ TabsContext not found
 Le `:129:54` de ce rapport est la sortie propre à rustc : la colonne pointe sur le début de l'appel `expect(`, pas sur la chaîne de message.
 
 
-La panique se reproduit avec le conteneur comme seul nœud de la barrière, avec le contexte `<Signal<String>>` amorcé à la main, et dans un `main` écrit à la main — seule la séparation des enfants entre les deux traversées l'évite, et une barrière ne peut pas le faire. Cette page ne porte donc **aucune barrière** pour le composant hérité : la forme d'appel et le balisage produit sont décrits en prose et en code en ligne ci-dessous.
+La panique se reproduit avec le conteneur comme seul nœud de la barrière, avec le contexte `<Signal<String>>` amorcé à la main, et dans un `main` écrit à la main — seule la séparation des enfants entre les deux traversées l'évite, et une barrière ne peut pas le faire. Cette page ne porte donc **aucune barrière** pour le composant natif de la crate : la forme d'appel et le balisage produit sont décrits en prose et en code en ligne ci-dessous.
 
 ## Ce que le conteneur rend
 
@@ -119,5 +119,5 @@ La forme d'appel voulue est le conteneur avec ses props (`default_active`, `tab_
 ## Composants associés
 
 - [HkTabs](./tabs.md) — la bande actuelle, côté Vue, et son miroir Rust `SegmentedTabs` pour la variante segmentée.
-- [Menu (Rust)](./menu-rust.md) — le conteneur hérité frère de la même famille : même époque, même dérive par rapport à son surnom Vue.
+- [Menu (Rust)](./menu-rust.md) — le conteneur natif frère de la même famille : même époque, même dérive par rapport à son surnom Vue.
 - [AdaptiveTabs](./adaptive-tabs.md) — la réponse actuelle pour une barre d'onglets qui doit garder ses options atteignables sur un écran étroit.

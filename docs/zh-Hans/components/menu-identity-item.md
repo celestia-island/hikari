@@ -152,7 +152,7 @@ rsx! {
 }
 ```
 
-Vue 例子里的芯片是 [Tag](./tag.md) 芯片。Rust crate 没有那个组件的镜像（它的 `Tag` 是一处无关的旧表面），所以 Rust 例子用 `span.hk-badge` 保留芯片外观，那是本库徽标已经在用的类。
+Vue 例子里的芯片是 [Tag](./tag.md) 芯片。Rust crate 没有那个组件的镜像（它的 `Tag` 是一个 Rust crate 原生组件，镜像之前的原件），所以 Rust 例子用 `span.hk-badge` 保留芯片外观，那是本库徽标已经在用的类。
 
 ## 回退字母，逐字节
 

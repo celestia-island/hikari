@@ -152,7 +152,7 @@ rsx! {
 }
 ```
 
-Los chips del ejemplo de Vue son chips [Tag](./tag.md). El crate de Rust no tiene espejo de ese componente (su `Tag` es una superficie heredada sin relación), así que el ejemplo de Rust conserva el aspecto de chip con un `span.hk-badge`, la clase que ya usan las insignias de la biblioteca.
+Los chips del ejemplo de Vue son chips [Tag](./tag.md). El crate de Rust no tiene espejo de ese componente (su `Tag` es un componente nativo del crate de Rust, el original anterior al espejo), así que el ejemplo de Rust conserva el aspecto de chip con un `span.hk-badge`, la clase que ya usan las insignias de la biblioteca.
 
 ## La letra de reserva, byte a byte
 

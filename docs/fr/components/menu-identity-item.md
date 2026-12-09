@@ -152,7 +152,7 @@ rsx! {
 }
 ```
 
-Les puces de l'exemple Vue sont des puces [Tag](./tag.md). La crate Rust n'a pas de miroir de ce composant (son `Tag` est une surface héritée sans rapport), donc l'exemple Rust conserve l'aspect de puce avec un `span.hk-badge`, la classe que les pastilles de la bibliothèque utilisent déjà.
+Les puces de l'exemple Vue sont des puces [Tag](./tag.md). La crate Rust n'a pas de miroir de ce composant (son `Tag` est un composant natif de la crate Rust, l'original d'avant le miroir), donc l'exemple Rust conserve l'aspect de puce avec un `span.hk-badge`, la classe que les pastilles de la bibliothèque utilisent déjà.
 
 ## La lettre de repli, octet par octet
 

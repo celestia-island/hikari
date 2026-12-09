@@ -14,7 +14,7 @@ component:
 
 - 加上 `mobile`，同一个面板就变成全屏抽屉：由宿主开关它，点击遮罩区域会发出 `close`。
 - 正文里的行是 [NavItem](./nav-item.md)，或者是由它们组成的整条带 [NavSidebar](./nav-sidebar.md)。页面之上的面包屑路径是 [Breadcrumb](./breadcrumb.md)。
-- 本页只有 Vue 一侧：Rust crate 的 `Sidebar` 是记录在 [Sidebar 侧边栏（Rust 版）](./sidebar-rust.md) 的无关旧组件，所以这个面板没有镜像。轨道开关本身见 [SidebarRailToggle](./sidebar-rail-toggle.md)；它的内容交接见 [SidebarRailSwap](./sidebar-rail-swap.md)。
+- 本页只有 Vue 一侧：Rust crate 的 `Sidebar` 是一个 Rust crate 原生组件（镜像之前的原件），记录在 [Sidebar 侧边栏（Rust 版）](./sidebar-rust.md)，所以这个面板没有镜像。轨道开关本身见 [SidebarRailToggle](./sidebar-rail-toggle.md)；它的内容交接见 [SidebarRailSwap](./sidebar-rail-swap.md)。
 
 ## 导入
 

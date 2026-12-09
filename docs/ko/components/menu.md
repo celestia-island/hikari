@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu`는 Vue 전용입니다. Rust 크레이트에는 이에 대한 미러가 없습니다(그쪽 `Menu`는 레거시 컨테이너입니다). 공개 `HkMenuItem` 타입은 컴포넌트 옆에서 내보내집니다.
+`HkMenu`는 Vue 전용입니다. Rust 크레이트에는 이에 대한 미러가 없습니다(그쪽 `Menu`는 Rust 크레이트 고유 컴포넌트, 미러 이전의 원본입니다). 공개 `HkMenuItem` 타입은 컴포넌트 옆에서 내보내집니다.
 
 ## 항목, 계단식 표시, 활성 행
 

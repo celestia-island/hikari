@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu` خاصّ بـ Vue — فلا نظير له في crate Rust (فـ `Menu` فيها هي الحاوية القديمة). والنوع العام `HkMenuItem` يُصدَر بجانب المكوّن.
+`HkMenu` خاصّ بـ Vue — فلا نظير له في crate Rust (فـ `Menu` فيها مكوّن أصيل في الحزمة، وهو الأصل الذي سبق النظير). والنوع العام `HkMenuItem` يُصدَر بجانب المكوّن.
 
 ## العناصر والتتالي والصفّ النشط
 

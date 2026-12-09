@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-两侧都传普通 props。`[D]` 这两个名字描述的是**不同的组件**，不是同一个东西的两种拼写：Vue 导出是 `HkMarkdownEditor`（而且它是组合件的主页面），而 crate 根的 `MarkdownEditor` 是更老的仅 Rust 编辑器，记在 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md)。`HkMarkdownEditor` 没有 Rust 镜像；本页示例里的 Rust 那一侧是旧件，所有差异都在下面标出。
+两侧都传普通 props。`[D]` 这两个名字描述的是**不同的组件**，不是同一个东西的两种拼写：Vue 导出是 `HkMarkdownEditor`（而且它是组合件的主页面），而 crate 根的 `MarkdownEditor` 是更老的 Rust crate 原生编辑器（镜像之前的原件），记在 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md)。`HkMarkdownEditor` 没有 Rust 镜像；本页示例里的 Rust 那一侧就是那个原件，所有差异都在下面标出。
 
 本模块导出的两个纯辅助函数——`applyWrap` 与 `applyLinePrefix`——可以单独使用，适合想在自己的工具栏里沿用同样选区语义的宿主。
 
@@ -81,7 +81,7 @@ rsx! {
 
 源码栏隐藏时该动作被禁用，因为在看不到选区时执行格式化动作会读作空操作。动作之后，textarea 会在一次补丁之后重新获得焦点与恢复后的选区，所以下一次击键落在用户预期的位置。
 
-`[D]` Rust 一侧（旧件）的工具栏是另一种东西：它的动作包裹的是**当前整个值**而不是选区——对 `abc` 按粗体得到的是 `**abc**`，而不是在加亮片段两端加一对标记——而且它没有链接/URL 光标规则。Vue 工具栏的选区语义才是家族标准；旧件保持原样。
+`[D]` Rust 一侧的工具栏（镜像之前的原件的）是另一种东西：它的动作包裹的是**当前整个值**而不是选区——对 `abc` 按粗体得到的是 `**abc**`，而不是在加亮片段两端加一对标记——而且它没有链接/URL 光标规则。Vue 工具栏的选区语义才是家族标准；原件保持原样。
 
 ```hikari tsx
 import { HkMarkdownEditor } from "@celestia-island/hikari";
@@ -207,7 +207,7 @@ rsx! {
 - 视图药丸是带 `aria-pressed` 的 `role="group"` 药丸；只有活动的那个处于按下态，所以当前视图是被陈述出来的，而不是靠位置暗示。
 - 禁用是集体的：textarea 原生 `disabled`，按钮与药丸也带 disabled 属性，所以字段惰性时工具栏里没有任何东西还能被触及。
 - 拖放高亮是一个属性，而不是仅靠颜色的提示，而且放入的图片产生的是宿主级事件，不改变编辑器自己的 DOM——所以不存在明眼用户看得到、读屏用户会漏掉的静默状态变化。
-- `[D]` Rust 旧件渲染的是无标签的 `<button>`，`title` 是它们唯一的名称（"Bold"、"Italic"……），而它的模式按钮（"Edit"、"Preview"、"Split"）没有 `aria-pressed`；它的 textarea 有占位符但没有无障碍名称。仅 Rust 的宿主必须自己提供名称。
+- `[D]` Rust 的 crate 原生编辑器渲染的是无标签的 `<button>`，`title` 是它们唯一的名称（"Bold"、"Italic"……），而它的模式按钮（"Edit"、"Preview"、"Split"）没有 `aria-pressed`；它的 textarea 有占位符但没有无障碍名称。仅 Rust 的宿主必须自己提供名称。
 
 ## 相关组件
 

@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu` es solo de Vue: el crate de Rust no tiene espejo (su `Menu` es el contenedor heredado). El tipo público `HkMenuItem` se exporta junto al componente.
+`HkMenu` es solo de Vue: el crate de Rust no tiene espejo (su `Menu` es un componente nativo del crate de Rust, el original anterior al espejo). El tipo público `HkMenuItem` se exporta junto al componente.
 
 ## Elementos, cascada y la fila activa
 

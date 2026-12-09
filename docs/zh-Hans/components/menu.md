@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu` 仅限 Vue——Rust crate 没有它的镜像（那里的 `Menu` 是旧容器）。公开的 `HkMenuItem` 类型与组件一同导出。
+`HkMenu` 仅限 Vue——Rust crate 没有它的镜像（那里的 `Menu` 是一个 Rust crate 原生组件，镜像之前的原件）。公开的 `HkMenuItem` 类型与组件一同导出。
 
 ## 条目、级联与活动行
 

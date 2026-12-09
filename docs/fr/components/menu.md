@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu` n'existe qu'en Vue — la crate Rust n'en a pas de miroir (son `Menu` est le conteneur hérité). Le type public `HkMenuItem` est exporté à côté du composant.
+`HkMenu` n'existe qu'en Vue — la crate Rust n'en a pas de miroir (son `Menu` est un composant natif de la crate Rust, l'original d'avant le miroir). Le type public `HkMenuItem` est exporté à côté du composant.
 
 ## Éléments, cascade et ligne active
 

@@ -37,7 +37,7 @@ TabsContext not found
 El `:129:54` de ese informe es salida del propio rustc: la columna apunta al inicio de la llamada `expect(`, no a la cadena del mensaje.
 
 
-El pánico se reproduce con el contenedor como único nodo del fence, con el contexto `<Signal<String>>` sembrado a mano, y en un `main` escrito a mano: solo dividir los hijos entre los dos recorridos lo evita, y un fence no puede hacer eso. Por eso esta página **no incluye ningún fence** para el componente heredado: la forma de llamada y el marcado producido se describen en prosa y en código en línea más abajo.
+El pánico se reproduce con el contenedor como único nodo del fence, con el contexto `<Signal<String>>` sembrado a mano, y en un `main` escrito a mano: solo dividir los hijos entre los dos recorridos lo evita, y un fence no puede hacer eso. Por eso esta página **no incluye ningún fence** para el componente nativo del crate: la forma de llamada y el marcado producido se describen en prosa y en código en línea más abajo.
 
 ## Qué renderiza el contenedor
 
@@ -119,5 +119,5 @@ La forma de llamada prevista es el contenedor con sus props (`default_active`, `
 ## Componentes relacionados
 
 - [HkTabs](./tabs.md) — la franja actual, del lado de Vue, y su espejo de Rust `SegmentedTabs` para la variante segmentada.
-- [Menu (Rust)](./menu-rust.md) — el contenedor heredado hermano de la misma familia: misma época, misma deriva respecto a su apodo de Vue.
+- [Menu (Rust)](./menu-rust.md) — el contenedor nativo hermano de la misma familia: misma época, misma deriva respecto a su apodo de Vue.
 - [AdaptiveTabs](./adaptive-tabs.md) — la respuesta actual para una barra de pestañas que debe mantener sus opciones alcanzables en una pantalla estrecha.

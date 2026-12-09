@@ -37,7 +37,7 @@ TabsContext not found
 报告里的 `:129:54` 是 rustc 自己的输出：该列指向 `expect(` 调用的起点，而不是消息字符串。
 
 
-这个 panic 在容器作为围栏里唯一节点时能复现，在手工写 `main`、手工灌入 `<Signal<String>>` context 时也能复现——只有把子节点在两次遍历之间拆开才能避免，而围栏做不到这一点。因此本页**不带**这个旧组件的围栏：调用形态与产出的标记都在下面的正文与行内代码里描述。
+这个 panic 在容器作为围栏里唯一节点时能复现，在手工写 `main`、手工灌入 `<Signal<String>>` context 时也能复现——只有把子节点在两次遍历之间拆开才能避免，而围栏做不到这一点。因此本页**不带**这个 crate 原生组件的围栏：调用形态与产出的标记都在下面的正文与行内代码里描述。
 
 ## 容器渲染了什么
 
@@ -119,5 +119,5 @@ TabsContext not found
 ## 相关组件
 
 - [HkTabs](./tabs.md)——当前的标签条，Vue 一侧，以及它针对 segmented 变体的 Rust 镜像 `SegmentedTabs`。
-- [Menu 菜单（Rust 版）](./menu-rust.md)——同族的姊妹旧容器：同时代，同样偏离了它在 Vue 中的同名物。
+- [Menu 菜单（Rust 版）](./menu-rust.md)——同族的姊妹 crate 原生容器：同时代，同样偏离了它在 Vue 中的同名物。
 - [AdaptiveTabs](./adaptive-tabs.md)——标签栏在窄屏上仍要让选项可达时，当前的答案。

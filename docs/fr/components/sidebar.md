@@ -14,7 +14,7 @@ component:
 
 - Avec `mobile`, le même panneau devient un tiroir plein écran : c'est l'hôte qui le bascule, et un clic sur la zone de surcouche émet `close`.
 - Les lignes dans le corps sont des [NavItem](./nav-item.md), ou une bande entière d'entre eux depuis [NavSidebar](./nav-sidebar.md). Une trace de fils d'Ariane au-dessus de la page est un [Breadcrumb](./breadcrumb.md).
-- Cette page est réservée à Vue : le `Sidebar` de la crate Rust est un composant hérité sans rapport, documenté sur [Sidebar (Rust)](./sidebar-rust.md), donc aucun miroir de ce panneau n'existe. Pour la bascule de rail elle-même, voir [SidebarRailToggle](./sidebar-rail-toggle.md) ; pour sa passation de contenu, [SidebarRailSwap](./sidebar-rail-swap.md).
+- Cette page est réservée à Vue : le `Sidebar` de la crate Rust est un composant natif de la crate Rust (l'original d'avant le miroir), documenté sur [Sidebar (Rust)](./sidebar-rust.md), donc aucun miroir de ce panneau n'existe. Pour la bascule de rail elle-même, voir [SidebarRailToggle](./sidebar-rail-toggle.md) ; pour sa passation de contenu, [SidebarRailSwap](./sidebar-rail-swap.md).
 
 ## Importation
 

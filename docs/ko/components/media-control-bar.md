@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` 두 형태는 같은 `.hk-btn*` / `.hk-media-*` 마크업을 그리지만 같은 글리프는 그리지 않습니다: Vue는 `lucide-vue-next` 노드를 쓰고 미러는 크레이트의 타입화된 `MdiIcon` 집합을 크기가 정해진 `div.hk-icon` 박스 안에 쓰므로 버튼 순서와 클래스는 일치하지만 `<svg>` 내부는 다릅니다. Rust의 `format_media_time`은 `0:00` 하한계까지 포함해 `formatMediaTime`을 정확히 재현합니다.
+`[D]` 두 형태는 같은 `.hk-btn*` / `.hk-media-*` 마크업을 그리지만 글리프 데이터 교환 이후에는 같은 lucide 지오메트리를 그립니다: Vue는 `lucide-vue-next` 노드를 쓰고 미러는 크레이트의 타입화된 `MdiIcon` 집합(패킹된 본체는 lucide 지오메트리를 운반)을 벌거벗은 `span.hk-icon` 안에 쓰며 그 `<svg>`는 명시적인 `width`/`height`를 운반합니다. 버튼 순서와 클래스, 글리프 형태, 크기가 모두 일치합니다. Rust의 `format_media_time`은 `0:00` 하한계까지 포함해 `formatMediaTime`을 정확히 재현합니다.
 
 ## 비활성화, 음소거, 서크 하한계
 

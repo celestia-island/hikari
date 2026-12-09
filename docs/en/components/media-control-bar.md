@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` The two forms draw the same `.hk-btn*` / `.hk-media-*` markup, but not the same glyphs: Vue uses `lucide-vue-next` nodes and the mirror uses the crate's typed `MdiIcon` set inside a sized `div.hk-icon` box, so the button order and the classes match while the `<svg>` bodies differ. `format_media_time` in Rust reproduces `formatMediaTime` exactly, including the `0:00` floor.
+`[D]` The two forms draw the same `.hk-btn*` / `.hk-media-*` markup and, since the glyph-data swap, the same lucide geometry: Vue uses `lucide-vue-next` nodes and the mirror uses the crate's typed `MdiIcon` set — whose packed bodies carry lucide geometry — inside a bare `span.hk-icon` whose `<svg>` carries explicit `width`/`height`, so the button order, the classes, the glyph shapes and the sizes all match. `format_media_time` in Rust reproduces `formatMediaTime` exactly, including the `0:00` floor.
 
 ## Disabled, muted and the seek floor
 

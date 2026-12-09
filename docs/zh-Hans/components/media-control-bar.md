@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` 两种形态画的是同样的 `.hk-btn*` / `.hk-media-*` 标记，但字形不同：Vue 用 `lucide-vue-next` 节点，镜像用 crate 的类型化 `MdiIcon` 集，装在一个定尺寸的 `div.hk-icon` 盒里，所以按钮顺序与类一致，而 `<svg>` 内容不同。Rust 里的 `format_media_time` 精确复现 `formatMediaTime`，包括 `0:00` 下限。
+`[D]` 两种形态画的是同样的 `.hk-btn*` / `.hk-media-*` 标记，且自字形数据交换起画的是同样的 lucide 几何：Vue 用 `lucide-vue-next` 节点，镜像用 crate 的类型化 `MdiIcon` 集（其打包本体携带 lucide 几何），装在裸 `span.hk-icon` 里、`<svg>` 带显式 `width`/`height`，所以按钮顺序、类、字形形状与尺寸全部一致。Rust 里的 `format_media_time` 精确复现 `formatMediaTime`，包括 `0:00` 下限。
 
 ## 禁用、静音与跳转下限
 

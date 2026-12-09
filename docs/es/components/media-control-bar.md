@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` Las dos formas dibujan el mismo marcado `.hk-btn*` / `.hk-media-*`, pero no los mismos glifos: Vue usa nodos de `lucide-vue-next` y el espejo usa el conjunto tipado `MdiIcon` del crate dentro de una caja `div.hk-icon` dimensionada, así que el orden de botones y las clases coinciden mientras los cuerpos `<svg>` difieren. `format_media_time` en Rust reproduce `formatMediaTime` exactamente, incluido el suelo de `0:00`.
+`[D]` Las dos formas dibujan el mismo marcado `.hk-btn*` / `.hk-media-*`, y, desde el intercambio de datos de glifos, la misma geometría lucide: Vue usa nodos de `lucide-vue-next` y el espejo usa el conjunto tipado `MdiIcon` del crate — cuyos cuerpos empaquetados llevan geometría lucide — dentro de un `span.hk-icon` desnudo cuyo `<svg>` lleva `width`/`height` explícitos, así que el orden de botones, las clases, las formas de los glifos y los tamaños coinciden. `format_media_time` en Rust reproduce `formatMediaTime` exactamente, incluido el suelo de `0:00`.
 
 ## Deshabilitado, silenciado y el suelo de búsqueda
 

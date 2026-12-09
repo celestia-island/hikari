@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## 3 つのウィングとアイデンティティ
 
-開始ウィングは順に、ハンバーガー（`show_hamburger` があるとき）、アバタートリガー（アイデンティティがマウントされているとき）、ドロワーモードのスペーサー、タイトル（メニューモードのみ）を持ちます。ドロップダウンのサーフェスの内側では、バーはアイデンティティブロック（処理中スピナー、または名前・メール・グループバッジ付きのプロフィールカード）を描画し、次にメニュー行を項目順に、次に `logout` より前のホスト行を、次に中央ウィングを、最後に終了ウィングを描画します。「アバター」行はエディターの起動トリガーです。ホストが `avatar-modal` をマウントしているときだけリストされ、アバター編集を持たないホストのメニューには言語の行とログアウトだけが残ります。
+開始ウィングは順に、ハンバーガー（`show_hamburger` があるとき）、アバタートリガー（アイデンティティがマウントされているとき）、ドロワーモードのスペーサー、タイトル（メニューモードのみ）を持ちます。ドロップダウンのサーフェスの内側では、バーはアイデンティティブロック（処理中スピナー、または名前・メール・グループバッジ付きのプロフィールカード）を描画し、次にメニュー行を項目順に、次に `logout` より前のホスト行を、次に中央ウィングを、最後に終了ウィングを描画します。「アバター」行はエディターの起動トリガーで、`avatar-modal` スロットの有無に従います。スロットを渡さないホストのメニューには言語の行とログアウトだけが残り、この行を出したくないホストはスロット自体を省きます。スロットが渡されている限り、その中身が何を描いても行は残ります。
 
 `manage-identity-mounting` はデフォルトではなく実際のルールです。トリガーは、ホストが `username`、`user_email`、`avatar_url`、`signing_in_label`、または強制サインアウトのいずれかを渡したときにだけ描画され、Vue の `identityMounted` computed と一致します。アバターの文字はどちらの実装でも空の名前に対して `?` にフォールバックし、`avatar_url` は制御された失敗ラッチ（`avatar_failed`）付きの画像として描画されます。壊れた画像はホストが所有する状態だからです。
 
@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop: it is listed only while it is `Some`. |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

@@ -307,9 +307,10 @@ export const HkAdminHeader = defineComponent({
         ];
       }
       // The Avatar row is the EDITOR's trigger — it opens the host's
-      // `avatar-modal` surface — so it is listed only while the host mounts
-      // one: a host whose accounts carry no avatar editor (arona's console)
-      // would otherwise show a row that opens nothing.
+      // `avatar-modal` surface — so it follows the slot's PRESENCE: a host
+      // whose accounts carry no avatar editor (arona's console) omits the
+      // slot and gets no row; a host that must not list the row omits the
+      // slot too — a provided slot keeps the row whatever its body renders.
       const items: HkMenuItem[] = [];
       if (slots["avatar-modal"]) {
         items.push({
@@ -340,7 +341,8 @@ export const HkAdminHeader = defineComponent({
       }
       // Frontend link — mirrors the drawer user panel's "go to frontend"
       // row (same position: directly above logout). Opt-in via the label
-      // prop so admin-only panels keep the menu at avatar/language/logout.
+      // prop so admin-only panels keep the menu at language/logout (plus
+      // the Avatar row while the host provides the editor slot).
       if (props.goToFrontendLabel) {
         items.push({ key: "go-to-frontend", label: props.goToFrontendLabel, icon: ExternalLink });
       }

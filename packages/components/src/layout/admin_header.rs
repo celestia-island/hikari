@@ -85,7 +85,8 @@
 // `on_menu_avatar_error`). The avatar modal's open state moves to the HOST
 // with its slot (Vue's scoped `avatar-modal` params are retired — a tairitsu
 // slot is an `Element`, not a render function): the `avatar` menu row reaches
-// the host through `on_menu_select`. The component stores nothing itself.
+// the host through `on_menu_select`, and is listed only while `avatar_modal`
+// is `Some` (Vue: the slot's presence). The component stores nothing itself.
 //
 // Deltas vs Vue (documented, not accidental):
 //   * `HkAvatarButton` has no mirror in this wave; its (short) markup is
@@ -327,10 +328,10 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
     }
 
     // The Avatar row is the EDITOR's trigger — it reaches the host's
-    // `avatar_modal` through `on_menu_select` — so it is listed only while
-    // the host mounts one (Vue: the `slots["avatar-modal"]` guard): a host
-    // whose accounts carry no avatar editor would otherwise show a row
-    // that opens nothing.
+    // `avatar_modal` through `on_menu_select` — so it follows the prop's
+    // presence (Vue: the `slots["avatar-modal"]` guard): a host whose
+    // accounts carry no avatar editor passes `None` and gets no row; a
+    // provided element keeps the row whatever it renders.
     let mut items = Vec::new();
     if props.avatar_modal.is_some() {
         items.push(AdminHeaderMenuItem {
@@ -374,7 +375,8 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
     }
 
     // The external-face link, directly above logout (opt-in via the label so
-    // admin-only panels keep the menu at avatar/language/logout).
+    // admin-only panels keep the menu at language/logout, plus the Avatar
+    // row while `avatar_modal` is provided).
     if let Some(label) = props.go_to_frontend_label.as_deref() {
         items.push(AdminHeaderMenuItem {
             key: "go-to-frontend".to_string(),

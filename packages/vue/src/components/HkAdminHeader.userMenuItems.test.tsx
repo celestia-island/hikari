@@ -200,11 +200,14 @@ describe("HkAdminHeader user-menu-items (real menu, end to end)", () => {
     const c = mountHeader({}, { avatarEditor: false });
     await click(avatarButton(c));
     expect(levelOrder(rootLevel())).toEqual(["band:head", "row:Language", "row:Account", "row:Log out"]);
+    expect(rootLevel().querySelector("svg.lucide-camera"), "no editor, no glyph").toBeNull();
   });
 
   it("renders the exact previous level when neither host slot is supplied", async () => {
     // NEGATIVE CONTROL (chest-shaped hosts): identity band, the four
-    // built-in rows, nothing else — no host node, no band beyond the head.
+    // built-in rows, nothing else — no `user-menu-items` / `user-menu-extra`
+    // node and no band beyond the head (the helper mounts the avatar
+    // editor, so the Avatar row is among the four).
     // MUT:M6 MUT:M12: a wrapper on the menu's no-slot path, or a stray node
     // forwarded by a header without the slot, lands in this list.
     const c = mountHeader();
@@ -219,5 +222,8 @@ describe("HkAdminHeader user-menu-items (real menu, end to end)", () => {
     ]);
     expect(level.querySelector("[data-host], [data-extra]")).toBeNull();
     expect(level.querySelectorAll(":scope > .hk-menu-slot")).toHaveLength(1);
+    // The row carries the editor's glyph. MUT:avatar-row-icon-dropped —
+    // remove `icon: Camera` from the header's row and this pin reddens.
+    expect(level.querySelector(".hk-menu-item-icon svg.lucide-camera"), "the Avatar row's glyph").toBeTruthy();
   });
 });

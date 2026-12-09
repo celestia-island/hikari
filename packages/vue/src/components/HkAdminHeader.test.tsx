@@ -563,9 +563,9 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
   }
 
   it("lists the Avatar row only while the host mounts an avatar editor", async () => {
-    // The row is the EDITOR's trigger: it is listed only when the host
-    // mounts an `avatar-modal` surface — a host without one never sees it
-    // and gets the language rows and logout.
+    // The row is the EDITOR's trigger and follows the slot's PRESENCE: a
+    // host that provides no `avatar-modal` slot never sees it and gets the
+    // language rows and logout; a provided slot always lists it.
     // MUT:avatar-row-without-editor — drop the `slots["avatar-modal"]`
     // guard in the header and the first list grows an "avatar" row.
     const bare = mount(headerNode({ localeOptions: LOCALES, logoutLabel: "Log out" }));

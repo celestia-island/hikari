@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## Три крыла и идентичность
 
-Начальное крыло держит по порядку: гамбургер (когда `show_hamburger`), триггер аватара (когда смонтирована идентичность), распорку режима выдвижной панели и заголовок (только в режиме меню). Внутри поверхности выпадающего списка панель отрисовывает блок идентичности (крутящийся индикатор ожидания или карточку профиля с именем, email и бейджами групп), затем строки меню в порядке пунктов, затем строки хоста перед `logout`, затем центральное крыло, затем конечное крыло. Строка «Аватар» — триггер редактора: она перечисляется, только пока хост монтирует поверхность `avatar-modal`; хост без редактора аватара получает только строку языка и строку выхода.
+Начальное крыло держит по порядку: гамбургер (когда `show_hamburger`), триггер аватара (когда смонтирована идентичность), распорку режима выдвижной панели и заголовок (только в режиме меню). Внутри поверхности выпадающего списка панель отрисовывает блок идентичности (крутящийся индикатор ожидания или карточку профиля с именем, email и бейджами групп), затем строки меню в порядке пунктов, затем строки хоста перед `logout`, затем центральное крыло, затем конечное крыло. Строка «Аватар» — триггер редактора, и она следует НАЛИЧИЮ слота `avatar-modal`: хост, не предоставляющий слот, получает только строку языка и строку выхода, а хост, которому эта строка не нужна, опускает слот; пока слот предоставлен, строка остаётся, что бы ни отображало его тело.
 
 `manage-identity-mounting` — это настоящее правило, а не значение по умолчанию: триггер отрисовывается только тогда, когда хост передал один из `username`, `user_email`, `avatar_url`, `signing_in_label` или принудительный выход, — так же, как вычисляемое свойство `identityMounted` в Vue. Буква аватара откатывается к `?` при пустом имени в обеих реализациях, а `avatar_url` отрисовывает изображение с управляемой защёлкой отказа (`avatar_failed`), потому что сломанное изображение — это состояние, которым владеет хост.
 
@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop: it is listed only while it is `Some`. |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

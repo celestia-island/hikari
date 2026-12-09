@@ -357,8 +357,14 @@ fn validate_icon_data(data: &SafeIconData) -> Result<(), String> {
     // attributes of those names run — a root field must not be the one
     // unvalidated hole in an otherwise whitelisted payload. (MUT:D3)
     if let Some(ref sw) = data.stroke_width {
-        sw.parse::<f32>()
+        // finite too: f32 accepts `nan`/`inf`, which are not stroke widths
+        // (MUT:D4, same shape as the width/height guard above)
+        let parsed = sw
+            .parse::<f32>()
             .map_err(|_| format!("Invalid root stroke-width: {}", sw))?;
+        if !parsed.is_finite() {
+            return Err(format!("Non-finite root stroke-width: {}", sw));
+        }
     }
     if let Some(ref cap) = data.stroke_linecap
         && !matches!(cap.as_str(), "butt" | "round" | "square")
@@ -536,6 +542,21 @@ mod glyph_payload_tests {
                 |d: &mut SafeIconData| d.stroke_linejoin = Some("x\"".to_string()),
                 "stroke-linejoin",
             ),
+            // f32's grammar admits `nan`/`inf`, which validate but are not
+            // geometry — each is_finite guard below must refuse them.
+            // (MUT:D4 — deleting an is_finite check reds the matching case.)
+            (
+                |d: &mut SafeIconData| d.width = Some("inf".to_string()),
+                "width non-finite",
+            ),
+            (
+                |d: &mut SafeIconData| d.height = Some("nan".to_string()),
+                "height non-finite",
+            ),
+            (
+                |d: &mut SafeIconData| d.stroke_width = Some("-inf".to_string()),
+                "stroke-width non-finite",
+            ),
         ] {
             let mut data = icon(vec![element("path", vec![attr("d", "M0 0")])]);
             mutate(&mut data);
@@ -552,6 +573,10 @@ mod glyph_payload_tests {
         let cases: &[(&str, &str, &str)] = &[
             ("path", "d", "M0 0\" onload=\"alert(1)"),
             ("polyline", "points", "1 2\" x=\""),
+            // f32 admits `nan`/`inf` — the is_finite guard on the NUMERIC arm
+            // must refuse them (MUT:D4).
+            ("circle", "r", "nan"),
+            ("circle", "cx", "inf"),
             ("circle", "r", "3\" onload=\"x"),
             ("path", "fill", "red\" onload=\"x"),
             ("path", "onload", "alert(1)"),

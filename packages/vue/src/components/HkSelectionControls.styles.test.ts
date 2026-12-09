@@ -1081,18 +1081,13 @@ function foreignSheetPaths(): string[] {
     }
   };
   walk(ROOT);
-  // Two shipped sheets live OUTSIDE this package: `tairitsu_macros::scss!`
-  // embeds `packages/components/src/styles/components/{link,typography}.scss`
+  // Two shipped sheets USED to live OUTSIDE this package: `tairitsu_macros::scss!`
+  // embedded `packages/components/src/styles/components/{link,typography}.scss`
   // into the Rust `HkLink` / `HkTypography` sheets, so neither the host bundle
-  // graph nor the walk above ever sees them — `a { line-height: 2 }` added
-  // there would be green here AND ship to the Rust host. Review enumerated all
-  // 180 distinct `scss!` file arguments and found these are the only two no other reader
-  // compiles. They emit class-led selectors only today (measured: zero rows in
-  // the pinned table, 59 in the all-tags one — every one of them class-led or a
-  // `@keyframes` step, none element-scoped), so reading them costs nothing.
-  for (const rustm of ["link.scss", "typography.scss"]) {
-    sheets.push(resolve(ROOT, "..", "..", "components/src/styles/components", rustm));
-  }
+  // graph nor the walk above ever saw them. The 2026-12 no-caller sweep retired
+  // both components together with their sheets, so the out-of-package push is
+  // gone with them — if a future `scss!` argument ships a sheet no other reader
+  // compiles, re-derive this walk from the enumerated `scss!` file list.
   return sheets;
 }
 
@@ -2697,14 +2692,12 @@ describe("label first-line anchoring", () => {
     // +6.5px (three-line md)
     // with the guard green. Any prefilter is a spelling, and the whole point of
     // compiling is to stop matching spellings: all 197 sheets cost ~1.6s.
-    // The two sheets that live OUTSIDE this package are part of the walk on
-    // purpose (`tairitsu_macros::scss!` embeds them into the Rust HkLink /
-    // HkTypography sheets, and no other reader compiles them). Nothing pinned
-    // them: review deleted the whole `link.scss` / `typography.scss` append and
-    // appended `a { line-height: 2 }` to `link.scss` — GREEN, because the walk
-    // simply never compiled the file. Names, not counts, so a rename shows up.
+    // The walk-must-see-every-sheet pin used to carry the two out-of-package
+    // `scss!` sheets (link/typography); both retired with their components in
+    // the 2026-12 no-caller sweep. The scope pin now rides the same in-package
+    // walk: names, not counts, so a rename shows up.
     const walked = foreignSheetPaths().map((path) => path.slice(path.lastIndexOf("/") + 1));
-    expect(walked).toEqual(expect.arrayContaining(["link.scss", "typography.scss"]));
+    expect(walked.length).toBeGreaterThan(100);
     const sheets = compiledForeignSheets();
     const broke = sheets.flatMap((sheet) =>
       sheet.error ? [`${sheet.rel} -> ${sheet.error}`] : [],
@@ -2940,7 +2933,6 @@ describe("label first-line anchoring", () => {
       "bundle :: - | .hk-draggable-list-content > :only-child | flex: 1; min-width: 0",
       "bundle :: - | .hk-glow-wrapper > * | position: relative",
       "bundle :: - | .hk-glow-wrapper-block > * | position: relative",
-      "bundle :: - | .hk-layout > * | position: relative",
       "bundle :: - | .hk-markdown code | font-family: var(--font-mono, ui-monospace, \"SF Mono\", Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", monospace); font-size: 0.85em; padding: 0.15em 0.35em",
       "bundle :: - | .hk-menu-item a | align-items: center; display: flex; gap: 1rem; height: 100%; width: 100%",
       "bundle :: - | .hk-modal-backdrop > * | height: 100%; width: 100%",

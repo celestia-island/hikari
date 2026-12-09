@@ -12,7 +12,7 @@ component:
 
 `Glow` es el envoltorio de foco del crate de Rust: un `div.hk-glow-wrapper` que pinta un foco radial detrás y alrededor de sus hijos, sigue al puntero dentro de sí mismo y eleva su intensidad al pasar por encima, al pulsar y al enfocar. En el navegador lo gobierna una máquina de estados de interacción por objetivo; fuera de uno renderiza el envoltorio y nada más.
 
-Esta página documenta una **superficie de migración heredada**. `Glow` se asentó en el crate de Rust antes de que existieran las páginas de componentes, y el sistema de diseño no tiene una réplica en Vue para él: `packages/vue/src` no incluye ningún `HkGlow`, así que nada en el barrel de Vue exporta uno y el espejo de hoja de estilos compartida que describen las demás páginas de este estante no tiene contraparte aquí. Está documentado para que un host de Rust que ya envuelve botones y campos en él siga funcionando y para que el reemplazo definitivo tenga un contrato del que migrar; trate su forma como congelada, no como el patrón de la casa para nuevo énfasis.
+Esta página documenta un **componente nativo del crate de Rust (el original anterior al espejo)**. `Glow` nació en el crate de Rust antes de que existieran las páginas de componentes, y todavía hoy se compone dentro de componentes vivos: el `Menu` vivo envuelve en él los títulos de sus elementos y de sus submenús, y el `Sidebar` vivo pinta con él las cabeceras de sus secciones y de sus elementos. El sistema de diseño no tiene una réplica en Vue para él: `packages/vue/src` no incluye ningún `HkGlow`, así que nada en el barrel de Vue exporta uno y el espejo de hoja de estilos compartida que describen las demás páginas de este estante no tiene contraparte aquí. Está documentado para que esos llamadores y un host de Rust que ya envuelve botones y campos en él sigan funcionando; trate su forma como congelada, y que las nuevas superficies no la tomen como el patrón de la casa para nuevo énfasis.
 
 - Para trabajo nuevo, exprese el énfasis con los componentes que poseen el estado y el color directamente: una variante de `Button`, un `Badge`, el borde de una `Card`. Un resplandor que sigue al puntero es decoración **encima de** un control que ya debe ser legible sin él.
 - El envoltorio no es un botón: envuelve uno. La semántica de teclado y de puntero sigue perteneciendo por completo al hijo, y la respuesta visual que este componente añade al hover no tiene equivalente de teclado propio más allá del estado de foco de abajo.
@@ -98,9 +98,9 @@ rsx! {
 
 La clase del preset está en la lista de clases (`pulse` / `shimmer`, escritas en crudo por el componente) y los keyframes están en la hoja, así que el fotograma fijo es la animación congelada en su primer fotograma: el keyframe `0%`, donde `pulse` está a media intensidad y `breathe` por debajo de un tercio. Esa es la imagen honesta de una instantánea: las clases y los keyframes están todos ahí, y el barrido entre los keyframes no.
 
-## Por qué es heredado, y qué hacer en su lugar
+## Por qué sigue siendo nativo del crate de Rust, y qué hacer en su lugar
 
-El contrato de migración, en una lista:
+Lo que significa seguir siendo nativo del crate de Rust, en una lista:
 
 - **Lo visual está repartido por una ruta de código solo de wasm.** El color del foco (un `--hi-glow-color` en línea), su posición de puntero y su intensidad los escribe la compilación `wasm32`. Cualquier otro destino renderiza la lista de clases del envoltorio y nada más, así que una página renderizada por el servidor, un incrustado nativo o una instantánea de la documentación obtienen el envoltorio del efecto en lugar del efecto. Cualquier reemplazo tiene que mantener el énfasis en CSS.
 - **El estado es del hijo, no del envoltorio.** La intensidad la gobiernan eventos de ratón en el envoltorio, y la hoja rodea al hijo a propósito: dentro de un envoltorio de resplandor quita el `translateY` de hover del botón y su sombra de caja `focus-visible` / `active`. El énfasis implementado neutralizando la respuesta propia del hijo pertenece a las variantes del hijo.

@@ -119,7 +119,12 @@ same reviewed-PR flow that retires a drift pin (MUT:S2).
   corrupt (MUT:P4): same-name keys are already held by `keys` + `drifts`,
   and a self-pair would only let a hand edit claim a same-name key is a
   rename. The bootstrap channel writes `pairs: {}` and no tombstones
-  (phase 1 pairs are hand-measured, not auto-derived).
+  (phase 1 pairs are hand-measured, not auto-derived). The two §9 第 3 期
+  unsure pairs — `authSubmitButton.label` → `signIn.submit` and
+  `localePicker.label` → `adminHeader.language` — were ruled IN by the user
+  (2026-12-10): zero drift in all 11 locales, but the semantic relationship
+  is NOT independently verified — the pins hold the strings together, and
+  that is all they attest.
   Deleting a pairs ENTRY without a tombstone is visible only in the diff —
   the gate cannot remember a pin that the baseline no longer carries, so a
   family CAN walk out that way and only review catches it (the tombstone

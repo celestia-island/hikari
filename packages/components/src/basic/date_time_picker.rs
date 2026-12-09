@@ -42,8 +42,9 @@
 //   div.hk-dtp-popup-root
 //     div.hk-dtp-trigger-wrap  (click toggles)
 //       button.hk-dtp-trigger [aria-expanded]
-//         div.hk-icon.hk-dtp-trigger-icon / span.hk-dtp-trigger-val
-//         / div.hk-icon.hk-dtp-trigger-chev[.is-open]
+//         span.hk-icon > svg.hk-dtp-trigger-icon (width=14 height=14)
+//         / span.hk-dtp-trigger-val
+//         / span.hk-icon > svg.hk-dtp-trigger-chev[.is-open]
 //       (or the host's `trigger` vnode)
 //     div.hk-popover-panel.hk-popover-{placement}   (style: fixed geometry, open only)
 //       div.hk-dtp-popup > the body above
@@ -93,14 +94,14 @@
 //     `{month, day, hour, minute, hourCycle: "h23"}`, i.e. no year — the
 //     mirror matches that (a year-less trigger is what Vue ships).
 //   * the trigger's `.hk-dtp-trigger-icon` / `.hk-dtp-trigger-chev` classes
-//     land on the crate's `div.hk-icon` glyph wrapper (Vue puts them on the
-//     lucide `<svg>` directly) — the same `hikari_icons::Icon` delta
-//     `basic/button.rs` documents.
+//     land on the glyph's `<svg>` — Vue's own position for a lucide `class`
+//     attribute — through the primitive's `svg_class` hook, on an exact-size
+//     glyph (`GlyphSize::Exact(14)`, Vue's `<Calendar size={14}/>`).
 //   * the day-cell `aria-label` is not emitted: Vue's date-time picker never
 //     sets one (the DATE picker does, and that mirror keeps it).
 
 use hikari_i18n::t;
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 use jiff::civil::Date;
 use jiff::civil::DateTime as CivilDateTime;
 
@@ -836,16 +837,19 @@ pub fn DateTimePicker(props: DateTimePickerProps) -> Element {
             class: "hk-dtp-trigger",
             "type": "button",
             "aria-expanded": aria_expanded,
-            Icon {
+            // Vue puts both classes on the lucide `<svg>` itself
+            // (`<Calendar size={14} class="hk-dtp-trigger-icon" />`), which is
+            // where `.hk-dtp-trigger-chev.is-open`'s rotation applies.
+            HkIcon {
                 icon: MdiIcon::Calendar,
-                size: 14,
-                class: "hk-dtp-trigger-icon".to_string(),
+                size: GlyphSize::Exact(14),
+                svg_class: "hk-dtp-trigger-icon".to_string(),
             }
             span { class: "hk-dtp-trigger-val", {trigger_label} }
-            Icon {
+            HkIcon {
                 icon: MdiIcon::ChevronDown,
-                size: 14,
-                class: chev_classes,
+                size: GlyphSize::Exact(14),
+                svg_class: chev_classes,
             }
         }
     };
@@ -1213,7 +1217,7 @@ fn dtp_build_time_row(wiring: &DateTimePickerWiring, _locale: &DateLocale) -> VN
                     onclick: move |_event: MouseEvent| {
                         hour_up.set_hm(bump_hour(hour_value, 1), minute_value);
                     },
-                    Icon { icon: MdiIcon::ChevronUp, size: 13 }
+                    HkIcon { icon: MdiIcon::ChevronUp, size: GlyphSize::Exact(13) }
                 }
                 span { class: "hk-dtp-step-val", {dtp_pad2(hour_value)} }
                 button {
@@ -1223,7 +1227,7 @@ fn dtp_build_time_row(wiring: &DateTimePickerWiring, _locale: &DateLocale) -> VN
                     onclick: move |_event: MouseEvent| {
                         hour_down.set_hm(bump_hour(hour_value, -1), minute_value);
                     },
-                    Icon { icon: MdiIcon::ChevronDown, size: 13 }
+                    HkIcon { icon: MdiIcon::ChevronDown, size: GlyphSize::Exact(13) }
                 }
             }
         })
@@ -1241,7 +1245,7 @@ fn dtp_build_time_row(wiring: &DateTimePickerWiring, _locale: &DateLocale) -> VN
                     onclick: move |_event: MouseEvent| {
                         minute_up.set_hm(hour_value, bump_minute(minute_value, 1));
                     },
-                    Icon { icon: MdiIcon::ChevronUp, size: 13 }
+                    HkIcon { icon: MdiIcon::ChevronUp, size: GlyphSize::Exact(13) }
                 }
                 span { class: "hk-dtp-step-val", {dtp_pad2(minute_value)} }
                 button {
@@ -1251,7 +1255,7 @@ fn dtp_build_time_row(wiring: &DateTimePickerWiring, _locale: &DateLocale) -> VN
                     onclick: move |_event: MouseEvent| {
                         minute_down.set_hm(hour_value, bump_minute(minute_value, -1));
                     },
-                    Icon { icon: MdiIcon::ChevronDown, size: 13 }
+                    HkIcon { icon: MdiIcon::ChevronDown, size: GlyphSize::Exact(13) }
                 }
             }
         })

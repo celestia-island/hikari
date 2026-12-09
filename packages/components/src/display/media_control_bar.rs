@@ -38,16 +38,15 @@
 // Behaviour deltas vs Vue (documented, not accidental):
 //   * Vue composes its buttons through `HButton` with a lucide node as the
 //     default slot. The mirror composes the same `.hk-btn*` markup through the
-//     mirrored `basic::Button` and passes a typed MDI glyph
-//     (`hikari_icons::Icon`, the crate's icon set has no lucide runtime
-//     registry) — the emitted `.hk-media-btn` / `.hk-btn` classes and the
-//     button order are byte-identical, only the `<svg>` body of the glyph
-//     differs (the same delta `basic/button.rs` documents for its slots). The
-//     glyph still rides the crate's `dangerous_inner_html` mount (an rsx
-//     `svg {}` never paints in this host stack) inside the crate's sized
-//     `div.hk-icon` box, the shape every other mirrored family ships for typed
-//     glyphs; `.hk-media-btn` sizes the button itself, so no
-//     `display:contents` re-parenting is needed here.
+//     mirrored `basic::Button` and passes a typed MDI glyph through the
+//     primitive's EXACT channel (`HkIcon` + `GlyphSize::Exact(16|15)`, the
+//     crate's icon set has no lucide runtime registry) — the emitted
+//     `.hk-media-btn` / `.hk-btn` classes, the button order, the glyph's 16/15px
+//     svg attributes and its `span.hk-icon` box all match Vue's
+//     `<Pause size={16}/>`, `<VolumeX size={15}/>`; only the `<svg>` body
+//     differs (the same palette delta `basic/button.rs` documents for its
+//     slots). The glyph rides the crate's `dangerous_inner_html` mount (an rsx
+//     `svg {}` never paints in this host stack).
 //   * `HkMediaSlider` is composed directly (not through `rsx!`) so the seek /
 //     volume hooks (`.hk-media-controls-seek` / `.hk-media-controls-vol`)
 //     ride its `class` prop, exactly the way Vue's attribute fallthrough
@@ -57,7 +56,7 @@
 //     `hikari::mediaPlayer.*`; the Rust mirror uses the family namespace).
 
 use hikari_i18n::t;
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::basic::button::{Button, ButtonProps, ButtonSize, ButtonVariant};
 use crate::display::media_slider::{MediaSlider, MediaSliderProps, MediaSliderSize};
@@ -267,11 +266,11 @@ pub fn MediaControlBar(props: MediaControlBarProps) -> Element {
         media_control_bar_play_label(props.playing),
         if props.playing {
             rsx! {
-                Icon { icon: MdiIcon::Pause, size: 16 }
+                HkIcon { icon: MdiIcon::Pause, size: GlyphSize::Exact(16) }
             }
         } else {
             rsx! {
-                Icon { icon: MdiIcon::Play, size: 16 }
+                HkIcon { icon: MdiIcon::Play, size: GlyphSize::Exact(16) }
             }
         },
         &props.on_toggle_play,
@@ -297,11 +296,11 @@ pub fn MediaControlBar(props: MediaControlBarProps) -> Element {
         media_control_bar_mute_label(props.muted),
         if muted_glyph {
             rsx! {
-                Icon { icon: MdiIcon::VolumeMute, size: 15 }
+                HkIcon { icon: MdiIcon::VolumeMute, size: GlyphSize::Exact(15) }
             }
         } else {
             rsx! {
-                Icon { icon: MdiIcon::VolumeHigh, size: 15 }
+                HkIcon { icon: MdiIcon::VolumeHigh, size: GlyphSize::Exact(15) }
             }
         },
         &props.on_toggle_mute,
@@ -330,11 +329,11 @@ pub fn MediaControlBar(props: MediaControlBarProps) -> Element {
         media_control_bar_fullscreen_label(props.is_fullscreen),
         if props.is_fullscreen {
             rsx! {
-                Icon { icon: MdiIcon::FullscreenExit, size: 15 }
+                HkIcon { icon: MdiIcon::FullscreenExit, size: GlyphSize::Exact(15) }
             }
         } else {
             rsx! {
-                Icon { icon: MdiIcon::Fullscreen, size: 15 }
+                HkIcon { icon: MdiIcon::Fullscreen, size: GlyphSize::Exact(15) }
             }
         },
         &props.on_toggle_fullscreen,

@@ -68,9 +68,10 @@ pub fn empty_vnode() -> VNode {
 // The glyph primitive — the crate's mirror of Vue `HkIcon` (see
 // `utils/icon.rs`): a `span.hk-icon.hk-icon-{n}` wrapper sized by the mirrored
 // sheet, with lucide's svg frame around the typed glyph. Its `Props`/value
-// types are spelled `Hk*`/`Icon*` apart from the legacy int-px pair below, so
-// `Icon` keeps meaning `hikari_icons::Icon` for the existing consumers.
-pub use crate::utils::{HkIcon, HkIconProps, IconSize, IconTone};
+// types are spelled `Hk*`/`Glyph*`/`Icon*` apart from the legacy int-px pair
+// below, so `Icon` keeps meaning `hikari_icons::Icon` for the existing
+// consumers.
+pub use crate::utils::{GlyphSize, HkIcon, HkIconProps, IconSize, IconTone};
 // Legacy glyph component (int px + inline `width/height`, a `div.hk-icon`
 // wrapper). Kept under its own name until the remaining consumers move to
 // `HkIcon`; see `utils/icon.rs`'s header for the delta.

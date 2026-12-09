@@ -322,7 +322,9 @@ pub fn ErrorLanding(props: ErrorLandingProps) -> Element {
         VElement::new("div")
             .class("hk-error-landing__icon")
             .attr("aria-hidden", "true")
-            .child(rsx! { HkIcon { icon: props.tone.icon(), size: IconSize::S32 } }),
+            .child(
+                rsx! { HkIcon { icon: props.tone.icon(), size: GlyphSize::Rung(IconSize::S32) } },
+            ),
     )));
 
     if has_meta {
@@ -354,7 +356,7 @@ pub fn ErrorLanding(props: ErrorLandingProps) -> Element {
         let label_row = VElement::new("div")
             .class("hk-error-landing__details-label")
             .attr("aria-hidden", "true")
-            .child(rsx! { HkIcon { icon: MdiIcon::Code, size: IconSize::S16 } })
+            .child(rsx! { HkIcon { icon: MdiIcon::Code, size: GlyphSize::Rung(IconSize::S16) } })
             .child(VNode::Text(VText::new(&details_label)));
         let body = VElement::new("div")
             .class("hk-error-landing__details-body")

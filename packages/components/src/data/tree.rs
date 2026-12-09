@@ -677,7 +677,7 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         parts.push(rsx! {
             span {
                 class: icon_classes,
-                HkIcon { icon, size: IconSize::S16 }
+                HkIcon { icon, size: GlyphSize::Rung(IconSize::S16) }
             }
         });
     }

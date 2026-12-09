@@ -1,7 +1,19 @@
 // packages/components/src/production/markdown_editor.rs
 // MarkdownEditor component
+//
+// Toolbar glyphs — mirror of Vue `HkMarkdownEditor`'s action strip. Vue
+// renders every action through `h(action.icon, { size: 16 })`: a RAW lucide
+// component carrying `width="16" height="16"` attributes, not an `HkIcon` rung.
+// The mirror therefore uses `GlyphSize::Exact(16)` (the exact channel of the
+// glyph primitive, `utils/icon.rs`), and the previous `size: 18` legacy int-px
+// glyphs were a real 2px drift from the twin.
+//
+// Vue's toolbar carries NINE actions and has NO image entry; the mirror's
+// Image button (an invented action no twin renders) is retired with that
+// migration. The text entries Vue draws as glyphs — heading and link — are
+// text in the mirror.
 
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 use hikari_palette::classes::{ClassesBuilder, MarkdownEditorClass, UtilityClass};
 
 use crate::prelude::*;
@@ -169,19 +181,6 @@ pub fn MarkdownEditor(props: MarkdownEditorProps) -> Element {
         }
     };
 
-    let insert_image = {
-        let on_change = props.on_change.clone();
-        let content = content.clone();
-        move |_| {
-            let current = content.get();
-            let new_value = format!("![alt]({})", current);
-            content.set(new_value.clone());
-            if let Some(handler) = on_change.as_ref() {
-                handler.call(new_value);
-            }
-        }
-    };
-
     let insert_list = {
         let on_change = props.on_change.clone();
         let content = content.clone();
@@ -260,13 +259,13 @@ pub fn MarkdownEditor(props: MarkdownEditorProps) -> Element {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
                         onclick: insert_bold,
                         title: "Bold",
-                        Icon { icon: MdiIcon::FormatBold, size: 18 }
+                        HkIcon { icon: MdiIcon::FormatBold, size: GlyphSize::Exact(16) }
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
                         onclick: insert_italic,
                         title: "Italic",
-                        Icon { icon: MdiIcon::FormatItalic, size: 18 }
+                        HkIcon { icon: MdiIcon::FormatItalic, size: GlyphSize::Exact(16) }
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
@@ -278,7 +277,7 @@ pub fn MarkdownEditor(props: MarkdownEditorProps) -> Element {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
                         onclick: insert_code,
                         title: "Code Block",
-                        Icon { icon: MdiIcon::Code, size: 18 }
+                        HkIcon { icon: MdiIcon::Code, size: GlyphSize::Exact(16) }
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
@@ -288,21 +287,15 @@ pub fn MarkdownEditor(props: MarkdownEditorProps) -> Element {
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
-                        onclick: insert_image,
-                        title: "Image",
-                        Icon { icon: MdiIcon::Image, size: 18 }
-                    }
-                    button {
-                        class: MarkdownEditorClass::ToolbarButton.as_class(),
                         onclick: insert_list,
                         title: "List",
-                        Icon { icon: MdiIcon::FormatListBulleted, size: 18 }
+                        HkIcon { icon: MdiIcon::FormatListBulleted, size: GlyphSize::Exact(16) }
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),
                         onclick: insert_numbered,
                         title: "Numbered List",
-                        Icon { icon: MdiIcon::FormatListNumbered, size: 18 }
+                        HkIcon { icon: MdiIcon::FormatListNumbered, size: GlyphSize::Exact(16) }
                     }
                     button {
                         class: MarkdownEditorClass::ToolbarButton.as_class(),

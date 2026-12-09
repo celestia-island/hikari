@@ -154,7 +154,7 @@ fn nav_sidebar_icon_slot(key: &str) -> Element {
         Some(icon) => rsx! {
             HkIcon {
                 icon,
-                size: IconSize::S16,
+                size: GlyphSize::Rung(IconSize::S16),
             }
         },
         None => empty_vnode(),

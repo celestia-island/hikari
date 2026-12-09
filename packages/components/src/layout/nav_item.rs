@@ -282,7 +282,7 @@ fn nav_item_children_block(children: &[NavItemChild]) -> Element {
                 span { class: "hk-nav-item-icon",
                     HkIcon {
                         icon,
-                        size: IconSize::S16,
+                        size: GlyphSize::Rung(IconSize::S16),
                     }
                 }
             });
@@ -743,9 +743,10 @@ mod tests {
         assert!(!expanded.contains("data-disabled"), "{expanded}");
     }
 
-    /// MUT: the child-icon arm rendering `HkIcon { icon, size: IconSize::S24 }`
-    /// — the row's leading cell must be the primitive's 16px rung, not a
-    /// larger one (`--hk-menu-item-icon-box`).
+    /// MUT: the child-icon arm rendering a 24px rung
+    /// (`GlyphSize::Rung(IconSize::S24)`) — the row's leading cell must be
+    /// the primitive's 16px rung, not a larger one
+    /// (`--hk-menu-item-icon-box`).
     #[test]
     fn nav_item_child_icon_uses_the_primitives_16px_rung() {
         let html = NavItem(NavItemProps {

@@ -32,7 +32,8 @@
 //     name string through `HIcon` (size 16) and wraps it in `.hk-btn-icon`;
 //     the Rust icon set is a typed enum with no runtime name registry, so the
 //     host passes the glyph vnode (conventionally
-//     `HkIcon { icon: MdiIcon::Close, size: IconSize::S16 }`) and the mirror
+//     `HkIcon { icon: MdiIcon::Close, size: GlyphSize::Rung(IconSize::S16) }`)
+//     and the mirror
 //     keeps the same `.hk-btn-icon` / `.hk-btn-suffix` boxes around it.
 //     Consequence: an empty-string name cannot be told apart from `None`
 //     (Vue treats `""` as "no glyph").

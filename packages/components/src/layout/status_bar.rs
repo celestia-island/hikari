@@ -90,7 +90,9 @@
 //     `Globe` have no `MdiIcon` counterparts in the crate's minimal set, so the
 //     mirror maps them onto the closest members — table in
 //     [`status_bar_quality_icon`] and the row-icon constants below. They ride
-//     the mirrored `Icon` (which renders `div.hk-icon`), not lucide markup.
+//     the glyph primitive's EXACT channel (`GlyphSize::Exact(12)` / `Exact(14)`),
+//     which is what Vue renders: a raw lucide icon with `width`/`height`
+//     attributes on its `<svg>` (`<Cog size={12}/>`), no rung class.
 //   * No `Teleport` and no popup-manager z-band for the details card: the
 //     mirrored `Popover` already renders a fixed panel (see its own header).
 //   * The `actions` cluster is gated on RENDERED content (Vue counts the slot's
@@ -102,7 +104,7 @@
 // network, extra details) joining only once their facts exist.
 
 use hikari_i18n::t;
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::display::{CountdownDigit, CountdownDigitProps};
 use crate::feedback::popover::{PopoverAnchorRect, PopoverPlacement};
@@ -743,11 +745,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
     let engine_row = engine_version.as_ref().map(|engine| {
         rsx! {
             div { style: "display:flex;align-items:center;gap:6px",
-                Icon {
-                    icon: STATUS_BAR_ENGINE_ICON,
-                    size: 12,
-                    class: "s-status-bar-row-icon".to_string(),
-                }
+                HkIcon { icon: STATUS_BAR_ENGINE_ICON, size: GlyphSize::Exact(12) }
                 span {
                     style: "opacity:0.5;margin-right:auto",
                     {t("components.hk.statusBar.engine", "Engine")}
@@ -773,11 +771,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
         );
         Some(rsx! {
             div { style: "display:flex;align-items:center;gap:6px",
-                Icon {
-                    icon: STATUS_BAR_PROTOCOL_ICON,
-                    size: 12,
-                    class: "s-status-bar-row-icon".to_string(),
-                }
+                HkIcon { icon: STATUS_BAR_PROTOCOL_ICON, size: GlyphSize::Exact(12) }
                 span {
                     style: "opacity:0.5;margin-right:auto",
                     {t("components.hk.statusBar.protocol", "Protocol")}
@@ -788,11 +782,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                 }
             }
             div { style: "display:flex;align-items:center;gap:6px",
-                Icon {
-                    icon: STATUS_BAR_NETWORK_ICON,
-                    size: 12,
-                    class: "s-status-bar-row-icon".to_string(),
-                }
+                HkIcon { icon: STATUS_BAR_NETWORK_ICON, size: GlyphSize::Exact(12) }
                 span {
                     style: "opacity:0.5;margin-right:auto",
                     {t("components.hk.statusBar.network", "Network")}
@@ -858,11 +848,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     style: STATUS_BAR_CARD_STYLE,
                     div {
                         style: "display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:600;font-size:0.8125rem",
-                        Icon {
-                            icon: quality_icon,
-                            size: 14,
-                            class: "s-status-bar-row-icon".to_string(),
-                        }
+                        HkIcon { icon: quality_icon, size: GlyphSize::Exact(14) }
                         span {
                             style: format!("color:{}", mode.dot_color()),
                             {status_text}
@@ -885,11 +871,7 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                         {hint.clone()}
                     }
                     div { style: "display:flex;align-items:center;gap:6px",
-                        Icon {
-                            icon: STATUS_BAR_PANEL_ICON,
-                            size: 12,
-                            class: "s-status-bar-row-icon".to_string(),
-                        }
+                        HkIcon { icon: STATUS_BAR_PANEL_ICON, size: GlyphSize::Exact(12) }
                         span {
                             style: "opacity:0.5;margin-right:auto",
                             {t("components.hk.statusBar.panel", "Panel")}

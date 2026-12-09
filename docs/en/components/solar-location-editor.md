@@ -72,7 +72,9 @@ export default () => (
 The Rust mirror mounts the same surface from props: `open` is Vue's `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` are the seed refs, and `detected` / `resolved_geo` carry the readouts. Cancel and the modal's ✕ fire `on_close`; Apply fires `on_close` first and then `on_apply` with the drafted strategy — Vue's own order (`update:modelValue(false)` then `applied`).
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -86,8 +88,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

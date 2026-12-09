@@ -2695,7 +2695,7 @@ describe("label first-line anchoring", () => {
     // The walk-must-see-every-sheet pin used to carry the two out-of-package
     // `scss!` sheets (link/typography); both retired with their components in
     // the 2026-12 no-caller sweep. The scope pin now rides the same in-package
-    // walk: names, not counts, so a rename shows up.
+    // walk: names, not a frozen count — the floor below is a sanity net, and a rename still shows up.
     const walked = foreignSheetPaths().map((path) => path.slice(path.lastIndexOf("/") + 1));
     expect(walked.length).toBeGreaterThan(100);
     const sheets = compiledForeignSheets();

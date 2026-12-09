@@ -5,13 +5,13 @@
 //! `HkSkeleton` / `HkTimeline`), and the legacy `SkeletonCard` / `SkeletonTable`
 //! / `TimelineItem` / `TimelinePosition` types are gone — `src/display/mod.rs`
 //! carries the MIGRATION table. What remains here covers the still-legacy
-//! display surfaces (`Carousel`, `Comment`, `UserGuide`, `ZoomControls`, `Calendar`,
+//! display surfaces (`Carousel`, `UserGuide`, `ZoomControls`, `Calendar`,
 //! `DragLayer`) plus the NEW mirrored props.
 
 #[cfg(test)]
 mod tests {
     use hikari_components::display::{
-        CalendarProps, CarouselProps, CommentProps, CountdownDigitProps, CrossfadeProps,
+        CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
         DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
         ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
         LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps,
@@ -26,12 +26,6 @@ mod tests {
     fn carousel_props_default() {
         let props = CarouselProps::default();
         assert_eq!(props.autoplay, 5000);
-    }
-
-    #[test]
-    fn comment_props_default() {
-        let props = CommentProps::default();
-        assert_eq!(props.class, "");
     }
 
     #[test]

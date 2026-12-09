@@ -90,28 +90,27 @@ pub use crate::basic::ArrowProps;
 
 // Basic component Props
 pub use crate::basic::{
-    AvatarProps, BackgroundProps, BadgeProps, ButtonProps, CardProps, CheckboxProps,
+    AvatarProps, BadgeProps, ButtonProps, CardProps, CheckboxProps,
     ColorPickerProps, DatePickerProps, DateTagProps, DateTimePickerProps, FileBrowserDialogProps,
-    FileFieldProps, FilePickerFieldProps, FileUploadProps, FormFieldProps, IconButtonGroupProps,
-    IconButtonProps, IconChipProps, InputProps, InputWrapperProps, KbdProps, LabelProps,
+    FileFieldProps, FilePickerFieldProps, FileUploadProps, IconButtonGroupProps,
+    IconButtonProps, IconChipProps, InputProps, KbdProps, LabelProps,
     OtpInputProps, PhoneInputProps, RadioGroupProps, RollingNumberProps, SearchInputProps,
     SelectProps, SliderFieldProps, SliderProps, SwitchProps, TagInputProps, TemplateTextProps,
     TextareaProps, TimeZoneGlobeProps, TokenInputProps,
 };
 // Data component Props
 pub use crate::data::{
-    BarChartProps, CalendarHeatmapProps, CardListProps, CellProps, CollapseProps, ColumnProps,
+    BarChartProps, CalendarHeatmapProps, CardListProps, CollapseProps, ColumnProps,
     DonutChartProps, DragDropTreeProps, FilterBarProps, FilterChipProps, FilterOperatorIconProps,
-    FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, PaginationButtonProps,
-    PaginationProps, RenderDragNodeProps, RowSelectionProps, SelectionGridProps, SelectionProps,
-    SelectionWaterfallProps, SortProps, StatCardProps, TableProps, TagDotRowProps,
+    FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, RenderDragNodeProps,
+    SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps, TagDotRowProps,
     TreeNodeArrowProps, TreeNodeContentProps, TreeNodeLabelProps, TreeNodeProps, TreeProps,
     TreemapProps, TreemapStageProps, TrendChartProps, UserPickerProps, VirtualTreeProps,
     WaterfallProps,
 };
 // Display component Props
 pub use crate::display::{
-    CalendarProps, CarouselProps, CommentProps, CountdownDigitProps, CrossfadeProps,
+    CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
     DiffViewerProps, DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
     ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
     LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
@@ -122,8 +121,7 @@ pub use crate::display::{
 pub use crate::entry::TemplateFieldProps;
 // Entry component Props
 pub use crate::entry::{
-    AutoCompleteProps, CascaderProps, NumberInputProps, NumberSteppersProps, SearchProps,
-    TransferProps,
+    CascaderProps, NumberInputProps, NumberSteppersProps, TransferProps,
 };
 // Feedback component Props
 pub use crate::feedback::{
@@ -150,15 +148,12 @@ pub use crate::layout::action_bar::{
     PageActionRegistration, PageActionSlot, page_action_render_order, page_action_slot_rank,
 };
 // Navigation component Props
-// `StepsProps` is the deprecated shim of `StepperProps`; re-exported so the
-// migration window keeps existing prelude users compiling.
-#[allow(deprecated)]
 pub use crate::navigation::{
     BreadcrumbItemProps, BreadcrumbProps, ExpansionPanelProps, KeywordSearchModalProps,
     LocalizedInputProps, MenuIdentityItemProps, MenuItemProps, MenuPanelProps, MenuProps,
     MenuSectionProps, ModalBreadcrumbProps, SearchTriggerProps, SegmentedTabsProps,
-    SidebarItemProps, SidebarLeafProps, SidebarProps, SidebarSectionProps, StepsProps,
-    SubMenuProps, TabPaneProps, TabsProps,
+    SidebarItemProps, SidebarLeafProps, SidebarProps, SidebarSectionProps, SubMenuProps,
+    TabPaneProps, TabsProps,
 };
 pub use crate::overlay::{
     AdaptiveDialogProps, AmbientLayerProps, ContextMenuProviderProps, FloatingLayerProps,
@@ -167,8 +162,7 @@ pub use crate::overlay::{
 };
 // Production component Props
 pub use crate::production::{
-    AudioPlayerProps, CodeHighlightProps, MarkdownEditorProps, RichTextEditorProps,
-    VideoPlayerProps,
+    AudioPlayerProps, MarkdownEditorProps, RichTextEditorProps, VideoPlayerProps,
 };
 // Scene family Props
 pub use crate::scene::{

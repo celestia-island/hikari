@@ -1,13 +1,9 @@
 //! Layout components
 //!
 //! This module provides layout components for building application structures:
-//! - Layout - Main layout wrapper with sidebar and header
-//! - Header - Top header bar
-//! - Aside - Sidebar navigation
 //! - Content - Main content area
 //! - Footer - Footer content
 //! - Container - Responsive content container
-//! - Grid/Row/Col - Grid system components
 //! - FlexBox - Flexible box layout component
 //! - Section - Content section component
 //! - ScrollbarContainer - Custom scrollbar component
@@ -23,8 +19,6 @@ pub mod admin_header;
 pub mod admin_shell;
 pub mod admin_table_page;
 pub mod affix_picker;
-mod app_layout;
-mod aside;
 pub mod container;
 pub mod content;
 pub mod divider;
@@ -32,8 +26,6 @@ pub mod dock_bar;
 pub mod face_shell;
 pub mod flex;
 mod footer;
-mod grid;
-mod header;
 pub mod header_picker;
 pub mod locale_picker;
 pub mod locale_picker_popup;
@@ -60,8 +52,6 @@ pub use admin_header::*;
 pub use admin_shell::*;
 pub use admin_table_page::*;
 pub use affix_picker::*;
-pub use app_layout::*;
-pub use aside::*;
 pub use container::*;
 pub use content::*;
 pub use divider::*;
@@ -69,8 +59,6 @@ pub use dock_bar::*;
 pub use face_shell::*;
 pub use flex::*;
 pub use footer::*;
-pub use grid::*;
-pub use header::*;
 pub use header_picker::*;
 pub use locale_picker::*;
 pub use locale_picker_popup::*;

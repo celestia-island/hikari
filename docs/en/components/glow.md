@@ -12,7 +12,7 @@ component:
 
 `Glow` is the Rust crate's spotlight wrapper: a `div.hk-glow-wrapper` that paints a radial spotlight behind and around its children, follows the pointer inside itself, and raises its intensity on hover, press and focus. In the browser it is driven by a per-target interaction state machine; outside one it renders the wrapper and nothing else.
 
-This page documents a **legacy migration surface**. `Glow` settled in the Rust crate before the component pages existed, and the design system has no Vue twin for it — `packages/vue/src` ships no `HkGlow`, so nothing in the Vue barrel exports one and the shared stylesheet mirror that the other pages on this shelf describe has no counterpart here. It is documented so that a Rust host that already wraps buttons and inputs in it keeps working and so that the eventual replacement has a contract to migrate from; treat its shape as frozen, not as the house pattern for new emphasis.
+This page documents a **Rust-crate-native component (the pre-mirror original)**. `Glow` was born in the Rust crate before the component pages existed, and it is still composed inside live components today: the live `Menu` wraps its item and submenu titles in it, and the live `Sidebar` paints its section and item headers with it. The design system has no Vue twin for it — `packages/vue/src` ships no `HkGlow`, so nothing in the Vue barrel exports one and the shared stylesheet mirror that the other pages on this shelf describe has no counterpart here. The component is documented so that those callers and a Rust host that already wraps buttons and inputs in it keep working; its shape is frozen, and a new surface should not take it as the house pattern for new emphasis.
 
 - For new work, express the emphasis with the components that own state and colour directly: a `Button` variant, a `Badge`, a `Card` border. A glow that follows the pointer is decoration **on top of** a control that must already be legible without it.
 - The wrapper is not a button: it wraps one. Keyboard and pointer semantics still belong entirely to the child, and the visual feedback this component adds on hover has no keyboard equivalent of its own beyond the focus state below.
@@ -98,9 +98,9 @@ rsx! {
 
 The preset class is in the class list (`pulse` / `shimmer`, written raw by the component) and the keyframes are in the sheet, so the still frame is the animation frozen at its first frame — the `0%` keyframe, where `pulse` sits at half intensity and `breathe` at under a third. That is the honest picture of a snapshot: the classes and the keyframes are all there, and the sweep between the keyframes is not.
 
-## Why it is legacy, and what to do instead
+## Why it stays crate-original, and what to do instead
 
-The migration contract, in one list:
+What staying crate-original means, in one list:
 
 - **The visual is split across a wasm-only code path.** The spotlight's colour (an inline `--hi-glow-color`), its pointer position and its intensity are all written by the `wasm32` build. Every other target renders the wrapper's class list and nothing else, so a server-rendered page, a native embed or a docs snapshot gets the shell of the effect rather than the effect. Any replacement has to keep the emphasis in CSS.
 - **The state is the child's, not the wrapper's.** The intensity is driven by mouse events on the wrapper, and the sheet works around the child on purpose: inside a glow wrapper it removes the button's hover `translateY` and its `focus-visible` / `active` box shadow. Emphasis that is implemented by neutralising the child's own feedback belongs in the child's variants instead.

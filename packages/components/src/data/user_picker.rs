@@ -60,9 +60,10 @@
 //               div.hk-user-picker-row [role=option] [aria-selected]
 //                   [data-checked?] [.is-selected] [data-kind=group?]
 //                   (per hit; kind=group renders a leading
-//                    span.hk-user-picker-row-kind > span.hk-icon glyph — MDI
+//                    span.hk-user-picker-row-kind > svg glyph — MDI
 //                account-group, the packed twin of Vue's lucide
-//                UsersRound — before the name column)
+//                UsersRound — sized by the cell's `mi.icon` box, so the svg
+//                carries no width/height of its own; before the name column)
 //             span.hk-user-picker-row-main
 //               span.hk-user-picker-row-name             {tagTitle}
 //               span.hk-user-picker-row-email?           {email}
@@ -789,9 +790,13 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
         if is_group {
             row = row.attr("data-kind", "group");
             // The group-kind glyph (Vue's leading `UsersRound`): a plain
-            // `span.hk-user-picker-row-kind` cell wrapping the `HkIcon`
+            // `span.hk-user-picker-row-kind` cell wrapping the glyph
             // primitive — `mi.icon` on the Vue side normalizes to the 16px
-            // desktop box, so the mirror pins the same 16, and Vue's
+            // desktop box through its own rule
+            // (`_menu-item.scss`: `@mixin icon { width: var(--hk-menu-item-icon-box);
+            // … > svg { width: 100%; height: 100% } }`), so the svg carries
+            // NO size of its own: the cell's box decides, and it keeps
+            // deciding when the menu grammar retunes the box variable. Vue's
             // `aria-hidden="true"` travels on the cell span. Glyph: the
             // packed `account-group` record is lucide `users` (the two-person
             // outline), so the render is one glyph family with Vue's
@@ -800,7 +805,13 @@ pub fn UserPicker(props: UserPickerProps) -> Element {
                 span {
                     class: "hk-user-picker-row-kind",
                     "aria-hidden": "true",
-                    HkIcon { icon: MdiIcon::AccountGroup, size: GlyphSize::Rung(IconSize::S16) }
+                    HkIcon {
+                        icon: MdiIcon::AccountGroup,
+                        size: GlyphSize::Exact(16),
+                        mechanism: GlyphMechanism::ParentCss,
+                        glyph_box: GlyphBox::Svg,
+                        svg_attr_host: false,
+                    }
                 }
             });
         }

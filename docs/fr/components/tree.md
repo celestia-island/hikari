@@ -15,7 +15,7 @@ component:
 
 - Un nœud dont le contenu est du **JSON** — montrer un objet ou un tableau avec des indications de type et copie au clic — est [JsonTree](./json-tree.md) ; cette page est l'arborescence de lignes générale.
 - Les surfaces d'arborescence héritées ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) sont des composants séparés avec leurs propres types de données, et chacune se livre désormais des **deux moitiés** comme un miroir de parité héritée (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — il existe pour qu'une page Rust et une page Vue puissent dessiner les mêmes lignes, non comme le choix des nouvelles surfaces.
-- La grammaire de ligne est celle qu'utilise [NavItem](./nav-item.md) pour les liens de barre latérale — cellule de chevron, cellule d'icône de 16 px, libellé ellipsé — mais une ligne de navigation navigue et une ligne d'arborescence ouvre.
+- La grammaire de ligne est celle qu'utilise [NavItem](./nav-item.md) pour les liens de barre latérale — cellule de chevron, cellule d'icône dimensionnée par `data-size` (14/16/18 px), libellé ellipsé — mais une ligne de navigation navigue et une ligne d'arborescence ouvre.
 
 ## Importation
 

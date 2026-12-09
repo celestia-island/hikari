@@ -14,18 +14,20 @@
 //       div.hk-selection-grid-item  role="button" tabindex="0"
 //           aria-selected={true|false} [data-selected]
 //         div.hk-selection-grid-check                   (always drawn; the
-//           div[style="display:contents"]>svg           sheet fades it in when
+//           svg                                       sheet fades it in when
 //                                                       selected — 14px Check)
 //         div.hk-selection-grid-content
 //           div.hk-selection-grid-header
-//             div.hk-icon.hk-selection-grid-icon?       (16px item icon)
+//             svg.hk-selection-grid-icon?               (16px item icon)
 //             span.hk-selection-grid-name
 //             span.hk-selection-grid-badge [data-variant]?
 //           p.hk-selection-grid-desc?
 //         div.hk-selection-grid-actions?                (item.actions)
 //           button.hk-selection-grid-action  type=button title=… aria-label=…
 //               [disabled]
-//             div.hk-icon?                              (14px action icon)
+//             span.hk-icon-button-icon                  (the icon button's
+//               span[style="display:inline-flex"]>svg    slot; its cell rule
+//                                                       sizes the glyph)
 //     p.hk-selection-grid-hint?                                (hint)
 //
 // Selection STATE is a pure function of the controlled props — no signal, no
@@ -326,14 +328,21 @@ pub fn selection_check_svg(size: u32) -> String {
     )
 }
 
-/// The `display:contents` host that mounts [`selection_check_svg`] through
-/// `dangerous_inner_html` (see the header note). `tag` keeps the host legal in
-/// its parent's content model — a `div` in the grid's block check cell, a
-/// `span` inside the waterfall's inline pill.
+/// The `dangerous_inner_html` host that mounts [`selection_check_svg`] (see
+/// the header note). `tag` keeps the host legal in its parent's content
+/// model — a `div` in the grid's block check cell, a `span` inside the
+/// waterfall's inline pill.
+///
+/// The host is a real `inline-flex` box, not `display:contents`: the grid's
+/// sheet reaches its glyph through a CHILD selector
+/// (`.hk-selection-grid-check > svg { … }`), which a contents host cannot
+/// match. An `inline-flex` box is inert exactly where the contents host was
+/// (inline-level, sized by its content; the SVG namespace path through
+/// `innerHTML` is unchanged) and it gives the `>` rules a box to land on.
 pub fn selection_check_host(tag: &str, size: u32) -> VNode {
     VNode::Element(Box::new(
         VElement::new(tag)
-            .style("display:contents")
+            .style("display:inline-flex")
             .dangerous_inner_html(selection_check_svg(size)),
     ))
 }
@@ -441,8 +450,18 @@ pub fn SelectionGrid(props: SelectionGridProps) -> Element {
 
         let mut header = VElement::new("div").class("hk-selection-grid-header");
         if let Some(icon) = item.icon {
+            // Shape C: Vue renders the raw lucide `ItemIcon` as the header's
+            // child and lets the sheet classify it —
+            // `.hk-selection-grid-icon { flex-shrink: 0; color: … }` on the
+            // svg itself. The cell carries no box rule, so the svg carries its
+            // own 16 (Vue 16) attributes and the item icon takes the
+            // primitive's EXACT channel, no rung and no `.hk-icon` span.
             header = header.child(rsx! {
-                Icon { icon, size: 16, class: "hk-selection-grid-icon".to_string() }
+                HkIcon {
+                    icon,
+                    size: GlyphSize::Exact(16),
+                    svg_class: "hk-selection-grid-icon".to_string(),
+                }
             });
         }
         header = header.child(rsx! {
@@ -471,7 +490,23 @@ pub fn SelectionGrid(props: SelectionGridProps) -> Element {
             let mut actions = VElement::new("div").class("hk-selection-grid-actions");
             for action in &item.actions {
                 let icon_markup = match action.icon {
-                    Some(icon) => rsx! { Icon { icon, size: 14 } },
+                    // Shape C: the action is a STANDARD icon button, and Vue
+                    // slots the raw `ActionIcon` (a bare `<svg>`) into it. The
+                    // svg carries NO size of its own — `HkIconButton.scss`
+                    // sizes the slot's glyph from the variable ladder
+                    // (`span.hk-icon-button-icon svg { width:
+                    // var(--hi-icon-button-icon-size) }`), so the S24 rung's
+                    // `var(--hi-icon-size-xs)` decides and keeps deciding if a
+                    // theme retunes that variable.
+                    Some(icon) => rsx! {
+                        HkIcon {
+                            icon,
+                            size: GlyphSize::Exact(14),
+                            mechanism: GlyphMechanism::ParentCss,
+                            glyph_box: GlyphBox::Svg,
+                            svg_attr_host: false,
+                        }
+                    },
                     None => empty_vnode(),
                 };
                 let emit_action = props.on_action.clone();

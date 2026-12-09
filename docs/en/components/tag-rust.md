@@ -65,7 +65,7 @@ rsx! {
 
 ## Closable
 
-`closable` appends a `<button class="hk-tag-close">` holding the crate's `MdiIcon::Close` glyph at 12px. The button has no text and no accessible name, and `Tag` offers no prop to give it one — the close it renders is a bare glyph button. A press calls `on_close`; the chip does not remove itself, so the host owns the list.
+`closable` appends a `<button class="hk-tag-close hk-icon-button-16">` holding the crate's `MdiIcon::Close` glyph. The glyph carries no size of its own: the control is the standard 16px icon-button rung, so the box and the glyph both come from that family's ladder (`--hi-icon-button-icon-size: var(--hi-icon-size-xs)`, 12px today) and move with the theme that retunes it. The button has no text and no accessible name, and `Tag` offers no prop to give it one — the close it renders is a bare glyph button. A press calls `on_close`; the chip does not remove itself, so the host owns the list.
 
 The handler is cloned before it moves into the closure, because the closure is `Fn` and the field is borrowed inside it — a snapshot cannot press the button, so the sample only shows the wiring.
 

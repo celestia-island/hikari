@@ -65,7 +65,7 @@ rsx! {
 
 ## Fermeture
 
-`closable` ajoute un `<button class="hk-tag-close">` tenant le glyphe `MdiIcon::Close` de la crate à 12 px. Le bouton n'a ni texte ni nom accessible, et `Tag` n'offre aucun prop pour lui en donner un — la fermeture qu'il rend est un bouton à glyphe nu. Une pression appelle `on_close` ; la puce ne se retire pas elle-même, donc c'est l'hôte qui possède la liste.
+`closable` ajoute un `<button class="hk-tag-close hk-icon-button-16">` tenant le glyphe `MdiIcon::Close` de la crate. Le glyphe ne porte aucune taille propre : le contrôle est le palier standard 16 px du bouton d'icône, donc la boîte et le glyphe viennent tous deux de l'échelle de cette famille (`--hi-icon-button-icon-size: var(--hi-icon-size-xs)`, 12 px aujourd'hui) et suivent le thème qui la règle. Le bouton n'a ni texte ni nom accessible, et `Tag` n'offre aucun prop pour lui en donner un — la fermeture qu'il rend est un bouton à glyphe nu. Une pression appelle `on_close` ; la puce ne se retire pas elle-même, donc c'est l'hôte qui possède la liste.
 
 Le gestionnaire est cloné avant de passer dans la fermeture, parce que la fermeture est `Fn` et que le champ y est emprunté — une capture ne peut pas presser le bouton, donc l'exemple ne montre que le câblage.
 

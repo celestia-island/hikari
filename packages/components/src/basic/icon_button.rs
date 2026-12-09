@@ -22,9 +22,9 @@
 // Vue prop mapping: `size` → [`IconButtonSize`] (the six chrome steps
 // 16|24|28|32|36|40, default 32), `variant` → [`IconButtonVariant`],
 // `dotVariant` → [`IconButtonDotVariant`] (HkCornerBadge's
-// `CornerBadgeVariant` name set). The rendered glyph box is chosen by Vue's
-// `glyphSize` computed (`size >= 32 ? 20 : 16`), mirrored as
-// [`IconButtonSize::glyph_px`].
+// `CornerBadgeVariant` name set). Vue's `glyphSize` computed (`size >= 32 ? 20
+// : 16`) survives as [`IconButtonSize::glyph_px`], but the DRAWN box comes
+// from the sheet's ladder — see the Shape C delta below.
 // Replaces the retired legacy `IconButton` (Glow wrapper + `glow*` presets,
 // `--hi-*` inline overrides, `hk-button*` companion classes, `data-animation-id`).
 //
@@ -44,10 +44,12 @@
 //     props, and a host `class` is appended after the size/variant classes.
 //   * The glyph box is pinned by the sheet in Vue (`.hk-icon-button-icon svg
 //     { width: var(--hi-icon-button-icon-size) }` → 12px on the 16/24 steps,
-//     16px on 28…40), while `hikari_icons::Icon` hard-codes an inline
-//     `width`/`height` that outranks it. The mirror therefore renders Vue's
-//     `glyphSize` (`size >= 32 ? 20 : 16`) as real pixels: identical at 28,
-//     +4px at 16/24 (16 vs 12) and at 32/36/40 (20 vs 16).
+//     16px on 28…40). The mirror follows the RULE: its `icon` glyph carries no
+//     size of its own (Shape C — see [`icon_button_glyph`]) and Vue's own
+//     `HkIcon` span is kept, so `.hk-icon-button .hk-icon svg` stroke override
+//     and `.hk-icon { transform: scale(--hk-func-icon-scale) }` land where Vue
+//     puts them. Vue's `glyphSize` computed (`size >= 32 ? 20 : 16`) survives
+//     as [`IconButtonSize::glyph_px`] — documented, unpainted.
 //   * The placeholder circle and the status dot's tone: the fallback glyph is
 //     trusted static markup through `dangerous_inner_html` (tairitsu's element
 //     tree has no SVG-namespace creation path, so an `svg {}` rsx child would
@@ -56,7 +58,7 @@
 //     in `HkCornerBadge.scss`, which IS mirrored and registered through
 //     `StyleRegistry::register_vue_chrome` ("vue-corner-badge").
 
-use hikari_icons::{Icon, MdiIcon};
+use hikari_icons::MdiIcon;
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
@@ -104,6 +106,12 @@ impl IconButtonSize {
 
     /// The glyph box in px, exactly Vue's `glyphSize` computed
     /// (`size >= 32 ? 20 : 16`).
+    ///
+    /// DOCUMENTATION, not paint: the ladder in `HkIconButtonVars.scss`
+    /// (`--hi-icon-button-icon-size` → `--hi-icon-size-xs | -sm`) owns the
+    /// drawn box, and the glyph this component renders carries no size of its
+    /// own. The value names the rung Vue's computed asks for, which is what a
+    /// slot author has to reason about.
     pub fn glyph_px(self) -> u32 {
         if self.px() >= 32 { 20 } else { 16 }
     }
@@ -195,6 +203,31 @@ fn slot_is_empty(node: &VNode) -> bool {
     }
 }
 
+/// The `icon` prop's glyph — the one Shape C site in this family.
+///
+/// Vue renders `<HIcon name={props.icon} size={glyphSize}/>` here, and its own
+/// sheet then overrides that number: `.hk-icon-button-icon svg { width:
+/// var(--hi-icon-button-icon-size) }` (HkIconButton.scss:126-129) reads the
+/// rung's ladder entry (`HkIconButtonVars.scss:65-68` `16` / `24` →
+/// `var(--hi-icon-size-xs)`, `32`+ → `var(--hi-icon-size-sm)`). The SVG
+/// therefore carries no size of its own; the ladder decides, and a theme that
+/// retunes `--hi-icon-size-xs` moves both forms together.
+///
+/// The `HIcon` span box is kept (Vue renders it): it is where
+/// `.hk-icon-button .hk-icon svg { stroke-width: var(--hk-func-icon-stroke-width,
+/// 2) }` and `.hk-icon { transform: scale(var(--hk-func-icon-scale, 1)) }`
+/// land.
+fn icon_button_glyph(icon: MdiIcon, size: IconButtonSize) -> Element {
+    rsx! {
+        HkIcon {
+            icon,
+            size: GlyphSize::Exact(size.glyph_px()),
+            mechanism: GlyphMechanism::ParentCss,
+            svg_attr_host: false,
+        }
+    }
+}
+
 #[define_props]
 pub struct IconButtonProps {
     /// The glyph (Rust: a typed MDI icon — Vue passes a name string through
@@ -280,7 +313,6 @@ pub struct IconButtonProps {
 #[component]
 pub fn IconButton(props: IconButtonProps) -> Element {
     let classes = icon_button_classes(&props);
-    let glyph_px = props.size.glyph_px();
 
     // Vue: `slots.icon` → `slots.default` → the `icon` name prop → the
     // placeholder circle. Every branch keeps the same glyph box.
@@ -299,7 +331,7 @@ pub fn IconButton(props: IconButtonProps) -> Element {
     } else if let Some(icon) = props.icon {
         rsx! {
             span { class: "hk-icon-button-icon",
-                Icon { icon, size: glyph_px }
+                {icon_button_glyph(icon, props.size)}
             }
         }
     } else {

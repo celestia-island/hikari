@@ -22,7 +22,8 @@
 //           span[style="display:contents"]                  (chevron svg markup)
 //           ── or, for a leaf ──
 //           span.hk-tree-leaf
-//         span.hk-tree-icon [.icon-class]?                  (icon)
+//         span.hk-tree-icon [.icon-class]?                  (icon; the svg
+//                                                            carries no size)
 //         span.hk-tree-label
 //           span.hk-tree-label-tag?  " "?  {label text}
 //       div.hk-tree-children (style: --guide-left={depth × indent + 16}px)
@@ -61,8 +62,14 @@
 //     marks the rows the host is fetching as `data-loading` (paint-inert: the
 //     sheet has no spinner). Nothing is allocated or remembered here — the
 //     host fills `children` and drops the key.
-//   * the row's leading icon is a typed `MdiIcon` (Vue takes a component) at
-//     Vue's `size: 13`, rendered through the `HkIcon` primitive.
+//   * the row's leading icon is a typed `MdiIcon` (Vue takes a component),
+//     rendered through the glyph primitive as a Shape C site: Vue writes
+//     `h(IconComp, { size: 13 })` inside `span.hk-tree-icon`, and the sheet's
+//     size ladder (`.hk-tree[data-size="xs|sm|md"] … .hk-tree-icon { width:
+//     14px | 16px | 18px }`) OVERRIDES that inline 13 — so the mirror emits no
+//     size on the svg at all and the `data-size` ladder decides, exactly as it
+//     does in Vue (the `size: 13` is Vue's own inert number; see the study's
+//     §2 M3 and §3 row 11).
 //   * `TreeNodeRow`'s `slots.row` custom row renderer is not mirrored: the
 //     row body is data (`icon` / `status` / `tag` / `tagLabel` / `label`).
 //   * a row click also reports the active row (the keyboard cursor follows the
@@ -677,7 +684,18 @@ fn render_tree_node(item: &TreeItem, depth: usize, ctx: &TreeRenderContext) -> E
         parts.push(rsx! {
             span {
                 class: icon_classes,
-                HkIcon { icon, size: GlyphSize::Rung(IconSize::S16) }
+                // Shape C: `.hk-tree-icon` is sized by the root's `data-size`
+                // ladder (14 / 16 / 18px), so the svg carries no width/height
+                // — a frozen number here would freeze one rung and hide a
+                // retuned one. Vue's `size: 13` on the same glyph is inert
+                // for exactly this reason (subtree 14 > lucide's attribute).
+                HkIcon {
+                    icon,
+                    size: GlyphSize::Exact(13),
+                    mechanism: GlyphMechanism::ParentCss,
+                    glyph_box: GlyphBox::Svg,
+                    svg_attr_host: false,
+                }
             }
         });
     }

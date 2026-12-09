@@ -10,12 +10,12 @@
 //! cure each time was a compile-level probe named after the type, because a
 //! missing prelude row is an E0422/E0433 in the HOST, not in this crate.
 //!
-//! MUT: delete the `pub use crate::utils::{GlyphSize, HkIcon, HkIconProps,
-//! IconSize, IconTone};` row from `src/prelude.rs` → every field construction
+//! MUT: delete the `pub use crate::utils::{GlyphBox, GlyphMechanism, GlyphSize,
+//! HkIcon, HkIconProps, IconSize, IconTone};` row from `src/prelude.rs` → every field construction
 //! below fails with "cannot find … in this scope". The props is built FIELD BY
 //! FIELD on purpose: a `..Default::default()` would keep compiling if a field's
 //! type stopped being re-exported, which is the failure this file exists to
-//! catch.
+//! catch. That includes the Shape C rows (`GlyphMechanism`, `GlyphBox`).
 
 use hikari_components::prelude::*;
 
@@ -27,6 +27,13 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
         size: GlyphSize::Rung(IconSize::S24),
         tone: Some(IconTone::Primary),
         svg_class: String::new(),
+        // The Shape C channel's three fields, also named on purpose: a host
+        // that cannot reach `GlyphMechanism` / `GlyphBox` cannot express a
+        // parent-CSS-sized glyph.
+        mechanism: GlyphMechanism::Intrinsic,
+        glyph_box: GlyphBox::Span,
+        svg_attr_host: true,
+        stroke_width: None,
     });
 
     let html = node.render_to_html();
@@ -43,6 +50,13 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
         size: GlyphSize::Rung(IconSize::S16),
         tone: None,
         svg_class: String::new(),
+        // The Shape C channel's three fields, also named on purpose: a host
+        // that cannot reach `GlyphMechanism` / `GlyphBox` cannot express a
+        // parent-CSS-sized glyph.
+        mechanism: GlyphMechanism::Intrinsic,
+        glyph_box: GlyphBox::Span,
+        svg_attr_host: true,
+        stroke_width: None,
     })
     .render_to_html();
     assert!(
@@ -73,6 +87,13 @@ fn the_glyph_primitive_is_reachable_from_the_documents_import_block() {
         size: GlyphSize::Exact(13),
         tone: None,
         svg_class: String::new(),
+        // The Shape C channel's three fields, also named on purpose: a host
+        // that cannot reach `GlyphMechanism` / `GlyphBox` cannot express a
+        // parent-CSS-sized glyph.
+        mechanism: GlyphMechanism::Intrinsic,
+        glyph_box: GlyphBox::Span,
+        svg_attr_host: true,
+        stroke_width: None,
     })
     .render_to_html();
     assert!(

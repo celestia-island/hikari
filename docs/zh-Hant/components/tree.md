@@ -15,7 +15,7 @@ component:
 
 - 內容是 **JSON** 的節點——帶型別提示與點擊複製地顯示物件或陣列——是 [JsonTree](./json-tree.md)；本頁是一般列樹。
 - 舊版樹表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各自帶資料型別的獨立元件，如今每一種都以舊版對等的鏡像形態在**兩半**出貨（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在是為了讓 Rust 頁面與 Vue 頁面畫出同樣的列，而不是新表面的首選。
-- 列文法與 [NavItem](./nav-item.md) 用於側欄連結的是同一套——雪佛龍格、16px 圖示格、省略號標籤——但導覽列導覽而樹列展開。
+- 列文法與 [NavItem](./nav-item.md) 用於側欄連結的是同一套——雪佛龍格、由 `data-size` 階梯決定尺寸的圖示格（14/16/18px）、省略號標籤——但導覽列導覽而樹列展開。
 
 ## 匯入
 

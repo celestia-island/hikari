@@ -15,7 +15,7 @@ component:
 
 - Un nodo cuyo contenido es **JSON** —mostrar un objeto o array con pistas de tipo y copiar al hacer clic— es [JsonTree](./json-tree.md); esta página es el árbol de filas general.
 - Las superficies de árbol heredadas ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) son componentes separados con sus propios tipos de datos, y ahora cada una se incluye en **ambas mitades** como un espejo de paridad heredada (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — existe para que una página de Rust y una página de Vue dibujen las mismas filas, no como la elección para superficies nuevas.
-- La gramática de la fila es la misma que usa [NavItem](./nav-item.md) para los enlaces de barra lateral —celda de cheurón, celda de icono de 16px, etiqueta recortada—, pero una fila de navegación navega y una fila de árbol abre.
+- La gramática de la fila es la misma que usa [NavItem](./nav-item.md) para los enlaces de barra lateral —celda de cheurón, celda de icono dimensionada por `data-size` (14/16/18px), etiqueta recortada—, pero una fila de navegación navega y una fila de árbol abre.
 
 ## Importación
 

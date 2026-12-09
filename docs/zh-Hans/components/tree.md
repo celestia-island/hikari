@@ -15,7 +15,7 @@ component:
 
 - 内容是 **JSON** 的节点——带类型提示、点击即复制地展示一个对象或数组——是 [JsonTree](./json-tree.md)；本页是通用的行树。
 - 旧件的树形表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各有自己数据类型的独立组件，如今每一种都以旧件对齐的镜子形态在**两半**出货（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在的意义是让 Rust 页面与 Vue 页面画出同样的行，而不是新表面的首选。
-- 行语法与 [NavItem](./nav-item.md) 给侧栏链接用的那套相同——折叠格、16px 图标格、省略号的标签——只是导航行去导航，树行去打开。
+- 行语法与 [NavItem](./nav-item.md) 给侧栏链接用的那套相同——折叠格、由 `data-size` 阶梯决定尺寸的图标格（14/16/18px）、省略号的标签——只是导航行去导航，树行去打开。
 
 ## 导入
 

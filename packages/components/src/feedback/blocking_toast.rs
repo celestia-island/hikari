@@ -64,10 +64,11 @@
 //   * TRANSITIONS / leave pinning — the `hk-blocking-toast-enter/leave/move`
 //     classes and `pinLeaveGeometry` are not reproduced: a settled card is
 //     gone on the next render, so there is no leaving box to freeze.
-//   * BUTTONS — the CONFIRM: Vue renders `<HButton>`; the Rust `Button` is
-//     still the legacy `hk-button-*` component, so the card emits the
-//     `hk-btn*` contract the mirror sheet targets directly. Swap in
-//     `Button` once the Button mirror lands. The CANCEL rides the standard
+//   * BUTTONS — the CONFIRM: Vue renders `<HButton>`; the card paints the
+//     `hk-btn*` contract the compiled HkButton mirror sheet styles, and the
+//     crate's `Button` now compiles that same vendored sheet
+//     (`basic/button.rs`), so both spellings render identically — the raw
+//     classes stay for the inline class-string seat. The CANCEL rides the standard
 //     `IconButton` mirror (`basic/icon_button.rs`), the same seat grammar
 //     as Toast's close / PersistentToast's dismiss: host class
 //     `hk-blocking-toast-cancel`, ghost ink re-pinned per band by the

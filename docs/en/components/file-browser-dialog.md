@@ -164,7 +164,7 @@ The Rust side of that loop is the props it was handed: `current_path`, `entries`
 
 - [HkFileField](./file-field.md) — the entry-valued field that mounts this dialog in remote mode.
 - [HkFilePickerField](./file-picker-field.md) — the path field whose `remote` backend mounts this dialog.
-- [File Upload (legacy)](./file-upload.md) — the legacy Rust dashed drop zone, when the target is a local file.
+- [File Upload](./file-upload.md) — the bare dashed picker box on both halves, when the target is a local file.
 - [HkModal](./modal.md) — the window frame both implementations put this surface inside.
 - [HkInput](./input.md) — the plain text field for a path that does not need browsing.
 - [HkSliderField](./slider-field.md) — the fields family's boxed row, when the dialog's input is a numeric setting.

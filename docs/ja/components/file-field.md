@@ -14,7 +14,7 @@ component:
 `HkFileField` は目に見えるファイル入力フィールドです。キャプション、枠線付きのボックス、押すと何が起きるかを示すトリガー（ファイル追加のグリフとプレースホルダーまたは現在の選択）、何かを選んだあとのクリアボタン、ボックスの下のメッセージ行、そしてローカルモードでは独自の隠されたネイティブの `<input type="file">` からなります。ホストが裸のファイル入力を描画することはもうありません。
 
 - `modelValue` は選ばれたファイルのリストなので、1 件だけ許す場合も多数（`multiple`）を許す場合もフィールドは同じです。各項目は `name` を持ち、リモートモードではリモートの `path` も持ちます。Vue の項目はローカルで選ばれたときブラウザの `File` も持ちます。
-- このフィールドは選択に名前を付けるもので、運搬はしません。Vue は `File` オブジェクトを渡し、FileUpload（旧式、[File Upload (legacy)](./file-upload.md) を参照）は破線のクリック/ドロップゾーンを描き、操作者が入力もできるパスの文字列は [HkFilePickerField](./file-picker-field.md) のものです。
+- このフィールドは選択に名前を付けるもので、運搬はしません。Vue は `File` オブジェクトを渡し、[File Upload](./file-upload.md) は両半分で破線のクリックゾーンを描き、操作者が入力もできるパスの文字列は [HkFilePickerField](./file-picker-field.md) のものです。
 - リモートファイルシステム上のフォルダーツリーには、このフィールドのリモートモードが [HkFileBrowserDialog](./file-browser-dialog.md) 自体をマウントします。
 
 ## インポート
@@ -196,7 +196,7 @@ Rust の経路も同じ形です。`on_files` が次の選択（ネイティブ�
 
 - [HkFilePickerField](./file-picker-field.md) — パスの文字列を扱う兄弟で、入力されたパスの周りに同じ飾りを持ちます。
 - [HkFileBrowserDialog](./file-browser-dialog.md) — このフィールドがリモートモードでマウントするリモートのブラウザーです。
-- [File Upload (legacy)](./file-upload.md) — 旧式の Rust の破線ドロップゾーンです。新しいコードではこのフィールドを優先してください。
+- [File Upload](./file-upload.md) — 両半分にある素の破線ピッカーボックスです。新しいコードではこのフィールドを優先してください。
 - [HkImagePreview](./image-preview.md) — 選ばれたファイルがその場でプレビューすべき画像であるときに使います。
 - [HkInput](./input.md) — 同じキャプションとメッセージ行を持つプレーンテキストのフィールドです。
 - [HkSliderField](./slider-field.md) — フィールドファミリーのもう 1 つの箱入りの行です。ファイルのトリガーの代わりに生きたスライダーを持ちます。

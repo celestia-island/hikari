@@ -10,7 +10,7 @@ component:
 
 # FormField
 
-`FormField` is a legacy migration surface: a column that stacks a caption, whatever control you pass as its children, and one closing text line — help text or an error message. It also paints the caption in a status ink. They are legacy migration surfaces kept for existing pages; new code should prefer [Input](./input.md), whose `label`, `hint`, `error` and `required` props carry the same caption / message / required-marker trio inside the field itself.
+`FormField` is a legacy migration surface: a column that stacks a caption, whatever control you pass as its children, and one closing text line — help text or an error message. It also paints the caption in a status ink. It is a legacy migration surface kept for existing pages; new code should prefer [Input](./input.md), whose `label`, `hint`, `error` and `required` props carry the same caption / message / required-marker trio inside the field itself.
 
 - Reach for it while migrating a page that wraps several different controls in one caption + message shell — the children can be any node, not only a text field.
 - For a plain text or number field, [Input](./input.md) and [NumberInput](./number-input.md) already render their own caption and message line.

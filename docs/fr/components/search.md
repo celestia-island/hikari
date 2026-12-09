@@ -10,7 +10,7 @@ component:
 
 # Search Recherche
 
-`Search` est une surface de migration héritée : un champ de recherche bordé avec une loupe de tête, une action de queue et un menu déroulant de suggestions pour les requêtes que vous lui donnez. Il possède son texte, filtre les suggestions par sous-chaîne, et ouvre le menu déroulant depuis un portail pour que le panneau ne soit pas rogné par le conteneur du champ. Ce sont des surfaces de migration héritées conservées pour les pages existantes ; le nouveau code devrait préférer [SearchInput](./search-input.md), le champ de recherche nu qui laisse le panneau de suggestions à l'hôte.
+`Search` est une surface de migration héritée : un champ de recherche bordé avec une loupe de tête, une action de queue et un menu déroulant de suggestions pour les requêtes que vous lui donnez. Il possède son texte, filtre les suggestions par sous-chaîne, et ouvre le menu déroulant depuis un portail pour que le panneau ne soit pas rogné par le conteneur du champ. Cette surface de migration héritée est conservée pour les pages existantes ; le nouveau code devrait préférer [SearchInput](./search-input.md), le champ de recherche nu qui laisse le panneau de suggestions à l'hôte.
 
 - Recourez-y pendant la migration d'une page qui utilise déjà cette forme : une boîte de recherche qui filtre sa propre liste de suggestions et ouvre un panneau de portail au focus.
 - Le champ n'est pas contrôlé — il stocke ce qui est tapé — et chaque frappe est rapportée à `on_search`, si bien qu'un hôte peut aussi filtrer à l'extérieur.

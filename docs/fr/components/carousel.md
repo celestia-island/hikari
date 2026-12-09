@@ -15,7 +15,7 @@ component:
 
 - Le modèle de diapositive est « les enfants de la piste, un enfant par diapositive » : le compte de diapositives est le nombre d'enfants passés, et le composant n'assigne aucune largeur à une diapositive — un enfant qui ne remplit pas la piste casse la mathématique du `translateX`. Cela en fait la mauvaise base d'une galerie pilotée par les données — un hôte avec un tableau d'images a intérêt à dessiner la bande lui-même.
 - Une image fixe qui doit survivre à un chargement lent ou rompu est [ImagePreview](./image-preview.md) ; une image fixe ouverte plein écran au-dessus de la page est [ImageLightbox](./image-lightbox.md). Une bande de cartes posées en couloirs est [Kanban](./kanban.md).
-- Les moitiés audio et vidéo de la même famille de médias héritée sont [AudioPlayer (legacy)](./audio-player.md) et [VideoPlayer (legacy)](./video-player.md).
+- Les moitiés audio et vidéo de la même famille de médias sont [AudioPlayer](./audio-player.md) et [VideoPlayer](./video-player.md).
 
 ## Import
 

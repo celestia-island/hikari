@@ -81,7 +81,7 @@ Vue ではバンドは `<HSidebar width="224px">` の内側にマウントされ
 
 `collapsed` はこのコンポーネントに宣言されていますが、パネルへは一切渡されません。Vue の描画は `width` だけを渡します。したがってフラグが何と言おうと、バンドはラベルが見えたまま全幅に留まり、Rust の形はサーフェスの一致のためにプロップを保ち、Vue の形が見せられない折りたたみレイアウトを発明するのではなく同じ描画を再現します。アイコンレールが欲しいときは、[Sidebar](./sidebar.md) 自身のレール（`collapsible` / `collapsed` プロップ）を使うか、行を自分で組んでください。
 
-Rust の形はパネルを**描画しません**。クレートの `Sidebar` がまだ旧式コンポーネントなので、`HkSidebar` のミラーはまだ合成に使えません。`NavSidebar` は、Vue がパネルの中に入れ子にしている `<nav>` バンドをそのまま描画し、パネルはホストに任せ、使うべき幅を `nav_sidebar_panel_width()`（`"224px"`）としてエクスポートします。
+Rust の形はパネルを**描画しません**。クレートの `Sidebar` は Rust クレートのネイティブコンポーネント（ミラー以前のオリジナル）なので、`HkSidebar` のミラーはまだ合成に使えません。`NavSidebar` は、Vue がパネルの中に入れ子にしている `<nav>` バンドをそのまま描画し、パネルはホストに任せ、使うべき幅を `nav_sidebar_panel_width()`（`"224px"`）としてエクスポートします。
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

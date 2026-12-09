@@ -15,7 +15,7 @@ component:
 
 - El modelo de diapositiva es «los hijos de la pista, un hijo por diapositiva»: el número de diapositivas es el número de hijos pasados, y el componente no asigna ninguna anchura a una diapositiva — un hijo que no llene la pista rompe la matemática del `translateX`. Eso lo convierte en la base equivocada para una galería dirigida por datos — un anfitrión con un array de imágenes hará mejor en dibujar la banda por sí mismo.
 - Una imagen fija que deba sobrevivir a una carga lenta o rota es [ImagePreview](./image-preview.md); una imagen fija abierta a pantalla completa sobre la página es [ImageLightbox](./image-lightbox.md). Una banda de tarjetas repartidas en carriles es [Kanban](./kanban.md).
-- Las mitades de audio y vídeo de la misma familia de medios heredada son [AudioPlayer (legacy)](./audio-player.md) y [VideoPlayer (legacy)](./video-player.md).
+- Las mitades de audio y vídeo de la misma familia de medios son [AudioPlayer](./audio-player.md) y [VideoPlayer](./video-player.md).
 
 ## Import
 

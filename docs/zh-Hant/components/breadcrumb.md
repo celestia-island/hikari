@@ -14,7 +14,7 @@ component:
 
 - 軌跡描述的是階層中的位置——工作區、然後群組、然後記錄。已開覆蓋層的堆疊，也就是列出視窗鏈的那條條帶，是 [ModalBreadcrumb](./modal-breadcrumb.md)，不是這個元件。
 - 在已經有好幾個同層面板的頁面裡，在它們之間切換的是標籤條，不是軌跡：碎屑指向祖先，標籤指向手足。
-- 本頁僅限 Vue。Rust crate 沒有 `HkBreadcrumb` 的鏡像；它自己的 `Breadcrumb` 是不相關的舊版元件，記載於 [Breadcrumb (Rust)](./breadcrumb-rust.md)，不是這一個的翻譯。
+- 本頁僅限 Vue。Rust crate 沒有 `HkBreadcrumb` 的鏡像；它自己的 `Breadcrumb` 是一個 Rust crate 原生元件（鏡像之前的原件），記載於 [Breadcrumb (Rust)](./breadcrumb-rust.md)，不是這一個的翻譯。
 
 ## 匯入
 

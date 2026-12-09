@@ -37,7 +37,7 @@ TabsContext not found
 The `:129:54` in that report is rustc's own output: the column points at the start of the `expect(` call, not at the message string.
 
 
-The panic reproduces with the container as the only node in the fence, with the `<Signal<String>>` context seeded by hand, and in a hand-written `main` — only splitting the children between the two traversals avoids it, and a fence cannot do that. This page therefore carries **no fence** for the legacy component: the call shape and the produced markup are described in prose and inline code below.
+The panic reproduces with the container as the only node in the fence, with the `<Signal<String>>` context seeded by hand, and in a hand-written `main` — only splitting the children between the two traversals avoids it, and a fence cannot do that. This page therefore carries **no fence** for the crate-native component: the call shape and the produced markup are described in prose and inline code below.
 
 ## What the container renders
 
@@ -119,5 +119,5 @@ The intended call shape is the container with its props (`default_active`, `tab_
 ## Related components
 
 - [HkTabs](./tabs.md) — the current strip, Vue-side, and its Rust mirror `SegmentedTabs` for the segmented variant.
-- [Menu (Rust)](./menu-rust.md) — the sibling legacy container in the same family: same era, same drift from its Vue nickname.
+- [Menu (Rust)](./menu-rust.md) — the sibling crate-native container in the same family: same era, same drift from its Vue nickname.
 - [AdaptiveTabs](./adaptive-tabs.md) — the current answer for a tab bar that must keep its options reachable on a narrow screen.

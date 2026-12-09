@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Both sides pass plain props. `[D]` The two names describe **different components**, not two spellings of one: the Vue export is `HkMarkdownEditor` (and it is the composite main page), while the crate-root `MarkdownEditor` is the older Rust-only editor documented as [MarkdownEditor (Rust)](./markdown-editor-rust.md). There is no Rust mirror of `HkMarkdownEditor`; the Rust bus in this page's examples is the legacy one, and every difference is marked below.
+Both sides pass plain props. `[D]` The two names describe **different components**, not two spellings of one: the Vue export is `HkMarkdownEditor` (and it is the composite main page), while the crate-root `MarkdownEditor` is the older Rust-crate-native editor (the pre-mirror original) documented as [MarkdownEditor (Rust)](./markdown-editor-rust.md). There is no Rust mirror of `HkMarkdownEditor`; the Rust bus in this page's examples is that original, and every difference is marked below.
 
 The two pure helpers this module exports — `applyWrap` and `applyLinePrefix` — are usable on their own by a host that wants the same selection semantics in its own toolbar.
 
@@ -81,7 +81,7 @@ Every formatting action is a pure function of `(source, selectionStart, selectio
 
 The action is disabled while the source pane is hidden, since a formatting action with no visible selection would read as a no-op. After an action the textarea takes focus and the restored selection, one patch later, so the next keystroke lands where the user expects.
 
-`[D]` The Rust-side (legacy) toolbar is a different animal: its actions wrap the **whole current value** rather than the selection — pressing bold on `abc` produces `**abc**`, not a pair of markers around a highlighted run — and it has no link/URL caret rule. The Vue toolbar's selection semantics are the family standard; the legacy one is preserved as-is.
+`[D]` The Rust-side toolbar (the pre-mirror original's) is a different animal: its actions wrap the **whole current value** rather than the selection — pressing bold on `abc` produces `**abc**`, not a pair of markers around a highlighted run — and it has no link/URL caret rule. The Vue toolbar's selection semantics are the family standard; the original's is preserved as-is.
 
 ```hikari tsx
 import { HkMarkdownEditor } from "@celestia-island/hikari";
@@ -207,7 +207,7 @@ rsx! {
 - The view pills are `role="group"` pills with `aria-pressed`; the active pill is the only pressed one, so the current view is stated rather than implied by position.
 - Disabling is collective: the textarea is natively `disabled` and the buttons and pills carry the disabled attribute, so nothing in the toolbar stays reachable while the field is inert.
 - The drop highlight is an attribute, not a colour-only cue, and a dropped image produces a host-level event with no change to the editor's own DOM — so there is no silent state change a sighted user would see and a screen-reader user would miss.
-- `[D]` The Rust legacy editor renders unlabelled `<button>`s whose `title` is the only name ("Bold", "Italic", …), and its mode buttons ("Edit", "Preview", "Split") have no `aria-pressed`; its textarea has a placeholder but no accessible name. A Rust-only host has to supply names itself.
+- `[D]` The Rust crate-native editor renders unlabelled `<button>`s whose `title` is the only name ("Bold", "Italic", …), and its mode buttons ("Edit", "Preview", "Split") have no `aria-pressed`; its textarea has a placeholder but no accessible name. A Rust-only host has to supply names itself.
 
 ## Related components
 

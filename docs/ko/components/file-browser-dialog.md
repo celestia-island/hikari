@@ -164,7 +164,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) — 원격 모드에서 이 대화 상자를 마운트하는 항목 값 필드입니다.
 - [HkFilePickerField](./file-picker-field.md) — `remote` 백엔드가 이 대화 상자를 마운트하는 경로 필드입니다.
-- [File Upload (legacy)](./file-upload.md) — 대상이 로컬 파일일 때 쓰는 레거시 Rust 점선 드롭 영역입니다.
+- [File Upload](./file-upload.md) — 대상이 로컬 파일일 때 쓰는, 양쪽 반쪽의 벌거벗은 점선 피커 상자입니다.
 - [HkModal](./modal.md) — 두 구현 모두가 이 표면을 담는 창 프레임입니다.
 - [HkInput](./input.md) — 탐색이 필요 없는 경로를 위한 평범한 텍스트 필드입니다.
 - [HkSliderField](./slider-field.md) — 대화 상자의 입력이 숫자 설정일 때 쓰는, 필드 패밀리의 상자형 행입니다.

@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Ambos lados pasan props simples. `[D]` Los dos nombres describen **componentes distintos**, no dos grafías de uno: la exportación de Vue es `HkMarkdownEditor` (y es la página principal del compuesto), mientras el `MarkdownEditor` de la raíz del crate es el editor más antiguo solo de Rust documentado como [MarkdownEditor (Rust)](./markdown-editor-rust.md). No hay espejo de Rust de `HkMarkdownEditor`; el bus de Rust de los ejemplos de esta página es el heredado, y cada diferencia está marcada abajo.
+Ambos lados pasan props simples. `[D]` Los dos nombres describen **componentes distintos**, no dos grafías de uno: la exportación de Vue es `HkMarkdownEditor` (y es la página principal del compuesto), mientras el `MarkdownEditor` de la raíz del crate es el editor más antiguo nativo del crate de Rust (el original anterior al espejo) documentado como [MarkdownEditor (Rust)](./markdown-editor-rust.md). No hay espejo de Rust de `HkMarkdownEditor`; el bus de Rust de los ejemplos de esta página es ese original, y cada diferencia está marcada abajo.
 
 Los dos ayudantes puros que exporta este módulo —`applyWrap` y `applyLinePrefix`— son utilizables por sí solos por un host que quiera la misma semántica de selección en su propia barra de herramientas.
 
@@ -81,7 +81,7 @@ Toda acción de formato es una función pura de `(source, selectionStart, select
 
 La acción se deshabilita mientras el panel de fuente está oculto, ya que una acción de formato sin selección visible se leería como un no-op. Tras una acción, el área de texto toma el foco y la selección restaurada, un parche después, así que la siguiente pulsación aterriza donde el usuario espera.
 
-`[D]` La barra de herramientas del lado de Rust (heredada) es otro animal: sus acciones envuelven **todo el valor actual** en lugar de la selección —pulsar negrita sobre `abc` produce `**abc**`, no un par de marcadores alrededor de una tirada resaltada— y no tiene regla de cursor de enlace/URL. La semántica de selección de la barra de Vue es el estándar de la familia; la heredada se conserva tal cual.
+`[D]` La barra de herramientas del lado de Rust (la del original anterior al espejo) es otro animal: sus acciones envuelven **todo el valor actual** en lugar de la selección —pulsar negrita sobre `abc` produce `**abc**`, no un par de marcadores alrededor de una tirada resaltada— y no tiene regla de cursor de enlace/URL. La semántica de selección de la barra de Vue es el estándar de la familia; la del original se conserva tal cual.
 
 ```hikari tsx
 import { HkMarkdownEditor } from "@celestia-island/hikari";
@@ -207,7 +207,7 @@ rsx! {
 - Las píldoras de vista son píldoras `role="group"` con `aria-pressed`; la píldora activa es la única pulsada, así que la vista actual se dice en lugar de implicarse por la posición.
 - El deshabilitado es colectivo: el área de texto está `disabled` de forma nativa y los botones y píldoras llevan el atributo disabled, así que nada de la barra de herramientas sigue siendo alcanzable mientras el campo está inerte.
 - El resaltado de soltar es un atributo, no una señal solo de color, y una imagen soltada produce un evento a nivel de host sin cambio en el DOM propio del editor, así que no hay cambio de estado silencioso que un vidente vería y un usuario de lector de pantalla se perdería.
-- `[D]` El editor heredado de Rust renderiza `<button>`s sin etiqueta cuyo `title` es el único nombre («Bold», «Italic», …), y sus botones de modo («Edit», «Preview», «Split») no tienen `aria-pressed`; su área de texto tiene un marcador de posición pero ningún nombre accesible. Un host solo de Rust tiene que aportar los nombres él mismo.
+- `[D]` El editor nativo de Rust renderiza `<button>`s sin etiqueta cuyo `title` es el único nombre («Bold», «Italic», …), y sus botones de modo («Edit», «Preview», «Split») no tienen `aria-pressed`; su área de texto tiene un marcador de posición pero ningún nombre accesible. Un host solo de Rust tiene que aportar los nombres él mismo.
 
 ## Componentes relacionados
 

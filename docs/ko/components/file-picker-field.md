@@ -186,7 +186,7 @@ Rust 채널도 같은 두 번의 쓰기입니다. `oninput`은 필드의 전체 
 
 - [HkFileField](./file-field.md) — 항목 값 쪽 형제: 경로 문자열 대신 파일 객체를 다룹니다.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — `remote` 백엔드가 마운트하는 원격 탐색 표면입니다.
-- [File Upload (legacy)](./file-upload.md) — 네이티브 파일 입력을 감싼 레거시 Rust 점선 드롭 영역입니다.
+- [File Upload](./file-upload.md) — 네이티브 파일 입력을 감싼, 양쪽 반쪽의 벌거벗은 점선 피커 상자입니다.
 - [HkInput](./input.md) — 배지나 찾아보기 버튼이 필요 없을 때의 평범한 텍스트 필드입니다.
 - [HkSliderField](./slider-field.md) — 값이 경로가 아니라 숫자일 때 쓰는, 안에 라이브 컨트롤을 담은 상자형 행입니다.
 

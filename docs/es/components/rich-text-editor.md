@@ -18,7 +18,7 @@ La cabecera del propio componente lo dice sin rodeos: es una **implementación b
 ### Cuándo usarlo
 
 - Recurra a él solo si una página de Rust ya lo monta y todo lo que esa página necesita es el envoltorio visual; aquí nada edita.
-- Los editores operativos son [MarkdownEditor](./markdown-editor.md) (Vue, dos paneles) y su homónimo heredado de Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
+- Los editores operativos son [MarkdownEditor](./markdown-editor.md) (Vue, dos paneles) y su homónimo nativo de Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - No hay lado de Vue: `packages/vue/src/index.ts` no exporta ningún `RichTextEditor`, y no existe ningún `HkRichTextEditor`.
 
 ## Importación
@@ -36,7 +36,7 @@ La raíz es el contenedor `.hk-rich-text-editor`: con borde, redondeado y con un
 
 `toolbar` (activo por defecto) renderiza una fila de tres botones etiquetados `B`, `I` y `U`. Son inertes: ni `onclick`, ni estado, ni efecto sobre el contenido. Existen para que el envoltorio se lea como un editor, y la cabecera del componente es explícita en que esto es un contenedor estilizado y no un editor operativo.
 
-`[D]` Eso es toda la barra de herramientas. Las acciones del editor de Vue son reales (transformaciones puras de la selección) y las del editor heredado de Rust son reales (envolturas del valor completo); estas tres son decoración.
+`[D]` Eso es toda la barra de herramientas. Las acciones del editor de Vue son reales (transformaciones puras de la selección) y las del editor nativo de Rust son reales (envolturas del valor completo); estas tres son decoración.
 
 ```hikari rust
 rsx! {
@@ -80,7 +80,7 @@ rsx! {
 
 Todo lo que un editor necesita más allá del envoltorio está ausente: sin cursor, sin selección, sin deshacer, sin manejo de pegado, sin estado de formato, sin manejo de imágenes, sin modo de solo lectura y sin ningún evento. Las reglas CSS de párrafos (`.hk-rich-text-editor-editor p`) y el marcador de estado vacío describen un DOM que este componente nunca produce —escribe texto, nunca elementos de párrafo, y nunca el atributo `data-placeholder`—, así que esas reglas quedan oscuras para cualquier consumidor.
 
-`[D]` Para una página de Rust que de verdad necesite edición, el heredado [MarkdownEditor (Rust)](./markdown-editor-rust.md) es el componente que tiene un textarea y un canal de cambios; este no tiene ninguno de los dos.
+`[D]` Para una página de Rust que de verdad necesite edición, el nativo [MarkdownEditor (Rust)](./markdown-editor-rust.md) es el componente que tiene un textarea y un canal de cambios; este no tiene ninguno de los dos.
 
 ```hikari rust
 rsx! {
@@ -118,7 +118,7 @@ rsx! {
 - Los tres botones de la barra de herramientas son elementos `<button>` reales pero llevan solo una `B` / `I` / `U` visible como nombre —sin `aria-label`, sin `title` y sin `aria-pressed`—, así que un usuario de lector de pantalla oye «B», «I», «U» sin indicación de que significarían negrita, cursiva y subrayado si hicieran algo.
 - También son alcanzables en el orden de tabulación aunque activarlos no haga nada, que es la peor combinación: paradas de foco que prometen una acción y no entregan ninguna.
 - No hay región viva, ni campo de edición, ni anuncio de cambios, porque no hay edición: el contenido es texto estático una vez montado.
-- Un host que necesite una superficie de edición accesible no debería usar este componente; el editor heredado de Rust al menos tiene un `<textarea>` real, y el editor de Vue nombra su textarea y su región de vista previa.
+- Un host que necesite una superficie de edición accesible no debería usar este componente; el editor nativo de Rust al menos tiene un `<textarea>` real, y el editor de Vue nombra su textarea y su región de vista previa.
 
 ## Componentes relacionados
 

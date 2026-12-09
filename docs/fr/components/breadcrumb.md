@@ -14,7 +14,7 @@ component:
 
 - La trace décrit une position dans une hiérarchie — espace de travail, puis groupe, puis enregistrement. Pour la pile de surcouches ouvertes, la bande qui liste la chaîne des fenêtres est [ModalBreadcrumb](./modal-breadcrumb.md), pas ce composant.
 - Dans une page qui a déjà plusieurs panneaux pairs, basculer entre eux est une bande d'onglets, pas une trace : une miette pointe vers un ancêtre, un onglet vers un pair.
-- Cette page n'existe qu'en Vue. La crate Rust ne livre aucun miroir de `HkBreadcrumb` ; son propre `Breadcrumb` est un composant hérité sans rapport, documenté sur [Breadcrumb (Rust)](./breadcrumb-rust.md), et ce n'est pas une traduction de celui-ci.
+- Cette page n'existe qu'en Vue. La crate Rust ne livre aucun miroir de `HkBreadcrumb` ; son propre `Breadcrumb` est un composant natif de la crate Rust (l'original d'avant le miroir), documenté sur [Breadcrumb (Rust)](./breadcrumb-rust.md), et ce n'est pas une traduction de celui-ci.
 
 ## Importation
 

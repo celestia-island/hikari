@@ -81,7 +81,7 @@ En Vue, la bande est montée dans `<HSidebar width="224px">` : l'habillage du pa
 
 `collapsed` est déclaré sur ce composant puis jamais transmis au panneau — le rendu de Vue passe `width` et rien d'autre. La bande reste donc en pleine largeur avec ses libellés visibles quoi que dise le drapeau, et la forme Rust garde le prop pour la parité de surface et reproduit le même rendu au lieu d'inventer une disposition repliée que la forme Vue ne peut pas montrer. Pour obtenir un rail d'icônes, utilisez le rail propre à [Sidebar](./sidebar.md) (ses props `collapsible` / `collapsed`), ou bâtissez les lignes vous-même.
 
-La forme Rust ne rend **pas** le panneau : le `Sidebar` de la crate est encore le composant hérité, donc un miroir de `HkSidebar` n'est pas disponible pour composer encore. `NavSidebar` rend exactement la bande `<nav>` que Vue niche dans le panneau et laisse le panneau à l'hôte, exportant la largeur qu'il doit utiliser comme `nav_sidebar_panel_width()` (`"224px"`).
+La forme Rust ne rend **pas** le panneau : le `Sidebar` de la crate est un composant natif de la crate Rust (l'original d'avant le miroir), donc un miroir de `HkSidebar` n'est pas disponible pour composer encore. `NavSidebar` rend exactement la bande `<nav>` que Vue niche dans le panneau et laisse le panneau à l'hôte, exportant la largeur qu'il doit utiliser comme `nav_sidebar_panel_width()` (`"224px"`).
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

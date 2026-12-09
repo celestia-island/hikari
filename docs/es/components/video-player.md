@@ -15,7 +15,7 @@ component:
 
 - La propia cabecera del archivo dice lo mismo que esta página: esto envuelve el elemento nativo de forma plana y minimalista, y los controles personalizados pertenecen a un host o a un reproductor de terceros. Si una página necesita una barra de progreso con marcas de capítulo, un conmutador de imagen en imagen o una escalera de calidades, eso es trabajo de host alrededor de un elemento de vídeo desnudo.
 - Una imagen fija con estados de carga y error incorporados es [ImagePreview](./image-preview.md); una imagen fija abierta a pantalla completa sobre la página es [ImageLightbox](./image-lightbox.md). Ninguna reproduce medios.
-- La mitad de audio de la misma pareja heredada es [Reproductor de audio](./audio-player.md).
+- La mitad de audio de la misma pareja es [Reproductor de audio](./audio-player.md).
 
 ## Importación
 
@@ -194,4 +194,4 @@ Estos son defectos, no características; no los lleve a un reemplazo.
 
 ## Componentes relacionados
 
-- [Reproductor de audio](./audio-player.md) — la mitad de audio del mismo par de medios heredado, construido de la misma manera.
+- [Reproductor de audio](./audio-player.md) — la mitad de audio del mismo par de medios, construido de la misma manera.

@@ -10,7 +10,7 @@ component:
 
 # FormField Campo de formulario
 
-`FormField` es una superficie de migración heredada: una columna que apila una leyenda, cualquier control que se pase como hijos y una línea de texto de cierre —texto de ayuda o un mensaje de error—. También pinta la leyenda con una tinta de estado. Son superficies de migración heredadas que se mantienen para las páginas existentes; el código nuevo debería preferir [Input](./input.md), cuyas props `label`, `hint`, `error` y `required` llevan el mismo trío de leyenda, mensaje y marcador de obligatorio dentro del propio campo.
+`FormField` es una superficie de migración heredada: una columna que apila una leyenda, cualquier control que se pase como hijos y una línea de texto de cierre —texto de ayuda o un mensaje de error—. También pinta la leyenda con una tinta de estado. Es una superficie de migración heredada que se mantiene para las páginas existentes; el código nuevo debería preferir [Input](./input.md), cuyas props `label`, `hint`, `error` y `required` llevan el mismo trío de leyenda, mensaje y marcador de obligatorio dentro del propio campo.
 
 - Recurra a él mientras migra una página que envuelve varios controles distintos en una sola cáscara de leyenda y mensaje: los hijos pueden ser cualquier nodo, no solo un campo de texto.
 - Para un campo de texto o numérico simple, [Input](./input.md) y [NumberInput](./number-input.md) ya renderizan su propia leyenda y su propia línea de mensaje.

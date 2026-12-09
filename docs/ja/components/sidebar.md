@@ -14,7 +14,7 @@ component:
 
 - `mobile` を付けると同じパネルが全画面のドロワーになります。ホストが開閉し、オーバーレイ領域のクリックが `close` を emit します。
 - 本体の中の行は [NavItem](./nav-item.md)、または [NavSidebar](./nav-sidebar.md) のバンド全体です。ページの上にあるパンくずの軌跡は [Breadcrumb](./breadcrumb.md) です。
-- このページは Vue 専用です。Rust クレートの `Sidebar` は無関係な旧式コンポーネントで [Sidebar (Rust)](./sidebar-rust.md) に文書化されているため、このパネルのミラーは存在しません。レールの切り替え自体は [SidebarRailToggle](./sidebar-rail-toggle.md)、その内容の受け渡しは [SidebarRailSwap](./sidebar-rail-swap.md) を参照してください。
+- このページは Vue 専用です。Rust クレートの `Sidebar` は Rust クレートのネイティブコンポーネント（ミラー以前のオリジナル）で [Sidebar (Rust)](./sidebar-rust.md) に文書化されているため、このパネルのミラーは存在しません。レールの切り替え自体は [SidebarRailToggle](./sidebar-rail-toggle.md)、その内容の受け渡しは [SidebarRailSwap](./sidebar-rail-swap.md) を参照してください。
 
 ## インポート
 

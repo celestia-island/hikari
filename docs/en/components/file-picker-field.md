@@ -186,7 +186,7 @@ The Rust channel is the same two writes: `oninput` carries the field's whole tex
 
 - [HkFileField](./file-field.md) — the entry-valued sibling: file objects instead of a path string.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — the remote browsing surface the `remote` backend mounts.
-- [File Upload (legacy)](./file-upload.md) — the legacy Rust dashed drop zone around a native file input.
+- [File Upload](./file-upload.md) — the bare dashed picker box around a native file input, on both halves.
 - [HkInput](./input.md) — the plain text field when no badge or Browse button is needed.
 - [HkSliderField](./slider-field.md) — the boxed row with a live control inside, for a value that is a number rather than a path.
 

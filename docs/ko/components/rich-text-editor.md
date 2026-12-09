@@ -18,7 +18,7 @@ component:
 ### 사용 시점
 
 - Rust 페이지가 이미 이를 마운트하고 그 페이지에 시각적 셸만 있으면 될 때만 사용하십시오. 여기서 실제로 편집되는 것은 없습니다.
-- 실제로 동작하는 에디터는 [MarkdownEditor](./markdown-editor.md)(Vue, 두 개의 창)와 그 Rust 레거시 동명 컴포넌트인 [MarkdownEditor (Rust)](./markdown-editor-rust.md)입니다.
+- 실제로 동작하는 에디터는 [MarkdownEditor](./markdown-editor.md)(Vue, 두 개의 창)와 그 Rust 크레이트 고유 동명 컴포넌트인 [MarkdownEditor (Rust)](./markdown-editor-rust.md)입니다.
 - Vue 쪽은 없습니다: `packages/vue/src/index.ts`가 `RichTextEditor`를 내보내지 않으며, `HkRichTextEditor`도 존재하지 않습니다.
 
 ## 임포트
@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // RichTextEditorProps, rsx!, VNode
 
 `toolbar`(기본 켜짐)는 `B`, `I`, `U` 레이블이 붙은 세 버튼의 행을 렌더링합니다. 이 버튼들은 무력합니다: `onclick`도, 상태도, 콘텐츠에 대한 효과도 없습니다. 셸이 에디터처럼 읽히도록 존재하며, 컴포넌트 헤더는 이것이 동작하는 에디터가 아니라 스타일 컨테이너임을 명시합니다.
 
-`[D]` 툴바는 그게 전부입니다. Vue 에디터의 동작은 실제이고(선택 영역의 순수 변환), Rust 레거시 에디터의 동작도 실제이며(값 전체를 감싸기), 이 세 개는 장식입니다.
+`[D]` 툴바는 그게 전부입니다. Vue 에디터의 동작은 실제이고(선택 영역의 순수 변환), Rust 크레이트 고유 에디터의 동작도 실제이며(값 전체를 감싸기), 이 세 개는 장식입니다.
 
 ```hikari rust
 rsx! {
@@ -80,7 +80,7 @@ rsx! {
 
 에디터가 셸 너머로 필요로 하는 모든 것이 빠져 있습니다: 커서, 선택, 실행 취소, 붙여넣기 처리, 서식 상태, 이미지 처리, 읽기 전용 모드, 이벤트가 없습니다. 문단(`.hk-rich-text-editor-editor p`)과 빈 상태 플레이스홀더에 대한 CSS 규칙은 이 컴포넌트가 결코 만들어 내지 않는 DOM을 서술합니다 — 텍스트만 쓰고 문단 엘리먼트도, `data-placeholder` 속성도 결코 쓰지 않습니다 — 따라서 그 규칙들은 어떤 사용자에게도 켜지지 않고 남습니다.
 
-`[D]` 편집이 진짜로 필요한 Rust 페이지에는 레거시 [MarkdownEditor (Rust)](./markdown-editor-rust.md)가 textarea와 변경 채널을 가진 컴포넌트입니다. 이 컴포넌트에는 둘 다 없습니다.
+`[D]` 편집이 진짜로 필요한 Rust 페이지에는 Rust 크레이트 고유 [MarkdownEditor (Rust)](./markdown-editor-rust.md)가 textarea와 변경 채널을 가진 컴포넌트입니다. 이 컴포넌트에는 둘 다 없습니다.
 
 ```hikari rust
 rsx! {
@@ -118,7 +118,7 @@ rsx! {
 - 세 툴바 버튼은 실제 `<button>` 엘리먼트이지만 이름으로 보이는 `B` / `I` / `U`만 가집니다 — `aria-label`도, `title`도, `aria-pressed`도 없습니다 — 따라서 스크린 리더 사용자는 “B”, “I”, “U”를 듣지만, 그것이 무언가를 한다면 굵게·기울임·밑줄을 뜻할 것이라는 표시는 조금도 없습니다.
 - 활성화해도 아무 일도 없는데 Tab 순서에서도 닿을 수 있으며, 이것이 최악의 조합입니다: 동작을 약속하고 아무것도 주지 않는 포커스 정지점입니다.
 - 편집이 없으므로 라이브 영역도, 편집 필드도, 변경 안내도 없습니다: 콘텐츠는 마운트된 뒤로 정적 텍스트입니다.
-- 접근 가능한 편집 표면이 필요한 호스트는 이 컴포넌트를 쓰지 말아야 합니다. Rust 레거시 에디터에는 적어도 실제 `<textarea>`가 있고, Vue 에디터는 자체 textarea와 미리보기 영역에 이름을 붙입니다.
+- 접근 가능한 편집 표면이 필요한 호스트는 이 컴포넌트를 쓰지 말아야 합니다. Rust 크레이트 고유 에디터에는 적어도 실제 `<textarea>`가 있고, Vue 에디터는 자체 textarea와 미리보기 영역에 이름을 붙입니다.
 
 ## 관련 컴포넌트
 

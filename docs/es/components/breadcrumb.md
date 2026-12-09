@@ -14,7 +14,7 @@ component:
 
 - La ruta describe una posición en una jerarquía: espacio de trabajo, después grupo, después registro. Para la pila de superposiciones abiertas, la tira que lista la cadena de ventanas es [ModalBreadcrumb](./modal-breadcrumb.md), no este componente.
 - Dentro de una página que ya tiene varios paneles pares, cambiar entre ellos es una tira de pestañas, no una ruta: una miga apunta a un ancestro, una pestaña a un hermano.
-- Esta página es solo de Vue. El crate de Rust no incluye espejo de `HkBreadcrumb`; su propio `Breadcrumb` es un componente heredado sin relación, documentado en [Breadcrumb (Rust)](./breadcrumb-rust.md), y no es una traducción de este.
+- Esta página es solo de Vue. El crate de Rust no incluye espejo de `HkBreadcrumb`; su propio `Breadcrumb` es un componente nativo del crate de Rust (el original anterior al espejo), documentado en [Breadcrumb (Rust)](./breadcrumb-rust.md), y no es una traducción de este.
 
 ## Importación
 

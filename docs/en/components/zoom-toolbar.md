@@ -14,7 +14,7 @@ component:
 `HkZoomToolbar` is the floating zoom cluster that rides on top of an image or scene viewer: a zoom-out button, a percentage readout, a zoom-in button and — only while the view is away from its resting state — a reset button. It reflects the viewer's state through its props and forwards intents through its events; it performs no zoom of its own.
 
 - Reach for it when the viewer already owns the zoom level and simply needs the chrome the user clicks; the component is stateless on both sides, so the camera stays where it belongs.
-- The Rust mirror, `ZoomToolbar`, is a one-to-one mirror of this component (same classes, same three intents, same render gate) and is the intended replacement for the older [ZoomControls (legacy)](./zoom-controls.md), which carries its own signal, its own `--hi-*` token family and a different class family.
+- The Rust mirror, `ZoomToolbar`, is a one-to-one mirror of this component (same classes, same three intents, same render gate) and is the intended replacement for the older [ZoomControls](./zoom-controls.md) (mirrored on both halves, `HkZoomControls` / `ZoomControls`), which carries its own signal, its own `--hi-*` token family and a different class family.
 - A full camera surface that ships its own pan and zoom is [NodeCanvas](./node-canvas.md); the toolbar is the chrome you mount over one.
 
 ## Import
@@ -247,4 +247,4 @@ Snapshots never run an event handler, so the Rust side of every example above is
 
 ## Related components
 
-- [ZoomControls (legacy)](./zoom-controls.md) — the older Rust zoom cluster with its own signal and token family; prefer this component for new surfaces.
+- [ZoomControls](./zoom-controls.md) — the older zoom cluster, mirrored on both halves (`HkZoomControls` / `ZoomControls`), with its own signal and token family; prefer this component for new surfaces.

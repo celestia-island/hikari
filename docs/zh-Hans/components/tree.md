@@ -14,7 +14,7 @@ component:
 `HkTree` 是本库的嵌套行视图：你交给它一个节点数组（`{ id, label, children }` 外加四个绘制字段），它为每个可见节点渲染一个 `div.hk-tree-row`，并且只递归展开处于打开状态的节点。每一行由一个折叠箭头开关、一个可选的引导图标和一个标签构成——或者，在给出 `tag` / `tagLabel` 时，在那个标签旁边、或代替标签，放一颗带色调的芯片。**同一份样式表**在两侧发布（`HkTree.scss` 被 vendored 进 Rust crate 并有漂移守卫），所以两种形态绘制得一模一样。
 
 - 内容是 **JSON** 的节点——带类型提示、点击即复制地展示一个对象或数组——是 [JsonTree](./json-tree.md)；本页是通用的行树。
-- 旧件的 Rust 树形表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各有自己数据类型、没有 Vue 对应物的独立组件；两种语言都发布的，是 `Tree`。
+- 旧件的树形表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各有自己数据类型的独立组件，如今每一种都以旧件对齐的镜子形态在**两半**出货（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在的意义是让 Rust 页面与 Vue 页面画出同样的行，而不是新表面的首选。
 - 行语法与 [NavItem](./nav-item.md) 给侧栏链接用的那套相同——折叠格、16px 图标格、省略号的标签——只是导航行去导航，树行去打开。
 
 ## 导入
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md)——同一套行语法用在 JSON 载荷上：容器、类型提示与点击复制。
 - [NavItem](./nav-item.md)——侧栏那一行，用链接与手风琴分支代替树的语义。
-- [TreeNode](./tree-node.md)——旧件的、仅 Rust 的节点，有它自己的箭头 / 内容 / 标签部件。
-- [DragDropTree](./drag-drop-tree.md)——旧件的、仅 Rust 的重排表面，用于行既要能打开也要能移动的场合。
+- [TreeNode](./tree-node.md)——旧版节点，带它自己的箭头 / 内容 / 标签部件，在两半上镜像（`HkTreeNode` / `TreeNode`）。
+- [DragDropTree](./drag-drop-tree.md)——旧版重排表面，在两半上镜像（`HkDragDropTree` / `DragDropTree`），用于行既要能打开也要能移动的场合。

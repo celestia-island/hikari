@@ -10,7 +10,7 @@ component:
 
 # AutoComplete Saisie assistée
 
-`AutoComplete` est une surface de migration héritée : un champ textuel avec un menu déroulant de suggestions qui s'ouvre pendant que le champ est focalisé. Il filtre ses propres options par préfixe à mesure que l'hôte y renvoie des valeurs, et il rapporte chaque sélection par une seule fonction de rappel. Ces surfaces de migration héritées sont conservées pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md) avec une liste de suggestions que l'hôte rend lui-même — la crate livre désormais des primitives de champ dont le popup est une décision de l'hôte plutôt qu'un menu déroulant figé.
+`AutoComplete` est une surface de migration héritée : un champ textuel avec un menu déroulant de suggestions qui s'ouvre pendant que le champ est focalisé. Il filtre ses propres options par préfixe à mesure que l'hôte y renvoie des valeurs, et il rapporte chaque sélection par une seule fonction de rappel. Cette surface de migration héritée est conservée pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md) avec une liste de suggestions que l'hôte rend lui-même — la crate livre désormais des primitives de champ dont le popup est une décision de l'hôte plutôt qu'un menu déroulant figé.
 
 - Recourez-y pendant la migration d'une page qui utilise déjà cette forme : une valeur contrôlée, une liste de chaînes ordinaires, et une fonction de rappel pour « l'utilisateur a choisi quelque chose ».
 - Sa sémantique de sélection est délibérément simple : la fonction de rappel se déclenche sur une frappe autant que sur un choix, si bien que l'hôte peut le traiter comme « la valeur a changé » et filtrer à l'extérieur s'il le veut.

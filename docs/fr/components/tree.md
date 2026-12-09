@@ -14,7 +14,7 @@ component:
 `HkTree` est la vue de lignes imbriquées de la bibliothèque : vous lui donnez un tableau de nœuds (`{ id, label, children }` plus quatre champs de peinture), et elle rend un `div.hk-tree-row` par nœud visible, en récursant seulement dans les nœuds ouverts. Chaque ligne est une bascule à chevron, une icône de tête facultative et un libellé — ou, avec `tag` / `tagLabel`, une puce teintée à côté de ce libellé ou à sa place. La **même feuille de style** est livrée des deux côtés (`HkTree.scss`, vendue dans la crate Rust et surveillée contre la dérive), si bien que les deux formes peignent à l'identique.
 
 - Un nœud dont le contenu est du **JSON** — montrer un objet ou un tableau avec des indications de type et copie au clic — est [JsonTree](./json-tree.md) ; cette page est l'arborescence de lignes générale.
-- Les surfaces d'arborescence Rust héritées ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) sont des composants séparés avec leurs propres types de données et sans pendant Vue ; `Tree` est celui que les deux langages livrent.
+- Les surfaces d'arborescence héritées ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) sont des composants séparés avec leurs propres types de données, et chacune se livre désormais des **deux moitiés** comme un miroir de parité héritée (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — il existe pour qu'une page Rust et une page Vue puissent dessiner les mêmes lignes, non comme le choix des nouvelles surfaces.
 - La grammaire de ligne est celle qu'utilise [NavItem](./nav-item.md) pour les liens de barre latérale — cellule de chevron, cellule d'icône de 16 px, libellé ellipsé — mais une ligne de navigation navigue et une ligne d'arborescence ouvre.
 
 ## Importation
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) — la même grammaire de ligne appliquée à une charge JSON : conteneurs, indications de type et copie au clic.
 - [NavItem](./nav-item.md) — la ligne de barre latérale, avec des branches lien et accordéon au lieu de la sémantique d'arborescence.
-- [TreeNode](./tree-node.md) — le nœud hérité réservé à Rust, avec ses propres parties flèche / contenu / libellé.
-- [DragDropTree](./drag-drop-tree.md) — la surface de réordonnancement héritée réservée à Rust, quand les lignes doivent aussi être déplacées et pas seulement ouvertes.
+- [TreeNode](./tree-node.md) — le nœud hérité avec ses propres parties flèche / contenu / libellé, reflété des deux moitiés (`HkTreeNode` / `TreeNode`).
+- [DragDropTree](./drag-drop-tree.md) — la surface de réordonnancement héritée, reflétée des deux moitiés (`HkDragDropTree` / `DragDropTree`), quand les lignes doivent aussi être déplacées et pas seulement ouvertes.

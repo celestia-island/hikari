@@ -164,7 +164,7 @@ Le côté Rust de cette boucle, ce sont les props qu'on lui a remis : `current_p
 
 - [HkFileField](./file-field.md) — le champ à valeur d'entrée qui monte ce dialogue en mode distant.
 - [HkFilePickerField](./file-picker-field.md) — le champ de chemin dont le backend `remote` monte ce dialogue.
-- [File Upload (ancien)](./file-upload.md) — la zone de dépôt en pointillés héritée de Rust, quand la cible est un fichier local.
+- [File Upload](./file-upload.md) — la boîte de sélection en pointillés, à nu, des deux moitiés, quand la cible est un fichier local.
 - [HkModal](./modal.md) — le cadre de fenêtre dans lequel les deux implémentations mettent cette surface.
 - [HkInput](./input.md) — le champ textuel ordinaire pour un chemin qui n'a pas besoin d'être parcouru.
 - [HkSliderField](./slider-field.md) — la rangée encadrée de la famille des champs, quand l'entrée du dialogue est un réglage numérique.

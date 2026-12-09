@@ -241,4 +241,4 @@ Rust 卡片刻意不附字形：`MdiIcon` 集沒有下載或線纜條目，而�
 
 ## 相關元件
 
-- [UserGuide 使用者指南（舊件）](./user-guide.md) —— Rust crate 較舊的導覽疊加層；不同工作、不同元件，為遷移頁面保留。
+- [UserGuide 使用者指南](./user-guide.md) —— 導覽疊加層，在兩半上鏡像（`HkUserGuide` / `UserGuide`）；不同工作、不同元件。

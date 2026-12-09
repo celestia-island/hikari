@@ -14,7 +14,7 @@ component:
 
 - ومع `mobile` تصير اللوحة نفسها درجاً بملء الشاشة: يقلبها المضيف، ونقرة على منطقة التراكب تُطلق `close`.
 - والصفوف داخل المتن [NavItem](./nav-item.md)s، أو نطاق كامل منها من [NavSidebar](./nav-sidebar.md). ومسار فتات فوق الصفحة هو [Breadcrumb](./breadcrumb.md).
-- وهذه الصفحة في Vue وحدها: فـ `Sidebar` في crate الخاص بـ Rust مكوّن قديم لا علاقة له بهذا، موثَّق في [Sidebar (Rust)](./sidebar-rust.md)، فلا نظير لهذه اللوحة. ولمفتاح السكة نفسه انظر [SidebarRailToggle](./sidebar-rail-toggle.md)؛ ولتسليم محتواها [SidebarRailSwap](./sidebar-rail-swap.md).
+- وهذه الصفحة في Vue وحدها: فـ `Sidebar` في crate الخاص بـ Rust مكوّن أصيل فيه (الأصل الذي سبق النظير)، موثَّق في [Sidebar (Rust)](./sidebar-rust.md)، فلا نظير لهذه اللوحة. ولمفتاح السكة نفسه انظر [SidebarRailToggle](./sidebar-rail-toggle.md)؛ ولتسليم محتواها [SidebarRailSwap](./sidebar-rail-swap.md).
 
 ## الاستيراد
 

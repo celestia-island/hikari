@@ -15,7 +15,7 @@ component:
 
 - 슬라이드 모델은 "트랙의 자식, 자식 하나당 슬라이드 하나"입니다. 장수는 여러분이 넘긴 자식 수 그 자체이고, 컴포넌트는 슬라이드에 너비를 전혀 설정하지 않습니다 — 트랙을 채우지 않는 자식은 `translateX` 계산을 깨뜨립니다. 그래서 데이터 주동 갤러리의 토대로는 잘못된 선택입니다. 이미지 배열을 가진 호스트는 그 띠를 스스로 렌더링하는 편이 낫습니다.
 - 느리거나 깨진 불러오기를 견뎌야 하는 정지 이미지 한 장은 [ImagePreview](./image-preview.md), 페이지 위에 전체 화면으로 열리는 한 장은 [ImageLightbox](./image-lightbox.md), 레인에 놓인 카드 띠는 [Kanban](./kanban.md)입니다.
-- 같은 레거시 미디어 가족의 오디오와 비디오 반쪽은 [AudioPlayer (legacy)](./audio-player.md)와 [VideoPlayer (legacy)](./video-player.md)입니다.
+- 같은 미디어 가족의 오디오와 비디오 반쪽은 [AudioPlayer](./audio-player.md)와 [VideoPlayer](./video-player.md)입니다.
 
 ## 임포트
 

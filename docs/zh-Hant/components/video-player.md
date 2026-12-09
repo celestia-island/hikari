@@ -15,7 +15,7 @@ Vue 側的 `HkVideoPlayer` 與 Rust 側的 `VideoPlayer` 是 crate 邊界兩側�
 
 - 檔案自己的檔頭說的與本頁相同：它扁平且最小地包住原生元素，而自訂控制項屬於宿主或第三方播放器。若頁面需要帶章節標記的拖曳條、子母畫面切換或品質階梯，那是圍繞裸影片元素的宿主工作。
 - 內建載入與錯誤狀態的靜態圖像是 [ImagePreview](./image-preview.md)；在頁面上全螢幕開啟的靜態圖像是 [ImageLightbox](./image-lightbox.md)。兩者都不播媒體。
-- 同一對舊版音訊那一半是 [AudioPlayer 音訊播放器（舊件）](./audio-player.md)。
+- 同一對音訊那一半是 [AudioPlayer 音訊播放器](./audio-player.md)。
 
 ## 匯入
 
@@ -194,4 +194,4 @@ rsx! {
 
 ## 相關元件
 
-- [音訊播放器](./audio-player.md) —— 同一對舊版媒體組合的音訊半件，以同樣的方式構建。
+- [音訊播放器](./audio-player.md) —— 同一對媒體組合的音訊半件，以同樣的方式構建。

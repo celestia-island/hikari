@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Les deux côtés passent de simples props. `[D]` Les deux noms décrivent **des composants différents**, pas deux graphies d'un même : l'export Vue est `HkMarkdownEditor` (et c'est la page principale du composite), tandis que le `MarkdownEditor` de racine de crate est l'éditeur Rust plus ancien documenté comme [MarkdownEditor (Rust)](./markdown-editor-rust.md). Il n'y a aucun miroir Rust de `HkMarkdownEditor` ; le bus Rust des exemples de cette page est l'hérité, et chaque différence est marquée plus bas.
+Les deux côtés passent de simples props. `[D]` Les deux noms décrivent **des composants différents**, pas deux graphies d'un même : l'export Vue est `HkMarkdownEditor` (et c'est la page principale du composite), tandis que le `MarkdownEditor` de racine de crate est l'éditeur natif de la crate Rust plus ancien (l'original d'avant le miroir) documenté comme [MarkdownEditor (Rust)](./markdown-editor-rust.md). Il n'y a aucun miroir Rust de `HkMarkdownEditor` ; le bus Rust des exemples de cette page est cet original, et chaque différence est marquée plus bas.
 
 Les deux aides pures que ce module exporte — `applyWrap` et `applyLinePrefix` — sont utilisables seules par un hôte qui veut la même sémantique de sélection dans sa propre barre d'outils.
 
@@ -81,7 +81,7 @@ Chaque action de mise en forme est une fonction pure de `(source, selectionStart
 
 L'action est désactivée tant que le volet de source est caché, puisqu'une action de mise en forme sans sélection visible se lirait comme un no-op. Après une action, la zone de texte reprend le focus et la sélection restaurée, une passe plus tard, pour que la frappe suivante atterrisse là où l'utilisateur l'attend.
 
-`[D]` La barre d'outils Rust (héritée) est un autre animal : ses actions enveloppent **toute la valeur courante** plutôt que la sélection — presser gras sur `abc` produit `**abc**`, pas une paire de marqueurs autour d'un passage surligné — et elle n'a aucune règle de curseur lien / URL. La sémantique de sélection de la barre Vue est le standard de la famille ; celle de l'héritée est conservée telle quelle.
+`[D]` La barre d'outils Rust (celle de l'original d'avant le miroir) est un autre animal : ses actions enveloppent **toute la valeur courante** plutôt que la sélection — presser gras sur `abc` produit `**abc**`, pas une paire de marqueurs autour d'un passage surligné — et elle n'a aucune règle de curseur lien / URL. La sémantique de sélection de la barre Vue est le standard de la famille ; celle de l'original est conservée telle quelle.
 
 ```hikari tsx
 import { HkMarkdownEditor } from "@celestia-island/hikari";
@@ -207,7 +207,7 @@ rsx! {
 - Les pastilles de vue sont des pastilles `role="group"` avec `aria-pressed` ; la pastille active est la seule pressée, si bien que la vue courante est énoncée plutôt que suggérée par la position.
 - La désactivation est collective : la zone de texte est nativement `disabled` et les boutons et pastilles portent l'attribut désactivé, donc rien de la barre d'outils ne reste atteignable pendant que le champ est inerte.
 - La mise en avant de dépôt est un attribut, pas un indice uniquement de couleur, et une image déposée produit un événement au niveau de l'hôte sans changement du DOM propre à l'éditeur — donc aucun changement d'état silencieux qu'un utilisateur voyant verrait et qu'un utilisateur de lecteur d'écran manquerait.
-- `[D]` L'éditeur Rust hérité rend des `<button>` sans libellé dont le `title` est le seul nom (« Bold », « Italic », …), et ses boutons de mode (« Edit », « Preview », « Split ») n'ont pas d'`aria-pressed` ; sa zone de texte a un substitut mais aucun nom accessible. Un hôte purement Rust doit fournir les noms lui-même.
+- `[D]` L'éditeur Rust natif rend des `<button>` sans libellé dont le `title` est le seul nom (« Bold », « Italic », …), et ses boutons de mode (« Edit », « Preview », « Split ») n'ont pas d'`aria-pressed` ; sa zone de texte a un substitut mais aucun nom accessible. Un hôte purement Rust doit fournir les noms lui-même.
 
 ## Composants associés
 

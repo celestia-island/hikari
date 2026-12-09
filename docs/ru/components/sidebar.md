@@ -14,7 +14,7 @@ component:
 
 - С `mobile` та же панель становится выдвижной панелью на весь экран: хост её переключает, а щелчок по области подложки порождает `close`.
 - Строки внутри тела — это [NavItem](./nav-item.md), или целая полоса из них от [NavSidebar](./nav-sidebar.md). След хлебных крошек над страницей — [Breadcrumb](./breadcrumb.md).
-- Эта страница только для Vue: `Sidebar` в крейте Rust — не связанный с ней устаревший компонент, документированный на [Sidebar (Rust)](./sidebar-rust.md), поэтому зеркала этой панели не существует. О самом переключателе рейки см. [SidebarRailToggle](./sidebar-rail-toggle.md); о передаче содержимого — [SidebarRailSwap](./sidebar-rail-swap.md).
+- Эта страница только для Vue: `Sidebar` в крейте Rust — нативный компонент крейта Rust (оригинал, существовавший до зеркала), документированный на [Sidebar (Rust)](./sidebar-rust.md), поэтому зеркала этой панели не существует. О самом переключателе рейки см. [SidebarRailToggle](./sidebar-rail-toggle.md); о передаче содержимого — [SidebarRailSwap](./sidebar-rail-swap.md).
 
 ## Импорт
 

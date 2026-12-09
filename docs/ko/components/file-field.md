@@ -14,7 +14,7 @@ component:
 `HkFileField`는 눈에 보이는 파일 입력 필드입니다. 캡션, 테두리 상자, 눌렀을 때 무슨 일이 일어나는지 말해 주는 트리거(파일 플러스 글리프와 플레이스홀더 또는 현재 선택), 무언가 골랐을 때 나타나는 지우기 버튼, 상자 아래의 메시지 줄, 그리고 로컬 모드에서는 자체적인 숨겨진 네이티브 `<input type="file">`로 이루어집니다. 이제 호스트는 맨 파일 입력을 다시 렌더링하지 않습니다
 
 - `modelValue`는 고른 파일들의 리스트이므로, 항목 하나만 허용하든 여러 개를 허용하든(`multiple`) 필드는 같습니다. 각 항목은 `name`을 가지며, 원격 모드에서는 원격 `path`도 가집니다. Vue 항목은 로컬에서 골랐을 때 브라우저의 `File`도 함께 가집니다.
-- 이 필드는 선택을 이름 붙일 뿐, 전송하지 않습니다. Vue는 `File` 객체를 넘겨주고, FileUpload(레거시, [File Upload (legacy)](./file-upload.md) 참고)는 점선 클릭/드롭 영역을 그리며, 운영자가 직접 입력할 수도 있는 경로 문자열은 [HkFilePickerField](./file-picker-field.md)에 속합니다.
+- 이 필드는 선택을 이름 붙일 뿐, 전송하지 않습니다. Vue는 `File` 객체를 넘겨주고, [File Upload](./file-upload.md)는 양쪽 반쪽에서 점선 클릭 영역을 그리며, 운영자가 직접 입력할 수도 있는 경로 문자열은 [HkFilePickerField](./file-picker-field.md)에 속합니다.
 - 원격 파일 시스템의 폴더 트리가 필요하면, 이 필드의 원격 모드가 [HkFileBrowserDialog](./file-browser-dialog.md)를 직접 마운트합니다.
 
 ## 임포트
@@ -196,7 +196,7 @@ Rust 채널도 같은 모양입니다. `on_files`는 다음 선택(네이티브 
 
 - [HkFilePickerField](./file-picker-field.md) — 경로 문자열 쪽 형제: 입력된 경로를 같은 크롬으로 감싼 필드입니다.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — 이 필드가 원격 모드에서 마운트하는 원격 탐색기입니다.
-- [File Upload (legacy)](./file-upload.md) — 레거시 Rust 점선 드롭 영역입니다. 새 코드에서는 이 필드를 선호하십시오.
+- [File Upload](./file-upload.md) — 양쪽 반쪽의 벌거벗은 점선 피커 상자입니다. 새 코드에서는 이 필드를 선호하십시오.
 - [HkImagePreview](./image-preview.md) — 고른 파일이 제자리에서 미리 보여야 하는 이미지일 때 사용합니다.
 - [HkInput](./input.md) — 같은 캡션과 메시지 줄을 가진 평범한 텍스트 필드입니다.
 - [HkSliderField](./slider-field.md) — 파일 트리거 대신 라이브 슬라이더를 담은, 필드 패밀리의 다른 상자형 행입니다.

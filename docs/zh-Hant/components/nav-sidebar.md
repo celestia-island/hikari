@@ -81,7 +81,7 @@ rsx! {
 
 `collapsed` 在這個元件上宣告，然後從未穿進面板——Vue 的渲染只傳 `width`，別的沒有。所以不論旗標怎麼說，這條帶都維持滿寬、標籤可見，而 Rust 形態為表面對等保留這個 prop 並重現同樣的渲染，而不是發明一個 Vue 形態無法展示的收合版面。要圖示軌道，請用 [Sidebar](./sidebar.md) 自己的軌道（它的 `collapsible` / `collapsed` props），或自己建列。
 
-Rust 形態**不**渲染面板：crate 的 `Sidebar` 仍是舊版元件，所以 `HkSidebar` 的鏡像還不能拿來組合。`NavSidebar` 只渲染 Vue 嵌在面板裡的 `<nav>` 帶，把面板留給宿主，並把它必須用的寬度匯出為 `nav_sidebar_panel_width()`（`"224px"`）。
+Rust 形態**不**渲染面板：crate 的 `Sidebar` 是一個 Rust crate 原生元件（鏡像之前的原件），所以 `HkSidebar` 的鏡像還不能拿來組合。`NavSidebar` 只渲染 Vue 嵌在面板裡的 `<nav>` 帶，把面板留給宿主，並把它必須用的寬度匯出為 `nav_sidebar_panel_width()`（`"224px"`）。
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

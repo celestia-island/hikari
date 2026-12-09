@@ -14,7 +14,7 @@ component:
 
 - `mobile`과 함께라면 같은 패널이 전체 화면 서랍이 됩니다. 호스트가 열고 닫으며, 오버레이 영역을 클릭하면 `close`가 발생합니다.
 - 본문 안의 행은 [NavItem](./nav-item.md)이거나, [NavSidebar](./nav-sidebar.md)에서 통째로 가져온 띠입니다. 페이지 위의 경로 흔적은 [Breadcrumb](./breadcrumb.md)입니다.
-- 이 페이지는 Vue 전용입니다. Rust 크레이트의 `Sidebar`는 무관한 레거시 컴포넌트로 [Sidebar (Rust)](./sidebar-rust.md)에 문서화되어 있으므로, 이 패널의 미러는 존재하지 않습니다. 레일 스위치 자체는 [SidebarRailToggle](./sidebar-rail-toggle.md)을, 그 콘텐츠 인계는 [SidebarRailSwap](./sidebar-rail-swap.md)을 보십시오.
+- 이 페이지는 Vue 전용입니다. Rust 크레이트의 `Sidebar`는 Rust 크레이트 고유 컴포넌트(미러 이전의 원본)로 [Sidebar (Rust)](./sidebar-rust.md)에 문서화되어 있으므로, 이 패널의 미러는 존재하지 않습니다. 레일 스위치 자체는 [SidebarRailToggle](./sidebar-rail-toggle.md)을, 그 콘텐츠 인계는 [SidebarRailSwap](./sidebar-rail-swap.md)을 보십시오.
 
 ## 임포트
 

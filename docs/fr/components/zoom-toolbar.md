@@ -14,7 +14,7 @@ component:
 `HkZoomToolbar` est le groupe de zoom flottant qui repose au-dessus d'une visionneuse d'images ou de scènes : un bouton de réduction, une lecture de pourcentage, un bouton d'agrandissement et — seulement tant que la vue est hors de son état de repos — un bouton de réinitialisation. Il reflète l'état de la visionneuse par ses props et transmet les intentions par ses événements ; il n'accomplit aucun zoom lui-même.
 
 - Recourez-y quand la visionneuse possède déjà le niveau de zoom et a simplement besoin de l'habillage que l'utilisateur clique ; le composant est sans état des deux côtés, donc la caméra reste où elle doit être.
-- Le miroir Rust, `ZoomToolbar`, est un miroir un pour un de ce composant (mêmes classes, mêmes trois intentions, même barrière de rendu) et est le remplacement prévu de l'ancien [ZoomControls (ancien)](./zoom-controls.md), qui porte son propre signal, sa propre famille de jetons `--hi-*` et une famille de classes différente.
+- Le miroir Rust, `ZoomToolbar`, est un miroir un pour un de ce composant (mêmes classes, mêmes trois intentions, même barrière de rendu) et est le remplacement prévu de l'ancien [ZoomControls](./zoom-controls.md) (en miroir sur les deux moitiés, `HkZoomControls` / `ZoomControls`), qui porte son propre signal, sa propre famille de jetons `--hi-*` et une famille de classes différente.
 - Une surface de caméra complète qui livre son propre déplacement et son zoom est [NodeCanvas](./node-canvas.md) ; la barre d'outils est l'habillage que vous montez par-dessus.
 
 ## Importation
@@ -247,4 +247,4 @@ Les captures n'exécutent jamais de gestionnaire d'événement, donc le côté R
 
 ## Composants associés
 
-- [ZoomControls (ancien)](./zoom-controls.md) — l'ancien groupe de zoom Rust avec son propre signal et sa propre famille de jetons ; préférez ce composant pour les nouvelles surfaces.
+- [ZoomControls](./zoom-controls.md) — l'ancien groupe de zoom, en miroir sur les deux moitiés (`HkZoomControls` / `ZoomControls`), avec son propre signal et sa propre famille de jetons ; préférez ce composant pour les nouvelles surfaces.

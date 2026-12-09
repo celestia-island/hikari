@@ -15,7 +15,7 @@ component:
 
 - The slide model is "children of the track, one per slide": the slide count is the number of children you pass, and the component sets no width on a slide — a child that does not fill the track breaks the `translateX` maths. That makes it the wrong base for a data-driven gallery — a host with an array of images is better off rendering the strip itself.
 - A single still image that has to survive a slow or broken load is [ImagePreview](./image-preview.md); a single still opened full screen over the page is [ImageLightbox](./image-lightbox.md). A strip of cards laid out in lanes is [Kanban](./kanban.md).
-- The audio and video halves of the same legacy media family are [AudioPlayer (legacy)](./audio-player.md) and [VideoPlayer (legacy)](./video-player.md).
+- The audio and video halves of the same media family are [AudioPlayer](./audio-player.md) and [VideoPlayer](./video-player.md).
 
 ## Import
 

@@ -15,7 +15,7 @@ component:
 
 - Todo el reproductor es un elemento de audio: el transporte, la búsqueda, el volumen y el tiempo transcurrido son del navegador, no de la biblioteca. Si una página necesita una barra de transporte personalizada (un depurador, una forma de onda, una escalera de volumen), eso es marcado del host alrededor de un elemento de audio desnudo, no una prop de este componente.
 - Una pista renderizada como entrada de una lista —una fila con portada, título y duración— es una fila de lista, no esta tarjeta. Para la familia de imagen fija del lado de Vue, véase [ImagePreview](./image-preview.md) (el mosaico con estados de carga y error) y [ImageLightbox](./image-lightbox.md) (la vista a ventana completa).
-- El elemento canvas desnudo que este crate también conserva es [Canvas (legacy)](./canvas.md); los dos comparten la misma postura de «envuelve un elemento nativo».
+- El elemento canvas desnudo, presente en ambas mitades, es [Canvas](./canvas.md); los dos comparten la misma postura de «envuelve un elemento nativo».
 
 ## Importación
 
@@ -219,6 +219,6 @@ Tres cosas aquí están mal en el componente mismo. Se listan para que una migra
 
 ## Componentes relacionados
 
-- [Reproductor de vídeo](./video-player.md) — la mitad de vídeo del mismo par de medios heredado, construido de la misma manera.
+- [Reproductor de vídeo](./video-player.md) — la mitad de vídeo del mismo par de medios, construido de la misma manera.
 
-- [Canvas (legacy)](./canvas.md) — el otro envoltorio heredado del crate alrededor de un único elemento nativo.
+- [Canvas](./canvas.md) — el otro envoltorio alrededor de un único elemento nativo, reflejado en ambas mitades (`HkCanvas` / `Canvas`).

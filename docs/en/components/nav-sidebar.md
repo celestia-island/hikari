@@ -81,7 +81,7 @@ In Vue the band is mounted inside `<HSidebar width="224px">`: the panel chrome, 
 
 `collapsed` is declared on this component and then never threaded into the panel — Vue's render passes `width` and nothing else. The band therefore stays at full width with its labels visible whatever the flag says, and the Rust form keeps the prop for surface parity and reproduces the same render instead of inventing a collapsed layout the Vue form cannot show. To get an icon rail, use [Sidebar](./sidebar.md)'s own rail (its `collapsible` / `collapsed` props), or build the rows yourself.
 
-The Rust form does **not** render the panel: the crate's `Sidebar` is still the legacy component, so a mirror of `HkSidebar` is not available to compose yet. `NavSidebar` renders exactly the `<nav>` band Vue nests in the panel and leaves the panel to the host, exporting the width it must use as `nav_sidebar_panel_width()` (`"224px"`).
+The Rust form does **not** render the panel: the crate's `Sidebar` is a Rust-crate-native component (the pre-mirror original), so a mirror of `HkSidebar` is not available to compose yet. `NavSidebar` renders exactly the `<nav>` band Vue nests in the panel and leaves the panel to the host, exporting the width it must use as `nav_sidebar_panel_width()` (`"224px"`).
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

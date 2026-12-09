@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-兩側都傳單純的 props。`[D]` 兩個名字描述的是**不同元件**，不是同一個元件的兩種拼法：Vue 匯出的是 `HkMarkdownEditor`（而它是複合元件的主頁），而 crate 根的 `MarkdownEditor` 是較舊的僅限 Rust 編輯器，記載為 [MarkdownEditor (Rust)](./markdown-editor-rust.md)。`HkMarkdownEditor` 沒有 Rust 鏡像；本頁範例的 Rust 匯流排是舊版那個，而每一處差異都在下方標出。
+兩側都傳單純的 props。`[D]` 兩個名字描述的是**不同元件**，不是同一個元件的兩種拼法：Vue 匯出的是 `HkMarkdownEditor`（而它是複合元件的主頁），而 crate 根的 `MarkdownEditor` 是較舊的 Rust crate 原生編輯器（鏡像之前的原件），記載為 [MarkdownEditor (Rust)](./markdown-editor-rust.md)。`HkMarkdownEditor` 沒有 Rust 鏡像；本頁範例的 Rust 匯流排就是那個原件，而每一處差異都在下方標出。
 
 這個模組匯出的兩個純輔助項——`applyWrap` 與 `applyLinePrefix`——可由想在自家工具列上使用同樣選取語意的宿主單獨使用。
 
@@ -81,7 +81,7 @@ rsx! {
 
 原始碼窗格隱藏時動作停用，因為沒有可見選取的格式化動作會讀成空操作。動作之後 textarea 取得焦點與還原的選取，晚一個補丁，所以按下的下一個鍵落在使用者預期的地方。
 
-`[D]` Rust 一側（舊版）的工具列是另一種東西：它的動作包住**整個當前值**而不是選取——在 `abc` 上按粗體產生 `**abc**`，而不是在一段被選取的文字兩側放標記——而且它沒有連結／URL 插入點規則。Vue 工具列的選取語意是家族標準；舊版那個原樣保留。
+`[D]` Rust 一側的工具列（鏡像之前的原件的）是另一種東西：它的動作包住**整個當前值**而不是選取——在 `abc` 上按粗體產生 `**abc**`，而不是在一段被選取的文字兩側放標記——而且它沒有連結／URL 插入點規則。Vue 工具列的選取語意是家族標準；原件那個原樣保留。
 
 ```hikari tsx
 import { HkMarkdownEditor } from "@celestia-island/hikari";
@@ -207,7 +207,7 @@ rsx! {
 - 檢視藥丸是帶 `aria-pressed` 的 `role="group"` 藥丸；作用中的藥丸是唯一按下的，所以當前檢視是被陳述的，而不是由位置暗示。
 - 停用是集體的：textarea 原生 `disabled`，而按鈕與藥丸帶停用屬性，所以欄位無作用時工具列沒有任何東西仍可達。
 - 拖放高亮是屬性，不是純顏色線索，而拖下的圖片產生宿主層級事件，對編輯器自己的 DOM 沒有變更——所以沒有「明眼使用者看得到、螢幕閱讀器使用者錯過」的靜默狀態變更。
-- `[D]` Rust 舊版編輯器渲染沒有標籤的 `<button>`，其 `title` 是唯一名稱（「Bold」、「Italic」、…），而它的模式按鈕（「Edit」、「Preview」、「Split」）沒有 `aria-pressed`；它的 textarea 有佔位但沒有無障礙名稱。純 Rust 宿主必須自己提供名稱。
+- `[D]` Rust 的 crate 原生編輯器渲染沒有標籤的 `<button>`，其 `title` 是唯一名稱（「Bold」、「Italic」、…），而它的模式按鈕（「Edit」、「Preview」、「Split」）沒有 `aria-pressed`；它的 textarea 有佔位但沒有無障礙名稱。純 Rust 宿主必須自己提供名稱。
 
 ## 相關元件
 

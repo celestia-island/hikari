@@ -14,7 +14,7 @@ component:
 `HkFileField` es el campo de entrada de archivo visible: una leyenda, una caja con borde, un disparador que dice qué hace pulsarlo (un glifo de archivo más el marcador de posición o la selección actual), un botón de limpiar en cuanto hay algo elegido, la línea de mensaje bajo la caja y, en modo local, su propio `<input type="file">` nativo oculto. Los hosts nunca vuelven a renderizar un input de archivo desnudo.
 
 - `modelValue` es una lista de archivos elegidos, así que el campo es el mismo tanto si se permite una entrada como muchas (`multiple`). Cada entrada lleva un `name` y, en modo remoto, un `path` remoto; la entrada de Vue lleva además el `File` del navegador cuando se eligió uno localmente.
-- El campo nombra la selección, no la transporta: Vue le entrega objetos `File`, FileUpload (heredado, véase [File Upload (legacy)](./file-upload.md)) dibuja una zona discontinua de clic y soltada, y una cadena de ruta que el operador también pueda teclear pertenece a [HkFilePickerField](./file-picker-field.md).
+- El campo nombra la selección, no la transporta: Vue le entrega objetos `File`, [File Upload](./file-upload.md) dibuja una zona discontinua de clic en ambas mitades, y una cadena de ruta que el operador también pueda teclear pertenece a [HkFilePickerField](./file-picker-field.md).
 - Para un árbol de carpetas en el sistema de archivos remoto, el modo remoto del campo monta él mismo el [HkFileBrowserDialog](./file-browser-dialog.md).
 
 ## Importación
@@ -196,7 +196,7 @@ Un segundo, más pequeño: las marcas de estado presente se escriben como **valo
 
 - [HkFilePickerField](./file-picker-field.md) — el hermano de cadena de ruta: el mismo cromo alrededor de una ruta tecleada.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — el navegador remoto que este campo monta en modo remoto.
-- [File Upload (legacy)](./file-upload.md) — la zona de soltada discontinua heredada de Rust; prefiera este campo en código nuevo.
+- [File Upload](./file-upload.md) — la caja de selección discontinua y desnuda en ambas mitades; prefiera este campo en código nuevo.
 - [HkImagePreview](./image-preview.md) — cuando el archivo elegido es una imagen que debería previsualizarse en su sitio.
 - [HkInput](./input.md) — el campo de texto simple con la misma leyenda y línea de mensaje.
 - [HkSliderField](./slider-field.md) — la otra fila en caja de la familia de campos: un deslizador vivo en lugar de un disparador de archivo.

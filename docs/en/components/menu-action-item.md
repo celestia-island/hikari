@@ -62,7 +62,7 @@ export default {
 The row owns three state props, all visual:
 
 - `active` marks the current row — the grammar's active face: a dim primary wash, a strong border, primary text and a heavier label. It is a "you are here" face for a list that picks one row; it is not a toggle and the row cannot press itself back off.
-- `danger` tints the row for destructive actions (log out, delete). It writes both `data-danger` (the grammar's state hook) and the legacy `hk-menu-action-item--danger` class, and the hover wash turns red with it.
+- `danger` tints the row for destructive actions (log out, delete). It writes both `data-danger` (the grammar's state hook — the one the sheets actually paint) and the legacy `hk-menu-action-item--danger` class — the tsx still emits it, kept only for compat, and no stylesheet targets it (declared in `HkMenuActionItem.scss`'s header) — and the hover wash turns red with it.
 - `disabled` writes the native `disabled` attribute, so the row dims to 45%, ignores the press and leaves the Tab order.
 
 With none of them the row is the resting face. On pointer hover it takes the grammar's subtle primary wash and a medium border — unless it is active, which wins over hover, or disabled, which opts out of the wash entirely. Inside a bottom sheet or a mobile modal body, the same class is registered in the sheet-context grammar, so the row widens to the touch geometry (44px minimum height, a 20px icon cell) without any media query of its own.

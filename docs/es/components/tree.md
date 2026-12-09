@@ -14,7 +14,7 @@ component:
 `HkTree` es la vista de filas anidadas de la biblioteca: se le pasa un array de nodos (`{ id, label, children }` más cuatro campos de pintura), y renderiza un `div.hk-tree-row` por nodo visible, recurriendo solo a los nodos que están abiertos. Cada fila es un conmutador de cheurón, un icono inicial opcional y una etiqueta, o, con `tag` / `tagLabel`, un chip de tono junto a esa etiqueta o en su lugar. La **misma hoja de estilos** se incluye en ambos lados (`HkTree.scss`, incluida en el crate de Rust y protegida contra desviaciones), así que las dos formas se pintan igual.
 
 - Un nodo cuyo contenido es **JSON** —mostrar un objeto o array con pistas de tipo y copiar al hacer clic— es [JsonTree](./json-tree.md); esta página es el árbol de filas general.
-- Las superficies de árbol heredadas de Rust ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) son componentes separados con sus propios tipos de datos y sin contrapartida en Vue; `Tree` es el único que incluyen los dos lenguajes.
+- Las superficies de árbol heredadas ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) son componentes separados con sus propios tipos de datos, y ahora cada una se incluye en **ambas mitades** como un espejo de paridad heredada (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — existe para que una página de Rust y una página de Vue dibujen las mismas filas, no como la elección para superficies nuevas.
 - La gramática de la fila es la misma que usa [NavItem](./nav-item.md) para los enlaces de barra lateral —celda de cheurón, celda de icono de 16px, etiqueta recortada—, pero una fila de navegación navega y una fila de árbol abre.
 
 ## Importación
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) — la misma gramática de fila aplicada a una carga JSON: contenedores, pistas de tipo y copiar.
 - [NavItem](./nav-item.md) — la fila de barra lateral, con ramas de enlace y acordeón en lugar de semántica de árbol.
-- [TreeNode](./tree-node.md) — el nodo heredado solo de Rust con sus propias partes de flecha / contenido / etiqueta.
-- [DragDropTree](./drag-drop-tree.md) — la superficie de reordenación heredada solo de Rust, cuando las filas deben moverse.
+- [TreeNode](./tree-node.md) — el nodo heredado con sus propias partes de flecha / contenido / etiqueta, reflejado en ambas mitades (`HkTreeNode` / `TreeNode`).
+- [DragDropTree](./drag-drop-tree.md) — la superficie de reordenación heredada, reflejada en ambas mitades (`HkDragDropTree` / `DragDropTree`), cuando las filas deben moverse.

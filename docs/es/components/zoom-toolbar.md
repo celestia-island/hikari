@@ -14,7 +14,7 @@ component:
 `HkZoomToolbar` es el conjunto flotante de zoom que cabalga sobre el visor de una imagen o una escena: un botón de alejar, una lectura de porcentaje, un botón de acercar y —solo mientras la vista está fuera de su estado de reposo— un botón de restablecer. Refleja el estado del visor a través de sus props y reenvía las intenciones por sus eventos; no realiza ningún zoom propio.
 
 - Recurra a él cuando el visor ya posea el nivel de zoom y solo necesite el cromo que el usuario pulsa; el componente no tiene estado en ninguno de los dos lados, así que la cámara se queda donde le corresponde.
-- El espejo de Rust, `ZoomToolbar`, es un espejo uno a uno de este componente (mismas clases, mismas tres intenciones, misma puerta de renderizado) y es el sustituto previsto del antiguo [ZoomControls (heredado)](./zoom-controls.md), que lleva su propia señal, su propia familia de tokens `--hi-*` y una familia de clases distinta.
+- El espejo de Rust, `ZoomToolbar`, es un espejo uno a uno de este componente (mismas clases, mismas tres intenciones, misma puerta de renderizado) y es el sustituto previsto del antiguo [ZoomControls](./zoom-controls.md) (reflejado en ambas mitades, `HkZoomControls` / `ZoomControls`), que lleva su propia señal, su propia familia de tokens `--hi-*` y una familia de clases distinta.
 - Una superficie de cámara completa que incluye su propio desplazamiento y zoom es [NodeCanvas](./node-canvas.md); la barra es el cromo que se monta encima de una.
 
 ## Importación
@@ -247,4 +247,4 @@ Las instantáneas nunca ejecutan un manejador de eventos, así que el lado de Ru
 
 ## Componentes relacionados
 
-- [ZoomControls (heredado)](./zoom-controls.md) — el antiguo conjunto de zoom de Rust con su propia señal y familia de tokens; prefiera este componente para superficies nuevas.
+- [ZoomControls](./zoom-controls.md) — el antiguo conjunto de zoom, reflejado en ambas mitades (`HkZoomControls` / `ZoomControls`), con su propia señal y familia de tokens; prefiera este componente para superficies nuevas.

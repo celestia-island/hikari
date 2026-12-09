@@ -81,7 +81,7 @@ Vue에서 띠는 `<HSidebar width="224px">` 안에 마운트됩니다. 패널 �
 
 `collapsed`는 이 컴포넌트에 선언되어 있지만 패널로 전달되지 않습니다. Vue의 렌더는 `width`만 넘깁니다. 따라서 띠는 플래그가 무엇을 말하든 레이블을 보인 채 전체 폭을 유지하고, Rust 형태는 표면 동등성을 위해 prop을 유지하며, Vue 형태가 보여 줄 수 없는 접힌 레이아웃을 발명하는 대신 같은 렌더를 재현합니다. 아이콘 레일을 얻으려면 [Sidebar](./sidebar.md) 자체의 레일(그것의 `collapsible` / `collapsed` prop)을 쓰거나 행을 직접 만드십시오.
 
-Rust 형태는 패널을 **렌더링하지 않습니다**. 크레이트의 `Sidebar`가 아직 레거시 컴포넌트라, 조합할 `HkSidebar` 미러가 아직 없습니다. `NavSidebar`는 Vue가 패널에 중첩하는 `<nav>` 띠만 정확히 렌더링하고 패널은 호스트에 남기며, 사용해야 할 폭을 `nav_sidebar_panel_width()`(`"224px"`)로 내보냅니다.
+Rust 형태는 패널을 **렌더링하지 않습니다**. 크레이트의 `Sidebar`는 Rust 크레이트 고유 컴포넌트(미러 이전의 원본)이므로, 조합할 `HkSidebar` 미러가 아직 없습니다. `NavSidebar`는 Vue가 패널에 중첩하는 `<nav>` 띠만 정확히 렌더링하고 패널은 호스트에 남기며, 사용해야 할 폭을 `nav_sidebar_panel_width()`(`"224px"`)로 내보냅니다.
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

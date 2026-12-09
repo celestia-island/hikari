@@ -241,4 +241,4 @@ La tarjeta de Rust deliberadamente no incluye glifos: el conjunto de `MdiIcon` n
 
 ## Componentes relacionados
 
-- [UserGuide (legacy)](./user-guide.md) — la superposición de recorrido guiado más antigua del crate de Rust; un componente distinto con un trabajo distinto, conservado para migrar páginas.
+- [UserGuide](./user-guide.md) — la superposición de recorrido guiado, reflejada en ambas mitades (`HkUserGuide` / `UserGuide`); un componente distinto con un trabajo distinto.

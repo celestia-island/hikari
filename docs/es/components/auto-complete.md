@@ -10,7 +10,7 @@ component:
 
 # AutoComplete Autocompletado
 
-`AutoComplete` es una superficie de migración heredada: un campo de texto con un desplegable de sugerencias que se abre mientras el campo tiene el foco. Filtra sus propias opciones por prefijo a medida que el host le devuelve valores, e informa de cada selección mediante una única devolución de llamada. Son superficies de migración heredadas que se mantienen para las páginas existentes; el código nuevo debería preferir [Input](./input.md) con una lista de sugerencias que el propio host renderice: el crate ahora incluye primitivas de campo cuyo popup es una decisión del host en lugar de un desplegable fijo.
+`AutoComplete` es una superficie de migración heredada: un campo de texto con un desplegable de sugerencias que se abre mientras el campo tiene el foco. Filtra sus propias opciones por prefijo a medida que el host le devuelve valores, e informa de cada selección mediante una única devolución de llamada. Es una superficie de migración heredada que se mantiene para las páginas existentes; el código nuevo debería preferir [Input](./input.md) con una lista de sugerencias que el propio host renderice: el crate ahora incluye primitivas de campo cuyo popup es una decisión del host en lugar de un desplegable fijo.
 
 - Recurra a él mientras migra una página que ya usa esta forma: un valor controlado, una lista de cadenas simples y una devolución de llamada para «el usuario eligió algo».
 - Su semántica de selección es deliberadamente simple: la devolución de llamada se dispara tanto en una pulsación de tecla como en una elección, así que el host puede tratarla como «el valor ha cambiado» y filtrar por su cuenta si quiere.

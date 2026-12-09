@@ -200,6 +200,6 @@ rsx! {
 ## Componentes relacionados
 
 - [Tree](./tree.md) — la vista general de filas anidadas con etiquetas, iconos y estados.
-- [TreeNode](./tree-node.md) — el nodo heredado solo de Rust: una única hoja con su propio marcado de flecha / contenido / etiqueta.
+- [TreeNode](./tree-node.md) — el nodo heredado, reflejado en ambas mitades (`HkTreeNode` / `TreeNode`): una única hoja con su propio marcado de flecha / contenido / etiqueta.
 - `HkToolBlock` — el panel de salida de herramientas de chat que consume este visor para sus resultados JSON.
 - [Collapse](./collapse.md) — el plegado animado heredado, si un host quiere una transición de altura que el árbol JSON de Rust no tiene.

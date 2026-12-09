@@ -241,4 +241,4 @@ Rust 카드는 의도적으로 글리프를 담지 않습니다. `MdiIcon`의 �
 
 ## 관련 컴포넌트
 
-- [UserGuide (legacy)](./user-guide.md) — Rust 크레이트의 오래된 가이드 투어 오버레이로, 역할이 다른 별개 컴포넌트이며 페이지 마이그레이션을 위해 유지됩니다.
+- [UserGuide](./user-guide.md) — 가이드 투어 오버레이로, 양쪽 반쪽에 미러되며(`HkUserGuide` / `UserGuide`) 역할이 다른 별개 컴포넌트입니다.

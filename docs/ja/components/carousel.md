@@ -15,7 +15,7 @@ component:
 
 - スライドのモデルは「トラックの子、1 子 1 スライド」です。枚数は渡した子の数そのままで、コンポーネントはスライドに幅をまったく設定しません——トラックを満たさない子は `translateX` の計算を壊します。だからデータ駆動のギャラリーの土台には向きません。画像の配列を持つホストは帯を自前で描くほうが賢明です。
 - 読み込みが遅い・壊れても耐える 1 枚の静止画は [ImagePreview](./image-preview.md)、ページの上に全画面で開く 1 枚は [ImageLightbox](./image-lightbox.md)、レーンに並ぶカードの帯は [Kanban](./kanban.md) です。
-- 同じ旧メディア一族のオーディオとビデオの半分は [AudioPlayer (legacy)](./audio-player.md) と [VideoPlayer (legacy)](./video-player.md) です。
+- 同じメディア一族のオーディオとビデオの半分は [AudioPlayer](./audio-player.md) と [VideoPlayer](./video-player.md) です。
 
 ## インポート
 

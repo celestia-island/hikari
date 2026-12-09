@@ -10,7 +10,7 @@ component:
 
 # InputWrapper Contenedor de campo
 
-`InputWrapper` es una superficie de migración heredada: una cáscara de campo con borde que dispone el elemento de input propio de quien llama entre un grupo izquierdo y otro derecho de recursos de icono. No posee un valor, una etiqueta ni un estado de validación: solo dibuja la caja, los dos grupos laterales y el resalte que sigue al estado del bus. Son superficies de migración heredadas que se mantienen para las páginas existentes; el código nuevo debería preferir [Input](./input.md), cuya caja, leyenda, pista, línea de error y slots de afijo cubren el mismo terreno con la hoja actual.
+`InputWrapper` es una superficie de migración heredada: una cáscara de campo con borde que dispone el elemento de input propio de quien llama entre un grupo izquierdo y otro derecho de recursos de icono. No posee un valor, una etiqueta ni un estado de validación: solo dibuja la caja, los dos grupos laterales y el resalte que sigue al estado del bus. Es una superficie de migración heredada que se mantiene para las páginas existentes; el código nuevo debería preferir [Input](./input.md), cuya caja, leyenda, pista, línea de error y slots de afijo cubren el mismo terreno con la hoja actual.
 
 - Recurra a él mientras migra una página que ya compone su campo de esta forma: el contenedor toma un elemento `input` arbitrario y cualquier mezcla de botones de icono y glifos simples a cada lado.
 - Para un campo que construiría hoy, use [Input](./input.md); para un campo numérico, use [NumberInput](./number-input.md), que lleva la misma columna de pasos al final.

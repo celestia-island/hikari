@@ -152,7 +152,7 @@ rsx! {
 }
 ```
 
-The chips in the Vue example are [Tag](./tag.md) chips. The Rust crate has no mirror of that component (its `Tag` is an unrelated legacy surface), so the Rust example keeps the chip look with a `span.hk-badge`, the class the library's badges already use.
+The chips in the Vue example are [Tag](./tag.md) chips. The Rust crate has no mirror of that component (its `Tag` is a Rust-crate-native component, the pre-mirror original), so the Rust example keeps the chip look with a `span.hk-badge`, the class the library's badges already use.
 
 ## The fallback letter, byte for byte
 

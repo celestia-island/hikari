@@ -15,7 +15,7 @@ component:
 
 - The file's own header says the same thing this page says: this wraps the native element flat and minimal, and custom controls belong in a host or a third-party player. If a page needs a scrubber with chapter marks, a picture-in-picture toggle or a quality ladder, that is host work around a bare video element.
 - A still image with built-in loading and error states is [ImagePreview](./image-preview.md); a still opened full screen over the page is [ImageLightbox](./image-lightbox.md). Neither plays media.
-- The audio half of the same legacy pair is [AudioPlayer](./audio-player.md).
+- The audio half of the same pair is [AudioPlayer](./audio-player.md).
 
 ## Import
 
@@ -194,4 +194,4 @@ These are defects, not features; do not carry them into a replacement.
 
 ## Related components
 
-- [AudioPlayer](./audio-player.md) — the audio half of the same legacy media pair, built the same way.
+- [AudioPlayer](./audio-player.md) — the audio half of the same media pair, built the same way.

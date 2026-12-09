@@ -18,7 +18,7 @@ The component's own header says it plainly: it is a **basic implementation** tha
 ### When to use it
 
 - Reach for it only if a Rust page already mounts it and the visual shell is all that page needs; nothing here edits.
-- The working editors are [MarkdownEditor](./markdown-editor.md) (Vue, two panes) and its Rust legacy namesake [MarkdownEditor (Rust)](./markdown-editor-rust.md).
+- The working editors are [MarkdownEditor](./markdown-editor.md) (Vue, two panes) and its Rust-crate-native namesake [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - There is no Vue side: `packages/vue/src/index.ts` exports no `RichTextEditor`, and no `HkRichTextEditor` exists.
 
 ## Import
@@ -36,7 +36,7 @@ The root is the `.hk-rich-text-editor` container: bordered, rounded, with a `:fo
 
 `toolbar` (default on) renders a row of three buttons labelled `B`, `I` and `U`. They are inert: no `onclick`, no state, no effect on the content. They exist so the shell reads as an editor, and the component's header is explicit that this is a styled container rather than a working editor.
 
-`[D]` That is the whole toolbar. The Vue editor's actions are real (pure transforms of the selection) and the Rust legacy editor's actions are real (whole-value wraps); these three are decoration.
+`[D]` That is the whole toolbar. The Vue editor's actions are real (pure transforms of the selection) and the Rust-crate-native editor's actions are real (whole-value wraps); these three are decoration.
 
 ```hikari rust
 rsx! {
@@ -80,7 +80,7 @@ rsx! {
 
 Everything an editor needs beyond the shell is absent: no cursor, no selection, no undo, no paste handling, no formatting state, no image handling, no read-only mode, and no event. The CSS rules for paragraphs (`.hk-rich-text-editor-editor p`) and the empty-state placeholder describe a DOM this component never produces — it writes text, never paragraph elements, and never the `data-placeholder` attribute — so those rules stay dark for any consumer.
 
-`[D]` For a Rust page that genuinely needs editing, the legacy [MarkdownEditor (Rust)](./markdown-editor-rust.md) is the component that has a textarea and a change channel; this one has neither.
+`[D]` For a Rust page that genuinely needs editing, the Rust-crate-native [MarkdownEditor (Rust)](./markdown-editor-rust.md) is the component that has a textarea and a change channel; this one has neither.
 
 ```hikari rust
 rsx! {
@@ -118,7 +118,7 @@ rsx! {
 - The three toolbar buttons are real `<button>` elements but carry only a visible `B` / `I` / `U` as their name — no `aria-label`, no `title`, and no `aria-pressed` — so a screen-reader user hears "B", "I", "U" with no indication that they would mean bold, italic and underline if they did anything.
 - They are also reachable in the Tab order even though activating them does nothing, which is the worst combination: focus stops that promise an action and deliver none.
 - There is no live region, no edit field and no change announcement, because there is no editing: the content is static text once mounted.
-- A host that needs an accessible editing surface should not use this component; the Rust legacy editor at least has a real `<textarea>`, and the Vue editor names its textarea and its preview region.
+- A host that needs an accessible editing surface should not use this component; the Rust-crate-native editor at least has a real `<textarea>`, and the Vue editor names its textarea and its preview region.
 
 ## Related components
 

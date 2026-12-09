@@ -62,7 +62,7 @@ export default {
 La fila posee tres props de estado, todas visuales:
 
 - `active` marca la fila actual: la cara activa de la gramática: un lavado primario tenue, un borde fuerte, texto primario y una etiqueta más gruesa. Es una cara de «usted está aquí» para una lista que elige una fila; no es una alternancia y la fila no puede pulsarse para volver a desactivarse.
-- `danger` tiñe la fila para acciones destructivas (cerrar sesión, eliminar). Escribe tanto `data-danger` (el gancho de estado de la gramática) como la clase heredada `hk-menu-action-item--danger`, y el lavado de hover se vuelve rojo con ella.
+- `danger` tiñe la fila para acciones destructivas (cerrar sesión, eliminar). Escribe tanto `data-danger` (el gancho de estado de la gramática — el que las hojas de estilo pintan de verdad) como la clase heredada `hk-menu-action-item--danger` — el tsx sigue emitiéndola, conservada solo por compatibilidad, y ninguna hoja de estilo la usa (declarado en la cabecera de `HkMenuActionItem.scss`) —, y el lavado de hover se vuelve rojo con ella.
 - `disabled` escribe el atributo nativo `disabled`, así que la fila se atenúa al 45%, ignora la pulsación y sale del orden de tabulación.
 
 Sin ninguno de ellos la fila es la cara en reposo. Al pasar el puntero por encima toma el lavado primario sutil de la gramática y un borde medio, salvo que esté activa, que gana sobre el hover, o deshabilitada, que sale del lavado por completo. Dentro de una hoja inferior o del cuerpo de un modal móvil, la misma clase se registra en la gramática de contexto de hoja, así que la fila se ensancha a la geometría táctil (44px de alto mínimo, una celda de icono de 20px) sin ninguna consulta de medios propia.

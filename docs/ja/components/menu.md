@@ -22,7 +22,7 @@ component:
 import { HkMenu, type HkMenuItem } from "@celestia-island/hikari";
 ```
 
-`HkMenu` は Vue 専用です。Rust クレートにそのミラーはありません（その `Menu` は旧式のコンテナです）。公開の `HkMenuItem` 型はコンポーネントの隣にエクスポートされています。
+`HkMenu` は Vue 専用です。Rust クレートにそのミラーはありません（その `Menu` は Rust クレートのネイティブコンポーネント、ミラー以前のオリジナルです）。公開の `HkMenuItem` 型はコンポーネントの隣にエクスポートされています。
 
 項目、カスケード、アクティブな行
 

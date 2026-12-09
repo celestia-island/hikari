@@ -200,6 +200,6 @@ rsx! {
 ## Composants associés
 
 - [Tree](./tree.md) — la vue de lignes imbriquées générale avec libellés, icônes et statuts.
-- [TreeNode](./tree-node.md) — le nœud hérité réservé à Rust : une seule feuille avec son propre balisage flèche / contenu / libellé.
+- [TreeNode](./tree-node.md) — le nœud hérité, reflété des deux moitiés (`HkTreeNode` / `TreeNode`) : une seule feuille avec son propre balisage flèche / contenu / libellé.
 - `HkToolBlock` — le volet de sortie d'outil de discussion qui consomme cette visionneuse pour ses résultats JSON.
 - [Collapse](./collapse.md) — le repli animé hérité, si un hôte veut une transition de hauteur que l'arborescence JSON Rust n'a pas.

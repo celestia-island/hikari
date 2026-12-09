@@ -241,4 +241,4 @@ Rust 卡片刻意不带任何字形：`MdiIcon` 的集合里没有 download 或 
 
 ## 相关组件
 
-- [UserGuide (legacy)](./user-guide.md)——Rust crate 里更早的那个导览浮层；是另一个组件、干另一件事，为了迁移页面而保留。
+- [UserGuide](./user-guide.md)——导览浮层，在两半上镜像（`HkUserGuide` / `UserGuide`）；是另一个组件、干另一件事。

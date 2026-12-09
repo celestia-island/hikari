@@ -10,7 +10,7 @@ component:
 
 # InputWrapper Enveloppe de champ
 
-`InputWrapper` est une surface de migration héritée : une enveloppe de champ bordée qui dispose l'élément de saisie propre à l'appelant entre un groupe gauche et un groupe droit d'affordances en icônes. Elle ne possède ni valeur, ni libellé, ni état de validation — elle ne dessine que la boîte, les deux groupes latéraux, et la mise en avant qui suit l'état du bus. Ce sont des surfaces de migration héritées conservées pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md), dont la boîte, la légende, l'indication, la ligne d'erreur et les slots d'affixe couvrent le même terrain avec la feuille actuelle.
+`InputWrapper` est une surface de migration héritée : une enveloppe de champ bordée qui dispose l'élément de saisie propre à l'appelant entre un groupe gauche et un groupe droit d'affordances en icônes. Elle ne possède ni valeur, ni libellé, ni état de validation — elle ne dessine que la boîte, les deux groupes latéraux, et la mise en avant qui suit l'état du bus. Cette surface de migration héritée est conservée pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md), dont la boîte, la légende, l'indication, la ligne d'erreur et les slots d'affixe couvrent le même terrain avec la feuille actuelle.
 
 - Recourez-y pendant la migration d'une page qui compose déjà son champ ainsi : l'enveloppe prend un élément `input` arbitraire et n'importe quel mélange de boutons à icône et de glyphes ordinaires de chaque côté.
 - Pour un champ que vous bâtiriez aujourd'hui, utilisez [Input](./input.md) ; pour un champ numérique, [NumberInput](./number-input.md), qui porte la même colonne de pas de queue.

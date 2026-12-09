@@ -15,7 +15,7 @@ component:
 
 - The whole player is one audio element. If a page needs a custom transport bar (a scrubber, a waveform, a volume ladder) that is host markup around a bare audio element, not a prop of this component.
 - A track rendered as an entry in a list — a row with a cover, a title and a duration — is a list row, not this card. For the still-image family, see [ImagePreview](./image-preview.md) (the tile with load and error states) and [ImageLightbox](./image-lightbox.md) (the full-window view).
-- The bare canvas element this crate also still carries is [Canvas (legacy)](./canvas.md); the two share the same "wraps a native element" posture.
+- The bare canvas element on both halves is [Canvas](./canvas.md); the two share the same "wraps a native element" posture.
 
 ## Import
 
@@ -222,5 +222,5 @@ Three things here are wrong in the component itself. They are listed so a migrat
 
 ## Related components
 
-- [VideoPlayer](./video-player.md) — the video half of the same legacy media pair, built the same way.
-- [Canvas (legacy)](./canvas.md) — the crate's other legacy wrapper around a single native element.
+- [VideoPlayer](./video-player.md) — the video half of the same media pair, built the same way.
+- [Canvas](./canvas.md) — the other wrapper around a single native element, mirrored on both halves (`HkCanvas` / `Canvas`).

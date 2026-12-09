@@ -81,7 +81,7 @@ En Vue la banda se monta dentro de `<HSidebar width="224px">`: el cromo del pane
 
 `collapsed` se declara en este componente y luego nunca se pasa al panel: el renderizado de Vue pasa `width` y nada más. La banda se queda por lo tanto a todo el ancho con sus etiquetas visibles diga lo que diga la marca, y la forma de Rust conserva la prop por paridad de superficie y reproduce el mismo renderizado en lugar de inventar una disposición colapsada que la forma de Vue no puede mostrar. Para obtener un riel de iconos, use el propio riel de [Sidebar](./sidebar.md) (sus props `collapsible` / `collapsed`), o construya las filas usted mismo.
 
-La forma de Rust **no** renderiza el panel: el `Sidebar` del crate sigue siendo el componente heredado, así que aún no hay un espejo de `HkSidebar` para componer. `NavSidebar` renderiza exactamente la banda `<nav>` que Vue anida en el panel y deja el panel al host, exportando el ancho que debe usar como `nav_sidebar_panel_width()` (`"224px"`).
+La forma de Rust **no** renderiza el panel: el `Sidebar` del crate es un componente nativo del crate de Rust (el original anterior al espejo), así que aún no hay un espejo de `HkSidebar` para componer. `NavSidebar` renderiza exactamente la banda `<nav>` que Vue anida en el panel y deja el panel al host, exportando el ancho que debe usar como `nav_sidebar_panel_width()` (`"224px"`).
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

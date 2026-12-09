@@ -18,7 +18,7 @@ component:
 ### 何时使用
 
 - 只有当某个 Rust 页面已经在挂载它、且那个页面只需要这套视觉外壳时才用它；这里什么都不编辑。
-- 真正能用的编辑器是 [MarkdownEditor](./markdown-editor.md)（Vue，双栏）与它的 Rust 旧件同名者 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md)。
+- 真正能用的编辑器是 [MarkdownEditor](./markdown-editor.md)（Vue，双栏）与它的 Rust crate 原生同名者 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md)。
 - 它没有 Vue 一侧：`packages/vue/src/index.ts` 不导出 `RichTextEditor`，也不存在 `HkRichTextEditor`。
 
 ## 导入
@@ -36,7 +36,7 @@ use hikari_components::prelude::*; // RichTextEditorProps, rsx!, VNode
 
 `toolbar`（默认打开）渲染一排三个按钮，标为 `B`、`I` 与 `U`。它们是惰性的：没有 `onclick`、没有状态、不影响内容。它们存在的意义是让外壳读起来像编辑器，而组件的文件头明确写着这是样式容器，而不是能工作的编辑器。
 
-`[D]` 工具栏就这些。Vue 编辑器的动作是真的（选区的纯变换），Rust 旧件编辑器的动作也是真的（整值包裹）；这三个是装饰。
+`[D]` 工具栏就这些。Vue 编辑器的动作是真的（选区的纯变换），Rust 的 crate 原生编辑器的动作也是真的（整值包裹）；这三个是装饰。
 
 ```hikari rust
 rsx! {
@@ -80,7 +80,7 @@ rsx! {
 
 编辑器外壳之外需要的一切都不在：没有光标、没有选区、没有撤销、没有粘贴处理、没有格式状态、没有图片处理、没有只读模式、没有事件。段落规则（`.hk-rich-text-editor-editor p`）与空态占位符描述的 DOM 这个组件从不产生——它写文本，从不写段落元素，也从不写 `data-placeholder` 属性——所以那些规则对任何消费方都是暗的。
 
-`[D]` 对真正需要编辑的 Rust 页面，旧件 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md) 才是那个有 textarea 与变更通道的组件；这个两样都没有。
+`[D]` 对真正需要编辑的 Rust 页面，Rust crate 原生的 [MarkdownEditor（Rust 版）](./markdown-editor-rust.md) 才是那个有 textarea 与变更通道的组件；这个两样都没有。
 
 ```hikari rust
 rsx! {
@@ -118,7 +118,7 @@ rsx! {
 - 三个工具栏按钮是真正的 `<button>` 元素，但名称只是一个可见的 `B` / `I` / `U`——没有 `aria-label`、没有 `title`、没有 `aria-pressed`——所以读屏用户听到的是 "B"、"I"、"U"，完全不知道它们如果真做了事，意思会是粗体、斜体与下划线。
 - 它们还在 Tab 顺序里可触及，尽管激活它们什么都不做，这是最糟的组合：焦点停靠点许诺一个动作，却什么也不兑现。
 - 没有实时区域、没有编辑字段、没有变更宣告，因为根本没有编辑：内容在挂载后就是静态文本。
-- 需要无障碍编辑表面的宿主不该用这个组件；Rust 旧件至少有一个真正的 `<textarea>`，而 Vue 编辑器给它的 textarea 与预览区域都命了名。
+- 需要无障碍编辑表面的宿主不该用这个组件；Rust 的 crate 原生编辑器至少有一个真正的 `<textarea>`，而 Vue 编辑器给它的 textarea 与预览区域都命了名。
 
 ## 相关组件
 

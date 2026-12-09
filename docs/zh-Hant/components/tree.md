@@ -14,7 +14,7 @@ component:
 `HkTree` 是函式庫的巢狀列視圖：你交給它節點陣列（`{ id, label, children }` 加四個繪製欄位），它為每個可見節點渲染一個 `div.hk-tree-row`，只遞迴進開著的節點。每列是一個雪佛龍切換、選填前導圖示與標籤——或者帶 `tag` / `tagLabel` 時，標籤旁或取代標籤的語氣晶片。**同一份樣式表**兩側都出貨（`HkTree.scss`，vendored 進 Rust crate 並防漂移），所以兩種形態畫得一樣。
 
 - 內容是 **JSON** 的節點——帶型別提示與點擊複製地顯示物件或陣列——是 [JsonTree](./json-tree.md)；本頁是一般列樹。
-- 舊版 Rust 樹表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各自帶資料型別、沒有 Vue 對應件的獨立元件；`Tree` 是兩種語言都出貨的那一個。
+- 舊版樹表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各自帶資料型別的獨立元件，如今每一種都以舊版對等的鏡像形態在**兩半**出貨（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在是為了讓 Rust 頁面與 Vue 頁面畫出同樣的列，而不是新表面的首選。
 - 列文法與 [NavItem](./nav-item.md) 用於側欄連結的是同一套——雪佛龍格、16px 圖示格、省略號標籤——但導覽列導覽而樹列展開。
 
 ## 匯入
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) —— 同一套列文法用在 JSON 負載上：容器、型別提示與點擊複製。
 - [NavItem](./nav-item.md) —— 側欄列，帶連結與手風琴分支而不是樹語意。
-- [TreeNode](./tree-node.md) —— 舊版僅限 Rust 的節點，帶自己的箭頭／內容／標籤零件。
-- [DragDropTree](./drag-drop-tree.md) —— 舊版僅限 Rust 的重排表面，當列除了打開還要能移動時。
+- [TreeNode](./tree-node.md) —— 舊版節點，帶自己的箭頭／內容／標籤零件，在兩半上鏡像（`HkTreeNode` / `TreeNode`）。
+- [DragDropTree](./drag-drop-tree.md) —— 舊版重排表面，在兩半上鏡像（`HkDragDropTree` / `DragDropTree`），當列除了打開還要能移動時。

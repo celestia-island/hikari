@@ -81,7 +81,7 @@ rsx! {
 
 `collapsed` 在这个组件上声明了，却从未被传进面板——Vue 的渲染只传了 `width`，别的不传。因此不管这个标志说什么，这条带都保持全宽、标签可见；Rust 形态为了表面一致保留了这个 prop，并复现同样的渲染，而不是臆造出一个 Vue 形态根本无法呈现的折叠布局。想要图标轨道，请用 [Sidebar](./sidebar.md) 自己的轨道（它的 `collapsible` / `collapsed` prop），或者自己搭行。
 
-Rust 形态**不**渲染面板：crate 里的 `Sidebar` 仍是旧组件，所以目前还没有可组合的 `HkSidebar` 镜像。`NavSidebar` 渲染的正是 Vue 嵌在面板里的那条 `<nav>` 带，把面板留给宿主，并以 `nav_sidebar_panel_width()`（`"224px"`）导出宿主必须使用的宽度。
+Rust 形态**不**渲染面板：crate 里的 `Sidebar` 是一个 Rust crate 原生组件（镜像之前的原件），所以目前还没有可组合的 `HkSidebar` 镜像。`NavSidebar` 渲染的正是 Vue 嵌在面板里的那条 `<nav>` 带，把面板留给宿主，并以 `nav_sidebar_panel_width()`（`"224px"`）导出宿主必须使用的宽度。
 
 ```hikari tsx
 import { HkNavSidebar } from "@celestia-island/hikari";

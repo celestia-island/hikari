@@ -164,7 +164,7 @@ export default () => (
 
 - [HkFileField](./file-field.md) —— 那个条目值的字段，在远程模式下挂载本对话框。
 - [HkFilePickerField](./file-picker-field.md) —— 那个路径字段，它的 `remote` 后端挂载本对话框。
-- [File Upload (legacy)](./file-upload.md) —— 旧件的 Rust 虚线拖放区，当目标是本地文件时。
+- [File Upload](./file-upload.md) —— 两半上那只裸的虚线选择框，当目标是本地文件时。
 - [HkModal](./modal.md) —— 两种实现都把这个表面放进的那个窗口框架。
 - [HkInput](./input.md) —— 纯文本字段，用于一条不需要浏览的路径。
 - [HkSliderField](./slider-field.md) —— fields 家族里那个带框的行，当对话框的输入是一个数值设置时。

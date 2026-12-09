@@ -14,7 +14,7 @@ component:
 `HkFileField` est le champ de saisie de fichier visible : une légende, une boîte bordée, un déclencheur qui dit ce que sa pression fait (un glyphe de fichier-plus plus le substitut ou la sélection courante), un bouton d'effacement une fois quelque chose choisi, la ligne de message sous la boîte, et en mode local son propre `<input type="file">` natif caché. Les hôtes ne rendent plus jamais un input de fichier nu
 
 - `modelValue` est une liste de fichiers choisis, si bien que le champ est le même qu'une entrée soit permise ou plusieurs (`multiple`). Chaque entrée porte un `name`, et en mode distant un `path` distant ; l'entrée Vue porte aussi le `File` du navigateur quand un fichier a été choisi localement.
-- Le champ nomme la sélection, il ne la transporte pas : Vue vous remet des objets `File`, FileUpload (ancien, voir [File Upload (ancien)](./file-upload.md)) dessine une zone clic / dépôt en pointillés, et une chaîne de chemin que l'opérateur peut aussi taper appartient à [HkFilePickerField](./file-picker-field.md).
+- Le champ nomme la sélection, il ne la transporte pas : Vue vous remet des objets `File`, [File Upload](./file-upload.md) dessine une zone clic en pointillés des deux moitiés, et une chaîne de chemin que l'opérateur peut aussi taper appartient à [HkFilePickerField](./file-picker-field.md).
 - Pour une arborescence de dossiers sur le système de fichiers distant, le mode distant du champ monte lui-même [HkFileBrowserDialog](./file-browser-dialog.md).
 
 ## Importation
@@ -196,7 +196,7 @@ Un second, plus petit : les marqueurs d'état présent sont écrits comme **vale
 
 - [HkFilePickerField](./file-picker-field.md) — le frère à chaîne de chemin : le même habillage autour d'un chemin tapé.
 - [HkFileBrowserDialog](./file-browser-dialog.md) — le navigateur distant que ce champ monte en mode distant.
-- [File Upload (ancien)](./file-upload.md) — la zone de dépôt en pointillés héritée de Rust ; préférez ce champ dans le nouveau code.
+- [File Upload](./file-upload.md) — la boîte de sélection en pointillés, à nu, des deux moitiés ; préférez ce champ dans le nouveau code.
 - [HkImagePreview](./image-preview.md) — quand le fichier choisi est une image qui devrait s'apercevoir sur place.
 - [HkInput](./input.md) — le champ textuel ordinaire avec la même légende et la même ligne de message.
 - [HkSliderField](./slider-field.md) — l'autre rangée encadrée de la famille des champs : un curseur vivant au lieu d'un déclencheur de fichier.

@@ -18,7 +18,7 @@ L'en-tête du composant le dit franchement : c'est une **implémentation basique
 ### Quand l'utiliser
 
 - Recourez-y seulement si une page Rust le monte déjà et que la coquille visuelle est tout ce dont cette page a besoin ; rien ici n'édite.
-- Les éditeurs qui fonctionnent sont [MarkdownEditor](./markdown-editor.md) (Vue, deux volets) et son homonyme hérité Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
+- Les éditeurs qui fonctionnent sont [MarkdownEditor](./markdown-editor.md) (Vue, deux volets) et son homonyme natif Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - Il n'y a pas de côté Vue : `packages/vue/src/index.ts` n'exporte aucun `RichTextEditor`, et aucun `HkRichTextEditor` n'existe.
 
 ## Importation
@@ -36,7 +36,7 @@ La racine est le conteneur `.hk-rich-text-editor` : bordé, arrondi, avec une mi
 
 `toolbar` (actif par défaut) rend une rangée de trois boutons libellés `B`, `I` et `U`. Ils sont inertes : pas d'`onclick`, pas d'état, aucun effet sur le contenu. Ils existent pour que la coquille se lise comme un éditeur, et l'en-tête du composant est explicite sur le fait qu'il s'agit d'un conteneur stylé plutôt que d'un éditeur qui fonctionne.
 
-`[D]` C'est toute la barre d'outils. Les actions de l'éditeur Vue sont réelles (de purs transformateurs de la sélection) et celles de l'éditeur Rust hérité sont réelles (enveloppement de toute la valeur) ; ces trois-là sont de la décoration.
+`[D]` C'est toute la barre d'outils. Les actions de l'éditeur Vue sont réelles (de purs transformateurs de la sélection) et celles de l'éditeur Rust natif sont réelles (enveloppement de toute la valeur) ; ces trois-là sont de la décoration.
 
 ```hikari rust
 rsx! {
@@ -118,7 +118,7 @@ rsx! {
 - Les trois boutons de la barre d'outils sont de vrais `<button>` mais ne portent qu'un `B` / `I` / `U` visible comme nom — ni `aria-label`, ni `title`, ni `aria-pressed` — si bien qu'un utilisateur de lecteur d'écran entend « B », « I », « U » sans aucune indication que cela signifierait gras, italique et souligné s'ils faisaient quelque chose.
 - Ils sont aussi atteignables dans l'ordre de tabulation même si les activer ne fait rien, ce qui est la pire combinaison : des étapes de focus qui promettent une action et n'en livrent aucune.
 - Il n'y a ni région live, ni champ d'édition, ni annonce de changement, parce qu'il n'y a pas d'édition : le contenu est du texte statique une fois monté.
-- Un hôte qui a besoin d'une surface d'édition accessible ne devrait pas utiliser ce composant ; l'éditeur Rust hérité a au moins un vrai `<textarea>`, et l'éditeur Vue nomme son textarea et sa région d'aperçu.
+- Un hôte qui a besoin d'une surface d'édition accessible ne devrait pas utiliser ce composant ; l'éditeur Rust natif a au moins un vrai `<textarea>`, et l'éditeur Vue nomme son textarea et sa région d'aperçu.
 
 ## Composants associés
 

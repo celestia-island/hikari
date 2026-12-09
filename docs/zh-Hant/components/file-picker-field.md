@@ -186,7 +186,7 @@ Rust 通道是同樣兩次寫入：`oninput` 帶欄位的完整文字，`on_brow
 
 - [HkFileField](./file-field.md) —— 條目值手足：檔案物件而不是路徑字串。
 - [HkFileBrowserDialog](./file-browser-dialog.md) —— `remote` 後端所掛載的遠端瀏覽表面。
-- [File Upload (legacy)](./file-upload.md) —— 原生檔案輸入外面的舊版 Rust 虛線拖放區。
+- [File Upload](./file-upload.md) —— 兩半上那隻裸的虛線選取框，包著原生檔案輸入。
 - [HkInput](./input.md) —— 不需要徽標或 Browse 按鈕時的純文字欄位。
 - [HkSliderField](./slider-field.md) —— 內含活控制項的裝框列，用於值是數字而不是路徑時。
 

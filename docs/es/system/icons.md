@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 1000+ iconos
+    // ... 93 glifos
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 1000+ variantes de iconos
+    // 93 variantes de glifos
 }
 ```
 

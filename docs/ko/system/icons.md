@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 1000개 이상의 아이콘
+    // ... 93개 글리프
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 1000개 이상의 아이콘 변형
+    // 93개 글리프 변형
 }
 ```
 

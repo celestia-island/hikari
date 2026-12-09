@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 1000+ 圖示
+    // ... 93 個字形
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 1000+ 圖示變體
+    // 93 個字形變體
 }
 ```
 

@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 1000以上のアイコン
+    // ... 93 グリフ
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 1000以上のアイコンバリアント
+    // 93 グリフのバリアント
 }
 ```
 

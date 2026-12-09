@@ -4,12 +4,13 @@
 # observe): MUT:G1 — removing a LUCIDE_MAP row is caught: the exhaustive
 # check reds and the golden check reds, because the archive carries exactly
 # the mapped names; MUT:G2 — retargeting a row to another existing lucide
-# module is caught: the packed bytes change and the golden byte-compare
-# reds; MUT:G3 — an MDI1-era blob in place of the archive never passes: the
-# golden check reds, and the Rust-side `packed_geometry_is_lucide_not_mdi`
-# pin reds with it; MUT:G4 — retargeting one consumed row to another existing
-# module and re-packing is caught by `check_glyph_intent` here and by
-# `consumed_glyph_intent_is_pinned` in the Rust twin, both naming the row.
+# module, WITHOUT re-packing, is caught: the pin no longer matches the bytes
+# and this check reds; MUT:G3 — an MDI1-era blob in place of the archive never
+# passes: the golden check reds, and the Rust-side `packed_geometry_is_lucide_not_mdi`
+# pin reds with it; MUT:G4 — a CONSISTENT retarget (row + re-pack + regenerated
+# pin) is NOT caught here or in the Rust twin: both read `lucide_map.py`, so
+# they agree with it by construction. That case is a review-read against this
+# file's adjudicated rows, not a gate case.
 """Checks for the `MdiIcon` → lucide table and the `LUC1` archive.
 
 Run standalone (`python3 scripts/icons/lucide_map_test.py`) or through cargo:
@@ -28,18 +29,30 @@ What is checked:
   to a Display string with a row;
 * **glyph intent**: the pin table in `packages/icons/tests/lucide_data_tests.rs`
   (`GLYPH_INTENT`, written by `gen_glyph_intent.py`) still equals the geometry
-  these modules name for every consumed Display string — the check that a
-  retarget to another existing module cannot pass while every byte still
-  looks valid;
+  these modules name for every consumed Display string. An unmapped or
+  INCONSISTENT edit — a retarget or a re-pack that left the pin behind. The
+  invariant is not "a retarget cannot pass": a consistent retarget (row +
+  re-pack + regenerated pin) is green by construction, because every side of
+  the comparison reads `lucide_map.py`;
 * **golden**: the committed `resources/lucide_icons.dat` is byte-identical to
   what the packer writes when forced onto the node_modules source of truth
   (`--only node_modules`) — ADJ-8: the release the Vue twins render with is
   the one the archive must carry. Only this check needs the pinned release on
-  disk: a bare checkout skips it, and `LUCIDE_GOLDEN_REQUIRED=1` turns the
-  skip into a failure named `GOLDEN-SKIPPED` (the CI lanes set it, so a
-  missing release there cannot pass as a clean run).
+  disk, and it reads the workspace-root default release only — an
+  `LUCIDE_DIST_DIR` / `LUCIDE_NODE_MODULES` override cannot move it, so a
+  doctored tree cannot agree with itself. A bare checkout skips it and says
+  so; `LUCIDE_GOLDEN_REQUIRED=1` (a LOCAL opt-in, not set by CI) turns the
+  skip into a failure named `GOLDEN-SKIPPED`.
 """
 from __future__ import annotations
+
+# This script exists to check a clean tree, so it may not dirty one: importing
+# the sibling modules would otherwise leave `scripts/icons/__pycache__` behind.
+# (`sys` is what Python loads first, so this is the earliest hook available;
+# every subprocess is launched with `-B` for the same reason.)
+import sys
+
+sys.dont_write_bytecode = True
 
 import gzip
 import os
@@ -144,8 +157,8 @@ def check_glyph_intent() -> list[str]:
     """
     import gen_glyph_intent
 
-    rows, unconsumed = gen_glyph_intent.build_rows()
-    expected = gen_glyph_intent.render(rows, unconsumed)
+    rows, _unconsumed = gen_glyph_intent.build_rows()
+    expected = gen_glyph_intent.render(rows)
     source = gen_glyph_intent.RUST_TABLE.read_text()
     bounds = gen_glyph_intent.pin_block_bounds(source)
     if bounds is None:
@@ -161,14 +174,35 @@ def check_glyph_intent() -> list[str]:
 
 
 def packed_bytes(*args: str) -> bytes:
-    """Run the packer in a subprocess and return what it wrote."""
+    """Run the packer in a subprocess and return what it wrote.
+
+    The child runs with the release overrides REMOVED. It would otherwise
+    resolve the same overridden directory this process did, and the golden
+    compare would be comparing a tree with itself — the fail-open this helper
+    exists to close. `-B` keeps the child from writing `__pycache__` into the
+    tree it is checking.
+    """
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in ("LUCIDE_DIST_DIR", "LUCIDE_NODE_MODULES")
+    }
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "lucide_icons.dat"
-        subprocess.run(
-            [sys.executable, str(HERE / "pack_lucide_data.py"), "--output", str(out), *args],
-            check=True,
-            stdout=subprocess.DEVNULL,
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(HERE / "pack_lucide_data.py"),
+                "--output",
+                str(out),
+                *args,
+            ],
+            check=False,
+            env=env,
         )
+        if proc.returncode != 0:
+            raise subprocess.CalledProcessError(proc.returncode, proc.args)
         return out.read_bytes()
 
 
@@ -177,19 +211,32 @@ def check_golden() -> list[str]:
 
     Without that release installed there is nothing to compare against. A
     developer checkout skips (the mapping and on-disk checks above still run);
-    with `LUCIDE_GOLDEN_REQUIRED=1` — the CI lanes set it — a missing release is
+    with `LUCIDE_GOLDEN_REQUIRED=1` — a LOCAL opt-in, not something CI sets —
+    a missing release is
     a failure of its own, named so it cannot be read as a stale archive.
     """
-    if not LUCIDE_DIST_DIR.is_dir():
+    # the workspace-root default only; overrides do not participate: a golden compare
+    # against a developer-supplied directory could agree with a doctored tree.
+    golden_dist = packer.default_lucide_dist_dir()
+    if not golden_dist.is_dir():
         if os.environ.get("LUCIDE_GOLDEN_REQUIRED") == "1":
             return [
                 f"LUCIDE_GOLDEN_REQUIRED=1 but the pinned lucide release is not "
-                f"installed: {LUCIDE_DIST_DIR} is missing — the golden compare "
+                f"installed: {golden_dist} is missing — the golden compare "
                 "cannot run (GOLDEN-SKIPPED)"
             ]
         return []
     committed = PACKED_ARCHIVE.read_bytes()
-    regenerated = packed_bytes("--only", "node_modules")
+    try:
+        regenerated = packed_bytes("--only", "node_modules")
+    except subprocess.CalledProcessError as exc:
+        # no fail-open and no bare traceback: a packer failure is a
+        # named problem (the child's own reason prints above — its stderr is
+        # no longer suppressed)
+        return [
+            f"the golden packer failed (exit {exc.returncode}) — the committed "
+            "archive cannot be compared against the pinned release"
+        ]
     if committed == regenerated:
         return []
     return [
@@ -221,9 +268,10 @@ def run() -> list[str]:
     """
     problems = check_exhaustive() + check_consumed_rows()
     if LUCIDE_DIST_DIR.is_dir():
-        problems += check_targets_exist() + check_glyph_intent() + check_golden()
-    else:
-        problems += check_golden()
+        problems += check_targets_exist() + check_glyph_intent()
+    # The golden compare reports its own outcome: stale, or skipped while
+    # naming the directory it could not find.
+    problems += check_golden()
     return problems
 
 
@@ -238,12 +286,17 @@ def main() -> int:
         for problem in problems:
             print(f"  FAIL {problem}")
         return 1
-    if LUCIDE_DIST_DIR.is_dir():
+    if packer.GOLDEN_LUCIDE_DIST_DIR.is_dir():
         print("  OK — mapping exhaustive, targets on disk, archive golden")
     else:
         print(
-            "  OK — mapping exhaustive; on-disk, glyph-intent and golden checks "
-            f"SKIPPED (no pinned release at {LUCIDE_DIST_DIR})"
+            "  OK — mapping exhaustive; golden SKIPPED (no pinned release at "
+            f"{packer.GOLDEN_LUCIDE_DIST_DIR})"
+        )
+    if not LUCIDE_DIST_DIR.is_dir():
+        print(
+            f"  NOTE: on-disk and glyph-intent checks SKIPPED too — the local "
+            f"release dir {LUCIDE_DIST_DIR} is missing"
         )
     return 0
 

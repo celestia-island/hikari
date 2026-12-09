@@ -66,8 +66,12 @@ def glyph_intent(lucide_name: str) -> str:
     Element order is not part of it — a retarget changes the elements, not
     their order — and every attribute lucide ships is included except the
     Vue-only `key`, which `pack_lucide_data.py` drops from the archive too.
+
+    The module is read from the workspace-root DEFAULT release only. An
+    override here would re-pin `GLYPH_INTENT` and the frozen archive to
+    geometry nobody reviewed, which is the fail-open the pin exists to close.
     """
-    elements = packer.parse_lucide_module(packer.LUCIDE_DIST_DIR / f"{lucide_name}.js")
+    elements = packer.parse_lucide_module(lucide_module(lucide_name))
     rows: list[str] = []
     for tag, attributes in elements:
         for key, value in attributes:
@@ -143,15 +147,14 @@ def build_rows() -> tuple[list[tuple[str, str]], list[str]]:
             tokens[display] = glyph_intent(lucide_name)
     unconsumed = sorted(set(lucide_map.LUCIDE_MAP) - consumed)
     return list(tokens.items()), unconsumed
-def rust_list(values: list[str]) -> str:
-    return "&[" + ", ".join(rust_string(value) for value in values) + "]"
+def lucide_module(lucide_name: str) -> "Path":
+    """The default release's module for `lucide_name` (never an override)."""
+    return packer.default_lucide_dist_dir() / f"{lucide_name}.js"
 
 
 def _module_elements(lucide_name: str) -> list:
     if lucide_name not in MODULE_CACHE:
-        MODULE_CACHE[lucide_name] = packer.parse_lucide_module(
-            packer.LUCIDE_DIST_DIR / f"{lucide_name}.js"
-        )
+        MODULE_CACHE[lucide_name] = packer.parse_lucide_module(lucide_module(lucide_name))
     return MODULE_CACHE[lucide_name]
 
 
@@ -174,12 +177,10 @@ def archive_literal(rows: list[tuple[str, str]]) -> str:
     return chr(10).join(lines)
 
 
-def render(rows: list[tuple[str, str]], unconsumed: list[str]) -> str:
+def render(rows: list[tuple[str, str]]) -> str:
     """The pin block `lucide_data_tests.rs` carries, as source text."""
     lines = [
         f"pub(crate) const GLYPH_INTENT_CONSUMED: usize = {len(rows)};",
-        "",
-        "pub(crate) const GLYPH_INTENT_UNCONSUMED: &[&str] = " + rust_list(unconsumed) + ";",
         "",
         "/// The archive this pin is checked against, assembled FROM THIS TABLE",
         "/// instead of being read back from the crate: the same `LUC1` writer and",
@@ -210,10 +211,27 @@ def main() -> int:
         help="the Rust source holding the block (default: the crate's test file)",
     )
     parser.add_argument("--print", action="store_true", help="print the block, write nothing")
+    parser.add_argument(
+        "--bounds",
+        action="store_true",
+        help="print `START END` of the block in the target file and exit",
+    )
     args = parser.parse_args()
 
+    if args.bounds:
+        source = args.output.read_text()
+        bounds = pin_block_bounds(source)
+        if bounds is None:
+            raise SystemExit(f"{args.output}: no glyph-intent pin block")
+        # BYTE offsets: the Rust side slices a `&str` by bytes, and this file's
+        # prose is full of multi-byte characters — character offsets would put
+        # the slice inside the table.
+        start, end = bounds
+        print(f"{len(source[:start].encode())} {len(source[:end].encode())}")
+        return 0
+
     rows, unconsumed = build_rows()
-    block = render(rows, unconsumed)
+    block = render(rows)
     if args.print:
         print(block)
         return 0
@@ -226,7 +244,7 @@ def main() -> int:
     args.output.write_text(source[:start] + block + source[end:])
     print(
         f"  {len(rows)} consumed Display strings pinned, "
-        f"{len(unconsumed)} unconsumed names resolve only"
+        f"{len(unconsumed)} unconsumed Display strings are not drawn"
     )
     return 0
 

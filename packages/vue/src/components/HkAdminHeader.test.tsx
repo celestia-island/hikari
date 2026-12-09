@@ -581,8 +581,10 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
 
   it("leaves a signed-in header with no avatar editor and no other rows just logout", async () => {
     // The shape a host with an identity but no account surfaces mounts:
-    // before the guard its menu offered one row that opened nothing. MUT:avatar-row-without-editor — drop the guard
-    // and an "avatar" row returns to this list.
+    // before the guard its menu offered one row that opened nothing.
+    // MUT:avatar-row-logout-only
+    // — drop the `slots["avatar-modal"]` guard in the header and an
+    // "avatar" row joins this list.
     const c = mount(headerNode({ logoutLabel: "Log out" }));
     await openMenu(c);
     expect(rowOrder(c)).toEqual(["logout"]);
@@ -667,9 +669,10 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
   it("renders the exact previous rows when user-menu-items is not supplied", async () => {
     // NEGATIVE CONTROL: a header without the slot hands the menu what it
     // always did — the same row list with no node in between.
-    // MUT:M12: a stray node on the no-slot path shows up in this shape.
-    // (The avatar editor is mounted: the Avatar row is the editor's
-    // trigger — see the next case for a header without one.)
+    // MUT:M12: a stray node on the no-host-slot path shows up in this
+    // shape. (The avatar editor is mounted, so the Avatar row leads; the
+    // identity-without-editor shape is pinned by "leaves a signed-in header
+    // … just logout" above.)
     const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
       "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
     }));

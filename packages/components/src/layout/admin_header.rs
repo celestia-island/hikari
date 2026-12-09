@@ -1368,6 +1368,15 @@ mod tests {
         let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
         assert_eq!(keys, vec!["locale", "logout"]);
 
+        // …and with nothing else configured, logout alone (Vue pins the same
+        // shape: "leaves a signed-in header … just logout").
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            username: "ada".to_string(),
+            ..Default::default()
+        });
+        let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
+        assert_eq!(keys, vec!["logout"]);
+
         // Host labels win over the i18n fallbacks.
         let items = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),

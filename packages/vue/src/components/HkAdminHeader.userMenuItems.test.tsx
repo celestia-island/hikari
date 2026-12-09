@@ -24,8 +24,8 @@ const LOCALES = [
   { code: "zh-Hans", label: "简体中文" },
 ];
 
-/** The order pinned on both form factors: identity band → built-in rows
- *  above logout → host rows → logout → the extra tail. */
+/** The order pinned on both form factors with the editor mounted:
+ *  identity band → built-in rows → host rows → logout → the extra tail. */
 const SPLICED_ORDER = [
   "band:head",
   "row:Avatar",
@@ -54,8 +54,10 @@ function hostRow(
   );
 }
 
-/** Both host slots at once — the coexistence the order pin needs. */
+/** Both host slots at once — the coexistence the order pin needs — and
+ *  the avatar editor, so the full row set is on screen. */
 const BOTH_SLOTS = (): Record<string, unknown> => ({
+  "avatar-modal": () => h("div", { class: "host-avatar-modal" }, "editor"),
   "user-menu-items": ({ close }: HkAdminHeaderUserMenuItemsSlot) => [
     hostRow("change-password", "Change password", close),
     hostRow("account-center", "Account center", close),
@@ -66,10 +68,10 @@ const BOTH_SLOTS = (): Record<string, unknown> => ({
     ]),
 });
 
-/** Mount a signed-in header carrying the full row set (avatar, language,
- *  frontend link, logout) plus the given slots. The avatar editor is
- *  mounted unless a case asks otherwise — the Avatar row is the editor's
- *  trigger and leaves the menu without one. */
+/** Mount a signed-in header carrying the built-in rows (language, the
+ *  frontend link, logout) plus the given slots. NO avatar editor unless a
+ *  case asks for one: the identity-without-editor shape is this file's
+ *  default because it is the shape the Avatar row leaves behind. */
 function mountHeader(slots: Record<string, unknown> = {}, opts: { avatarEditor?: boolean } = {}) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -85,9 +87,9 @@ function mountHeader(slots: Record<string, unknown> = {}, opts: { avatarEditor?:
           logoutLabel: "Log out",
         } as never,
         {
-          ...(opts.avatarEditor === false
-            ? {}
-            : { "avatar-modal": () => h("div", { class: "host-avatar-modal" }, "editor") }),
+          ...(opts.avatarEditor
+            ? { "avatar-modal": () => h("div", { class: "host-avatar-modal" }, "editor") }
+            : {}),
           ...slots,
         } as never,
       ),
@@ -193,24 +195,29 @@ describe("HkAdminHeader user-menu-items (real menu, end to end)", () => {
 
   it("lists no Avatar row while the host mounts no avatar editor", async () => {
     // The row is listed only when the host mounts an avatar editor:
-    // without one the root level is the identity band, then the rows the header was
-    // given — language, the frontend link, logout — with no Avatar row.
+    // without one (this file's default mount) the root level is the
+    // identity band, then the rows the header was given — language, the
+    // frontend link, logout — with no Avatar row.
     // MUT:avatar-row-without-editor-e2e — drop the `avatar-modal` guard in
     // the header and an Avatar row joins this list.
-    const c = mountHeader({}, { avatarEditor: false });
+    const c = mountHeader();
     await click(avatarButton(c));
     expect(levelOrder(rootLevel())).toEqual(["band:head", "row:Language", "row:Account", "row:Log out"]);
+    // …and the host's own rows still ride the menu without an editor.
+    const withHostRows = mountHeader({ "user-menu-items": () => hostRow("account", "Account", undefined) });
+    await click(avatarButton(withHostRows));
+    expect(levelOrder(rootLevel())).toEqual(["band:head", "row:Language", "row:Account", "host:Account", "row:Log out"]);
     expect(rootLevel().querySelector("svg.lucide-camera"), "no editor, no glyph").toBeNull();
   });
 
-  it("renders the exact previous level when neither host slot is supplied", async () => {
-    // NEGATIVE CONTROL (chest-shaped hosts): identity band, the four
-    // built-in rows, nothing else — no `user-menu-items` / `user-menu-extra`
-    // node and no band beyond the head (the helper mounts the avatar
-    // editor, so the Avatar row is among the four).
+  it("renders the built-in rows alone when the editor is mounted and neither host slot is supplied", async () => {
+    // NEGATIVE CONTROL for the with-editor shape: identity band, the four
+    // built-in rows (the Avatar row among them), nothing else — no
+    // `user-menu-items` / `user-menu-extra` node and no band beyond the
+    // head. The no-editor shape is the previous case.
     // MUT:M6 MUT:M12: a wrapper on the menu's no-slot path, or a stray node
     // forwarded by a header without the slot, lands in this list.
-    const c = mountHeader();
+    const c = mountHeader({}, { avatarEditor: true });
     await click(avatarButton(c));
     const level = rootLevel();
     expect(levelOrder(level)).toEqual([

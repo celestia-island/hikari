@@ -72,7 +72,9 @@ export default () => (
 Rust 镜像从 prop 挂载同一个表面：`open` 就是 Vue 的 `modelValue`，`draft_strategy` / `draft_time_zone` / `draft_hemisphere` 是播种用的 ref，而 `detected` / `resolved_geo` 携带读数。Cancel 与模态框的 ✕ 发出 `on_close`；Apply 先发出 `on_close`，再以草拟的策略发出 `on_apply`——正是 Vue 自己的顺序（先 `update:modelValue(false)`，后 `applied`）。
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -86,8 +88,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

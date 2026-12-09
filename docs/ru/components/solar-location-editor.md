@@ -69,7 +69,9 @@ export default () => (
 Зеркало Rust монтирует ту же поверхность из свойств: `open` — это Vue-шный `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` — начальные ref, а `detected` / `resolved_geo` несут показания. Cancel и ✕ модального окна порождают `on_close`; Apply сначала порождает `on_close`, затем `on_apply` с выбранной стратегией — тот самый порядок Vue (сначала `update:modelValue(false)`, затем `applied`).
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -83,8 +85,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

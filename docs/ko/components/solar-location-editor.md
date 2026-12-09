@@ -72,7 +72,9 @@ export default () => (
 Rust 미러는 prop으로 같은 표면을 마운트합니다: `open`이 Vue의 `modelValue`이고, `draft_strategy` / `draft_time_zone` / `draft_hemisphere`가 시드 ref이며, `detected` / `resolved_geo`가 표시를 싣습니다. Cancel과 모달의 ✕는 `on_close`를 발생시키고, Apply는 먼저 `on_close`를 발생시킨 뒤 초안으로 정한 전략과 함께 `on_apply`를 발생시킵니다 — Vue 자신의 순서(`update:modelValue(false)` 다음에 `applied`)와 같습니다.
 
 ```hikari rust
-use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
+use hikari_components::layout::{
+    SolarDetectedReadout, SolarHemisphere, SolarLocationStrategy, SOLAR_DEFAULT_GEO,
+};
 
 let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
 let on_zone = EventHandler::new(|_zone: String| {});
@@ -86,8 +88,8 @@ rsx! {
         draft_strategy: SolarLocationStrategy::Timezone,
         draft_time_zone: "Asia/Shanghai".to_string(),
         draft_hemisphere: SolarHemisphere::North,
-        detected: None,
-        resolved_geo: None,
+        detected: Some(SolarDetectedReadout::default()),
+        resolved_geo: Some(SOLAR_DEFAULT_GEO),
         on_retry_probe: None,
         on_strategy_change: Some(on_strategy),
         on_time_zone_change: Some(on_zone),

@@ -300,6 +300,51 @@ fn date_time_picker_renders_the_trigger() {
     assert!(html.contains("hk-dtp"), "{html}");
 }
 
+// MUT:DTP1 — the trigger's chevron classes ride the SVG through the
+// primitive's `svg_class` hook; deleting the svg_class passthrough (or the
+// class construction) reds here, naming both classes.
+#[test]
+fn date_time_picker_trigger_chevron_classes_ride_the_svg() {
+    let html = render(DateTimePicker(DateTimePickerProps {
+        mode: DateTimePickerMode::Popup,
+        open: true,
+        ..Default::default()
+    }));
+    // the closed-vocabulary chevron class rides the svg — the primitive
+    // prefixes the lucide class, so the svg's class attribute starts with
+    // `lucide ` and carries the site class after it…
+    assert!(
+        html.contains("class=\"lucide hk-dtp-trigger-chev is-open"),
+        "chevron + is-open must ride the svg: {html}"
+    );
+    // …on the SAME element the sheet CSS keys the rotation on…
+    assert!(
+        html.contains("hk-dtp-trigger-chev is-open lucide-chevron-down"),
+        "is-open must sit next to the chevron class on the svg: {html}"
+    );
+    // …and the calendar glyph's own class rides ITS svg.
+    assert!(
+        html.contains("class=\"lucide hk-dtp-trigger-icon"),
+        "calendar class must ride its own svg: {html}"
+    );
+}
+
+#[test]
+fn date_time_picker_trigger_chevron_is_closed_when_closed() {
+    let html = render(DateTimePicker(DateTimePickerProps {
+        mode: DateTimePickerMode::Popup,
+        ..Default::default()
+    }));
+    assert!(
+        html.contains("class=\"lucide hk-dtp-trigger-chev lucide-chevron-down"),
+        "a closed picker's chevron rides the svg: {html}"
+    );
+    assert!(
+        !html.contains("hk-dtp-trigger-chev is-open"),
+        "a closed picker's chevron must not carry is-open: {html}"
+    );
+}
+
 #[test]
 fn time_zone_globe_renders_the_globe_host() {
     let html = render(TimeZoneGlobe(TimeZoneGlobeProps::default()));

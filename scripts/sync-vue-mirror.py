@@ -124,6 +124,9 @@ BASIC_SHEETS: list[str] = [
     # FileUpload), shipped from the same registry as every other sheet.
     "HkCollapse.scss",
     "HkFileUpload.scss",
+    # The drawing-buffer box (basic/canvas.rs) — legacy-parity mirror of the
+    # legacy sync wave; its styles() compiles this sheet.
+    "HkCanvas.scss",
 ]
 
 # W2b — advanced inputs (numeric, chip/token, date/time, file, colour, FAB)
@@ -222,6 +225,10 @@ DISPLAY_SHEETS: list[str] = [
     # (UserGuide, display/user_guide.rs) — same shape: its inline
     # styles() string IS the geometry, now compiled from this mirror.
     "HkUserGuide.scss",
+    # Legacy-parity mirrors of the pre-mirror crate surfaces (Carousel and
+    # ZoomControls); their styles() compile these sheets.
+    "HkCarousel.scss",
+    "HkZoomControls.scss",
 ]
 
 # W5 — layout + nav family. The shell compositions (AdminShell/AdminHeader/

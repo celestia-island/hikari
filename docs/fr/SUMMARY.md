@@ -264,8 +264,8 @@
 - [Canevas vierge](./components/blank-canvas.md)
 - [Canevas de nœuds](./components/node-canvas.md)
 - [Tableau kanban](./components/kanban.md)
-- [Canevas (ancien)](./components/canvas.md)
-- [Carrousel (ancien)](./components/carousel.md)
+- [Canevas](./components/canvas.md)
+- [Carrousel](./components/carousel.md)
 - [Diagramme à barres](./components/bar-chart.md)
 - [Diagramme en anneau](./components/donut-chart.md)
 - [Diagramme de tendance](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [Lecteur audio](./components/audio-player.md)
 - [Lecteur vidéo](./components/video-player.md)
 - [Barre d'outils de zoom](./components/zoom-toolbar.md)
-- [Contrôles de zoom (anciens)](./components/zoom-controls.md)
+- [Contrôles de zoom](./components/zoom-controls.md)
 
 ## Lecteur multimédia {icon=play}
 - [Lecteur multimédia](./components/media-player.md)

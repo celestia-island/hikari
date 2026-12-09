@@ -49,9 +49,10 @@
 //     glyph are therefore CONSTANT here — there is no `copied` state to
 //     mirror. The button still renders first-in-row and stays gated on
 //     `copy_text`.
-//   * BRAND GLYPHS: the packed MDI set has no lucide `Braces`, `Copy` is
-//     `ContentCopy`, and the info glyph is `Information` — the details-label
-//     mark rides `MdiIcon::Code` (`code-braces`), the closest packed glyph.
+//   * BRAND GLYPHS: the packed set carries lucide geometry, but `MdiIcon` has
+//     no key that draws lucide's `braces`; `Copy` is `ContentCopy` (`copy`) and
+//     the info glyph is `Information` (`info`) — the details-label mark rides
+//     `MdiIcon::Code` (`braces`), the closest packed glyph.
 //   * OVERLAY SCROLLBAR: Vue attaches the family overlay scrollbar to the
 //     details body (both axes) and the sheet hides the native bar. The
 //     overlay chrome has no tairitsu primitive this wave, so the standing

@@ -34,20 +34,18 @@ bind uselessly (an object or null as a section's direct entry —
 `Object.assign` copies it, so the key can never resolve to a string) is a
 problem here, never a pass: those are the exact shapes that once dropped
 every flat key to English at runtime. Scope note: the runtime merges
-EVERY `*.json` under a locale directory in glob order, so a value in
-`components.json` can be overwritten later by the `platform` / `errors` /
-`time` bundles — that cross-file order is outside this gate's surface,
-and this gate deliberately does NOT freeze it: the overlap set (which
-key names the other bundles share with the crate, and where their values
-drift) is recomputed by the rename-family work it feeds, whose study
-measured 5 shared key names at en — zero value drifts there, 26 summed
-across the other locales — as of its own date, not as an invariant of
-this gate. For those names the blindness is structural, not partial: the
-crate declares them, `platform.json` answers them, and `components.json`
-does not carry them at all — this gate has NO value to compare, and a
-wrong platform value for them is invisible here. The rename-family work
-is what watches them; none of them is pinned today, so no verdict
-flips.
+EVERY `*.json` under a locale directory in path order (`import.meta.glob`
+keys sort lexicographically; `Object.assign` keeps the later file's
+value), so this reader merges the whole directory the same way — a key a
+later bundle duplicates from
+`components.json` resolves to the LATER file's copy (the live duplicator
+today is `platform.json`; `errors` / `time` are section-shaped and
+duplicate nothing today), and a shadow whose
+two files disagree is a problem unless the baseline `shadows` section
+pins that exact disagreement (MUT:S1). The pin exists because the
+disagreement is live user-visible truth (the runtime shows the later
+value), not approved content: aligning the files retires the pin — the
+same reviewed-PR flow that retires a drift pin (MUT:S2).
 
 * every locale directory on one side must exist on the other;
 * the SAME-NAME key set — keys whose full name matches once the `hk.` /
@@ -94,9 +92,12 @@ are parsed (tomllib / json), not line-grepped, so an escape-sequence
 difference between the two formats cannot masquerade as a drift.
 
 Nothing here is allowed to pass on an unreadable input: a bundle that
-fails to parse, a key missing its prefix, a non-string value, a locale
-present on one side only, a corrupt baseline — each names its file and
-fails (MUT:C3).
+fails to parse, a non-string value, a locale present on one side only, a
+corrupt baseline — each names its file and fails (MUT:C3). The crate
+side keeps its `hk.` registration-prefix rule; the Vue side serves every
+string leaf under its literal key (the `hikari::` prefix is a
+components.json convention, not a runtime one), so a bare Vue key is a
+compared leaf, never a skip (MUT:S3).
 
 Exit codes: 0 clean, 1 a parity problem, 2 usage or a tree that cannot be
 read at all.
@@ -180,10 +181,12 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
 
     def leaf(key: str, value: str, origin: str) -> None:
-        if not key.startswith(VUE_PREFIX):
-            problems.append(f"{path}: key {key!r} lacks the {VUE_PREFIX!r} prefix ({origin})")
-            return
-        stripped = key[len(VUE_PREFIX):]
+        # The runtime serves every string leaf under the literal key it
+        # carries; the `hikari::` prefix is the components.json convention,
+        # not a runtime requirement — time.json legitimately serves bare
+        # `common.time.*` keys, so a bare key is a served leaf here (its
+        # stripped name is the key itself), never a skip (MUT:S3).
+        stripped = key[len(VUE_PREFIX):] if key.startswith(VUE_PREFIX) else key
         previous = out.get(stripped)
         if previous is not None and previous != value:
             problems.append(
@@ -239,6 +242,62 @@ def load_vue(path: Path, problems: list[str]) -> dict[str, str]:
     return out
 
 
+def load_vue_bundle(
+    loc_dir: Path, problems: list[str]
+) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+    """Merge EVERY `*.json` bundle under one locale directory the way the
+    runtime does.
+
+    `import.meta.glob("./locales/**/*.json")` hands the runtime every
+    bundle under the locale — the `**` is RECURSIVE, so this reader
+    rglobs the same surface and sorts on the path relative to the locale
+    directory. That relative string sort IS the runtime's order: Vite's
+    own glob plugin `.sort()`s the matched ABSOLUTE paths
+    (`vite/dist/node/chunks/node.js:29569-29577`), and a plain string
+    sort on paths sharing the locale-directory prefix orders identically
+    to one on the relative remainders — the same comparison, character
+    for character. Measured on this repo's tree (Vite 8.2.0 +
+    tinyglobby 0.2.17): the runtime resolves
+    `["components.json", "components/components.json", "components/x.json"]`
+    where the reader's sort returns exactly that. Each bundle feeds the
+    same `buildLocaleMessages` loop `load_vue` mirrors per file, and
+    `Object.assign` resolves a key that several bundles carry by keeping
+    the LAST file's copy. This reader walks the same sorted order into
+    one map. A key two files carry with the SAME value merges invisibly
+    (harmless duplication, nothing to name); a key two files carry with
+    DIFFERENT values is a live shadow — the runtime shows the later
+    file's copy — and is returned in the second map so `check` can hold
+    it against the baseline `shadows` pins (MUT:S1). Carriers are keyed
+    by the path RELATIVE to the locale directory: two nested bundles may
+    share a basename, and a pin that merged them would silently drop one
+    value (MUT:S5).
+    """
+    files = sorted(
+        loc_dir.rglob("*.json"), key=lambda p: p.relative_to(loc_dir).as_posix()
+    )
+    if not files:
+        problems.append(f"{loc_dir}: no *.json bundle the runtime would merge")
+        return {}, {}
+    out: dict[str, str] = {}
+    carriers: dict[str, dict[str, str]] = {}
+    for path in files:
+        rel = path.relative_to(loc_dir).as_posix()
+        for key, value in load_vue(path, problems).items():
+            # Object.assign keeps the later file's copy — the merged map
+            # records exactly what the runtime resolves. Whether that
+            # disagreement is legal (pinned) or red is `check`'s verdict,
+            # decided once against the baseline `shadows` section, so the
+            # merge itself reports no shadow problem of its own.
+            out[key] = value
+            carriers.setdefault(key, {})[rel] = value
+    shadows = {
+        key: dict(sorted(entries.items()))
+        for key, entries in sorted(carriers.items())
+        if len(entries) > 1 and len(set(entries.values())) > 1
+    }
+    return out, shadows
+
+
 def locale_dirs(tree: Path, problems: list[str]) -> list[str]:
     if not tree.is_dir():
         problems.append(f"{tree}: locale tree missing")
@@ -247,48 +306,62 @@ def locale_dirs(tree: Path, problems: list[str]) -> list[str]:
 
 
 def read_baseline(path: Path, problems: list[str]) -> dict:
-    """`{keys, retired, drifts}`; a MISSING file bootstraps empty."""
+    """`{keys, retired, drifts, shadows}`; a MISSING file bootstraps empty."""
+    empty = {"keys": [], "retired": [], "drifts": {}, "shadows": {}}
     try:
         baseline = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         # Bootstrap shape: no baseline yet means no allowances — every drift
         # goes red until the bootstrap PR writes one. Only a CORRUPT
         # baseline is a problem.
-        return {"keys": [], "retired": [], "drifts": {}}
+        return empty
     except (OSError, json.JSONDecodeError) as exc:
         problems.append(f"{path}: unreadable baseline ({exc})")
-        return {"keys": [], "retired": [], "drifts": {}}
+        return empty
     shape = {"keys": list, "retired": list, "drifts": dict}
     if not isinstance(baseline, dict) or any(
         not isinstance(baseline.get(field), kind) for field, kind in shape.items()
     ):
         problems.append(
-            f"{path}: baseline shape is not {{keys, retired, drifts}} "
-            f"of (str[], str[], object)"
+            f"{path}: baseline shape is not {{keys, retired, drifts, shadows?}} "
+            f"of (str[], str[], object, object?)"
         )
-        return {"keys": [], "retired": [], "drifts": {}}
-    foreign = sorted(set(baseline) - set(shape))
+        return empty
+    # A baseline predating the shadows section reads as "no shadow pins" —
+    # the cross-file shadows then surface unpinned and the PR that extends
+    # the reader must extend the baseline in the same reviewed act. A
+    # PRESENT shadows field with the wrong type is corrupt, not transitional.
+    if not isinstance(baseline.get("shadows", {}), dict):
+        problems.append(f"{path}: baseline shadows is not an object")
+        return empty
+    baseline = {**baseline, "shadows": baseline.get("shadows", {})}
+    foreign = sorted(set(baseline) - set(shape) - {"shadows"})
     if foreign:
         problems.append(
             f"{path}: unexpected baseline field(s) {foreign} — the frozen key "
             f"list IS the surface guard; a count beside it is a stale contract"
         )
-        return {"keys": [], "retired": [], "drifts": {}}
+        return empty
     for field in ("keys", "retired"):
         if any(not isinstance(entry, str) for entry in baseline[field]):
             problems.append(f"{path}: baseline {field} carries a non-string entry")
-            return {"keys": [], "retired": [], "drifts": {}}
-    for loc, loc_pins in baseline["drifts"].items():
-        if not isinstance(loc_pins, dict):
-            problems.append(f"{path}: drifts[{loc!r}] is not an object")
-            return {"keys": [], "retired": [], "drifts": {}}
+            return empty
+    for field in ("drifts", "shadows"):
+        for top_key, pins in baseline.get(field, {}).items():
+            if not isinstance(pins, dict):
+                problems.append(
+                    f"{path}: {field}[{top_key!r}] is not an object"
+                )
+                return empty
     return baseline
 
 
 def collect_bundles(
     crate_tree: Path, vue_tree: Path, problems: list[str]
-) -> dict[str, tuple[dict[str, str], dict[str, str]]]:
-    """Per-locale `(crate map, vue map)` for every locale both trees carry."""
+) -> tuple[dict[str, tuple[dict[str, str], dict[str, str]]],
+           dict[str, dict[str, dict[str, str]]]]:
+    """Per-locale `(crate map, vue map)` plus the per-locale cross-file
+    shadow map, for every locale both trees carry."""
     crate_locs = locale_dirs(crate_tree, problems)
     vue_locs = locale_dirs(vue_tree, problems)
     crate_only = sorted(set(crate_locs) - set(vue_locs))
@@ -298,11 +371,14 @@ def collect_bundles(
             f"locale sets differ: crate-only={crate_only} vue-only={vue_only}"
         )
     bundles: dict[str, tuple[dict[str, str], dict[str, str]]] = {}
+    shadows: dict[str, dict[str, dict[str, str]]] = {}
     for loc in sorted(set(crate_locs) & set(vue_locs)):
         crate = load_crate(crate_tree / loc / "components.toml", problems)
-        vue = load_vue(vue_tree / loc / "components.json", problems)
+        vue, loc_shadows = load_vue_bundle(vue_tree / loc, problems)
         bundles[loc] = (crate, vue)
-    return bundles
+        if loc_shadows:
+            shadows[loc] = loc_shadows
+    return bundles, shadows
 
 
 def check(
@@ -313,7 +389,7 @@ def check(
     """Every parity problem in the tree, plus the counters for the summary."""
     problems: list[str] = []
     baseline = read_baseline(baseline_path, problems)
-    bundles = collect_bundles(crate_tree, vue_tree, problems)
+    bundles, live_shadows = collect_bundles(crate_tree, vue_tree, problems)
 
     same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
     inventory: set[str] = next(iter(same_name.values()), set())
@@ -402,19 +478,58 @@ def check(
                     f"entry in a reviewed PR"
                 )
 
+    # Cross-file shadows: a key two bundles carry with different values is
+    # live truth the runtime reads (later file wins), so the baseline
+    # `shadows` section pins that disagreement and the same three-verb
+    # contract as a drift pin applies — unpinned is red, moved is red,
+    # aligned-away must retire its pin (MUT:S1, MUT:S2).
+    shadow_pins = baseline["shadows"]
+    for loc in sorted(live_shadows):
+        for key in sorted(live_shadows[loc]):
+            live = live_shadows[loc][key]
+            pin = shadow_pins.get(loc, {}).get(key)
+            if pin is None:
+                files = " / ".join(sorted(live))
+                problems.append(
+                    f"{loc}/{key}: unpinned cross-file shadow {files} — "
+                    + " vs ".join(f"{f}={live[f]!r}" for f in sorted(live))
+                    + f"; the runtime shows the LAST file's value — align "
+                    f"the bundles or pin the shadow in a reviewed PR"
+                )
+            elif pin != live:
+                moved = {
+                    f: (pin.get(f), live.get(f))
+                    for f in sorted(set(pin) | set(live))
+                    if pin.get(f) != live.get(f)
+                }
+                problems.append(
+                    f"{loc}/{key}: the pinned shadow moved ({moved}) — "
+                    f"the pin no longer describes this disagreement"
+                )
+    for loc in sorted(shadow_pins):
+        for key in sorted(shadow_pins[loc]):
+            if key not in live_shadows.get(loc, {}):
+                problems.append(
+                    f"{loc}/{key}: the pinned shadow no longer disagrees — the "
+                    f"bundles were aligned or the key left a bundle; "
+                    f"retire the pin"
+                )
+
     stats = {
         "locales": len(bundles),
         "shared_keys": len(inventory),
         "pins": sum(len(v) for v in baseline["drifts"].values()),
+        "shadows": sum(len(v) for v in baseline["shadows"].values()),
     }
     return problems, stats
 
 
 def current_drifts(
     crate_tree: Path, vue_tree: Path, problems: list[str]
-) -> tuple[dict[str, dict[str, str]], set[str]]:
-    """The drift set the tree carries right now, plus the same-name inventory."""
-    bundles = collect_bundles(crate_tree, vue_tree, problems)
+) -> tuple[dict[str, dict[str, str]], set[str], dict[str, dict[str, dict[str, str]]]]:
+    """The drift set, the same-name inventory, and the live cross-file
+    shadow map the tree carries right now."""
+    bundles, shadows = collect_bundles(crate_tree, vue_tree, problems)
     same_name = {loc: set(c) & set(v) for loc, (c, v) in bundles.items()}
     drifts: dict[str, dict[str, str]] = {}
     for loc in sorted(bundles):
@@ -427,7 +542,7 @@ def current_drifts(
     inventory: set[str] = set()
     for entries in same_name.values():
         inventory |= entries
-    return drifts, inventory
+    return drifts, inventory, shadows
 
 
 def tighten_at(
@@ -448,14 +563,15 @@ def tighten_at(
         print(
             f"i18n_parity: tighten refused — --allow-widen is the bootstrap "
             f"channel and {baseline_path} is already occupied (a file, or "
-            f"even a dangling symlink); pin new drifts in a reviewed PR "
+            f"even a dangling symlink); hand-pin new drifts in a reviewed "
+            f"PR "
             f"instead"
         )
         return 1
     problems: list[str] = []
     old = read_baseline(baseline_path, problems)
     old_pins = sum(len(v) for v in old["drifts"].values())
-    drifts, inventory = current_drifts(crate_tree, vue_tree, problems)
+    drifts, inventory, live_shadows = current_drifts(crate_tree, vue_tree, problems)
     if problems:
         for problem in problems:
             print(problem)
@@ -464,7 +580,8 @@ def tighten_at(
     if not allow_widen:
         # The one refusal a tighten needs: the tree is red for a reason a
         # tighten may not rewrite over. A drift the two sides aligned away
-        # (a retirement) is the only red it answers; a NEW drift, a moved
+        # (a retirement) — or a cross-file shadow the bundles aligned away —
+        # is the only red it answers; a NEW drift, a NEW shadow, a moved
         # pin, a vanished key, a still-live retired key all block here — and
         # the blocking problems name themselves, so a new drift is still
         # named per key, never silently absorbed.
@@ -496,7 +613,7 @@ def tighten_at(
     baseline_path.write_text(
         json.dumps(
             {"drifts": drifts, "keys": keys,
-             "retired": old["retired"]},
+             "retired": old["retired"], "shadows": live_shadows},
             ensure_ascii=False, indent=2, sort_keys=True,
         ) + "\n",
         encoding="utf-8",
@@ -605,13 +722,19 @@ def run_selftest() -> int:
     scenario("bad-json", {"en/components.toml": TOML.format(k="a.b", v="x")},
              {"en/components.json": "{ not json"},
              {"keys": [], "retired": [], "drifts": {}}, "unreadable json")
-    # A key without its prefix is red on both formats.
+    # The crate side keeps its `hk.` registration-prefix rule: a bare
+    # crate key is never compared, it is a problem.
     scenario("bare-crate-key", {"en/components.toml": '[components]\na.b = "x"\n'},
              {"en/components.json": JSONF.format(k="a.b", v="x")},
              {"keys": [], "retired": [], "drifts": {}}, "lacks the")
+    # The Vue side serves every string leaf under its literal key — a bare
+    # (unprefixed) key joins the comparison surface verbatim, so a bare key
+    # the crate also declares is a compared same-name pair, and a drift on
+    # it is named (time.json's bare `common.time.*` keys are the real-tree
+    # proof this rule exists).
     scenario("bare-vue-key", {"en/components.toml": TOML.format(k="a.b", v="x")},
-             {"en/components.json": '{"components": {"a.b": "x"}}\n'},
-             {"keys": [], "retired": [], "drifts": {}}, "lacks the")
+             {"en/components.json": '{"components": {"a.b": "y"}}\n'},
+             {"keys": [], "retired": [], "drifts": {}}, "unpinned drift")
     # A value the runtime would silently skip (null / number / bool / nested
     # object past one level) is a problem here, never a pass.
     scenario("skipped-null",
@@ -639,6 +762,26 @@ def run_selftest() -> int:
              {"en/components.json":
                   '{"components": {"hikari::a.b": "nested"}, "hikari::a.b": "flat"}\n'},
              {"keys": [], "retired": [], "drifts": {}}, "two values")
+    # A cross-file shadow (two bundles carry one key with different values)
+    # is red until the baseline `shadows` section pins that disagreement —
+    # unpinned names both files and values. (MUT:S1)
+    scenario("cross-file-shadow",
+             {"en/components.toml": TOML.format(k="a.b", v="new")},
+             {"en/components.json": JSONF.format(k="a.b", v="old"),
+              "en/platform.json": '{"hikari::a.b": "new"}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {},
+              "shadows": {}},
+             "unpinned cross-file shadow")
+    # ...and a pinned shadow whose files were aligned answers `--tighten`:
+    # the pin retires exactly like an aligned drift pin. (MUT:S2)
+    scenario("shadow-retire",
+             {"en/components.toml": TOML.format(k="a.b", v="old")},
+             {"en/components.json": JSONF.format(k="a.b", v="old"),
+              "en/platform.json": '{"hikari::a.b": "old"}\n'},
+             {"keys": ["a.b"], "retired": [], "drifts": {},
+              "shadows": {"en": {"a.b": {"components.json": "old",
+                                         "platform.json": "new"}}}},
+             "retire the pin")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         vue_file = root / "vue" / "en" / "components.json"
@@ -651,6 +794,51 @@ def run_selftest() -> int:
             failures.append(
                 f"shadow-resolution: reader stored {loaded.get('a.b')!r}, "
                 f"the runtime resolves the flat leaf")
+    # CROSS-FILE resolution: the merged map must carry the LATER bundle's
+    # copy. This is the guard that fails loudly if anyone flips the merge
+    # order — every current multi-carried name is crate-disjoint, so a
+    # flipped order would otherwise stay green on the real tree.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        vue_dir = root / "vue" / "en"
+        vue_dir.mkdir(parents=True)
+        (vue_dir / "components.json").write_text(
+            JSONF.format(k="a.b", v="early"), encoding="utf-8")
+        (vue_dir / "platform.json").write_text(
+            '{"hikari::a.b": "late"}\n', encoding="utf-8")
+        loaded, shadows = load_vue_bundle(vue_dir, [])
+        if loaded.get("a.b") != "late":
+            failures.append(
+                f"cross-file-resolution: reader stored {loaded.get('a.b')!r}, "
+                f"the runtime resolves the later bundle's copy")
+        if shadows.get("a.b") != {"components.json": "early",
+                                  "platform.json": "late"}:
+            failures.append(
+                f"cross-file-resolution: shadow map {shadows.get('a.b')!r} "
+                f"does not name both carriers")
+        # Basename collision across nested bundles (MUT:S5): two sub-bundles
+        # may share a filename — the carrier keys are full relative paths,
+        # so both values survive into the shadow map.
+        (vue_dir / "nest1").mkdir()
+        (vue_dir / "nest2").mkdir()
+        (vue_dir / "nest1" / "same.json").write_text(
+            '{"hikari::c.d": "one"}\n', encoding="utf-8")
+        (vue_dir / "nest2" / "same.json").write_text(
+            '{"hikari::c.d": "two"}\n', encoding="utf-8")
+        loaded2, shadows2 = load_vue_bundle(vue_dir, [])
+        # The merged value must be the LAST-sorting carrier's copy — this is
+        # the assertion that fails if anyone flips the merge order (the
+        # shadow map alone is order-invariant here: both carriers sort
+        # before nothing, so reversed order preserves the map).
+        if loaded2.get("c.d") != "two":
+            failures.append(
+                f"basename-collision: merged value {loaded2.get('c.d')!r}, "
+                f"the runtime resolves the last-sorting carrier's copy")
+        if shadows2.get("c.d") != {"nest1/same.json": "one",
+                                   "nest2/same.json": "two"}:
+            failures.append(
+                f"basename-collision: shadow map {shadows2.get('c.d')!r} "
+                f"merged two distinct nested carriers")
     # A retired key may leave the surface without turning everything red —
     # and its stale pins are moot: the message's promised remedy ("retire
     # the pin and the frozen entry") must be applicable incrementally. A
@@ -702,7 +890,7 @@ def run_selftest() -> int:
             failures.append("tighten-widen: bootstrap should have written")
         after = json.loads(baseline_path.read_text())
         if after != {"keys": ["a.b"], "retired": [],
-                     "drifts": {"en": {"a.b": "OK"}}}:
+                     "drifts": {"en": {"a.b": "OK"}}, "shadows": {}}:
             failures.append(f"tighten-widen: unexpected baseline {after}")
         # the bootstrap channel is guarded: with a baseline present it refuses,
         # so a maintenance PR cannot launder a red tree through --allow-widen
@@ -713,7 +901,8 @@ def run_selftest() -> int:
         if tighten_at(baseline_path, crate_tree, vue_tree) != 0:
             failures.append("tighten-shrink: tighten should have rewritten")
         after = json.loads(baseline_path.read_text())
-        if after != {"keys": ["a.b"], "retired": [], "drifts": {}}:
+        if after != {"keys": ["a.b"], "retired": [], "drifts": {},
+                     "shadows": {}}:
             failures.append(f"tighten-shrink: unexpected baseline {after}")
         # new keys join the frozen list
         (crate_tree / "en" / "components.toml").write_text(
@@ -779,7 +968,8 @@ def main(argv: list[str] | None = None) -> int:
     verdict = "check OK" if not problems else f"FAILED ({len(problems)} problem(s))"
     print(
         f"i18n_parity: {verdict} — {stats['locales']} locale(s) compared, "
-        f"{stats['shared_keys']} same-name key(s), {stats['pins']} drift(s) pinned"
+        f"{stats['shared_keys']} same-name key(s), {stats['pins']} drift(s) "
+        f"pinned, {stats['shadows']} shadow(s) pinned"
     )
     return 0 if not problems else 1
 

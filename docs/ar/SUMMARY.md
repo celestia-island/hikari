@@ -264,8 +264,8 @@
 - [لوحة فارغة](./components/blank-canvas.md)
 - [لوحة عُقد](./components/node-canvas.md)
 - [لوحة كانبان](./components/kanban.md)
-- [لوحة الرسم (قديمة)](./components/canvas.md)
-- [شريط صور متحرّك (قديم)](./components/carousel.md)
+- [لوحة الرسم](./components/canvas.md)
+- [العرض الدوّار](./components/carousel.md)
 - [مخطط أعمدة](./components/bar-chart.md)
 - [مخطط دائري](./components/donut-chart.md)
 - [مخطط اتجاه](./components/trend-chart.md)
@@ -285,7 +285,7 @@
 - [مشغّل صوت](./components/audio-player.md)
 - [فيديو](./components/video-player.md)
 - [شريط التكبير](./components/zoom-toolbar.md)
-- [أدوات التكبير (قديمة)](./components/zoom-controls.md)
+- [أدوات التكبير](./components/zoom-controls.md)
 
 ## مشغّل وسائط {icon=play}
 - [مشغّل وسائط](./components/media-player.md)

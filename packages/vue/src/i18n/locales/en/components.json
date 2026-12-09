@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "Audio cover",
   "hikari::userGuide.skip": "Skip",
   "hikari::userGuide.next": "Next",
-  "hikari::userGuide.finish": "Finish"
+  "hikari::userGuide.finish": "Finish",
+  "hikari::carousel.slideLabel": "Slide {n}",
+  "hikari::carousel.play": "Play",
+  "hikari::carousel.pause": "Pause",
+  "hikari::zoomControls.reset": "Reset to 100%"
 }

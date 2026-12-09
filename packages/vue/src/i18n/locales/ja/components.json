@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "オーディオのカバー",
   "hikari::userGuide.skip": "スキップ",
   "hikari::userGuide.next": "次へ",
-  "hikari::userGuide.finish": "完了"
+  "hikari::userGuide.finish": "完了",
+  "hikari::carousel.slideLabel": "スライド{n}",
+  "hikari::carousel.play": "再生",
+  "hikari::carousel.pause": "一時停止",
+  "hikari::zoomControls.reset": "100% にリセット"
 }

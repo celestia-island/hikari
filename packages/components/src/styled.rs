@@ -281,14 +281,15 @@ impl StyleRegistry {
     #[cfg(feature = "display")]
     pub fn register_display_components(&mut self) {
         use crate::display::{
-            CommentComponent, CountdownDigitComponent, CrossfadeComponent, DiffViewerComponent,
-            DragLayerComponent, EmptyStateComponent, HoverRevealActionComponent,
-            ImageLightboxComponent, ImagePreviewComponent, ImageViewerComponent,
-            InfiniteTailComponent, JsonTreeComponent, ListTransitionComponent, LoadMoreComponent,
-            LogWindowComponent, MarkdownRendererComponent, MediaControlBarComponent,
-            MediaPlayerComponent, MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent,
-            SkeletonComponent, StepGuideComponent, TagComponent, TerminalComponent,
-            TimelineComponent, TransitionContainerComponent,
+            CarouselComponent, CommentComponent, CountdownDigitComponent, CrossfadeComponent,
+            DiffViewerComponent, DragLayerComponent, EmptyStateComponent,
+            HoverRevealActionComponent, ImageLightboxComponent, ImagePreviewComponent,
+            ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
+            ListTransitionComponent, LoadMoreComponent, LogWindowComponent,
+            MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
+            MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
+            StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
+            TransitionContainerComponent, ZoomControlsComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);
@@ -314,6 +315,14 @@ impl StyleRegistry {
         // `.hk-user-guide` needle reds exactly that).
         use crate::display::UserGuideComponent;
         UserGuideComponent::register(self);
+        // The carousel compiles the vendored HkCarousel.scss mirror; it was
+        // never registered, so its sheet shipped in no registry bundle until
+        // the legacy-wave wiring (the .hk-carousel needle guard).
+        CarouselComponent::register(self);
+        // Same story for the zoom controls (the .hk-zoom-controls needle
+        // guard): the older cluster compiled nothing into any bundle until
+        // the legacy-wave wiring registered it here.
+        ZoomControlsComponent::register(self);
         // The legacy audio card (production/audio_player.rs) compiles the
         // vendored HkAudioPlayer.scss mirror. Its sheet was never
         // registered anywhere before this wave — the crate shipped the

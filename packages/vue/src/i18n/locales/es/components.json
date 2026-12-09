@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "Portada de audio",
   "hikari::userGuide.skip": "Omitir",
   "hikari::userGuide.next": "Siguiente",
-  "hikari::userGuide.finish": "Finalizar"
+  "hikari::userGuide.finish": "Finalizar",
+  "hikari::carousel.slideLabel": "Diapositiva {n}",
+  "hikari::carousel.play": "Reproducir",
+  "hikari::carousel.pause": "Pausa",
+  "hikari::zoomControls.reset": "Restablecer al 100 %"
 }

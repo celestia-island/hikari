@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "Обложка аудио",
   "hikari::userGuide.skip": "Пропустить",
   "hikari::userGuide.next": "Далее",
-  "hikari::userGuide.finish": "Готово"
+  "hikari::userGuide.finish": "Готово",
+  "hikari::carousel.slideLabel": "Слайд {n}",
+  "hikari::carousel.play": "Воспроизвести",
+  "hikari::carousel.pause": "Пауза",
+  "hikari::zoomControls.reset": "Сбросить до 100%"
 }

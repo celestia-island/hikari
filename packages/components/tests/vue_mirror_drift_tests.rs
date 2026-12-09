@@ -721,6 +721,14 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-audio-player",
         ".hk-video-player",
         ".hk-user-guide",
+        // The legacy-wave batch C trio: Canvas, Carousel and ZoomControls
+        // compile their vendored mirrors through their own `styles()` (the
+        // legacy static carousel.scss third copy is retired with the wiring),
+        // so the registry bundle must carry these three families or the
+        // wiring fell out.
+        ".hk-canvas",
+        ".hk-carousel",
+        ".hk-zoom-controls",
     ] {
         assert!(
             bundle.contains(needle),

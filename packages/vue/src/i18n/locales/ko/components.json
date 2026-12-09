@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "오디오 커버",
   "hikari::userGuide.skip": "건너뛰기",
   "hikari::userGuide.next": "다음",
-  "hikari::userGuide.finish": "완료"
+  "hikari::userGuide.finish": "완료",
+  "hikari::carousel.slideLabel": "슬라이드 {n}",
+  "hikari::carousel.play": "재생",
+  "hikari::carousel.pause": "일시정지",
+  "hikari::zoomControls.reset": "100%로 초기화"
 }

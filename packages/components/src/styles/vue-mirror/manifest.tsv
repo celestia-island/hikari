@@ -48,6 +48,7 @@ components/HkCard.scss	components/HkCard.scss
 components/HkCornerBadge.scss	components/HkCornerBadge.scss
 components/HkCollapse.scss	components/HkCollapse.scss
 components/HkFileUpload.scss	components/HkFileUpload.scss
+components/HkCanvas.scss	components/HkCanvas.scss
 components/HkNumberInput.scss	components/HkNumberInput.scss
 components/HkNumberSteppers.scss	components/HkNumberSteppers.scss
 components/HkOtpInput.scss	components/HkOtpInput.scss
@@ -115,6 +116,8 @@ components/HkDiffViewer.scss	components/HkDiffViewer.scss
 components/HkAudioPlayer.scss	components/HkAudioPlayer.scss
 components/HkVideoPlayer.scss	components/HkVideoPlayer.scss
 components/HkUserGuide.scss	components/HkUserGuide.scss
+components/HkCarousel.scss	components/HkCarousel.scss
+components/HkZoomControls.scss	components/HkZoomControls.scss
 components/HkPageHeader.scss	components/HkPageHeader.scss
 components/HkTitleBar.scss	components/HkTitleBar.scss
 components/HkWindowControls.scss	components/HkWindowControls.scss

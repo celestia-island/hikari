@@ -1,12 +1,15 @@
 //! Build script for hikari-icons
 //!
-//! Generates the selected MDI icon set at build time. Selection is configured
+//! Generates the selected icon set at build time from the packed lucide
+//! archive (`resources/lucide_icons.dat`, written by
+//! `scripts/icons/pack_lucide_data.py`) or the development `icons/lucide`
+//! SVG tree when one is present. Selection is configured
 //! in the consuming workspace's root `Cargo.toml`:
 //!
 //! ```toml
 //! [workspace.metadata.hikari.icons]
 //! # Optional explicit icon list. Omit to auto-discover icons used in source.
-//! set = ["chevron-left", "menu", "close"]
+//! set = ["chevron-left", "close", "alert"]   # MdiIcon Display strings
 //! # Fetch icons at runtime over HTTP instead of embedding them. Default false.
 //! dynamic-fetch = false
 //! ```
@@ -73,15 +76,15 @@ fn main() {
         println!("cargo:rustc-env=HIKARI_ICON_ROUTE=/static/dynamic-icons");
     }
 
-    // Build icons. Development checkouts keep the SVGs under
-    // <workspace>/icons/mdi (populated by scripts/icons/fetch_mdi_icons.py).
+    // Build icons. Development checkouts may keep the lucide SVGs under
+    // <workspace>/icons/lucide (populated by scripts/icons/fetch_lucide_icons.py).
     // Without them — a fresh clone, or a crates.io consumer build where there
     // is no hikari workspace at all — fall back to the packed archive
     // committed inside this crate so icon data is always available.
-    let packed_path = PathBuf::from(&manifest_dir).join("resources/mdi_icons.dat");
+    let packed_path = PathBuf::from(&manifest_dir).join("resources/lucide_icons.dat");
     let svg_dir_usable = workspace_root
         .as_ref()
-        .map(|root| root.join("icons/mdi"))
+        .map(|root| root.join(hikari_builder::icons::LUCIDE_SVG_DIR_REL))
         .map(|dir| {
             std::fs::read_dir(&dir)
                 .map(|mut entries| entries.next().is_some())
@@ -92,7 +95,7 @@ fn main() {
     if svg_dir_usable {
         let root = workspace_root
             .as_ref()
-            .expect("a usable icons/mdi directory implies a workspace root");
+            .expect("a usable icons/lucide directory implies a workspace root");
         match build_icons(root, &config) {
             Ok(()) => {
                 println!("cargo:warning=Icons built successfully");
@@ -102,7 +105,7 @@ fn main() {
                 eprintln!("  Error: {}", e);
                 eprintln!();
                 eprintln!(
-                    "  Solution: Run 'python scripts/icons/fetch_mdi_icons.py' to download icons"
+                    "  Solution: Run 'just fetch-icons' (scripts/icons/fetch_lucide_icons.py) to download icons"
                 );
                 std::process::exit(1);
             }
@@ -118,7 +121,7 @@ fn main() {
         ) {
             Ok(count) => {
                 println!(
-                    "cargo:warning=No icons/mdi directory — embedded {count} icons from the packed archive"
+                    "cargo:warning=No icons/lucide directory — embedded {count} icons from the packed archive"
                 );
             }
             Err(e) => {
@@ -129,7 +132,7 @@ fn main() {
         }
     } else {
         // No SVGs and no packed archive (broken packaging): emit a stub
-        // mdi_selected.rs with the expected type definitions so the include!
+        // mdi_selected.rs stub with the expected type definitions so the include!
         // and pub use in lib.rs resolve. No icon data is available.
         println!("cargo:warning=No icon sources at all — emitting the empty stub");
         let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR set by Cargo");
@@ -139,7 +142,7 @@ fn main() {
 
     println!("cargo:rerun-if-changed=../../packages/builder/generated/mdi_svgs");
     println!("cargo:rerun-if-changed=../../packages/builder/generated/mdi_styles.json");
-    println!("cargo:rerun-if-changed=resources/mdi_icons.dat");
+    println!("cargo:rerun-if-changed=resources/lucide_icons.dat");
 }
 
 /// Icon selection for the packed-archive build: explicit `set` >

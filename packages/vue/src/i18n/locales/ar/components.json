@@ -489,5 +489,9 @@
   "hikari::audioPlayer.coverAlt": "غلاف الصوت",
   "hikari::userGuide.skip": "تخطي",
   "hikari::userGuide.next": "التالي",
-  "hikari::userGuide.finish": "إنهاء"
+  "hikari::userGuide.finish": "إنهاء",
+  "hikari::carousel.slideLabel": "الشريحة {n}",
+  "hikari::carousel.play": "تشغيل",
+  "hikari::carousel.pause": "إيقاف مؤقت",
+  "hikari::zoomControls.reset": "إعادة الضبط إلى 100%"
 }

@@ -124,65 +124,7 @@ pub fn ZoomControls(props: ZoomControlsProps) -> Element {
 
 impl StyledComponent for ZoomControlsComponent {
     fn styles() -> &'static str {
-        r#"
-.hk-zoom-controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    background-color: var(--hi-color-bg-elevated);
-    border: 1px solid var(--hi-color-border);
-    border-radius: var(--radius-md, 8px);
-}
-
-[data-theme="dark"] .hk-zoom-controls {
-    background-color: var(--hi-surface);
-}
-
-.hk-zoom-controls-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md, 8px);
-    color: var(--hi-text-secondary);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.hk-zoom-controls-button:hover:not(.hk-zoom-controls-button-disabled) {
-    background-color: var(--hi-color-hover, rgba(127, 127, 127, 0.08));
-    color: var(--hi-text-primary);
-}
-
-.hk-zoom-controls-button:active:not(.hk-zoom-controls-button-disabled) {
-    background-color: var(--hi-color-primary);
-    color: var(--hi-color-icon-on-solid, #ffffff);
-}
-
-.hk-zoom-controls-button-disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.hk-zoom-controls-percentage {
-    min-width: 50px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--hi-text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.hk-zoom-controls-slider {
-    flex: 1;
-    min-width: 80px;
-}
-"#
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkZoomControls.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

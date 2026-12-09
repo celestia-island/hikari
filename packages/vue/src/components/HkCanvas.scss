@@ -1,0 +1,11 @@
+/* HkCanvas — the drawing-buffer box: a bare canvas element whose sheet
+   contributes only `display: block`, a small radius and a transparent
+   background. The component draws nothing itself; the host owns the
+   2D/WebGL context. Ported from the Rust component's own sheet
+   (`basic/canvas.rs`, `CanvasComponent::styles`). */
+
+.hk-canvas {
+  display: block;
+  border-radius: var(--radius-sm, 4px);
+  background-color: transparent;
+}

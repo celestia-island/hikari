@@ -493,5 +493,9 @@
   "hikari::audioPlayer.coverAlt": "音频封面",
   "hikari::userGuide.skip": "跳过",
   "hikari::userGuide.next": "下一步",
-  "hikari::userGuide.finish": "完成"
+  "hikari::userGuide.finish": "完成",
+  "hikari::carousel.slideLabel": "第 {n} 张",
+  "hikari::carousel.play": "播放",
+  "hikari::carousel.pause": "暂停",
+  "hikari::zoomControls.reset": "重置为 100%"
 }

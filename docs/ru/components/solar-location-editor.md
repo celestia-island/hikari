@@ -69,20 +69,29 @@ export default () => (
 Зеркало Rust монтирует ту же поверхность из свойств: `open` — это Vue-шный `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` — начальные ref, а `detected` / `resolved_geo` несут показания. Cancel и ✕ модального окна порождают `on_close`; Apply сначала порождает `on_close`, затем `on_apply` с выбранной стратегией — тот самый порядок Vue (сначала `update:modelValue(false)`, затем `applied`).
 
 ```hikari rust
-use hikari_components::*;
+use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
 
-SolarLocationEditor {
-    open: open,
-    draft_strategy: draft_strategy,
-    draft_time_zone: draft_zone.clone(),
-    draft_hemisphere: draft_hemisphere,
-    detected: detected.clone(),
-    resolved_geo: resolved_geo,
-    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
-    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
-    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
-    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
-    on_close: Some(EventHandler::new(move |()| on_close())),
+let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
+let on_zone = EventHandler::new(|_zone: String| {});
+let on_hemisphere = EventHandler::new(|_hemisphere: SolarHemisphere| {});
+let on_applied = EventHandler::new(|_strategy: SolarLocationStrategy| {});
+let on_close = EventHandler::new(|()| {});
+
+rsx! {
+    SolarLocationEditor {
+        open: true,
+        draft_strategy: SolarLocationStrategy::Timezone,
+        draft_time_zone: "Asia/Shanghai".to_string(),
+        draft_hemisphere: SolarHemisphere::North,
+        detected: None,
+        resolved_geo: None,
+        on_retry_probe: None,
+        on_strategy_change: Some(on_strategy),
+        on_time_zone_change: Some(on_zone),
+        on_hemisphere_change: Some(on_hemisphere),
+        on_apply: Some(on_applied),
+        on_close: Some(on_close),
+    }
 }
 ```
 

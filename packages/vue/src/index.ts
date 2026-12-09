@@ -1285,6 +1285,8 @@ export {
   type HkMfaTranslate as HkMfaTranslate,
 } from "./components/HkMfaVerifyCard";
 export { HkAuthScreen as HkAuthScreen } from "./components/HkAuthScreen";
+export { type HkAuthScreenComplianceEntry as HkAuthScreenComplianceEntry } from "./components/HkAuthScreen";
+/** @deprecated renamed to HkAuthScreenComplianceEntry (#1826 follow-up) — kept for one release. */
 export { type HkAuthScreenBeianEntry as HkAuthScreenBeianEntry } from "./components/HkAuthScreen";
 export { HkCornerText as HkCornerText } from "./components/HkCornerText";
 export { type HkCornerTextEntry as HkCornerTextEntry } from "./components/HkCornerText";

@@ -20,7 +20,7 @@ component:
 ## الاستيراد
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen` له خاصيتان وثلاث فتحات، وكلها اختيارية — فـ `<HkAuthScreen />` الفارغ مسرح موسّط صالح بلا ترويسة وبلا تذييل.
@@ -31,7 +31,7 @@ import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hika
 
 - `div.hk-auth-screen-header` يُرسم **فقط** حين تُعطى فتحة `header`. وهو شريط كامل العرض عادي: صف العلامة، ومنتقي اللغة، وأي شيء يضعه المضيف هناك.
 - `main.hk-auth-screen-stage` يُرسم دائماً. وهو الصف الأوسط المرن (`flex: 1 1 auto`) بـ `align-items: center` و`justify-content: center`، وبحشو `var(--space-24, 1.5rem)`، ويحمل الفتحة الافتراضية.
-- `div.hk-auth-screen-footer` يُرسم حين تُعطى فتحة `footer` **أو** يكون لـ `beian` مداخل. ويأتي محتوى فتحة التذييل أولاً، ثم كتلة الامتثال.
+- `div.hk-auth-screen-footer` يُرسم حين تُعطى فتحة `footer` **أو** يكون لـ `compliance` مداخل. ويأتي محتوى فتحة التذييل أولاً، ثم كتلة الامتثال.
 
 وذلك الشرط الأخير هو الجدير بالمعرفة: فأسطر الامتثال وحدها كافية لإنتاج تذييل، وفتحة تذييل وحدها تنتج واحداً أيضاً. وبلا أي منهما لا يوجد عنصر تذييل إطلاقاً — لا شريط فارغ بحشو في أسفل مساحة العرض.
 
@@ -58,23 +58,23 @@ export default () => (
 
 ## تذييل الامتثال
 
-`beian` قائمة مداخل `{ title, url? }` — رقم تسجيل ICP، أو تسجيل أمن عام، أو اسم نظام. وكل مدخل يُرسم سطراً واحداً من نص باهت بحجم `0.75rem`، موسّطاً، في عموده الخاص، فلا يلتفّ رقم تسجيل في منتصف تسلسله.
+`compliance` قائمة مداخل `{ title, url? }` — رقم تسجيل ICP، أو تسجيل أمن عام، أو اسم نظام. وكل مدخل يُرسم سطراً واحداً من نص باهت بحجم `0.75rem`، موسّطاً، في عموده الخاص، فلا يلتفّ رقم تسجيل في منتصف تسلسله.
 
-والمدخل الذي له `url` يُرسم `<a>` يفتح في تبويب جديد بـ `rel="noopener noreferrer"`؛ والذي بلا `url` يُرسم `<span>`. والقائمة كلها `nav.hk-auth-screen-beian`، واسمها الميسَّر من `beianAriaLabel` — ويبقى المعلَم بلا تسمية حين لا تُضبط الخاصية، وذلك متعمّد (فـ `nav` من روابط التسجيل يوصف نفسه) وهو الشيء الوحيد الذي ينبغي أن يمرّره مضيف قارئ الشاشة الذي له صياغة مترجمة خاصة.
+والمدخل الذي له `url` يُرسم `<a>` يفتح في تبويب جديد بـ `rel="noopener noreferrer"`؛ والذي بلا `url` يُرسم `<span>`. والقائمة كلها `nav.hk-auth-screen-compliance`، واسمها الميسَّر من `complianceAriaLabel` — ويبقى المعلَم بلا تسمية حين لا تُضبط الخاصية، وذلك متعمّد (فـ `nav` من روابط التسجيل يوصف نفسه) وهو الشيء الوحيد الذي ينبغي أن يمرّره مضيف قارئ الشاشة الذي له صياغة مترجمة خاصة.
 
 والنشر يستمد القيم من تهيئته الخاصة؛ فـ hikari يرسم ما يُعطاه ولا يتحقّق من شيء.
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | الاسم | النوع | الافتراضي | مطلوب |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - المسرح عنصر `<main>` حقيقي، فالصفحة التي صدَفها الجذر تنال معلَم `main` مجاناً. وتركيب صدَفين في صفحة واحدة ينتج معلَمَي `main`، وهذا ما لا ينبغي أن تحدثه أي صفحة — صدَف واحد لكل مستند.
 - شريط الترويسة `<header>` والتذييل `<footer>`: وفي المستوى الأعلى من المستند يُقابلان معلَمَي `banner` و`contentinfo`. وتعشيش الصدَف داخل مقال أو قسم يقيّدهما بدلاً من ذلك، فأبقِ الصدَف خارج أي منطقة معلَم أخرى.
-- كتلة الامتثال `nav` بلا اسم ما لم تُمرَّر `beianAriaLabel`. والصفحة التي فيها عدة معالم `nav` (التسجيلات زائد قائمة ترويسة) ينبغي أن تسمّي هذا كي تستطيع قفزة المعلَم التمييز بينها.
+- كتلة الامتثال `nav` بلا اسم ما لم تُمرَّر `complianceAriaLabel`. والصفحة التي فيها عدة معالم `nav` (التسجيلات زائد قائمة ترويسة) ينبغي أن تسمّي هذا كي تستطيع قفزة المعلَم التمييز بينها.
 - روابط التسجيل مرتكزات عادية تفتح تبويباً جديداً. ولا شيء يعلن التبويب الجديد في نص الرابط — فـ `rel="noopener noreferrer"` عقد أمني، لا تلميح. وإن كانت الصياغة تهمّ، ضعها في `title` ("opens the registry in a new tab").
 - التذييل كله مرسوم بـ `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)` — حبر باهت، لا رمز حبر ضعيف مخصص. وفي صفحة خلفيتها نفسها طلية مصبوغة، يكون ذلك أهدأ نص على الشاشة — فافحص التباين إن كانت التسجيلات شيئاً يجب على الزائر قراءته.
 - الصدَف لا يضيف إدارة تركيز ولا معالجة لوحة مفاتيح: فترتيب التركيز هو ببساطة ترتيب قراءة الصفوف الثلاثة، وهو كذلك الترتيب المرئي.

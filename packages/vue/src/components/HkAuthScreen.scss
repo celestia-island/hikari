@@ -39,7 +39,7 @@
 
 // Compliance lines: the quietest row on the page — small, muted, on
 // their own line so filing numbers never wrap mid-sequence.
-.hk-auth-screen-beian {
+.hk-auth-screen-compliance {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -49,7 +49,7 @@
   color: color-mix(in srgb, rgb(var(--color-text, 25 30 40)) 55%, transparent);
 }
 
-.hk-auth-screen-beian-link {
+.hk-auth-screen-compliance-link {
   color: inherit;
   text-decoration: none;
 
@@ -60,6 +60,6 @@
   }
 }
 
-.hk-auth-screen-beian-item {
+.hk-auth-screen-compliance-item {
   color: inherit;
 }

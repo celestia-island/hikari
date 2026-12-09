@@ -15,7 +15,7 @@ component:
 
 - 옵션이 하나의 콘텐츠 영역의 동료이고 화면에 정확히 한 영역만 켜져 있을 때는 `pill`을, 선택이 폼 값(필터, 단위, 밀도)이고 그 아래에 아무것도 드러나지 않을 때는 `segmented`를 쓰십시오.
 - Rust 형태인 `SegmentedTabs`는 **segmented 변형만** 미러합니다. 그것은 렌더링 부분집합이지 필 스트립의 두 번째 구현이 아닙니다. 그 차이가 아래 두 번째 절의 주제입니다.
-- 폐기된 Rust `Tabs`는 이 페이지와 이름을 공유하는 전혀 다른 컴포넌트입니다. [Tabs (legacy)](./tabs-legacy.md)를 보십시오. 좁은 화면에서 한 행으로 접히는 스트립은 [AdaptiveTabs](./adaptive-tabs.md)입니다.
+- 폐기된 Rust `Tabs`는 이 페이지와 이름을 공유하는 전혀 다른 컴포넌트입니다. [Tabs (Rust)](./tabs-rust.md)를 보십시오. 좁은 화면에서 한 행으로 접히는 스트립은 [AdaptiveTabs](./adaptive-tabs.md)입니다.
 
 ## 임포트
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## 관련 컴포넌트
 
-- [Tabs (legacy)](./tabs-legacy.md) — 폐기된 Rust `Tabs` / `TabPane`입니다. 같은 이름이지만 다른 컴포넌트이고 Vue 대응물이 없습니다.
+- [Tabs (Rust)](./tabs-rust.md) — 폐기된 Rust `Tabs` / `TabPane`입니다. 같은 이름이지만 다른 컴포넌트이고 Vue 대응물이 없습니다.
 - [AdaptiveTabs](./adaptive-tabs.md) — 넘치는 옵션을 스크롤하지 않고 하나의 메뉴 행으로 접는 탭 바입니다.
 - [PillToggleGroup](./pill-toggle-group.md) — 하나의 선택이 아니라 다중 선택 토글에 쓰는 같은 필 외곽입니다.
 - [MenuPanel](./menu-panel.md) — 스트립의 옵션이 패널이 아니라 메뉴를 열 때 쓰는 메뉴 리스트 컨테이너입니다.

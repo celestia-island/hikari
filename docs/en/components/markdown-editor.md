@@ -19,7 +19,7 @@ This is a **composite**. Its four children each have a page:
 
 - [MarkdownRenderer](./markdown-renderer.md) — the renderer that paints the preview pane.
 - [MermaidDiagram](./mermaid-diagram.md) — the diagram surface a ` ```mermaid ` fence becomes, when the host registered an engine.
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — the older Rust-only editor with the same name and no shared code.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — the older Rust-only editor with the same name and no shared code.
 - [RichTextEditor](./rich-text-editor.md) — the Rust-only toolbar shell, a different component with no Vue side.
 
 ### When to use it
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-Both sides pass plain props. `[D]` The two names describe **different components**, not two spellings of one: the Vue export is `HkMarkdownEditor` (and it is the composite main page), while the crate-root `MarkdownEditor` is the older Rust-only editor documented as [MarkdownEditor (legacy)](./markdown-editor-legacy.md). There is no Rust mirror of `HkMarkdownEditor`; the Rust bus in this page's examples is the legacy one, and every difference is marked below.
+Both sides pass plain props. `[D]` The two names describe **different components**, not two spellings of one: the Vue export is `HkMarkdownEditor` (and it is the composite main page), while the crate-root `MarkdownEditor` is the older Rust-only editor documented as [MarkdownEditor (Rust)](./markdown-editor-rust.md). There is no Rust mirror of `HkMarkdownEditor`; the Rust bus in this page's examples is the legacy one, and every difference is marked below.
 
 The two pure helpers this module exports — `applyWrap` and `applyLinePrefix` — are usable on their own by a host that wants the same selection semantics in its own toolbar.
 

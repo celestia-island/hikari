@@ -12,7 +12,7 @@ component:
 
 `HkTag` is the Vue chip: a compact, tone-coded label for a token, a filter or a selection, with an optional leading glyph and an optional close button whose × removes it. The close button is the library's standard icon button at its 16px rung, so the chip and the rest of the chrome share one button grammar. Reach for it when the user can see — or dismiss — an entity attached to something.
 
-- Vue only: the crate root has no mirror of this page. A same-named Rust component, `Tag`, is the older migration surface with a different markup; it is documented on [Tag (legacy)](./tag-legacy.md), and the two are **not** mirrors of each other.
+- Vue only: the crate root has no mirror of this page. A same-named Rust component, `Tag`, is the older migration surface with a different markup; it is documented on [Tag (Rust)](./tag-rust.md), and the two are **not** mirrors of each other.
 - A static status that cannot be dismissed is a [Badge](./badge.md).
 - A field that collects several tags into an array value is [HkTagInput](./tag-input.md); it composes chips like this one inside the field.
 
@@ -138,7 +138,7 @@ export default () => {
 
 ## Related components
 
-- [Tag (legacy)](./tag-legacy.md) — the same-named Rust migration surface, which is not a mirror of this chip.
+- [Tag (Rust)](./tag-rust.md) — the same-named Rust migration surface, which is not a mirror of this chip.
 - [Badge](./badge.md) — a static tone-coded label with no close button.
 - [HkTagInput](./tag-input.md) — the field that turns a list of tags into an array value.
 - [HkCornerBadge](./corner-badge.md) — a mark anchored to another element's corner.

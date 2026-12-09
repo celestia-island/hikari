@@ -19,7 +19,7 @@ component:
 
 - [MarkdownRenderer](./markdown-renderer.md) — рендерер, который рисует панель предпросмотра.
 - [MermaidDiagram](./mermaid-diagram.md) — поверхность диаграмм, в которую превращается блок ` ```mermaid `, когда хост зарегистрировал движок.
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — более старый редактор только для Rust с тем же именем и без общего кода.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — более старый редактор только для Rust с тем же именем и без общего кода.
 - [RichTextEditor](./rich-text-editor.md) — оболочка панели инструментов только для Rust, другой компонент без стороны Vue.
 
 ### Когда его использовать
@@ -38,7 +38,7 @@ import { HkMarkdownEditor, applyLinePrefix, applyWrap, type HkMarkdownEditorView
 use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, MarkdownEditorSize
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
-Обе стороны передают простые свойства. `[D]` Два имени описывают **разные компоненты**, а не два написания одного: экспорт Vue — `HkMarkdownEditor` (и он — главная страница композита), тогда как `MarkdownEditor` в корне крейта — более старый редактор только для Rust, документированный как [MarkdownEditor (legacy)](./markdown-editor-legacy.md). Rust-зеркала у `HkMarkdownEditor` нет; шина Rust в примерах этой страницы — устаревшая, и каждое различие отмечено ниже.
+Обе стороны передают простые свойства. `[D]` Два имени описывают **разные компоненты**, а не два написания одного: экспорт Vue — `HkMarkdownEditor` (и он — главная страница композита), тогда как `MarkdownEditor` в корне крейта — более старый редактор только для Rust, документированный как [MarkdownEditor (Rust)](./markdown-editor-rust.md). Rust-зеркала у `HkMarkdownEditor` нет; шина Rust в примерах этой страницы — устаревшая, и каждое различие отмечено ниже.
 
 Два чистых помощника, которые экспортирует этот модуль, — `applyWrap` и `applyLinePrefix` — годятся сами по себе для хоста, которому нужна та же семантика выделения в собственной панели инструментов.
 

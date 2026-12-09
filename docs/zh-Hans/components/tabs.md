@@ -15,7 +15,7 @@ component:
 
 - 当各个选项是同一块内容区的平级选项、且屏幕上只有一个区域时用 `pill`；当这个选择是一个表单值（一个筛选、一个单位、一个密度）且它下面什么都不会展开时用 `segmented`。
 - Rust 形态 `SegmentedTabs` **只镜像 segmented 变体**——它是渲染子集，而不是药丸条的第二套实现。这一差异是下面第二节的主题。
-- 已废弃的 Rust `Tabs` 与本页同名，却完全是另一个组件：见 [Tabs 标签页（旧件）](./tabs-legacy.md)。在窄屏上折成一行的标签条是 [AdaptiveTabs](./adaptive-tabs.md)。
+- 已废弃的 Rust `Tabs` 与本页同名，却完全是另一个组件：见 [Tabs 标签页（Rust 版）](./tabs-rust.md)。在窄屏上折成一行的标签条是 [AdaptiveTabs](./adaptive-tabs.md)。
 
 ## 导入
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## 相关组件
 
-- [Tabs 标签页（旧件）](./tabs-legacy.md)——已废弃的 Rust `Tabs` / `TabPane`：同名，却是另一个组件，没有 Vue 对应物。
+- [Tabs 标签页（Rust 版）](./tabs-rust.md)——已废弃的 Rust `Tabs` / `TabPane`：同名，却是另一个组件，没有 Vue 对应物。
 - [AdaptiveTabs](./adaptive-tabs.md)——把溢出选项折进一行菜单、而不是滚动它们的标签栏。
 - [PillToggleGroup](./pill-toggle-group.md)——同样的药丸外壳，用于多选开关而不是单选。
 - [MenuPanel](./menu-panel.md)——菜单列表容器，用于标签条的选项打开菜单而不是面板的时候。

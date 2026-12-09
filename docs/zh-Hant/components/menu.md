@@ -14,7 +14,7 @@ component:
 
 - 它的另一個變體 `variant="sidebar"` 根本不是彈出層：它是帶可折疊群組的行內垂直導覽清單，用於沒有東西可開的抽屜或設定側軌。
 - 列由這個元件畫；單列文法屬於 [MenuActionItem](./menu-action-item.md)（動作列）、[MenuIdentityItem](./menu-identity-item.md)（人／工作區標頭列）與 [MenuSection](./menu-section.md)（具名串），而這些列所在的單純容器是 [MenuPanel](./menu-panel.md)。
-- Rust crate 的 `Menu` 與本頁同名，但是不同元件：見 [Menu (legacy)](./menu-legacy.md)。
+- Rust crate 的 `Menu` 與本頁同名，但是不同元件：見 [Menu (Rust)](./menu-rust.md)。
 
 ## 匯入
 
@@ -223,7 +223,7 @@ export default () => {
 
 ## 相關元件
 
-- [Menu (legacy)](./menu-legacy.md) —— Rust 的 `Menu` / `MenuItem` / `SubMenu`：同名，不同的、沒有鏡像的元件。
+- [Menu (Rust)](./menu-rust.md) —— Rust 的 `Menu` / `MenuItem` / `SubMenu`：同名，不同的、沒有鏡像的元件。
 - [MenuPanel](./menu-panel.md) —— 兩種語言都附的單純選單容器，用於永遠開著的選單。
 - [MenuActionItem](./menu-action-item.md)、[MenuIdentityItem](./menu-identity-item.md)、[MenuSection](./menu-section.md) —— 這個選單文法所由組成的列與具名串。
 - [NavSidebar](./nav-sidebar.md) 與 [NavItem](./nav-item.md) —— 導覽帶與導覽列，當清單是路由而不是動作時。

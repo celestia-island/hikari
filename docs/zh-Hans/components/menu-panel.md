@@ -15,7 +15,7 @@ component:
 
 - Vue 形态是纯外壳：不依赖抽屉或浮层，没有状态，没有 emit。把它放进抽屉页脚、弹层正文、下拉，或任何其他宿主，当作行组成的纵向列表。
 - 行是别的组件：[MenuActionItem](./menu-action-item.md) 表示一个动作，[MenuIdentityItem](./menu-identity-item.md) 表示人物或工作区头部，[MenuSection](./menu-section.md) 表示带标题的一组行。
-- 需要从触发器打开并级联的菜单，请用 [HkMenu](./menu.md)——它自己画行，不使用这个面板。Rust crate 里较早的行内菜单是 [Menu 菜单（旧件）](./menu-legacy.md)。
+- 需要从触发器打开并级联的菜单，请用 [HkMenu](./menu.md)——它自己画行，不使用这个面板。Rust crate 里较早的行内菜单是 [Menu 菜单（Rust 版）](./menu-rust.md)。
 
 ## 导入
 

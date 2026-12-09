@@ -15,7 +15,7 @@ component:
 
 - El quinto glifo de una barra de herramientas o de un menú es [HkIcon](./icon.md); el logotipo es la única marca que representa al producto mismo.
 - Un logotipo que navega al inicio es `href`: la raíz pasa a ser un `<a>` y conserva la misma caja.
-- Las páginas de Rust tienen **dos** componentes llamados `Logo`. Esta página es el espejo de la marca de Vue, accesible como `theme::logo::Logo`; el ejemplo de abajo lo explicita con una importación con nombre. El `Logo` de la raíz del crate es un componente de imagen más antiguo y no relacionado, documentado en [Logo (heredado)](./logo-legacy.md); los dos **no** son espejos el uno del otro.
+- Las páginas de Rust tienen **dos** componentes llamados `Logo`. Esta página es el espejo de la marca de Vue, accesible como `theme::logo::Logo`; el ejemplo de abajo lo explicita con una importación con nombre. El `Logo` de la raíz del crate es un componente de imagen más antiguo y no relacionado, documentado en [Logo (Rust)](./logo-rust.md); los dos **no** son espejos el uno del otro.
 
 ## Importación
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-El espejo de Rust es `theme::logo::Logo`, y llegar a él desde el envoltorio de documentación necesita una importación con nombre. La razón: el envoltorio importa con glob la raíz del crate *y* el prelude, y ambos llevan un `LogoProps`: el de la raíz del crate pertenece a [Logo (heredado)](./logo-legacy.md) (`basic::image`), y el del prelude al espejo. Un `Logo { … }` desnudo sobre esos globs informa por lo tanto de `` error[E0659]: `LogoProps` is ambiguous ``; `theme::logo::Logo` desambigua.
+El espejo de Rust es `theme::logo::Logo`, y llegar a él desde el envoltorio de documentación necesita una importación con nombre. La razón: el envoltorio importa con glob la raíz del crate *y* el prelude, y ambos llevan un `LogoProps`: el de la raíz del crate pertenece a [Logo (Rust)](./logo-rust.md) (`basic::image`), y el del prelude al espejo. Un `Logo { … }` desnudo sobre esos globs informa por lo tanto de `` error[E0659]: `LogoProps` is ambiguous ``; `theme::logo::Logo` desambigua.
 
 La solución es una importación con nombre, que resuelve la ambigüedad y satisface la macro (compone `<Tag>Props` a partir de la grafía de la etiqueta —`Logo` → `LogoProps`— y encuentra la que tiene nombre).
 
@@ -217,7 +217,7 @@ El ejemplo suprime la navegación para que el contador se quede en la página: p
 
 <!-- api:end -->
 
-**Delta entre las dos formas.** Lea esto antes de fiarse de la tabla de Rust de arriba. `Logo` es el único nombre compartido del crate, y `component_api` resuelve el `component.rust: Logo` de la página al componente de la raíz del crate en `basic/image.rs`: el antiguo [Logo (heredado)](./logo-legacy.md). Así que la tabla lista los campos de ese componente (`src`, `alt`, `size`, `class`, `style`, `href`) y no los del espejo.
+**Delta entre las dos formas.** Lea esto antes de fiarse de la tabla de Rust de arriba. `Logo` es el único nombre compartido del crate, y `component_api` resuelve el `component.rust: Logo` de la página al componente de la raíz del crate en `basic/image.rs`: el antiguo [Logo (Rust)](./logo-rust.md). Así que la tabla lista los campos de ese componente (`src`, `alt`, `size`, `class`, `style`, `href`) y no los del espejo.
 
 El espejo `theme::logo` que documenta esta página toma una estructura distinta:
 
@@ -229,7 +229,7 @@ El espejo `theme::logo` que documenta esta página toma una estructura distinta:
 | `href` | `Option<String>` | `None`: pasa por `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None`: reemite la pulsación del host |
 
-Esos cinco campos son los que documenta la propia cabecera del espejo y los que construyen sus pruebas unitarias; los fences de esta página no pueden ejercitarlos (véase [Import](#import)), y por eso esta tabla está citada de `packages/components/src/theme/logo.rs` en lugar de generada. [Logo (heredado)](./logo-legacy.md) es la página que posee la lista de campos generada de arriba.
+Esos cinco campos son los que documenta la propia cabecera del espejo y los que construyen sus pruebas unitarias; los fences de esta página no pueden ejercitarlos (véase [Import](#import)), y por eso esta tabla está citada de `packages/components/src/theme/logo.rs` en lugar de generada. [Logo (Rust)](./logo-rust.md) es la página que posee la lista de campos generada de arriba.
 
 ## Accesibilidad
 
@@ -241,7 +241,7 @@ Esos cinco campos son los que documenta la propia cabecera del espejo y los que 
 
 ## Componentes relacionados
 
-- [Logo (heredado)](./logo-legacy.md) — el `Logo` de la raíz del crate: un componente de imagen más antiguo que comparte el nombre de Rust de esta página y no es un espejo de ella.
+- [Logo (Rust)](./logo-rust.md) — el `Logo` de la raíz del crate: un componente de imagen más antiguo que comparte el nombre de Rust de esta página y no es un espejo de ella.
 - [HkIcon](./icon.md) — la primitiva de glifo para toda marca que no sea la de producto.
 - [HkAvatar](./avatar.md) — la imagen de identidad con la misma idea de marcador de posición, dimensionada para una persona.
 - [EmptyState](./empty-state.md) — donde una marca suele situarse sobre la invitación.

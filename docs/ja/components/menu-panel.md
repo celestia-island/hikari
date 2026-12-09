@@ -15,7 +15,7 @@ component:
 
 - Vue の形式は純粋な殻です。ドロワーやポップオーバーへの依存も、状態も、emit もありません。ドロワーの footer、ポップアップの本文、ドロップダウン、その他の任意のホストに、行の縦のリストとして置いてください。
 - 行は別のコンポーネントです。アクションには [MenuActionItem](./menu-action-item.md)、人物やワークスペースのヘッダーには [MenuIdentityItem](./menu-identity-item.md)、キャプション付きの連なりには [MenuSection](./menu-section.md) を使います。
-- トリガーから開いてカスケードするメニューには [HkMenu](./menu.md) を使ってください。独自の行を描画し、このパネルは使いません。Rust クレートの古いインラインのメニューは [Menu (legacy)](./menu-legacy.md) です。
+- トリガーから開いてカスケードするメニューには [HkMenu](./menu.md) を使ってください。独自の行を描画し、このパネルは使いません。Rust クレートの古いインラインのメニューは [Menu (Rust)](./menu-rust.md) です。
 
 ## インポート
 

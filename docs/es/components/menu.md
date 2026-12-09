@@ -14,7 +14,7 @@ component:
 
 - Su otra variante, `variant="sidebar"`, no es un popup en absoluto: es una lista de navegación vertical en línea con grupos plegables, para un cajón o un riel de ajustes que no tiene nada que abrir.
 - Las filas las dibuja este componente; la gramática de fila única pertenece a [MenuActionItem](./menu-action-item.md) (una fila de acción), [MenuIdentityItem](./menu-identity-item.md) (una fila de cabecera de persona / espacio de trabajo) y [MenuSection](./menu-section.md) (una tirada con leyenda), y el contenedor simple donde viven esas filas es [MenuPanel](./menu-panel.md).
-- El `Menu` del crate de Rust comparte el nombre de esta página y es un componente distinto: véase [Menu (heredado)](./menu-legacy.md).
+- El `Menu` del crate de Rust comparte el nombre de esta página y es un componente distinto: véase [Menu (Rust)](./menu-rust.md).
 
 ## Importación
 
@@ -223,7 +223,7 @@ Varios comportamientos se siguen de renderizar mediante `HkSelectPanel` en lugar
 
 ## Componentes relacionados
 
-- [Menu (heredado)](./menu-legacy.md) — el `Menu` / `MenuItem` / `SubMenu` de Rust: mismo nombre, un componente distinto y no espejado.
+- [Menu (Rust)](./menu-rust.md) — el `Menu` / `MenuItem` / `SubMenu` de Rust: mismo nombre, un componente distinto y no espejado.
 - [MenuPanel](./menu-panel.md) — el contenedor de menú simple que incluyen ambos lenguajes, para un menú que siempre está abierto.
 - [MenuActionItem](./menu-action-item.md), [MenuIdentityItem](./menu-identity-item.md), [MenuSection](./menu-section.md) — las filas y la tirada con leyenda con las que se construye la gramática de este menú.
 - [NavSidebar](./nav-sidebar.md) y [NavItem](./nav-item.md) — la banda y la fila de navegación, cuando la lista son rutas en lugar de acciones.

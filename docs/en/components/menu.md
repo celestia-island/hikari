@@ -14,7 +14,7 @@ component:
 
 - Its other variant, `variant="sidebar"`, is not a popup at all: it is an inline vertical nav list with collapsible groups, for a drawer or a settings rail with nothing to open.
 - The rows are drawn by this component; the single-row grammar belongs to [MenuActionItem](./menu-action-item.md) (an action row), [MenuIdentityItem](./menu-identity-item.md) (a person / workspace header row) and [MenuSection](./menu-section.md) (a captioned run), and the plain container those rows live in is [MenuPanel](./menu-panel.md).
-- The Rust crate's `Menu` shares this page's name and is a different component: see [Menu (legacy)](./menu-legacy.md).
+- The Rust crate's `Menu` shares this page's name and is a different component: see [Menu (Rust)](./menu-rust.md).
 
 ## Import
 
@@ -223,7 +223,7 @@ Several behaviours follow from rendering through `HkSelectPanel` rather than fro
 
 ## Related components
 
-- [Menu (legacy)](./menu-legacy.md) — the Rust `Menu` / `MenuItem` / `SubMenu`: same name, a different, non-mirrored component.
+- [Menu (Rust)](./menu-rust.md) — the Rust `Menu` / `MenuItem` / `SubMenu`: same name, a different, non-mirrored component.
 - [MenuPanel](./menu-panel.md) — the plain menu container both languages ship, for a menu that is always open.
 - [MenuActionItem](./menu-action-item.md), [MenuIdentityItem](./menu-identity-item.md), [MenuSection](./menu-section.md) — the rows and the captioned run this menu's grammar is built from.
 - [NavSidebar](./nav-sidebar.md) and [NavItem](./nav-item.md) — the navigation band and row, when the list is routes rather than actions.

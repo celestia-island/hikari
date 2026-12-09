@@ -15,7 +15,7 @@ component:
 
 - 工具列或選單裡的第五個字形是 [HkIcon](./icon.md)；標誌是代表產品本身的那一個標記。
 - 導覽回首頁的標誌是 `href`：根變成 `<a>` 並保留同樣的盒子。
-- Rust 頁面有**兩個**叫 `Logo` 的元件。本頁是 Vue 標記的鏡像，可經由 `theme::logo::Logo` 到達——下面的樣本以具名匯入寫明。crate 根的 `Logo` 是較舊、不相關的圖片元件，記載於 [Logo (legacy)](./logo-legacy.md)；兩者**不是**彼此的鏡像。
+- Rust 頁面有**兩個**叫 `Logo` 的元件。本頁是 Vue 標記的鏡像，可經由 `theme::logo::Logo` 到達——下面的樣本以具名匯入寫明。crate 根的 `Logo` 是較舊、不相關的圖片元件，記載於 [Logo (Rust)](./logo-rust.md)；兩者**不是**彼此的鏡像。
 
 ## 匯入
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-Rust 鏡像是 `theme::logo::Logo`，而從文件包裝到達它需要一條具名匯入。理由：包裝 glob 匯入 crate 根*與* prelude，而兩者都帶 `LogoProps`——crate 根的那個屬於 [Logo (legacy)](./logo-legacy.md)（`basic::image`），prelude 的屬於鏡像。所以那些 glob 之上的裸 `Logo { … }` 會報 `` error[E0659]: `LogoProps` is ambiguous ``；rsx 裡的 `theme::Logo { … }` 以不同方式失敗，因為巨集只接受裸識別字。
+Rust 鏡像是 `theme::logo::Logo`，而從文件包裝到達它需要一條具名匯入。理由：包裝 glob 匯入 crate 根*與* prelude，而兩者都帶 `LogoProps`——crate 根的那個屬於 [Logo (Rust)](./logo-rust.md)（`basic::image`），prelude 的屬於鏡像。所以那些 glob 之上的裸 `Logo { … }` 會報 `` error[E0659]: `LogoProps` is ambiguous ``；rsx 裡的 `theme::Logo { … }` 以不同方式失敗，因為巨集只接受裸識別字。
 
 解法是具名匯入，它解決歧義並滿足巨集（它從標籤的拼法組出 `<Tag>Props`——`Logo` → `LogoProps`——並找到具名的那個）：
 
@@ -217,7 +217,7 @@ export default () => {
 
 <!-- api:end -->
 
-**兩種形態之間的差異。** 信任上面 Rust 表之前請先讀這一段。`Logo` 是 crate 裡被共用的那個名字，而 `component_api` 把頁面的 `component.rust: Logo` 解析到 `basic/image.rs` 裡那個 crate 根元件——較舊的 [Logo (legacy)](./logo-legacy.md)。所以表格列的是那個元件的欄位（`src: String`、`alt`、`height`、`max_width`、`class`），不是鏡像的。
+**兩種形態之間的差異。** 信任上面 Rust 表之前請先讀這一段。`Logo` 是 crate 裡被共用的那個名字，而 `component_api` 把頁面的 `component.rust: Logo` 解析到 `basic/image.rs` 裡那個 crate 根元件——較舊的 [Logo (Rust)](./logo-rust.md)。所以表格列的是那個元件的欄位（`src: String`、`alt`、`height`、`max_width`、`class`），不是鏡像的。
 
 本頁所記載的 `theme::logo` 鏡像取不同的結構：
 
@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` —— 走 `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` —— 再發出宿主的按壓 |
 
-那五個欄位是鏡像自己的檔頭所記載、也是它單元測試所建的那些；本頁的圍欄無法實際操作它們（見[匯入](#import)），所以表格是從 `packages/components/src/theme/logo.rs` 引用的，不是產生的。[Logo (legacy)](./logo-legacy.md) 才是擁有上方那份產生欄位清單的頁面。
+那五個欄位是鏡像自己的檔頭所記載、也是它單元測試所建的那些；本頁的圍欄無法實際操作它們（見[匯入](#import)），所以表格是從 `packages/components/src/theme/logo.rs` 引用的，不是產生的。[Logo (Rust)](./logo-rust.md) 才是擁有上方那份產生欄位清單的頁面。
 
 ## 無障礙
 
@@ -241,7 +241,7 @@ export default () => {
 
 ## 相關元件
 
-- [Logo (legacy)](./logo-legacy.md) —— crate 根的 `Logo`：一個較舊的圖片元件，與本頁共用 Rust 名字，也不是它的鏡像。
+- [Logo (Rust)](./logo-rust.md) —— crate 根的 `Logo`：一個較舊的圖片元件，與本頁共用 Rust 名字，也不是它的鏡像。
 - [HkIcon](./icon.md) —— 每個不是品牌的標記所用的字形原語。
 - [HkAvatar](./avatar.md) —— 同樣佔位想法的身分圖片，為人調整尺寸。
 - [EmptyState](./empty-state.md) —— 標記通常坐在邀請上方的位置。

@@ -15,7 +15,7 @@ component:
 
 - Vue 形態是純外殼：不依賴抽屜或彈出層，沒有狀態，沒有 emit。把它放進抽屜頁腳、彈出層內容體、下拉層，或任何其他宿主，作為列的垂直清單。
 - 列是其他元件：[MenuActionItem](./menu-action-item.md) 表示動作，[MenuIdentityItem](./menu-identity-item.md) 表示人或工作區標頭，[MenuSection](./menu-section.md) 表示具名的一串。
-- 要從觸發器開啟並串接的選單，用 [HkMenu](./menu.md)——它畫自己的列，不使用這個面板。Rust crate 較舊的行內選單是 [Menu (legacy)](./menu-legacy.md)。
+- 要從觸發器開啟並串接的選單，用 [HkMenu](./menu.md)——它畫自己的列，不使用這個面板。Rust crate 較舊的行內選單是 [Menu (Rust)](./menu-rust.md)。
 
 ## 匯入
 

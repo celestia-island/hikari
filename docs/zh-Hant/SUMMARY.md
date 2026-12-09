@@ -74,7 +74,7 @@
 - [徽標](./components/badge.md)
 - [卡片](./components/card.md)
 - [標籤](./components/tag.md)
-- [標籤（舊件）](./components/tag-legacy.md)
+- [標籤（Rust 版）](./components/tag-rust.md)
 - [角標](./components/corner-badge.md)
 - [圖示芯片](./components/icon-chip.md)
 - [標籤點列](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## 文字與圖示 {icon=type}
 - [圖示](./components/icon.md)
 - [標誌](./components/logo.md)
-- [標誌（舊件）](./components/logo-legacy.md)
+- [標誌（Rust 版）](./components/logo-rust.md)
 - [鍵盤按鍵](./components/kbd.md)
 - [標籤文字](./components/label.md)
 - [引用塊](./components/quote.md)
@@ -138,14 +138,14 @@
 - [時間線](./components/timeline.md)
 - [步驟條](./components/stepper.md)
 - [錨點導覽](./components/anchor.md)
-- [麵包屑（舊件）](./components/breadcrumb-legacy.md)
-- [側欄（舊件）](./components/sidebar-legacy.md)
+- [麵包屑（Rust 版）](./components/breadcrumb-rust.md)
+- [側欄（Rust 版）](./components/sidebar-rust.md)
 
 ## 選單與標籤頁 {icon=list}
 - [標籤頁](./components/tabs.md)
-- [標籤頁（舊件）](./components/tabs-legacy.md)
+- [標籤頁（Rust 版）](./components/tabs-rust.md)
 - [選單](./components/menu.md)
-- [選單（舊件）](./components/menu-legacy.md)
+- [選單（Rust 版）](./components/menu-rust.md)
 - [菜單面板](./components/menu-panel.md)
 - [選單動作項](./components/menu-action-item.md)
 - [選單身份項](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [Markdown 渲染器](./components/markdown-renderer.md)
 - [Mermaid 圖表](./components/mermaid-diagram.md)
 - [富文本編輯器](./components/rich-text-editor.md)
-- [Markdown 編輯器（舊件）](./components/markdown-editor-legacy.md)
+- [Markdown 編輯器（Rust 版）](./components/markdown-editor-rust.md)
 
 ## 視窗與桌面 {icon=app-window}
 - [角標文字](./components/corner-text.md)

@@ -14,7 +14,7 @@ component:
 
 - 这条路径描述的是一套层级中的位置——工作区、然后是分组、然后是记录。要表示已打开浮层的堆叠，列出窗口链的那条横带是 [ModalBreadcrumb](./modal-breadcrumb.md)，而不是这个组件。
 - 页面内部已有若干同级面板时，在它们之间切换用的是标签条，不是路径：面包屑指向祖先，标签指向兄弟。
-- 本页只有 Vue 一侧。Rust crate 不提供 `HkBreadcrumb` 的镜像；它自带的 `Breadcrumb` 是一个无关的旧组件，记录在 [Breadcrumb 面包屑（旧件）](./breadcrumb-legacy.md)，并非这个组件的对译。
+- 本页只有 Vue 一侧。Rust crate 不提供 `HkBreadcrumb` 的镜像；它自带的 `Breadcrumb` 是一个无关的旧组件，记录在 [Breadcrumb 面包屑（Rust 版）](./breadcrumb-rust.md)，并非这个组件的对译。
 
 ## 导入
 

@@ -14,7 +14,7 @@ component:
 
 - صيغته الأخرى، `variant="sidebar"`، ليست منبثقة أصلاً: بل قائمة تنقّل رأسية مضمّنة بمجموعات قابلة للطيّ، لدرج أو شريط إعدادات لا شيء فيه يُفتح.
 - الصفوف يرسمها هذا المكوّن؛ وتركيب الصفّ الواحد ينتمي إلى [MenuActionItem](./menu-action-item.md) (صفّ إجراء) و[MenuIdentityItem](./menu-identity-item.md) (صفّ ترويسة شخص / مساحة عمل) و[MenuSection](./menu-section.md) (تتابع بتعليق)، والحاوية العادية التي تعيش فيها تلك الصفوف هي [MenuPanel](./menu-panel.md).
-- `Menu` في crate Rust تشترك في اسم هذه الصفحة وهي مكوّن مختلف: انظر [Menu (legacy)](./menu-legacy.md).
+- `Menu` في crate Rust تشترك في اسم هذه الصفحة وهي مكوّن مختلف: انظر [Menu (Rust)](./menu-rust.md).
 
 ## الاستيراد
 
@@ -222,7 +222,7 @@ export default () => {
 
 ## المكوّنات ذات الصلة
 
-- [Menu (legacy)](./menu-legacy.md) — `Menu` / `MenuItem` / `SubMenu` في Rust: الاسم نفسه، ومكوّن مختلف لا نظير له.
+- [Menu (Rust)](./menu-rust.md) — `Menu` / `MenuItem` / `SubMenu` في Rust: الاسم نفسه، ومكوّن مختلف لا نظير له.
 - [MenuPanel](./menu-panel.md) — حاوية القائمة العادية التي تشحنها اللغتان، لقائمة مفتوحة دائماً.
 - [MenuActionItem](./menu-action-item.md) و[MenuIdentityItem](./menu-identity-item.md) و[MenuSection](./menu-section.md) — الصفوف والتتابع المعلَّق الذي يُبنى منه تركيب هذه القائمة.
 - [NavSidebar](./nav-sidebar.md) و[NavItem](./nav-item.md) — الشريط والصف التنقّليان، حين تكون القائمة مسارات لا إجراءات.

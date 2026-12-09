@@ -74,7 +74,7 @@
 - [Insignia](./components/badge.md)
 - [Tarjeta](./components/card.md)
 - [Etiqueta](./components/tag.md)
-- [Etiqueta (heredada)](./components/tag-legacy.md)
+- [Etiqueta (Rust)](./components/tag-rust.md)
 - [Insignia de esquina](./components/corner-badge.md)
 - [Chip de icono](./components/icon-chip.md)
 - [Fila de puntos de etiqueta](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## Texto e iconos {icon=type}
 - [Icono](./components/icon.md)
 - [Logotipo](./components/logo.md)
-- [Logotipo (heredado)](./components/logo-legacy.md)
+- [Logotipo (Rust)](./components/logo-rust.md)
 - [Tecla](./components/kbd.md)
 - [Etiqueta](./components/label.md)
 - [Cita](./components/quote.md)
@@ -138,14 +138,14 @@
 - [Línea de tiempo](./components/timeline.md)
 - [Indicador de pasos](./components/stepper.md)
 - [Ancla](./components/anchor.md)
-- [Ruta de navegación (heredada)](./components/breadcrumb-legacy.md)
-- [Barra lateral (heredada)](./components/sidebar-legacy.md)
+- [Ruta de navegación (Rust)](./components/breadcrumb-rust.md)
+- [Barra lateral (Rust)](./components/sidebar-rust.md)
 
 ## Menús y pestañas {icon=list}
 - [Pestañas](./components/tabs.md)
-- [Pestañas (heredadas)](./components/tabs-legacy.md)
+- [Pestañas (Rust)](./components/tabs-rust.md)
 - [Menú](./components/menu.md)
-- [Menú (heredado)](./components/menu-legacy.md)
+- [Menú (Rust)](./components/menu-rust.md)
 - [Panel de menú](./components/menu-panel.md)
 - [Elemento de acción de menú](./components/menu-action-item.md)
 - [Elemento de identidad de menú](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [Renderizador de Markdown](./components/markdown-renderer.md)
 - [Diagrama Mermaid](./components/mermaid-diagram.md)
 - [Editor de texto enriquecido](./components/rich-text-editor.md)
-- [Editor de markdown (heredado)](./components/markdown-editor-legacy.md)
+- [Editor de markdown (Rust)](./components/markdown-editor-rust.md)
 
 ## Ventanas y escritorio {icon=app-window}
 - [Texto de esquina](./components/corner-text.md)

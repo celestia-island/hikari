@@ -18,7 +18,7 @@ L'en-tête du composant le dit franchement : c'est une **implémentation basique
 ### Quand l'utiliser
 
 - Recourez-y seulement si une page Rust le monte déjà et que la coquille visuelle est tout ce dont cette page a besoin ; rien ici n'édite.
-- Les éditeurs qui fonctionnent sont [MarkdownEditor](./markdown-editor.md) (Vue, deux volets) et son homonyme hérité Rust [MarkdownEditor (ancien)](./markdown-editor-legacy.md).
+- Les éditeurs qui fonctionnent sont [MarkdownEditor](./markdown-editor.md) (Vue, deux volets) et son homonyme hérité Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - Il n'y a pas de côté Vue : `packages/vue/src/index.ts` n'exporte aucun `RichTextEditor`, et aucun `HkRichTextEditor` n'existe.
 
 ## Importation
@@ -80,7 +80,7 @@ rsx! {
 
 Tout ce dont un éditeur a besoin au-delà de la coquille est absent : pas de curseur, pas de sélection, pas d'annulation, pas de gestion du collage, pas d'état de mise en forme, pas de gestion d'images, pas de mode lecture seule et aucun événement. Les règles CSS des paragraphes (`.hk-rich-text-editor-editor p`) et du substitut d'état vide décrivent un DOM que ce composant ne produit jamais — il écrit du texte, jamais d'éléments paragraphe, et jamais l'attribut `data-placeholder` — si bien que ces règles restent mortes pour tout consommateur.
 
-`[D]` Pour une page Rust qui a réellement besoin d'édition, le [MarkdownEditor (ancien)](./markdown-editor-legacy.md) est le composant qui a un textarea et un canal de changement ; celui-ci n'a ni l'un ni l'autre.
+`[D]` Pour une page Rust qui a réellement besoin d'édition, le [MarkdownEditor (Rust)](./markdown-editor-rust.md) est le composant qui a un textarea et un canal de changement ; celui-ci n'a ni l'un ni l'autre.
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## Composants associés
 
-- [MarkdownEditor (ancien)](./markdown-editor-legacy.md) — l'éditeur Rust avec un vrai textarea et un canal de changement, quand une page Rust a réellement besoin de saisie.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — l'éditeur Rust avec un vrai textarea et un canal de changement, quand une page Rust a réellement besoin de saisie.

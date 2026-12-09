@@ -14,7 +14,7 @@ component:
 
 - 다른 변형인 `variant="sidebar"`는 팝업이 전혀 아닙니다. 열 것이 없는 서랍이나 설정 레일을 위한, 접을 수 있는 그룹이 있는 인라인 세로 내비게이션 목록입니다.
 - 행은 이 컴포넌트가 그립니다. 단일 행 문법은 [MenuActionItem](./menu-action-item.md)(동작 행), [MenuIdentityItem](./menu-identity-item.md)(사람 / 워크스페이스 헤더 행), [MenuSection](./menu-section.md)(캡션이 붙은 묶음)에 속하고, 그 행들이 사는 평범한 컨테이너는 [MenuPanel](./menu-panel.md)입니다.
-- Rust 크레이트의 `Menu`는 이 페이지와 이름을 공유하지만 다른 컴포넌트입니다. [Menu (legacy)](./menu-legacy.md)를 참조하십시오.
+- Rust 크레이트의 `Menu`는 이 페이지와 이름을 공유하지만 다른 컴포넌트입니다. [Menu (Rust)](./menu-rust.md)를 참조하십시오.
 
 ## 임포트
 
@@ -223,7 +223,7 @@ export default () => {
 
 ## 관련 컴포넌트
 
-- [Menu (legacy)](./menu-legacy.md) — Rust `Menu` / `MenuItem` / `SubMenu`: 같은 이름의, 미러링되지 않은 다른 컴포넌트입니다.
+- [Menu (Rust)](./menu-rust.md) — Rust `Menu` / `MenuItem` / `SubMenu`: 같은 이름의, 미러링되지 않은 다른 컴포넌트입니다.
 - [MenuPanel](./menu-panel.md) — 두 언어 모두 제공하는 평범한 메뉴 컨테이너로, 항상 열린 메뉴를 위함입니다.
 - [MenuActionItem](./menu-action-item.md), [MenuIdentityItem](./menu-identity-item.md), [MenuSection](./menu-section.md) — 이 메뉴의 문법이 만들어지는 행들과 캡션이 붙은 묶음입니다.
 - [NavSidebar](./nav-sidebar.md)와 [NavItem](./nav-item.md) — 리스트가 동작이 아니라 라우트일 때의 내비게이션 띠와 행입니다.

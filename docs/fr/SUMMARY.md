@@ -74,7 +74,7 @@
 - [Pastille](./components/badge.md)
 - [Carte](./components/card.md)
 - [Étiquette](./components/tag.md)
-- [Étiquette (ancienne)](./components/tag-legacy.md)
+- [Étiquette (Rust)](./components/tag-rust.md)
 - [Pastille d'angle](./components/corner-badge.md)
 - [Puce à icône](./components/icon-chip.md)
 - [Ligne d'étiquettes à points](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## Texte et icônes {icon=type}
 - [Icône](./components/icon.md)
 - [Logo](./components/logo.md)
-- [Logo (ancien)](./components/logo-legacy.md)
+- [Logo (Rust)](./components/logo-rust.md)
 - [Touche clavier](./components/kbd.md)
 - [Étiquette](./components/label.md)
 - [Citation](./components/quote.md)
@@ -138,14 +138,14 @@
 - [Chronologie](./components/timeline.md)
 - [Pas à pas](./components/stepper.md)
 - [Ancrage](./components/anchor.md)
-- [Fil d'Ariane (ancien)](./components/breadcrumb-legacy.md)
-- [Barre latérale (ancienne)](./components/sidebar-legacy.md)
+- [Fil d'Ariane (Rust)](./components/breadcrumb-rust.md)
+- [Barre latérale (Rust)](./components/sidebar-rust.md)
 
 ## Menus et onglets {icon=list}
 - [Onglets](./components/tabs.md)
-- [Onglets (anciens)](./components/tabs-legacy.md)
+- [Onglets (Rust)](./components/tabs-rust.md)
 - [Menu](./components/menu.md)
-- [Menu (ancien)](./components/menu-legacy.md)
+- [Menu (Rust)](./components/menu-rust.md)
 - [Panneau de menu](./components/menu-panel.md)
 - [Élément d'action de menu](./components/menu-action-item.md)
 - [Élément d'identité de menu](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [Moteur de rendu Markdown](./components/markdown-renderer.md)
 - [Diagramme Mermaid](./components/mermaid-diagram.md)
 - [Éditeur de texte enrichi](./components/rich-text-editor.md)
-- [Éditeur Markdown (ancien)](./components/markdown-editor-legacy.md)
+- [Éditeur Markdown (Rust)](./components/markdown-editor-rust.md)
 
 ## Fenêtres et bureau {icon=app-window}
 - [Texte d'angle](./components/corner-text.md)

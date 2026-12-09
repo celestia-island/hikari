@@ -15,7 +15,7 @@ component:
 
 - Vue 형태는 순수한 껍데기입니다. 서랍이나 팝오버 의존도 없고, 상태도, 발생시키는 이벤트도 없습니다. 서랍 바닥, 팝업 본문, 드롭다운, 그 밖의 어느 호스트에든 세로 행 리스트로 넣으십시오.
 - 행은 다른 컴포넌트입니다. 동작에는 [MenuActionItem](./menu-action-item.md), 사람이나 워크스페이스 헤더에는 [MenuIdentityItem](./menu-identity-item.md), 제목이 붙은 묶음에는 [MenuSection](./menu-section.md)를 씁니다.
-- 트리거에서 열려 계단식으로 펼쳐지는 메뉴에는 [HkMenu](./menu.md)를 쓰십시오. 그쪽은 자체 행을 그리고 이 패널을 쓰지 않습니다. Rust 크레이트의 예전 인라인 메뉴는 [Menu (legacy)](./menu-legacy.md)입니다.
+- 트리거에서 열려 계단식으로 펼쳐지는 메뉴에는 [HkMenu](./menu.md)를 쓰십시오. 그쪽은 자체 행을 그리고 이 패널을 쓰지 않습니다. Rust 크레이트의 예전 인라인 메뉴는 [Menu (Rust)](./menu-rust.md)입니다.
 
 ## 임포트
 

@@ -15,7 +15,7 @@ component:
 
 - La forme Vue est une pure enveloppe : aucune dépendance à un tiroir ou à un popover, aucun état, aucune émission. Insérez-la dans un pied de tiroir, un corps de popup, un menu déroulant, ou tout autre hôte comme liste verticale de lignes.
 - Les lignes sont d'autres composants : [MenuActionItem](./menu-action-item.md) pour une action, [MenuIdentityItem](./menu-identity-item.md) pour un en-tête de personne ou d'espace de travail, [MenuSection](./menu-section.md) pour une suite légendée.
-- Pour un menu qui s'ouvre depuis un déclencheur et se déploie en cascade, utilisez [HkMenu](./menu.md) — il dessine ses propres lignes et n'utilise pas ce panneau. Le menu en ligne plus ancien de la crate Rust est [Menu (ancien)](./menu-legacy.md).
+- Pour un menu qui s'ouvre depuis un déclencheur et se déploie en cascade, utilisez [HkMenu](./menu.md) — il dessine ses propres lignes et n'utilise pas ce panneau. Le menu en ligne plus ancien de la crate Rust est [Menu (Rust)](./menu-rust.md).
 
 ## Importation
 

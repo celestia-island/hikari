@@ -14,7 +14,7 @@ component:
 
 - 它的另一个变体 `variant="sidebar"` 根本不是弹层：它是带可折叠分组的行内纵向导航列表，用于抽屉或设置侧栏这类没有东西要弹出的地方。
 - 行由这个组件绘制；单行语法属于 [MenuActionItem](./menu-action-item.md)（动作行）、[MenuIdentityItem](./menu-identity-item.md)（人物 / 工作区头部行）与 [MenuSection](./menu-section.md)（带标题的一组行），这些行所在的普通容器是 [MenuPanel](./menu-panel.md)。
-- Rust crate 的 `Menu` 与本页同名，却是另一个组件：见 [Menu 菜单（旧件）](./menu-legacy.md)。
+- Rust crate 的 `Menu` 与本页同名，却是另一个组件：见 [Menu 菜单（Rust 版）](./menu-rust.md)。
 
 ## 导入
 
@@ -223,7 +223,7 @@ sidebar 变体读的是同一个 `header` 插槽——它自己在行上方的�
 
 ## 相关组件
 
-- [Menu 菜单（旧件）](./menu-legacy.md)——Rust 的 `Menu` / `MenuItem` / `SubMenu`：同名，是另一个没有镜像的组件。
+- [Menu 菜单（Rust 版）](./menu-rust.md)——Rust 的 `Menu` / `MenuItem` / `SubMenu`：同名，是另一个没有镜像的组件。
 - [MenuPanel](./menu-panel.md)——两种语言都提供的普通菜单容器，用于始终展开的菜单。
 - [MenuActionItem](./menu-action-item.md)、[MenuIdentityItem](./menu-identity-item.md)、[MenuSection](./menu-section.md)——这个菜单语法所由构成的行与带标题的一组行。
 - [NavSidebar](./nav-sidebar.md) 与 [NavItem](./nav-item.md)——当这份列表是路由而不是动作时，用的导航带与导航行。

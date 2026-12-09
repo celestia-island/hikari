@@ -18,7 +18,7 @@ La cabecera del propio componente lo dice sin rodeos: es una **implementación b
 ### Cuándo usarlo
 
 - Recurra a él solo si una página de Rust ya lo monta y todo lo que esa página necesita es el envoltorio visual; aquí nada edita.
-- Los editores operativos son [MarkdownEditor](./markdown-editor.md) (Vue, dos paneles) y su homónimo heredado de Rust [MarkdownEditor (legacy)](./markdown-editor-legacy.md).
+- Los editores operativos son [MarkdownEditor](./markdown-editor.md) (Vue, dos paneles) y su homónimo heredado de Rust [MarkdownEditor (Rust)](./markdown-editor-rust.md).
 - No hay lado de Vue: `packages/vue/src/index.ts` no exporta ningún `RichTextEditor`, y no existe ningún `HkRichTextEditor`.
 
 ## Importación
@@ -80,7 +80,7 @@ rsx! {
 
 Todo lo que un editor necesita más allá del envoltorio está ausente: sin cursor, sin selección, sin deshacer, sin manejo de pegado, sin estado de formato, sin manejo de imágenes, sin modo de solo lectura y sin ningún evento. Las reglas CSS de párrafos (`.hk-rich-text-editor-editor p`) y el marcador de estado vacío describen un DOM que este componente nunca produce —escribe texto, nunca elementos de párrafo, y nunca el atributo `data-placeholder`—, así que esas reglas quedan oscuras para cualquier consumidor.
 
-`[D]` Para una página de Rust que de verdad necesite edición, el heredado [MarkdownEditor (legacy)](./markdown-editor-legacy.md) es el componente que tiene un textarea y un canal de cambios; este no tiene ninguno de los dos.
+`[D]` Para una página de Rust que de verdad necesite edición, el heredado [MarkdownEditor (Rust)](./markdown-editor-rust.md) es el componente que tiene un textarea y un canal de cambios; este no tiene ninguno de los dos.
 
 ```hikari rust
 rsx! {
@@ -122,4 +122,4 @@ rsx! {
 
 ## Componentes relacionados
 
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — el editor de Rust con un textarea real y un canal de cambios, cuando una página de Rust efectivamente necesita entrada.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — el editor de Rust con un textarea real y un canal de cambios, cuando una página de Rust efectivamente necesita entrada.

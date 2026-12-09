@@ -19,7 +19,7 @@ component:
 
 - [MarkdownRenderer](./markdown-renderer.md) — 미리보기 판을 칠하는 렌더러입니다.
 - [MermaidDiagram](./mermaid-diagram.md) — 호스트가 엔진을 등록했을 때 ` ```mermaid ` 펜스가 되는 다이어그램 표면입니다.
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — 같은 이름을 가지고 공유 코드가 없는 더 오래된 Rust 전용 편집기입니다.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — 같은 이름을 가지고 공유 코드가 없는 더 오래된 Rust 전용 편집기입니다.
 - [RichTextEditor](./rich-text-editor.md) — Rust 전용 툴바 셸으로, Vue 쪽이 없는 다른 컴포넌트입니다.
 
 ### 언제 쓰는가
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-두 쪽 모두 평범한 prop을 전달합니다. `[D]` 두 이름은 하나의 두 표기가 아니라 **다른 컴포넌트**입니다: Vue 내보냄은 `HkMarkdownEditor`(이것이 복합체 메인 페이지입니다)이고, 크레이트 루트의 `MarkdownEditor`는 [MarkdownEditor (legacy)](./markdown-editor-legacy.md)로 문서화된 더 오래된 Rust 전용 편집기입니다. `HkMarkdownEditor`의 Rust 미러는 없으며, 이 페이지 예제의 Rust 버스는 레거시 것이고 모든 차이는 아래에 표시되어 있습니다.
+두 쪽 모두 평범한 prop을 전달합니다. `[D]` 두 이름은 하나의 두 표기가 아니라 **다른 컴포넌트**입니다: Vue 내보냄은 `HkMarkdownEditor`(이것이 복합체 메인 페이지입니다)이고, 크레이트 루트의 `MarkdownEditor`는 [MarkdownEditor (Rust)](./markdown-editor-rust.md)로 문서화된 더 오래된 Rust 전용 편집기입니다. `HkMarkdownEditor`의 Rust 미러는 없으며, 이 페이지 예제의 Rust 버스는 레거시 것이고 모든 차이는 아래에 표시되어 있습니다.
 
 이 모듈이 내보내는 두 순수 헬퍼 — `applyWrap`, `applyLinePrefix` — 는 자기 툴바에서 같은 선택 의미를 원하는 호스트가 단독으로도 쓸 수 있습니다.
 

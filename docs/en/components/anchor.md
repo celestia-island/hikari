@@ -15,7 +15,7 @@ component:
 This page documents a **legacy migration surface**. `Anchor` settled in the Rust crate before the component pages existed, and `packages/vue/src` ships no `HkAnchor`, so there is no Vue twin and no shared stylesheet mirror. Its shape is narrow — a fixed side rail of plain-text buttons plus the host's content — and the smooth-scroll behaviour only exists when the crate is compiled for `wasm32`: on any other target the press handler only moves the active marker. For new work, a host's own table-of-contents markup is the replacement; a heading list inside a card, with `scroll-behavior: smooth` on the scroll container, covers the same ground without the fixed positioning and the target-gated scroll.
 
 - The rail is built for a long document: each `href` is a fragment (`"#section-id"`) and each target must be an element carrying that `id` somewhere in the same document.
-- A menu that navigates between pages rather than inside one is `Menu` or [Sidebar (legacy)](./sidebar-legacy.md).
+- A menu that navigates between pages rather than inside one is `Menu` or [Sidebar (Rust)](./sidebar-rust.md).
 - A step bar that shows position in a sequence, without links, is [Stepper](./stepper.md).
 
 ## Import
@@ -132,6 +132,6 @@ rsx! {
 
 ## Related components
 
-- [Sidebar (legacy)](./sidebar-legacy.md) — the Rust nav tree, when the links go to other pages instead of other headings.
+- [Sidebar (Rust)](./sidebar-rust.md) — the Rust nav tree, when the links go to other pages instead of other headings.
 - [Stepper](./stepper.md) — the sequence bar, when position matters and no link does.
 - [Layout](./layout.md) — the legacy frame that usually holds a document's sections.

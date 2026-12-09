@@ -12,7 +12,7 @@ component:
 
 `HkTag` est la puce Vue : un libellé compact codé par teinte pour un jeton, un filtre ou une sélection, avec un glyphe de tête facultatif et un bouton de fermeture facultatif dont le × le retire. Le bouton de fermeture est le bouton à icône standard de la bibliothèque à son échelon de 16 px, si bien que la puce et le reste de l'habillage partagent une seule grammaire de bouton. Recourez-y quand l'utilisateur peut voir — ou écarter — une entité attachée à quelque chose.
 
-- Vue seulement : la racine de la crate n'a pas de miroir de cette page. Un composant Rust du même nom, `Tag`, est la surface de migration plus ancienne, au balisage différent ; il est documenté sur [Tag (ancien)](./tag-legacy.md), et les deux ne sont **pas** des miroirs l'un de l'autre.
+- Vue seulement : la racine de la crate n'a pas de miroir de cette page. Un composant Rust du même nom, `Tag`, est la surface de migration plus ancienne, au balisage différent ; il est documenté sur [Tag (Rust)](./tag-rust.md), et les deux ne sont **pas** des miroirs l'un de l'autre.
 - Un statut statique qui ne peut pas être écarté est une [Badge](./badge.md).
 - Un champ qui collecte plusieurs étiquettes dans une valeur tableau est [HkTagInput](./tag-input.md) ; il compose des puces comme celle-ci à l'intérieur du champ.
 
@@ -138,7 +138,7 @@ export default () => {
 
 ## Composants associés
 
-- [Tag (ancien)](./tag-legacy.md) — la surface de migration Rust du même nom, qui n'est pas un miroir de cette puce.
+- [Tag (Rust)](./tag-rust.md) — la surface de migration Rust du même nom, qui n'est pas un miroir de cette puce.
 - [Badge](./badge.md) — un libellé statique codé par teinte, sans bouton de fermeture.
 - [HkTagInput](./tag-input.md) — le champ qui transforme une liste d'étiquettes en valeur tableau.
 - [HkCornerBadge](./corner-badge.md) — une marque ancrée au coin d'un autre élément.

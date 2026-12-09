@@ -14,7 +14,7 @@ component:
 
 - With `mobile` the same panel becomes a full-screen drawer: the host toggles it, and a click on the overlay area emits `close`.
 - The rows inside the body are [NavItem](./nav-item.md)s, or a whole band of them from [NavSidebar](./nav-sidebar.md). A breadcrumb trail above the page is [Breadcrumb](./breadcrumb.md).
-- This page is Vue-only: the Rust crate's `Sidebar` is an unrelated legacy component, documented on [Sidebar (legacy)](./sidebar-legacy.md), so no mirror of this panel exists. For the rail switch itself see [SidebarRailToggle](./sidebar-rail-toggle.md); for its content handoff, [SidebarRailSwap](./sidebar-rail-swap.md).
+- This page is Vue-only: the Rust crate's `Sidebar` is an unrelated legacy component, documented on [Sidebar (Rust)](./sidebar-rust.md), so no mirror of this panel exists. For the rail switch itself see [SidebarRailToggle](./sidebar-rail-toggle.md); for its content handoff, [SidebarRailSwap](./sidebar-rail-swap.md).
 
 ## Import
 

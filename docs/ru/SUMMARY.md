@@ -74,7 +74,7 @@
 - [Бейдж](./components/badge.md)
 - [Карточка](./components/card.md)
 - [Тег](./components/tag.md)
-- [Тег (устаревший)](./components/tag-legacy.md)
+- [Тег (Rust)](./components/tag-rust.md)
 - [Угловой значок](./components/corner-badge.md)
 - [Значок-чип](./components/icon-chip.md)
 - [Ряд точек-меток](./components/tag-dot-row.md)
@@ -92,7 +92,7 @@
 ## Текст и значки {icon=type}
 - [Значок](./components/icon.md)
 - [Логотип](./components/logo.md)
-- [Логотип (устаревший)](./components/logo-legacy.md)
+- [Логотип (Rust)](./components/logo-rust.md)
 - [Клавиша](./components/kbd.md)
 - [Подпись](./components/label.md)
 - [Цитата](./components/quote.md)
@@ -138,14 +138,14 @@
 - [Таймлайн шагов](./components/timeline.md)
 - [Степпер](./components/stepper.md)
 - [Якорь](./components/anchor.md)
-- [Хлебные крошки (устаревшие)](./components/breadcrumb-legacy.md)
-- [Боковая панель (устаревшая)](./components/sidebar-legacy.md)
+- [Хлебные крошки (Rust)](./components/breadcrumb-rust.md)
+- [Боковая панель (Rust)](./components/sidebar-rust.md)
 
 ## Меню и вкладки {icon=list}
 - [Вкладки](./components/tabs.md)
-- [Вкладки (устаревшие)](./components/tabs-legacy.md)
+- [Вкладки (Rust)](./components/tabs-rust.md)
 - [Меню](./components/menu.md)
-- [Меню (устаревшее)](./components/menu-legacy.md)
+- [Меню (Rust)](./components/menu-rust.md)
 - [Панель меню](./components/menu-panel.md)
 - [Строка действия меню](./components/menu-action-item.md)
 - [Строка идентичности меню](./components/menu-identity-item.md)
@@ -307,7 +307,7 @@
 - [Рендерер Markdown](./components/markdown-renderer.md)
 - [Диаграмма Mermaid](./components/mermaid-diagram.md)
 - [Редактор форматированного текста](./components/rich-text-editor.md)
-- [Редактор Markdown (устаревший)](./components/markdown-editor-legacy.md)
+- [Редактор Markdown (Rust)](./components/markdown-editor-rust.md)
 
 ## Окна и рабочий стол {icon=app-window}
 - [Угловой текст](./components/corner-text.md)

@@ -19,7 +19,7 @@ component:
 
 - [MarkdownRenderer](./markdown-renderer.md) — المصيّر الذي يرسم لوحة المعاينة.
 - [MermaidDiagram](./mermaid-diagram.md) — سطح المخطّطات الذي يصير إليه سياج ` ```mermaid ` حين يسجّل المضيف محرّكاً.
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) — المحرّر الأقدم الخاص بـ Rust وحده بالاسم نفسه، وبلا شيفرة مشتركة.
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) — المحرّر الأقدم الخاص بـ Rust وحده بالاسم نفسه، وبلا شيفرة مشتركة.
 - [RichTextEditor](./rich-text-editor.md) — هيكل شريط الأدوات الخاص بـ Rust وحده، مكوّن مختلف بلا جانب Vue.
 
 ### متى تستعمله
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-يمرّر الجانبان خصائص عادية. `[D]` الاسمان يصفان **مكوّنين مختلفين** لا تهجئتين لمكوّن واحد: فتصدير Vue هو `HkMarkdownEditor` (وهو المكوّن المركّب وصفحته الرئيسية)، بينما `MarkdownEditor` في جذر الحزمة هو المحرّر الأقدم الخاص بـ Rust وحده الموثّق باسم [MarkdownEditor (legacy)](./markdown-editor-legacy.md). ولا نظير في Rust لـ `HkMarkdownEditor`؛ وناقل Rust في أمثلة هذه الصفحة هو القديم، وكل اختلاف موسوم أدناه.
+يمرّر الجانبان خصائص عادية. `[D]` الاسمان يصفان **مكوّنين مختلفين** لا تهجئتين لمكوّن واحد: فتصدير Vue هو `HkMarkdownEditor` (وهو المكوّن المركّب وصفحته الرئيسية)، بينما `MarkdownEditor` في جذر الحزمة هو المحرّر الأقدم الخاص بـ Rust وحده الموثّق باسم [MarkdownEditor (Rust)](./markdown-editor-rust.md). ولا نظير في Rust لـ `HkMarkdownEditor`؛ وناقل Rust في أمثلة هذه الصفحة هو القديم، وكل اختلاف موسوم أدناه.
 
 أما المساعدتان المحضتان اللتان تصدّرهما هذه الوحدة — `applyWrap` و`applyLinePrefix` — فقابلتان للاستعمال وحدهما من مضيف يريد دلالات التحديد نفسها في شريط أدواته.
 

@@ -19,7 +19,7 @@ component:
 
 - [MarkdownRenderer](./markdown-renderer.md) —— 畫出預覽窗格的渲染器。
 - [MermaidDiagram](./mermaid-diagram.md) —— 宿主註冊引擎時，` ```mermaid ` 圍欄所變成的圖表表面。
-- [MarkdownEditor (legacy)](./markdown-editor-legacy.md) —— 同名的較舊僅限 Rust 編輯器，沒有共用程式碼。
+- [MarkdownEditor (Rust)](./markdown-editor-rust.md) —— 同名的較舊僅限 Rust 編輯器，沒有共用程式碼。
 - [RichTextEditor](./rich-text-editor.md) —— 僅限 Rust 的工具列外殼，另一個沒有 Vue 一側的元件。
 
 ### 何時使用
@@ -39,7 +39,7 @@ use hikari_components::*;          // MarkdownEditor, MarkdownEditorMode, Markdo
 use hikari_components::prelude::*; // MarkdownEditorProps, rsx!, VNode
 ```
 
-兩側都傳單純的 props。`[D]` 兩個名字描述的是**不同元件**，不是同一個元件的兩種拼法：Vue 匯出的是 `HkMarkdownEditor`（而它是複合元件的主頁），而 crate 根的 `MarkdownEditor` 是較舊的僅限 Rust 編輯器，記載為 [MarkdownEditor (legacy)](./markdown-editor-legacy.md)。`HkMarkdownEditor` 沒有 Rust 鏡像；本頁範例的 Rust 匯流排是舊版那個，而每一處差異都在下方標出。
+兩側都傳單純的 props。`[D]` 兩個名字描述的是**不同元件**，不是同一個元件的兩種拼法：Vue 匯出的是 `HkMarkdownEditor`（而它是複合元件的主頁），而 crate 根的 `MarkdownEditor` 是較舊的僅限 Rust 編輯器，記載為 [MarkdownEditor (Rust)](./markdown-editor-rust.md)。`HkMarkdownEditor` 沒有 Rust 鏡像；本頁範例的 Rust 匯流排是舊版那個，而每一處差異都在下方標出。
 
 這個模組匯出的兩個純輔助項——`applyWrap` 與 `applyLinePrefix`——可由想在自家工具列上使用同樣選取語意的宿主單獨使用。
 

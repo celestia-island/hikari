@@ -15,7 +15,7 @@ component:
 本頁記載的是一個**舊版遷移表面**。`Anchor` 在元件頁存在之前就落腳在 Rust crate 裡，而 `packages/vue/src` 沒有 `HkAnchor`，所以沒有 Vue 對應件，也沒有共用的樣式表鏡像。它的形狀很窄——一條固定側軌，內含純文字按鈕，加上宿主的內容——而平滑滾動行為只在 crate 以 `wasm32` 編譯時存在：在其他任何目標上，按壓處理器只會移動作用中標記。對新工作而言，宿主自己的目錄標記就是替代品；卡片內的標題清單，配上滾動容器上的 `scroll-behavior: smooth`，能以同樣方式涵蓋同一範圍，而不需要固定定位與受目標限制的滾動。
 
 - 這條軌是為長文件而建：每個 `href` 都是片段（`"#section-id"`），而每個目標都必須是同一個文件中某處帶有該 `id` 的元素。
-- 在頁面之間而不是在同一頁內導覽的選單，是 `Menu` 或 [Sidebar (legacy)](./sidebar-legacy.md)。
+- 在頁面之間而不是在同一頁內導覽的選單，是 `Menu` 或 [Sidebar (Rust)](./sidebar-rust.md)。
 - 顯示序列中位置、不帶連結的步驟條，是 [Stepper](./stepper.md)。
 
 ## 匯入
@@ -132,6 +132,6 @@ rsx! {
 
 ## 相關元件
 
-- [Sidebar (legacy)](./sidebar-legacy.md) —— Rust 的導覽樹，適用於連結指向其他頁面而不是其他標題時。
+- [Sidebar (Rust)](./sidebar-rust.md) —— Rust 的導覽樹，適用於連結指向其他頁面而不是其他標題時。
 - [Stepper](./stepper.md) —— 序列條，適用於位置重要而沒有連結時。
 - [Layout](./layout.md) —— 通常承載文件各節的舊版框架。

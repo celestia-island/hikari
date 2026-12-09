@@ -15,7 +15,7 @@ component:
 
 - The fifth glyph in a toolbar or a menu is [HkIcon](./icon.md); the logo is the one mark that stands for the product itself.
 - A logo that navigates home is `href`: the root becomes an `<a>` and keeps the same box.
-- Rust pages have **two** components named `Logo`. This page is the mirror of the Vue mark, reachable as `theme::logo::Logo` — the sample below spells that out with a named import. The crate-root `Logo` is an older, unrelated image component, documented on [Logo (legacy)](./logo-legacy.md); the two are **not** mirrors of each other.
+- Rust pages have **two** components named `Logo`. This page is the mirror of the Vue mark, reachable as `theme::logo::Logo` — the sample below spells that out with a named import. The crate-root `Logo` is an older, unrelated image component, documented on [Logo (Rust)](./logo-rust.md); the two are **not** mirrors of each other.
 
 ## Import
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-The Rust mirror is `theme::logo::Logo`, and reaching it from the doc wrapper needs one named import. The reason: the wrapper glob-imports the crate root *and* the prelude, and both carry a `LogoProps` — the crate root's belongs to [Logo (legacy)](./logo-legacy.md) (`basic::image`), the prelude's to the mirror. A bare `Logo { … }` over those globs therefore reports `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` inside rsx fails differently, because the macro only accepts a bare identifier.
+The Rust mirror is `theme::logo::Logo`, and reaching it from the doc wrapper needs one named import. The reason: the wrapper glob-imports the crate root *and* the prelude, and both carry a `LogoProps` — the crate root's belongs to [Logo (Rust)](./logo-rust.md) (`basic::image`), the prelude's to the mirror. A bare `Logo { … }` over those globs therefore reports `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` inside rsx fails differently, because the macro only accepts a bare identifier.
 
 The fix is a named import, which settles the ambiguity and satisfies the macro (it composes `<Tag>Props` from the tag's spelling — `Logo` → `LogoProps` — and finds the named one):
 
@@ -217,7 +217,7 @@ The sample suppresses the navigation so the count stays on the page: pressing th
 
 <!-- api:end -->
 
-**Delta between the two forms.** Read this before trusting the Rust table above. `Logo` is the one name in the crate that is shared, and `component_api` resolves the page's `component.rust: Logo` to the crate-root component in `basic/image.rs` — the older [Logo (legacy)](./logo-legacy.md). So the table lists that component's fields (`src: String`, `alt`, `height`, `max_width`, `class`), not the mirror's.
+**Delta between the two forms.** Read this before trusting the Rust table above. `Logo` is the one name in the crate that is shared, and `component_api` resolves the page's `component.rust: Logo` to the crate-root component in `basic/image.rs` — the older [Logo (Rust)](./logo-rust.md). So the table lists that component's fields (`src: String`, `alt`, `height`, `max_width`, `class`), not the mirror's.
 
 The `theme::logo` mirror this page documents takes a different struct:
 
@@ -229,7 +229,7 @@ The `theme::logo` mirror this page documents takes a different struct:
 | `href` | `Option<String>` | `None` — runs through `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — re-emits the host's press |
 
-Those five fields are the ones the mirror's own header documents and the ones its unit tests build; this page's fences cannot exercise them (see [Import](#import)), so the table is quoted from `packages/components/src/theme/logo.rs` rather than generated. [Logo (legacy)](./logo-legacy.md) is the page that owns the generated field list above.
+Those five fields are the ones the mirror's own header documents and the ones its unit tests build; this page's fences cannot exercise them (see [Import](#import)), so the table is quoted from `packages/components/src/theme/logo.rs` rather than generated. [Logo (Rust)](./logo-rust.md) is the page that owns the generated field list above.
 
 ## Accessibility
 
@@ -241,7 +241,7 @@ Those five fields are the ones the mirror's own header documents and the ones it
 
 ## Related components
 
-- [Logo (legacy)](./logo-legacy.md) — the crate-root `Logo`: an older image component that shares this page's Rust name and is not a mirror of it.
+- [Logo (Rust)](./logo-rust.md) — the crate-root `Logo`: an older image component that shares this page's Rust name and is not a mirror of it.
 - [HkIcon](./icon.md) — the glyph primitive for every mark that is not the brand.
 - [HkAvatar](./avatar.md) — the identity image with the same placeholder idea, sized for a person.
 - [EmptyState](./empty-state.md) — where a mark usually sits above the invitation.

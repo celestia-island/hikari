@@ -15,7 +15,7 @@ component:
 
 - 툴바이나 메뉴의 다섯 번째 글리프는 [HkIcon](./icon.md)입니다. 로고는 제품 자신을 상징하는 유일한 마크입니다.
 - 홈으로 이동하는 로고는 `href`를 쓰십시오: 루트가 `<a>`가 되고 같은 박스를 유지합니다.
-- Rust 페이지에는 `Logo`라는 이름의 컴포넌트가 **두 개** 있습니다. 이 페이지는 Vue 마크의 미러이며 `theme::logo::Logo`로 도달할 수 있습니다 — 아래 샘플은 이름 있는 임포트로 그것을 명시합니다. 크레이트 루트의 `Logo`는 관계 없는 더 오래된 이미지 컴포넌트로, [Logo (레거시)](./logo-legacy.md)에 문서화되어 있습니다. 둘은 서로의 미러가 **아닙니다**.
+- Rust 페이지에는 `Logo`라는 이름의 컴포넌트가 **두 개** 있습니다. 이 페이지는 Vue 마크의 미러이며 `theme::logo::Logo`로 도달할 수 있습니다 — 아래 샘플은 이름 있는 임포트로 그것을 명시합니다. 크레이트 루트의 `Logo`는 관계 없는 더 오래된 이미지 컴포넌트로, [Logo (Rust 버전)](./logo-rust.md)에 문서화되어 있습니다. 둘은 서로의 미러가 **아닙니다**.
 
 ## 임포트
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-Rust 미러는 `theme::logo::Logo`이고 문서 래퍼에서 그것을 읽으려면 이름 있는 임포트 하나가 필요합니다. 이유는 래퍼가 크레이트 루트와 prelude를 모두 glob 임포트하는데 둘 다 `LogoProps`를 가지기 때문입니다 — 크레이트 루트의 것은 [Logo (레거시)](./logo-legacy.md)(`basic::image`) 속하고 prelude의 것은 미러 속하입니다. 따라서 그 glob들 위에서 맨 `Logo { … }`를 쓰면 `` error[E0659]: `LogoProps` is ambiguous ``가 보고됩니다. rsx 안에서 `theme::Logo { … }`를 쓰면 매크로가 맨 식별자만 받으므로 다른 방식으로 실패합니다.
+Rust 미러는 `theme::logo::Logo`이고 문서 래퍼에서 그것을 읽으려면 이름 있는 임포트 하나가 필요합니다. 이유는 래퍼가 크레이트 루트와 prelude를 모두 glob 임포트하는데 둘 다 `LogoProps`를 가지기 때문입니다 — 크레이트 루트의 것은 [Logo (Rust 버전)](./logo-rust.md)(`basic::image`) 속하고 prelude의 것은 미러 속하입니다. 따라서 그 glob들 위에서 맨 `Logo { … }`를 쓰면 `` error[E0659]: `LogoProps` is ambiguous ``가 보고됩니다. rsx 안에서 `theme::Logo { … }`를 쓰면 매크로가 맨 식별자만 받으므로 다른 방식으로 실패합니다.
 
 해결책은 이름 있는 임포트입니다. 이는 모호성을 해소하고 매크로의 요구도 충족합니다(메크로는 태그 표기에서 `<Tag>Props`를 조합하므로 `Logo` → `LogoProps`가 되어 이름 있는 것을 찾습니다):
 
@@ -217,7 +217,7 @@ export default () => {
 
 <!-- api:end -->
 
-**두 형태의 차이.** 위의 Rust 표를 믿기 전에 이를 읽으십시오. `Logo`는 이 크레이트에서 공유되는 단 하나의 이름이며, `component_api`는 페이지의 `component.rust: Logo`를 `basic/image.rs`의 크레이트 루트 컴포넌트 — 더 오래된 [Logo (레거시)](./logo-legacy.md) — 로 해석합니다. 그래서 표는 미러가 아니라 그 컴포넌트의 필드(`src: String`, `alt`, `height`, `max_width`, `class`)를 나열합니다.
+**두 형태의 차이.** 위의 Rust 표를 믿기 전에 이를 읽으십시오. `Logo`는 이 크레이트에서 공유되는 단 하나의 이름이며, `component_api`는 페이지의 `component.rust: Logo`를 `basic/image.rs`의 크레이트 루트 컴포넌트 — 더 오래된 [Logo (Rust 버전)](./logo-rust.md) — 로 해석합니다. 그래서 표는 미러가 아니라 그 컴포넌트의 필드(`src: String`, `alt`, `height`, `max_width`, `class`)를 나열합니다.
 
 이 페이지가 문서화하는 `theme::logo` 미러는 다른 구조체를 받습니다:
 
@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` — `safeHref`를 거칩니다 |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — 호스트의 누름을 다시 발생시킵니다 |
 
-그 다섯 필드는 미러 자체의 헤더가 문서화하고 단위 테스트가 구성하는 필드입니다. 이 페이지의 펜스는 그것들을 사용할 수 없으므로([임포트](#import) 참조) 표는 생성되지 않고 `packages/components/src/theme/logo.rs`에서 인용됨니다. 위의 생성된 필드 목록을 소유하는 페이지는 [Logo (레거시)](./logo-legacy.md)입니다.
+그 다섯 필드는 미러 자체의 헤더가 문서화하고 단위 테스트가 구성하는 필드입니다. 이 페이지의 펜스는 그것들을 사용할 수 없으므로([임포트](#import) 참조) 표는 생성되지 않고 `packages/components/src/theme/logo.rs`에서 인용됨니다. 위의 생성된 필드 목록을 소유하는 페이지는 [Logo (Rust 버전)](./logo-rust.md)입니다.
 
 ## 접근성
 
@@ -241,7 +241,7 @@ export default () => {
 
 ## 관련 컴포넌트
 
-- [Logo (레거시)](./logo-legacy.md) — 크레이트 루트의 `Logo`입니다: 이 페이지의 Rust 이름을 공유하는 더 오래된 이미지 컴포넌트이며 미러가 아닙니다.
+- [Logo (Rust 버전)](./logo-rust.md) — 크레이트 루트의 `Logo`입니다: 이 페이지의 Rust 이름을 공유하는 더 오래된 이미지 컴포넌트이며 미러가 아닙니다.
 - [HkIcon](./icon.md) — 브랜드가 아닌 모든 마크를 위한 글리프 원자입니다.
 - [HkAvatar](./avatar.md) — 같은 플레이스홀더 발상을 가지고 사람에 맞게 크기가 정해진 신원 이미지입니다.
 - [EmptyState](./empty-state.md) — 마크가 보통 초대 문구 위에 놓이는 곳입니다.

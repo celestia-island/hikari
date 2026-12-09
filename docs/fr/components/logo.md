@@ -15,7 +15,7 @@ component:
 
 - Le cinquième glyphe d'une barre d'outils ou d'un menu est [HkIcon](./icon.md) ; le logo est la seule marque qui représente le produit lui-même.
 - Un logo qui ramène à l'accueil, c'est `href` : la racine devient un `<a>` et garde la même boîte.
-- Les pages Rust ont **deux** composants nommés `Logo`. Cette page est le miroir de la marque Vue, atteignable comme `theme::logo::Logo` — l'échantillon ci-dessous l'épelle avec une importation nommée. Le `Logo` de racine de crate est un composant d'image plus ancien et sans rapport, documenté sur [Logo (ancien)](./logo-legacy.md) ; les deux ne sont **pas** des miroirs l'un de l'autre.
+- Les pages Rust ont **deux** composants nommés `Logo`. Cette page est le miroir de la marque Vue, atteignable comme `theme::logo::Logo` — l'échantillon ci-dessous l'épelle avec une importation nommée. Le `Logo` de racine de crate est un composant d'image plus ancien et sans rapport, documenté sur [Logo (Rust)](./logo-rust.md) ; les deux ne sont **pas** des miroirs l'un de l'autre.
 
 ## Importation
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-Le miroir Rust est `theme::logo::Logo`, et l'atteindre depuis l'enveloppe de documentation demande une importation nommée. La raison : l'enveloppe importe par glob la racine de la crate *et* le prelude, et les deux portent un `LogoProps` — celui de la racine de crate appartient à [Logo (ancien)](./logo-legacy.md) (`basic::image`), celui du prelude au miroir. Un `Logo { … }` nu sur ces globs rapporte donc `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` inside rsx `theme::Logo { … }` dans rsx échoue autrement, parce que la macro n'accepte qu'un identifiant nu.
+Le miroir Rust est `theme::logo::Logo`, et l'atteindre depuis l'enveloppe de documentation demande une importation nommée. La raison : l'enveloppe importe par glob la racine de la crate *et* le prelude, et les deux portent un `LogoProps` — celui de la racine de crate appartient à [Logo (Rust)](./logo-rust.md) (`basic::image`), celui du prelude au miroir. Un `Logo { … }` nu sur ces globs rapporte donc `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` inside rsx `theme::Logo { … }` dans rsx échoue autrement, parce que la macro n'accepte qu'un identifiant nu.
 
 Le correctif est une importation nommée, qui tranche l'ambiguïté et satisfait la macro (elle compose `<Tag>Props` depuis l'orthographe de la balise — `Logo` → `LogoProps` — et trouve celle qui est nommée) :
 
@@ -217,7 +217,7 @@ L'échantillon supprime la navigation pour que le compte reste sur la page : pre
 
 <!-- api:end -->
 
-**Écart entre les deux formes.** Lisez ceci avant de faire confiance à la table Rust ci-dessus. `Logo` est le seul nom de la crate qui soit partagé, et `component_api` résout le `component.rust: Logo` de la page vers le composant de racine de crate dans `basic/image.rs` — le plus ancien [Logo (ancien)](./logo-legacy.md). La table liste donc les champs de ce composant (`src: String`, `alt`, `height`, `max_width`, `class`), pas ceux du miroir.
+**Écart entre les deux formes.** Lisez ceci avant de faire confiance à la table Rust ci-dessus. `Logo` est le seul nom de la crate qui soit partagé, et `component_api` résout le `component.rust: Logo` de la page vers le composant de racine de crate dans `basic/image.rs` — le plus ancien [Logo (Rust)](./logo-rust.md). La table liste donc les champs de ce composant (`src: String`, `alt`, `height`, `max_width`, `class`), pas ceux du miroir.
 
 Le miroir `theme::logo` que documente cette page prend une structure différente :
 
@@ -229,7 +229,7 @@ Le miroir `theme::logo` que documente cette page prend une structure différente
 | `href` | `Option<String>` | `None` — passe par `safeHref` |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — réémet la pression de l'hôte |
 
-Ces cinq champs sont ceux que documente l'en-tête propre au miroir et ceux que bâtissent ses tests unitaires ; les barrières de cette page ne peuvent pas les exercer (voir [Importation](#import)), donc la table est citée depuis `packages/components/src/theme/logo.rs` plutôt que générée. C'est [Logo (ancien)](./logo-legacy.md) qui possède la liste de champs générée ci-dessus.
+Ces cinq champs sont ceux que documente l'en-tête propre au miroir et ceux que bâtissent ses tests unitaires ; les barrières de cette page ne peuvent pas les exercer (voir [Importation](#import)), donc la table est citée depuis `packages/components/src/theme/logo.rs` plutôt que générée. C'est [Logo (Rust)](./logo-rust.md) qui possède la liste de champs générée ci-dessus.
 
 ## Accessibilité
 
@@ -241,7 +241,7 @@ Ces cinq champs sont ceux que documente l'en-tête propre au miroir et ceux que 
 
 ## Composants associés
 
-- [Logo (ancien)](./logo-legacy.md) — le `Logo` de racine de crate : un composant d'image plus ancien qui partage le nom Rust de cette page et n'en est pas un miroir.
+- [Logo (Rust)](./logo-rust.md) — le `Logo` de racine de crate : un composant d'image plus ancien qui partage le nom Rust de cette page et n'en est pas un miroir.
 - [HkIcon](./icon.md) — la primitive de glyphe pour toute marque qui n'est pas la marque de fabrique.
 - [HkAvatar](./avatar.md) — l'image d'identité avec la même idée de substitut, dimensionnée pour une personne.
 - [EmptyState](./empty-state.md) — là où une marque repose habituellement au-dessus de l'invitation.

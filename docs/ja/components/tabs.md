@@ -15,7 +15,7 @@ component:
 
 - オプションが 1 つの内容領域の同輩で、画面に出る領域がちょうど 1 つであるときは `pill` を、選択がフォームの値（フィルター、単位、密度）でその下に何も現れないときは `segmented` を使ってください。
 - Rust の形式 `SegmentedTabs` は**セグメント化された変種だけ**をミラーします。ピル型の帯の 2 つ目の実装ではなく、描画の部分集合です。その違いが下の第 2 節の主題です。
-- 非推奨の Rust の `Tabs` はこのページと同じ名前を共有しますが、まったく別のコンポーネントです。[Tabs (legacy)](./tabs-legacy.md) を参照してください。狭い画面で 1 行に畳まれる帯は [AdaptiveTabs](./adaptive-tabs.md) です。
+- 非推奨の Rust の `Tabs` はこのページと同じ名前を共有しますが、まったく別のコンポーネントです。[Tabs (Rust)](./tabs-rust.md) を参照してください。狭い画面で 1 行に畳まれる帯は [AdaptiveTabs](./adaptive-tabs.md) です。
 
 ## インポート
 
@@ -329,7 +329,7 @@ export default () => (
 
 ## 関連コンポーネント
 
-- [Tabs (legacy)](./tabs-legacy.md) — 非推奨の Rust の `Tabs` / `TabPane` です。同じ名前ですが別のコンポーネントで、Vue の対応物はありません。
+- [Tabs (Rust)](./tabs-rust.md) — 非推奨の Rust の `Tabs` / `TabPane` です。同じ名前ですが別のコンポーネントで、Vue の対応物はありません。
 - [AdaptiveTabs](./adaptive-tabs.md) — 溢れたオプションをスクロールさせるのではなく 1 つのメニューの行に畳むタブバーです。
 - [PillToggleGroup](./pill-toggle-group.md) — 1 つの選択ではなく複数選択の切り替えのための、同じピルの飾りです。
 - [MenuPanel](./menu-panel.md) — 帯のオプションがパネルではなくメニューを開くときの、メニューのリストのコンテナです。

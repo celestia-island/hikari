@@ -15,7 +15,7 @@ component:
 
 - ツールバーやメニューの中の 5 番目のグリフは [HkIcon](./icon.md) です。ロゴはプロダクトそのものを表す唯一のマークです。
 - ホームへ移動するロゴは `href` で指定します。ルートが `<a>` になり、同じボックスを保ちます。
-- Rust のページには `Logo` という名前のコンポーネントが **2 つ**あります。このページは Vue のマークの写しで、`theme::logo::Logo` として参照できます。以下のサンプルでは名前付きインポートでそれを明示しています。クレートルートの `Logo` は古い、無関係な画像コンポーネントで、[Logo（旧）](./logo-legacy.md)で説明しています。両者は互いの写しでは**ありません**。
+- Rust のページには `Logo` という名前のコンポーネントが **2 つ**あります。このページは Vue のマークの写しで、`theme::logo::Logo` として参照できます。以下のサンプルでは名前付きインポートでそれを明示しています。クレートルートの `Logo` は古い、無関係な画像コンポーネントで、[Logo（Rust 版）](./logo-rust.md)で説明しています。両者は互いの写しでは**ありません**。
 
 ## インポート
 
@@ -28,7 +28,7 @@ use hikari_components::theme::logo::{Logo, LogoProps, LogoSize};
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler, MouseEvent
 ```
 
-Rust の写しは `theme::logo::Logo` で、ドキュメントラッパーから参照するには 1 行の名前付きインポートが必要です。理由はこうです。ラッパーはクレートルート*と*プレリュードを glob インポートし、どちらも `LogoProps` を持っています。クレートルートのものは [Logo（旧）](./logo-legacy.md)（`basic::image`）に属し、プレリュードのものは写しに属します。したがってそれらの glob の上で素の `Logo { … }` を書くと `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` を rsx の中で使うと別の形で失敗します。マクロが素の識別子しか受け付けないからです。
+Rust の写しは `theme::logo::Logo` で、ドキュメントラッパーから参照するには 1 行の名前付きインポートが必要です。理由はこうです。ラッパーはクレートルート*と*プレリュードを glob インポートし、どちらも `LogoProps` を持っています。クレートルートのものは [Logo（Rust 版）](./logo-rust.md)（`basic::image`）に属し、プレリュードのものは写しに属します。したがってそれらの glob の上で素の `Logo { … }` を書くと `` error[E0659]: `LogoProps` is ambiguous ``; `theme::Logo { … }` を rsx の中で使うと別の形で失敗します。マクロが素の識別子しか受け付けないからです。
 
 解決策は名前付きインポートです。これが曖昧さを解消し、マクロの要件も満たします（マクロはタグの綴りから `<Tag>Props` を組み立て、`Logo` から `LogoProps` を得て、名前付きのものを見つけます）。
 
@@ -217,7 +217,7 @@ export default () => {
 
 <!-- api:end -->
 
-**2 つの形式の差分。** 上の Rust の表を信じる前にこれを読んでください。`Logo` はクレート内で共有されている唯一の名前で、`component_api` はページの `component.rust: Logo` を `basic/image.rs` のクレートルートのコンポーネント、つまり古い [Logo（旧）](./logo-legacy.md)に解決します。したがって表に並ぶのはそのコンポーネントのフィールド（`src: String`、`alt`、`height`、`max_width`、`class`）であり、写しのものではありません。
+**2 つの形式の差分。** 上の Rust の表を信じる前にこれを読んでください。`Logo` はクレート内で共有されている唯一の名前で、`component_api` はページの `component.rust: Logo` を `basic/image.rs` のクレートルートのコンポーネント、つまり古い [Logo（Rust 版）](./logo-rust.md)に解決します。したがって表に並ぶのはそのコンポーネントのフィールド（`src: String`、`alt`、`height`、`max_width`、`class`）であり、写しのものではありません。
 
 このページが説明する `theme::logo` の写しは別の構造体を受け取ります。
 
@@ -229,7 +229,7 @@ export default () => {
 | `href` | `Option<String>` | `None` — `safeHref` を通ります |
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `None` — ホストの押下を再発火します |
 
-この 5 つのフィールドは、写し自身のヘッダーが文書化しているもので、その単体テストが構築しているものです。このページのフェンスではそれらを動かせない（[インポート](#import)を参照）ので、表は生成物ではなく `packages/components/src/theme/logo.rs` から引用しています。上の生成されたフィールド一覧を所有するのは [Logo（旧）](./logo-legacy.md)のページです。
+この 5 つのフィールドは、写し自身のヘッダーが文書化しているもので、その単体テストが構築しているものです。このページのフェンスではそれらを動かせない（[インポート](#import)を参照）ので、表は生成物ではなく `packages/components/src/theme/logo.rs` から引用しています。上の生成されたフィールド一覧を所有するのは [Logo（Rust 版）](./logo-rust.md)のページです。
 
 ## アクセシビリティ
 
@@ -241,7 +241,7 @@ export default () => {
 
 ## 関連コンポーネント
 
-- [Logo（旧）](./logo-legacy.md) — クレートルートの `Logo`。このページの Rust 名を共有する古い画像コンポーネントで、このページの写しではありません。
+- [Logo（Rust 版）](./logo-rust.md) — クレートルートの `Logo`。このページの Rust 名を共有する古い画像コンポーネントで、このページの写しではありません。
 - [HkIcon](./icon.md) — ブランド以外のあらゆるマークのためのグリフのプリミティブ。
 - [HkAvatar](./avatar.md) — 同じプレースホルダーの考え方を持つアイデンティティ画像。人向けのサイズです。
 - [EmptyState](./empty-state.md) — 通常マークが誘い文の上に置かれる場所。

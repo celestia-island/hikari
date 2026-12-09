@@ -14,7 +14,7 @@ component:
 `HkZoomToolbar`는 이미지나 장면 뷰어 위에 떠 있는 줌 묶음입니다. 축소 버튼, 백분율 리드아웃, 확대 버튼, 그리고 뷰가 안정 상태에서 벗어나 있을 때만 초기화 버튼이 나타납니다. props로 뷰어의 상태를 반영하고 이벤트로 의도를 전달하며, 스스로 줌을 수행하지 않습니다.
 
 - 뷰어가 이미 줌 레벨을 소유하고 있고 사용자가 클릭할 크롬만 필요할 때 사용하십시오. 컴포넌트는 양쪽 모두 상태가 없으므로 카메라는 있어야 할 자리에 그대로 남습니다.
-- Rust 미러인 `ZoomToolbar`는 이 컴포넌트의 일대일 미러이며(같은 클래스, 같은 세 의도, 같은 렌더 게이트), 자체 신호와 자체 `--hi-*` 토큰 계열, 다른 클래스 계열을 지닌 오래된 [ZoomControls (legacy)](./zoom-controls.md)를 대체하도록 의도되었습니다.
+- Rust 미러인 `ZoomToolbar`는 이 컴포넌트의 일대일 미러이며(같은 클래스, 같은 세 의도, 같은 렌더 게이트), 자체 신호와 자체 `--hi-*` 토큰 계열, 다른 클래스 계열을 지닌 오래된 [ZoomControls](./zoom-controls.md)(양쪽 반쪽의 미러, `HkZoomControls` / `ZoomControls`)를 대체하도록 의도되었습니다.
 - 자체 팬과 줌을 제공하는 전체 카메라 표면은 [NodeCanvas](./node-canvas.md)이고, 툴바는 그 위에 마운트하는 크롬입니다.
 
 ## 임포트
@@ -247,4 +247,4 @@ export default () => {
 
 ## 관련 컴포넌트
 
-- [ZoomControls (legacy)](./zoom-controls.md) — 자체 신호와 토큰 계열을 지닌 오래된 Rust 줌 묶음으로, 새 표면에는 이 컴포넌트를 선호하십시오.
+- [ZoomControls](./zoom-controls.md) — 자체 신호와 토큰 계열을 지닌 오래된 줌 묶음이며, 양쪽 반쪽의 미러(`HkZoomControls` / `ZoomControls`)입니다. 새 표면에는 이 컴포넌트를 선호하십시오.

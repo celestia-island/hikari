@@ -15,7 +15,7 @@ Vue 側的 `HkAudioPlayer` 與 Rust 側的 `AudioPlayer` 是 crate 邊界兩側�
 
 - 整個播放器就是一個音訊元素：播放控制、拖曳位置、音量與已播時間都是瀏覽器的，不是函式庫的。若頁面需要自訂的播放控制列（拖曳條、波形、音量階梯），那是在裸音訊元素外面套宿主標記，不是這個元件的 prop。
 - 呈現為清單條目的曲目——帶封面、標題與時長的一列——是清單列，不是這張卡片。Vue 一側的靜態圖家族見 [ImagePreview](./image-preview.md)（帶載入與錯誤狀態的方塊）與 [ImageLightbox](./image-lightbox.md)（滿視窗檢視）。
-- 這個 crate 同時仍帶著的裸 canvas 元素是 [Canvas (legacy)](./canvas.md)；兩者共有同一種「包裝一個原生元素」的姿態。
+- 兩半都出貨的裸 canvas 元素是 [Canvas](./canvas.md)；兩者共有同一種「包裝一個原生元素」的姿態。
 
 ## 匯入
 
@@ -221,4 +221,4 @@ rsx! {
 
 - [視訊播放器](./video-player.md) —— 同一對媒體組合的視訊半件，以同樣的方式構建。
 
-- [Canvas (legacy)](./canvas.md) —— 這個 crate 另一個包裝單一原生元素的舊版包裝。
+- [Canvas](./canvas.md) —— 另一個包裝單一原生元素的包裝，在兩半上鏡像（`HkCanvas` / `Canvas`）。

@@ -10,7 +10,7 @@ component:
 
 # Search Búsqueda
 
-`Search` es una superficie de migración heredada: un campo de búsqueda con borde, una lupa inicial, una acción final y un desplegable de sugerencias para las consultas que le dé. Es dueño de su texto, filtra las sugerencias por subcadena y abre el desplegable desde un portal para que el panel no se recorte por el contenedor del campo. Son superficies de migración heredadas que se mantienen para las páginas existentes; el código nuevo debería preferir [SearchInput](./search-input.md), el campo de búsqueda desnudo que deja el panel de sugerencias al host.
+`Search` es una superficie de migración heredada: un campo de búsqueda con borde, una lupa inicial, una acción final y un desplegable de sugerencias para las consultas que le dé. Es dueño de su texto, filtra las sugerencias por subcadena y abre el desplegable desde un portal para que el panel no se recorte por el contenedor del campo. Es una superficie de migración heredada que se mantiene para las páginas existentes; el código nuevo debería preferir [SearchInput](./search-input.md), el campo de búsqueda desnudo que deja el panel de sugerencias al host.
 
 - Recurra a él mientras migra una página que ya usa esta forma: una caja de búsqueda que filtra su propia lista de sugerencias y abre un panel de portal al enfocar.
 - El campo no es controlado: guarda lo que se escribe, y cada pulsación de tecla se informa a `on_search`, así que un host también puede filtrar por fuera.

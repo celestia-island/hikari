@@ -15,7 +15,7 @@ component:
 
 - Tout le lecteur est un seul élément audio : commandes, navigation, volume et temps écoulé sont ceux du navigateur, pas ceux de la bibliothèque. Si une page a besoin d'une barre de commandes sur mesure (un curseur, une forme d'onde, une échelle de volume), c'est du balisage d'hôte autour d'un élément audio nu, pas un prop de ce composant.
 - Une piste rendue comme entrée d'une liste — une ligne avec couverture, titre et durée — est une ligne de liste, pas cette carte. Pour la famille d'images fixes côté Vue, voir [ImagePreview](./image-preview.md) (la tuile avec états de chargement et d'erreur) et [ImageLightbox](./image-lightbox.md) (la vue plein écran).
-- L'élément canevas nu que la crate porte aussi est [Canvas (ancien)](./canvas.md) ; les deux partagent la même posture « envelopper un élément natif ».
+- L'élément canevas nu, présent sur les deux moitiés, est [Canvas](./canvas.md) ; les deux partagent la même posture « envelopper un élément natif ».
 
 ## Importation
 
@@ -221,4 +221,4 @@ Trois choses ici sont fausses dans le composant lui-même. Elles sont listées p
 
 - [Lecteur vidéo](./video-player.md) — la moitié vidéo de la même paire média, construite de la même façon.
 
-- [Canvas (ancien)](./canvas.md) — l'autre enveloppe héritée de la crate autour d'un seul élément natif.
+- [Canvas](./canvas.md) — l'autre enveloppe autour d'un seul élément natif, en miroir sur les deux moitiés (`HkCanvas` / `Canvas`).

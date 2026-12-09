@@ -10,7 +10,7 @@ component:
 
 # FormField Champ de formulaire
 
-`FormField` est une surface de migration héritée : une colonne qui empile une légende, le contrôle que vous passez comme enfants, et une ligne de texte finale — texte d'aide ou message d'erreur. Elle peint aussi la légende dans une encre d'état. Ce sont des surfaces de migration héritées conservées pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md), dont les props `label`, `hint`, `error` et `required` portent le même trio légende / message / marqueur d'obligation à l'intérieur du champ lui-même.
+`FormField` est une surface de migration héritée : une colonne qui empile une légende, le contrôle que vous passez comme enfants, et une ligne de texte finale — texte d'aide ou message d'erreur. Elle peint aussi la légende dans une encre d'état. Cette surface de migration héritée est conservée pour les pages existantes ; le nouveau code devrait préférer [Input](./input.md), dont les props `label`, `hint`, `error` et `required` portent le même trio légende / message / marqueur d'obligation à l'intérieur du champ lui-même.
 
 - Recourez-y pendant la migration d'une page qui enveloppe plusieurs contrôles différents dans une seule enveloppe légende + message — les enfants peuvent être n'importe quel nœud, pas seulement un champ de texte.
 - Pour un champ texte ou numérique ordinaire, [Input](./input.md) et [NumberInput](./number-input.md) rendent déjà leur propre légende et leur ligne de message.

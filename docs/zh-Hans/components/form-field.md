@@ -10,7 +10,7 @@ component:
 
 # FormField 表单字段
 
-`FormField` 是迁移期的旧组件：一列内容，把标签、你作为 children 传进来的控件、以及收尾的一行文字（帮助文本或错误信息）叠在一起，并给标签刷上状态墨色。这类旧组件是为已有页面保留的迁移表面；新代码请优先用 [Input](./input.md)，它的 `label`、`hint`、`error` 与 `required` 三个 prop 就在字段内部承担同样的「标签 / 信息行 / 必填标记」三件套。
+`FormField` 是迁移期的旧组件：一列内容，把标签、你作为 children 传进来的控件、以及收尾的一行文字（帮助文本或错误信息）叠在一起，并给标签刷上状态墨色。它是为已有页面保留的旧迁移表面；新代码请优先用 [Input](./input.md)，它的 `label`、`hint`、`error` 与 `required` 三个 prop 就在字段内部承担同样的「标签 / 信息行 / 必填标记」三件套。
 
 - 页面里有几种不同的控件要共用一个「标签 + 信息行」外壳、正在迁移时用它——children 可以是任何节点，不只文本字段。
 - 单纯的文本或数字字段，[Input](./input.md) 与 [NumberInput](./number-input.md) 自己就会渲染标签和信息行。

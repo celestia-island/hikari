@@ -10,7 +10,7 @@ component:
 
 # Search
 
-`Search` is a legacy migration surface: a bordered search field with a leading magnifier, a trailing action, and a suggestions dropdown for the queries you hand it. It owns its text, filters the suggestions by substring, and opens the dropdown from a portal so the panel is not clipped by the field's container. They are legacy migration surfaces kept for existing pages; new code should prefer [SearchInput](./search-input.md), the bare search field that leaves the suggestion panel to the host.
+`Search` is a legacy migration surface: a bordered search field with a leading magnifier, a trailing action, and a suggestions dropdown for the queries you hand it. It owns its text, filters the suggestions by substring, and opens the dropdown from a portal so the panel is not clipped by the field's container. It is a legacy migration surface kept for existing pages; new code should prefer [SearchInput](./search-input.md), the bare search field that leaves the suggestion panel to the host.
 
 - Reach for it while migrating a page that already uses this shape: a search box that filters its own suggestion list and opens a portal panel on focus.
 - The field is uncontrolled — it stores what is typed — and every keystroke is reported to `on_search`, so a host can filter externally too.

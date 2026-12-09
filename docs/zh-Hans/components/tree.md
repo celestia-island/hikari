@@ -14,7 +14,7 @@ component:
 `HkTree` 是本库的嵌套行视图：你交给它一个节点数组（`{ id, label, children }` 外加四个绘制字段），它为每个可见节点渲染一个 `div.hk-tree-row`，并且只递归展开处于打开状态的节点。每一行由一个折叠箭头开关、一个可选的引导图标和一个标签构成——或者，在给出 `tag` / `tagLabel` 时，在那个标签旁边、或代替标签，放一颗带色调的芯片。**同一份样式表**在两侧发布（`HkTree.scss` 被 vendored 进 Rust crate 并有漂移守卫），所以两种形态绘制得一模一样。
 
 - 内容是 **JSON** 的节点——带类型提示、点击即复制地展示一个对象或数组——是 [JsonTree](./json-tree.md)；本页是通用的行树。
-- 旧版的树形表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各有自己数据类型的独立组件，如今每一种都以旧件对齐的镜子形态在**两半**出货（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在的意义是让 Rust 页面与 Vue 页面画出同样的行，而不是新表面的首选。
+- 旧件的树形表面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）是各有自己数据类型的独立组件，如今每一种都以旧件对齐的镜子形态在**两半**出货（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）——存在的意义是让 Rust 页面与 Vue 页面画出同样的行，而不是新表面的首选。
 - 行语法与 [NavItem](./nav-item.md) 给侧栏链接用的那套相同——折叠格、16px 图标格、省略号的标签——只是导航行去导航，树行去打开。
 
 ## 导入

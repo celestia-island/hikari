@@ -10,7 +10,7 @@ component:
 
 # InputWrapper
 
-`InputWrapper` is a legacy migration surface: a bordered field shell that lays out a caller's own input element between a left and a right cluster of icon affordances. It does not own a value, a label or a validation state — it only draws the box, the two side clusters, and the highlight that follows bus state. They are legacy migration surfaces kept for existing pages; new code should prefer [Input](./input.md), whose box, caption, hint, error line and affix slots cover the same ground with the current sheet.
+`InputWrapper` is a legacy migration surface: a bordered field shell that lays out a caller's own input element between a left and a right cluster of icon affordances. It does not own a value, a label or a validation state — it only draws the box, the two side clusters, and the highlight that follows bus state. It is a legacy migration surface kept for existing pages; new code should prefer [Input](./input.md), whose box, caption, hint, error line and affix slots cover the same ground with the current sheet.
 
 - Reach for it while migrating a page that already composes its field this way: the wrapper takes an arbitrary `input` element and any mix of icon buttons and plain glyphs on either side.
 - For a field you would build today, use [Input](./input.md); for a number field, use [NumberInput](./number-input.md), which carries the same trailing step column.

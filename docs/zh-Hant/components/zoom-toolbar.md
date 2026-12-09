@@ -14,7 +14,7 @@ component:
 `HkZoomToolbar` 是騎在圖片或場景檢視器之上的浮動縮放簇：一顆縮小按鈕、一個百分比讀數、一顆放大按鈕，以及——只在視圖離開靜止狀態時——一顆重設按鈕。它經由 props 反映檢視器狀態、經由事件轉發意圖；它自己不執行任何縮放。
 
 - 當檢視器已擁有縮放級別、只缺使用者要點的外觀時用它；元件兩側都無狀態，所以攝影機留在它該在的地方。
-- Rust 鏡像 `ZoomToolbar` 是這個元件的一對一鏡像（同樣類別、同樣三個意圖、同樣渲染閘門），也是較舊 [ZoomControls 縮放控制（舊件）](./zoom-controls.md) 的預期替代品，後者自帶 signal、自帶 `--hi-*` token 家族與不同類別家族。
+- Rust 鏡像 `ZoomToolbar` 是這個元件的一對一鏡像（同樣類別、同樣三個意圖、同樣渲染閘門），也是較舊 [ZoomControls 縮放控制](./zoom-controls.md)（兩半鏡像，`HkZoomControls` / `ZoomControls`）的預期替代品，後者自帶 signal、自帶 `--hi-*` token 家族與不同類別家族。
 - 自帶平移縮放的完整攝影機表面是 [NodeCanvas](./node-canvas.md)；工具列是你掛在它上面的外觀。
 
 ## 匯入
@@ -247,4 +247,4 @@ export default () => {
 
 ## 相關元件
 
-- [ZoomControls 縮放控制（舊件）](./zoom-controls.md) —— 較舊的 Rust 縮放簇，帶自己的 signal 與 token 家族；新表面請偏好這個元件。
+- [ZoomControls 縮放控制](./zoom-controls.md) —— 較舊的縮放簇，在兩半上鏡像（`HkZoomControls` / `ZoomControls`），帶自己的 signal 與 token 家族；新表面請偏好這個元件。

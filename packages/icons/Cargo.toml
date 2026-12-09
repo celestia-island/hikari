@@ -45,8 +45,15 @@ serde.workspace = true
 [dev-dependencies]
 flate2 = "^1"
 
-# WASM dependencies for runtime dynamic icon fetching. Gated on the
-# build-script-emitted cfg, not a Cargo feature.
-[target.'cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))'.dependencies]
+# WASM dependencies for runtime dynamic icon fetching.
+#
+# The gate is `target_arch` ONLY. A `target.'cfg(..)'` table is resolved
+# against real TARGET cfg values, and `hikari_icons_dynamic_fetch` is a
+# build-script `rustc-cfg` — it can never appear there, so gating on it made
+# this block dead on every target and left the wasm module uncompilable (15
+# errors on `--target wasm32-unknown-unknown`, all missing web-sys/reqwest).
+# Whether the module is COMPILED is still decided by the rustc-cfg inside the
+# source; what these deps must cover is the target that can use them.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "^0.3", features = ["console"] }
 reqwest = { version = "^0.12", features = ["json"] }

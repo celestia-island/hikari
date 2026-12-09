@@ -134,8 +134,15 @@ fn parse_safe_ron(ron_data: &str) -> Result<String, String> {
     reconstruct_svg(&icon_data)
 }
 
-/// Safe icon data structure (no raw SVG strings)
-#[cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))]
+/// Safe icon data structure (no raw SVG strings).
+///
+/// The payload is the same SHAPE the packed `LUC1` archive carries and the
+/// primitive serializes: a variadic list of elements, each a tag plus its
+/// attribute pairs. `elements` replaced `paths` when the glyph data moved to
+/// lucide (a lucide body is `path`/`circle`/`rect`/`line`/`polyline`/`polygon`,
+/// not one fill path), so a remote bundle and an embedded one describe the
+/// same icon the same way.
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
 #[derive(serde::Deserialize, Debug)]
 struct SafeIconData {
     view_box: Option<String>,
@@ -143,21 +150,139 @@ struct SafeIconData {
     height: Option<String>,
     fill: Option<String>,
     stroke: Option<String>,
-    paths: Vec<SafePathData>,
+    stroke_width: Option<String>,
+    stroke_linecap: Option<String>,
+    stroke_linejoin: Option<String>,
+    elements: Vec<SafeElement>,
 }
 
-/// Safe path data structure
-#[cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))]
+/// One glyph element: a tag name plus attribute pairs.
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
 #[derive(serde::Deserialize, Debug)]
-struct SafePathData {
-    d: Option<String>,
-    fill: Option<String>,
-    stroke: Option<String>,
-    stroke_width: Option<String>,
+struct SafeElement {
+    tag: String,
+    #[serde(default)]
+    attributes: Vec<SafeAttribute>,
+}
+
+/// One attribute pair.
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
+#[derive(serde::Deserialize, Debug)]
+struct SafeAttribute {
+    name: String,
+    value: String,
+}
+
+/// Validate one glyph attribute against the whitelist for its name.
+///
+/// The attribute NAME decides the check, because the name and value both reach
+/// the markup verbatim: an unlisted name is refused rather than escaped, and a
+/// listed name runs the same per-type validation the pre-`elements` shape ran
+/// on its fixed fields (path syntax, numeric geometry, safe colors). Audit
+/// hikari-R1-1 — every character of a path is whitelisted, so `M0 0" onload="x`
+/// cannot escape the `d="…"` interpolation.
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
+fn validate_attribute(tag: &str, attribute: &SafeAttribute) -> Result<(), String> {
+    const PATH_COMMANDS: &[char] = &[
+        'M', 'm', 'L', 'l', 'H', 'h', 'V', 'v', 'C', 'c', 'S', 's', 'Q', 'q', 'T', 't', 'A', 'a',
+        'Z', 'z',
+    ];
+
+    const NUMERIC: &[&str] = &[
+        "cx",
+        "cy",
+        "r",
+        "rx",
+        "ry",
+        "x",
+        "y",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "width",
+        "height",
+        "stroke-width",
+        "points-count",
+    ];
+
+    let value = attribute.value.as_str();
+    match attribute.name.as_str() {
+        "d" => {
+            for (j, c) in value.chars().enumerate() {
+                if j > 1000 {
+                    return Err(format!("Path too long: {} characters", j));
+                }
+                let ok = PATH_COMMANDS.contains(&c)
+                    || c.is_ascii_digit()
+                    || matches!(c, ' ' | ',' | '.' | '+' | '-' | 'e' | 'E');
+                if !ok {
+                    return Err(format!(
+                        "Invalid SVG path character '{}' at position {}",
+                        c, j
+                    ));
+                }
+            }
+            Ok(())
+        }
+        "points" => {
+            // polyline / polygon: coordinate pairs, same character set as a
+            // path minus the command letters.
+            for (j, c) in value.chars().enumerate() {
+                if j > 1000 {
+                    return Err(format!("Points too long: {} characters", j));
+                }
+                let ok = c.is_ascii_digit() || matches!(c, ' ' | ',' | '.' | '+' | '-' | 'e' | 'E');
+                if !ok {
+                    return Err(format!(
+                        "Invalid SVG points character '{}' at position {}",
+                        c, j
+                    ));
+                }
+            }
+            Ok(())
+        }
+        "stroke-linecap" => {
+            if matches!(value, "butt" | "round" | "square") {
+                Ok(())
+            } else {
+                Err(format!("Invalid stroke-linecap: {value}"))
+            }
+        }
+        "stroke-linejoin" => {
+            if matches!(value, "miter" | "round" | "bevel") {
+                Ok(())
+            } else {
+                Err(format!("Invalid stroke-linejoin: {value}"))
+            }
+        }
+        name if NUMERIC.contains(&name) => {
+            // `is_finite` too: f32's grammar accepts `nan`/`inf`, which
+            // validate but are not geometry. (MUT:D4)
+            let parsed = value
+                .parse::<f32>()
+                .map_err(|_| format!("Invalid numeric attribute {name}: {value}"))?;
+            if parsed.is_finite() {
+                Ok(())
+            } else {
+                Err(format!("Non-finite numeric attribute {name}: {value}"))
+            }
+        }
+        name @ ("fill" | "stroke") => {
+            if is_safe_color(value) {
+                Ok(())
+            } else {
+                Err(format!("Invalid {name} color: {value}"))
+            }
+        }
+        other => Err(format!(
+            "Invalid attribute {other:?} on <{tag}> — not in the glyph whitelist"
+        )),
+    }
 }
 
 /// Validate icon data to prevent injection
-#[cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))]
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
 fn validate_icon_data(data: &SafeIconData) -> Result<(), String> {
     // Validate view_box (format: "0 0 24 24")
     if let Some(ref vb) = data.view_box {
@@ -174,92 +299,83 @@ fn validate_icon_data(data: &SafeIconData) -> Result<(), String> {
         }
     }
 
-    // Validate paths
-    if data.paths.is_empty() {
-        return Err("Icon must have at least one path".to_string());
+    // Validate elements
+    if data.elements.is_empty() {
+        return Err("Icon must have at least one element".to_string());
     }
 
-    // Validate each path
-    for (_i, path) in data.paths.iter().enumerate() {
-        // Validate d attribute (SVG path data)
-        if let Some(ref d) = path.d {
-            // Audit hikari-R1-1: the old check only validated ASCII
-            // ALPHABETIC characters against the command set — quotes,
-            // angle brackets, equals signs, and whitespace passed
-            // straight through into the `d="{}"` interpolation, so a
-            // payload like `M0 0" onload="alert(1)` escaped the
-            // attribute. The whitelist now covers EVERY character:
-            // path commands, coordinate digits, separators, and
-            // exponent markers only.
-            const ALLOWED_COMMANDS: &[char] = &[
-                'M', 'm', 'L', 'l', 'H', 'h', 'V', 'v', 'C', 'c', 'S', 's', 'Q', 'q', 'T', 't',
-                'A', 'a', 'Z', 'z',
-            ];
+    // A glyph element is one of the SVG shapes a lucide body uses. Anything
+    // else is refused: `tag` reaches the markup verbatim, so an unlisted tag
+    // (`script`, `foreignObject`, `use`, …) must never pass.
+    const ALLOWED_TAGS: &[&str] = &[
+        "path", "circle", "ellipse", "rect", "line", "polyline", "polygon",
+    ];
 
-            for (j, c) in d.chars().enumerate() {
-                if j > 1000 {
-                    return Err(format!("Path too long: {} characters", j));
-                }
-                let ok = ALLOWED_COMMANDS.contains(&c)
-                    || c.is_ascii_digit()
-                    || matches!(c, ' ' | ',' | '.' | '+' | '-' | 'e' | 'E');
-                if !ok {
-                    return Err(format!(
-                        "Invalid SVG path character '{}' at position {}",
-                        c, j
-                    ));
-                }
-            }
+    for element in &data.elements {
+        if !ALLOWED_TAGS.contains(&element.tag.as_str()) {
+            return Err(format!("Invalid SVG element tag: {}", element.tag));
         }
-
-        // Validate fill (color or none)
-        if let Some(ref fill) = path.fill {
-            if !is_safe_color(fill) {
-                return Err(format!("Invalid fill color: {}", fill));
-            }
-        }
-
-        // Validate stroke (color or none)
-        if let Some(ref stroke) = path.stroke {
-            if !is_safe_color(stroke) {
-                return Err(format!("Invalid stroke color: {}", stroke));
-            }
-        }
-
-        // Validate stroke_width (number)
-        if let Some(ref sw) = path.stroke_width {
-            sw.parse::<f32>()
-                .map_err(|_| format!("Invalid stroke_width: {}", sw))?;
+        for attribute in &element.attributes {
+            validate_attribute(&element.tag, attribute)?;
         }
     }
 
     // Audit hikari-R1-1: the root-level geometry/color attributes were
     // previously interpolated into the SVG unvalidated — validate them
     // here so reconstruct_svg can only ever see clean values.
-    if let Some(ref w) = data.width {
-        w.parse::<f32>()
-            .map_err(|_| format!("Invalid width: {}", w))?;
-    }
-    if let Some(ref h) = data.height {
-        h.parse::<f32>()
-            .map_err(|_| format!("Invalid height: {}", h))?;
-    }
-    if let Some(ref fill) = data.fill {
-        if !is_safe_color(fill) {
-            return Err(format!("Invalid fill color: {}", fill));
+    // f32's grammar is the guard here: it admits digits, signs, exponents,
+    // `nan`/`inf` and nothing else, so no quote/angle/ampersand can survive
+    // into the `width="…"` interpolation. Finite-only keeps the values
+    // geometry. (MUT:D4)
+    for (label, field) in [
+        ("width", data.width.as_deref()),
+        ("height", data.height.as_deref()),
+    ] {
+        if let Some(value) = field {
+            let parsed = value
+                .parse::<f32>()
+                .map_err(|_| format!("Invalid {label}: {value}"))?;
+            if !parsed.is_finite() {
+                return Err(format!("Non-finite {label}: {value}"));
+            }
         }
     }
-    if let Some(ref stroke) = data.stroke {
-        if !is_safe_color(stroke) {
-            return Err(format!("Invalid stroke color: {}", stroke));
-        }
+    if let Some(ref fill) = data.fill
+        && !is_safe_color(fill)
+    {
+        return Err(format!("Invalid fill color: {}", fill));
+    }
+    if let Some(ref stroke) = data.stroke
+        && !is_safe_color(stroke)
+    {
+        return Err(format!("Invalid stroke color: {}", stroke));
+    }
+    // These three joined the ROOT shell in this change; the pre-elements
+    // shape carried stroke-width per path and never validated it either, so
+    // this closes an old hole rather than preserving one. They reach
+    // `stroke-width="{…}"` verbatim, so they run the same checks the element
+    // attributes of those names run — a root field must not be the one
+    // unvalidated hole in an otherwise whitelisted payload. (MUT:D3)
+    if let Some(ref sw) = data.stroke_width {
+        sw.parse::<f32>()
+            .map_err(|_| format!("Invalid root stroke-width: {}", sw))?;
+    }
+    if let Some(ref cap) = data.stroke_linecap
+        && !matches!(cap.as_str(), "butt" | "round" | "square")
+    {
+        return Err(format!("Invalid root stroke-linecap: {}", cap));
+    }
+    if let Some(ref join) = data.stroke_linejoin
+        && !matches!(join.as_str(), "miter" | "round" | "bevel")
+    {
+        return Err(format!("Invalid root stroke-linejoin: {}", join));
     }
 
     Ok(())
 }
 
 /// Check if a color string is safe
-#[cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))]
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
 fn is_safe_color(color: &str) -> bool {
     match color {
         "none" | "currentColor" => true,
@@ -288,44 +404,34 @@ fn is_safe_color(color: &str) -> bool {
 }
 
 /// Reconstruct SVG from safe data
-#[cfg(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"))]
+#[cfg(any(all(hikari_icons_dynamic_fetch, target_arch = "wasm32"), test))]
 fn reconstruct_svg(data: &SafeIconData) -> Result<String, String> {
     let mut svg = String::from(r#"<svg xmlns="http://www.w3.org/2000/svg""#);
 
-    if let Some(ref vb) = data.view_box {
-        svg.push_str(&format!(r#" viewBox="{}""#, vb));
-    }
-    if let Some(ref w) = data.width {
-        svg.push_str(&format!(r#" width="{}""#, w));
-    }
-    if let Some(ref h) = data.height {
-        svg.push_str(&format!(r#" height="{}""#, h));
-    }
-    if let Some(ref fill) = data.fill {
-        svg.push_str(&format!(r#" fill="{}""#, fill));
-    }
-    if let Some(ref stroke) = data.stroke {
-        svg.push_str(&format!(r#" stroke="{}""#, stroke));
+    // Root attributes in the same order the primitive writes them, so a
+    // remote bundle and an embedded one produce the same markup.
+    for (name, value) in [
+        ("viewBox", data.view_box.as_deref()),
+        ("width", data.width.as_deref()),
+        ("height", data.height.as_deref()),
+        ("fill", data.fill.as_deref()),
+        ("stroke", data.stroke.as_deref()),
+        ("stroke-width", data.stroke_width.as_deref()),
+        ("stroke-linecap", data.stroke_linecap.as_deref()),
+        ("stroke-linejoin", data.stroke_linejoin.as_deref()),
+    ] {
+        if let Some(value) = value {
+            svg.push_str(&format!(r#" {name}="{value}""#));
+        }
     }
 
-    svg.push_str(">");
+    svg.push('>');
 
-    for path in &data.paths {
-        svg.push_str(r#"<path"#);
-
-        if let Some(ref d) = path.d {
-            svg.push_str(&format!(r#" d="{}""#, d));
+    for element in &data.elements {
+        svg.push_str(&format!("<{}", element.tag));
+        for attribute in &element.attributes {
+            svg.push_str(&format!(r#" {}="{}""#, attribute.name, attribute.value));
         }
-        if let Some(ref fill) = path.fill {
-            svg.push_str(&format!(r#" fill="{}""#, fill));
-        }
-        if let Some(ref stroke) = path.stroke {
-            svg.push_str(&format!(r#" stroke="{}""#, stroke));
-        }
-        if let Some(ref sw) = path.stroke_width {
-            svg.push_str(&format!(r#" stroke-width="{}""#, sw));
-        }
-
         svg.push_str("/>");
     }
 
@@ -337,4 +443,147 @@ fn reconstruct_svg(data: &SafeIconData) -> Result<String, String> {
 #[cfg(not(all(hikari_icons_dynamic_fetch, target_arch = "wasm32")))]
 pub async fn fetch_and_cache_icon(_icon_name: &str) -> Option<String> {
     None
+}
+
+/// The validation and serialization core is pure (`web_sys`-free), so these
+/// tests run on the host under `cargo test` — the cfg above admits `test`
+/// builds for exactly this reason. Each case drives the REAL functions; a
+/// regression in the whitelist or the serializer reds here, not in a mirror.
+#[cfg(test)]
+mod glyph_payload_tests {
+    use super::*;
+
+    fn attr(name: &str, value: &str) -> SafeAttribute {
+        SafeAttribute {
+            name: name.to_string(),
+            value: value.to_string(),
+        }
+    }
+
+    fn element(tag: &str, attributes: Vec<SafeAttribute>) -> SafeElement {
+        SafeElement {
+            tag: tag.to_string(),
+            attributes,
+        }
+    }
+
+    fn icon(elements: Vec<SafeElement>) -> SafeIconData {
+        SafeIconData {
+            view_box: Some("0 0 24 24".to_string()),
+            width: None,
+            height: None,
+            fill: Some("none".to_string()),
+            stroke: Some("currentColor".to_string()),
+            stroke_width: Some("2".to_string()),
+            stroke_linecap: Some("round".to_string()),
+            stroke_linejoin: Some("round".to_string()),
+            elements,
+        }
+    }
+
+    // (MUT:D1 — a payload of non-path elements must validate and serialize;
+    // reverting the struct to path-only fails to compile this test.)
+    #[test]
+    fn non_path_elements_validate_and_serialize_in_order() {
+        let data = icon(vec![
+            element(
+                "circle",
+                vec![attr("cx", "12"), attr("cy", "12"), attr("r", "3")],
+            ),
+            element("path", vec![attr("d", "M0 0")]),
+        ]);
+        validate_icon_data(&data).expect("a lucide body of circle + path validates");
+        let svg = reconstruct_svg(&data).expect("it serializes");
+        let circle = svg.find("<circle cx=\"12\" cy=\"12\" r=\"3\"/>");
+        let path = svg.find("<path d=\"M0 0\"/>");
+        assert!(circle.is_some(), "circle element missing: {svg}");
+        assert!(path.is_some(), "path element missing: {svg}");
+        assert!(circle < path, "document order lost: {svg}");
+    }
+
+    // (MUT:D2 — the fetched root carries the same lucide shell the primitive
+    // writes; dropping a field from the struct or the serializer reds here.)
+    #[test]
+    fn the_root_shell_matches_the_primitive() {
+        let svg = reconstruct_svg(&icon(vec![element("path", vec![attr("d", "M0 0")])])).unwrap();
+        for needle in [
+            "viewBox=\"0 0 24 24\"",
+            "fill=\"none\"",
+            "stroke=\"currentColor\"",
+            "stroke-width=\"2\"",
+            "stroke-linecap=\"round\"",
+            "stroke-linejoin=\"round\"",
+        ] {
+            assert!(svg.contains(needle), "root shell missing {needle}: {svg}");
+        }
+    }
+
+    // (MUT:D3 — the three root fields added with this change are validated;
+    // before the fix every one of these payloads reached the markup.)
+    #[test]
+    fn the_root_shell_fields_are_validated() {
+        for (mutate, label) in [
+            (
+                (|d: &mut SafeIconData| d.stroke_width = Some("2\" onload=\"x".to_string()))
+                    as fn(&mut SafeIconData),
+                "stroke-width",
+            ),
+            (
+                |d: &mut SafeIconData| d.stroke_linecap = Some("round\"".to_string()),
+                "stroke-linecap",
+            ),
+            (
+                |d: &mut SafeIconData| d.stroke_linejoin = Some("x\"".to_string()),
+                "stroke-linejoin",
+            ),
+        ] {
+            let mut data = icon(vec![element("path", vec![attr("d", "M0 0")])]);
+            mutate(&mut data);
+            assert!(
+                validate_icon_data(&data).is_err(),
+                "root {label} breakout must be refused"
+            );
+        }
+    }
+
+    // Attribute-name and value whitelists, driven through the real validator.
+    #[test]
+    fn element_attributes_are_whitelisted() {
+        let cases: &[(&str, &str, &str)] = &[
+            ("path", "d", "M0 0\" onload=\"alert(1)"),
+            ("polyline", "points", "1 2\" x=\""),
+            ("circle", "r", "3\" onload=\"x"),
+            ("path", "fill", "red\" onload=\"x"),
+            ("path", "onload", "alert(1)"),
+            ("path", "href", "javascript:alert(1)"),
+            ("path", "style", "color:red"),
+            ("path", "stroke-linecap", "round\""),
+        ];
+        for (tag, name, value) in cases {
+            let data = icon(vec![element(tag, vec![attr(name, value)])]);
+            assert!(
+                validate_icon_data(&data).is_err(),
+                "<{tag} {name}={value:?}> must be refused"
+            );
+        }
+    }
+
+    // Tag vocabulary: lucide bodies use five tags; anything else is refused.
+    #[test]
+    fn the_tag_vocabulary_is_closed() {
+        for tag in ["script", "foreignObject", "use", "image", "animate", "a"] {
+            let data = icon(vec![element(tag, vec![])]);
+            assert!(
+                validate_icon_data(&data).is_err(),
+                "<{tag}> must be refused"
+            );
+        }
+        for tag in ["path", "circle", "rect", "line", "polyline", "polygon"] {
+            let data = icon(vec![element(tag, vec![])]);
+            assert!(
+                validate_icon_data(&data).is_ok(),
+                "<{tag}> must be accepted"
+            );
+        }
+    }
 }

@@ -72,20 +72,29 @@ export default () => (
 The Rust mirror mounts the same surface from props: `open` is Vue's `modelValue`, `draft_strategy` / `draft_time_zone` / `draft_hemisphere` are the seed refs, and `detected` / `resolved_geo` carry the readouts. Cancel and the modal's ✕ fire `on_close`; Apply fires `on_close` first and then `on_apply` with the drafted strategy — Vue's own order (`update:modelValue(false)` then `applied`).
 
 ```hikari rust
-use hikari_components::*;
+use hikari_components::layout::{SolarHemisphere, SolarLocationStrategy};
 
-SolarLocationEditor {
-    open: open,
-    draft_strategy: draft_strategy,
-    draft_time_zone: draft_zone.clone(),
-    draft_hemisphere: draft_hemisphere,
-    detected: detected.clone(),
-    resolved_geo: resolved_geo,
-    on_strategy_change: Some(EventHandler::new(move |s| on_strategy(s))),
-    on_time_zone_change: Some(EventHandler::new(move |z| on_zone(z))),
-    on_hemisphere_change: Some(EventHandler::new(move |h| on_hemisphere(h))),
-    on_apply: Some(EventHandler::new(move |s| on_applied(s))),
-    on_close: Some(EventHandler::new(move |()| on_close())),
+let on_strategy = EventHandler::new(|_strategy: SolarLocationStrategy| {});
+let on_zone = EventHandler::new(|_zone: String| {});
+let on_hemisphere = EventHandler::new(|_hemisphere: SolarHemisphere| {});
+let on_applied = EventHandler::new(|_strategy: SolarLocationStrategy| {});
+let on_close = EventHandler::new(|()| {});
+
+rsx! {
+    SolarLocationEditor {
+        open: true,
+        draft_strategy: SolarLocationStrategy::Timezone,
+        draft_time_zone: "Asia/Shanghai".to_string(),
+        draft_hemisphere: SolarHemisphere::North,
+        detected: None,
+        resolved_geo: None,
+        on_retry_probe: None,
+        on_strategy_change: Some(on_strategy),
+        on_time_zone_change: Some(on_zone),
+        on_hemisphere_change: Some(on_hemisphere),
+        on_apply: Some(on_applied),
+        on_close: Some(on_close),
+    }
 }
 ```
 

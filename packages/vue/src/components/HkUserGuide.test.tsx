@@ -84,6 +84,23 @@ describe("HkUserGuide", () => {
     expect(dots[2]!.className).toContain("hk-user-guide-progress-dot-active");
   });
 
+  it("a negative or NaN current lands on the first step instead of crashing", () => {
+    // Rust's `current` is a `usize`: negative and NaN input is
+    // unrepresentable there, and the Vue half maps it to 0 (the usize
+    // default) rather than indexing `steps` into undefined.
+    for (const bad of [-1, Number.NaN]) {
+      const c = mount(h(HkUserGuide, { steps: STEPS, current: bad }));
+      expect((c.querySelector(".hk-user-guide-title") as HTMLElement).textContent).toBe(
+        "Your sidebar",
+      );
+      expect(
+        (c.querySelector(".hk-user-guide-counter") as HTMLElement).textContent,
+      ).toBe("1 / 3");
+      // First step: Back is absent, Next is the only nav button.
+      expect(c.querySelectorAll(".hk-user-guide-navigation button")).toHaveLength(1);
+    }
+  });
+
   it("show_progress adds the counter and the dots; off removes both", () => {
     const on = mount(h(HkUserGuide, { steps: STEPS, current: 0 }));
     expect((on.querySelector(".hk-user-guide-counter") as HTMLElement).textContent).toBe(

@@ -66,7 +66,11 @@ export default defineComponent({
     return () => {
       if (!props.visible || props.steps.length === 0) return null;
 
-      const currentStep = Math.min(props.current, props.steps.length - 1);
+      // Rust's `current` is a `usize` saturated with `.min(len - 1)`: negative / NaN / non-integer input is unrepresentable there and maps to 0 (the usize default), past-the-end keeps the upper saturation.
+      const currentStep =
+        Number.isInteger(props.current) && props.current >= 0
+          ? Math.min(props.current, props.steps.length - 1)
+          : 0;
       const totalSteps = props.steps.length;
       const isLastStep = currentStep === totalSteps - 1;
       const isFirstStep = currentStep === 0;

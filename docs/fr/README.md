@@ -13,5 +13,5 @@ Vue 3 et Rust/WASM (le runtime natif repose sur le framework Tairitsu).
 ## Components
 
 - [Button Bouton](components/button.md) · [Avatar Avatar](components/avatar.md) · [Tag Étiquette](components/tag.md)
-- [Input Champ de saisie](components/input.md) · [Switch Interrupteur](components/switch.md) · [Search Recherche](components/search.md)
+- [Input Champ de saisie](components/input.md) · [Switch Interrupteur](components/switch.md) · [Search Recherche](components/search-input.md)
 - [Table Tableau](components/table.md) · [Tree Arborescence](components/tree.md) · [Timeline Chronologie](components/timeline.md)

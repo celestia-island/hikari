@@ -233,7 +233,7 @@ depends on a `hikari_render_service` crate any more.
 フレームワーク非依存データモデル）は削除されました。ワークスペース内に依存はなく、同名の描画
 コンポーネントと型が重複していました。代わりに `hikari-components` のコンポーネントを使って
 ください：`display::{Timeline, DragLayer, UserGuide, ZoomControls}`、
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`。
+`production::{VideoPlayer, RichTextEditor}`。
 
 ## アーキテクチャ原則
 

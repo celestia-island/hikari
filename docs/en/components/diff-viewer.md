@@ -15,7 +15,7 @@ component:
 
 Unchanged content is not part of a diff, so expansion is asynchronous on the Vue side: pass `loadContext(start, count)` (1-based, new-side numbering) and the component fetches the hidden lines on demand over whatever transport the host rides. Without it, the expander rows render as static dividers. Failures render inline and the next click retries.
 
-- A code sample is [CodeHighlight](./code-highlight.md); a diff is a change, and this component is the only one that parses one.
+- A code sample is [MarkdownRenderer](./markdown-renderer.md); a diff is a change, and this component is the only one that parses one.
 - A side-by-side view is not a Vue feature: the mirror ships `diff_split_rows` as a Rust-side extension that pairs each deletion run with the addition run replacing it.
 - Both forms share the same parser semantics (`parse_unified_diff` / `compute_gaps` are straight ports of `diffParse.ts`), so a diff that parses in one parses in the other.
 
@@ -203,4 +203,3 @@ The rendered Rust card carries two hunks and two interactive gap dividers (`37 u
 
 ## Related components
 
-- [CodeHighlight](./code-highlight.md) — the code card, for source that is shown rather than diffed.

@@ -56,10 +56,6 @@
 - [占位跑马灯](./components/placeholder-marquee.md)
 - [密码表面](./components/password-surface.md)
 - [数字步进器](./components/number-steppers.md)
-- [输入包装器](./components/input-wrapper.md)
-- [表单字段](./components/form-field.md)
-- [自动补全](./components/auto-complete.md)
-- [搜索](./components/search.md)
 
 ## 选择控件 {icon=circle-check}
 - [复选框](./components/checkbox.md)
@@ -88,7 +84,6 @@
 - [占比条](./components/share-bar.md)
 - [可复制徽标](./components/copy-badge.md)
 - [二维码](./components/qr-code.md)
-- [评论](./components/comment.md)
 
 ## 文本与图标 {icon=type}
 - [图标](./components/icon.md)
@@ -97,10 +92,7 @@
 - [键盘按键](./components/kbd.md)
 - [标签文本](./components/label.md)
 - [引用块](./components/quote.md)
-- [排版](./components/typography.md)
 - [箭头](./components/arrow.md)
-- [链接](./components/link.md)
-- [图片](./components/image.md)
 
 ## 反馈 {icon=info}
 - [警告条](./components/alert.md)
@@ -124,8 +116,6 @@
 - [停靠栏](./components/dock-bar.md)
 - [瀑布流](./components/waterfall.md)
 - [瀑布式排列](./components/masonry.md)
-- [布局](./components/layout.md)
-- [栅格](./components/grid.md)
 
 ## 导航 {icon=navigation}
 - [面包屑](./components/breadcrumb.md)
@@ -137,8 +127,6 @@
 - [模态面包屑](./components/modal-breadcrumb.md)
 - [步骤流](./components/step-flow.md)
 - [时间线](./components/timeline.md)
-- [步骤条](./components/stepper.md)
-- [锚点导航](./components/anchor.md)
 - [面包屑（Rust 版）](./components/breadcrumb-rust.md)
 - [侧边栏（Rust 版）](./components/sidebar-rust.md)
 
@@ -170,11 +158,6 @@
 - [筛选触发器](./components/filter-trigger.md)
 - [搜索触发器](./components/search-trigger.md)
 - [筛选芯片](./components/filter-chip.md)
-- [单元格](./components/cell.md)
-- [行选择](./components/selection.md)
-- [行多选](./components/row-selection.md)
-- [列排序](./components/sort.md)
-- [分页](./components/pagination.md)
 - [拖拽图层](./components/drag-layer.md)
 
 ## 树形 {icon=list-tree}
@@ -229,7 +212,6 @@
 - [相位过渡](./components/phase-transition.md)
 - [面板保持器](./components/pane-holder.md)
 - [光晕](./components/glow.md)
-- [背景](./components/background.md)
 
 # 业务组件 {icon=briefcase}
 ## 认证与身份 {icon=shield-check}
@@ -301,7 +283,6 @@
 ## 文档与代码 {icon=file-code}
 - [终端](./components/terminal.md)
 - [差异查看器](./components/diff-viewer.md)
-- [代码高亮](./components/code-highlight.md)
 
 ## Markdown 编辑器 {icon=file-pen}
 - [Markdown 编辑器](./components/markdown-editor.md)

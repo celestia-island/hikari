@@ -569,13 +569,10 @@
 // 2. Basic Components
 // ------
 
-@import './components/background.scss';
 @import './components/image.scss';
 @import './components/icon.scss';
 @import './components/arrow.scss';
 @import './components/number_input.scss';
-@import './components/search.scss';
-@import './components/input_wrapper.scss';
 
 // ------
 // Feedback Components
@@ -802,14 +799,13 @@
 // Layout Components
 // ------
 
+// The retired Layout/Header/Aside component sheets are gone; `layout.scss`
+// now carries only the kept portal dropdown chrome.
+
 @import './components/layout.scss';
-@import './components/header.scss';
-@import './components/aside.scss';
 @import './components/container.scss';
-@import './components/grid.scss';
 @import './components/section.scss';
 @import './components/scrollbar_container.scss';
-@import './components/pagination.scss';
 @import './components/code_block.scss';
 @import './components/demo_block.scss';
 @import './components/markdown_renderer.scss';
@@ -818,11 +814,6 @@
 // Additional Components
 // ------
 
-@import './components/anchor.scss';
 @import './components/cascader.scss';
 @import './components/flex.scss';
-@import './components/pagination_jump_modal.scss';
-@import './components/selection.scss';
-@import './components/sort.scss';
-@import './components/stepper.scss';
 @import './components/transfer.scss';

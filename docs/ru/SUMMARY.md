@@ -55,10 +55,6 @@
 - [Заглушка-бегущая строка](./components/placeholder-marquee.md)
 - [Поверхность пароля](./components/password-surface.md)
 - [Шаговые кнопки числа](./components/number-steppers.md)
-- [Обёртка поля ввода](./components/input-wrapper.md)
-- [Поле формы](./components/form-field.md)
-- [Автодополнение](./components/auto-complete.md)
-- [Поиск](./components/search.md)
 
 ## Элементы выбора {icon=circle-check}
 - [Флажок](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [Полоса доли](./components/share-bar.md)
 - [Копируемый бейдж](./components/copy-badge.md)
 - [QR-код](./components/qr-code.md)
-- [Комментарий](./components/comment.md)
 
 ## Текст и значки {icon=type}
 - [Значок](./components/icon.md)
@@ -96,10 +91,7 @@
 - [Клавиша](./components/kbd.md)
 - [Подпись](./components/label.md)
 - [Цитата](./components/quote.md)
-- [Типографика](./components/typography.md)
 - [Стрелка](./components/arrow.md)
-- [Ссылка](./components/link.md)
-- [Изображение](./components/image.md)
 
 ## Обратная связь {icon=info}
 - [Оповещение](./components/alert.md)
@@ -123,8 +115,6 @@
 - [Док-бар](./components/dock-bar.md)
 - [Водопад](./components/waterfall.md)
 - [Кладка](./components/masonry.md)
-- [Макет](./components/layout.md)
-- [Сетка](./components/grid.md)
 
 ## Навигация {icon=navigation}
 - [Хлебные крошки](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [Хлебные крошки окон](./components/modal-breadcrumb.md)
 - [Поток шагов](./components/step-flow.md)
 - [Таймлайн шагов](./components/timeline.md)
-- [Степпер](./components/stepper.md)
-- [Якорь](./components/anchor.md)
 - [Хлебные крошки (Rust)](./components/breadcrumb-rust.md)
 - [Боковая панель (Rust)](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [Триггер фильтра](./components/filter-trigger.md)
 - [Триггер поиска](./components/search-trigger.md)
 - [Чип фильтра](./components/filter-chip.md)
-- [Ячейка](./components/cell.md)
-- [Колонка выбора](./components/selection.md)
-- [Выбор строки](./components/row-selection.md)
-- [Сортировка](./components/sort.md)
-- [Постраничный вывод](./components/pagination.md)
 - [Слой перетаскивания](./components/drag-layer.md)
 
 ## Деревья {icon=list-tree}
@@ -228,7 +211,6 @@
 - [Переход фаз](./components/phase-transition.md)
 - [Держатель панели](./components/pane-holder.md)
 - [Свечение](./components/glow.md)
-- [Фон](./components/background.md)
 
 # Бизнес-компоненты {icon=briefcase}
 ## Аутентификация и вход {icon=shield-check}
@@ -300,7 +282,6 @@
 ## Документы и код {icon=file-code}
 - [Терминал](./components/terminal.md)
 - [Просмотрщик диффов](./components/diff-viewer.md)
-- [Подсветка кода](./components/code-highlight.md)
 
 ## Редактор Markdown {icon=file-pen}
 - [Редактор Markdown](./components/markdown-editor.md)

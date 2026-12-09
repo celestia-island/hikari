@@ -12,4 +12,4 @@ typées et leur CSS `StyledComponent`.
 > dépendait et le modèle de graphe n'était référencé que par ses propres tests ; le paquet
 > a donc été supprimé. Les composants qu'il doublonnait restent ici :
 > `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> `production::{VideoPlayer, RichTextEditor}`.

@@ -55,10 +55,6 @@
 - [플레이스홀더 마키](./components/placeholder-marquee.md)
 - [비밀번호 표면](./components/password-surface.md)
 - [숫자 스텝퍼](./components/number-steppers.md)
-- [입력 래퍼](./components/input-wrapper.md)
-- [폼 필드](./components/form-field.md)
-- [자동 완성](./components/auto-complete.md)
-- [검색](./components/search.md)
 
 ## 선택 컨트롤 {icon=circle-check}
 - [체크박스](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [비율 막대](./components/share-bar.md)
 - [복사 배지](./components/copy-badge.md)
 - [QR 코드](./components/qr-code.md)
-- [댓글](./components/comment.md)
 
 ## 텍스트와 아이콘 {icon=type}
 - [아이콘](./components/icon.md)
@@ -96,10 +91,7 @@
 - [키보드 키](./components/kbd.md)
 - [레이블](./components/label.md)
 - [인용](./components/quote.md)
-- [타이포그래피](./components/typography.md)
 - [화살표](./components/arrow.md)
-- [링크](./components/link.md)
-- [이미지](./components/image.md)
 
 ## 피드백 {icon=info}
 - [알림](./components/alert.md)
@@ -123,8 +115,6 @@
 - [독 바](./components/dock-bar.md)
 - [워터폴](./components/waterfall.md)
 - [메이슨리](./components/masonry.md)
-- [레이아웃](./components/layout.md)
-- [그리드](./components/grid.md)
 
 ## 내비게이션 {icon=navigation}
 - [브레드크럼](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [모달 브레드크럼](./components/modal-breadcrumb.md)
 - [스텝 플로우](./components/step-flow.md)
 - [타임라인](./components/timeline.md)
-- [스텝퍼](./components/stepper.md)
-- [앵커](./components/anchor.md)
 - [브레드크럼 (Rust 버전)](./components/breadcrumb-rust.md)
 - [사이드바 (Rust 버전)](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [필터 트리거](./components/filter-trigger.md)
 - [검색 트리거](./components/search-trigger.md)
 - [필터 칩](./components/filter-chip.md)
-- [셀](./components/cell.md)
-- [선택](./components/selection.md)
-- [행 선택](./components/row-selection.md)
-- [정렬](./components/sort.md)
-- [페이지네이션](./components/pagination.md)
 - [드래그 레이어](./components/drag-layer.md)
 
 ## 트리 {icon=list-tree}
@@ -228,7 +211,6 @@
 - [단계 전환](./components/phase-transition.md)
 - [패널 유지자](./components/pane-holder.md)
 - [글로우](./components/glow.md)
-- [배경](./components/background.md)
 
 # 업무 컴포넌트 {icon=briefcase}
 ## 인증 및 로그인 {icon=shield-check}
@@ -300,7 +282,6 @@
 ## 문서 및 코드 {icon=file-code}
 - [터미널](./components/terminal.md)
 - [차이 보기](./components/diff-viewer.md)
-- [코드 하이라이트](./components/code-highlight.md)
 
 ## 마크다운 편집기 {icon=file-pen}
 - [마크다운 편집기](./components/markdown-editor.md)

@@ -55,10 +55,6 @@
 - [Bandeau substitut défilant](./components/placeholder-marquee.md)
 - [Surface de mot de passe](./components/password-surface.md)
 - [Pas à pas numérique](./components/number-steppers.md)
-- [Enveloppe de champ](./components/input-wrapper.md)
-- [Champ de formulaire](./components/form-field.md)
-- [Saisie assistée](./components/auto-complete.md)
-- [Recherche](./components/search.md)
 
 ## Contrôles de choix {icon=circle-check}
 - [Case à cocher](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [Barre de partage](./components/share-bar.md)
 - [Pastille de copie](./components/copy-badge.md)
 - [Code QR](./components/qr-code.md)
-- [Commentaire](./components/comment.md)
 
 ## Texte et icônes {icon=type}
 - [Icône](./components/icon.md)
@@ -96,10 +91,7 @@
 - [Touche clavier](./components/kbd.md)
 - [Étiquette](./components/label.md)
 - [Citation](./components/quote.md)
-- [Typographie](./components/typography.md)
 - [Flèche](./components/arrow.md)
-- [Lien](./components/link.md)
-- [Image](./components/image.md)
 
 ## Retour d'information {icon=info}
 - [Alerte](./components/alert.md)
@@ -123,8 +115,6 @@
 - [Barre d'ancrage](./components/dock-bar.md)
 - [Cascade](./components/waterfall.md)
 - [Mosaïque](./components/masonry.md)
-- [Mise en page](./components/layout.md)
-- [Grille](./components/grid.md)
 
 ## Navigation {icon=navigation}
 - [Fil d'Ariane](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [Fil d'Ariane du dialogue](./components/modal-breadcrumb.md)
 - [Flux par étapes](./components/step-flow.md)
 - [Chronologie](./components/timeline.md)
-- [Pas à pas](./components/stepper.md)
-- [Ancrage](./components/anchor.md)
 - [Fil d'Ariane (Rust)](./components/breadcrumb-rust.md)
 - [Barre latérale (Rust)](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [Déclencheur de filtre](./components/filter-trigger.md)
 - [Déclencheur de recherche](./components/search-trigger.md)
 - [Puce de filtre](./components/filter-chip.md)
-- [Cellule](./components/cell.md)
-- [Sélection](./components/selection.md)
-- [Sélection de ligne](./components/row-selection.md)
-- [Tri](./components/sort.md)
-- [Pagination](./components/pagination.md)
 - [Couche de glisser](./components/drag-layer.md)
 
 ## Arborescences {icon=list-tree}
@@ -228,7 +211,6 @@
 - [Transition de phase](./components/phase-transition.md)
 - [Support de volets](./components/pane-holder.md)
 - [Lueur](./components/glow.md)
-- [Arrière-plan](./components/background.md)
 
 # Composants métier {icon=briefcase}
 ## Authentification et identité {icon=shield-check}
@@ -300,7 +282,6 @@
 ## Documents et code {icon=file-code}
 - [Terminal](./components/terminal.md)
 - [Visionneuse de différences](./components/diff-viewer.md)
-- [Coloration syntaxique](./components/code-highlight.md)
 
 ## Éditeur Markdown {icon=file-pen}
 - [Éditeur Markdown](./components/markdown-editor.md)

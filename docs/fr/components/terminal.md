@@ -16,7 +16,7 @@ component:
 La forme Rust, `Terminal`, n'est pas un émulateur : wasm32-wasip2 n'a ni xterm.js, ni canevas, ni `ResizeObserver`, donc le miroir rend l'**écran** comme une surface orientée lignes qui peint les lignes validées et applique le même pipeline de tampon qu'un vrai écran. Traitez les deux comme une seule API à deux modèles de rendu — la page dit exactement où ils se séparent.
 
 - Une visionneuse en lecture seule de lignes de journal collectées, avec onglets et contrôles pause/copie/effacer, est [LogWindow](./log-window.md).
-- Un échantillon de code qui n'est pas une session interactive est [CodeHighlight](./code-highlight.md) ; un document markdown à blocs barrières est `MarkdownRenderer`.
+- Un échantillon de code qui n'est pas une session interactive est [MarkdownRenderer](./markdown-renderer.md) ; un document markdown à blocs barrières est `MarkdownRenderer`.
 - Ce composant possède la surface (bordure, rayon, canevas sombre). Ne l'enveloppez pas dans une seconde boîte encadrée — la double bordure a été un défaut signalé.
 
 ## Importation

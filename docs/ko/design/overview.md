@@ -9,4 +9,4 @@ Hikari의 컴포넌트 체계는 단일 패키지 `hikari-components`로 모였�
 > `Left`, 다른 쪽은 `Alternate`였습니다. 워크스페이스에 의존하는 곳이 없고 노드 그래프 모델도 자체
 > 테스트에서만 참조되어 패키지를 삭제했습니다. 중복이던 컴포넌트는 모두 이곳에 남아 있습니다:
 > `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> `production::{VideoPlayer, RichTextEditor}`.

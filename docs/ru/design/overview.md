@@ -12,4 +12,4 @@
 > зависело, а модель графа упоминалась только в собственных тестах, поэтому пакет
 > удалён. Все дублировавшиеся компоненты остались здесь:
 > `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> `production::{VideoPlayer, RichTextEditor}`.

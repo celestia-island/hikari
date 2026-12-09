@@ -277,7 +277,7 @@ depends on a `hikari_render_service` crate any more.
 비의존 데이터 모델)는 삭제되었습니다. 워크스페이스에 의존하는 곳이 없고, 같은 이름의 렌더링
 컴포넌트와 타입이 중복되었습니다. 대신 `hikari-components`의 컴포넌트를 사용하십시오:
 `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## 아키텍처 원칙
 

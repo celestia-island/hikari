@@ -55,10 +55,6 @@
 - [プレースホルダーマーキー](./components/placeholder-marquee.md)
 - [パスワード面](./components/password-surface.md)
 - [数値ステッパー](./components/number-steppers.md)
-- [インプットラッパー](./components/input-wrapper.md)
-- [フォームフィールド](./components/form-field.md)
-- [オートコンプリート](./components/auto-complete.md)
-- [検索](./components/search.md)
 
 ## 選択コントロール {icon=circle-check}
 - [チェックボックス](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [共有バー](./components/share-bar.md)
 - [コピーバッジ](./components/copy-badge.md)
 - [QR コード](./components/qr-code.md)
-- [コメント](./components/comment.md)
 
 ## テキストとアイコン {icon=type}
 - [アイコン](./components/icon.md)
@@ -96,10 +91,7 @@
 - [キーボードキー](./components/kbd.md)
 - [ラベル](./components/label.md)
 - [引用](./components/quote.md)
-- [タイポグラフィ](./components/typography.md)
 - [矢印](./components/arrow.md)
-- [リンク](./components/link.md)
-- [イメージ](./components/image.md)
 
 ## フィードバック {icon=info}
 - [アラート](./components/alert.md)
@@ -123,8 +115,6 @@
 - [ドックバー](./components/dock-bar.md)
 - [ウォーターフォール](./components/waterfall.md)
 - [メイソンリー](./components/masonry.md)
-- [レイアウト](./components/layout.md)
-- [グリッド](./components/grid.md)
 
 ## ナビゲーション {icon=navigation}
 - [パンくずリスト](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [モーダルパンくずリスト](./components/modal-breadcrumb.md)
 - [ステップフロー](./components/step-flow.md)
 - [タイムライン](./components/timeline.md)
-- [ステッパー](./components/stepper.md)
-- [アンカー](./components/anchor.md)
 - [パンくずリスト（Rust 版）](./components/breadcrumb-rust.md)
 - [サイドバー（Rust 版）](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [フィルタートリガー](./components/filter-trigger.md)
 - [検索トリガー](./components/search-trigger.md)
 - [フィルターチップ](./components/filter-chip.md)
-- [セル](./components/cell.md)
-- [選択](./components/selection.md)
-- [行選択](./components/row-selection.md)
-- [ソート](./components/sort.md)
-- [ページネーション](./components/pagination.md)
 - [ドラッグレイヤー](./components/drag-layer.md)
 
 ## ツリー {icon=list-tree}
@@ -228,7 +211,6 @@
 - [フェーズトランジション](./components/phase-transition.md)
 - [ペインホルダー](./components/pane-holder.md)
 - [グロー](./components/glow.md)
-- [背景](./components/background.md)
 
 # 業務コンポーネント {icon=briefcase}
 ## 認証とログイン {icon=shield-check}
@@ -300,7 +282,6 @@
 ## ドキュメントとコード {icon=file-code}
 - [ターミナル](./components/terminal.md)
 - [差分ビューアー](./components/diff-viewer.md)
-- [コードハイライト](./components/code-highlight.md)
 
 ## マークダウンエディター {icon=file-pen}
 - [マークダウンエディター](./components/markdown-editor.md)

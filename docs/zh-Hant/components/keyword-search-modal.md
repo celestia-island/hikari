@@ -305,4 +305,3 @@ export default () => (
 - [Modal](./modal.md) —— 框架、捲動器與關閉契約。
 - [SearchInput](./search-input.md) —— 行內欄位，當結果應該留在頁面上時。
 - [SearchTrigger](./search-trigger.md) —— 開啟尋找器表面的頁首按鈕。
-- [AutoComplete](./auto-complete.md) —— 錨定的建議清單，用於選進表單欄位的值。

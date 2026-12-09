@@ -15,7 +15,7 @@ component:
 
 未改动的内容本来就不属于 diff，所以在 Vue 一侧展开是异步的：传 `loadContext(start, count)`（从 1 开始，按新侧编号），组件就经宿主所用的任何传输按需取回那些被藏起来的行。没有它，展开行渲染成静态分隔条。失败会在行内渲染，下一次点击重试。
 
-- 代码样例是 [CodeHighlight](./code-highlight.md)；diff 是一次改动，而这个组件是唯一会解析它的那个。
+- 代码样例是 [MarkdownRenderer](./markdown-renderer.md)；diff 是一次改动，而这个组件是唯一会解析它的那个。
 - 并排视图不是 Vue 的功能：镜像以 Rust 侧扩展的形式提供 `diff_split_rows`，把每一段删除与取代它的那段新增配对。
 - 两种形态共享同一套解析器语义（`parse_unified_diff` / `compute_gaps` 是 `diffParse.ts` 的直译），所以能在一边解析的 diff 在另一边也能解析。
 
@@ -203,4 +203,3 @@ rsx! {
 
 ## 相关组件
 
-- [CodeHighlight](./code-highlight.md)——代码卡片，用于展示而不是做差异对比的源码。

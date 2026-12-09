@@ -239,10 +239,12 @@ function ruleBlocks(cleaned: string): RuleBlock[] {
 
  * A rule's DIRECT content: the text at the rule's own nesting level with
  * every direct child rule body cut out, plus those child rules. The
- * distinction is load-bearing: layout.scss's `.hk-layout-aside-content`
- * nests its pair under `&.scrollbar-hidden` (a JS-toggled modifier), so a
- * naive block-text check would read the base scroller as suppressed even
- * though the native bar paints whenever that class is absent.
+ * distinction is load-bearing: a legacy sheet's `.hk-layout-aside-content`
+ * (the sheet retired with the Layout component in the 2026-12 no-caller
+ * sweep) nested its pair under `&.scrollbar-hidden` (a JS-toggled modifier),
+ * so a naive block-text check would read the base scroller as suppressed even
+ * though the native bar paints whenever that class is absent. The parsing
+ * distinction outlived that sheet — keep it pinned by a named example.
  */
 function directContent(
   cleaned: string,
@@ -532,8 +534,10 @@ describe.skipIf(!legacyAvailable)(
       // Evidence the scan is not over dead files: packages/builder/build.rs
       // compiles packages/components/src/styles/index.scss into
       // public/styles/bundle.css, and these sheets are @import'ed by it.
-      expect(legacySheets.length).toBeGreaterThanOrEqual(30);
-      expect(legacyDeclarations.length).toBeGreaterThanOrEqual(10);
+      // (The 2026-12 no-caller sweep retired 13 legacy component sheets with
+      // their components; 22 sheets + index remain.)
+      expect(legacySheets.length).toBeGreaterThanOrEqual(20);
+      expect(legacyDeclarations.length).toBeGreaterThanOrEqual(5);
       const index = readFileSync(join(legacyStylesRoot, "index.scss"), "utf8");
       for (const sheet of [
         "layout.scss",
@@ -541,7 +545,6 @@ describe.skipIf(!legacyAvailable)(
         "code_block.scss",
         "demo_block.scss",
         "markdown_renderer.scss",
-        "search.scss",
       ]) {
         expect(index, `${sheet} must still be imported into the compiled bundle`)
           .toContain(`./components/${sheet}`);
@@ -565,14 +568,17 @@ describe.skipIf(!legacyAvailable)(
     });
 
     it("detects the mixin suppression on a known legacy scroller (detector control)", () => {
-      const aside = findSheet(
+      // The detector control used to read `.hk-aside-content` in aside.scss;
+      // that sheet retired with the Aside component in the 2026-12 no-caller
+      // sweep, so the control rides the kept sidebar family's scroller.
+      const sidebar = findSheet(
         legacySheets,
-        "packages/components/src/styles/components/aside.scss",
+        "packages/components/src/styles/components/sidebar.scss",
       );
-      const content = aside.declarations.filter(
-        (declaration) => declaration.selector === ".hk-aside-content",
+      const content = sidebar.declarations.filter(
+        (declaration) => declaration.selector === ".hk-sidebar",
       );
-      expect(content, "the legacy aside content stays a scroller").toHaveLength(1);
+      expect(content, "the sidebar root stays a scroller").toHaveLength(1);
       expect(isSuppressed(content[0]!, "pair-or-mixin")).toBe(true);
     });
 

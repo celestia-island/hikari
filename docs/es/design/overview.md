@@ -11,4 +11,4 @@ de paleta tipadas y su CSS `StyledComponent`.
 > en uno y `Alternate` en el otro. Ningún miembro del workspace dependía de él y el modelo
 > de grafo solo lo citaban sus propias pruebas, así que se eliminó. Los componentes que
 > duplicaba siguen aquí: `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> `production::{VideoPlayer, RichTextEditor}`.

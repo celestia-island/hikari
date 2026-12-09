@@ -278,7 +278,7 @@ timeline, la capa de arrastre, los controles de zoom y el grafo de nodos— se h
 Ningún miembro del workspace dependía de él y sus tipos duplicaban componentes de renderizado
 homónimos. Use en su lugar los componentes de `hikari-components`:
 `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## Principios de Arquitectura
 

@@ -13,5 +13,5 @@ Vue 3 и Rust/WASM (нативная среда построена на фрей
 ## Components
 
 - [Button Кнопка](components/button.md) · [Avatar Аватар](components/avatar.md) · [Tag Тег](components/tag.md)
-- [Input Поле ввода](components/input.md) · [Switch Переключатель](components/switch.md) · [Search Поиск](components/search.md)
+- [Input Поле ввода](components/input.md) · [Switch Переключатель](components/switch.md) · [Search Поиск](components/search-input.md)
 - [Table Таблица](components/table.md) · [Tree Дерево](components/tree.md) · [Timeline Таймлайн шагов](components/timeline.md)

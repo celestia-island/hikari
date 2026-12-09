@@ -305,4 +305,3 @@ export default () => (
 - [Modal](./modal.md) — el marco, el desplazador y el contrato de descarte.
 - [SearchInput](./search-input.md) — el campo en línea, cuando los resultados deben quedarse en la página.
 - [SearchTrigger](./search-trigger.md) — el botón de cabecera que abre una superficie de búsqueda.
-- [AutoComplete](./auto-complete.md) — una lista de sugerencias anclada, para un valor elegido en un campo de formulario.

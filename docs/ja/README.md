@@ -13,5 +13,5 @@ Rust/WASM（ネイティブランタイムは Tairitsu フレームワーク上�
 ## Components
 
 - [Button ボタン](components/button.md) · [Avatar アバター](components/avatar.md) · [Tag タグ](components/tag.md)
-- [Input インプット](components/input.md) · [Switch スイッチ](components/switch.md) · [Search 検索](components/search.md)
+- [Input インプット](components/input.md) · [Switch スイッチ](components/switch.md) · [Search 検索](components/search-input.md)
 - [Table テーブル](components/table.md) · [Tree ツリー](components/tree.md) · [Timeline タイムライン](components/timeline.md)

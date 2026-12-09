@@ -234,7 +234,7 @@ timeline, la couche de glisser-déposer, les contrôles de zoom et le graphe de 
 supprimé. Aucun membre de l'espace de travail n'en dépendait et ses types doublonnaient des
 composants de rendu homonymes. Utilisez plutôt les composants de `hikari-components` :
 `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## Principes d'Architecture
 

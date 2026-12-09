@@ -69,8 +69,9 @@
 //!   (`layout::layout_props`), not `<Name>Props` — so there is no hand-written
 //!   `<Name>Props` for a host to name, and only `<Name>` is checked. A head
 //!   WITH `props:` is a whole-props component: the parameter names the props
-//!   type, and the tree is uniform — every one of the 240 whole-props heads
-//!   spells it `<Name>Props` (measured), which is why the guard derives it
+//!   type, and the tree is uniform — every whole-props head spells it
+//!   `<Name>Props` (measured at the 2026-11 wave: 240 of them), which is why
+//!   the guard derives it
 //!   from the component name and FAILS on any head that departs from that
 //!   (MUT:R6: a misspelling still compiles, so nothing else would notice);
 //! * an item carrying `#[doc(hidden)]` is deliberately not public API and is
@@ -759,9 +760,10 @@ fn every_documented_component_name_is_reachable() {
     let root = repo_root();
     let scan = gaps(&root);
     assert!(
-        scan.all.len() > 240,
+        scan.all.len() > 230,
         "the scan found only {} `#[component]` heads under packages/components/src — the walk is \
-         broken, so an empty result would prove nothing (the tree has 259 heads, measured).",
+         broken, so an empty result would prove nothing (the tree has 236 heads, measured, after \
+         the 2026-12 no-caller sweep retired surfaces).",
         scan.all.len()
     );
     assert!(

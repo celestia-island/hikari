@@ -1,12 +1,12 @@
 # Icons System
 
-Icon management and rendering system, integrated with Material Design Icons (MDI).
+Icon management and rendering system, drawing the packed lucide glyph set.
 
 ## Overview
 
 `hikari-icons` provides:
 
-- **1000+ Icons** - Complete Material Design Icons (MDI) collection
+- **93 Glyphs** - The packed lucide set, one glyph per `MdiIcon` Display string
 - **Type Safe** - Enum-based icon names
 - **SVG Rendering** - Client-side and server-side rendering
 - **Runtime Loading** - On-demand icon SVG loading

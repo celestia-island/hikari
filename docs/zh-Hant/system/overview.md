@@ -8,7 +8,7 @@ Hikari 採用模組化設計，基於 Tairitsu 執行時期構建，由 6 個獨
 |---|---|
 | hikari-palette | 精選色彩目錄（660+ 顏色，含歷史色彩集合），主題色板管理 |
 | hikari-animation | 宣告式動畫系統，緩動函數、插值、時間線控制 |
-| hikari-icons | Material Design Icons（7000+）整合，SVG 生成 |
+| hikari-icons | lucide 字形（打包 93 個）整合，SVG 生成 |
 | hikari-theme | 主題上下文、CSS 變數生成、主題切換 |
 | hikari-components | 核心 UI 元件庫（40+ 元件） |
 
@@ -166,7 +166,7 @@ AnimationBuilder::new(&elements)
 - 圖示列舉定義
 - SVG 內容生成
 - 圖示尺寸變體
-- Material Design Icons 整合
+- lucide 字形整合
 
 **核心功能**：
 ```rust
@@ -182,7 +182,7 @@ rsx! {
 ```
 
 **圖示來源**：
-- Material Design Icons（7000+ 圖示）
+- lucide 字形（封存檔中打包 93 個）
 - 可擴充的自訂圖示
 - 多種尺寸支援
 

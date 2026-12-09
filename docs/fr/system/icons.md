@@ -1,12 +1,12 @@
 # Système d'icônes
 
-Système de gestion et de rendu d'icônes, intégré avec Material Design Icons (MDI).
+Système de gestion et de rendu d'icônes, qui dessine le jeu de glyphes lucide empaqueté.
 
 ## Aperçu
 
 `hikari-icons` fournit :
 
-- **1000+ Icônes** - Collection complète Material Design Icons (MDI)
+- **93 Glyphes** - Le jeu lucide empaqueté, un glyphe par chaîne Display de `MdiIcon`
 - **Sécurité de type** - Noms d'icônes basés sur des énumérations
 - **Rendu SVG** - Rendu côté client et côté serveur
 - **Chargement à l'exécution** - Chargement SVG d'icônes à la demande

@@ -535,6 +535,17 @@ Hikari uses Material Design Icons (MDI) instead of Lucide Icons.
 - Consistent with Material Design specifications
 - Better suited for  +  design style
 
+> **Superseded (2026-12, #1840).** The decision above is kept as the record of
+> why the crate started on MDI. It was reversed: Hikari now draws **lucide**
+> glyphs — the user ruled exact-glyph parity with the Vue lucide twins, and the
+> packed `LUC1` archive carries 93 lucide glyphs keyed to the `MdiIcon` Display
+> strings (the enum's name is API surface, so `MdiIcon` stays). The two bullets
+> that drove the original choice no longer hold as stated: lucide's set is drawn
+> per glyph from the release the Vue package pins, and "richer set" is moot
+> because the crate ships a closed 93-glyph selection rather than a library
+> catalog. Read the `**Usage**` block below as still-current API, not as an MDI
+> claim.
+
 **Usage**:
 ```rust
 use _icons::{Icon, MdiIcon};

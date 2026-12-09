@@ -1,12 +1,12 @@
 # Icons 시스템
 
-아이콘 관리 및 렌더링 시스템으로, Material Design Icons (MDI)와 통합되어 있습니다.
+아이콘 관리 및 렌더링 시스템으로, 패키지된 lucide 글리프 집합을 그립니다.
 
 ## 개요
 
 `hikari-icons`가 제공하는 기능:
 
-- **1000개 이상의 아이콘** - Material Design Icons (MDI) 전체 컬렉션
+- **93개 글리프** - 패키지된 lucide 집합이며, `MdiIcon`의 Display 문자열마다 글리프 하나
 - **타입 안전** - Enum 기반 아이콘 이름
 - **SVG 렌더링** - 클라이언트 및 서버 사이드 렌더링
 - **런타임 로딩** - 온디맨드 아이콘 SVG 로딩

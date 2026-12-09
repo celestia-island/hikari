@@ -1,12 +1,12 @@
 # Icons 图标系统
 
-图标管理和渲染系统，集成 Material Design Icons (MDI)。
+图标管理和渲染系统，绘制打包的 lucide 字形集。
 
 ## 概述
 
 `hikari-icons` 提供：
 
-- **1000+ 图标** - Material Design Icons (MDI) 完整集合
+- **93 个字形** - 打包的 lucide 集合，每个 `MdiIcon` 的 Display 字符串对应一个字形
 - **类型安全** - 枚举类型的图标名称
 - **SVG 渲染** - 客户端和服务器端渲染
 - **运行时加载** - 按需加载图标 SVG

@@ -14,7 +14,7 @@ component:
 `HkTree`는 이 라이브러리의 중첩 행 뷰입니다. 노드의 배열(`{ id, label, children }`에 그리기 필드 넷)을 주면 보이는 노드마다 `div.hk-tree-row` 하나를 렌더링하고, 열려 있는 노드로만 재귀합니다. 각 행은 셰브론 토글, 선택적인 선행 아이콘, 레이블로 이루어지거나, `tag` / `tagLabel`이 있으면 그 레이블 옆에(또는 대신에) 톤이 있는 칩이 붙습니다. **같은 스타일시트**가 양쪽에 배포되므로(`HkTree.scss`, Rust 크레이트에 벤더링되고 드리프트 가드가 있습니다) 두 형태가 똑같이 그려집니다.
 
 - 콘텐츠가 **JSON**인 노드(타입 힌트와 클릭 복사로 객체나 배열을 보여 주는 것)는 [JsonTree](./json-tree.md)입니다. 이 페이지는 일반 행 트리입니다.
-- 레거시 Rust 트리 표면([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md))은 자체 데이터 타입을 가지고 Vue 대응물이 없는 별도 컴포넌트입니다. 두 언어가 모두 배포하는 것은 `Tree`입니다.
+- 레거시 트리 표면([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md))은 자체 데이터 타입을 가진 별도 컴포넌트이며, 이제 각각 레거시 패리티 미러로서 **양쪽 반쪽**에 모두 배포됩니다(`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — Rust 페이지와 Vue 페이지가 같은 행을 그릴 수 있도록 존재하는 것이지, 새 표면의 첫 선택이 아닙니다.
 - 행 문법은 [NavItem](./nav-item.md)이 사이드바 링크에 쓰는 것과 같습니다(셰브론 셀, 16px 아이콘 셀, 말줄임 레이블). 다만 내비게이션 행은 이동하고 트리 행은 엽니다.
 
 ## 임포트
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) — 같은 행 문법을 JSON 페이로드에 적용한 것으로, 컨테이너, 타입 힌트, 클릭 복사를 가집니다.
 - [NavItem](./nav-item.md) — 사이드바 행으로, 트리 의미 대신 링크와 아코디언 분기를 가집니다.
-- [TreeNode](./tree-node.md) — 자체 화살표 / 콘텐츠 / 레이블 부분을 가진 레거시 Rust 전용 노드입니다.
-- [DragDropTree](./drag-drop-tree.md) — 행을 여는 것뿐 아니라 옮겨야 할 때 쓰는 레거시 Rust 전용 재정렬 표면입니다.
+- [TreeNode](./tree-node.md) — 자체 화살표 / 콘텐츠 / 레이블 부분을 가지고 양쪽 반쪽에 미러되는(`HkTreeNode` / `TreeNode`) 레거시 노드입니다.
+- [DragDropTree](./drag-drop-tree.md) — 양쪽 반쪽에 미러되는(`HkDragDropTree` / `DragDropTree`) 레거시 재정렬 표면으로, 행을 여는 것뿐 아니라 옮겨야 할 때 씁니다.

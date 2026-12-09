@@ -14,7 +14,7 @@ component:
 `HkTree` はライブラリのネストした行のビューです。ノードの配列（`{ id, label, children }` に 4 つの描画用フィールド）を渡すと、表示中のノードごとに 1 つの `div.hk-tree-row` を描画し、開いているノードの中だけを再帰します。各行はシェブロンのトグル、任意の先頭のアイコン、ラベル——または `tag` / `tagLabel` があれば、そのラベルの隣か代わりに色調付きのチップ——です。**同じスタイルシート**（`HkTree.scss`、Rust クレートにベンダー化されドリフトを防がれている）が両方の側で出荷されるので、2 つの形は同じように描かれます。
 
 - 中身が **JSON** のノード——型ヒント付きでオブジェクトや配列を表示し、クリックでコピーする——は [JsonTree](./json-tree.md) です。このページは一般的な行のツリーです。
-- 旧式の Rust のツリーの面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）は独自のデータ型を持ち Vue の対応物のない別のコンポーネントです。両方の言語が出荷するのは `Tree` です。
+- 旧式のツリーの面（[TreeNode](./tree-node.md)、[VirtualTree](./virtual-tree.md)、[DragDropTree](./drag-drop-tree.md)）は独自のデータ型を持つ別のコンポーネントで、今ではそれぞれが旧式とのパリティを保つミラーとして**両半分**に出荷されています（`HkTreeNode` / `TreeNode`、`HkVirtualTree` / `VirtualTree`、`HkDragDropTree` / `DragDropTree`）— Rust のページと Vue のページが同じ行を描けるようにするために存在し、新しいサーフェスの第一候補ではありません。
 - 行の文法は [NavItem](./nav-item.md) がサイドバーのリンクに使うのと同じものです。シェブロンのセル、16px のアイコンのセル、省略記号で切り詰めたラベルです。ただ、ナビの行はナビゲートし、ツリーの行は開きます。
 
 ## インポート
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) — 同じ行の文法を JSON のペイロードに適用したもの。コンテナ、型ヒント、クリックでコピーです。
 - [NavItem](./nav-item.md) — サイドバーの行。ツリーのセマンティクスの代わりにリンクとアコーディオンの分岐を持ちます。
-- [TreeNode](./tree-node.md) — 独自の矢印 / 中身 / ラベルの部品を持つ、旧式の Rust 専用のノード。
-- [DragDropTree](./drag-drop-tree.md) — 行を開くだけでなく動かさなければならないときの、旧式の Rust 専用の並べ替えの面。
+- [TreeNode](./tree-node.md) — 独自の矢印 / 中身 / ラベルの部品を持ち、両半分にミラーされている（`HkTreeNode` / `TreeNode`）旧式のノード。
+- [DragDropTree](./drag-drop-tree.md) — 両半分にミラーされている（`HkDragDropTree` / `DragDropTree`）旧式の並べ替えの面。行を開くだけでなく動かさなければならないときのもの。

@@ -200,6 +200,6 @@ rsx! {
 ## Related components
 
 - [Tree](./tree.md) — the general nested row view with labels, icons and statuses.
-- [TreeNode](./tree-node.md) — the legacy Rust-only node: a single leaf with its own arrow / content / label markup.
+- [TreeNode](./tree-node.md) — the legacy node, mirrored on both halves (`HkTreeNode` / `TreeNode`): a single leaf with its own arrow / content / label markup.
 - `HkToolBlock` — the chat tool-output pane that consumes this viewer for its JSON results.
 - [Collapse](./collapse.md) — the legacy animated fold, if a host wants a height transition the Rust JSON tree does not have.

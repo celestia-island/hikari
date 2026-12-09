@@ -200,6 +200,6 @@ rsx! {
 ## 관련 컴포넌트
 
 - [Tree](./tree.md) — 레이블, 아이콘, 상태를 가진 일반 중첩 행 뷰입니다.
-- [TreeNode](./tree-node.md) — 레거시 Rust 전용 노드: 자체 화살표 / 콘텐츠 / 레이블 마크업을 가진 단일 잎입니다.
+- [TreeNode](./tree-node.md) — 레거시 노드로, 양쪽 반쪽에 미러되며(`HkTreeNode` / `TreeNode`) 자체 화살표 / 콘텐츠 / 레이블 마크업을 가진 단일 잎입니다.
 - `HkToolBlock` — JSON 결과를 위해 이 뷰어를 소비하는 채팅 도구 출력 패널입니다.
 - [Collapse](./collapse.md) — Rust JSON 트리에 없는 높이 전환을 호스트가 원할 때의 레거시 애니메이션 접기입니다.

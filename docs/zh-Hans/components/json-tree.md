@@ -200,6 +200,6 @@ rsx! {
 ## 相关组件
 
 - [Tree](./tree.md)——带标签、图标与状态的通用嵌套行视图。
-- [TreeNode](./tree-node.md)——旧件的、仅 Rust 的节点：单独一片叶子，带它自己的箭头 / 内容 / 标签标记。
+- [TreeNode](./tree-node.md)——旧版节点，在两半上镜像（`HkTreeNode` / `TreeNode`）：单独一片叶子，带它自己的箭头 / 内容 / 标签标记。
 - `HkToolBlock`——聊天里的工具输出面板，它的 JSON 结果就用这个查看器。
 - [Collapse](./collapse.md)——旧件的动画折叠，宿主想要一个 Rust JSON 树没有的高度过渡时用它。

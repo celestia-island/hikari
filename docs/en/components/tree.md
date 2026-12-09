@@ -14,7 +14,7 @@ component:
 `HkTree` is the library's nested row view: you hand it an array of nodes (`{ id, label, children }` plus four paint fields), and it renders one `div.hk-tree-row` per visible node, recursing only into the nodes that are open. Each row is a chevron toggle, an optional leading icon, and a label — or, with `tag` / `tagLabel`, a toned chip beside or instead of that label. The **same stylesheet** ships on both sides (`HkTree.scss`, vendored into the Rust crate and drift-guarded), so the two forms paint identically.
 
 - A node whose content is **JSON** — showing an object or array with type hints and copy-on-click — is [JsonTree](./json-tree.md); this page is the general row tree.
-- The legacy Rust tree surfaces ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) are separate components with their own data types and no Vue counterpart; `Tree` is the one both languages ship.
+- The legacy tree surfaces ([TreeNode](./tree-node.md), [VirtualTree](./virtual-tree.md), [DragDropTree](./drag-drop-tree.md)) are separate components with their own data types, and each now ships on **both halves** as a legacy-parity mirror (`HkTreeNode` / `TreeNode`, `HkVirtualTree` / `VirtualTree`, `HkDragDropTree` / `DragDropTree`) — it exists so a Rust page and a Vue page can draw the same rows, not as the pick for new surfaces.
 - The row grammar is the same one [NavItem](./nav-item.md) uses for sidebar links — chevron cell, 16px icon cell, ellipsized label — but a nav row navigates and a tree row opens.
 
 ## Import
@@ -294,5 +294,5 @@ rsx! {
 
 - [JsonTree](./json-tree.md) — the same row grammar applied to a JSON payload: containers, type hints and copy-on-click.
 - [NavItem](./nav-item.md) — the sidebar row, with link and accordion branches instead of tree semantics.
-- [TreeNode](./tree-node.md) — the legacy Rust-only node with its own arrow / content / label parts.
-- [DragDropTree](./drag-drop-tree.md) — the legacy Rust-only reorder surface, when rows must be moved as well as opened.
+- [TreeNode](./tree-node.md) — the legacy node with its own arrow / content / label parts, mirrored on both halves (`HkTreeNode` / `TreeNode`).
+- [DragDropTree](./drag-drop-tree.md) — the legacy reorder surface, mirrored on both halves (`HkDragDropTree` / `DragDropTree`), when rows must be moved as well as opened.

@@ -28,7 +28,15 @@ MUT:S2 (an aligned shadow pin retires through --tighten like a drift
 pin), MUT:S3 (a bare unprefixed Vue key is a served, compared leaf),
 MUT:S4 (a locale directory with no *.json bundle is a problem), MUT:S5
 (shadow carriers are keyed by full relative path — two nested bundles
-sharing a basename stay distinct), MUT:cli
+sharing a basename stay distinct), MUT:P1 (a pinned rename pair whose key
+vanishes from EITHER side in ANY locale is red, naming the locale and the
+side that lost it), MUT:P2 (a pinned rename pair whose values drift is red
+naming BOTH values — a pair has no `drifts` escape; it is aligned or
+dropped), MUT:P3 (--tighten writes the `pairs` section back verbatim — the
+mapping is hand-measured, never derived from the trees), MUT:P5 (a
+retirement tombstone whose crate key still lives reds — a pair leaves the
+pin only through a reviewed tombstone), MUT:P4 (a
+self-pair — both names equal — is a corrupt baseline), MUT:cli
 (the tool runs when EXECUTED as a script — the subprocess selftest goes
 red if the `__main__` guard is deleted).
 """
@@ -555,7 +563,8 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
                 {"keys": ["a.b"], "retired": [],
-                 "drifts": {"en": {"a.b": "OK"}}, "shadows": {}},
+                 "drifts": {"en": {"a.b": "OK"}}, "shadows": {},
+                 "pairs": {}, "retired_pairs": []},
             )
             # Alignment retires the pin via a shrink; the frozen key list holds.
             (vue_tree / "en" / "components.json").write_text(
@@ -565,7 +574,8 @@ class I18nParityTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(
                 json.loads(baseline_path.read_text()),
-                {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": {}},
+                {"keys": ["a.b"], "retired": [], "drifts": {}, "shadows": {},
+                 "pairs": {}, "retired_pairs": []},
             )
             # New shared keys join the frozen list.
             (crate_tree / "en" / "components.toml").write_text(
@@ -592,7 +602,7 @@ class I18nParityTest(unittest.TestCase):
         # A change-detector, not a recited constant: bumping this number is
         # the review signal that a scenario was added or removed (the summary
         # itself prints len(ran), see test_scenario_count_is_derived).
-        self.assertIn("selftest OK (23 fixture scenarios", result.stdout)
+        self.assertIn("selftest OK (30 fixture scenarios", result.stdout)
 
     def test_scenario_count_is_derived(self):
         # MUT:cli — the summary number must be DERIVED, not recited: on a
@@ -645,6 +655,206 @@ class I18nParityTest(unittest.TestCase):
         self.assertEqual(red.returncode, 1, red.stdout + red.stderr)
         self.assertIn("FAILED", red.stdout)
 
+    def test_a_retired_pair_whose_crate_key_still_lives_is_red(self):
+        # MUT:P5 — a pairs tombstone claims the rename left the surface; if
+        # the crate side still serves the key anywhere, the retirement is a
+        # lie and reds (the same shape as a retired same-name key that is
+        # still live).
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"}),
+             "fr/components.toml": toml_bundle({"crate.fam.a": "Idem"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({"vue.fam.a": "Idem"})},
+            {"keys": [], "retired": [], "drifts": {}, "pairs": {},
+             "retired_pairs": ["crate.fam.a"]},
+        )
+        self.assertTrue(any(
+            "still live in the crate bundle" in p for p in problems))
+
+    def test_a_tombstoned_pair_with_no_crate_key_is_green(self):
+        # The honest retirement: the crate key is gone, the tombstone stays.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"other.key": "X"}),
+             "fr/components.toml": toml_bundle({"other.key": "Y"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({"vue.fam.a": "Idem"})},
+            {"keys": [], "retired": [], "drifts": {},
+             "retired_pairs": ["crate.fam.a"]},
+        )
+        self.assertEqual(
+            [p for p in problems if "retired rename pair" in p], [])
+
+    def test_a_pinned_pair_is_green_when_both_sides_agree(self):
+        # A pair is a rename claim: the crate name and the vue name are one
+        # string. Present everywhere, equal everywhere = the only green.
+        problems, stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"}),
+             "fr/components.toml": toml_bundle({"crate.fam.a": "Idem"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({"vue.fam.a": "Idem"})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"}},
+        )
+        self.assertEqual(problems, [])
+        self.assertEqual(stats["pairs"], 1)
+
+    def test_a_pinned_pair_losing_its_vue_side_is_red(self):
+        # MUT:P1 — the vue side lost the key in ONE locale: red names the
+        # locale, the pair, and which side lost it (a rename must land
+        # everywhere, on both sides).
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"}),
+             "fr/components.toml": toml_bundle({"crate.fam.a": "Idem"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({"vue.fam.other": "Idem"})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"}},
+        )
+        hits = [p for p in problems if "lost its vue key" in p]
+        self.assertEqual(len(hits), 1, problems)
+        self.assertIn("fr:", hits[0])
+        self.assertIn("'crate.fam.a' -> 'vue.fam.a'", hits[0])
+        self.assertIn("crate side still carries it", hits[0])
+
+    def test_a_pinned_pair_losing_its_crate_side_is_red(self):
+        # MUT:P1 — the mirror direction. A one-sided net lets one direction
+        # go silent, so both are driven.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"}),
+             "fr/components.toml": toml_bundle({"crate.fam.other": "Idem"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({"vue.fam.a": "Idem"})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"}},
+        )
+        hits = [p for p in problems if "lost its crate key" in p]
+        self.assertEqual(len(hits), 1, problems)
+        self.assertIn("fr:", hits[0])
+        self.assertIn("vue side still carries it", hits[0])
+
+    def test_a_pair_dropped_on_both_sides_is_red_not_silent(self):
+        # MUT:P1 — a family that walks off BOTH sides in one locale still
+        # reds: a pair left the surface must be removed by hand, not
+        # discovered missing from a green run.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"}),
+             "fr/components.toml": toml_bundle({})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Same"}),
+             "fr/components.json": json_bundle({})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"}},
+        )
+        hits = [p for p in problems if "lost its crate and vue key" in p]
+        self.assertEqual(len(hits), 1, problems)
+        self.assertIn("fr:", hits[0])
+
+    def test_a_pinned_pair_whose_values_drift_names_both(self):
+        # MUT:P2 — a pair has NO drift escape: unequal values are red and
+        # BOTH values are named, so the fix (align, or drop the pair and
+        # pin the drift under the vue name) is decidable from the message.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Different"})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"}},
+        )
+        hits = [p for p in problems if "no longer agrees" in p]
+        self.assertEqual(len(hits), 1, problems)
+        self.assertIn("crate='Same'", hits[0])
+        self.assertIn("vue='Different'", hits[0])
+        self.assertIn("align the copies", hits[0])
+        # ...and a baseline that pins the same disagreement under the vue
+        # name does NOT absorb it: the pair's own claim is unconditional.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"crate.fam.a": "Same"})},
+            {"en/components.json": json_bundle({"vue.fam.a": "Different"})},
+            {"keys": [], "pairs": {"crate.fam.a": "vue.fam.a"},
+             "drifts": {"en": {"crate.fam.a": "Same"}}},
+        )
+        self.assertTrue(any("no longer agrees" in p for p in problems))
+
+    def test_a_self_pair_is_a_corrupt_baseline(self):
+        # MUT:P4 — equal names are a same-name key, held by keys + drifts;
+        # a pair there would let a hand edit dress it as a rename.
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"keys": ["a.b"], "pairs": {"a.b": "a.b"}},
+        )
+        self.assertTrue(any("is a self-pair" in p for p in problems))
+
+    def test_a_non_string_pair_side_is_named(self):
+        # a pair maps one name to one name; a non-string side is corrupt
+        problems, _stats, _ = self.run_check(
+            {"en/components.toml": toml_bundle({"a.b": "x"})},
+            {"en/components.json": json_bundle({"a.b": "x"})},
+            {"keys": ["a.b"], "pairs": {"a.b": ["a", "c"]}},
+        )
+        self.assertTrue(any("is not a string" in p for p in problems))
+
+    def test_a_non_empty_tombstone_survives_tighten_verbatim(self):
+        # MUT:P5 — the tighten write carries retired_pairs VERBATIM: a
+        # non-empty tombstone must survive a maintenance tighten, not be
+        # silently rewritten to an empty list (the exact bug class the
+        # first cut of this channel shipped with).
+        crate_files = {
+            "en/components.toml": toml_bundle({"other.key": "X"}),
+            "fr/components.toml": toml_bundle({"other.key": "Y"}),
+        }
+        vue_files = {
+            "en/components.json": json_bundle({"vue.fam.a": "Same"}),
+            "fr/components.json": json_bundle({"vue.fam.a": "Idem"}),
+        }
+        baseline = {"keys": [], "retired": [], "drifts": {},
+                    "retired_pairs": ["crate.fam.a"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = write_tree(root / "crate", crate_files)
+            vue_tree = write_tree(root / "vue", vue_files)
+            baseline_path = root / "baseline.json"
+            baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                rc = ip.tighten_at(baseline_path, crate_tree, vue_tree)
+            self.assertEqual(rc, 0, "an honest tree must tighten clean")
+            after = json.loads(baseline_path.read_text())
+            self.assertEqual(
+                after.get("retired_pairs"), ["crate.fam.a"],
+                "the tighten write dropped the non-empty tombstone — "
+                "the retired_pairs channel must be written back verbatim")
+
+    def test_pairs_section_survives_tighten_verbatim(self):
+        # MUT:P3 — the mapping is hand-measured: tighten writes it back
+        # byte for byte and never derives it from the trees. The fixture
+        # ALSO renames a pair alike on both sides, so a derived section
+        # would visibly differ from the hand-written one.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate_tree = write_tree(
+                root / "crate",
+                {"en/components.toml": toml_bundle({"a.b": "OK"})})
+            vue_tree = write_tree(
+                root / "vue", {"en/components.json": json_bundle({"a.b": "OK"})})
+            baseline_path = root / "baseline.json"
+            pins = {"crate.fam.a": "vue.fam.a"}
+            baseline_path.write_text(json.dumps(
+                {"keys": ["a.b"], "retired": [], "drifts": {},
+                 "shadows": {}, "pairs": pins}), encoding="utf-8")
+            # a family the trees pair up in a DIFFERENT way than the pin:
+            # a derived section would write this one instead
+            (crate_tree / "en" / "components.toml").write_text(
+                toml_bundle({"a.b": "OK", "crate.fam.a": "Same"}), encoding="utf-8")
+            (vue_tree / "en" / "components.json").write_text(
+                json_bundle({"a.b": "OK", "vue.fam.a": "Same"}), encoding="utf-8")
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                code = ip.tighten_at(baseline_path, crate_tree, vue_tree)
+            self.assertEqual(code, 0, buffer.getvalue())
+            after = json.loads(baseline_path.read_text())
+            self.assertEqual(after["pairs"], pins)
+            self.assertIn("1 rename pair(s) kept", buffer.getvalue())
+            # bootstrap writes an EMPTY pairs section: pairs are added by
+            # hand in a reviewed diff, never by --allow-widen. comment-gate-ok: restates the tighten-grow rule the P4 battery pins.
+            baseline_path.unlink()
+            with redirect_stdout(io.StringIO()):
+                code = ip.tighten_at(baseline_path, crate_tree, vue_tree,
+                                     allow_widen=True)
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(baseline_path.read_text())["pairs"], {})
 
 if __name__ == "__main__":
     unittest.main()

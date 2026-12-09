@@ -47,9 +47,12 @@ jobs:
         # NO LUCIDE_GOLDEN_REQUIRED here on purpose. The golden compare needs
         # `packages/vue/node_modules/lucide-vue-next`, which a bare CI checkout
         # does not have, so requiring it would red this lane on every run. The
-        # icon tests' CI-time oracle is the committed frozen LUC1 literal + the
-        # GLYPH_INTENT pins, which need no node_modules; the golden compare
-        # skips visibly. LUCIDE_GOLDEN_REQUIRED stays a LOCAL opt-in.
+        # icon tests' CI-time guards are the committed frozen LUC1 literal
+        # and the pin-vs-literal identity assertion — they detect drift among
+        # the committed copies (they cannot see the true upstream geometry); the
+        # golden compare AND the glyph-intent regeneration check skip in this
+        # lane (both need the release). LUCIDE_GOLDEN_REQUIRED stays a LOCAL
+        # opt-in.
         run: cargo test --workspace --all-features
 
 

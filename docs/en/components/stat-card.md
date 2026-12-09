@@ -66,7 +66,7 @@ rsx! {
 }
 ```
 
-Both cards are the same four shapes, but the **icon is where the two runtimes part company**: Vue takes a component reference (`icon={Server}`, rendered at 16px on `chip` and 13px on `ring`), the mirror takes a typed `Option<MdiIcon>`. The two icon sets do not overlap much — the minimal MDI set has no server or disk glyph, so the Rust cards above wear a check mark where the TSX cards wear a server and a CPU. Pick the Rust icon from the MDI name list, not from the lucide name you used on the Vue side.
+Both cards are the same four shapes, but the **icon is where the two runtimes part company**: Vue takes a component reference (`icon={Server}`, rendered at 16px on `chip` and 13px on `ring`), the mirror takes a typed `Option<MdiIcon>`. The two icon sets do not overlap much — the packed lucide set has no `server` or `hard-drive` glyph, so the Rust cards above wear a check mark where the TSX cards wear a server and a CPU. Pick the Rust icon from the `MdiIcon` name list (each name is a Display string that draws one lucide glyph), not by mirroring the lucide name you used on the Vue side.
 
 ## Values, percentages and the hint line
 

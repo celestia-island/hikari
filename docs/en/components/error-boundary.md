@@ -93,7 +93,7 @@ With no `fallback` prop the built-in landing is [ErrorLanding](./error-landing.m
 - the details slot — a [JsonTree](./json-tree.md) of `{ name, message, stack?, boundary? }`, where `boundary` appears only when the boundary has a name other than `"unknown"`;
 - the actions row — a single `Retry` button whose label `retryLabel` can override.
 
-`[D]` The retry button's glyph is `MdiIcon::Loading`, the packed MDI circular-arrow mark — the icon set has no lucide `RefreshCw`. And the landing's copy action has no clipboard in this runtime: it fires `on_copy`, and a Rust host performs the write and owns the feedback.
+`[D]` The retry button's glyph is `MdiIcon::Loading`, the packed lucide `loader-circle` mark — the pinned release carries no `RefreshCw`. And the landing's copy action has no clipboard in this runtime: it fires `on_copy`, and a Rust host performs the write and owns the feedback.
 
 `fallback` replaces the whole card. In Vue it is a function of `(formattedError, retry)` — the retry closure is handed in, so the host's card can retry without touching the boundary. `[D]` In Rust it takes the formatted error only: `Option<Rc<dyn Fn(&str) -> Element>>`, with the retry verb host-owned like the capture itself.
 

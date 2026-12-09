@@ -93,7 +93,7 @@ TSX 카드는 렌더링 중에 던지고, 경계가 이를 잡아 인라인 랜�
 - 상세 슬롯 — `{ name, message, stack?, boundary? }`의 [JsonTree](./json-tree.md)이며, `boundary`는 경계 이름이 `"unknown"`이 아닐 때만 나타납니다;
 - 액션 행 — 레이블을 `retryLabel`로 재정의할 수 있는 `Retry` 버튼 하나입니다.
 
-`[D]` 재시도 버튼의 글리프는 압축 아이콘 세트의 MDI 순환 화살표 표시인 `MdiIcon::Loading`입니다 — 아이콘 세트에는 lucide `RefreshCw`가 없습니다. 그리고 랜딩의 복사 액션에는 이 런타임에 클립보드가 없습니다: `on_copy`를 발생시키며, 쓰기를 수행하고 피드백을 소유하는 것은 Rust 호스트입니다.
+`[D]` 재시도 버튼의 글리프는 패키지에 들어 있는 lucide `loader-circle` 표시인 `MdiIcon::Loading`입니다 — 고정된 릴리스에는 `RefreshCw`가 없습니다. 그리고 랜딩의 복사 액션에는 이 런타임에 클립보드가 없습니다: `on_copy`를 발생시키며, 쓰기를 수행하고 피드백을 소유하는 것은 Rust 호스트입니다.
 
 `fallback`은 카드 전체를 대체합니다. Vue에서는 `(formattedError, retry)`의 함수이고 — 재시도 클로저가 전달되므로 호스트의 카드가 경계를 건드리지 않고 재시도할 수 있습니다. `[D]` Rust에서는 형식화된 에러만 받습니다: `Option<Rc<dyn Fn(&str) -> Element>>`이며, 재시도 동사는 포착 자체와 마찬가지로 호스트가 소유합니다.
 

@@ -282,8 +282,8 @@
 - [Звёздная система](./components/star-system.md)
 
 ## Медиа и просмотрщики {icon=clapperboard}
-- [Аудиоплеер (устаревший)](./components/audio-player.md)
-- [Видеоплеер (устаревший)](./components/video-player.md)
+- [Аудиоплеер](./components/audio-player.md)
+- [Видеоплеер](./components/video-player.md)
 - [Панель масштабирования](./components/zoom-toolbar.md)
 - [Управление масштабом](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [Уведомление о cookie](./components/cookie-consent.md)
 - [Карточка модели](./components/model-card.md)
 - [Руководство по шагам](./components/step-guide.md)
-- [Руководство пользователя (устаревшее)](./components/user-guide.md)
+- [Руководство пользователя](./components/user-guide.md)
 - [Заставка](./components/splash.md)
 
 ## Диалог «О программе» {icon=info}

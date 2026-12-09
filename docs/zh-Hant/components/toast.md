@@ -111,7 +111,7 @@ rsx! {
 
 每個型別有預設時長：`error` / `warning` 30 秒、`success` / `info` 3 秒、`loading` 永不（`0`）；逐呼叫的 `duration` 覆寫它，而 `0` 表示「等 ✕」。時鐘在每次推入該槽時**重啟**。堆疊好幾則訊息時，內容體 out-in 交換到最新那則（約 150 ms 視窗）——你在快照裡看到的卡片是那個輪替的單一帧，永不是動畫。
 
-> **Rust 差異，於原始碼中宣告。** store 是每個 `Toast` 宿主共用的 thread-local，所以兩個已掛載宿主渲染同樣的堆疊；樣式表的 `hk-toast-enter/leave/move` 過渡類別與離開幾何釘住沒有重現（被移除的槽在下次渲染就消失）；容器就地渲染——`position: fixed` 做那個工作——並失去覆蓋根的層疊圍籬；`error` 用 `MdiIcon::Alert` 而 `success` 用 `MdiIcon::Check`，因為 lucide 的 `XCircle` / `CheckCircle` 沒有打包的 MDI 雙胞胎。
+> **Rust 差異，於原始碼中宣告。** store 是每個 `Toast` 宿主共用的 thread-local，所以兩個已掛載宿主渲染同樣的堆疊；樣式表的 `hk-toast-enter/leave/move` 過渡類別與離開幾何釘住沒有重現（被移除的槽在下次渲染就消失）；容器就地渲染——`position: fixed` 做那個工作——並失去覆蓋根的層疊圍籬；`error` 用 `MdiIcon::Alert` 而 `success` 用 `MdiIcon::Check`，這些名字畫的是 lucide 的 `circle-alert` 與 `check`，而不是 Vue 所用的 `XCircle` / `CheckCircle` 這對雙胞胎。
 
 > **數字字面量。** 範例以沒有數字分隔符的寫法拼時長（`Some(30000)`），與型別預設的讀法相符（`error` / `warning` 30 秒、`success` / `info` 3 秒）。那是風格，不是限制——像 `Some(30_000)` 這樣分組的字面量是普通 Rust，建得起來。
 

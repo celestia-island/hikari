@@ -99,7 +99,7 @@ rsx! {
 
 色調は 3 つです。`info`（既定、「Confirm」）、`warning`（`AlertTriangle` の字形）、`danger`（破壊的なもの）です。すべてのラベルは i18n にフォールバックします（`hikari::blockingToast.confirm` / `hikari::blockingToast.cancel`）。そのため `confirmLabel` / `cancelLabel` のないカードも利用者の言語で読めます。キャンセルのテキストは ✕ のアクセシブル名（`aria-label` + `title`）に**だけ**住み、目に見えるテキストには決してなりません。
 
-> **ソースで宣言されている Rust の差。** Rust の確認ボタンは Vue の `HButton`（その Rust の双子はまだ旧式のボタンです）に乗るのではなく、`hk-btn*` の契約を直接出します（`hk-btn hk-btn-primary hk-btn-sm`）。コンテナはカードごとのインラインの z-index なしでその場に描画され（スタイルシートの帯がカードを並べ、最新が最後です）、トランジションと退出時の形状の固定は再現されず、danger の字形は `MdiIcon::Alert` です。lucide の `XCircle` に詰めた MDI の双子がないからです。
+> **ソースで宣言されている Rust の差。** Rust の確認ボタンは Vue の `HButton`（その Rust の双子はまだ旧式のボタンです）に乗るのではなく、`hk-btn*` の契約を直接出します（`hk-btn hk-btn-primary hk-btn-sm`）。コンテナはカードごとのインラインの z-index なしでその場に描画され（スタイルシートの帯がカードを並べ、最新が最後です）、トランジションと退出時の形状の固定は再現されず、danger の字形は `MdiIcon::Alert` です。lucide の `XCircle` / `CheckCircle` は、これらの名前が描く字形（`circle-alert` と `check`）ではありません。
 
 > **Rust の欠落。** `BlockingToast` はプロップを `items` として取ります（`Option<Vec<BlockingToastItem>>`、`None` は共有のキューを描画します）。ドキュメントのページがキューに入れていないカードを示せるプロップはなく、フェンスの中の `BlockingToast { items: … }` はビルドできません。`error[E0422]: cannot find struct, variant or union type 'BlockingToastProps' in this scope` になります。また `BlockingToastOptions` は Vue のオプションがデータだけを運ぶところに `on_confirm` / `on_cancel` / `on_timeout` を運ぶので、カードは `BlockingToastItem` で直接組み立ててください。`timeout_ms: blocking_toast_timeout_ms(Some(n))` はストアが適用するのと同じ正規化です（`Some(0)` は「タイムアウトなし」を意味します）。
 

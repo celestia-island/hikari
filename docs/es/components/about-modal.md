@@ -126,7 +126,7 @@ Las licencias y los enlaces externos comparten un renderizador. Cada lista no va
 
 **[D]** Cuatro diferencias entre el diálogo de Vue y el espejo de Rust, todas deliberadas:
 
-- **Sin glifo de marca.** El conjunto MDI incluido no tiene marca de GitHub, así que el icono inicial nunca se renderiza y `s-about-modal-link-has-icon` nunca se emite. Un enlace solo de icono sería entonces invisible pero enfocable, así que el espejo imprime el *nombre* de la marca («GitHub») como texto visible: la misma cadena que Vue usa como nombre accesible.
+- **Sin glifo de marca.** El conjunto lucide incluido no tiene marca de GitHub, así que el icono inicial nunca se renderiza y `s-about-modal-link-has-icon` nunca se emite. Un enlace solo de icono sería entonces invisible pero enfocable, así que el espejo imprime el *nombre* de la marca («GitHub») como texto visible: la misma cadena que Vue usa como nombre accesible.
 - **`backdrop` es un `Element`, no una fábrica.** Vue toma `() => unknown` para que la capa pueda reconstruir un subárbol vivo; el espejo toma el subárbol mismo y sigue poseyendo solo el recorte y la inercia al puntero.
 - **El año se convierte desde el reloj.** Vue lee `new Date().getFullYear()`; el espejo ejecuta `platform::now_timestamp()` a través de un convertidor de calendario civil puro, así que el valor es determinista bajo prueba y sigue vivo en el navegador.
 - **El título de reserva es el bundle de i18n.** El espejo lee `components.hk.aboutModal.title` a través de `hikari-i18n` en lugar del contexto de Vue; el marco mismo es el `Modal` espejado, y por eso `content_class`, los slots de cabecera y el slot de material a nivel de ventana están ausentes aquí.

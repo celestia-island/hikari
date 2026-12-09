@@ -10,7 +10,7 @@ component:
 
 # Arrow
 
-`Arrow` is the Rust-only direction indicator: one glyph — the MDI chevron mark — inside a span that is rotated by a direction class, so a collapsed caret, an expanded caret and a "go" mark are the same component at four `transform` values. It carries no state and no event; it is the glyph, not the disclosure.
+`Arrow` is the Rust-only direction indicator: one glyph — the lucide chevron mark — inside a span that is rotated by a direction class, so a collapsed caret, an expanded caret and a "go" mark are the same component at four `transform` values. It carries no state and no event; it is the glyph, not the disclosure.
 
 This page documents a **legacy migration surface**. `Arrow` is one of the components that settled in the Rust crate before the component pages existed, and the design system has no Vue twin for it — `packages/vue/src` ships no `HkArrow`, so nothing in the Vue barrel exports one and the shared stylesheet mirror that the other pages describe has no counterpart here. The component is documented so that a Rust host can keep using it and so that the eventual replacement has an explicit contract to migrate from; treat its shape as frozen, not as the house pattern for new indicators.
 

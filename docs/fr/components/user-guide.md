@@ -1,22 +1,26 @@
 ---
-title: Guide utilisateur (ancien)
+title: Guide utilisateur
 icon: graduation-cap
 component:
   layer: layer3
   group: onboarding-system
   order: 350
+  vue: HkUserGuide
   rust: UserGuide
 ---
 
-# UserGuide (legacy) Guide utilisateur
+# UserGuide Guide utilisateur
 
-`UserGuide` est la surcouche de visite guidée de la crate Rust : une couche plein écran assombrie plus une carte d'infobulle montrant l'étape courante d'un onboarding scénarisé — titre, compteur, description, un bouton Passer, une navigation Retour / Suivant et une rangée de points de progression. Il garde les pages Rust existantes compilables ; les nouvelles surfaces devraient utiliser [StepGuide](./step-guide.md) à la place.
+`HkUserGuide` côté Vue et `UserGuide` côté Rust sont le même composant de part et d'autre de la frontière du crate : la couche de visite guidée — une couche assombrie sur tout l'écran plus une carte d'infobule montrant l'étape courante d'une intégration scénarisée, avec le titre, le compteur, la description, un bouton Passer, la navigation Retour / Suivant et une rangée de points de progression. La surface de props est la même, les neuf champs des deux côtés (`steps`, `current`, `visible`, `showProgress` / `show_progress`, `skippable`, `class`, `onStepChange` / `on_step_change`, `onFinish` / `on_finish`, `onSkip` / `on_skip`), et la carte est entièrement contrôlée des deux côtés : elle n'avance jamais d'elle-même, les boutons ne font qu'appeler.
 
-- Cette page documente une **surface de migration héritée**. Elle est réservée à Rust, n'a ni jumeau Vue, ni feuille de style mirée, ni feuille Hikari propre — son CSS est une chaîne littérale dans `display::user_guide`, et ses noms de classes viennent du `UserGuideClass` de `hikari_palette`, pas d'une feuille de composant.
 - Rien là-dedans n'est ancré : `GuideStep.target` est porté par la structure et **jamais lu** par le rendu, si bien que la carte est en `position: fixed` dans un coin et que `placement` ne fait que basculer le côté où repose la décoration de flèche. Une visite qui doit pointer un élément est le popover propre à l'hôte plus une liste d'étapes.
 - Une séquence d'étapes illustrées appartient à [StepGuide](./step-guide.md) : une vraie sémantique `<ol>`, une mise en page par requête de conteneur et une liste des tâches faites, et il se rend des deux côtés.
 
 ## Importation
+
+```tsx
+import { HkUserGuide } from "@celestia-island/hikari";
+```
 
 ```rust
 use hikari_components::*;          // UserGuide, GuideStep, GuidePlacement
@@ -25,11 +29,26 @@ use hikari_components::prelude::*; // UserGuideProps, EventHandler, rsx!, VNode
 
 `UserGuide` est une fonction ordinaire, `UserGuide(UserGuideProps { … })`. `GuideStep` et `GuidePlacement` viennent de la racine de la crate (`display::user_guide` réexporte les deux, et `pub use display::*` les remonte) ; `UserGuideProps` est dans le prelude. Dans `rsx!`, chaque prop peut être omise, et le rendu par défaut est **rien du tout** — `visible` vaut `true` par défaut mais `steps` vaut vide par défaut, et une liste vide renvoie un vnode vide.
 
+La forme Rust est une fonction simple, `UserGuide(UserGuideProps { … })` ; `GuideStep` et `GuidePlacement` viennent de la racine du crate. Dans `rsx!` toute prop peut être omise, et le rendu par défaut est **rien du tout** — `visible` vaut `true` par défaut mais `steps` est vide, et une liste vide renvoie un vnode vide. La forme Vue prend les mêmes champs avec l'orthographe de Vue : `steps` est un tableau d'objets `{ target, title, description, placement }` aux noms de placement en minuscules (`"top"` / `"bottom"` / `"left"` / `"right"`), les trois rapports sont des props de fonction (`onStepChange`, `onFinish`, `onSkip`) là où Rust lit `Option<EventHandler<_>>`, et `showProgress` est la forme camel de `show_progress`.
+
 ## Étapes, l'index courant et le bornage
 
 Une étape est `{ target, title, description, placement }`. Seuls `title` et `description` sont peints ; `target` est inerte et `placement` (`top` / `bottom` / `left` / `right`) choisit la classe de placement.
 
 `current` est un `usize` ordinaire, et il est **borné** à la dernière étape avant usage : passez `99` avec trois étapes et vous obtenez la troisième. Ce bornage est la seule protection — il n'y a ni erreur ni avertissement — donc un hôte qui possède l'index doit le borner lui-même s'il veut connaître la différence entre « dernière étape » et « hors limites ».
+
+```hikari tsx
+import { HkUserGuide } from "@celestia-island/hikari";
+import type { HkUserGuideStep } from "@celestia-island/hikari";
+
+const steps: HkUserGuideStep[] = [
+  { target: "sidebar", title: "Your sidebar", description: "Every project lives here.", placement: "right" },
+  { target: "toolbar", title: "The toolbar", description: "Create, filter and search.", placement: "bottom" },
+  { target: "footer", title: "The footer", description: "Instance status and the build number.", placement: "top" },
+];
+
+export default () => <HkUserGuide steps={steps} current={1} />;
+```
 
 ```hikari rust
 let steps = vec![
@@ -68,6 +87,42 @@ La carte est entièrement contrôlée : elle n'avance jamais d'elle-même. Les d
 ### Ce que basculent les deux drapeaux
 
 `show_progress` (par défaut `true`) fait deux choses : il ajoute le compteur (`1 / 3`) à côté du titre et rend la rangée de points — les points n'apparaissent que s'il y a plus d'une étape. `visible: false` ou un `steps` vide renvoie un vnode vide, si bien que « caché » et « pas encore bâti » sont le même DOM.
+
+Les trois libellés de boutons sont le seul texte qui n'est pas une prop, et les deux moitiés les remplissent différemment : Vue lit les clés de catalogue `hikari::userGuide.skip` / `next` / `finish`, donc les libellés suivent la locale de la page ; Rust écrit les littéraux anglais `"Skip"` / `"Next"` / `"Finish"`. Passez votre propre pied par une carte construite par l'hôte si le côté Rust doit s'aligner.
+
+```hikari tsx
+import { ref } from "vue";
+import { HkUserGuide } from "@celestia-island/hikari";
+import type { HkUserGuideStep } from "@celestia-island/hikari";
+
+const steps: HkUserGuideStep[] = [
+  { target: "sidebar", title: "Your sidebar", description: "Every project lives here.", placement: "right" },
+  { target: "toolbar", title: "The toolbar", description: "Create, filter and search.", placement: "bottom" },
+];
+
+export default () => {
+  const index = ref(0);
+  const visible = ref(true);
+  return (
+    <HkUserGuide
+      steps={steps}
+      current={index.value}
+      visible={visible.value}
+      showProgress
+      skippable
+      onStepChange={(next: number) => {
+        index.value = next;
+      }}
+      onFinish={() => {
+        index.value = 0;
+      }}
+      onSkip={() => {
+        visible.value = false;
+      }}
+    />
+  );
+};
+```
 
 ```hikari rust
 let steps = vec![
@@ -108,16 +163,33 @@ rsx! {
 
 ## Ce que le miroir rend réellement — et ses défauts connus
 
-Le balisage imprimé est un seul fragment à deux enfants : un `div.hk-user-guide-overlay` vide et la carte `div.hk-user-guide-container` portant la classe de placement. La surcouche est en `pointer-events: none` et ne porte aucun gestionnaire, si bien qu'elle n'assombrit rien au-dessus de la page et n'avale aucun clic — c'est de la décoration.
+Le balisage imprimé est un seul fragment à deux enfants : un `div.hk-user-guide-overlay` vide et la carte `div.hk-user-guide-container` portant la classe de placement. La surcouche est en `pointer-events: none` et ne porte aucun gestionnaire, si bien qu'elle n'assombrit rien au-dessus de la page et n'avale aucun clic — c'est de la décoration. Les deux moitiés compilent désormais la même feuille miroir vendue (`HkUserGuide.scss`), donc la peinture a une seule source ; le fondu d'entrée de la carte (`hi-user-guide-fade-in`, 300 ms) voyage dans cette feuille des deux côtés.
 
 Quatre choses de ce composant sont consignées ici comme défauts plutôt que comme fonctionnalités, parce qu'une page en migration ne devrait pas s'appuyer dessus :
 
-- **La liste de classes de placement se termine par une espace parasite.** `ClassesBuilder` pousse `class` même quand elle vaut `""`, si bien que le conteneur rend `class="hk-user-guide-container hk-user-guide-placement-right "` avec une espace de queue. Inoffensif dans le DOM, mais cela signifie qu'un hôte ne peut pas faire correspondre exactement l'attribut class.
-- **Les points de progression ne sortent jamais ronds.** `.hk-user-guide-progress-dot` est écrit avec `border-radius: 50%`, mais la feuille est une chaîne CSS brute plutôt qu'une feuille compilée, si bien que le style imprimé perd le pourcentage — les points sont peints comme des cales rognées, pas des cercles.
-- **`GuidePlacement` se contredit.** L'implémentation manuscrite de `Default` dit `Bottom` ; le défaut dérivé dit `Top`. Comme `#[define_props]` utilise le dérivé pour le défaut littéral de la structure de props tandis qu'un `GuideStep { ..Default::default() }` bâti à la main utilise le manuscrit, la même étape peut pointer vers le haut ou vers le bas selon la façon dont elle a été bâtie.
-- **`target` est un poids mort.** Il est dans la structure publique et documenté comme l'ancre, et aucun chemin de code ne le lit. L'ancrage est le travail de l'hôte.
+- **La liste de classes de placement se termine par une espace parasite côté Rust.** `ClassesBuilder` pousse `class` même quand elle est `""`, donc la carte Rust se rend avec `class="hk-user-guide-container hk-user-guide-placement-right "` et une espace finale. Inoffensif dans le DOM, mais un hôte ne peut pas faire correspondre l'attribut class exactement ; la moitié Vue abandonne une `class` vide au lieu de l'ajouter.
+- **`GuidePlacement` se contredit côté Rust.** Le `Default` écrit à la main sur `GuideStep` dit `Bottom` ; le dérivé sur l'enum dit `Top`. `#[define_props]` reste en dehors de la contradiction : sa valeur par défaut pour `steps` est un `Vec` vide et ne construit jamais d'étape, donc celle qui s'applique ne dépend que de la façon dont l'hôte construit la valeur — `GuideStep::default()` pointe vers le bas, un `GuidePlacement::default()` direct vers le haut. Le type d'étape de Vue n'a aucune valeur par défaut de placement ; `placement` est requis à chaque étape.
+- **`target` est du poids mort.** Il est dans le struct public et documenté comme l'ancre, et aucun chemin de code des deux côtés ne le lit. L'ancrage est le travail de l'hôte.
+- **Les libellés Rust sont de l'anglais codé en dur.** `"Skip"` / `"Next"` / `"Finish"` n'ont aucune clé i18n dans le composant Rust ; la moitié Vue lit `hikari::userGuide.skip` / `next` / `finish`, donc les libellés se localisent là mais pas dans le crate.
 
 Posez `show_progress` à `false` et le compteur « 1 / 3 » disparaît avec les points — les deux sont un seul commutateur, pas deux.
+
+```hikari tsx
+import { HkUserGuide } from "@celestia-island/hikari";
+import type { HkUserGuideStep } from "@celestia-island/hikari";
+
+const steps: HkUserGuideStep[] = [
+  { target: "canvas", title: "Start here", description: "Draw your first region.", placement: "top" },
+  { target: "canvas", title: "Then refine", description: "Drag any edge to reshape it.", placement: "top" },
+];
+
+export default () => (
+  <div style={{ display: "grid", gap: "12px" }}>
+    <HkUserGuide steps={steps} current={0} showProgress={false} />
+    <HkUserGuide steps={steps} current={5} skippable={false} class="host-guide" />
+  </div>
+);
+```
 
 ```hikari rust
 let steps = vec![
@@ -142,10 +214,26 @@ rsx! {
 }
 ```
 
-La seconde carte est le bornage et la classe de site d'appel en une seule prise : `current: 5` rend la dernière étape (« Then refine », « Finish », pas de chevron), `skippable: false` retire le bouton Passer, et la classe de l'hôte est ajoutée après la classe de placement — espace de queue comprise.
+La seconde carte est le bornage et la classe de site d'appel en une seule prise : `current: 5` rend la dernière étape (« Then refine », « Finish », pas de chevron), `skippable: false` retire le bouton Passer, et la classe de l'hôte est ajoutée après la classe de placement — espace de queue comprise. Cette espace finale est le fait de la moitié Rust ; la moitié Vue abandonne la classe vide.
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Propriétés**
+
+| Nom | Type | Défaut | Obligatoire |
+| --- | --- | --- | --- |
+| `steps` | `Array as PropType<HkUserGuideStep[]>` | — | ✓ |
+| `current` | `Number` | `0` | — |
+| `visible` | `Boolean` | `true` | — |
+| `showProgress` | `Boolean` | `true` | — |
+| `skippable` | `Boolean` | `true` | — |
+| `class` | `String` | `""` | — |
+| `onStepChange` | `Function as PropType<(step: number) => void>` | `undefined` | — |
+| `onFinish` | `Function as PropType<() => void>` | `undefined` | — |
+| `onSkip` | `Function as PropType<() => void>` | `undefined` | — |
 
 ### Rust
 
@@ -169,9 +257,8 @@ La seconde carte est le bornage et la classe de site d'appel en une seule prise 
 
 - La carte n'a **ni rôle ni nom accessible**, et rien dedans n'est annoncé ensemble : la surcouche est un `div` nu, le titre un `span`, la description un `div`. Un lecteur d'écran qui atteint la carte lit trois suites de texte sans rapport.
 - Rien ne piège le focus et rien ne déplace le focus dans la carte quand elle apparaît, si bien qu'un utilisateur au clavier peut ne jamais l'atteindre ; et parce que la surcouche est en `pointer-events: none`, la page dessous reste entièrement opérable — l'inverse de ce que veut une visite.
-- Passer / Suivant / Terminer sont de vrais éléments `<button>` avec du texte visible, si bien qu'ils sont la seule partie opérable ; à la première étape les seuls boutons sont Passer et Suivant, à la dernière Passer et Terminer.
+- Passer / Suivant / Terminer sont de vrais éléments `<button>` avec du texte visible, si bien qu'ils sont la seule partie opérable ; à la première étape les seuls boutons sont Passer et Suivant, à la dernière Passer et Terminer. Les libellés se localisent côté Vue via les clés `hikari::userGuide` et restent en anglais côté Rust.
 - Les points de progression sont des `div` décoratifs sans libellé ni `aria-current`, si bien que le lecteur n'en tire aucun « étape 2 sur 3 » ; le compteur textuel (`show_progress`) est le seul signal de progression qu'un lecteur d'écran peut entendre.
-- Les libellés de passer et de suivant sont des chaînes anglaises codées en dur (« Skip », « Next », « Finish ») — il n'y a de clé i18n nulle part dans le composant, donc une page localisée doit traduire autour ou le remplacer.
 
 ## Composants associés
 

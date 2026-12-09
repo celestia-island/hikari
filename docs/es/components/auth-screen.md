@@ -20,7 +20,7 @@ component:
 ## Importación
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen` tiene dos props y tres slots, y todos ellos son opcionales: un `<HkAuthScreen />` vacío es un escenario centrado válido, sin cabecera ni pie.
@@ -31,7 +31,7 @@ Las filas se deciden de forma independiente:
 
 - `div.hk-auth-screen-header` se renderiza **solo** cuando se ha dado un slot `header`. Es una franja simple a todo el ancho: la fila de marca, un selector de idioma, lo que el host ponga ahí.
 - `main.hk-auth-screen-stage` se renderiza siempre. Es la fila central flexible (`flex: 1 1 auto`) con `align-items: center` y `justify-content: center`, más un relleno `var(--space-24, 1.5rem)`, y contiene el slot predeterminado.
-- `div.hk-auth-screen-footer` se renderiza cuando **o bien** se ha dado un slot `footer` **o bien** `beian` tiene entradas. Primero va el contenido del slot del pie, después el bloque de cumplimiento.
+- `div.hk-auth-screen-footer` se renderiza cuando **o bien** se ha dado un slot `footer` **o bien** `compliance` tiene entradas. Primero va el contenido del slot del pie, después el bloque de cumplimiento.
 
 Esa última condición es la que merece conocerse: basta con las líneas de cumplimiento para producir un pie, y un slot de pie a solas también produce uno. Con ninguno de los dos no hay ningún elemento de pie: ni una franja vacía con relleno al final de la ventana.
 
@@ -58,23 +58,23 @@ El ejemplo encaja el envoltorio en una caja, porque la hoja reclama `min-height:
 
 ## El pie de cumplimiento
 
-`beian` es una lista de entradas `{ title, url? }`: un número de registro ICP, un registro de seguridad pública, un nombre de sistema. Cada entrada se renderiza como una línea de texto atenuado de `0.75rem`, centrada, en su propia columna, así que un número de registro nunca se parte a mitad de secuencia.
+`compliance` es una lista de entradas `{ title, url? }`: un número de registro ICP, un registro de seguridad pública, un nombre de sistema. Cada entrada se renderiza como una línea de texto atenuado de `0.75rem`, centrada, en su propia columna, así que un número de registro nunca se parte a mitad de secuencia.
 
-Una entrada con `url` se renderiza como un `<a>` que se abre en una pestaña nueva con `rel="noopener noreferrer"`; una entrada sin `url` se renderiza como un `<span>`. Toda la lista es un `nav.hk-auth-screen-beian`, y su nombre accesible viene de `beianAriaLabel`: el referente queda sin etiqueta cuando la prop no está definida, lo cual es deliberado (un nav de enlaces de registro se describe a sí mismo) y es lo único que un host de lector de pantalla con su propia redacción localizada debería pasar.
+Una entrada con `url` se renderiza como un `<a>` que se abre en una pestaña nueva con `rel="noopener noreferrer"`; una entrada sin `url` se renderiza como un `<span>`. Toda la lista es un `nav.hk-auth-screen-compliance`, y su nombre accesible viene de `complianceAriaLabel`: el referente queda sin etiqueta cuando la prop no está definida, lo cual es deliberado (un nav de enlaces de registro se describe a sí mismo) y es lo único que un host de lector de pantalla con su propia redacción localizada debería pasar.
 
 Los despliegues obtienen los valores de su propia configuración; hikari renderiza lo que le dan y no valida nada.
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | Nombre | Tipo | Predeterminado | Obligatorio |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - El escenario es un elemento `<main>` real, así que una página cuyo envoltorio es la raíz obtiene un referente `main` gratis. Montar dos envoltorios en una página produce dos referentes `main`, que ninguna página debería tener: un envoltorio por documento.
 - La franja de cabecera es un `<header>` y el pie un `<footer>`: en el nivel superior del documento esos se asignan a los referentes `banner` y `contentinfo`. Anidar el envoltorio dentro de un artículo o una sección los acota en su lugar, así que mantenga el envoltorio fuera de cualquier otra región de referente.
-- El bloque de cumplimiento es un `nav` sin nombre salvo que se pase `beianAriaLabel`. Una página con varios referentes `nav` (los registros más un menú de cabecera) debería nombrar este para que un salto de referente pueda distinguirlos.
+- El bloque de cumplimiento es un `nav` sin nombre salvo que se pase `complianceAriaLabel`. Una página con varios referentes `nav` (los registros más un menú de cabecera) debería nombrar este para que un salto de referente pueda distinguirlos.
 - Los enlaces de registro son anclas corrientes que abren una pestaña nueva. Nada anuncia la pestaña nueva en el texto del enlace: el `rel="noopener noreferrer"` es un contrato de seguridad, no una pista. Si la redacción importa, póngala en `title` («abre el registro en una pestaña nueva»).
 - Todo el pie se pinta con `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)`: tinta atenuada, no un token de tinta débil dedicado. En una página cuyo fondo es a su vez un lavado tintado, es el texto más discreto de la pantalla: compruebe el contraste si los registros son algo que un visitante deba leer.
 - El envoltorio no añade gestión de foco ni manejo de teclado: el orden de foco es simplemente el orden de lectura de las tres filas, que es también el orden visual.

@@ -97,7 +97,7 @@ rsx! {
 
 三种 tone：`info`（默认，「Confirm」）、`warning`（一个 `AlertTriangle` 字形）与 `danger`（破坏性的那个）。每个标签都回落到 i18n——`hikari::blockingToast.confirm` / `hikari::blockingToast.cancel`——所以没传 `confirmLabel` / `cancelLabel` 的卡片仍以用户的语言读出；取消文本**只**活在 ✕ 的无障碍名称里（`aria-label` + `title`），从不作为可见文本出现。
 
-> **Rust 差异，源码里写明的。** Rust 的确认按钮直接发出 `hk-btn*` 契约（`hk-btn hk-btn-primary hk-btn-sm`），而不是骑在 Vue 的 `HButton` 上——后者的 Rust 孪生仍是旧按钮；容器就地渲染，没有逐卡的行内 z-index（样式表的分带给卡片排序，最新的在最后）；过渡与离开几何钉位没有复刻；而 danger 字形是 `MdiIcon::Alert`，因为 lucide 的 `XCircle` 没有打包的 MDI 孪生。
+> **Rust 差异，源码里写明的。** Rust 的确认按钮直接发出 `hk-btn*` 契约（`hk-btn hk-btn-primary hk-btn-sm`），而不是骑在 Vue 的 `HButton` 上——后者的 Rust 孪生仍是旧按钮；容器就地渲染，没有逐卡的行内 z-index（样式表的分带给卡片排序，最新的在最后）；过渡与离开几何钉位没有复刻；而 danger 字形是 `MdiIcon::Alert`，因为 lucide 的 `XCircle` / `CheckCircle` 并不是这些名字所画的字形（打包的是 `circle-alert` 与 `check`）。
 
 > **Rust 缺口。** `BlockingToast` 以 `items` 收它的 prop（`Option<Vec<BlockingToastItem>>`，`None` 渲染共享队列）——没有任何 prop 能让文档页展示它没有排队的卡片，而围栏里的 `BlockingToast { items: … }` 编不过：`error[E0422]: cannot find struct, variant or union type 'BlockingToastProps' in this scope`。`BlockingToastOptions` 还携带 `on_confirm` / `on_cancel` / `on_timeout`，而 Vue 的选项只携带数据，所以直接用 `BlockingToastItem` 造卡片；`timeout_ms: blocking_toast_timeout_ms(Some(n))` 是 store 施加的同一次归一化（`Some(0)` 意思是「不超时」）。
 

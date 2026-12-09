@@ -1,12 +1,12 @@
 # Icons 圖示系統
 
-圖示管理和渲染系統，整合 Material Design Icons (MDI)。
+圖示管理和渲染系統，繪製打包的 lucide 字形集。
 
 ## 概述
 
 `hikari-icons` 提供：
 
-- **1000+ 圖示** - Material Design Icons (MDI) 完整集合
+- **93 個字形** - 打包的 lucide 集合，每個 `MdiIcon` 的 Display 字串對應一個字形
 - **型別安全** - 枚舉型別的圖示名稱
 - **SVG 渲染** - 客戶端和伺服器端渲染
 - **執行時期載入** - 按需載入圖示 SVG
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 1000+ 圖示
+    // ... 93 個字形
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 1000+ 圖示變體
+    // 93 個字形變體
 }
 ```
 

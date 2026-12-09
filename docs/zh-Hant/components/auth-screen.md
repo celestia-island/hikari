@@ -20,7 +20,7 @@ component:
 ## 匯入
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen` 有兩個 props、三個插槽，每一個都是選填的——空的 `<HkAuthScreen />` 就是一個沒有頁首也沒有頁腳的合法置中舞台。
@@ -31,7 +31,7 @@ import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hika
 
 - `div.hk-auth-screen-header` **只在**給了 `header` 插槽時渲染。它是單純的滿寬條：品牌列、語言選擇器，宿主想放什麼就放什麼。
 - `main.hk-auth-screen-stage` 永遠渲染。它是中間那條有彈性的列（`flex: 1 1 auto`），帶 `align-items: center` 與 `justify-content: center`，外加 `var(--space-24, 1.5rem)` 內距，並持有預設插槽。
-- `div.hk-auth-screen-footer` 在**給了** `footer` 插槽**或** `beian` 有條目時渲染。頁腳插槽的內容在前，合規區塊在後。
+- `div.hk-auth-screen-footer` 在**給了** `footer` 插槽**或** `compliance` 有條目時渲染。頁腳插槽的內容在前，合規區塊在後。
 
 最後那個條件值得知道：只有合規行也足以產生頁腳，只有頁腳插槽也一樣。兩者都沒有時，根本沒有頁腳元素——不是視窗區底部一條空的帶內距的條。
 
@@ -58,23 +58,23 @@ export default () => (
 
 ## 合規頁腳
 
-`beian` 是 `{ title, url? }` 條目的清單——ICP 備案號、公安備案、系統名稱。每個條目渲染成一行 `0.75rem` 的低調文字，置中，各佔一欄，所以備案號永遠不會在序列中間換行。
+`compliance` 是 `{ title, url? }` 條目的清單——ICP 備案號、公安備案、系統名稱。每個條目渲染成一行 `0.75rem` 的低調文字，置中，各佔一欄，所以備案號永遠不會在序列中間換行。
 
-有 `url` 的條目渲染成在新分頁開啟的 `<a>`，帶 `rel="noopener noreferrer"`；沒有的渲染成 `<span>`。整份清單是 `nav.hk-auth-screen-beian`，它的無障礙名稱來自 `beianAriaLabel`——這個 prop 未設定時，地標保持無名，這是刻意的（一組備案連結的 nav 本身就說明了自己），也是自帶本地化措辭的螢幕閱讀器宿主唯一該傳的東西。
+有 `url` 的條目渲染成在新分頁開啟的 `<a>`，帶 `rel="noopener noreferrer"`；沒有的渲染成 `<span>`。整份清單是 `nav.hk-auth-screen-compliance`，它的無障礙名稱來自 `complianceAriaLabel`——這個 prop 未設定時，地標保持無名，這是刻意的（一組備案連結的 nav 本身就說明了自己），也是自帶本地化措辭的螢幕閱讀器宿主唯一該傳的東西。
 
 部署從自己的設定取值；hikari 只渲染被給的東西，什麼都不驗證。
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | 名稱 | 類型 | 預設值 | 必填 |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - 舞台是真正的 `<main>` 元素，所以以外殼為根的頁面免費得到一個 `main` 地標。在一個頁面上掛載兩個外殼會產生兩個 `main` 地標，那是任何頁面都不該有的——每份文件一個外殼。
 - 頁首條是 `<header>`、頁腳是 `<footer>`：在文件的頂層，它們對應 `banner` 與 `contentinfo` 地標。把外殼嵌進 article 或 section 則會限定它們的作用域，所以請把外殼放在任何其他地標區之外。
-- 合規區塊是沒有名稱的 `nav`，除非傳了 `beianAriaLabel`。有數個 `nav` 地標的頁面（備案資訊加上頁首選單）應該為它命名，好讓地標跳轉能分辨它們。
+- 合規區塊是沒有名稱的 `nav`，除非傳了 `complianceAriaLabel`。有數個 `nav` 地標的頁面（備案資訊加上頁首選單）應該為它命名，好讓地標跳轉能分辨它們。
 - 備案連結是會開新分頁的普通錨點。連結文字裡沒有任何東西宣告這是新分頁——`rel="noopener noreferrer"` 是安全契約，不是提示。若措辭重要，請放進 `title`（「opens the registry in a new tab」）。
 - 整個頁腳由 `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)` 上色——低調墨色，不是專屬的弱墨 token。在背景本身就是上色淡罩的頁面上，那是畫面上最安靜的文字——若備案資訊是訪客必須讀的東西，請檢查對比。
 - 外殼不加焦點管理，也不加鍵盤處理：焦點順序就是三列的閱讀順序，那也是視覺順序。

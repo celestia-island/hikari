@@ -60,6 +60,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import struct
 import sys
@@ -71,11 +72,74 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lucide_map import LUCIDE_MAP  # noqa: E402
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def default_lucide_dist_dir(workspace_root: Path = WORKSPACE_ROOT) -> Path:
+    """The pinned release's icon modules under the workspace root — no overrides.
+
+    This is the ONLY directory the golden compare trusts. A path derived from
+    the workspace root is what a reviewer reading this file can account for; an
+    environment-supplied directory can be a different (or doctored) copy of the
+    release, and a golden compare run against that copy would be comparing the
+    archive with itself.
+    """
+    return (
+        workspace_root
+        / "packages"
+        / "vue"
+        / "node_modules"
+        / "lucide-vue-next"
+        / "dist"
+        / "esm"
+        / "icons"
+    )
+
+
+def _lucide_dist_dir(workspace_root: Path = WORKSPACE_ROOT) -> Path:
+    """The release directory the LOCAL checks read — default, or an override.
+
+    `LUCIDE_DIST_DIR` (that release's own `dist/esm/icons`) and
+    `LUCIDE_NODE_MODULES` (the `node_modules` holding `lucide-vue-next`) are
+    developer conveniences for a checkout whose release is not installed in
+    place. They are validated (a typo cannot silently point at a different
+    release) and they announce themselves, but they do NOT reach the golden
+    compare: see [`default_lucide_dist_dir`].
+    """
+    override = os.environ.get("LUCIDE_DIST_DIR")
+    if override:
+        dist = Path(override).expanduser()
+        if not (dist / "lucide-vue-next").is_dir():
+            raise SystemExit(
+                f"LUCIDE_DIST_DIR={override} is not a lucide-vue-next dist directory"
+            )
+        resolved = dist / "lucide-vue-next" / "dist" / "esm" / "icons"
+    else:
+        node_modules = os.environ.get("LUCIDE_NODE_MODULES")
+        root = (
+            Path(node_modules).expanduser()
+            if node_modules
+            else workspace_root / "packages" / "vue" / "node_modules"
+        )
+        resolved = root / "lucide-vue-next" / "dist" / "esm" / "icons"
+    default = default_lucide_dist_dir(workspace_root)
+    if resolved != default:
+        print(
+            f"  WARNING: lucide release overridden to {resolved} "
+            f"(default {default}) — the golden compare still uses the default",
+            file=sys.stderr,
+        )
+    return resolved
+
+
 DEFAULT_ICONS_DIR = WORKSPACE_ROOT / "icons" / "lucide"
 DEFAULT_OUTPUT = WORKSPACE_ROOT / "packages" / "icons" / "resources" / "lucide_icons.dat"
-VUE_PACKAGE_JSON = WORKSPACE_ROOT / "packages" / "vue" / "node_modules" / "lucide-vue-next" / "package.json"
-LUCIDE_DIST_DIR = VUE_PACKAGE_JSON.parent / "dist" / "esm" / "icons"
 MDI_MINIMAL_PATH = WORKSPACE_ROOT / "packages" / "icons" / "src" / "mdi_minimal.rs"
+
+# The local checks (exhaustive / on-disk / glyph-intent) read this; the golden
+# compare uses `default_lucide_dist_dir()` instead, which no environment
+# variable can move.
+LUCIDE_DIST_DIR = _lucide_dist_dir()
+GOLDEN_LUCIDE_DIST_DIR = default_lucide_dist_dir()
 
 MAGIC = b"LUC1"
 # The SVG attribute every lucide element carries for Vue's keyed diff. It is a

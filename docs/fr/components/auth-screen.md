@@ -20,7 +20,7 @@ component:
 ## Importation
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen` a deux props et trois slots, et chacun d'eux est facultatif — un `<HkAuthScreen />` vide est une scène centrée valide sans en-tête ni pied.
@@ -31,7 +31,7 @@ Les rangées se décident indépendamment :
 
 - `div.hk-auth-screen-header` ne se rend **que** quand un slot `header` a été fourni. C'est une bande pleine largeur ordinaire : la rangée de marque, un sélecteur de locale, ce que l'hôte y met.
 - `main.hk-auth-screen-stage` se rend toujours. C'est la rangée médiane souple (`flex: 1 1 auto`) avec `align-items: center` et `justify-content: center`, plus une marge `var(--space-24, 1.5rem)`, et elle tient le slot par défaut.
-- `div.hk-auth-screen-footer` se rend quand **soit** un slot `footer` a été fourni **soit** `beian` a des entrées. Le contenu du slot de pied vient d'abord, puis le bloc de conformité.
+- `div.hk-auth-screen-footer` se rend quand **soit** un slot `footer` a été fourni **soit** `compliance` a des entrées. Le contenu du slot de pied vient d'abord, puis le bloc de conformité.
 
 Cette dernière condition est celle qui vaut d'être connue : les lignes de conformité seules suffisent à produire un pied, et un slot de pied seul en produit un aussi. Sans ni l'un ni l'autre, il n'y a aucun élément de pied — pas une bande margée vide en bas de la fenêtre.
 
@@ -58,23 +58,23 @@ L'exemple encadre la coquille, parce que la feuille réclame `min-height: 100dvh
 
 ## Le pied de conformité
 
-`beian` est une liste d'entrées `{ title, url? }` — un numéro d'enregistrement ICP, un enregistrement de sécurité publique, un nom de système. Chaque entrée se rend comme une ligne de texte atténué à `0.75rem`, centrée, dans sa propre colonne, pour qu'un numéro d'enregistrement ne se coupe jamais en milieu de séquence.
+`compliance` est une liste d'entrées `{ title, url? }` — un numéro d'enregistrement ICP, un enregistrement de sécurité publique, un nom de système. Chaque entrée se rend comme une ligne de texte atténué à `0.75rem`, centrée, dans sa propre colonne, pour qu'un numéro d'enregistrement ne se coupe jamais en milieu de séquence.
 
-Une entrée avec `url` se rend comme `<a>` qui s'ouvre dans un nouvel onglet avec `rel="noopener noreferrer"` ; une entrée sans `url` se rend comme `<span>`. Toute la liste est un `nav.hk-auth-screen-beian`, et son nom accessible vient de `beianAriaLabel` — le repère reste sans libellé quand le prop est absent, ce qui est délibéré (un nav de liens d'enregistrement se décrit tout seul) et est la seule chose qu'un hôte de lecteur d'écran ayant sa propre formulation localisée doive passer.
+Une entrée avec `url` se rend comme `<a>` qui s'ouvre dans un nouvel onglet avec `rel="noopener noreferrer"` ; une entrée sans `url` se rend comme `<span>`. Toute la liste est un `nav.hk-auth-screen-compliance`, et son nom accessible vient de `complianceAriaLabel` — le repère reste sans libellé quand le prop est absent, ce qui est délibéré (un nav de liens d'enregistrement se décrit tout seul) et est la seule chose qu'un hôte de lecteur d'écran ayant sa propre formulation localisée doive passer.
 
 Les déploiements tirent les valeurs de leur propre configuration ; hikari rend ce qu'on lui donne et ne valide rien.
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - La scène est un vrai élément `<main>`, si bien qu'une page dont la coquille est la racine obtient un repère `main` gratuitement. Monter deux coquilles sur une page produit deux repères `main`, ce qu'aucune page ne devrait avoir — une coquille par document.
 - La bande d'en-tête est un `<header>` et le pied un `<footer>` : au premier niveau du document, ils correspondent aux repères `banner` et `contentinfo`. Nicher la coquille dans un article ou une section les délimite à la place, donc gardez la coquille hors de toute autre région de repère.
-- Le bloc de conformité est un `nav` sans nom sauf si `beianAriaLabel` est passé. Une page à plusieurs repères `nav` (les enregistrements plus un menu d'en-tête) devrait nommer celui-ci pour qu'un saut de repère puisse les distinguer.
+- Le bloc de conformité est un `nav` sans nom sauf si `complianceAriaLabel` est passé. Une page à plusieurs repères `nav` (les enregistrements plus un menu d'en-tête) devrait nommer celui-ci pour qu'un saut de repère puisse les distinguer.
 - Les liens d'enregistrement sont des ancres ordinaires qui ouvrent un nouvel onglet. Rien n'annonce le nouvel onglet dans le texte du lien — le `rel="noopener noreferrer"` est un contrat de sécurité, pas une indication. Si la formulation compte, mettez-la dans `title` (« opens the registry in a new tab »).
 - Tout le pied est peint par `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)` — une encre atténuée, pas un jeton d'encre faible dédié. Sur une page dont le fond est lui-même un voile teinté, c'est le texte le plus discret de l'écran — vérifiez le contraste si les enregistrements sont quelque chose qu'un visiteur doit lire.
 - La coquille n'ajoute aucune gestion du focus ni du clavier : l'ordre de focus est simplement l'ordre de lecture des trois rangées, qui est aussi l'ordre visuel.

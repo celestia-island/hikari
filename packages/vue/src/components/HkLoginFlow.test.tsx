@@ -1377,38 +1377,38 @@ describe("HkAuthScreen", () => {
     expect(c.querySelector(".hk-auth-screen-footer .legal")).not.toBeNull();
   });
 
-  it("renders beian entries as new-tab links", () => {
+  it("renders compliance entries as new-tab links", () => {
     const c = mount(
       h(HkAuthScreen, {
-        beian: [
+        compliance: [
           { title: "京ICP备00000000号-1", url: "https://beian.miit.gov.cn/" },
           { title: "plain line" },
         ],
       }),
     );
-    const links = c.querySelectorAll<HTMLAnchorElement>(".hk-auth-screen-beian-link");
+    const links = c.querySelectorAll<HTMLAnchorElement>(".hk-auth-screen-compliance-link");
     expect(links.length).toBe(1);
     expect(links[0]!.getAttribute("href")).toBe("https://beian.miit.gov.cn/");
     expect(links[0]!.getAttribute("target")).toBe("_blank");
     expect(links[0]!.getAttribute("rel")).toContain("noopener");
-    expect(c.querySelector(".hk-auth-screen-beian-item")?.textContent).toBe("plain line");
+    expect(c.querySelector(".hk-auth-screen-compliance-item")?.textContent).toBe("plain line");
   });
 
-  it("labels the beian nav only when beianAriaLabel is set", () => {
+  it("labels the compliance nav only when complianceAriaLabel is set", () => {
     const labelled = mount(
       h(HkAuthScreen, {
-        beian: [{ title: "x" }],
-        beianAriaLabel: "备案信息",
+        compliance: [{ title: "x" }],
+        complianceAriaLabel: "备案信息",
       }),
     );
-    expect(labelled.querySelector(".hk-auth-screen-beian")?.getAttribute("aria-label")).toBe("备案信息");
-    const unlabelled = mount(h(HkAuthScreen, { beian: [{ title: "x" }] }));
-    expect(unlabelled.querySelector(".hk-auth-screen-beian")?.getAttribute("aria-label")).toBeNull();
+    expect(labelled.querySelector(".hk-auth-screen-compliance")?.getAttribute("aria-label")).toBe("备案信息");
+    const unlabelled = mount(h(HkAuthScreen, { compliance: [{ title: "x" }] }));
+    expect(unlabelled.querySelector(".hk-auth-screen-compliance")?.getAttribute("aria-label")).toBeNull();
   });
 
-  it("renders no footer at all without footer content or beian entries", () => {
+  it("renders no footer at all without footer content or compliance entries", () => {
     const c = mount(h(HkAuthScreen, null, { default: () => h("div", "x") }));
     expect(c.querySelector(".hk-auth-screen-footer")).toBeNull();
-    expect(c.querySelector(".hk-auth-screen-beian")).toBeNull();
+    expect(c.querySelector(".hk-auth-screen-compliance")).toBeNull();
   });
 });

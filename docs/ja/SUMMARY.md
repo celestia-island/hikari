@@ -282,8 +282,8 @@
 - [星系](./components/star-system.md)
 
 ## メディアとビューアー {icon=clapperboard}
-- [オーディオプレーヤー（旧）](./components/audio-player.md)
-- [ビデオプレーヤー（旧）](./components/video-player.md)
+- [オーディオプレーヤー](./components/audio-player.md)
+- [ビデオプレーヤー](./components/video-player.md)
 - [ズームツールバー](./components/zoom-toolbar.md)
 - [ズームコントロール](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [Cookie 同意](./components/cookie-consent.md)
 - [モデルカード](./components/model-card.md)
 - [ステップガイド](./components/step-guide.md)
-- [ユーザーガイド（旧）](./components/user-guide.md)
+- [ユーザーガイド](./components/user-guide.md)
 - [スプラッシュ](./components/splash.md)
 
 ## アバウトモーダル {icon=info}

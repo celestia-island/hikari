@@ -66,7 +66,7 @@ rsx! {
 }
 ```
 
-Les deux cartes sont les mêmes quatre formes, mais c'est **sur l'icône que les deux moteurs d'exécution se séparent** : Vue prend une référence de composant (`icon={Server}`, rendue à 16 px sur `chip` et à 13 px sur `ring`), le miroir prend un `Option<MdiIcon>` typé. Les deux jeux d'icônes ne se recouvrent pas beaucoup — le jeu MDI minimal n'a ni glyphe de serveur ni de disque, donc les cartes Rust ci-dessus portent une coche là où les cartes TSX portent un serveur et un CPU. Choisissez l'icône Rust dans la liste de noms MDI, pas dans le nom lucide que vous avez utilisé côté Vue.
+Les deux cartes sont les mêmes quatre formes, mais c'est **sur l'icône que les deux moteurs d'exécution se séparent** : Vue prend une référence de composant (`icon={Server}`, rendue à 16 px sur `chip` et à 13 px sur `ring`), le miroir prend un `Option<MdiIcon>` typé. Les deux jeux d'icônes ne se recouvrent pas beaucoup — le jeu lucide embarqué n'a ni glyphe `server` ni `hard-drive`, donc les cartes Rust ci-dessus portent une coche là où les cartes TSX portent un serveur et un CPU. Choisissez l'icône Rust dans la liste de noms `MdiIcon` (chaque nom est une chaîne Display qui dessine un glyphe lucide), plutôt qu'en recopiant le nom lucide utilisé côté Vue.
 
 ## Valeurs, pourcentages et la ligne d'indication
 

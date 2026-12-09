@@ -99,7 +99,7 @@ rsx! {
 
 톤은 세 가지입니다: `info`(기본값, "Confirm"), `warning`(`AlertTriangle` 글리프), `danger`(파괴적 동작)입니다. 모든 레이블은 i18n으로 대체됩니다 — `hikari::blockingToast.confirm` / `hikari::blockingToast.cancel` — 따라서 `confirmLabel` / `cancelLabel`이 없는 카드도 사용자의 언어로 읽히며, 취소 텍스트는 **오직** ✕의 접근 가능한 이름(`aria-label` + `title`)에만 존재하고 보이는 텍스트로는 절대 나오지 않습니다.
 
-> **소스에 선언된 Rust 차이들.** Rust 확인 버튼은 Vue `HButton`(Rust 쌍둥이가 여전히 레거시 버튼인)을 타지 않고 `hk-btn*` 계약(`hk-btn hk-btn-primary hk-btn-sm`)을 직접 출력합니다. 컨테이너는 카드별 인라인 z-index 없이(시트의 밴드가 카드 순서를 정하고, 최신 것이 마지막입니다) 제자리에 렌더링됩니다. 전환과 떠나기 형상 고정은 재현되지 않으며, lucide의 `XCircle`에는 포장된 MDI 쌍둥이가 없어 danger 글리프는 `MdiIcon::Alert`입니다.
+> **소스에 선언된 Rust 차이들.** Rust 확인 버튼은 Vue `HButton`(Rust 쌍둥이가 여전히 레거시 버튼인)을 타지 않고 `hk-btn*` 계약(`hk-btn hk-btn-primary hk-btn-sm`)을 직접 출력합니다. 컨테이너는 카드별 인라인 z-index 없이(시트의 밴드가 카드 순서를 정하고, 최신 것이 마지막입니다) 제자리에 렌더링됩니다. 전환과 떠나기 형상 고정은 재현되지 않으며, lucide의 `XCircle` / `CheckCircle`은 그 이름들이 그리는 글리프가 아니어서(패키지에는 `circle-alert`와 `check`가 있습니다) danger 글리프는 `MdiIcon::Alert`입니다.
 
 > **Rust 공백.** `BlockingToast`는 prop을 `items`(`Option<Vec<BlockingToastItem>>`, `None`이면 공유 큐를 렌더링합니다)로 받습니다 — 문서 페이지가 큐에 넣지 않은 카드를 보여 줄 prop이 없고, 펜스 안의 `BlockingToast { items: … }`는 빌드되지 않습니다: `error[E0422]: cannot find struct, variant or union type 'BlockingToastProps' in this scope`. `BlockingToastOptions`는 Vue 옵션이 데이터만 담는 것과 달리 `on_confirm` / `on_cancel` / `on_timeout`도 지니므로, 카드는 `BlockingToastItem`으로 직접 만드십시오. `timeout_ms: blocking_toast_timeout_ms(Some(n))`은 스토어가 적용하는 것과 같은 정규화입니다(`Some(0)`은 "타임아웃 없음"을 뜻합니다).
 

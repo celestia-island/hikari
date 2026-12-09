@@ -2,10 +2,13 @@ import { Comment, createCommentVNode, createTextVNode, Fragment, Text, defineCom
 
 import "./HkAuthScreen.scss";
 
+/** @deprecated renamed to HkAuthScreenComplianceEntry (#1826 follow-up) — kept for one release. */
+export type HkAuthScreenBeianEntry = HkAuthScreenComplianceEntry;
+
 /** One compliance footer line entry (an ICP filing number, a public-
  *  security filing, …). Deployments source the values from their own
  *  configuration; hikari only renders what it is given. */
-export interface HkAuthScreenBeianEntry {
+export interface HkAuthScreenComplianceEntry {
   /** Display text, e.g. "京ICP备XXXXXXXX号-1". */
   title: string;
   /** Optional link target (government registry sites open in a new
@@ -31,11 +34,11 @@ export interface HkAuthScreenBeianEntry {
  * The stage never caps its children's width — cards carry their own
  * `--hk-auth-card-max-width` contract (see HkLoginFlow). `header` and
  * `footer` are plain strips: hosts put their brand row / legal links
- * there; `beian` renders as the footer's own muted line of small
+ * there; `compliance` renders as the footer's own muted line of small
  * links below any footer slot content.
  *
  * ```tsx
- * <HkAuthScreen beian={[{ title: "京ICP备…号", url: "https://beian.miit.gov.cn/" }]}>
+ * <HkAuthScreen compliance={[{ title: "京ICP备…号", url: "https://beian.miit.gov.cn/" }]}>
  *   {{ header: () => <MyBrandStrip />, default: () => <HkLoginFlow … /> }}
  * </HkAuthScreen>
  * ```
@@ -90,15 +93,15 @@ export const HkAuthScreen = defineComponent({
   props: {
     /** Compliance lines rendered at the very bottom (muted, small,
      *  centered). Empty renders nothing — no empty footer padding. */
-    beian: {
-      type: Array as PropType<HkAuthScreenBeianEntry[]>,
+    compliance: {
+      type: Array as PropType<HkAuthScreenComplianceEntry[]>,
       default: () => [],
     },
     /** Accessible name for the compliance nav landmark. The landmark
      *  stays unlabeled when unset (a nav of filing links is self-
      *  describing enough for screen readers); hosts with a localized
      *  name pass it explicitly. */
-    beianAriaLabel: { type: String, default: undefined },
+    complianceAriaLabel: { type: String, default: undefined },
   },
   setup(props, { slots }) {
     return () => (
@@ -126,19 +129,19 @@ export const HkAuthScreen = defineComponent({
           ) : null;
         })()}
         <main class="hk-auth-screen-stage">{slots.default?.()}</main>
-        {(slots.footer || props.beian.length > 0) && (
+        {(slots.footer || props.compliance.length > 0) && (
           <footer class="hk-auth-screen-footer">
             {slots.footer?.()}
-            {props.beian.length > 0 && (
+            {props.compliance.length > 0 && (
               <nav
-                class="hk-auth-screen-beian"
-                aria-label={props.beianAriaLabel || undefined}
+                class="hk-auth-screen-compliance"
+                aria-label={props.complianceAriaLabel || undefined}
               >
-                {props.beian.map((entry, index) =>
+                {props.compliance.map((entry, index) =>
                   entry.url ? (
                     <a
                       key={`${entry.title}-${index}`}
-                      class="hk-auth-screen-beian-link"
+                      class="hk-auth-screen-compliance-link"
                       href={entry.url}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -146,7 +149,7 @@ export const HkAuthScreen = defineComponent({
                       {entry.title}
                     </a>
                   ) : (
-                    <span key={`${entry.title}-${index}`} class="hk-auth-screen-beian-item">
+                    <span key={`${entry.title}-${index}`} class="hk-auth-screen-compliance-item">
                       {entry.title}
                     </span>
                   ),

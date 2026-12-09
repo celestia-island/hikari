@@ -122,7 +122,7 @@ Icon management and rendering system.
 - Icon enum definitions
 - SVG content generation
 - Icon size variants
-- Material Design Icons integration
+- Lucide glyph integration
 
 **Core Features**:
 ```rust
@@ -138,7 +138,7 @@ rsx! {
 ```
 
 **Icon Sources**:
-- Material Design Icons (7000+ icons)
+- Lucide glyphs (93 packed in the archive)
 - Extensible custom icons
 - Multiple size support
 

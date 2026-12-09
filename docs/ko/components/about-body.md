@@ -154,7 +154,7 @@ rsx! { div { {credits_card()} } }
 
 `footer_links`는 법정 표시로 두 가지 형태가 있습니다. `filings_as_chips`는 이를 자체 `data-slot="filings"` 칩 그룹으로 렌더링하고(데스크톱 방향), 기본값은 맨 `.s-about-modal-footer-links` 텍스트 행을 렌더링합니다(모달 방향). 저작권은 조건 없이 렌더링되며, `© {year} {holder}`를 읽는 음소거된 `Badge`이고, holder는 `copyright`이거나 없으면 `app_name`입니다.
 
-**[D]** 미러가 Vue와 갈라지는 지점으로, 모두 의도된 것입니다. **브랜드 글리프가 없습니다.** 팩된 MDI 세트에는 GitHub 마크가 없어서, 아이콘만 있는 링크는 마크 대신 "GitHub"를 텍스트로 표시합니다. `backdrop`은 `Element`이고(Vue는 팩터리를 받습니다) `aria-hidden`인, 잘리고 포인터가 무력한 형제 레이어를 탑니다. 연도는 `new Date().getFullYear()` 대신 `platform::now_timestamp()`에서 순수 달력 변환기를 거쳐 계산합니다. 그리고 가시성/aria/톤 규칙은 순수 함수(`about_visible_links`, `about_link_aria_label`, `about_meta_tone`, …)로 내보내므로 호스트가 같은 결정을 미리 계산할 수 있습니다. 한 가지 비대칭도 분명히 적어 둘 가치가 있습니다. `children`(호스트 꼬리 콘텐츠, Vue의 기본 슬롯)은 미러에서 `Option<Element>`이고, 저작권 푸터 뒤에 덧붙습니다.
+**[D]** 미러가 Vue와 갈라지는 지점으로, 모두 의도된 것입니다. **브랜드 글리프가 없습니다.** 팩된 lucide 세트에는 GitHub 마크가 없어서, 아이콘만 있는 링크는 마크 대신 "GitHub"를 텍스트로 표시합니다. `backdrop`은 `Element`이고(Vue는 팩터리를 받습니다) `aria-hidden`인, 잘리고 포인터가 무력한 형제 레이어를 탑니다. 연도는 `new Date().getFullYear()` 대신 `platform::now_timestamp()`에서 순수 달력 변환기를 거쳐 계산합니다. 그리고 가시성/aria/톤 규칙은 순수 함수(`about_visible_links`, `about_link_aria_label`, `about_meta_tone`, …)로 내보내므로 호스트가 같은 결정을 미리 계산할 수 있습니다. 한 가지 비대칭도 분명히 적어 둘 가치가 있습니다. `children`(호스트 꼬리 콘텐츠, Vue의 기본 슬롯)은 미러에서 `Option<Element>`이고, 저작권 푸터 뒤에 덧붙습니다.
 
 ```hikari tsx
 import { HkAboutBody, type HAboutLink } from "@celestia-island/hikari";

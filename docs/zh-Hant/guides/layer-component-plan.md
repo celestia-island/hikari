@@ -535,6 +535,16 @@ Hikari 使用 Material Design Icons (MDI) 而非 Lucide Icons。
 - 與 Material Design 規範一致
 - 更適合 +  設計風格
 
+> **已被取代（2026-12，#1840）。** 上面這段保留為「為何當初選 MDI」的記錄。該決定已反轉：
+> Hikari 現在畫的是 **lucide** 字形——使用者裁定與 Vue 的 lucide twins 逐字形對齊，打包的 `LUC1`
+> 歸檔攜帶 93 個 lucide 字形，以 `MdiIcon` 的 Display 字串為鍵（列舉名是 API 表面，故 `MdiIcon`
+> 保留）。
+>
+> **「MDI 提供更豐富的圖標集（7000+ 圖標）」這條已不再成立。** MDI 根本不在 crate 裡；而且
+> 「圖標集更豐富」本來就不是關鍵：crate 只發佈封閉的 93 字形選集，不是整個圖庫，上游圖庫更大
+> 換不來任何東西。「與 Material Design 規範一致」這條同樣不再適用——字形逐個取自 Vue 套件所釘的
+> lucide 版本。下面的「使用方式」仍是**現役 API**，不是 MDI 聲明。
+
 **使用方式**：
 ```rust
 use _icons::{Icon, MdiIcon};

@@ -133,7 +133,7 @@ rsx! {
 
 `icon` est le seul prop dont le type diffère vraiment : Vue prend un `Component` et appelle `h()` dessus, tandis que Rust prend un `Element` déjà construit et le dépose dans la même boîte `span.hk-page-header-icon`. La boîte — sa tuile de 1,75 rem, délibérément sans pastille teintée — appartient à la feuille, pas au glyphe, donc les deux formes se ressemblent tant que le glyphe a une taille raisonnable.
 
-Les deux systèmes d'icônes sont aussi différents : les pages Vue utilisent des composants lucide, les pages Rust utilisent `Icon { icon: MdiIcon::… }`. Choisissez un glyphe de même sens des deux côtés (les couples de cette page utilisent les équivalents SVG d'auteur / MDI) plutôt que de mirer un nom qui n'existe pas.
+Les deux systèmes d'icônes sont aussi différents : les pages Vue utilisent des composants lucide, les pages Rust utilisent `Icon { icon: MdiIcon::… }`. Choisissez un glyphe de même sens des deux côtés (les couples de cette page utilisent les équivalents SVG d'auteur / lucide) plutôt que de mirer un nom qui n'existe pas.
 
 `class` côté Rust est ajoutée **en dernier**, après la classe de base et le modificateur dense — Vue fusionne elle-même la classe de fallthrough. C'est la soupape d'échappement pour espacer un en-tête différemment sans forker la feuille.
 

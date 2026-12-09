@@ -154,7 +154,7 @@ rsx! { div { {credits_card()} } }
 
 `footer_links` 是法律备案信息，有两种形状：`filings_as_chips` 把它们渲染为自己那个 `data-slot="filings"` 的药丸组（桌面方向），而默认渲染裸的 `.s-about-modal-footer-links` 文本行（模态框方向）。版权是无条件的：一个低饱和的 `Badge`，内容为 `© {year} {holder}`，其中持有人是 `copyright`，否则是 `app_name`。
 
-**[D]** 镜像刻意偏离 Vue 的地方：**没有品牌字形**——打包的 MDI 集里没有 GitHub 标记，所以仅图标的链接把 "GitHub" 显示为它的文本而不是一个标记；`backdrop` 是一个 `Element`（Vue 接受工厂）并乘在一块被裁剪、指针惰性、`aria-hidden` 的兄弟层上；年份从 `platform::now_timestamp()` 经一个纯日历转换器算出，而不是 `new Date().getFullYear()`；而可见性/aria/调性规则导出为纯函数（`about_visible_links`、`about_link_aria_label`、`about_meta_tone`……），好让宿主预先算出同样的决定。还有一处不对称值得直说：`children`（宿主尾部内容，Vue 的默认插槽）在镜像里是 `Option<Element>`，追加在版权页脚之后。
+**[D]** 镜像刻意偏离 Vue 的地方：**没有品牌字形**——打包的 lucide 集里没有 GitHub 标记，所以仅图标的链接把 "GitHub" 显示为它的文本而不是一个标记；`backdrop` 是一个 `Element`（Vue 接受工厂）并乘在一块被裁剪、指针惰性、`aria-hidden` 的兄弟层上；年份从 `platform::now_timestamp()` 经一个纯日历转换器算出，而不是 `new Date().getFullYear()`；而可见性/aria/调性规则导出为纯函数（`about_visible_links`、`about_link_aria_label`、`about_meta_tone`……），好让宿主预先算出同样的决定。还有一处不对称值得直说：`children`（宿主尾部内容，Vue 的默认插槽）在镜像里是 `Option<Element>`，追加在版权页脚之后。
 
 ```hikari tsx
 import { HkAboutBody, type HAboutLink } from "@celestia-island/hikari";

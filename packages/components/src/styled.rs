@@ -308,6 +308,13 @@ impl StyleRegistry {
         // overlay paints nothing until a host flips `is_dragging`, but the
         // sheet must ship with the bundle regardless (the #1830 needle guard).
         DragLayerComponent::register(self);
+        // The guided-tour card (display/user_guide.rs) compiles the
+        // vendored HkUserGuide.scss mirror. Like the two production media
+        // cards below, its sheet was never registered anywhere before
+        // this wave, so this is its first registration (the
+        // `.hk-user-guide` needle reds exactly that).
+        use crate::display::UserGuideComponent;
+        UserGuideComponent::register(self);
         // The carousel compiles the vendored HkCarousel.scss mirror; it was
         // never registered, so its sheet shipped in no registry bundle until
         // the legacy-wave wiring (the .hk-carousel needle guard).
@@ -316,6 +323,16 @@ impl StyleRegistry {
         // guard): the older cluster compiled nothing into any bundle until
         // the legacy-wave wiring registered it here.
         ZoomControlsComponent::register(self);
+        // The legacy audio card (production/audio_player.rs) compiles the
+        // vendored HkAudioPlayer.scss mirror. Its sheet was never
+        // registered anywhere before this wave — the crate shipped the
+        // component with NO paint at all — so this is its first
+        // registration (the `.hk-audio-player` needle reds exactly that).
+        use crate::production::{AudioPlayerComponent, VideoPlayerComponent};
+        AudioPlayerComponent::register(self);
+        // The video card rides the same wave: same production module, same
+        // first-ever registration, same vendored-mirror compilation.
+        VideoPlayerComponent::register(self);
         MediaPlayerComponent::register(self);
         MediaSliderComponent::register(self);
         MediaControlBarComponent::register(self);

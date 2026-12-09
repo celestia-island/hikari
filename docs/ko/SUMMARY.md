@@ -282,8 +282,8 @@
 - [스타 시스템](./components/star-system.md)
 
 ## 미디어 및 뷰어 {icon=clapperboard}
-- [오디오 플레이어 (레거시)](./components/audio-player.md)
-- [비디오 플레이어 (레거시)](./components/video-player.md)
+- [오디오 플레이어](./components/audio-player.md)
+- [비디오 플레이어](./components/video-player.md)
 - [줌 툴바](./components/zoom-toolbar.md)
 - [줌 컨트롤](./components/zoom-controls.md)
 
@@ -349,7 +349,7 @@
 - [쿠키 동의](./components/cookie-consent.md)
 - [모델 카드](./components/model-card.md)
 - [단계 안내](./components/step-guide.md)
-- [사용자 가이드 (레거시)](./components/user-guide.md)
+- [사용자 가이드](./components/user-guide.md)
 - [스플래시](./components/splash.md)
 
 ## 정보 모달 {icon=info}

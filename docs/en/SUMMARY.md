@@ -284,8 +284,8 @@
 - [StarSystem](./components/star-system.md)
 
 ## Media & Viewers {icon=clapperboard}
-- [AudioPlayer (legacy)](./components/audio-player.md)
-- [VideoPlayer (legacy)](./components/video-player.md)
+- [AudioPlayer](./components/audio-player.md)
+- [VideoPlayer](./components/video-player.md)
 - [ZoomToolbar](./components/zoom-toolbar.md)
 - [ZoomControls](./components/zoom-controls.md)
 
@@ -351,7 +351,7 @@
 - [CookieConsent](./components/cookie-consent.md)
 - [ModelCard](./components/model-card.md)
 - [StepGuide](./components/step-guide.md)
-- [UserGuide (legacy)](./components/user-guide.md)
+- [UserGuide](./components/user-guide.md)
 - [Splash](./components/splash.md)
 
 ## AboutModal {icon=info}

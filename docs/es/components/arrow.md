@@ -10,7 +10,7 @@ component:
 
 # Arrow Indicador de dirección
 
-`Arrow` es el indicador de dirección exclusivo de Rust: un único glifo —la marca de cheurón de MDI— dentro de un span que gira mediante una clase de dirección, de modo que un caret colapsado, un caret expandido y una marca de «ir» son el mismo componente con cuatro valores de `transform`. No lleva estado ni evento; es el glifo, no el disclosure.
+`Arrow` es el indicador de dirección exclusivo de Rust: un único glifo —la marca de cheurón de lucide— dentro de un span que gira mediante una clase de dirección, de modo que un caret colapsado, un caret expandido y una marca de «ir» son el mismo componente con cuatro valores de `transform`. No lleva estado ni evento; es el glifo, no el disclosure.
 
 Esta página documenta una **superficie de migración heredada**. `Arrow` es uno de los componentes que se asentaron en el crate de Rust antes de que existieran las páginas de componentes, y el sistema de diseño no tiene una réplica en Vue para él: `packages/vue/src` no incluye ningún `HkArrow`, así que nada en el barrel de Vue exporta uno y el espejo de hoja de estilos compartida que describen las demás páginas no tiene contraparte aquí. El componente está documentado para que un host de Rust pueda seguir usándolo y para que el reemplazo definitivo tenga un contrato explícito del que migrar; trate su forma como congelada, no como el patrón de la casa para nuevos indicadores.
 

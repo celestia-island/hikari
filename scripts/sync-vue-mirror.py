@@ -214,6 +214,17 @@ DISPLAY_SHEETS: list[str] = [
     "HkJsonTree.scss",
     "HkMarkdownRenderer.scss",
     "HkDiffViewer.scss",
+    # Legacy-parity mirrors of the pre-mirror crate media surfaces
+    # (AudioPlayer / VideoPlayer), shipped from the same registry as every
+    # other sheet. Neither has a crate-side static sheet (the inline
+    # styles() strings ARE the geometry; each compiles this mirror sheet
+    # directly), so no dual-sources debt remains.
+    "HkAudioPlayer.scss",
+    "HkVideoPlayer.scss",
+    # Legacy-parity mirror of the pre-mirror crate guided-tour surface
+    # (UserGuide, display/user_guide.rs) — same shape: its inline
+    # styles() string IS the geometry, now compiled from this mirror.
+    "HkUserGuide.scss",
     # Legacy-parity mirrors of the pre-mirror crate surfaces (Carousel and
     # ZoomControls); their styles() compile these sheets.
     "HkCarousel.scss",

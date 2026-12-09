@@ -1,18 +1,17 @@
 ---
-title: 오디오 플레이어 (레거시)
+title: 오디오 플레이어
 icon: music
 component:
   layer: layer3
   group: media-viewer
   order: 160
+  vue: HkAudioPlayer
   rust: AudioPlayer
 ---
 
-# AudioPlayer (legacy) 오디오 플레이어 (레거시)
+# AudioPlayer 오디오 플레이어
 
-`AudioPlayer`는 Rust 전용 미디어 카드입니다. 선택적 제목과 아티스트 옆의 선택적 커버 이미지, 그리고 브라우저 자체 컨트롤을 가진 네이티브 HTML5 audio 요소로 이루어집니다. Rust 페이지에 "여기에 트랙이 있다"를 보여 주는 가장 작은 물건입니다.
-
-이 페이지는 **레거시 마이그레이션 표면**을 문서화합니다. `AudioPlayer`는 컴포넌트 페이지가 생기기 전에 Rust 크레이트에 자리를 잡았고 **Vue 쌍둥이가 없습니다**. `packages/vue/src`에는 `HkAudioPlayer`가 없으므로 Vue 배럴 어디에서도 하나를 내보내지 않고, 다른 페이지가 설명하는 공유 미러 시트도 여기에는 대응물이 없습니다. 이 컴포넌트를 문서화하는 것은 Rust 호스트가 계속 쓸 수 있게 하고 대체물이 마이그레이션해 올 명시적 계약을 두기 위해서입니다. 그 형태는 새 오디오 UI의 하우스 패턴이 아니라 동결된 것으로 취급하십시오.
+Vue의 `HkAudioPlayer`와 Rust의 `AudioPlayer`는 크레이트 경계의 양쪽에 있는 같은 컴포넌트입니다. 선택적 커버 이미지가 선택적 제목과 아티스트 옆에 놓이고, 그 아래에 브라우저 자체 컨트롤을 가진 네이티브 HTML5 오디오 요소가 깔리는 미디어 카드로, 페이지에 "여기에 트랙이 있다"고 보여 주는 가장 작은 것입니다. prop 표면은 양쪽 절반에서 같은 11개 필드(`src`, `title`, `artist`, `cover`, `autoplay`, `controls`, `loop_`, `muted`, `size`, `class`, `style`)이며, 어느 쪽도 트랜스포트를 소유하지 않습니다. 재생, 시크, 볼륨, 경과 시간은 라이브러리가 아닌 브라우저의 것입니다.
 
 - 플레이어 전체가 audio 요소 하나입니다. 재생 제어, 탐색, 볼륨, 경과 시간은 라이브러리가 아니라 브라우저의 것입니다. 페이지에 사용자 정의 재생 바(스크러버, 파형, 볼륨 사다리)가 필요하다면 그것은 맨 audio 요소 주위의 호스트 마크업이지 이 컴포넌트의 prop이 아닙니다.
 - 목록의 항목으로 렌더링된 트랙 — 커버, 제목, 길이가 있는 행 — 은 목록 행이지 이 카드가 아닙니다. Vue 쪽 정지 이미지 패밀리는 [ImagePreview](./image-preview.md)(로드 및 오류 상태를 가진 타일)와 [ImageLightbox](./image-lightbox.md)(전체 창 보기)를 참고하십시오.
@@ -20,16 +19,40 @@ component:
 
 ## 임포트
 
+```tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+```
+
 ```rust
 use hikari_components::*;          // AudioPlayer, AudioPlayerSize
 use hikari_components::prelude::*; // AudioPlayerProps, rsx!, VNode
 ```
 
-`AudioPlayer`는 평범한 함수 `AudioPlayer(AudioPlayerProps { … })`입니다. `rsx!` 안에서는 요소 형태가 `AudioPlayer { … }`입니다. `AudioPlayerProps`가 props 구조체이므로, 빠뜨린 필수 필드는 런타임 놀람이 아니라 빌드 오류입니다. 단, `src`와 `size`를 제외한 모든 필드에는 기본값이 있습니다. `src`는 미디어 URL이고 `size`는 `AudioPlayerSize::Small` / `::Medium` / `::Large` 중 하나입니다.
+`AudioPlayer`는 평범한 함수 `AudioPlayer(AudioPlayerProps { … })`입니다. `rsx!` 안에서는 요소 형태가 `AudioPlayer { … }`입니다. `#[define_props]`는 모든 필드에 기본값을 부여합니다(`src`는 빈 문자열, `size`는 `AudioPlayerSize::Medium`. 아래 API 표와 같음). 엄밀히는 필수 필드가 없습니다. 실제로는 호스트가 `src`를 항상 명시적으로 전달하고(빈 문자열로는 아무것도 재생되지 않음) 대개 `size`도 전달합니다. `src`는 미디어 URL이고 `size`는 `AudioPlayerSize::Small` / `::Medium` / `::Large` 중 하나입니다.
+
+Rust 형태는 일반 함수 `AudioPlayer(AudioPlayerProps { … })`이고 `#[define_props]` 덕분에 모든 필드에 기본값이 있습니다(`src`는 빈 문자열, `size`는 `AudioPlayerSize::Medium`). 엄밀한 의미의 필수 필드는 없으며, 호스트는 대개 `src`와 `size`를 명시적으로 전달합니다. Vue 형태는 같은 필드를 Vue 철자로 받습니다. `title`, `artist`, `cover`는 Rust가 `Option<String>`을 읽는 자리의 평문 문자열이고(빈 문자열이 양쪽의 "부재"입니다), `size`는 소문자 단계 이름(`"small"` / `"medium"` / `"large"`. Rust 열거형은 `AudioPlayerSize::Small` / `::Medium` / `::Large`), 그리고 `loop_`는 양쪽에서 뒤따르는 밑줄을 유지합니다. `loop`는 Rust 키워드이고, Vue가 같은 철자를 쓰므로 두 prop 이름이 하나로 남습니다.
 
 ## 커버, 제목과 아티스트
 
 헤더 행은 언제나 렌더링되며, 그 두 절반은 각각 조건부입니다. `cover`는 이미지 URL이고 고정 정사각형 상자 안의 이미지 요소가 되며, alt 텍스트는 `title`에서 가져오고 없으면 리터럴 `"Audio cover"`로 대체됩니다. `title`과 `artist`는 정보 열의 텍스트 행 두 개이고 각각 있을 때만 렌더링되므로, 둘 다 없는 플레이어는 헤더가 아예 없는 대신 재생 제어 위에 빈 헤더 밴드를 보여 줍니다.
+
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const frame: CSSProperties = { display: "grid", gap: "8px", maxWidth: "380px" };
+
+export default () => (
+  <div style={frame}>
+    <HkAudioPlayer
+      src="https://example.com/audio/field-recording-01.mp3"
+      title="Field recording 01"
+      artist="Ada"
+      cover="https://example.com/covers/field-01.png"
+    />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -46,6 +69,21 @@ rsx! {
 ## 크기
 
 `size`는 카드의 `max-width`와 헤더 지표를 바꾸는 클래스 목록의 세 번째를 고릅니다. `Small`은 280px 폭에 48px 커버와 12px 헤더 인셋, `Medium`은 360px에 64px 커버와 16px, `Large`는 480px에 80px 커버와 20px입니다. 제목과 아티스트의 타입 단계도 함께 올라갑니다. 폭은 컨테이너의 `max-width`이므로 좁은 열 안에서도 카드는 줄어듭니다.
+
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const row: CSSProperties = { display: "flex", gap: "16px", alignItems: "flex-start", flexWrap: "wrap" as const };
+
+export default () => (
+  <div style={row}>
+    <HkAudioPlayer src="https://example.com/audio/a.mp3" title="Small" size="small" />
+    <HkAudioPlayer src="https://example.com/audio/b.mp3" title="Medium" size="medium" />
+    <HkAudioPlayer src="https://example.com/audio/c.mp3" title="Large" size="large" />
+  </div>
+);
+```
 
 ```hikari rust
 rsx! {
@@ -75,6 +113,35 @@ rsx! {
 
 `class`는 크기 클래스 뒤에 덧붙고 `style`은 컨테이너에 기록되므로, 호스트는 시트를 포크하지 않고도 한 인스턴스의 테마나 크기를 바꿀 수 있습니다. 시트는 `--hi-*` 변수 패밀리를 읽으며, 카드에는 `--hi-color-bg-container` / `--hi-surface`, 두 텍스트 행에는 `--hi-text-primary` / `--hi-text-secondary`를 씁니다.
 
+```hikari tsx
+import { HkAudioPlayer } from "@celestia-island/hikari";
+import type { CSSProperties } from "vue";
+
+const column: CSSProperties = { display: "grid", gap: "16px", maxWidth: "380px" };
+
+export default () => (
+  <div style={column}>
+    <HkAudioPlayer
+      src="https://example.com/audio/loop.mp3"
+      title="Looping bed"
+      artist="Ambience"
+      autoplay
+      loop_
+      muted
+      size="small"
+    />
+    <HkAudioPlayer
+      src="https://example.com/audio/silent.mp3"
+      title="Controls off"
+      controls={false}
+      class="host-audio"
+      style="max-width:320px"
+      size="small"
+    />
+  </div>
+);
+```
+
 ```hikari rust
 rsx! {
     div { style: "display:grid;gap:16px;max-width:380px",
@@ -103,12 +170,28 @@ rsx! {
 
 여기에는 컴포넌트 자체에서 잘못된 세 가지가 있습니다. 마이그레이션이 이를 못 박을 수 있도록 적어 두는 것이며, 따라야 할 동작이 아닙니다:
 
-- **`loop_`이 속성에 깔끔하게 도달하지 않습니다.** 렌더는 `r#loop: props.loop_`를 씁니다. 즉 원시 식별자 `r#loop` 바로 뒤에 props 필드 `loop_`가 붙고, 시트는 어느 것도 다시 읽지 않습니다. 스냅샷이 그 속성을 보여 줄 때까지 `loop_: true`는 입증되지 않은 것으로 취급하십시오. 반복 재생이 꼭 필요한 호스트는 audio 요소를 직접 소유해야 합니다.
-- **`size`는 클래스 목록만 바꾸고, 시트의 크기 규칙은 컨테이너 자체의 클래스에 범위가 정해져 있습니다.** `Sm` / `Md` / `Lg`는 `.hk-audio-player-sm` 등에 대한 하위 규칙을 통해 `max-width`와 헤더 지표를 바꾸므로, 컨테이너의 `class`를 덮어쓰는 호스트는 크기 클래스와 덮어쓰기를 함께 유지하지만, `style`만 바꾸는 호스트는 크기의 지표는 얻고 폭은 하나도 얻지 못합니다.
-- **`style`은 컨테이너 속성일 뿐입니다.** 부분별 스타일 훅이 없고, 커버 상자와 두 텍스트 행의 크기는 시트만이 정합니다.
+- **Rust의 `loop_`는 속성에 깔끔하게 도달하지 않습니다.** Rust 렌더는 `r#loop: props.loop_`를 씁니다. 즉 날 식별자 `r#loop` 바로 뒤에 prop 필드 `loop_`가 이어지고, 시트는 둘 다 읽어 돌려보지 않습니다. 스냅샷이 속성을 보여 줄 때까지 Rust 쪽에서는 `loop_: true`를 미검증으로 취급하세요. 거기서 반복이 필요한 호스트는 오디오 요소 자체를 소유해야 합니다. Vue 쪽은 같은 플래그를 호스트와 같은 방식으로 바인딩하므로, loop 속성이 입증되는 쪽은 그쪽뿐입니다.
 
 <!-- api:start -->
 ## API
+
+### Vue
+
+**속성**
+
+| 이름 | 타입 | 기본값 | 필수 |
+| --- | --- | --- | --- |
+| `src` | `String` | — | ✓ |
+| `title` | `String` | `""` | — |
+| `artist` | `String` | `""` | — |
+| `cover` | `String` | `""` | — |
+| `autoplay` | `Boolean` | `false` | — |
+| `controls` | `Boolean` | `true` | — |
+| `loop_` | `Boolean` | `false` | — |
+| `muted` | `Boolean` | `false` | — |
+| `size` | `String as unknown as PropType<HkAudioPlayerSize>` | `"medium"` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -132,11 +215,10 @@ rsx! {
 
 ## 접근성
 
-- 재생 제어는 브라우저 자체의 `<audio controls>` 위젯입니다. 키보드로 조작되고, 브라우저가 낭독하고 현지화하며, 이 컴포넌트는 레이블을 더하지 않습니다. `controls: false`이면 요소는 아예 포커스 불가능합니다.
-- 커버 이미지는 alt 텍스트를 `title`에서 가져오고, 없으면 일반 문자열 `"Audio cover"`로 대체됩니다. 따라서 장식용 커버는 트랙 이름으로 낭독됩니다. 이미지가 순수한 장식이면 `cover`를 넘기지 말거나, 이름이 중복되는 것을 받아들이십시오.
-- `title`과 `artist`는 제목 요소가 아니라 평범한 `div`이므로 카드는 페이지에 아웃라인 항목을 더하지 않습니다.
-- `autoplay`에 `muted: false`를 조합하면 모든 최신 브라우저의 자동 재생 정책이 차단합니다. 흔히 통하는 조합은 `autoplay`와 `muted`이고, 사용자가 네이티브 컨트롤로 음소거를 해제합니다.
+- 커버 이미지의 alt 텍스트는 `title`에서 가져오며, 없으면 범용 커버 문구로 떨어집니다(Vue 쪽은 `hikari::audioPlayer.coverAlt`, Rust 쪽은 영어 리터럴). 따라서 장식용 커버가 트랙 이름으로 읽힙니다. 이미지가 순수한 장식이라면 `cover`를 넘기지 않거나, 이름 중복을 받아들이세요.
 
 ## 관련 컴포넌트
+
+- [비디오 플레이어](./video-player.md) — 같은 레거시 미디어 쌍의 비디오 절반으로, 같은 방식으로 만들어졌습니다.
 
 - [Canvas (legacy)](./canvas.md) — 이 크레이트의, 단일 네이티브 요소를 감싸는 다른 레거시 래퍼입니다.

@@ -121,7 +121,7 @@ rsx! { div { {card_rows()} } }
 
 `compact` 把藥丸收合到圓點：沒有行內狀態文字（一個既定的方向——狀態改搭無障礙名稱）而版本列移進卡片。`inline_versions` 即使壓縮也重新顯示版本列，用於與置中切換器共用帶的寬頁腳；樣式表在 1024px 以下再把它們折起來，那裡切換器的寬度勝出。
 
-**[D]** 鏡像的差異，如它自己的檔頭所陳述：`connectionInfo` 被攤平進宿主所合併的 props；**沒有懸停開關計時器，也沒有觸控引擎**——鏡像在 `click` 上保留輕觸語意，讓宿主從自己的指標事件驅動 `popup_open`；復原閃爍是由 `status_bar_recover_flash` 算出的受控 `recovered` 旗標而不是內部 1200ms 計時器；重試倒數用鏡像的數字元件，但版本格沒有跑馬燈鏡像，所以長分支身分是裁切而不是捲動；區名先經 i18n key 再經原始代碼解析；而 lucide 字形對映到最近的 MDI 成員。Vue 也自己讀狀態訊息 store，而鏡像把 `actions` 當元素插槽接收。
+**[D]** 鏡像的差異，如它自己的檔頭所陳述：`connectionInfo` 被攤平進宿主所合併的 props；**沒有懸停開關計時器，也沒有觸控引擎**——鏡像在 `click` 上保留輕觸語意，讓宿主從自己的指標事件驅動 `popup_open`；復原閃爍是由 `status_bar_recover_flash` 算出的受控 `recovered` 旗標而不是內部 1200ms 計時器；重試倒數用鏡像的數字元件，但版本格沒有跑馬燈鏡像，所以長分支身分是裁切而不是捲動；區名先經 i18n key 再經原始代碼解析；而 Vue 的 lucide 字形對映到 `MdiIcon` 名字所畫、打包進來的 lucide 成員。Vue 也自己讀狀態訊息 store，而鏡像把 `actions` 當元素插槽接收。
 
 ```hikari tsx
 import { HkStatusBar } from "@celestia-island/hikari";

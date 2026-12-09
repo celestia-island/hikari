@@ -20,7 +20,7 @@ component:
 ## 임포트
 
 ```tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 ```
 
 `HkAuthScreen`에는 prop 둘과 슬롯 셋이 있고 모두 선택 사항입니다. 빈 `<HkAuthScreen />`은 헤더도 푸터도 없는 유효한 가운데 정렬 스테이지입니다.
@@ -31,7 +31,7 @@ import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hika
 
 - `div.hk-auth-screen-header`는 `header` 슬롯이 주어졌을 때**만** 렌더링됩니다. 전체 폭의 평범한 스트립으로, 브랜드 행, 로케일 선택기, 호스트가 넣는 무엇이든 들어갑니다.
 - `main.hk-auth-screen-stage`는 언제나 렌더링됩니다. `align-items: center`, `justify-content: center`, `var(--space-24, 1.5rem)` 패딩을 가진 유연한 가운데 행(`flex: 1 1 auto`)이며, 기본 슬롯을 담습니다.
-- `div.hk-auth-screen-footer`는 `footer` 슬롯이 주어졌거나 **또는** `beian`에 항목이 있을 때 렌더링됩니다. footer 슬롯 내용이 먼저 오고, 그다음 컴플라이언스 블록이 옵니다.
+- `div.hk-auth-screen-footer`는 `footer` 슬롯이 주어졌거나 **또는** `compliance`에 항목이 있을 때 렌더링됩니다. footer 슬롯 내용이 먼저 오고, 그다음 컴플라이언스 블록이 옵니다.
 
 마지막 조건이 알아 둘 가치가 있는 부분입니다. 컴플라이언스 문구만으로도 푸터가 만들어지고, footer 슬롯만으로도 푸터가 만들어집니다. 둘 다 없으면 푸터 요소가 아예 없습니다. 뷰포트 아래에 빈 패딩 스트립이 남는 일은 없습니다.
 
@@ -58,23 +58,23 @@ export default () => (
 
 ## 컴플라이언스 푸터
 
-`beian`은 `{ title, url? }` 항목의 목록입니다. ICP 등록 번호, 공안 등록, 시스템 이름입니다. 항목마다 가운데 정렬된 `0.75rem` 음소거 텍스트 한 줄로 자체 열 안에 렌더링되므로, 등록 번호가 중간에서 줄바꿈되는 일이 없습니다.
+`compliance`은 `{ title, url? }` 항목의 목록입니다. ICP 등록 번호, 공안 등록, 시스템 이름입니다. 항목마다 가운데 정렬된 `0.75rem` 음소거 텍스트 한 줄로 자체 열 안에 렌더링되므로, 등록 번호가 중간에서 줄바꿈되는 일이 없습니다.
 
-`url`이 있는 항목은 `rel="noopener noreferrer"`와 함께 새 탭에서 열리는 `<a>`로, 없는 항목은 `<span>`으로 렌더링됩니다. 목록 전체는 `nav.hk-auth-screen-beian`이고, 접근 가능한 이름은 `beianAriaLabel`에서 옵니다. prop이 설정되지 않으면 랜드마크는 이름 없이 남는데, 이는 의도된 것입니다(등록 링크의 nav는 스스로 설명합니다) 그리고 자체 현지화 문구를 가진 스크린 리더 호스트가 넘겨야 하는 유일한 것입니다.
+`url`이 있는 항목은 `rel="noopener noreferrer"`와 함께 새 탭에서 열리는 `<a>`로, 없는 항목은 `<span>`으로 렌더링됩니다. 목록 전체는 `nav.hk-auth-screen-compliance`이고, 접근 가능한 이름은 `complianceAriaLabel`에서 옵니다. prop이 설정되지 않으면 랜드마크는 이름 없이 남는데, 이는 의도된 것입니다(등록 링크의 nav는 스스로 설명합니다) 그리고 자체 현지화 문구를 가진 스크린 리더 호스트가 넘겨야 하는 유일한 것입니다.
 
 배포는 값을 자체 구성에서 가져옵니다. hikari는 주어진 것을 렌더링할 뿐 아무것도 검증하지 않습니다.
 
 ```hikari tsx
-import { HkAuthScreen, type HkAuthScreenBeianEntry } from "@celestia-island/hikari";
+import { HkAuthScreen, type HkAuthScreenComplianceEntry } from "@celestia-island/hikari";
 
-const filings: HkAuthScreenBeianEntry[] = [
+const filings: HkAuthScreenComplianceEntry[] = [
   { title: "Example ICP filing 12345-1", url: "https://example.com/registry" },
   { title: "Example public-security filing 67890" },
 ];
 
 export default () => (
   <div style={{ height: "300px", overflow: "hidden", border: "1px solid var(--border-faint, #e5e5e5)", borderRadius: "8px" }}>
-    <HkAuthScreen beianAriaLabel="Filings" beian={filings}>
+    <HkAuthScreen complianceAriaLabel="Filings" compliance={filings}>
       <p>Stage content sits between the two strips.</p>
     </HkAuthScreen>
   </div>
@@ -126,8 +126,8 @@ export default () => (
 
 | 이름 | 타입 | 기본값 | 필수 |
 | --- | --- | --- | --- |
-| `beian` | `Array as PropType<HkAuthScreenBeianEntry[]>` | `() => []` | — |
-| `beianAriaLabel` | `String` | `undefined` | — |
+| `compliance` | `Array as PropType<HkAuthScreenComplianceEntry[]>` | `() => []` | — |
+| `complianceAriaLabel` | `String` | `undefined` | — |
 
 <!-- api:end -->
 
@@ -135,7 +135,7 @@ export default () => (
 
 - 스테이지는 실제 `<main>` 요소이므로 셸이 루트인 페이지는 `main` 랜드마크를 공짜로 얻습니다. 한 페이지에 두 셸을 마운트하면 `main` 랜드마크가 둘이 되는데, 어떤 페이지도 그래서는 안 됩니다. 문서당 셸 하나입니다.
 - 헤더 스트립은 `<header>`, 푸터는 `<footer>`입니다. 문서의 최상위에서는 이것들이 `banner`와 `contentinfo` 랜드마크로 매핑됩니다. 셸을 article이나 section 안에 중첩하면 범위가 한정되므로, 셸을 다른 랜드마크 영역 밖에 두십시오.
-- 컴플라이언스 블록은 `beianAriaLabel`을 넘기지 않으면 이름이 없는 `nav`입니다. `nav` 랜드마크가 여럿인 페이지(등록 문구와 헤더 메뉴)는 이 하나에 이름을 붙여야 랜드마크 점프로 구별할 수 있습니다.
+- 컴플라이언스 블록은 `complianceAriaLabel`을 넘기지 않으면 이름이 없는 `nav`입니다. `nav` 랜드마크가 여럿인 페이지(등록 문구와 헤더 메뉴)는 이 하나에 이름을 붙여야 랜드마크 점프로 구별할 수 있습니다.
 - 등록 링크는 새 탭에서 열리는 평범한 앵커입니다. 링크 텍스트에서는 새 탭이라는 것을 아무것도 알려 주지 않습니다. `rel="noopener noreferrer"`는 힌트가 아니라 보안 계약입니다. 문구가 중요하면 `title`에 넣으십시오("opens the registry in a new tab").
 - 푸터 전체는 `color-mix(in srgb, rgb(var(--color-text)) 55%, transparent)`로 그려집니다. 전용 약한 잉크 토큰이 아니라 음소거된 잉크입니다. 배경 자체가 옅게 물든 페이지에서는 화면에서 가장 조용한 텍스트이므로, 등록 문구를 방문자가 반드시 읽어야 한다면 대비를 확인하십시오.
 - 셸은 포커스 관리도 키보드 처리도 더하지 않습니다. 포커스 순서는 세 행의 읽기 순서 그대로이며, 그것이 시각적 순서이기도 합니다.

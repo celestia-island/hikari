@@ -5,8 +5,8 @@
 //! the old `data` / `default_expanded_keys` / `checkable` / `show_line` /
 //! `hoverable` / `TableSize::Medium` assertions no longer exist. What remains
 //! here covers the pieces of the data family that are still legacy
-//! (`pagination`, `filter`, `sort`, `selection`, `cell`, `column`) plus the NEW
-//! Table/Tree props, and imports the ambiguous names EXPLICITLY
+//! (`filter`, `sort` types, `column`) plus the NEW Table/Tree props, and
+//! imports the ambiguous names EXPLICITLY
 //! (`filter::FilterOption` vs `filter_panel::FilterOption`).
 
 #[cfg(test)]
@@ -14,8 +14,7 @@ mod tests {
     use hikari_components::data::filter_panel::FilterOperator;
     use hikari_components::data::node::{TreeNodeData, TreeNodeProps};
     use hikari_components::data::{
-        CellProps, ColumnAlign, ColumnDef, DragDropTreeProps, DragTreeNodeData, PaginationProps,
-        RowSelectionProps, SelectionProps, SelectionType, SortConfig, SortDirection, SortProps,
+        ColumnAlign, ColumnDef, DragDropTreeProps, DragTreeNodeData, SortConfig, SortDirection,
         TableColumn, TableManageMode, TableProps, TableRow, TableSize, TreeItem, TreeProps,
         TreeSize,
     };
@@ -109,36 +108,6 @@ mod tests {
         assert_eq!(TreeSize::Md.data_size(), "md");
     }
 
-    // ── Pagination (no Vue counterpart — legacy suite) ───────────────
-
-    #[test]
-    fn pagination_props_default() {
-        let props = PaginationProps::default();
-        assert_eq!(props.current, 1);
-        assert_eq!(props.total, 0);
-        assert_eq!(props.page_size, 10);
-        assert!(!props.show_size_changer);
-        assert!(!props.show_total);
-    }
-
-    #[test]
-    fn pagination_props_values() {
-        let props = PaginationProps {
-            current: 5,
-            total: 100,
-            page_size: 20,
-            show_size_changer: true,
-            show_total: true,
-            page_size_options: vec![5, 10, 25, 50],
-            class: "custom-pagination".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(props.current, 5);
-        assert_eq!(props.total, 100);
-        assert_eq!(props.page_size, 20);
-        assert_eq!(props.page_size_options.len(), 4);
-    }
-
     // ── Legacy filter (still used by the legacy filter surface) ──────
 
     #[test]
@@ -148,54 +117,6 @@ mod tests {
         let ops = [FilterOperator::Approx, FilterOperator::Napprox];
         assert_eq!(ops.len(), 2);
         assert_eq!(FilterOperator::default(), FilterOperator::Eq);
-    }
-
-    // ── Untouched legacy faces (coverage restored after the W3 rewrite) ──
-
-    #[test]
-    fn selection_props_default() {
-        let props = SelectionProps::default();
-        assert!(props.row_keys.is_empty());
-        assert_eq!(props.selection_type, SelectionType::Checkbox);
-        assert!(!props.fixed_column);
-        assert!(props.available_keys.is_empty());
-    }
-
-    #[test]
-    fn selection_radio_mode() {
-        let props = SelectionProps {
-            selection_type: SelectionType::Radio,
-            available_keys: vec!["a".to_string(), "b".to_string()],
-            row_keys: vec!["a".to_string()],
-            fixed_column: true,
-            ..Default::default()
-        };
-        assert_eq!(props.selection_type, SelectionType::Radio);
-        assert_eq!(props.available_keys.len(), 2);
-        assert!(props.fixed_column);
-    }
-
-    #[test]
-    fn row_selection_props_default() {
-        let props = RowSelectionProps {
-            row_key: "row1".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(props.row_key, "row1");
-        assert!(props.selected_keys.is_empty());
-        assert_eq!(props.selection_type, SelectionType::Checkbox);
-    }
-
-    #[test]
-    fn row_selection_selected_keys() {
-        let props = RowSelectionProps {
-            row_key: "row2".to_string(),
-            selected_keys: vec!["row1".to_string(), "row2".to_string()],
-            class: "selected-row".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(props.selected_keys.len(), 2);
-        assert_eq!(props.class, "selected-row");
     }
 
     #[test]
@@ -246,7 +167,7 @@ mod tests {
         assert_eq!(data[0].node_children.len(), 1);
     }
 
-    // ── Sort / cell / column (unchanged legacy primitives) ───────────
+    // ── Sort types / column (kept vocabulary) ─────────────────────
 
     #[test]
     fn sort_direction_toggles_through_the_tri_state() {
@@ -260,18 +181,6 @@ mod tests {
     fn sort_config_default() {
         let config = SortConfig::default();
         assert_eq!(config.direction, SortDirection::None);
-    }
-
-    #[test]
-    fn sort_props_default() {
-        let props = SortProps::default();
-        assert_eq!(props.class, "");
-    }
-
-    #[test]
-    fn cell_props_default() {
-        let props = CellProps::default();
-        assert_eq!(props.class, "");
     }
 
     #[test]

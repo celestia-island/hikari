@@ -32,20 +32,20 @@
 //! surfaces stay recorded next to the guard that watches them.
 //!
 //! 2026-11 guard-promotion wave: the live filter family (four mirrored
-//! sheets, hand-written emission) and pagination joined as pairs, and
-//! the `FilterClass` palette enum is pinned as a recorded dormant API
-//! (see `filter_class_enum_is_a_recorded_dormant_api`). Four live
+//! sheets, hand-written emission) joined as pairs, and the `FilterClass`
+//! palette enum is pinned as a recorded dormant API
+//! (see `filter_class_enum_is_a_recorded_dormant_api`). The 2026-12
+//! no-caller sweep retired the `Sort` and `Pagination` components together
+//! with their sheets, so their pairs left with them (the `SortClass` /
+//! `PaginationClass` palette enums stay as recorded dormant vocabulary —
+//! `sort.rs` keeps the `SortDirection`/`SortConfig` types `table.rs` uses). Four live
 //! emitted-but-unstyled names are whitelisted with reasons — the styling
 //! direction call is registered in the ledger, not smuggled in here.
 
-use hikari_components::data::ColumnDef;
-use hikari_components::data::{Sort, SortDirection, SortProps};
 use hikari_palette::classes::UtilityClass;
-use hikari_palette::classes::components::data::{FilterClass, PaginationClass, SortClass};
+use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
 
-const SORT_SHEET: &str = include_str!("../src/styles/components/sort.scss");
-const PAGINATION_SHEET: &str = include_str!("../src/styles/components/pagination.scss");
 const FILTER_BAR_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkFilterBar.scss");
 const FILTER_CHIP_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterChip.scss");
@@ -67,21 +67,6 @@ struct Pair {
 
 fn pairs() -> Vec<Pair> {
     vec![
-        Pair {
-            component: "sort",
-            sheet: SORT_SHEET,
-            emitted: vec![
-                "hk-sort",
-                "hk-sort-button",
-                "hk-sort-active",
-                "hk-sort-clear",
-                "hk-sort-title",
-                "hk-sort-indicator",
-                "hk-sort-clear-text",
-                "hk-sort-clear-icon",
-            ],
-            whitelist: &[],
-        },
         Pair {
             component: "filter_bar",
             sheet: FILTER_BAR_SHEET,
@@ -275,129 +260,6 @@ fn pairs() -> Vec<Pair> {
                 ),
             ],
         },
-        Pair {
-            component: "pagination",
-            sheet: PAGINATION_SHEET,
-            emitted: vec![
-                "hk-pagination",
-                "hk-pagination-total",
-                "hk-pagination-size-selector",
-                "hk-pagination-pages",
-                "hk-pagination-item",
-                "hk-pagination-prev",
-                "hk-pagination-next",
-                "hk-pagination-active",
-                // The sizer's select rides the designed inner atom since
-                // the 2026-11 style-debt wave (was the unstyled pair
-                // hk-select hi-select-sm).
-                "hk-pagination-size-select",
-                // The prev/next pager buttons ride the shared
-                // IconButton contract (IconButtonSize::S32).
-                "hk-icon-button",
-                "hk-icon-button-32",
-                "hk-icon-button-ghost",
-                "hk-icon-button-icon",
-            ],
-            // The sheet is the legacy full chrome (modes, sizes, jump
-            // UI, state atoms). The rust component is the simple core;
-            // nothing applies the mode/size wrappers today (2026-11-09
-            // census across hikari + chest found zero appliers).
-            whitelist: &[
-                (
-                    "hk-icon-button",
-                    "runtime emission via the shared IconButton contract (prev/next pager, IconButtonSize::S32); styled by the shared HkIconButton sheet",
-                ),
-                (
-                    "hk-icon-button-32",
-                    "runtime emission via the shared IconButton contract; styled by the HkIconButtonVars partial",
-                ),
-                (
-                    "hk-icon-button-ghost",
-                    "runtime emission via the shared IconButton contract (variant defaults to Ghost); styled by the HkIconButtonVars partial",
-                ),
-                (
-                    "hk-icon-button-icon",
-                    "runtime emission via the shared IconButton contract (inner glyph span); styled by the shared HkIconButton sheet",
-                ),
-                (
-                    "hk-pagination-ellipsis",
-                    "styled; enum variant exists, emission pending",
-                ),
-                (
-                    "hk-pagination-jump",
-                    "styled; enum variant exists, emission pending (the component only builds jump-* DOM ids)",
-                ),
-                (
-                    "hk-pagination-jumper",
-                    "styled; no emitter — reserved jump UI",
-                ),
-                (
-                    "hk-pagination-jumper-button",
-                    "styled; no emitter — reserved jump UI",
-                ),
-                (
-                    "hk-pagination-jumper-input",
-                    "styled; no emitter — reserved jump UI",
-                ),
-                (
-                    "hk-pagination-jumper-invalid",
-                    "styled; no emitter — reserved jump UI",
-                ),
-                (
-                    "hk-pagination-jumper-label",
-                    "styled; enum variant PaginationJumpLabel maps here since the 2026-11 promotion wave, emission pending",
-                ),
-                (
-                    "hk-pagination-first",
-                    "styled; no emitter — reserved chrome",
-                ),
-                ("hk-pagination-last", "styled; no emitter — reserved chrome"),
-                (
-                    "hk-pagination-left",
-                    "styled; no emitter — reserved alignment",
-                ),
-                (
-                    "hk-pagination-right",
-                    "styled; no emitter — reserved alignment",
-                ),
-                (
-                    "hk-pagination-center",
-                    "styled; no emitter — reserved alignment",
-                ),
-                (
-                    "hk-pagination-animate",
-                    "styled; no emitter — reserved mode",
-                ),
-                (
-                    "hk-pagination-loading",
-                    "styled; no emitter — reserved mode",
-                ),
-                (
-                    "hk-pagination-compact",
-                    "styled; no emitter — reserved mode",
-                ),
-                ("hk-pagination-simple", "styled; no emitter — reserved mode"),
-                ("hk-pagination-lg", "styled; no emitter — reserved size"),
-                ("hk-pagination-md", "styled; no emitter — reserved size"),
-                ("hk-pagination-sm", "styled; no emitter — reserved size"),
-                (
-                    "hk-pagination-size-label",
-                    "styled; no emitter — reserved size-selector chrome",
-                ),
-                (
-                    "hk-pagination-total-label",
-                    "styled; no emitter — reserved total chrome",
-                ),
-                (
-                    "hk-pagination-total-highlight",
-                    "styled; no emitter — reserved total chrome",
-                ),
-                (
-                    "hk-pagination-total-separator",
-                    "styled; no emitter — reserved total chrome",
-                ),
-            ],
-        },
     ]
 }
 
@@ -537,90 +399,6 @@ fn sheet_atom_scanner_handles_nesting_and_descendants() {
     );
 }
 
-#[test]
-fn sort_emission_list_stays_in_sync_with_the_palette_enum() {
-    // The `emitted` list in `pairs()` is hand-written literals on
-    // purpose (it documents the API surface, and a renamed variant then
-    // fails here first with a readable diff). This test pins the list to
-    // the enum so the two cannot drift apart silently.
-    let from_enum: Vec<String> = SortClass::all().iter().map(|c| c.as_class()).collect();
-    let in_pairs: Vec<String> = pairs()[0]
-        .emitted
-        .iter()
-        .map(|s| (*s).to_string())
-        .collect();
-    assert_eq!(
-        in_pairs, from_enum,
-        "SortClass variants changed — update the sort pair in pairs()"
-    );
-}
-
-/// Collect every class-attribute token from rendered HTML, split on
-/// whitespace. Token-exact: the class `hk-sort-button` never satisfies a
-/// check for `hk-sort` — bare substring matching would let a deleted
-/// container/clear emission site hide behind its own children's names.
-fn html_class_tokens(html: &str) -> BTreeSet<String> {
-    let mut tokens = BTreeSet::new();
-    let mut rest = html;
-    while let Some(pos) = rest.find("class=\"") {
-        let start = pos + "class=\"".len();
-        let Some(end) = rest[start..].find('"') else {
-            break;
-        };
-        for token in rest[start..start + end].split_whitespace() {
-            tokens.insert(token.to_string());
-        }
-        rest = &rest[start + end..];
-    }
-    tokens
-}
-
-#[test]
-fn sort_renders_every_emitted_class_into_the_dom() {
-    // The component→DOM leg: deleting any emission site in the Sort view
-    // must red here, even though the enum↔sheet pin above stays green.
-    // Assertion is token-exact (see html_class_tokens), so no needle can
-    // be satisfied by another class it is a prefix of.
-    let props = SortProps {
-        column: "name".to_string(),
-        direction: SortDirection::Ascending,
-        columns: vec![ColumnDef {
-            column_key: "name".to_string(),
-            title: "Name".to_string(),
-            sortable: true,
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let html = Sort(props).render_to_html();
-    let tokens = html_class_tokens(&html);
-    for needle in pairs()[0].emitted.clone() {
-        assert!(
-            tokens.contains(needle),
-            "class token missing {needle}: {html}"
-        );
-    }
-}
-
-// Compile-time exhaustiveness probe: this match has no wildcard arm, so
-// adding a `SortClass` variant without updating this file fails to
-// compile and drags the author into the guard that must be extended.
-// Keeping the arm bodies as the literal class names also gives a readable
-// diff when a suffix is renamed.
-#[allow(dead_code)]
-fn sort_class_exhaustiveness_probe(class: SortClass) -> &'static str {
-    match class {
-        SortClass::Sort => "hk-sort",
-        SortClass::SortButton => "hk-sort-button",
-        SortClass::SortActive => "hk-sort-active",
-        SortClass::SortClear => "hk-sort-clear",
-        SortClass::SortTitle => "hk-sort-title",
-        SortClass::SortIndicator => "hk-sort-indicator",
-        SortClass::SortClearText => "hk-sort-clear-text",
-        SortClass::SortClearIcon => "hk-sort-clear-icon",
-    }
-}
-
 /// The `FilterClass` palette enum is a recorded dormant API: it predates
 /// the live filter family (filter_bar/chip/panel/trigger above), nothing
 /// emits it, and only its `filter-trigger` name coincides with a live
@@ -654,63 +432,6 @@ fn filter_class_enum_is_a_recorded_dormant_api() {
         vec!["hk-filter-trigger".to_string()],
         "FilterClass gained a second styled name — promote it to a real pair instead of extending this contract"
     );
-}
-
-#[test]
-fn pagination_emission_stays_within_the_palette_enum() {
-    let enum_classes: BTreeSet<String> = PaginationClass::all()
-        .iter()
-        .map(|c| c.as_class().to_string())
-        .collect();
-    // Only enum-driven names ride the enum check; the pair's emitted
-    // list also carries hand-written family atoms (the sizer's select,
-    // styled by the sheet) and whitelisted cross-family render
-    // literals, which have their own whitelist stories.
-    const HAND_WRITTEN_PAGINATION_ATOMS: &[&str] = &["hk-pagination-size-select"];
-    for name in pairs()
-        .iter()
-        .find(|p| p.component == "pagination")
-        .expect("pagination pair")
-        .emitted
-        .iter()
-        .filter(|n| n.starts_with("hk-pagination") && !HAND_WRITTEN_PAGINATION_ATOMS.contains(n))
-    {
-        assert!(
-            enum_classes.contains(*name),
-            "pagination emits {name} outside the PaginationClass enum — add the variant (and keep this list in sync)"
-        );
-    }
-}
-
-#[test]
-fn pagination_palette_enum_is_fully_styled() {
-    let atoms = sheet_atoms(PAGINATION_SHEET);
-    for class in PaginationClass::all().iter().map(|c| c.as_class()) {
-        assert!(
-            atoms.contains(&class.to_string()),
-            "PaginationClass::{class:?} has no sheet atom — style it, rename it, or record the divergence in the pair whitelist"
-        );
-    }
-}
-
-// Compile-time exhaustiveness probes (no wildcard arms): adding a
-// variant without extending these matches fails to compile and drags
-// the author into the guard that must be extended.
-#[allow(dead_code)]
-fn pagination_class_exhaustiveness_probe(class: PaginationClass) -> &'static str {
-    match class {
-        PaginationClass::Pagination => "hk-pagination",
-        PaginationClass::PaginationTotal => "hk-pagination-total",
-        PaginationClass::PaginationSizer => "hk-pagination-size-selector",
-        PaginationClass::PaginationPages => "hk-pagination-pages",
-        PaginationClass::PaginationPrev => "hk-pagination-prev",
-        PaginationClass::PaginationNext => "hk-pagination-next",
-        PaginationClass::PaginationEllipsis => "hk-pagination-ellipsis",
-        PaginationClass::PaginationItem => "hk-pagination-item",
-        PaginationClass::PaginationActive => "hk-pagination-active",
-        PaginationClass::PaginationJump => "hk-pagination-jump",
-        PaginationClass::PaginationJumpLabel => "hk-pagination-jumper-label",
-    }
 }
 
 #[allow(dead_code)]

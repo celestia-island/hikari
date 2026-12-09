@@ -12,8 +12,9 @@ that shape (mutation 1: `cog: settings` → `cog: copy`).
 
 This script derives, from the lucide source modules themselves, the identity
 token that distinguishes two glyphs: the sorted `tag|attribute|value` list of
-the icon's elements. The Rust twin compares that token against what
-`hikari_icons::get()` serializes, so a retarget reds on the name that changed.
+the icon's elements. The Rust twin compares that token against the frozen
+`LUC1` archive literal it carries (not a live `hikari_icons::get()` call), so
+a retarget that leaves the pin alone reds on the name that changed.
 
 Which Display strings are pinned — consumed (a `MdiIcon::<Variant>` reference
 reaches it) vs unconsumed (only resolution is asserted) — is read from

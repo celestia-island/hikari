@@ -2,19 +2,21 @@
 # -*- coding: utf-8 -*-
 # Mutation anchors (each is a guard whose removal a reviewer must be able to
 # observe): MUT:G1 — removing a LUCIDE_MAP row is caught: the exhaustive
-# check reds and the golden check reds, because the archive carries exactly
-# the mapped names; MUT:G2 — retargeting a row to another existing lucide
-# module, WITHOUT re-packing, is caught: the pin no longer matches the bytes
-# and this check reds; MUT:G3 — an MDI1-era blob in place of the archive never
-# passes: the golden check reds, and the Rust-side `packed_geometry_is_lucide_not_mdi`
-# pin reds with it; MUT:G4 — a CONSISTENT retarget (row + re-pack + regenerated
-# pin) is NOT caught here or in the Rust twin: both read `lucide_map.py`, so
-# they agree with it by construction. That case is a review-read against this
-# file's adjudicated rows, not a gate case.
+# check reds naming the row (with or without the release); when the release
+# is present the golden packer also fails (its stderr names the hole);
+# MUT:G2 — retargeting a row to another existing lucide module, WITHOUT
+# re-packing, is caught: the pin no longer matches the bytes and this check
+# reds; MUT:G3 — an MDI1-era blob
+# in place of the archive never passes: the golden check reds, and the
+# Rust-side `packed_geometry_is_lucide_not_mdi` pin reds with it; MUT:G4 — a
+# CONSISTENT retarget (row + re-pack + regenerated pin) is NOT caught here or
+# in the Rust twin: both read `lucide_map.py`, so they agree with it by
+# construction. That case is a review-read against this file's adjudicated
+# rows, not a gate case.
 """Checks for the `MdiIcon` → lucide table and the `LUC1` archive.
 
 Run standalone (`python3 scripts/icons/lucide_map_test.py`) or through cargo:
-`scripts/icons/tests/lucide_data_tests.rs` re-runs these same checks as Rust
+`packages/icons/tests/lucide_data_tests.rs` re-runs these same checks as Rust
 tests, so `cargo test -p hikari-icons` covers them on every gate.
 
 What is checked:

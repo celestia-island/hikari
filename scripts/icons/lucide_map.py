@@ -18,8 +18,12 @@ a row here, every row's target file exists, and the display set parsed out of
 
 Row provenance:
 
-* the 70 variants consumed under `packages/**` — the adjudicated table in
-  `_reports/mdi-lucide-20261208/REPORT.md` §2 (A-1 … A-10 included);
+* the 70 variants consumed under `packages/**` — eight of them carry a dated
+  inline `ruled 2026-12-08` comment below (A-8 is a Display-aliasing prose
+  note at the end of this header, and A-4's `panel` has no row of its own:
+  the map spells it `dock-window`); the full per-family table lives in
+  `_reports/mdi-lucide-20261208/REPORT.md` §2, a workspace-level path outside
+  this checkout;
 * the 23 unconsumed Display strings — the obvious library name-match, listed
   in `UNCONSUMED_NAME_MATCH` below with the one-line reason.
 
@@ -37,12 +41,14 @@ LUCIDE_MAP: dict[str, str] = {
     "alert": "circle-alert",
     "alert-outline": "triangle-alert",
     "arrow-expand": "maximize-2",
-    "arrow-expand-horizontal": "move-horizontal",
+    "arrow-expand-horizontal":  # A-2 (ruled 2026-12-08)
+        "move-horizontal",
     "arrow-right": "arrow-right",
     "arrow-up": "circle-arrow-up",
     "auto-fix": "wand-sparkles",
     "bell": "bell",
-    "bell-outline": "bell",
+    "bell-outline":  # A-9 (ruled 2026-12-08)
+        "bell",
     "book": "book",
     "book-open": "book-open",
     "calendar": "calendar",
@@ -64,7 +70,8 @@ LUCIDE_MAP: dict[str, str] = {
     "cog": "settings",
     "content-copy": "copy",
     "credit-card": "credit-card",
-    "cube-outline": "box",
+    "cube-outline":  # A-5 (ruled 2026-12-08)
+        "box",
     "cursor-default": "mouse-pointer",
     "dock-window": "panel-right",
     "dots-horizontal": "ellipsis",
@@ -88,7 +95,8 @@ LUCIDE_MAP: dict[str, str] = {
     "information": "info",
     "layers": "layers",
     "lightning-bolt": "zap",
-    "loading": "loader-circle",
+    "loading":  # A-3 (ruled 2026-12-08)
+        "loader-circle",
     "magnify": "search",
     "magnify-plus": "zoom-in",
     "mail": "mail",
@@ -105,22 +113,26 @@ LUCIDE_MAP: dict[str, str] = {
     "pencil": "pencil",
     "play": "play",
     "plus": "plus",
-    "pulse": "activity",
+    "pulse":  # A-1 (ruled 2026-12-08)
+        "activity",
     "source-branch": "git-branch",
     "star": "star",
     "stop": "square",
     "swap-horizontal": "arrow-left-right",
     "table": "table",
     "tag": "tag",
-    "text-box": "text-cursor-input",
+    "text-box":  # A-7 (ruled 2026-12-08)
+        "text-cursor-input",
     "text-box-edit": "square-pen",
     "toggle-switch": "toggle-right",
     "translate": "languages",
     "tree": "tree-pine",
-    "trophy-award": "award",
+    "trophy-award":  # A-10 (ruled 2026-12-08)
+        "award",
     "tune": "sliders-horizontal",
     "upload": "upload",
-    "view-column": "columns-2",
+    "view-column":  # A-6 (ruled 2026-12-08)
+        "columns-2",
     "view-dashboard": "layout-dashboard",
     "volume-high": "volume-2",
     "volume-mute": "volume-x",

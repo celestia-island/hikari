@@ -374,9 +374,9 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
         });
     }
 
-    // The external-face link, directly above logout (opt-in via the label so
-    // admin-only panels keep the menu at language/logout, plus the Avatar
-    // row while `avatar_modal` is provided).
+    // The external-face link, directly above logout (opt-in via the label:
+    // a panel that omits it keeps the rows it does configure — the language
+    // cascade, the Avatar row while `avatar_modal` is provided — and logout).
     if let Some(label) = props.go_to_frontend_label.as_deref() {
         items.push(AdminHeaderMenuItem {
             key: "go-to-frontend".to_string(),

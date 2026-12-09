@@ -180,8 +180,9 @@ export const HkAdminHeader = defineComponent({
     /** "Go to frontend" menu row (external-face link, rendered directly
      *  above logout). Hidden unless a label is provided — admin-only
      *  panels without a consumer-facing face simply omit the prop and
-     *  keep the menu at language/logout — plus the Avatar row while the
-     *  host mounts an `avatar-modal` editor. */
+     *  keep the menu at the rows they do configure (the language cascade
+     *  while they pass options, the Avatar row while they mount an
+     *  `avatar-modal` editor) and logout. */
     goToFrontendLabel: { type: String, default: undefined },
     /** Static site logo URL for the header's BRAND slot (opt-in). When
      *  set — or when the `brand` slot is supplied (the slot wins) — the
@@ -341,8 +342,9 @@ export const HkAdminHeader = defineComponent({
       }
       // Frontend link — mirrors the drawer user panel's "go to frontend"
       // row (same position: directly above logout). Opt-in via the label
-      // prop so admin-only panels keep the menu at language/logout (plus
-      // the Avatar row while the host provides the editor slot).
+      // prop: a panel that omits it keeps the rows it does configure —
+      // the language cascade, the Avatar row while the host mounts the
+      // editor — and logout.
       if (props.goToFrontendLabel) {
         items.push({ key: "go-to-frontend", label: props.goToFrontendLabel, icon: ExternalLink });
       }

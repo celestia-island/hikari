@@ -180,7 +180,8 @@ export const HkAdminHeader = defineComponent({
     /** "Go to frontend" menu row (external-face link, rendered directly
      *  above logout). Hidden unless a label is provided — admin-only
      *  panels without a consumer-facing face simply omit the prop and
-     *  keep the menu at avatar/language/logout. */
+     *  keep the menu at language/logout — plus the Avatar row while the
+     *  host mounts an `avatar-modal` editor. */
     goToFrontendLabel: { type: String, default: undefined },
     /** Static site logo URL for the header's BRAND slot (opt-in). When
      *  set — or when the `brand` slot is supplied (the slot wins) — the
@@ -305,13 +306,18 @@ export const HkAdminHeader = defineComponent({
           },
         ];
       }
-      const items: HkMenuItem[] = [
-        {
+      // The Avatar row is the EDITOR's trigger — it opens the host's
+      // `avatar-modal` surface — so it is listed only while the host mounts
+      // one: a host whose accounts carry no avatar editor (arona's console)
+      // would otherwise show a row that opens nothing.
+      const items: HkMenuItem[] = [];
+      if (slots["avatar-modal"]) {
+        items.push({
           key: "avatar",
           label: props.avatarMenuLabel ?? t("hikari::adminHeader.avatar", "Avatar"),
           icon: Camera,
-        },
-      ];
+        });
+      }
       if (props.localeOptions.length > 0) {
         items.push({
           key: "locale",

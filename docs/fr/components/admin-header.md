@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## Les trois ailes et l'identité
 
-L'aile de tête tient, dans l'ordre : le hamburger (quand `show_hamburger` est actif), le déclencheur d'avatar (quand une identité est montée), l'espaceur du mode tiroir, et le titre (mode menu seulement). Dans la surface du menu, la barre rend le bloc d'identité — indicateur en attente ou carte de profil avec nom, e-mail et pastilles de groupe — puis les lignes de menu dans l'ordre des éléments, puis les lignes de l'hôte avant `logout`, puis l'aile centrale, puis l'aile de queue.
+L'aile de tête tient, dans l'ordre : le hamburger (quand `show_hamburger` est actif), le déclencheur d'avatar (quand une identité est montée), l'espaceur du mode tiroir, et le titre (mode menu seulement). Dans la surface du menu, la barre rend le bloc d'identité — indicateur en attente ou carte de profil avec nom, e-mail et pastilles de groupe — puis les lignes de menu dans l'ordre des éléments, puis les lignes de l'hôte avant `logout`, puis l'aile centrale, puis l'aile de queue. La ligne « Avatar » est le déclencheur de l'éditeur : elle n'est listée que lorsque l'hôte monte une surface `avatar-modal` ; un hôte dont les comptes n'ont pas d'éditeur d'avatar ne garde que la ligne de langue et celle de déconnexion.
 
 `manage-identity-mounting` est une vraie règle, pas un défaut : le déclencheur ne se rend que quand l'hôte a fourni l'un de `username`, `user_email`, `avatar_url`, `signing_in_label`, ou une déconnexion forcée — ce qui correspond au computed `identityMounted` de Vue. La lettre de l'avatar retombe sur `?` pour un nom vide dans les deux implémentations, et `avatar_url` rend une image avec un verrou d'échec contrôlé (`avatar_failed`), parce qu'une image cassée est un état que l'hôte possède.
 
@@ -265,7 +265,7 @@ La première carte est l'arrêt d'urgence engagé avec un groupe central propre 
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop: it is listed only while it is `Some`. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

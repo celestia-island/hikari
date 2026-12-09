@@ -67,8 +67,10 @@ const BOTH_SLOTS = (): Record<string, unknown> => ({
 });
 
 /** Mount a signed-in header carrying the full row set (avatar, language,
- *  frontend link, logout) plus the given slots. */
-function mountHeader(slots: Record<string, unknown> = {}) {
+ *  frontend link, logout) plus the given slots. The avatar editor is
+ *  mounted unless a case asks otherwise — the Avatar row is the editor's
+ *  trigger and leaves the menu without one. */
+function mountHeader(slots: Record<string, unknown> = {}, opts: { avatarEditor?: boolean } = {}) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const app = createApp({
@@ -82,7 +84,12 @@ function mountHeader(slots: Record<string, unknown> = {}) {
           goToFrontendLabel: "Account",
           logoutLabel: "Log out",
         } as never,
-        slots as never,
+        {
+          ...(opts.avatarEditor === false
+            ? {}
+            : { "avatar-modal": () => h("div", { class: "host-avatar-modal" }, "editor") }),
+          ...slots,
+        } as never,
       ),
   });
   app.mount(container);
@@ -182,6 +189,17 @@ describe("HkAdminHeader user-menu-items (real menu, end to end)", () => {
     await click(avatarButton(c));
     expect(popouts()).toHaveLength(0);
     expect(levelOrder(rootLevel())).toEqual(SPLICED_ORDER);
+  });
+
+  it("lists no Avatar row while the host mounts no avatar editor", async () => {
+    // The row is listed only when the host mounts an avatar editor:
+    // without one the root level is the identity band, then the rows the header was
+    // given — language, the frontend link, logout — with no Avatar row.
+    // MUT:avatar-row-without-editor-e2e — drop the `avatar-modal` guard in
+    // the header and an Avatar row joins this list.
+    const c = mountHeader({}, { avatarEditor: false });
+    await click(avatarButton(c));
+    expect(levelOrder(rootLevel())).toEqual(["band:head", "row:Language", "row:Account", "row:Log out"]);
   });
 
   it("renders the exact previous level when neither host slot is supplied", async () => {

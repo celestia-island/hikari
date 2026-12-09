@@ -562,6 +562,23 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     return c.querySelector(".menu-stub") as HTMLElement | null;
   }
 
+  it("lists the Avatar row only while the host mounts an avatar editor", async () => {
+    // The row is the EDITOR's trigger: it is listed only when the host
+    // mounts an `avatar-modal` surface — a host without one never sees it
+    // and gets the language rows and logout.
+    // MUT:avatar-row-without-editor — drop the `slots["avatar-modal"]`
+    // guard in the header and the first list grows an "avatar" row.
+    const bare = mount(headerNode({ localeOptions: LOCALES, logoutLabel: "Log out" }));
+    await openMenu(bare);
+    expect(rowOrder(bare)).toEqual(["locale", "locale:en", "locale:zh-Hans", "logout"]);
+
+    const withEditor = mount(headerNode({ localeOptions: LOCALES, logoutLabel: "Log out" }, {
+      "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+    }));
+    await openMenu(withEditor);
+    expect(rowOrder(withEditor)).toEqual(["avatar", "locale", "locale:en", "locale:zh-Hans", "logout"]);
+  });
+
   it("renders user-menu-extra rows in the dropdown tail and close() dismisses the menu", async () => {
     const c = mount(
       headerNode({ logoutLabel: "Log out" }, {
@@ -596,6 +613,7 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // (M4) each change this list.
     const c = mount(
       headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
+          "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
         "user-menu-items": ({ close }: { close?: () => void }) => [
           hostRow("Change password", () => close?.()),
           hostRow("Account center", () => close?.()),
@@ -630,6 +648,7 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // MUT:M1 MUT:M2: host rows dropped below logout, or repeated before
     // every row, both break this list.
     const c = mount(headerNode({ logoutLabel: "Log out" }, {
+        "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
       "user-menu-items": () => hostRow("Change password"),
     }));
     await openMenu(c);
@@ -640,7 +659,11 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
     // NEGATIVE CONTROL: a header without the slot hands the menu what it
     // always did — the same row list with no node in between.
     // MUT:M12: a stray node on the no-slot path shows up in this shape.
-    const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }));
+    // (The avatar editor is mounted: the Avatar row is the editor's
+    // trigger — see the next case for a header without one.)
+    const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
+        "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+    }));
     const menu = (await openMenu(c))!;
     expect(menuRows(c).map((r) => r.dataset.key)).toEqual([
       "avatar",

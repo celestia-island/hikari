@@ -326,18 +326,26 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
         }];
     }
 
-    let mut items = vec![AdminHeaderMenuItem {
-        key: "avatar".to_string(),
-        label: props
-            .avatar_menu_label
-            .as_deref()
-            .map(str::to_string)
-            .unwrap_or_else(|| t("components.hk.adminHeader.avatar", "Avatar")),
-        icon: Some(MdiIcon::Image),
-        danger: false,
-        checked: None,
-        children: Vec::new(),
-    }];
+    // The Avatar row is the EDITOR's trigger — it reaches the host's
+    // `avatar_modal` through `on_menu_select` — so it is listed only while
+    // the host mounts one (Vue: the `slots["avatar-modal"]` guard): a host
+    // whose accounts carry no avatar editor would otherwise show a row
+    // that opens nothing.
+    let mut items = Vec::new();
+    if props.avatar_modal.is_some() {
+        items.push(AdminHeaderMenuItem {
+            key: "avatar".to_string(),
+            label: props
+                .avatar_menu_label
+                .as_deref()
+                .map(str::to_string)
+                .unwrap_or_else(|| t("components.hk.adminHeader.avatar", "Avatar")),
+            icon: Some(MdiIcon::Image),
+            danger: false,
+            checked: None,
+            children: Vec::new(),
+        });
+    }
 
     if !props.locale_options.is_empty() {
         items.push(AdminHeaderMenuItem {
@@ -1305,10 +1313,13 @@ mod tests {
         assert_eq!(items[0].label, "Sign out");
         assert!(items[0].icon.is_none());
 
-        // Full menu: avatar → language cascade → frontend link → logout.
+        // Full menu (the host mounts an avatar editor): avatar → language
+        // cascade → frontend link → logout.
+        let editor = || Some(rsx! { div { "avatar-editor" } });
         let items = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),
             user_email: "ada@example.test".to_string(),
+            avatar_modal: editor(),
             locale_options: vec![locale("en"), locale("zh-Hans")],
             current_locale: Some("zh-Hans".to_string()),
             go_to_frontend_label: Some("Go to frontend".to_string()),
@@ -1329,14 +1340,27 @@ mod tests {
         let items = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),
             user_email: "ada@example.test".to_string(),
+            avatar_modal: editor(),
             ..Default::default()
         });
         let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
         assert_eq!(keys, vec!["avatar", "logout"]);
 
+        // The Avatar row is listed only when the host mounts an avatar
+        // editor: without one the menu never carries it — language, logout.
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            username: "ada".to_string(),
+            user_email: "ada@example.test".to_string(),
+            locale_options: vec![locale("en")],
+            ..Default::default()
+        });
+        let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
+        assert_eq!(keys, vec!["locale", "logout"]);
+
         // Host labels win over the i18n fallbacks.
         let items = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),
+            avatar_modal: editor(),
             avatar_menu_label: Some("Portrait".to_string()),
             locale_menu_label: Some("Sprache".to_string()),
             logout_label: Some("Abmelden".to_string()),
@@ -1357,6 +1381,7 @@ mod tests {
         let with_locales = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),
             user_email: "a@b".to_string(),
+            avatar_modal: Some(rsx! { div { "avatar-editor" } }),
             locale_options: vec![locale("en")],
             ..Default::default()
         });

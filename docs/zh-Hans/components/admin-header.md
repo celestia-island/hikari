@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## 三个翼与身份
 
-起始翼按顺序装着：汉堡按钮（`show_hamburger` 时）、头像触发器（挂了身份时）、抽屉模式的占位，以及标题（仅菜单模式）。在下拉表面里，条渲染身份块——挂起的转圈，或带名字、邮箱与组徽标的资料卡——然后是按条目顺序的菜单行，然后是 `logout` 之前的宿主行，然后是中翼，然后是末端翼。
+起始翼按顺序装着：汉堡按钮（`show_hamburger` 时）、头像触发器（挂了身份时）、抽屉模式的占位，以及标题（仅菜单模式）。在下拉表面里，条渲染身份块——挂起的转圈，或带名字、邮箱与组徽标的资料卡——然后是按条目顺序的菜单行，然后是 `logout` 之前的宿主行，然后是中翼，然后是末端翼。「头像」行是编辑器的开关：只在宿主挂了 `avatar-modal` 表面时才列出——账户没有头像编辑器的宿主只有语言行和退出行。
 
 `manage-identity-mounting` 是一条真规矩，不是默认值：触发器只在宿主提供了 `username`、`user_email`、`avatar_url`、`signing_in_label` 之一，或强制登出时才渲染——与 Vue 的 `identityMounted` computed 一致。空名字时头像字母在两种实现里都回退到 `?`，而 `avatar_url` 渲染一张带受控失败闩锁（`avatar_failed`）的图，因为一张坏掉的图是宿主拥有的状态。
 
@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop: it is listed only while it is `Some`. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

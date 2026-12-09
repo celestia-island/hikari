@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## Las tres alas y la identidad
 
-El ala inicial contiene, en orden: la hamburguesa (cuando `show_hamburger`), el disparador del avatar (cuando se monta una identidad), el espaciador del modo cajón, y el título (solo en modo menú). Dentro de la superficie del desplegable, la barra renderiza el bloque de identidad —un indicador pendiente o la tarjeta de perfil con nombre, correo e insignias de grupo—, después las filas del menú en el orden de los elementos, después las filas del host antes de `logout`, después el ala central, y después el ala final.
+El ala inicial contiene, en orden: la hamburguesa (cuando `show_hamburger`), el disparador del avatar (cuando se monta una identidad), el espaciador del modo cajón, y el título (solo en modo menú). Dentro de la superficie del desplegable, la barra renderiza el bloque de identidad —un indicador pendiente o la tarjeta de perfil con nombre, correo e insignias de grupo—, después las filas del menú en el orden de los elementos, después las filas del host antes de `logout`, después el ala central, y después el ala final. La fila «Avatar» es el disparador del editor: solo se lista cuando el host monta una superficie `avatar-modal`; un host cuyas cuentas no tienen editor de avatar se queda con la fila de idioma y la de cierre de sesión.
 
 `manage-identity-mounting` es una regla real, no un valor predeterminado: el disparador solo se renderiza cuando el host suministró uno de `username`, `user_email`, `avatar_url`, `signing_in_label`, o el forzado de cierre de sesión, igual que el computed `identityMounted` de Vue. La letra del avatar recurre a `?` para un nombre vacío en ambas implementaciones, y `avatar_url` renderiza una imagen con un pestillo de fallo controlado (`avatar_failed`), porque una imagen rota es un estado que posee el host.
 
@@ -265,7 +265,7 @@ La primera tarjeta es la parada de emergencia enganchada con un grupo central pr
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). The Avatar menu row follows this prop: it is listed only while it is `Some`. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

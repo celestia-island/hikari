@@ -17,6 +17,9 @@ export interface LocaleOption {
  * Scoped payload of the `avatar-modal` slot — the exact object the header
  * passes when it mounts the avatar crop modal (known-live-issues L39:
  * consumers hand-copied this shape as local interfaces; single-sourced here).
+ * The slot's presence is also what lists the account menu's Avatar row (the
+ * row is this editor's trigger); a host that mounts no editor passes no slot
+ * and gets no row.
  */
 export interface HkAdminHeaderAvatarModalSlot {
   open: boolean;

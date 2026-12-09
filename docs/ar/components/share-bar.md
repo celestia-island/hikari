@@ -187,4 +187,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — قراءة حيّة تتدحرج أرقامها عندما تتغيّر القيمة.
 - [HkPrice](./price.md) — مبلغ واحد، منسَّق بدقة عملته.
 - [HkProgressBar](./progress-bar.md) — كمية محدودة معنونة بدلالات حالتها.
-- [Comment](./comment.md) — كتلة التعليق للنص بجانب صف تفصيل.

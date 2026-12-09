@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) — 라이브 표시에서 값이 바뀌면 굴러가는 숫자입니다.
 - [HkShareBar](./share-bar.md) — "Y 중 X" 구성을 위한 비율 바입니다.
 - [HkCopyBadge](./copy-badge.md) — 숫자가 복사해야 할 식별자일 때 쓰는 상호작용형 태그입니다.
-- [Comment](./comment.md) — 가격이 스레드 노트의 일부일 때 쓰는 댓글 블록입니다.
 - [HkTag](./tag.md) — 텍스트가 숫자가 아니라 분류일 때 쓰는 정적 레이블 필입니다.

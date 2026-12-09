@@ -14,7 +14,7 @@ component:
 `HkSlider` es el control de rango para ajustes y formularios: un carril, un pulgar persistente, un relleno hasta el pulgar y puntos de marca opcionales, con el valor ajustado a una cuadrícula `step` anclada en `min`. Hacer clic en el carril mueve el pulgar a ese punto y se puede arrastrar tanto con el puntero como con el teclado.
 
 - Para un número tecleado o movido con botones, use [HkNumberInput](./number-input.md).
-- Para un número con su propia línea de leyenda y mensaje de validación, envuelva este control en [HkFormField](./form-field.md).
+- Para un número con su propia línea de leyenda y mensaje de validación, use [HkSliderField](./slider-field.md).
 - Para un ajuste de dos estados, use [HkSwitch](./switch.md).
 
 ## Importación
@@ -251,7 +251,6 @@ rsx! {
 
 ## Componentes relacionados
 
-- [HkFormField](./form-field.md) — la cáscara de leyenda y mensaje para un control que necesita una línea de etiqueta.
 - [HkNumberInput](./number-input.md) — el mismo escalar tecleado o por pasos en lugar de arrastrado.
 - [HkSwitch](./switch.md) — el ajuste de dos estados.
 - [HkCheckbox](./checkbox.md) — la elección independiente de activado/desactivado.

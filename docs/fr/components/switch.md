@@ -244,4 +244,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — la valeur collectée dans un formulaire, avec un troisième état indéterminé.
 - [HkRadio](./radio.md) — le groupe à choix unique.
 - [HkSlider](./slider.md) — un nombre choisi le long d'un intervalle.
-- [HkFormField](./form-field.md) — l'enveloppe de légende et de message pour un contrôle qui a besoin d'une ligne de libellé.

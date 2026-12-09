@@ -138,7 +138,6 @@ rsx! {
 
 ## 관련 컴포넌트
 
-- [Background](./background.md) — 다른 Rust 전용 환경 효과: 하나의 자식 주위 스포트라이트가 아니라 전체 뷰포트 그라디언트입니다.
 - [Crossfade](./crossfade.md) — Rust로 미러링된 불투명도 교환으로, 글로우 같은 페이드가 실제로는 콘텐츠 교체에 관한 것일 때 사용합니다.
 - [PaneHolder](./pane-holder.md) — 인스턴스가 지속되는 컨테이너 위의 미러링된 나타나기 애니메이션입니다.
 - [ListTransition](./list-transition.md) — 하나의 강조된 컨트롤이 아니라 행을 위한, 미러링된 리스트 안무입니다.

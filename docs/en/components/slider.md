@@ -14,7 +14,7 @@ component:
 `HkSlider` is the range control for settings and forms: a rail, a persistent thumb, a fill up to the thumb and optional tick dots, with the value snapped onto a `step` grid anchored at `min`. Clicking the rail jumps the thumb there and dragging moves it continuously; the arrow keys step, Page Up / Page Down step four times over and Home / End jump to the ends. It is controlled only — pass `modelValue` and wire `update:modelValue`.
 
 - For a number typed or nudged with buttons, use [HkNumberInput](./number-input.md).
-- For a number with its own caption line and validation message, wrap this control in [HkFormField](./form-field.md).
+- For a number with its own caption line and validation message, use [HkSliderField](./slider-field.md).
 - For a two-state setting, use [HkSwitch](./switch.md).
 
 ## Import
@@ -251,7 +251,6 @@ rsx! {
 
 ## Related components
 
-- [HkFormField](./form-field.md) — the caption and message shell for a control that needs a label line.
 - [HkNumberInput](./number-input.md) — the same scalar typed or stepped instead of dragged.
 - [HkSwitch](./switch.md) — the two-state setting.
 - [HkCheckbox](./checkbox.md) — the independent on/off choice.

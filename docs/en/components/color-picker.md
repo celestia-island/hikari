@@ -15,7 +15,6 @@ component:
 
 - A colour that arrives as one of a fixed palette is better as a row of [HkRadio](./radio.md)s or a swatch grid of your own — the picker is for free colour, not for named choices.
 - For a value on one continuous track (opacity, a zoom level), use [HkSlider](./slider.md).
-- A form field with a caption and a validation line, wrapping this trigger, is an [HkFormField](./form-field.md).
 
 ## Import
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — several independent switches on one surface.
 - [HkSlider](./slider.md) — one continuous value with a visible track.
 - [HkInput](./input.md) — the field the hex row is built from.
-- [HkFormField](./form-field.md) — caption, control and message line around a picker.
 - [HkSelect](./select.md) — a value chosen from a list rather than composed.

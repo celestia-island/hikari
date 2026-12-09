@@ -138,7 +138,6 @@ El contrato de migración, en una lista:
 
 ## Componentes relacionados
 
-- [Background](./background.md) — el otro efecto ambiental exclusivo de Rust: un degradado a toda la ventana en lugar de un foco alrededor de un hijo.
 - [Crossfade](./crossfade.md) — el intercambio de opacidad espejado en Rust, si un fundido tipo resplandor trata en realidad de cambiar contenido.
 - [PaneHolder](./pane-holder.md) — la animación de revelado espejada en un contenedor cuya instancia persiste.
 - [ListTransition](./list-transition.md) — la coreografía de lista espejada, para filas en lugar de un único control resaltado.

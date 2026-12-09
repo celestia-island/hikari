@@ -207,6 +207,5 @@ export default () => (
 ## Related components
 
 - [Modal](./modal.md) — the frame this surface is built on, with the focus trap and the z-band.
-- [Image](./image.md) — the inline picture, and the entry point for the viewer's own props.
 - [IconButton](./icon-button.md) — the close chip's chrome and ink.
 - [Drawer](./drawer.md) — the edge-docked alternative when the viewer should not cover the page.

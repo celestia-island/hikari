@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) —— 值變更時數字滾動的即時讀數。
 - [HkPrice](./price.md) —— 一個金額，以其貨幣精度格式化。
 - [HkProgressBar](./progress-bar.md) —— 帶標籤的有界數量，有自己的狀態語意。
-- [Comment](./comment.md) —— 拆解列旁文字所使用的評論區塊。

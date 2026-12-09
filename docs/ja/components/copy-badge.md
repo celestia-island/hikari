@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) — コピーの契約を持たない同じピル。ユーザーが外せるフィルターや選択に使います。
 - [HkStatusPill](./status-pill.md) — ドットと語で表す、コンパクトなヘルス表示。
 - [HkShareBar](./share-bar.md) — 比率の行。Rust ミラーも同じ `on_copy` の継ぎ目を持ちます。
-- [Comment](./comment.md) — コメントブロック。コピー可能なハンドルが著者名の横に置かれることが多い場所です。

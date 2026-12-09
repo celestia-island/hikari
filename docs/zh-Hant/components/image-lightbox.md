@@ -207,6 +207,5 @@ export default () => (
 ## 相關元件
 
 - [Modal](./modal.md) —— 這個表面所建於其上的框架，帶焦點陷阱與 z 帶。
-- [Image](./image.md) —— 行內圖片，也是檢視器自己 props 的入口。
 - [IconButton](./icon-button.md) —— 關閉晶片的外觀與墨色。
 - [Drawer](./drawer.md) —— 檢視器不該蓋住頁面時的邊緣停靠替代方案。

@@ -19,8 +19,8 @@ Hikari는 차세대 UI 라이브러리입니다. 하나의 디자인 시스템�
 - **기본 컴포넌트**: Button, Input, Card, Badge
 - **피드백 컴포넌트**: Alert, Toast, Tooltip, Spotlight
 - **내비게이션 컴포넌트**: Menu, Tabs, Breadcrumb
-- **데이터 컴포넌트**: Table, Tree, Pagination
-- **레이아웃 컴포넌트**: Layout, Header, Aside, Content, Footer
+- **데이터 컴포넌트**: Table, Tree
+- **레이아웃 컴포넌트**: Content, Footer
 
 ### 강력한 애니메이션 시스템
 - **선언적 애니메이션**: CSS 스타일의 유창한 API

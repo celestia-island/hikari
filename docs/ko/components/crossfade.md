@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — 키 기반 목록 형제로, 행이 들어오고 떠나며 빈틈을 닫습니다.
 - [PhaseTransition](./phase-transition.md) — 상태별 슬롯을 쓰는 더 오래된 교환으로, `out-in` 박자와 고정 페이드를 지닙니다.
 - [PaneHolder](./pane-holder.md) — 교환 대신 페인이 마운트된 채 남아야 할 때의 대안입니다.
-- [Glow](./glow.md)와 [Background](./background.md) — Rust 전용 앰비언트 효과로, 콘텐츠 교환 밖에 사는 움직임입니다.
+- [Glow](./glow.md) — Rust 전용 앰비언트 효과로, 콘텐츠 교환 밖에 사는 움직임입니다.

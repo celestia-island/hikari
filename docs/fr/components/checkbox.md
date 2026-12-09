@@ -220,4 +220,3 @@ rsx! {
 - [HkRadio](./radio.md) — le frère à choix unique, une ligne par option avec un groupe autour d'elles.
 - [HkSwitch](./switch.md) — le réglage marche/arrêt immédiat.
 - [HkSlider](./slider.md) — un choix le long d'un intervalle numérique.
-- [HkFormField](./form-field.md) — l'enveloppe de légende et de message pour un contrôle qui a besoin d'une ligne de libellé.

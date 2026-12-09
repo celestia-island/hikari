@@ -220,4 +220,3 @@ rsx! {
 - [HkRadio](./radio.md) — the single-choice sibling, one row per option with a group around them.
 - [HkSwitch](./switch.md) — the immediate on/off setting.
 - [HkSlider](./slider.md) — a choice along a numeric range.
-- [HkFormField](./form-field.md) — the caption and message shell for a control that needs a label line.

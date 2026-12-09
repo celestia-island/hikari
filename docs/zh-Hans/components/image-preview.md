@@ -14,7 +14,7 @@ component:
 `HkImagePreview` 是内建三种状态的缩略图块：图片加载时是微光加转圈的占位，加载完成后是图片本身，加载失败时是带一个 Retry 按钮的坏图面板。开启 `zoomable`（默认开启）时，这个图块是一个打开全尺寸视图的按钮，而整块只有在像素真正显示出来之后才带上放大的交互提示。
 
 - 任何缩略图可能失败的场合都可以用它——远程 URL、用户上传、主题壁纸——好让一张坏图退化成一块诚实的面板，而不是一个空盒子。
-- 对于只是布局一部分的图片（头像、标志），用 [HkImage](./image.md)；对于画廊之上的全窗口查看器，用 [HkImageLightbox](./image-lightbox.md)。
+- 对于只是布局一部分的图片，头像用 [HkAvatar](./avatar.md)、标志用 [HkLogo](./logo.md)；对于画廊之上的全窗口查看器，用 [HkImageLightbox](./image-lightbox.md)。
 - Vue 把自带的光箱打包进图块；Rust 镜像则只上报这次请求——见下面的 `[D]` 注记。
 
 ## 导入
@@ -156,7 +156,6 @@ export default () => (
 
 ## 相关组件
 
-- [HkImage](./image.md)——朴素的图片元素，用于没有加载或错误装饰要负责的场合。
 - [HkImageLightbox](./image-lightbox.md)——Rust 图块把 `on_open` 交出去的那个全尺寸查看器。
 - [HkFileField](./file-field.md)——挑选图片所展示的那个文件的字段。
 - [HkSkeleton](./skeleton.md)——加载状态背后的占位原语。

@@ -764,29 +764,3 @@
         cursor: not-allowed;
     }
 }
-
-// ------
-// Pagination Mixins
-// ------
-
-/// Pagination compact variant
-@mixin pagination-compact {
-    .hk-pagination-size-selector,
-    .hk-pagination-total,
-    .hk-pagination-jumper {
-        display: none;
-    }
-
-    .hk-pagination-item {
-        min-width: 1.75rem;
-        height: 1.75rem;
-        padding: 0 0.5rem;
-        font-size: 0.8125rem;
-        margin: 0.0625rem;
-
-        svg {
-            width: 0.875rem;
-            height: 0.875rem;
-        }
-    }
-}

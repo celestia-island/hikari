@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) —— 金額顯示原子，帶表格化數字與選填的參考換算。
 - [HkShareBar](./share-bar.md) —— 「X of Y」拆解的佔比條。
-- [Comment](./comment.md) —— 數字周圍文字所用的討論串評論區塊。
 - [HkProgressBar](./progress-bar.md) —— 有界比例畫成條而不是數字。
 - [HkSpinner](./spinner.md) —— 不定的「還在跑」指示，當數字還無可顯示時。

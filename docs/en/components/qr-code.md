@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) — the copyable string version of the same enrolment token.
 - [HkOtpInput](./otp-input.md) — the typed one-time-code field, the other half of a two-factor flow.
-- [Comment](./comment.md) — the comment block, when a scan target is shared in a threaded note.

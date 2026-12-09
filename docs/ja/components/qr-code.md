@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) — 同じ登録トークンの、コピーできる文字列版。
 - [HkOtpInput](./otp-input.md) — 入力するワンタイムコードのフィールド。二要素の流れのもう半分です。
-- [Comment](./comment.md) — スキャン対象がスレッド付きのメモで共有されるときの、コメントブロック。

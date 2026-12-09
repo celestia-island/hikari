@@ -14,7 +14,7 @@ component:
 `HkSlider` 是设置与表单用的区间控件：一条轨道、一个常驻滑块、一段直到滑块为止的填充，以及可选的刻度点；数值会被吸附到以 `min` 为锚点的 `step` 网格上。在轨道上点击会把滑块跳过去，拖动则连续移动；方向键单步，Page Up / Page Down 一次走四步，Home / End 跳到两端。它是纯受控的——传 `modelValue`，接 `update:modelValue`。
 
 - 若要打字输入或用按钮微调的数字，用 [HkNumberInput](./number-input.md)。
-- 若要数字旁边自带一行标签和校验消息，把这个控件包进 [HkFormField](./form-field.md)。
+- 若要数字旁边自带一行标签和校验消息，用 [HkSliderField](./slider-field.md)。
 - 若是两态设置，用 [HkSwitch](./switch.md)。
 
 ## 导入
@@ -250,7 +250,6 @@ rsx! {
 
 ## 相关组件
 
-- [HkFormField](./form-field.md) — 控件需要一行标签时的说明与消息外壳。
 - [HkNumberInput](./number-input.md) — 同一个标量，改用打字或步进而不是拖动。
 - [HkSwitch](./switch.md) — 两态设置。
 - [HkCheckbox](./checkbox.md) — 独立开/关选择。

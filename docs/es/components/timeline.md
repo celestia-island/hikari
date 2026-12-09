@@ -214,7 +214,6 @@ rsx! {
 ## Componentes relacionados
 
 - [HkStepFlow](./step-flow.md) — el indicador como cabecera de un cuerpo que cambia entre pasos.
-- [Stepper](./stepper.md) — la otra barra de pasos del crate: cajas numeradas sobre un par `current` / `total`, sin nombres por paso ni selección.
 - `HkCrossfade` — la disolución en su sitio para cambiar entre vistas que no tienen modelo de pasos.
 - [ScrollPin](./scroll-pin.md) — fija una cabecera sobre una región de desplazamiento.
 - [SectionCard](./section-card.md) — el panel con título sobre el que un indicador suele situarse en una página de ajustes.

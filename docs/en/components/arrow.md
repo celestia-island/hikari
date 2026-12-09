@@ -96,5 +96,4 @@ rsx! {
 ## Related components
 
 - [HkQuote](./quote.md) — the quoted-prose block; its accent bar is the system's other inline directional mark.
-- [Typography](./typography.md) — the text atom, when the arrow sits beside a line of prose.
 - [HkKbd](./kbd.md) — the key-cap atom, for a shortcut the arrow is paired with.

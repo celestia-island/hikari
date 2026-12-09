@@ -138,7 +138,6 @@ rsx! {
 
 ## 相關元件
 
-- [Background](./background.md) —— 另一個僅限 Rust 的環境效果：滿視窗區漸層而不是單一子節點周圍的聚光燈。
 - [Crossfade](./crossfade.md) —— Rust 鏡像的不透明度交換，若光暈般的淡入其實是在換內容。
 - [PaneHolder](./pane-holder.md) —— 實例持續的容器上的鏡像顯現動畫。
 - [ListTransition](./list-transition.md) —— 鏡像的清單編排，用於列而不是單一強調控制項。

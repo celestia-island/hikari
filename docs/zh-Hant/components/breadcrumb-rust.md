@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) —— 同名的 Vue 軌跡；新表面偏好的拼法，且不是這個元件的鏡像。
 - [Sidebar (Rust)](./sidebar-rust.md) —— Rust 的區塊樹，當軌跡是側軌而不是路徑時。
-- [Stepper](./stepper.md) —— 帶編號的序列條，當流程中的位置比階層中的位置更要緊時。

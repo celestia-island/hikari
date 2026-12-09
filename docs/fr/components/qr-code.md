@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) — la version textuelle copiable du même jeton d'enrôlement.
 - [HkOtpInput](./otp-input.md) — le champ de code à usage unique tapé, l'autre moitié d'un flux à deux facteurs.
-- [Comment](./comment.md) — le bloc de commentaire, quand une cible de scan est partagée dans une note filée.

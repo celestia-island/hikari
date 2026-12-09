@@ -14,7 +14,7 @@ component:
 `HkImagePreview` 是內建三種狀態的縮圖方磚：圖片載入時是閃爍加轉圈的佔位、載入後是圖片本身、失敗時是帶 Retry 按鈕的破圖面板。有 `zoomable`（預設開）時方磚是一顆開啟原尺寸檢視的按鈕，而整個方磚只在像素真的到位之後才攜帶放大可負擔性。
 
 - 只要縮圖可能失敗就用它——遠端 URL、使用者上傳、主題壁紙——好讓壞掉的圖片退化為誠實的面板而不是空盒子。
-- 單純屬於版面的圖片（頭像、標誌）請用 [HkImage](./image.md)；在畫廊上開滿視窗檢視器，請用 [HkImageLightbox](./image-lightbox.md)。
+- 單純屬於版面的圖片，頭像請用 [HkAvatar](./avatar.md)、標誌請用 [HkLogo](./logo.md)；在畫廊上開滿視窗檢視器，請用 [HkImageLightbox](./image-lightbox.md)。
 - Vue 在方磚裡內附自己的燈箱；Rust 鏡像改為回報請求——見下方的 `[D]` 備註。
 
 ## 匯入
@@ -156,7 +156,6 @@ export default () => (
 
 ## 相關元件
 
-- [HkImage](./image.md) —— 純圖片元素，當沒有載入或錯誤外觀要擁有時。
 - [HkImageLightbox](./image-lightbox.md) —— Rust 方磚把 `on_open` 交給它的原尺寸檢視器。
 - [HkFileField](./file-field.md) —— 挑出圖片預覽所要顯示之檔案的欄位。
 - [HkSkeleton](./skeleton.md) —— 載入狀態背後的佔位原語。

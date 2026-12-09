@@ -140,5 +140,3 @@ export default () => (
 ## 相關元件
 
 - [HkKbd](./kbd.md) —— 鍵帽原子，用於引文訊息裡命名的快捷鍵。
-- [Typography](./typography.md) —— Rust 文字原子，排引用否則會承載的散文。
-- [Comment](./comment.md) —— 評論區塊，用於帶作者與時間戳的討論串訊息。

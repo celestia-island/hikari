@@ -15,7 +15,7 @@ component:
 
 - A grid whose cells are **editable** is [HkEditableTable](./editable-table.md): it is this component plus editors, a remove column and per-row validation, pushed through the cell slots documented below.
 - A vertical list of records that reads better as rows than as columns is [HkCardList](./card-list.md); the scrolling pill that counts a long list is [HkScrollProgressDock](./scroll-progress-dock.md).
-- The filter chips above a roster are [HkFilterBar](./filter-bar.md), and paging is [HkPagination](./pagination.md) — this component has neither a filter row nor a pager in its markup.
+- The filter chips above a roster are [HkFilterBar](./filter-bar.md) — this component has neither a filter row nor a pager in its markup.
 
 ## Import
 
@@ -484,5 +484,4 @@ Three things the generated tables above cannot show, because they are not prop d
 - [HkCardList](./card-list.md) — the same records as list rows rather than columns, with icon chips and a trailing lane.
 - [HkScrollProgressDock](./scroll-progress-dock.md) — the viewport pill this table registers with, and its `total` denominator.
 - [HkFilterBar](./filter-bar.md) — the chip row that narrows a roster before it reaches the table.
-- [HkPagination](./pagination.md) — paging, which lives outside this component by design.
 - [HkRowActions](./row-actions.md) — the ⋯ trigger the manage column renders, in its trigger and menu modes.

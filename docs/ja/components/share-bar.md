@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — 値が変わると数字が回転するライブの読み取り。
 - [HkPrice](./price.md) — 1 つの金額。通貨の精度で整形されます。
 - [HkProgressBar](./progress-bar.md) — 独自のステータスのセマンティクスを持つ、ラベル付きの上限のある量。
-- [Comment](./comment.md) — 内訳の行の脇のテキストのためのコメントブロック。

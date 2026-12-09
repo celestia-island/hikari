@@ -214,7 +214,6 @@ rsx! {
 ## 相關元件
 
 - [HkStepFlow](./step-flow.md) —— 步進器作為步驟之間交換之內容體的頁首。
-- [Stepper](./stepper.md) —— crate 另一個步驟條：`current` / `total` 對上的編號盒，沒有逐步驟名稱或選取。
 - `HkCrossfade` —— 沒有步驟模型的視圖交換所用的就地溶解。
 - [ScrollPin](./scroll-pin.md) —— 把頁首釘在捲動區域上。
 - [SectionCard](./section-card.md) —— 設定頁上步進器通常所坐於其上的具名面板。

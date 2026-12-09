@@ -96,5 +96,4 @@ rsx! {
 ## Composants associés
 
 - [HkQuote](./quote.md) — le bloc de prose citée ; sa barre d'accent est l'autre repère directionnel en ligne du système.
-- [Typography](./typography.md) — l'atome de texte, quand la flèche voisine une ligne de prose.
 - [HkKbd](./kbd.md) — l'atome de touche clavier, pour un raccourci auquel la flèche est associée.

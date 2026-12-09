@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) — 복사 계약 없이 같은 알약이며, 사용자가 닫는 필터와 선택 항목용입니다.
 - [HkStatusPill](./status-pill.md) — 점과 단어로 된 간결한 상태 표시입니다.
 - [HkShareBar](./share-bar.md) — 비율 행이며, 그 Rust 미러는 같은 `on_copy` 접점을 받습니다.
-- [Comment](./comment.md) — 작성자 옆에 복사 가능한 핸들이 보통 놓이는 댓글 블록입니다.

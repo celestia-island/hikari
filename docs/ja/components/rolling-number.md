@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) — 金額表示のアトム。等幅数字と任意の参照レート換算付きです。
 - [HkShareBar](./share-bar.md) — 「Y のうち X」の内訳のための比率バー。
-- [Comment](./comment.md) — 数値の周りのテキストのためのスレッド型コメントブロック。
 - [HkProgressBar](./progress-bar.md) — 数字ではなくバーとして描かれる、上限のある比率。
 - [HkSpinner](./spinner.md) — 数値がまだ何も示せないときの、不確定な「まだ処理中」のインジケーター。

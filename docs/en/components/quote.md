@@ -140,5 +140,3 @@ export default () => (
 ## Related components
 
 - [HkKbd](./kbd.md) — the key-cap atom, for a shortcut named inside a quoted message.
-- [Typography](./typography.md) — the Rust text atom that sets the prose a quote would otherwise carry.
-- [Comment](./comment.md) — the comment block, for a threaded message with an author and a timestamp.

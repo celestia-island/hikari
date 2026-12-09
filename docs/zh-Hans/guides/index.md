@@ -19,8 +19,8 @@ Hikari 是一个下一代 UI 库。同一套设计系统同时交付两个一等
 - **基础组件**: Button、Input、Card、Badge
 - **反馈组件**: Alert、Toast、Tooltip、Spotlight
 - **导航组件**: Menu、Tabs、Breadcrumb
-- **数据组件**: Table、Tree、Pagination
-- **布局组件**: Layout、Header、Aside、Content、Footer
+- **数据组件**: Table、Tree
+- **布局组件**: Content、Footer
 
 ### 强大的动画系统
 - **声明式动画**: 类似 CSS 的流畅 API

@@ -14,7 +14,7 @@ component:
 `HkSlider` は設定やフォームのための範囲コントロールです。レール、常に表示されるつまみ、つまみまでの塗り、任意の目盛りのドットを持ち、値は `min` を基準にした `step` の格子に吸着します。レールをクリックするとつまみがそこへ跳び、ドラッグすると連続的に動きます。矢印キーは 1 段階、Page Up / Page Down は 4 段階、Home / End は端へ跳びます。制御専用で、`modelValue` を渡して `update:modelValue` を配線してください。
 
 - 数値を入力するかボタンで刻むには [HkNumberInput](./number-input.md) を使ってください。
-- 独自のキャプション行と検証メッセージを持つ数値には、このコントロールを [HkFormField](./form-field.md) で包んでください。
+- 独自のキャプション行と検証メッセージを持つ数値には、[HkSliderField](./slider-field.md) を使用してください。
 - 2 状態の設定には [HkSwitch](./switch.md) を使ってください。
 
 ## インポート
@@ -251,7 +251,6 @@ rsx! {
 
 ## 関連コンポーネント
 
-- [HkFormField](./form-field.md) — ラベルの行を必要とするコントロールのための、キャプションとメッセージの殻。
 - [HkNumberInput](./number-input.md) — 同じスカラーを、ドラッグではなく入力または刻みで扱うもの。
 - [HkSwitch](./switch.md) — 2 状態の設定。
 - [HkCheckbox](./checkbox.md) — 独立したオン / オフの選択肢。

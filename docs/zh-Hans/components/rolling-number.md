@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) —— 金额展示原子组件，等宽数字并可选参考汇率换算。
 - [HkShareBar](./share-bar.md) —— 「X / Y」占比的横向比例条。
-- [Comment](./comment.md) —— 承载数字周围正文的评论块。
 - [HkProgressBar](./progress-bar.md) —— 用条形而不是数字表达的有界比例。
 - [HkSpinner](./spinner.md) —— 数字还无可显示时的「仍在处理」指示。

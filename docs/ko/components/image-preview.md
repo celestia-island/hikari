@@ -14,7 +14,7 @@ component:
 `HkImagePreview`는 세 가지 상태를 내장한 썸네일 타일입니다. 이미지가 로드되는 동안의 반짝임과 스피너 플레이스홀더, 로드된 뒤의 이미지 자체, 실패했을 때의 Retry 버튼이 달린 깨진 이미지 패널입니다. `zoomable`(기본으로 켜짐)이면 타일이 전체 크기 보기를 여는 버튼이 되고, 픽셀이 실제로 올라온 뒤에만 타일 전체가 확대 어포던스를 지닙니다.
 
 - 썸네일이 실패할 수 있는 곳 어디에서나 사용하십시오. 원격 URL, 사용자 업로드, 테마 배경화면 같은 곳으로, 깨진 이미지가 빈 상자가 아니라 정직한 패널로 퇴화하게 합니다.
-- 단순히 레이아웃의 일부인 이미지(아바타, 로고)에는 [HkImage](./image.md)를, 갤러리 위의 전체 창 뷰어에는 [HkImageLightbox](./image-lightbox.md)를 사용하십시오.
+- 단순히 레이아웃의 일부인 이미지는 사람 표시에는 [HkAvatar](./avatar.md)를, 제품 표시에는 [HkLogo](./logo.md)를, 갤러리 위의 전체 창 뷰어에는 [HkImageLightbox](./image-lightbox.md)를 사용하십시오.
 - Vue는 타일 안에 자체 라이트박스를 묶어 담고, Rust 미러는 대신 요청을 보고합니다. 아래의 `[D]` 노트를 참고하십시오.
 
 ## 임포트
@@ -156,7 +156,6 @@ export default () => (
 
 ## 관련 컴포넌트
 
-- [HkImage](./image.md) — 로딩이나 오류 크롬을 소유할 필요가 없는 평범한 이미지 요소입니다.
 - [HkImageLightbox](./image-lightbox.md) — Rust 타일이 `on_open`을 넘기는 전체 크기 뷰어입니다.
 - [HkFileField](./file-field.md) — 이미지 미리 보기가 보여 줄 파일을 고르는 필드입니다.
 - [HkSkeleton](./skeleton.md) — 로딩 상태 뒤의 플레이스홀더 프리미티브입니다.

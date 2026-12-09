@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) —— 同一个胶囊，但没有复制契约，用于用户可关闭的筛选与选择。
 - [HkStatusPill](./status-pill.md) —— 带圆点与文字的健康状态读出。
 - [HkShareBar](./share-bar.md) —— 占比行；它的 Rust 镜像使用同一个 `on_copy` 槽。
-- [Comment](./comment.md) —— 评论块，可复制的账号通常出现在作者旁边。

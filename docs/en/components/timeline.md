@@ -214,7 +214,6 @@ rsx! {
 ## Related components
 
 - [HkStepFlow](./step-flow.md) — the stepper as the header of a body that swaps between steps.
-- [Stepper](./stepper.md) — the crate's other step bar: numbered boxes over a `current` / `total` pair, with no per-step names or selection.
 - `HkCrossfade` — the in-place dissolve for swapping views that have no step model.
 - [ScrollPin](./scroll-pin.md) — pins a header over a scroll region.
 - [SectionCard](./section-card.md) — the titled panel a stepper usually sits above on a settings page.

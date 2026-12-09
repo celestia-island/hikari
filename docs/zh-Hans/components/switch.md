@@ -243,4 +243,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — 收进表单的值，还带第三种不确定态。
 - [HkRadio](./radio.md) — 单选的组。
 - [HkSlider](./slider.md) — 沿区间取的数值。
-- [HkFormField](./form-field.md) — 控件需要一行标签时的说明与消息外壳。

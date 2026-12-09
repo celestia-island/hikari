@@ -229,4 +229,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — the independent on/off choice that can be selected alongside its siblings.
 - [HkSwitch](./switch.md) — the immediate on/off setting.
 - [HkSlider](./slider.md) — a choice along a numeric range.
-- [HkFormField](./form-field.md) — the caption and message shell for a group that needs a label line.

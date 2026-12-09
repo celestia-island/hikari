@@ -15,7 +15,7 @@ component:
 
 - Una rejilla cuyas celdas sean **editables** es [HkEditableTable](./editable-table.md): es este componente más editores, una columna de quitar y validación por fila, a través de los slots de celda documentados abajo.
 - Una lista vertical de registros que se lee mejor como filas que como columnas es [HkCardList](./card-list.md); la píldora desplazable que cuenta una lista larga es [HkScrollProgressDock](./scroll-progress-dock.md).
-- Los chips de filtro sobre una plantilla son [HkFilterBar](./filter-bar.md), y la paginación es [HkPagination](./pagination.md): este componente no tiene ni fila de filtros ni paginador en su marcado.
+- Los chips de filtro sobre una plantilla son [HkFilterBar](./filter-bar.md): este componente no tiene ni fila de filtros ni paginador en su marcado.
 
 ## Importación
 
@@ -484,5 +484,4 @@ Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son d
 - [HkCardList](./card-list.md) — los mismos registros como filas de lista en lugar de columnas, con chips de icono y un carril final.
 - [HkScrollProgressDock](./scroll-progress-dock.md) — la píldora de ventana con la que esta tabla se registra, y su denominador `total`.
 - [HkFilterBar](./filter-bar.md) — la fila de chips que estrecha una plantilla antes de que llegue a la tabla.
-- [HkPagination](./pagination.md) — la paginación, que por diseño vive fuera de este componente.
 - [HkRowActions](./row-actions.md) — el disparador ⋯ que renderiza la columna de acciones, en sus modos de disparador y menú.

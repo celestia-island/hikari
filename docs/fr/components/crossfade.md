@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — le frère de liste indexée : des lignes qui entrent, sortent et referment l'écart.
 - [PhaseTransition](./phase-transition.md) — l'ancien échange slot par état, avec un temps `out-in` et un fondu fixe.
 - [PaneHolder](./pane-holder.md) — l'alternative quand les volets doivent rester montés au lieu de s'échanger.
-- [Glow](./glow.md) et [Background](./background.md) — les effets ambiants réservés à Rust : du mouvement qui vit hors de tout échange de contenu.
+- [Glow](./glow.md) — l'effet ambiant réservé à Rust : du mouvement qui vit hors de tout échange de contenu.

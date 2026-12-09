@@ -228,4 +228,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — 可以和邻居同时选中的独立开/关选择。
 - [HkSwitch](./switch.md) — 立即生效的开/关设置。
 - [HkSlider](./slider.md) — 沿数值区间做选择。
-- [HkFormField](./form-field.md) — 组需要一行标签时的说明与消息外壳。

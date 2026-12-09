@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) — 같은 이름의 Vue 패널입니다. 새 표면을 위한 프레임이며 이 컴포넌트의 미러가 아닙니다.
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) — 위치가 트리가 아니라 경로일 때 쓰는 Rust 경로 흔적입니다.
 - `Anchor` — 한 문서 위의 페이지 내 레일입니다.
-- [Layout](./layout.md) — `Aside`가 이 패널을 보통 떨어뜨리는 칼럼인 레거시 페이지 프레임입니다.

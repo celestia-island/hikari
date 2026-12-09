@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) — 変化すると回る数字。ライブな表示に使います。
 - [HkShareBar](./share-bar.md) — 「Y のうち X」という内訳のための比率バー。
 - [HkCopyBadge](./copy-badge.md) — 数字がコピーすべき識別子であるときの、インタラクティブなタグ。
-- [Comment](./comment.md) — 価格がスレッド付きのメモの一部であるときの、コメントブロック。
 - [HkTag](./tag.md) — テキストが数字ではなくカテゴリであるときの、静的なラベルピル。

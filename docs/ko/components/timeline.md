@@ -214,7 +214,6 @@ rsx! {
 ## 관련 컴포넌트
 
 - [HkStepFlow](./step-flow.md) — 단계 사이를 바꾸는 본문의 헤더로서의 스텝퍼입니다.
-- [Stepper](./stepper.md) — 크레이트의 다른 단계 바로, `current` / `total` 쌍 위의 번호 박스이며 단계별 이름도 선택도 없습니다.
 - `HkCrossfade` — 단계 모델이 없는 뷰를 맞바꿀 때 쓰는 제자리 디졸브입니다.
 - [ScrollPin](./scroll-pin.md) — 헤더를 스크롤 영역 위에 고정합니다.
 - [SectionCard](./section-card.md) — 설정 페이지에서 스텝퍼가 보통 그 위에 놓이는 제목 달린 패널입니다.

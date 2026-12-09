@@ -15,7 +15,7 @@ component:
 
 - 셀이 **편집 가능한** 그리드는 [HkEditableTable](./editable-table.md)입니다. 이 컴포넌트에 에디터, 제거 칼럼, 행별 검증을 더한 것으로, 아래에 문서화된 셀 슬롯을 통해 밀어 넣습니다.
 - 레코드의 세로 리스트가 칼럼보다 행으로 읽는 편이 나은 경우는 [HkCardList](./card-list.md)이고, 긴 리스트를 세는 스크롤 필은 [HkScrollProgressDock](./scroll-progress-dock.md)입니다.
-- 명단 위의 필터 칩은 [HkFilterBar](./filter-bar.md)이고 페이지 나누기는 [HkPagination](./pagination.md)입니다. 이 컴포넌트의 마크업에는 필터 행도 페이저도 없습니다.
+- 명단 위의 필터 칩은 [HkFilterBar](./filter-bar.md)입니다. 이 컴포넌트의 마크업에는 필터 행도 페이저도 없습니다.
 
 ## 임포트
 
@@ -484,5 +484,4 @@ rsx! {
 - [HkCardList](./card-list.md) — 같은 레코드를 칼럼이 아니라 리스트 행으로, 아이콘 칩과 후행 레인을 곁들여 보여 줍니다.
 - [HkScrollProgressDock](./scroll-progress-dock.md) — 이 테이블이 등록하는 뷰포트 필이며, 그 `total` 분모입니다.
 - [HkFilterBar](./filter-bar.md) — 명단이 테이블에 닿기 전에 좁히는 칩 행입니다.
-- [HkPagination](./pagination.md) — 설계상 이 컴포넌트 밖에 사는 페이지 나누기입니다.
 - [HkRowActions](./row-actions.md) — 관리 칼럼이 렌더링하는 ⋯ 트리거이며, 트리거 모드와 메뉴 모드를 가집니다.

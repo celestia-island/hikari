@@ -15,7 +15,7 @@ component:
 
 - 单元格可以**编辑**的网格是 [HkEditableTable](./editable-table.md)：它是本组件加上编辑器、删除列与逐行校验，通过下面记录的单元格插槽接入。
 - 一条条记录竖向排开、读起来比按列排版更顺的字面列表是 [HkCardList](./card-list.md)；给长列表计数的滚动药丸是 [HkScrollProgressDock](./scroll-progress-dock.md)。
-- 名册上方的筛选芯片是 [HkFilterBar](./filter-bar.md)，翻页是 [HkPagination](./pagination.md)——本组件的标记里既没有筛选行，也没有分页器。
+- 名册上方的筛选芯片是 [HkFilterBar](./filter-bar.md)——本组件的标记里既没有筛选行，也没有分页器。
 
 ## 导入
 
@@ -484,5 +484,4 @@ rsx! {
 - [HkCardList](./card-list.md)——同样的记录，以列表行的形式而不是列的形式呈现，带图标芯片与尾部通道。
 - [HkScrollProgressDock](./scroll-progress-dock.md)——本表格向其登记的视口药丸，以及它用到的 `total` 分母。
 - [HkFilterBar](./filter-bar.md)——在名册到达表格之前把它收窄的那一行芯片。
-- [HkPagination](./pagination.md)——分页，按设计住在本组件之外。
 - [HkRowActions](./row-actions.md)——操作列渲染的 ⋯ 触发器，以及它的触发器与菜单两种模式。

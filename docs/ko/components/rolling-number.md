@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) — tabular 숫자와 선택 사항인 기준 환산을 갖춘 금액 표시 원자입니다.
 - [HkShareBar](./share-bar.md) — “Y 중 X” 내역을 위한 비율 막대입니다.
-- [Comment](./comment.md) — 수치 주변의 텍스트를 위한 스레드형 댓글 블록입니다.
 - [HkProgressBar](./progress-bar.md) — 숫자가 아니라 막대로 그린, 범위가 정해진 비율입니다.
 - [HkSpinner](./spinner.md) — 숫자가 아직 보여 줄 것이 없을 때의 “아직 작업 중” 표시기입니다.

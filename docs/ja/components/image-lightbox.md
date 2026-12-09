@@ -207,6 +207,5 @@ export default () => (
 ## 関連コンポーネント
 
 - [Modal](./modal.md) — この面が乗る枠で、フォーカストラップと z 帯を備えます。
-- [Image](./image.md) — インラインの画像で、ビューア自身のプロップへの入口です。
 - [IconButton](./icon-button.md) — 閉じるチップの飾りと色です。
 - [Drawer](./drawer.md) — ビューアがページを覆うべきでないときの、端に固定する代替手段です。

@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) — the money display atom, with tabular figures and an optional reference conversion.
 - [HkShareBar](./share-bar.md) — the proportion bar for an "X of Y" breakdown.
-- [Comment](./comment.md) — the threaded comment block for the text around a figure.
 - [HkProgressBar](./progress-bar.md) — a bounded proportion drawn as a bar rather than as digits.
 - [HkSpinner](./spinner.md) — the indeterminate "still working" indicator, when a number has nothing to show yet.

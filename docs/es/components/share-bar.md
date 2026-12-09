@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — una lectura en vivo cuyos dígitos ruedan cuando cambia el valor.
 - [HkPrice](./price.md) — un importe, formateado con la precisión de su moneda.
 - [HkProgressBar](./progress-bar.md) — una cantidad acotada con etiqueta y su propia semántica de estado.
-- [Comment](./comment.md) — el bloque de comentario para el texto junto a una fila de desglose.

@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) —— 同一个绑定令牌的可复制字符串版本。
 - [HkOtpInput](./otp-input.md) —— 手输一次性验证码的字段，二步验证流程的另一半。
-- [Comment](./comment.md) —— 扫描目标出现在串式留言里时的评论块。

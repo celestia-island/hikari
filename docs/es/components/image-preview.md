@@ -14,7 +14,7 @@ component:
 `HkImagePreview` es el mosaico de miniatura con sus tres estados incorporados: un marcador de posición con brillo e indicador mientras la imagen carga, la imagen misma una vez cargada, y un panel de imagen rota con un botón Retry cuando falla. Con `zoomable` (activo por defecto) el mosaico es un botón que abre la vista a tamaño completo, y todo el mosaico lleva el recurso de ampliar solo cuando los píxeles están realmente arriba.
 
 - Recurra a él allí donde una miniatura pueda fallar —URLs remotas, subidas de usuario, fondos de tema— para que una imagen rota se degrade a un panel honesto en lugar de una caja vacía.
-- Para una imagen que simplemente forma parte de la disposición (un avatar, un logotipo) use [HkImage](./image.md); para un visor a ventana completa sobre una galería, use [HkImageLightbox](./image-lightbox.md).
+- Para una imagen que simplemente forma parte de la disposición use [HkAvatar](./avatar.md) para la marca de persona y [HkLogo](./logo.md) para la marca de producto; para un visor a ventana completa sobre una galería, use [HkImageLightbox](./image-lightbox.md).
 - Vue incluye su propio lightbox dentro del mosaico; el espejo de Rust informa de la petición en su lugar: véanse las notas `[D]` de abajo.
 
 ## Importación
@@ -156,7 +156,6 @@ export default () => (
 
 ## Componentes relacionados
 
-- [HkImage](./image.md) — el elemento de imagen simple, cuando no hay cromo de carga ni de error que poseer.
 - [HkImageLightbox](./image-lightbox.md) — el visor a tamaño completo al que el mosaico de Rust entrega su `on_open`.
 - [HkFileField](./file-field.md) — el campo que elige el archivo que luego muestra una previsualización de imagen.
 - [HkSkeleton](./skeleton.md) — la primitiva de marcador de posición tras el estado de carga.

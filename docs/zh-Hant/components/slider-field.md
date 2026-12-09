@@ -200,7 +200,6 @@ export default () => (
 
 - [HkSlider](./slider.md) —— 這個欄位所包的不裝框軌道，帶完整鍵盤與步進契約。
 - [HkNumberInput](./number-input.md) —— 帶步進欄的數值欄位，用於打字而不是拖曳的值。
-- [HkFormField](./form-field.md) —— 圍繞單一控制項的說明與訊息包裝。
 - [HkFilePickerField](./file-picker-field.md) —— 另一個把控制項與尾端動作配在一起的欄位。
 - [HkImagePreview](./image-preview.md) —— 欄位家族另一個有狀態磚：插槽內容可以是預覽。
 

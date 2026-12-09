@@ -14,7 +14,7 @@ component:
 `HkImagePreview` is the thumbnail tile with its three states built in: a shimmer-and-spinner placeholder while the image loads, the image itself once it does, and a broken-image panel with a Retry button when it fails. With `zoomable` (on by default) the tile is a button that opens the full-size view, and the whole tile carries the enlarge affordance only once the pixels are actually up.
 
 - Reach for it wherever a thumbnail can fail — remote URLs, user uploads, theme wallpapers — so a broken image degrades to an honest panel instead of an empty box.
-- For an image that is simply part of the layout (an avatar, a logo) use [HkImage](./image.md); for a full-window viewer over a gallery, use [HkImageLightbox](./image-lightbox.md).
+- For an image that is simply part of the layout, use [HkAvatar](./avatar.md) for the person mark and [HkLogo](./logo.md) for the product mark; for a full-window viewer over a gallery, use [HkImageLightbox](./image-lightbox.md).
 - Vue bundles its own lightbox inside the tile; the Rust mirror reports the request instead — see the `[D]` notes below.
 
 ## Import
@@ -156,7 +156,6 @@ export default () => (
 
 ## Related components
 
-- [HkImage](./image.md) — the plain image element, when there is no loading or error chrome to own.
 - [HkImageLightbox](./image-lightbox.md) — the full-size viewer the Rust tile hands its `on_open` to.
 - [HkFileField](./file-field.md) — the field that picks the file an image preview then shows.
 - [HkSkeleton](./skeleton.md) — the placeholder primitive behind the loading state.

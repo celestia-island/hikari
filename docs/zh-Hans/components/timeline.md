@@ -214,7 +214,6 @@ rsx! {
 ## 相关组件
 
 - [HkStepFlow](./step-flow.md)——把这条步骤条当作在步骤间互换正文的页头。
-- [Stepper](./stepper.md)——crate 里另一种步骤条：一对 `current` / `total` 之上的编号方块，没有逐步名字，也没有选择。
 - `HkCrossfade`——用于交换没有步骤模型视图的同位溶解。
 - [ScrollPin](./scroll-pin.md)——把页头钉在滚动区域之上。
 - [SectionCard](./section-card.md)——设置页上步骤条通常坐在其上的带标题面板。

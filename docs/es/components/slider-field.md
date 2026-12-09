@@ -200,7 +200,6 @@ El lado de Rust del mismo bucle es `on_input`: se dispara continuamente mientras
 
 - [HkSlider](./slider.md) — el carril sin caja que este campo envuelve, con el contrato completo de teclado y de pasos.
 - [HkNumberInput](./number-input.md) — un campo numérico con columna de pasos, para un valor tecleado en lugar de arrastrado.
-- [HkFormField](./form-field.md) — el envoltorio de leyenda y mensaje alrededor de un único control.
 - [HkFilePickerField](./file-picker-field.md) — otro campo que empareja un control con una acción final.
 - [HkImagePreview](./image-preview.md) — el otro mosaico con estado de la familia de campos: el contenido del slot puede ser una vista previa.
 

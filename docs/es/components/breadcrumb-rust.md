@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) — la ruta de Vue con el mismo nombre; la grafía preferida para superficies nuevas, y no un espejo de este componente.
 - [Sidebar (Rust)](./sidebar-rust.md) — el árbol de secciones de Rust, cuando la ruta es un riel en lugar de un camino.
-- [Stepper](./stepper.md) — la barra de secuencia numerada, cuando importa la posición en un flujo en lugar de la ubicación en una jerarquía.

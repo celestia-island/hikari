@@ -14,7 +14,7 @@ component:
 `HkSlider` est le contrôle d'intervalle pour les réglages et les formulaires : un rail, un curseur persistant, un remplissage jusqu'au curseur et des points de graduation facultatifs, la valeur étant alignée sur une grille de `step` ancrée à `min`. Cliquer sur le rail y fait sauter le curseur et glisser le déplace en continu ; les flèches avancent d'un pas, Page précédente / Page suivante de quatre pas, et Début / Fin sautent aux extrémités. Il est exclusivement contrôlé — passez `modelValue` et câblez `update:modelValue`.
 
 - Pour un nombre saisi ou ajusté par boutons, utilisez [HkNumberInput](./number-input.md).
-- Pour un nombre avec sa propre ligne de légende et son message de validation, enveloppez ce contrôle dans [HkFormField](./form-field.md).
+- Pour un nombre avec sa propre ligne de légende et son message de validation, utilisez [HkSliderField](./slider-field.md).
 - Pour un réglage à deux états, utilisez [HkSwitch](./switch.md).
 
 ## Importation
@@ -251,7 +251,6 @@ rsx! {
 
 ## Composants associés
 
-- [HkFormField](./form-field.md) — l'enveloppe de légende et de message pour un contrôle qui a besoin d'une ligne de libellé.
 - [HkNumberInput](./number-input.md) — le même scalaire, saisi ou ajusté par pas au lieu d'être glissé.
 - [HkSwitch](./switch.md) — le réglage à deux états.
 - [HkCheckbox](./checkbox.md) — le choix indépendant marche/arrêt.

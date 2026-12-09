@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) —— 变化时会滚动数字的读数，用于实时数据。
 - [HkShareBar](./share-bar.md) —— 「X / Y」占比的横向比例条。
 - [HkCopyBadge](./copy-badge.md) —— 当数字其实是需要复制的标识符时的可交互标签。
-- [Comment](./comment.md) —— 价格出现在串式留言里时的评论块。
 - [HkTag](./tag.md) —— 文本是分类而非数字时的静态标签胶囊。

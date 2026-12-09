@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) —— 帶 key 的清單手足：列進入、離開並收合空隙。
 - [PhaseTransition](./phase-transition.md) —— 較舊的逐狀態插槽交換，帶一個 `out-in` 拍與固定淡入。
 - [PaneHolder](./pane-holder.md) —— 面板必須保持掛載而不是交換時的替代方案。
-- [Glow](./glow.md) 與 [Background](./background.md) —— 僅限 Rust 的環境效果：活在任何內容交換之外的動態。
+- [Glow](./glow.md) —— 僅限 Rust 的環境效果：活在任何內容交換之外的動態。

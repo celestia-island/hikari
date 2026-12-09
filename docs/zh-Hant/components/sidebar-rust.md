@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) —— 同名的 Vue 面板；新表面的框架，而不是這個元件的鏡像。
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) —— Rust 路徑軌跡，當位置是路徑而不是樹時。
 - `Anchor` —— 同一份文件上的頁內軌道。
-- [Layout](./layout.md) —— 舊版頁面框架，其 `Aside` 是這個面板通常被放進的欄。

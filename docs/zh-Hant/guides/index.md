@@ -19,8 +19,8 @@ Hikari 是一個新一代 UI 程式庫。同一套設計系統同時交付兩個
 - **基礎元件**: Button、Input、Card、Badge
 - **反饋元件**: Alert、Toast、Tooltip、Spotlight
 - **導航元件**: Menu、Tabs、Breadcrumb
-- **資料元件**: Table、Tree、Pagination
-- **佈局元件**: Layout、Header、Aside、Content、Footer
+- **資料元件**: Table、Tree
+- **佈局元件**: Content、Footer
 
 ### 強大的動畫系統
 - **宣告式動畫**: 類似 CSS 的流暢 API

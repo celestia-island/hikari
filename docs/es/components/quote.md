@@ -140,5 +140,3 @@ export default () => (
 ## Componentes relacionados
 
 - [HkKbd](./kbd.md) — el átomo de tecla, para un atajo nombrado dentro de un mensaje citado.
-- [Typography](./typography.md) — el átomo de texto de Rust que fija la prosa que una cita llevaría de otro modo.
-- [Comment](./comment.md) — el bloque de comentario, para un mensaje en hilo con autor y marca de tiempo.

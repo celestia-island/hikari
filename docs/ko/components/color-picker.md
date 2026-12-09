@@ -15,7 +15,6 @@ component:
 
 - 고정 팔레트에서 오는 색상은 [HkRadio](./radio.md)들의 행이나 직접 만든 스와치 그리드가 더 낫습니다 — 이 선택기는 이름 붙은 선택지가 아니라 자유 색상을 위한 것입니다.
 - 하나의 연속된 트랙 위의 값(불투명도, 확대 수준)에는 [HkSlider](./slider.md)를 쓰세요.
-- 이 트리거를 감싸는, 캡션과 검증 줄이 있는 폼 필드는 [HkFormField](./form-field.md)입니다.
 
 ## 임포트
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — 한 표면에 있는 여러 독립적인 스위치입니다.
 - [HkSlider](./slider.md) — 트랙이 보이는 하나의 연속된 값입니다.
 - [HkInput](./input.md) — 헥스 행이 만들어지는 필드입니다.
-- [HkFormField](./form-field.md) — 선택기를 감싸는 캡션, 컨트롤, 메시지 줄입니다.
 - [HkSelect](./select.md) — 조합해서 만드는 것이 아니라 목록에서 고르는 값입니다.

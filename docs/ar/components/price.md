@@ -150,5 +150,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) — رقم يتدحرج عندما يتغيّر، للقراءات الحيّة.
 - [HkShareBar](./share-bar.md) — شريط النسب لتفصيل "X of Y".
 - [HkCopyBadge](./copy-badge.md) — الوسم التفاعلي، عندما يكون الرقم معرّفاً يجب نسخه.
-- [Comment](./comment.md) — كتلة التعليق، عندما يكون السعر جزءاً من ملاحظة مسلسلة.
 - [HkTag](./tag.md) — حبّة التسمية الثابتة، عندما يكون النص فئة لا رقماً.

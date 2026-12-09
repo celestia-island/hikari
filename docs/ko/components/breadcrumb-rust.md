@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) — 같은 이름의 Vue 경로로, 새 표면에서 선호되는 표기이며 이 컴포넌트의 미러가 아닙니다.
 - [Sidebar (Rust)](./sidebar-rust.md) — 경로가 하나의 길이 아니라 레일일 때의 Rust 섹션 트리입니다.
-- [Stepper](./stepper.md) — 계층에서의 위치가 아니라 흐름 속 위치가 중요할 때의 번호 매긴 단계 표시줄입니다.

@@ -15,7 +15,6 @@ component:
 
 - 以固定調色板之一送達的顏色，用一排 [HkRadio](./radio.md) 或你自己的色塊格更好——選擇器是給自由顏色，不是給具名選擇。
 - 單一連續軌道上的值（不透明度、縮放級），請用 [HkSlider](./slider.md)。
-- 帶說明與驗證行、包住這個觸發器的表單欄位，是 [HkFormField](./form-field.md)。
 
 ## 匯入
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) —— 同一表面上的數個獨立開關。
 - [HkSlider](./slider.md) —— 帶可見軌道的一個連續值。
 - [HkInput](./input.md) —— 十六進位列所建的欄位。
-- [HkFormField](./form-field.md) —— 選擇器周圍的說明、控制項與訊息行。
 - [HkSelect](./select.md) —— 從清單中選而不是組出來的值。

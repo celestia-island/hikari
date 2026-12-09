@@ -203,6 +203,5 @@ export default () => (
 ## 相关组件
 
 - [Modal](./modal.md)——本表面所建立的框架，带焦点陷阱与 z 分带。
-- [Image](./image.md)——行内图片，也是查看器自身 prop 的入口。
 - [IconButton](./icon-button.md)——关闭芯片的控件与墨色。
 - [Drawer](./drawer.md)——查看器不该盖满页面时，停靠在边缘的替代方案。

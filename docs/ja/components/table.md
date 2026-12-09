@@ -15,7 +15,7 @@ component:
 
 - セルが**編集可能**なグリッドは [HkEditableTable](./editable-table.md) です。これはこのコンポーネントにエディター、削除列、行ごとの検証を足したもので、下で説明するセルスロットを通して差し込みます。
 - 列としてより行として読んだほうが自然なレコードの縦リストは [HkCardList](./card-list.md) です。長いリストの件数を数えるスクロールするピルは [HkScrollProgressDock](./scroll-progress-dock.md) です。
-- 名簿の上に置くフィルターチップは [HkFilterBar](./filter-bar.md)、ページ送りは [HkPagination](./pagination.md) です。このコンポーネントのマークアップにはフィルター行もページャーもありません。
+- 名簿の上に置くフィルターチップは [HkFilterBar](./filter-bar.md) です。このコンポーネントのマークアップにはフィルター行もページャーもありません。
 
 ## インポート
 
@@ -484,5 +484,4 @@ rsx! {
 - [HkCardList](./card-list.md) — 同じレコードを列ではなくリスト行として、アイコンチップと末尾のレーン付きで。
 - [HkScrollProgressDock](./scroll-progress-dock.md) — このテーブルが登録するビューポートのピルと、その `total` の分母。
 - [HkFilterBar](./filter-bar.md) — 名簿をテーブルに届く前に絞り込むチップの行。
-- [HkPagination](./pagination.md) — 設計上このコンポーネントの外にあるページ送り。
 - [HkRowActions](./row-actions.md) — 管理列が描く ⋯ トリガー。トリガーモードとメニューモードがあります。

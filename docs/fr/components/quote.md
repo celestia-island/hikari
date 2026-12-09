@@ -140,5 +140,3 @@ export default () => (
 ## Composants associés
 
 - [HkKbd](./kbd.md) — l'atome de touche clavier, pour un raccourci nommé dans un message cité.
-- [Typography](./typography.md) — l'atome de texte Rust qui compose la prose qu'une citation porterait sinon.
-- [Comment](./comment.md) — le bloc de commentaire, pour un message filé avec un auteur et un horodatage.

@@ -15,7 +15,6 @@ component:
 
 - Une couleur qui arrive comme l'une d'une palette fixe se lit mieux comme une rangée de [HkRadio](./radio.md) ou une grille de pastilles à vous — le sélecteur est pour la couleur libre, pas pour des choix nommés.
 - Pour une valeur sur une piste continue (opacité, niveau de zoom), utilisez [HkSlider](./slider.md).
-- Un champ de formulaire avec une légende et une ligne de validation, enveloppant ce déclencheur, est un [HkFormField](./form-field.md).
 
 ## Importation
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — plusieurs interrupteurs indépendants sur une même surface.
 - [HkSlider](./slider.md) — une valeur continue avec une piste visible.
 - [HkInput](./input.md) — le champ dont la rangée hexadécimale est faite.
-- [HkFormField](./form-field.md) — légende, contrôle et ligne de message autour d'un sélecteur.
 - [HkSelect](./select.md) — une valeur choisie dans une liste plutôt que composée.

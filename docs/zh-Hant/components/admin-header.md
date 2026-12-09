@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). On a menu that carries an identity, the Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

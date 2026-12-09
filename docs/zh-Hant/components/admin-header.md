@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## 三個翼與身分
 
-起點翼依序放著：漢堡選單（`show_hamburger` 為真時）、頭像觸發器（有身分掛載時）、抽屜模式的間隔，以及標題（僅選單模式）。在下拉層表面內，這個頂列渲染身分區塊——等待中的轉圈或含名稱、電子郵件與群組徽章的個人檔案卡——接著是依項目順序排的選單列、`logout` 之前的宿主列、中央翼，然後是終點翼。
+起點翼依序放著：漢堡選單（`show_hamburger` 為真時）、頭像觸發器（有身分掛載時）、抽屜模式的間隔，以及標題（僅選單模式）。在下拉層表面內，這個頂列渲染身分區塊——等待中的轉圈或含名稱、電子郵件與群組徽章的個人檔案卡——接著是依項目順序排的選單列、`logout` 之前的宿主列、中央翼，然後是終點翼。在帶身分（名稱或電子郵件）的選單上，「頭像」行跟著 `avatar-modal` 槽是否存在走：沒接編輯器的宿主不提供該槽，也就沒有這一行；只要提供了槽，無論槽體渲染什麼，這一行都在。這條規則只管「頭像」行——語言級聯、外鏈、宿主自己的 `user-menu-items` / `user-menu-extra` 行與登出，各隨自己的 props 與插槽。有兩種選單形態天生沒有「頭像」行：身分尚未載入時，選單只列強制登出一列，宿主提供什麼插槽都一樣；帶品牌標誌的桌面形態（選單模式下提供了 `brand` / `brandSrc`）則根本不掛下拉。
 
 `manage-identity-mounting` 是一條實際規則，不是預設值：只有當宿主提供 `username`、`user_email`、`avatar_url`、`signing_in_label` 之一或強制登出時，觸發器才渲染——與 Vue 的 `identityMounted` computed 一致。名稱若為空，兩種實作都把頭像字母回落到 `?`；`avatar_url` 會渲染圖片並帶受控的失敗鎖存（`avatar_failed`），因為壞掉的圖片是宿主擁有的狀態。
 
@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). On a menu that carries an identity, the Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

@@ -17,6 +17,9 @@ export interface LocaleOption {
  * Scoped payload of the `avatar-modal` slot — the exact object the header
  * passes when it mounts the avatar crop modal (known-live-issues L39:
  * consumers hand-copied this shape as local interfaces; single-sourced here).
+ * The slot's presence is also what lists the account menu's Avatar row (the
+ * row is this editor's trigger); a host that mounts no editor passes no slot
+ * and gets no row.
  */
 export interface HkAdminHeaderAvatarModalSlot {
   open: boolean;
@@ -180,7 +183,9 @@ export const HkAdminHeader = defineComponent({
     /** "Go to frontend" menu row (external-face link, rendered directly
      *  above logout). Hidden unless a label is provided — admin-only
      *  panels without a consumer-facing face simply omit the prop and
-     *  keep the menu at avatar/language/logout. */
+     *  keep the menu at the rows they do configure (the language cascade
+     *  while they pass options, the Avatar row while they mount an
+     *  `avatar-modal` editor) and logout. */
     goToFrontendLabel: { type: String, default: undefined },
     /** Static site logo URL for the header's BRAND slot (opt-in). When
      *  set — or when the `brand` slot is supplied (the slot wins) — the
@@ -305,13 +310,19 @@ export const HkAdminHeader = defineComponent({
           },
         ];
       }
-      const items: HkMenuItem[] = [
-        {
+      // The Avatar row is the EDITOR's trigger — it opens the host's
+      // `avatar-modal` surface — so it follows the slot's PRESENCE: a host
+      // that mounts no editor omits the slot and gets no row (its click
+      // would open nothing), while a host that mounts one keeps the row
+      // whatever its body renders.
+      const items: HkMenuItem[] = [];
+      if (slots["avatar-modal"]) {
+        items.push({
           key: "avatar",
           label: props.avatarMenuLabel ?? t("hikari::adminHeader.avatar", "Avatar"),
           icon: Camera,
-        },
-      ];
+        });
+      }
       if (props.localeOptions.length > 0) {
         items.push({
           key: "locale",
@@ -334,7 +345,7 @@ export const HkAdminHeader = defineComponent({
       }
       // Frontend link — mirrors the drawer user panel's "go to frontend"
       // row (same position: directly above logout). Opt-in via the label
-      // prop so admin-only panels keep the menu at avatar/language/logout.
+      // prop: omitting the label leaves this row out and changes no other.
       if (props.goToFrontendLabel) {
         items.push({ key: "go-to-frontend", label: props.goToFrontendLabel, icon: ExternalLink });
       }

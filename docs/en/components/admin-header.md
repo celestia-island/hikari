@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## The three wings and the identity
 
-The start wing holds, in order: the hamburger (when `show_hamburger`), the avatar trigger (when an identity is mounted), the drawer-mode spacer, and the title (menu mode only). Inside the dropdown surface, the bar renders the identity block — pending spinner or the profile card with name, email and group badges — then the menu rows in item order, then the host rows before `logout`, then the centre wing, then the end wing.
+The start wing holds, in order: the hamburger (when `show_hamburger`), the avatar trigger (when an identity is mounted), the drawer-mode spacer, and the title (menu mode only). Inside the dropdown surface, the bar renders the identity block — pending spinner or the profile card with name, email and group badges — then the menu rows in item order, then the host rows before `logout`, then the centre wing, then the end wing. On a menu that carries an identity (a name or an email), the Avatar row follows the `avatar-modal` slot's PRESENCE: a host that mounts no editor provides no slot and gets no row, while a provided slot keeps the row whatever its body renders. That rule governs the Avatar row alone — the language cascade, the frontend link, the host's own `user-menu-items` / `user-menu-extra` rows and logout follow their own props and slots. Two menu shapes carry no Avatar row by construction: while no identity has loaded yet, the menu lists the force-sign-out row alone, whatever slots the host supplies; and the branded desktop face (`brand` / `brandSrc` in menu mode) mounts no dropdown at all.
 
 `manage-identity-mounting` is a real rule, not a default: the trigger renders only when the host supplied one of `username`, `user_email`, `avatar_url`, `signing_in_label`, or force-sign-out — matching Vue's `identityMounted` computed. The avatar letter falls back to `?` for an empty name in both implementations, and `avatar_url` renders an image with a controlled failure latch (`avatar_failed`), because a broken image is a state the host owns.
 
@@ -265,7 +265,7 @@ The first card is the engaged emergency stop with a page-owned centre group; the
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). On a menu that carries an identity, the Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

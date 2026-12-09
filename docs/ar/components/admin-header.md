@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // rsx!, VNode, Element, event_handler
 
 ## الأجنحة الثلاثة والهوية
 
-يحمل جناح البداية، بالترتيب: زر القائمة الثلاثية (حين يكون `show_hamburger`)، ومشغّل الصورة الرمزية (حين تكون هوية مركَّبة)، وفاصل وضع الدرج، والعنوان (في وضع القائمة وحده). وداخل سطح القائمة المنسدلة يرسم الشريط كتلة الهوية — دوّارة الانتظار أو بطاقة الملف الشخصي بالاسم والبريد وشعارات المجموعات — ثم صفوف القائمة بترتيب العناصر، ثم صفوف المضيف قبل `logout`، ثم جناح الوسط، ثم جناح النهاية.
+يحمل جناح البداية، بالترتيب: زر القائمة الثلاثية (حين يكون `show_hamburger`)، ومشغّل الصورة الرمزية (حين تكون هوية مركَّبة)، وفاصل وضع الدرج، والعنوان (في وضع القائمة وحده). وداخل سطح القائمة المنسدلة يرسم الشريط كتلة الهوية — دوّارة الانتظار أو بطاقة الملف الشخصي بالاسم والبريد وشعارات المجموعات — ثم صفوف القائمة بترتيب العناصر، ثم صفوف المضيف قبل `logout`، ثم جناح الوسط، ثم جناح النهاية. في قائمة تحمل هوية (اسمًا أو بريدًا)، يتبع صف «الصورة الرمزية» وجود slot `avatar-modal`: المضيف الذي لا يملك محرّرًا لا يوفّر السطح ولا يظهر لديه هذا الصف، والسطح الموفَّر يُبقي الصف مهما رسم جسمه. هذه القاعدة لا تحكم إلا صف «الصورة الرمزية» — سلسلة اللغة، والرابط الخارجي، وصفّا `user-menu-items` / `user-menu-extra` الخاصان بالمضيف، وتسجيل الخروج تتبع كلٌّ منها خصائصها وسطوحها. هناك شكلان من القوائم لا يحملان صف «الصورة الرمزية» بحكم البناء: ما دامت الهوية لم تُحمَّل بعد، تعرض القائمة صف تسجيل الخروج القسري وحده مهما وفّر المضيف من أسطح؛ وواجهة سطح المكتب ذات العلامة (`brand` / `brandSrc` في وضع القائمة) لا تركّب القائمة المنسدلة أصلًا.
 
 `manage-identity-mounting` قاعدة حقيقية لا افتراض: فالمشغّل يُرسم فقط حين يزوّد المضيف بأحد `username` أو `user_email` أو `avatar_url` أو `signing_in_label` أو الخروج القسري — بما يطابق `identityMounted` المحسوبة في Vue. وفي كلا التنفيذين يعود حرف الصورة الرمزية إلى `?` حين يكون الاسم فارغاً، و`avatar_url` يرسم صورة بمزلاج فشل خاضع للتحكم (`avatar_failed`)، لأن الصورة المكسورة حالة يملكها المضيف.
 
@@ -265,7 +265,7 @@ rsx! { div { {action_wing()} } }
 | `center` | `Option<Element>` | `None` | Page-owned centre group (filter strips, segmented pickers). |
 | `emergency_stop_extra` | `Option<Element>` | `None` | Extra controls appended after the emergency stop. |
 | `theme_toggle` | `Option<Element>` | `None` | The right wing's trailing control (Vue: `slots['theme-toggle']`). |
-| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). |
+| `avatar_modal` | `Option<Element>` | `None` | Host-owned avatar editor, rendered after the bar (Vue: the scoped `avatar-modal` slot — the host owns its open state, see the header). On a menu that carries an identity, the Avatar menu row follows this prop's presence: it is listed only while it is `Some`, whatever the element renders. |
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |

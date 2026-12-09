@@ -14,7 +14,7 @@ component:
 `HkImagePreview` est la tuile de vignette avec ses trois états intégrés : un substitut miroitant et indicateur pendant que l'image charge, l'image elle-même une fois chargée, et un panneau d'image cassée avec un bouton Réessayer quand elle échoue. Avec `zoomable` (actif par défaut), la tuile est un bouton qui ouvre la vue pleine taille, et la tuile entière ne porte l'affordance d'agrandissement qu'une fois les pixels réellement levés.
 
 - Recourez-y partout où une vignette peut échouer — URL distantes, téléversements d'utilisateurs, fonds d'écran de thème — pour qu'une image cassée dégénère en panneau honnête plutôt qu'en boîte vide.
-- Pour une image qui fait simplement partie de la mise en page (un avatar, un logo), utilisez [HkImage](./image.md) ; pour une visionneuse plein écran sur une galerie, utilisez [HkImageLightbox](./image-lightbox.md).
+- Pour une image qui fait simplement partie de la mise en page, utilisez [HkAvatar](./avatar.md) pour l'avatar et [HkLogo](./logo.md) pour le logo ; pour une visionneuse plein écran sur une galerie, utilisez [HkImageLightbox](./image-lightbox.md).
 - Vue embarque sa propre visionneuse plein écran dans la tuile ; le miroir Rust rapporte la demande à la place — voir les notes `[D]` ci-dessous.
 
 ## Importation
@@ -156,7 +156,6 @@ export default () => (
 
 ## Composants associés
 
-- [HkImage](./image.md) — l'élément d'image simple, quand il n'y a aucun habillage de chargement ou d'erreur à posséder.
 - [HkImageLightbox](./image-lightbox.md) — la visionneuse pleine taille à laquelle la tuile Rust remet son `on_open`.
 - [HkFileField](./file-field.md) — le champ qui choisit le fichier qu'un aperçu d'image montre ensuite.
 - [HkSkeleton](./skeleton.md) — la primitive de substitut derrière l'état de chargement.

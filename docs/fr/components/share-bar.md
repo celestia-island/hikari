@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — une lecture vivante dont les chiffres roulent quand la valeur change.
 - [HkPrice](./price.md) — un montant, mis en forme avec la précision de sa devise.
 - [HkProgressBar](./progress-bar.md) — une quantité bornée libellée avec sa propre sémantique de statut.
-- [Comment](./comment.md) — le bloc de commentaire pour le texte à côté d'une ligne de ventilation.

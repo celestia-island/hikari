@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) —— 變更時滾動的數字，用於即時讀數。
 - [HkShareBar](./share-bar.md) —— 「X of Y」拆解所用的佔比條。
 - [HkCopyBadge](./copy-badge.md) —— 互動標籤，當數字是應該被複製的識別碼時。
-- [Comment](./comment.md) —— 評論區塊，當價格是討論串註記的一部分時。
 - [HkTag](./tag.md) —— 靜態標籤藥丸，當文字是類別而不是數字時。

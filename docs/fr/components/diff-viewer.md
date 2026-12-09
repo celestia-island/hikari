@@ -15,7 +15,7 @@ component:
 
 Le contenu inchangé ne fait pas partie d'un diff, donc l'extension est asynchrone côté Vue : passez `loadContext(start, count)` (numérotation en base 1, côté nouveau) et le composant récupère les lignes cachées à la demande par le transport que l'hôte utilise. Sans cela, les lignes d'extension se rendent comme des séparateurs statiques. Les échecs se rendent en ligne et le clic suivant retente.
 
-- Un échantillon de code est [CodeHighlight](./code-highlight.md) ; un diff est un changement, et ce composant est le seul qui en analyse un.
+- Un échantillon de code est [MarkdownRenderer](./markdown-renderer.md) ; un diff est un changement, et ce composant est le seul qui en analyse un.
 - Une vue côte à côte n'est pas une fonctionnalité Vue : le miroir livre `diff_split_rows` comme extension Rust qui apparie chaque suite de suppressions avec la suite d'ajouts qui la remplace.
 - Les deux formes partagent la même sémantique d'analyseur (`parse_unified_diff` / `compute_gaps` sont des portages directs de `diffParse.ts`), si bien qu'un diff qui s'analyse dans l'une s'analyse dans l'autre.
 
@@ -203,4 +203,3 @@ La carte Rust rendue porte deux morceaux et deux séparateurs d'écart interacti
 
 ## Composants associés
 
-- [CodeHighlight](./code-highlight.md) — la carte de code, pour une source montrée plutôt que différenciée.

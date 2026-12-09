@@ -93,11 +93,11 @@ impl StyleRegistry {
     #[cfg(feature = "basic")]
     pub fn register_basic_components(&mut self) {
         use crate::basic::{
-            ArrowComponent, AvatarComponent, BackgroundComponent, BadgeComponent, ButtonComponent,
-            CanvasComponent, CardComponent, CheckboxComponent, ColorPickerComponent,
+            ArrowComponent, AvatarComponent, BadgeComponent, ButtonComponent, CanvasComponent,
+            CardComponent, CheckboxComponent, ColorPickerComponent,
             DatePickerComponent, DateTagComponent, DateTimePickerComponent, FabComponent,
             FileBrowserDialogComponent, FileFieldComponent, FilePickerFieldComponent,
-            FileUploadComponent, FormFieldComponent, IconButtonComponent, IconButtonGroupComponent,
+            FileUploadComponent, IconButtonComponent, IconButtonGroupComponent,
             IconChipComponent, InputComponent, KbdComponent, LabelComponent, OtpInputComponent,
             PhoneInputComponent, RadioGroupComponent, RollingNumberComponent, SearchInputComponent,
             SelectComponent, SliderComponent, SliderFieldComponent, SwitchComponent,
@@ -109,7 +109,6 @@ impl StyleRegistry {
         // its size rungs since the legacy `components/icon.scss` retired.
         crate::utils::IconPrimitiveComponent::register(self);
         ArrowComponent::register(self);
-        BackgroundComponent::register(self);
         ButtonComponent::register(self);
         IconButtonGroupComponent::register(self);
         AvatarComponent::register(self);
@@ -128,7 +127,6 @@ impl StyleRegistry {
         TextareaComponent::register(self);
         IconButtonComponent::register(self);
         FileUploadComponent::register(self);
-        FormFieldComponent::register(self);
         DatePickerComponent::register(self);
         ColorPickerComponent::register(self);
         DateTagComponent::register(self);
@@ -160,8 +158,8 @@ impl StyleRegistry {
             BarChartComponent, CalendarHeatmapComponent, CardListComponent, CollapseComponent,
             DonutChartComponent, DragComponent, FilterBarComponent, FilterChipComponent,
             FilterOperatorIconComponent, FilterPanelComponent, FilterTriggerComponent,
-            GaugeRingComponent, PaginationButtonComponent, PaginationComponent, SelectionComponent,
-            SelectionGridComponent, SelectionWaterfallComponent, SortComponent, StatCardComponent,
+            GaugeRingComponent, SelectionGridComponent, SelectionWaterfallComponent,
+            StatCardComponent,
             TableComponent, TagDotRowComponent, TreeComponent, TreeNodeComponent, TreemapComponent,
             TreemapStageComponent, TrendChartComponent, UserPickerComponent,
             VirtualScrollComponent, WaterfallComponent,
@@ -171,7 +169,6 @@ impl StyleRegistry {
         UserPickerComponent::register(self);
         TreeComponent::register(self);
         TreeNodeComponent::register(self);
-        PaginationComponent::register(self);
         BarChartComponent::register(self);
         CardListComponent::register(self);
         DonutChartComponent::register(self);
@@ -189,12 +186,9 @@ impl StyleRegistry {
         TreemapStageComponent::register(self);
         CalendarHeatmapComponent::register(self);
         WaterfallComponent::register(self);
-        PaginationButtonComponent::register(self);
         VirtualScrollComponent::register(self);
         CollapseComponent::register(self);
         DragComponent::register(self);
-        SortComponent::register(self);
-        SelectionComponent::register(self);
     }
 
     #[cfg(not(feature = "data"))]
@@ -281,7 +275,7 @@ impl StyleRegistry {
     #[cfg(feature = "display")]
     pub fn register_display_components(&mut self) {
         use crate::display::{
-            CarouselComponent, CommentComponent, CountdownDigitComponent, CrossfadeComponent,
+            CarouselComponent, CountdownDigitComponent, CrossfadeComponent,
             DiffViewerComponent, DragLayerComponent, EmptyStateComponent,
             HoverRevealActionComponent, ImageLightboxComponent, ImagePreviewComponent,
             ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
@@ -345,7 +339,6 @@ impl StyleRegistry {
         JsonTreeComponent::register(self);
         MarkdownRendererComponent::register(self);
         DiffViewerComponent::register(self);
-        CommentComponent::register(self);
     }
 
     #[cfg(not(feature = "display"))]
@@ -513,14 +506,12 @@ impl StyleRegistry {
     #[cfg(feature = "entry")]
     pub fn register_entry_components(&mut self) {
         use crate::entry::{
-            AutoCompleteComponent, CascaderComponent, NumberInputComponent,
-            NumberSteppersComponent, SearchComponent, TemplateFieldComponent, TransferComponent,
+            CascaderComponent, NumberInputComponent, NumberSteppersComponent,
+            TemplateFieldComponent, TransferComponent,
         };
         NumberInputComponent::register(self);
         TemplateFieldComponent::register(self);
         NumberSteppersComponent::register(self);
-        SearchComponent::register(self);
-        AutoCompleteComponent::register(self);
         CascaderComponent::register(self);
         TransferComponent::register(self);
     }

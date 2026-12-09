@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) —— 同一個註冊 token 的可複製字串版本。
 - [HkOtpInput](./otp-input.md) —— 手打的一次性代碼欄位，兩因素流程的另一半。
-- [Comment](./comment.md) —— 評論區塊，當掃描目標在討論串註記裡分享時。

@@ -244,4 +244,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — フォームに集める値で、第 3 の不確定状態を持ちます。
 - [HkRadio](./radio.md) — 単一選択のグループ。
 - [HkSlider](./slider.md) — 範囲に沿って選ぶ数値。
-- [HkFormField](./form-field.md) — ラベルの行を必要とするコントロールのための、キャプションとメッセージの殻。

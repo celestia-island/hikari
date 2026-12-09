@@ -244,4 +244,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — the value collected into a form, with a third indeterminate state.
 - [HkRadio](./radio.md) — the single-choice group.
 - [HkSlider](./slider.md) — a number picked along a range.
-- [HkFormField](./form-field.md) — the caption and message shell for a control that needs a label line.

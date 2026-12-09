@@ -207,6 +207,5 @@ export default () => (
 ## 관련 컴포넌트
 
 - [Modal](./modal.md) — 이 표면이 만들어지는 기반 프레임으로, 포커스 트랩과 z 띠를 갖습니다.
-- [Image](./image.md) — 인라인 그림이자, 뷰어 자체의 prop으로 들어가는 진입점입니다.
 - [IconButton](./icon-button.md) — 닫기 칩의 크롬과 잉크입니다.
 - [Drawer](./drawer.md) — 뷰어가 페이지를 덮어서는 안 될 때의 옆면 고정 대안입니다.

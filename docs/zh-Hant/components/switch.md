@@ -244,4 +244,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) —— 收集進表單的值，帶第三個不確定狀態。
 - [HkRadio](./radio.md) —— 單選群組。
 - [HkSlider](./slider.md) —— 沿範圍挑的數字。
-- [HkFormField](./form-field.md) —— 需要標籤行的控制項所用的說明與訊息外殼。

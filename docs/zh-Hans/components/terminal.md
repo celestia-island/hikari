@@ -16,7 +16,7 @@ component:
 Rust 形态 `Terminal` 不是模拟器：wasm32-wasip2 没有 xterm.js、没有 canvas、也没有 `ResizeObserver`，所以镜像把**屏幕**渲染成一个面向行的表面，画已提交的行、并施加真实屏幕会施加的同一套缓冲管线。请把两者视为同一套 API、两种渲染模型——本页会明确说清它们在哪里分道。
 
 - 已收集日志行的只读查看器，带标签页与暂停/复制/清空控件，是 [LogWindow](./log-window.md)。
-- 不是交互会话的代码样例是 [CodeHighlight](./code-highlight.md)；带围栏代码块的 markdown 文档是 `MarkdownRenderer`。
+- 不是交互会话的代码样例是 [MarkdownRenderer](./markdown-renderer.md)；带围栏代码块的 markdown 文档是 `MarkdownRenderer`。
 - 这个组件拥有表面（边框、圆角、深色画布）。不要再把它裹进第二个带框的盒子——双层框是一个被报告过的缺陷。
 
 ## 导入

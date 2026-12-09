@@ -159,6 +159,5 @@ rsx! {
 
 - [HkPrice](./price.md) — el átomo de visualización monetaria, con cifras tabulares y una conversión de referencia opcional.
 - [HkShareBar](./share-bar.md) — la barra de proporción para un desglose «X de Y».
-- [Comment](./comment.md) — el bloque de comentario en hilo para el texto alrededor de una cifra.
 - [HkProgressBar](./progress-bar.md) — una proporción acotada dibujada como barra en lugar de como dígitos.
 - [HkSpinner](./spinner.md) — el indicador indeterminado de «sigue trabajando», cuando un número aún no tiene nada que mostrar.

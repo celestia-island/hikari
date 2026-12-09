@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) — the same pill without the copy contract, for filters and selections the user dismisses.
 - [HkStatusPill](./status-pill.md) — a compact health readout with a dot and words.
 - [HkShareBar](./share-bar.md) — the proportion row; its Rust mirror takes the same `on_copy` seam.
-- [Comment](./comment.md) — the comment block, where a copyable handle usually sits beside the author.

@@ -55,10 +55,6 @@
 - [佔位跑馬燈](./components/placeholder-marquee.md)
 - [密碼輸入表面](./components/password-surface.md)
 - [數字步進器](./components/number-steppers.md)
-- [輸入包裝器](./components/input-wrapper.md)
-- [表單欄位](./components/form-field.md)
-- [自動補全](./components/auto-complete.md)
-- [搜尋](./components/search.md)
 
 ## 選擇控制項 {icon=circle-check}
 - [複選框](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [佔比條](./components/share-bar.md)
 - [可複製徽標](./components/copy-badge.md)
 - [二維碼](./components/qr-code.md)
-- [評論](./components/comment.md)
 
 ## 文字與圖示 {icon=type}
 - [圖示](./components/icon.md)
@@ -96,10 +91,7 @@
 - [鍵盤按鍵](./components/kbd.md)
 - [標籤文字](./components/label.md)
 - [引用塊](./components/quote.md)
-- [文字排版](./components/typography.md)
 - [箭頭](./components/arrow.md)
-- [連結](./components/link.md)
-- [圖片](./components/image.md)
 
 ## 回饋 {icon=info}
 - [警告條](./components/alert.md)
@@ -123,8 +115,6 @@
 - [停靠欄](./components/dock-bar.md)
 - [瀑布流](./components/waterfall.md)
 - [瀑布式排列](./components/masonry.md)
-- [佈局](./components/layout.md)
-- [柵格](./components/grid.md)
 
 ## 導覽 {icon=navigation}
 - [麵包屑](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [模態麵包屑](./components/modal-breadcrumb.md)
 - [步驟流程](./components/step-flow.md)
 - [時間線](./components/timeline.md)
-- [步驟條](./components/stepper.md)
-- [錨點導覽](./components/anchor.md)
 - [麵包屑（Rust 版）](./components/breadcrumb-rust.md)
 - [側欄（Rust 版）](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [篩選觸發器](./components/filter-trigger.md)
 - [搜尋觸發器](./components/search-trigger.md)
 - [篩選晶片](./components/filter-chip.md)
-- [儲存格](./components/cell.md)
-- [選擇欄](./components/selection.md)
-- [行選擇](./components/row-selection.md)
-- [排序](./components/sort.md)
-- [分頁](./components/pagination.md)
 - [拖拽圖層](./components/drag-layer.md)
 
 ## 樹狀 {icon=list-tree}
@@ -228,7 +211,6 @@
 - [相位過渡](./components/phase-transition.md)
 - [面板保持器](./components/pane-holder.md)
 - [光暈](./components/glow.md)
-- [背景](./components/background.md)
 
 # 業務元件 {icon=briefcase}
 ## 驗證與身分 {icon=shield-check}
@@ -300,7 +282,6 @@
 ## 文件與程式碼 {icon=file-code}
 - [終端機](./components/terminal.md)
 - [差異查看器](./components/diff-viewer.md)
-- [代碼高亮](./components/code-highlight.md)
 
 ## Markdown 編輯器 {icon=file-pen}
 - [Markdown 編輯器](./components/markdown-editor.md)

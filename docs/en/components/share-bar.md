@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — a live readout whose digits roll when the value changes.
 - [HkPrice](./price.md) — one amount, formatted with its currency's precision.
 - [HkProgressBar](./progress-bar.md) — a labelled bounded quantity with its own status semantics.
-- [Comment](./comment.md) — the comment block for the text beside a breakdown row.

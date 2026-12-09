@@ -140,5 +140,3 @@ export default () => (
 ## 관련 컴포넌트
 
 - [HkKbd](./kbd.md) — 인용된 메시지 속에서 이름 붙은 단축키를 위한 키캡 단자입니다.
-- [Typography](./typography.md) — 인용이 그렇지 않았다면 담았을 문단을 설정하는 Rust 텍스트 단자입니다.
-- [Comment](./comment.md) — 작성자와 타임스탬프를 가진 스레드 메시지용 댓글 블록입니다.

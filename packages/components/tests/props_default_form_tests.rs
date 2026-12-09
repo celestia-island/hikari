@@ -9,12 +9,13 @@
 //! time and does not reach this guard, so nothing here covers it. MUT:N2 and
 //! MUT:N4 are the mutations that hold this paragraph honest.)
 //!
-//! That is not a hypothetical. `LinkProps::href` shipped
-//! `#[default = "#"]` (hk-link, `basic/link.rs`) and rendered `href=""` for
-//! years while its source, its doc page and every reviewer read `"#"` — the
-//! doc page had even grown a paragraph explaining the empty string as the
-//! intended behaviour. A reviewer's mutation round once went nowhere because
-//! the mutation was written in the equals form the macro ignores.
+//! That is not a hypothetical. `LinkProps::href` once shipped
+//! `#[default = "#"]` (hk-link, since retired with its component) and
+//! rendered `href=""` for years while its source, its doc page and every
+//! reviewer read `"#"` — the doc page had even grown a paragraph explaining
+//! the empty string as the intended behaviour. A reviewer's mutation round
+//! once went nowhere because the mutation was written in the equals form the
+//! macro ignores.
 //!
 //! So this guard fails the build on the silent spelling, with a message that
 //! names the fix.
@@ -347,10 +348,10 @@ fn scans(lines: &[&str]) -> Vec<(usize, String)> {
 /// `packages/*/src`, not about a field that happens to sit on the head line —
 /// that narrower claim was true and useless once.
 ///
-/// MUT:X1 (the live instance): change `packages/components/src/basic/link.rs`
-/// MUT:X1: back to `#[default = "#"]` on `href` → this test fails naming
-/// MUT:X1: `packages/components/src/basic/link.rs:9` with the message telling
-/// MUT:X1: the author to use `#[default(expr)]`.
+/// MUT:X1 (the live instance, historical): `basic/link.rs` (retired with its
+/// MUT:X1: component) regressed to `#[default = "#"]` on `href` → this test
+/// MUT:X1: failed naming the file and line with the message telling the
+/// MUT:X1: author to use `#[default(expr)]`.
 ///
 /// MUT:X2 (a field that is NOT first, in a real struct): add
 /// MUT:X2: `#[default = 99]` + `pub probe_gain: u8,` as the FIRST field of
@@ -370,9 +371,10 @@ fn no_define_props_field_uses_the_silent_equals_form_of_default() {
     let mut sources = Vec::new();
     collect_sources(&root, &mut sources);
     assert!(
-        sources.len() > 350,
+        sources.len() > 340,
         "the scan found only {} Rust sources under packages/*/src — the walk is broken, so an \
-         empty result would prove nothing. The tree has 372 such files (measured).",
+         empty result would prove nothing. The tree has 354 such files (measured, after the \
+         2026-12 no-caller sweep).",
         sources.len()
     );
 
@@ -534,7 +536,8 @@ fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
 
     // An attribute ABOVE the struct that carries its own `(…)` must not end
     // the block either: `#[deprecated(note = …)]` balances a paren before the
-    // body is ever opened. This is `StepsProps` in `navigation/steps.rs`.
+    // body is ever opened. This is the shape the retired `StepsProps` had in
+    // `navigation/steps.rs`.
     let paren_attribute_above = [
         "#[define_props]",
         "#[deprecated(",
@@ -656,51 +659,4 @@ fn the_block_range_reaches_a_later_field_of_a_multi_field_head() {
         "}",
     ];
     assert!(scans(&clean).is_empty(), "legal spellings stay green");
-}
-
-/// The live instance this guard was written for: `Link`'s documented default
-/// reaches the rendered anchor, not just the field.
-///
-/// MUT:A1: `packages/components/src/basic/link.rs:9` back to
-/// MUT:A1: `#[default = "#"]` → the rendered `href` is `""` and this test
-/// MUT:A1: fails on `assert_eq!(href, "#")`. MUT:A2: make `Link` render a
-/// MUT:A2: constant `href` and ignore the prop → the render arm fails while
-/// MUT:A2: the field assertion above stays green, which is why both exist.
-#[test]
-fn the_link_renders_its_documented_default_href() {
-    use hikari_components::basic::link::{Link, LinkProps};
-    use tairitsu_vdom::vnode::VNode;
-
-    assert_eq!(LinkProps::default().href, "#");
-
-    let node = Link(LinkProps::default());
-    let VNode::Element(el) = &node else {
-        panic!("Link must render an element, got {node:?}");
-    };
-    assert_eq!(el.tag, "a");
-    let href = el
-        .attributes
-        .get("href")
-        .cloned()
-        .expect("the anchor must carry an href");
-    assert_eq!(
-        href, "#",
-        "an omitted href must render the documented \"#\""
-    );
-
-    // MUT:A2 — the passthrough arm. A component that hard-coded `href` and
-    // ignored the prop would pass every assertion above; this one reds.
-    let custom = Link(LinkProps {
-        href: "/x".to_string(),
-        ..Default::default()
-    });
-    let VNode::Element(el) = &custom else {
-        panic!("Link must render an element, got {custom:?}");
-    };
-    assert_eq!(
-        el.attributes.get("href").map(String::as_str),
-        Some("/x"),
-        "a non-default href must be passed through verbatim, not replaced by \
-         the default"
-    );
 }

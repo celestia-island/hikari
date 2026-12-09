@@ -15,7 +15,7 @@ component:
 
 El contenido sin cambios no forma parte de un diff, así que la expansión es asíncrona en el lado de Vue: pase `loadContext(start, count)` (base 1, numeración del lado nuevo) y el componente pide las líneas ocultas a demanda por el transporte que monte el host. Sin él, las filas expandidoras se renderizan como divisores estáticos. Los fallos se renderizan en línea y el siguiente clic reintenta.
 
-- Una muestra de código es [CodeHighlight](./code-highlight.md); un diff es un cambio, y este componente es el único que analiza uno.
+- Una muestra de código es [MarkdownRenderer](./markdown-renderer.md); un diff es un cambio, y este componente es el único que analiza uno.
 - Una vista lado a lado no es una función de Vue: el espejo incluye `diff_split_rows` como extensión del lado de Rust que empareja cada tirada de borrados con la tirada de adiciones que la sustituye.
 - Ambas formas comparten la misma semántica de analizador (`parse_unified_diff` / `compute_gaps` son portes directos de `diffParse.ts`), así que un diff que se analiza en una se analiza en la otra.
 
@@ -203,4 +203,3 @@ La tarjeta de Rust renderizada lleva dos hunks y dos separadores de hueco intera
 
 ## Componentes relacionados
 
-- [CodeHighlight](./code-highlight.md) — la tarjeta de código, para código fuente que se muestra en lugar de compararse.

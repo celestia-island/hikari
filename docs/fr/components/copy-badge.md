@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) — la même pastille sans le contrat de copie, pour les filtres et les sélections que l'utilisateur écarte.
 - [HkStatusPill](./status-pill.md) — une lecture de santé compacte avec un point et des mots.
 - [HkShareBar](./share-bar.md) — la rangée de proportions ; son miroir Rust prend la même jointure `on_copy`.
-- [Comment](./comment.md) — le bloc de commentaire, où un identifiant copiable se place habituellement à côté de l'auteur.

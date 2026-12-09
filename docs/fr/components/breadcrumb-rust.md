@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) — la trace Vue du même nom ; la graphie préférée pour les nouvelles surfaces, et non un miroir de ce composant.
 - [Sidebar (Rust)](./sidebar-rust.md) — l'arborescence de sections Rust, quand la trace est un rail plutôt qu'un chemin.
-- [Stepper](./stepper.md) — la barre de séquence numérotée, quand c'est la position dans un flux qui compte plutôt que le lieu dans une hiérarchie.

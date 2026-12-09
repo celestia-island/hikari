@@ -214,7 +214,6 @@ rsx! {
 ## Composants associés
 
 - [HkStepFlow](./step-flow.md) — le pas-à-pas comme en-tête d'un corps qui s'échange entre les étapes.
-- [Stepper](./stepper.md) — l'autre barre d'étapes de la crate : des boîtes numérotées sur un couple `current` / `total`, sans noms ni sélection par étape.
 - `HkCrossfade` — la dissolution sur place pour échanger des vues qui n'ont pas de modèle d'étapes.
 - [ScrollPin](./scroll-pin.md) — épingle un en-tête au-dessus d'une région de défilement.
 - [SectionCard](./section-card.md) — le panneau titré au-dessus duquel un pas-à-pas repose habituellement sur une page de réglages.

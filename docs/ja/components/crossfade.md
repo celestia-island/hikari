@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — キー付きのリストの兄弟です。行が入り、出て、隙間を詰めます。
 - [PhaseTransition](./phase-transition.md) — より古い、状態ごとのスロットで入れ替えるもので、`out-in` の拍と固定のフェードを伴います。
 - [PaneHolder](./pane-holder.md) — ペインが入れ替わるのではなくマウントされたままでなければならないときの代替手段です。
-- [Glow](./glow.md) と [Background](./background.md) — Rust 専用の環境エフェクトで、内容の入れ替えの外にある動きです。
+- [Glow](./glow.md) — Rust 専用の環境エフェクトで、内容の入れ替えの外にある動きです。

@@ -8,4 +8,4 @@ hooks、型別化 palette class 與 `StyledComponent` CSS。
 > 型別——例如 `TimelinePosition` 在一個套件裡預設 `Left`、在另一個裡預設 `Alternate`。工作區內
 > 已無任何依賴，節點圖模型也只被自測引用，故整包刪除。它曾覆蓋的元件都仍在此處：
 > `display::{Timeline, DragLayer, UserGuide, ZoomControls}`、
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`。
+> `production::{VideoPlayer, RichTextEditor}`。

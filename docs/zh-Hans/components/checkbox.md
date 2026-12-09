@@ -219,4 +219,3 @@ rsx! {
 - [HkRadio](./radio.md) — 单选兄弟，每个选项一行，外面还有一个组。
 - [HkSwitch](./switch.md) — 立即生效的开/关设置。
 - [HkSlider](./slider.md) — 沿数值区间做选择。
-- [HkFormField](./form-field.md) — 控件需要一行标签时的说明与消息外壳。

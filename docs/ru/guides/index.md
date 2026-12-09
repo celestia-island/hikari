@@ -19,8 +19,8 @@ Hikari — это библиотека UI нового поколения. Од�
 - **Базовые компоненты**: Button, Input, Card, Badge
 - **Компоненты обратной связи**: Alert, Toast, Tooltip, Spotlight
 - **Навигационные компоненты**: Menu, Tabs, Breadcrumb
-- **Компоненты данных**: Table, Tree, Pagination
-- **Компоненты раскладки**: Layout, Header, Aside, Content, Footer
+- **Компоненты данных**: Table, Tree
+- **Компоненты раскладки**: Content, Footer
 
 ### Мощная система анимаций
 - **Декларативные анимации**: Fluent API в стиле CSS

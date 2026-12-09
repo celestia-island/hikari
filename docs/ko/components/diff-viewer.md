@@ -15,7 +15,7 @@ component:
 
 변경되지 않은 내용은 diff의 일부가 아니므로, Vue 쪽에서 확장은 비동기입니다: `loadContext(start, count)`(1부터 시작하는 새 쪽 번호)를 넘기면 컴포넌트가 호스트가 쓰는 전송 방식 위에서 숨은 행을 필요할 때 가져옵니다. 넘기지 않으면 확장 행은 정적인 구분선으로 렌더링됩니다. 실패는 인라인으로 렌더링되고 다음 클릭에서 다시 시도합니다.
 
-- 코드 예제는 [CodeHighlight](./code-highlight.md)입니다. diff는 변경이고, 이를 파싱하는 컴포넌트는 이것 하나뿐입니다.
+- 코드 예제는 [MarkdownRenderer](./markdown-renderer.md)입니다. diff는 변경이고, 이를 파싱하는 컴포넌트는 이것 하나뿐입니다.
 - 나란히 보기는 Vue 기능이 아닙니다: 미러는 각 삭제 구간을 이를 대체하는 추가 구간과 짝지어 주는 Rust 측 확장 `diff_split_rows`를 제공합니다.
 - 두 형태는 같은 파서 의미를 공유합니다(`parse_unified_diff` / `compute_gaps`는 `diffParse.ts`의 그대로의 포팅입니다). 따라서 한쪽에서 파싱되는 diff는 다른 쪽에서도 파싱됩니다.
 
@@ -203,4 +203,3 @@ rsx! {
 
 ## 관련 컴포넌트
 
-- [CodeHighlight](./code-highlight.md) — diff되지 않고 그대로 보여 주는 소스를 위한 코드 카드입니다.

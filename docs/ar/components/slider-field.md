@@ -247,7 +247,6 @@ export default () => (
 
 - [HkSlider](./slider.md) — السكة العارية التي يغلّفها هذا الحقل، بعقد لوحة المفاتيح والدرجات كاملاً.
 - [HkNumberInput](./number-input.md) — حقل رقمي بعمود درج، لقيمة تُكتب لا تُسحب.
-- [HkFormField](./form-field.md) — غلاف التسمية والرسالة حول عنصر تحكم واحد.
 - [HkFilePickerField](./file-picker-field.md) — حقل آخر يقرن عنصر تحكم بإجراء ختامي.
 - [HkImagePreview](./image-preview.md) — البلاطة الحالية الأخرى في عائلة الحقول: فمحتوى الفتحة قد يكون معاينة.
 - [HkFileField](./file-field.md) — صفحة شقيقة في عائلة الحقول بالسطح ذي الجانبين نفسه.

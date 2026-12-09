@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) — un chiffre qui roule quand il change, pour les lectures vivantes.
 - [HkShareBar](./share-bar.md) — la barre de proportion pour une répartition « X sur Y ».
 - [HkCopyBadge](./copy-badge.md) — l'étiquette interactive, quand le chiffre est un identifiant qui doit être copié.
-- [Comment](./comment.md) — le bloc de commentaire, quand un prix fait partie d'une note filée.
 - [HkTag](./tag.md) — la pastille de libellé statique, quand le texte est une catégorie plutôt qu'un chiffre.

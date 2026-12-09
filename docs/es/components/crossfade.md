@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — el hermano de lista con clave: filas que entran, salen y cierran el hueco.
 - [PhaseTransition](./phase-transition.md) — el intercambio más antiguo de slot por estado, con un compás `out-in` y un fundido fijo.
 - [PaneHolder](./pane-holder.md) — la alternativa cuando los paneles deben quedarse montados en lugar de intercambiarse.
-- [Glow](./glow.md) y [Background](./background.md) — los efectos ambientales solo de Rust: movimiento que vive fuera de un componente.
+- [Glow](./glow.md) — el efecto ambiental solo de Rust: movimiento que vive fuera de un componente.

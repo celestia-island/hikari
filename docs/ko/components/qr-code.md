@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) — 같은 등록 토큰의 복사 가능한 문자열 버전입니다.
 - [HkOtpInput](./otp-input.md) — 입력하는 일회용 코드 필드로, 2단계 인증 흐름의 다른 절반입니다.
-- [Comment](./comment.md) — 스캔 대상이 스레드 노트에서 공유될 때 쓰는 댓글 블록입니다.

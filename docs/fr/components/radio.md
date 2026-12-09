@@ -229,4 +229,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — le choix indépendant marche/arrêt qui peut être sélectionné aux côtés de ses voisins.
 - [HkSwitch](./switch.md) — le réglage marche/arrêt immédiat.
 - [HkSlider](./slider.md) — un choix le long d'un intervalle numérique.
-- [HkFormField](./form-field.md) — l'enveloppe de légende et de message pour un groupe qui a besoin d'une ligne de libellé.

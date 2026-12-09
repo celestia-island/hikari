@@ -386,4 +386,3 @@ rsx! {
 - [HkSwitch](./switch.md) — un estado de activado/desactivado que no ocupa sitio.
 - [HkSlider](./slider.md) — un valor a lo largo de una pista continua.
 - [HkSearchInput](./search-input.md) — un campo que filtra una lista según se escribe.
-- [HkFormField](./form-field.md) — el envoltorio compartido para una leyenda, un control y su línea de mensaje.

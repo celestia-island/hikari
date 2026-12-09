@@ -233,7 +233,7 @@ depends on a `hikari_render_service` crate any more.
 وأدوات التكبير ونموذج مخطط العُقد. لم يعتمد عليها أي عضو في مساحة العمل، وكانت أنواعها تكرّر
 مكوّنات عرض بالاسم نفسه. استخدم بدلًا منها مكوّنات `hikari-components`:
 `display::{Timeline, DragLayer, UserGuide, ZoomControls}` و
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## مبادئ البنية
 

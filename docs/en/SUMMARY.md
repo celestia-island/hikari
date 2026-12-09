@@ -57,10 +57,6 @@
 - [PlaceholderMarquee](./components/placeholder-marquee.md)
 - [PasswordSurface](./components/password-surface.md)
 - [NumberSteppers](./components/number-steppers.md)
-- [InputWrapper](./components/input-wrapper.md)
-- [FormField](./components/form-field.md)
-- [AutoComplete](./components/auto-complete.md)
-- [Search](./components/search.md)
 
 ## Choice Controls {icon=circle-check}
 - [Checkbox](./components/checkbox.md)
@@ -89,7 +85,6 @@
 - [ShareBar](./components/share-bar.md)
 - [CopyBadge](./components/copy-badge.md)
 - [QrCode](./components/qr-code.md)
-- [Comment](./components/comment.md)
 
 ## Text & Icons {icon=type}
 - [Icon](./components/icon.md)
@@ -98,10 +93,7 @@
 - [Kbd](./components/kbd.md)
 - [Label](./components/label.md)
 - [Quote](./components/quote.md)
-- [Typography](./components/typography.md)
 - [Arrow](./components/arrow.md)
-- [Link](./components/link.md)
-- [Image](./components/image.md)
 
 ## Feedback {icon=info}
 - [Alert](./components/alert.md)
@@ -125,8 +117,6 @@
 - [DockBar](./components/dock-bar.md)
 - [Waterfall](./components/waterfall.md)
 - [Masonry](./components/masonry.md)
-- [Layout](./components/layout.md)
-- [Grid](./components/grid.md)
 
 ## Navigation {icon=navigation}
 - [Breadcrumb](./components/breadcrumb.md)
@@ -138,8 +128,6 @@
 - [ModalBreadcrumb](./components/modal-breadcrumb.md)
 - [StepFlow](./components/step-flow.md)
 - [Timeline](./components/timeline.md)
-- [Stepper](./components/stepper.md)
-- [Anchor](./components/anchor.md)
 - [Breadcrumb (Rust)](./components/breadcrumb-rust.md)
 - [Sidebar (Rust)](./components/sidebar-rust.md)
 
@@ -171,11 +159,6 @@
 - [FilterTrigger](./components/filter-trigger.md)
 - [SearchTrigger](./components/search-trigger.md)
 - [FilterChip](./components/filter-chip.md)
-- [Cell](./components/cell.md)
-- [Selection](./components/selection.md)
-- [RowSelection](./components/row-selection.md)
-- [Sort](./components/sort.md)
-- [Pagination](./components/pagination.md)
 - [DragLayer](./components/drag-layer.md)
 
 ## Trees {icon=list-tree}
@@ -230,7 +213,6 @@
 - [PhaseTransition](./components/phase-transition.md)
 - [PaneHolder](./components/pane-holder.md)
 - [Glow](./components/glow.md)
-- [Background](./components/background.md)
 
 # Business Components {icon=briefcase}
 ## Authentication & Identity {icon=shield-check}
@@ -302,7 +284,6 @@
 ## Documents & Code {icon=file-code}
 - [Terminal](./components/terminal.md)
 - [DiffViewer](./components/diff-viewer.md)
-- [CodeHighlight](./components/code-highlight.md)
 
 ## MarkdownEditor {icon=file-pen}
 - [MarkdownEditor](./components/markdown-editor.md)

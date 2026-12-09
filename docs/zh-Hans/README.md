@@ -13,5 +13,5 @@ Rust/WASM（原生运行时基于 Tairitsu 框架构建）。
 ## Components
 
 - [Button 按钮](components/button.md) · [Avatar 头像](components/avatar.md) · [Tag 标签](components/tag.md)
-- [Input 输入框](components/input.md) · [Switch 开关](components/switch.md) · [Search 搜索](components/search.md)
+- [Input 输入框](components/input.md) · [Switch 开关](components/switch.md) · [Search 搜索](components/search-input.md)
 - [Table 表格](components/table.md) · [Tree 树形](components/tree.md) · [Timeline 时间线](components/timeline.md)

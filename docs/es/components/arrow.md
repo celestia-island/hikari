@@ -96,5 +96,4 @@ rsx! {
 ## Componentes relacionados
 
 - [HkQuote](./quote.md) — el bloque de prosa citada; su barra de acento es la otra marca direccional en línea del sistema.
-- [Typography](./typography.md) — el átomo de texto, para cuando la flecha acompaña a una línea de prosa.
 - [HkKbd](./kbd.md) — el átomo de tecla, para un atajo al que se empareja la flecha.

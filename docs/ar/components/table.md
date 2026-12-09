@@ -15,7 +15,7 @@ component:
 
 - والشبكة التي خلاياها **قابلة للتحرير** هي [HkEditableTable](./editable-table.md): فهي هذا المكوّن مع محررات وعمود إزالة وتحقّق لكل صف، مدفوعةً عبر فتحات الخلية الموثَّقة أدناه.
 - والقائمة العمودية للسجلات التي تُقرأ صفوفاً أفضل من أعمدة هي [HkCardList](./card-list.md)؛ والحبّة المتمرّرة التي تعدّ قائمة طويلة هي [HkScrollProgressDock](./scroll-progress-dock.md).
-- وحبّات التصفية فوق سجل هي [HkFilterBar](./filter-bar.md)، والتقليب [HkPagination](./pagination.md) — وهذا المكوّن لا صف تصفية ولا مُقلِّب في ترميزه.
+- وحبّات التصفية فوق سجل هي [HkFilterBar](./filter-bar.md) — وهذا المكوّن لا صف تصفية ولا مُقلِّب في ترميزه.
 
 ## الاستيراد
 
@@ -480,6 +480,4 @@ rsx! {
 - [HkEditableTable](./editable-table.md) — الجدول نفسه بمحررات وعمود إزالة وتحقّق لكل صف.
 - [HkCardList](./card-list.md) — سجلات تُقرأ صفوفاً أفضل من أعمدة.
 - [HkFilterBar](./filter-bar.md) — حبّات التصفية فوق سجل.
-- [HkPagination](./pagination.md) — التقليب، وهو مكوّن منفصل عن الجدول.
 - [HkScrollProgressDock](./scroll-progress-dock.md) — الحبّة المتمرّرة التي تعدّ قائمة طويلة.
-- [Sort](./sort.md) — شريط الترتيب القديم، بدل النقر على الترويسات.

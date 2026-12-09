@@ -205,4 +205,3 @@ rsx! {
 
 - [HkCopyBadge](./copy-badge.md) — la versión en cadena copiable del mismo token de alta.
 - [HkOtpInput](./otp-input.md) — el campo de código de un solo uso que se escribe, la otra mitad de un flujo de doble factor.
-- [Comment](./comment.md) — el bloque de comentario, cuando se comparte un objetivo de escaneo en una nota en hilo.

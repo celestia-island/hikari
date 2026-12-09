@@ -207,6 +207,5 @@ export default () => (
 ## Componentes relacionados
 
 - [Modal](./modal.md) — el marco sobre el que se construye esta superficie, con la trampa de foco y la banda de z.
-- [Image](./image.md) — la imagen en línea, y el punto de entrada para las props propias del visor.
 - [IconButton](./icon-button.md) — el cromo y la tinta del chip de cerrar.
 - [Drawer](./drawer.md) — la alternativa acoplada al borde cuando el visor no debe cubrir la página.

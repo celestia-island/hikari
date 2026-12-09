@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) —— 数值变化时数字滚动的实时读数。
 - [HkPrice](./price.md) —— 按币种精度格式化的单个金额。
 - [HkProgressBar](./progress-bar.md) —— 带标签、带自身状态语义的有界量。
-- [Comment](./comment.md) —— 承载占比明细旁正文的评论块。

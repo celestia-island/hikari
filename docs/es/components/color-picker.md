@@ -15,7 +15,6 @@ component:
 
 - Un color que llega como uno de una paleta fija es mejor como una fila de [HkRadio](./radio.md)s o una cuadrícula de muestras propia: el selector es para color libre, no para elecciones con nombre.
 - Para un valor en una pista continua (opacidad, un nivel de zoom), use [HkSlider](./slider.md).
-- Un campo de formulario con leyenda y línea de validación, que envuelve este disparador, es un [HkFormField](./form-field.md).
 
 ## Importación
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — varios conmutadores independientes en una superficie.
 - [HkSlider](./slider.md) — un valor continuo con una pista visible.
 - [HkInput](./input.md) — el campo con el que se construye la fila hexadecimal.
-- [HkFormField](./form-field.md) — leyenda, control y línea de mensaje alrededor de un selector.
 - [HkSelect](./select.md) — un valor elegido de una lista en lugar de compuesto.

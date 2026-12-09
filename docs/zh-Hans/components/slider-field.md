@@ -200,7 +200,6 @@ export default () => (
 
 - [HkSlider](./slider.md)——这个字段所包装的不带盒子的轨道，带完整的键盘与步进契约。
 - [HkNumberInput](./number-input.md)——带步进列的数值字段，用于敲进去而不是拖出来的值。
-- [HkFormField](./form-field.md)——围绕单个控件的说明文字与消息行包装层。
 - [HkFilePickerField](./file-picker-field.md)——另一个把一个控件与一个后置动作配成一对的字段。
 - [HkImagePreview](./image-preview.md)——字段族里另一个有状态的图块：插槽内容可以是一张预览图。
 

@@ -138,7 +138,6 @@ Le contrat de migration, en une liste :
 
 ## Composants associés
 
-- [Background](./background.md) — l'autre effet ambiant réservé à Rust : un dégradé sur toute la fenêtre plutôt qu'un projecteur autour d'un enfant.
 - [Crossfade](./crossfade.md) — l'échange d'opacité miré en Rust, si un fondu à la lueur porte en fait sur l'échange de contenu.
 - [PaneHolder](./pane-holder.md) — l'animation de révélation mirée sur un conteneur dont l'instance persiste.
 - [ListTransition](./list-transition.md) — la chorégraphie de liste mirée, pour des lignes plutôt que pour un contrôle mis en avant.

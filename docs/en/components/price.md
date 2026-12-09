@@ -151,5 +151,4 @@ export default () => (
 - [HkRollingNumber](./rolling-number.md) — a figure that rolls when it changes, for live readouts.
 - [HkShareBar](./share-bar.md) — the proportion bar for an "X of Y" breakdown.
 - [HkCopyBadge](./copy-badge.md) — the interactive tag, when the figure is an identifier that should be copied.
-- [Comment](./comment.md) — the comment block, when a price is part of a threaded note.
 - [HkTag](./tag.md) — the static label pill, when the text is a category rather than a figure.

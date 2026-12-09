@@ -14,7 +14,7 @@ component:
 `HkSlider`는 설정과 폼을 위한 범위 컨트롤입니다: 레일, 항상 보이는 썸, 썸까지의 채움, 선택 사항인 눈금 점들이 있고, 값은 `min`에 고정된 `step` 그리드로 스냅됩니다. 레일을 클릭하면 썸이 그리로 이동하고 드래그하면 연속해서 움직입니다. 방향키는 한 단계, Page Up / Page Down은 네 단계, Home / End는 양 끝으로 점프합니다. 제어형 전용입니다 — `modelValue`를 전달하고 `update:modelValue`를 연결하십시오.
 
 - 숫자를 입력하거나 버튼으로 조금씩 조정할 때는 [HkNumberInput](./number-input.md)을 사용하십시오.
-- 자체 캡션 줄과 검증 메시지가 필요한 숫자는 이 컨트롤을 [HkFormField](./form-field.md)로 감싸십시오.
+- 자체 캡션 줄과 검증 메시지가 필요한 숫자는 [HkSliderField](./slider-field.md)를 사용하십시오.
 - 두 상태 설정에는 [HkSwitch](./switch.md)를 사용하십시오.
 
 ## 임포트
@@ -251,7 +251,6 @@ rsx! {
 
 ## 관련 컴포넌트
 
-- [HkFormField](./form-field.md) — 레이블 줄이 필요한 컨트롤을 위한 캡션과 메시지 껍데기입니다.
 - [HkNumberInput](./number-input.md) — 드래그 대신 입력하거나 단계로 올리는 같은 스칼라 값입니다.
 - [HkSwitch](./switch.md) — 두 상태 설정입니다.
 - [HkCheckbox](./checkbox.md) — 독립적인 켜기/끄기 선택입니다.

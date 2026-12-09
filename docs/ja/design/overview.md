@@ -10,4 +10,4 @@ Hikari のコンポーネント体系は単一のパッケージ `hikari-compone
 > 一方が `Left`、他方が `Alternate` でした。ワークスペース内に依存はなく、ノードグラフモデルも
 > 自身のテスト以外から参照されていなかったため、パッケージごと削除しました。重複していた
 > コンポーネントはすべてこちらに残っています：`display::{Timeline, DragLayer, UserGuide,
-> ZoomControls}`、`production::{VideoPlayer, RichTextEditor, CodeHighlight}`。
+> ZoomControls}`、`production::{VideoPlayer, RichTextEditor}`。

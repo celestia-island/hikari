@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) — el panel de Vue del mismo nombre; el marco para superficies nuevas, y no un espejo de este componente.
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) — el rastro de ruta de Rust, cuando la ubicación es una ruta en lugar de un árbol.
 - `Anchor` — el raíl dentro de la página sobre un documento.
-- [Layout](./layout.md) — el marco de página heredado cuyo `Aside` es la columna en la que suele ir este panel.

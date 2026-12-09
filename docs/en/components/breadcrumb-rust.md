@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) — the Vue trail with the same name; the preferred spelling for new surfaces, and not a mirror of this component.
 - [Sidebar (Rust)](./sidebar-rust.md) — the Rust section tree, when the trail is a rail rather than a path.
-- [Stepper](./stepper.md) — the numbered sequence bar, when position in a flow matters rather than location in a hierarchy.

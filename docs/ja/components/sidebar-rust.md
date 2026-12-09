@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) — 同じ名前の Vue のパネル。新しいサーフェスの枠で、このコンポーネントのミラーではありません。
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) — 位置がツリーではなくパスであるときの、Rust のパスの軌跡です。
 - `Anchor` — 1 つのドキュメント上のページ内レールです。
-- [Layout](./layout.md) — 旧式のページ枠で、その `Aside` がこのパネルを通常入れる列です。

@@ -7,11 +7,9 @@
 //!
 //! - [`Table`] - Full-featured data table
 //! - [`Tree`] - Hierarchical tree view
-//! - [`Pagination`] - Page navigation
 //!
 //! ## Supporting Components
 //!
-//! - [`Cell`] - Table cell rendering
 //! - [`Column`] - Table column definitions
 //! - [`TreeNode`] - Tree node representation
 //! - [`TreeNodeArrow`] - Tree node expand/collapse arrow
@@ -20,13 +18,10 @@
 //! - [`Collapse`] - Animated collapse/expand for tree nodes
 //! - [`DragDropTree`] - Drag and drop for tree nodes
 //! - [`VirtualTree`] - Virtual scrolling for large trees
-//! - [`Selection`] - Row selection (checkbox/radio)
-//! - [`Sort`] - Column sort with direction indicator
 //!
 pub mod bar_chart;
 pub mod calendar_heatmap;
 pub mod card_list;
-pub mod cell;
 pub mod collapse;
 pub mod column;
 pub mod donut_chart;
@@ -41,9 +36,6 @@ pub mod node;
 pub mod node_arrow;
 pub mod node_content;
 pub mod node_label;
-pub mod pagination;
-pub mod pagination_button;
-pub mod selection;
 pub mod selection_grid;
 pub mod selection_waterfall;
 pub mod sort;
@@ -61,7 +53,6 @@ pub mod waterfall;
 pub use bar_chart::*;
 pub use calendar_heatmap::*;
 pub use card_list::*;
-pub use cell::*;
 pub use collapse::*;
 pub use column::*;
 pub use donut_chart::*;
@@ -76,9 +67,6 @@ pub use node::*;
 pub use node_arrow::*;
 pub use node_content::*;
 pub use node_label::*;
-pub use pagination::*;
-pub use pagination_button::*;
-pub use selection::*;
 pub use selection_grid::*;
 pub use selection_waterfall::*;
 pub use sort::*;

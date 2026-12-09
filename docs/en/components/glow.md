@@ -138,7 +138,6 @@ The migration contract, in one list:
 
 ## Related components
 
-- [Background](./background.md) — the other Rust-only ambient effect: a full-viewport gradient rather than a spotlight around one child.
 - [Crossfade](./crossfade.md) — the Rust-mirrored opacity exchange, if a glow-like fade is actually about swapping content.
 - [PaneHolder](./pane-holder.md) — the mirrored reveal animation on a container whose instance persists.
 - [ListTransition](./list-transition.md) — the mirrored list choreography, for rows rather than a single highlighted control.

@@ -554,10 +554,6 @@ mod wasm_impl {
 
     #[wasm_bindgen(js_name = initAllScrollbarContainers)]
     pub fn init_all() {
-        init(".hk-aside-content");
-        init(".hk-layout-aside-content");
-        init(".hk-layout-content");
-        init(".hk-layout-scrollable");
         init(".hk-tree-virtual");
         init(".hk-tabs-nav");
         init(".hk-table-container");

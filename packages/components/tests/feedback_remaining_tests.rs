@@ -161,41 +161,6 @@ mod tests {
     }
 
     #[test]
-    fn test_comment_props_default() {
-        let props = CommentProps::default();
-        assert!(props.author.is_none());
-        assert!(props.avatar.is_none());
-        assert_eq!(props.content, "");
-        assert!(props.datetime.is_none());
-        assert!(props.actions.is_none());
-        assert!(props.nested.is_none());
-    }
-
-    #[test]
-    fn test_comment_with_fields() {
-        let props = CommentProps {
-            author: Some("Alice".to_string()),
-            avatar: Some("avatar.png".to_string()),
-            content: "Hello world".to_string(),
-            datetime: Some("2024-01-01".to_string()),
-            ..Default::default()
-        };
-        assert_eq!(props.author, Some("Alice".to_string()));
-        assert_eq!(props.avatar, Some("avatar.png".to_string()));
-        assert_eq!(props.content, "Hello world");
-        assert_eq!(props.datetime, Some("2024-01-01".to_string()));
-    }
-
-    #[test]
-    fn test_comment_with_custom_classes() {
-        let props = CommentProps {
-            class: "custom-comment".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(props.class, "custom-comment");
-    }
-
-    #[test]
     fn test_zoom_controls_props_default() {
         let props = ZoomControlsProps::default();
         assert_eq!(props.zoom, 100);

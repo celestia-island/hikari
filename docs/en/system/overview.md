@@ -233,7 +233,7 @@ The `hikari-extra-components` package — framework-agnostic data models for the
 drag layer, zoom controls and the node graph — has been removed. Nothing in the workspace
 depended on it, and its types duplicated same-named render components. Use the components
 in `hikari-components` instead: `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## Architecture Principles
 

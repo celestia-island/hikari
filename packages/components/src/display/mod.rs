@@ -7,7 +7,6 @@
 //! - [`Tag`] - Tag labels with optional close button
 //! - [`Skeleton`] - Skeleton loading states (Vue mirror)
 //! - [`EmptyState`] - Empty-state panel (Vue mirror)
-//! - [`Comment`] - Comment/feedback display
 //! - [`QrCode`] - QR code display (Vue mirror)
 //! - [`Calendar`] - Date picker with calendar grid
 //! - [`Timeline`] - Stepper / timeline (Vue mirror)
@@ -36,7 +35,6 @@
 
 pub mod calendar;
 pub mod carousel;
-pub mod comment;
 pub mod countdown_digit;
 pub mod crossfade;
 pub mod diff_viewer;
@@ -68,7 +66,6 @@ pub mod zoom_controls;
 
 pub use calendar::*;
 pub use carousel::*;
-pub use comment::*;
 pub use countdown_digit::*;
 pub use crossfade::*;
 pub use diff_viewer::*;

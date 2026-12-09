@@ -138,7 +138,6 @@ rsx! {
 
 ## 相关组件
 
-- [Background](./background.md)——另一个仅 Rust 的环境效果：一整块视口渐变，而不是围绕一个子节点的聚光。
 - [Crossfade](./crossfade.md)——有 Rust 镜像的透明度交替，用于类似光晕的淡变其实是在交换内容的时候。
 - [PaneHolder](./pane-holder.md)——一个实例持久存在的容器上，有镜像的显现动画。
 - [ListTransition](./list-transition.md)——有镜像的列表编排，面向行而不是一个被高亮的控件。

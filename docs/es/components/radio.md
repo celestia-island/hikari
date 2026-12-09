@@ -229,4 +229,3 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — la elección independiente de activado/desactivado que puede seleccionarse junto a sus hermanas.
 - [HkSwitch](./switch.md) — el ajuste inmediato de activado/desactivado.
 - [HkSlider](./slider.md) — una elección a lo largo de un rango numérico.
-- [HkFormField](./form-field.md) — la cáscara de leyenda y mensaje para un grupo que necesita una línea de etiqueta.

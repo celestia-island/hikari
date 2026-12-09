@@ -386,4 +386,3 @@ rsx! {
 - [HkSwitch](./switch.md) — 不占地方的开 / 关状态。
 - [HkSlider](./slider.md) — 沿连续轨道取值。
 - [HkSearchInput](./search-input.md) — 边输入边筛选列表的字段。
-- [HkFormField](./form-field.md) — 标题、控件与信息行共用的外壳。

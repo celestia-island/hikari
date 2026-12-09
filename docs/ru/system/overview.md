@@ -234,7 +234,7 @@ depends on a `hikari_render_service` crate any more.
 пространстве от него ничего не зависело, а его типы дублировали одноимённые компоненты
 отрисовки. Используйте компоненты из `hikari-components`:
 `display::{Timeline, DragLayer, UserGuide, ZoomControls}`,
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+`production::{VideoPlayer, RichTextEditor}`.
 
 ## Принципы архитектуры
 

@@ -492,12 +492,10 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
     for needle in [
         ".hk-alert",
         ".hk-modal",
-        ".hk-sort",
         ".hk-filter-bar",
         ".hk-filter-chip",
         ".hk-filter-panel",
         ".hk-filter-trigger",
-        ".hk-pagination",
         ".hk-window-close",
         ".hk-btn",
         ".hk-avatar",
@@ -974,11 +972,10 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
     const KNOWN_DUAL_SOURCES: [&str; 12] = [
-        // "hk-icon" stays listed: three nested rules in input_wrapper.scss (×2,
-        // focus-visible colour) and link.scss (width:1em) predate the primitive
-        // and are NOT copies of the mirror. The retired icon.scss tombstone no
-        // longer hides them, so they surface here by design. Follow-ups own a
-        // nested-selector-aware scanner and migrating those three rules.
+        // "hk-icon" stays listed as history: the nested rules that used to
+        // dual-source it (input_wrapper.scss ×2, link.scss) retired with the
+        // 2026-12 no-caller sweep, so no legacy sheet paints it any more —
+        // the row is inert until the next real clash appears.
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",
@@ -990,7 +987,8 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         // Retired later with the legacy tabs/menu sheets (W8 theme wave).
         "hk-menu-item-icon",
         "hk-tabs",
-        // Dead block inside the legacy image.scss (no Rust user); retires with it.
+        // image.scss shrunk to the kept Logo face in the 2026-12 no-caller
+        // sweep; `.hk-logo` stays dual-sourced (legacy + HkLogo mirror).
         "hk-logo",
         // Legacy menu.scss also paints hk-menu-list; retires with that sheet.
         "hk-menu-list",

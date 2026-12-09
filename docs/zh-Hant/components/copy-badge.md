@@ -204,4 +204,3 @@ rsx! {
 - [HkTag](./tag.md) —— 同樣的藥丸，但沒有複製契約，用於使用者可關閉的篩選與選取。
 - [HkStatusPill](./status-pill.md) —— 帶圓點與文字的緊湊健康讀數。
 - [HkShareBar](./share-bar.md) —— 佔比列；它的 Rust 鏡像取同樣的 `on_copy` 接縫。
-- [Comment](./comment.md) —— 評論區塊，可複製的代號通常就坐在作者旁邊。

@@ -15,7 +15,7 @@ component:
 
 - Une grille dont les cellules sont **modifiables** est [HkEditableTable](./editable-table.md) : c'est ce composant plus des éditeurs, une colonne de retrait et une validation par ligne, poussés par les slots de cellule documentés ci-dessous.
 - Une liste verticale d'enregistrements qui se lit mieux en lignes qu'en colonnes est [HkCardList](./card-list.md) ; la pastille défilante qui compte une longue liste est [HkScrollProgressDock](./scroll-progress-dock.md).
-- Les puces de filtre au-dessus d'un registre sont [HkFilterBar](./filter-bar.md), et la pagination est [HkPagination](./pagination.md) — ce composant n'a ni ligne de filtre ni paginateur dans son balisage.
+- Les puces de filtre au-dessus d'un registre sont [HkFilterBar](./filter-bar.md) — ce composant n'a ni ligne de filtre ni paginateur dans son balisage.
 
 ## Importation
 
@@ -484,5 +484,4 @@ Trois choses que les tableaux générés ci-dessus ne peuvent pas montrer, parce
 - [HkCardList](./card-list.md) — les mêmes enregistrements en lignes de liste plutôt qu'en colonnes, avec des puces d'icône et une voie de queue.
 - [HkScrollProgressDock](./scroll-progress-dock.md) — la pastille de fenêtre à laquelle ce tableau s'enregistre, et son dénominateur `total`.
 - [HkFilterBar](./filter-bar.md) — la rangée de puces qui resserre un registre avant qu'il n'atteigne le tableau.
-- [HkPagination](./pagination.md) — la pagination, qui vit hors de ce composant par dessein.
 - [HkRowActions](./row-actions.md) — le déclencheur ⋯ que rend la colonne de gestion, dans ses modes déclencheur et menu.

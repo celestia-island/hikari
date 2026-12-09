@@ -302,4 +302,3 @@ export default () => (
 - [Modal](./modal.md)——框架、滚动器与关闭契约。
 - [SearchInput](./search-input.md)——行内字段，当结果应当留在页面上时。
 - [SearchTrigger](./search-trigger.md)——打开查找器表面的页头按钮。
-- [AutoComplete](./auto-complete.md)——锚定建议列表，用于把值选进表单字段。

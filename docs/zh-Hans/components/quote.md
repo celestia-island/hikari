@@ -140,5 +140,3 @@ export default () => (
 ## 相关组件
 
 - [HkKbd](./kbd.md) —— 键帽原子，用于引用文字里提到的快捷键。
-- [Typography](./typography.md) —— Rust 的文本原子，用于本来要由引用块承载的正文。
-- [Comment](./comment.md) —— 评论块，用于带作者与时间戳的串式留言。

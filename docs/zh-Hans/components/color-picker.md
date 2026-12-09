@@ -15,7 +15,6 @@ component:
 
 - 只能从固定调色板里选的场合，用一排 [HkRadio](./radio.md) 或自己的色块网格更好——选择器是给自由颜色的，不是给有名字的选项的。
 - 沿一条连续轨道取值（不透明度、缩放级别）用 [HkSlider](./slider.md)。
-- 需要标题与校验行的表单字段，用它包住这个触发按钮，见 [HkFormField](./form-field.md)。
 
 ## 导入
 
@@ -242,5 +241,4 @@ rsx! {
 - [HkCheckbox](./checkbox.md) — 同一表面上多个互不相关的开关。
 - [HkSlider](./slider.md) — 一条可见轨道上的连续取值。
 - [HkInput](./input.md) — 十六进制行就是由它构成的字段。
-- [HkFormField](./form-field.md) — 选择器外面的标题、控件与信息行。
 - [HkSelect](./select.md) — 从列表里选，而不是由用户组出来的值。

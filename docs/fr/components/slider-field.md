@@ -200,7 +200,6 @@ Le côté Rust de la même boucle est `on_input` : il se déclenche en continu p
 
 - [HkSlider](./slider.md) — le rail non encadré que ce champ enveloppe, avec le contrat complet de clavier et de pas.
 - [HkNumberInput](./number-input.md) — un champ numérique avec une colonne de pas à pas, pour une valeur saisie plutôt que glissée.
-- [HkFormField](./form-field.md) — l'enveloppe de légende et de message autour d'un seul contrôle.
 - [HkFilePickerField](./file-picker-field.md) — un autre champ qui apparie un contrôle et une action de queue.
 - [HkImagePreview](./image-preview.md) — l'autre tuile à état de la famille des champs : le contenu du slot peut être un aperçu.
 

@@ -188,4 +188,3 @@ rsx! {
 - [HkRollingNumber](./rolling-number.md) — 값이 바뀌면 숫자가 롤링하는 라이브 판독값입니다.
 - [HkPrice](./price.md) — 해당 통화의 정밀도로 포맷한 금액 하나입니다.
 - [HkProgressBar](./progress-bar.md) — 자체 상태 의미를 갖춘, 레이블이 붙은 한정된 수량입니다.
-- [Comment](./comment.md) — 내역 행 옆 텍스트를 위한 댓글 블록입니다.

@@ -223,4 +223,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — النظير في القوائم المفتَّحة: صفوف تدخل وتخرج وتُغلق الفجوة.
 - [PhaseTransition](./phase-transition.md) — تبديل الفتحة-لكل-حالة الأقدم، بنبضة `out-in` وتلاشٍ ثابت.
 - [PaneHolder](./pane-holder.md) — البديل حين يجب أن تبقى اللوحات مركَّبة بدل التبديل.
-- [Glow](./glow.md) و[Background](./background.md) — التأثيرات المحيطة الخاصة بـ Rust: حركة تعيش خارج أي تبديل محتوى.
+- [Glow](./glow.md) — التأثير المحيط الخاص بـ Rust: حركة تعيش خارج أي تبديل محتوى.

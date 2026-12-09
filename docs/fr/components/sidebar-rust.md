@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) — le panneau Vue du même nom ; le cadre pour les nouvelles surfaces, et non un miroir de ce composant.
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) — la trace de chemin Rust, quand l'emplacement est un chemin plutôt qu'une arborescence.
 - `Anchor` — le rail dans la page au-dessus d'un document.
-- [Layout](./layout.md) — le cadre de page hérité dont l'`Aside` est la colonne dans laquelle ce panneau se pose habituellement.

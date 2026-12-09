@@ -276,7 +276,7 @@ depends on a `hikari_render_service` crate any more.
 `hikari-extra-components` 包——timeline、drag layer、zoom controls 与节点图的框架无关数据
 模型——已删除：工作区内无人依赖，且其类型与同名的渲染组件重复。请改用 `hikari-components`
 中的组件：`display::{Timeline, DragLayer, UserGuide, ZoomControls}`、
-`production::{VideoPlayer, RichTextEditor, CodeHighlight}`。
+`production::{VideoPlayer, RichTextEditor}`。
 
 ## 架构原则
 

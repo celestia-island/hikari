@@ -385,4 +385,3 @@ rsx! {
 - [HkSwitch](./switch.md) — حالة تشغيل/إيقاف لا تشغل حيّزاً.
 - [HkSlider](./slider.md) — قيمة على مسار متصل.
 - [HkSearchInput](./search-input.md) — حقل يصفّي قائمة أثناء الكتابة.
-- [HkFormField](./form-field.md) — الغلاف المشترك لتسمية وعنصر تحكم وسطر رسالته.

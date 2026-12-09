@@ -55,10 +55,6 @@
 - [Marquesina de marcador de posición](./components/placeholder-marquee.md)
 - [Superficie de contraseña](./components/password-surface.md)
 - [Pasos numéricos](./components/number-steppers.md)
-- [Contenedor de campo](./components/input-wrapper.md)
-- [Campo de formulario](./components/form-field.md)
-- [Autocompletado](./components/auto-complete.md)
-- [Búsqueda](./components/search.md)
 
 ## Controles de selección {icon=circle-check}
 - [Casilla](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [Barra de proporción](./components/share-bar.md)
 - [Insignia de copia](./components/copy-badge.md)
 - [Código QR](./components/qr-code.md)
-- [Comentario](./components/comment.md)
 
 ## Texto e iconos {icon=type}
 - [Icono](./components/icon.md)
@@ -96,10 +91,7 @@
 - [Tecla](./components/kbd.md)
 - [Etiqueta](./components/label.md)
 - [Cita](./components/quote.md)
-- [Tipografía](./components/typography.md)
 - [Indicador de dirección](./components/arrow.md)
-- [Enlace](./components/link.md)
-- [Imagen](./components/image.md)
 
 ## Retroalimentación {icon=info}
 - [Alerta](./components/alert.md)
@@ -123,8 +115,6 @@
 - [Barra de acople](./components/dock-bar.md)
 - [Cascada](./components/waterfall.md)
 - [Mampostería](./components/masonry.md)
-- [Disposición](./components/layout.md)
-- [Cuadrícula](./components/grid.md)
 
 ## Navegación {icon=navigation}
 - [Ruta de navegación](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [Migaja de ventana](./components/modal-breadcrumb.md)
 - [Flujo de pasos](./components/step-flow.md)
 - [Línea de tiempo](./components/timeline.md)
-- [Indicador de pasos](./components/stepper.md)
-- [Ancla](./components/anchor.md)
 - [Ruta de navegación (Rust)](./components/breadcrumb-rust.md)
 - [Barra lateral (Rust)](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [Disparador de filtros](./components/filter-trigger.md)
 - [Disparador de búsqueda](./components/search-trigger.md)
 - [Chip de filtro](./components/filter-chip.md)
-- [Celda](./components/cell.md)
-- [Selección](./components/selection.md)
-- [Selección de fila](./components/row-selection.md)
-- [Ordenación](./components/sort.md)
-- [Paginación](./components/pagination.md)
 - [Capa de arrastre](./components/drag-layer.md)
 
 ## Árboles {icon=list-tree}
@@ -228,7 +211,6 @@
 - [Transición de fases](./components/phase-transition.md)
 - [Contenedor de panel](./components/pane-holder.md)
 - [Resplandor](./components/glow.md)
-- [Fondo](./components/background.md)
 
 # Componentes de negocio {icon=briefcase}
 ## Autenticación e identidad {icon=shield-check}
@@ -300,7 +282,6 @@
 ## Documentos y código {icon=file-code}
 - [Terminal](./components/terminal.md)
 - [Visor de diferencias](./components/diff-viewer.md)
-- [Resaltado de código](./components/code-highlight.md)
 
 ## Editor de Markdown {icon=file-pen}
 - [Editor de Markdown](./components/markdown-editor.md)

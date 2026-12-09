@@ -55,10 +55,6 @@
 - [نص نائب متحرك](./components/placeholder-marquee.md)
 - [سطح كلمة المرور](./components/password-surface.md)
 - [عدّادات الأرقام](./components/number-steppers.md)
-- [غلاف الإدخال](./components/input-wrapper.md)
-- [حقل النموذج](./components/form-field.md)
-- [إكمال تلقائي](./components/auto-complete.md)
-- [حقل البحث](./components/search.md)
 
 ## عناصر الاختيار {icon=circle-check}
 - [مربّع اختيار](./components/checkbox.md)
@@ -87,7 +83,6 @@
 - [شريط النسب](./components/share-bar.md)
 - [شعار نسخ](./components/copy-badge.md)
 - [رمز QR](./components/qr-code.md)
-- [تعليق](./components/comment.md)
 
 ## النص والأيقونات {icon=type}
 - [أيقونة](./components/icon.md)
@@ -96,10 +91,7 @@
 - [مفتاح](./components/kbd.md)
 - [تسمية](./components/label.md)
 - [اقتباس](./components/quote.md)
-- [طباعة](./components/typography.md)
 - [سهم](./components/arrow.md)
-- [رابط](./components/link.md)
-- [صورة](./components/image.md)
 
 ## التغذية الراجعة {icon=info}
 - [تنبيه](./components/alert.md)
@@ -123,8 +115,6 @@
 - [شريط رصيف](./components/dock-bar.md)
 - [شلال](./components/waterfall.md)
 - [بناء مرصوص](./components/masonry.md)
-- [تخطيط](./components/layout.md)
-- [شبكة](./components/grid.md)
 
 ## التنقّل {icon=navigation}
 - [مسار التنقّل](./components/breadcrumb.md)
@@ -136,8 +126,6 @@
 - [مسار النوافذ](./components/modal-breadcrumb.md)
 - [تدفّق الخطوات](./components/step-flow.md)
 - [خط زمني](./components/timeline.md)
-- [شريط الخطوات](./components/stepper.md)
-- [مرتكز تنقّل](./components/anchor.md)
 - [مسار التنقّل (Rust)](./components/breadcrumb-rust.md)
 - [شريط جانبي (Rust)](./components/sidebar-rust.md)
 
@@ -169,11 +157,6 @@
 - [مشغّل التصفية](./components/filter-trigger.md)
 - [مشغّل البحث](./components/search-trigger.md)
 - [حبّة تصفية](./components/filter-chip.md)
-- [خلية](./components/cell.md)
-- [اختيار](./components/selection.md)
-- [اختيار صف](./components/row-selection.md)
-- [ترتيب](./components/sort.md)
-- [تقليب](./components/pagination.md)
 - [طبقة السحب](./components/drag-layer.md)
 
 ## الأشجار {icon=list-tree}
@@ -228,7 +211,6 @@
 - [انتقال الأطوار](./components/phase-transition.md)
 - [حامل ألواح](./components/pane-holder.md)
 - [توهّج](./components/glow.md)
-- [خلفية](./components/background.md)
 
 # مكوّنات الأعمال {icon=briefcase}
 ## المصادقة وتسجيل الدخول {icon=shield-check}
@@ -300,7 +282,6 @@
 ## المستندات والشيفرة {icon=file-code}
 - [طرفية](./components/terminal.md)
 - [عارض الاختلافات](./components/diff-viewer.md)
-- [تظليل الشيفرة](./components/code-highlight.md)
 
 ## محرر markdown {icon=file-pen}
 - [محرر markdown](./components/markdown-editor.md)

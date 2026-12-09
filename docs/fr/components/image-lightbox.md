@@ -207,6 +207,5 @@ export default () => (
 ## Composants associés
 
 - [Modal](./modal.md) — le cadre sur lequel cette surface est bâtie, avec le piège de focus et le bandeau z.
-- [Image](./image.md) — l'image en ligne, et le point d'entrée des props propres à la visionneuse.
 - [IconButton](./icon-button.md) — l'habillage et l'encre de la puce de fermeture.
 - [Drawer](./drawer.md) — l'alternative amarrée au bord quand la visionneuse ne doit pas couvrir la page.

@@ -11,4 +11,4 @@ render components with their reactive hooks, typed palette classes and
 > `Alternate` in the other. Nothing in the workspace depended on it and the node-graph
 > model was referenced only by its own tests, so the package was removed. The
 > components it shadowed all remain here: `display::{Timeline, DragLayer, UserGuide,
-> ZoomControls}`, `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> ZoomControls}`, `production::{VideoPlayer, RichTextEditor}`.

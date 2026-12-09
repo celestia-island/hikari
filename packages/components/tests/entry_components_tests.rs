@@ -2,45 +2,9 @@
 mod tests {
 
     use hikari_components::entry::{
-        AutoCompleteProps, Cascader, CascaderOption, CascaderProps, CascaderSize, NumberInput,
-        NumberInputProps, NumberInputSize, SearchProps, SelectChangeEvent, Transfer, TransferItem,
-        TransferProps,
+        Cascader, CascaderOption, CascaderProps, CascaderSize, NumberInput, NumberInputProps,
+        NumberInputSize, SelectChangeEvent, Transfer, TransferItem, TransferProps,
     };
-
-    // ── AutoComplete ────────────────────────────────────────────
-
-    // Note: AutoComplete render test requires use_signal hooks (runtime context)
-    // Props-based tests below cover the API surface
-
-    #[test]
-    fn test_auto_complete_props_default() {
-        let props = AutoCompleteProps::default();
-        assert_eq!(props.value, "");
-        assert!(props.options.is_empty());
-        assert_eq!(props.placeholder, "");
-        assert!(!props.disabled);
-        assert!(!props.allow_clear);
-        assert_eq!(props.class, "");
-        assert_eq!(props.style, "");
-    }
-
-    #[test]
-    fn test_auto_complete_with_options() {
-        let props = AutoCompleteProps {
-            value: "app".to_string(),
-            options: vec![
-                "apple".to_string(),
-                "application".to_string(),
-                "apply".to_string(),
-            ],
-            placeholder: "Search...".to_string(),
-            allow_clear: true,
-            ..Default::default()
-        };
-        assert_eq!(props.value, "app");
-        assert_eq!(props.options.len(), 3);
-        assert!(props.allow_clear);
-    }
 
     // ── Cascader ────────────────────────────────────────────────
 
@@ -150,41 +114,6 @@ mod tests {
         assert_eq!(props.min.unwrap(), 0.0);
         assert_eq!(props.max.unwrap(), 100.0);
         assert_eq!(props.step, 5.0);
-    }
-
-    // ── Search ──────────────────────────────────────────────────
-
-    // Note: Search render test requires portal/use_portal hooks (runtime context)
-    // Props-based tests below cover the API surface
-
-    #[test]
-    fn test_search_props_default() {
-        let props = SearchProps::default();
-        assert_eq!(props.value, "");
-        assert_eq!(props.placeholder, "");
-        assert!(!props.disabled);
-        assert!(!props.loading);
-        assert!(props.allow_clear);
-        assert!(props.suggestions.is_empty());
-        assert_eq!(props.class, "");
-        assert_eq!(props.style, "");
-        assert!(props.glow);
-        assert!(props.on_clear.is_none());
-        assert!(props.on_suggestion_click.is_none());
-    }
-
-    #[test]
-    fn test_search_with_suggestions() {
-        let props = SearchProps {
-            value: "rust".to_string(),
-            placeholder: "Search...".to_string(),
-            loading: true,
-            suggestions: vec!["rust lang".to_string(), "rustacean".to_string()],
-            ..Default::default()
-        };
-        assert_eq!(props.value, "rust");
-        assert!(props.loading);
-        assert_eq!(props.suggestions.len(), 2);
     }
 
     // ── Transfer ───────────────────────────────────────────────

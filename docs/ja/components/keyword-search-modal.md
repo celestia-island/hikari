@@ -305,4 +305,3 @@ export default () => (
 - [Modal](./modal.md) — 枠、スクローラー、取り消しの契約です。
 - [SearchInput](./search-input.md) — 結果をページ上に残すべきときのインラインのフィールドです。
 - [SearchTrigger](./search-trigger.md) — ファインダーの面を開くヘッダーのボタンです。
-- [AutoComplete](./auto-complete.md) — フォームのフィールドに値を選び入れるための、アンカー付きの候補リストです。

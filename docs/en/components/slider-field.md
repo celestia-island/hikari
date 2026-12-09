@@ -200,7 +200,6 @@ The Rust side of the same loop is `on_input`: it fires continuously while draggi
 
 - [HkSlider](./slider.md) — the unboxed rail this field wraps, with the full keyboard and step contract.
 - [HkNumberInput](./number-input.md) — a numeric field with a stepper column, for a value typed rather than dragged.
-- [HkFormField](./form-field.md) — the caption-and-message wrapper around a single control.
 - [HkFilePickerField](./file-picker-field.md) — another field that pairs a control with a trailing action.
 - [HkImagePreview](./image-preview.md) — the fields family's other stateful tile: the slot content can be a preview.
 

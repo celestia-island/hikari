@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md) — 同じ名前の Vue の軌跡。新しいサーフェスの推奨の綴りで、このコンポーネントのミラーではありません。
 - [Sidebar (Rust)](./sidebar-rust.md) — 軌跡がパスではなくレールであるときの、Rust のセクションツリーです。
-- [Stepper](./stepper.md) — 階層の中の位置ではなくフローの中の位置が重要なときの、番号付きの順序バーです。

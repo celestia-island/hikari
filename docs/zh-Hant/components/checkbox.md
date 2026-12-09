@@ -220,4 +220,3 @@ rsx! {
 - [HkRadio](./radio.md) —— 單選手足，每個選項一列，外面一圈是群組。
 - [HkSwitch](./switch.md) —— 立即生效的開／關設定。
 - [HkSlider](./slider.md) —— 沿著數值範圍的選擇。
-- [HkFormField](./form-field.md) —— 給需要標籤行的控制項用的說明與訊息外殼。

@@ -386,4 +386,3 @@ rsx! {
 - [HkSwitch](./switch.md) — an on/off state that takes no room.
 - [HkSlider](./slider.md) — a value along a continuous track.
 - [HkSearchInput](./search-input.md) — a field that filters a list as you type.
-- [HkFormField](./form-field.md) — the shared wrapper for a caption, a control and its message line.

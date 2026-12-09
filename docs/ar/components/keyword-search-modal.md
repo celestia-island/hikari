@@ -304,4 +304,3 @@ export default () => (
 - [Modal](./modal.md) — الإطار والممرّر وعقد الإغلاق.
 - [SearchInput](./search-input.md) — الحقل المضمّن، حين ينبغي أن تبقى النتائج على الصفحة.
 - [SearchTrigger](./search-trigger.md) — زر الرأس الذي يفتح سطح باحِث.
-- [AutoComplete](./auto-complete.md) — قائمة اقتراحات مرتكزة، لقيمة تُختار في حقل نموذج.

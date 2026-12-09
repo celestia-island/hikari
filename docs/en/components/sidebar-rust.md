@@ -198,4 +198,3 @@ rsx! {
 - [HkSidebar](./sidebar.md) — the Vue panel with the same name; the frame for new surfaces, and not a mirror of this component.
 - [Breadcrumb (Rust)](./breadcrumb-rust.md) — the Rust path trail, when the location is a path rather than a tree.
 - `Anchor` — the in-page rail over one document.
-- [Layout](./layout.md) — the legacy page frame whose `Aside` is the column this panel is usually dropped into.

@@ -16,7 +16,7 @@ component:
 Rust 형태인 `Terminal`은 에뮬레이터가 아닙니다. wasm32-wasip2에는 xterm.js도, 캔버스도, `ResizeObserver`도 없으므로 미러는 **화면**을 확정된 행을 칠하고 실제 화면이 할 것과 같은 버퍼 파이프라인을 적용하는 행 지향 표면으로 렌더링합니다. 둘을 렌더링 모델만 다른 하나의 API로 취급하십시오. 어디서 갈리는지는 이 페이지에 정확히 적혀 있습니다.
 
 - 탭과 일시정지/복사/지우기 컨트롤이 있는, 수집된 로그 행의 읽기 전용 뷰어는 [LogWindow](./log-window.md)입니다.
-- 대화형 세션이 아닌 코드 샘플은 [CodeHighlight](./code-highlight.md)이고, 펜스 블록이 있는 마크다운 문서는 `MarkdownRenderer`입니다.
+- 대화형 세션이 아닌 코드 샘플은 [MarkdownRenderer](./markdown-renderer.md)이고, 펜스 블록이 있는 마크다운 문서는 `MarkdownRenderer`입니다.
 - 이 컴포넌트는 표면(테두리, 반경, 어두운 캔버스)을 소유합니다. 두 번째 액자 박스로 감싸지 마십시오. 이중 프레임은 보고된 결함이었습니다.
 
 ## 임포트

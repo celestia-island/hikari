@@ -305,4 +305,3 @@ export default () => (
 - [Modal](./modal.md) — le cadre, le défileur et le contrat de fermeture.
 - [SearchInput](./search-input.md) — le champ en ligne, quand les résultats devraient rester sur la page.
 - [SearchTrigger](./search-trigger.md) — le bouton d'en-tête qui ouvre une surface de chercheur.
-- [AutoComplete](./auto-complete.md) — une liste de suggestions ancrée, pour une valeur choisie dans un champ de formulaire.

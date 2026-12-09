@@ -16,7 +16,7 @@ component:
 The Rust form, `Terminal`, is not an emulator: wasm32-wasip2 has no xterm.js, no canvas and no `ResizeObserver`, so the mirror renders the **screen** as a line-oriented surface that paints committed lines and applies the same buffer pipeline a real screen would. Treat the two as one API with two rendering models — the page states exactly where they part.
 
 - A read-only viewer of collected log lines, with tabs and pause/copy/clear controls, is [LogWindow](./log-window.md).
-- A code sample that is not an interactive session is [CodeHighlight](./code-highlight.md); a markdown document with fenced blocks is `MarkdownRenderer`.
+- A code sample that is not an interactive session is [MarkdownRenderer](./markdown-renderer.md); a markdown document with fenced blocks is `MarkdownRenderer`.
 - This component owns the surface (border, radius, dark canvas). Do not wrap it in a second framed box — the double frame was a reported defect.
 
 ## Import

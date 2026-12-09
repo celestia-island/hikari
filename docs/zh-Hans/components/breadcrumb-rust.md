@@ -147,4 +147,3 @@ rsx! {
 
 - [HkBreadcrumb](./breadcrumb.md)——同名的 Vue 轨迹；新表面的首选写法，且不是本组件的镜像。
 - [Sidebar 侧边栏（Rust 版）](./sidebar-rust.md)——位置是一条路径而不是一棵树时，用那棵 Rust 分区树。
-- [Stepper](./stepper.md)——流程中的位置比层级中的位置更重要时，用那条编号序列条。

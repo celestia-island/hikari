@@ -9,4 +9,4 @@
 > هي `Left` في إحداهما و`Alternate` في الأخرى. لم يعتمد عليها أي عضو في مساحة العمل، ولم يُشِر إلى
 > نموذج مخطط العُقد سوى اختباراته الخاصة، لذا أُزيلت الحزمة. أمّا المكوّنات التي كانت تكرّرها فكلّها
 > باقية هنا: `display::{Timeline, DragLayer, UserGuide, ZoomControls}` و
-> `production::{VideoPlayer, RichTextEditor, CodeHighlight}`.
+> `production::{VideoPlayer, RichTextEditor}`.

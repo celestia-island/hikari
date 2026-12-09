@@ -224,4 +224,4 @@ rsx! {
 - [ListTransition](./list-transition.md) — the keyed-list sibling: rows entering, leaving and closing the gap.
 - [PhaseTransition](./phase-transition.md) — the older slot-per-state swap, with an `out-in` beat and a fixed fade.
 - [PaneHolder](./pane-holder.md) — the alternative when panes must stay mounted instead of swapping.
-- [Glow](./glow.md) and [Background](./background.md) — the Rust-only ambient effects: motion that lives outside any content swap.
+- [Glow](./glow.md) — the Rust-only ambient effect: motion that lives outside any content swap.

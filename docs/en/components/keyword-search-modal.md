@@ -305,4 +305,3 @@ export default () => (
 - [Modal](./modal.md) — the frame, the scroller and the dismissal contract.
 - [SearchInput](./search-input.md) — the inline field, when the results should stay on the page.
 - [SearchTrigger](./search-trigger.md) — the header button that opens a finder surface.
-- [AutoComplete](./auto-complete.md) — an anchored suggestion list, for a value picked into a form field.

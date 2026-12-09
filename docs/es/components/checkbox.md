@@ -220,4 +220,3 @@ rsx! {
 - [HkRadio](./radio.md) — la hermana de elección única, una fila por opción con un grupo alrededor.
 - [HkSwitch](./switch.md) — el ajuste inmediato de activado/desactivado.
 - [HkSlider](./slider.md) — una elección a lo largo de un rango numérico.
-- [HkFormField](./form-field.md) — la cáscara de leyenda y mensaje para un control que necesita una línea de etiqueta.

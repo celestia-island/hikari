@@ -15,7 +15,7 @@ component:
 
 - 格是**可編輯**的網格是 [HkEditableTable](./editable-table.md)：它是這個元件加上編輯器、移除欄與逐列驗證，經由下方記載的格插槽推入。
 - 讀起來像列比像欄更好的記錄直欄清單是 [HkCardList](./card-list.md)；為長清單計數的捲動藥丸是 [HkScrollProgressDock](./scroll-progress-dock.md)。
-- 名冊上方的篩選晶片是 [HkFilterBar](./filter-bar.md)，而分頁是 [HkPagination](./pagination.md)——這個元件的標記裡既沒有篩選列也沒有分頁器。
+- 名冊上方的篩選晶片是 [HkFilterBar](./filter-bar.md)——這個元件的標記裡既沒有篩選列也沒有分頁器。
 
 ## 匯入
 
@@ -484,5 +484,4 @@ rsx! {
 - [HkCardList](./card-list.md) —— 同樣的記錄作為清單列而不是欄，帶圖示晶片與尾端泳道。
 - [HkScrollProgressDock](./scroll-progress-dock.md) —— 這張表格所註冊的視窗區藥丸，以及它的 `total` 分母。
 - [HkFilterBar](./filter-bar.md) —— 在名冊到達表格之前縮小它的晶片列。
-- [HkPagination](./pagination.md) —— 分頁，依設計住在這個元件之外。
 - [HkRowActions](./row-actions.md) —— 管理欄所渲染的 ⋯ 觸發器，在它的觸發器與選單模式。

@@ -2,43 +2,10 @@
 mod tests {
 
     use hikari_components::navigation::{
-        AnchorItem, SidebarItemProps, SidebarLeafProps, SidebarProps, SidebarSectionProps,
+        SidebarItemProps, SidebarLeafProps, SidebarProps, SidebarSectionProps,
     };
     use hikari_components::prelude::*;
     use tairitsu_macros::rsx;
-
-    // ── Anchor ─────────────────────────────────────────────────
-
-    #[test]
-    fn test_anchor_item_default() {
-        let item = AnchorItem {
-            href: "#section1".to_string(),
-            title: "Section 1".to_string(),
-        };
-        assert_eq!(item.href, "#section1");
-        assert_eq!(item.title, "Section 1");
-    }
-
-    #[test]
-    fn test_anchor_with_items() {
-        let items = [
-            AnchorItem {
-                href: "#intro".to_string(),
-                title: "Intro".to_string(),
-            },
-            AnchorItem {
-                href: "#body".to_string(),
-                title: "Body".to_string(),
-            },
-            AnchorItem {
-                href: "#conclusion".to_string(),
-                title: "Conclusion".to_string(),
-            },
-        ];
-        assert_eq!(items.len(), 3);
-        assert_eq!(items[0].href, "#intro");
-        assert_eq!(items[2].title, "Conclusion");
-    }
 
     // ── Sidebar ────────────────────────────────────────────────
 

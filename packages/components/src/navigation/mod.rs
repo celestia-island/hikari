@@ -1,11 +1,9 @@
 // hi-components/src/navigation/mod.rs
-// Navigation components: Menu, Tabs, Breadcrumb, Sidebar, Stepper, Anchor
+// Navigation components: Menu, Tabs, Breadcrumb, Sidebar
 //
 // Exports are named one by one on purpose: glob re-exports used to hide which
-// module a symbol came from, and let the `Steps`/`Stepper` pair overlap in the
-// same namespace without anyone noticing which one was canonical.
+// module a symbol came from.
 
-pub mod anchor;
 pub mod breadcrumb;
 pub mod expansion_panel;
 pub mod keyword_search_modal;
@@ -18,20 +16,13 @@ pub mod modal_breadcrumb;
 pub mod search_trigger;
 pub mod segmented_tabs;
 pub mod sidebar;
-pub mod stepper;
-pub mod steps;
 pub mod tabs;
 
-#[cfg(target_arch = "wasm32")]
-pub use anchor::use_scrollspy;
-pub use anchor::{Anchor, AnchorBuilder, AnchorItem, AnchorProps};
 pub use breadcrumb::{
     Breadcrumb, BreadcrumbComponent, BreadcrumbItem, BreadcrumbItemProps, BreadcrumbProps,
     BreadcrumbSeparator, BreadcrumbSeparatorBuilder, BreadcrumbSeparatorProps,
 };
 pub use expansion_panel::*;
-// `Steps` and friends are the deprecated shim of `Stepper`; imported by name so
-// the overlap is visible at the export site instead of hidden behind a glob.
 pub use keyword_search_modal::*;
 pub use localized_input::*;
 pub use menu::{
@@ -50,7 +41,4 @@ pub use sidebar::{
     Sidebar, SidebarComponent, SidebarItem, SidebarItemProps, SidebarLeaf, SidebarLeafProps,
     SidebarProps, SidebarSection, SidebarSectionProps,
 };
-pub use stepper::{Stepper, StepperComponent, StepperDirection, StepperProps};
-#[allow(deprecated)]
-pub use steps::{StepData, StepStatus, Steps, StepsDirection, StepsProps};
 pub use tabs::{TabPane, TabPaneProps, TabPosition, Tabs, TabsComponent, TabsProps};

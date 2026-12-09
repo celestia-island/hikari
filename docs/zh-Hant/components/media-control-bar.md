@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` 兩種形態畫出同樣的 `.hk-btn*` / `.hk-media-*` 標記，但字形不同：Vue 用 `lucide-vue-next` 節點，而鏡像用 crate 具型別的 `MdiIcon` 集，放在有尺寸的 `div.hk-icon` 盒子裡，所以按鈕順序與類別相符，而 `<svg>` 內容不同。Rust 的 `format_media_time` 精確重現 `formatMediaTime`，包括 `0:00` 地板。
+`[D]` 兩種形態畫出同樣的 `.hk-btn*` / `.hk-media-*` 標記，且自字形資料交換起畫的是同樣的 lucide 幾何：Vue 用 `lucide-vue-next` 節點，而鏡像用 crate 具型別的 `MdiIcon` 集（其打包本體攜帶 lucide 幾何），放在裸 `span.hk-icon` 裡、`<svg>` 帶顯式 `width`/`height`，所以按鈕順序、類別、字形形狀與尺寸全部相符。Rust 的 `format_media_time` 精確重現 `formatMediaTime`，包括 `0:00` 地板。
 
 ## 停用、靜音與拖曳地板
 

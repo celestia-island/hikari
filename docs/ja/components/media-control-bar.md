@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` 2 つの形式は同じ `.hk-btn*` / `.hk-media-*` のマークアップを描画しますが、同じグリフではありません。Vue は `lucide-vue-next` のノードを使い、ミラーはクレートの型付き `MdiIcon` セットをサイズ指定した `div.hk-icon` ボックスの中に使います。そのためボタンの順序とクラスは一致しますが、`<svg>` の中身は異なります。Rust の `format_media_time` は `formatMediaTime` を `0:00` の下限も含めて正確に再現します。
+`[D]` 2 つの形式は同じ `.hk-btn*` / `.hk-media-*` のマークアップを描画しますが、グリフデータの交換以降は同じ lucide ジオメトリを描画します。Vue は `lucide-vue-next` のノードを使い、ミラーはクレートの型付き `MdiIcon` セット（パックされた本体は lucide ジオメトリを運ぶ）を素の `span.hk-icon` の中に使い、その `<svg>` が明示的な `width`/`height` を運びます。ボタンの順序とクラス、グリフの形状、サイズは一致します。Rust の `format_media_time` は `formatMediaTime` を `0:00` の下限も含めて正確に再現します。
 
 ## 無効化、ミュート、シークの下限
 

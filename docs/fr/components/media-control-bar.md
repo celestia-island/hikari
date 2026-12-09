@@ -73,7 +73,7 @@ rsx! {
 }
 ```
 
-`[D]` Les deux formes dessinent le même balisage `.hk-btn*` / `.hk-media-*`, mais pas les mêmes glyphes : Vue utilise des nœuds `lucide-vue-next` et le miroir le jeu typé `MdiIcon` de la crate dans une boîte `div.hk-icon` dimensionnée, si bien que l'ordre des boutons et les classes correspondent tandis que les corps `<svg>` diffèrent. `format_media_time` en Rust reproduit exactement `formatMediaTime`, plancher `0:00` compris.
+`[D]` Les deux formes dessinent le même balisage `.hk-btn*` / `.hk-media-*`, et, depuis l'échange des données de glyphes, la même géométrie lucide : Vue utilise des nœuds `lucide-vue-next` et le miroir le jeu typé `MdiIcon` de la crate — dont les corps empaquetés portent la géométrie lucide — dans un `span.hk-icon` nu dont le `<svg>` porte des `width`/`height` explicites, si bien que l'ordre des boutons, les classes, les formes des glyphes et les tailles correspondent. `format_media_time` en Rust reproduit exactement `formatMediaTime`, plancher `0:00` compris.
 
 ## Désactivé, muet et le plancher de position
 

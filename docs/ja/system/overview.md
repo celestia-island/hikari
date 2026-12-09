@@ -122,7 +122,7 @@ AnimationBuilder::new(&elements)
 - アイコン列挙型定義
 - SVGコンテンツ生成
 - アイコンサイズバリアント
-- Material Design Icons統合
+- lucide グリフ統合
 
 **主な機能**:
 ```rust
@@ -138,7 +138,7 @@ rsx! {
 ```
 
 **アイコンソース**:
-- Material Design Icons (7000種類以上のアイコン)
+- lucide グリフ（アーカイブに 93 個）
 - 拡張可能なカスタムアイコン
 - 複数サイズサポート
 

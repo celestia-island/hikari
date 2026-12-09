@@ -50,7 +50,7 @@ Each package handles a specific aspect of the framework:
 - **hikari-theme**: Theme management and CSS variables (depends on palette)
 - **hikari-components**: UI components (depends on palette and theme)
 - **hikari-animation**: Animation engine, easing, state machine (depends on tairitsu)
-- **hikari-icons**: MDI icon integration (depends on animation)
+- **hikari-icons**: lucide icon integration (depends on animation)
 
 ### 2. Dependency Inversion
 
@@ -146,7 +146,7 @@ pub use provider::*;
 **Dependencies**:
 - `hikari-palette` (for color types and utility classes)
 - `hikari-theme` (for theming)
-- `hikari-icons` (for MDI icon components)
+- `hikari-icons` (for lucide icon components)
 - `hikari-animation` (for animation hooks)
 
 **Exports**:
@@ -190,10 +190,10 @@ pub use easing::EasingFunction;
 ```
 
 #### hikari-icons
-**Purpose**: Material Design Icons integration
+**Purpose**: Lucide glyph integration
 
 **Responsibilities**:
-- MDI icon fetching and caching
+- Lucide glyph fetching and caching
 - SVG AST rendering
 - Icon name validation
 

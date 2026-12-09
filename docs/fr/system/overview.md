@@ -122,7 +122,7 @@ Gestion et rendu des icônes.
 - Définitions d'enum d'icônes
 - Génération de contenu SVG
 - Variantes de taille d'icônes
-- Intégration Material Design Icons
+- Intégration des glyphes lucide
 
 **Fonctionnalités Principales**:
 ```rust
@@ -138,7 +138,7 @@ rsx! {
 ```
 
 **Sources d'Icônes**:
-- Material Design Icons (plus de 7000 icônes)
+- Glyphes lucide (93 empaquetés dans l'archive)
 - Icônes personnalisées extensibles
 - Support de multiples tailles
 

@@ -126,7 +126,7 @@ Licenses and external links share one renderer. Each non-empty list becomes a ch
 
 **[D]** Four differences between the Vue dialog and the Rust mirror, all deliberate:
 
-- **No brand glyph.** The packed MDI set has no GitHub mark, so the leading icon never renders and `s-about-modal-link-has-icon` is never emitted. An icon-only link would then be invisible but focusable, so the mirror prints the brand *name* ("GitHub") as its visible text — the same string Vue uses as its accessible name.
+- **No brand glyph.** The packed lucide set has no GitHub mark, so the leading icon never renders and `s-about-modal-link-has-icon` is never emitted. An icon-only link would then be invisible but focusable, so the mirror prints the brand *name* ("GitHub") as its visible text — the same string Vue uses as its accessible name.
 - **`backdrop` is an `Element`, not a factory.** Vue takes `() => unknown` so the layer can rebuild a live subtree; the mirror takes the subtree itself and still owns only the clipping and pointer-inertness.
 - **The year is clock-converted.** Vue reads `new Date().getFullYear()`; the mirror runs `platform::now_timestamp()` through a pure civil-calendar converter, so the value is deterministic under test and still live in the browser.
 - **The title fallback is the i18n bundle.** The mirror reads `components.hk.aboutModal.title` through `hikari-i18n` rather than Vue's context; the frame itself is the mirrored `Modal`, which is why `content_class`, the header slots and the window-level material slot are absent here.

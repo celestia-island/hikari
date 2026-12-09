@@ -126,7 +126,7 @@ export default () => (
 
 **[D]** Vue 對話框與 Rust 鏡像之間有四處差異，全部是刻意的：
 
-- **沒有品牌圖記。** 打包的 MDI 集沒有 GitHub 標記，所以開頭的圖示永遠不會渲染，`s-about-modal-link-has-icon` 也永遠不會出現。純圖示的連結就會變成看不見卻可聚焦，因此鏡像把品牌*名*（「GitHub」）印成它的可見文字——與 Vue 用作無障礙名稱的是同一個字串。
+- **沒有品牌圖記。** 打包的 lucide 集沒有 GitHub 標記，所以開頭的圖示永遠不會渲染，`s-about-modal-link-has-icon` 也永遠不會出現。純圖示的連結就會變成看不見卻可聚焦，因此鏡像把品牌*名*（「GitHub」）印成它的可見文字——與 Vue 用作無障礙名稱的是同一個字串。
 - **`backdrop` 是 `Element`，不是工廠函式。** Vue 取 `() => unknown`，好讓這一層能重建活的子樹；鏡像直接取子樹本身，仍然只負責裁切與對指標不作用。
 - **年份由時鐘轉換而來。** Vue 讀 `new Date().getFullYear()`；鏡像讓 `platform::now_timestamp()` 經過純民用曆轉換器，所以測試下值可預期，在瀏覽器裡又仍是即時的。
 - **標題回落是 i18n bundle。** 鏡像經由 `hikari-i18n` 讀 `components.hk.aboutModal.title`，而不是走 Vue 的 context；框架本身是鏡像的 `Modal`，這就是為什麼這裡沒有 `content_class`、頁首插槽與視窗層的材質插槽。

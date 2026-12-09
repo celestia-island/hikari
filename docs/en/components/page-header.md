@@ -133,7 +133,7 @@ rsx! {
 
 `icon` is the one prop whose type really differs: Vue takes a `Component` and calls `h()` on it, while Rust takes an already-built `Element` and drops it into the same `span.hk-page-header-icon` box. The box — its 1.75rem bare tile, deliberately plateless — belongs to the sheet, not to the glyph, so both forms look the same as long as the glyph is sized reasonably.
 
-The two icon systems are also different: Vue pages use lucide components, Rust pages use `Icon { icon: MdiIcon::… }`. Pick a glyph with the same meaning on both sides (the pairs in this page use the authored-SVG / MDI equivalents) rather than mirroring a name that does not exist.
+The two icon systems are also different: Vue pages use lucide components, Rust pages use `Icon { icon: MdiIcon::… }`. Pick a glyph with the same meaning on both sides (the pairs in this page use the authored-SVG / lucide equivalents) rather than mirroring a name that does not exist.
 
 `class` on the Rust side is appended **last**, after the base class and the dense modifier — Vue merges the fallthrough class itself. That is the escape hatch for spacing one header differently without forking the sheet.
 

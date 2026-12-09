@@ -133,7 +133,7 @@ rsx! {
 
 `icon` 是型別真正不同的那個 prop：Vue 取 `Component` 並對它呼叫 `h()`，而 Rust 取已建好的 `Element` 並丟進同樣的 `span.hk-page-header-icon` 盒。那個盒子——它的 1.75rem 淨盒、刻意不墊淡染——屬於樣式表而不屬於字形，所以只要字形尺寸合理，兩種形態看起來相同。
 
-兩套圖示系統也不同：Vue 頁面用 lucide 元件，Rust 頁面用 `Icon { icon: MdiIcon::… }`。請在兩側挑意義相同的字形（本頁的配對使用手寫 SVG／MDI 對應件），而不是鏡像一個不存在的名字。
+兩套圖示系統也不同：Vue 頁面用 lucide 元件，Rust 頁面用 `Icon { icon: MdiIcon::… }`。請在兩側挑意義相同的字形（本頁的配對使用手寫 SVG／lucide 對應件），而不是鏡像一個不存在的名字。
 
 Rust 一側的 `class` 接在**最後**，在基礎類別與 dense 修飾類之後——Vue 自己合併穿透類別。那是把某個頁頭的間距改得不同而不必分叉樣式表的逃生口。
 

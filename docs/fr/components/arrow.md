@@ -10,7 +10,7 @@ component:
 
 # Arrow Flèche
 
-`Arrow` est l'indicateur de direction réservé à Rust : un seul glyphe — le chevron MDI — dans un `span` tourné par une classe de direction, de sorte qu'un caret replié, un caret déplié et un repère « aller » sont le même composant à quatre valeurs de `transform`. Il ne porte ni état ni événement ; c'est le glyphe, pas le révélateur.
+`Arrow` est l'indicateur de direction réservé à Rust : un seul glyphe — le chevron lucide — dans un `span` tourné par une classe de direction, de sorte qu'un caret replié, un caret déplié et un repère « aller » sont le même composant à quatre valeurs de `transform`. Il ne porte ni état ni événement ; c'est le glyphe, pas le révélateur.
 
 Cette page documente une **surface de migration héritée**. `Arrow` est l'un des composants qui se sont installés dans la crate Rust avant l'existence des pages de composants, et le système de design n'a pas de jumeau Vue pour lui — `packages/vue/src` ne fournit aucun `HkArrow`, donc rien dans le barillet Vue n'en exporte un, et le miroir de feuille de style partagé que décrivent les autres pages n'a ici aucun équivalent. Le composant est documenté pour qu'un hôte Rust puisse continuer à s'en servir et pour que son remplacement éventuel dispose d'un contrat explicite à partir duquel migrer ; considérez sa forme comme figée, et non comme le patron maison des nouveaux indicateurs.
 

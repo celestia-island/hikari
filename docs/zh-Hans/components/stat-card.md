@@ -66,7 +66,7 @@ rsx! {
 }
 ```
 
-两张卡片是同样的四种形状，但**图标正是两个运行时分道扬镳的地方**：Vue 收一个组件引用（`icon={Server}`，在 `chip` 上按 16px 渲染、在 `ring` 上按 13px），镜像收一个带类型的 `Option<MdiIcon>`。两套图标集合交集不大——极简的 MDI 集合里没有 server 或 disk 字形，所以上面那些 Rust 卡片在 TSX 卡片戴 server 与 CPU 的地方戴一个对勾。请从 MDI 名字表里挑 Rust 图标，而不是拿你在 Vue 一侧用过的 lucide 名字去对。
+两张卡片是同样的四种形状，但**图标正是两个运行时分道扬镳的地方**：Vue 收一个组件引用（`icon={Server}`，在 `chip` 上按 16px 渲染、在 `ring` 上按 13px），镜像收一个带类型的 `Option<MdiIcon>`。两套图标集合交集不大——打包的 lucide 集合里没有 `server` 或 `hard-drive` 字形，所以上面那些 Rust 卡片在 TSX 卡片戴 server 与 CPU 的地方戴一个对勾。请从 `MdiIcon` 名字表里挑 Rust 图标，而不是拿你在 Vue 一侧用过的 lucide 名字去对。
 
 ## 数值、百分比与提示行
 

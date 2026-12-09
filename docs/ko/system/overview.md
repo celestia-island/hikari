@@ -8,7 +8,7 @@ Hikari 프레임워크는 모듈식 디자인을 채택하며, Tairitsu 런타�
 |---|---|
 | hikari-palette | 엄선된 컬러 카탈로그 (660+ 색상, 역사적 컬렉션 포함), 테마 팔레트 관리 |
 | hikari-animation | 선언적 애니메이션 시스템, 이징 함수, 보간, 타임라인 제어 |
-| hikari-icons | Material Design Icons (7000+) 통합, SVG 생성 |
+| hikari-icons | lucide 글리프(93개 패키지) 통합, SVG 생성 |
 | hikari-theme | 테마 컨텍스트, CSS 변수 생성, 테마 전환 |
 | hikari-components | 핵심 UI 컴포넌트 라이브러리 (40+ 컴포넌트) |
 
@@ -166,7 +166,7 @@ AnimationBuilder::new(&elements)
 - 아이콘 열거형 정의
 - SVG 콘텐츠 생성
 - 아이콘 크기 변형
-- Material Design Icons 통합
+- lucide 글리프 통합
 
 **핵심 기능**:
 ```rust
@@ -182,7 +182,7 @@ rsx! {
 ```
 
 **아이콘 소스**:
-- Material Design Icons (7000개 이상)
+- lucide 글리프(아카이브에 93개 패키지)
 - 확장 가능한 커스텀 아이콘
 - 다양한 크기 지원
 

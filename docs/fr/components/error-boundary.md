@@ -93,7 +93,7 @@ Sans prop `fallback`, la carte intégrée est [ErrorLanding](./error-landing.md)
 - le slot de détails — un [JsonTree](./json-tree.md) de `{ name, message, stack?, boundary? }`, où `boundary` n'apparaît que quand la frontière porte un nom autre que `"unknown"` ;
 - la rangée d'actions — un unique bouton `Retry` dont `retryLabel` peut remplacer le libellé.
 
-`[D]` Le glyphe du bouton de nouvelle tentative est `MdiIcon::Loading`, la marque de flèche circulaire MDI empaquetée — le jeu d'icônes n'a pas de `RefreshCw` lucide. Et l'action de copie de la carte n'a pas de presse-papiers dans ce moteur d'exécution : elle émet `on_copy`, et c'est un hôte Rust qui fait l'écriture et possède le retour.
+`[D]` Le glyphe du bouton de nouvelle tentative est `MdiIcon::Loading`, la marque `loader-circle` lucide empaquetée — la version épinglée n'a pas de `RefreshCw`. Et l'action de copie de la carte n'a pas de presse-papiers dans ce moteur d'exécution : elle émet `on_copy`, et c'est un hôte Rust qui fait l'écriture et possède le retour.
 
 `fallback` remplace toute la carte. En Vue, c'est une fonction de `(formattedError, retry)` — la fermeture de nouvelle tentative est remise, pour que la carte de l'hôte puisse retenter sans toucher la frontière. `[D]` En Rust, elle ne prend que l'erreur formatée : `Option<Rc<dyn Fn(&str) -> Element>>`, le verbe de nouvelle tentative appartenant à l'hôte comme la capture elle-même.
 

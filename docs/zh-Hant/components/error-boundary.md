@@ -93,7 +93,7 @@ TSX 卡片在渲染期間拋出、被邊界捕捉，並顯示行內落地頁；R
 - 細節插槽 —— `{ name, message, stack?, boundary? }` 的 [JsonTree](./json-tree.md)，其中 `boundary` 只在邊界有名稱且不是 `"unknown"` 時出現；
 - 動作列 —— 單一 `Retry` 按鈕，其標籤 `retryLabel` 可覆寫。
 
-`[D]` 重試按鈕的字形是 `MdiIcon::Loading`，也就是打包的 MDI 環狀箭頭標記——圖示集裡沒有 lucide 的 `RefreshCw`。而落地頁的複製動作在這個執行環境裡沒有剪貼板：它觸發 `on_copy`，由 Rust 宿主執行寫入並擁有回饋。
+`[D]` 重試按鈕的字形是 `MdiIcon::Loading`，也就是打包的 lucide `loader-circle` 標記——所固定的發布版裡沒有 `RefreshCw`。而落地頁的複製動作在這個執行環境裡沒有剪貼板：它觸發 `on_copy`，由 Rust 宿主執行寫入並擁有回饋。
 
 `fallback` 取代整張卡片。在 Vue 裡它是 `(formattedError, retry)` 的函式——重試閉包被傳進來，所以宿主的卡片可以重試而不必碰邊界。`[D]` 在 Rust 裡它只取格式化後的錯誤：`Option<Rc<dyn Fn(&str) -> Element>>`，而重試動詞像捕捉本身一樣歸宿主。
 

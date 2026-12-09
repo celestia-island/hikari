@@ -93,7 +93,7 @@ TSX のカードは描画中に投げ、バウンダリに捕まってインラ�
 - 詳細スロット — `{ name, message, stack?, boundary? }` の [JsonTree](./json-tree.md)。`boundary` はバウンダリが `"unknown"` 以外の名前を持つときだけ現れます。
 - アクション行 — 1 つの `Retry` ボタン。そのラベルは `retryLabel` で上書きできます。
 
-`[D]` 再試行ボタンのグリフは `MdiIcon::Loading` です。同梱の MDI の円形矢印マークで、アイコンセットに lucide の `RefreshCw` はありません。また着地点のコピーアクションはこのランタイムにクリップボードを持ちません。`on_copy` を発火するだけで、書き込みとフィードバックの所有は Rust のホストです。
+`[D]` 再試行ボタンのグリフは `MdiIcon::Loading` です。同梱の lucide `loader-circle` マークで、固定したリリースに `RefreshCw` はありません。また着地点のコピーアクションはこのランタイムにクリップボードを持ちません。`on_copy` を発火するだけで、書き込みとフィードバックの所有は Rust のホストです。
 
 `fallback` はカード全体を置き換えます。Vue では `(formattedError, retry)` の関数です。再試行のクロージャが渡されるので、ホストのカードはバウンダリに触れずに再試行できます。`[D]` Rust では整形済みのエラーだけを取ります。`Option<Rc<dyn Fn(&str) -> Element>>` で、再試行の動詞は捕捉と同様にホストが所有します。
 

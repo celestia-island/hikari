@@ -582,12 +582,31 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
   it("leaves a signed-in header with no avatar editor and no other rows just logout", async () => {
     // The shape a host with an identity but no account surfaces mounts:
     // before the guard its menu offered one row that opened nothing.
-    // MUT:avatar-row-logout-only
-    // — drop the `slots["avatar-modal"]` guard in the header and an
-    // "avatar" row joins this list.
+    // MUT:avatar-row-logout-only — drop the `slots["avatar-modal"]` guard in
+    // the header and an "avatar" row joins this list. The SAME props with
+    // the editor mounted list the row (the sibling assertion below), so its
+    // absence here is the editor's, not the list's.
     const c = mount(headerNode({ logoutLabel: "Log out" }));
     await openMenu(c);
     expect(rowOrder(c)).toEqual(["logout"]);
+
+    const withEditor = mount(headerNode({ logoutLabel: "Log out" }, {
+      "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+    }));
+    await openMenu(withEditor);
+    expect(rowOrder(withEditor)).toEqual(["avatar", "logout"]);
+  });
+
+  it("lists the force-sign-out row alone while no identity has loaded, even with an editor mounted", async () => {
+    // The pending-identity menu is returned before any row is built, so
+    // the editor's row cannot join it.
+    // MUT:avatar-row-before-pending — move the editor guard ABOVE the
+    // pending-identity return and an "avatar" row joins this list.
+    const c = mount(headerNode({ username: "", userEmail: "", signingInLabel: "Signing in…" }, {
+      "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
+    }));
+    await openMenu(c);
+    expect(rowOrder(c)).toEqual(["force-signout"]);
   });
 
   it("renders user-menu-extra rows in the dropdown tail and close() dismisses the menu", async () => {
@@ -667,12 +686,13 @@ describe("HkAdminHeader host slots (L39 ruling-a revival)", () => {
   });
 
   it("renders the exact previous rows when user-menu-items is not supplied", async () => {
-    // NEGATIVE CONTROL: a header without the slot hands the menu what it
-    // always did — the same row list with no node in between.
-    // MUT:M12: a stray node on the no-host-slot path shows up in this
-    // shape. (The avatar editor is mounted, so the Avatar row leads; the
-    // identity-without-editor shape is pinned by "leaves a signed-in header
-    // … just logout" above.)
+    // NEGATIVE CONTROL for the with-editor shape: a header that mounts the
+    // editor and no host rows hands the menu the built-in rows alone — the
+    // same row list with no node in between.
+    // MUT:M12: a stray node on this no-host-slot path shows up in this
+    // shape. (The editor is mounted, so the Avatar row leads; the
+    // identity-without-editor shape is pinned by "lists the Avatar row only
+    // while the host mounts an avatar editor" above.)
     const c = mount(headerNode({ localeOptions: LOCALES, goToFrontendLabel: "Account", logoutLabel: "Log out" }, {
       "avatar-modal": () => h("div", { class: "host-modal" }, "host modal"),
     }));

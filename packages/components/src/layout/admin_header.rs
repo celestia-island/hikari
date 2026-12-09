@@ -375,8 +375,7 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
     }
 
     // The external-face link, directly above logout (opt-in via the label:
-    // a panel that omits it keeps the rows it does configure — the language
-    // cascade, the Avatar row while `avatar_modal` is provided — and logout).
+    // omitting the label leaves this row out and changes no other).
     if let Some(label) = props.go_to_frontend_label.as_deref() {
         items.push(AdminHeaderMenuItem {
             key: "go-to-frontend".to_string(),
@@ -1315,6 +1314,16 @@ mod tests {
         assert_eq!(items[0].label, "Sign out");
         assert!(items[0].icon.is_none());
 
+        // …and an editor cannot add its row to that menu: the pending-identity
+        // list is returned before any row is built (Vue pins the same shape:
+        // "lists the force-sign-out row alone while no identity has loaded").
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            avatar_modal: Some(rsx! { div { "avatar-editor" } }),
+            ..Default::default()
+        });
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].key, "force-signout");
+
         // Full menu (the host mounts an avatar editor): avatar → language
         // cascade → frontend link → logout.
         let editor = || Some(rsx! { div { "avatar-editor" } });
@@ -1331,9 +1340,9 @@ mod tests {
         assert_eq!(keys, vec!["avatar", "locale", "go-to-frontend", "logout"]);
         assert_eq!(items[0].label, "Avatar");
         // The row carries the editor's glyph (Vue: `icon: Camera`).
-        // MUT:avatar-row-icon-unpinned — drop this line and the assertion
-        // below it keeps passing, so the glyph is pinned HERE, not by the
-        // row's presence.
+        // MUT:avatar-row-icon-unpinned — remove this assertion and no later
+        // one reads the glyph: the row's presence is pinned above, its icon
+        // only here.
         assert_eq!(
             items[0].icon,
             Some(MdiIcon::Image),

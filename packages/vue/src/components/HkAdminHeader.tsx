@@ -345,9 +345,7 @@ export const HkAdminHeader = defineComponent({
       }
       // Frontend link — mirrors the drawer user panel's "go to frontend"
       // row (same position: directly above logout). Opt-in via the label
-      // prop: a panel that omits it keeps the rows it does configure —
-      // the language cascade, the Avatar row while the host mounts the
-      // editor — and logout.
+      // prop: omitting the label leaves this row out and changes no other.
       if (props.goToFrontendLabel) {
         items.push({ key: "go-to-frontend", label: props.goToFrontendLabel, icon: ExternalLink });
       }

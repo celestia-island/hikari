@@ -26,6 +26,13 @@
 // @use closure (an orphan partial is dead weight too). The 2026-12 audit
 // that produced this guard deleted six sheets no channel reached.
 //
+// Scanner conventions: scss! call sites and @use/@import urls are scanned
+// on comment-stripped text, across lines within one statement, inside
+// src/**/*.rs only (the tree has no other scss! call sites); the builder
+// channel is proven only as far as index.scss listing the sheet --
+// packages/builder re-compiling public/styles/bundle.css lives outside
+// this crate's tests.
+//
 // Known limits: the fingerprint is the first .ident (or --ident / selector
 // word) outside comments, strings and url(...); selector-level
 // interpolation is not read (the tree has none). Note the deliberate
@@ -122,6 +129,62 @@ fn rel(path: &Path) -> String {
         .replace(std::path::MAIN_SEPARATOR, "/")
 }
 
+/// Remove // and /* */ comments, keeping line structure. Scanners run on
+/// the stripped text: a commented-out @import must not count as a channel
+/// and a commented-out scss! call site must not demand a channel for a
+/// phantom sheet. String literals are kept verbatim (a comment marker
+/// inside a string is not a comment).
+fn strip_comments(source: &str) -> String {
+    let mut out = String::with_capacity(source.len());
+    let mut chars = source.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '/' {
+            match chars.peek() {
+                Some('/') => {
+                    chars.next();
+                    for c2 in chars.by_ref() {
+                        if c2 == '\n' {
+                            out.push('\n');
+                            break;
+                        }
+                    }
+                }
+                Some('*') => {
+                    chars.next();
+                    let mut prev = ' ';
+                    for c2 in chars.by_ref() {
+                        if c2 == '\n' {
+                            out.push('\n');
+                        }
+                        if prev == '*' && c2 == '/' {
+                            break;
+                        }
+                        prev = c2;
+                    }
+                }
+                _ => out.push(c),
+            }
+        } else if c == '"' || c == '\'' {
+            out.push(c);
+            while let Some(c2) = chars.next() {
+                out.push(c2);
+                if c2 == '\\' {
+                    if let Some(c3) = chars.next() {
+                        out.push(c3);
+                    }
+                    continue;
+                }
+                if c2 == c {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// (sheet, registrar name) pairs across src/**/*.rs. The registrar is the
 /// fixed table entry for styled.rs's helper sheets, otherwise the name()
 /// literal of the StyledComponent impl in the same file. Unresolvable
@@ -137,36 +200,47 @@ fn referenced_pairs() -> (BTreeSet<(String, String)>, Vec<String>) {
     let mut pairs = BTreeSet::new();
     let mut problems = Vec::new();
     for file in files {
-        let source = std::fs::read_to_string(&file).expect("read rs source");
-        let mut refs: Vec<String> = Vec::new();
-        for line in source.lines() {
-            if line.trim_start().starts_with("//") {
-                continue;
+        let raw = std::fs::read_to_string(&file).expect("read rs source");
+        // Cross-line scan on comment-stripped text: a multi-line call site is
+        // still a call site, and a commented-out one is not.
+        let source = strip_comments(&raw);
+        let mut refs: Vec<(usize, String)> = Vec::new();
+        let mut idx = 0usize;
+        while let Some(pos) = source[idx..].find("scss!") {
+            let abs = idx + pos;
+            let mut window_end = (abs + 200).min(source.len());
+            while window_end < source.len() && !source.is_char_boundary(window_end) {
+                window_end += 1;
             }
-            let Some(rest) = line.find("scss!").map(|i| &line[i..]) else {
-                continue;
-            };
-            let Some(file_pos) = rest.find("file:") else {
-                continue;
-            };
-            let rest = rest[file_pos + "file:".len()..].trim_start();
-            let Some(rest) = rest.strip_prefix('"') else {
-                continue;
-            };
-            let Some(end) = rest.find('"') else {
-                continue;
-            };
-            refs.push(rest[..end].to_string());
+            let window = &source[abs..window_end];
+            if let Some(file_pos) = window.find("file:")
+                && let Some(after) = window[file_pos + "file:".len()..]
+                    .trim_start()
+                    .strip_prefix('"')
+                && let Some(end) = after.find('"')
+            {
+                refs.push((abs, after[..end].to_string()));
+            }
+            idx = abs + "scss!".len();
         }
         if refs.is_empty() {
             continue;
         }
-        for sheet in &refs {
+        let anchors = impl_anchors(&source);
+        for (abs, sheet) in &refs {
             if let Some((_, name)) = FIXED_REGISTRARS.iter().find(|(s, _)| s == sheet) {
                 pairs.insert((sheet.clone(), name.to_string()));
                 continue;
             }
-            let registrar = component_name_of(&source, &file);
+            // The scss! belongs to the impl block it sits inside: the nearest
+            // impl anchor preceding it. Multi-impl files (screen_identify,
+            // solar_location_setting, card_list) are why this is positional
+            // rather than first-match.
+            let registrar = anchors
+                .iter()
+                .rev()
+                .find(|(pos, _)| *pos < *abs)
+                .map(|(_, name)| name.clone());
             match registrar {
                 Some(name) => {
                     pairs.insert((sheet.clone(), name));
@@ -183,19 +257,34 @@ fn referenced_pairs() -> (BTreeSet<(String, String)>, Vec<String>) {
     (pairs, problems)
 }
 
-/// The name() literal of the StyledComponent impl in this source, searched
-/// after the impl header.
-fn component_name_of(source: &str, file: &Path) -> Option<String> {
-    // Matches both `impl StyledComponent for` and the fully qualified
-    // `impl crate::styled::StyledComponent for` (glow.rs uses the latter).
-    let impl_pos = source.find("StyledComponent for")?;
-    let name_pos = source[impl_pos..].find("fn name()")? + impl_pos;
-    let rest = &source[name_pos..];
-    let quote_pos = rest.find('"')?;
-    let rest = &rest[quote_pos + 1..];
-    let end = rest.find('"')?;
-    let _ = file;
-    Some(rest[..end].to_string())
+/// (position of the impl header, its name() literal) for every
+/// StyledComponent impl in this source, in source order. Matches both
+/// `impl StyledComponent for` and the fully qualified
+/// `impl crate::styled::StyledComponent for` (glow.rs uses the latter).
+fn impl_anchors(source: &str) -> Vec<(usize, String)> {
+    let mut anchors = Vec::new();
+    let mut idx = 0usize;
+    while let Some(pos) = source[idx..].find("StyledComponent for") {
+        let abs = idx + pos;
+        let step = abs + "StyledComponent for".len();
+        let Some(name_pos) = source[abs..].find("fn name()") else {
+            idx = step;
+            continue;
+        };
+        let rest = &source[abs + name_pos..];
+        let Some(quote_pos) = rest.find('"') else {
+            idx = step;
+            continue;
+        };
+        let rest = &rest[quote_pos + 1..];
+        let Some(end) = rest.find('"') else {
+            idx = step;
+            continue;
+        };
+        anchors.push((abs, rest[..end].to_string()));
+        idx = step;
+    }
+    anchors
 }
 
 /// Resolve one @use/@import url against the importing sheet, honouring
@@ -210,24 +299,24 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
     let joined = joined
         .to_string_lossy()
         .replace(std::path::MAIN_SEPARATOR, "/");
-    // collapse ./ and ../ lexically
-    let canonical = |p: String| -> String {
+    // Collapse ./ and ../ lexically. A .. that escapes the crate root is
+    // not resolvable here (the builder/theme layers live outside this
+    // crate), so it yields None instead of silently folding back inside.
+    let canonical = |p: String| -> Option<String> {
         let mut out: Vec<&str> = Vec::new();
         for part in p.split('/') {
             match part {
                 "." => {}
-                ".." => {
-                    out.pop();
-                }
+                ".." if out.pop().is_none() => return None,
                 other => out.push(other),
             }
         }
         let joined = out.join("/");
-        if joined.is_empty() {
+        Some(if joined.is_empty() {
             ".".to_string()
         } else {
             joined
-        }
+        })
     };
     let dir = joined.rsplit_once('/').map(|(d, _)| d.to_string());
     let base = joined.rsplit('/').next().unwrap_or(&joined).to_string();
@@ -236,12 +325,14 @@ fn resolve_use(base_rel: &str, url: &str) -> Option<String> {
         None => canonical(format!("_{base}.scss")),
     };
     let candidates = [
-        canonical(joined.clone()),
-        canonical(format!("{joined}.scss")),
+        Some(joined.clone()),
+        Some(format!("{joined}.scss")),
         partial,
     ];
     candidates
         .into_iter()
+        .flatten()
+        .filter_map(canonical)
         .find(|c| Path::new(env!("CARGO_MANIFEST_DIR")).join(c).is_file())
 }
 
@@ -253,9 +344,10 @@ fn use_closure(entries: &BTreeSet<String>) -> BTreeSet<String> {
     queue.push("src/styles/index.scss".to_string());
     while let Some(cur) = queue.pop() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(&cur);
-        let Ok(source) = std::fs::read_to_string(&path) else {
+        let Ok(raw) = std::fs::read_to_string(&path) else {
             continue;
         };
+        let source = strip_comments(&raw);
         for line in source.lines() {
             let trimmed = line.trim_start();
             if !(trimmed.starts_with("@use") || trimmed.starts_with("@import")) {

@@ -113,7 +113,8 @@ pub fn Collapse(props: CollapseProps) -> Element {
 
 impl StyledComponent for CollapseComponent {
     fn styles() -> &'static str {
-        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCollapse.scss", no_hash }.0
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCollapse.scss", no_hash }
+            .0
     }
 
     fn name() -> &'static str {

@@ -2,8 +2,8 @@
 mod tests {
 
     use hikari_components::layout::{
-        Align, Container, ContainerProps, ContainerSize, Content, ContentProps, Direction,
-        Divider, DividerLength, DividerOrientation, DividerProps, DividerSpacing, DividerTone,
+        Align, Container, ContainerProps, ContainerSize, Content, ContentProps, Direction, Divider,
+        DividerLength, DividerOrientation, DividerProps, DividerSpacing, DividerTone,
         DividerVariant, FlexBox, FlexBoxProps, FlexGap, Footer, FooterProps, Justify,
         ScrollbarContainer, ScrollbarContainerProps, Section, SectionProps, Space, SpaceDirection,
         SpaceProps, Spacer, SpacerProps, Wrap,

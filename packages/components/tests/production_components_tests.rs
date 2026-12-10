@@ -129,7 +129,6 @@ mod tests {
         assert_eq!(props.height.as_deref().unwrap(), "300px");
     }
 
-
     // ── MarkdownEditor ───────────────────────────────────────────
 
     #[test]

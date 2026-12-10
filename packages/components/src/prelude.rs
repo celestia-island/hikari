@@ -92,13 +92,12 @@ pub use crate::basic::ArrowProps;
 
 // Basic component Props
 pub use crate::basic::{
-    AvatarProps, BadgeProps, ButtonProps, CardProps, CheckboxProps,
-    ColorPickerProps, DatePickerProps, DateTagProps, DateTimePickerProps, FileBrowserDialogProps,
-    FileFieldProps, FilePickerFieldProps, FileUploadProps, IconButtonGroupProps,
-    IconButtonProps, IconChipProps, InputProps, KbdProps, LabelProps,
-    OtpInputProps, PhoneInputProps, RadioGroupProps, RollingNumberProps, SearchInputProps,
-    SelectProps, SliderFieldProps, SliderProps, SwitchProps, TagInputProps, TemplateTextProps,
-    TextareaProps, TimeZoneGlobeProps, TokenInputProps,
+    AvatarProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, ColorPickerProps,
+    DatePickerProps, DateTagProps, DateTimePickerProps, FileBrowserDialogProps, FileFieldProps,
+    FilePickerFieldProps, FileUploadProps, IconButtonGroupProps, IconButtonProps, IconChipProps,
+    InputProps, KbdProps, LabelProps, OtpInputProps, PhoneInputProps, RadioGroupProps,
+    RollingNumberProps, SearchInputProps, SelectProps, SliderFieldProps, SliderProps, SwitchProps,
+    TagInputProps, TemplateTextProps, TextareaProps, TimeZoneGlobeProps, TokenInputProps,
 };
 // Data component Props
 pub use crate::data::{
@@ -112,19 +111,17 @@ pub use crate::data::{
 };
 // Display component Props
 pub use crate::display::{
-    CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
-    DiffViewerProps, DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
-    ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
-    LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
+    CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps, DiffViewerProps,
+    DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps, ImagePreviewProps,
+    ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps, LoadMoreProps,
+    LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
     MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps, StepGuideProps, TagProps,
     TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps, ZoomControlsProps,
 };
 // Theme + misc family Props
 pub use crate::entry::TemplateFieldProps;
 // Entry component Props
-pub use crate::entry::{
-    CascaderProps, NumberInputProps, NumberSteppersProps, TransferProps,
-};
+pub use crate::entry::{CascaderProps, NumberInputProps, NumberSteppersProps, TransferProps};
 // Feedback component Props
 pub use crate::feedback::{
     AlertProps, BlockingToastCardProps, BlockingToastProps, ConfirmDialogProps, DrawerProps,

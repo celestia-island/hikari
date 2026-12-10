@@ -23,8 +23,8 @@
 //! drift apart — they are the mutation oracle this file exists for.
 //! MUT:stock-artifact-drift
 
-use hikari_palette::derivation::{stock_vars, StockMode};
-use hikari_palette::stock::{stock_default, StockRgb};
+use hikari_palette::derivation::{StockMode, stock_vars};
+use hikari_palette::stock::{StockRgb, stock_default};
 use hikari_palette::themes::{Hikari, Tairitsu};
 
 /// The artifact TypeScript imports — reached through the source tree (both
@@ -64,7 +64,10 @@ fn serialized_matches_the_web_artifact() {
         ))
         .expect("re-read the artifact");
         assert_eq!(rewritten, json, "regen wrote the composition");
-        println!("REGEN: rewrote packages/vue/src/theme/stock-preset.json ({} bytes)", json.len());
+        println!(
+            "REGEN: rewrote packages/vue/src/theme/stock-preset.json ({} bytes)",
+            json.len()
+        );
         return;
     }
     assert_eq!(
@@ -120,17 +123,35 @@ fn derived_vars_match_the_web_artifact() {
 fn semantic_quartet_is_the_shared_family_with_the_components_palettes() {
     let stock = stock_default();
     let stock_dark = [
-        stock.dark.success, stock.dark.error, stock.dark.warning, stock.dark.info,
+        stock.dark.success,
+        stock.dark.error,
+        stock.dark.warning,
+        stock.dark.info,
     ];
     let stock_light = [
-        stock.light.success, stock.light.error, stock.light.warning, stock.light.info,
+        stock.light.success,
+        stock.light.error,
+        stock.light.warning,
+        stock.light.info,
     ];
     let hikari = semantic_of(&Hikari::palette());
     let tairitsu = semantic_of(&Tairitsu::palette());
-    assert_eq!(stock_dark, hikari, "dark quartet == Hikari's canonical quartet");
-    assert_eq!(stock_dark, tairitsu, "dark quartet == Tairitsu's canonical quartet");
-    assert_eq!(stock_light, hikari, "light quartet == Hikari's canonical quartet");
-    assert_eq!(stock_light, tairitsu, "light quartet == Tairitsu's canonical quartet");
+    assert_eq!(
+        stock_dark, hikari,
+        "dark quartet == Hikari's canonical quartet"
+    );
+    assert_eq!(
+        stock_dark, tairitsu,
+        "dark quartet == Tairitsu's canonical quartet"
+    );
+    assert_eq!(
+        stock_light, hikari,
+        "light quartet == Hikari's canonical quartet"
+    );
+    assert_eq!(
+        stock_light, tairitsu,
+        "light quartet == Tairitsu's canonical quartet"
+    );
 }
 
 #[test]

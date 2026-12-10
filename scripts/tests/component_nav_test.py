@@ -529,7 +529,12 @@ class RealSources(unittest.TestCase):
         index = dc.rust_components(ROOT)
         self.assertTrue(all(item.component_attr for item in index["Button"]))
         self.assertTrue(all(item.component_attr for item in index["AvatarButton"]))
-        self.assertTrue(all(item.component_attr for item in index["Steps"]))  # `#[component]` then a multi-line `#[deprecated(…)]`
+        # #1866: `Steps` was removed by #1859; the surviving step components
+        # are StepGuide/StepFlow.
+        step_names = [n for n in index if "Step" in n]
+        self.assertTrue(step_names, f"no step component in the index: {sorted(index)}")
+        for n in step_names:
+            self.assertTrue(all(item.component_attr for item in index[n]))
         self.assertFalse(all(item.component_attr for item in index["button_classes"]))
         self.assertEqual(len(index["Logo"]), 2)  # the legacy one and the mirror
 

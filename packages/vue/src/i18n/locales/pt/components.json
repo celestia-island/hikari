@@ -151,7 +151,7 @@
     "hikari::mediaPlayer.mute": "Silenciar",
     "hikari::mediaPlayer.pause": "Pausar",
     "hikari::mediaPlayer.play": "Reproduzir",
-    "hikari::mediaPlayer.seek": "Buscar",
+    "hikari::mediaPlayer.seek": "Posição da reprodução",
     "hikari::mediaPlayer.speed": "Velocidade de reprodução",
     "hikari::mediaPlayer.unmute": "Reativar som",
     "hikari::mediaPlayer.volume": "Volume",

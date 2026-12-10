@@ -6,7 +6,7 @@
     "hikari::captcha.placeholder": "التحقق غير مُهيأ لهذا النشر (لا يوجد مفتاح موقع)",
     "hikari::captcha.failed": "فشل التحقق. حاول مرة أخرى",
     "hikari::protocol.title": "الموافقة",
-    "hikari::protocol.accept": "موافقة",
+    "hikari::protocol.accept": "قبول",
     "hikari::protocol.decline": "رفض",
     "hikari::protocol.copy": "نسخ",
     "hikari::clipboard.copied": "تم النسخ",

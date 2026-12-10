@@ -158,7 +158,7 @@
     "hikari::modal.auto": "Авто",
     "hikari::modal.close": "Закрыть",
     "hikari::modal.jumpToLatest": "К последнему",
-    "hikari::modal.stackLabel": "Слои окон",
+    "hikari::modal.stackLabel": "Слои окна",
     "hikari::modal.unnamedSheet": "Меню",
     "hikari::modal.unnamedWindow": "Окно",
     "hikari::passwordInput.allSelected": "Выделено всё",

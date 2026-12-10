@@ -6,7 +6,7 @@
     "hikari::captcha.placeholder": "このデプロイメントでは認証が設定されていません（サイトキーがありません）",
     "hikari::captcha.failed": "認証に失敗しました。もう一度お試しください",
     "hikari::protocol.title": "規約確認",
-    "hikari::protocol.accept": "同意する",
+    "hikari::protocol.accept": "承認",
     "hikari::protocol.decline": "拒否",
     "hikari::protocol.copy": "コピー",
     "hikari::clipboard.copied": "コピーしました",

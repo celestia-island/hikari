@@ -78,7 +78,7 @@
     "hikari::secret.copy": "Копировать",
     "hikari::secret.close": "Закрыть",
     "hikari::log.title": "Журналы",
-    "hikari::log.empty": "Записей пока нет",
+    "hikari::log.empty": "Записей журнала пока нет",
     "hikari::log.pause": "Пауза",
     "hikari::log.resume": "Продолжить",
     "hikari::log.autoscroll": "Автопрокрутка",

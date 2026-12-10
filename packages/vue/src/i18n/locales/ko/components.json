@@ -158,7 +158,7 @@
     "hikari::modal.auto": "자동",
     "hikari::modal.close": "닫기",
     "hikari::modal.jumpToLatest": "최신으로 이동",
-    "hikari::modal.stackLabel": "창 계층",
+    "hikari::modal.stackLabel": "창 레이어",
     "hikari::modal.unnamedSheet": "메뉴",
     "hikari::modal.unnamedWindow": "창",
     "hikari::passwordInput.allSelected": "전체 선택",

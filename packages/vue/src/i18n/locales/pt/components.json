@@ -158,7 +158,7 @@
     "hikari::modal.auto": "Automático",
     "hikari::modal.close": "Fechar",
     "hikari::modal.jumpToLatest": "Ir para o mais recente",
-    "hikari::modal.stackLabel": "Níveis de janela",
+    "hikari::modal.stackLabel": "Camadas da janela",
     "hikari::modal.unnamedSheet": "Menu",
     "hikari::modal.unnamedWindow": "Janela",
     "hikari::passwordInput.allSelected": "Tudo selecionado",

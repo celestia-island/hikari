@@ -158,7 +158,7 @@
     "hikari::modal.auto": "Automático",
     "hikari::modal.close": "Cerrar",
     "hikari::modal.jumpToLatest": "Ir al final",
-    "hikari::modal.stackLabel": "Capas de ventana",
+    "hikari::modal.stackLabel": "Capas de la ventana",
     "hikari::modal.unnamedSheet": "Menú",
     "hikari::modal.unnamedWindow": "Ventana",
     "hikari::passwordInput.allSelected": "Todo seleccionado",

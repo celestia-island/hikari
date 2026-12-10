@@ -239,7 +239,7 @@
     "hikari::theme.customThemeName": "カスタムテーマ",
     "hikari::theme.deleteTheme": "テーマを削除",
     "hikari::theme.editScheme": "配色を編集",
-    "hikari::theme.extendedColors": "拡張色",
+    "hikari::theme.extendedColors": "拡張カラー",
     "hikari::theme.mode": "モード",
     "hikari::theme.modeAuto": "自動",
     "hikari::theme.modeDark": "ダーク",

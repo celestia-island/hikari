@@ -64,6 +64,9 @@ fn run_checks(script: &Path) {
     );
 }
 
+// The mapping table and the archive must agree — a lookup that returns
+// None here means the archive dropped a variant or was packed from a
+// stale mapping. The test always reds when a variant is missing (MUT:R7).
 #[test]
 fn mapping_table_is_exhaustive() {
     run_checks(&workspace_root().join("scripts/icons/lucide_map_test.py"));
@@ -483,8 +486,7 @@ fn raw_luc1() -> Vec<u8> {
 fn frozen_literal_matches_the_committed_archive() {
     let committed = include_bytes!("../resources/lucide_icons.dat");
     assert_eq!(
-        GLYPH_INTENT_ARCHIVE,
-        committed,
+        GLYPH_INTENT_ARCHIVE, committed,
         "the frozen LUC1 literal and resources/lucide_icons.dat have drifted — regenerate the pin (gen_glyph_intent.py) and re-pack together"
     );
 }
@@ -642,8 +644,10 @@ fn glyph_intent_pin_is_generated_from_the_mapping() {
         .next()
         .and_then(|value| value.parse().ok())
         .unwrap_or_else(|| panic!("{generator:?} --bounds printed no end: {span}"));
-    let source = std::fs::read_to_string(generator.with_file_name("../../packages/icons/tests/lucide_data_tests.rs"))
-        .unwrap_or_else(|error| panic!("cannot read the pin source: {error}"));
+    let source = std::fs::read_to_string(
+        generator.with_file_name("../../packages/icons/tests/lucide_data_tests.rs"),
+    )
+    .unwrap_or_else(|error| panic!("cannot read the pin source: {error}"));
     let committed = source
         .get(start..end)
         .unwrap_or_else(|| panic!("bounds {start}..{end} fall outside the pin source"))

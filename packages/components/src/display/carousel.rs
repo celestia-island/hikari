@@ -234,7 +234,8 @@ pub fn Carousel(props: CarouselProps) -> Element {
 
 impl StyledComponent for CarouselComponent {
     fn styles() -> &'static str {
-        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCarousel.scss", no_hash }.0
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCarousel.scss", no_hash }
+            .0
     }
 
     fn name() -> &'static str {

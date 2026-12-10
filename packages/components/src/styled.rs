@@ -94,15 +94,14 @@ impl StyleRegistry {
     pub fn register_basic_components(&mut self) {
         use crate::basic::{
             ArrowComponent, AvatarComponent, BadgeComponent, ButtonComponent, CanvasComponent,
-            CardComponent, CheckboxComponent, ColorPickerComponent,
-            DatePickerComponent, DateTagComponent, DateTimePickerComponent, FabComponent,
-            FileBrowserDialogComponent, FileFieldComponent, FilePickerFieldComponent,
-            FileUploadComponent, IconButtonComponent, IconButtonGroupComponent,
-            IconChipComponent, InputComponent, KbdComponent, LabelComponent, OtpInputComponent,
-            PhoneInputComponent, RadioGroupComponent, RollingNumberComponent, SearchInputComponent,
-            SelectComponent, SliderComponent, SliderFieldComponent, SwitchComponent,
-            TagInputComponent, TemplateTextComponent, TextareaComponent, TimeZoneGlobeComponent,
-            TokenInputComponent,
+            CardComponent, CheckboxComponent, ColorPickerComponent, DatePickerComponent,
+            DateTagComponent, DateTimePickerComponent, FabComponent, FileBrowserDialogComponent,
+            FileFieldComponent, FilePickerFieldComponent, FileUploadComponent, IconButtonComponent,
+            IconButtonGroupComponent, IconChipComponent, InputComponent, KbdComponent,
+            LabelComponent, OtpInputComponent, PhoneInputComponent, RadioGroupComponent,
+            RollingNumberComponent, SearchInputComponent, SelectComponent, SliderComponent,
+            SliderFieldComponent, SwitchComponent, TagInputComponent, TemplateTextComponent,
+            TextareaComponent, TimeZoneGlobeComponent, TokenInputComponent,
         };
         // The glyph primitive (Vue `HkIcon`). Registered FIRST of the family
         // that consumes it: `HkIcon.scss` is the only source of `.hk-icon` and
@@ -159,10 +158,9 @@ impl StyleRegistry {
             DonutChartComponent, DragComponent, FilterBarComponent, FilterChipComponent,
             FilterOperatorIconComponent, FilterPanelComponent, FilterTriggerComponent,
             GaugeRingComponent, SelectionGridComponent, SelectionWaterfallComponent,
-            StatCardComponent,
-            TableComponent, TagDotRowComponent, TreeComponent, TreeNodeComponent, TreemapComponent,
-            TreemapStageComponent, TrendChartComponent, UserPickerComponent,
-            VirtualScrollComponent, WaterfallComponent,
+            StatCardComponent, TableComponent, TagDotRowComponent, TreeComponent,
+            TreeNodeComponent, TreemapComponent, TreemapStageComponent, TrendChartComponent,
+            UserPickerComponent, VirtualScrollComponent, WaterfallComponent,
         };
         TableComponent::register(self);
         TagDotRowComponent::register(self);
@@ -275,15 +273,14 @@ impl StyleRegistry {
     #[cfg(feature = "display")]
     pub fn register_display_components(&mut self) {
         use crate::display::{
-            CarouselComponent, CountdownDigitComponent, CrossfadeComponent,
-            DiffViewerComponent, DragLayerComponent, EmptyStateComponent,
-            HoverRevealActionComponent, ImageLightboxComponent, ImagePreviewComponent,
-            ImageViewerComponent, InfiniteTailComponent, JsonTreeComponent,
-            ListTransitionComponent, LoadMoreComponent, LogWindowComponent,
-            MarkdownRendererComponent, MediaControlBarComponent, MediaPlayerComponent,
-            MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent, SkeletonComponent,
-            StepGuideComponent, TagComponent, TerminalComponent, TimelineComponent,
-            TransitionContainerComponent, ZoomControlsComponent,
+            CarouselComponent, CountdownDigitComponent, CrossfadeComponent, DiffViewerComponent,
+            DragLayerComponent, EmptyStateComponent, HoverRevealActionComponent,
+            ImageLightboxComponent, ImagePreviewComponent, ImageViewerComponent,
+            InfiniteTailComponent, JsonTreeComponent, ListTransitionComponent, LoadMoreComponent,
+            LogWindowComponent, MarkdownRendererComponent, MediaControlBarComponent,
+            MediaPlayerComponent, MediaSliderComponent, MediaVisualizerComponent, QrCodeComponent,
+            SkeletonComponent, StepGuideComponent, TagComponent, TerminalComponent,
+            TimelineComponent, TransitionContainerComponent, ZoomControlsComponent,
         };
         TagComponent::register(self);
         StepGuideComponent::register(self);

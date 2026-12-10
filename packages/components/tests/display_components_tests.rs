@@ -11,13 +11,12 @@
 #[cfg(test)]
 mod tests {
     use hikari_components::display::{
-        CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps,
-        DragLayerProps, EmptyStateProps, HoverRevealActionProps, ImageLightboxProps,
-        ImagePreviewProps, ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps,
-        LoadMoreProps, LogWindowProps, MarkdownRendererProps, MediaControlBarProps,
-        MediaPlayerProps, MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps,
-        TagProps, TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps,
-        ZoomControlsProps,
+        CalendarProps, CarouselProps, CountdownDigitProps, CrossfadeProps, DragLayerProps,
+        EmptyStateProps, HoverRevealActionProps, ImageLightboxProps, ImagePreviewProps,
+        ImageViewerProps, InfiniteTailProps, JsonTreeProps, ListTransitionProps, LoadMoreProps,
+        LogWindowProps, MarkdownRendererProps, MediaControlBarProps, MediaPlayerProps,
+        MediaSliderProps, MediaVisualizerProps, QrCodeProps, SkeletonProps, TagProps,
+        TerminalProps, TimelineProps, TransitionContainerProps, UserGuideProps, ZoomControlsProps,
     };
 
     // ── Legacy display surfaces (unchanged) ──────────────────────────

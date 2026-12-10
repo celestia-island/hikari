@@ -390,5 +390,4 @@ mod tests {
         assert!(props.href.is_none());
         assert!(props.onclick.is_none());
     }
-
 }

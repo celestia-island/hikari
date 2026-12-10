@@ -85,7 +85,7 @@ pub fn theme_toggle_glyph() -> MdiIcon {
 
 /// The trigger/menu name (Vue: `hikari::theme.themes`).
 pub fn theme_toggle_title() -> String {
-    t("components.hk.themeToggle.themes", "Themes")
+    t("components.hk.themeToggle.themes", "Color themes")
 }
 
 #[define_props]
@@ -347,7 +347,7 @@ mod tests {
     fn theme_toggle_trigger_hooks_stay_stable() {
         assert_eq!(THEME_TOGGLE_TRIGGER_CLASS, "s-theme-toggle-btn");
         assert_eq!(theme_toggle_glyph(), MdiIcon::Palette);
-        assert_eq!(theme_toggle_title(), "Themes");
+        assert_eq!(theme_toggle_title(), "Color themes");
     }
 
     #[test]
@@ -362,7 +362,7 @@ mod tests {
             ),
             "{html}"
         );
-        assert!(html.contains(r#"aria-label="Themes""#), "{html}");
+        assert!(html.contains(r#"aria-label="Color themes""#), "{html}");
         // Closed menu: no popover panel at all.
         assert!(!html.contains("hk-popover-panel"), "{html}");
         assert!(!html.contains("s-theme-menu"), "{html}");

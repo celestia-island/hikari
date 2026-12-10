@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "확대",
     "hikari::zoomToolbar.zoomOut": "축소",
     "hikari::zoomToolbar.zoomSlider": "확대/축소 수준",
-    "hikari::statusBar.messageRetry": "다시 시도"
+    "hikari::statusBar.messageRetry": "다시 시도",
+    "hikari::secretRevealModal.notice": "이 비밀은 한 번만 표시됩니다. 닫기 전에 복사하여 저장하세요",
+    "hikari::secretRevealModal.holdToReveal": "길게 눌러 비밀번호 표시"
   },
   "hikari::affixPicker.unset": "미설정",
   "hikari::affixPicker.title": "옵션",

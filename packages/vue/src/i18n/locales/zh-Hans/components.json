@@ -280,7 +280,9 @@
     "hikari::zoomToolbar.zoomIn": "放大",
     "hikari::zoomToolbar.zoomOut": "缩小",
     "hikari::zoomToolbar.zoomSlider": "缩放级别",
-    "hikari::statusBar.messageRetry": "重试"
+    "hikari::statusBar.messageRetry": "重试",
+    "hikari::secretRevealModal.notice": "此密钥仅显示一次，请先复制并妥善保存",
+    "hikari::secretRevealModal.holdToReveal": "按住显示密码"
   },
   "hikari::affixPicker.title": "选项",
   "hikari::affixPicker.search": "搜索",

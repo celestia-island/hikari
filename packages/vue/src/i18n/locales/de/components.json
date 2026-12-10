@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "Vergrößern",
     "hikari::zoomToolbar.zoomOut": "Verkleinern",
     "hikari::zoomToolbar.zoomSlider": "Zoomstufe",
-    "hikari::statusBar.messageRetry": "Erneut versuchen"
+    "hikari::statusBar.messageRetry": "Erneut versuchen",
+    "hikari::secretRevealModal.notice": "Dieses Geheimnis wird nur einmal angezeigt. Kopieren und speichern Sie es vor dem Schließen",
+    "hikari::secretRevealModal.holdToReveal": "Zum Anzeigen gedrückt halten"
   },
   "hikari::affixPicker.unset": "Nicht festgelegt",
   "hikari::affixPicker.title": "Optionen",

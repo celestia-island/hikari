@@ -87,7 +87,10 @@ pub fn secret_reveal_title(label: &str, title: Option<&str>) -> String {
 pub fn secret_reveal_notice(notice: Option<&str>) -> String {
     match notice {
         Some(text) => text.to_string(),
-        None => t("components.hk.secretRevealModal.notice", "Shown only once"),
+        None => t(
+            "components.hk.secretRevealModal.notice",
+            "This secret is shown only once. Copy and store it before closing",
+        ),
     }
 }
 
@@ -207,7 +210,7 @@ pub fn SecretRevealModal(props: SecretRevealModalProps) -> Element {
             (!props.revealed).then(|| {
                 t(
                     "components.hk.secretRevealModal.holdToReveal",
-                    "Hold to show",
+                    "Hold to show password",
                 )
             }),
         )
@@ -331,7 +334,10 @@ mod tests {
         assert_eq!(secret_reveal_title("API Key", Some("")), "");
         assert_eq!(
             secret_reveal_notice(None),
-            t("components.hk.secretRevealModal.notice", "Shown only once")
+            t(
+                "components.hk.secretRevealModal.notice",
+                "This secret is shown only once. Copy and store it before closing"
+            )
         );
         assert_eq!(secret_reveal_notice(Some("Custom")), "Custom");
         assert_eq!(
@@ -391,7 +397,7 @@ mod tests {
             // The panel body.
             r#"class="s-secret-modal""#,
             "s-secret-modal-notice",
-            "Shown only once",
+            "This secret is shown only once. Copy and store it before closing",
             "s-secret-modal-value",
             "s-secret-modal-actions",
             "s-secret-modal-copy",
@@ -404,7 +410,7 @@ mod tests {
         assert!(!html.contains("sk-secret-1234"), "{html}");
         assert!(html.contains(SECRET_REVEAL_MASK), "{html}");
         assert!(html.contains(r#"data-revealed="false""#), "{html}");
-        assert!(html.contains("Hold to show"), "{html}");
+        assert!(html.contains("Hold to show password"), "{html}");
     }
 
     #[test]
@@ -421,7 +427,7 @@ mod tests {
         assert!(!html.contains(SECRET_REVEAL_MASK), "{html}");
         assert!(html.contains(r#"data-revealed="true""#), "{html}");
         // No hold hint while revealed.
-        assert!(!html.contains("Hold to show"), "{html}");
+        assert!(!html.contains("Hold to show password"), "{html}");
     }
 
     #[test]

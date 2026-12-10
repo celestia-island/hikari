@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "Приблизить",
     "hikari::zoomToolbar.zoomOut": "Отдалить",
     "hikari::zoomToolbar.zoomSlider": "Уровень масштаба",
-    "hikari::statusBar.messageRetry": "Повторить"
+    "hikari::statusBar.messageRetry": "Повторить",
+    "hikari::secretRevealModal.notice": "Этот секрет показывается только один раз. Скопируйте и сохраните его до закрытия",
+    "hikari::secretRevealModal.holdToReveal": "Удерживайте, чтобы показать пароль"
   },
   "hikari::affixPicker.unset": "Не задано",
   "hikari::affixPicker.title": "Параметры",

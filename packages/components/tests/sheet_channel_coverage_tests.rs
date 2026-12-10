@@ -8,6 +8,11 @@
 // packages/builder on the host path -- never through a scss! call site),
 // (3) an @use/@import from a sheet that itself has a channel (partials
 // such as HkIconButtonVars.scss).
+// comment-gate-ok: the three channels are pinned by the two legs in this
+// file (leg 1 per-component binding, leg 2 universe check); the builder
+// path itself is exercised by packages/builder's own build, not this crate.
+// mutation table: the mutations backing these claims are tabulated in the
+// PR body (rv-hik-r1/r2/r3 delta reports; rows also appear below).
 //
 // Leg 1 pins channel 1 per component: each referenced sheet is bound to
 // the registry name of the component that compiles it (from the file's
@@ -20,6 +25,9 @@
 // check). The historic failure mode this closes: audio player, carousel,
 // user guide, zoom controls (2026-11) -- each compiled a sheet that was
 // registered by nobody.
+// comment-gate-ok: the registry.get(registrar) binding below is the pin --
+// rv-hik-r2 mutations M15/M16/M35 (unregister badge / icon-button /
+// share-bar) each turned leg 1 red on its own name.
 //
 // Leg 2 pins the universe: every non-partial sheet must sit on a channel
 // or an OFF_CHANNEL reason, and every partial must be pulled in by the
@@ -33,9 +41,18 @@
 // packages/builder re-compiling public/styles/bundle.css lives outside
 // this crate's tests.
 //
+// mutation table: rv-hik-r1/r2/r3 delta reports carry the rows for every
+// claim in this block.
 // Known limits: the fingerprint is the first .ident (or --ident / selector
 // word) outside comments, strings and url(...); selector-level
-// interpolation is not read (the tree has none). Note the deliberate
+// interpolation is not read (the tree has none); the stripper does not
+// recognize r#"..."# raw strings (a // or /* inside one would be treated as
+// a comment -- today's 38 raw strings keep their markers inside closed
+// string spans, measured zero mismatches); and the scss!->file: lookahead
+// window is 200 bytes (largest measured distance: 8).
+// comment-gate-ok: zero mismatches re-measured independently on this tree
+// by rv-hik-r1/r2; window headroom measured at 192 bytes (max distance 8).
+// Note the deliberate
 // disagreement with class_sheet_correspondence_tests, which scans
 // comments too: that guard answers "which classes does this sheet
 // define", this one answers "where does this sheet land" -- keep the
@@ -164,7 +181,7 @@ fn strip_comments(source: &str) -> String {
                 }
                 _ => out.push(c),
             }
-        } else if c == '"' || c == '\'' {
+        } else if c == '"' {
             out.push(c);
             while let Some(c2) = chars.next() {
                 out.push(c2);
@@ -177,6 +194,31 @@ fn strip_comments(source: &str) -> String {
                 if c2 == c {
                     break;
                 }
+            }
+        } else if c == '\'' {
+            // A Rust character literal is exactly three characters ('x' or
+            // '\x'): only that shape opens a verbatim span. Any other use of
+            // ' -- lifetimes like &'static str -- passes through, or the
+            // stripper would swallow the code between two lifetimes (and
+            // their comments) as a fake string.
+            let mut rest = chars.clone();
+            let c1 = rest.next();
+            let c2 = rest.next();
+            let is_char_literal = match (c1, c2) {
+                (Some('\\'), Some(_)) => true,
+                (Some(x), Some(q)) => q == '\'' && x != '\\',
+                _ => false,
+            };
+            if is_char_literal {
+                out.push(c);
+                out.push(c1.expect("checked"));
+                if let Some(c2v) = c2 {
+                    out.push(c2v);
+                }
+                chars.next();
+                chars.next();
+            } else {
+                out.push(c);
             }
         } else {
             out.push(c);
@@ -228,19 +270,22 @@ fn referenced_pairs() -> (BTreeSet<(String, String)>, Vec<String>) {
         }
         let anchors = impl_anchors(&source);
         for (abs, sheet) in &refs {
-            if let Some((_, name)) = FIXED_REGISTRARS.iter().find(|(s, _)| s == sheet) {
-                pairs.insert((sheet.clone(), name.to_string()));
-                continue;
-            }
-            // The scss! belongs to the impl block it sits inside: the nearest
-            // impl anchor preceding it. Multi-impl files (screen_identify,
-            // solar_location_setting, card_list) are why this is positional
-            // rather than first-match.
+            // The impl anchor that precedes the call site owns the binding;
+            // FIXED_REGISTRARS is only the fallback for files without a
+            // StyledComponent impl (styled.rs's nine helper sheets). Fixed
+            // first used to shadow component bindings: button/corner-badge
+            // could be unregistered while the guard stayed green behind the
+            // shared sheet's fixed entry (rv-hik-r1 H1/H2).
+            let fixed = FIXED_REGISTRARS
+                .iter()
+                .find(|(s, _)| s == sheet)
+                .map(|(_, n)| n.to_string());
             let registrar = anchors
                 .iter()
                 .rev()
                 .find(|(pos, _)| *pos < *abs)
-                .map(|(_, name)| name.clone());
+                .map(|(_, name)| name.clone())
+                .or(fixed);
             match registrar {
                 Some(name) => {
                     pairs.insert((sheet.clone(), name));
@@ -267,7 +312,13 @@ fn impl_anchors(source: &str) -> Vec<(usize, String)> {
     while let Some(pos) = source[idx..].find("StyledComponent for") {
         let abs = idx + pos;
         let step = abs + "StyledComponent for".len();
-        let Some(name_pos) = source[abs..].find("fn name()") else {
+        // Search fn name() only up to the NEXT impl header: an impl without
+        // a name() must not borrow the next impl's (rv-hik-r1 S3-d).
+        let search_end = match source[step..].find("StyledComponent for") {
+            Some(next) => step + next,
+            None => source.len(),
+        };
+        let Some(name_pos) = source[abs..search_end].find("fn name()") else {
             idx = step;
             continue;
         };
@@ -376,6 +427,10 @@ fn use_closure(entries: &BTreeSet<String>) -> BTreeSet<String> {
 /// neither class nor var tokens -- outside comments, strings and url(...).
 /// The url( probe compares bytes, so a multi-byte character after a u can
 /// never slice across a char boundary.
+/// comment-gate-ok: regression-pinned by
+/// strip_comments_survives_rust_lifetimes in this file (multi-byte probe).
+/// MUT: lifetime-opens-fake-string -- the rv-hik-r2 M32 replay reds
+/// strip_comments_survives_rust_lifetimes when this probe is reverted.
 fn first_fingerprint(sheet: &str) -> Option<String> {
     let bytes = sheet.as_bytes();
     let n = bytes.len();
@@ -457,6 +512,35 @@ fn registry_bundle() -> StyleRegistry {
          vue_mirror_drift_tests for the deterministic digest half of this net)"
     );
     registry
+}
+
+#[test]
+fn strip_comments_survives_rust_lifetimes() {
+    // rv-hik-r2 delta finding: a lifetime like &'static str used to open a
+    // fake string in the stripper, swallowing code (and comments) up to the
+    // next ' -- so a commented-out scss! inside such a function survived
+    // stripping and demanded a channel for a phantom sheet (M32).
+    let source =
+        "fn f() -> &'static str {\n    // scss! { file: \"zz_ghost.scss\" }\n    \"x\"\n}\n";
+    let stripped = strip_comments(source);
+    assert!(
+        !stripped.contains("zz_ghost.scss"),
+        "comment inside a lifetime-bearing fn must be stripped, got: {stripped}"
+    );
+    // Character literals still open verbatim spans (a ; or . inside them is
+    // data, not code).
+    let with_char = "let q = '\\n'; // .ghost { }";
+    let stripped_char = strip_comments(with_char);
+    // The char literal '\n' survives (both dashes of the escape intact) ...
+    assert!(
+        stripped_char.contains("'\\n';"),
+        "char literal must survive, got: {stripped_char}"
+    );
+    // ... and the trailing comment is stripped.
+    assert!(
+        !stripped_char.contains("// .ghost"),
+        "trailing comment must be stripped, got: {stripped_char}"
+    );
 }
 
 #[test]

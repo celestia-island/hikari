@@ -26,6 +26,3 @@ serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-
-[build-dependencies]
-regex-lite = "^0.1"

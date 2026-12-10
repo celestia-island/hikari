@@ -349,9 +349,9 @@ impl StyleRegistry {
         use crate::layout::{
             AdminHeaderComponent, AdminShellComponent, AdminTablePageComponent,
             AffixPickerComponent, DividerComponent, DockBarComponent, FaceShellComponent,
-            HeaderPickerComponent, LocalePickerComponent, LocalePickerPopupComponent,
-            NavItemComponent, NavSidebarComponent, PageHeaderComponent, PaneHolderComponent,
-            SectionCardComponent, ShareBarComponent, SidebarRailSwapComponent,
+            FlexBoxComponent, HeaderPickerComponent, LocalePickerComponent,
+            LocalePickerPopupComponent, NavItemComponent, NavSidebarComponent, PageHeaderComponent,
+            PaneHolderComponent, SectionCardComponent, ShareBarComponent, SidebarRailSwapComponent,
             SidebarRailToggleComponent, SolarLocationEditorComponent,
             SolarLocationSettingComponent, StatusBarComponent, StatusPillComponent,
             StatusRowComponent, StepFlowComponent, TitleBarComponent, WindowControlsComponent,
@@ -382,6 +382,10 @@ impl StyleRegistry {
         LocalePickerComponent::register(self);
         LocalePickerPopupComponent::register(self);
         DividerComponent::register(self);
+        // The flex box mirror compiled its sheet since the legacy wave but was
+        // registered by nobody (the sheet_channel_coverage_tests fingerprint
+        // leg reds exactly this); this is its first registration.
+        FlexBoxComponent::register(self);
     }
 
     #[cfg(not(feature = "layout"))]

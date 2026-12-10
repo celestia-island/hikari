@@ -11,10 +11,7 @@ packages/components/src/styles/components/*-vars.scss
 ```
 
 例如：
-- `button-vars.scss` - Button 组件变量
 - `icon-button-vars.scss` - IconButton 组件变量
-- `input-vars.scss` - Input 组件变量
-- `card-vars.scss` - Card 组件变量
 - `modal-vars.scss` - Modal 组件变量
 
 ## 变量命名规范

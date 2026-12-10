@@ -201,6 +201,7 @@ impl StyleRegistry {
         use crate::feedback::blocking_toast::BlockingToastComponent;
         use crate::feedback::confirm_dialog::ConfirmDialogComponent;
         use crate::feedback::drawer::DrawerComponent;
+        use crate::feedback::glow::GlowComponent;
         use crate::feedback::loading_veil::LoadingVeilComponent;
         use crate::feedback::message_box::MessageBoxComponent;
         use crate::feedback::modal::ModalComponent;
@@ -217,6 +218,10 @@ impl StyleRegistry {
         use crate::feedback::touch_hint::TouchHintBarComponent;
         AlertComponent::register(self);
         BlockingToastComponent::register(self);
+        // The glow sheet compiled via feedback/glow.rs but was registered by
+        // nobody -- sheet_channel_coverage_tests' per-component binding reds
+        // exactly this; this is its first registration.
+        GlowComponent::register(self);
         ConfirmDialogComponent::register(self);
         LoadingVeilComponent::register(self);
         MessageBoxComponent::register(self);

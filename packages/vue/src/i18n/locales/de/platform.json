@@ -24,7 +24,7 @@
     "hikari::theme.editScheme": "Farbschema bearbeiten…",
     "hikari::theme.customize": "Anpassen",
     "hikari::theme.themeName": "Designname",
-    "hikari::theme.customThemeName": "Benutzerdefiniertes Design",
+    "hikari::theme.customThemeName": "Benutzerdefiniertes Thema",
     "hikari::theme.save": "Speichern",
     "hikari::theme.deleteTheme": "Design löschen",
     "hikari::theme.tokens.primary": "Primär",

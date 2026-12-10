@@ -535,9 +535,20 @@
     "aboutModal.version": "about.version",
     "authSubmitButton.label": "signIn.submit",
     "colorSchemeDialog.save": "theme.save",
+    "colorSchemeEditor.customThemeName": "theme.customThemeName",
+    "colorSchemeEditor.extendedColors": "theme.extendedColors",
+    "colorSchemeEditor.groupCount": "theme.groupCount",
     "colorSchemeEditor.modeDark": "theme.modeDark",
     "colorSchemeEditor.modeLight": "theme.modeLight",
     "colorSchemeEditor.themeName": "theme.themeName",
+    "colorSchemeEditor.token.error": "theme.tokens.error",
+    "colorSchemeEditor.token.info": "theme.tokens.info",
+    "colorSchemeEditor.token.onSolidIcon": "theme.tokens.onSolidIcon",
+    "colorSchemeEditor.token.onSolidText": "theme.tokens.onSolidText",
+    "colorSchemeEditor.token.primary": "theme.tokens.primary",
+    "colorSchemeEditor.token.secondary": "theme.tokens.secondary",
+    "colorSchemeEditor.token.success": "theme.tokens.success",
+    "colorSchemeEditor.token.warning": "theme.tokens.warning",
     "cookieConsent.customize": "theme.customize",
     "faceShell.navTitle": "adminShell.navTitle",
     "localePicker.label": "adminHeader.language",
@@ -640,10 +651,6 @@
         "components.json": "Wird nur einmal angezeigt",
         "platform.json": "Dieses Geheimnis wird nur einmal angezeigt. Kopieren und speichern Sie es vor dem Schließen"
       },
-      "theme.customThemeName": {
-        "components.json": "Benutzerdefiniertes Thema",
-        "platform.json": "Benutzerdefiniertes Design"
-      },
       "theme.deleteTheme": {
         "components.json": "Thema löschen",
         "platform.json": "Design löschen"
@@ -655,10 +662,6 @@
       "theme.mode": {
         "components.json": "Modus",
         "platform.json": "Design-Modus"
-      },
-      "theme.themeName": {
-        "components.json": "Themenname",
-        "platform.json": "Designname"
       },
       "theme.themes": {
         "components.json": "Themen",
@@ -743,10 +746,6 @@
       "theme.editScheme": {
         "components.json": "配色を編集",
         "platform.json": "配色を編集…"
-      },
-      "theme.extendedColors": {
-        "components.json": "拡張色",
-        "platform.json": "拡張カラー"
       },
       "theme.mode": {
         "components.json": "モード",

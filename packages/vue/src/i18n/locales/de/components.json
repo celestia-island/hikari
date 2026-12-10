@@ -245,7 +245,7 @@
     "hikari::theme.modeDark": "Dunkel",
     "hikari::theme.modeLight": "Hell",
     "hikari::theme.save": "Speichern",
-    "hikari::theme.themeName": "Themenname",
+    "hikari::theme.themeName": "Designname",
     "hikari::theme.nameTranslations": "Namensübersetzungen",
     "hikari::theme.themes": "Themen",
     "hikari::timePicker.am": "Vorm.",

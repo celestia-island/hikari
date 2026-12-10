@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "Acercar",
     "hikari::zoomToolbar.zoomOut": "Alejar",
     "hikari::zoomToolbar.zoomSlider": "Nivel de zoom",
-    "hikari::statusBar.messageRetry": "Reintentar"
+    "hikari::statusBar.messageRetry": "Reintentar",
+    "hikari::secretRevealModal.notice": "Este secreto se muestra solo una vez. Cópielo y guárdelo antes de cerrar",
+    "hikari::secretRevealModal.holdToReveal": "Mantén pulsado para mostrar la contraseña"
   },
   "hikari::affixPicker.unset": "Sin establecer",
   "hikari::affixPicker.title": "Opciones",

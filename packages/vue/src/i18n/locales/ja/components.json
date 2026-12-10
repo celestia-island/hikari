@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "拡大",
     "hikari::zoomToolbar.zoomOut": "縮小",
     "hikari::zoomToolbar.zoomSlider": "ズームレベル",
-    "hikari::statusBar.messageRetry": "再試行"
+    "hikari::statusBar.messageRetry": "再試行",
+    "hikari::secretRevealModal.notice": "このシークレットは一度だけ表示されます。閉じる前にコピーして保存してください",
+    "hikari::secretRevealModal.holdToReveal": "長押しでパスワードを表示"
   },
   "hikari::affixPicker.unset": "未設定",
   "hikari::affixPicker.title": "オプション",

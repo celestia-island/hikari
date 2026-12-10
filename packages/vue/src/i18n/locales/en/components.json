@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "Zoom in",
     "hikari::zoomToolbar.zoomOut": "Zoom out",
     "hikari::zoomToolbar.zoomSlider": "Zoom level",
-    "hikari::statusBar.messageRetry": "Retry"
+    "hikari::statusBar.messageRetry": "Retry",
+    "hikari::secretRevealModal.notice": "This secret is shown only once. Copy and store it before closing",
+    "hikari::secretRevealModal.holdToReveal": "Hold to show password"
   },
   "hikari::affixPicker.title": "Options",
   "hikari::affixPicker.search": "Search",

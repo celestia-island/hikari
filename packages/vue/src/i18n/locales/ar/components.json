@@ -276,7 +276,9 @@
     "hikari::zoomToolbar.zoomIn": "تكبير",
     "hikari::zoomToolbar.zoomOut": "تصغير",
     "hikari::zoomToolbar.zoomSlider": "مستوى التكبير",
-    "hikari::statusBar.messageRetry": "إعادة المحاولة"
+    "hikari::statusBar.messageRetry": "إعادة المحاولة",
+    "hikari::secretRevealModal.notice": "يُعرض هذا السر مرة واحدة فقط. انسخه واحفظه قبل الإغلاق",
+    "hikari::secretRevealModal.holdToReveal": "اضغط مطولًا لإظهار كلمة المرور"
   },
   "hikari::affixPicker.unset": "غير محدد",
   "hikari::affixPicker.title": "الخيارات",

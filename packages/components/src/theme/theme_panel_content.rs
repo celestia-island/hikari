@@ -30,7 +30,7 @@
 //           [manual] button.hk-tabs-trigger ×2   ("Light"/"Dark")
 //     [div.s-theme-mode-extra]                   (mode_extra slot)
 //     div.hk-divider.hk-divider-spacing-md
-//     div.s-theme-menu-label                    "Themes"
+//     div.s-theme-menu-label                    "Color themes"
 //     div.s-theme-item-list [role="list"]
 //       (per theme)
 //       div.hk-list-row.hk-list-row-clickable.s-theme-item-row
@@ -699,7 +699,7 @@ pub fn ThemePanelContent(props: ThemePanelContentProps) -> Element {
             // Vue: <HDivider spacing="md" /> — the mirrored Divider.
             Divider { spacing: DividerSpacing::Md }
             div { class: "s-theme-menu-label",
-                {t("components.hk.themePanelContent.themes", "Themes")}
+                {t("components.hk.themePanelContent.themes", "Color themes")}
             }
             // The list band (Vue: div.s-theme-item-list[role="list"]) —
             // the rows' role=listitem anatomy needs the real list parent.
@@ -1107,7 +1107,7 @@ mod tests {
         assert!(html.contains(r#"class="s-theme-menu""#), "{html}");
         assert!(html.contains(r#"class="s-theme-menu-label""#), "{html}");
         assert!(html.contains(">Mode<"), "{html}");
-        assert!(html.contains(">Themes<"), "{html}");
+        assert!(html.contains(">Color themes<"), "{html}");
         // The mode strip: segmented subset + the auto merged cell.
         assert!(html.contains(r#"data-variant="segmented""#), "{html}");
         assert!(html.contains(r#"role="radiogroup""#), "{html}");

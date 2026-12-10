@@ -83,7 +83,7 @@
     "hikari::log.resume": "继续",
     "hikari::log.autoscroll": "自动滚动",
     "hikari::log.copy": "复制",
-    "hikari::log.clear": "清空",
+    "hikari::log.clear": "清除",
     "hikari::cookie.text": "本站使用 Cookie",
     "hikari::cookie.ok": "确定",
     "hikari::attachment.download": "下载",

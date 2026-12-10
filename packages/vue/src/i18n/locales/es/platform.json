@@ -83,7 +83,7 @@
     "hikari::log.resume": "Reanudar",
     "hikari::log.autoscroll": "Desplazamiento automático",
     "hikari::log.copy": "Copiar",
-    "hikari::log.clear": "Limpiar",
+    "hikari::log.clear": "Borrar",
     "hikari::cookie.text": "Este sitio utiliza cookies",
     "hikari::cookie.ok": "Aceptar",
     "hikari::attachment.download": "Descargar",

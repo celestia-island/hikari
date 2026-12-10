@@ -7,7 +7,7 @@
     "hikari::captcha.failed": "인증에 실패했습니다. 다시 시도하세요",
     "hikari::protocol.title": "약관 확인",
     "hikari::protocol.accept": "동의",
-    "hikari::protocol.decline": "거부",
+    "hikari::protocol.decline": "거절",
     "hikari::protocol.copy": "복사",
     "hikari::clipboard.copied": "복사됨",
     "hikari::clipboard.clickToCopy": "클릭하여 복사",

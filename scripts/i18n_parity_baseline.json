@@ -550,8 +550,16 @@
     "colorSchemeEditor.token.success": "theme.tokens.success",
     "colorSchemeEditor.token.warning": "theme.tokens.warning",
     "cookieConsent.customize": "theme.customize",
+    "errorLanding.copyDetails": "errors.copyDetails",
+    "errorLanding.defaultTitle": "errors.defaultTitle",
+    "errorLanding.rawDetails": "errors.rawDetails",
     "faceShell.navTitle": "adminShell.navTitle",
     "localePicker.label": "adminHeader.language",
+    "log_window.autoscroll": "log.autoscroll",
+    "log_window.clear": "log.clear",
+    "log_window.copy": "log.copy",
+    "log_window.empty": "log.empty",
+    "log_window.pause": "log.pause",
     "log_window.resume": "log.resume",
     "mediaControlBar.exitFullscreen": "mediaPlayer.exitFullscreen",
     "mediaControlBar.fullscreen": "mediaPlayer.fullscreen",
@@ -566,7 +574,14 @@
     "mfaVerifyCard.totpHint": "mfaVerify.totpHint",
     "mfaVerifyCard.verify": "mfaVerify.verify",
     "mfaVerifyCard.verifySubtitle": "mfaVerify.verifySubtitle",
+    "modalBreadcrumb.allLayers": "modal.allLayers",
+    "modalBreadcrumb.stackLabel": "modal.stackLabel",
     "modalBreadcrumb.unnamedSheet": "modal.unnamedSheet",
+    "modalBreadcrumb.unnamedWindow": "modal.unnamedWindow",
+    "protocolModal.accept": "protocol.accept",
+    "protocolModal.copy": "protocol.copy",
+    "protocolModal.decline": "protocol.decline",
+    "protocolModal.title": "protocol.title",
     "secretRevealModal.close": "secret.close",
     "secretRevealModal.copy": "secret.copy",
     "signInCard.passwordPlaceholder": "signIn.passwordPlaceholder",
@@ -760,10 +775,6 @@
       "auth.solvingChallenge": {
         "components.json": "확인 중…",
         "platform.json": "챌린지 검증 중…"
-      },
-      "protocol.decline": {
-        "components.json": "거절",
-        "platform.json": "거부"
       },
       "secret.notice": {
         "components.json": "한 번만 표시됩니다",

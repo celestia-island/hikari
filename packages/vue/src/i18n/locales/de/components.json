@@ -158,7 +158,7 @@
     "hikari::modal.auto": "Automatisch",
     "hikari::modal.close": "Schließen",
     "hikari::modal.jumpToLatest": "Zum Neuesten",
-    "hikari::modal.stackLabel": "Fenster-Ebenen",
+    "hikari::modal.stackLabel": "Fensterebenen",
     "hikari::modal.unnamedSheet": "Menü",
     "hikari::modal.unnamedWindow": "Fenster",
     "hikari::passwordInput.allSelected": "Alle ausgewählt",

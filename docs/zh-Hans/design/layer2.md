@@ -11,11 +11,7 @@ packages/components/src/styles/components/*-vars.scss
 ```
 
 例如：
-- `button-vars.scss` - Button 组件变量
-- `icon-button-vars.scss` - IconButton 组件变量
-- `input-vars.scss` - Input 组件变量
-- `card-vars.scss` - Card 组件变量
-- `modal-vars.scss` - Modal 组件变量
+（该目录下的 `*-vars.scss` 变量表已退役并并入 Vue 镜像表；现行变量 vocabulary 见 `src/styles/vue-mirror/tokens.scss` 与 `scale.scss`。）
 
 ## 变量命名规范
 

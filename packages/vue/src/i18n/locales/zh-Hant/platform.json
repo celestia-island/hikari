@@ -20,7 +20,7 @@
     "hikari::theme.modeAuto": "自動",
     "hikari::theme.rowActionsLabel": "行操作",
     "hikari::theme.themes": "配色主題",
-    "hikari::theme.autoAltitudeTip": "自動模式跟隨太陽高度角，點按切回手動",
+    "hikari::theme.autoAltitudeTip": "自動跟隨太陽高度。按下可切換至手動",
     "hikari::theme.editScheme": "編輯配色方案…",
     "hikari::theme.customize": "自訂",
     "hikari::theme.themeName": "主題名稱",

@@ -20,7 +20,7 @@
     "hikari::theme.modeAuto": "Automatisch",
     "hikari::theme.rowActionsLabel": "Zeilenaktionen",
     "hikari::theme.themes": "Farbschemata",
-    "hikari::theme.autoAltitudeTip": "Der Automatikmodus folgt dem Sonnenstand. Zum manuellen Wechsel drücken",
+    "hikari::theme.autoAltitudeTip": "Automatisch folgt dem Sonnenstand. Drücken, um auf manuell umzuschalten",
     "hikari::theme.editScheme": "Farbschema bearbeiten…",
     "hikari::theme.customize": "Anpassen",
     "hikari::theme.themeName": "Designname",

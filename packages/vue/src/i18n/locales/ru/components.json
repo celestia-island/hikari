@@ -273,8 +273,8 @@
     "hikari::zoomToolbar.collapseMap": "Скрыть мини-карту",
     "hikari::zoomToolbar.expandMap": "Показать мини-карту",
     "hikari::zoomToolbar.reset": "Сбросить масштаб",
-    "hikari::zoomToolbar.zoomIn": "Увеличить",
-    "hikari::zoomToolbar.zoomOut": "Уменьшить",
+    "hikari::zoomToolbar.zoomIn": "Приблизить",
+    "hikari::zoomToolbar.zoomOut": "Отдалить",
     "hikari::zoomToolbar.zoomSlider": "Уровень масштаба",
     "hikari::statusBar.messageRetry": "Повторить"
   },

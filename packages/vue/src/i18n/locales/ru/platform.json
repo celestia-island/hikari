@@ -20,7 +20,7 @@
     "hikari::theme.modeAuto": "Авто",
     "hikari::theme.rowActionsLabel": "Действия строки",
     "hikari::theme.themes": "Цветовые темы",
-    "hikari::theme.autoAltitudeTip": "Автоматический режим следует за высотой солнца. Нажмите, чтобы перейти на ручной",
+    "hikari::theme.autoAltitudeTip": "Авто следует за высотой солнца. Нажмите, чтобы переключиться на ручной режим",
     "hikari::theme.editScheme": "Изменить цветовую схему…",
     "hikari::theme.customize": "Настроить",
     "hikari::theme.themeName": "Название темы",

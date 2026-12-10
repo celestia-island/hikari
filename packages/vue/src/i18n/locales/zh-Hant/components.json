@@ -279,7 +279,7 @@
     "hikari::zoomToolbar.reset": "重設縮放",
     "hikari::zoomToolbar.zoomIn": "放大",
     "hikari::zoomToolbar.zoomOut": "縮小",
-    "hikari::zoomToolbar.zoomSlider": "縮放級別",
+    "hikari::zoomToolbar.zoomSlider": "縮放等級",
     "hikari::statusBar.messageRetry": "重試"
   },
   "hikari::affixPicker.title": "選項",
@@ -334,7 +334,7 @@
   "hikari::mfaVerify.resend": "重新傳送驗證碼",
   "hikari::mfaVerify.back": "返回登入",
   "hikari::mfaVerify.loading": "驗證中…",
-  "hikari::board3d.resetView": "重設視角",
+  "hikari::board3d.resetView": "重設檢視",
   "hikari::board3d.unavailable": "此裝置不支援 3D 顯示",
   "hikari::minimap3d.showController": "顯示視圖控制器",
   "hikari::minimap3d.rollOut": "逆時針滾轉",

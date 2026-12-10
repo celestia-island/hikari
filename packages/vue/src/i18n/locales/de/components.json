@@ -271,11 +271,11 @@
     "hikari::weekdayPicker.selectDay": "Jeden {day} auswählen",
     "hikari::weekdayPicker.title": "Aktive Tage",
     "hikari::zoomToolbar.collapseMap": "Minikarte ausblenden",
-    "hikari::zoomToolbar.expandMap": "Minikarte anzeigen",
+    "hikari::zoomToolbar.expandMap": "Minikarte einblenden",
     "hikari::zoomToolbar.reset": "Zoom zurücksetzen",
     "hikari::zoomToolbar.zoomIn": "Vergrößern",
     "hikari::zoomToolbar.zoomOut": "Verkleinern",
-    "hikari::zoomToolbar.zoomSlider": "Zoom-Stufe",
+    "hikari::zoomToolbar.zoomSlider": "Zoomstufe",
     "hikari::statusBar.messageRetry": "Erneut versuchen"
   },
   "hikari::affixPicker.unset": "Nicht festgelegt",

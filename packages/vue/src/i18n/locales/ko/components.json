@@ -275,7 +275,7 @@
     "hikari::zoomToolbar.reset": "줌 초기화",
     "hikari::zoomToolbar.zoomIn": "확대",
     "hikari::zoomToolbar.zoomOut": "축소",
-    "hikari::zoomToolbar.zoomSlider": "확대 수준",
+    "hikari::zoomToolbar.zoomSlider": "확대/축소 수준",
     "hikari::statusBar.messageRetry": "다시 시도"
   },
   "hikari::affixPicker.unset": "미설정",
@@ -330,7 +330,7 @@
   "hikari::mfaVerify.resend": "코드 재전송",
   "hikari::mfaVerify.back": "로그인으로 돌아가기",
   "hikari::mfaVerify.loading": "확인 중…",
-  "hikari::board3d.resetView": "시점 재설정",
+  "hikari::board3d.resetView": "보기 초기화",
   "hikari::board3d.unavailable": "이 기기에서는 3D를 사용할 수 없습니다",
   "hikari::minimap3d.showController": "뷰 컨트롤러 표시",
   "hikari::minimap3d.rollOut": "반시계 방향으로 롤",

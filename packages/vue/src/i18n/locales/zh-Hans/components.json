@@ -334,7 +334,7 @@
   "hikari::mfaVerify.resend": "重新发送验证码",
   "hikari::mfaVerify.back": "返回登录",
   "hikari::mfaVerify.loading": "验证中…",
-  "hikari::board3d.resetView": "重置视角",
+  "hikari::board3d.resetView": "重置视图",
   "hikari::board3d.unavailable": "此设备不支持 3D 显示",
   "hikari::minimap3d.showController": "显示视图控制器",
   "hikari::minimap3d.rollOut": "逆时针滚转",

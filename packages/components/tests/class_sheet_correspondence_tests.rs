@@ -62,8 +62,10 @@ const FILTER_TRIGGER_SHEET: &str =
 //
 // B3 pilot (upstream tairitsu#203/#204): the GENERATED enum for each
 // filter-family sheet, extracted from the COMPILED CSS by
-// `tairitsu_macros::include_scss!` (0.6.4, needs tairitsu-macros >= 0.6.4
-// -- older resolutions lack `ALL` and fail to compile, loudly).
+// `tairitsu_macros::include_scss!` (0.6.5, needs tairitsu-macros >= 0.6.5:
+// 0.6.4 already compiles but SILENTLY DROPS folding-collided classes, and
+// only tracks the entry file in dep-info -- both would quietly weaken this
+// leg).
 // comment-gate-ok: superset wording below was falsified and re-proven by
 // three lanes' probe sheets (rv-b3b-a three-way discriminator, rv-b3b-b
 // PC1 control, rv-b3b-c zebra/apple probe) -- measured, not style.
@@ -374,6 +376,7 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 
 #[test]
 fn emitted_classes_match_their_sheets_in_both_directions() {
+    assert_pilot_families_present();
     for pair in pairs() {
         let atoms: BTreeSet<String> = sheet_atoms(pair.sheet);
         let emitted: BTreeSet<String> = pair.emitted.iter().map(|s| (*s).to_string()).collect();
@@ -522,10 +525,14 @@ fn filter_class_exhaustiveness_probe(class: FilterClass) -> &'static str {
 // false reds on exact-set legs there; zero-selector sheets
 // (HkProtocolModal) are a hard compile error -- exclude them. The
 // family pin below keeps a deleted Pair from silencing both legs.
-#[test]
-fn generated_enums_see_every_emitted_class() {
-    // Family pin (rv-b3b-b S2 / rv-b3b-a M12/M13 / rv-b3b-c M7): a deleted
-    // Pair or an emptied pairs() must not silence both legs silently.
+// MUT: pilot-family-coverage -- deleting a Pair or emptying pairs() reds
+// every leg that calls this helper (measured rv-b3b-a M12/M13, rvs3b2
+// M1/M13/M13b).
+/// Family pin shared by both pilot-adjacent legs: a deleted Pair or an
+/// emptied pairs() never reds only one leg -- with this helper both legs
+/// fail loudly (rv-b3b-a M12/M13 measured: before the hoist, a per-leg
+/// run of the generated-enum leg stayed silently green on M12).
+fn assert_pilot_families_present() {
     let families: std::collections::BTreeSet<&'static str> =
         pairs().iter().map(|p| p.component).collect();
     for expected in [
@@ -539,6 +546,10 @@ fn generated_enums_see_every_emitted_class() {
             "pilot family `{expected}` vanished from pairs() -- the guard went blind",
         );
     }
+}
+#[test]
+fn generated_enums_see_every_emitted_class() {
+    assert_pilot_families_present();
     for pair in pairs() {
         let generated: BTreeSet<&'static str> = match pair.component {
             "filter_bar" => FilterBarSheet::ALL.iter().map(|v| v.as_str()).collect(),

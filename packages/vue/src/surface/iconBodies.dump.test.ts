@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Emit the 22 glyph BODIES the Vue side draws, so the Rust side can assert
+ * Emit every glyph BODY the Vue side draws, so the Rust side can assert
  * the two are the same DRAWING and not merely the same class name.
  *
  * Round 7 found the gap this closes: `arrow-up` produced identical `lucide-*`

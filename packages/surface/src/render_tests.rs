@@ -286,7 +286,8 @@ fn roots_are_the_nodes_nothing_claims() {
 
 #[test]
 fn a_named_icon_resolves_to_a_real_glyph_not_the_silent_fallback() {
-    // `MdiIcon::from(&str)` falls back to `Alert` on an unknown word, so a
+    // The `From<&str>` impl on `MdiIcon` falls back to `Alert` on an unknown
+    // word, so a
     // renderer that routed the wire name through it would draw the WRONG
     // glyph and say nothing. The contract's own enum removes the possibility:
     // the name is typed, and this pins that the renderer maps it to the
@@ -471,12 +472,10 @@ fn every_word_draws_the_glyph_its_wire_name_names() {
     // defect this suite exists to catch, reproduced inside the new test.
     //
     // A LITERAL, not `SurfaceIcon::COUNT`: asserting the loop ran `COUNT` times is
-    // a tautology (the loop iterates `ALL`, and `COUNT` is `ALL.len()`). The
-    // number here is the hand-written fact this test exists to check, and
-    // changing the vocabulary is supposed to make someone edit it deliberately.
-    // 21 rather than 22 because `arrow-up` was removed: `lucide_map.py` redirects
-    // it to `circle-arrow-up`, so Rust drew a circled arrow under the class
-    // `lucide-arrow-up` while Vue drew a plain one.
+    // a tautology (the loop iterates `ALL`, and `COUNT` is `ALL.len()`), so it
+    // would keep passing if the walk were sliced. The number below must equal the
+    // `SurfaceIcon` vocabulary size; changing the vocabulary is supposed to make
+    // someone edit it here as well.
     assert_eq!(walked, 21, "every word in the catalog must be walked");
 }
 
@@ -523,13 +522,24 @@ fn the_default_icon_draws_vues_default_shape() {
 const VUE_ICON_BODIES: &str = include_str!("../fixtures/icon-bodies.vue.json");
 
 /// Reduce an `<svg>` to its DRAWING: element tags and their attributes, with
-/// attribute order normalized and the wrapper's own presentation ignored.
+/// attribute order normalized.
 ///
-/// Attribute order is the only thing that legitimately differs between the two
-/// sides (tairitsu sorts, Vue writes template order), so comparing the raw
-/// strings would report a difference for every word.
+/// The FRAME is part of the drawing and is compared: its class triple,
+/// `viewBox`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`,
+/// `stroke-linejoin`, `width`, `height` and `aria-hidden`. An earlier version
+/// started at the first `>`, which silently dropped the whole opening tag: with
+/// `stroke-width`, `viewBox`, `fill`, `stroke`, the size attributes and
+/// `aria-hidden` all excluded, changing every one of them across all 21 words
+/// stayed green (measured in review round 8). That is the round-3 lesson
+/// inverted — the attributes that MATTER were the ones being truncated away —
+/// and it contradicted the renderer's own claim that the 32px box and the
+/// stroke are what the two sides agree on.
+///
+/// Attribute ORDER is the only thing legitimately different (tairitsu sorts,
+/// Vue writes template order), so the raw strings cannot be compared directly.
 fn drawing(svg: &str) -> String {
-    let inner_start = svg.find('>').expect("an svg has a tag close") + 1;
+    // Start at the OPENING tag, not after it.
+    let inner_start = svg.find("<svg").expect("an svg has an opening tag");
     let inner_end = svg.rfind("</svg>").expect("an svg has a close tag");
     let inner = &svg[inner_start..inner_end];
 

@@ -851,7 +851,6 @@ macro_rules! surface_icon_catalog {
 surface_icon_catalog! {
     #[doc = " `arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
     ArrowRight => ArrowRight,
-    #[doc = " `arrow-up` -- `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry."]
     #[doc = " `bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
     Bell => Bell,
     #[doc = " `calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]

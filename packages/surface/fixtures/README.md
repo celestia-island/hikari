@@ -64,6 +64,27 @@ component in `packages/components`), not a surface-renderer gap: it is visible t
 any caller of that component. Fixing one belongs to that component's own parity
 work; this suite keeps it bounded and visible in the meantime.
 
+## `icon-bodies.vue.json` — the Vue half of the icon comparison
+
+`every_word_draws_the_same_picture_as_vue_not_just_the_same_class` compares
+each icon word's DRAWING (element tags plus their attributes, attribute order
+normalized) between the two renderers. The Rust side renders; the Vue side is
+this committed file, produced by
+`packages/vue/src/surface/iconBodies.dump.test.ts`.
+
+It is a **copy**, so it can go stale. `scripts/sync-icon-bodies.py` re-runs that
+dump and compares the bytes:
+
+```sh
+python3 scripts/sync-icon-bodies.py          # check (CI runs this)
+python3 scripts/sync-icon-bodies.py --write  # regenerate after a Vue-side change
+```
+
+The gate exists because a stale copy is worse than no copy: review round 8 built
+a self-consistent forgery by redirecting a glyph in `lucide_map.py`, repacking,
+and then hand-editing the matching entry here — every other gate stayed green
+while the two sides drew different pictures.
+
 ## Running it
 
 ```sh

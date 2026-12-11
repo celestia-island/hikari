@@ -25,7 +25,7 @@ import { iconByName } from "../composables/iconRegistry";
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(here, "../../../surface/fixtures/batch1.surface.json");
 
-/** The 22 words, taken from the generated binding so there is one source. */
+/** The vocabulary words, taken from the generated binding so there is one source. */
 function words(): string[] {
   const source = readFileSync(join(here, "../generated/SurfaceIcon.ts"), "utf-8");
   const match = source.match(/export type SurfaceIcon = ([^;]+);/);
@@ -36,7 +36,14 @@ function words(): string[] {
 describe("the icon registry covers the contract vocabulary", () => {
   it("resolves every word to the glyph of that NAME, never the Info fallback", async () => {
     const all = words();
-    expect(all.length).toBeGreaterThan(0);
+    // A REAL length pin. `toBeGreaterThan(0)` would pass on an empty-ish union
+    // and let this test quietly stop covering the vocabulary.
+    //
+    // The number is deliberately hand-written and must match the Rust
+    // `SurfaceIcon` list: `render_tests.rs` pins its own walk at the same count,
+    // so the two sides cannot drift one word at a time without one of them
+    // failing. Changing the vocabulary is supposed to make both edit sites move.
+    expect(all.length).toBe(21);
 
     const wrong: string[] = [];
     for (const word of all) {

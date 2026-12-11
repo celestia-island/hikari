@@ -400,7 +400,6 @@ def _serialize(node) -> str:
     # field below is listed in DIGEST_FIELDS with the control that pins it.
     parts = ["E" + _field(node.tag)]
     parts += [_field(name) for name in node.classes]
-    parts.append(_field(str(len(node.attrs))) + "a")
     for key, value in sorted(node.attrs.items()):
         parts.append(_field(key))
         parts.append(_field(value))
@@ -491,20 +490,30 @@ def _count(node: Node) -> int:
 # `_serialize` without a row here, and `selftest` VERIFIES each row by actually
 # deleting the text and requiring the named control to fail.
 DIGEST_FIELDS = (
+    # One row per field `_serialize` emits: (name, marker, replacement, control).
+    # `_check_field_coverage` refuses a table that does not describe the whole
+    # field set, and `_verify_digest_fields` EXECUTES every row, so a field
+    # cannot be added without the control that pins it.
     (
         "tag",
-        'parts = ["E" + _field(node.tag)]',
-        'parts = ["E"]',
-        "a grandchild TAG is reported",
+        "    parts = [\"E\" + _field(node.tag)]",
+        "    parts = [\"E\"]",
+        "but a grandchild TAG change is reported",
     ),
     (
         "class names",
         "    parts += [_field(name) for name in node.classes]",
         "",
-        "a tail child with a changed CLASS is reported",
+        "a tail child with a changed CLASS is still reported",
     ),
     (
-        "attribute names and values",
+        "attribute NAMES",
+        "        parts.append(_field(key))",
+        "",
+        "a tail child whose ATTRIBUTE is RENAMED is still reported",
+    ),
+    (
+        "attribute VALUES",
         "        parts.append(_field(value))",
         "",
         "a tail child with a changed ATTRIBUTE VALUE is still reported",
@@ -513,15 +522,16 @@ DIGEST_FIELDS = (
         "children",
         "    parts += [_serialize(child) for child in node.children]",
         "",
-        "a tail child with an added GRANDCHILD is reported",
+        "a tail child with an added GRANDCHILD is still reported",
     ),
     (
         "text",
-        '        return "T" + _field(node)',
-        "",
-        "changed TEXT is reported",
+        "        return \"T\" + _field(node)",
+        "        return \"T\"",
+        "a tail child with changed TEXT is still reported",
     ),
 )
+
 
 # ---------------------------------------------------------------------------
 # Rendering each side
@@ -865,9 +875,20 @@ def selftest() -> int:
         ],
     )
     expect("a lying tail entry excuses nothing", sample_kids, kids_extra, False, lying_tail)
+    # The attribute NAME is its own field of the digest. Pinning only the
+    # value left renaming `role` to `aria-role` inside a registered tail child
+    # silently excused (measured in review round 8).
+    expect(
+        "a tail child whose ATTRIBUTE is RENAMED is still reported",
+        sample_kids,
+        with_attr.replace('role="note"', 'aria-role="note"'),
+        False,
+        allow_attr,
+    )
 
 
     failures.extend(_check_encoding())
+    failures.extend(_check_field_coverage())
 
     # --- the field -> control table, VERIFIED rather than asserted ---
     #
@@ -950,26 +971,64 @@ def _check_encoding() -> list:
     return failures
 
 
-def _verify_digest_fields() -> list:
-    """Prove DIGEST_FIELDS: deleting any field must make the suite fail.
+def _check_field_coverage() -> list:
+    """`_serialize`'s field set must be a subset of what DIGEST_FIELDS covers.
 
-    The property is "you cannot delete this field and stay green", not "control X
-    is the one that notices" — a removed field usually trips the digest-mismatch
-    controls first, and pinning a specific name to it was how the first version of
-    this table reported false failures. The note column records which control is
-    expected to notice, for the reader.
+    The table can only prove rows it already has. Without this check, ADDING a
+    field to `_serialize` (or restoring one the table never knew about) leaves a
+    digest that is blind to it and a table that says everything is covered.
     """
     failures = []
     source = Path(__file__).read_text(encoding="utf-8")
+    start = source.index("def _serialize(")
+    end = source.index("def _field(")
+    body = source[start:end]
+    markers = {marker for _, marker, _, _ in DIGEST_FIELDS if marker.strip()}
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped or not _contributes_field(stripped):
+            continue
+        if line not in markers:
+            failures.append("DIGEST_FIELDS has no row for: %s" % line)
+    return failures
+
+
+def _contributes_field(line: str) -> bool:
+    """Does this `_serialize` line add a field to the digest?"""
+    if not line.startswith("parts") and not line.startswith("return "):
+        return False
+    return "_field(" in line or "_serialize(" in line
+
+
+
+def _verify_digest_fields() -> list:
+    """Prove DIGEST_FIELDS: deleting any field must make a NAMED control fail.
+
+    Two bugs this function had, both found in review round 9 and both fixed here:
+
+    * The marker text also appears in the table itself, and `str.replace(.., 1)`
+      patched the FIRST occurrence — which was the table row, not `_serialize`.
+      The mutant was therefore identical to the original and every row reported
+      "left the suite GREEN". The patch is now applied INSIDE the function body.
+    * The pass criterion was "non-zero exit", which a crash satisfies just as well
+      as a caught difference (an IndentationError exits non-zero with no failure
+      line). The criterion is now a NAMED control failure.
+    """
+    failures = []
+    source = Path(__file__).read_text(encoding="utf-8")
+    body_start = source.index("def _serialize(")
+    body_end = source.index("def _field(")
     for name, marker, replacement, note in DIGEST_FIELDS:
-        if marker not in source:
+        body = source[body_start:body_end]
+        if marker not in body:
             failures.append(
                 "digest field %r: its source text is gone, so nothing verifies it" % name
             )
             continue
+        patched = source[:body_start] + body.replace(marker, replacement, 1) + source[body_end:]
         with tempfile.TemporaryDirectory() as scratch:
             mutant = Path(scratch) / "surface_parity_mutant.py"
-            mutant.write_text(source.replace(marker, replacement, 1), encoding="utf-8")
+            mutant.write_text(patched, encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, str(mutant), "--selftest"],
                 capture_output=True,
@@ -977,13 +1036,21 @@ def _verify_digest_fields() -> list:
                 timeout=120,
                 env=dict(os.environ, SURFACE_PARITY_MUTANT="1"),
             )
-        if result.returncode == 0:
+        # A NAMED control failure, not merely a non-zero exit: a crash exits
+        # non-zero with no failure line. Which control notices is recorded rather
+        # than demanded — removing a digest field usually trips the digest-mismatch
+        # controls before the one the row names, and requiring the exact name was
+        # how the first version of this table reported false failures.
+        caught = [
+            line[len("selftest: "):].split(":")[0]
+            for line in result.stdout.splitlines()
+            if line.startswith("selftest: ") and ": expected" in line
+        ]
+        if not caught:
             failures.append(
-                "digest field %r: deleting its serialization left the suite GREEN"
-                " (expected %r to notice)" % (name, note)
+                "digest field %r: deleting it left every control green" % name
             )
     return failures
-
 
 def _quiet(rust: str, vue: str, allowances) -> int:
     with redirect_stdout(io.StringIO()):

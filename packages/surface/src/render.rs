@@ -364,8 +364,8 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
         title: node.title.clone(),
         description: node.description.clone(),
         // The name resolves through the contract's own closed vocabulary
-        // (`SurfaceIcon`), NOT through `MdiIcon::from(&str)` — that impl
-        // silently falls back to `Alert` on an unknown word.
+        // (`SurfaceIcon`), NOT through the `From<&str>` impl on `MdiIcon` —
+        // that conversion silently falls back to `Alert` on an unknown word.
         //
         // An ABSENT icon is a legal wire value (`Option` + `serde(default)`), so
         // it must render too — and render the SAME THING as Vue. Vue's

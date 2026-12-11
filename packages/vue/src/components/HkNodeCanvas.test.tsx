@@ -562,20 +562,25 @@ describe("HkNodeCanvas", () => {
       fitCap: 1,
       fitOnLoad: true,
     });
+    const api = () => {
+      const current = instance.value;
+      if (!current) throw new Error("the canvas instance must be exposed");
+      return current;
+    };
     await nextTick();
-    expect(instance.value!.camera.k).toBe(0.33);
+    expect(api().camera.k).toBe(0.33);
 
     // MUT:fit-floor-independent — replacing the fitMin assignment above with
     // const fitMin = props.minZoom turns the first and last assertions red;
     // reverting only the final clamp drops them to 0.30; clamping manual zoom
-    // to fitFloor turns the middle assertion red.
-    instance.value!.zoomBy(-1);
+    // to fitFloor turns the explicit-refit assertion red.
+    api().zoomBy(-1);
     await nextTick();
-    expect(instance.value!.camera.k).toBeLessThan(0.33);
-    expect(instance.value!.camera.k).toBeGreaterThanOrEqual(0.2);
-    instance.value!.fit();
+    expect(api().camera.k).toBeLessThan(0.33);
+    expect(api().camera.k).toBeGreaterThanOrEqual(0.2);
+    api().fit();
     await nextTick();
-    expect(instance.value!.camera.k).toBe(0.33);
+    expect(api().camera.k).toBe(0.33);
   });
 
   it("answers an explicit fit after the host moved the camera itself", async () => {

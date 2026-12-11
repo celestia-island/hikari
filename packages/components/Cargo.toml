@@ -61,7 +61,11 @@ hikari-i18n = { version = "^0.6", path = "../i18n" }
 tairitsu-vdom = "^0.6"
 tairitsu-hooks = "^0.6"
 # HARD floor for the B3 pilot: `ALL` (the generated-class walk) landed in
-# tairitsu-macros 0.6.4; older resolutions fail to compile, loudly.
+# tairitsu-macros 0.6.4 (older resolutions fail to compile, loudly), and
+# 0.6.5 is the floor that MATTERS for correctness: it makes folding
+# collisions keep EVERY class (fab__item/fab--item style pairs no longer
+# lose the second one) and adds sibling-partial dep tracking -- 0.6.4
+# compiles but silently drops collided classes and under-tracks.
 tairitsu-macros = "^0.6"
 tairitsu-style = "^0.6"
 

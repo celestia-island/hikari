@@ -503,12 +503,13 @@ fn rule_body_is_only_nested(sheet: &str, at: usize) -> bool {
                 continue;
             }
             // A string or url(...) is a VALUE, not a selector: `content: "&-x"`
-            // must not count as a suffix rule (rv1885c S2-1). Defensive: the
-            // own-declaration arm below (and its `:` lookahead) already returns
-            // false for a body with such a value, so today the verdict is the
-            // same with or without this arm (rv1885b: 5 shapes identical);
-            // it keeps a future refactor from re-opening the hole. The pinned
-            // arm is the own-declaration one, not this one.
+            // must not count as a suffix rule (rv1885c S2-1). For a DECLARED
+            // value the own-declaration arm below already returns false, so this
+            // arm is redundant there (rv1885b: 5 shapes identical). For a BARE
+            // url with an inner paren it is load-bearing: without quote tracking
+            // the url stops at that paren and the `&` inside the url string is
+            // read at depth 1, swallowing the real `&-b` child that follows
+            // (rvlexa r6). Pinned by `fingerprint_prefers_hashable_classes`.
             b'"' | b'\'' => {
                 let quote = bytes[i];
                 i += 1;
@@ -522,7 +523,16 @@ fn rule_body_is_only_nested(sheet: &str, at: usize) -> bool {
             b'u' | b'U'
                 if i + 4 <= bytes.len() && bytes[i..i + 4].eq_ignore_ascii_case(b"url(") =>
             {
-                while i < bytes.len() && bytes[i] != b')' {
+                // A quoted form may contain `)`; the closing paren is the
+                // first one outside quotes (same lexing as scss_lex::walk_classes).
+                let mut quote = 0u8;
+                while i < bytes.len() {
+                    match bytes[i] {
+                        b'\'' | b'"' if quote == 0 => quote = bytes[i],
+                        c if c == quote && quote != 0 => quote = 0,
+                        b')' if quote == 0 => break,
+                        _ => {}
+                    }
                     i += 1;
                 }
             }
@@ -569,6 +579,17 @@ fn rule_body_is_only_nested(sheet: &str, at: usize) -> bool {
     saw_suffix_rule && !saw_own_declaration
 }
 
+/// A walker of its own, NOT a `scss_lex::walk_classes` caller: it returns on
+/// the first hashable class (a selector, not a collector), needs the SOURCE
+/// offset after that class for `rule_body_is_only_nested` (the shared walker
+/// hands out cleaned-text offsets under `Strip`), and has `--var`, `url()` and
+/// bare-word arms no collector wants. It is a SECOND hand-written walker, not
+/// a caller: nothing enforces parity with `scss_lex::walk_classes`, so the
+/// two are kept aligned by hand (same `&-`/`&__`/`&_` arms, same comment and
+/// quoted-`url()` lexing) and EACH is pinned separately --
+/// `fingerprint_prefers_hashable_classes` here, the `walk_classes_*` pins
+/// there. A lexing change in one is a change to make in the other.
+///
 /// The first token a sheet can be fingerprinted with in the compiled CSS,
 /// in priority order: a CLASS the hasher would rewrite (dot kept), else
 /// a `--var` (survives hashing, so it cannot detect a lost `no_hash` --
@@ -627,7 +648,16 @@ fn first_fingerprint(sheet: &str) -> Option<String> {
                 i += 1;
             }
             b'u' | b'U' if i + 4 <= n && bytes[i..i + 4].eq_ignore_ascii_case(b"url(") => {
-                while i < n && bytes[i] != b')' {
+                // A quoted form may contain `)`; the closing paren is the
+                // first one outside quotes (same lexing as scss_lex::walk_classes).
+                let mut quote = 0u8;
+                while i < n {
+                    match bytes[i] {
+                        b'\'' | b'"' if quote == 0 => quote = bytes[i],
+                        c if c == quote && quote != 0 => quote = 0,
+                        b')' if quote == 0 => break,
+                        _ => {}
+                    }
                     i += 1;
                 }
                 i += 1;
@@ -951,6 +981,28 @@ fn fingerprint_prefers_hashable_classes() {
         first_fingerprint(".hk-a { } .hk-b { color: red; }"),
         Some(".hk-a".to_string()),
         "an empty block is not skipped -- documented as a latent limit",
+    );
+    // rvlexa r5: a quoted url with an internal `)` BEFORE the first class -- the
+    // shared walker pins its quoted-url lexing (`walk_classes_skips_url_tokens`);
+    // this walker's two url arms are pinned here, or the "same lexing, each
+    // pinned separately" claim is unbacked on this side.
+    // MUT: fingerprint-url-quotes -- dropping quote tracking in either url arm
+    // reds this (the first-class fingerprint falls to `.woff`).
+    assert_eq!(
+        first_fingerprint("@font-face { src: url(\"a)b.woff\"); } .hk-real { color: red; }"),
+        Some(".hk-real".to_string()),
+        "a quoted url with an inner paren must not end at that paren",
+    );
+    // rvlexa r6: the OTHER url arm (`rule_body_is_only_nested`). A bare url with
+    // an inner paren, if its quotes are not tracked, stops at that paren and the
+    // `&` inside the url string is then read at depth 1 -- swallowing the real
+    // `&-b` child that follows, so the parent is kept and the fingerprint falls to
+    // the base class.
+    // MUT: rule-body-url-quotes -- dropping quote tracking in this arm reds this.
+    assert_eq!(
+        first_fingerprint(".a { url(\"x)y\"); &-b { } }"),
+        Some(".a-b".to_string()),
+        "a quoted url must not swallow the following suffix child",
     );
     // rv1885c's discriminating shapes: each kills one selection fix when
     // it is reverted (a var before a class, a :where() argument before the

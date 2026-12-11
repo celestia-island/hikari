@@ -11,6 +11,13 @@
 // below, or weakening either direction of the cross-check, reds the
 // driver test via the per-sheet entries.
 
+// `#[path]` because this file is compiled two ways: as its own integration
+// test (crate root, `tests/` is the search dir) and as a child module of
+// `tests/mod.rs` (where a bare `mod scss_lex;` would look under
+// `tests/<this file>/`). Anchoring the path makes both resolve the same file.
+#[path = "scss_lex.rs"]
+mod scss_lex;
+
 use tairitsu_macros::include_scss;
 
 include_scss!("src/styles/vue-mirror/components/HkAdaptiveDialog.scss", enum_name: AdaptiveDialogSheet);
@@ -1012,95 +1019,29 @@ fn batch_entries() -> Vec<(
     ]
 }
 
-/// Independent source-level scan of one sheet: strips silent // comments
-/// and loud /* */ blocks, then collects `.hk-` atoms with &-suffix
-/// resolution -- the same NESTING contract as the correspondence guard's
-/// sheet_atoms, with a wider selector vocabulary (any `.name`, not just
+/// Independent source-level scan of one sheet: comment-stripping, full
+/// selector vocabulary, `&`-suffix resolution.
+///
+/// Batch 1 keeps `@` statements in the stream (`AtPolicy::Keep`): every
+/// sheet in this batch is self-contained -- no `@use`, no `@include` -- so a
+/// dotted mixin name cannot occur. The moment a batch-1 sheet gains an
+/// Batch 1 keeps `@` statements in the stream (`AtPolicy::Keep`): every
+/// sheet in this batch is self-contained -- zero `@use`, zero `@include` -- so a
+/// dotted mixin name cannot occur. A batch-1 sheet that gains an `@include`
+/// belongs in batch 2 (the subset leg, whose driver pins the walker's
+/// at-statement arm under `AtPolicy::Strip`).
 fn rollout_sheet_atoms(sheet: &str) -> std::collections::BTreeSet<String> {
-    let mut clean_bytes: Vec<u8> = Vec::with_capacity(sheet.len());
-    let bytes = sheet.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
-            }
-        } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-            i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                i += 1;
-            }
-            i = (i + 2).min(bytes.len());
-        } else {
-            clean_bytes.push(bytes[i]);
-            i += 1;
-        }
-    }
-    let cb = clean_bytes.as_slice();
     let mut atoms = std::collections::BTreeSet::new();
-    let mut stack: Vec<String> = Vec::new();
-    let mut pending: Option<String> = None;
-    let mut j = 0;
-    while j < cb.len() {
-        match cb[j] {
-            b'{' => {
-                stack.push(pending.take().unwrap_or_default());
-                j += 1;
-            }
-            b'}' => {
-                stack.pop();
-                pending = None;
-                j += 1;
-            }
-            b'&' if j + 1 < cb.len() && (cb[j + 1] == b'-' || cb[j + 1] == b'_') => {
-                let mut k = j + 1;
-                while k < cb.len()
-                    && (cb[k].is_ascii_alphanumeric() || cb[k] == b'-' || cb[k] == b'_')
-                {
-                    k += 1;
-                }
-                if let Some(parent) = stack.last().filter(|p| !p.is_empty()) {
-                    atoms.insert(format!(
-                        "{}{}",
-                        parent,
-                        String::from_utf8_lossy(&cb[j + 1..k])
-                    ));
-                }
-                j = k;
-            }
-            // Same vocabulary as the compiled-side extractor: any `.name`
-            // selector (name-start = alpha/underscore/hyphen/>=0x80, name
-            // continues with alphanumeric/underscore/hyphen).
-            b'.' if j + 1 < cb.len()
-                && (cb[j + 1].is_ascii_alphabetic()
-                    || cb[j + 1] == b'_'
-                    || cb[j + 1] == b'-'
-                    || cb[j + 1] >= 128) =>
-            {
-                let mut k = j + 1;
-                while k < cb.len()
-                    && (cb[k].is_ascii_alphanumeric()
-                        || cb[k] == b'_'
-                        || cb[k] == b'-'
-                        || cb[k] >= 128)
-                {
-                    k += 1;
-                }
-                let atom = String::from_utf8_lossy(&cb[j + 1..k]).to_string();
-                if !atom.is_empty() {
-                    pending = Some(atom.clone());
-                    atoms.insert(atom);
-                }
-                j = k;
-            }
-            _ => j += 1,
-        }
-    }
+    scss_lex::walk_classes(
+        sheet,
+        scss_lex::LexPolicy::new(scss_lex::ClassVocab::Any),
+        |name, _| {
+            atoms.insert(name);
+        },
+    );
     atoms
 }
 
-/// Cross-check every generated enum against the independent scanner, both
-/// directions, per sheet, naming every offender.
 #[test]
 fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
     let mut failures: Vec<String> = Vec::new();

@@ -44,7 +44,16 @@
  * `null` rather than being omitted: the key set is part of what the producer
  * defined.
  */
-import { computed, defineComponent, h, ref, shallowRef, type PropType, type VNode } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  ref,
+  shallowRef,
+  watch,
+  type PropType,
+  type VNode,
+} from "vue";
 
 import HkButton from "../components/HkButton";
 import HkCard from "../components/HkCard";
@@ -56,10 +65,17 @@ import HkTag from "../components/HkTag";
 import HkTrendChart from "../components/HkTrendChart";
 import { SURFACE_CATALOG_REVISION } from "../generated/CatalogRevision";
 import type { ComponentNodeView } from "../generated/ComponentNodeView";
-import type { SurfaceButtonVariant } from "../generated/ButtonVariant";
-import type { SurfaceStatTone } from "../generated/StatTone";
-import type { SurfaceTagVariant } from "../generated/TagVariant";
-import type { SurfaceTrendPen } from "../generated/TrendPen";
+// The four generated vocables that collide with names the COMPONENTS already
+// own are re-exported from the package barrel under a `Surface` prefix
+// (`src/index.ts`). The generated MODULES carry the unprefixed names, so a
+// rename on import is what keeps this file honest: importing
+// `SurfaceButtonVariant` straight from `generated/ButtonVariant` is a TS2305
+// (the module does not export that name), which esbuild's type-stripping in
+// vitest cannot see and `vue-tsc` can.
+import type { ButtonVariant as SurfaceButtonVariant } from "../generated/ButtonVariant";
+import type { StatTone as SurfaceStatTone } from "../generated/StatTone";
+import type { TagVariant as SurfaceTagVariant } from "../generated/TagVariant";
+import type { TrendPen as SurfaceTrendPen } from "../generated/TrendPen";
 import type { SurfaceMessage } from "../generated/SurfaceMessage";
 
 import { applyDataPatch, readPointer } from "./dataRef";
@@ -170,6 +186,23 @@ export const HkSurfaceHost = defineComponent({
       () => props.surface.catalogRevision === SURFACE_CATALOG_REVISION,
     );
 
+    // A host may swap the whole surface (a different row, a different
+    // conversation) without unmounting this component. The node table and the
+    // data model are copied into refs at setup, so without this the render would
+    // keep showing the OLD surface while `props.surface` said otherwise. The
+    // resets are part of the same contract: a fresh surface is neither gone nor
+    // mid-action.
+    watch(
+      () => props.surface,
+      (next) => {
+        nodes.value = nodesFrom(next.components);
+        dataModel.value = next.data;
+        expired.value = false;
+        pendingId.value = null;
+        confirmedId.value = null;
+      },
+    );
+
     /** Apply one server-sent message. Returns false for a mismatched surface. */
     function applyPatch(patch: SurfaceMessage): boolean {
       if (patch.surfaceId !== props.surface.surfaceId) return false;
@@ -272,6 +305,10 @@ export const HkSurfaceHost = defineComponent({
           .filter((v): v is VNode => v !== null);
 
       const actionable = node.action ? { onClick: () => void runAction(node) } : {};
+      // Narrowed once so the icon closure captures a `string`, not
+      // `string | undefined`: the wire type is the closed `SurfaceIcon`
+      // enum, so this is exactly the name to hand `HkIcon`.
+      const iconNode = node.kind === 'emptyState' ? node.icon : undefined;
 
       switch (node.kind) {
         case "card":
@@ -356,12 +393,12 @@ export const HkSurfaceHost = defineComponent({
               "data-surface-node": id,
             },
             {
-              // The wire carries an icon NAME and degrades the action slot to
-              // `children`; both ride the slots Vue already has, so the
-              // component renders exactly what it would for a hand-written
-              // caller.
-              icon: node.icon
-                ? () => h(HkIcon, { name: node.icon as string, size: 32, "aria-hidden": true })
+              // The wire carries a TYPED icon (the closed `SurfaceIcon`
+              // vocabulary) and degrades the action slot to `children`; both
+              // ride the slots Vue already has, so the component renders
+              // exactly what it would for a hand-written caller.
+              icon: iconNode
+                ? () => h(HkIcon, { name: iconNode, size: 32 })
                 : undefined,
               action: () => kids(),
             },
@@ -434,15 +471,5 @@ export const HkSurfaceHost = defineComponent({
     };
   },
 });
-
-/** Fold a reply's patches into a mounted host — the imperative door the
- *  action round-trip uses when a host keeps the reply outside the component. */
-export function surfacePatchApplier(
-  apply: (patch: SurfaceMessage) => boolean,
-): (patches: SurfaceMessage[] | undefined) => void {
-  return (patches) => {
-    for (const patch of patches ?? []) apply(patch);
-  };
-}
 
 export default HkSurfaceHost;

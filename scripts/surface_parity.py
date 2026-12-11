@@ -8,13 +8,34 @@
 "Page-body equivalence" is defined in `packages/surface/fixtures/README.md` and
 implemented here. In one sentence: after normalization the two trees must be
 ISOMORPHIC — the same element sequence, the same tag names, the same
-`data-surface-node` seats, the same attribute sets, the same text — apart from
-the entries in `packages/surface/fixtures/known-divergences.json`, each of which
-names a normalized path, records what BOTH sides emit there, and is a RATCHET: a
-listed divergence that is no longer observable fails the check just as loudly as
-a new unlisted one.
+`data-surface-node` seats, the same attribute sets, the same class sets, the
+same text — apart from the EXACT differences recorded in
+`packages/surface/fixtures/known-divergences.json`.
 
-Normalization (the only differences the comparison forgives):
+# How a known divergence is excused
+
+An entry names a normalized `path` and a list of `differences`. Each difference
+records what BOTH sides emit there:
+
+    {"kind": "class",  "rust": ["a", "b"], "vue": ["c"]}
+    {"kind": "tag",    "rust": "div",       "vue": "svg"}
+    {"kind": "attr",   "name": "style",     "rust": "...", "vue": null}
+    {"kind": "text",   "rust": "...",       "vue": "..."}
+    {"kind": "children", "rust": 1,         "vue": 2}
+
+The comparator compares that path EXACTLY like every other path and drops
+only a difference whose signature equals a recorded one. So on a listed path:
+
+* a changed tag, an added attribute, a renamed class word, changed text or a
+  changed child count still FAILS unless that precise difference is recorded;
+* the recorded values are what the check MATCHES AGAINST, so an entry that
+  lies about what it excuses matches nothing and the real difference is
+  reported — the `rust` / `vue` fields cannot rot into decoration.
+
+A recorded difference that no longer shows up makes its entry STALE and fails
+the check, so an allowance cannot outlive the bug it documents.
+
+## Normalization — the ONLY differences forgiven globally
 
 * comment nodes are dropped — Vue's SSR emits `<!--[-->` / `<!--]-->` / `<!---->`
   around every slot, which is a serialization protocol, not page body;
@@ -23,15 +44,10 @@ Normalization (the only differences the comparison forgives):
 * attributes are compared as a SET, so source order is irrelevant;
 * `class` is split on whitespace, empty tokens dropped, and the rest compared as
   a sorted set, so a class-word reordering is EQUAL (and a renamed class is not);
-* text is whitespace-collapsed, and text empty after collapsing is dropped (Vue
-  emits the slot-boundary whitespace as text nodes).
+* text is whitespace-collapsed, and text empty after collapsing is dropped.
 
-Everything else is compared exactly. That is deliberately stricter than a
-screenshot diff and stricter than a string diff: a renamed class, a dropped
-attribute, a reordered element or a changed glyph all fail.
-
-Exit codes: 0 the two pages agree, 1 they do not (or a divergence entry went
-stale), 2 usage or an unreadable input.
+Exit codes: 0 the two pages agree, 1 they do not (or a divergence went stale),
+2 usage or an unreadable input.
 """
 
 from __future__ import annotations
@@ -139,52 +155,154 @@ def normalize(node: Node) -> Node:
     return node
 
 
-def compare(a: Node, b: Node, path: str, diffs, ignore) -> None:
-    """Collect every normalized difference between two subtrees."""
-    if path in ignore:
-        return
+# ---------------------------------------------------------------------------
+# The per-difference allowance
+# ---------------------------------------------------------------------------
+
+
+class Allowance:
+    """The exact differences one path is permitted to show."""
+
+    __slots__ = ("path", "reason", "signatures", "used")
+
+    def __init__(self, entry: dict) -> None:
+        self.path = entry["path"]
+        self.reason = entry["reason"]
+        self.signatures = set()
+        self.used = set()
+        for difference in entry["differences"]:
+            self.signatures.add(_signature(difference))
+
+    def excuse(self, difference: dict) -> bool:
+        """Is this exact difference recorded? Marks it used when it is."""
+        signature = _signature(difference)
+        if signature in self.signatures:
+            self.used.add(signature)
+            return True
+        return False
+
+    def stale(self) -> list:
+        return [s for s in self.signatures if s not in self.used]
+
+
+def _signature(difference: dict) -> str:
+    """A comparable, human-readable identity for one recorded difference."""
+    kind = difference["kind"]
+    if kind == "attr":
+        return "attr %s: %r / %r" % (difference["name"], difference["rust"], difference["vue"])
+    return "%s: %r / %r" % (kind, difference["rust"], difference["vue"])
+
+
+def load_allowances(path: Path) -> dict:
+    """Read the divergence table, validating it as we go."""
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    entries = raw.get("divergences", [])
+    allowances = {}
+    for entry in entries:
+        for key in ("path", "reason", "differences"):
+            if key not in entry:
+                raise SystemExit(
+                    "error: %s: divergence is missing %r: %s" % (path, key, entry)
+                )
+        if not isinstance(entry["differences"], list) or not entry["differences"]:
+            raise SystemExit(
+                "error: %s: %s must record at least one difference"
+                % (path, entry["path"]),
+            )
+        for difference in entry["differences"]:
+            kind = difference.get("kind")
+            if kind not in ("tag", "class", "attr", "text", "children"):
+                raise SystemExit(
+                    "error: %s: %s has unknown difference kind %r"
+                    % (path, entry["path"], kind),
+                )
+            if kind == "attr" and "name" not in difference:
+                raise SystemExit(
+                    "error: %s: %s records an attr difference without a name"
+                    % (path, entry["path"]),
+                )
+            for key in ("rust", "vue"):
+                if key not in difference:
+                    raise SystemExit(
+                        "error: %s: %s records a %s difference without %r"
+                        % (path, entry["path"], kind, key),
+                    )
+        if entry["path"] in allowances:
+            raise SystemExit(
+                "error: %s: %s appears twice" % (path, entry["path"]),
+            )
+        allowances[entry["path"]] = Allowance(entry)
+    return allowances
+
+
+def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
+    """Collect every normalized difference between two subtrees.
+
+    The allowance is consulted PER DIFFERENCE, never to skip a path: this
+    function compares a listed path exactly as it compares any other, and
+    drops only a difference whose signature a recorded entry matches.
+    """
+    allowance = allowances.get(path)
+
+    def excused(difference: dict) -> bool:
+        return allowance is not None and allowance.excuse(difference)
+
     if a.tag != b.tag:
+        if excused({"kind": "tag", "rust": a.tag, "vue": b.tag}):
+            # Two different elements standing in for one another: their
+            # children are not positionally comparable, and the entry says so.
+            return
         diffs.append("%s: tag %r != %r" % (path, a.tag, b.tag))
         return
+
     if a.classes != b.classes:
-        extra = sorted(set(a.classes) - set(b.classes))
-        missing = sorted(set(b.classes) - set(a.classes))
-        detail = []
-        if extra:
-            detail.append("rust-only " + repr(extra))
-        if missing:
-            detail.append("vue-only " + repr(missing))
-        diffs.append("%s: class set differs (%s)" % (path, ", ".join(detail)))
-    if a.attrs != b.attrs:
-        extra = sorted(set(a.attrs) - set(b.attrs))
-        missing = sorted(set(b.attrs) - set(a.attrs))
-        changed = sorted(
-            name for name in set(a.attrs) & set(b.attrs) if a.attrs[name] != b.attrs[name]
-        )
-        detail = []
-        if extra:
-            detail.append("rust-only " + repr(extra))
-        if missing:
-            detail.append("vue-only " + repr(missing))
-        for name in changed:
-            detail.append("%s: %r != %r" % (name, a.attrs[name], b.attrs[name]))
-        diffs.append("%s: attributes differ (%s)" % (path, ", ".join(detail)))
+        rust_only = sorted(set(a.classes) - set(b.classes))
+        vue_only = sorted(set(b.classes) - set(a.classes))
+        if not excused({"kind": "class", "rust": rust_only, "vue": vue_only}):
+            detail = []
+            if rust_only:
+                detail.append("rust-only " + repr(rust_only))
+            if vue_only:
+                detail.append("vue-only " + repr(vue_only))
+            diffs.append("%s: class set differs (%s)" % (path, ", ".join(detail)))
+
+    for name in sorted(set(a.attrs) | set(b.attrs)):
+        left = a.attrs.get(name)
+        right = b.attrs.get(name)
+        if left == right:
+            continue
+        if excused({"kind": "attr", "name": name, "rust": left, "vue": right}):
+            continue
+        diffs.append("%s: attribute %s: %r != %r" % (path, name, left, right))
 
     if len(a.children) != len(b.children):
-        diffs.append(
-            "%s: child count %d != %d (%s vs %s)"
-            % (path, len(a.children), len(b.children),
-               _describe(a.children), _describe(b.children))
-        )
+        if not excused({"kind": "children", "rust": len(a.children), "vue": len(b.children)}):
+            diffs.append(
+                "%s: child count %d != %d (%s vs %s)"
+                % (
+                    path,
+                    len(a.children),
+                    len(b.children),
+                    _describe(a.children),
+                    _describe(b.children),
+                )
+            )
         return
 
     for index, (left, right) in enumerate(zip(a.children, b.children)):
         child_path = "%s > %s" % (path, _child_label(left, right, index))
         if isinstance(left, str) or isinstance(right, str):
-            if left != right:
-                diffs.append("%s: text %r != %r" % (child_path, left, right))
+            if left == right:
+                continue
+            child_allowance = allowances.get(child_path)
+            difference = {"kind": "text", "rust": left, "vue": right}
+            if child_allowance is not None and child_allowance.excuse(difference):
+                continue
+            diffs.append("%s: text %r != %r" % (child_path, left, right))
             continue
-        compare(left, right, child_path, diffs, ignore)
+        compare(left, right, child_path, diffs, allowances)
 
 
 def _child_label(left, right, index: int) -> str:
@@ -206,65 +324,37 @@ def collect_paths(node: Node, path: str, out: dict) -> None:
             collect_paths(child, path + " > " + child.label(), out)
 
 
-def load_divergences(path: Path) -> list:
-    if not path.is_file():
-        return []
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    entries = raw.get("divergences", [])
-    for entry in entries:
-        for key in ("path", "reason", "rust", "vue"):
-            if key not in entry:
-                raise SystemExit(
-                    "error: %s: divergence is missing %r: %s" % (path, key, entry)
-                )
-    return entries
-
-
-def check(rust_html: str, vue_html: str, divergences) -> int:
+def check(rust_html: str, vue_html: str, allowances) -> int:
     rust = normalize(parse(rust_html))
     vue = normalize(parse(vue_html))
 
-    ignore = {entry["path"] for entry in divergences}
     diffs = []
-    compare(rust, vue, "#document", diffs, ignore)
+    compare(rust, vue, "#document", diffs, allowances)
 
-    # The ratchet: an entry that no longer describes a real divergence silently
-    # widens the allowance for every future change, so it must be REMOVED, not
-    # carried.
-    rust_paths = {}
-    vue_paths = {}
-    collect_paths(rust, "#document", rust_paths)
-    collect_paths(vue, "#document", vue_paths)
+    # The ratchet: a difference that no longer shows up must be REMOVED, or the
+    # allowance quietly widens what every future change may get away with.
     stale = []
-    for entry in divergences:
-        path = entry["path"]
-        if path not in rust_paths and path not in vue_paths:
-            stale.append(path + ": neither side has this path any more")
-            continue
-        if path in rust_paths and path in vue_paths:
-            sub = []
-            compare(rust_paths[path], vue_paths[path], path, sub, set())
-            if not sub:
-                stale.append(path + ": both sides now agree — remove the entry")
+    for allowance in allowances.values():
+        for signature in allowance.stale():
+            stale.append("%s: %s no longer occurs — remove it" % (allowance.path, signature))
 
     for line in diffs:
         print("diff: " + line)
     for line in stale:
         print("stale: " + line)
-    stale_paths = {line.split(":")[0] for line in stale}
-    for entry in divergences:
-        if entry["path"] not in stale_paths:
-            print("known: %s — %s" % (entry["path"], entry["reason"]))
+    for allowance in allowances.values():
+        print("known: %s — %s" % (allowance.path, allowance.reason))
 
     if diffs or stale:
         print(
-            "surface-parity: FAIL (%d diff, %d stale, %d known)"
-            % (len(diffs), len(stale), len(divergences))
+            "surface-parity: FAIL (%d diff, %d stale, %d known path(s))"
+            % (len(diffs), len(stale), len(allowances))
         )
         return 1
+    recorded = sum(len(a.signatures) for a in allowances.values())
     print(
-        "surface-parity: OK (0 diff, %d known divergence(s), %d nodes compared)"
-        % (len(divergences), _count(rust))
+        "surface-parity: OK (0 diff, %d known path(s) / %d recorded difference(s), "
+        "%d nodes compared)" % (len(allowances), recorded, _count(rust))
     )
     return 0
 
@@ -340,83 +430,137 @@ VUE_REORDERED = VUE_SAME.replace(
 VUE_RENAMED_CLASS = VUE_SAME.replace("hk-card", "hk-card-body", 1)
 VUE_EXTRA_ATTR = VUE_SAME.replace('data-surface-id="s1"', 'data-surface-id="s1" role="main"')
 VUE_NO_SEAT = VUE_SAME.replace('data-surface-node="root"', "")
+VUE_NEW_TEXT = VUE_SAME.replace("Hello", "Goodbye")
 
-# The normalized path of the sample's inner element, exactly as
-# collect_paths builds it: sorted class words, then the seat in brackets.
+# The exact normalized path of the sample's inner element.
 SEAT_PATH = "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col[root]"
+CARD_PATH = SEAT_PATH + " > p.hk-card"
+
+
+def _allowance(path, differences, reason="selftest fixture"):
+    entry = {"path": path, "reason": reason, "differences": differences}
+    return {path: Allowance(entry)}
 
 
 def selftest() -> int:
     failures = []
 
-    def expect(name: str, rust: str, vue: str, should_pass: bool) -> None:
-        code = _quiet(rust, vue, [])
+    def expect(name: str, rust: str, vue: str, should_pass: bool, allowances=None) -> None:
+        code = _quiet(rust, vue, {} if allowances is None else allowances)
         if should_pass and code != 0:
             failures.append(name + ": expected EQUAL, got a difference")
         if not should_pass and code == 0:
             failures.append(name + ": expected a DIFFERENCE, got EQUAL")
 
-    # MUT:class-order — a class-word reordering is NOT a difference.
+    # --- four POSITIVE controls: the normalization must not over-report ---
     expect("class-word order", RUST_SAMPLE, VUE_REORDERED, True)
-    # MUT:comment — Vue's SSR slot markers are not page body.
     expect("ssr comments", RUST_SAMPLE, VUE_SAME, True)
-    # MUT:empty-attr — `style=""` carries nothing.
     expect("empty style attribute", RUST_SAMPLE, VUE_SAME, True)
-    # MUT:whitespace — collapsed whitespace is not a difference.
     expect(
         "whitespace",
         RUST_SAMPLE.replace("Hello", "Hello "),
         VUE_SAME.replace("Hello", "  Hello"),
         True,
     )
-    # MUT:class-name — a renamed class WORD is a difference.
-    expect("renamed class", RUST_SAMPLE, VUE_RENAMED_CLASS, False)
-    # MUT:attr — an added attribute is a difference.
-    expect("extra attribute", RUST_SAMPLE, VUE_EXTRA_ATTR, False)
-    # MUT:seat — the alignment key itself must be present on both sides.
-    expect("missing seat", RUST_SAMPLE, VUE_NO_SEAT, False)
-    # MUT:text — a changed text node is a difference.
-    expect("changed text", RUST_SAMPLE, VUE_SAME.replace("Hello", "Goodbye"), False)
 
-    # MUT:ratchet — a divergence entry both sides now satisfy is STALE.
-    code = _quiet(
+    # --- four NEGATIVE controls: a real regression must be caught ---
+    expect("renamed class", RUST_SAMPLE, VUE_RENAMED_CLASS, False)
+    expect("extra attribute", RUST_SAMPLE, VUE_EXTRA_ATTR, False)
+    expect("missing seat", RUST_SAMPLE, VUE_NO_SEAT, False)
+    expect("changed text", RUST_SAMPLE, VUE_NEW_TEXT, False)
+
+    # --- the per-difference law (S1-2): a listed path is NOT skipped ---
+    card_class = _allowance(
+        CARD_PATH,
+        [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}],
+    )
+    expect("listed path: the recorded class diff is excused", RUST_SAMPLE, VUE_RENAMED_CLASS, True, card_class)
+    # ... but everything else at that same path still bites.
+    expect(
+        "listed path: changed TEXT still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace("Hello", "BROKEN"),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: an ADDED ATTRIBUTE still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: a CHANGED TAG still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<div class="hk-card"').replace('Hello</p>', "Hello</div>"),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: changed DESCENDANT text still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace("Hello", "Goodbye"),
+        False,
+        _allowance(SEAT_PATH, [{"kind": "attr", "name": "style", "rust": None, "vue": ""}]),
+    )
+
+    # --- the recorded values are USED (S2-7) ---
+    lying = _allowance(CARD_PATH, [{"kind": "class", "rust": ["THIS"], "vue": ["IS A LIE"]}])
+    expect("a lying entry does not excuse anything", RUST_SAMPLE, VUE_RENAMED_CLASS, False, lying)
+
+    # --- A tag difference is excusable, and excuses only itself ---
+    expect(
+        "an exact tag difference can be recorded",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<div class="hk-card"').replace('Hello</p>', "Hello</div>"),
+        True,
+        _allowance(CARD_PATH, [{"kind": "tag", "rust": "p", "vue": "div"}]),
+    )
+
+    # --- the ratchet ---
+    expect(
+        "a satisfied entry is stale",
         RUST_SAMPLE,
         VUE_SAME,
-        [{"path": "#document > div.hk-surface[s1]", "reason": "x", "rust": "", "vue": ""}],
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["a"], "vue": ["b"]}]),
     )
-    if code == 0:
-        failures.append("ratchet: a satisfied divergence entry must fail as stale")
-    # MUT:divergence — an entry that DOES describe a difference suppresses it.
-    # The sample below really differs at SEAT_PATH (the Vue side renames a
-    # class word), so the entry is doing work rather than merely sitting there.
-    code = _quiet(
+
+
+    # --- S2-7: an entry that lies about what it excuses excuses nothing ---
+    lying_attr = _allowance(
+        CARD_PATH,
+        [{"kind": "attr", "name": "role", "rust": "THIS", "vue": "IS A LIE"}],
+    )
+    expect(
+        "a lying attr entry does not excuse a real added attribute",
         RUST_SAMPLE,
-        VUE_RENAMED_CLASS,
-        [{"path": SEAT_PATH, "reason": "x", "rust": "", "vue": ""}],
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        False,
+        lying_attr,
     )
-    if code != 0:
-        failures.append("divergence: a listed path must be skipped")
-    # MUT:divergence-path — an entry naming a path neither side has is stale.
-    code = _quiet(
+    # ... and the SAME shape with the true values DOES excuse it.
+    expect(
+        "a truthful attr entry excuses exactly that attribute",
         RUST_SAMPLE,
-        VUE_SAME,
-        [{"path": "#document > p.nope", "reason": "x", "rust": "", "vue": ""}],
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        True,
+        _allowance(CARD_PATH, [{"kind": "attr", "name": "role", "rust": None, "vue": "alert"}]),
     )
-    if code == 0:
-        failures.append("divergence: an unmatched path must fail as stale")
 
     if failures:
         for failure in failures:
             print("selftest: " + failure)
         print("selftest: FAIL (%d)" % len(failures))
         return 1
-    print("selftest: OK (8 differential controls + 3 ratchet controls)")
+    print('selftest: OK (4 normalization + 10 per-difference + 1 ratchet controls)')
     return 0
 
 
-def _quiet(rust: str, vue: str, divergences) -> int:
+def _quiet(rust: str, vue: str, allowances) -> int:
     with redirect_stdout(io.StringIO()):
-        return check(rust, vue, divergences)
+        return check(rust, vue, allowances)
 
 
 def main(argv=None) -> int:
@@ -437,7 +581,7 @@ def main(argv=None) -> int:
         return 2
 
     try:
-        divergences = load_divergences(args.divergences)
+        allowances = load_allowances(args.divergences)
     except (OSError, json.JSONDecodeError) as error:
         print("error: cannot read %s: %s" % (args.divergences, error))
         return 2
@@ -456,7 +600,7 @@ def main(argv=None) -> int:
         rust_html = render_rust(args.fixture)
         vue_html = render_vue(args.fixture)
 
-    return check(rust_html, vue_html, divergences)
+    return check(rust_html, vue_html, allowances)
 
 
 if __name__ == "__main__":

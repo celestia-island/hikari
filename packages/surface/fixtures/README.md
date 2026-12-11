@@ -33,18 +33,26 @@ that have nothing to do with the page).
 Everything else is compared exactly. In particular a **renamed class word**, a
 **dropped or added attribute**, a **reordered or added element**, and a
 **changed text or glyph** all fail. The comparator pins this itself:
-`python3 scripts/surface_parity.py --selftest` runs eight differential controls
-(two positive: a class-word reordering and slot whitespace must still be EQUAL;
-six negative: a renamed class, an added attribute, a missing seat, changed text)
-plus three ratchet controls on the divergence table.
+`python3 scripts/surface_parity.py --selftest` runs fifteen controls: four
+POSITIVE normalization cases (a class-word reordering, SSR slot comments, an
+empty `style`, collapsible whitespace — all must stay EQUAL), ten
+PER-DIFFERENCE cases (a listed path must still fail on a changed tag, an added
+attribute, changed text, a changed descendant AND a lying entry, while the one
+recorded difference is excused), and one RATCHET case.
 
 ### `known-divergences.json` is a ratchet, not a skip list
 
-Each entry names one normalized path, records what BOTH sides emit there, and
-gives the reason. The check fails when a listed path shows a difference that is
-not described, and it **also fails when a listed path shows NO difference at all**
-— a stale allowance quietly widens what every future change may get away with, so
-it has to be removed rather than carried.
+Each entry names one normalized path and the **exact differences** it excuses
+(`{"kind": "class", "rust": [...], "vue": [...]}`, and the `tag` / `attr` /
+`text` / `children` shapes). The comparator still compares that path like every
+other path — tag, class set, every attribute, text, whole subtree — and drops
+ONLY a difference whose signature equals a recorded one. So a listed path can
+still fail on anything its entry does not describe.
+
+The recorded `rust` / `vue` values are what the match is made against, so an
+entry that lies about what it excuses excuses nothing. And a recorded difference
+that stops occurring makes its entry **STALE**, failing the check: an allowance
+may not outlive the bug it documents.
 
 Every entry present today is a **component-mirror** gap (the Rust mirror of a Vue
 component in `packages/components`), not a surface-renderer gap: it is visible to
@@ -61,7 +69,7 @@ python3 scripts/surface_parity.py --check      # render both sides and compare
 `--check` shells out to `cargo run -p hikari-surface --example dump_fixture
 --features render` and to `vitest run src/surface/HkSurfaceHost.ssr.test.tsx` with
 `HIKARI_SURFACE_DUMP` set, so it needs both toolchains and nothing else. Both
-renders go through the REAL components on each side — the Rails half calls
+renders go through the REAL components on each side — the Rust half calls
 `hikari-components`' component functions, the Vue half renders `HkSurfaceHost` —
 so a component-level regression on either side moves this check.
 

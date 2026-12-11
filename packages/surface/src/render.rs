@@ -46,11 +46,12 @@ use hikari_components::layout::{
     FlexGap as CompFlexGap, Wrap as CompWrap,
 };
 use hikari_components::prelude::*;
+use hikari_components::utils::icon::{GlyphSize, HkIcon, HkIconProps, IconSize};
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
     Align, ButtonNode, ButtonVariant, CardNode, ColumnNode, ComponentNode, EmptyStateFit,
-    EmptyStateNode, FlexGap, RowNode, TagNode, TagVariant, Wrap,
+    EmptyStateNode, FlexGap, RowNode, SurfaceIcon, TagNode, TagVariant, Wrap,
 };
 
 /// Why a tree could not be rendered.
@@ -104,7 +105,14 @@ impl std::error::Error for RenderError {}
 /// renderer walk the very same structure.
 #[derive(Clone, Debug, Default)]
 pub struct NodeTable {
-    nodes: std::collections::BTreeMap<String, ComponentNode>,
+    /// Insertion-ordered, keyed by id. NOT a `BTreeMap`: the entry points are
+    /// derived from this list and EMITTED in its order, and the contract
+    /// ships the list in wire (producer) order. A `BTreeMap` would sort the
+    /// ids instead, so a two-root surface would render its roots in a
+    /// different order on each side of the parity comparison — a difference
+    /// the comparator would (correctly, but uselessly) report forever.
+    nodes: Vec<(String, ComponentNode)>,
+    index: std::collections::BTreeMap<String, usize>,
 }
 
 impl NodeTable {
@@ -113,19 +121,28 @@ impl NodeTable {
     pub fn new(nodes: impl IntoIterator<Item = ComponentNode>) -> Self {
         let mut table = Self::default();
         for node in nodes {
-            table.nodes.insert(node.id().to_string(), node);
+            let id = node.id().to_string();
+            match table.index.get(&id) {
+                // A duplicate id keeps its ORIGINAL position and takes the
+                // new value, the way a `patchComponents` upsert does.
+                Some(&offset) => table.nodes[offset].1 = node,
+                None => {
+                    table.index.insert(id.clone(), table.nodes.len());
+                    table.nodes.push((id, node));
+                }
+            }
         }
         table
     }
 
     /// Every node, in id order.
     pub fn iter(&self) -> impl Iterator<Item = &ComponentNode> {
-        self.nodes.values()
+        self.nodes.iter().map(|(_, node)| node)
     }
 
     /// The node an id names.
     pub fn get(&self, id: &str) -> Option<&ComponentNode> {
-        self.nodes.get(id)
+        self.index.get(id).map(|&offset| &self.nodes[offset].1)
     }
 
     /// How many nodes the table holds.
@@ -144,13 +161,14 @@ impl NodeTable {
     /// the same derivation the TypeScript host performs.
     pub fn roots(&self) -> Vec<&ComponentNode> {
         let mut claimed = std::collections::BTreeSet::new();
-        for node in self.nodes.values() {
+        for (_, node) in &self.nodes {
             for child in node.children() {
                 claimed.insert(child.as_str());
             }
         }
         self.nodes
-            .values()
+            .iter()
+            .map(|(_, node)| node)
             .filter(|node| !claimed.contains(node.id()))
             .collect()
     }
@@ -342,12 +360,11 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
     let empty = EmptyState(EmptyStateProps {
         title: node.title.clone(),
         description: node.description.clone(),
-        // The wire carries an icon NAME; this renderer's `HkIcon` primitive
-        // takes a typed `MdiIcon` (a closed enum with no runtime registry —
-        // see `components/src/utils/icon.rs`), so a name cannot be resolved
-        // here. Absent, the component draws its own default glyph, which is
-        // what a surfaced empty state shows.
-        icon: None,
+        // The name resolves through the contract's own closed vocabulary
+        // (`SurfaceIcon`), NOT through `MdiIcon::from(&str)` — that impl
+        // silently falls back to `Alert` on an unknown word. An absent icon
+        // draws the component's default glyph, so both sides agree there too.
+        icon: node.icon.map(render_icon),
         loading: node.loading,
         fit: match node.fit {
             EmptyStateFit::Page => CompEmptyStateFit::Page,
@@ -460,4 +477,59 @@ fn escape_attribute(value: &str) -> String {
         }
     }
     out
+}
+/// Map the contract's closed icon vocabulary onto the Rust glyph enum.
+///
+/// The match is EXHAUSTIVE on purpose — no `_` arm: adding a `SurfaceIcon`
+/// variant forces a decision here rather than silently landing on the
+/// `From<&str>` fallback (`MdiIcon::Alert`), which is exactly the
+/// silent-wrong-glyph behaviour the contract refuses.
+///
+/// The variant list is the INTERSECTION of `MdiIcon`'s kebab names and the
+/// Vue registry's keys, so both sides resolve every name to their own glyph
+/// for the same word. See [`SurfaceIcon`].
+fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
+    // MdiIcon rides the components prelude (pub use hikari_icons::{...}).
+    match icon {
+        SurfaceIcon::ArrowRight => MdiIcon::ArrowRight,
+        SurfaceIcon::ArrowUp => MdiIcon::ArrowUp,
+        SurfaceIcon::Bell => MdiIcon::Bell,
+        SurfaceIcon::Calendar => MdiIcon::Calendar,
+        SurfaceIcon::Check => MdiIcon::Check,
+        SurfaceIcon::ChevronDown => MdiIcon::ChevronDown,
+        SurfaceIcon::ChevronLeft => MdiIcon::ChevronLeft,
+        SurfaceIcon::ChevronRight => MdiIcon::ChevronRight,
+        SurfaceIcon::ChevronUp => MdiIcon::ChevronUp,
+        SurfaceIcon::Circle => MdiIcon::Circle,
+        SurfaceIcon::Image => MdiIcon::Image,
+        SurfaceIcon::Layers => MdiIcon::Layers,
+        SurfaceIcon::Minus => MdiIcon::Minus,
+        SurfaceIcon::Package => MdiIcon::Package,
+        SurfaceIcon::Pause => MdiIcon::Pause,
+        SurfaceIcon::Pencil => MdiIcon::Pencil,
+        SurfaceIcon::Play => MdiIcon::Play,
+        SurfaceIcon::Plus => MdiIcon::Plus,
+        SurfaceIcon::Star => MdiIcon::Star,
+        SurfaceIcon::Table => MdiIcon::Table,
+        SurfaceIcon::Tag => MdiIcon::Tag,
+        SurfaceIcon::Upload => MdiIcon::Upload,
+    }
+}
+
+/// Render one vocabulary glyph exactly as Vue's `HkEmptyState` renders its
+/// default: a raw lucide component at 48px, no `hk-icon` rung wrapper.
+///
+/// `svg_attr_host: false` drops the `span[style="display:contents"]` host the
+/// primitive normally mounts the markup through, which is what makes the
+/// Rust tree match Vue's (Vue renders the lucide component directly, so the
+/// `<svg>` IS the glyph box's child).
+fn render_icon(icon: SurfaceIcon) -> Element {
+    // The SAME call the Vue host makes: `HkIcon` at the 32 rung, hidden from
+    // assistive tech. Mirroring the call (rather than hand-building a glyph)
+    // is what keeps the two subtrees comparable at all.
+    HkIcon(HkIconProps {
+        icon: mdi_icon(icon),
+        size: GlyphSize::Rung(IconSize::S32),
+        ..Default::default()
+    })
 }

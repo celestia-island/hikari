@@ -73,3 +73,36 @@ jobs:
       - name: Type check (vue-tsc)
         working-directory: packages/vue
         run: $PNPM_HOME/pnpm lint
+
+      # ----------------------------------------------------------------
+      # Surface parity: the same fixture, rendered by BOTH sides, compared.
+      # ----------------------------------------------------------------
+      # This step lives HERE, not in `surface-bindings.yml`, because it needs
+      # three things that lane deliberately does not have: `packages/vue`
+      # node_modules, the wasm bindings, and a Rust toolchain. This job sets
+      # up all three above; that lane installs nothing and says so.
+      #
+      # The crate-side half (regenerating and diffing the TypeScript
+      # bindings) stays in `surface-bindings.yml`. Splitting it this way
+      # keeps that lane's "never pays for the component tree" property
+      # intact instead of quietly breaking it.
+      - name: Surface parity (Rust render vs Vue SSR)
+        # The comparator's own controls first: a class-word reorder must stay
+        # EQUAL, a renamed class must not, and a divergence entry other than
+        # the recorded one must still fail. No browser, no checkout — a pure
+        # function over two strings.
+        run: python3 scripts/surface_parity.py --selftest
+      - name: Surface parity (Rust render vs Vue SSR), continued
+        # `cargo run` builds one crate and its one example; the Vue half is
+        # the SSR dump test already installed above. Both sides render
+        # `packages/surface/fixtures/batch1.surface.json` through the REAL
+        # components, and the comparator compares the two normalized page
+        # bodies.
+        run: python3 scripts/surface_parity.py --check
+      - name: Surface parity left no stray files
+        # The dump test writes only when `HIKARI_SURFACE_DUMP` is set. If a
+        # future edit sets it unconditionally, this catches the artifact
+        # instead of letting it reach a release.
+        run: |
+          test -z "$(git ls-files --others --exclude-standard -- packages/surface/fixtures)"
+          git diff --exit-code --stat -- packages/surface/fixtures

@@ -769,6 +769,8 @@ enum Generated {
     EmptyStateNodeView,
     /// `EmptyStateFit.ts`.
     EmptyStateFit,
+    /// `SurfaceIcon.ts`.
+    SurfaceIcon,
 }
 
 #[cfg(feature = "ts")]
@@ -813,6 +815,7 @@ impl Generated {
             Self::EmptyStateNode => "EmptyStateNode.ts",
             Self::EmptyStateNodeView => "EmptyStateNodeView.ts",
             Self::EmptyStateFit => "EmptyStateFit.ts",
+            Self::SurfaceIcon => "SurfaceIcon.ts",
         }
     }
 
@@ -844,6 +847,7 @@ impl Generated {
             Self::StatCardNode => "StatCardNode",
             Self::StatCardNodeView => "StatCardNodeView",
             Self::StatTone => "StatTone",
+            Self::SurfaceIcon => "SurfaceIcon",
             Self::SurfaceId => "SurfaceId",
             Self::SurfaceMessage => "SurfaceMessage",
             Self::TagNode => "TagNode",
@@ -903,6 +907,7 @@ impl Generated {
             Self::PatchData => include_str!("../../vue/src/generated/PatchData.ts"),
             Self::RowNodeView => include_str!("../../vue/src/generated/RowNodeView.ts"),
             Self::StatCardNodeView => include_str!("../../vue/src/generated/StatCardNodeView.ts"),
+            Self::SurfaceIcon => include_str!("../../vue/src/generated/SurfaceIcon.ts"),
             Self::SurfaceId => include_str!("../../vue/src/generated/SurfaceId.ts"),
             Self::TagNodeView => include_str!("../../vue/src/generated/TagNodeView.ts"),
             Self::TrendChartNodeView => {
@@ -928,7 +933,7 @@ impl Generated {
 /// routing this array's length through the same comparison means a deletion
 /// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 37] = [
+const ALL_GENERATED: [Generated; 38] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -954,6 +959,7 @@ const ALL_GENERATED: [Generated; 37] = [
     Generated::StatCardNode,
     Generated::StatCardNodeView,
     Generated::StatTone,
+    Generated::SurfaceIcon,
     Generated::SurfaceId,
     Generated::SurfaceMessage,
     Generated::TagNode,
@@ -988,6 +994,7 @@ fn rendered(name: Generated) -> String {
         Generated::EmptyStateFit => EmptyStateFit::export_to_string(cfg),
         Generated::EmptyStateNode => EmptyStateNode::export_to_string(cfg),
         Generated::EmptyStateNodeView => view::EmptyStateNodeView::export_to_string(cfg),
+        Generated::SurfaceIcon => SurfaceIcon::export_to_string(cfg),
         Generated::FlexGap => FlexGap::export_to_string(cfg),
         Generated::NodeFields => view::NodeFields::export_to_string(cfg),
         Generated::PatchComponents => PatchComponents::export_to_string(cfg),
@@ -1356,6 +1363,34 @@ fn generated_vocabularies_match_the_rust_enums() {
             ][..],
         ),
         (Generated::Wrap, &["noWrap", "wrap", "wrapReverse"][..]),
+        (Generated::EmptyStateFit, &["page", "fill"][..]),
+        (
+            Generated::SurfaceIcon,
+            &[
+                "package",
+                "table",
+                "tag",
+                "image",
+                "star",
+                "calendar",
+                "bell",
+                "circle",
+                "arrow-right",
+                "arrow-up",
+                "check",
+                "chevron-down",
+                "chevron-left",
+                "chevron-right",
+                "chevron-up",
+                "layers",
+                "minus",
+                "pause",
+                "pencil",
+                "play",
+                "plus",
+                "upload",
+            ][..],
+        ),
         (
             Generated::Align,
             &["start", "center", "end", "stretch", "baseline"][..],
@@ -1424,6 +1459,7 @@ fn barrel_reexports_every_generated_binding() {
         "StatCardNode",
         "StatCardNodeView",
         "StatTone",
+        "SurfaceIcon",
         "SurfaceId",
         "SurfaceMessage",
         "TagNode",
@@ -1673,6 +1709,20 @@ fn generated_content_matches_the_serde_shape() {
         Generated::DividerNode,
         Generated::EmptyStateNode,
     ];
+    // S2-5: `zip` stops at the SHORTER side, so deleting a row here silently
+    // dropped that kind from the content pins while every test stayed green.
+    // Pin the length against the catalogue and the two lists against each
+    // other before walking them.
+    assert_eq!(
+        expected_files.len(),
+        one_node_per_kind().len(),
+        "the per-kind binding table must name one file per catalog kind"
+    );
+    assert_eq!(
+        expected_files.len(),
+        COMPONENT_KINDS.len(),
+        "the per-kind binding table must cover COMPONENT_KINDS"
+    );
     for (node, file) in nodes.iter().zip(expected_files) {
         let wire_keys = serde_json::to_value(node).unwrap();
         let wire_keys = wire_keys.as_object().unwrap();
@@ -1866,7 +1916,7 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
         Generated::EmptyStateNode => &[
             r#"title?: string | null,"#,
             r#"description?: string | null,"#,
-            r#"icon?: string | null,"#,
+            r#"icon?: SurfaceIcon | null,"#,
             r#"loading: boolean,"#,
             r#"fit: EmptyStateFit,"#,
             r#"boxed: boolean,"#,
@@ -1874,12 +1924,17 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
         Generated::EmptyStateNodeView => &[
             r#"title?: string,"#,
             r#"description?: string,"#,
-            r#"icon?: string,"#,
+            r#"icon?: SurfaceIcon,"#,
             r#"loading: boolean,"#,
             r#"fit: EmptyStateFit,"#,
             r#"boxed: boolean,"#,
         ],
         Generated::EmptyStateFit => &[r#"export type EmptyStateFit = "page" | "fill";"#],
+        Generated::SurfaceIcon => &[
+            r#"export type SurfaceIcon = "arrow-right""#,
+            r#""package""#,
+            r#""upload";"#,
+        ],
         Generated::StatCardNode => &[
             r#"label: string,"#,
             r#"value: string,"#,

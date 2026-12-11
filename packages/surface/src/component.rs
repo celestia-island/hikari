@@ -722,6 +722,86 @@ pub struct TagNodeView {
     pub variant: TagVariant,
 }
 
+/// The icon names a surface may carry on an `emptyState` — a CLOSED,
+/// cross-language vocabulary.
+///
+/// This exists because the two sides resolve an icon name through wholly
+/// different machinery and only agree on an INTERSECTION:
+///
+/// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 93 variants keyed
+///   by Material-style kebab names (`"package"`, `"table"`). Its
+///   `From<&str>` FALLS BACK to `MdiIcon::Alert` for anything unknown — the
+///   silent-wrong-glyph behaviour this contract must never inherit.
+/// * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by
+///   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
+///   TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`.
+///
+/// 22 names appear in both. Those are the only names this catalog accepts:
+/// the wire spelling is the kebab form (because `iconByName` transforms
+/// kebab → Pascal and the Rust side is already kebab), and an unknown name is
+/// a DESERIALIZATION ERROR — never a silent `Alert` / `Info`.
+///
+/// Every variant documents both resolutions, so the two halves are one table
+/// rather than two lists that happen to overlap.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "kebab-case"))]
+#[serde(rename_all = "kebab-case")]
+pub enum SurfaceIcon {
+    /// `arrow-right` — `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry.
+    ArrowRight,
+    /// `arrow-up` — `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry.
+    ArrowUp,
+    /// `bell` — `MdiIcon::Bell` in Rust, `Bell` in the Vue registry.
+    Bell,
+    /// `calendar` — `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry.
+    Calendar,
+    /// `check` — `MdiIcon::Check` in Rust, `Check` in the Vue registry.
+    Check,
+    /// `chevron-down` — `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry.
+    ChevronDown,
+    /// `chevron-left` — `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry.
+    ChevronLeft,
+    /// `chevron-right` — `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry.
+    ChevronRight,
+    /// `chevron-up` — `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry.
+    ChevronUp,
+    /// `circle` — `MdiIcon::Circle` in Rust, `Circle` in the Vue registry.
+    Circle,
+    /// `image` — `MdiIcon::Image` in Rust, `Image` in the Vue registry.
+    Image,
+    /// `layers` — `MdiIcon::Layers` in Rust, `Layers` in the Vue registry.
+    Layers,
+    /// `minus` — `MdiIcon::Minus` in Rust, `Minus` in the Vue registry.
+    Minus,
+    /// `package` — `MdiIcon::Package` in Rust, `Package` in the Vue registry.
+    ///
+    /// The default: it is the glyph `HkEmptyState` draws when no icon is
+    /// named, so an absent `icon` and `icon: "package"` render identically.
+    #[default]
+    Package,
+    /// `pause` — `MdiIcon::Pause` in Rust, `Pause` in the Vue registry.
+    Pause,
+    /// `pencil` — `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry.
+    Pencil,
+    /// `play` — `MdiIcon::Play` in Rust, `Play` in the Vue registry.
+    Play,
+    /// `plus` — `MdiIcon::Plus` in Rust, `Plus` in the Vue registry.
+    Plus,
+    /// `star` — `MdiIcon::Star` in Rust, `Star` in the Vue registry.
+    Star,
+    /// `table` — `MdiIcon::Table` in Rust, `Table` in the Vue registry.
+    Table,
+    /// `tag` — `MdiIcon::Tag` in Rust, `Tag` in the Vue registry.
+    Tag,
+    /// `upload` — `MdiIcon::Upload` in Rust, `Upload` in the Vue registry.
+    Upload,
+}
+
 /// A `emptyState` node — the shared "nothing here yet" panel
 /// (`HkEmptyState`).
 ///
@@ -764,11 +844,11 @@ pub struct EmptyStateNode {
     /// Supporting copy; same truthiness rule as `title`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// Icon registry name (`HkIcon`'s `name`); `None` keeps the component's
-    /// own default glyph. Degraded from Vue's icon *component* — see the
-    /// type docs.
+    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]);
+    /// `None` and `Some(Package)` both draw the component's own default.
+    /// Degraded from Vue's icon *component* — see the type docs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<String>,
+    pub icon: Option<SurfaceIcon>,
     /// Loading variant: only the centered spinner plus the screen-reader
     /// text.
     #[serde(default)]
@@ -821,11 +901,10 @@ pub struct EmptyStateNodeView {
     #[cfg_attr(feature = "ts", ts(optional))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// Icon registry name (`HkIcon`'s `name`); `None` keeps the component's
-    /// own default glyph.
+    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]).
     #[cfg_attr(feature = "ts", ts(optional))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<String>,
+    pub icon: Option<SurfaceIcon>,
     /// Loading variant: only the centered spinner plus the screen-reader
     /// text.
     pub loading: bool,
@@ -1045,7 +1124,7 @@ impl ComponentNodeView {
                 },
                 title: n.title.clone(),
                 description: n.description.clone(),
-                icon: n.icon.clone(),
+                icon: n.icon,
                 loading: n.loading,
                 fit: n.fit,
                 boxed: n.boxed,

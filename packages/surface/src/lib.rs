@@ -56,8 +56,8 @@ mod render_tests;
 pub use component::{
     Align, ButtonNode, ButtonVariant, COMPONENT_KINDS, CardNode, ColumnNode, ComponentNode,
     DividerNode, EmptyStateFit, EmptyStateNode, FlexGap, RowNode, StatCardNode, StatTone,
-    SurfaceData, TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint, TrendThresholds,
-    TypedAction, Wrap,
+    SurfaceData, SurfaceIcon, TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint,
+    TrendThresholds, TypedAction, Wrap,
 };
 pub use data_ref::{DataPointer, DataRef, DataRefError, PointerMismatch, Segment};
 pub use message::{PatchComponents, PatchData, SURFACE_MESSAGE_TYPES, SurfaceId, SurfaceMessage};

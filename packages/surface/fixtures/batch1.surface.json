@@ -32,7 +32,8 @@
       "boxed": false,
       "children": [
         "create"
-      ]
+      ],
+      "icon": "package"
     },
     {
       "kind": "button",
@@ -81,6 +82,13 @@
         "event": "refresh",
         "context": {}
       },
+      "children": []
+    },
+    {
+      "kind": "tag",
+      "id": "aside",
+      "label": "Secondary",
+      "variant": "info",
       "children": []
     }
   ],

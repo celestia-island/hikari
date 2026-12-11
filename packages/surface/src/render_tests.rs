@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::SurfaceMessage;
 use crate::component::{
     Align, ButtonNode, ButtonVariant, ColumnNode, ComponentNode, EmptyStateFit, EmptyStateNode,
-    FlexGap,
+    FlexGap, SurfaceIcon,
 };
 use crate::render::{
     NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_node, render_surface_frame,
@@ -239,5 +239,88 @@ fn an_empty_table_is_an_error() {
 fn roots_are_the_nodes_nothing_claims() {
     let table = NodeTable::new([column("root", vec!["kid"]), button("kid"), button("orphan")]);
     let ids: Vec<&str> = table.roots().iter().map(|node| node.id()).collect();
-    assert_eq!(ids, vec!["orphan", "root"], "roots come back in id order");
+    // WIRE order, not id order: `root` is pushed first and `orphan` second, so
+    // that is the order the frame emits them in — the same order the Vue host
+    // walks its `Map`.
+    assert_eq!(ids, vec!["root", "orphan"], "roots keep wire order");
+}
+
+#[test]
+fn a_named_icon_resolves_to_a_real_glyph_not_the_silent_fallback() {
+    // `MdiIcon::from(&str)` falls back to `Alert` on an unknown word, so a
+    // renderer that routed the wire name through it would draw the WRONG
+    // glyph and say nothing. The contract's own enum removes the possibility:
+    // the name is typed, and this pins that the renderer maps it to the
+    // intended glyph.
+    let table = NodeTable::new([ComponentNode::EmptyState(EmptyStateNode {
+        id: "empty".to_string(),
+        children: Vec::new(),
+        action: None,
+        title: Some("Nothing yet".to_string()),
+        description: None,
+        icon: Some(SurfaceIcon::Table),
+        loading: false,
+        fit: EmptyStateFit::Page,
+        boxed: false,
+    })]);
+    let html = render_node(&table, table.get("empty").unwrap()).unwrap();
+    assert!(
+        html.contains("lucide-table"),
+        "the named icon must draw its own glyph: {html}"
+    );
+    assert!(
+        !html.contains("lucide-alert"),
+        "it must not fall back to the Alert glyph: {html}"
+    );
+    // The 32 rung, the same call the Vue host makes (`HkIcon` at `size: 32`).
+    // Both sides mount the glyph through the primitive's `display:contents`
+    // host, which is why the parity table records only the CHILD tag as a
+    // difference — not the wrapper.
+    assert!(html.contains("hk-icon hk-icon-32"), "{html}");
+    assert!(
+        html.contains("lucide-table-icon"),
+        "the svg must carry its lucide class pair: {html}"
+    );
+}
+
+#[test]
+fn an_unknown_icon_name_is_a_deserialization_error() {
+    // The closed vocabulary is the point: a producer cannot name a glyph the
+    // other side would resolve differently.
+    let raw = json!({
+        "kind": "emptyState",
+        "id": "e",
+        "icon": "definitely-not-a-glyph",
+        "children": []
+    });
+    let error = serde_json::from_value::<ComponentNode>(raw).unwrap_err();
+    assert!(
+        error.to_string().contains("definitely-not-a-glyph"),
+        "the error must name the rejected icon, got: {error}"
+    );
+}
+
+#[test]
+fn two_roots_render_in_wire_order() {
+    // The contract ships a FLAT list; the entry points are derived from it and
+    // must come out in the SAME order on both sides. A `BTreeMap` here would
+    // sort by id and silently disagree with the Vue host's `Map`.
+    let table = NodeTable::new([button("zeta"), button("alpha")]);
+    let ids: Vec<&str> = table.roots().iter().map(|node| node.id()).collect();
+    assert_eq!(
+        ids,
+        vec!["zeta", "alpha"],
+        "roots keep wire order, not id order"
+    );
+    let html = render_surface_frame(&table, "s", "r").unwrap();
+    let zeta = html
+        .find("data-surface-node=\"zeta\"")
+        .expect("zeta rendered");
+    let alpha = html
+        .find("data-surface-node=\"alpha\"")
+        .expect("alpha rendered");
+    assert!(
+        zeta < alpha,
+        "the frame must emit roots in wire order: {html}"
+    );
 }

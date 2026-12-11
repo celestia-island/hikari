@@ -1536,6 +1536,7 @@ export type { SiteBeianLine, SiteMeta } from "./siteMeta";
 // surface producer sends and a host renders; the `*NodeView` twins are the
 // same nodes with the shared `id`/`children`/`action` tail factored out.
 export type { SurfaceMessage } from "./generated/SurfaceMessage";
+export type { SurfaceIcon } from "./generated/SurfaceIcon";
 export type { SurfaceId } from "./generated/SurfaceId";
 export type { PatchComponents } from "./generated/PatchComponents";
 export type { PatchData } from "./generated/PatchData";
@@ -1588,11 +1589,7 @@ export { SURFACE_CATALOG_REVISION } from "./generated/CatalogRevision";
 // The deterministic-surface host: the rendering half of the contract above.
 // A host imports this and injects `onAction`; it never re-implements the node
 // table, the pointer walk or the kind → component mapping.
-export {
-  HkSurfaceHost,
-  applyComponentPatch,
-  surfacePatchApplier,
-} from "./surface/HkSurfaceHost";
+export { HkSurfaceHost, applyComponentPatch } from "./surface/HkSurfaceHost";
 export type { SurfaceActionContext } from "./surface/HkSurfaceHost";
 export {
   applyDataPatch,

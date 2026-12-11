@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, type App, type VNode } from "vue";
+import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 
 import { SURFACE_CATALOG_REVISION } from "../generated/CatalogRevision";
 import type { ComponentNodeView } from "../generated/ComponentNodeView";
@@ -221,5 +221,62 @@ describe("HkSurfaceHost", () => {
     );
     const container = mountHost({}, { ...surface, components: components as never });
     expect(container.textContent).toContain("Node cycle");
+  });
+
+  it("re-renders when the surface PROP is swapped", async () => {
+    // A host swaps the whole surface (another row, another conversation)
+    // without unmounting. Without a watcher the refs keep the old node table
+    // and the page silently shows the previous surface.
+    const first = fixture();
+    const second = {
+      ...fixture(),
+      surfaceId: "surface-second",
+      components: [
+        { kind: "card" as const, id: "only", title: "Second surface", padded: true, children: [] },
+      ],
+    };
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const surfaceRef = ref(first);
+    const app = createApp({
+      render: () => h(HkSurfaceHost, { surface: surfaceRef.value, onAction: () => {} }),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
+
+    expect(container.querySelector('[data-surface-node="head"]')).not.toBeNull();
+    expect(container.querySelector('[data-surface-id="surface-batch1"]')).not.toBeNull();
+
+    surfaceRef.value = second as never;
+    await nextTick();
+
+    // The new tree, not the old one.
+    expect(container.querySelector('[data-surface-node="head"]')).toBeNull();
+    expect(container.querySelector('[data-surface-node="only"]')).not.toBeNull();
+    expect(container.textContent).toContain("Second surface");
+    expect(container.querySelector('[data-surface-id="surface-second"]')).not.toBeNull();
+  });
+
+  it("renders a NAMED icon through HkIcon, not the default glyph", () => {
+    const surface = fixture();
+    const components = surface.components.map((node) =>
+      node.kind === "emptyState" ? { ...node, icon: "table" } : node,
+    );
+    const container = mountHost({}, { ...surface, components } as never);
+    expect(container.querySelector(".hk-empty-icon")).not.toBeNull();
+    expect(container.querySelector('.hk-empty-icon .lucide-table')).not.toBeNull();
+  });
+
+  it("renders a SECOND root in wire order", () => {
+    // The contract ships a flat list; the roots are derived from it and must
+    // come out in the same order on both sides. The fixture carries a second
+    // root (`aside`), so the seats appear in wire order after `root`.
+    const surface = fixture();
+    const container = mountHost({}, surface);
+    const tops = [...container.querySelector(".hk-surface")!.children]
+      .map((child) => child.getAttribute("data-surface-node"))
+      .filter(Boolean);
+    expect(tops).toEqual(["root", "aside"]);
   });
 });

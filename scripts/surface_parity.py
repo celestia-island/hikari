@@ -393,20 +393,30 @@ def _serialize(node) -> str:
     """
     if isinstance(node, str):
         return "T" + _field(node)
-    parts = ["E" + _field(node.tag), _field(str(len(node.classes)))]
+    # No LENGTH COUNTS: with length-prefixed fields a sequence is already
+    # unambiguous (you read len:value repeatedly until the string ends), so a
+    # count adds nothing a control could catch — and three count fields were
+    # exactly the rows that survived their own deletion during review. Every
+    # field below is listed in DIGEST_FIELDS with the control that pins it.
+    parts = ["E" + _field(node.tag)]
     parts += [_field(name) for name in node.classes]
-    parts.append(_field(str(len(node.attrs))))
+    parts.append(_field(str(len(node.attrs))) + "a")
     for key, value in sorted(node.attrs.items()):
         parts.append(_field(key))
         parts.append(_field(value))
-    parts.append(_field(str(len(node.children))))
     parts += [_serialize(child) for child in node.children]
     return "[" + "".join(parts) + "]"
 
 
 def _field(value: str) -> str:
-    """Length-prefixed field, so content cannot forge structure."""
-    return str(len(value)) + ":" + value
+    """Length-prefixed field, so content cannot forge structure.
+
+    The prefix counts BYTES, not characters. A reader that slices the string by
+    the declared length must land on a field boundary, and a character count only
+    does that for ASCII — which is why the count is taken on the UTF-8 encoding
+    and the assertion below pins it.
+    """
+    return str(len(value.encode("utf-8"))) + ":" + value
 
 
 def _describe_one(child) -> str:
@@ -470,6 +480,48 @@ def check(rust_html: str, vue_html: str, allowances) -> int:
 def _count(node: Node) -> int:
     return 1 + sum(_count(child) for child in node.children if isinstance(child, Node))
 
+
+
+# Every field `_serialize` contributes, paired with the source text whose REMOVAL
+# must break a named control.
+#
+# This table exists because each of these fields was, at some point in review,
+# present in the code and invisible to the suite: deleting its pass left every
+# control green, so every digest was blind to it. A field cannot be added to
+# `_serialize` without a row here, and `selftest` VERIFIES each row by actually
+# deleting the text and requiring the named control to fail.
+DIGEST_FIELDS = (
+    (
+        "tag",
+        'parts = ["E" + _field(node.tag)]',
+        'parts = ["E"]',
+        "a grandchild TAG is reported",
+    ),
+    (
+        "class names",
+        "    parts += [_field(name) for name in node.classes]",
+        "",
+        "a tail child with a changed CLASS is reported",
+    ),
+    (
+        "attribute names and values",
+        "        parts.append(_field(value))",
+        "",
+        "a tail child with a changed ATTRIBUTE VALUE is still reported",
+    ),
+    (
+        "children",
+        "    parts += [_serialize(child) for child in node.children]",
+        "",
+        "a tail child with an added GRANDCHILD is reported",
+    ),
+    (
+        "text",
+        '        return "T" + _field(node)',
+        "",
+        "changed TEXT is reported",
+    ),
+)
 
 # ---------------------------------------------------------------------------
 # Rendering each side
@@ -792,6 +844,17 @@ def selftest() -> int:
         "but a grandchild CLASS change is reported",
         sample_kids, grandchild_other, False, allow_grandchild,
     )
+    # The grandchild's TAG is a separate field of the digest, and it was the last
+    # one with no control: deleting the tag pass from `_serialize` left all
+    # controls green, and a `<b>` swapped for a `<div>` inside a registered tail
+    # child was silently excused (measured in review round 7).
+    expect(
+        "but a grandchild TAG change is reported",
+        sample_kids,
+        grandchild_ok.replace("<b class=\"x\">", '<div class="x">').replace("</b>", "</div>"),
+        False,
+        allow_grandchild,
+    )
     # An entry that lies about rust/vue matches nothing.
     lying_tail = _allowance(
         root_path,
@@ -802,6 +865,19 @@ def selftest() -> int:
         ],
     )
     expect("a lying tail entry excuses nothing", sample_kids, kids_extra, False, lying_tail)
+
+
+    failures.extend(_check_encoding())
+
+    # --- the field -> control table, VERIFIED rather than asserted ---
+    #
+    # Each row claims "delete this text from _serialize and this control fails".
+    # A table nobody executes is the same defect this whole comparator keeps
+    # unlearning, so every row is run here: patch the source, re-import, re-run
+    # the named control, require it to fail, then restore.
+    if not os.environ.get("SURFACE_PARITY_MUTANT"):
+        # The mutant subprocess sets this: a mutant must not spawn more mutants.
+        failures.extend(_verify_digest_fields())
 
     # --- the ratchet ---
     expect(
@@ -841,6 +917,72 @@ def selftest() -> int:
         return 1
     print("selftest: OK (%d controls)" % controls)
     return 0
+
+
+
+
+
+def _check_encoding() -> list:
+    """Pin the SHAPE of `_field`, which every digest depends on.
+
+    Two mutations of `_field` used to leave the whole suite green because the
+    digest stayed self-consistent under its own writer: collapsing the prefix to
+    a constant, and counting CHARACTERS instead of BYTES. Both are caught here by
+    asserting the documented shape directly.
+
+    Residual boundary, stated so it is not mistaken for total coverage: this
+    string has no reader outside this module, so a future consumer that split it
+    on the declared lengths would need the same checks.
+    """
+    failures = []
+    if _field('abc') != '3:abc':
+        failures.append('_field is not len:value: %r' % _field('abc'))
+    if _field('') != '0:':
+        failures.append('_field(empty) is not 0:: %r' % _field(''))
+    multi = 'éé'
+    want = str(len(multi.encode('utf-8'))) + ':' + multi
+    if _field(multi) != want:
+        failures.append('_field counts characters, not bytes: %r' % _field(multi))
+    one = normalize(parse('<div class="c"></div>')).children[0]
+    two = normalize(parse('<div class="d"></div>')).children[0]
+    if _digest(one) == _digest(two):
+        failures.append('a class change did not move the digest')
+    return failures
+
+
+def _verify_digest_fields() -> list:
+    """Prove DIGEST_FIELDS: deleting any field must make the suite fail.
+
+    The property is "you cannot delete this field and stay green", not "control X
+    is the one that notices" — a removed field usually trips the digest-mismatch
+    controls first, and pinning a specific name to it was how the first version of
+    this table reported false failures. The note column records which control is
+    expected to notice, for the reader.
+    """
+    failures = []
+    source = Path(__file__).read_text(encoding="utf-8")
+    for name, marker, replacement, note in DIGEST_FIELDS:
+        if marker not in source:
+            failures.append(
+                "digest field %r: its source text is gone, so nothing verifies it" % name
+            )
+            continue
+        with tempfile.TemporaryDirectory() as scratch:
+            mutant = Path(scratch) / "surface_parity_mutant.py"
+            mutant.write_text(source.replace(marker, replacement, 1), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(mutant), "--selftest"],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=dict(os.environ, SURFACE_PARITY_MUTANT="1"),
+            )
+        if result.returncode == 0:
+            failures.append(
+                "digest field %r: deleting its serialization left the suite GREEN"
+                " (expected %r to notice)" % (name, note)
+            )
+    return failures
 
 
 def _quiet(rust: str, vue: str, allowances) -> int:

@@ -137,7 +137,7 @@ impl NodeTable {
         table
     }
 
-    /// Every node, in id order.
+    /// Every node, in WIRE order.
     pub fn iter(&self) -> impl Iterator<Item = &ComponentNode> {
         self.nodes.iter().map(|(_, node)| node)
     }
@@ -157,7 +157,7 @@ impl NodeTable {
         self.nodes.is_empty()
     }
 
-    /// The nodes no other node claims as a child, in id order.
+    /// The nodes no other node claims as a child, in WIRE order.
     ///
     /// The contract ships a FLAT list, so the entry point has to be derived —
     /// the same derivation the TypeScript host performs.
@@ -188,7 +188,8 @@ pub fn render_node(table: &NodeTable, node: &ComponentNode) -> Result<String, Re
     Ok(render_element(table, node, &mut Vec::new())?.render_to_html())
 }
 
-/// Render every root of the surface, concatenated in id order.
+/// Render every root of the surface, concatenated in WIRE order (the order the
+/// producer listed them), which is what the Vue host emits too.
 pub fn render_surface(table: &NodeTable) -> Result<String, RenderError> {
     if table.is_empty() {
         return Err(RenderError::Empty);
@@ -505,22 +506,22 @@ fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
 /// Render one NAMED vocabulary glyph, in the shape Vue's `HkIcon` produces for
 /// `{ name, size: 32 }`: `span.hk-icon.hk-icon-32` whose child is the `<svg>`.
 ///
+/// Public so a test can walk EVERY word in the catalog instead of only the one
+/// the fixture happens to use.
+///
 /// This does NOT go through `HkIcon()`. The primitive has to mount its markup
-/// through `dangerous_inner_html` (tairitsu builds elements with
-/// `createElement` and no SVG namespace — ledger L49), and BOTH of its
-/// `svg_attr_host` modes add a host `span` around the `<svg>`. Vue has no such
-/// element, so using the primitive would put one extra node above the glyph and
-/// shift every descendant path. The markup and the class list therefore come
-/// from the primitive's own public helpers (`lucide_svg_markup_with_class`,
-/// `icon_classes`), which is what keeps the geometry and the rung the
-/// component's rather than this crate's.
+/// through `dangerous_inner_html` (tairitsu builds elements with `createElement`
+/// and no SVG namespace — ledger L49), and BOTH of its `svg_attr_host` modes add
+/// a host `span` around the `<svg>`. Vue has no such element, so using the
+/// primitive would put one extra node above the glyph and shift every descendant
+/// path. The markup and the class list therefore come from the primitive's own
+/// public helpers (`lucide_svg_markup_with_class`, `icon_classes`), which is what
+/// keeps the geometry and the rung the component's rather than this crate's.
 ///
 /// The size handed to the markup builder is 24 — lucide's viewBox size, and
-/// therefore what Vue's svg carries in `width`/`height`. The visible box is
-/// 32px on both sides because `.hk-icon-32` sets `width: 2rem` and
-/// `.hk-icon svg` fills it; the attribute is not the size.
-/// Render one NAMED vocabulary glyph. Public so a test can walk EVERY word
-/// in the catalog instead of only the one the fixture uses.
+/// therefore what Vue's svg carries in `width`/`height`. The visible box is 32px
+/// on both sides because `.hk-icon-32` sets `width: 2rem` and `.hk-icon svg`
+/// fills it; the attribute is not the size.
 pub fn render_icon(icon: SurfaceIcon) -> Element {
     // Byte-for-byte the tree Vue renders for `HkIcon({ name, size: 32 })`:
     // `span.hk-icon.hk-icon-32` whose child is the `<svg>` itself.
@@ -567,7 +568,10 @@ pub fn render_icon(icon: SurfaceIcon) -> Element {
 /// paths and `lucide_svg_markup_with_class` the class string the named
 /// branch also gets.
 fn render_default_icon() -> Element {
-    let body = icon_body(MdiIcon::Package).unwrap_or_default();
+    // The word AND the glyph both come from the catalogue's default variant, so
+    // they cannot disagree about which word the default stands for.
+    let glyph = SurfaceIcon::default();
+    let body = icon_body(glyph.glyph()).unwrap_or_default();
     rsx! {
         svg {
             xmlns: "http://www.w3.org/2000/svg",
@@ -579,7 +583,7 @@ fn render_default_icon() -> Element {
             "stroke-width": "1.5",
             "stroke-linecap": "round",
             "stroke-linejoin": "round",
-            class: package_class_pair(),
+            class: class_pair_for(glyph),
             "aria-hidden": "true",
             dangerous_inner_html: body,
         }
@@ -588,8 +592,9 @@ fn render_default_icon() -> Element {
 
 /// The class triple a lucide glyph carries, taken from the SAME format the
 /// named branch uses so the template is written once.
-fn package_class_pair() -> String {
-    let markup = lucide_svg_markup_with_class("package", 48, "", "");
+fn class_pair_for(icon: SurfaceIcon) -> String {
+    let name = icon.glyph().to_string();
+    let markup = lucide_svg_markup_with_class(&name, 48, "", "");
     // `class="<the triple>"` — take what sits between the quotes.
     let after = markup
         .split("class=\"")

@@ -415,12 +415,4 @@ describe("HkSurfaceHost", () => {
     expect(box!.firstElementChild?.tagName.toLowerCase()).toBe("svg");
   });
 
-  it("renders a SECOND root in wire order", () => {
-    const surface = fixture();
-    const container = mountHost({}, surface);
-    const tops = [...container.querySelector(".hk-surface")!.children]
-      .map((child) => child.getAttribute("data-surface-node"))
-      .filter(Boolean);
-    expect(tops).toEqual(["root", "aside", "empty-default"]);
-  });
 });

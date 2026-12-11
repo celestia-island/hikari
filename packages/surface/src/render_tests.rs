@@ -51,6 +51,24 @@ fn button(id: &str) -> ComponentNode {
     })
 }
 
+/// The wire word for a variant, taken from SERDE.
+///
+/// The expectation this suite checks is `wire word == lucide name`, so the word
+/// half must come from the wire definition — `serde(rename_all = "kebab-case")`,
+/// including any per-variant `serde(rename)` — and NOT from a hand-rolled
+/// PascalCase -> kebab transform over `Debug`. Those agree today and would
+/// silently disagree the moment a variant carries an acronym, a digit or an
+/// explicit rename; measured in review round 7, a `#[serde(rename = "bell-ring")]`
+/// on `Bell` left every Rust suite green while Vue resolved `bell-ring` to
+/// `lucide-info`.
+fn wire_word(icon: SurfaceIcon) -> String {
+    serde_json::to_value(icon)
+        .expect("a vocabulary word serializes")
+        .as_str()
+        .expect("it serializes as a string")
+        .to_string()
+}
+
 #[test]
 fn every_rendered_node_carries_the_alignment_seat() {
     let table = fixture_table();
@@ -432,20 +450,10 @@ fn every_word_draws_the_glyph_its_wire_name_names() {
     // the lucide name: `arrow-right` renders `lucide-arrow-right`, and Vue's
     // `iconByName` PascalCases the same word to the same lucide component.
     // So each word must render its OWN class pair, read back from the markup.
+    let mut walked = 0;
     for icon in SurfaceIcon::ALL {
-        // Debug gives PascalCase; the wire word is its kebab form.
-        let pascal = format!("{icon:?}");
-        let word = pascal
-            .chars()
-            .enumerate()
-            .flat_map(|(i, c)| {
-                if c.is_uppercase() && i > 0 {
-                    vec!['-', c.to_ascii_lowercase()]
-                } else {
-                    vec![c.to_ascii_lowercase()]
-                }
-            })
-            .collect::<String>();
+        walked += 1;
+        let word = wire_word(*icon);
         let html = render_icon(*icon).render_to_html();
         let expected = format!("lucide lucide-{word}-icon lucide-{word}");
         assert!(
@@ -457,6 +465,19 @@ fn every_word_draws_the_glyph_its_wire_name_names() {
             "{word} fell back to the Alert glyph: {html}"
         );
     }
+    // The LENGTH PIN. Without it, slicing the walk (e.g. `&SurfaceIcon::ALL[..21]`)
+    // leaves the dropped word permanently ungated while every assertion above
+    // still passes — the same "the gate only covers what it happens to visit"
+    // defect this suite exists to catch, reproduced inside the new test.
+    //
+    // A LITERAL, not `SurfaceIcon::COUNT`: asserting the loop ran `COUNT` times is
+    // a tautology (the loop iterates `ALL`, and `COUNT` is `ALL.len()`). The
+    // number here is the hand-written fact this test exists to check, and
+    // changing the vocabulary is supposed to make someone edit it deliberately.
+    // 21 rather than 22 because `arrow-up` was removed: `lucide_map.py` redirects
+    // it to `circle-arrow-up`, so Rust drew a circled arrow under the class
+    // `lucide-arrow-up` while Vue drew a plain one.
+    assert_eq!(walked, 21, "every word in the catalog must be walked");
 }
 
 #[test]
@@ -494,5 +515,109 @@ fn the_default_icon_draws_vues_default_shape() {
     assert!(
         !html.contains("polyline points=\"22 12\""),
         "the inbox glyph must not appear: {html}"
+    );
+}
+
+/// The Vue side's own svg for every word, written by
+/// `packages/vue/src/surface/iconBodies.dump.test.ts` and committed.
+const VUE_ICON_BODIES: &str = include_str!("../fixtures/icon-bodies.vue.json");
+
+/// Reduce an `<svg>` to its DRAWING: element tags and their attributes, with
+/// attribute order normalized and the wrapper's own presentation ignored.
+///
+/// Attribute order is the only thing that legitimately differs between the two
+/// sides (tairitsu sorts, Vue writes template order), so comparing the raw
+/// strings would report a difference for every word.
+fn drawing(svg: &str) -> String {
+    let inner_start = svg.find('>').expect("an svg has a tag close") + 1;
+    let inner_end = svg.rfind("</svg>").expect("an svg has a close tag");
+    let inner = &svg[inner_start..inner_end];
+
+    let mut out = String::new();
+    let mut rest = inner;
+    while let Some(open) = rest.find('<') {
+        let after = &rest[open + 1..];
+        let Some(close) = after.find('>') else { break };
+        let tag_and_attrs = &after[..close];
+        // A closing tag (`</path>`, which Vue writes and tairitsu never does) is
+        // not a drawing instruction; the OPEN tag already contributed.
+        if tag_and_attrs.trim_start().starts_with('/') {
+            rest = &after[close + 1..];
+            continue;
+        }
+        let tag = tag_and_attrs
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim_end_matches('/');
+        let mut attrs: Vec<String> = Vec::new();
+        let mut cursor = tag_and_attrs[tag.len()..].trim_start();
+        while let Some(eq) = cursor.find('=') {
+            let name = cursor[..eq].trim().to_string();
+            let after_eq = cursor[eq + 1..].trim_start();
+            let Some(quote) = after_eq.chars().next() else {
+                break;
+            };
+            if quote != '"' && quote != '\'' {
+                break;
+            }
+            let value_rest = &after_eq[1..];
+            let Some(end) = value_rest.find(quote) else {
+                break;
+            };
+            attrs.push(format!("{name}={}", &value_rest[..end]));
+            cursor = value_rest[end + 1..].trim_start();
+        }
+        attrs.sort();
+        out.push_str(tag);
+        out.push('|');
+        out.push_str(&attrs.join("|"));
+        out.push('\n');
+        rest = &after[close + 1..];
+    }
+    out
+}
+
+/// Pull one word's svg out of the committed JSON without a JSON dependency
+/// beyond `serde_json`, which this crate already has.
+fn vue_svg(bodies: &serde_json::Value, word: &str) -> String {
+    bodies
+        .get(word)
+        .and_then(|v| v.as_str())
+        .unwrap_or_else(|| panic!("the Vue fixture has no entry for `{word}`"))
+        .to_string()
+}
+
+#[test]
+fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
+    // Round 7: comparing `lucide-*` class names passed for all 22 words while
+    // `arrow-up` rendered a CIRCLED arrow on the Rust side (`lucide_map.py`
+    // redirects it to `circle-arrow-up`) and a plain one in Vue. The class was
+    // identical because it is derived from the wire word, not from the module
+    // that actually drew. This compares the DRAWING.
+    let bodies: serde_json::Value =
+        serde_json::from_str(VUE_ICON_BODIES).expect("the Vue fixture is JSON");
+
+    let mut checked = 0;
+    for icon in SurfaceIcon::ALL {
+        let word = wire_word(*icon);
+
+        let rust_html = render_icon(*icon).render_to_html();
+        let rust_svg_start = rust_html.find("<svg").expect("an svg");
+        let rust_svg_end = rust_html.rfind("</svg>").expect("a close") + 6;
+        let rust_svg = &rust_html[rust_svg_start..rust_svg_end];
+
+        let vue = vue_svg(&bodies, &word);
+        assert_eq!(
+            drawing(rust_svg),
+            drawing(&vue),
+            "`{word}` must draw the same picture on both sides\n  rust: {rust_svg}\n  vue : {vue}"
+        );
+        checked += 1;
+    }
+    assert_eq!(
+        checked,
+        bodies.as_object().expect("an object").len(),
+        "every word in the contract must have a compared picture"
     );
 }

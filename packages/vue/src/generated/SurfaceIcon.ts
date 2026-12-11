@@ -12,7 +12,7 @@
  * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by PascalCase export name, and
  * `iconByName` TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`.
  * 
- * 22 names appear in both. Those are the only names this catalog accepts: the wire spelling is the
+ * The names common to both sides. Those are the only names this catalog accepts: the wire spelling is the
  * kebab form, and an unknown name is a DESERIALIZATION ERROR -- never a silent `Alert`/`Info`.
  */
-export type SurfaceIcon = "arrow-right" | "arrow-up" | "bell" | "calendar" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "chevron-up" | "circle" | "image" | "layers" | "minus" | "package" | "pause" | "pencil" | "play" | "plus" | "star" | "table" | "tag" | "upload";
+export type SurfaceIcon = "arrow-right" | "bell" | "calendar" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "chevron-up" | "circle" | "image" | "layers" | "minus" | "package" | "pause" | "pencil" | "play" | "plus" | "star" | "table" | "tag" | "upload";

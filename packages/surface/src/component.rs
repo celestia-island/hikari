@@ -722,6 +722,20 @@ pub struct TagNodeView {
     pub variant: TagVariant,
 }
 
+/// # Adding or removing a word moves the REVISION
+///
+/// The word list is part of the catalog in exactly the sense `lib.rs` means: a
+/// host compiled against a different list cannot render a surface that uses a
+/// word it does not know. An unknown word is a DESERIALIZATION ERROR (the enum
+/// is closed), so the failure is fail-closed and never a silently wrong glyph —
+/// but it is still a wire break, and the revision handshake is what turns it
+/// into one visible, deliberate refusal instead of a decode error at whatever
+/// later moment a surface happens to use the word.
+///
+/// So: changing this variant set REQUIRES the same crate-version bump adding a
+/// `ComponentNode` kind does. The catalogue rule in `lib.rs` is the authority;
+/// this is the reminder where the list lives.
+///
 /// The icon names a surface may carry on an `emptyState` — a CLOSED,
 /// cross-language vocabulary.
 ///
@@ -737,7 +751,16 @@ pub struct TagNodeView {
 ///   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
 ///   TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`.
 ///
-/// 22 names appear in both. Those are the only names this catalog accepts:
+/// A word qualifies only if BOTH sides, AND the wire word itself, name the
+/// same lucide module: Rust's `MdiIcon` Display string is looked up in
+/// `scripts/icons/lucide_map.py` before it reaches lucide, and that table
+/// REDIRECTS some names. `arrow-up` is the measured case — it maps to
+/// `circle-arrow-up`, so Rust drew a circled arrow under the class
+/// `lucide-arrow-up` while Vue drew lucide's plain arrow. The class
+/// matched and the PICTURE did not, which is why the exclusion rule is
+/// spelled out here rather than left to whoever recomputes the set.
+///
+/// They are the only names this catalog accepts:
 /// the wire spelling is the kebab form (because `iconByName` transforms
 /// kebab → Pascal and the Rust side is already kebab), and an unknown name is
 /// a DESERIALIZATION ERROR — never a silent `Alert` / `Info`.
@@ -775,7 +798,7 @@ macro_rules! surface_icon_catalog {
             #[doc = " Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by PascalCase export name, and"]
             #[doc = " `iconByName` TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`."]
             #[doc = " "]
-            #[doc = " 22 names appear in both. Those are the only names this catalog accepts: the wire spelling is the"]
+            #[doc = " The names common to both sides. Those are the only names this catalog accepts: the wire spelling is the"]
             #[doc = " kebab form, and an unknown name is a DESERIALIZATION ERROR -- never a silent `Alert`/`Info`."]
         pub enum SurfaceIcon {
             $(
@@ -800,6 +823,22 @@ macro_rules! surface_icon_catalog {
             /// wrong arm was undetectable: `Bell => MdiIcon::BellOutline`
             /// compiled, passed every test and rendered a different glyph
             /// than Vue (measured in review round 6).
+            ///
+            /// # Why the `deny` and not just the missing `_` arm
+            ///
+            /// A missing `_` arm makes the match total only while nothing else
+            /// changes: appending `_ => MdiIcon::Alert` after the last arm
+            /// compiles with nothing worse than an `unreachable_patterns`
+            /// WARNING, and this workspace runs no `-D warnings`, so it would
+            /// stay green. The attribute turns that warning into the compile
+            /// error it should be, which is what actually keeps the fallback out.
+            ///
+            /// This attribute was LOST once already, when `mdi_icon`'s match
+            /// moved here and the old function (which carried it) was deleted —
+            /// a fixed defect reintroduced by the next rewrite. It lives on the
+            /// generated function now, next to the match it guards, and
+            /// `render_tests` documents the mutation that proves it.
+            #[deny(unreachable_patterns)]
             pub(crate) fn glyph(self) -> ::hikari_components::prelude::MdiIcon {
                 match self {
                     $(Self::$variant => ::hikari_components::prelude::MdiIcon::$glyph,)*
@@ -813,7 +852,6 @@ surface_icon_catalog! {
     #[doc = " `arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
     ArrowRight => ArrowRight,
     #[doc = " `arrow-up` -- `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry."]
-    ArrowUp => ArrowUp,
     #[doc = " `bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
     Bell => Bell,
     #[doc = " `calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]

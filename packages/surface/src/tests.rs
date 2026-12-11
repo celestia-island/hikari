@@ -1376,7 +1376,6 @@ fn generated_vocabularies_match_the_rust_enums() {
                 "bell",
                 "circle",
                 "arrow-right",
-                "arrow-up",
                 "check",
                 "chevron-down",
                 "chevron-left",

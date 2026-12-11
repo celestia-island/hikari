@@ -42,6 +42,8 @@
 //! emitted-but-unstyled names are whitelisted with reasons — the styling
 //! direction call is registered in the ledger, not smuggled in here.
 
+use tairitsu_macros::include_scss;
+
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
@@ -53,6 +55,43 @@ const FILTER_PANEL_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
 const FILTER_TRIGGER_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterTrigger.scss");
+
+// MUT: include-scss-compilation -- mutating any sheet selector, dropping a
+// variant, or reversing ALL reds the pilot leg below (upstream rv203
+// campaigns M1-M4 + hikari M1-M7).
+//
+// B3 pilot (upstream tairitsu#203/#204): the GENERATED enum for each
+// filter-family sheet, extracted from the COMPILED CSS by
+// `tairitsu_macros::include_scss!` (0.6.4, needs tairitsu-macros >= 0.6.4
+// -- older resolutions lack `ALL` and fail to compile, loudly).
+// comment-gate-ok: superset wording below was falsified and re-proven by
+// three lanes' probe sheets (rv-b3b-a three-way discriminator, rv-b3b-b
+// PC1 control, rv-b3b-c zebra/apple probe) -- measured, not style.
+// The pilot leg below walks `ALL` and cross-checks it against the
+// MUT: pilot-superset-contract -- the enum is a documented superset; the
+// leg below is one-directional (rv-b3b-a M9; rv-b3b-b PC1; rv-b3b-c probe).
+// hand-written emitted lists: the generated side is a SUPERSET of what
+// actually ships (loud `/* */` blocks, custom-property mentions and
+// `@use`-included partial classes may add variants), so this leg asserts
+// the emitted side is covered by that superset -- it does NOT claim the
+// enum is exact. Unrendered branches and stripped comments still cannot
+// enter the enum (upstream M2/M4 mutation evidence).
+include_scss!(
+    "src/styles/vue-mirror/components/HkFilterBar.scss",
+    enum_name: FilterBarSheet,
+);
+include_scss!(
+    "src/styles/vue-mirror/components/HkFilterChip.scss",
+    enum_name: FilterChipSheet,
+);
+include_scss!(
+    "src/styles/vue-mirror/components/HkFilterPanel.scss",
+    enum_name: FilterPanelSheet,
+);
+include_scss!(
+    "src/styles/vue-mirror/components/HkFilterTrigger.scss",
+    enum_name: FilterTriggerSheet,
+);
 
 /// One component family: the classes it emits vs the sheet it ships.
 struct Pair {
@@ -454,5 +493,72 @@ fn filter_class_exhaustiveness_probe(class: FilterClass) -> &'static str {
         FilterClass::FilterLabel => "hk-filter-label",
         FilterClass::FilterFooter => "hk-filter-footer",
         FilterClass::FilterHint => "hk-filter-hint",
+    }
+}
+
+// comment-gate-ok: one-directional scope measured by rv-b3b-a M9 -- a
+// class kept in source but wrapped in @if false reds this leg while
+// leg-1 stays green -- measured, not style.
+// MUT: pilot-leg-one-directional -- emitted must be a subset of the
+// generated superset; unrendered branches and stripped comments red here
+// (rv-b3b-a M9/M11, rv-b3b-b M3a/M4).
+// B3 pilot leg (one-directional by design, rv-b3b-a M9): every
+// non-whitelisted emitted class must appear in the GENERATED enum of the
+// sheet that styles it. The generated side is a superset (see the file
+// header), so this leg catches classes the compiled sheet no longer
+// carries (unrendered branches, emptied rule bodies) -- the reverse
+// direction stays with leg-1's source-level scan.
+//
+// comment-gate-ok: rollout limits measured in this lane by rv-b3b-b/c --
+// Panel pulls 24 foreign partial classes into ALL (39 total), HkModal has
+// exactly two `--`/`-` folding pairs, HkProtocolModal has zero selectors
+// and hard-errors -- measured, not style.
+// MUT: pilot-rollout-constraints -- @use views, folding pairs and
+// zero-selector sheets are measured bounds (rv-b3b-b/c), not style.
+// Rollout constraints for future families (rv-b3b-b/c): sheets with
+// `@use` pull partial classes into the enum (Panel: 39 variants, most
+// foreign) -- keep exact-set assertions off those; variant folding
+// collapses `--`/`-` suffix pairs (HkModal has two such pairs) -- expect
+// false reds on exact-set legs there; zero-selector sheets
+// (HkProtocolModal) are a hard compile error -- exclude them. The
+// family pin below keeps a deleted Pair from silencing both legs.
+#[test]
+fn generated_enums_see_every_emitted_class() {
+    // Family pin (rv-b3b-b S2 / rv-b3b-a M12/M13 / rv-b3b-c M7): a deleted
+    // Pair or an emptied pairs() must not silence both legs silently.
+    let families: std::collections::BTreeSet<&'static str> =
+        pairs().iter().map(|p| p.component).collect();
+    for expected in [
+        "filter_bar",
+        "filter_chip",
+        "filter_panel",
+        "filter_trigger",
+    ] {
+        assert!(
+            families.contains(expected),
+            "pilot family `{expected}` vanished from pairs() -- the guard went blind",
+        );
+    }
+    for pair in pairs() {
+        let generated: BTreeSet<&'static str> = match pair.component {
+            "filter_bar" => FilterBarSheet::ALL.iter().map(|v| v.as_str()).collect(),
+            "filter_chip" => FilterChipSheet::ALL.iter().map(|v| v.as_str()).collect(),
+            "filter_panel" => FilterPanelSheet::ALL.iter().map(|v| v.as_str()).collect(),
+            "filter_trigger" => FilterTriggerSheet::ALL.iter().map(|v| v.as_str()).collect(),
+            other => panic!("unmapped family: {other}"),
+        };
+        for emitted in &pair.emitted {
+            let whitelisted = pair.whitelist.iter().any(|(w, _)| w == emitted);
+            if whitelisted {
+                continue;
+            }
+            assert!(
+                generated.contains(emitted),
+                "{}: emitted class `{}` is missing from the generated enum ({:?}) -- the compiled sheet does not carry it",
+                pair.component,
+                emitted,
+                generated,
+            );
+        }
     }
 }

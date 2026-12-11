@@ -46,7 +46,7 @@ use hikari_components::layout::{
     FlexGap as CompFlexGap, Wrap as CompWrap,
 };
 use hikari_components::prelude::*;
-use hikari_components::utils::icon::{GlyphSize, HkIcon, HkIconProps, IconSize};
+use hikari_components::utils::icon::{GlyphBox, GlyphSize, HkIcon, HkIconProps};
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
@@ -524,12 +524,29 @@ fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
 /// Rust tree match Vue's (Vue renders the lucide component directly, so the
 /// `<svg>` IS the glyph box's child).
 fn render_icon(icon: SurfaceIcon) -> Element {
-    // The SAME call the Vue host makes: `HkIcon` at the 32 rung, hidden from
-    // assistive tech. Mirroring the call (rather than hand-building a glyph)
-    // is what keeps the two subtrees comparable at all.
+    // The closest shape the Rust primitive can reach to Vue's `HkIcon`.
+    //
+    // `glyph_box: GlyphBox::Svg` drops the `span.hk-icon` slot wrapper (Vue
+    // renders the bare `<svg>` as the host's child, and the primitive's own
+    // default is `Span`), and `svg_attr_host: false` drops the
+    // `span[style="display:contents"]` host. What is left is ONE
+    // `span[style="display:inline-flex"]` around the glyph, which Vue does
+    // not have — so exactly that node is recorded in `known-divergences.json`
+    // rather than hidden by a subtree-wide skip.
+    //
+    // `size: GlyphSize::Exact(24)` puts 24 on the svg's width/height
+    // ATTRIBUTES. That IS what Vue renders: it hands the lucide component a
+    // `size` prop, lucide writes it onto the svg, and `viewBox` stays
+    // `0 0 24 24`. A rung (`S32`) would write 32 and claim a box the Vue form
+    // does not have — a real difference, not a naming one.
+    //
+    // The `<svg>` then matches Vue attribute for attribute, `aria-hidden`
+    // included (the lucide markup carries it). Only the wrapper differs.
     HkIcon(HkIconProps {
         icon: mdi_icon(icon),
-        size: GlyphSize::Rung(IconSize::S32),
+        size: GlyphSize::Exact(24),
+        glyph_box: GlyphBox::Svg,
+        svg_attr_host: false,
         ..Default::default()
     })
 }

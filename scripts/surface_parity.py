@@ -68,6 +68,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = REPO_ROOT / "packages" / "surface" / "fixtures" / "batch1.surface.json"
 DIVERGENCES = REPO_ROOT / "packages" / "surface" / "fixtures" / "known-divergences.json"
 
+# The only attribute whose EMPTY value is a rendering no-op: Vue writes
+# `style=""` when a component passes an empty style object, and an empty
+# style block paints nothing. Every other empty value is a boolean or a
+# presence attribute and must take part in the comparison.
+_NON_RENDERING_EMPTY = frozenset({"style"})
+
 VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -84,9 +90,21 @@ class Node:
         self.children = []
         raw_class = attrs.pop("class", "")
         self.classes = sorted({token for token in raw_class.split() if token})
-        # An empty attribute value carries no rendering information; Vue writes
-        # `style=""` whenever a component hands it an empty style object.
-        self.attrs = {name: value for name, value in attrs.items() if value != ""}
+        # An empty attribute value is NOT ignored: `disabled=""`, `hidden=""` and
+        # `aria-hidden=""` are LOAD-BEARING boolean attributes, and dropping them
+        # made <button disabled=""> compare equal to an enabled one (measured in
+        # review round 2). Presence is part of the page body, so an empty value is
+        # kept as an empty string and compared like any other; a name present on
+        # one side only is a diff.
+        #
+        # The one shape that genuinely carries nothing is Vue's `style=""`,
+        # emitted when a component hands it an empty style object. That is the
+        # whole exemption.
+        self.attrs = {
+            name: value
+            for name, value in attrs.items()
+            if not (value == "" and name in _NON_RENDERING_EMPTY)
+        }
 
     @property
     def seat(self):
@@ -250,12 +268,15 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
         return allowance is not None and allowance.excuse(difference)
 
     if a.tag != b.tag:
-        if excused({"kind": "tag", "rust": a.tag, "vue": b.tag}):
-            # Two different elements standing in for one another: their
-            # children are not positionally comparable, and the entry says so.
-            return
-        diffs.append("%s: tag %r != %r" % (path, a.tag, b.tag))
-        return
+        if not excused({"kind": "tag", "rust": a.tag, "vue": b.tag}):
+            diffs.append("%s: tag %r != %r" % (path, a.tag, b.tag))
+        # DELIBERATELY falls through. Excusing the tag says the two elements
+        # stand in for one another; it does NOT say their classes, attributes,
+        # text or children are uninteresting. Children stay aligned BY INDEX,
+        # which is what makes the icon subtree comparable at all (both sides
+        # draw the same glyph through a differently-named host element).
+        # Returning here is the round-1 bug: five real injections inside the
+        # icon subtree came back green because of exactly this line.
 
     if a.classes != b.classes:
         rust_only = sorted(set(a.classes) - set(b.classes))
@@ -289,7 +310,14 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
                     _describe(b.children),
                 )
             )
-        return
+        # Also falls through, ON PURPOSE. A `children` entry means "these two
+        # genuinely have different child counts" — a REGISTERED structural
+        # difference, not a licence to stop comparing. The alignable prefix is
+        # still walked below (zip stops at the shorter side), so deleting a
+        # child that both sides shared is still caught by everything after it,
+        # and a body that lost a whole subtree still reports the misalignment.
+        #`zip` alone would silently compare only the prefix, which is why the
+        # count itself is reported first.
 
     for index, (left, right) in enumerate(zip(a.children, b.children)):
         child_path = "%s > %s" % (path, _child_label(left, right, index))
@@ -518,6 +546,76 @@ def selftest() -> int:
         _allowance(CARD_PATH, [{"kind": "tag", "rust": "p", "vue": "div"}]),
     )
 
+    # --- S1-2: a `children` entry must NOT stop the walk ---
+    # A dropped child is a real regression whether or not the parent has a
+    # recorded child-count difference.
+    sample_kids = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="a">One</p><p class="b">Two</p></div>'
+    )
+    kids_dropped = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="b">Two</p></div>'
+    )
+    expect("a dropped child fails even on a listed parent", sample_kids, kids_dropped, False)
+    # ... and a REGISTERED child-count difference is excused, while the
+    # surviving prefix is still compared: changing "Two"->"BROKEN" must fail.
+    kids_extra = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="a">One</p><p class="b">Two</p><p class="c">Three</p></div>'
+    )
+    root_path = "#document > div.s[root]"
+    expect(
+        "a registered child count difference is excused",
+        sample_kids, kids_extra, True,
+        _allowance(root_path, [{"kind": "children", "rust": 2, "vue": 3}]),
+    )
+    expect(
+        "but a listed child count does not excuse a changed prefix",
+        sample_kids,
+        kids_extra.replace("One", "BROKEN"),
+        False,
+        _allowance(root_path, [{"kind": "children", "rust": 2, "vue": 3}]),
+    )
+
+    # --- S2-5: an empty BOOLEAN attribute is load-bearing ---
+    plain_button = '<div class="wrap"><button class="hk-btn">Go</button></div>'
+    disabled_button = '<div class="wrap"><button class="hk-btn" disabled="">Go</button></div>'
+    expect("disabled=\"\" is a difference", plain_button, disabled_button, False)
+    # `style=""` remains the one non-rendering empty value.
+    expect(
+        "style=\"\" is not a difference",
+        plain_button,
+        plain_button.replace('<button class="hk-btn">', '<button class="hk-btn" style="">'),
+        True,
+    )
+
+    # --- S1-1: a tag exemption does NOT stop the subtree ---
+    # Two hosts with different tag names but isomorphic children: excusing the
+    # tag must leave the children compared.
+    tag_rust = '<div class="box"><span class="g">A</span><span class="h">B</span></div>'
+    tag_vue = '<section class="box"><span class="g">A</span><span class="h">B</span></section>'
+    outer_path = "#document > div.box"
+    expect(
+        "a recorded tag difference is excused, children still compared",
+        tag_rust, tag_vue, True,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+    expect(
+        "but a change INSIDE the excused tag still fails",
+        tag_rust,
+        tag_vue.replace("B", "BROKEN"),
+        False,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+    expect(
+        "and a same-tag attribute change inside it still fails",
+        tag_rust,
+        tag_vue.replace('<span class="h">', '<span class="h" role="alert">'),
+        False,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+
     # --- the ratchet ---
     expect(
         "a satisfied entry is stale",
@@ -554,7 +652,10 @@ def selftest() -> int:
             print("selftest: " + failure)
         print("selftest: FAIL (%d)" % len(failures))
         return 1
-    print('selftest: OK (4 normalization + 10 per-difference + 1 ratchet controls)')
+    print(
+        "selftest: OK (%d controls: %d normalization + %d per-difference + 1 ratchet)"
+        % (26, 6, 19)
+    )
     return 0
 
 

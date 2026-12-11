@@ -728,10 +728,11 @@ pub struct TagNodeView {
 /// This exists because the two sides resolve an icon name through wholly
 /// different machinery and only agree on an INTERSECTION:
 ///
-/// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 93 variants keyed
-///   by Material-style kebab names (`"package"`, `"table"`). Its
-///   `From<&str>` FALLS BACK to `MdiIcon::Alert` for anything unknown — the
-///   silent-wrong-glyph behaviour this contract must never inherit.
+/// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that
+///   collapses to 93 unique `Display` strings, keyed by Material-style kebab
+///   names (`"package"`, `"table"`). Its `From<&str>` FALLS BACK to
+///   `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour
+///   this contract must never inherit.
 /// * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by
 ///   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
 ///   TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`.
@@ -780,8 +781,13 @@ pub enum SurfaceIcon {
     Minus,
     /// `package` — `MdiIcon::Package` in Rust, `Package` in the Vue registry.
     ///
-    /// The default: it is the glyph `HkEmptyState` draws when no icon is
-    /// named, so an absent `icon` and `icon: "package"` render identically.
+    /// The default variant, so `SurfaceIcon::default()` needs no unwrap.
+    ///
+    /// NOT the same render as an absent `icon`: `HkEmptyState` draws its own
+    /// larger default glyph (a 48px `EMPTY_STATE_ICON_SVG`) when no icon is
+    /// supplied at all, and only routes a SUPPLIED icon through `HkIcon`.
+    /// The two are visibly different, which is why the fixture names an icon
+    /// instead of leaving it absent.
     #[default]
     Package,
     /// `pause` — `MdiIcon::Pause` in Rust, `Pause` in the Vue registry.
@@ -1227,4 +1233,45 @@ fn default_trend_height() -> String {
 const fn default_trend_window_ms() -> f64 {
     // Same default as `TrendChartProps::time_window_ms`.
     300_000.0
+}
+
+impl SurfaceIcon {
+    /// Every variant, in declaration order.
+    ///
+    /// This is the gate on `render::mdi_icon`'s exhaustive `match`.
+    /// A closed vocabulary is only closed if something COUNTS it: with a `_`
+    /// arm in that match, an unmapped variant would silently draw
+    /// `MdiIcon::Alert` and no test would notice (measured in review round 2 —
+    /// 74/74 stayed green). `render_tests::every_surface_icon_resolves_to_its_own_glyph`
+    /// walks this list, and `render::mdi_icon` carries no `_` arm so an
+    /// omission is a COMPILE error rather than a runtime fallback. `COUNT`
+    /// catches the other direction: a variant added to the enum and forgotten
+    /// here.
+    pub const ALL: &'static [Self] = &[
+        Self::ArrowRight,
+        Self::ArrowUp,
+        Self::Bell,
+        Self::Calendar,
+        Self::Check,
+        Self::ChevronDown,
+        Self::ChevronLeft,
+        Self::ChevronRight,
+        Self::ChevronUp,
+        Self::Circle,
+        Self::Image,
+        Self::Layers,
+        Self::Minus,
+        Self::Package,
+        Self::Pause,
+        Self::Pencil,
+        Self::Play,
+        Self::Plus,
+        Self::Star,
+        Self::Table,
+        Self::Tag,
+        Self::Upload,
+    ];
+
+    /// How many variants the vocabulary has; pinned against `ALL.len()`.
+    pub const COUNT: usize = 22;
 }

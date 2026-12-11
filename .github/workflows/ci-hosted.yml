@@ -86,13 +86,35 @@ jobs:
       # bindings) stays in `surface-bindings.yml`. Splitting it this way
       # keeps that lane's "never pays for the component tree" property
       # intact instead of quietly breaking it.
+      # The parity step runs `cargo run`, and `Cargo.lock` is gitignored
+      # (.gitignore:2) — hikari is a library workspace, so there is nothing to
+      # pin resolution against and every cold run re-resolves from the network.
+      # Cache the cargo home the way `surface-bindings.yml` does, keyed on the
+      # manifests that can move a dependency.
+      - name: Cache cargo (surface parity)
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/cargo-home-parity
+            packages/surface/target/
+          key: ${{ runner.os }}-cargo-surface-parity-${{ hashFiles('packages/surface/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-surface-parity-
+    
       - name: Surface parity (Rust render vs Vue SSR)
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+          CARGO_TARGET_DIR: packages/surface/target
         # The comparator's own controls first: a class-word reorder must stay
         # EQUAL, a renamed class must not, and a divergence entry other than
         # the recorded one must still fail. No browser, no checkout — a pure
         # function over two strings.
         run: python3 scripts/surface_parity.py --selftest
       - name: Surface parity (Rust render vs Vue SSR), continued
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+          CARGO_TARGET_DIR: packages/surface/target
         # `cargo run` builds one crate and its one example; the Vue half is
         # the SSR dump test already installed above. Both sides render
         # `packages/surface/fixtures/batch1.surface.json` through the REAL

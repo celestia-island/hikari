@@ -279,4 +279,39 @@ describe("HkSurfaceHost", () => {
       .filter(Boolean);
     expect(tops).toEqual(["root", "aside"]);
   });
+
+  it("clears the confirmation timer on unmount", async () => {
+    // `runAction` arms a 1200ms timer that writes `confirmedId`. Unmounted
+    // mid-flight it keeps a real callback alive into a destroyed scope, so
+    // `onUnmounted` clears it. Observed through the PENDING TIMER COUNT,
+    // because a stale timeout that writes a dead ref does not throw and
+    // would slip through a `not.toThrow()` assertion.
+    //
+    // Fake timers must be installed BEFORE the action, or the confirmation
+    // timer is armed against the real clock and is invisible to the count.
+    vi.useFakeTimers();
+    try {
+      const onAction = vi.fn(() => Promise.resolve([]));
+      const container = mountHost({ onAction });
+
+      const button = container.querySelector(
+        '[data-surface-node="create"]',
+      ) as HTMLElement | null;
+      expect(button).not.toBeNull();
+      button!.click();
+      // Let the resolved promise chain run, then the confirmation is armed.
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onAction).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+      const { app, container: mounted } = mounts.pop()!;
+      app.unmount();
+      mounted.remove();
+
+      // Nothing this component owns is still scheduled after teardown.
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

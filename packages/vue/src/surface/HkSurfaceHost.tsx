@@ -48,6 +48,7 @@ import {
   computed,
   defineComponent,
   h,
+  onUnmounted,
   ref,
   shallowRef,
   watch,
@@ -192,6 +193,17 @@ export const HkSurfaceHost = defineComponent({
     // keep showing the OLD surface while `props.surface` said otherwise. The
     // resets are part of the same contract: a fresh surface is neither gone nor
     // mid-action.
+    // The 1200ms confirmation timer outlives the component if the host
+    // unmounts mid-flight: it would write `confirmedId` into a scope that no
+    // longer exists (a leaked timer per cancelled action, and a Vue warning
+    // on the next tick). Clear it on teardown.
+    onUnmounted(() => {
+      if (confirmTimer) {
+        clearTimeout(confirmTimer);
+        confirmTimer = null;
+      }
+    });
+
     watch(
       () => props.surface,
       (next) => {

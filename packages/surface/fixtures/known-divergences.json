@@ -3,34 +3,43 @@
     "Known differences between the Rust and Vue renders of the SAME fixture.",
     "",
     "Each entry names one normalized path and the EXACT differences it excuses.",
-    "The comparator still compares that path like any other path: its tag, class",
-    "set, every attribute, its text and its whole subtree. Only a difference whose",
-    "signature equals a recorded `differences` item is dropped, and the recorded",
-    "`rust` / `vue` values are what the match is made against — so an entry that",
-    "lies about what it excuses excuses nothing and reports the real difference.",
+    "The comparator still compares that path like any other — tag, class set,",
+    "every attribute, text, and the WHOLE subtree — and drops only a difference",
+    "whose signature equals a recorded item. Excusing a tag or a child count does",
+    "NOT stop the walk: children stay aligned by index, so a regression inside the",
+    "subtree is still caught.",
     "",
-    "A recorded difference that stops occurring makes the entry STALE and fails",
-    "the check: an allowance may not outlive the bug it documents.",
+    "The recorded `rust` / `vue` values are what the match is made against, so an",
+    "entry that lies excuses nothing. A recorded difference that stops occurring",
+    "makes its entry STALE and fails the check.",
     "",
-    "Every entry here is a COMPONENT-MIRROR gap in packages/components, visible to",
-    "any caller of that component — not a surface-renderer gap. Fixing one belongs",
-    "to that component's own parity work; this table keeps it bounded and visible."
+    "Both remaining entries are COMPONENT-MIRROR gaps in packages/components,",
+    "visible to any caller of that component."
   ],
   "divergences": [
     {
-      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.hk-empty-state.hk-empty-state--page[empty] > div.hk-empty-icon > span.hk-icon.hk-icon-32 > span",
-      "reason": "The icon primitive's <svg> is a `span` on the Rust side and an `svg` on the Vue side. Rust's HkIcon mounts the glyph's markup through `dangerous_inner_html` on a `span[style=\"display:contents\"]` host, because tairitsu creates elements with `createElement` and no SVG namespace (ledger L49); Vue renders the lucide component, so the drawing IS the child. Same class list, same aria-hidden, same size rung on the parent — one element's tag differs.",
+      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.hk-empty-state.hk-empty-state--page[empty] > div.hk-empty-icon > span",
+      "reason": "The Rust icon primitive always wraps its glyph in one element; Vue renders the lucide component bare. Every other node under this span — the <svg> and all four path children — matches attribute for attribute after render.rs asks for the same shape (GlyphBox::Svg, Exact(24), svg_attr_host: false): width/height 24, viewBox 0 0 24 24, the lucide class triple, aria-hidden=\"true\", and the same path geometry. Only the wrapper's own class set and inline style differ, and recording them here means the subtree beneath is still compared node by node.",
       "differences": [
         {
-          "kind": "tag",
-          "rust": "span",
-          "vue": "svg"
+          "kind": "class",
+          "rust": [],
+          "vue": [
+            "hk-icon",
+            "hk-icon-32"
+          ]
+        },
+        {
+          "kind": "attr",
+          "name": "style",
+          "rust": "display:inline-flex",
+          "vue": null
         }
       ]
     },
     {
       "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.gap-2.hk-flex.hk-flex-nowrap.hk-flex-row.hk-items-center.hk-justify-start[foot] > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-success[status]",
-      "reason": "The `tag` kind maps to two different components. The Rust `Tag` is the palette-utility chip (`hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-{variant}`); Vue's `HkTag` emits the size-rung chip (`hk-tag hk-tag-{variant} hk-tag-{size}`). `render.rs` maps the kind onto the Rust component by name, and the Rust component's own source says it is the legacy chip — the two are not the same DOM and this table is where that is recorded rather than hidden.",
+      "reason": "The `tag` kind maps to two different components. The Rust `Tag` is the palette-utility chip (`hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-{variant}`); Vue's `HkTag` emits the size-rung chip (`hk-tag hk-tag-{variant} hk-tag-{size}`). display/tag.rs's own header is just \"Tag component\"; the code that makes it the legacy chip is at :63 and :208. The two are not the same DOM and this table records that rather than hiding it.",
       "differences": [
         {
           "kind": "class",
@@ -48,7 +57,7 @@
     },
     {
       "path": "#document > div.hk-surface > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-info[aside]",
-      "reason": "The same tag-component gap as the `status` node above, reached through the fixture's SECOND ROOT. It is a separate entry because it is a separate path, and that is the point: the two roots are emitted in wire order on both sides, which is what makes the second one comparable at all.",
+      "reason": "The same tag-component gap as `status`, reached through the fixture's SECOND ROOT. It is a separate entry because it is a separate path, and that is the point: both sides emit roots in wire order, which is what makes the second one reachable and comparable at all.",
       "differences": [
         {
           "kind": "class",

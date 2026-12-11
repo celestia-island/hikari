@@ -7,10 +7,11 @@
  * This exists because the two sides resolve an icon name through wholly
  * different machinery and only agree on an INTERSECTION:
  *
- * * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 93 variants keyed
- *   by Material-style kebab names (`"package"`, `"table"`). Its
- *   `From<&str>` FALLS BACK to `MdiIcon::Alert` for anything unknown — the
- *   silent-wrong-glyph behaviour this contract must never inherit.
+ * * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that
+ *   collapses to 93 unique `Display` strings, keyed by Material-style kebab
+ *   names (`"package"`, `"table"`). Its `From<&str>` FALLS BACK to
+ *   `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour
+ *   this contract must never inherit.
  * * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by
  *   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
  *   TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`.

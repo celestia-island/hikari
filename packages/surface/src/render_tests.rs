@@ -225,6 +225,26 @@ fn the_two_unsupported_kinds_are_refused_by_name() {
             kind: "statCard",
         })
     );
+
+    // The second one, for the same reason. The test's NAME has always claimed
+    // both kinds while only `statCard` was exercised — the `trendChart` half
+    // was unverified, which is exactly the sort of asynchrony between a name
+    // and its assertions this suite exists to prevent.
+    let raw = json!({
+        "kind": "trendChart",
+        "id": "chart",
+        "pens": [],
+        "children": []
+    });
+    let node: ComponentNode = serde_json::from_value(raw).unwrap();
+    let table = NodeTable::new([node]);
+    assert_eq!(
+        render_node(&table, table.get("chart").unwrap()),
+        Err(RenderError::UnsupportedKind {
+            id: "chart".to_string(),
+            kind: "trendChart",
+        })
+    );
 }
 
 #[test]
@@ -272,15 +292,19 @@ fn a_named_icon_resolves_to_a_real_glyph_not_the_silent_fallback() {
         !html.contains("lucide-alert"),
         "it must not fall back to the Alert glyph: {html}"
     );
-    // The 32 rung, the same call the Vue host makes (`HkIcon` at `size: 32`).
-    // Both sides mount the glyph through the primitive's `display:contents`
-    // host, which is why the parity table records only the CHILD tag as a
-    // difference — not the wrapper.
-    assert!(html.contains("hk-icon hk-icon-32"), "{html}");
+    // The svg must be sized the way Vue sizes it: 24 on the ATTRIBUTES, a
+    // `viewBox` that stays `0 0 24 24`. A rung would claim 32 and silently
+    // differ from the Vue form — the 32-vs-24 divergence review round 2
+    // caught inside the icon subtree.
+    assert!(html.contains("width=\"24\""), "{html}");
+    assert!(html.contains("height=\"24\""), "{html}");
+    assert!(html.contains("viewBox=\"0 0 24 24\""), "{html}");
     assert!(
         html.contains("lucide-table-icon"),
         "the svg must carry its lucide class pair: {html}"
     );
+    // No size rung: `GlyphBox::Svg` + `Exact(24)` is the shape Vue renders.
+    assert!(!html.contains("hk-icon-32"), "no rung on the svg: {html}");
 }
 
 #[test]
@@ -322,5 +346,71 @@ fn two_roots_render_in_wire_order() {
     assert!(
         zeta < alpha,
         "the frame must emit roots in wire order: {html}"
+    );
+}
+
+#[test]
+fn every_surface_icon_resolves_to_its_own_glyph() {
+    // The gate on `mdi_icon`'s exhaustive match. Without this walk a `_` arm
+    // restores the silent `MdiIcon::Alert` fallback and every other test stays
+    // green (measured in review round 2: 74/74). Two directions are pinned:
+    //
+    // * every variant in `ALL` renders a glyph, and one that fell back to
+    //   `Alert` would be caught by name;
+    // * the glyphs are all DISTINCT, so a copy-paste arm mapping two words to
+    //   one glyph is caught too (a per-variant existence check cannot see it).
+    assert_eq!(
+        SurfaceIcon::ALL.len(),
+        SurfaceIcon::COUNT,
+        "SurfaceIcon::ALL must list every variant",
+    );
+    // `ALL` must also agree with the enum's own variant count. `COUNT` is the
+    // hand-written number, so this is the pair that makes forgetting a row a
+    // failure rather than a quietly shorter walk.
+    assert_eq!(SurfaceIcon::COUNT, 22, "the vocabulary has 22 words");
+
+    let mut seen: std::collections::BTreeMap<String, SurfaceIcon> =
+        std::collections::BTreeMap::new();
+    for icon in SurfaceIcon::ALL {
+        assert!(
+            !format!("{icon:?}").is_empty(),
+            "every variant has a Debug name the map keys on"
+        );
+        let table = NodeTable::new([ComponentNode::EmptyState(EmptyStateNode {
+            id: "e".to_string(),
+            children: Vec::new(),
+            action: None,
+            title: None,
+            description: None,
+            icon: Some(*icon),
+            loading: false,
+            fit: EmptyStateFit::Page,
+            boxed: false,
+        })]);
+        let html = render_node(&table, table.get("e").unwrap()).unwrap();
+
+        // The lucide class pair names the glyph that was actually drawn, so
+        // this reads the RENDERING rather than trusting the mapping table.
+        let Some(start) = html.find("lucide-") else {
+            panic!("{icon:?} rendered no lucide glyph: {html}");
+        };
+        let rest = &html[start + "lucide-".len()..];
+        let glyph = rest
+            .split("-icon")
+            .next()
+            .expect("split always yields one piece")
+            .to_string();
+        assert_ne!(
+            glyph, "alert",
+            "{icon:?} fell back to the Alert glyph: {html}"
+        );
+        if let Some(previous) = seen.insert(glyph.clone(), *icon) {
+            panic!("{icon:?} and {previous:?} both draw `{glyph}`");
+        }
+    }
+    assert_eq!(
+        seen.len(),
+        SurfaceIcon::COUNT,
+        "every variant must draw a distinct glyph"
     );
 }

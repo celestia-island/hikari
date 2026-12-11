@@ -169,6 +169,9 @@ rsx! {
 | `overValue` | `Number` | `null` | — |
 | `overspendLabel` | `String` | `undefined` | — |
 | `overspendTone` | `String as PropType<OverspendTone>` | `"muted"` | — |
+| `ghost` | `Boolean` | `false` | — |
+| `debounceMs` | `Number` | `0` | — |
+| `monotone` | `Boolean` | `false` | — |
 
 ### Rust
 
@@ -187,6 +190,10 @@ rsx! {
 | `over_value` | `Option<f64>` | `None` | Overspend amount, in the same unit as `value`/`max`: how far the measured quantity runs past `max`. |
 | `overspend_label` | `Option<String>` | `None` | Caption for the overspend stretch ("超支 0.8 度"). |
 | `overspend_tone` | `ProgressBarOverspendTone` | `ProgressBarOverspendTone::Muted` | Overspend block tone; see `ProgressBarOverspendTone`. |
+| `ghost` | `bool` | `false` | Trailing ghost layer (determinate value mode): a half-strength primary fill under the solid one, whose width rides the trail position prop. |
+| `debounce_ms` | `u32` | `0` | Debounce window (ms) for value changes, host-side: the first change of a burst applies immediately, everything landing inside the window coalesces into one trailing apply. |
+| `monotone` | `bool` | `false` | Hold the displayed value at its running maximum - progress only ever moves forward while the pass runs; a None value clears the hold. |
+| `trail` | `Option<f64>` | `None` | The ghost layer's position in pct units, as animated by the host's clock (exponential approach toward value). |
 
 <!-- api:end -->
 ## Связанные компоненты

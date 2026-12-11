@@ -80,6 +80,14 @@ python3 scripts/sync-icon-bodies.py          # check (CI runs this)
 python3 scripts/sync-icon-bodies.py --write  # regenerate after a Vue-side change
 ```
 
+**After `--write`, always re-run
+`cargo test -p hikari-surface --features render`.** `--write` replaces the ground
+truth with whatever Vue draws *now*, so it is the one command that can launder a
+Vue-side change: it cannot tell "the fixture was stale" from "Vue started drawing
+something else". The Rust comparison is the only gate that notices the two sides
+stopped agreeing — if it goes red, the fix belongs in the renderer, not in this
+file.
+
 The gate exists because a stale copy is worse than no copy: review round 8 built
 a self-consistent forgery by redirecting a glyph in `lucide_map.py`, repacking,
 and then hand-editing the matching entry here — every other gate stayed green

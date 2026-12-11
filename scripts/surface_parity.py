@@ -504,7 +504,12 @@ DIGEST_FIELDS = (
         "class names",
         "    parts += [_field(name) for name in node.classes]",
         "",
-        "a tail child with a changed CLASS is still reported",
+        # The control that actually fires: a tail child's own class change is
+        # caught by the tail ENTRY failing to match (its label moves with it), so
+        # the "changed CLASS" control passes for the wrong reason. The grandchild
+        # case changes a class the label does not depend on, which is what makes
+        # it the honest witness for this field.
+        "but a grandchild CLASS change is reported",
     ),
     (
         "attribute NAMES",
@@ -972,51 +977,129 @@ def _check_encoding() -> list:
     return failures
 
 
-def _check_table_size() -> list:
-    """The table must have exactly one row per field `_serialize` emits.
 
-    `_check_field_coverage` refuses a field with no row; this refuses the mirror
-    image — deleting a whole row while its field is still serialized — which
-    otherwise left the selftest green because every REMAINING row still passed.
+def _writes_parts(node) -> bool:
+    """Does this statement ADD to \`parts\` (as opposed to only reading it)?
+
+    \`return "[" + "".join(parts) + "]"` reads it and must not count, or the
+    final return would need a row of its own.
+    """
+    import ast as _ast
+
+    mutators = {"append", "extend", "insert"}
+    if isinstance(node, _ast.Assign):
+        return any(
+            isinstance(target, _ast.Name) and target.id == "parts"
+            for target in node.targets
+        )
+    if isinstance(node, _ast.AugAssign):
+        return isinstance(node.target, _ast.Name) and node.target.id == "parts"
+    if isinstance(node, _ast.Expr) and isinstance(node.value, _ast.Call):
+        call = node.value
+        func = call.func
+        return (
+            isinstance(func, _ast.Attribute)
+            and func.attr in mutators
+            and isinstance(func.value, _ast.Name)
+            and func.value.id == "parts"
+        )
+    return False
+
+
+
+def _serialize_statements() -> list:
+    """Every leaf statement in `_serialize` that contributes a field.
+
+    AST-level on purpose. The previous line-shape classifier (`startswith("parts")`
+    and contains `_field(`) was bypassed by three ordinary edits, each leaving the
+    selftest at OK (39 controls) while the digest really changed:
+
+        (a) if node.children: parts.append(_field(str(len(node.children))))
+        (b) width = _field(str(len(node.children)))
+            parts.append(width)
+        (c) parts.append(_node_extra(node))      # a helper returning _field(...)
+
+    (c) is the sharpest: the `_field` call is not in this function at all, so
+    counting `_field` calls cannot see it either. Only "which statements touch
+    the output" can.
+    """
+    import ast as _ast
+
+    source = Path(__file__).read_text(encoding="utf-8")
+    tree = _ast.parse(source)
+    function = next(
+        (
+            node
+            for node in _ast.walk(tree)
+            if isinstance(node, _ast.FunctionDef) and node.name == "_serialize"
+        ),
+        None,
+    )
+    if function is None:
+        raise AssertionError("_serialize is gone")
+
+    # LEAF statements only: a `for`/`if` containing an append is not the unit a
+    # row describes.
+    leaf_types = (_ast.Expr, _ast.Assign, _ast.AugAssign, _ast.Return)
+    contributed = []
+    for node in _ast.walk(function):
+        if not isinstance(node, leaf_types):
+            continue
+        segment = _ast.get_source_segment(source, node)
+        if segment is None:
+            continue
+        feeds_a_field = "_field(" in segment or "_serialize(" in segment
+        writes_parts = _writes_parts(node)
+        # EITHER half is enough. Only the first half misses
+        # `parts.append(_node_extra(node))` (the call is elsewhere); only the
+        # second misses `width = _field(...)` parked in a local before use.
+        if not feeds_a_field and not writes_parts:
+            continue
+        contributed.append(segment)
+
+    seen, unique = set(), []
+    for segment in contributed:
+        key = segment.strip()
+        if key not in seen:
+            seen.add(key)
+            unique.append(segment)
+    return unique
+
+
+def _check_table_size() -> list:
+    """`DIGEST_FIELDS` must have exactly one row per contributing statement.
+
+    Both directions matter and both were holes:
+      * a statement with no row  -> a field nobody describes (see
+        `_serialize_statements` for the three edits the old line classifier let
+        through);
+      * a row with no statement  -> the row silently stops testing anything, and
+        deleting it was invisible.
     """
     failures = []
-    source = Path(__file__).read_text(encoding="utf-8")
-    start = source.index("def _serialize(")
-    end = source.index("def _field(")
-    body = source[start:end]
-    emitted = [
-        line for line in body.splitlines() if line.strip() and _contributes_field(line.strip())
-    ]
-    if len(DIGEST_FIELDS) != len(emitted):
+    statements = _serialize_statements()
+    markers = {marker.strip() for _, marker, _, _ in DIGEST_FIELDS}
+    if len(DIGEST_FIELDS) != len(statements):
         failures.append(
-            "DIGEST_FIELDS has %d rows but _serialize emits %d fields"
-            % (len(DIGEST_FIELDS), len(emitted))
+            "DIGEST_FIELDS has %d rows but _serialize has %d contributing statements"
+            % (len(DIGEST_FIELDS), len(statements))
         )
     return failures
 
 
-
 def _check_field_coverage() -> list:
-    """`_serialize`'s field set must be a subset of what DIGEST_FIELDS covers.
+    """Every statement that feeds the digest must be described by a row.
 
-    The table can only prove rows it already has. Without this check, ADDING a
-    field to `_serialize` (or restoring one the table never knew about) leaves a
-    digest that is blind to it and a table that says everything is covered.
+    AST-level, not line-shaped: `if cond: parts.append(...)`, a value parked in a
+    local first, and `parts.append(helper(node))` are all "one line that starts
+    with a local name", and all three used to pass while adding a real field.
     """
     failures = []
-    source = Path(__file__).read_text(encoding="utf-8")
-    start = source.index("def _serialize(")
-    end = source.index("def _field(")
-    body = source[start:end]
-    markers = {marker for _, marker, _, _ in DIGEST_FIELDS if marker.strip()}
-    for line in body.splitlines():
-        stripped = line.strip()
-        if not stripped or not _contributes_field(stripped):
-            continue
-        if line not in markers:
-            failures.append("DIGEST_FIELDS has no row for: %s" % line)
+    markers = {marker.strip() for _, marker, _, _ in DIGEST_FIELDS}
+    for statement in _serialize_statements():
+        if statement.strip() not in markers:
+            failures.append("DIGEST_FIELDS has no row for: %s" % statement.strip())
     return failures
-
 
 def _contributes_field(line: str) -> bool:
     """Does this `_serialize` line add a field to the digest?"""

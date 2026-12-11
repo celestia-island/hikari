@@ -515,6 +515,29 @@ fn the_default_icon_draws_vues_default_shape() {
         !html.contains("polyline points=\"22 12\""),
         "the inbox glyph must not appear: {html}"
     );
+
+    // The GEOMETRY, not just the class and the size. Pointing the default branch
+    // at another real glyph (`MdiIcon::Mail`) keeps every assertion above true
+    // while drawing a different picture; only an end-to-end `--check` caught it
+    // (measured in review round 10). The committed Vue fixture is the ground
+    // truth for which paths the default must draw.
+    let vue_default: serde_json::Value =
+        serde_json::from_str(VUE_ICON_BODIES).expect("the Vue fixture is JSON");
+    let vue_package = vue_default
+        .get("package")
+        .and_then(|value| value.as_str())
+        .expect("the fixture carries `package`");
+    let start = html.find("<svg").expect("the empty state renders an svg");
+    let end = html.find("</svg>").expect("the svg is closed") + "</svg>".len();
+    // BODY only: the frame legitimately differs between the two branches (the
+    // default is 48px at stroke 1.5, a named glyph is 24px at 2), and that
+    // difference is pinned by the assertions above. What must match is the set of
+    // paths the glyph draws.
+    assert_eq!(
+        body_drawing(&html[start..end]),
+        body_drawing(vue_package),
+        "the default glyph must draw the PACKAGE geometry, not merely carry its class"
+    );
 }
 
 /// The Vue side's own svg for every word, written by
@@ -588,6 +611,17 @@ fn drawing(svg: &str) -> String {
     out
 }
 
+/// The DRAWING of one svg's contents, with the frame dropped.
+///
+/// Used where the two sides are expected to differ in the frame on purpose (the
+/// default glyph is 48px at stroke 1.5; a named glyph is 24px at 2) but must
+/// still draw the same paths.
+fn body_drawing(svg: &str) -> String {
+    let start = svg.find('>').expect("an svg has a tag close") + 1;
+    let end = svg.rfind("</svg>").expect("an svg has a close tag");
+    drawing(&format!("<svg>{}</svg>", &svg[start..end]))
+}
+
 /// Pull one word's svg out of the committed JSON without a JSON dependency
 /// beyond `serde_json`, which this crate already has.
 fn vue_svg(bodies: &serde_json::Value, word: &str) -> String {
@@ -600,8 +634,9 @@ fn vue_svg(bodies: &serde_json::Value, word: &str) -> String {
 
 #[test]
 fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
-    // Round 7: comparing `lucide-*` class names passed for all 22 words while
-    // `arrow-up` rendered a CIRCLED arrow on the Rust side (`lucide_map.py`
+    // Round 7: comparing `lucide-*` class names passed for every word in the
+    // vocabulary at the time while `arrow-up` rendered a CIRCLED arrow on the
+    // Rust side (`lucide_map.py`
     // redirects it to `circle-arrow-up`) and a plain one in Vue. The class was
     // identical because it is derived from the wire word, not from the module
     // that actually drew. This compares the DRAWING.
@@ -632,77 +667,95 @@ fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
     );
 }
 
+/// Every attribute `drawing()` claims to compare, as (name, baseline, mutated).
+///
+/// THE SINGLE SOURCE OF TRUTH for the self-check below. It was a hand-written
+/// subset inside the test, and a subset cannot hold "every frame attribute is
+/// compared": `xmlns`, `stroke-linecap` and `stroke-linejoin` were missing, and
+/// teaching `drawing()` to ignore any of those three left the test green
+/// (measured in review round 10) — while `drawing()`'s own docstring named them.
+const FRAME_ATTRIBUTES: &[(&str, &str, &str)] = &[
+    (
+        "xmlns",
+        "http://www.w3.org/2000/svg",
+        "http://example.invalid/ns",
+    ),
+    ("width", "24", "16"),
+    ("height", "24", "16"),
+    ("viewBox", "0 0 24 24", "0 0 48 48"),
+    ("fill", "none", "currentColor"),
+    ("stroke", "currentColor", "red"),
+    ("stroke-width", "2", "9"),
+    ("stroke-linecap", "round", "square"),
+    ("stroke-linejoin", "round", "bevel"),
+    (
+        "class",
+        "lucide lucide-bell-icon lucide-bell",
+        "lucide lucide-tag-icon lucide-tag",
+    ),
+    ("aria-hidden", "true", "false"),
+];
+
+/// The baseline svg, assembled FROM `FRAME_ATTRIBUTES` so the two cannot drift.
+fn frame_svg(overrides: &[(&str, &str)]) -> String {
+    let mut attrs = String::new();
+    for (name, baseline, _) in FRAME_ATTRIBUTES {
+        let value = overrides
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| *v)
+            .unwrap_or(*baseline);
+        attrs.push_str(&format!(" {name}=\"{value}\" "));
+    }
+    format!("<svg{attrs}><path d=\"M1 2\"/></svg>")
+}
+
 #[test]
 fn the_comparator_refuses_to_ignore_a_frame_attribute() {
     // `drawing()` is the comparator the whole icon comparison rests on, and it
-    // had nobody watching IT: inserting
-    // `attrs.retain(|a| !a.starts_with("stroke-width="))` before `attrs.sort()`
-    // left 31/31 green (measured in review round 9). The same shape as round 4
-    // ("equal names != equal shapes"), one level up: the blind spot was the
-    // comparison itself.
+    // had nobody watching IT: slipping
+    // `attrs.retain(|a| !a.starts_with("stroke-width="))` in before `attrs.sort()`
+    // left 31/31 green (review round 9). The same shape as round 4 ("equal names
+    // != equal shapes"), one level up: the blind spot was the comparison itself.
     //
-    // These are hand-written svgs, not fixtures, so this test says nothing about
-    // what the two sides render — only that the reducer keeps every field it is
-    // supposed to. Each case differs in exactly ONE frame attribute.
-    const FRAME: &str = concat!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" "#,
-        r#"viewBox="0 0 24 24" fill="none" stroke="currentColor" "#,
-        r#"stroke-width="2" stroke-linecap="round" stroke-linejoin="round" "#,
-        r#"class="lucide lucide-bell-icon lucide-bell" aria-hidden="true">"#,
-        r#"<path d="M1 2"/></svg>"#,
+    // The FIRST version of this test hard-coded a subset of the attributes and
+    // therefore could not notice `xmlns`, `stroke-linecap` or `stroke-linejoin`
+    // being dropped (review round 10). The list now comes from
+    // `FRAME_ATTRIBUTES`, and the test asserts the exact number of cases so a
+    // silently shortened list fails here.
+    let baseline = frame_svg(&[]);
+    let reduced = drawing(&baseline);
+    assert!(!reduced.is_empty(), "the reducer returned nothing");
+    assert_eq!(
+        reduced,
+        drawing(&baseline),
+        "the reducer is not deterministic"
     );
 
-    // The baseline reduces to something non-empty and stable.
-    let base = drawing(FRAME);
-    assert!(!base.is_empty(), "the reducer returned nothing");
-    assert_eq!(base, drawing(FRAME), "the reducer is not deterministic");
+    // The list itself must not shrink without this test noticing.
+    assert_eq!(
+        FRAME_ATTRIBUTES.len(),
+        11,
+        "every frame attribute `drawing()` compares must appear here"
+    );
 
-    // Every substitution below must change the reduced form. If `drawing()` is
-    // ever taught to skip one of these, the matching case fails here.
-    let cases: [(&str, &str, &str); 7] = [
-        ("stroke-width", r#"stroke-width="2""#, r#"stroke-width="9""#),
-        (
-            "viewBox",
-            r#"viewBox="0 0 24 24""#,
-            r#"viewBox="0 0 48 48""#,
-        ),
-        ("fill", r#"fill="none""#, r#"fill="currentColor""#),
-        ("stroke", r#"stroke="currentColor""#, r#"stroke="red""#),
-        ("width", r#"width="24""#, r#"width="16""#),
-        ("height", r#"height="24""#, r#"height="16""#),
-        (
-            "aria-hidden",
-            r#"aria-hidden="true""#,
-            r#"aria-hidden="false""#,
-        ),
-    ];
-    for (field, from, to) in cases {
-        let mutated = FRAME.replace(from, to);
+    for (name, baseline_value, mutated_value) in FRAME_ATTRIBUTES {
         assert_ne!(
-            from, to,
-            "the {field} case does not actually change anything"
+            baseline_value, mutated_value,
+            "the {name} case does not actually change anything"
         );
-        assert_ne!(mutated, FRAME, "the {field} substitution did not apply");
+        let mutated = frame_svg(&[(name, mutated_value)]);
+        assert_ne!(mutated, baseline, "the {name} substitution did not apply");
         assert_ne!(
             drawing(&mutated),
-            base,
-            "drawing() IGNORES {field}: two svgs differing only there reduce equal"
+            reduced,
+            "drawing() IGNORES {name}: svgs differing only there reduce equal"
         );
     }
 
-    // The class triple is checked too, since it is the one frame attribute the
-    // two sides are allowed to disagree on only through the difference table.
-    let renamed_class = FRAME.replace("lucide-bell-icon lucide-bell", "lucide-tag-icon lucide-tag");
-    assert_ne!(renamed_class, FRAME, "the class substitution did not apply");
-    assert_ne!(
-        drawing(&renamed_class),
-        base,
-        "drawing() IGNORES the class triple"
-    );
-
-    // And a difference BELOW the frame must still be visible, so the reducer is
-    // not accidentally comparing only the frame.
-    let inner = FRAME.replace(r#"<path d="M1 2"/>"#, r#"<path d="M3 4"/>"#);
-    assert_ne!(inner, FRAME, "the inner-path substitution did not apply");
-    assert_ne!(drawing(&inner), base, "drawing() IGNORES the glyph body");
+    // A difference BELOW the frame must still be visible, so the reducer is not
+    // accidentally comparing only the frame.
+    let inner = baseline.replace(r#"<path d="M1 2"/>"#, r#"<path d="M3 4"/>"#);
+    assert_ne!(inner, baseline, "the inner-path substitution did not apply");
+    assert_ne!(drawing(&inner), reduced, "drawing() IGNORES the glyph body");
 }

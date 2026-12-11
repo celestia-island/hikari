@@ -78,6 +78,15 @@ def main(argv: list | None = None) -> int:
     if write:
         FIXTURE.write_text(fresh_text, encoding="utf-8")
         print("icon-bodies: wrote %s (%d words)" % (FIXTURE.name, len(json.loads(fresh_text))))
+        # `--write` is the one command that can launder a Vue-side change: it
+        # replaces the ground truth with whatever Vue draws NOW. This gate cannot
+        # tell "the fixture was stale" from "Vue started drawing something else",
+        # so the answer has to come from the comparison that consumes the fixture.
+        print()
+        print("NEXT: run the comparison that consumes this file —")
+        print("      cargo test -p hikari-surface --features render")
+        print("  It is the only gate that notices the two sides stopped agreeing.")
+        print("  If it goes red, the fix belongs in the renderer, not in this fixture.")
         return 0
 
     if not FIXTURE.is_file():

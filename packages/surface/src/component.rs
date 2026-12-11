@@ -905,7 +905,7 @@ surface_icon_catalog! {
 ///
 /// * `icon` degrades to a name from the CLOSED cross-language vocabulary
 ///   ([`SurfaceIcon`]) — not an arbitrary `HkIcon` key. A name outside those
-///   22 words is a deserialization error, because the other side could not
+///   a word outside that set is a deserialization error, because the other side could not
 ///   resolve it to the same glyph. `None` and `Some(..)` are different
 ///   renders: `None` means Vue's own default (`<Package size={48}
 ///   stroke-width={1.5}/>`, drawn by `HkEmptyState` itself), while a supplied

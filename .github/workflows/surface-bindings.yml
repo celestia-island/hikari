@@ -35,6 +35,10 @@ on:
       - "packages/surface/**"
       - "packages/vue/src/generated/**"
       - "packages/vue/src/index.ts"
+      # The host renderer and the comparator are the other half of the parity
+      # assertion: a change to either can break it without touching the crate.
+      - "packages/vue/src/surface/**"
+      - "scripts/surface_parity.py"
       - ".cargo/config.toml"
       - "Cargo.toml"
       - "rust-toolchain.toml"

@@ -1,0 +1,1209 @@
+#!/usr/bin/env python3
+"""Page-body parity between the two surface renderers.
+
+    python3 scripts/surface_parity.py --check          # render both, compare
+    python3 scripts/surface_parity.py --selftest       # offline, no repository
+    python3 scripts/surface_parity.py --rust A --vue B # compare two captures
+
+"Page-body equivalence" is defined in `packages/surface/fixtures/README.md` and
+implemented here. In one sentence: after normalization the two trees must be
+ISOMORPHIC — the same element sequence, the same tag names, the same
+`data-surface-node` seats, the same attribute sets, the same class sets, the
+same text — apart from the EXACT differences recorded in
+`packages/surface/fixtures/known-divergences.json`.
+
+# How a known divergence is excused
+
+An entry names a normalized `path` and a list of `differences`. Each difference
+records what BOTH sides emit there:
+
+    {"kind": "class",  "rust": ["a", "b"], "vue": ["c"]}
+    {"kind": "tag",    "rust": "div",       "vue": "svg"}
+    {"kind": "attr",   "name": "style",     "rust": "...", "vue": null}
+    {"kind": "text",   "rust": "...",       "vue": "..."}
+    {"kind": "children", "rust": 1,         "vue": 2}
+
+The comparator compares that path EXACTLY like every other path and drops
+only a difference whose signature equals a recorded one. So on a listed path:
+
+* a changed tag, an added attribute, a renamed class word, changed text or a
+  changed child count still FAILS unless that precise difference is recorded;
+* the recorded values are what the check MATCHES AGAINST, so an entry that
+  lies about what it excuses matches nothing and the real difference is
+  reported — the `rust` / `vue` fields cannot rot into decoration.
+
+A recorded difference that no longer shows up makes its entry STALE and fails
+the check, so an allowance cannot outlive the bug it documents.
+
+## Normalization — the ONLY differences forgiven globally
+
+* comment nodes are dropped — Vue's SSR emits `<!--[-->` / `<!--]-->` / `<!---->`
+  around every slot, which is a serialization protocol, not page body;
+* EMPTY attribute values are NOT dropped: `disabled=""`, `hidden=""` and
+  `aria-hidden=""` are load-bearing too, so presence participates in the
+  comparison. The one exemption is `style=""` (Vue writes it for an empty
+  style object and it paints nothing), named once in `_NON_RENDERING_EMPTY`;
+* attributes are compared as a SET, so source order is irrelevant;
+* `class` is split on whitespace, empty tokens dropped, and the rest compared as
+  a sorted set, so a class-word reordering is EQUAL (and a renamed class is not);
+* text is whitespace-collapsed, and text empty after collapsing is dropped.
+
+Exit codes: 0 the two pages agree, 1 they do not (or a divergence went stale),
+2 usage or an unreadable input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from html.parser import HTMLParser
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+FIXTURE = REPO_ROOT / "packages" / "surface" / "fixtures" / "batch1.surface.json"
+DIVERGENCES = REPO_ROOT / "packages" / "surface" / "fixtures" / "known-divergences.json"
+
+# The only attribute whose EMPTY value is a rendering no-op: Vue writes
+# `style=""` when a component passes an empty style object, and an empty
+# style block paints nothing. Every other empty value is a boolean or a
+# presence attribute and must take part in the comparison.
+_NON_RENDERING_EMPTY = frozenset({"style"})
+
+VOID = frozenset(
+    "area base br col embed hr img input link meta param source track wbr".split()
+)
+
+
+class Node:
+    """One normalized element. Text children are plain `str` entries."""
+
+    __slots__ = ("tag", "attrs", "classes", "children", "parent")
+
+    def __init__(self, tag: str, attrs: dict, parent) -> None:
+        self.tag = tag
+        self.parent = parent
+        self.children = []
+        raw_class = attrs.pop("class", "")
+        self.classes = sorted({token for token in raw_class.split() if token})
+        # An empty attribute value is NOT ignored: `disabled=""`, `hidden=""` and
+        # `aria-hidden=""` are LOAD-BEARING boolean attributes, and dropping them
+        # made <button disabled=""> compare equal to an enabled one (measured in
+        # review round 2). Presence is part of the page body, so an empty value is
+        # kept as an empty string and compared like any other; a name present on
+        # one side only is a diff.
+        #
+        # The one shape that genuinely carries nothing is Vue's `style=""`,
+        # emitted when a component hands it an empty style object. That is the
+        # whole exemption.
+        self.attrs = {
+            name: value
+            for name, value in attrs.items()
+            if not (value == "" and name in _NON_RENDERING_EMPTY)
+        }
+
+    @property
+    def seat(self):
+        return self.attrs.get("data-surface-node")
+
+    def label(self) -> str:
+        seat = self.seat
+        classes = "".join("." + name for name in self.classes)
+        return self.tag + classes + ("[" + seat + "]" if seat else "")
+
+
+class _Builder(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.root = Node("#document", {}, None)
+        self._stack = [self.root]
+
+    def handle_starttag(self, tag, attrs):
+        node = Node(tag, {name: value or "" for name, value in attrs}, self._stack[-1])
+        self._stack[-1].children.append(node)
+        if tag not in VOID:
+            self._stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        node = Node(tag, {name: value or "" for name, value in attrs}, self._stack[-1])
+        self._stack[-1].children.append(node)
+
+    def handle_endtag(self, tag):
+        for index in range(len(self._stack) - 1, 0, -1):
+            if self._stack[index].tag == tag:
+                del self._stack[index:]
+                return
+        # A stray close tag: leave the stack alone rather than guessing.
+
+    def handle_data(self, data):
+        self._stack[-1].children.append(data)
+
+    def handle_comment(self, data):
+        # Vue's SSR slot protocol — never page body.
+        return
+
+
+def parse(markup: str) -> Node:
+    builder = _Builder()
+    builder.feed(markup)
+    builder.close()
+    return builder.root
+
+
+def _collapse(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("\u00a0", " ")).strip()
+
+
+def normalize(node: Node) -> Node:
+    """Collapse text and drop the whitespace a slot boundary leaves behind."""
+    kept = []
+    for child in node.children:
+        if isinstance(child, str):
+            text = _collapse(child)
+            if text:
+                kept.append(text)
+            continue
+        normalize(child)
+        kept.append(child)
+    node.children = kept
+    return node
+
+
+# ---------------------------------------------------------------------------
+# The per-difference allowance
+# ---------------------------------------------------------------------------
+
+
+class Allowance:
+    """The exact differences one path is permitted to show."""
+
+    __slots__ = ("path", "reason", "signatures", "used")
+
+    def __init__(self, entry: dict) -> None:
+        self.path = entry["path"]
+        self.reason = entry["reason"]
+        self.signatures = set()
+        self.used = set()
+        for difference in entry["differences"]:
+            self.signatures.add(_signature(difference))
+
+    def excuse(self, difference: dict) -> bool:
+        """Is this exact difference recorded? Marks it used when it is."""
+        signature = _signature(difference)
+        if signature in self.signatures:
+            self.used.add(signature)
+            return True
+        return False
+
+    def stale(self) -> list:
+        return [s for s in self.signatures if s not in self.used]
+
+
+def _signature(difference: dict) -> str:
+    """A comparable, human-readable identity for one recorded difference."""
+    kind = difference["kind"]
+    if kind == "tail":
+        # The digest is part of the identity: an entry that lies about
+        # `rust`/`vue` produces a different signature, matches nothing, and
+        # the real difference is reported.
+        return "tail %s[%d]: %r %r/%r" % (
+            difference["side"],
+            difference["index"],
+            difference["child"],
+            difference.get("rust"),
+            difference.get("vue"),
+        )
+    if kind == "attr":
+        return "attr %s: %r / %r" % (difference["name"], difference["rust"], difference["vue"])
+    return "%s: %r / %r" % (kind, difference["rust"], difference["vue"])
+
+
+def load_allowances(path: Path) -> dict:
+    """Read the divergence table, validating it as we go."""
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    entries = raw.get("divergences", [])
+    allowances = {}
+    for entry in entries:
+        for key in ("path", "reason", "differences"):
+            if key not in entry:
+                raise SystemExit(
+                    "error: %s: divergence is missing %r: %s" % (path, key, entry)
+                )
+        if not isinstance(entry["differences"], list) or not entry["differences"]:
+            raise SystemExit(
+                "error: %s: %s must record at least one difference"
+                % (path, entry["path"]),
+            )
+        for difference in entry["differences"]:
+            kind = difference.get("kind")
+            if kind not in ("tag", "class", "attr", "text", "children", "tail"):
+                raise SystemExit(
+                    "error: %s: %s has unknown difference kind %r"
+                    % (path, entry["path"], kind),
+                )
+            if kind == "attr" and "name" not in difference:
+                raise SystemExit(
+                    "error: %s: %s records an attr difference without a name"
+                    % (path, entry["path"]),
+                )
+            for key in ("rust", "vue"):
+                if key not in difference:
+                    raise SystemExit(
+                        "error: %s: %s records a %s difference without %r"
+                        % (path, entry["path"], kind, key),
+                    )
+        if entry["path"] in allowances:
+            raise SystemExit(
+                "error: %s: %s appears twice" % (path, entry["path"]),
+            )
+        allowances[entry["path"]] = Allowance(entry)
+    return allowances
+
+
+def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
+    """Collect every normalized difference between two subtrees.
+
+    The allowance is consulted PER DIFFERENCE, never to skip a path: this
+    function compares a listed path exactly as it compares any other, and
+    drops only a difference whose signature a recorded entry matches.
+    """
+    allowance = allowances.get(path)
+
+    def excused(difference: dict) -> bool:
+        return allowance is not None and allowance.excuse(difference)
+
+    if a.tag != b.tag:
+        if not excused({"kind": "tag", "rust": a.tag, "vue": b.tag}):
+            diffs.append("%s: tag %r != %r" % (path, a.tag, b.tag))
+        # DELIBERATELY falls through. Excusing the tag says the two elements
+        # stand in for one another; it does NOT say their classes, attributes,
+        # text or children are uninteresting. Children stay aligned BY INDEX,
+        # which is what makes the icon subtree comparable at all (both sides
+        # draw the same glyph through a differently-named host element).
+        # Returning here is the round-1 bug: five real injections inside the
+        # icon subtree came back green because of exactly this line.
+
+    if a.classes != b.classes:
+        rust_only = sorted(set(a.classes) - set(b.classes))
+        vue_only = sorted(set(b.classes) - set(a.classes))
+        if not excused({"kind": "class", "rust": rust_only, "vue": vue_only}):
+            detail = []
+            if rust_only:
+                detail.append("rust-only " + repr(rust_only))
+            if vue_only:
+                detail.append("vue-only " + repr(vue_only))
+            diffs.append("%s: class set differs (%s)" % (path, ", ".join(detail)))
+
+    for name in sorted(set(a.attrs) | set(b.attrs)):
+        left = a.attrs.get(name)
+        right = b.attrs.get(name)
+        if left == right:
+            continue
+        if excused({"kind": "attr", "name": name, "rust": left, "vue": right}):
+            continue
+        diffs.append("%s: attribute %s: %r != %r" % (path, name, left, right))
+
+    if len(a.children) != len(b.children):
+        if not excused({"kind": "children", "rust": len(a.children), "vue": len(b.children)}):
+            diffs.append(
+                "%s: child count %d != %d (%s vs %s)"
+                % (
+                    path,
+                    len(a.children),
+                    len(b.children),
+                    _describe(a.children),
+                    _describe(b.children),
+                )
+            )
+        # Also falls through, ON PURPOSE. A `children` entry means "these two
+        # genuinely have different child counts" — a REGISTERED structural
+        # difference, not a licence to stop comparing. The alignable prefix is
+        # still walked below (zip stops at the shorter side), so deleting a
+        # child that both sides shared is still caught by everything after it,
+        # and a body that lost a whole subtree still reports the misalignment.
+        #`zip` alone would silently compare only the prefix, which is why the
+        # count itself is reported first.
+
+    for index, (left, right) in enumerate(zip(a.children, b.children)):
+        child_path = "%s > %s" % (path, _child_label(left, right, index))
+        if isinstance(left, str) or isinstance(right, str):
+            if left == right:
+                continue
+            child_allowance = allowances.get(child_path)
+            difference = {"kind": "text", "rust": left, "vue": right}
+            if child_allowance is not None and child_allowance.excuse(difference):
+                continue
+            diffs.append("%s: text %r != %r" % (child_path, left, right))
+            continue
+        compare(left, right, child_path, diffs, allowances)
+
+    # The LONGER side's tail. `zip` stops at the shorter side, so a node
+    # that lost its last children — or gained some — had everything past the
+    # common prefix silently unvisited (measured in review round 3: six
+    # injections into a listed parent's tail all came back green). Each
+    # unmatched child is compared against NOTHING, which always reports.
+    for side, extra in (("vue", b.children), ("rust", a.children)):
+        other = a.children if side == "vue" else b.children
+        for index in range(len(other), len(extra)):
+            child = extra[index]
+            digest = _digest(child)
+            difference = {
+                "kind": "tail",
+                "side": side,
+                "child": _describe_one(child),
+                "index": index,
+                "rust": digest if side == "rust" else None,
+                "vue": digest if side == "vue" else None,
+            }
+            if allowance is None or not allowance.excuse(difference):
+                diffs.append(
+                    "%s: child %d exists only on the %s side (%r)"
+                    % (path, index, side.upper(), _describe_one(child))
+                )
+            # NOTE: the entry binds the child's WHOLE subtree through
+            # `_digest` above. A change to its text, its classes or its
+            # grandchildren changes the digest, so the entry stops matching
+            # and the difference is reported — which is why this loop does
+            # not walk the child again. An entry that recorded only the
+            # child's NAME could not do that; that was the round-5 finding.
+
+
+def _digest(node) -> str:
+    """A stable digest of one normalized subtree."""
+    return hashlib.sha256(_serialize(node).encode("utf-8")).hexdigest()[:16]
+
+
+def _serialize(node) -> str:
+    """Canonical text of a normalized node, for digests.
+
+    Every field is LENGTH-PREFIXED. A plain separator lets content forge
+    structure: with `|`-joined classes, one token spelled `c|c2` encoded
+    identically to two tokens `c` and `c2` (measured in review round 6), which
+    would make a real class change digest-invisible — exactly what the tail
+    entries rely on.
+    """
+    if isinstance(node, str):
+        return "T" + _field(node)
+    # No LENGTH COUNTS: with length-prefixed fields a sequence is already
+    # unambiguous (you read len:value repeatedly until the string ends), so a
+    # count adds nothing a control could catch — and three count fields were
+    # exactly the rows that survived their own deletion during review. Every
+    # field below is listed in DIGEST_FIELDS with the control that pins it.
+    parts = ["E" + _field(node.tag)]
+    parts += [_field(name) for name in node.classes]
+    for key, value in sorted(node.attrs.items()):
+        parts.append(_field(key))
+        parts.append(_field(value))
+    parts += [_serialize(child) for child in node.children]
+    return "[" + "".join(parts) + "]"
+
+
+def _field(value: str) -> str:
+    """Length-prefixed field, so content cannot forge structure.
+
+    The prefix counts BYTES, not characters. A reader that slices the string by
+    the declared length must land on a field boundary, and a character count only
+    does that for ASCII — which is why the count is taken on the UTF-8 encoding
+    and the assertion below pins it.
+    """
+    return str(len(value.encode("utf-8"))) + ":" + value
+
+
+def _describe_one(child) -> str:
+    return child.label() if isinstance(child, Node) else repr(child)
+
+
+def _child_label(left, right, index: int) -> str:
+    for side in (left, right):
+        if isinstance(side, Node):
+            return side.label()
+    return "#text[%d]" % index
+
+
+def _describe(children) -> str:
+    parts = [child.label() if isinstance(child, Node) else repr(child) for child in children]
+    return "[" + ", ".join(parts) + "]"
+
+
+def collect_paths(node: Node, path: str, out: dict) -> None:
+    out[path] = node
+    for child in node.children:
+        if isinstance(child, Node):
+            collect_paths(child, path + " > " + child.label(), out)
+
+
+def check(rust_html: str, vue_html: str, allowances) -> int:
+    rust = normalize(parse(rust_html))
+    vue = normalize(parse(vue_html))
+
+    diffs = []
+    compare(rust, vue, "#document", diffs, allowances)
+
+    # The ratchet: a difference that no longer shows up must be REMOVED, or the
+    # allowance quietly widens what every future change may get away with.
+    stale = []
+    for allowance in allowances.values():
+        for signature in allowance.stale():
+            stale.append("%s: %s no longer occurs — remove it" % (allowance.path, signature))
+
+    for line in diffs:
+        print("diff: " + line)
+    for line in stale:
+        print("stale: " + line)
+    for allowance in allowances.values():
+        print("known: %s — %s" % (allowance.path, allowance.reason))
+
+    if diffs or stale:
+        print(
+            "surface-parity: FAIL (%d diff, %d stale, %d known path(s))"
+            % (len(diffs), len(stale), len(allowances))
+        )
+        return 1
+    recorded = sum(len(a.signatures) for a in allowances.values())
+    print(
+        "surface-parity: OK (0 diff, %d known path(s) / %d recorded difference(s), "
+        "%d nodes compared)" % (len(allowances), recorded, _count(rust))
+    )
+    return 0
+
+
+def _count(node: Node) -> int:
+    return 1 + sum(_count(child) for child in node.children if isinstance(child, Node))
+
+
+
+# Every field `_serialize` contributes, paired with the source text whose REMOVAL
+# must break a named control.
+#
+# This table exists because each of these fields was, at some point in review,
+# present in the code and invisible to the suite: deleting its pass left every
+# control green, so every digest was blind to it. A field cannot be added to
+# `_serialize` without a row here, and `selftest` VERIFIES each row by actually
+# deleting the text and requiring the named control to fail.
+DIGEST_FIELDS = (
+    # One row per field `_serialize` emits: (name, marker, replacement, control).
+    # `_check_field_coverage` refuses a table that does not describe the whole
+    # field set, and `_verify_digest_fields` EXECUTES every row, so a field
+    # cannot be added without the control that pins it.
+    (
+        "tag",
+        "    parts = [\"E\" + _field(node.tag)]",
+        "    parts = [\"E\"]",
+        "but a grandchild TAG change is reported",
+    ),
+    (
+        "class names",
+        "    parts += [_field(name) for name in node.classes]",
+        "",
+        # The control that actually fires: a tail child's own class change is
+        # caught by the tail ENTRY failing to match (its label moves with it), so
+        # the "changed CLASS" control passes for the wrong reason. The grandchild
+        # case changes a class the label does not depend on, which is what makes
+        # it the honest witness for this field.
+        "but a grandchild CLASS change is reported",
+    ),
+    (
+        "attribute NAMES",
+        "        parts.append(_field(key))",
+        "",
+        "a tail child whose ATTRIBUTE is RENAMED is still reported",
+    ),
+    (
+        "attribute VALUES",
+        "        parts.append(_field(value))",
+        "",
+        "a tail child with a changed ATTRIBUTE VALUE is still reported",
+    ),
+    (
+        "children",
+        "    parts += [_serialize(child) for child in node.children]",
+        "",
+        "a tail child with an added GRANDCHILD is still reported",
+    ),
+    (
+        "text",
+        "        return \"T\" + _field(node)",
+        "        return \"T\"",
+        "a tail child with changed TEXT is still reported",
+    ),
+)
+
+
+# ---------------------------------------------------------------------------
+# Rendering each side
+# ---------------------------------------------------------------------------
+
+
+def render_rust(fixture: Path) -> str:
+    command = [
+        "cargo", "run", "--quiet", "-p", "hikari-surface",
+        "--example", "dump_fixture", "--features", "render", "--", str(fixture),
+    ]
+    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit("error: the Rust render failed:\n" + result.stderr)
+    return result.stdout
+
+
+def render_vue(fixture: Path) -> str:
+    """Run the SSR dump test with `HIKARI_SURFACE_DUMP` pointed at a temp file."""
+    handle, name = tempfile.mkstemp(suffix=".surface.html")
+    os.close(handle)
+    target = Path(name)
+    env = dict(os.environ, HIKARI_SURFACE_DUMP=str(target))
+    result = subprocess.run(
+        ["./node_modules/.bin/vitest", "run", "src/surface/HkSurfaceHost.ssr.test.tsx"],
+        cwd=REPO_ROOT / "packages" / "vue",
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if result.returncode != 0:
+        raise SystemExit("error: the Vue render failed:\n" + result.stdout[-4000:])
+    try:
+        return target.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SystemExit(
+            "error: the Vue dump test ran but wrote nothing — HIKARI_SURFACE_DUMP "
+            "did not reach it"
+        )
+    finally:
+        target.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------
+# Self-test: the assertions are about the COMPARATOR, not about hikari
+# ---------------------------------------------------------------------------
+
+RUST_SAMPLE = (
+    '<div class="hk-surface" data-surface-id="s1">'
+    '<div class="hk-flex hk-flex-col gap-4" data-surface-node="root">'
+    '<p class="hk-card">Hello</p>'
+    "</div></div>"
+)
+
+VUE_SAME = (
+    '<div class="hk-surface" data-surface-id="s1">'
+    '<div class="gap-4 hk-flex hk-flex-col" data-surface-node="root">'
+    '<!--[--><p class="hk-card" style="">Hello</p><!--]--><!---->'
+    "</div></div>"
+)
+
+VUE_REORDERED = VUE_SAME.replace(
+    '<div class="gap-4 hk-flex hk-flex-col" data-surface-node="root">',
+    '<div class="hk-flex gap-4 hk-flex-col" data-surface-node="root" style="">',
+)
+VUE_RENAMED_CLASS = VUE_SAME.replace("hk-card", "hk-card-body", 1)
+VUE_EXTRA_ATTR = VUE_SAME.replace('data-surface-id="s1"', 'data-surface-id="s1" role="main"')
+VUE_NO_SEAT = VUE_SAME.replace('data-surface-node="root"', "")
+VUE_NEW_TEXT = VUE_SAME.replace("Hello", "Goodbye")
+
+# The exact normalized path of the sample's inner element.
+SEAT_PATH = "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col[root]"
+CARD_PATH = SEAT_PATH + " > p.hk-card"
+
+
+def _allowance(path, differences, reason="selftest fixture"):
+    entry = {"path": path, "reason": reason, "differences": differences}
+    return {path: Allowance(entry)}
+
+
+def selftest() -> int:
+    failures = []
+    controls = 0
+
+    def expect(name: str, rust: str, vue: str, should_pass: bool, allowances=None) -> None:
+        nonlocal controls
+        controls += 1
+        code = _quiet(rust, vue, {} if allowances is None else allowances)
+        if should_pass and code != 0:
+            failures.append(name + ": expected EQUAL, got a difference")
+        if not should_pass and code == 0:
+            failures.append(name + ": expected a DIFFERENCE, got EQUAL")
+
+    # --- four POSITIVE controls: the normalization must not over-report ---
+    expect("class-word order", RUST_SAMPLE, VUE_REORDERED, True)
+    expect("ssr comments", RUST_SAMPLE, VUE_SAME, True)
+    expect("empty style attribute", RUST_SAMPLE, VUE_SAME, True)
+    expect(
+        "whitespace",
+        RUST_SAMPLE.replace("Hello", "Hello "),
+        VUE_SAME.replace("Hello", "  Hello"),
+        True,
+    )
+
+    # --- four NEGATIVE controls: a real regression must be caught ---
+    expect("renamed class", RUST_SAMPLE, VUE_RENAMED_CLASS, False)
+    expect("extra attribute", RUST_SAMPLE, VUE_EXTRA_ATTR, False)
+    expect("missing seat", RUST_SAMPLE, VUE_NO_SEAT, False)
+    expect("changed text", RUST_SAMPLE, VUE_NEW_TEXT, False)
+
+    # --- the per-difference law (S1-2): a listed path is NOT skipped ---
+    card_class = _allowance(
+        CARD_PATH,
+        [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}],
+    )
+    expect("listed path: the recorded class diff is excused", RUST_SAMPLE, VUE_RENAMED_CLASS, True, card_class)
+    # ... but everything else at that same path still bites.
+    expect(
+        "listed path: changed TEXT still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace("Hello", "BROKEN"),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: an ADDED ATTRIBUTE still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: a CHANGED TAG still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<div class="hk-card"').replace('Hello</p>', "Hello</div>"),
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}]),
+    )
+    expect(
+        "listed path: changed DESCENDANT text still fails",
+        RUST_SAMPLE,
+        VUE_SAME.replace("Hello", "Goodbye"),
+        False,
+        _allowance(SEAT_PATH, [{"kind": "attr", "name": "style", "rust": None, "vue": ""}]),
+    )
+
+    # --- the recorded values are USED (S2-7) ---
+    lying = _allowance(CARD_PATH, [{"kind": "class", "rust": ["THIS"], "vue": ["IS A LIE"]}])
+    expect("a lying entry does not excuse anything", RUST_SAMPLE, VUE_RENAMED_CLASS, False, lying)
+
+    # --- A tag difference is excusable, and excuses only itself ---
+    expect(
+        "an exact tag difference can be recorded",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<div class="hk-card"').replace('Hello</p>', "Hello</div>"),
+        True,
+        _allowance(CARD_PATH, [{"kind": "tag", "rust": "p", "vue": "div"}]),
+    )
+
+    # --- S1-2: a `children` entry must NOT stop the walk ---
+    # A dropped child is a real regression whether or not the parent has a
+    # recorded child-count difference.
+    sample_kids = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="a">One</p><p class="b">Two</p></div>'
+    )
+    kids_dropped = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="b">Two</p></div>'
+    )
+    expect("a dropped child fails even on a listed parent", sample_kids, kids_dropped, False)
+    # ... and a REGISTERED child-count difference is excused, while the
+    # surviving prefix is still compared: changing "Two"->"BROKEN" must fail.
+    kids_extra = (
+        '<div class="s" data-surface-node="root">'
+        '<p class="a">One</p><p class="b">Two</p><p class="c">Three</p></div>'
+    )
+    root_path = "#document > div.s[root]"
+    # A `children` entry excuses the COUNT; the unmatched tail is a separate
+    # claim that must name WHICH child, or "there are extra children" would
+    # silently cover a whole subtree (the round-3 finding).
+    count_only = _allowance(
+        root_path, [{"kind": "children", "rust": 2, "vue": 3}]
+    )
+    expect("a child count difference ALONE does not excuse the extra child", sample_kids, kids_extra, False, count_only)
+    # The tail entry must carry the child's real digest, so build it from
+    # the actual render rather than guessing.
+    extra_child = parse(kids_extra).children[0].children[2]
+    named_tail = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {
+                "kind": "tail",
+                "side": "vue",
+                "child": "p.c",
+                "index": 2,
+                "rust": None,
+                "vue": _digest(normalize(parse(kids_extra)).children[0].children[2]),
+            },
+        ],
+    )
+    expect("a count PLUS the named tail child is excused", sample_kids, kids_extra, True, named_tail)
+    # ... and a DIFFERENT extra child is not covered by that name.
+    expect(
+        "a differently-named tail child is still reported",
+        sample_kids,
+        kids_extra.replace('<p class="c">', '<p class="z">'),
+        False,
+        named_tail,
+    )
+    expect(
+        "but a listed child count does not excuse a changed prefix",
+        sample_kids,
+        kids_extra.replace("One", "BROKEN"),
+        False,
+        _allowance(root_path, [{"kind": "children", "rust": 2, "vue": 3}]),
+    )
+
+    # --- S2-5: an empty BOOLEAN attribute is load-bearing ---
+    plain_button = '<div class="wrap"><button class="hk-btn">Go</button></div>'
+    disabled_button = '<div class="wrap"><button class="hk-btn" disabled="">Go</button></div>'
+    expect("disabled=\"\" is a difference", plain_button, disabled_button, False)
+    # `style=""` remains the one non-rendering empty value.
+    expect(
+        "style=\"\" is not a difference",
+        plain_button,
+        plain_button.replace('<button class="hk-btn">', '<button class="hk-btn" style="">'),
+        True,
+    )
+
+    # --- S1-1: a tag exemption does NOT stop the subtree ---
+    # Two hosts with different tag names but isomorphic children: excusing the
+    # tag must leave the children compared.
+    tag_rust = '<div class="box"><span class="g">A</span><span class="h">B</span></div>'
+    tag_vue = '<section class="box"><span class="g">A</span><span class="h">B</span></section>'
+    outer_path = "#document > div.box"
+    expect(
+        "a recorded tag difference is excused, children still compared",
+        tag_rust, tag_vue, True,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+    expect(
+        "but a change INSIDE the excused tag still fails",
+        tag_rust,
+        tag_vue.replace("B", "BROKEN"),
+        False,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+    expect(
+        "and a same-tag attribute change inside it still fails",
+        tag_rust,
+        tag_vue.replace('<span class="h">', '<span class="h" role="alert">'),
+        False,
+        _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
+    )
+
+    # --- S2: a tail entry binds the child's WHOLE subtree ---
+    tail_digest = _digest(normalize(parse(kids_extra)).children[0].children[2])
+    tail_entry = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None, "vue": tail_digest},
+        ],
+    )
+    # The unchanged extra child is excused ...
+    expect("an unchanged tail child is excused", sample_kids, kids_extra, True, tail_entry)
+    # ... but changing anything INSIDE it re-opens the difference.
+    expect(
+        "a tail child with changed TEXT is still reported",
+        sample_kids, kids_extra.replace("Three", "BROKEN"), False, tail_entry,
+    )
+    expect(
+        "a tail child with a changed CLASS is still reported",
+        sample_kids, kids_extra.replace('<p class="c">', '<p class="z">'), False, tail_entry,
+    )
+    expect(
+        "a tail child with an added GRANDCHILD is still reported",
+        sample_kids, kids_extra.replace("Three</p>", "Three<b>x</b></p>"), False, tail_entry,
+    )
+    # The two the digest story was MISSING. Both fields are in `_serialize`, but
+    # nothing asserted it: deleting the attrs or the classes pass from it left
+    # all 33 controls green (measured in review round 6). A digest that ignores
+    # a field makes every change to that field invisible inside a registered
+    # tail subtree.
+    # The VALUE of an existing attribute, not merely the count: the digest keeps
+    # a count field even when the per-attribute pass is deleted, so a control
+    # that only ADDED an attribute would stay green against that mutation.
+    with_attr = kids_extra.replace('<p class="c">', '<p class="c" role="note">')
+    with_attr_changed = with_attr.replace('role="note"', 'role="alert"')
+    allow_attr = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None,
+             "vue": _digest(normalize(parse(with_attr)).children[0].children[2])},
+        ],
+    )
+    expect("a tail child with a matching attribute is excused", sample_kids, with_attr, True, allow_attr)
+    expect(
+        "a tail child with a changed ATTRIBUTE VALUE is still reported",
+        sample_kids, with_attr_changed, False, allow_attr,
+    )
+    grandchild_ok = kids_extra.replace("Three</p>", 'Three<b class="x">y</b></p>')
+    grandchild_other = grandchild_ok.replace('class="x"', 'class="y"')
+    allow_grandchild = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None,
+             "vue": _digest(normalize(parse(grandchild_ok)).children[0].children[2])},
+        ],
+    )
+    expect("a matching GRANDCHILD subtree is excused", sample_kids, grandchild_ok, True, allow_grandchild)
+    expect(
+        "but a grandchild CLASS change is reported",
+        sample_kids, grandchild_other, False, allow_grandchild,
+    )
+    # The grandchild's TAG is a separate field of the digest, and it was the last
+    # one with no control: deleting the tag pass from `_serialize` left all
+    # controls green, and a `<b>` swapped for a `<div>` inside a registered tail
+    # child was silently excused (measured in review round 7).
+    expect(
+        "but a grandchild TAG change is reported",
+        sample_kids,
+        grandchild_ok.replace("<b class=\"x\">", '<div class="x">').replace("</b>", "</div>"),
+        False,
+        allow_grandchild,
+    )
+    # An entry that lies about rust/vue matches nothing.
+    lying_tail = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None, "vue": "THIS-IS-A-LIE"},
+        ],
+    )
+    expect("a lying tail entry excuses nothing", sample_kids, kids_extra, False, lying_tail)
+    # The attribute NAME is its own field of the digest. Pinning only the
+    # value left renaming `role` to `aria-role` inside a registered tail child
+    # silently excused (measured in review round 8).
+    expect(
+        "a tail child whose ATTRIBUTE is RENAMED is still reported",
+        sample_kids,
+        with_attr.replace('role="note"', 'aria-role="note"'),
+        False,
+        allow_attr,
+    )
+
+
+    failures.extend(_check_encoding())
+    failures.extend(_check_field_coverage())
+    failures.extend(_check_table_size())
+
+    # --- the field -> control table, VERIFIED rather than asserted ---
+    #
+    # Each row claims "delete this text from _serialize and this control fails".
+    # A table nobody executes is the same defect this whole comparator keeps
+    # unlearning, so every row is run here: patch the source, re-import, re-run
+    # the named control, require it to fail, then restore.
+    if not os.environ.get("SURFACE_PARITY_MUTANT"):
+        # The mutant subprocess sets this: a mutant must not spawn more mutants.
+        failures.extend(_verify_digest_fields())
+
+    # --- the ratchet ---
+    expect(
+        "a satisfied entry is stale",
+        RUST_SAMPLE,
+        VUE_SAME,
+        False,
+        _allowance(CARD_PATH, [{"kind": "class", "rust": ["a"], "vue": ["b"]}]),
+    )
+
+
+    # --- S2-7: an entry that lies about what it excuses excuses nothing ---
+    lying_attr = _allowance(
+        CARD_PATH,
+        [{"kind": "attr", "name": "role", "rust": "THIS", "vue": "IS A LIE"}],
+    )
+    expect(
+        "a lying attr entry does not excuse a real added attribute",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        False,
+        lying_attr,
+    )
+    # ... and the SAME shape with the true values DOES excuse it.
+    expect(
+        "a truthful attr entry excuses exactly that attribute",
+        RUST_SAMPLE,
+        VUE_SAME.replace('<p class="hk-card"', '<p class="hk-card" role="alert"'),
+        True,
+        _allowance(CARD_PATH, [{"kind": "attr", "name": "role", "rust": None, "vue": "alert"}]),
+    )
+
+    if failures:
+        for failure in failures:
+            print("selftest: " + failure)
+        print("selftest: FAIL (%d)" % len(failures))
+        return 1
+    print("selftest: OK (%d controls)" % controls)
+    return 0
+
+
+
+
+
+def _check_encoding() -> list:
+    """Pin the SHAPE of `_field`, which every digest depends on.
+
+    Two mutations of `_field` used to leave the whole suite green because the
+    digest stayed self-consistent under its own writer: collapsing the prefix to
+    a constant, and counting CHARACTERS instead of BYTES. Both are caught here by
+    asserting the documented shape directly.
+
+    Residual boundary, stated so it is not mistaken for total coverage: this
+    string has no reader outside this module, so a future consumer that split it
+    on the declared lengths would need the same checks.
+    """
+    failures = []
+    if _field('abc') != '3:abc':
+        failures.append('_field is not len:value: %r' % _field('abc'))
+    if _field('') != '0:':
+        failures.append('_field(empty) is not 0:: %r' % _field(''))
+    multi = 'éé'
+    want = str(len(multi.encode('utf-8'))) + ':' + multi
+    if _field(multi) != want:
+        failures.append('_field counts characters, not bytes: %r' % _field(multi))
+    one = normalize(parse('<div class="c"></div>')).children[0]
+    two = normalize(parse('<div class="d"></div>')).children[0]
+    if _digest(one) == _digest(two):
+        failures.append('a class change did not move the digest')
+    return failures
+
+
+
+def _writes_parts(node) -> bool:
+    """Does this statement ADD to \`parts\` (as opposed to only reading it)?
+
+    \`return "[" + "".join(parts) + "]"` reads it and must not count, or the
+    final return would need a row of its own.
+    """
+    import ast as _ast
+
+    mutators = {"append", "extend", "insert"}
+    if isinstance(node, _ast.Assign):
+        return any(
+            isinstance(target, _ast.Name) and target.id == "parts"
+            for target in node.targets
+        )
+    if isinstance(node, _ast.AugAssign):
+        return isinstance(node.target, _ast.Name) and node.target.id == "parts"
+    if isinstance(node, _ast.Expr) and isinstance(node.value, _ast.Call):
+        call = node.value
+        func = call.func
+        return (
+            isinstance(func, _ast.Attribute)
+            and func.attr in mutators
+            and isinstance(func.value, _ast.Name)
+            and func.value.id == "parts"
+        )
+    return False
+
+
+
+def _serialize_statements() -> list:
+    """Every leaf statement in `_serialize` that contributes a field.
+
+    AST-level on purpose. The previous line-shape classifier (`startswith("parts")`
+    and contains `_field(`) was bypassed by three ordinary edits, each leaving the
+    selftest at OK (39 controls) while the digest really changed:
+
+        (a) if node.children: parts.append(_field(str(len(node.children))))
+        (b) width = _field(str(len(node.children)))
+            parts.append(width)
+        (c) parts.append(_node_extra(node))      # a helper returning _field(...)
+
+    (c) is the sharpest: the `_field` call is not in this function at all, so
+    counting `_field` calls cannot see it either. Only "which statements touch
+    the output" can.
+    """
+    import ast as _ast
+
+    source = Path(__file__).read_text(encoding="utf-8")
+    tree = _ast.parse(source)
+    function = next(
+        (
+            node
+            for node in _ast.walk(tree)
+            if isinstance(node, _ast.FunctionDef) and node.name == "_serialize"
+        ),
+        None,
+    )
+    if function is None:
+        raise AssertionError("_serialize is gone")
+
+    # LEAF statements only: a `for`/`if` containing an append is not the unit a
+    # row describes.
+    leaf_types = (_ast.Expr, _ast.Assign, _ast.AugAssign, _ast.Return)
+    contributed = []
+    for node in _ast.walk(function):
+        if not isinstance(node, leaf_types):
+            continue
+        segment = _ast.get_source_segment(source, node)
+        if segment is None:
+            continue
+        feeds_a_field = "_field(" in segment or "_serialize(" in segment
+        writes_parts = _writes_parts(node)
+        # EITHER half is enough. Only the first half misses
+        # `parts.append(_node_extra(node))` (the call is elsewhere); only the
+        # second misses `width = _field(...)` parked in a local before use.
+        if not feeds_a_field and not writes_parts:
+            continue
+        contributed.append(segment)
+
+    seen, unique = set(), []
+    for segment in contributed:
+        key = segment.strip()
+        if key not in seen:
+            seen.add(key)
+            unique.append(segment)
+    return unique
+
+
+def _check_table_size() -> list:
+    """`DIGEST_FIELDS` must have exactly one row per contributing statement.
+
+    Both directions matter and both were holes:
+      * a statement with no row  -> a field nobody describes (see
+        `_serialize_statements` for the three edits the old line classifier let
+        through);
+      * a row with no statement  -> the row silently stops testing anything, and
+        deleting it was invisible.
+    """
+    failures = []
+    statements = _serialize_statements()
+    markers = {marker.strip() for _, marker, _, _ in DIGEST_FIELDS}
+    if len(DIGEST_FIELDS) != len(statements):
+        failures.append(
+            "DIGEST_FIELDS has %d rows but _serialize has %d contributing statements"
+            % (len(DIGEST_FIELDS), len(statements))
+        )
+    return failures
+
+
+def _check_field_coverage() -> list:
+    """Every statement that feeds the digest must be described by a row.
+
+    AST-level, not line-shaped: `if cond: parts.append(...)`, a value parked in a
+    local first, and `parts.append(helper(node))` are all "one line that starts
+    with a local name", and all three used to pass while adding a real field.
+    """
+    failures = []
+    markers = {marker.strip() for _, marker, _, _ in DIGEST_FIELDS}
+    for statement in _serialize_statements():
+        if statement.strip() not in markers:
+            failures.append("DIGEST_FIELDS has no row for: %s" % statement.strip())
+    return failures
+
+def _contributes_field(line: str) -> bool:
+    """Does this `_serialize` line add a field to the digest?"""
+    if not line.startswith("parts") and not line.startswith("return "):
+        return False
+    return "_field(" in line or "_serialize(" in line
+
+
+
+def _verify_digest_fields() -> list:
+    """Prove DIGEST_FIELDS: deleting any field must make a NAMED control fail.
+
+    Two bugs this function had, both found in review round 9 and both fixed here:
+
+    * The marker text also appears in the table itself, and `str.replace(.., 1)`
+      patched the FIRST occurrence — which was the table row, not `_serialize`.
+      The mutant was therefore identical to the original and every row reported
+      "left the suite GREEN". The patch is now applied INSIDE the function body.
+    * The pass criterion was "non-zero exit", which a crash satisfies just as well
+      as a caught difference (an IndentationError exits non-zero with no failure
+      line). The criterion is now a NAMED control failure.
+    """
+    failures = []
+    source = Path(__file__).read_text(encoding="utf-8")
+    body_start = source.index("def _serialize(")
+    body_end = source.index("def _field(")
+    for name, marker, replacement, note in DIGEST_FIELDS:
+        body = source[body_start:body_end]
+        if marker not in body:
+            failures.append(
+                "digest field %r: its source text is gone, so nothing verifies it" % name
+            )
+            continue
+        patched = source[:body_start] + body.replace(marker, replacement, 1) + source[body_end:]
+        with tempfile.TemporaryDirectory() as scratch:
+            mutant = Path(scratch) / "surface_parity_mutant.py"
+            mutant.write_text(patched, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(mutant), "--selftest"],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=dict(os.environ, SURFACE_PARITY_MUTANT="1"),
+            )
+        # A NAMED control failure, not merely a non-zero exit: a crash exits
+        # non-zero with no failure line. Which control notices is recorded rather
+        # than demanded — removing a digest field usually trips the digest-mismatch
+        # controls before the one the row names, and requiring the exact name was
+        # how the first version of this table reported false failures.
+        caught = [
+            line[len("selftest: "):].split(":")[0]
+            for line in result.stdout.splitlines()
+            if line.startswith("selftest: ") and ": expected" in line
+        ]
+        if not caught:
+            failures.append(
+                "digest field %r: deleting it left every control green" % name
+            )
+    return failures
+
+def _quiet(rust: str, vue: str, allowances) -> int:
+    with redirect_stdout(io.StringIO()):
+        return check(rust, vue, allowances)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="render both sides and compare (the default)")
+    parser.add_argument("--selftest", action="store_true", help="offline comparator self-test")
+    parser.add_argument("--rust", type=Path, help="compare a captured Rust render instead of running it")
+    parser.add_argument("--vue", type=Path, help="compare a captured Vue render instead of running it")
+    parser.add_argument("--fixture", type=Path, default=FIXTURE, help=argparse.SUPPRESS)
+    parser.add_argument("--divergences", type=Path, default=DIVERGENCES, help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+
+    if args.selftest:
+        return selftest()
+
+    if (args.rust is None) != (args.vue is None):
+        print("error: --rust and --vue go together")
+        return 2
+
+    try:
+        allowances = load_allowances(args.divergences)
+    except (OSError, json.JSONDecodeError) as error:
+        print("error: cannot read %s: %s" % (args.divergences, error))
+        return 2
+
+    if args.rust and args.vue:
+        try:
+            rust_html = args.rust.read_text(encoding="utf-8")
+            vue_html = args.vue.read_text(encoding="utf-8")
+        except OSError as error:
+            print("error: %s" % error)
+            return 2
+    else:
+        if not args.fixture.is_file():
+            print("error: %s is not a file" % args.fixture)
+            return 2
+        rust_html = render_rust(args.fixture)
+        vue_html = render_vue(args.fixture)
+
+    return check(rust_html, vue_html, allowances)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

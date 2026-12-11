@@ -73,3 +73,66 @@ jobs:
       - name: Type check (vue-tsc)
         working-directory: packages/vue
         run: $PNPM_HOME/pnpm lint
+
+      # ----------------------------------------------------------------
+      # Surface parity: the same fixture, rendered by BOTH sides, compared.
+      # ----------------------------------------------------------------
+      # This step lives HERE, not in `surface-bindings.yml`, because it needs
+      # three things that lane deliberately does not have: `packages/vue`
+      # node_modules, the wasm bindings, and a Rust toolchain. This job sets
+      # up all three above; that lane installs nothing and says so.
+      #
+      # The crate-side half (regenerating and diffing the TypeScript
+      # bindings) stays in `surface-bindings.yml`. Splitting it this way
+      # keeps that lane's "never pays for the component tree" property
+      # intact instead of quietly breaking it.
+      # The parity step runs `cargo run`, and `Cargo.lock` is gitignored
+      # (.gitignore:2) — hikari is a library workspace, so there is nothing to
+      # pin resolution against and every cold run re-resolves from the network.
+      # Cache the cargo home the way `surface-bindings.yml` does, keyed on the
+      # manifests that can move a dependency.
+      - name: Cache cargo (surface parity)
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/cargo-home-parity
+            packages/surface/target/
+          key: ${{ runner.os }}-cargo-surface-parity-${{ hashFiles('packages/surface/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-surface-parity-
+
+      - name: Surface parity (Rust render vs Vue SSR)
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+          CARGO_TARGET_DIR: packages/surface/target
+        # The comparator's own controls first: a class-word reorder must stay
+        # EQUAL, a renamed class must not, and a divergence entry other than
+        # the recorded one must still fail. No browser, no checkout — a pure
+        # function over two strings.
+        run: python3 scripts/surface_parity.py --selftest
+      - name: Surface icon fixture is what Vue draws now
+        # `packages/surface/fixtures/icon-bodies.vue.json` is a COPY of a dump
+        # taken from this package, and the Rust test compares drawings against
+        # it. Without this step it silently goes stale the moment `HkIcon` or a
+        # lucide pin moves — and a stale fixture is an old account, not a gate.
+        # Review round 8 built a self-consistent forgery by hand-editing one
+        # entry after redirecting a glyph; this is the step that catches that.
+        run: python3 scripts/sync-icon-bodies.py
+      - name: Surface parity (Rust render vs Vue SSR), continued
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-parity
+          CARGO_TARGET_DIR: packages/surface/target
+        # `cargo run` builds one crate and its one example; the Vue half is
+        # the SSR dump test already installed above. Both sides render
+        # `packages/surface/fixtures/batch1.surface.json` through the REAL
+        # components, and the comparator compares the two normalized page
+        # bodies.
+        run: python3 scripts/surface_parity.py --check
+      - name: Surface parity left no stray files
+        # The dump test writes only when `HIKARI_SURFACE_DUMP` is set. If a
+        # future edit sets it unconditionally, this catches the artifact
+        # instead of letting it reach a release.
+        run: |
+          test -z "$(git ls-files --others --exclude-standard -- packages/surface/fixtures)"
+          git diff --exit-code --stat -- packages/surface/fixtures

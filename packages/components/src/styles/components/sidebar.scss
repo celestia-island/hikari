@@ -401,31 +401,17 @@
 // Icon Alignment
 // ------
 
-// Fix Icon component wrapper alignment in flex containers
+// Fix Icon component wrapper alignment in flex containers. Sizing is
+// deliberately absent: HkIcon.scss's rung classes (.hk-icon-16/24/…)
+// own width/height, and a (0,2,0) descendant here beat them by
+// specificity (rv1886a/b measured a 24px icon at 14px).
 .hk-sidebar-item-content .hk-icon,
 .hk-sidebar-leaf-content .hk-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 0.875rem;   // 14px
-  height: 0.875rem;  // 14px
 }
-
-// Icon size variants (used by Icon component)
-// These override default sizes when used in sidebar
-.hk-sidebar-item-content .hk-icon-16,
-.hk-sidebar-leaf-content .hk-icon-16 {
-  width: 0.875rem;  // 14px
-  height: 0.875rem; // 14px
-}
-
-.hk-sidebar-item-content .hk-icon-24,
-.hk-sidebar-leaf-content .hk-icon-24 {
-  width: 1rem;     // 16px
-  height: 1rem;    // 16px
-}
-
 // Link content inside sidebar items - make them flex containers
 // Note: .hk-sidebar-item-content-inner is handled with absolute positioning in .hk-sidebar-item-content
 .hk-sidebar-item-content-inner {
@@ -435,13 +421,16 @@
   width: 100%;
 }
 
-// Direct SVG styling (for inline SVGs)
+// Direct SVG styling (for inline SVGs). Sizing is deliberately absent:
+// an SVG inside a `.hk-icon` rung fills the box (`.hk-icon svg { 100% }`),
+// and a (0,1,1) tie here used to win by source order (legacy sidebar.scss
+// is bundled AFTER the mirror HkIcon.scss), pinning the glyph at 14px
+// inside a 24px box (rv1886b). A bare svg (no rung) keeps its intrinsic
+// size.
 .hk-sidebar-item-content svg,
 .hk-sidebar-leaf-content svg {
   flex-shrink: 0;
   display: block;
-  width: 0.875rem;   // 14px
-  height: 0.875rem;  // 14px
   color: currentColor;
 }
 

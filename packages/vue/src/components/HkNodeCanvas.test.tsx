@@ -570,10 +570,11 @@ describe("HkNodeCanvas", () => {
     await nextTick();
     expect(api().camera.k).toBe(0.33);
 
-    // MUT:fit-floor-independent — replacing the fitMin assignment above with
-    // const fitMin = props.minZoom turns the first and last assertions red;
-    // reverting only the final clamp drops them to 0.30; clamping manual zoom
-    // to fitFloor turns the explicit-refit assertion red.
+    // MUT:fit-floor-independent — verified against both lanes: dropping the
+    // fitMin raise always lands the automatic fit at minZoom; reverting only
+    // the final clamp always drops the floor to the grid rung (0.30); and
+    // clamping manual zoom to fitFloor catches the leak in the
+    // explicit-refit assertion below.
     api().zoomBy(-1);
     await nextTick();
     expect(api().camera.k).toBeLessThan(0.33);

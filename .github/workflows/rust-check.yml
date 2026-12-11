@@ -15,11 +15,13 @@
 #
 # The trigger is narrow on purpose: Rust sources and Cargo manifests anywhere
 # in `packages/`, plus the workspace manifest — and the SCSS sheets those
-# sources compile. `include_scss!` compiles the sheet at build time and
-# extracts its classes into a Rust enum, so a sheet that fails to compile
-# (zero selectors, a syntax error, a missing mixin — each is a hard macro
-# error) reds `cargo check` exactly like a Rust error, and a sheet-only PR
-# used to meet no compiler at all until it landed. A rename does NOT red it:
+# sources compile. Both macros compile the sheet at build time, so any sheet
+# fault they can see — a syntax error, a missing mixin, a missing file — is a
+# hard `compile_error!` and reds `cargo check` exactly like a Rust error; a
+# `include_scss!` site adds one more (a sheet that carries no class
+# selectors), which is why 14 `scss!`-only sheets can be selector-less without
+# reddening it. A sheet-only PR used to meet no compiler at all until it
+# landed. A rename does NOT red it:
 # the variant name changes but nothing in the tree references variants by
 # name (only `::ALL`/`::COUNT`), so renames are the guards' business, not this
 # lane's. A change to `.cargo/`, the toolchain or the workspace is not what
@@ -28,8 +30,8 @@
 #
 # The two SCSS globs are exactly the sheets this lane can see change: every
 # `scss!`/`include_scss!` site in the workspace lives under
-# `packages/components` (182 files, none elsewhere), and the
-# macros register `packages/theme/styles` as a grass load path — so a bare
+# `packages/components` — no site outside it — and the macros register
+# `packages/theme/styles` as a grass load path — so a bare
 # `@use 'variables'` in a components sheet resolves there and an edit to it
 # changes the compiled sheet. A blanket `packages/**/*.scss` would add 244
 # sheets no Rust code reads (243 `packages/vue` + 1 `packages/default_theme`)

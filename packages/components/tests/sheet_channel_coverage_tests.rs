@@ -976,6 +976,25 @@ fn fingerprint_prefers_hashable_classes() {
         Some("--hk-only-var".to_string()),
     );
 }
+/// The macros build this crate compiles against must track the whole
+/// `@use` closure across directories (generation 2, tairitsu-macros 0.6.6).
+/// The floor used to live only in a Cargo.toml comment next to `^0.6`; the
+/// dep-spec law forbids a three-segment `^0.6.5`, so it is pinned here as
+/// a capability. Below 2, a partial outside the entry's own directory goes
+/// stale on edit -- infra-b reproduced it on a parent-dir `@use`.
+///
+/// comment-gate-ok: the literal comes from the macros crate itself
+/// (`dep_tracking_generation!`); an older build fails to compile here.
+/// MUT: generation-floor -- lowering the bound to 1 reds this test.
+const GENERATION: u32 = tairitsu_macros::dep_tracking_generation!();
+// Compile-time, not a `#[test]`: an older macros build fails to COMPILE this
+// crate's test target (`cannot find dep_tracking_generation`), which is a
+// louder floor than a red test -- and clippy rejects a runtime assert on a
+// constant.
+const _: () = assert!(
+    GENERATION >= 2,
+    "tairitsu-macros dep-tracking generation is below 2; this crate's sheets @use partials across directories (0.6.6+)"
+);
 #[test]
 fn strip_comments_survives_rust_lifetimes() {
     // rv-hik-r2 delta finding: a lifetime like &'static str used to open a

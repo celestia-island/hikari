@@ -190,6 +190,9 @@ export default defineComponent({
     fitPadding: { type: Number, default: NODE_CANVAS_DEFAULTS.fitPadding },
     /** Largest zoom "fit" will choose, so a tiny graph is not blown up. */
     fitCap: { type: Number, default: NODE_CANVAS_DEFAULTS.fitCap },
+    /** Smallest zoom "fit" will choose. Unlike minZoom, this does not narrow
+     * the manual gesture range; omitted means the existing minZoom behavior. */
+    fitFloor: { type: Number, default: undefined },
     /** Frame the content immediately instead of starting at 1:1.
      *
      *  Only the component's OWN camera is framed: a host that passes `camera`
@@ -621,9 +624,12 @@ export default defineComponent({
       // actually rendered, or the content lands off-centre and a tall graph can
       // run past the viewport edge.
       const step = props.zoomGridStep;
+      // Automatic framing has its own floor: a host can keep large graphs
+      // legible without taking the operator's deeper manual zoom-out away.
+      const fitMin = Math.max(props.minZoom, props.fitFloor ?? props.minZoom);
       const raw = clamp(
         Math.min((width - pad * 2) / bounds.width, (height - pad * 2) / bounds.height),
-        props.minZoom,
+        fitMin,
         Math.min(props.maxZoom, props.fitCap),
       );
       // Snap DOWN: rounding fit to the nearest grid step can land above the
@@ -640,7 +646,7 @@ export default defineComponent({
       // and a camera whose k differs from what `normalizeZoom` would return for
       // the same factor makes the first gesture after a fit jump a hair. Round
       // it exactly like `normalizeZoom` does.
-      const k = clamp(Number(floored.toFixed(6)), props.minZoom, props.maxZoom);
+      const k = clamp(Number(floored.toFixed(6)), fitMin, props.maxZoom);
       // A host can configure a range that cannot describe a fit (minZoom 0, a
       // padding budget wider than the viewport); framing with a zero or
       // non-finite scale would put NaN into every coordinate derived from it.

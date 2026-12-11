@@ -631,3 +631,78 @@ fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
         "every word in the contract must have a compared picture"
     );
 }
+
+#[test]
+fn the_comparator_refuses_to_ignore_a_frame_attribute() {
+    // `drawing()` is the comparator the whole icon comparison rests on, and it
+    // had nobody watching IT: inserting
+    // `attrs.retain(|a| !a.starts_with("stroke-width="))` before `attrs.sort()`
+    // left 31/31 green (measured in review round 9). The same shape as round 4
+    // ("equal names != equal shapes"), one level up: the blind spot was the
+    // comparison itself.
+    //
+    // These are hand-written svgs, not fixtures, so this test says nothing about
+    // what the two sides render — only that the reducer keeps every field it is
+    // supposed to. Each case differs in exactly ONE frame attribute.
+    const FRAME: &str = concat!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" "#,
+        r#"viewBox="0 0 24 24" fill="none" stroke="currentColor" "#,
+        r#"stroke-width="2" stroke-linecap="round" stroke-linejoin="round" "#,
+        r#"class="lucide lucide-bell-icon lucide-bell" aria-hidden="true">"#,
+        r#"<path d="M1 2"/></svg>"#,
+    );
+
+    // The baseline reduces to something non-empty and stable.
+    let base = drawing(FRAME);
+    assert!(!base.is_empty(), "the reducer returned nothing");
+    assert_eq!(base, drawing(FRAME), "the reducer is not deterministic");
+
+    // Every substitution below must change the reduced form. If `drawing()` is
+    // ever taught to skip one of these, the matching case fails here.
+    let cases: [(&str, &str, &str); 7] = [
+        ("stroke-width", r#"stroke-width="2""#, r#"stroke-width="9""#),
+        (
+            "viewBox",
+            r#"viewBox="0 0 24 24""#,
+            r#"viewBox="0 0 48 48""#,
+        ),
+        ("fill", r#"fill="none""#, r#"fill="currentColor""#),
+        ("stroke", r#"stroke="currentColor""#, r#"stroke="red""#),
+        ("width", r#"width="24""#, r#"width="16""#),
+        ("height", r#"height="24""#, r#"height="16""#),
+        (
+            "aria-hidden",
+            r#"aria-hidden="true""#,
+            r#"aria-hidden="false""#,
+        ),
+    ];
+    for (field, from, to) in cases {
+        let mutated = FRAME.replace(from, to);
+        assert_ne!(
+            from, to,
+            "the {field} case does not actually change anything"
+        );
+        assert_ne!(mutated, FRAME, "the {field} substitution did not apply");
+        assert_ne!(
+            drawing(&mutated),
+            base,
+            "drawing() IGNORES {field}: two svgs differing only there reduce equal"
+        );
+    }
+
+    // The class triple is checked too, since it is the one frame attribute the
+    // two sides are allowed to disagree on only through the difference table.
+    let renamed_class = FRAME.replace("lucide-bell-icon lucide-bell", "lucide-tag-icon lucide-tag");
+    assert_ne!(renamed_class, FRAME, "the class substitution did not apply");
+    assert_ne!(
+        drawing(&renamed_class),
+        base,
+        "drawing() IGNORES the class triple"
+    );
+
+    // And a difference BELOW the frame must still be visible, so the reducer is
+    // not accidentally comparing only the frame.
+    let inner = FRAME.replace(r#"<path d="M1 2"/>"#, r#"<path d="M3 4"/>"#);
+    assert_ne!(inner, FRAME, "the inner-path substitution did not apply");
+    assert_ne!(drawing(&inner), base, "drawing() IGNORES the glyph body");
+}

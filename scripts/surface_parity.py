@@ -889,6 +889,7 @@ def selftest() -> int:
 
     failures.extend(_check_encoding())
     failures.extend(_check_field_coverage())
+    failures.extend(_check_table_size())
 
     # --- the field -> control table, VERIFIED rather than asserted ---
     #
@@ -969,6 +970,30 @@ def _check_encoding() -> list:
     if _digest(one) == _digest(two):
         failures.append('a class change did not move the digest')
     return failures
+
+
+def _check_table_size() -> list:
+    """The table must have exactly one row per field `_serialize` emits.
+
+    `_check_field_coverage` refuses a field with no row; this refuses the mirror
+    image — deleting a whole row while its field is still serialized — which
+    otherwise left the selftest green because every REMAINING row still passed.
+    """
+    failures = []
+    source = Path(__file__).read_text(encoding="utf-8")
+    start = source.index("def _serialize(")
+    end = source.index("def _field(")
+    body = source[start:end]
+    emitted = [
+        line for line in body.splitlines() if line.strip() and _contributes_field(line.strip())
+    ]
+    if len(DIGEST_FIELDS) != len(emitted):
+        failures.append(
+            "DIGEST_FIELDS has %d rows but _serialize emits %d fields"
+            % (len(DIGEST_FIELDS), len(emitted))
+        )
+    return failures
+
 
 
 def _check_field_coverage() -> list:

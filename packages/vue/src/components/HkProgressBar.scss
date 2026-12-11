@@ -52,6 +52,21 @@
   }
 }
 
+// The trailing ghost layer (opt-in ghost prop): a half-strength primary
+// fill UNDER the solid one, one beat behind. Its width is written per
+// frame by the shared animation bus (exponential approach, no CSS
+// transition on purpose - the bus IS the animator), and under reduced
+// motion the component does not render it at all: instant fills ARE the
+// reduced-motion bar.
+.hk-progress-bar-trail {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: rgb(var(--color-primary) / 45%);
+}
+
 .hk-progress-bar-fill {
   position: relative;
   height: 100%;

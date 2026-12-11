@@ -1,4 +1,6 @@
-import { computed, defineComponent, type PropType, type VNode } from "vue";
+import { computed, defineComponent, getCurrentScope, onScopeDispose, ref, watch, type PropType, type VNode } from "vue";
+
+import { isAnimationParked, onFrame, scheduleAfter, type AnimationHandle } from "../runtime/animationBus";
 
 import "./HkProgressBar.scss";
 
@@ -71,14 +73,163 @@ export default defineComponent({
     overspendLabel: { type: String, default: undefined },
     /** Overspend block tone; see {@link OverspendTone}. */
     overspendTone: { type: String as PropType<OverspendTone>, default: "muted" },
+    /**
+     * Trailing ghost layer (determinate plain path only): a translucent
+     * fill that eases toward the live value ONE BEHIND the solid fill,
+     * driven on the shared animation bus (normal tier, exponential
+     * approach - refresh-rate invariant, parked with the whole context
+     * under reduced motion, where the layer does not render at all). A
+     * burst of value updates then reads as one smooth comet-trail motion
+     * and a backward correction shrinks gently instead of snapping. Off
+     * by default; the default render is byte-identical.
+     */
+    ghost: { type: Boolean, default: false },
+    /**
+     * Debounce window (ms) for value changes - the debounce half of the
+     * smoothing pair. Leading + trailing on the shared animation bus: the
+     * first change of a burst applies immediately, everything landing
+     * inside the armed window coalesces into ONE trailing application.
+     * While the bus is parked (reduced motion) values apply instantly.
+     * 0 (default) is off; the default render is byte-identical.
+     */
+    debounceMs: { type: Number, default: 0 },
+    /**
+     * Hold the displayed value at its running maximum - progress only
+     * ever moves forward while the pass runs; a null value clears the
+     * hold (a new pass restarts from scratch). For producers whose event
+     * channel can deliver an older sample after a newer one.
+     */
+    monotone: { type: Boolean, default: false },
   },
   setup(props) {
     const segmented = computed(() => props.segments != null);
 
+    // ── the opt-in smoothing pipeline (all three mechanisms ride the
+    //    shared animation bus; with every one off, `shown` mirrors
+    //    props.value directly and the render is byte-identical) ──
+
+    /** The displayed raw value: monotone-held, debounced, then rendered. */
+    const shown = ref<number | null>(props.value);
+    /** The monotone high-water mark (null = no pass armed). */
+    const hold = ref<number | null>(null);
+    /** Whether a debounce window is currently armed on the bus. */
+    const armed = ref(false);
+    /** The newest value seen inside the armed window. */
+    let pending: number | null = null;
+    /** The bus-ridden window one-shot (scheduleAfter). */
+    let debounceTimer: AnimationHandle | null = null;
+
+    /** The family's reduced-motion read (HkTransitionContainer
+     *  precedent): the OS preference or the host's global animation
+     *  switch. Under it, values apply instantly and the ghost layer is
+     *  not rendered - instant fills ARE the reduced-motion bar. */
+    function reducedMotion(): boolean {
+      if (typeof window === "undefined") return false;
+      const media = typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        : false;
+      return media || document.documentElement.dataset.cssAnimations === "0";
+    }
+
+    function applyValue(v: number | null): void {
+      let t = v;
+      if (props.monotone) {
+        if (t == null) hold.value = null;
+        else {
+          hold.value = hold.value == null ? t : Math.max(hold.value, t);
+          t = hold.value;
+        }
+      }
+      // Parked bus or reduced motion: no frame callbacks will arrive to
+      // discharge a window - apply instantly.
+      if (!props.debounceMs || reducedMotion() || isAnimationParked()) {
+        shown.value = t;
+        return;
+      }
+      // Leading + trailing debounce on the bus: the first change of a
+      // burst applies at once; everything landing inside the armed window
+      // coalesces into ONE trailing application (scheduleAfter rides the
+      // shared clock like every other bus timer).
+      pending = t;
+      if (armed.value) return;
+      armed.value = true;
+      shown.value = t;
+      debounceTimer?.disconnect();
+      debounceTimer = scheduleAfter(() => {
+        armed.value = false;
+        debounceTimer = null;
+        if (pending !== shown.value) shown.value = pending;
+      }, props.debounceMs);
+    }
+
+    watch(() => props.value, applyValue, { immediate: true });
+
     const pct = computed(() => {
-      if (props.value == null) return null;
-      return Math.min(100, Math.max(0, (props.value / props.max) * 100));
+      if (shown.value == null) return null;
+      // roundPct: the float noise of value/max*100 must not leak into the
+      // painted width (the helper's stated purpose - 4 decimals ≈ 0.1px).
+      return roundPct(Math.min(100, Math.max(0, (shown.value / props.max) * 100)));
     });
+
+    // ── the trailing ghost layer (bus-driven exponential approach) ──
+
+    /** The trail's position in pct units; null = the layer is hidden. */
+    const trail = ref<number | null>(null);
+    /** The bus frame entry; armed only while the trail has ground to
+     *  cover, so a settled bar costs no frames at all. */
+    let ghostFrames: AnimationHandle | null = null;
+
+    /** Time constant of the approach (seconds): the trail covers ~63% of
+     *  its gap per 0.3s - visibly slower than the solid fill's 0.25s
+     *  width ease, which is what makes it read as a trailing layer. */
+    const TRAIL_TAU_S = 0.3;
+    /** Below this gap (pct points) the trail snaps shut and the frame
+     *  entry disarms - a settled bar must not churn the bus. */
+    const TRAIL_SNAP = 0.2;
+
+    function onGhostFrame(ctx: { delta: number }): void {
+      const target = pct.value ?? 0;
+      const current = trail.value ?? 0;
+      const next = current + (target - current) * (1 - Math.exp(-ctx.delta / TRAIL_TAU_S));
+      if (Math.abs(target - next) < TRAIL_SNAP) {
+        trail.value = target;
+        ghostFrames?.disconnect();
+        ghostFrames = null;
+        return;
+      }
+      trail.value = next;
+    }
+
+    function retargetGhost(): void {
+      const need = props.ghost && pct.value != null && !reducedMotion();
+      if (need) {
+        // Arm at zero (not null): the layer renders from the first frame
+        // and the frames ease it toward the value.
+        if (trail.value == null) trail.value = 0;
+        if (ghostFrames == null) ghostFrames = onFrame(onGhostFrame, "normal");
+        return;
+      }
+      if (ghostFrames != null) {
+        ghostFrames.disconnect();
+        ghostFrames = null;
+        trail.value = pct.value;
+      }
+    }
+
+    watch([pct, () => props.ghost], retargetGhost);
+    // The watcher fires on CHANGES only, and pct is already settled by the
+    // time it registers (applyValue ran with immediate) - arm explicitly
+    // for the initial state, like useApproachEnd's post-watch bind().
+    retargetGhost();
+
+    if (getCurrentScope()) {
+      onScopeDispose(() => {
+        debounceTimer?.disconnect();
+        debounceTimer = null;
+        ghostFrames?.disconnect();
+        ghostFrames = null;
+      });
+    }
 
     /**
      * Overspend geometry, or `null` on every legacy path.
@@ -92,8 +243,8 @@ export default defineComponent({
      * what keeps the no-overspend render byte-identical to the legacy one.
      */
     const overspendGeometry = computed<OverspendGeometry | null>(() => {
-      if (segmented.value || props.value == null) return null;
-      const value = props.value;
+      if (segmented.value || shown.value == null) return null;
+      const value = shown.value;
       const over = Math.max(0, props.overValue != null ? props.overValue : value - props.max);
       if (!(over > 0)) return null;
       const total = props.max + over;
@@ -218,6 +369,17 @@ export default defineComponent({
             </>
           ) : pct.value != null ? (
             <>
+              {/* The trailing ghost (opt-in, see the prop): translucent,
+                  UNDER the solid fill, one beat behind on the bus-driven
+                  ease. Skipped under reduced motion - instant fills ARE
+                  the reduced-motion bar. */}
+              {props.ghost && trail.value != null && (
+                <div
+                  class="hk-progress-bar-trail"
+                  style={{ width: `${roundPct(clampPct(trail.value))}%` }}
+                  aria-hidden="true"
+                />
+              )}
               {renderSecondary()}
               <div
                 class={["hk-progress-bar-fill", `hk-progress-bar-fill-${props.status}`]}

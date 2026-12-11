@@ -2916,10 +2916,15 @@ mod tests {
             width: 10000.0,
             height: 8000.0,
         };
+        let zoom_policy = node_canvas_zoom_policy(&NodeCanvasProps {
+            min_zoom: 0.2,
+            fit_floor: Some(0.5),
+            ..Default::default()
+        });
         let fitted = node_canvas_fit_camera_with_floor(
             Some(bounds),
             viewport(),
-            policy(),
+            zoom_policy,
             40.0,
             1.0,
             Some(0.5),
@@ -2927,9 +2932,9 @@ mod tests {
         );
         assert!(close(fitted.k, 0.5), "k = {}", fitted.k);
         // MUT:fit-floor-independent — replacing fit_min with policy.min_zoom
-        // turns the first assertion red; applying fit_floor to normalize()
-        // turns the manual-minimum assertion red.
-        assert!(close(policy().normalize(0.25), 0.25));
+        // turns the first assertion red; applying fit_floor to the props →
+        // policy bridge turns the manual-minimum assertion red.
+        assert!(close(zoom_policy.normalize(0.25), 0.25));
     }
 
     #[test]

@@ -558,23 +558,24 @@ describe("HkNodeCanvas", () => {
     const { instance } = mount({
       contentBounds: huge,
       minZoom: 0.2,
-      fitFloor: 0.5,
+      fitFloor: 0.33,
       fitCap: 1,
       fitOnLoad: true,
     });
     await nextTick();
-    expect(instance.value!.camera.k).toBe(0.5);
+    expect(instance.value!.camera.k).toBe(0.33);
 
     // MUT:fit-floor-independent — replacing the fitMin assignment above with
     // const fitMin = props.minZoom turns the first and last assertions red;
-    // clamping manual zoom to fitFloor turns the middle assertion red.
+    // reverting only the final clamp drops them to 0.30; clamping manual zoom
+    // to fitFloor turns the middle assertion red.
     instance.value!.zoomBy(-1);
     await nextTick();
-    expect(instance.value!.camera.k).toBeLessThan(0.5);
+    expect(instance.value!.camera.k).toBeLessThan(0.33);
     expect(instance.value!.camera.k).toBeGreaterThanOrEqual(0.2);
     instance.value!.fit();
     await nextTick();
-    expect(instance.value!.camera.k).toBe(0.5);
+    expect(instance.value!.camera.k).toBe(0.33);
   });
 
   it("answers an explicit fit after the host moved the camera itself", async () => {

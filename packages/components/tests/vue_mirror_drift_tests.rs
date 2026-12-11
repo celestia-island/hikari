@@ -952,17 +952,79 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
             let Ok(source) = std::fs::read_to_string(file) else {
                 continue;
             };
-            for line in source.lines() {
-                let line = line.trim();
-                if !line.starts_with('.') {
-                    continue;
-                }
-                let name: String = line[1..]
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
-                    .collect();
-                if name.starts_with("hk-") {
-                    set.insert(name);
+            // MUT: brace-walk-classes-in -- reverting this walker to the
+            // line-first `starts_with('.')` scan reds the sentinel assertions
+            // below (`hk-bar-chart__axis`, `hk-icon`).
+            //
+            // Brace-walking scan, NOT a line-first one: a descendant
+            // selector (`.a .b {`), a selector list (`.a, .b {`) and a
+            // nested `&-suffix` all hide every class after the first from
+            // a line-first reader -- 26 legacy names were invisible to that
+            // shape and three real dual-paints rode on it (`hk-icon-16`/
+            // `hk-icon-24` under `.hk-sidebar-item-content`, `hk-sidebar`):
+            // a 24px icon the legacy rule beats by specificity, masked only
+            // while no consumer puts a sized icon in that slot.
+            let mut stack: Vec<String> = Vec::new();
+            let mut pending: Option<String> = None;
+            let bytes = source.as_bytes();
+            let n = bytes.len();
+            let mut i = 0;
+            let is_ident = |c: u8| c.is_ascii_alphanumeric() || c == b'-' || c == b'_';
+            while i < n {
+                match bytes[i] {
+                    b'/' if i + 1 < n && bytes[i + 1] == b'/' => {
+                        while i < n && bytes[i] != b'\n' {
+                            i += 1;
+                        }
+                    }
+                    b'/' if i + 1 < n && bytes[i + 1] == b'*' => {
+                        i += 2;
+                        while i + 1 < n && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                            i += 1;
+                        }
+                        i = (i + 2).min(n);
+                    }
+                    b'{' => {
+                        stack.push(pending.take().unwrap_or_default());
+                        i += 1;
+                    }
+                    b'}' => {
+                        stack.pop();
+                        pending = None;
+                        i += 1;
+                    }
+                    b'&' if i + 1 < n && (bytes[i + 1] == b'-' || bytes[i + 1] == b'_') => {
+                        let start = i + 1;
+                        let mut k = start;
+                        while k < n && is_ident(bytes[k]) {
+                            k += 1;
+                        }
+                        if let Some(parent) = stack.last() {
+                            let name = format!("{parent}{}", &source[start..k]);
+                            if name.starts_with("hk-") {
+                                set.insert(name);
+                            }
+                        }
+                        i = k;
+                    }
+                    b'.' if i + 1 < n
+                        && (bytes[i + 1].is_ascii_alphabetic()
+                            || bytes[i + 1] == b'_'
+                            || bytes[i + 1] == b'-') =>
+                    {
+                        let start = i + 1;
+                        let mut k = start;
+                        while k < n && is_ident(bytes[k]) {
+                            k += 1;
+                        }
+                        let name = &source[start..k];
+                        if name.starts_with("hk-") {
+                            set.insert(name.to_string());
+                            pending = Some(name.to_string());
+                        }
+                        i = k;
+                    }
+                    _ => i += 1,
                 }
             }
         }
@@ -971,15 +1033,20 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
 
     // Known dual-source debt from earlier waves (each entry is retired with
     // the family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 12] = [
-        // "hk-icon" stays listed as history: the nested rules that used to
-        // dual-source it (input_wrapper.scss ×2, link.scss) retired with the
-        // 2026-12 no-caller sweep, so no legacy sheet paints it any more —
-        // the row is inert until the next real clash appears.
+    const KNOWN_DUAL_SOURCES: [&str; 13] = [
+        // "hk-icon" is a benign overlap: sidebar.scss still scopes the
+        // wrapper's FLEX GEOMETRY under a sidebar ancestor, but its
+        // width/height (and the -16/-24 overrides) are removed so HkIcon's
+        // rung classes own sizing (rv1886a/b: the leftover (0,2,0) sizing
+        // beat the mirror by specificity, 24px -> 14px).
+        // Stays listed so a re-introduced size surfaces by name.
+        // comment-gate-ok: prose rationale for a whitelist row; the sizing
+        // walker below is the MUT-anchored pin for the size removal, and
+        // rv1886b M7 showed deleting this row turns the clash assert red.
+        "hk-icon",
         "hk-breadcrumb-dropdown-item",
         "hk-card",
         "hk-card-hoverable",
-        "hk-icon",
         "hk-icon-button",
         "hk-icon-button-icon",
         "hk-input-wrapper",
@@ -992,9 +1059,277 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         "hk-logo",
         // Legacy menu.scss also paints hk-menu-list; retires with that sheet.
         "hk-menu-list",
+        // Mirror HkSidebarRail.scss:291 paints `.hk-sidebar-rail-host[data-pinning]
+        // .hk-sidebar` as a descendant; legacy sidebar.scss:12 and
+        // scrollbar_container.scss:22 paint the base. The mirror rule only
+        // narrows under a pinning host, so the legacy base is intentional.
+        // Retires when BOTH legacy sidebar.scss and scrollbar_container.scss do.
+        "hk-sidebar",
     ];
+    // MUT: sizing-pin-walker -- re-adding width/height/inline-size to any
+    // `.hk-icon` or content-container-svg rule under a sidebar ancestor (flat,
+    // nested, before or after a nested block, under @media, behind a block
+    // comment) reds the assert below by file + property + full selector.
+    //
+    // Sizing pin (rv1886b M10/M12/M13/M16/M17): no legacy rule scoped under
+    // a sidebar ancestor may re-size HkIcon's class or its svg -- the rung
+    // classes own sizing. A brace walker expands every rule's FULL selector
+    // chain (so SCSS nesting `.hk-sidebar-item-content { .hk-icon { ... } }`
+    // and a `.hk-sidebar` base-class ancestor are seen, not only flat rules),
+    // strips comments, and reads property NAMES lowercased -- so the logical
+    // inline-size/block-size forms this repo uses elsewhere are caught while
+    // a prose comment mentioning width is not. Icon rules are `.hk-icon`
+    // itself and an svg under a sidebar CONTENT container (the two shapes
+    // the removed legacy rules had); a sidebar's own arrow svg is not
+    // HkIcon's and is left alone.
+    let size_props = [
+        "width",
+        "height",
+        "inline-size",
+        "block-size",
+        "min-width",
+        "min-height",
+        "min-inline-size",
+        "min-block-size",
+        "max-width",
+        "max-height",
+        "max-inline-size",
+        "max-block-size",
+        "aspect-ratio",
+    ];
+    let mut sized_rules: Vec<String> = Vec::new();
+    for file in legacy_files
+        .iter()
+        .filter(|f| f.extension().is_some_and(|e| e == "scss"))
+    {
+        let Ok(source) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        // (full selector, body) pairs, `&` resolved against the enclosing
+        // selector; at-rules push an empty frame so nested rules still resolve.
+        let mut rules: Vec<(String, String)> = Vec::new();
+        // Per-frame state: each frame carries its own body start, or None for
+        // an at-rule.
+        // comment-gate-ok: the single-slot shape this replaced was red on
+        // rv1886b M21 / rv1886c A-B (a nested child overwrote the parent's
+        // body start); those shapes are killed by the sizing-pin assert below.
+        let mut stack: Vec<String> = Vec::new();
+        let mut frames: Vec<Option<usize>> = Vec::new();
+        let mut pending: Option<String> = None;
+        let b = source.as_bytes();
+        let n = b.len();
+        let mut i = 0;
+        while i < n {
+            match b[i] {
+                b'/' if i + 1 < n && b[i + 1] == b'/' => {
+                    while i < n && b[i] != b'\n' {
+                        i += 1;
+                    }
+                }
+                b'/' if i + 1 < n && b[i + 1] == b'*' => {
+                    i += 2;
+                    while i + 1 < n && !(b[i] == b'*' && b[i + 1] == b'/') {
+                        i += 1;
+                    }
+                    i = (i + 2).min(n);
+                }
+                b'{' => {
+                    let raw = pending.take().unwrap_or_default();
+                    let sel = match stack.last() {
+                        Some(parent) if !parent.is_empty() => {
+                            let p = parent.clone();
+                            match raw.strip_prefix('&') {
+                                Some(rest) => p + rest,
+                                None if raw.is_empty() => p,
+                                None => p + " " + &raw,
+                            }
+                        }
+                        _ => raw,
+                    };
+                    let is_at = sel.trim_start().starts_with('@');
+                    stack.push(if is_at { String::new() } else { sel });
+                    frames.push(if is_at { None } else { Some(i + 1) });
+                    i += 1;
+                }
+                b'}' => {
+                    // Pop THIS frame only; the parent's body (which started
+                    // earlier) keeps its own start and is inspected whole
+                    // when the parent closes.
+                    if let (Some(frame), Some(Some(bs))) = (stack.pop(), frames.pop()) {
+                        rules.push((frame, source[bs..i].to_string()));
+                    }
+                    pending = None;
+                    i += 1;
+                }
+                _ => {
+                    // Accumulate selector text (top-level OR nested inside a
+                    // rule body: `.parent { svg { } }` must see `svg`) up to
+                    // the next `{`, `}` or `;`. Inside a body a `;` ends a
+                    // declaration, not a selector, so the text is discarded.
+                    let start = i;
+                    while i < n && b[i] != b'{' && b[i] != b'}' && b[i] != b';' {
+                        i += 1;
+                    }
+                    let s = source[start..i]
+                        .lines()
+                        .map(|l| l.split("//").next().unwrap_or(l))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .trim()
+                        .to_string();
+                    let in_body = frames.last().is_some_and(|f| f.is_some());
+                    if in_body {
+                        // in a body: `prop: value` is a declaration, discard;
+                        // a bare selector (no `:` before `{`) is a nested rule.
+                        pending = if s.contains(':') && i < n && b[i] == b';' {
+                            None
+                        } else if !s.is_empty() && i < n && b[i] == b'{' {
+                            Some(s)
+                        } else {
+                            None
+                        };
+                    } else if !s.is_empty() {
+                        pending = Some(s);
+                    }
+                    if i < n && b[i] == b';' {
+                        i += 1;
+                    }
+                }
+            }
+        }
+        for (selector, body) in &rules {
+            let sel_lc = selector.to_ascii_lowercase();
+            let under_sidebar = sel_lc.contains(".hk-sidebar");
+            // An icon rule is `.hk-icon` itself, or an svg under a sidebar
+            // CONTENT container -- the exact two shapes the removed legacy
+            // rules had. A sidebar's own arrow svg (`.hk-sidebar-item-arrow
+            // svg`) is not HkIcon's and is left alone (rv1886b S3-b: the bare
+            // ` svg` form false-positived on exactly those).
+            let icon_rule = sel_lc.contains(".hk-icon")
+                || sel_lc.contains(".hk-sidebar-item-content svg")
+                || sel_lc.contains(".hk-sidebar-leaf-content svg");
+            if !(under_sidebar && icon_rule) {
+                continue;
+            }
+            // Keep only the rule's OWN declarations: strip `//` and `/* */`
+            // comments fully (rv1886a P7: a block comment before `width` left
+            // `/* keep */ width` as the property name), then drop every nested
+            // `{ ... }` block TOGETHER with the selector text that precedes it
+            // (rv1886c case B: `svg { } width: 1rem` otherwise split as
+            // `"svg width"`).
+            let bytes_body = body.as_bytes();
+            let mut own: Vec<u8> = Vec::with_capacity(bytes_body.len());
+            let mut depth = 0usize;
+            let mut nested_sel_start: Option<usize> = None;
+            let mut k = 0usize;
+            while k < bytes_body.len() {
+                let c = bytes_body[k];
+                if c == b'/' && k + 1 < bytes_body.len() && bytes_body[k + 1] == b'/' {
+                    while k < bytes_body.len() && bytes_body[k] != b'\n' {
+                        k += 1;
+                    }
+                    continue;
+                }
+                if c == b'/' && k + 1 < bytes_body.len() && bytes_body[k + 1] == b'*' {
+                    k += 2;
+                    while k + 1 < bytes_body.len()
+                        && !(bytes_body[k] == b'*' && bytes_body[k + 1] == b'/')
+                    {
+                        k += 1;
+                    }
+                    k = (k + 2).min(bytes_body.len());
+                    continue;
+                }
+                match c {
+                    b'{' => {
+                        depth += 1;
+                        k += 1;
+                    }
+                    b'}' => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            // Back at the rule's own level: discard the nested
+                            // selector text that led into the block.
+                            if let Some(start) = nested_sel_start.take() {
+                                own.truncate(start);
+                            }
+                        }
+                        k += 1;
+                    }
+                    _ if depth > 0 => k += 1,
+                    b';' => {
+                        // End of a declaration (or of a nested selector that
+                        // turned out to be a declaration): flush what is
+                        // buffered as this rule's own text.
+                        nested_sel_start = None;
+                        own.push(c);
+                        k += 1;
+                    }
+                    _ => {
+                        // At depth 0: could be an own declaration or a nested
+                        // selector. Mark the start; if a `{` follows before
+                        // `;`, discard from the mark (nested block).
+                        if nested_sel_start.is_none() && own.last().is_none_or(|b| *b == b';') {
+                            nested_sel_start = Some(own.len());
+                        }
+                        own.push(c);
+                        k += 1;
+                    }
+                }
+            }
+            let own = String::from_utf8_lossy(&own).into_owned();
+            for decl in own.split(';') {
+                let Some((prop, _)) = decl.split_once(':') else {
+                    continue;
+                };
+                let prop = prop.trim().to_ascii_lowercase();
+                if size_props.contains(&prop.as_str()) {
+                    sized_rules.push(format!("{}: {} in `{}`", file.display(), prop, selector));
+                }
+            }
+        }
+    }
+    assert!(
+        sized_rules.is_empty(),
+        "legacy rules re-size icons under a sidebar ancestor (HkIcon's rungs own sizing): {sized_rules:?}"
+    );
+
     let legacy = classes_in(&legacy_files);
     let mirrored = classes_in(&mirror_files);
+    // Coarse anti-collapse floors only (a scan near zero means the walker is
+    // broken outright). Deliberately LOW: the real anti-vacuity is the
+    // capability sentinels below, because a count cannot tell a crippled
+    // walker from a legitimately shrinking legacy inventory -- retiring
+    // menu.scss/tabs.scss/sidebar.scss per the whitelist notes drops the
+    // legacy count from 216 to 131 (rv1886b/c both landed on that number),
+    // so a tight floor would block the very debt paydown this guard enables.
+    // comment-gate-ok: a count, not a behaviour; the capability sentinels
+    // below carry the anti-vacuity claim and are MUT-anchored.
+    assert!(
+        legacy.len() >= 100,
+        "legacy scan collapsed to {} names -- the brace walker is crippled",
+        legacy.len()
+    );
+    assert!(
+        mirrored.len() >= 700,
+        "mirror scan collapsed to {} names -- the brace walker is crippled",
+        mirrored.len()
+    );
+    // MUT: sentinel-capabilities -- dropping the `&` arm or the descendant
+    // selector arm reds the two assertions below.
+    //
+    // Capability sentinels (rv1886a: floors alone let the line-first walker
+    // through at 190/1493). Each name is invisible to a line-first scan:
+    // `hk-bar-chart__axis` is an `&__axis` edge; `hk-icon` is a descendant
+    // selector's first class (sidebar.scss:405, never at line start).
+    assert!(
+        mirrored.contains("hk-bar-chart__axis"),
+        "brace walk must expand a &-suffix edge (the line-first scan cannot)"
+    );
+    assert!(
+        legacy.contains("hk-icon"),
+        "brace walk must surface a descendant selector's first class"
+    );
     let clash: Vec<&String> = legacy
         .intersection(&mirrored)
         .filter(|name| !KNOWN_DUAL_SOURCES.contains(&name.as_str()))

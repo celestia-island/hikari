@@ -1,10 +1,12 @@
 // S4 rollout batch 1 (goal-0c273bd5 slice 4): every SELF-CONTAINED sheet
-// with `.hk-` classes (87 sheets) gets a generated enum via include_scss!,
-// and a driver leg cross-checks the compiled enum (ALL, via `as_str()`) against an
-// independent source-level atom scan in BOTH directions. No @use in this
-// batch, so no foreign partial classes; loud /* */ and silent // comments
-// are stripped on BOTH sides before comparison.
-
+// with class selectors of ANY prefix (94 sheets: 87 `.hk-` + 7 `.s-` --
+// the 7 `.s-` ones were never guarded before; the list generator's hk-
+// predicate had silently skipped them) gets a generated enum via
+// include_scss!, and a driver leg cross-checks the compiled enum (ALL,
+// via `as_str()`) against an independent source-level atom scan in BOTH
+// directions. No @use in this batch, so no foreign partial classes; loud
+// /* */ and silent // comments are stripped on BOTH sides before comparison.
+//
 // MUT: rollout-batch1-coverage -- deleting any include_scss! invocation
 // below, or weakening either direction of the cross-check, reds the
 // driver test via the per-sheet entries.
@@ -98,6 +100,13 @@ include_scss!("src/styles/vue-mirror/components/HkWaterfall.scss", enum_name: Wa
 include_scss!("src/styles/vue-mirror/components/HkWindowControls.scss", enum_name: WindowControlsSheet);
 include_scss!("src/styles/vue-mirror/components/HkWindowedItem.scss", enum_name: WindowedItemSheet);
 include_scss!("src/styles/vue-mirror/components/HkZoomControls.scss", enum_name: ZoomControlsSheet);
+include_scss!("src/styles/vue-mirror/components/HkAuthSubmitButton.scss", enum_name: AuthSubmitButtonSheet);
+include_scss!("src/styles/vue-mirror/components/HkCaptchaModal.scss", enum_name: CaptchaModalSheet);
+include_scss!("src/styles/vue-mirror/components/HkCaptchaWidget.scss", enum_name: CaptchaWidgetSheet);
+include_scss!("src/styles/vue-mirror/components/HkColorSchemeDialog.scss", enum_name: ColorSchemeDialogSheet);
+include_scss!("src/styles/vue-mirror/components/HkCookieConsent.scss", enum_name: CookieConsentSheet);
+include_scss!("src/styles/vue-mirror/components/HkMfaVerifyCard.scss", enum_name: MfaVerifyCardSheet);
+include_scss!("src/styles/vue-mirror/components/HkSecretRevealModal.scss", enum_name: SecretRevealModalSheet);
 
 /// (sheet name, compiled class names, compiled count) for the driver leg.
 fn batch_entries() -> Vec<(
@@ -931,6 +940,75 @@ fn batch_entries() -> Vec<(
             },
             ZoomControlsSheet::COUNT,
         ),
+        (
+            "HkAuthSubmitButton",
+            {
+                let names: std::collections::BTreeSet<&str> = AuthSubmitButtonSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
+                names
+            },
+            AuthSubmitButtonSheet::COUNT,
+        ),
+        (
+            "HkCaptchaModal",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    CaptchaModalSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            CaptchaModalSheet::COUNT,
+        ),
+        (
+            "HkCaptchaWidget",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    CaptchaWidgetSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            CaptchaWidgetSheet::COUNT,
+        ),
+        (
+            "HkColorSchemeDialog",
+            {
+                let names: std::collections::BTreeSet<&str> = ColorSchemeDialogSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
+                names
+            },
+            ColorSchemeDialogSheet::COUNT,
+        ),
+        (
+            "HkCookieConsent",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    CookieConsentSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            CookieConsentSheet::COUNT,
+        ),
+        (
+            "HkMfaVerifyCard",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    MfaVerifyCardSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            MfaVerifyCardSheet::COUNT,
+        ),
+        (
+            "HkSecretRevealModal",
+            {
+                let names: std::collections::BTreeSet<&str> = SecretRevealModalSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
+                names
+            },
+            SecretRevealModalSheet::COUNT,
+        ),
     ]
 }
 
@@ -1033,7 +1111,7 @@ fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
     // invocations) drops this count and reds the batch.
     assert_eq!(
         batch_entries().len(),
-        87,
+        94,
         "batch coverage shrank -- a sheet lost its generated enum",
     );
     for (sheet, compiled_set, count) in batch_entries() {

@@ -90,6 +90,9 @@ include_scss!("src/styles/vue-mirror/components/HkUserPicker.scss", enum_name: U
 include_scss!("src/styles/vue-mirror/components/HkZoomToolbar.scss", enum_name: ZoomToolbarSheet);
 include_scss!("src/styles/vue-mirror/components/_menu-item.scss", enum_name: MenuItemSheet);
 include_scss!("src/styles/vue-mirror/components/window-close.scss", enum_name: WindowCloseSheet);
+include_scss!("src/styles/vue-mirror/components/HkAboutModal.scss", enum_name: AboutModalSheet);
+include_scss!("src/styles/vue-mirror/components/HkLogWindow.scss", enum_name: LogWindowSheet);
+include_scss!("src/styles/vue-mirror/components/HkProgressDialog.scss", enum_name: ProgressDialogSheet);
 
 /// (sheet name, compiled class set, compiled count) for the driver leg.
 fn batch2_entries() -> Vec<(
@@ -820,6 +823,35 @@ fn batch2_entries() -> Vec<(
             },
             WindowCloseSheet::COUNT,
         ),
+        (
+            "HkAboutModal",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    AboutModalSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            AboutModalSheet::COUNT,
+        ),
+        (
+            "HkLogWindow",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    LogWindowSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            LogWindowSheet::COUNT,
+        ),
+        (
+            "HkProgressDialog",
+            {
+                let names: std::collections::BTreeSet<&str> = ProgressDialogSheet::ALL
+                    .iter()
+                    .map(|v| v.as_str())
+                    .collect();
+                names
+            },
+            ProgressDialogSheet::COUNT,
+        ),
     ]
 }
 
@@ -943,7 +975,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 78, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 81, "batch coverage shrank");
     let mut seen_sheets = std::collections::BTreeSet::<&'static str>::new();
     for (sheet, _, _) in batch2_entries() {
         assert!(

@@ -817,9 +817,13 @@ pub enum SurfaceIcon {
 /// `icon` slot that wins over it, and an `action` slot. A surface wire is
 /// data, not code, so neither can travel as a component:
 ///
-/// * `icon` degrades to the registry name the host resolves (`"package"`,
-///   `"inbox"` — the same keys `HkIcon` takes). `None` keeps the
-///   component's own default glyph, which is what an absent slot does.
+/// * `icon` degrades to a name from the CLOSED cross-language vocabulary
+///   ([`SurfaceIcon`]) — not an arbitrary `HkIcon` key. A name outside those
+///   22 words is a deserialization error, because the other side could not
+///   resolve it to the same glyph. `None` is not the same render as
+///   `Some(Package)`: with no icon at all `HkEmptyState` draws its own 48px
+///   `EMPTY_STATE_ICON_SVG`; a supplied one goes through `HkIcon` at the 32
+///   rung. The crate keeps the distinction because Vue does.
 /// * `action` degrades to `children`: the action slot renders the child
 ///   nodes (a `button` node, typically) instead of arbitrary elements.
 ///
@@ -850,8 +854,10 @@ pub struct EmptyStateNode {
     /// Supporting copy; same truthiness rule as `title`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]);
-    /// `None` and `Some(Package)` both draw the component's own default.
+    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]).
+    /// `None` draws `HkEmptyState`'s own 48px default glyph; `Some(..)` routes
+    /// through `HkIcon` at the 32 rung. Those are NOT the same render, matching
+    /// Vue, which also distinguishes an absent icon.
     /// Degraded from Vue's icon *component* — see the type docs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<SurfaceIcon>,
@@ -1236,17 +1242,19 @@ const fn default_trend_window_ms() -> f64 {
 }
 
 impl SurfaceIcon {
-    /// Every variant, in declaration order.
+    /// Every variant, in declaration order - the ONE list.
     ///
-    /// This is the gate on `render::mdi_icon`'s exhaustive `match`.
-    /// A closed vocabulary is only closed if something COUNTS it: with a `_`
-    /// arm in that match, an unmapped variant would silently draw
-    /// `MdiIcon::Alert` and no test would notice (measured in review round 2 —
-    /// 74/74 stayed green). `render_tests::every_surface_icon_resolves_to_its_own_glyph`
-    /// walks this list, and `render::mdi_icon` carries no `_` arm so an
-    /// omission is a COMPILE error rather than a runtime fallback. `COUNT`
-    /// catches the other direction: a variant added to the enum and forgotten
-    /// here.
+    /// It is not a convenience mirror of the enum; it is the enum's
+    /// exhaustiveness PROOF. A hand-written ALL next to a hand-written
+    /// COUNT next to a hand-written test literal is three lists agreeing
+    /// with each other and not with the enum (measured in review round 3:
+    /// a new variant added to the enum and forgotten here left 75/75
+    /// green).
+    ///
+    /// So the proof is done by the COMPILER. `row_of` below is a `match`
+    /// with no `_` arm over every variant, and a const block walks this
+    /// list asserting each row sits at the index that match assigns it.
+    /// Adding a variant therefore fails to COMPILE until it is listed.
     pub const ALL: &'static [Self] = &[
         Self::ArrowRight,
         Self::ArrowUp,
@@ -1272,6 +1280,46 @@ impl SurfaceIcon {
         Self::Upload,
     ];
 
-    /// How many variants the vocabulary has; pinned against `ALL.len()`.
-    pub const COUNT: usize = 22;
+    /// How many variants the vocabulary has.
+    pub const COUNT: usize = Self::ALL.len();
 }
+
+/// Compile-time exhaustiveness proof for SurfaceIcon.
+///
+/// The match has NO `_` arm: adding a variant to the enum breaks the
+/// build here until the new variant is given a row. `row_of` also pins the
+/// ROW POSITION, so a duplicated or reordered entry is a compile error too.
+const _: () = {
+    const fn row_of(icon: SurfaceIcon) -> usize {
+        match icon {
+            SurfaceIcon::ArrowRight => 0,
+            SurfaceIcon::ArrowUp => 1,
+            SurfaceIcon::Bell => 2,
+            SurfaceIcon::Calendar => 3,
+            SurfaceIcon::Check => 4,
+            SurfaceIcon::ChevronDown => 5,
+            SurfaceIcon::ChevronLeft => 6,
+            SurfaceIcon::ChevronRight => 7,
+            SurfaceIcon::ChevronUp => 8,
+            SurfaceIcon::Circle => 9,
+            SurfaceIcon::Image => 10,
+            SurfaceIcon::Layers => 11,
+            SurfaceIcon::Minus => 12,
+            SurfaceIcon::Package => 13,
+            SurfaceIcon::Pause => 14,
+            SurfaceIcon::Pencil => 15,
+            SurfaceIcon::Play => 16,
+            SurfaceIcon::Plus => 17,
+            SurfaceIcon::Star => 18,
+            SurfaceIcon::Table => 19,
+            SurfaceIcon::Tag => 20,
+            SurfaceIcon::Upload => 21,
+        }
+    }
+
+    let mut index = 0;
+    while index < SurfaceIcon::ALL.len() {
+        assert!(row_of(SurfaceIcon::ALL[index]) == index);
+        index += 1;
+    }
+};

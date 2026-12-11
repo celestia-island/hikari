@@ -39,8 +39,10 @@ the check, so an allowance cannot outlive the bug it documents.
 
 * comment nodes are dropped — Vue's SSR emits `<!--[-->` / `<!--]-->` / `<!---->`
   around every slot, which is a serialization protocol, not page body;
-* empty attribute values are dropped — Vue writes `style=""` where a component
-  passes an empty style object, and an empty attribute has no rendering effect;
+* EMPTY attribute values are NOT dropped: `disabled=""`, `hidden=""` and
+  `aria-hidden=""` are load-bearing too, so presence participates in the
+  comparison. The one exemption is `style=""` (Vue writes it for an empty
+  style object and it paints nothing), named once in `_NON_RENDERING_EMPTY`;
 * attributes are compared as a SET, so source order is irrelevant;
 * `class` is split on whitespace, empty tokens dropped, and the rest compared as
   a sorted set, so a class-word reordering is EQUAL (and a renamed class is not);
@@ -206,6 +208,8 @@ class Allowance:
 def _signature(difference: dict) -> str:
     """A comparable, human-readable identity for one recorded difference."""
     kind = difference["kind"]
+    if kind == "tail":
+        return "tail %s[%d]: %r" % (difference["side"], difference["index"], difference["child"])
     if kind == "attr":
         return "attr %s: %r / %r" % (difference["name"], difference["rust"], difference["vue"])
     return "%s: %r / %r" % (kind, difference["rust"], difference["vue"])
@@ -231,7 +235,7 @@ def load_allowances(path: Path) -> dict:
             )
         for difference in entry["differences"]:
             kind = difference.get("kind")
-            if kind not in ("tag", "class", "attr", "text", "children"):
+            if kind not in ("tag", "class", "attr", "text", "children", "tail"):
                 raise SystemExit(
                     "error: %s: %s has unknown difference kind %r"
                     % (path, entry["path"], kind),
@@ -331,6 +335,31 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
             diffs.append("%s: text %r != %r" % (child_path, left, right))
             continue
         compare(left, right, child_path, diffs, allowances)
+
+    # The LONGER side's tail. `zip` stops at the shorter side, so a node
+    # that lost its last children — or gained some — had everything past the
+    # common prefix silently unvisited (measured in review round 3: six
+    # injections into a listed parent's tail all came back green). Each
+    # unmatched child is compared against NOTHING, which always reports.
+    for side, extra in (('vue', b.children), ('rust', a.children)):
+        other = a.children if side == 'vue' else b.children
+        for index in range(len(other), len(extra)):
+            difference = {
+                "kind": "tail",
+                "side": side,
+                "child": _describe_one(extra[index]),
+                "index": index,
+            }
+            if allowance is not None and allowance.excuse(difference):
+                continue
+            diffs.append(
+                "%s: child %d exists only on the %s side (%r)"
+                % (path, index, side.upper(), _describe_one(extra[index]))
+            )
+
+
+def _describe_one(child) -> str:
+    return child.label() if isinstance(child, Node) else repr(child)
 
 
 def _child_label(left, right, index: int) -> str:
@@ -565,10 +594,28 @@ def selftest() -> int:
         '<p class="a">One</p><p class="b">Two</p><p class="c">Three</p></div>'
     )
     root_path = "#document > div.s[root]"
+    # A `children` entry excuses the COUNT; the unmatched tail is a separate
+    # claim that must name WHICH child, or "there are extra children" would
+    # silently cover a whole subtree (the round-3 finding).
+    count_only = _allowance(
+        root_path, [{"kind": "children", "rust": 2, "vue": 3}]
+    )
+    expect("a child count difference ALONE does not excuse the extra child", sample_kids, kids_extra, False, count_only)
+    named_tail = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2},
+        ],
+    )
+    expect("a count PLUS the named tail child is excused", sample_kids, kids_extra, True, named_tail)
+    # ... and a DIFFERENT extra child is not covered by that name.
     expect(
-        "a registered child count difference is excused",
-        sample_kids, kids_extra, True,
-        _allowance(root_path, [{"kind": "children", "rust": 2, "vue": 3}]),
+        "a differently-named tail child is still reported",
+        sample_kids,
+        kids_extra.replace('<p class="c">', '<p class="z">'),
+        False,
+        named_tail,
     )
     expect(
         "but a listed child count does not excuse a changed prefix",

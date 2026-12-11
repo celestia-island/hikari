@@ -101,7 +101,7 @@ jobs:
             packages/surface/target/
           key: ${{ runner.os }}-cargo-surface-parity-${{ hashFiles('packages/surface/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-surface-parity-
-    
+
       - name: Surface parity (Rust render vs Vue SSR)
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home-parity

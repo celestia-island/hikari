@@ -13,9 +13,13 @@ import type { TypedAction } from "./TypedAction";
  * `icon` slot that wins over it, and an `action` slot. A surface wire is
  * data, not code, so neither can travel as a component:
  *
- * * `icon` degrades to the registry name the host resolves (`"package"`,
- *   `"inbox"` — the same keys `HkIcon` takes). `None` keeps the
- *   component's own default glyph, which is what an absent slot does.
+ * * `icon` degrades to a name from the CLOSED cross-language vocabulary
+ *   ([`SurfaceIcon`]) — not an arbitrary `HkIcon` key. A name outside those
+ *   22 words is a deserialization error, because the other side could not
+ *   resolve it to the same glyph. `None` is not the same render as
+ *   `Some(Package)`: with no icon at all `HkEmptyState` draws its own 48px
+ *   `EMPTY_STATE_ICON_SVG`; a supplied one goes through `HkIcon` at the 32
+ *   rung. The crate keeps the distinction because Vue does.
  * * `action` degrades to `children`: the action slot renders the child
  *   nodes (a `button` node, typically) instead of arbitrary elements.
  *
@@ -46,8 +50,10 @@ title?: string | null,
  */
 description?: string | null, 
 /**
- * The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]);
- * `None` and `Some(Package)` both draw the component's own default.
+ * The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]).
+ * `None` draws `HkEmptyState`'s own 48px default glyph; `Some(..)` routes
+ * through `HkIcon` at the 32 rung. Those are NOT the same render, matching
+ * Vue, which also distinguishes an absent icon.
  * Degraded from Vue's icon *component* — see the type docs.
  */
 icon?: SurfaceIcon | null, 

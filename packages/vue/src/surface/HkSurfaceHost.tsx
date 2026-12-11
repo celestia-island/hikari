@@ -212,6 +212,12 @@ export const HkSurfaceHost = defineComponent({
         expired.value = false;
         pendingId.value = null;
         confirmedId.value = null;
+        // The confirmation timer belongs to the OLD surface: left armed, it
+        // would fire after the swap and mark the new surface as confirmed.
+        if (confirmTimer) {
+          clearTimeout(confirmTimer);
+          confirmTimer = null;
+        }
       },
     );
 

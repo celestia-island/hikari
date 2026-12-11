@@ -33,12 +33,13 @@ that have nothing to do with the page).
 Everything else is compared exactly. In particular a **renamed class word**, a
 **dropped or added attribute**, a **reordered or added element**, and a
 **changed text or glyph** all fail. The comparator pins this itself:
-`python3 scripts/surface_parity.py --selftest` runs fifteen controls: four
-POSITIVE normalization cases (a class-word reordering, SSR slot comments, an
-empty `style`, collapsible whitespace — all must stay EQUAL), ten
-PER-DIFFERENCE cases (a listed path must still fail on a changed tag, an added
-attribute, changed text, a changed descendant AND a lying entry, while the one
-recorded difference is excused), and one RATCHET case.
+`python3 scripts/surface_parity.py --selftest` runs 26 controls. Six are
+normalization POSITIVES (a class-word reordering, SSR slot comments, an empty
+`style`, collapsible whitespace, and two more that must stay EQUAL). Nineteen
+are PER-DIFFERENCE cases: on a listed path a changed tag, an added attribute,
+changed text, a changed descendant, a differently-named extra child and a
+lying entry must all still FAIL while the one recorded difference is excused.
+One is the ratchet: a recorded difference that stops occurring fails.
 
 ### `known-divergences.json` is a ratchet, not a skip list
 

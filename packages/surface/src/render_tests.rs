@@ -292,19 +292,27 @@ fn a_named_icon_resolves_to_a_real_glyph_not_the_silent_fallback() {
         !html.contains("lucide-alert"),
         "it must not fall back to the Alert glyph: {html}"
     );
-    // The svg must be sized the way Vue sizes it: 24 on the ATTRIBUTES, a
-    // `viewBox` that stays `0 0 24 24`. A rung would claim 32 and silently
-    // differ from the Vue form — the 32-vs-24 divergence review round 2
-    // caught inside the icon subtree.
-    assert!(html.contains("width=\"24\""), "{html}");
-    assert!(html.contains("height=\"24\""), "{html}");
-    assert!(html.contains("viewBox=\"0 0 24 24\""), "{html}");
+    // THE BOX carries the size, not the svg attribute: the rung emits
+    // `hk-icon-32` and the sheet sizes it (`.hk-icon-32 { width: 2rem }` plus
+    // `.hk-icon svg { width:100% }`), exactly as Vue does. Pinning the CLASS is
+    // what pins the box; pinning the attribute NUMBER would pin a spelling
+    // difference between the two sides and invite the round-3 mistake of
+    // "fixing" it into a real size change.
+    assert!(
+        html.contains("hk-icon hk-icon-32"),
+        "the box must carry the 32 rung: {html}"
+    );
     assert!(
         html.contains("lucide-table-icon"),
         "the svg must carry its lucide class pair: {html}"
     );
-    // No size rung: `GlyphBox::Svg` + `Exact(24)` is the shape Vue renders.
-    assert!(!html.contains("hk-icon-32"), "no rung on the svg: {html}");
+    // The <svg> is the box's DIRECT child, with no `display:contents` host:
+    // that extra span is what used to shift every descendant path.
+    assert!(
+        !html.contains("display:contents"),
+        "no display:contents host: {html}"
+    );
+    assert!(html.contains("viewBox=\"0 0 24 24\""), "{html}");
 }
 
 #[test]

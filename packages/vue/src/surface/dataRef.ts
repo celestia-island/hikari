@@ -10,6 +10,11 @@
  * The data model is arbitrary JSON. Values are cloned on read: a consumer must
  * never hold a live reference into the model, or a later patch would mutate
  * data that is already on screen.
+ *
+ * Scope of the copy: the CODE and the per-function doc comments below are the
+ * chest file unchanged (its 17 unit tests came with it verbatim too). Only the
+ * two paragraphs above — this file-level header — were extended to record
+ * where it came from and why both hosts must agree.
  */
 
 /** Decode one pointer segment: `~1` → `/`, `~0` → `~` (RFC 6901 §4). The

@@ -6,37 +6,22 @@
     "The comparator still compares that path like any other — tag, class set,",
     "every attribute, text, and the WHOLE subtree — and drops only a difference",
     "whose signature equals a recorded item. Excusing a tag or a child count does",
-    "NOT stop the walk: children stay aligned by index, so a regression inside the",
-    "subtree is still caught.",
+    "NOT stop the walk: children stay aligned by index AND the longer side's tail",
+    "is compared too, so a regression inside the subtree is still caught.",
     "",
     "The recorded `rust` / `vue` values are what the match is made against, so an",
     "entry that lies excuses nothing. A recorded difference that stops occurring",
     "makes its entry STALE and fails the check.",
     "",
-    "Both remaining entries are COMPONENT-MIRROR gaps in packages/components,",
-    "visible to any caller of that component."
+    "Two entries today, both the same COMPONENT-MIRROR gap in packages/components,",
+    "visible to any caller of that component.",
+    "",
+    "The `emptyState` icon used to be a third entry. It is gone because the Rust",
+    "renderer now builds the identical tree: `span.hk-icon.hk-icon-32` whose child",
+    "is the <svg>, from the icon primitive's own public helpers. Recording it was",
+    "right at the time; keeping it would have been an allowance outliving its bug."
   ],
   "divergences": [
-    {
-      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.hk-empty-state.hk-empty-state--page[empty] > div.hk-empty-icon > span",
-      "reason": "The Rust icon primitive always wraps its glyph in one element; Vue renders the lucide component bare. Every other node under this span — the <svg> and all four path children — matches attribute for attribute after render.rs asks for the same shape (GlyphBox::Svg, Exact(24), svg_attr_host: false): width/height 24, viewBox 0 0 24 24, the lucide class triple, aria-hidden=\"true\", and the same path geometry. Only the wrapper's own class set and inline style differ, and recording them here means the subtree beneath is still compared node by node.",
-      "differences": [
-        {
-          "kind": "class",
-          "rust": [],
-          "vue": [
-            "hk-icon",
-            "hk-icon-32"
-          ]
-        },
-        {
-          "kind": "attr",
-          "name": "style",
-          "rust": "display:inline-flex",
-          "vue": null
-        }
-      ]
-    },
     {
       "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.gap-2.hk-flex.hk-flex-nowrap.hk-flex-row.hk-items-center.hk-justify-start[foot] > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-success[status]",
       "reason": "The `tag` kind maps to two different components. The Rust `Tag` is the palette-utility chip (`hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-{variant}`); Vue's `HkTag` emits the size-rung chip (`hk-tag hk-tag-{variant} hk-tag-{size}`). display/tag.rs's own header is just \"Tag component\"; the code that makes it the legacy chip is at :63 and :208. The two are not the same DOM and this table records that rather than hiding it.",

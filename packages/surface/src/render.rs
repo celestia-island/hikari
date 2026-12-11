@@ -46,7 +46,9 @@ use hikari_components::layout::{
     FlexGap as CompFlexGap, Wrap as CompWrap,
 };
 use hikari_components::prelude::*;
-use hikari_components::utils::icon::{GlyphBox, GlyphSize, HkIcon, HkIconProps};
+use hikari_components::utils::icon::{
+    IconSize, icon_body, icon_classes, lucide_svg_markup_with_class,
+};
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
@@ -362,8 +364,12 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
         description: node.description.clone(),
         // The name resolves through the contract's own closed vocabulary
         // (`SurfaceIcon`), NOT through `MdiIcon::from(&str)` — that impl
-        // silently falls back to `Alert` on an unknown word. An absent icon
-        // draws the component's default glyph, so both sides agree there too.
+        // silently falls back to `Alert` on an unknown word.
+        //
+        // An ABSENT icon is not the same render: `HkEmptyState` then draws its
+        // own 48px `EMPTY_STATE_ICON_SVG`, and the Vue side does the same via
+        // its `<Package size={48}>` default, so the two still agree — they just
+        // agree on a different glyph than a named one.
         icon: node.icon.map(render_icon),
         loading: node.loading,
         fit: match node.fit {
@@ -517,36 +523,40 @@ fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
 }
 
 /// Render one vocabulary glyph exactly as Vue's `HkEmptyState` renders its
-/// default: a raw lucide component at 48px, no `hk-icon` rung wrapper.
+/// default: `span.hk-icon.hk-icon-32` whose child is the <svg>.
 ///
 /// `svg_attr_host: false` drops the `span[style="display:contents"]` host the
 /// primitive normally mounts the markup through, which is what makes the
 /// Rust tree match Vue's (Vue renders the lucide component directly, so the
 /// `<svg>` IS the glyph box's child).
 fn render_icon(icon: SurfaceIcon) -> Element {
-    // The closest shape the Rust primitive can reach to Vue's `HkIcon`.
+    // Byte-for-byte the tree Vue renders for `HkIcon({ name, size: 32 })`:
+    // `span.hk-icon.hk-icon-32` whose child is the `<svg>` itself.
     //
-    // `glyph_box: GlyphBox::Svg` drops the `span.hk-icon` slot wrapper (Vue
-    // renders the bare `<svg>` as the host's child, and the primitive's own
-    // default is `Span`), and `svg_attr_host: false` drops the
-    // `span[style="display:contents"]` host. What is left is ONE
-    // `span[style="display:inline-flex"]` around the glyph, which Vue does
-    // not have — so exactly that node is recorded in `known-divergences.json`
-    // rather than hidden by a subtree-wide skip.
+    // Going through `HkIcon()` cannot produce that. The primitive has to
+    // mount the glyph through `dangerous_inner_html` (tairitsu creates
+    // elements with `createElement` and no SVG namespace — ledger L49), and
+    // BOTH of its `svg_attr_host` modes wrap the <svg> in a host span, so a
+    // surface would carry one element Vue does not have and every child path
+    // below it would shift.
     //
-    // `size: GlyphSize::Exact(24)` puts 24 on the svg's width/height
-    // ATTRIBUTES. That IS what Vue renders: it hands the lucide component a
-    // `size` prop, lucide writes it onto the svg, and `viewBox` stays
-    // `0 0 24 24`. A rung (`S32`) would write 32 and claim a box the Vue form
-    // does not have — a real difference, not a naming one.
+    // This is not a hand-rolled glyph drawing, though: the markup and the
+    // class list both come from the primitive's OWN public helpers
+    // (`lucide_svg_markup_with_class`, `icon_classes`), so the lucide
+    // geometry, the class triple, the `aria-hidden` and the 32 rung are the
+    // component's, not this crate's.
     //
-    // The `<svg>` then matches Vue attribute for attribute, `aria-hidden`
-    // included (the lucide markup carries it). Only the wrapper differs.
-    HkIcon(HkIconProps {
-        icon: mdi_icon(icon),
-        size: GlyphSize::Exact(24),
-        glyph_box: GlyphBox::Svg,
-        svg_attr_host: false,
-        ..Default::default()
-    })
+    // The `size` handed to the markup builder is 24 — lucide's viewBox size
+    // and therefore what Vue's svg carries in its width/height ATTRIBUTES.
+    // The visible box is 32px on both sides: it comes from `.hk-icon-32`
+    // (`HkIcon.scss:63-66`, `width: 2rem`) plus `.hk-icon svg { width:100%;
+    // height:100% }`, not from the attribute.
+    let body = icon_body(mdi_icon(icon)).unwrap_or_default();
+    let markup = lucide_svg_markup_with_class(&mdi_icon(icon).to_string(), 24, "", &body);
+    rsx! {
+        span {
+            class: icon_classes(IconSize::S32, None),
+            dangerous_inner_html: markup,
+        }
+    }
 }

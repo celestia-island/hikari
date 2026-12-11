@@ -282,36 +282,145 @@ describe("HkSurfaceHost", () => {
 
   it("clears the confirmation timer on unmount", async () => {
     // `runAction` arms a 1200ms timer that writes `confirmedId`. Unmounted
-    // mid-flight it keeps a real callback alive into a destroyed scope, so
-    // `onUnmounted` clears it. Observed through the PENDING TIMER COUNT,
-    // because a stale timeout that writes a dead ref does not throw and
-    // would slip through a `not.toThrow()` assertion.
+    // mid-flight it would keep a real callback alive into a destroyed scope,
+    // so `onUnmounted` clears it.
     //
-    // Fake timers must be installed BEFORE the action, or the confirmation
-    // timer is armed against the real clock and is invisible to the count.
+    // Counting ALL pending timers cannot distinguish armed from unarmed — Vue
+    // schedules one of its own on mount, so the count is 1 either way (this
+    // test passed in the full suite and failed under `-t`, which is how the
+    // reviewer caught it). Spy on the CONFIRMATION timer specifically.
+    //
+    // The spy must go in AFTER `useFakeTimers()`, which replaces `setTimeout`
+    // itself; installing it before would be overwritten.
     vi.useFakeTimers();
+    const fakeSetTimeout = globalThis.setTimeout;
+    const fakeClearTimeout = globalThis.clearTimeout;
+    const armed: unknown[] = [];
+    const cleared = new Set<unknown>();
+    globalThis.setTimeout = ((handler: never, delay?: number, ...rest: never[]) => {
+      const id = fakeSetTimeout(handler, delay, ...rest);
+      if (delay === 1200) armed.push(id);
+      return id;
+    }) as typeof globalThis.setTimeout;
+    globalThis.clearTimeout = ((id?: never) => {
+      if (id !== undefined) cleared.add(id);
+      return fakeClearTimeout(id);
+    }) as typeof globalThis.clearTimeout;
+
     try {
       const onAction = vi.fn(() => Promise.resolve([]));
       const container = mountHost({ onAction });
+      const button = container.querySelector(
+        '[data-surface-node="create"]',
+      ) as HTMLElement | null;
+      expect(button).not.toBeNull();
+      button!.click();
+      await vi.advanceTimersByTimeAsync(0);
+
+      // Exactly one confirmation timer was armed by the action.
+      expect(armed.length).toBe(1);
+      const confirmation = armed[0];
+      expect(cleared.has(confirmation)).toBe(false);
+
+      const { app, container: mounted } = mounts.pop()!;
+      app.unmount();
+      mounted.remove();
+
+      // Teardown cleared THAT timer, not merely "the count changed".
+      expect(cleared.has(confirmation)).toBe(true);
+    } finally {
+      globalThis.setTimeout = fakeSetTimeout;
+      globalThis.clearTimeout = fakeClearTimeout;
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears the confirmation timer when the surface PROP is swapped", async () => {
+    // The timer belongs to the OLD surface. Left armed across a swap it would
+    // fire on the new one and mark it confirmed — the same class of bug the
+    // unmount test covers, through the other teardown path.
+    vi.useFakeTimers();
+    const fakeSetTimeout = globalThis.setTimeout;
+    const fakeClearTimeout = globalThis.clearTimeout;
+    const armed: unknown[] = [];
+    const cleared = new Set<unknown>();
+    globalThis.setTimeout = ((handler: never, delay?: number, ...rest: never[]) => {
+      const id = fakeSetTimeout(handler, delay, ...rest);
+      if (delay === 1200) armed.push(id);
+      return id;
+    }) as typeof globalThis.setTimeout;
+    globalThis.clearTimeout = ((id?: never) => {
+      if (id !== undefined) cleared.add(id);
+      return fakeClearTimeout(id);
+    }) as typeof globalThis.clearTimeout;
+
+    try {
+      const first = fixture();
+      const second = {
+        ...fixture(),
+        surfaceId: "surface-second",
+        components: [
+          { kind: "card" as const, id: "only", title: "Second", padded: true, children: [] },
+        ],
+      };
+      const surfaceRef = ref(first);
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const app = createApp({
+        render: () => h(HkSurfaceHost, { surface: surfaceRef.value, onAction: () => {} }),
+      });
+      app.mount(container);
+      mounts.push({ app, container });
 
       const button = container.querySelector(
         '[data-surface-node="create"]',
       ) as HTMLElement | null;
       expect(button).not.toBeNull();
       button!.click();
-      // Let the resolved promise chain run, then the confirmation is armed.
       await vi.advanceTimersByTimeAsync(0);
-      expect(onAction).toHaveBeenCalledTimes(1);
-      expect(vi.getTimerCount()).toBeGreaterThan(0);
 
-      const { app, container: mounted } = mounts.pop()!;
-      app.unmount();
-      mounted.remove();
+      expect(armed.length).toBe(1);
+      const confirmation = armed[0];
+      expect(cleared.has(confirmation)).toBe(false);
 
-      // Nothing this component owns is still scheduled after teardown.
-      expect(vi.getTimerCount()).toBe(0);
+      surfaceRef.value = second as never;
+      await nextTick();
+
+      // The old surface's confirmation did not survive the swap.
+      expect(cleared.has(confirmation)).toBe(true);
     } finally {
+      globalThis.setTimeout = fakeSetTimeout;
+      globalThis.clearTimeout = fakeClearTimeout;
       vi.useRealTimers();
     }
+  });
+
+  it("keeps the icon BOX at the 32 rung, not the svg attribute", () => {
+    // Regression guard for review round 3: "fixing" the width attribute from
+    // 32 to 24 was done by changing the SIZE CHANNEL, which shrank the visible
+    // box from 32px to 24px. The box is what must stay 32.
+    const surface = fixture();
+    const container = mountHost({}, surface);
+    const box = container.querySelector(".hk-empty-icon .hk-icon");
+    expect(box).not.toBeNull();
+    expect(box!.className).toContain("hk-icon-32");
+  });
+
+  it("renders the svg as the box's DIRECT child", () => {
+    // The Rust primitive used to add a `display:contents` host between the box
+    // and the svg, shifting every descendant path. The Vue side must stay flat
+    // so the two trees stay comparable.
+    const container = mountHost({}, fixture());
+    const box = container.querySelector(".hk-empty-icon .hk-icon");
+    expect(box!.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+  });
+
+  it("renders a SECOND root in wire order", () => {
+    const surface = fixture();
+    const container = mountHost({}, surface);
+    const tops = [...container.querySelector(".hk-surface")!.children]
+      .map((child) => child.getAttribute("data-surface-node"))
+      .filter(Boolean);
+    expect(tops).toEqual(["root", "aside"]);
   });
 });

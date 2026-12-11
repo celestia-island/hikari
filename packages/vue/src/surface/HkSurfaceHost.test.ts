@@ -277,7 +277,7 @@ describe("HkSurfaceHost", () => {
     const tops = [...container.querySelector(".hk-surface")!.children]
       .map((child) => child.getAttribute("data-surface-node"))
       .filter(Boolean);
-    expect(tops).toEqual(["root", "aside"]);
+    expect(tops).toEqual(["root", "aside", "empty-default"]);
   });
 
   it("clears the confirmation timer on unmount", async () => {
@@ -421,6 +421,6 @@ describe("HkSurfaceHost", () => {
     const tops = [...container.querySelector(".hk-surface")!.children]
       .map((child) => child.getAttribute("data-surface-node"))
       .filter(Boolean);
-    expect(tops).toEqual(["root", "aside"]);
+    expect(tops).toEqual(["root", "aside", "empty-default"]);
   });
 });

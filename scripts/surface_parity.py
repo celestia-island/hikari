@@ -55,6 +55,7 @@ Exit codes: 0 the two pages agree, 1 they do not (or a divergence went stale),
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -209,7 +210,16 @@ def _signature(difference: dict) -> str:
     """A comparable, human-readable identity for one recorded difference."""
     kind = difference["kind"]
     if kind == "tail":
-        return "tail %s[%d]: %r" % (difference["side"], difference["index"], difference["child"])
+        # The digest is part of the identity: an entry that lies about
+        # `rust`/`vue` produces a different signature, matches nothing, and
+        # the real difference is reported.
+        return "tail %s[%d]: %r %r/%r" % (
+            difference["side"],
+            difference["index"],
+            difference["child"],
+            difference.get("rust"),
+            difference.get("vue"),
+        )
     if kind == "attr":
         return "attr %s: %r / %r" % (difference["name"], difference["rust"], difference["vue"])
     return "%s: %r / %r" % (kind, difference["rust"], difference["vue"])
@@ -341,21 +351,45 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
     # common prefix silently unvisited (measured in review round 3: six
     # injections into a listed parent's tail all came back green). Each
     # unmatched child is compared against NOTHING, which always reports.
-    for side, extra in (('vue', b.children), ('rust', a.children)):
-        other = a.children if side == 'vue' else b.children
+    for side, extra in (("vue", b.children), ("rust", a.children)):
+        other = a.children if side == "vue" else b.children
         for index in range(len(other), len(extra)):
+            child = extra[index]
+            digest = _digest(child)
             difference = {
                 "kind": "tail",
                 "side": side,
-                "child": _describe_one(extra[index]),
+                "child": _describe_one(child),
                 "index": index,
+                "rust": digest if side == "rust" else None,
+                "vue": digest if side == "vue" else None,
             }
-            if allowance is not None and allowance.excuse(difference):
-                continue
-            diffs.append(
-                "%s: child %d exists only on the %s side (%r)"
-                % (path, index, side.upper(), _describe_one(extra[index]))
-            )
+            if allowance is None or not allowance.excuse(difference):
+                diffs.append(
+                    "%s: child %d exists only on the %s side (%r)"
+                    % (path, index, side.upper(), _describe_one(child))
+                )
+            # NOTE: the entry binds the child's WHOLE subtree through
+            # `_digest` above. A change to its text, its classes or its
+            # grandchildren changes the digest, so the entry stops matching
+            # and the difference is reported — which is why this loop does
+            # not walk the child again. An entry that recorded only the
+            # child's NAME could not do that; that was the round-5 finding.
+
+
+def _digest(node) -> str:
+    """A stable digest of one normalized subtree."""
+    return hashlib.sha256(_serialize(node).encode("utf-8")).hexdigest()[:16]
+
+
+def _serialize(node) -> str:
+    """Canonical text of a normalized node, for digests."""
+    if isinstance(node, str):
+        return "T" + node
+    parts = ["E", node.tag, "|".join(node.classes)]
+    parts += [key + "=" + value for key, value in sorted(node.attrs.items())]
+    parts += [_serialize(child) for child in node.children]
+    return "[" + "/".join(parts) + "]"
 
 
 def _describe_one(child) -> str:
@@ -501,8 +535,11 @@ def _allowance(path, differences, reason="selftest fixture"):
 
 def selftest() -> int:
     failures = []
+    controls = 0
 
     def expect(name: str, rust: str, vue: str, should_pass: bool, allowances=None) -> None:
+        nonlocal controls
+        controls += 1
         code = _quiet(rust, vue, {} if allowances is None else allowances)
         if should_pass and code != 0:
             failures.append(name + ": expected EQUAL, got a difference")
@@ -601,11 +638,21 @@ def selftest() -> int:
         root_path, [{"kind": "children", "rust": 2, "vue": 3}]
     )
     expect("a child count difference ALONE does not excuse the extra child", sample_kids, kids_extra, False, count_only)
+    # The tail entry must carry the child's real digest, so build it from
+    # the actual render rather than guessing.
+    extra_child = parse(kids_extra).children[0].children[2]
     named_tail = _allowance(
         root_path,
         [
             {"kind": "children", "rust": 2, "vue": 3},
-            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2},
+            {
+                "kind": "tail",
+                "side": "vue",
+                "child": "p.c",
+                "index": 2,
+                "rust": None,
+                "vue": _digest(normalize(parse(kids_extra)).children[0].children[2]),
+            },
         ],
     )
     expect("a count PLUS the named tail child is excused", sample_kids, kids_extra, True, named_tail)
@@ -663,6 +710,42 @@ def selftest() -> int:
         _allowance(outer_path, [{"kind": "tag", "rust": "div", "vue": "section"}]),
     )
 
+    # --- S2: a tail entry binds the child's WHOLE subtree ---
+    tail_digest = _digest(normalize(parse(kids_extra)).children[0].children[2])
+    tail_entry = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None, "vue": tail_digest},
+        ],
+    )
+    # The unchanged extra child is excused ...
+    expect("an unchanged tail child is excused", sample_kids, kids_extra, True, tail_entry)
+    # ... but changing anything INSIDE it re-opens the difference.
+    expect(
+        "a tail child with changed TEXT is still reported",
+        sample_kids, kids_extra.replace("Three", "BROKEN"), False, tail_entry,
+    )
+    expect(
+        "a tail child with a changed CLASS is still reported",
+        sample_kids, kids_extra.replace('<p class="c">', '<p class="z">'), False, tail_entry,
+    )
+    expect(
+        "a tail child with an added GRANDCHILD is still reported",
+        sample_kids, kids_extra.replace("Three</p>", "Three<b>x</b></p>"), False, tail_entry,
+    )
+    # An entry that lies about rust/vue matches nothing.
+    lying_tail = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None, "vue": "THIS-IS-A-LIE"},
+        ],
+    )
+    expect("a lying tail entry excuses nothing", sample_kids, kids_extra, False, lying_tail)
+
     # --- the ratchet ---
     expect(
         "a satisfied entry is stale",
@@ -699,10 +782,7 @@ def selftest() -> int:
             print("selftest: " + failure)
         print("selftest: FAIL (%d)" % len(failures))
         return 1
-    print(
-        "selftest: OK (%d controls: %d normalization + %d per-difference + 1 ratchet)"
-        % (26, 6, 19)
-    )
+    print("selftest: OK (%d controls)" % controls)
     return 0
 
 

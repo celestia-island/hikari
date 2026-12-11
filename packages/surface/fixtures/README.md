@@ -25,7 +25,7 @@ that have nothing to do with the page).
 | Step | What it removes | Why it is not page body |
 | --- | --- | --- |
 | comment nodes dropped | `<!--[-->`, `<!--]-->`, `<!---->` | Vue's SSR writes one per slot boundary; it is a serialization protocol, never an element a user sees |
-| empty attribute values dropped | `style=""` | a component that hands Vue an empty style object gets an empty attribute; it has no rendering effect |
+| empty `style` dropped **(only)** | `style=""` | Vue writes it for an empty style object and it paints nothing. Every OTHER empty value (`disabled=""`, `hidden=""`, `aria-hidden=""`) is load-bearing and participates in the comparison |
 | attributes compared as a SET | source order | attribute order carries no meaning |
 | `class` split, sorted as a set | class-word ORDER | `.a.b` and `.b.a` cascade identically |
 | text whitespace-collapsed, empty dropped | slot-boundary whitespace | Vue emits the indent between slot boundaries as text |
@@ -33,13 +33,17 @@ that have nothing to do with the page).
 Everything else is compared exactly. In particular a **renamed class word**, a
 **dropped or added attribute**, a **reordered or added element**, and a
 **changed text or glyph** all fail. The comparator pins this itself:
-`python3 scripts/surface_parity.py --selftest` runs 26 controls. Six are
-normalization POSITIVES (a class-word reordering, SSR slot comments, an empty
-`style`, collapsible whitespace, and two more that must stay EQUAL). Nineteen
-are PER-DIFFERENCE cases: on a listed path a changed tag, an added attribute,
-changed text, a changed descendant, a differently-named extra child and a
-lying entry must all still FAIL while the one recorded difference is excused.
-One is the ratchet: a recorded difference that stops occurring fails.
+`python3 scripts/surface_parity.py --selftest` runs its controls and prints the
+count it actually executed (`selftest: OK (<n> controls)`) — the number is
+derived from the calls, never written down here, because two earlier revisions
+of this file quoted 15 and then 26 against 18 and 28 real ones.
+
+The controls are: normalization POSITIVES (a class-word reordering, SSR slot
+comments, an empty `style`, collapsible whitespace); PER-DIFFERENCE cases (on a
+listed path a changed tag, an added attribute, changed text, a changed
+descendant, an extra child, a changed tail child, a lying entry — all must
+still FAIL while the one recorded difference is excused); and the RATCHET (a
+recorded difference that stops occurring fails).
 
 ### `known-divergences.json` is a ratchet, not a skip list
 

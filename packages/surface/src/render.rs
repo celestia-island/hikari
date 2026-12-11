@@ -366,11 +366,18 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
         // (`SurfaceIcon`), NOT through `MdiIcon::from(&str)` — that impl
         // silently falls back to `Alert` on an unknown word.
         //
-        // An ABSENT icon is not the same render: `HkEmptyState` then draws its
-        // own 48px `EMPTY_STATE_ICON_SVG`, and the Vue side does the same via
-        // its `<Package size={48}>` default, so the two still agree — they just
-        // agree on a different glyph than a named one.
-        icon: node.icon.map(render_icon),
+        // An ABSENT icon is a legal wire value (`Option` + `serde(default)`), so
+        // it must render too — and render the SAME THING as Vue. Vue's
+        // `HkEmptyState` draws `<Package size={48} stroke-width={1.5}/>`; the
+        // Rust mirror's own default is a DIFFERENT glyph (the inbox geometry in
+        // `EMPTY_STATE_ICON_SVG`, with no class and no `aria-hidden`), so
+        // leaning on it put 32 node differences into a kind that declares
+        // `icon` at all. `render_default_icon` builds Vue's markup instead.
+        icon: Some(
+            node.icon
+                .map(render_icon)
+                .unwrap_or_else(render_default_icon),
+        ),
         loading: node.loading,
         fit: match node.fit {
             EmptyStateFit::Page => CompEmptyStateFit::Page,
@@ -494,6 +501,16 @@ fn escape_attribute(value: &str) -> String {
 /// The variant list is the INTERSECTION of `MdiIcon`'s kebab names and the
 /// Vue registry's keys, so both sides resolve every name to their own glyph
 /// for the same word. See [`SurfaceIcon`].
+///
+/// # Why the `deny` and not just the missing `_` arm
+///
+/// A missing `_` arm makes the match total only while nothing else changes.
+/// Appending `_ => MdiIcon::Alert` after the last arm compiles with nothing
+/// worse than an `unreachable_patterns` WARNING — and this workspace runs no
+/// `-D warnings`, so it stayed 75/75 green (measured in review round 5). The
+/// attribute turns that warning into the compile error it should be, which is
+/// what actually keeps the fallback out.
+#[deny(unreachable_patterns)]
 fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
     // MdiIcon rides the components prelude (pub use hikari_icons::{...}).
     match icon {
@@ -522,13 +539,23 @@ fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
     }
 }
 
-/// Render one vocabulary glyph exactly as Vue's `HkEmptyState` renders its
-/// default: `span.hk-icon.hk-icon-32` whose child is the <svg>.
+/// Render one NAMED vocabulary glyph, in the shape Vue's `HkIcon` produces for
+/// `{ name, size: 32 }`: `span.hk-icon.hk-icon-32` whose child is the `<svg>`.
 ///
-/// `svg_attr_host: false` drops the `span[style="display:contents"]` host the
-/// primitive normally mounts the markup through, which is what makes the
-/// Rust tree match Vue's (Vue renders the lucide component directly, so the
-/// `<svg>` IS the glyph box's child).
+/// This does NOT go through `HkIcon()`. The primitive has to mount its markup
+/// through `dangerous_inner_html` (tairitsu builds elements with
+/// `createElement` and no SVG namespace — ledger L49), and BOTH of its
+/// `svg_attr_host` modes add a host `span` around the `<svg>`. Vue has no such
+/// element, so using the primitive would put one extra node above the glyph and
+/// shift every descendant path. The markup and the class list therefore come
+/// from the primitive's own public helpers (`lucide_svg_markup_with_class`,
+/// `icon_classes`), which is what keeps the geometry and the rung the
+/// component's rather than this crate's.
+///
+/// The size handed to the markup builder is 24 — lucide's viewBox size, and
+/// therefore what Vue's svg carries in `width`/`height`. The visible box is
+/// 32px on both sides because `.hk-icon-32` sets `width: 2rem` and
+/// `.hk-icon svg` fills it; the attribute is not the size.
 fn render_icon(icon: SurfaceIcon) -> Element {
     // Byte-for-byte the tree Vue renders for `HkIcon({ name, size: 32 })`:
     // `span.hk-icon.hk-icon-32` whose child is the `<svg>` itself.
@@ -557,6 +584,36 @@ fn render_icon(icon: SurfaceIcon) -> Element {
         span {
             class: icon_classes(IconSize::S32, None),
             dangerous_inner_html: markup,
+        }
+    }
+}
+
+/// The glyph Vue draws when no icon is supplied: `HkEmptyState`'s own
+/// `<Package size={48} stroke-width={1.5}/>`.
+///
+/// Built as a real `<svg>` element rather than mounted through
+/// `dangerous_inner_html` on a host span, because this renderer only ever
+/// SERIALIZES (`render_to_html`) and never creates DOM: the namespace
+/// problem ledger L49 records applies to live mounting, so the wrapper the
+/// primitive needs there would be a node Vue does not have.
+///
+/// The geometry is the icon primitive's own (`icon_body`), not a copy.
+fn render_default_icon() -> Element {
+    let body = icon_body(MdiIcon::Package).unwrap_or_default();
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            width: "48",
+            height: "48",
+            viewBox: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "1.5",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            class: "lucide lucide-package-icon lucide-package",
+            "aria-hidden": "true",
+            dangerous_inner_html: body,
         }
     }
 }

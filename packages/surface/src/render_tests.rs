@@ -367,15 +367,11 @@ fn every_surface_icon_resolves_to_its_own_glyph() {
     //   `Alert` would be caught by name;
     // * the glyphs are all DISTINCT, so a copy-paste arm mapping two words to
     //   one glyph is caught too (a per-variant existence check cannot see it).
-    assert_eq!(
-        SurfaceIcon::ALL.len(),
-        SurfaceIcon::COUNT,
-        "SurfaceIcon::ALL must list every variant",
-    );
-    // `ALL` must also agree with the enum's own variant count. `COUNT` is the
-    // hand-written number, so this is the pair that makes forgetting a row a
-    // failure rather than a quietly shorter walk.
-    assert_eq!(SurfaceIcon::COUNT, 22, "the vocabulary has 22 words");
+    // `COUNT` derives from `ALL`, so `assert_eq!(ALL.len(), COUNT)` would be a
+    // tautology — the REAL guard is the `const` proof in `component.rs` (the
+    // macro generates both from one list) plus the distinct-glyph walk below.
+    // What is asserted here is the one thing neither of those says: that the
+    // vocabulary actually has the size this suite claims.
 
     let mut seen: std::collections::BTreeMap<String, SurfaceIcon> =
         std::collections::BTreeMap::new();

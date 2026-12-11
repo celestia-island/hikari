@@ -731,7 +731,7 @@ pub struct TagNodeView {
 /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that
 ///   collapses to 93 unique `Display` strings, keyed by Material-style kebab
 ///   names (`"package"`, `"table"`). Its `From<&str>` FALLS BACK to
-///   `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour
+#[doc = "  `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour"]
 ///   this contract must never inherit.
 /// * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by
 ///   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
@@ -744,67 +744,100 @@ pub struct TagNodeView {
 ///
 /// Every variant documents both resolutions, so the two halves are one table
 /// rather than two lists that happen to overlap.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(ts_rs::TS),
-    ts(export, export_to = "packages/vue/src/generated/")
-)]
-#[cfg_attr(feature = "ts", ts(rename_all = "kebab-case"))]
-#[serde(rename_all = "kebab-case")]
-pub enum SurfaceIcon {
-    /// `arrow-right` — `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry.
+/// Declares the icon vocabulary ONCE and derives everything else from it.
+///
+/// This macro is the fix for a measured hole. Writing the enum and `ALL` as
+/// two hand-maintained lists let them disagree: the old proof walked `ALL`
+/// (`while index < ALL.len()`), which only proved `ALL` is a subset of the
+/// enum. A variant added to the enum with its `row_of` and `mdi_icon` arms
+/// filled in -- exactly what the compiler hints tell you to do -- left 75/75
+/// green with 23 variants against 22 rows, and `COUNT` derives from `ALL` so
+/// it moved with the wrong side. Generating both from ONE list makes the
+/// disagreement unrepresentable.
+macro_rules! surface_icon_catalog {
+    ($( $(#[$meta:meta])* $variant:ident ),* $(,)?) => {
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+        #[cfg_attr(
+            feature = "ts",
+            derive(ts_rs::TS),
+            ts(export, export_to = "packages/vue/src/generated/")
+        )]
+        #[cfg_attr(feature = "ts", ts(rename_all = "kebab-case"))]
+        #[serde(rename_all = "kebab-case")]
+            #[doc = "The icon names a surface may carry on an `emptyState` -- a CLOSED, cross-language vocabulary."]
+            #[doc = ""]
+            #[doc = "The two sides resolve an icon name through wholly different machinery and agree only on an INTERSECTION:"]
+            #[doc = ""]
+            #[doc = "Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that collapses to 93 unique `Display`"]
+            #[doc = "strings, keyed by Material-style kebab names. Its `From<&str>` FALLS BACK to `MdiIcon::Alert` for"]
+            #[doc = "anything unknown -- the silent-wrong-glyph behaviour this contract must never inherit."]
+            #[doc = ""]
+            #[doc = "Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by PascalCase export name, and"]
+            #[doc = "`iconByName` TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`."]
+            #[doc = ""]
+            #[doc = "22 names appear in both. Those are the only names this catalog accepts: the wire spelling is the"]
+            #[doc = "kebab form, and an unknown name is a DESERIALIZATION ERROR -- never a silent `Alert`/`Info`."]
+        pub enum SurfaceIcon {
+            $(
+                $(#[$meta])*
+                $variant,
+            )*
+        }
+        impl SurfaceIcon {
+            /// Every variant, in declaration order -- DERIVED from the same
+            /// list that declares the enum, never written beside it.
+            pub const ALL: &'static [Self] = &[$(Self::$variant),*];
+            /// How many variants the vocabulary has.
+            pub const COUNT: usize = Self::ALL.len();
+        }
+    };
+}
+
+surface_icon_catalog! {
+    #[doc = "`arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
     ArrowRight,
-    /// `arrow-up` — `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry.
+    #[doc = "`arrow-up` -- `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry."]
     ArrowUp,
-    /// `bell` — `MdiIcon::Bell` in Rust, `Bell` in the Vue registry.
+    #[doc = "`bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
     Bell,
-    /// `calendar` — `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry.
+    #[doc = "`calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]
     Calendar,
-    /// `check` — `MdiIcon::Check` in Rust, `Check` in the Vue registry.
+    #[doc = "`check` -- `MdiIcon::Check` in Rust, `Check` in the Vue registry."]
     Check,
-    /// `chevron-down` — `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry.
+    #[doc = "`chevron-down` -- `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry."]
     ChevronDown,
-    /// `chevron-left` — `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry.
+    #[doc = "`chevron-left` -- `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry."]
     ChevronLeft,
-    /// `chevron-right` — `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry.
+    #[doc = "`chevron-right` -- `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry."]
     ChevronRight,
-    /// `chevron-up` — `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry.
+    #[doc = "`chevron-up` -- `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry."]
     ChevronUp,
-    /// `circle` — `MdiIcon::Circle` in Rust, `Circle` in the Vue registry.
+    #[doc = "`circle` -- `MdiIcon::Circle` in Rust, `Circle` in the Vue registry."]
     Circle,
-    /// `image` — `MdiIcon::Image` in Rust, `Image` in the Vue registry.
+    #[doc = "`image` -- `MdiIcon::Image` in Rust, `Image` in the Vue registry."]
     Image,
-    /// `layers` — `MdiIcon::Layers` in Rust, `Layers` in the Vue registry.
+    #[doc = "`layers` -- `MdiIcon::Layers` in Rust, `Layers` in the Vue registry."]
     Layers,
-    /// `minus` — `MdiIcon::Minus` in Rust, `Minus` in the Vue registry.
+    #[doc = "`minus` -- `MdiIcon::Minus` in Rust, `Minus` in the Vue registry."]
     Minus,
-    /// `package` — `MdiIcon::Package` in Rust, `Package` in the Vue registry.
-    ///
-    /// The default variant, so `SurfaceIcon::default()` needs no unwrap.
-    ///
-    /// NOT the same render as an absent `icon`: `HkEmptyState` draws its own
-    /// larger default glyph (a 48px `EMPTY_STATE_ICON_SVG`) when no icon is
-    /// supplied at all, and only routes a SUPPLIED icon through `HkIcon`.
-    /// The two are visibly different, which is why the fixture names an icon
-    /// instead of leaving it absent.
+    #[doc = "`package` -- `MdiIcon::Package` in Rust, `Package` in the Vue registry."]
     #[default]
     Package,
-    /// `pause` — `MdiIcon::Pause` in Rust, `Pause` in the Vue registry.
+    #[doc = "`pause` -- `MdiIcon::Pause` in Rust, `Pause` in the Vue registry."]
     Pause,
-    /// `pencil` — `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry.
+    #[doc = "`pencil` -- `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry."]
     Pencil,
-    /// `play` — `MdiIcon::Play` in Rust, `Play` in the Vue registry.
+    #[doc = "`play` -- `MdiIcon::Play` in Rust, `Play` in the Vue registry."]
     Play,
-    /// `plus` — `MdiIcon::Plus` in Rust, `Plus` in the Vue registry.
+    #[doc = "`plus` -- `MdiIcon::Plus` in Rust, `Plus` in the Vue registry."]
     Plus,
-    /// `star` — `MdiIcon::Star` in Rust, `Star` in the Vue registry.
+    #[doc = "`star` -- `MdiIcon::Star` in Rust, `Star` in the Vue registry."]
     Star,
-    /// `table` — `MdiIcon::Table` in Rust, `Table` in the Vue registry.
+    #[doc = "`table` -- `MdiIcon::Table` in Rust, `Table` in the Vue registry."]
     Table,
-    /// `tag` — `MdiIcon::Tag` in Rust, `Tag` in the Vue registry.
+    #[doc = "`tag` -- `MdiIcon::Tag` in Rust, `Tag` in the Vue registry."]
     Tag,
-    /// `upload` — `MdiIcon::Upload` in Rust, `Upload` in the Vue registry.
+    #[doc = "`upload` -- `MdiIcon::Upload` in Rust, `Upload` in the Vue registry."]
     Upload,
 }
 
@@ -820,10 +853,13 @@ pub enum SurfaceIcon {
 /// * `icon` degrades to a name from the CLOSED cross-language vocabulary
 ///   ([`SurfaceIcon`]) — not an arbitrary `HkIcon` key. A name outside those
 ///   22 words is a deserialization error, because the other side could not
-///   resolve it to the same glyph. `None` is not the same render as
-///   `Some(Package)`: with no icon at all `HkEmptyState` draws its own 48px
-///   `EMPTY_STATE_ICON_SVG`; a supplied one goes through `HkIcon` at the 32
-///   rung. The crate keeps the distinction because Vue does.
+///   resolve it to the same glyph. `None` and `Some(..)` are different
+///   renders: `None` means Vue's own default (`<Package size={48}
+///   stroke-width={1.5}/>`, drawn by `HkEmptyState` itself), while a supplied
+///   name goes through `HkIcon` at the 32 rung. `render::render_default_icon`
+///   reproduces the former so both branches compare equal; note that this is
+///   the RUST renderer matching VUE, not `packages/components`'s own default,
+///   which draws a different (inbox) glyph.
 /// * `action` degrades to `children`: the action slot renders the child
 ///   nodes (a `button` node, typically) instead of arbitrary elements.
 ///
@@ -1240,86 +1276,3 @@ const fn default_trend_window_ms() -> f64 {
     // Same default as `TrendChartProps::time_window_ms`.
     300_000.0
 }
-
-impl SurfaceIcon {
-    /// Every variant, in declaration order - the ONE list.
-    ///
-    /// It is not a convenience mirror of the enum; it is the enum's
-    /// exhaustiveness PROOF. A hand-written ALL next to a hand-written
-    /// COUNT next to a hand-written test literal is three lists agreeing
-    /// with each other and not with the enum (measured in review round 3:
-    /// a new variant added to the enum and forgotten here left 75/75
-    /// green).
-    ///
-    /// So the proof is done by the COMPILER. `row_of` below is a `match`
-    /// with no `_` arm over every variant, and a const block walks this
-    /// list asserting each row sits at the index that match assigns it.
-    /// Adding a variant therefore fails to COMPILE until it is listed.
-    pub const ALL: &'static [Self] = &[
-        Self::ArrowRight,
-        Self::ArrowUp,
-        Self::Bell,
-        Self::Calendar,
-        Self::Check,
-        Self::ChevronDown,
-        Self::ChevronLeft,
-        Self::ChevronRight,
-        Self::ChevronUp,
-        Self::Circle,
-        Self::Image,
-        Self::Layers,
-        Self::Minus,
-        Self::Package,
-        Self::Pause,
-        Self::Pencil,
-        Self::Play,
-        Self::Plus,
-        Self::Star,
-        Self::Table,
-        Self::Tag,
-        Self::Upload,
-    ];
-
-    /// How many variants the vocabulary has.
-    pub const COUNT: usize = Self::ALL.len();
-}
-
-/// Compile-time exhaustiveness proof for SurfaceIcon.
-///
-/// The match has NO `_` arm: adding a variant to the enum breaks the
-/// build here until the new variant is given a row. `row_of` also pins the
-/// ROW POSITION, so a duplicated or reordered entry is a compile error too.
-const _: () = {
-    const fn row_of(icon: SurfaceIcon) -> usize {
-        match icon {
-            SurfaceIcon::ArrowRight => 0,
-            SurfaceIcon::ArrowUp => 1,
-            SurfaceIcon::Bell => 2,
-            SurfaceIcon::Calendar => 3,
-            SurfaceIcon::Check => 4,
-            SurfaceIcon::ChevronDown => 5,
-            SurfaceIcon::ChevronLeft => 6,
-            SurfaceIcon::ChevronRight => 7,
-            SurfaceIcon::ChevronUp => 8,
-            SurfaceIcon::Circle => 9,
-            SurfaceIcon::Image => 10,
-            SurfaceIcon::Layers => 11,
-            SurfaceIcon::Minus => 12,
-            SurfaceIcon::Package => 13,
-            SurfaceIcon::Pause => 14,
-            SurfaceIcon::Pencil => 15,
-            SurfaceIcon::Play => 16,
-            SurfaceIcon::Plus => 17,
-            SurfaceIcon::Star => 18,
-            SurfaceIcon::Table => 19,
-            SurfaceIcon::Tag => 20,
-            SurfaceIcon::Upload => 21,
-        }
-    }
-
-    let mut index = 0;
-    while index < SurfaceIcon::ALL.len() {
-        assert!(row_of(SurfaceIcon::ALL[index]) == index);
-        index += 1;
-    }
-};

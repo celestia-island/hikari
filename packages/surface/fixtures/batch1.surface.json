@@ -90,6 +90,16 @@
       "label": "Secondary",
       "variant": "info",
       "children": []
+    },
+    {
+      "kind": "emptyState",
+      "id": "empty-default",
+      "title": "Nothing archived",
+      "description": "Archived channels show up here.",
+      "loading": false,
+      "fit": "fill",
+      "boxed": true,
+      "children": []
     }
   ],
   "data": {

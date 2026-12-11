@@ -16,10 +16,13 @@ import type { TypedAction } from "./TypedAction";
  * * `icon` degrades to a name from the CLOSED cross-language vocabulary
  *   ([`SurfaceIcon`]) — not an arbitrary `HkIcon` key. A name outside those
  *   22 words is a deserialization error, because the other side could not
- *   resolve it to the same glyph. `None` is not the same render as
- *   `Some(Package)`: with no icon at all `HkEmptyState` draws its own 48px
- *   `EMPTY_STATE_ICON_SVG`; a supplied one goes through `HkIcon` at the 32
- *   rung. The crate keeps the distinction because Vue does.
+ *   resolve it to the same glyph. `None` and `Some(..)` are different
+ *   renders: `None` means Vue's own default (`<Package size={48}
+ *   stroke-width={1.5}/>`, drawn by `HkEmptyState` itself), while a supplied
+ *   name goes through `HkIcon` at the 32 rung. `render::render_default_icon`
+ *   reproduces the former so both branches compare equal; note that this is
+ *   the RUST renderer matching VUE, not `packages/components`'s own default,
+ *   which draws a different (inbox) glyph.
  * * `action` degrades to `children`: the action slot renders the child
  *   nodes (a `button` node, typically) instead of arbitrary elements.
  *

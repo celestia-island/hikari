@@ -190,8 +190,9 @@ export default defineComponent({
     fitPadding: { type: Number, default: NODE_CANVAS_DEFAULTS.fitPadding },
     /** Largest zoom "fit" will choose, so a tiny graph is not blown up. */
     fitCap: { type: Number, default: NODE_CANVAS_DEFAULTS.fitCap },
-    /** Smallest zoom "fit" will choose. Unlike minZoom, this does not narrow
-     * the manual gesture range; omitted means the existing minZoom behavior. */
+    /** Smallest zoom "fit" will choose. This can only RAISE the automatic
+     * minimum: a value below minZoom has no effect. It never narrows the
+     * manual gesture range, and omitting it keeps the minZoom behavior. */
     fitFloor: { type: Number, default: undefined },
     /** Frame the content immediately instead of starting at 1:1.
      *

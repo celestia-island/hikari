@@ -59,7 +59,8 @@
 //     ALREADY-CLAMPED camera (exactly what Vue emits), and the pending-request
 //     machinery collapses into one rule the host can apply itself:
 //     [`NODE_CANVAS_REQUEST_GRACE_MS`] + the fact that every emitted camera is
-//     pre-clamped. `fit()` is [`node_canvas_fit_camera`]; the "one request
+//     pre-clamped. `fit()` is [`node_canvas_fit_camera`] (hosts honoring
+//     `fit_floor` call [`node_canvas_fit_camera_with_floor`]); the "one request
 //     stands" latch is unnecessary when the host, not a queue, writes the value.
 //   * THE EDGE LAYER IS INJECTED MARKUP. tairitsu's element tree has no
 //     SVG-namespace creation path, so — the crate-wide SVG rule (L49) — the whole
@@ -638,7 +639,7 @@ pub fn node_canvas_fit_camera(
     )
 }
 
-/// The fit variant whose automatic lower bound is independent of the manual
+/// The fit variant whose automatic lower bound can rise above the manual
 /// gesture minimum. An absent floor preserves the original min_zoom behavior.
 pub fn node_canvas_fit_camera_with_floor(
     bounds: Option<NodeCanvasBounds>,
@@ -1822,8 +1823,9 @@ pub struct NodeCanvasProps {
     #[default(NODE_CANVAS_FIT_CAP)]
     pub fit_cap: f64,
 
-    /// Smallest zoom `fit` will choose, independent of the manual minimum.
-    /// `None` keeps the original `min_zoom` behavior.
+    /// Smallest zoom `fit` will choose. Raises the automatic minimum only —
+    /// a value below `min_zoom` has no effect. `None` keeps the original
+    /// `min_zoom` behavior.
     pub fit_floor: Option<f64>,
 
     /// Frame the content immediately instead of starting at 1:1.

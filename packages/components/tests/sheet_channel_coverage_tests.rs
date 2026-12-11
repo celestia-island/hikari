@@ -976,6 +976,28 @@ fn fingerprint_prefers_hashable_classes() {
         Some("--hk-only-var".to_string()),
     );
 }
+
+/// The dep-tracking floor is pinned in `src/lib.rs`
+/// (`SCSS_DEP_TRACKING_GENERATION` + a compile-time assert), so it is checked
+/// when the LIBRARY compiles and every dependent inherits it. This test is a
+/// second, independent copy of the bound read through a black box: clippy
+/// rejects a runtime assert on a constant, so the lib's check is compile-time
+/// and this one is what reds if BOTH the macros report 1 and the lib's bound
+/// is ever loosened to match (rvflra WC).
+///
+/// MUT: generation-floor -- a macros build that reports 1 reddens the library
+/// build (E0080 on `cargo check --lib`); pinning the macros to 0.6.5 reddens
+/// it with `cannot find dep_tracking_generation`.
+#[test]
+fn macros_build_tracks_the_at_use_closure() {
+    // Read through a black box so the value is printed, not folded away.
+    let generation = std::hint::black_box(hikari_components::SCSS_DEP_TRACKING_GENERATION);
+    assert!(
+        generation >= 2,
+        "tairitsu-macros dep-tracking generation is {generation}; this crate's sheets @use partials across directories (needs 0.6.6+)"
+    );
+}
+
 #[test]
 fn strip_comments_survives_rust_lifetimes() {
     // rv-hik-r2 delta finding: a lifetime like &'static str used to open a

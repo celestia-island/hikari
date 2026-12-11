@@ -15,6 +15,25 @@
 // Vue's prop names); clippy flags each one after macro expansion.
 #![allow(clippy::redundant_field_names)]
 
+/// The dep-tracking floor this crate compiles its sheets against.
+///
+/// `tairitsu-macros` reports the generation its build ships (1 = 0.6.5,
+/// sibling partials only; 2 = 0.6.6, the whole `@use` closure across
+/// directories, relative to the IMPORTING file). This crate's sheets pull
+/// partials from other directories, so anything below 2 leaves them stale
+/// on edit -- the failure infra-b reproduced on a parent-dir `@use`. The
+/// version spec stays `^0.6` (dep-spec forbids a three-segment floor);
+/// this constant IS the floor, and it is checked when the LIBRARY is
+/// compiled, so every dependent inherits it rather than only the test
+/// target. An older macros build fails here with
+/// `cannot find dep_tracking_generation in tairitsu_macros`.
+pub const SCSS_DEP_TRACKING_GENERATION: u32 = tairitsu_macros::dep_tracking_generation!();
+
+const _: () = assert!(
+    SCSS_DEP_TRACKING_GENERATION >= 2,
+    "tairitsu-macros dep-tracking generation is below 2; this crate's sheets @use partials across directories (needs 0.6.6+)"
+);
+
 pub mod auth;
 pub mod basic;
 pub mod data;

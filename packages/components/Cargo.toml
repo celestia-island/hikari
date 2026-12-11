@@ -60,6 +60,8 @@ hikari-i18n = { version = "^0.6", path = "../i18n" }
 # must package the whole line together (ledger L127's failure mode).
 tairitsu-vdom = "^0.6"
 tairitsu-hooks = "^0.6"
+# HARD floor for the B3 pilot: `ALL` (the generated-class walk) landed in
+# tairitsu-macros 0.6.4; older resolutions fail to compile, loudly.
 tairitsu-macros = "^0.6"
 tairitsu-style = "^0.6"
 

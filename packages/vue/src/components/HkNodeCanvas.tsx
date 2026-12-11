@@ -635,7 +635,7 @@ export default defineComponent({
       // Snap DOWN: rounding fit to the nearest grid step can land above the
       // padding budget and squeeze (or push) the content past the viewport.
       // Flooring can only lower k, so the upper bound after it is maxZoom:
-      // minZoom must still win over a fitCap configured below it.
+      // fitMin must still win over a fitCap configured below it.
       const floorValue = step > 0 ? Math.floor(raw / step + 1e-9) * step : raw;
       // A graph too large for one grid step floors to 0. Raising it to a whole
       // step would over-zoom (up to 10x past the budget, and past `fitCap`);

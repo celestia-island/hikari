@@ -565,9 +565,9 @@ describe("HkNodeCanvas", () => {
     await nextTick();
     expect(instance.value!.camera.k).toBe(0.5);
 
-    // MUT:fit-floor-independent — replacing fitMin with minZoom turns the
-    // first and last assertions red; clamping manual zoom to fitFloor turns
-    // the middle assertion red.
+    // MUT:fit-floor-independent — replacing the fitMin assignment above with
+    // const fitMin = props.minZoom turns the first and last assertions red;
+    // clamping manual zoom to fitFloor turns the middle assertion red.
     instance.value!.zoomBy(-1);
     await nextTick();
     expect(instance.value!.camera.k).toBeLessThan(0.5);

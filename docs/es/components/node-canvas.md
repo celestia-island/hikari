@@ -322,6 +322,7 @@ Esta es la tarjeta interactiva: la rueda hace zoom sobre el puntero y ajusta a l
 | `zoomGridStep` | `Number` | `NODE_CANVAS_DEFAULTS.zoomGridStep` | — |
 | `fitPadding` | `Number` | `NODE_CANVAS_DEFAULTS.fitPadding` | — |
 | `fitCap` | `Number` | `NODE_CANVAS_DEFAULTS.fitCap` | — |
+| `fitFloor` | `Number` | `undefined` | — |
 | `fitOnLoad` | `Boolean` | `true` | — |
 | `fitControlled` | `Boolean` | `false` | — |
 | `pannable` | `Boolean` | `true` | — |
@@ -371,6 +372,7 @@ Esta es la tarjeta interactiva: la rueda hace zoom sobre el puntero y ajusta a l
 | `zoom_grid_step` | `f64` | `NODE_CANVAS_ZOOM_GRID_STEP (0.05)` | Zoom is snapped to this grid (0 disables snapping). |
 | `fit_padding` | `f64` | `NODE_CANVAS_FIT_PADDING (40.0)` | Padding (px) left around the content when fitting. |
 | `fit_cap` | `f64` | `NODE_CANVAS_FIT_CAP (1.25)` | Largest zoom `fit` will choose. |
+| `fit_floor` | `Option<f64>` | `None` | Smallest zoom `fit` will choose, independent of the manual minimum. |
 | `fit_on_load` | `bool` | `true` | Frame the content immediately instead of starting at 1:1. |
 | `fit_controlled` | `bool` | `false` | Also frame a host-supplied `camera` (Vue: `fitControlled`). |
 | `pannable` | `bool` | `true` | Whether dragging pans the camera. |

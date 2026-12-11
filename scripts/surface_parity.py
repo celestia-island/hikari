@@ -383,13 +383,30 @@ def _digest(node) -> str:
 
 
 def _serialize(node) -> str:
-    """Canonical text of a normalized node, for digests."""
+    """Canonical text of a normalized node, for digests.
+
+    Every field is LENGTH-PREFIXED. A plain separator lets content forge
+    structure: with `|`-joined classes, one token spelled `c|c2` encoded
+    identically to two tokens `c` and `c2` (measured in review round 6), which
+    would make a real class change digest-invisible — exactly what the tail
+    entries rely on.
+    """
     if isinstance(node, str):
-        return "T" + node
-    parts = ["E", node.tag, "|".join(node.classes)]
-    parts += [key + "=" + value for key, value in sorted(node.attrs.items())]
+        return "T" + _field(node)
+    parts = ["E" + _field(node.tag), _field(str(len(node.classes)))]
+    parts += [_field(name) for name in node.classes]
+    parts.append(_field(str(len(node.attrs))))
+    for key, value in sorted(node.attrs.items()):
+        parts.append(_field(key))
+        parts.append(_field(value))
+    parts.append(_field(str(len(node.children))))
     parts += [_serialize(child) for child in node.children]
-    return "[" + "/".join(parts) + "]"
+    return "[" + "".join(parts) + "]"
+
+
+def _field(value: str) -> str:
+    """Length-prefixed field, so content cannot forge structure."""
+    return str(len(value)) + ":" + value
 
 
 def _describe_one(child) -> str:
@@ -734,6 +751,46 @@ def selftest() -> int:
     expect(
         "a tail child with an added GRANDCHILD is still reported",
         sample_kids, kids_extra.replace("Three</p>", "Three<b>x</b></p>"), False, tail_entry,
+    )
+    # The two the digest story was MISSING. Both fields are in `_serialize`, but
+    # nothing asserted it: deleting the attrs or the classes pass from it left
+    # all 33 controls green (measured in review round 6). A digest that ignores
+    # a field makes every change to that field invisible inside a registered
+    # tail subtree.
+    # The VALUE of an existing attribute, not merely the count: the digest keeps
+    # a count field even when the per-attribute pass is deleted, so a control
+    # that only ADDED an attribute would stay green against that mutation.
+    with_attr = kids_extra.replace('<p class="c">', '<p class="c" role="note">')
+    with_attr_changed = with_attr.replace('role="note"', 'role="alert"')
+    allow_attr = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None,
+             "vue": _digest(normalize(parse(with_attr)).children[0].children[2])},
+        ],
+    )
+    expect("a tail child with a matching attribute is excused", sample_kids, with_attr, True, allow_attr)
+    expect(
+        "a tail child with a changed ATTRIBUTE VALUE is still reported",
+        sample_kids, with_attr_changed, False, allow_attr,
+    )
+    grandchild_ok = kids_extra.replace("Three</p>", 'Three<b class="x">y</b></p>')
+    grandchild_other = grandchild_ok.replace('class="x"', 'class="y"')
+    allow_grandchild = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None,
+             "vue": _digest(normalize(parse(grandchild_ok)).children[0].children[2])},
+        ],
+    )
+    expect("a matching GRANDCHILD subtree is excused", sample_kids, grandchild_ok, True, allow_grandchild)
+    expect(
+        "but a grandchild CLASS change is reported",
+        sample_kids, grandchild_other, False, allow_grandchild,
     )
     # An entry that lies about rust/vue matches nothing.
     lying_tail = _allowance(

@@ -491,52 +491,15 @@ fn escape_attribute(value: &str) -> String {
     }
     out
 }
-/// Map the contract's closed icon vocabulary onto the Rust glyph enum.
+/// The Rust glyph a word draws -- now DELEGATED, not re-listed.
 ///
-/// The match is EXHAUSTIVE on purpose — no `_` arm: adding a `SurfaceIcon`
-/// variant forces a decision here rather than silently landing on the
-/// `From<&str>` fallback (`MdiIcon::Alert`), which is exactly the
-/// silent-wrong-glyph behaviour the contract refuses.
-///
-/// The variant list is the INTERSECTION of `MdiIcon`'s kebab names and the
-/// Vue registry's keys, so both sides resolve every name to their own glyph
-/// for the same word. See [`SurfaceIcon`].
-///
-/// # Why the `deny` and not just the missing `_` arm
-///
-/// A missing `_` arm makes the match total only while nothing else changes.
-/// Appending `_ => MdiIcon::Alert` after the last arm compiles with nothing
-/// worse than an `unreachable_patterns` WARNING — and this workspace runs no
-/// `-D warnings`, so it stayed 75/75 green (measured in review round 5). The
-/// attribute turns that warning into the compile error it should be, which is
-/// what actually keeps the fallback out.
-#[deny(unreachable_patterns)]
+/// This used to be a second hand-written 22-arm table beside the catalog, so
+/// a wrong arm was undetectable: `Bell => MdiIcon::BellOutline` compiled,
+/// passed every test, and rendered a different glyph than Vue (measured in
+/// review round 6). The mapping now lives in the ONE list the macro expands
+/// from, and `glyph()` is generated there.
 fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
-    // MdiIcon rides the components prelude (pub use hikari_icons::{...}).
-    match icon {
-        SurfaceIcon::ArrowRight => MdiIcon::ArrowRight,
-        SurfaceIcon::ArrowUp => MdiIcon::ArrowUp,
-        SurfaceIcon::Bell => MdiIcon::Bell,
-        SurfaceIcon::Calendar => MdiIcon::Calendar,
-        SurfaceIcon::Check => MdiIcon::Check,
-        SurfaceIcon::ChevronDown => MdiIcon::ChevronDown,
-        SurfaceIcon::ChevronLeft => MdiIcon::ChevronLeft,
-        SurfaceIcon::ChevronRight => MdiIcon::ChevronRight,
-        SurfaceIcon::ChevronUp => MdiIcon::ChevronUp,
-        SurfaceIcon::Circle => MdiIcon::Circle,
-        SurfaceIcon::Image => MdiIcon::Image,
-        SurfaceIcon::Layers => MdiIcon::Layers,
-        SurfaceIcon::Minus => MdiIcon::Minus,
-        SurfaceIcon::Package => MdiIcon::Package,
-        SurfaceIcon::Pause => MdiIcon::Pause,
-        SurfaceIcon::Pencil => MdiIcon::Pencil,
-        SurfaceIcon::Play => MdiIcon::Play,
-        SurfaceIcon::Plus => MdiIcon::Plus,
-        SurfaceIcon::Star => MdiIcon::Star,
-        SurfaceIcon::Table => MdiIcon::Table,
-        SurfaceIcon::Tag => MdiIcon::Tag,
-        SurfaceIcon::Upload => MdiIcon::Upload,
-    }
+    icon.glyph()
 }
 
 /// Render one NAMED vocabulary glyph, in the shape Vue's `HkIcon` produces for
@@ -556,7 +519,9 @@ fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
 /// therefore what Vue's svg carries in `width`/`height`. The visible box is
 /// 32px on both sides because `.hk-icon-32` sets `width: 2rem` and
 /// `.hk-icon svg` fills it; the attribute is not the size.
-fn render_icon(icon: SurfaceIcon) -> Element {
+/// Render one NAMED vocabulary glyph. Public so a test can walk EVERY word
+/// in the catalog instead of only the one the fixture uses.
+pub fn render_icon(icon: SurfaceIcon) -> Element {
     // Byte-for-byte the tree Vue renders for `HkIcon({ name, size: 32 })`:
     // `span.hk-icon.hk-icon-32` whose child is the `<svg>` itself.
     //
@@ -597,7 +562,10 @@ fn render_icon(icon: SurfaceIcon) -> Element {
 /// problem ledger L49 records applies to live mounting, so the wrapper the
 /// primitive needs there would be a node Vue does not have.
 ///
-/// The geometry is the icon primitive's own (`icon_body`), not a copy.
+/// The geometry AND the class triple come from the icon primitive's own
+/// public helpers, so neither is re-typed here: `icon_body` supplies the
+/// paths and `lucide_svg_markup_with_class` the class string the named
+/// branch also gets.
 fn render_default_icon() -> Element {
     let body = icon_body(MdiIcon::Package).unwrap_or_default();
     rsx! {
@@ -611,9 +579,25 @@ fn render_default_icon() -> Element {
             "stroke-width": "1.5",
             "stroke-linecap": "round",
             "stroke-linejoin": "round",
-            class: "lucide lucide-package-icon lucide-package",
+            class: package_class_pair(),
             "aria-hidden": "true",
             dangerous_inner_html: body,
         }
     }
+}
+
+/// The class triple a lucide glyph carries, taken from the SAME format the
+/// named branch uses so the template is written once.
+fn package_class_pair() -> String {
+    let markup = lucide_svg_markup_with_class("package", 48, "", "");
+    // `class="<the triple>"` — take what sits between the quotes.
+    let after = markup
+        .split("class=\"")
+        .nth(1)
+        .expect("the helper always writes a class");
+    after
+        .split('"')
+        .next()
+        .expect("the class value is quoted")
+        .to_string()
 }

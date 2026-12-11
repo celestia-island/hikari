@@ -731,7 +731,7 @@ pub struct TagNodeView {
 /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that
 ///   collapses to 93 unique `Display` strings, keyed by Material-style kebab
 ///   names (`"package"`, `"table"`). Its `From<&str>` FALLS BACK to
-#[doc = "  `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour"]
+#[doc = "   `MdiIcon::Alert` for anything unknown — the silent-wrong-glyph behaviour"]
 ///   this contract must never inherit.
 /// * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by
 ///   PascalCase export name (`"Package"`, `"Table"`), and `iconByName`
@@ -755,7 +755,7 @@ pub struct TagNodeView {
 /// it moved with the wrong side. Generating both from ONE list makes the
 /// disagreement unrepresentable.
 macro_rules! surface_icon_catalog {
-    ($( $(#[$meta:meta])* $variant:ident ),* $(,)?) => {
+    ($( $(#[$meta:meta])* $variant:ident => $glyph:ident ),* $(,)?) => {
         #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
         #[cfg_attr(
             feature = "ts",
@@ -764,19 +764,19 @@ macro_rules! surface_icon_catalog {
         )]
         #[cfg_attr(feature = "ts", ts(rename_all = "kebab-case"))]
         #[serde(rename_all = "kebab-case")]
-            #[doc = "The icon names a surface may carry on an `emptyState` -- a CLOSED, cross-language vocabulary."]
-            #[doc = ""]
-            #[doc = "The two sides resolve an icon name through wholly different machinery and agree only on an INTERSECTION:"]
-            #[doc = ""]
-            #[doc = "Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that collapses to 93 unique `Display`"]
-            #[doc = "strings, keyed by Material-style kebab names. Its `From<&str>` FALLS BACK to `MdiIcon::Alert` for"]
-            #[doc = "anything unknown -- the silent-wrong-glyph behaviour this contract must never inherit."]
-            #[doc = ""]
-            #[doc = "Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by PascalCase export name, and"]
-            #[doc = "`iconByName` TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`."]
-            #[doc = ""]
-            #[doc = "22 names appear in both. Those are the only names this catalog accepts: the wire spelling is the"]
-            #[doc = "kebab form, and an unknown name is a DESERIALIZATION ERROR -- never a silent `Alert`/`Info`."]
+            #[doc = " The icon names a surface may carry on an `emptyState` -- a CLOSED, cross-language vocabulary."]
+            #[doc = " "]
+            #[doc = " The two sides resolve an icon name through wholly different machinery and agree only on an INTERSECTION:"]
+            #[doc = " "]
+            #[doc = " Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants that collapses to 93 unique `Display`"]
+            #[doc = " strings, keyed by Material-style kebab names. Its `From<&str>` FALLS BACK to `MdiIcon::Alert` for"]
+            #[doc = " anything unknown -- the silent-wrong-glyph behaviour this contract must never inherit."]
+            #[doc = " "]
+            #[doc = " Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY` keyed by PascalCase export name, and"]
+            #[doc = " `iconByName` TOLERATES kebab input by PascalCasing it. Its unknown fallback is `Info`."]
+            #[doc = " "]
+            #[doc = " 22 names appear in both. Those are the only names this catalog accepts: the wire spelling is the"]
+            #[doc = " kebab form, and an unknown name is a DESERIALIZATION ERROR -- never a silent `Alert`/`Info`."]
         pub enum SurfaceIcon {
             $(
                 $(#[$meta])*
@@ -788,57 +788,73 @@ macro_rules! surface_icon_catalog {
             /// list that declares the enum, never written beside it.
             pub const ALL: &'static [Self] = &[$(Self::$variant),*];
             /// How many variants the vocabulary has.
-            pub const COUNT: usize = Self::ALL.len();
+            pub const COUNT: usize = Self::ALL.len();        }
+
+        #[cfg(feature = "render")]
+        impl SurfaceIcon {
+            /// The Rust glyph this word draws.
+            ///
+            /// Generated from the SAME list that declares the enum, so the
+            /// word -> glyph mapping has exactly one place it can be written.
+            /// Before this, `mdi_icon` was a second hand-written table and a
+            /// wrong arm was undetectable: `Bell => MdiIcon::BellOutline`
+            /// compiled, passed every test and rendered a different glyph
+            /// than Vue (measured in review round 6).
+            pub(crate) fn glyph(self) -> ::hikari_components::prelude::MdiIcon {
+                match self {
+                    $(Self::$variant => ::hikari_components::prelude::MdiIcon::$glyph,)*
+                }
+            }
         }
     };
 }
 
 surface_icon_catalog! {
-    #[doc = "`arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
-    ArrowRight,
-    #[doc = "`arrow-up` -- `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry."]
-    ArrowUp,
-    #[doc = "`bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
-    Bell,
-    #[doc = "`calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]
-    Calendar,
-    #[doc = "`check` -- `MdiIcon::Check` in Rust, `Check` in the Vue registry."]
-    Check,
-    #[doc = "`chevron-down` -- `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry."]
-    ChevronDown,
-    #[doc = "`chevron-left` -- `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry."]
-    ChevronLeft,
-    #[doc = "`chevron-right` -- `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry."]
-    ChevronRight,
-    #[doc = "`chevron-up` -- `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry."]
-    ChevronUp,
-    #[doc = "`circle` -- `MdiIcon::Circle` in Rust, `Circle` in the Vue registry."]
-    Circle,
-    #[doc = "`image` -- `MdiIcon::Image` in Rust, `Image` in the Vue registry."]
-    Image,
-    #[doc = "`layers` -- `MdiIcon::Layers` in Rust, `Layers` in the Vue registry."]
-    Layers,
-    #[doc = "`minus` -- `MdiIcon::Minus` in Rust, `Minus` in the Vue registry."]
-    Minus,
-    #[doc = "`package` -- `MdiIcon::Package` in Rust, `Package` in the Vue registry."]
+    #[doc = " `arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
+    ArrowRight => ArrowRight,
+    #[doc = " `arrow-up` -- `MdiIcon::ArrowUp` in Rust, `ArrowUp` in the Vue registry."]
+    ArrowUp => ArrowUp,
+    #[doc = " `bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
+    Bell => Bell,
+    #[doc = " `calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]
+    Calendar => Calendar,
+    #[doc = " `check` -- `MdiIcon::Check` in Rust, `Check` in the Vue registry."]
+    Check => Check,
+    #[doc = " `chevron-down` -- `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry."]
+    ChevronDown => ChevronDown,
+    #[doc = " `chevron-left` -- `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry."]
+    ChevronLeft => ChevronLeft,
+    #[doc = " `chevron-right` -- `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry."]
+    ChevronRight => ChevronRight,
+    #[doc = " `chevron-up` -- `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry."]
+    ChevronUp => ChevronUp,
+    #[doc = " `circle` -- `MdiIcon::Circle` in Rust, `Circle` in the Vue registry."]
+    Circle => Circle,
+    #[doc = " `image` -- `MdiIcon::Image` in Rust, `Image` in the Vue registry."]
+    Image => Image,
+    #[doc = " `layers` -- `MdiIcon::Layers` in Rust, `Layers` in the Vue registry."]
+    Layers => Layers,
+    #[doc = " `minus` -- `MdiIcon::Minus` in Rust, `Minus` in the Vue registry."]
+    Minus => Minus,
+    #[doc = " `package` -- `MdiIcon::Package` in Rust, `Package` in the Vue registry."]
     #[default]
-    Package,
-    #[doc = "`pause` -- `MdiIcon::Pause` in Rust, `Pause` in the Vue registry."]
-    Pause,
-    #[doc = "`pencil` -- `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry."]
-    Pencil,
-    #[doc = "`play` -- `MdiIcon::Play` in Rust, `Play` in the Vue registry."]
-    Play,
-    #[doc = "`plus` -- `MdiIcon::Plus` in Rust, `Plus` in the Vue registry."]
-    Plus,
-    #[doc = "`star` -- `MdiIcon::Star` in Rust, `Star` in the Vue registry."]
-    Star,
-    #[doc = "`table` -- `MdiIcon::Table` in Rust, `Table` in the Vue registry."]
-    Table,
-    #[doc = "`tag` -- `MdiIcon::Tag` in Rust, `Tag` in the Vue registry."]
-    Tag,
-    #[doc = "`upload` -- `MdiIcon::Upload` in Rust, `Upload` in the Vue registry."]
-    Upload,
+    Package => Package,
+    #[doc = " `pause` -- `MdiIcon::Pause` in Rust, `Pause` in the Vue registry."]
+    Pause => Pause,
+    #[doc = " `pencil` -- `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry."]
+    Pencil => Pencil,
+    #[doc = " `play` -- `MdiIcon::Play` in Rust, `Play` in the Vue registry."]
+    Play => Play,
+    #[doc = " `plus` -- `MdiIcon::Plus` in Rust, `Plus` in the Vue registry."]
+    Plus => Plus,
+    #[doc = " `star` -- `MdiIcon::Star` in Rust, `Star` in the Vue registry."]
+    Star => Star,
+    #[doc = " `table` -- `MdiIcon::Table` in Rust, `Table` in the Vue registry."]
+    Table => Table,
+    #[doc = " `tag` -- `MdiIcon::Tag` in Rust, `Tag` in the Vue registry."]
+    Tag => Tag,
+    #[doc = " `upload` -- `MdiIcon::Upload` in Rust, `Upload` in the Vue registry."]
+    Upload => Upload,
 }
 
 /// A `emptyState` node — the shared "nothing here yet" panel

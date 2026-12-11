@@ -14,7 +14,8 @@ use crate::component::{
     FlexGap, SurfaceIcon,
 };
 use crate::render::{
-    NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_node, render_surface_frame,
+    NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_icon, render_node,
+    render_surface_frame,
 };
 
 fn fixture() -> SurfaceMessage {
@@ -367,6 +368,12 @@ fn every_surface_icon_resolves_to_its_own_glyph() {
     //   `Alert` would be caught by name;
     // * the glyphs are all DISTINCT, so a copy-paste arm mapping two words to
     //   one glyph is caught too (a per-variant existence check cannot see it).
+    //
+    // That second property is enforced INSIDE the loop (the `seen.insert`
+    // panics on a duplicate). It used to also be re-asserted after the loop as
+    // `seen.len() == COUNT`, which is a TAUTOLOGY: the loop inserts one entry
+    // per variant, so the length always equals `ALL.len()`, which IS `COUNT`.
+    // Removed in review round 6.
     // `COUNT` derives from `ALL`, so `assert_eq!(ALL.len(), COUNT)` would be a
     // tautology — the REAL guard is the `const` proof in `component.rs` (the
     // macro generates both from one list) plus the distinct-glyph walk below.
@@ -412,9 +419,80 @@ fn every_surface_icon_resolves_to_its_own_glyph() {
             panic!("{icon:?} and {previous:?} both draw `{glyph}`");
         }
     }
-    assert_eq!(
-        seen.len(),
-        SurfaceIcon::COUNT,
-        "every variant must draw a distinct glyph"
+}
+
+#[test]
+fn every_word_draws_the_glyph_its_wire_name_names() {
+    // The gate the distinct-glyph walk cannot be: that one only notices two
+    // words COLLIDING. A word pointing at a different, real glyph
+    // (`Bell => MdiIcon::BellOutline`) kept every test green and rendered a
+    // different picture than Vue (measured in review round 6).
+    //
+    // The invariant that makes the two sides agree is that the WIRE WORD is
+    // the lucide name: `arrow-right` renders `lucide-arrow-right`, and Vue's
+    // `iconByName` PascalCases the same word to the same lucide component.
+    // So each word must render its OWN class pair, read back from the markup.
+    for icon in SurfaceIcon::ALL {
+        // Debug gives PascalCase; the wire word is its kebab form.
+        let pascal = format!("{icon:?}");
+        let word = pascal
+            .chars()
+            .enumerate()
+            .flat_map(|(i, c)| {
+                if c.is_uppercase() && i > 0 {
+                    vec!['-', c.to_ascii_lowercase()]
+                } else {
+                    vec![c.to_ascii_lowercase()]
+                }
+            })
+            .collect::<String>();
+        let html = render_icon(*icon).render_to_html();
+        let expected = format!("lucide lucide-{word}-icon lucide-{word}");
+        assert!(
+            html.contains(&expected),
+            "{word} must draw `{expected}`, got: {html}"
+        );
+        assert!(
+            !html.contains("lucide-alert"),
+            "{word} fell back to the Alert glyph: {html}"
+        );
+    }
+}
+
+#[test]
+fn the_default_icon_draws_vues_default_shape() {
+    // The branch review round 6 found: with no `icon`, this renderer used to
+    // fall through to `packages/components`'s own default -- a 48px INBOX glyph
+    // with no class and no `aria-hidden` -- while Vue drew
+    // `<Package size={48} stroke-width={1.5}/>`. Pinned at the unit level so the
+    // parity suite is not the only thing holding it.
+    let table = NodeTable::new([ComponentNode::EmptyState(EmptyStateNode {
+        id: "e".to_string(),
+        children: Vec::new(),
+        action: None,
+        title: None,
+        description: None,
+        icon: None,
+        loading: false,
+        fit: EmptyStateFit::Page,
+        boxed: false,
+    })]);
+    let html = render_node(&table, table.get("e").unwrap()).unwrap();
+    assert!(
+        html.contains("class=\"lucide lucide-package-icon lucide-package\""),
+        "the default glyph must be the PACKAGE triple Vue draws: {html}"
+    );
+    assert!(
+        html.contains("width=\"48\"") && html.contains("stroke-width=\"1.5\""),
+        "48px at stroke 1.5, like HkEmptyState's own default: {html}"
+    );
+    assert!(
+        html.contains("aria-hidden=\"true\""),
+        "hidden from AT: {html}"
+    );
+    // And NOT the inbox the mirror's own default would draw.
+    assert!(
+        !html.contains("polyline points=\"22 12\""),
+        "the inbox glyph must not appear: {html}"
     );
 }

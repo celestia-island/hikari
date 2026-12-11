@@ -3,10 +3,10 @@
 # The 2026-11-06 trigger policy keeps CI off pull requests, so a Rust change
 # meets no compiler until it lands on master. This lane is the narrow, ruled
 # exception (user decision, 2026-12-06; registered in `_ledger/ci-state.md`):
-# it fires only on a pull request that touches Rust sources or the manifests
-# that resolve them. It is an ADVISORY check, not a required one: nothing can
-# deadlock on it (the family keeps its "no required status checks" rule), and
-# a fork's run is skipped outright.
+# it fires only on a pull request that touches Rust sources, the SCSS sheets
+# those sources compile, or the manifests that resolve them. It is an ADVISORY
+# check, not a required one: nothing can deadlock on it (the family keeps its
+# "no required status checks" rule), and a fork's run is skipped outright.
 #
 # What it cannot replace: `workflow_dispatch` lanes (test.yml, clippy.yml,
 # fmt.yml) are still the full carriage. This one answers exactly one question
@@ -14,9 +14,28 @@
 # the answer.
 #
 # The trigger is narrow on purpose: Rust sources and Cargo manifests anywhere
-# in `packages/`, plus the workspace manifest. A change to `.cargo/`, the
-# toolchain or the workspace is not what this lane measures — it compiles a
-# single crate and speaks only for that crate.
+# in `packages/`, plus the workspace manifest — and the SCSS sheets those
+# sources compile. `include_scss!` compiles the sheet at build time and
+# extracts its classes into a Rust enum, so a sheet that fails to compile
+# (zero selectors, a syntax error, a missing mixin — each is a hard macro
+# error) reds `cargo check` exactly like a Rust error, and a sheet-only PR
+# used to meet no compiler at all until it landed. A rename does NOT red it:
+# the variant name changes but nothing in the tree references variants by
+# name (only `::ALL`/`::COUNT`), so renames are the guards' business, not this
+# lane's. A change to `.cargo/`, the toolchain or the workspace is not what
+# this lane measures — it compiles a single crate and speaks only for that
+# crate.
+#
+# The two SCSS globs are exactly the sheets this lane can see change: every
+# `scss!`/`include_scss!` site in the workspace lives under
+# `packages/components` (182 files, none elsewhere), and the
+# macros register `packages/theme/styles` as a grass load path — so a bare
+# `@use 'variables'` in a components sheet resolves there and an edit to it
+# changes the compiled sheet. A blanket `packages/**/*.scss` would add 244
+# sheets no Rust code reads (243 `packages/vue` + 1 `packages/default_theme`)
+# and wake this lane for PRs it cannot speak to. A new `scss!` site outside
+# `packages/components` must add its directory here — that is the price of the
+# narrow set, and it is why this note exists.
 #
 # `Cargo.lock` is deliberately absent: hikari is a library workspace, so the
 # lockfile is gitignored and no pull request can ever touch it. A path that
@@ -31,6 +50,8 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - "packages/**/*.rs"
+      - "packages/components/**/*.scss"
+      - "packages/theme/styles/**/*.scss"
       - "packages/**/Cargo.toml"
       - "Cargo.toml"
 

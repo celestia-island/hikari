@@ -1,0 +1,225 @@
+/**
+ * Behaviour pins for `HkSurfaceHost` — the host half of the surface contract.
+ *
+ * The SSR suite (`HkSurfaceHost.ssr.test.tsx`) proves the host renders on a
+ * server and produces the parity dump. THIS file proves the four things that
+ * make it a HOST rather than a renderer, each of which was a chest-application
+ * decision before the component was upstreamed:
+ *
+ *   MUT:on-action — the injected `onAction` is the ONLY action sink, and it
+ *     receives the event name with its context RESOLVED against the local
+ *     data model (not the pointers);
+ *   MUT:patches — the reply's patches fold in synchronously;
+ *   MUT:is-gone — a failure the host calls "gone" renders the expired card,
+ *     and any other failure reaches `onError` (never swallowed);
+ *   MUT:revision — a revision mismatch renders the error card and no frame.
+ *
+ * Mounted with the same `createApp` + happy-dom helper the rest of this suite
+ * uses: `@vue/test-utils` is deliberately not a dependency of this package.
+ */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApp, h, type App, type VNode } from "vue";
+
+import { SURFACE_CATALOG_REVISION } from "../generated/CatalogRevision";
+import type { ComponentNodeView } from "../generated/ComponentNodeView";
+import type { SurfaceMessage } from "../generated/SurfaceMessage";
+import { HkSurfaceHost, type SurfaceActionContext } from "./HkSurfaceHost";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const FIXTURE = join(here, "../../../surface/fixtures/batch1.surface.json");
+
+type OpenSurface = Extract<SurfaceMessage, { type: "openSurface" }>;
+
+function fixture(): OpenSurface {
+  return JSON.parse(readFileSync(FIXTURE, "utf-8")) as OpenSurface;
+}
+
+const mounts: Array<{ app: App; container: HTMLElement }> = [];
+
+function mount(node: VNode): HTMLElement {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const app = createApp({ render: () => node });
+  app.mount(container);
+  mounts.push({ app, container });
+  return container;
+}
+
+afterEach(() => {
+  while (mounts.length) {
+    const { app, container } = mounts.pop()!;
+    app.unmount();
+    container.remove();
+  }
+});
+
+interface HostOverrides {
+  onAction?: (event: string, context: SurfaceActionContext) => unknown;
+  isGone?: (error: unknown) => boolean;
+  onError?: (error: unknown) => void;
+}
+
+function mountHost(overrides: HostOverrides = {}, surface: OpenSurface = fixture()): HTMLElement {
+  return mount(
+    h(HkSurfaceHost, {
+      surface,
+      onAction: (overrides.onAction ?? (() => {})) as never,
+      isGone: overrides.isGone,
+      onError: overrides.onError,
+    }),
+  );
+}
+
+/** Click one node seat and let the async action settle. */
+async function click(container: HTMLElement, id: string): Promise<void> {
+  const element = container.querySelector(`[data-surface-node="${id}"]`) as HTMLElement | null;
+  expect(element, `node ${id} must be mounted`).not.toBeNull();
+  element!.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** The nodes the fixture ships, for the "every seat reaches the page" pin. */
+function seats(surface: OpenSurface): string[] {
+  return (surface.components as ComponentNodeView[]).map((node) => node.id);
+}
+
+describe("HkSurfaceHost", () => {
+  it("renders every node of the fixture with its seat", () => {
+    const surface = fixture();
+    const container = mountHost({}, surface);
+    expect(container.querySelector(".hk-surface")).not.toBeNull();
+    for (const id of seats(surface)) {
+      expect(container.querySelector(`[data-surface-node="${id}"]`), `seat ${id}`).not.toBeNull();
+    }
+  });
+
+  it("sends the event name and the RESOLVED context through onAction", async () => {
+    // The fixture's "create" button points at /draft/name, which is "".
+    const onAction = vi.fn(() => Promise.resolve([]));
+    const container = mountHost({ onAction });
+
+    await click(container, "create");
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith("create_channel", { name: "" });
+  });
+
+  it("passes null for a pointer with no value rather than omitting the key", async () => {
+    const surface = fixture();
+    const components = surface.components.map((node) =>
+      node.kind === "button" && node.id === "create"
+        ? { ...node, action: { event: "create_channel", context: { absent: "/nowhere/at/all" } } }
+        : node,
+    );
+    const onAction = vi.fn(() => Promise.resolve([]));
+    const container = mountHost({ onAction }, { ...surface, components });
+
+    await click(container, "create");
+
+    // The key set is what the producer defined; a missing key would read as
+    // "the client never had this field".
+    expect(onAction).toHaveBeenCalledWith("create_channel", { absent: null });
+  });
+
+  it("folds the reply's patches in synchronously", async () => {
+    const surface = fixture();
+    const onAction = vi.fn(() =>
+      Promise.resolve([
+        {
+          type: "patchData" as const,
+          surfaceId: surface.surfaceId,
+          set: { "/draft/name": "east" },
+          removals: [],
+        },
+      ]),
+    );
+    const container = mountHost({ onAction });
+    expect(container.querySelector(`[data-surface-node="create"]`)!.textContent).toBe(
+      "Create channel",
+    );
+
+    await click(container, "create");
+
+    // The success state is a brief confirmation on the button itself.
+    expect(container.querySelector(`[data-surface-node="create"]`)!.textContent).toContain("✓");
+  });
+
+  it("turns a failure the host calls gone into the expired card", async () => {
+    const onError = vi.fn();
+    const container = mountHost({
+      onAction: () => Promise.reject(new Error("surface 4231 expired")),
+      isGone: (error) => /expired/.test(String(error)),
+      onError,
+    });
+
+    await click(container, "create");
+
+    expect(container.querySelector(".hk-surface-expired")).not.toBeNull();
+    expect(container.querySelector(".hk-surface")).toBeNull();
+    // An expiry is not an error: it has its own surface.
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("sends every other failure to onError, never swallowing it", async () => {
+    const onError = vi.fn();
+    const boom = new Error("the network went away");
+    const container = mountHost({
+      onAction: () => Promise.reject(boom),
+      isGone: () => false,
+      onError,
+    });
+
+    await click(container, "create");
+
+    expect(onError).toHaveBeenCalledWith(boom);
+    // The block itself is still valid — a transport failure must not hide
+    // behind a rebuild prompt.
+    expect(container.querySelector(".hk-surface-expired")).toBeNull();
+    expect(container.querySelector(".hk-surface")).not.toBeNull();
+  });
+
+  it("refuses a revision it was not compiled against, with no frame", () => {
+    const container = mountHost({}, { ...fixture(), catalogRevision: "hikari-surface@0.0.0" });
+    expect(container.querySelector(".hk-surface-error")).not.toBeNull();
+    expect(container.textContent).toContain("Catalog revision mismatch");
+    expect(container.textContent).toContain(SURFACE_CATALOG_REVISION);
+    expect(container.querySelector(".hk-surface")).toBeNull();
+  });
+
+  it("shows a dangling child id instead of rendering a blank", () => {
+    const surface = fixture();
+    const components = surface.components.map((node) =>
+      node.kind === "column" && node.id === "root"
+        ? { ...node, children: [...node.children, "ghost"] }
+        : node,
+    );
+    const container = mountHost({}, { ...surface, components });
+    expect(container.textContent).toContain("Unknown node");
+    expect(container.textContent).toContain("ghost");
+  });
+
+  it("shows a cycle instead of recursing forever", () => {
+    // Two nodes that claim EACH OTHER: neither is a root, so the host falls
+    // back to the first node and the cycle guard fires on the way down. (A
+    // self-claiming `root` would also claim itself, but the fixture's other
+    // nodes still hold it as a child, so it stays a root and the guard would
+    // never be reached.)
+    const surface = fixture();
+    const components = surface.components.map((node) => {
+      if (node.kind === "column" && node.id === "root") {
+        return { ...node, children: ["loop-a"] };
+      }
+      return node;
+    });
+    components.push(
+      { kind: "column", id: "loop-a", gap: "none", align: "start", children: ["loop-b"] },
+      { kind: "column", id: "loop-b", gap: "none", align: "start", children: ["loop-a"] },
+    );
+    const container = mountHost({}, { ...surface, components: components as never });
+    expect(container.textContent).toContain("Node cycle");
+  });
+});

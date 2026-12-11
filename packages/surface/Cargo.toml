@@ -18,8 +18,26 @@ doctest = false
 # `packages/vue/src/generated/*.ts`, and the checks workflow fails when a
 # committed binding lags its declaration.
 ts = ["dep:ts-rs"]
+# The static parity renderer (see the crate's own docs): walks a
+# `ComponentNode` tree through the real components and serializes it with
+# `render_to_html`. Off by default so the contract stays cheap to depend on;
+# only the parity lane turns it on.
+render = ["dep:hikari-components", "dep:tairitsu-vdom"]
+
+[[example]]
+# The parity dump: prints one fixture's Rust render. It needs the renderer, so
+# a workspace --all-features run builds it and a default-feature build skips it
+# instead of failing on a module that is not compiled in.
+name = "dump_fixture"
+required-features = ["render"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 ts-rs = { version = "^12", optional = true }
+# The component tree, for the parity renderer only. Version-pinned against the
+# same line the workspace publishes.
+hikari-components = { version = "^0.6", path = "../components", optional = true }
+# The renderer builds its one wrapper element through `rsx!`, which expands to
+# `tairitsu_vdom::` paths — the macro's own requirement, not this crate's API.
+tairitsu-vdom = { version = "^0.6", optional = true }

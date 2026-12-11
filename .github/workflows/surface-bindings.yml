@@ -35,6 +35,10 @@ on:
       - "packages/surface/**"
       - "packages/vue/src/generated/**"
       - "packages/vue/src/index.ts"
+      # The host renderer and the comparator are the other half of the parity
+      # assertion: a change to either can break it without touching the crate.
+      - "packages/vue/src/surface/**"
+      - "scripts/surface_parity.py"
       - ".cargo/config.toml"
       - "Cargo.toml"
       - "rust-toolchain.toml"
@@ -120,3 +124,40 @@ jobs:
           git diff --exit-code --stat -- packages/vue/src/generated
           test -z "$(git ls-files --others --exclude-standard -- packages/vue/src/generated)"
           test -z "$(git ls-files --others --exclude-standard -- '*.ts')"
+      - name: Run the parity comparator self-test
+        # The comparator's own controls, offline: a class-word reordering must
+        # stay EQUAL, a renamed class must not, and a divergence entry both
+        # sides now satisfy must fail as stale. This step needs no toolchain.
+        run: python3 scripts/surface_parity.py --selftest
+
+      - name: Reconcile the two surface renderers
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-surface
+        # The reference half of R1 ("one declaration, two renderers"). Both
+        # sides render `packages/surface/fixtures/batch1.surface.json` through
+        # the REAL components — the Rust example calls `hikari-components`,
+        # the Vue dump renders `HkSurfaceHost` under @vue/server-renderer — and
+        # `scripts/surface_parity.py` compares the two normalized page bodies.
+        #
+        # It rides THIS lane because the lane already owns everything the step
+        # needs (the surface crate's toolchain, the push-trigger exemption
+        # registered in `_ledger/ci-state.md`, and the `packages/surface/**`
+        # paths filter); a second workflow would duplicate the trigger ruling
+        # for no extra signal. `packages/vue`'s dependencies come from the
+        # checkout the lane already makes — no `pnpm install` is run anywhere
+        # in it, and the step fails loudly if `node_modules` is absent rather
+        # than silently skipping the comparison.
+        run: |
+          test -x packages/vue/node_modules/.bin/vitest || {
+            echo "::error::packages/vue/node_modules is missing — the parity lane needs the vue package installed"
+            exit 1
+          }
+          python3 scripts/surface_parity.py --check
+
+      - name: Fail on a dirty tree
+        # The parity step writes nothing, but the dump test CAN write when
+        # `HIKARI_SURFACE_DUMP` is set and a future edit leaves it set: catch
+        # that as a hard failure instead of a stray file in a release.
+        run: |
+          test -z "$(git ls-files --others --exclude-standard -- packages/surface/fixtures)"
+          git diff --exit-code --stat -- packages/surface/fixtures

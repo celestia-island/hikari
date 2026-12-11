@@ -26,7 +26,7 @@ fn demo_screen() -> Value {
                 "id": "root",
                 "gap": "gap4",
                 "align": "stretch",
-                "children": ["header", "kpis", "chart", "tags", "actions"]
+                "children": ["header", "kpis", "chart", "tags", "empty", "actions"]
             },
             {
                 "kind": "card",
@@ -85,6 +85,17 @@ fn demo_screen() -> Value {
             {
                 "kind": "divider",
                 "id": "rule",
+                "children": []
+            },
+            {
+                "kind": "emptyState",
+                "id": "empty",
+                "title": "No channel selected",
+                "description": "Pick one to see its trend.",
+                "loading": false,
+                "fit": "page",
+                "boxed": false,
+                "action": {"event": "pick_channel", "context": {}},
                 "children": []
             },
             {
@@ -430,8 +441,19 @@ fn one_node_per_kind() -> Vec<ComponentNode> {
         }),
         ComponentNode::Divider(DividerNode {
             id: "d".into(),
+            children: children.clone(),
+            action: action.clone(),
+        }),
+        ComponentNode::EmptyState(EmptyStateNode {
+            id: "e".into(),
             children,
             action,
+            title: None,
+            description: None,
+            icon: None,
+            loading: false,
+            fit: EmptyStateFit::Page,
+            boxed: false,
         }),
     ]
 }
@@ -741,6 +763,12 @@ enum Generated {
     TagNodeView,
     /// `TrendChartNodeView.ts`.
     TrendChartNodeView,
+    /// `EmptyStateNode.ts`.
+    EmptyStateNode,
+    /// `EmptyStateNodeView.ts`.
+    EmptyStateNodeView,
+    /// `EmptyStateFit.ts`.
+    EmptyStateFit,
 }
 
 #[cfg(feature = "ts")]
@@ -782,6 +810,9 @@ impl Generated {
             Self::SurfaceId => "SurfaceId.ts",
             Self::TagNodeView => "TagNodeView.ts",
             Self::TrendChartNodeView => "TrendChartNodeView.ts",
+            Self::EmptyStateNode => "EmptyStateNode.ts",
+            Self::EmptyStateNodeView => "EmptyStateNodeView.ts",
+            Self::EmptyStateFit => "EmptyStateFit.ts",
         }
     }
 
@@ -801,6 +832,9 @@ impl Generated {
             Self::ComponentNodeView => "ComponentNodeView",
             Self::DividerNode => "DividerNode",
             Self::DividerNodeView => "DividerNodeView",
+            Self::EmptyStateFit => "EmptyStateFit",
+            Self::EmptyStateNode => "EmptyStateNode",
+            Self::EmptyStateNodeView => "EmptyStateNodeView",
             Self::FlexGap => "FlexGap",
             Self::NodeFields => "NodeFields",
             Self::PatchComponents => "PatchComponents",
@@ -859,6 +893,11 @@ impl Generated {
             Self::ColumnNodeView => include_str!("../../vue/src/generated/ColumnNodeView.ts"),
             Self::ComponentNodeView => include_str!("../../vue/src/generated/ComponentNodeView.ts"),
             Self::DividerNodeView => include_str!("../../vue/src/generated/DividerNodeView.ts"),
+            Self::EmptyStateFit => include_str!("../../vue/src/generated/EmptyStateFit.ts"),
+            Self::EmptyStateNode => include_str!("../../vue/src/generated/EmptyStateNode.ts"),
+            Self::EmptyStateNodeView => {
+                include_str!("../../vue/src/generated/EmptyStateNodeView.ts")
+            }
             Self::NodeFields => include_str!("../../vue/src/generated/NodeFields.ts"),
             Self::PatchComponents => include_str!("../../vue/src/generated/PatchComponents.ts"),
             Self::PatchData => include_str!("../../vue/src/generated/PatchData.ts"),
@@ -874,8 +913,22 @@ impl Generated {
 }
 
 /// Every binding the crate exports — the single list the content pins walk.
+///
+/// `ALL_GENERATED` is a HAND-WRITTEN copy of the `Generated` enum. The enum
+/// itself cannot lose a variant (every `match` on it is exhaustive), but this
+/// ARRAY can lose a row: the content pins then simply stop covering that
+/// binding and the suite stays green — measured here, deleting the
+/// `EmptyStateNode` row (and `DividerNode`, which predates this batch) left
+/// all 59 tests passing.
+///
+/// It is pinned the only way a hand-written list can be: against the OTHER
+/// two hand-written lists, in `barrel_reexports_every_generated_binding`.
+/// That test already cross-checks its `files` row count against the crate's
+/// `#[ts(export)]` ATTRIBUTE count (read from source, not copied), so
+/// routing this array's length through the same comparison means a deletion
+/// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 34] = [
+const ALL_GENERATED: [Generated; 37] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -889,6 +942,9 @@ const ALL_GENERATED: [Generated; 34] = [
     Generated::ComponentNodeView,
     Generated::DividerNode,
     Generated::DividerNodeView,
+    Generated::EmptyStateFit,
+    Generated::EmptyStateNode,
+    Generated::EmptyStateNodeView,
     Generated::FlexGap,
     Generated::NodeFields,
     Generated::PatchComponents,
@@ -929,6 +985,9 @@ fn rendered(name: Generated) -> String {
         Generated::ComponentNodeView => view::ComponentNodeView::export_to_string(cfg),
         Generated::DividerNode => DividerNode::export_to_string(cfg),
         Generated::DividerNodeView => view::DividerNodeView::export_to_string(cfg),
+        Generated::EmptyStateFit => EmptyStateFit::export_to_string(cfg),
+        Generated::EmptyStateNode => EmptyStateNode::export_to_string(cfg),
+        Generated::EmptyStateNodeView => view::EmptyStateNodeView::export_to_string(cfg),
         Generated::FlexGap => FlexGap::export_to_string(cfg),
         Generated::NodeFields => view::NodeFields::export_to_string(cfg),
         Generated::PatchComponents => PatchComponents::export_to_string(cfg),
@@ -1146,6 +1205,14 @@ fn generated_node_tags_match_the_catalog() {
 fn generated_node_props_match_the_wire_fields() {
     // Per-kind props reach their own files under the wire names. A `?` marks
     // an optional field; either spelling satisfies the pin.
+    //
+    // The table below is HAND-WRITTEN, so it also needs an exhaustiveness pin:
+    // dropping a row would otherwise silently stop testing that kind, and the
+    // suite would stay green (measured: deleting the `divider` row, or the new
+    // `emptyState` row, left all 59 tests passing). `covered` is checked
+    // against the wire-node table the content pin already walks, so the two
+    // hand-written lists have to agree.
+    let mut covered: Vec<&str> = Vec::new();
     for (file, fields) in [
         (
             Generated::CardNode,
@@ -1185,7 +1252,21 @@ fn generated_node_props_match_the_wire_fields() {
             &["id", "children", "label", "variant"][..],
         ),
         (Generated::DividerNode, &["id", "children"][..]),
+        (
+            Generated::EmptyStateNode,
+            &[
+                "id",
+                "children",
+                "title",
+                "description",
+                "icon",
+                "loading",
+                "fit",
+                "boxed",
+            ][..],
+        ),
     ] {
+        covered.push(file.file());
         let text = file.text();
         for field in fields {
             assert!(
@@ -1195,6 +1276,29 @@ fn generated_node_props_match_the_wire_fields() {
             );
         }
     }
+
+    // Every catalog kind has a props row. A new kind that forgets one is a
+    // failure here rather than a quietly thinner check.
+    let mut expected: Vec<String> = COMPONENT_KINDS
+        .iter()
+        .map(|kind| {
+            let stem: String = {
+                // `emptyState` -> `EmptyStateNode`; every catalog kind is a
+                // lowerCamel word whose node is its PascalCase + `Node`.
+                let mut chars = kind.chars();
+                let first = chars.next().expect("a kind is never empty").to_uppercase();
+                first.chain(chars).collect::<String>() + "Node"
+            };
+            format!("{stem}.ts")
+        })
+        .collect();
+    expected.sort();
+    covered.sort_unstable();
+    covered.dedup();
+    assert_eq!(
+        covered, expected,
+        "the props pin must name one row per catalog kind"
+    );
 
     // The series types the chart references carry their own fields.
     for (file, required, optional) in [
@@ -1308,6 +1412,9 @@ fn barrel_reexports_every_generated_binding() {
         "ComponentNodeView",
         "DividerNode",
         "DividerNodeView",
+        "EmptyStateFit",
+        "EmptyStateNode",
+        "EmptyStateNodeView",
         "FlexGap",
         "NodeFields",
         "PatchComponents",
@@ -1342,6 +1449,16 @@ fn barrel_reexports_every_generated_binding() {
         files.len(),
         "the crate carries {attributed} `#[ts(export)]` attributes but the file list names {}",
         files.len()
+    );
+    // The third hand-written list: the content pins walk `ALL_GENERATED`, so
+    // a row silently dropped THERE would thin every per-binding check without
+    // failing anything. Tying its length to the attribute count (read from
+    // source) makes a single-place deletion impossible.
+    assert_eq!(
+        ALL_GENERATED.len(),
+        attributed,
+        "the content pins walk {} bindings but the crate carries {attributed}          `#[ts(export)]` attributes",
+        ALL_GENERATED.len()
     );
     assert_eq!(
         value_targets.len(),
@@ -1554,6 +1671,7 @@ fn generated_content_matches_the_serde_shape() {
         Generated::ButtonNode,
         Generated::TagNode,
         Generated::DividerNode,
+        Generated::EmptyStateNode,
     ];
     for (node, file) in nodes.iter().zip(expected_files) {
         let wire_keys = serde_json::to_value(node).unwrap();
@@ -1584,6 +1702,7 @@ fn generated_content_matches_the_serde_shape() {
             Generated::TrendChartNode => Generated::TrendChartNodeView,
             Generated::ButtonNode => Generated::ButtonNodeView,
             Generated::TagNode => Generated::TagNodeView,
+            Generated::EmptyStateNode => Generated::EmptyStateNodeView,
             _ => Generated::DividerNodeView,
         };
         let view = ComponentNodeView::of(node);
@@ -1744,6 +1863,23 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
         Generated::CardNode => &[r#"title?: string | null,"#, r#"padded: boolean,"#],
         Generated::ColumnNode => &[r#"gap: FlexGap,"#, r#"align: Align,"#],
         Generated::DividerNode => &[r#"id: string,"#, r#"children: Array<string>,"#],
+        Generated::EmptyStateNode => &[
+            r#"title?: string | null,"#,
+            r#"description?: string | null,"#,
+            r#"icon?: string | null,"#,
+            r#"loading: boolean,"#,
+            r#"fit: EmptyStateFit,"#,
+            r#"boxed: boolean,"#,
+        ],
+        Generated::EmptyStateNodeView => &[
+            r#"title?: string,"#,
+            r#"description?: string,"#,
+            r#"icon?: string,"#,
+            r#"loading: boolean,"#,
+            r#"fit: EmptyStateFit,"#,
+            r#"boxed: boolean,"#,
+        ],
+        Generated::EmptyStateFit => &[r#"export type EmptyStateFit = "page" | "fill";"#],
         Generated::StatCardNode => &[
             r#"label: string,"#,
             r#"value: string,"#,

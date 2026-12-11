@@ -722,6 +722,119 @@ pub struct TagNodeView {
     pub variant: TagVariant,
 }
 
+/// A `emptyState` node — the shared "nothing here yet" panel
+/// (`HkEmptyState`).
+///
+/// # Two degradations, on purpose
+///
+/// Vue's `HkEmptyState` takes an icon *component* (`props.icon`) plus an
+/// `icon` slot that wins over it, and an `action` slot. A surface wire is
+/// data, not code, so neither can travel as a component:
+///
+/// * `icon` degrades to the registry name the host resolves (`"package"`,
+///   `"inbox"` — the same keys `HkIcon` takes). `None` keeps the
+///   component's own default glyph, which is what an absent slot does.
+/// * `action` degrades to `children`: the action slot renders the child
+///   nodes (a `button` node, typically) instead of arbitrary elements.
+///
+/// Both are registered in the PR that introduced the kind; the Rust mirror
+/// (`components/src/display/empty_state.rs`) takes `Option<Element>` for
+/// them and is therefore the lower half of the same mapping, not a second
+/// source of truth.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyStateNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order — the `action` slot's contents.
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// Heading text; absent (or empty) omits `p.hk-empty-title`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Supporting copy; same truthiness rule as `title`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Icon registry name (`HkIcon`'s `name`); `None` keeps the component's
+    /// own default glyph. Degraded from Vue's icon *component* — see the
+    /// type docs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Loading variant: only the centered spinner plus the screen-reader
+    /// text.
+    #[serde(default)]
+    pub loading: bool,
+    /// `page` (default) or `fill` — Vue's `fit` prop.
+    #[serde(default)]
+    pub fit: EmptyStateFit,
+    /// Draw the component's own surface (Vue default false).
+    #[serde(default)]
+    pub boxed: bool,
+}
+
+/// `fit` — the values of `HkEmptyState`'s `fit` prop: `page` = a bounded
+/// card on desktop, `fill` = stretch to the host container.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum EmptyStateFit {
+    /// Bounded, centered card on desktop (the component default).
+    #[default]
+    Page,
+    /// Stretch to the host container.
+    Fill,
+}
+
+/// [`EmptyStateNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyStateNodeView {
+    /// `id` / `children` / `action` — the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// Heading text; absent (or empty) omits `p.hk-empty-title`.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Supporting copy; same truthiness rule as `title`.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Icon registry name (`HkIcon`'s `name`); `None` keeps the component's
+    /// own default glyph.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Loading variant: only the centered spinner plus the screen-reader
+    /// text.
+    pub loading: bool,
+    /// `page` (default) or `fill` — Vue's `fit` prop.
+    pub fit: EmptyStateFit,
+    /// Draw the component's own surface (Vue default false).
+    pub boxed: bool,
+}
+
 /// A `divider` node — a divider rule (`Divider`); the catalog whitelists no
 /// props beyond the shared tail.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -798,6 +911,8 @@ pub enum ComponentNode {
     Tag(TagNode),
     /// A divider rule.
     Divider(DividerNode),
+    /// The shared "nothing here yet" panel.
+    EmptyState(EmptyStateNode),
 }
 
 /// The component node as the host reads it: the same eight tags as
@@ -835,6 +950,8 @@ pub enum ComponentNodeView {
     Tag(TagNodeView),
     /// A divider rule.
     Divider(DividerNodeView),
+    /// The shared "nothing here yet" panel.
+    EmptyState(EmptyStateNodeView),
 }
 
 impl ComponentNodeView {
@@ -920,6 +1037,19 @@ impl ComponentNodeView {
                     action: n.action.clone(),
                 },
             }),
+            ComponentNode::EmptyState(n) => Self::EmptyState(EmptyStateNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                title: n.title.clone(),
+                description: n.description.clone(),
+                icon: n.icon.clone(),
+                loading: n.loading,
+                fit: n.fit,
+                boxed: n.boxed,
+            }),
         }
     }
 }
@@ -936,6 +1066,7 @@ impl ComponentNode {
             Self::Button(node) => &node.id,
             Self::Tag(node) => &node.id,
             Self::Divider(node) => &node.id,
+            Self::EmptyState(node) => &node.id,
         }
     }
 
@@ -950,6 +1081,7 @@ impl ComponentNode {
             Self::Button(node) => &node.children,
             Self::Tag(node) => &node.children,
             Self::Divider(node) => &node.children,
+            Self::EmptyState(node) => &node.children,
         }
     }
 
@@ -964,6 +1096,7 @@ impl ComponentNode {
             Self::Button(node) => node.action.as_ref(),
             Self::Tag(node) => node.action.as_ref(),
             Self::Divider(node) => node.action.as_ref(),
+            Self::EmptyState(node) => node.action.as_ref(),
         }
     }
 
@@ -978,6 +1111,7 @@ impl ComponentNode {
             Self::Button(_) => "button",
             Self::Tag(_) => "tag",
             Self::Divider(_) => "divider",
+            Self::EmptyState(_) => "emptyState",
         }
     }
 }
@@ -995,6 +1129,7 @@ pub const COMPONENT_KINDS: &[&str] = &[
     "button",
     "tag",
     "divider",
+    "emptyState",
 ];
 
 /// The data model of a surface: an arbitrary JSON object addressed by

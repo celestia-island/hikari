@@ -1,0 +1,92 @@
+{
+  "type": "openSurface",
+  "surfaceId": "surface-batch1",
+  "catalogRevision": "hikari-surface@0.6.6",
+  "components": [
+    {
+      "kind": "column",
+      "id": "root",
+      "gap": "gap4",
+      "align": "stretch",
+      "children": [
+        "head",
+        "empty",
+        "rule",
+        "foot"
+      ]
+    },
+    {
+      "kind": "card",
+      "id": "head",
+      "title": "Channels",
+      "padded": true,
+      "children": []
+    },
+    {
+      "kind": "emptyState",
+      "id": "empty",
+      "title": "No channel yet",
+      "description": "Create one to see its readings.",
+      "loading": false,
+      "fit": "page",
+      "boxed": false,
+      "children": [
+        "create"
+      ]
+    },
+    {
+      "kind": "button",
+      "id": "create",
+      "label": "Create channel",
+      "variant": "primary",
+      "disabled": false,
+      "action": {
+        "event": "create_channel",
+        "context": {
+          "name": "/draft/name"
+        }
+      },
+      "children": []
+    },
+    {
+      "kind": "divider",
+      "id": "rule",
+      "children": []
+    },
+    {
+      "kind": "row",
+      "id": "foot",
+      "gap": "gap2",
+      "wrap": "noWrap",
+      "align": "center",
+      "children": [
+        "status",
+        "hint"
+      ]
+    },
+    {
+      "kind": "tag",
+      "id": "status",
+      "label": "Ready",
+      "variant": "success",
+      "children": []
+    },
+    {
+      "kind": "button",
+      "id": "hint",
+      "label": "Refresh",
+      "variant": "ghost",
+      "disabled": false,
+      "action": {
+        "event": "refresh",
+        "context": {}
+      },
+      "children": []
+    }
+  ],
+  "data": {
+    "draft": {
+      "name": ""
+    }
+  }
+}

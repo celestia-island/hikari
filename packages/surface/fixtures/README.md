@@ -1,0 +1,83 @@
+# Surface parity fixtures
+
+One JSON file here is the SINGLE truth for both renderers: `batch1.surface.json`
+is decoded by the Rust side (`packages/surface/examples/dump_fixture.rs`) and
+imported by the Vue side (`packages/vue/src/surface/HkSurfaceHost.ssr.test.tsx`).
+Neither renderer has its own sample any more — that is the whole point of the
+file, because two hand-written samples can only ever prove that each renderer
+is self-consistent.
+
+## "Page-body equivalence", executably
+
+Two renders of the same fixture are **page-body equivalent** when, after the
+normalization below, their trees are **isomorphic**: the same element sequence at
+every depth, the same tag names, the same `data-surface-node` seat on the same
+node, the same attribute set (names AND values), the same class set, and the same
+text — apart from the paths listed in `known-divergences.json`.
+
+That is the whole definition. It is deliberately stricter than a screenshot diff
+(which forgives a class rename that changes layout) and stricter than a string
+diff on the raw markup (which fails on Vue's slot-comment protocol for reasons
+that have nothing to do with the page).
+
+### The normalization — the ONLY differences forgiven
+
+| Step | What it removes | Why it is not page body |
+| --- | --- | --- |
+| comment nodes dropped | `<!--[-->`, `<!--]-->`, `<!---->` | Vue's SSR writes one per slot boundary; it is a serialization protocol, never an element a user sees |
+| empty attribute values dropped | `style=""` | a component that hands Vue an empty style object gets an empty attribute; it has no rendering effect |
+| attributes compared as a SET | source order | attribute order carries no meaning |
+| `class` split, sorted as a set | class-word ORDER | `.a.b` and `.b.a` cascade identically |
+| text whitespace-collapsed, empty dropped | slot-boundary whitespace | Vue emits the indent between slot boundaries as text |
+
+Everything else is compared exactly. In particular a **renamed class word**, a
+**dropped or added attribute**, a **reordered or added element**, and a
+**changed text or glyph** all fail. The comparator pins this itself:
+`python3 scripts/surface_parity.py --selftest` runs eight differential controls
+(two positive: a class-word reordering and slot whitespace must still be EQUAL;
+six negative: a renamed class, an added attribute, a missing seat, changed text)
+plus three ratchet controls on the divergence table.
+
+### `known-divergences.json` is a ratchet, not a skip list
+
+Each entry names one normalized path, records what BOTH sides emit there, and
+gives the reason. The check fails when a listed path shows a difference that is
+not described, and it **also fails when a listed path shows NO difference at all**
+— a stale allowance quietly widens what every future change may get away with, so
+it has to be removed rather than carried.
+
+Every entry present today is a **component-mirror** gap (the Rust mirror of a Vue
+component in `packages/components`), not a surface-renderer gap: it is visible to
+any caller of that component. Fixing one belongs to that component's own parity
+work; this suite keeps it bounded and visible in the meantime.
+
+## Running it
+
+```sh
+python3 scripts/surface_parity.py --selftest   # the comparator alone, no repo
+python3 scripts/surface_parity.py --check      # render both sides and compare
+```
+
+`--check` shells out to `cargo run -p hikari-surface --example dump_fixture
+--features render` and to `vitest run src/surface/HkSurfaceHost.ssr.test.tsx` with
+`HIKARI_SURFACE_DUMP` set, so it needs both toolchains and nothing else. Both
+renders go through the REAL components on each side — the Rails half calls
+`hikari-components`' component functions, the Vue half renders `HkSurfaceHost` —
+so a component-level regression on either side moves this check.
+
+## What this fixture covers, and what it does not
+
+The fixture exercises `column` / `row` / `card` / `emptyState` / `button` / `tag` /
+`divider`. Two catalog kinds are deliberately absent, because their Rust and Vue
+forms carry geometry computed from different inputs, so comparing them would call
+a genuine difference a defect:
+
+* `statCard` — the Vue form draws a gauge ring from `pct`; the Rust mirror draws
+  its own ring geometry.
+* `trendChart` — a pen polyline over a rolling time window; the two sides do not
+  plot the same sample set.
+
+The Rust renderer refuses both BY NAME (`RenderError::UnsupportedKind`) rather
+than skipping them silently, so a fixture that grows one fails loudly. Adding
+either kind to the fixture means first making the two component forms agree, and
+then deleting its divergence entries at the same time.

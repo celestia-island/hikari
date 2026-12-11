@@ -1,0 +1,28 @@
+{
+  "$comment": [
+    "Divergences between the Rust and Vue renders of the SAME fixture, as of",
+    "the batch that introduced this file. Each entry is a RATCHET: it names the",
+    "normalized path, records what both sides emit, and fails the check the",
+    "moment both sides agree (a stale entry would silently widen the allowance).",
+    "",
+    "Every entry here is a COMPONENT-MIRROR gap, not a surface-renderer one: the",
+    "divergence lives in packages/components' Rust mirror of a Vue component,",
+    "and it is visible to any caller of that component, not just to a surface.",
+    "Fixing it belongs to that component's own parity work; the surface suite's",
+    "job is to keep it VISIBLE and BOUNDED."
+  ],
+  "divergences": [
+    {
+      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.hk-empty-state.hk-empty-state--page[empty] > div.hk-empty-icon > div",
+      "reason": "empty-state default glyph: the Rust mirror mounts Vue's static SVG string through `dangerous_inner_html` on a `div[style=\"display:contents\"]` host (tairitsu creates elements with `createElement` and no SVG namespace — ledger L49), so its CHILD is an `svg`. Vue renders the lucide `Package` component directly, so its child is the `svg` itself and there is no host div. Same glyph box (48x48), same intent, one fewer element on the Vue side.",
+      "rust": "<div class=\"hk-empty-icon\"><div style=\"display:contents\"><svg viewBox=\"0 0 24 24\" …lucide polyline…></svg></div></div>",
+      "vue": "<div class=\"hk-empty-icon\"><svg xmlns=… class=\"lucide lucide-package-icon lucide-package\" width=\"48\" height=\"48\" …></svg></div>"
+    },
+    {
+      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.gap-2.hk-flex.hk-flex-nowrap.hk-flex-row.hk-items-center.hk-justify-start[foot] > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-success[status]",
+      "reason": "tag root classes: the Rust `Tag` is the LEGACY chip whose class list is `hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-{variant}` (palette utilities), while Vue's `HkTag` emits `hk-tag hk-tag-{variant} hk-tag-{size}`. Both paint a chip with the same tone; they are not the same DOM. The Rust component's own header documents the legacy spelling, and the surface fixture deliberately keeps `tag` so the gap stays measured.",
+      "rust": "<span class=\"hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-success\">",
+      "vue": "<span class=\"hk-tag hk-tag-success hk-tag-md\">"
+    }
+  ]
+}

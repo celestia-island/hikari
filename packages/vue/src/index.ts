@@ -1560,6 +1560,9 @@ export type { TagNode } from "./generated/TagNode";
 export type { TagNodeView } from "./generated/TagNodeView";
 export type { DividerNode } from "./generated/DividerNode";
 export type { DividerNodeView } from "./generated/DividerNodeView";
+export type { EmptyStateNode } from "./generated/EmptyStateNode";
+export type { EmptyStateNodeView } from "./generated/EmptyStateNodeView";
+export type { EmptyStateFit } from "./generated/EmptyStateFit";
 export type { TypedAction } from "./generated/TypedAction";
 export type { FlexGap } from "./generated/FlexGap";
 export type { Wrap } from "./generated/Wrap";
@@ -1581,3 +1584,22 @@ export type { TrendPoint as SurfaceTrendPoint } from "./generated/TrendPoint";
 // `openSurface`'s `catalogRevision`. Same generator, same directory; unlike
 // the bindings it is not a ts-rs type, so it ships as a plain constant.
 export { SURFACE_CATALOG_REVISION } from "./generated/CatalogRevision";
+
+// The deterministic-surface host: the rendering half of the contract above.
+// A host imports this and injects `onAction`; it never re-implements the node
+// table, the pointer walk or the kind → component mapping.
+export {
+  HkSurfaceHost,
+  applyComponentPatch,
+  surfacePatchApplier,
+} from "./surface/HkSurfaceHost";
+export type { SurfaceActionContext } from "./surface/HkSurfaceHost";
+export {
+  applyDataPatch,
+  cloneValue,
+  decodeSegment,
+  pointerSegments,
+  readPointer,
+  removePointer,
+  writePointer,
+} from "./surface/dataRef";

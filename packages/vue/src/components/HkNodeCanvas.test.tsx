@@ -553,6 +553,37 @@ describe("HkNodeCanvas", () => {
     expect(capped.instance.value!.camera.k).toBe(0.01);
   });
 
+  it("keeps the automatic fit floor independent of the manual minimum", async () => {
+    const huge = { x: 0, y: 0, width: 10000, height: 8000 };
+    const { instance } = mount({
+      contentBounds: huge,
+      minZoom: 0.2,
+      fitFloor: 0.33,
+      fitCap: 1,
+      fitOnLoad: true,
+    });
+    const api = () => {
+      const current = instance.value;
+      if (!current) throw new Error("the canvas instance must be exposed");
+      return current;
+    };
+    await nextTick();
+    expect(api().camera.k).toBe(0.33);
+
+    // MUT:fit-floor-independent — verified against both lanes: dropping the
+    // fitMin raise always lands the automatic fit at minZoom; reverting only
+    // the final clamp always drops the floor to the grid rung (0.30); and
+    // clamping manual zoom to fitFloor catches the leak in the
+    // explicit-refit assertion below.
+    api().zoomBy(-1);
+    await nextTick();
+    expect(api().camera.k).toBeLessThan(0.33);
+    expect(api().camera.k).toBeGreaterThanOrEqual(0.2);
+    api().fit();
+    await nextTick();
+    expect(api().camera.k).toBe(0.33);
+  });
+
   it("answers an explicit fit after the host moved the camera itself", async () => {
     // A restored viewport or a minimap jump moves the controlled camera with no
     // gesture; a later fit() is the host asking to be framed and has to work.

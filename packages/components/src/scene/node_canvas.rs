@@ -59,7 +59,8 @@
 //     ALREADY-CLAMPED camera (exactly what Vue emits), and the pending-request
 //     machinery collapses into one rule the host can apply itself:
 //     [`NODE_CANVAS_REQUEST_GRACE_MS`] + the fact that every emitted camera is
-//     pre-clamped. `fit()` is [`node_canvas_fit_camera`]; the "one request
+//     pre-clamped. `fit()` is [`node_canvas_fit_camera`] (hosts honoring
+//     `fit_floor` call [`node_canvas_fit_camera_with_floor`]); the "one request
 //     stands" latch is unnecessary when the host, not a queue, writes the value.
 //   * THE EDGE LAYER IS INJECTED MARKUP. tairitsu's element tree has no
 //     SVG-namespace creation path, so — the crate-wide SVG rule (L49) — the whole
@@ -627,6 +628,28 @@ pub fn node_canvas_fit_camera(
     fit_cap: f64,
     fallback: NodeCanvasCamera,
 ) -> NodeCanvasCamera {
+    node_canvas_fit_camera_with_floor(
+        bounds,
+        viewport,
+        policy,
+        fit_padding,
+        fit_cap,
+        None,
+        fallback,
+    )
+}
+
+/// The fit variant whose automatic lower bound can rise above the manual
+/// gesture minimum. An absent floor preserves the original min_zoom behavior.
+pub fn node_canvas_fit_camera_with_floor(
+    bounds: Option<NodeCanvasBounds>,
+    viewport: NodeCanvasViewport,
+    policy: NodeCanvasZoomPolicy,
+    fit_padding: f64,
+    fit_cap: f64,
+    fit_floor: Option<f64>,
+    fallback: NodeCanvasCamera,
+) -> NodeCanvasCamera {
     let bounds = match bounds {
         Some(bounds) => bounds,
         None => return fallback,
@@ -644,9 +667,10 @@ pub fn node_canvas_fit_camera(
         return fallback;
     }
     let pad = fit_padding;
+    let fit_min = policy.min_zoom.max(fit_floor.unwrap_or(policy.min_zoom));
     let raw = node_canvas_clamp(
         ((width - pad * 2.0) / bounds.width).min((height - pad * 2.0) / bounds.height),
-        policy.min_zoom,
+        fit_min,
         policy.max_zoom.min(fit_cap),
     );
     let step = policy.zoom_grid_step;
@@ -656,11 +680,7 @@ pub fn node_canvas_fit_camera(
         raw
     };
     let floored = if floor_value <= 0.0 { raw } else { floor_value };
-    let k = node_canvas_clamp(
-        node_canvas_round6(floored),
-        policy.min_zoom,
-        policy.max_zoom,
-    );
+    let k = node_canvas_clamp(node_canvas_round6(floored), fit_min, policy.max_zoom);
     if !k.is_finite() || k <= 0.0 {
         return fallback;
     }
@@ -1803,6 +1823,11 @@ pub struct NodeCanvasProps {
     #[default(NODE_CANVAS_FIT_CAP)]
     pub fit_cap: f64,
 
+    /// Smallest zoom `fit` will choose. Raises the automatic minimum only —
+    /// a value below `min_zoom` has no effect. `None` keeps the original
+    /// `min_zoom` behavior.
+    pub fit_floor: Option<f64>,
+
     /// Frame the content immediately instead of starting at 1:1.
     #[default(true)]
     pub fit_on_load: bool,
@@ -2664,6 +2689,7 @@ mod tests {
         assert_eq!(props.zoom_grid_step, 0.05);
         assert_eq!(props.fit_padding, 40.0);
         assert_eq!(props.fit_cap, 1.25);
+        assert_eq!(props.fit_floor, None);
         assert!(props.fit_on_load);
         assert!(!props.fit_controlled);
         assert!(props.pannable);
@@ -2882,6 +2908,35 @@ mod tests {
         );
         let mid = node_canvas_world_to_screen(fitted, point(300.0, 50.0));
         assert!(close(mid.x, 400.0) && close(mid.y, 300.0));
+    }
+
+    #[test]
+    fn node_canvas_fit_camera_floor_does_not_change_manual_minimum() {
+        let bounds = NodeCanvasBounds {
+            x: 0.0,
+            y: 0.0,
+            width: 10000.0,
+            height: 8000.0,
+        };
+        let zoom_policy = node_canvas_zoom_policy(&NodeCanvasProps {
+            min_zoom: 0.2,
+            fit_floor: Some(0.5),
+            ..Default::default()
+        });
+        let fitted = node_canvas_fit_camera_with_floor(
+            Some(bounds),
+            viewport(),
+            zoom_policy,
+            40.0,
+            1.0,
+            Some(0.5),
+            NodeCanvasCamera::default(),
+        );
+        assert!(close(fitted.k, 0.5), "k = {}", fitted.k);
+        // MUT:fit-floor-independent — replacing fit_min with policy.min_zoom
+        // turns the first assertion red; applying fit_floor to the props →
+        // policy bridge turns the manual-minimum assertion red.
+        assert!(close(zoom_policy.normalize(0.25), 0.25));
     }
 
     #[test]

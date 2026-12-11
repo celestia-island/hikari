@@ -66,8 +66,8 @@ tairitsu-hooks = "^0.6"
 # collisions keep EVERY class (fab__item/fab--item style pairs no longer
 # lose the second one) and adds sibling-partial dep tracking -- 0.6.4
 # compiles but silently drops collided classes and under-tracks. The dep-
-# tracking floor is pinned as code by tests/sheet_channel_coverage_tests.rs
-# (`dep_tracking_generation!() >= 2`, macros 0.6.6).
+# tracking floor is pinned as code in src/lib.rs
+# (`SCSS_DEP_TRACKING_GENERATION >= 2`, macros 0.6.6).
 tairitsu-macros = "^0.6"
 tairitsu-style = "^0.6"
 

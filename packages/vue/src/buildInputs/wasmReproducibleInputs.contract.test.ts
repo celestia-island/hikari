@@ -86,13 +86,19 @@ function workflowNames(): string[] {
 }
 
 /**
- * Every toolchain step in the given workflow, as [action ref, with-block].
- * A step is a toolchain step when its action is dtolnay/rust-toolchain.
+ * Every toolchain step in the given text, as [action ref, step body].
+ * A step runs from its `- name:` / `- uses:` line to the next one, so a
+ * with-block cannot swallow the step that follows it, and a top-level
+ * comment after a run line cannot swallow a whole job (MUT:step-enum).
  */
 function toolchainSteps(yml: string): Array<{ ref: string; with: string }> {
   const steps: Array<{ ref: string; with: string }> = [];
-  for (const m of yml.matchAll(/uses:\s*dtolnay\/rust-toolchain@([^\s]+)[^\n]*\n((?:[ \t]+[^\n]*\n|\n)*)/g)) {
-    steps.push({ ref: m[1], with: m[2] });
+  // split on step boundaries; keep the delimiter attached to the following chunk
+  const chunks = yml.split(/(?=^[ \t]*- (?:name|uses):)/m);
+  for (const chunk of chunks) {
+    const m = chunk.match(/uses:\s*dtolnay\/rust-toolchain@([^\s]+)/);
+    if (!m) continue;
+    steps.push({ ref: m[1], with: chunk.slice(m.index ?? 0) });
   }
   return steps;
 }
@@ -136,7 +142,10 @@ describe("wasm build inputs are pinned", () => {
       // MUT:channel-lane — a step that installs the stable channel fights the file
       expect(yml, name + " installs the stable channel").not.toMatch(/dtolnay\/rust-toolchain@stable\b/);
       expect(yml, name + " passes toolchain: stable").not.toMatch(/^\s*toolchain:\s*stable\s*$/m);
-      for (const step of toolchainSteps(yml)) {
+      // every dtolnay step in the file must be seen by the enumerator
+      const seen = toolchainSteps(yml);
+      expect(seen.length, name + ": toolchain steps not all enumerated").toBe((yml.match(/dtolnay\/rust-toolchain@/g) ?? []).length);
+      for (const step of seen) {
         if (namesOtherToolchain(step)) continue;
         pinned += 1;
         // the release lane writes the pin literally (and case 3 holds it to the

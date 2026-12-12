@@ -1453,7 +1453,10 @@ fn the_generated_word_list_is_the_rust_vocabulary() {
         written.len()
     );
 
-    let mut derived: Vec<String> = SurfaceIcon::ALL.iter().map(|icon| wire_word(icon)).collect();
+    let mut derived: Vec<String> = SurfaceIcon::ALL
+        .iter()
+        .map(|icon| wire_word(icon))
+        .collect();
     derived.sort_unstable();
 
     assert_eq!(

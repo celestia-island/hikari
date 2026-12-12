@@ -1,5 +1,4 @@
 target/
-Cargo.lock
 
 # Local-only cargo settings (e.g. path overrides for unreleased tairitsu).
 # Tracked exceptions are re-included below, one file at a time, so adding a new

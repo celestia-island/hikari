@@ -97,10 +97,11 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Read the pinned toolchain
-        # rust-toolchain.toml is the single source of the Rust version. rustup
-        # 1.28 no longer installs it implicitly, and a lane that installs a
-        # channel instead leaves the tree's toolchain missing: every cargo call
-        # in this checkout then fails. Read the pin here, hand it to the action.
+        # rust-toolchain.toml is the single source of the Rust version. A lane
+        # that installs a channel instead leaves the tree's toolchain to rustup's
+        # implicit install (opt-out through RUSTUP_AUTO_INSTALL) and puts the
+        # wasm targets into the channel's directory. Read the pin here, hand it
+        # to the action: explicit, independent of the runner's policy.
         id: toolchain
         shell: bash
         run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
@@ -124,7 +125,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cargo-home
             target/
-          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-check-components-
 
       - name: Check the component crate

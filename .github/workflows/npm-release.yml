@@ -115,10 +115,10 @@ jobs:
       # the tree. `prepublishOnly` (check_npm_pack.py) refuses a publish whose
       # tarball would lack them; this step is what makes that guard pass.
       - name: Setup Rust (wasm32-wasip2)
-        # The version comes from rust-toolchain.toml (1.100.1), not from
-        # "stable": a published wasm artifact has to be reproducible from the
-        # commit that produced it, and a floating channel silently changes the
-        # code generator between releases.
+        # The version is the one rust-toolchain.toml pins, written here
+        # literally and held to the file by wasmReproducibleInputs.contract,
+        # not a floating channel: a published wasm artifact has to be
+        # reproducible from the commit that produced it.
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.1"

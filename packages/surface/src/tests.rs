@@ -922,8 +922,7 @@ impl Generated {
 /// `ALL_GENERATED` is a HAND-WRITTEN copy of the `Generated` enum. The enum
 /// itself cannot lose a variant (every `match` on it is exhaustive), but this
 /// ARRAY can lose a row: the content pins then simply stop covering that
-/// binding and the suite stays green — measured here, deleting the
-/// (MUT:M2) the
+/// binding and the suite stays green — measured here (MUT:M2): deleting the
 /// `EmptyStateNode` row (and `DividerNode`, which predates this batch) left
 /// every test passing.
 ///
@@ -1344,6 +1343,23 @@ fn generated_node_props_match_the_wire_fields() {
 #[cfg(feature = "ts")]
 #[test]
 fn generated_vocabularies_match_the_rust_enums() {
+    // The table below is HAND-WRITTEN, so it needs the same exhaustiveness pin
+    // its siblings got: a vocabulary enum that forgets its row would otherwise
+    // silently stop being checked (measured, MUT:NC4: deleting the EmptyStateFit
+    // or the SurfaceIcon row left 64/64 green). VOCABULARY_BINDINGS names the
+    // enums that are word vocabularies; the set of files the table walks must
+    // equal it exactly, so a dropped row and an added enum both fail here.
+    const VOCABULARY_BINDINGS: &[Generated] = &[
+        Generated::StatTone,
+        Generated::ButtonVariant,
+        Generated::TagVariant,
+        Generated::FlexGap,
+        Generated::Wrap,
+        Generated::Align,
+        Generated::EmptyStateFit,
+        Generated::SurfaceIcon,
+    ];
+    let mut walked: Vec<&str> = Vec::new();
     for (file, variants) in [
         (
             Generated::StatTone,
@@ -1371,6 +1387,7 @@ fn generated_vocabularies_match_the_rust_enums() {
             &["start", "center", "end", "stretch", "baseline"][..],
         ),
     ] {
+        walked.push(file.file());
         let text = file.text();
         for variant in variants {
             assert!(
@@ -1380,6 +1397,14 @@ fn generated_vocabularies_match_the_rust_enums() {
             );
         }
     }
+    let mut expected: Vec<&str> = VOCABULARY_BINDINGS.iter().map(|g| g.file()).collect();
+    expected.sort_unstable();
+    walked.sort_unstable();
+    walked.dedup();
+    assert_eq!(
+        walked, expected,
+        "the vocabulary table must name one row per vocabulary binding (MUT:NC4)"
+    );
 }
 
 /// The number of words in the vocabulary, as a LITERAL.

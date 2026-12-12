@@ -840,11 +840,12 @@ macro_rules! surface_icon_catalog {
         /// `lib.rs` is the authority; this is the reminder where the list
         /// lives.
         ///
-        /// `Default` is derived because every wire enum in this file derives it;
+        /// `Default` is derived because every vocabulary enum in this file derives it
+        /// (the structural `ComponentNode` enums excepted);
         /// **no field consumes it**. `icon` is `Option<SurfaceIcon>` so that an
         /// absent icon and an explicit one stay distinct on the wire, and the two
         /// render differently. Do not reach for `unwrap_or_default()`: it would
-        /// collapse that distinction into the first word of the list.
+        /// collapse that distinction into the default word, `package`.
         #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
         #[cfg_attr(
             feature = "ts",

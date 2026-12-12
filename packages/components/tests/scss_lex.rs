@@ -161,6 +161,28 @@ pub fn walk_classes(source: &str, policy: LexPolicy, mut sink: impl FnMut(String
                 }
                 if j < n && bytes[j] == b';' {
                     i = j + 1;
+                } else if j < n
+                    && bytes[j] == b'{'
+                    && bytes[i + 1..].starts_with(b"include")
+                    && !bytes.get(i + 8).is_some_and(|b| is_ident_byte(*b))
+                    && policy.comments == CommentPolicy::Strip
+                {
+                    // A BRACED include: `@include mix.mobile { .hk-a {} }`. The
+                    // head (`mix.mobile`) is a member name, not a selector --
+                    // falling through minted a phantom `mobile` (transfer.scss
+                    // has carried this shape since 2026-05). Consume the head.
+                    // The body is scanned with an EMPTY scope, so a `&` suffix at
+                    // its top level resolves against nothing (a normal nested block
+                    // resolves against the enclosing selector). Caveat measured by
+                    // rvbia: with an unconsumed selector in front (`.hk-a,
+                    // @include mix.mobile { &-x {} }`) the pending selector leaks
+                    // across the `@` and `hk-a-x` appears -- the same pre-existing
+                    // leak `@media` has, not introduced here. No sheet has either
+                    // shape; the plain `.hk-outer { @include … { &-tail } }` shape
+                    // IS pinned below.
+                    // MUT: braced-include-head -- leaving this arm reds
+                    // walk_classes_skips_braced_include_heads.
+                    i = j;
                 } else {
                     i += 1;
                 }
@@ -445,4 +467,146 @@ fn walk_classes_hk_vocab_filters_other_prefixes() {
         },
     );
     assert_eq!(got, ["hk-a".to_string()].into_iter().collect());
+}
+
+/// A braced include's head is a member name, not a class: `@include mix.mobile {`
+/// must not mint `mobile`. The body is still scanned (the real `.hk-transfer`
+/// atoms come from there).
+///
+/// MUT: braced-include-head -- consuming only the `@` for this shape reds the
+/// first assertion.
+#[test]
+fn walk_classes_skips_braced_include_heads() {
+    let mut got = std::collections::BTreeSet::new();
+    walk_classes(
+        "@include mix.mobile { .hk-transfer { flex-direction: column; } .hk-transfer-panel { max-width: 100%; } } .hk-after {}",
+        LexPolicy::new(ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            got.insert(name);
+        },
+    );
+    assert_eq!(
+        got,
+        std::collections::BTreeSet::from([
+            "hk-after".to_string(),
+            "hk-transfer".to_string(),
+            "hk-transfer-panel".to_string()
+        ]),
+    );
+    // The keyword needs a TRAILING boundary: `@includex` starts with `include`
+    // but is a different at-rule, and its head must keep being scanned. Without
+    // the `is_ident_byte` check the arm would swallow it and lose `mobile` --
+    // the wrong direction, silently. (`@incline` is not a discriminator: it does
+    // not start with `include` at all.)
+    // MUT: include-keyword-boundary -- dropping the check reds this.
+    let mut incline = std::collections::BTreeSet::new();
+    walk_classes(
+        "@includex mix.mobile { .hk-a {} }",
+        LexPolicy::new(ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            incline.insert(name);
+        },
+    );
+    assert!(
+        incline.contains("mobile"),
+        "@includex is not an include; its head must still be scanned: {incline:?}"
+    );
+
+    // The include body's scope is EMPTY, so a `&` suffix at its top level
+    // contributes nothing. This is the shape a brace-eating mutant gets wrong
+    // (`i = j + 1` manufactures `hk-outer-tail` by pairing the `&` with the
+    // enclosing `.hk-outer`).
+    // MUT: braced-include-brace-eaten -- skipping the `{` reds this.
+    let mut amp = std::collections::BTreeSet::new();
+    walk_classes(
+        ".hk-outer { @include mix.mobile { &-tail {} } }",
+        LexPolicy::new(ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            amp.insert(name);
+        },
+    );
+    assert_eq!(
+        amp,
+        std::collections::BTreeSet::from(["hk-outer".to_string()])
+    );
+
+    // Scan mode keeps comment text verbatim, so a comment carrying
+    // `@include` would be taken for a real one and its head-skip would eat the
+    // selectors that follow. The arm is therefore Strip-only; the enumeration
+    // of policy combinations below must not gain one silently.
+    // MUT: braced-include-in-scan-mode -- dropping the comments guard reds this
+    // with both real selectors gone.
+    let scan_strip = LexPolicy {
+        vocab: ClassVocab::Any,
+        at: AtPolicy::Strip,
+        comments: CommentPolicy::Scan,
+    };
+    let mut commented = std::collections::BTreeSet::new();
+    walk_classes(
+        "/* MUST @include mi.item at TOP */ .hk-panel, .hk-drawer { }",
+        scan_strip,
+        |name, _| {
+            commented.insert(name);
+        },
+    );
+    assert!(
+        commented.contains("hk-panel") && commented.contains("hk-drawer"),
+        "a comment's @include must not eat the selectors after it: {commented:?}"
+    );
+
+    // Why ONLY `include`: extending the arm to another body-carrying at-rule
+    // would eat its prelude, and a prelude can hold real selectors
+    // (`@supports selector(.hk-a)`, `@media(.hk-a)`). The existing
+    // `walk_classes_keeps_at_rule_prelude_selectors` pin uses the `selector(`
+    // spelling and does not catch a mutant that adds `media` to the arm.
+    // The `@media` case below does.
+    // MUT: braced-arm-extended-media -- adding `starts_with(b"media")` to the
+    // arm reds it with the prelude class gone.
+    //
+    // The `@supports` case is a RECORD, not a tripwire: the trailing-boundary
+    // check reads the byte at a fixed offset (`i + 8`), which for the 8-letter
+    // `supports` is always its own last `s` -- an ident byte -- so no mutant
+    // that merely adds `supports` to the arm can make it fire. It would only
+    // gain teeth if the boundary were computed from the matched keyword's
+    // length instead of a constant.
+    let mut media = std::collections::BTreeSet::new();
+    walk_classes(
+        "@media( .hk-a ) { .hk-b {} }",
+        LexPolicy::new(ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            media.insert(name);
+        },
+    );
+    assert!(
+        media.contains("hk-a"),
+        "a @media prelude's selector must survive: {media:?}"
+    );
+    let mut supports = std::collections::BTreeSet::new();
+    walk_classes(
+        "@supports( .hk-a ) { .hk-b {} }",
+        LexPolicy::new(ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            supports.insert(name);
+        },
+    );
+    assert!(
+        supports.contains("hk-a"),
+        "a @supports prelude's selector must survive: {supports:?}"
+    );
+
+    // Keep (no strip) still mints the phantom -- recorded, not changed: that
+    // policy is for self-contained batch-1 sheets, none of which use a braced
+    // include, and Keep's contract is "hand me everything that looks dotted".
+    let mut keep = std::collections::BTreeSet::new();
+    walk_classes(
+        "@include mix.mobile { .hk-a {} }",
+        LexPolicy::new(ClassVocab::Any),
+        |name, _| {
+            keep.insert(name);
+        },
+    );
+    assert!(
+        keep.contains("mobile"),
+        "Keep's contract is unchanged: {keep:?}"
+    );
 }

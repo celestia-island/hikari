@@ -56,7 +56,7 @@ declares a primary keeps those cards from declaring a create.
 
 Reference implementation: `usePagePrimaryAction` (the label and the glyph are
 functions, resolved on every header render; `disabled` / `loading` / `title`
-carry the page's verdicts).`title` is the ENABLED button's reason channel: a natively disabled control swallows its tooltip, so a page that must explain a refusal keeps the button enabled, states the verdict in `title` and toasts it on the click; `disabled` is for "nothing to do right now".  Below 640px the label collapses to the icon
+carry the page's verdicts). `title` is the ENABLED button's reason channel: a natively disabled control swallows its tooltip, so a page that must explain a refusal keeps the button enabled, states the verdict in `title` and toasts it on the click; `disabled` is for "nothing to do right now". Below 640px the label collapses to the icon
 square, as for a create.
 
 ## Keeping current (no refresh button)

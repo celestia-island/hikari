@@ -63,7 +63,7 @@ un crear.
 
 Implementación de referencia: `usePagePrimaryAction` (el título y el glifo son
 funciones resueltas en cada renderizado de la cabecera; `disabled` /
-`loading` / `title` llevan los veredictos de la página).`title` es el canal de motivo del botón HABILITADO: un control deshabilitado de forma nativa se traga su tooltip, así que una página que debe explicar un rechazo mantiene el botón habilitado, escribe el veredicto en `title` y lo anuncia con un toast al pulsar; `disabled` es para "nada que hacer ahora mismo".  Por debajo de 640px
+`loading` / `title` llevan los veredictos de la página). `title` es el canal de motivo del botón HABILITADO: un control deshabilitado de forma nativa se traga su tooltip, así que una página que debe explicar un rechazo mantiene el botón habilitado, escribe el veredicto en `title` y lo anuncia con un toast al pulsar; `disabled` es para "nada que hacer ahora mismo". Por debajo de 640px
 el título se pliega al cuadro del icono, igual que un crear.
 
 ## Mantenerse al día (sin botón de refrescar)

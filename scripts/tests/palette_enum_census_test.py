@@ -19,6 +19,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -45,7 +46,13 @@ COMMITTED_DEAD_BASELINE = 0
 
 #: Same shape for the docstring figure: the prose is parsed at import, so this
 #: pins the PROSE value. A removal edits the docstring and this together.
-COMMITTED_DOCSTRING_ENUM_COUNT = 34
+COMMITTED_DOCSTRING_ENUM_COUNT = 31
+
+#: Same for the SCOPE triple (total, CSS utility, unsuffixed component): a
+#: committed value, so tree and prose drifting TOGETHER to a new figure is
+#: red until someone edits this too -- the derived triple alone only pins
+#: prose == tree, which a joint move satisfies.
+COMMITTED_SCOPE = (90, 53, 6)
 
 def _tree(*, classes: str, refs: dict[str, str] | None = None) -> Path:
     """A synthetic repo: `classes` goes under palette/src/classes, `refs`
@@ -69,15 +76,17 @@ def _enum(name: str, suffix: str) -> str:
 def _run(root: Path) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
 
-    # The docstring-count pin is about the REAL repo's docstring; a synthetic
-    # tree has 1-2 enums and no such prose, so the figure is patched to match
-    # whatever the tree holds. Trade-off, stated: the 7 synthetic-tree tests
-    # below therefore run with the pin DISABLED and cannot see the pin itself
-    # break -- `test_docstring_count_drift_is_exit_1` and
-    # `test_the_committed_docstring_figure_is_the_ratchet` are what cover it.
+    # Both docstring pins are about the REAL repo's docstring; a synthetic tree
+    # has 1-2 enums and no such prose, so each figure is patched to match the
+    # tree. Trade-off, stated: the 7 synthetic-tree tests below therefore run
+    # with the pins DISABLED and cannot see a pin itself break. The four that
+    # cover them do not go through here: `test_docstring_count_drift_is_exit_1`,
+    # `test_the_committed_docstring_figure_is_the_ratchet`,
+    # `test_the_scope_paragraph_names_the_six_unsuffixed_enums`, and
+    # `test_unreadable_scope_paragraph_is_exit_1`.
     n_enums = len(census.palette_enums(root))
 
-    with mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", n_enums):
+    with mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", n_enums), mock.patch.object(census, "DOCSTRING_SCOPE", (n_enums, 0, 0)):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = census.main()
 
@@ -129,7 +138,7 @@ class test_ratchet(unittest.TestCase):
         refs = {"packages/x/src/lib.rs": "pub fn nothing() {}\n"}
         root = _tree(classes = _enum("ZedClass", "zed"), refs = refs)
         out, err = io.StringIO(), io.StringIO()
-        patches = (mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", 2), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err))
+        patches = (mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", 2), mock.patch.object(census, "DOCSTRING_SCOPE", (1, 0, 0)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err))
 
         with contextlib.ExitStack() as stack:
             for p in patches:
@@ -147,6 +156,50 @@ class test_ratchet(unittest.TestCase):
         # tree but not the first paragraph (or lowers the prose to hide a
         # stray) reds here, the way COMMITTED_DEAD_BASELINE reds a raise.
         self.assertEqual(census.DOCSTRING_ENUM_COUNT, COMMITTED_DOCSTRING_ENUM_COUNT)
+
+    def test_the_scope_paragraph_names_the_six_unsuffixed_enums(self):
+        # MUT:scope-six -- the census docstring's SCOPE paragraph was prose no
+        # gate read; three reviewers changed it three times. This pins its one
+        # checkable figure by MECHANICAL identity: the component class enums
+        # without the `Class` suffix are exactly the `impl UtilityClass`
+        # targets defined under classes/components/ whose name lacks it.
+        # A seventh such enum reds this, and so does one gaining the suffix.
+        classes = Path(census.__file__).resolve().parent.parent / "packages/palette/src/classes"
+        impls = set()
+        component_unsuffixed = set()
+
+        for f in sorted(classes.rglob("*.rs")):
+            found = set(re.findall(r"^impl UtilityClass for (\w+)", f.read_text(encoding = "utf-8"), re.MULTILINE))
+            impls |= found
+
+            if f.parent.name == "components":
+                component_unsuffixed |= {n for n in found if not n.endswith("Class")}
+
+        self.assertEqual(component_unsuffixed, {"Footer", "Header", "Input", "Layout", "SelectionClassNew", "TreeClassNew"})
+        self.assertEqual(len({n for n in impls if n.endswith("Class")}), census.DOCSTRING_ENUM_COUNT)
+        # The SCOPE paragraph's three figures are parsed from the prose; tie
+        # each to the tree so the paragraph cannot drift from what it describes.
+        suffixed_count = len({n for n in impls if n.endswith("Class")})
+        self.assertEqual(census.DOCSTRING_SCOPE, (len(impls), len(impls) - suffixed_count - len(component_unsuffixed), len(component_unsuffixed)))
+        self.assertEqual(census.DOCSTRING_SCOPE, COMMITTED_SCOPE)
+
+    def test_unreadable_scope_paragraph_is_exit_1(self):
+        # MUT:scope-unreadable -- the SCOPE figures are parsed, so prose that no
+        # longer matches must refuse the run, the way an unreadable first line does.
+        refs = {"packages/x/src/lib.rs": "pub fn nothing() {}\n"}
+        root = _tree(classes = _enum("ZedClass", "zed"), refs = refs)
+        out, err = io.StringIO(), io.StringIO()
+        patches = (mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", 1), mock.patch.object(census, "DOCSTRING_SCOPE", (-1, -1, -1)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err))
+
+        with contextlib.ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+
+            rc = census.main()
+
+        self.assertEqual(rc, 1)
+        self.assertIn("SCOPE paragraph", err.getvalue())
+        self.assertEqual(out.getvalue(), "")
 
 class test_fail_closed(unittest.TestCase):
     def test_no_reference_side_is_exit_2(self):

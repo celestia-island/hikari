@@ -110,28 +110,3 @@ impl UtilityClass for SpaceClass {
         }
     }
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DividerClass {
-    Divider,
-    Horizontal,
-    Vertical,
-    Solid,
-    Dashed,
-    Dotted,
-    WithText,
-}
-
-impl UtilityClass for DividerClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            DividerClass::Divider => "divider",
-            DividerClass::Horizontal => "divider-horizontal",
-            DividerClass::Vertical => "divider-vertical",
-            DividerClass::Solid => "divider-solid",
-            DividerClass::Dashed => "divider-dashed",
-            DividerClass::Dotted => "divider-dotted",
-            DividerClass::WithText => "divider-with-text",
-        }
-    }
-}

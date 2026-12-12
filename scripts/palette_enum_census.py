@@ -3,13 +3,26 @@
 
     python3 scripts/palette_enum_census.py
 
-The palette carries 34 hand-written `*Class` enums (74 before the 2026-12
+The palette carries 31 hand-written `*Class` enums (74 before the 2026-12
 removals), a second enum line
 parallel to the `include_scss!`-generated ones and -- unlike those -- with
 no `ALL`, no sheet pin and no caller inventory. The vue-mirror rewrite moved
 most components to `hk-btn`-style literals; the enums that named the older
 `hk-button`-style classes stayed behind. This reports, per enum, whether
 anything outside `packages/palette/src/classes` still names it.
+
+SCOPE: only enums whose name ends in `Class`. The palette carried 90
+`impl UtilityClass` enums when this was measured (2026-12); the other 59 --
+53 CSS utility vocabularies (`Flex`, `Padding`, `ZIndex`, ...) and 6
+component class enums without the suffix (`Footer`, `Header`, `Input`,
+`Layout`, `SelectionClassNew`, `TreeClassNew`) -- are not looked at, and
+their readers are not counted here. Of those 6 only `Footer` had a reader
+outside `palette/src/classes`; `Header`, `Input`, `Layout`,
+`SelectionClassNew` and `TreeClassNew` had none (a reader = a
+palette-qualified import or `<Name>::` on the palette enum; prose and
+identifier collisions -- `AffixLayout`, `UserGuideClass::Header`, the
+`Input` component -- do not count). A census run reading `31 live` says
+nothing about any of them.
 
 The criterion is deliberately NARROW and loud about what it cannot see:
 
@@ -196,12 +209,22 @@ DEAD_BASELINE = 0
 #: The enum count this file's own docstring states -- PARSED from the prose,
 #: not a second copy, so the docstring is the only place the figure lives.
 #: Checked against what the scan found: a removal that forgets the prose
-#: reds the run (the 2026-12 removals took 74 -> 36 -> 34).
+#: reds the run (the 2026-12 removals took 74 -> 36 -> 34 -> 31).
 #: Anchored to the opening sentence (multiline, with the `*Class` token) so a
 #: later sentence carrying the same words cannot be picked up instead; `or ""`
 #: keeps `python -OO` (no `__doc__`) on the -1 refusal path instead of a crash.
 _DOC_COUNT = re.search(r"^The palette carries (\d+) hand-written `\*Class` enums", __doc__ or "", re.MULTILINE)
 DOCSTRING_ENUM_COUNT = int(_DOC_COUNT.group(1)) if _DOC_COUNT else -1
+
+#: Same for the SCOPE paragraph's total ("carried 90 ... when this was
+#: measured"): parsed, not copied, so the prose is its only home.
+_SCOPE_RE = r"carried (\d+)\s+`impl UtilityClass` enums.*?(\d+)\s+CSS utility.*?(\d+)\s+component class enums"
+_SCOPE = re.search(_SCOPE_RE, __doc__ or "", re.DOTALL)
+#: (total impl UtilityClass, CSS utility vocabularies, unsuffixed component class enums)
+#: -- all three parsed from the SCOPE paragraph. The script holds no copy;
+#: the test has its own tree-side figures, which is the ratchet against
+#: tree and prose drifting together.
+DOCSTRING_SCOPE = (int(_SCOPE.group(1)), int(_SCOPE.group(2)), int(_SCOPE.group(3))) if _SCOPE else (-1, -1, -1)
 
 def _pin_check(dead: list[verdict]) -> int:
     if len(dead) <= DEAD_BASELINE:
@@ -238,6 +261,13 @@ def main() -> int:
 
     for r in rows:
         by[r.kind].append(r)
+
+    if -1 in DOCSTRING_SCOPE:
+        # Same fail-closed shape as the first-line figure: an unreadable SCOPE
+        # paragraph is a refusal, not a silent skip.
+        msg = "palette_enum_census: the SCOPE paragraph's figures are unreadable -- restore the 'carried N ... CSS utility ... component class enums' sentences"
+        print(msg, file = sys.stderr)
+        return 1
 
     if len(rows) != DOCSTRING_ENUM_COUNT:
         # MUT: docstring-count-drift -- the docstring's figure is pinned to the

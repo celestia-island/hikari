@@ -11,6 +11,12 @@
 //! carries the mirrors but not `packages/vue`), so the byte comparison is
 //! skipped there — the mirror-integrity assertions still run everywhere.
 
+// `#[path]` because this file is compiled two ways: as its own integration
+// test (crate root, `tests/` is the search dir) and as a child module of
+// `tests/mod.rs` (where a bare `mod scss_lex;` would look under
+// `tests/<this file>/`). Anchoring the path makes both resolve the same file.
+#[path = "scss_lex.rs"]
+mod scss_lex;
 use std::path::{Path, PathBuf};
 
 fn crate_root() -> PathBuf {
@@ -943,6 +949,18 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
     let mut mirror_files = Vec::new();
     collect_files(&mirror_dir, &mut mirror_files);
 
+    // MUT: brace-walk-classes-in -- reverting this to the line-first
+    // `starts_with('.')` scan reds the sentinel assertions below
+    // (`hk-bar-chart__axis`, `hk-icon`). The shared walker is what makes a
+    // descendant selector, a selector list and a nested `&-suffix` all
+    // visible; only the `hk-` vocabulary and the comment stripping are this
+    // guard's policy.
+    //
+    // 26 legacy names were invisible to a line-first reader and three real
+    // dual-paints rode on it (`hk-icon-16`/`hk-icon-24` under
+    // `.hk-sidebar-item-content`, `hk-sidebar`): a 24px icon the legacy rule
+    // beats by specificity, masked only while no consumer puts a sized icon
+    // in that slot.
     let classes_in = |files: &[std::path::PathBuf]| -> std::collections::BTreeSet<String> {
         let mut set = std::collections::BTreeSet::new();
         for file in files {
@@ -952,87 +970,18 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
             let Ok(source) = std::fs::read_to_string(file) else {
                 continue;
             };
-            // MUT: brace-walk-classes-in -- reverting this walker to the
-            // line-first `starts_with('.')` scan reds the sentinel assertions
-            // below (`hk-bar-chart__axis`, `hk-icon`).
-            //
-            // Brace-walking scan, NOT a line-first one: a descendant
-            // selector (`.a .b {`), a selector list (`.a, .b {`) and a
-            // nested `&-suffix` all hide every class after the first from
-            // a line-first reader -- 26 legacy names were invisible to that
-            // shape and three real dual-paints rode on it (`hk-icon-16`/
-            // `hk-icon-24` under `.hk-sidebar-item-content`, `hk-sidebar`):
-            // a 24px icon the legacy rule beats by specificity, masked only
-            // while no consumer puts a sized icon in that slot.
-            let mut stack: Vec<String> = Vec::new();
-            let mut pending: Option<String> = None;
-            let bytes = source.as_bytes();
-            let n = bytes.len();
-            let mut i = 0;
-            let is_ident = |c: u8| c.is_ascii_alphanumeric() || c == b'-' || c == b'_';
-            while i < n {
-                match bytes[i] {
-                    b'/' if i + 1 < n && bytes[i + 1] == b'/' => {
-                        while i < n && bytes[i] != b'\n' {
-                            i += 1;
-                        }
-                    }
-                    b'/' if i + 1 < n && bytes[i + 1] == b'*' => {
-                        i += 2;
-                        while i + 1 < n && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                            i += 1;
-                        }
-                        i = (i + 2).min(n);
-                    }
-                    b'{' => {
-                        stack.push(pending.take().unwrap_or_default());
-                        i += 1;
-                    }
-                    b'}' => {
-                        stack.pop();
-                        pending = None;
-                        i += 1;
-                    }
-                    b'&' if i + 1 < n && (bytes[i + 1] == b'-' || bytes[i + 1] == b'_') => {
-                        let start = i + 1;
-                        let mut k = start;
-                        while k < n && is_ident(bytes[k]) {
-                            k += 1;
-                        }
-                        if let Some(parent) = stack.last() {
-                            let name = format!("{parent}{}", &source[start..k]);
-                            if name.starts_with("hk-") {
-                                set.insert(name);
-                            }
-                        }
-                        i = k;
-                    }
-                    b'.' if i + 1 < n
-                        && (bytes[i + 1].is_ascii_alphabetic()
-                            || bytes[i + 1] == b'_'
-                            || bytes[i + 1] == b'-') =>
-                    {
-                        let start = i + 1;
-                        let mut k = start;
-                        while k < n && is_ident(bytes[k]) {
-                            k += 1;
-                        }
-                        let name = &source[start..k];
-                        if name.starts_with("hk-") {
-                            set.insert(name.to_string());
-                            pending = Some(name.to_string());
-                        }
-                        i = k;
-                    }
-                    _ => i += 1,
-                }
-            }
+            scss_lex::walk_classes(
+                &source,
+                scss_lex::LexPolicy::new(scss_lex::ClassVocab::HkOnly),
+                |name, _| {
+                    set.insert(name);
+                },
+            );
         }
         set
     };
-
-    // Known dual-source debt from earlier waves (each entry is retired with
-    // the family that owns it). NEW overlaps must fail here.
+    // Known dual-source debt from earlier waves (each entry is retired with the
+    // family that owns it). NEW overlaps must fail here.
     const KNOWN_DUAL_SOURCES: [&str; 13] = [
         // "hk-icon" is a benign overlap: sidebar.scss still scopes the
         // wrapper's FLEX GEOMETRY under a sidebar ancestor, but its
@@ -1294,6 +1243,24 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         "legacy rules re-size icons under a sidebar ancestor (HkIcon's rungs own sizing): {sized_rules:?}"
     );
 
+    // MUT: drift-hk-only -- `classes_in` admitting any name (not just `hk-`)
+    // reds this: the clash guard's vocabulary is the RUNTIME class prefix, and a
+    // mirror `.s-` name must not become a clash candidate (rvlexa/rvlexb: on
+    // today's tree the widening is monotone and adds no overlap, so this fixture
+    // is the only tooth).
+    {
+        let dir = std::env::temp_dir().join(format!("hk-drift-vocab-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let probe = dir.join("probe.scss");
+        std::fs::write(&probe, ".s-auth {} .hk-a {}").unwrap();
+        let got = classes_in(std::slice::from_ref(&probe));
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(
+            got,
+            std::collections::BTreeSet::from(["hk-a".to_string()]),
+            "a non-hk- class must not enter the clash vocabulary",
+        );
+    }
     let legacy = classes_in(&legacy_files);
     let mirrored = classes_in(&mirror_files);
     // Coarse anti-collapse floors only (a scan near zero means the walker is

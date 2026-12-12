@@ -10,6 +10,13 @@
 // MUT: rollout-batch2-subset -- dropping a source-scanned atom from the
 // compiled enum (or weakening the subset check) reds the driver test.
 
+// `#[path]` because this file is compiled two ways: as its own integration
+// test (crate root, `tests/` is the search dir) and as a child module of
+// `tests/mod.rs` (where a bare `mod scss_lex;` would look under
+// `tests/<this file>/`). Anchoring the path makes both resolve the same file.
+#[path = "scss_lex.rs"]
+mod scss_lex;
+
 use tairitsu_macros::include_scss;
 
 include_scss!("src/styles/vue-mirror/components/HkAddTile.scss", enum_name: AddTileSheet);
@@ -855,117 +862,24 @@ fn batch2_entries() -> Vec<(
     ]
 }
 
-/// Independent source-level scan of one sheet (comment-stripping + full
-/// selector vocabulary -- same as the batch-1 scanner).
+/// Independent source-level scan of one sheet: comment-stripping,
+/// `@`-statement stripping, full selector vocabulary, `&`-suffix resolution.
+///
+/// MUT: at-statement-strip -- the policy's `strip_at_statements` is what
+/// keeps a mixin name like `mi.item` from minting a phantom `item` atom
+/// (rvs4b2c: HkAffixPicker divider/icon/item go missing without it); the
+/// shared walker's own pin (`walk_classes_skips_at_statements`) reds first.
 fn batch2_sheet_atoms(sheet: &str) -> std::collections::BTreeSet<String> {
-    let mut clean_bytes: Vec<u8> = Vec::with_capacity(sheet.len());
-    let bytes = sheet.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        // MUT: at-statement-strip -- removing this branch reds the driver
-        // (rvs4b2c: HkAffixPicker divider/icon/item go missing).
-        // Single-line at-statements (@include/@use/@import) carry mixin
-        // names like `mi.item` whose `.word` tail is NOT a selector --
-        // strip them before scanning (measured: HkAffixPicker's
-        // `@include mi.item` produced phantom `item` atoms).
-        if bytes[i] == b'@' {
-            let mut line_end = i;
-            let mut depth = 0usize;
-            while line_end < bytes.len() {
-                if bytes[line_end] == b'(' {
-                    depth += 1;
-                }
-                if bytes[line_end] == b')' && depth > 0 {
-                    depth -= 1;
-                }
-                if bytes[line_end] == b';' && depth == 0 {
-                    break;
-                }
-                if bytes[line_end] == b'{' && depth == 0 {
-                    break;
-                }
-                line_end += 1;
-            }
-            if line_end < bytes.len() && bytes[line_end] == b';' {
-                i = line_end + 1;
-                continue;
-            }
-        }
-        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
-            }
-        } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-            i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                i += 1;
-            }
-            i = (i + 2).min(bytes.len());
-        } else {
-            clean_bytes.push(bytes[i]);
-            i += 1;
-        }
-    }
-    let cb = clean_bytes.as_slice();
     let mut atoms = std::collections::BTreeSet::new();
-    let mut stack: Vec<String> = Vec::new();
-    let mut pending: Option<String> = None;
-    let mut j = 0;
-    while j < cb.len() {
-        match cb[j] {
-            b'{' => {
-                stack.push(pending.take().unwrap_or_default());
-                j += 1;
-            }
-            b'}' => {
-                stack.pop();
-                pending = None;
-                j += 1;
-            }
-            b'&' if j + 1 < cb.len() && (cb[j + 1] == b'-' || cb[j + 1] == b'_') => {
-                let mut k = j + 1;
-                while k < cb.len()
-                    && (cb[k].is_ascii_alphanumeric() || cb[k] == b'-' || cb[k] == b'_')
-                {
-                    k += 1;
-                }
-                if let Some(parent) = stack.last().filter(|p| !p.is_empty()) {
-                    atoms.insert(format!(
-                        "{}{}",
-                        parent,
-                        String::from_utf8_lossy(&cb[j + 1..k])
-                    ));
-                }
-                j = k;
-            }
-            b'.' if j + 1 < cb.len()
-                && (cb[j + 1].is_ascii_alphabetic()
-                    || cb[j + 1] == b'_'
-                    || cb[j + 1] == b'-'
-                    || cb[j + 1] >= 128) =>
-            {
-                let mut k = j + 1;
-                while k < cb.len()
-                    && (cb[k].is_ascii_alphanumeric()
-                        || cb[k] == b'_'
-                        || cb[k] == b'-'
-                        || cb[k] >= 128)
-                {
-                    k += 1;
-                }
-                let atom = String::from_utf8_lossy(&cb[j + 1..k]).to_string();
-                if !atom.is_empty() {
-                    pending = Some(atom.clone());
-                    atoms.insert(atom);
-                }
-                j = k;
-            }
-            _ => j += 1,
-        }
-    }
+    scss_lex::walk_classes(
+        sheet,
+        scss_lex::LexPolicy::new(scss_lex::ClassVocab::Any).strip_at_statements(),
+        |name, _| {
+            atoms.insert(name);
+        },
+    );
     atoms
 }
-
 /// One-directional subset leg (documented batch-2 contract): every
 /// source-scanned atom must exist in the compiled enum.
 #[test]

@@ -42,6 +42,12 @@
 //! emitted-but-unstyled names are whitelisted with reasons — the styling
 //! direction call is registered in the ledger, not smuggled in here.
 
+// `#[path]` because this file is compiled two ways: as its own integration
+// test (crate root, `tests/` is the search dir) and as a child module of
+// `tests/mod.rs` (where a bare `mod scss_lex;` would look under
+// `tests/<this file>/`). Anchoring the path makes both resolve the same file.
+#[path = "scss_lex.rs"]
+mod scss_lex;
 use tairitsu_macros::include_scss;
 
 use hikari_palette::classes::UtilityClass;
@@ -217,7 +223,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-is-sheet",
-                    "comment mention of the shared sheet token context, not a selector (scanner reads comments)",
+                    "named only inside a HkFilterPanel.scss comment (the scanner reads comments); emitted by feedback::popover, not by the panel -- pinned below",
                 ),
                 (
                     "hk-scroll-container-viewport",
@@ -307,73 +313,28 @@ fn pairs() -> Vec<Pair> {
 /// Extract every `.hk-<name>` atom from a stylesheet source.
 ///
 /// Nested SCSS (`&:hover` inside `.hk-sort-clear`) and descendant
-/// selectors both contribute their atoms. Scans comments too — keep
-/// `.hk-…` literals out of sheet comments (or whitelist them).
+/// selectors both contribute their atoms. Comments are SCANNED, not
+/// stripped (`scan_comments`): keep `.hk-…` literals out of sheet comments
+/// (or whitelist them) -- a commented-out class is a finding here, where
+/// every other guard strips them. That is this guard's policy, and it is
+/// the reason the vocabulary is not shared by inheritance.
+///
+/// Known limits (unchanged by the shared walker): SCSS interpolation /
+/// `@each` selectors are not read.
+///
+/// MUT: correspondence-scan-comments -- dropping `scan_comments` reds the
+/// `/* hk-y */` assertion at the bottom of this file.
 fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
-    let bytes = sheet.as_bytes();
     let mut atoms = BTreeSet::new();
-    // Selector-context stack: `{` pushes the atom heading the selector
-    // being opened (empty when none), `}` pops. `&-suffix` inside a
-    // block mints `context + suffix`, so SCSS parent nesting (`&--on`
-    // compiling to `.hk-filter-chip--on`) cannot hide a compiled atom
-    // from the correspondence legs. Known limits (byte-level): SCSS
-    // interpolation / `@each` selectors are not read; unbalanced braces
-    // inside comments would skew the stack.
-    let mut stack: Vec<String> = Vec::new();
-    let mut pending: Option<String> = None;
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'{' => {
-                stack.push(pending.take().unwrap_or_default());
-                i += 1;
-            }
-            b'}' => {
-                stack.pop();
-                pending = None;
-                i += 1;
-            }
-            b'&' if i + 1 < bytes.len() && bytes[i + 1] == b'-' => {
-                let mut j = i + 1;
-                while j < bytes.len()
-                    && (bytes[j].is_ascii_lowercase()
-                        || bytes[j].is_ascii_digit()
-                        || bytes[j] == b'-')
-                {
-                    j += 1;
-                }
-                if let Some(parent) = stack.last()
-                    && !parent.is_empty()
-                {
-                    atoms.insert(format!("{parent}{}", &sheet[i + 1..j]));
-                }
-                i = j;
-            }
-            _ => {
-                if i + 4 <= bytes.len() && &bytes[i..i + 4] == b".hk-" {
-                    let mut j = i + 4;
-                    while j < bytes.len()
-                        && (bytes[j].is_ascii_lowercase()
-                            || bytes[j].is_ascii_digit()
-                            || bytes[j] == b'-')
-                    {
-                        j += 1;
-                    }
-                    let atom = sheet[i + 1..j].trim_end_matches('-').to_string();
-                    if !atom.is_empty() {
-                        pending = Some(atom.clone());
-                        atoms.insert(atom);
-                    }
-                    i = j;
-                } else {
-                    i += 1;
-                }
-            }
-        }
-    }
+    scss_lex::walk_classes(
+        sheet,
+        scss_lex::LexPolicy::new(scss_lex::ClassVocab::HkOnly).scan_comments(),
+        |name, _| {
+            atoms.insert(name);
+        },
+    );
     atoms
 }
-
 #[test]
 fn emitted_classes_match_their_sheets_in_both_directions() {
     assert_pilot_families_present();
@@ -408,6 +369,59 @@ fn emitted_classes_match_their_sheets_in_both_directions() {
     }
 }
 
+/// The one whitelisted comment atom is load-bearing in BOTH directions: the
+/// scanner must read it out of the block comment, and `feedback::popover`
+/// must really emit it (otherwise the whitelist row is hiding a dead class).
+///
+/// MUT: hk-is-sheet-pair -- dropping `scan_comments` reds the first half;
+/// removing the `popover.rs` emission reds the second.
+#[test]
+fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
+    let sheet = include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
+    assert!(
+        sheet_atoms(sheet).contains("hk-is-sheet"),
+        "the block-comment mention must be read (scan_comments)",
+    );
+    let popover = include_str!("../src/feedback/popover.rs");
+    // Match the EMITTING STATEMENT in live code, not any mention: a doc comment
+    // already carries ` | .hk-is-sheet]`, and a `//` or `/* */` comment can
+    // quote the whole statement verbatim. So blank out both comment forms with
+    // a real state machine -- a byte-level scan, so a live statement that
+    // shares a line with a CLOSED block comment survives (a line-level stripper
+    // dropped it; rvlexa r4), while a statement inside a block comment does not.
+    //
+    // MUT: hk-is-sheet-emission -- deleting the `push_str` line reds this;
+    // moving it into a `//` or `/* */` comment reds this too (rvlexa r2-r4).
+    let src = popover.as_bytes();
+    let mut live = String::with_capacity(popover.len());
+    let mut i = 0;
+    while i < src.len() {
+        match src[i] {
+            b'/' if i + 1 < src.len() && src[i + 1] == b'/' => {
+                while i < src.len() && src[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < src.len() && src[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < src.len() && !(src[i] == b'*' && src[i + 1] == b'/') {
+                    i += 1;
+                }
+                i = (i + 2).min(src.len());
+                live.push(' ');
+            }
+            c => {
+                live.push(c as char);
+                i += 1;
+            }
+        }
+    }
+    assert!(
+        live.contains("push_str(\" hk-is-sheet\")"),
+        "feedback::popover stopped emitting hk-is-sheet in live code -- retire the whitelist row",
+    );
+}
+
 #[test]
 fn sheet_atom_scanner_handles_nesting_and_descendants() {
     // Positive control: the scanner must see atoms through SCSS nesting,
@@ -424,6 +438,19 @@ fn sheet_atom_scanner_handles_nesting_and_descendants() {
     // Negative control: without the leading dot nothing is collected
     // (values like `var(--hk-x)` must not pollute the atom set).
     assert!(sheet_atoms("color: var(--hk-x); /* hk-y */").is_empty());
+
+    // This guard READS comments. The fixture above discriminates nothing
+    // (`hk-y` has no leading dot, so Strip and Scan agree); a DOTTED class
+    // inside a comment is what only Scan sees -- and that is the whole reason
+    // a commented-out `.hk-x` surfaces as a finding.
+    // MUT: correspondence-scan-comments -- making `sheet_atoms` strip
+    // comments reds this assertion by name (rvlexa M8 / rvlexb M4 survived
+    // on the old fixture).
+    assert_eq!(
+        sheet_atoms("/* was: .hk-ghost */\n.hk-a {}"),
+        BTreeSet::from(["hk-ghost".into(), "hk-a".into()]),
+        "a commented-out class must be read, not stripped",
+    );
 
     // SCSS parent minting: `&-suffix` compiles to `parent + suffix`.
     let atoms = sheet_atoms(".hk-a {\n  &--on { color: red; }\n}\n");

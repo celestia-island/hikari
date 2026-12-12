@@ -129,7 +129,7 @@ import {
   type Vec3,
   wrapRollDeg,
 } from "../utils/scene3d";
-import type { Board3DEngine } from "./HkBoard3D";
+import type { Minimap3DEngine } from "../scene3d/minimap3dEngine";
 import "./HkMinimap.scss";
 import "./HkMinimap3D.scss";
 
@@ -178,7 +178,7 @@ type Drag =
 export default defineComponent({
   name: "HkMinimap3D",
   props: {
-    engine: { type: Object as PropType<Board3DEngine>, required: true },
+    engine: { type: Object as PropType<Minimap3DEngine>, required: true },
     /** Grow the minimize button in the zoom bar (2026-10-31: ported
      *  from the 2D HkMinimap's collapse affordance). */
     collapsible: { type: Boolean, default: false },

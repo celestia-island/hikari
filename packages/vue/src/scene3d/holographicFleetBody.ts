@@ -21,7 +21,10 @@
 
 import * as THREE from "three";
 
-import { HIKARI_FONT_SANS } from "../theme/fontContext";
+import {
+  resolveScene3DFontFamily,
+  scene3DFontString,
+} from "./themeText";
 import type { FleetBodySpec } from "./holographicFleetSpec";
 
 export type FleetHologramInput = Pick<
@@ -71,26 +74,24 @@ const HUD_FONT_MIN_PX = 40;
 const HUD_FONT_STEP_PX = 2;
 const HUD_ITEM_GAP_PX = 96;
 
+/** The HUD's title weight: the one the ball's line has always carried
+ *  (see the 2026-10-31 direction). Kept here, not in themeText, because it
+ *  is this surface's typographic choice, not the facility's. */
+const HUD_FONT_WEIGHT = 600;
+
 /** The host applies the canonical UI stack as `--font-sans` during
- *  bootstrap; reading it keeps canvas text in the same family as the DOM
- *  around it (and honours a host font override). The exported stack is
- *  only the fallback for SSR / test DOMs without computed styles. */
+ *  bootstrap; asking the shared facility keeps canvas text in the same
+ *  family as the DOM around it, honours a host override AND stays in step
+ *  with every other canvas surface (the secret field, the minimap). */
 function hudFontFamily(): string {
-  if (typeof document !== "undefined") {
-    try {
-      const declared = getComputedStyle(document.documentElement)
-        .getPropertyValue("--font-sans")
-        .trim();
-      if (declared && !/[;{}]/.test(declared) && !/var\(/i.test(declared)) return declared;
-    } catch {
-      // No computed-style implementation: fall through to the canonical stack.
-    }
-  }
-  return HIKARI_FONT_SANS;
+  return resolveScene3DFontFamily(
+    typeof document === "undefined" ? null : document.documentElement,
+    "sans",
+  );
 }
 
 function hudFont(fontPx: number, family: string): string {
-  return `600 ${fontPx}px ${family}`;
+  return scene3DFontString(family, { weight: HUD_FONT_WEIGHT, sizePx: fontPx });
 }
 
 /** Cut the line at a code-point boundary when even the smallest HUD size

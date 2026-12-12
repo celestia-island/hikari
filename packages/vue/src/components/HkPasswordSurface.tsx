@@ -32,6 +32,7 @@ import {
 } from "./revealKinematogram";
 import "./HkPasswordSurface.scss";
 import { drawnScale } from "../composables/layoutGeometry";
+import { resolveScene3DFontFamily, scene3DFontString } from "../scene3d/themeText";
 
 interface Ripple {
   radius: number;
@@ -372,20 +373,14 @@ export default defineComponent({
     // styles per animation frame is measurable layout thrash for zero
     // benefit (the stack cannot change mid-hold any more than the base
     // color can).
+    // The stack itself comes from the shared scene-3D/canvas font facility
+    // (one font truth: `--font-mono` → `useFontContext()` → the canonical
+    // HIKARI_FONT_MONO constant). This cache only exists because reading
+    // computed styles per animation frame is layout thrash — it holds no
+    // fallback literal of its own any more.
     let cachedMonoFont = "";
     function syncMonoFont(): string {
-      try {
-        const raw = getComputedStyle(document.documentElement)
-          .getPropertyValue("--font-mono")
-          .trim();
-        if (raw) {
-          cachedMonoFont = raw;
-          return cachedMonoFont;
-        }
-      } catch {
-        // ignore
-      }
-      cachedMonoFont = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      cachedMonoFont = resolveScene3DFontFamily(document.documentElement, "mono");
       return cachedMonoFont;
     }
 
@@ -439,7 +434,7 @@ export default defineComponent({
         revealLayout = layoutRevealGlyphs(
           Array.from(value),
           (ch, fontPx) => {
-            ctx.font = `${fontPx}px ${mono}`;
+            ctx.font = scene3DFontString(mono, { sizePx: fontPx });
             return ctx.measureText(ch).width;
           },
           W / dpr,
@@ -487,7 +482,9 @@ export default defineComponent({
       const layout = revealLayoutFor(ctx, W, H);
       if (!layout) return;
       ctx.save();
-      ctx.font = `${layout.fontPx.toFixed(2)}px ${cachedMonoFont || syncMonoFont()}`;
+      ctx.font = scene3DFontString(cachedMonoFont || syncMonoFont(), {
+        sizePx: Number(layout.fontPx.toFixed(2)),
+      });
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = cachedInkColor || "#fff";
@@ -590,7 +587,7 @@ export default defineComponent({
       const aH = H / dpr;
       const basePx = clamp(aH * 0.58, 12, 18);
       const mono = cachedMonoFont || syncMonoFont();
-      ctx.font = `${basePx}px ${mono}`;
+      ctx.font = scene3DFontString(mono, { sizePx: basePx });
       // Iterate CODE POINTS on both passes (Array.from splits surrogate
       // pairs): indexing the string by code unit below would draw lone
       // surrogates for astral glyphs (emoji) and desync the width table.
@@ -619,7 +616,7 @@ export default defineComponent({
         ctx.save();
         ctx.translate((x + advance / 2) * dpr, (midY + yJ) * dpr);
         ctx.rotate(rotJ);
-        ctx.font = `${sizeJ.toFixed(2)}px ${mono}`;
+        ctx.font = scene3DFontString(mono, { sizePx: Number(sizeJ.toFixed(2)) });
         ctx.fillStyle = `hsl(${hJ.toFixed(1)} ${sJ.toFixed(1)}% ${lJ.toFixed(1)}%)`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

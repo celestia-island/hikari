@@ -923,6 +923,7 @@ impl Generated {
 /// itself cannot lose a variant (every `match` on it is exhaustive), but this
 /// ARRAY can lose a row: the content pins then simply stop covering that
 /// binding and the suite stays green — measured here, deleting the
+/// (MUT:M2) the
 /// `EmptyStateNode` row (and `DividerNode`, which predates this batch) left
 /// every test passing.
 ///
@@ -1215,7 +1216,7 @@ fn generated_node_props_match_the_wire_fields() {
     //
     // The table below is HAND-WRITTEN, so it also needs an exhaustiveness pin:
     // dropping a row would otherwise silently stop testing that kind, and the
-    // suite would stay green (measured: deleting the `divider` row, or the new
+    // suite would stay green (measured, MUT:M1: deleting the `divider` row, or the new
     // `emptyState` row, left every test passing). `covered` is checked
     // against the wire-node table the content pin already walks, so the two
     // hand-written lists have to agree.
@@ -1399,7 +1400,7 @@ const SURFACE_ICON_WORDS: usize = 21;
 /// from the same source it checks would pass no matter what that source said.
 /// What IS derived -- the count and the set -- is checked against the enum in
 /// `the_generated_word_list_is_the_rust_vocabulary` below, so deleting a row
-/// here is caught (measured: dropping the `bell` row left the suite green
+/// here is caught (measured, MUT:NC3: dropping the `bell` row left the suite green
 /// before that test existed).
 #[cfg(feature = "ts")]
 const SURFACE_ICON_WORD_LIST: [&str; 21] = [
@@ -1432,7 +1433,7 @@ const SURFACE_ICON_WORD_LIST: [&str; 21] = [
 /// is given appears in the generated binding. So a row DELETED from
 /// `SURFACE_ICON_WORD_LIST` stops being checked and the suite stays green --
 /// the same defect the `ALL_GENERATED` length pin was added for, in its twin
-/// (measured: removing the `bell` row left 63/63 green).
+/// (measured, MUT:NC3: removing the `bell` row left 63/63 green).
 ///
 /// Equality of SETS rather than of lengths, for the reason recorded on
 /// `ALL_GENERATED`: an equal-length substitution would keep a count pin happy.
@@ -1501,7 +1502,7 @@ fn wire_word<T: serde::Serialize>(value: &T) -> String {
 /// `#[serde(rename_all = "kebab-case")]` alone makes every variant coincide
 /// with the transform, so [`Renamed`] carries an explicit rename the
 /// transform cannot reproduce. It lives in the test file precisely because
-/// the real catalog must never contain such a variant -- a rename there is a
+/// the real catalog must never contain such a variant (MUT:NC1) -- a rename there is a
 /// wire break, not a probe.
 #[cfg(feature = "ts")]
 #[derive(Debug, serde::Serialize)]
@@ -1520,7 +1521,7 @@ enum WireWordProbe {
 /// `wire_word(..)` against an expectation, so swapping `wire_word` for a
 /// `Debug`-derived kebab transform would keep them all green -- both sides
 /// would become the same derivation, and a `#[serde(rename)]` on a catalog
-/// word would then sail through with the suite fully green (measured: a
+/// word would then sail through with the suite fully green (measured, MUT:NC1: a
 /// `Bell` -> `bell-2` rename under a Debug-derived `wire_word` left 62/62
 /// green while the generated binding carried `bell-2` and Vue resolved it to
 /// its `Info` fallback).
@@ -1567,7 +1568,7 @@ fn the_icon_vocabulary_is_kebab_case_and_its_size_is_pinned() {
         // The word must also equal the kebab form of its own variant name,
         // which is what Vue reverses with its PascalCase transform.
         //
-        // Exactly what this does and does not pin: it pins the SHAPE (single
+        // Exactly what this does and does not pin (MUT:M6): it pins the SHAPE (single
         // separators, lowercase) and AGREEMENT with the serde name read
         // above. It does not catch an acronym or a digit -- those produce a
         // self-consistent kebab name under both this transform and serde's
@@ -1596,7 +1597,7 @@ fn the_icon_vocabulary_is_kebab_case_and_its_size_is_pinned() {
     );
 }
 
-/// An unknown word is a DESERIALIZATION ERROR, never the silent fallback.
+/// An unknown word is a DESERIALIZATION ERROR, never the silent fallback (MUT:M6).
 ///
 /// `hikari-icons` maps an unknown `&str` to `MdiIcon::Alert` and Vue maps it
 /// to `Info`; either would be a confidently wrong picture. The closed enum is
@@ -1701,7 +1702,7 @@ fn barrel_reexports_every_generated_binding() {
     // source) makes a single-place deletion impossible.
     // A LENGTH pin alone is not enough: an equal-length SUBSTITUTION (listing
     // one binding twice, or swapping one row for another) keeps the count
-    // right while that binding silently leaves every content pin (measured:
+    // right while that binding silently leaves every content pin (measured, MUT:NC2:
     // `EmptyStateNode` replaced by a duplicate `EmptyStateNodeView` left 62/62
     // green). So the comparison is by SET, not by count.
     let mut covered_file_stems: Vec<&str> =

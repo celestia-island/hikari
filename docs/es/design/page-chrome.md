@@ -11,7 +11,7 @@ Cada registro declara un PROPÓSITO; el grupo renderiza los slots canónicos por
 rango, sin importar el orden en que las vistas se registran:
 
 ```text
-[crear][filtrar][buscar][ventana]
+[crear | principal][filtrar][buscar][ventana]
 ```
 
 El slot de refrescar está RETIRADO (2026-12-03): ninguna página lleva ya botón
@@ -44,6 +44,25 @@ sublista dentro de un editor, diálogo, asistente o tarjeta («añadir una fila
 de modelo», «añadir un miembro», «añadir un montaje») forma parte de la
 gramática local, no de la acción de creación de la página — se queda donde
 está.
+
+## La regla de acción principal
+
+Cuando la entrada principal de una página NO es un crear — conecta, abre una
+sesión, ejecuta algo — esa acción se registra en el slot **principal**: un
+botón sólido y con título (`HkButton`, `primary`, `sm`) con el glifo PROPIO de
+la página, sentado en el borde izquierdo del grupo igual que un crear (es el
+mismo asiento: «la entrada principal de la página»). El más es la forma
+exclusiva de crear; una acción principal nunca lo toma prestado, y tampoco
+vive en el cuerpo de la página.
+
+Una página declara un crear O una principal, nunca ambas: las dos comparten
+el rango 0, así que declarar las dos las renderiza lado a lado en orden de
+registro.
+
+Implementación de referencia: `usePagePrimaryAction` (el título y el glifo son
+funciones resueltas en cada renderizado de la cabecera; `disabled` /
+`loading` / `title` llevan los veredictos de la página). Por debajo de 640px
+el título se pliega al cuadro del icono, igual que un crear.
 
 ## Mantenerse al día (sin botón de refrescar)
 

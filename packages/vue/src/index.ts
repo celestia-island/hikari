@@ -821,6 +821,10 @@ export { useChromeActionSize } from "./composables/useChromeActionSize";
 // action bar through `useActionBar`, on the chrome action ladder.
 export { usePageCreateAction } from "./composables/usePageCreateAction";
 export type { UsePageCreateActionOptions } from "./composables/usePageCreateAction";
+// A page whose main entry is NOT a create (connect / open / run) registers
+// it through the same bar, on the chrome action ladder, in the Primary slot.
+export { usePagePrimaryAction } from "./composables/usePagePrimaryAction";
+export type { UsePagePrimaryActionOptions } from "./composables/usePagePrimaryAction";
 // RETIRED slot, kept for source compatibility: the refresh button is gone
 // family-wide (2026-12-03) and this function registers nothing.
 export { usePageRefresh } from "./composables/usePageRefresh";

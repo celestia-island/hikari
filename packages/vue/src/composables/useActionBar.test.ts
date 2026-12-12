@@ -605,6 +605,27 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
     ]);
   });
 
+  it("seats the primary action at the create's left edge — a canonical rank, never a custom", () => {
+    // The 2026-12-12 primary rule: a page whose main entry is not a create
+    // (connect / open / run) takes the SAME left-edge seat as a create.
+    // Dropping the rank makes it a custom, which stuffs right of the window.
+    // MUT:primary-rank-dropped
+    const out = orderActionRegistrations([
+      reg("window", 0),
+      reg("primary", 1),
+      reg("custom-x", 2),
+      reg("search", 3),
+      reg("filter", 4),
+    ]);
+    expect(out.map((r) => r.slot)).toEqual([
+      "primary",
+      "filter",
+      "search",
+      "window",
+      "custom-x",
+    ]);
+  });
+
   it("stuffs customs right-to-left: the FIRST-registered custom is rightmost", () => {
     // The customs zone grows LEFTWARD (user rule 2026-10-11): the right
     // edge takes the first arrival, later customs land to its left.

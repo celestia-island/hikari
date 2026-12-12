@@ -14,12 +14,14 @@ const NEW_GLYPH_KEBAB = [
   "log-out", "sparkles", "upload", "camera", "flag", "download", "image",
   "video", "save", "braces", "history", "rotate-cw", "key-round",
   "scan-search", "ban", "filter", "minus", "copy",
+  "square-terminal",
 ] as const;
 
 const NEW_GLYPH_PASCAL = [
   "LogOut", "Sparkles", "Upload", "Camera", "Flag", "Download", "Image",
   "Video", "Save", "Braces", "History", "RotateCw", "KeyRound",
   "ScanSearch", "Ban", "Filter", "Minus", "Copy",
+  "SquareTerminal",
 ] as const;
 
 describe("icon registry glyph expansion", () => {

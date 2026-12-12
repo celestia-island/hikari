@@ -3,6 +3,7 @@ import {
   defineComponent,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   onUpdated,
   ref,
   Teleport,
@@ -326,6 +327,14 @@ export default defineComponent({
         });
       }
       window.addEventListener("resize", onResize);
+      if (!sheetMode.value) {
+        // The popout mounts on this very render (the open edge precedes
+        // it by one tick); arm live re-placement once the box exists.
+        void nextTick(() => {
+          if (!props.open || sheetMode.value) return;
+          startPanelObserver();
+        });
+      }
     }
 
     /** Close-request bookkeeping (was the watcher's close arm): the
@@ -335,6 +344,7 @@ export default defineComponent({
     function handleCloseRequest(): void {
       document.removeEventListener("click", onDocumentClick, true);
       window.removeEventListener("resize", onResize);
+      stopPanelObserver();
       detachPanelScrollbar();
       stopDupTitleSync();
       // Release the pinned height so the leave owns the frame.
@@ -645,6 +655,7 @@ export default defineComponent({
     onBeforeUnmount(() => {
       document.removeEventListener("click", onDocumentClick, true);
       window.removeEventListener("resize", onResize);
+      stopPanelObserver();
       detachPanelScrollbar();
       stopDupTitleSync();
       overlay.close();
@@ -745,6 +756,109 @@ export default defineComponent({
     function onResize(): void {
       if (props.open && !sheetMode.value) positionPanel();
     }
+
+    // ── live re-placement (open panel + content that changes size) ──
+    // positionPanel() used to run on exactly three triggers: the open /
+    // anchor / placement watcher, the window resize listener, and nothing
+    // else. A popout whose CONTENT swaps while it is already up (a
+    // cascading menu returning to its full list, a page of rows appended,
+    // a live filter widening the result set) therefore kept the geometry
+    // measured from the PREVIOUS content: the taller panel grew past the
+    // viewport edge while the coords stayed where the shorter one had been
+    // (2026-12-12 chest report — the phone-width platform menu measured
+    // 142px, swapped to 461px, and left ~280px of itself, rows included,
+    // below the fold at top=731 on a 912px viewport).
+    //
+    // The trigger is the PANEL's own box, not the content's: the popout is
+    // a flex column whose max-height is the stylesheet ceiling (or the
+    // consumer's maxHeight), so content taller than the cap is clipped to
+    // the same panel height by scrolling — reading the panel is what makes
+    // the observer fire exactly when the popout's OUTLINE changed size,
+    // which is the only thing positionPanel's arithmetic consumes. There
+    // is no max-height write here to feed back into the loop: the cap is
+    // CSS-owned and positionPanel only writes the host's inline geometry,
+    // so a callback can never re-enter itself. The frame coalescing is
+    // still explicit (read-modify-write in one turn, but a batch of
+    // mutations in one task should cost one placement, not one per
+    // mutation), and subscribers that never call back are dropped wholesale
+    // on close.
+    let panelResizeObserver: ResizeObserver | null = null;
+    /** The node `panelResizeObserver` is currently watching (the popout's
+     *  identity, so a re-arm on the same node is a no-op instead of a
+     *  disconnect/observe churn on every open edge). */
+    let observedPanel: HTMLElement | null = null;
+    let repositionFrame: number | null = null;
+
+    function cancelScheduledPosition(): void {
+      if (repositionFrame !== null) cancelAnimationFrame(repositionFrame);
+      repositionFrame = null;
+    }
+
+    /** One coalesced re-placement per display frame. */
+    function schedulePositionPanel(): void {
+      if (repositionFrame !== null) return;
+      repositionFrame = requestAnimationFrame(() => {
+        repositionFrame = null;
+        // The machine keeps the popout mounted through its leave window;
+        // a callback landing inside that window must not re-place a dying
+        // panel (handleCloseRequest already dropped the observer, this is
+        // the belt to that braces).
+        if (!props.open || sheetMode.value) return;
+        positionPanel();
+      });
+    }
+
+    /**
+     * Watch the LIVE popout box while the panel is open (desktop popout
+     * only). Environments without ResizeObserver — and any surface whose
+     * branch is the mobile sheet — simply get the pre-existing behaviour:
+     * no throw, no observer, placement on the historic triggers.
+     */
+    function startPanelObserver(): void {
+      if (sheetMode.value) {
+        stopPanelObserver();
+        return;
+      }
+      if (typeof ResizeObserver === "undefined") return;
+      const panel = panelRef.value;
+      if (!panel) return;
+      if (panelResizeObserver && observedPanel === panel) return;
+      stopPanelObserver();
+      observedPanel = panel;
+      panelResizeObserver = new ResizeObserver(schedulePositionPanel);
+      panelResizeObserver.observe(panel);
+    }
+
+    function stopPanelObserver(): void {
+      panelResizeObserver?.disconnect();
+      panelResizeObserver = null;
+      observedPanel = null;
+      // A frame already queued from this observer would otherwise run
+      // against a closed surface.
+      cancelScheduledPosition();
+    }
+
+    /**
+     * Re-arm when the observed NODE changes under a panel that never
+     * closed: the desktop and the sheet branches render disjoint elements
+     * (one teleported popout host vs. a sheet panel), so a viewport that
+     * crosses the breakpoint swaps panelRef's node while the machine is
+     * still mounted. handleOpenRequest already calls this once per open —
+     * this watcher is the node-identity safety net, not a second opinion
+     * on the open edge.
+     */
+    watch(panelRef, () => {
+      if (props.open) startPanelObserver();
+    });
+
+    // Mounting with open=true walks the machine's opening edge during
+    // setup, one tick BEFORE the teleported panel exists (the open edge
+    // arms on its own nextTick for exactly that reason); the ref watch
+    // above then covers any later node identity change. This mounted edge
+    // is the last chance for a panel whose ref landed on an earlier turn.
+    onMounted(() => {
+      if (props.open) startPanelObserver();
+    });
 
     watch(
       () => [props.open, props.anchorRef, props.placement] as const,

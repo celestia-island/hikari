@@ -29,6 +29,24 @@ ts = ["dep:ts-rs"]
 # enum in `src/component.rs` and generated from the same list. This feature
 # only controls whether the `MdiIcon` dependency is compiled in.
 icons = ["dep:hikari-icons"]
+# The static parity renderer (see the crate's own docs and `src/render.rs`):
+# walks a `ComponentNode` tree through the real components and serializes it
+# with `render_to_html`. Off by default so the contract stays cheap to depend
+# on; only the parity lane turns it on.
+#
+# `icons` is COMPOSED, not merely listed: the renderer resolves every
+# `SurfaceIcon` word through `SurfaceIcon::glyph` (the word -> glyph table that
+# feature carries), so `--features render` without `icons` would not
+# type-check. Composing keeps the two features honest about that edge instead
+# of leaving a combination that never builds.
+render = ["icons", "dep:hikari-components", "dep:tairitsu-vdom"]
+
+[[example]]
+# The parity dump: prints one fixture's Rust render. It needs the renderer, so
+# a workspace --all-features run builds it and a default-feature build skips it
+# instead of failing on a module that is not compiled in.
+name = "dump_fixture"
+required-features = ["render"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
@@ -36,3 +54,9 @@ serde_json = { workspace = true }
 ts-rs = { version = "^12", optional = true }
 # Only for the word -> glyph table; see the `icons` feature above.
 hikari-icons = { version = "^0.6", path = "../icons", default-features = false, optional = true }
+# The component tree, for the parity renderer only. Version-pinned against the
+# same line the workspace publishes.
+hikari-components = { version = "^0.6", path = "../components", optional = true }
+# The renderer builds its one wrapper element through `rsx!`, which expands to
+# `tairitsu_vdom::` paths — the macro's own requirement, not this crate's API.
+tairitsu-vdom = { version = "^0.6", optional = true }

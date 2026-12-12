@@ -26,6 +26,16 @@
 //! instead (fail-closed). Any change to the catalog — a new kind, a renamed
 //! prop — therefore has to move the crate version, which moves the revision.
 //!
+//! # The parity renderer
+//!
+//! The crate also carries a static renderer ([`render`], behind the `render`
+//! feature): it walks a `ComponentNode` tree through the real components in
+//! `hikari-components` and serializes the result with `render_to_html`, so
+//! the Rust half of "the same fixture renders the same page body" is
+//! executable rather than asserted. It is OFF by default on purpose — the
+//! contract must stay cheap to depend on, and only the parity lane needs the
+//! component tree.
+//!
 //! # What is *not* enforced here
 //!
 //! Per §1 of the spec, a same-kind unknown *field* is tolerated (serde's
@@ -37,6 +47,11 @@
 mod component;
 mod data_ref;
 mod message;
+#[cfg(feature = "render")]
+pub mod render;
+
+#[cfg(all(test, feature = "render"))]
+mod render_tests;
 
 pub use component::{
     Align, ButtonNode, ButtonVariant, COMPONENT_KINDS, CardNode, ColumnNode, ComponentNode,

@@ -924,7 +924,7 @@ impl Generated {
 /// ARRAY can lose a row: the content pins then simply stop covering that
 /// binding and the suite stays green — measured here, deleting the
 /// `EmptyStateNode` row (and `DividerNode`, which predates this batch) left
-/// all 59 tests passing.
+/// every test passing.
 ///
 /// It is pinned the only way a hand-written list can be: against the OTHER
 /// two hand-written lists, in `barrel_reexports_every_generated_binding`.
@@ -1216,7 +1216,7 @@ fn generated_node_props_match_the_wire_fields() {
     // The table below is HAND-WRITTEN, so it also needs an exhaustiveness pin:
     // dropping a row would otherwise silently stop testing that kind, and the
     // suite would stay green (measured: deleting the `divider` row, or the new
-    // `emptyState` row, left all 59 tests passing). `covered` is checked
+    // `emptyState` row, left every test passing). `covered` is checked
     // against the wire-node table the content pin already walks, so the two
     // hand-written lists have to agree.
     let mut covered: Vec<&str> = Vec::new();
@@ -1364,32 +1364,7 @@ fn generated_vocabularies_match_the_rust_enums() {
         ),
         (Generated::Wrap, &["noWrap", "wrap", "wrapReverse"][..]),
         (Generated::EmptyStateFit, &["page", "fill"][..]),
-        (
-            Generated::SurfaceIcon,
-            &[
-                "package",
-                "table",
-                "tag",
-                "image",
-                "star",
-                "calendar",
-                "bell",
-                "circle",
-                "arrow-right",
-                "check",
-                "chevron-down",
-                "chevron-left",
-                "chevron-right",
-                "chevron-up",
-                "layers",
-                "minus",
-                "pause",
-                "pencil",
-                "play",
-                "plus",
-                "upload",
-            ][..],
-        ),
+        (Generated::SurfaceIcon, &SURFACE_ICON_WORD_LIST[..]),
         (
             Generated::Align,
             &["start", "center", "end", "stretch", "baseline"][..],
@@ -1416,6 +1391,81 @@ fn generated_vocabularies_match_the_rust_enums() {
 /// supposed to make someone edit it here as well.
 #[cfg(feature = "ts")]
 const SURFACE_ICON_WORDS: usize = 21;
+
+/// The 21 words, written out once in this file.
+///
+/// This is the list `generated_vocabularies_match_the_rust_enums` walks, and it
+/// cannot be derived from `SurfaceIcon::ALL`: a pin whose expectation comes
+/// from the same source it checks would pass no matter what that source said.
+/// What IS derived -- the count and the set -- is checked against the enum in
+/// `the_generated_word_list_is_the_rust_vocabulary` below, so deleting a row
+/// here is caught (measured: dropping the `bell` row left the suite green
+/// before that test existed).
+#[cfg(feature = "ts")]
+const SURFACE_ICON_WORD_LIST: [&str; 21] = [
+    "package",
+    "table",
+    "tag",
+    "image",
+    "star",
+    "calendar",
+    "bell",
+    "circle",
+    "arrow-right",
+    "check",
+    "chevron-down",
+    "chevron-left",
+    "chevron-right",
+    "chevron-up",
+    "layers",
+    "minus",
+    "pause",
+    "pencil",
+    "play",
+    "plus",
+    "upload",
+];
+
+/// The hand-written word list must be exactly the enum's vocabulary, as a SET.
+///
+/// `generated_vocabularies_match_the_rust_enums` only asserts that each word it
+/// is given appears in the generated binding. So a row DELETED from
+/// `SURFACE_ICON_WORD_LIST` stops being checked and the suite stays green --
+/// the same defect the `ALL_GENERATED` length pin was added for, in its twin
+/// (measured: removing the `bell` row left 63/63 green).
+///
+/// Equality of SETS rather than of lengths, for the reason recorded on
+/// `ALL_GENERATED`: an equal-length substitution would keep a count pin happy.
+#[cfg(feature = "ts")]
+#[test]
+fn the_generated_word_list_is_the_rust_vocabulary() {
+    let mut written: Vec<String> = SURFACE_ICON_WORD_LIST
+        .iter()
+        .map(|word| (*word).to_string())
+        .collect();
+    let written_rows = written.len();
+    written.sort_unstable();
+    written.dedup();
+    assert_eq!(
+        written.len(),
+        written_rows,
+        "SURFACE_ICON_WORD_LIST must not repeat a word: {written_rows} rows cover only {} distinct words",
+        written.len()
+    );
+
+    let mut derived: Vec<String> = SurfaceIcon::ALL.iter().map(|icon| wire_word(icon)).collect();
+    derived.sort_unstable();
+
+    assert_eq!(
+        written, derived,
+        "the hand-written word list must be exactly SurfaceIcon's vocabulary"
+    );
+    assert_eq!(
+        written.len(),
+        SURFACE_ICON_WORDS,
+        "the literal count and the written list must agree"
+    );
+}
 
 /// The wire name of a value, read from SERDE.
 ///

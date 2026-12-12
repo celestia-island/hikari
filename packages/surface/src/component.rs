@@ -886,9 +886,12 @@ macro_rules! surface_icon_catalog {
             /// guards.
             ///
             /// Public because the mapping IS the contract: a host that draws
-            /// these words has to resolve them the same way, and the type is
-            /// re-exported by `hikari-components` already. It is reachable
-            /// only with the non-default `icons` feature on.
+            /// these words has to resolve them the same way. The return type
+            /// is the same type `hikari-components::prelude::MdiIcon` names --
+            /// it is a re-export of `hikari_icons::MdiIcon`, and nothing more:
+            /// `packages/components` neither depends on this crate nor
+            /// references `SurfaceIcon`, so no other coupling is implied.
+            /// Reachable only with the non-default `icons` feature on.
             #[deny(unreachable_patterns)]
             pub fn glyph(self) -> ::hikari_icons::MdiIcon {
                 match self {

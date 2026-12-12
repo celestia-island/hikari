@@ -26,7 +26,7 @@ fn demo_screen() -> Value {
                 "id": "root",
                 "gap": "gap4",
                 "align": "stretch",
-                "children": ["header", "kpis", "chart", "tags", "actions"]
+                "children": ["header", "kpis", "chart", "tags", "empty", "actions"]
             },
             {
                 "kind": "card",
@@ -85,6 +85,17 @@ fn demo_screen() -> Value {
             {
                 "kind": "divider",
                 "id": "rule",
+                "children": []
+            },
+            {
+                "kind": "emptyState",
+                "id": "empty",
+                "title": "No channel selected",
+                "description": "Pick one to see its trend.",
+                "loading": false,
+                "fit": "page",
+                "boxed": false,
+                "action": {"event": "pick_channel", "context": {}},
                 "children": []
             },
             {
@@ -430,8 +441,19 @@ fn one_node_per_kind() -> Vec<ComponentNode> {
         }),
         ComponentNode::Divider(DividerNode {
             id: "d".into(),
+            children: children.clone(),
+            action: action.clone(),
+        }),
+        ComponentNode::EmptyState(EmptyStateNode {
+            id: "e".into(),
             children,
             action,
+            title: None,
+            description: None,
+            icon: None,
+            loading: false,
+            fit: EmptyStateFit::Page,
+            boxed: false,
         }),
     ]
 }
@@ -741,6 +763,14 @@ enum Generated {
     TagNodeView,
     /// `TrendChartNodeView.ts`.
     TrendChartNodeView,
+    /// `EmptyStateNode.ts`.
+    EmptyStateNode,
+    /// `EmptyStateNodeView.ts`.
+    EmptyStateNodeView,
+    /// `EmptyStateFit.ts`.
+    EmptyStateFit,
+    /// `SurfaceIcon.ts`.
+    SurfaceIcon,
 }
 
 #[cfg(feature = "ts")]
@@ -782,6 +812,10 @@ impl Generated {
             Self::SurfaceId => "SurfaceId.ts",
             Self::TagNodeView => "TagNodeView.ts",
             Self::TrendChartNodeView => "TrendChartNodeView.ts",
+            Self::EmptyStateNode => "EmptyStateNode.ts",
+            Self::EmptyStateNodeView => "EmptyStateNodeView.ts",
+            Self::EmptyStateFit => "EmptyStateFit.ts",
+            Self::SurfaceIcon => "SurfaceIcon.ts",
         }
     }
 
@@ -801,6 +835,9 @@ impl Generated {
             Self::ComponentNodeView => "ComponentNodeView",
             Self::DividerNode => "DividerNode",
             Self::DividerNodeView => "DividerNodeView",
+            Self::EmptyStateFit => "EmptyStateFit",
+            Self::EmptyStateNode => "EmptyStateNode",
+            Self::EmptyStateNodeView => "EmptyStateNodeView",
             Self::FlexGap => "FlexGap",
             Self::NodeFields => "NodeFields",
             Self::PatchComponents => "PatchComponents",
@@ -810,6 +847,7 @@ impl Generated {
             Self::StatCardNode => "StatCardNode",
             Self::StatCardNodeView => "StatCardNodeView",
             Self::StatTone => "StatTone",
+            Self::SurfaceIcon => "SurfaceIcon",
             Self::SurfaceId => "SurfaceId",
             Self::SurfaceMessage => "SurfaceMessage",
             Self::TagNode => "TagNode",
@@ -859,11 +897,17 @@ impl Generated {
             Self::ColumnNodeView => include_str!("../../vue/src/generated/ColumnNodeView.ts"),
             Self::ComponentNodeView => include_str!("../../vue/src/generated/ComponentNodeView.ts"),
             Self::DividerNodeView => include_str!("../../vue/src/generated/DividerNodeView.ts"),
+            Self::EmptyStateFit => include_str!("../../vue/src/generated/EmptyStateFit.ts"),
+            Self::EmptyStateNode => include_str!("../../vue/src/generated/EmptyStateNode.ts"),
+            Self::EmptyStateNodeView => {
+                include_str!("../../vue/src/generated/EmptyStateNodeView.ts")
+            }
             Self::NodeFields => include_str!("../../vue/src/generated/NodeFields.ts"),
             Self::PatchComponents => include_str!("../../vue/src/generated/PatchComponents.ts"),
             Self::PatchData => include_str!("../../vue/src/generated/PatchData.ts"),
             Self::RowNodeView => include_str!("../../vue/src/generated/RowNodeView.ts"),
             Self::StatCardNodeView => include_str!("../../vue/src/generated/StatCardNodeView.ts"),
+            Self::SurfaceIcon => include_str!("../../vue/src/generated/SurfaceIcon.ts"),
             Self::SurfaceId => include_str!("../../vue/src/generated/SurfaceId.ts"),
             Self::TagNodeView => include_str!("../../vue/src/generated/TagNodeView.ts"),
             Self::TrendChartNodeView => {
@@ -874,8 +918,22 @@ impl Generated {
 }
 
 /// Every binding the crate exports — the single list the content pins walk.
+///
+/// `ALL_GENERATED` is a HAND-WRITTEN copy of the `Generated` enum. The enum
+/// itself cannot lose a variant (every `match` on it is exhaustive), but this
+/// ARRAY can lose a row: the content pins then simply stop covering that
+/// binding and the suite stays green — measured here (MUT:M2): deleting the
+/// `EmptyStateNode` row (and `DividerNode`, which predates this batch) left
+/// every test passing.
+///
+/// It is pinned the only way a hand-written list can be: against the OTHER
+/// two hand-written lists, in `barrel_reexports_every_generated_binding`.
+/// That test already cross-checks its `files` row count against the crate's
+/// `#[ts(export)]` ATTRIBUTE count (read from source, not copied), so
+/// routing this array's length through the same comparison means a deletion
+/// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 34] = [
+const ALL_GENERATED: [Generated; 38] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -889,6 +947,9 @@ const ALL_GENERATED: [Generated; 34] = [
     Generated::ComponentNodeView,
     Generated::DividerNode,
     Generated::DividerNodeView,
+    Generated::EmptyStateFit,
+    Generated::EmptyStateNode,
+    Generated::EmptyStateNodeView,
     Generated::FlexGap,
     Generated::NodeFields,
     Generated::PatchComponents,
@@ -898,6 +959,7 @@ const ALL_GENERATED: [Generated; 34] = [
     Generated::StatCardNode,
     Generated::StatCardNodeView,
     Generated::StatTone,
+    Generated::SurfaceIcon,
     Generated::SurfaceId,
     Generated::SurfaceMessage,
     Generated::TagNode,
@@ -929,6 +991,10 @@ fn rendered(name: Generated) -> String {
         Generated::ComponentNodeView => view::ComponentNodeView::export_to_string(cfg),
         Generated::DividerNode => DividerNode::export_to_string(cfg),
         Generated::DividerNodeView => view::DividerNodeView::export_to_string(cfg),
+        Generated::EmptyStateFit => EmptyStateFit::export_to_string(cfg),
+        Generated::EmptyStateNode => EmptyStateNode::export_to_string(cfg),
+        Generated::EmptyStateNodeView => view::EmptyStateNodeView::export_to_string(cfg),
+        Generated::SurfaceIcon => SurfaceIcon::export_to_string(cfg),
         Generated::FlexGap => FlexGap::export_to_string(cfg),
         Generated::NodeFields => view::NodeFields::export_to_string(cfg),
         Generated::PatchComponents => PatchComponents::export_to_string(cfg),
@@ -1146,6 +1212,14 @@ fn generated_node_tags_match_the_catalog() {
 fn generated_node_props_match_the_wire_fields() {
     // Per-kind props reach their own files under the wire names. A `?` marks
     // an optional field; either spelling satisfies the pin.
+    //
+    // The table below is HAND-WRITTEN, so it also needs an exhaustiveness pin:
+    // dropping a row would otherwise silently stop testing that kind, and the
+    // suite would stay green (measured, MUT:M1: deleting the `divider` row, or the new
+    // `emptyState` row, left every test passing). `covered` is checked
+    // against the wire-node table the content pin already walks, so the two
+    // hand-written lists have to agree.
+    let mut covered: Vec<&str> = Vec::new();
     for (file, fields) in [
         (
             Generated::CardNode,
@@ -1185,7 +1259,21 @@ fn generated_node_props_match_the_wire_fields() {
             &["id", "children", "label", "variant"][..],
         ),
         (Generated::DividerNode, &["id", "children"][..]),
+        (
+            Generated::EmptyStateNode,
+            &[
+                "id",
+                "children",
+                "title",
+                "description",
+                "icon",
+                "loading",
+                "fit",
+                "boxed",
+            ][..],
+        ),
     ] {
+        covered.push(file.file());
         let text = file.text();
         for field in fields {
             assert!(
@@ -1195,6 +1283,29 @@ fn generated_node_props_match_the_wire_fields() {
             );
         }
     }
+
+    // Every catalog kind has a props row. A new kind that forgets one is a
+    // failure here rather than a quietly thinner check.
+    let mut expected: Vec<String> = COMPONENT_KINDS
+        .iter()
+        .map(|kind| {
+            let stem: String = {
+                // `emptyState` -> `EmptyStateNode`; every catalog kind is a
+                // lowerCamel word whose node is its PascalCase + `Node`.
+                let mut chars = kind.chars();
+                let first = chars.next().expect("a kind is never empty").to_uppercase();
+                first.chain(chars).collect::<String>() + "Node"
+            };
+            format!("{stem}.ts")
+        })
+        .collect();
+    expected.sort();
+    covered.sort_unstable();
+    covered.dedup();
+    assert_eq!(
+        covered, expected,
+        "the props pin must name one row per catalog kind"
+    );
 
     // The series types the chart references carry their own fields.
     for (file, required, optional) in [
@@ -1232,6 +1343,23 @@ fn generated_node_props_match_the_wire_fields() {
 #[cfg(feature = "ts")]
 #[test]
 fn generated_vocabularies_match_the_rust_enums() {
+    // The table below is HAND-WRITTEN, so it needs the same exhaustiveness pin
+    // its siblings got: a vocabulary enum that forgets its row would otherwise
+    // silently stop being checked (measured, MUT:NC4: deleting the EmptyStateFit
+    // or the SurfaceIcon row left 64/64 green). VOCABULARY_BINDINGS names the
+    // enums that are word vocabularies; the set of files the table walks must
+    // equal it exactly, so a dropped row and an added enum both fail here.
+    const VOCABULARY_BINDINGS: &[Generated] = &[
+        Generated::StatTone,
+        Generated::ButtonVariant,
+        Generated::TagVariant,
+        Generated::FlexGap,
+        Generated::Wrap,
+        Generated::Align,
+        Generated::EmptyStateFit,
+        Generated::SurfaceIcon,
+    ];
+    let mut walked: Vec<&str> = Vec::new();
     for (file, variants) in [
         (
             Generated::StatTone,
@@ -1252,11 +1380,14 @@ fn generated_vocabularies_match_the_rust_enums() {
             ][..],
         ),
         (Generated::Wrap, &["noWrap", "wrap", "wrapReverse"][..]),
+        (Generated::EmptyStateFit, &["page", "fill"][..]),
+        (Generated::SurfaceIcon, &SURFACE_ICON_WORD_LIST[..]),
         (
             Generated::Align,
             &["start", "center", "end", "stretch", "baseline"][..],
         ),
     ] {
+        walked.push(file.file());
         let text = file.text();
         for variant in variants {
             assert!(
@@ -1266,6 +1397,249 @@ fn generated_vocabularies_match_the_rust_enums() {
             );
         }
     }
+    let mut expected: Vec<&str> = VOCABULARY_BINDINGS.iter().map(|g| g.file()).collect();
+    expected.sort_unstable();
+    walked.sort_unstable();
+    walked.dedup();
+    assert_eq!(
+        walked, expected,
+        "the vocabulary table must name one row per vocabulary binding (MUT:NC4)"
+    );
+}
+
+/// The number of words in the vocabulary, as a LITERAL.
+///
+/// A pinned literal rather than `SurfaceIcon::COUNT` on purpose: `COUNT` is
+/// `ALL.len()`, so asserting a walk covered `COUNT` entries is a tautology --
+/// the loop iterates `ALL`, and slicing that walk (`&ALL[..21]`) leaves the
+/// dropped word permanently ungated while every assertion inside the loop
+/// still passes. This number must match the enum; changing the vocabulary is
+/// supposed to make someone edit it here as well.
+#[cfg(feature = "ts")]
+const SURFACE_ICON_WORDS: usize = 21;
+
+/// The 21 words, written out once in this file.
+///
+/// This is the list `generated_vocabularies_match_the_rust_enums` walks, and it
+/// cannot be derived from `SurfaceIcon::ALL`: a pin whose expectation comes
+/// from the same source it checks would pass no matter what that source said.
+/// What IS derived -- the count and the set -- is checked against the enum in
+/// `the_generated_word_list_is_the_rust_vocabulary` below, so deleting a row
+/// here is caught (measured, MUT:NC3: dropping the `bell` row left the suite green
+/// before that test existed).
+#[cfg(feature = "ts")]
+const SURFACE_ICON_WORD_LIST: [&str; 21] = [
+    "package",
+    "table",
+    "tag",
+    "image",
+    "star",
+    "calendar",
+    "bell",
+    "circle",
+    "arrow-right",
+    "check",
+    "chevron-down",
+    "chevron-left",
+    "chevron-right",
+    "chevron-up",
+    "layers",
+    "minus",
+    "pause",
+    "pencil",
+    "play",
+    "plus",
+    "upload",
+];
+
+/// The hand-written word list must be exactly the enum's vocabulary, as a SET.
+///
+/// `generated_vocabularies_match_the_rust_enums` only asserts that each word it
+/// is given appears in the generated binding. So a row DELETED from
+/// `SURFACE_ICON_WORD_LIST` stops being checked and the suite stays green --
+/// the same defect the `ALL_GENERATED` length pin was added for, in its twin
+/// (measured, MUT:NC3: removing the `bell` row left 63/63 green).
+///
+/// Equality of SETS rather than of lengths, for the reason recorded on
+/// `ALL_GENERATED`: an equal-length substitution would keep a count pin happy.
+#[cfg(feature = "ts")]
+#[test]
+fn the_generated_word_list_is_the_rust_vocabulary() {
+    let mut written: Vec<String> = SURFACE_ICON_WORD_LIST
+        .iter()
+        .map(|word| (*word).to_string())
+        .collect();
+    let written_rows = written.len();
+    written.sort_unstable();
+    written.dedup();
+    assert_eq!(
+        written.len(),
+        written_rows,
+        "SURFACE_ICON_WORD_LIST must not repeat a word: {written_rows} rows cover only {} distinct words",
+        written.len()
+    );
+
+    let mut derived: Vec<String> = SurfaceIcon::ALL.iter().map(wire_word).collect();
+    derived.sort_unstable();
+
+    assert_eq!(
+        written, derived,
+        "the hand-written word list must be exactly SurfaceIcon's vocabulary"
+    );
+    assert_eq!(
+        written.len(),
+        SURFACE_ICON_WORDS,
+        "the literal count and the written list must agree"
+    );
+}
+
+/// The wire name of a value, read from SERDE.
+///
+/// The contract the two sides share is "the wire word is the lucide name",
+/// and the wire word is whatever `serde` emits -- `rename_all = "kebab-case"`
+/// plus any per-variant `#[serde(rename)]`. Recomputing it with a
+/// PascalCase -> kebab transform over `Debug` would agree today and diverge
+/// the moment a variant carries an explicit rename: a `Bell` renamed to
+/// `bell-ring` leaves a Debug-derived reading at `bell` while the wire and
+/// the generated binding both say `bell-ring`, and Vue resolves `bell-ring`
+/// to its unknown-icon fallback -- a confidently wrong picture.
+///
+/// # Why this function is generic, and why that is not cosmetic
+///
+/// Its correctness is pinned by
+/// [`wire_word_reads_the_serde_name_not_the_debug_name`] against a PROBE
+/// whose serde name and Debug-derived name genuinely differ. A probe is the
+/// only input that makes the assertion bite: across the real catalog the two
+/// readings coincide, so a comparison made over the catalog alone would pass
+/// under EITHER implementation and pin nothing at all.
+#[cfg(feature = "ts")]
+fn wire_word<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .expect("a vocabulary word serializes")
+        .as_str()
+        .expect("it serializes as a string")
+        .to_string()
+}
+
+/// A probe whose serde names diverge from what a `Debug`-derived kebab
+/// transform would produce.
+///
+/// `#[serde(rename_all = "kebab-case")]` alone makes every variant coincide
+/// with the transform, so [`Renamed`] carries an explicit rename the
+/// transform cannot reproduce. It lives in the test file precisely because
+/// the real catalog must never contain such a variant (MUT:NC1) -- a rename there is a
+/// wire break, not a probe.
+#[cfg(feature = "ts")]
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum WireWordProbe {
+    /// Serde says `plain`; the transform also says `plain`.
+    Plain,
+    /// Serde says `bell-ring`; the transform would say `renamed`.
+    #[serde(rename = "bell-ring")]
+    Renamed,
+}
+
+/// `wire_word` must read the SERDE name, not a name recomputed from `Debug`.
+///
+/// This is the guard on the guard. Every other vocabulary assertion compares
+/// `wire_word(..)` against an expectation, so swapping `wire_word` for a
+/// `Debug`-derived kebab transform would keep them all green -- both sides
+/// would become the same derivation, and a `#[serde(rename)]` on a catalog
+/// word would then sail through with the suite fully green (measured, MUT:NC1: a
+/// `Bell` -> `bell-2` rename under a Debug-derived `wire_word` left 62/62
+/// green while the generated binding carried `bell-2` and Vue resolved it to
+/// its `Info` fallback).
+///
+/// `Renamed` is the one input where the two derivations disagree, so this is
+/// the only assertion that can tell them apart.
+#[cfg(feature = "ts")]
+#[test]
+fn wire_word_reads_the_serde_name_not_the_debug_name() {
+    assert_eq!(
+        wire_word(&WireWordProbe::Plain),
+        "plain",
+        "a variant with no rename reads as its kebab-cased name"
+    );
+    // The load-bearing line: an explicit rename must win over the transform.
+    // A Debug-derived `wire_word` returns "renamed" here, and fails.
+    assert_eq!(
+        wire_word(&WireWordProbe::Renamed),
+        "bell-ring",
+        "wire_word must follow #[serde(rename)], not a Debug-derived transform"
+    );
+}
+
+/// Every word is kebab-case, is the kebab form of its own variant name, and
+/// the vocabulary is the size this file says it is.
+#[cfg(feature = "ts")]
+#[test]
+fn the_icon_vocabulary_is_kebab_case_and_its_size_is_pinned() {
+    let mut walked = 0;
+    for icon in SurfaceIcon::ALL {
+        walked += 1;
+        let word = wire_word(icon);
+        assert!(
+            !word.is_empty()
+                && word
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
+            "{icon:?} must have a kebab-case wire word, got {word:?}"
+        );
+        assert!(
+            !word.starts_with('-') && !word.ends_with('-') && !word.contains("--"),
+            "{icon:?} must be kebab-case with single separators, got {word:?}"
+        );
+        // The word must also equal the kebab form of its own variant name,
+        // which is what Vue reverses with its PascalCase transform.
+        //
+        // Exactly what this does and does not pin (MUT:M6): it pins the SHAPE (single
+        // separators, lowercase) and AGREEMENT with the serde name read
+        // above. It does not catch an acronym or a digit -- those produce a
+        // self-consistent kebab name under both this transform and serde's
+        // `rename_all`, so `ArrowRight => ArrowURL` passes. What it rules out
+        // is a wire word that drifted from its variant.
+        let mut expected = String::new();
+        for (index, ch) in format!("{icon:?}").chars().enumerate() {
+            if ch.is_ascii_uppercase() {
+                if index > 0 {
+                    expected.push('-');
+                }
+                expected.extend(ch.to_lowercase());
+            } else {
+                expected.push(ch);
+            }
+        }
+        assert_eq!(
+            word, expected,
+            "{icon:?} must serialize as the kebab form of its variant name"
+        );
+    }
+    // A LITERAL, not `SurfaceIcon::COUNT`: see the constant's own note.
+    assert_eq!(
+        walked, SURFACE_ICON_WORDS,
+        "every word in the catalog must be walked"
+    );
+}
+
+/// An unknown word is a DESERIALIZATION ERROR, never the silent fallback (MUT:M6).
+///
+/// `hikari-icons` maps an unknown `&str` to `MdiIcon::Alert` and Vue maps it
+/// to `Info`; either would be a confidently wrong picture. The closed enum is
+/// what turns that into a refusal at the wire boundary.
+#[cfg(feature = "ts")]
+#[test]
+fn an_unknown_icon_word_is_a_deserialization_error() {
+    let quote = '"';
+    for word in ["arrow-up", "bell-ring", "Alert", ""] {
+        let json = format!("{quote}{word}{quote}");
+        assert!(
+            serde_json::from_str::<SurfaceIcon>(&json).is_err(),
+            "{json} must not decode as a SurfaceIcon"
+        );
+    }
+    // A bare number is not a word either.
+    assert!(serde_json::from_str::<SurfaceIcon>("7").is_err());
 }
 
 /// The count is the crate's `#[ts(export)]` attribute count, and the barrel
@@ -1308,6 +1682,9 @@ fn barrel_reexports_every_generated_binding() {
         "ComponentNodeView",
         "DividerNode",
         "DividerNodeView",
+        "EmptyStateFit",
+        "EmptyStateNode",
+        "EmptyStateNodeView",
         "FlexGap",
         "NodeFields",
         "PatchComponents",
@@ -1317,6 +1694,7 @@ fn barrel_reexports_every_generated_binding() {
         "StatCardNode",
         "StatCardNodeView",
         "StatTone",
+        "SurfaceIcon",
         "SurfaceId",
         "SurfaceMessage",
         "TagNode",
@@ -1342,6 +1720,32 @@ fn barrel_reexports_every_generated_binding() {
         files.len(),
         "the crate carries {attributed} `#[ts(export)]` attributes but the file list names {}",
         files.len()
+    );
+    // The third hand-written list: the content pins walk `ALL_GENERATED`, so
+    // a row silently dropped THERE would thin every per-binding check without
+    // failing anything. Tying its length to the attribute count (read from
+    // source) makes a single-place deletion impossible.
+    // A LENGTH pin alone is not enough: an equal-length SUBSTITUTION (listing
+    // one binding twice, or swapping one row for another) keeps the count
+    // right while that binding silently leaves every content pin (measured, MUT:NC2:
+    // `EmptyStateNode` replaced by a duplicate `EmptyStateNodeView` left 62/62
+    // green). So the comparison is by SET, not by count.
+    let mut covered_file_stems: Vec<&str> =
+        ALL_GENERATED.iter().map(|row| row.file_stem()).collect();
+    let covered_rows = covered_file_stems.len();
+    covered_file_stems.sort_unstable();
+    covered_file_stems.dedup();
+    assert_eq!(
+        covered_file_stems.len(),
+        covered_rows,
+        "ALL_GENERATED must not repeat a binding: {covered_rows} rows cover only {} distinct types",
+        covered_file_stems.len()
+    );
+    assert_eq!(
+        ALL_GENERATED.len(),
+        attributed,
+        "the content pins walk {} bindings but the crate carries {attributed} `#[ts(export)]` attributes",
+        ALL_GENERATED.len()
     );
     assert_eq!(
         value_targets.len(),
@@ -1554,7 +1958,22 @@ fn generated_content_matches_the_serde_shape() {
         Generated::ButtonNode,
         Generated::TagNode,
         Generated::DividerNode,
+        Generated::EmptyStateNode,
     ];
+    // S2-5: `zip` stops at the SHORTER side, so deleting a row here silently
+    // dropped that kind from the content pins while every test stayed green.
+    // Pin the length against the catalogue and the two lists against each
+    // other before walking them.
+    assert_eq!(
+        expected_files.len(),
+        one_node_per_kind().len(),
+        "the per-kind binding table must name one file per catalog kind"
+    );
+    assert_eq!(
+        expected_files.len(),
+        COMPONENT_KINDS.len(),
+        "the per-kind binding table must cover COMPONENT_KINDS"
+    );
     for (node, file) in nodes.iter().zip(expected_files) {
         let wire_keys = serde_json::to_value(node).unwrap();
         let wire_keys = wire_keys.as_object().unwrap();
@@ -1584,6 +2003,7 @@ fn generated_content_matches_the_serde_shape() {
             Generated::TrendChartNode => Generated::TrendChartNodeView,
             Generated::ButtonNode => Generated::ButtonNodeView,
             Generated::TagNode => Generated::TagNodeView,
+            Generated::EmptyStateNode => Generated::EmptyStateNodeView,
             _ => Generated::DividerNodeView,
         };
         let view = ComponentNodeView::of(node);
@@ -1744,6 +2164,28 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
         Generated::CardNode => &[r#"title?: string | null,"#, r#"padded: boolean,"#],
         Generated::ColumnNode => &[r#"gap: FlexGap,"#, r#"align: Align,"#],
         Generated::DividerNode => &[r#"id: string,"#, r#"children: Array<string>,"#],
+        Generated::EmptyStateNode => &[
+            r#"title?: string | null,"#,
+            r#"description?: string | null,"#,
+            r#"icon?: SurfaceIcon | null,"#,
+            r#"loading: boolean,"#,
+            r#"fit: EmptyStateFit,"#,
+            r#"boxed: boolean,"#,
+        ],
+        Generated::EmptyStateNodeView => &[
+            r#"title?: string,"#,
+            r#"description?: string,"#,
+            r#"icon?: SurfaceIcon,"#,
+            r#"loading: boolean,"#,
+            r#"fit: EmptyStateFit,"#,
+            r#"boxed: boolean,"#,
+        ],
+        Generated::EmptyStateFit => &[r#"export type EmptyStateFit = "page" | "fill";"#],
+        Generated::SurfaceIcon => &[
+            r#"export type SurfaceIcon = "arrow-right""#,
+            r#""package""#,
+            r#""upload";"#,
+        ],
         Generated::StatCardNode => &[
             r#"label: string,"#,
             r#"value: string,"#,

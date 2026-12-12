@@ -760,6 +760,315 @@ pub struct DividerNodeView {
 }
 
 // ---------------------------------------------------------------------------
+// The icon vocabulary
+// ---------------------------------------------------------------------------
+
+/// Declares the icon vocabulary ONCE and derives everything else from it.
+///
+/// Writing the enum, its `ALL` array and its word -> glyph table as three
+/// hand-maintained lists let them disagree: a variant added to the enum with
+/// its arms filled in -- exactly what the compiler hints tell you to do --
+/// left every test green with 23 variants against 22 rows, and `COUNT`
+/// (which derives from `ALL`) moved with the wrong side. Generating all of
+/// them from ONE list makes the disagreement unrepresentable.
+///
+/// # Why the word -> glyph table lives here and not in a renderer
+///
+/// "Which lucide glyph does the word `bell` draw" is part of what the word
+/// MEANS, not part of how it is drawn, so it is declared beside the enum and
+/// generated from the same list.
+///
+/// Be exact about what that buys. Generating from ONE list guarantees that
+/// **every word has an arm and none falls back** -- the `_ => MdiIcon::Alert`
+/// shortcut is a compile error, and an arm naming a glyph that does not exist
+/// is a compile error too. It does NOT guarantee that a given arm is *right*:
+/// `Bell => MdiIcon::BellOutline`, or `Bell => MdiIcon::Alert`, compiles and
+/// passes every test in this crate. Nothing here compares the drawn picture
+/// against Vue's; that is the icon-body parity lane's job, not the contract's.
+/// The drift this DOES prevent is structural: a word added to the enum
+/// without an arm, an arm added for a word that does not exist, and a
+/// fallback that would turn an unknown word into a confident wrong glyph.
+macro_rules! surface_icon_catalog {
+    ($( $(#[$meta:meta])* $variant:ident => $glyph:ident ),* $(,)?) => {
+        /// The icon names a surface may carry on an `emptyState` -- a CLOSED,
+        /// cross-language vocabulary.
+        ///
+        /// # Why a closed list, and why this one
+        ///
+        /// The two sides resolve an icon name through wholly different
+        /// machinery and agree only on an INTERSECTION:
+        ///
+        /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants
+        ///   that collapses to 93 unique `Display` strings, keyed by
+        ///   Material-style kebab names. Its `From<&str>` FALLS BACK to
+        ///   `MdiIcon::Alert` for anything unknown -- the silent-wrong-glyph
+        ///   behaviour this contract must never inherit.
+        /// * Vue (`iconRegistry.ts`) has a hand-picked lucide `REGISTRY`
+        ///   keyed by PascalCase export name, and `iconByName` TOLERATES kebab
+        ///   input by PascalCasing it. Its unknown fallback is `Info`.
+        ///
+        /// A word qualifies only if BOTH sides, AND the wire word itself, name
+        /// the same lucide module. Rust's `MdiIcon` `Display` string is looked
+        /// up in `scripts/icons/lucide_map.py` before it reaches lucide, and
+        /// that table REDIRECTS some names. `arrow-up` is the measured case:
+        /// it maps to `circle-arrow-up`, so Rust drew a circled arrow under
+        /// the class `lucide-arrow-up` while Vue drew lucide's plain arrow --
+        /// the class matched and the PICTURE did not. That is why a word both
+        /// sides nominally "have" can still be excluded here.
+        ///
+        /// The wire spelling is the kebab form (because `iconByName`
+        /// transforms kebab -> Pascal and the Rust side is already kebab), and
+        /// an unknown name is a DESERIALIZATION ERROR -- never a silent
+        /// `Alert` / `Info`.
+        ///
+        /// Every variant documents both resolutions, so the two halves are one
+        /// row rather than two lists that happen to overlap.
+        ///
+        /// # Adding or removing a word moves the REVISION
+        ///
+        /// The word list is part of the catalog in exactly the sense `lib.rs`
+        /// means: a host compiled against a different list cannot render a
+        /// surface that uses a word it does not know. An unknown word is a
+        /// deserialization error (the enum is closed), so the failure is
+        /// fail-closed and never a silently wrong glyph -- but it is still a
+        /// wire break, and the revision handshake is what turns it into one
+        /// visible, deliberate refusal instead of a decode error at whatever
+        /// later moment a surface happens to use the word.
+        ///
+        /// So: changing this variant set REQUIRES the same crate-version bump
+        /// that adding a `ComponentNode` kind does. The catalogue rule in
+        /// `lib.rs` is the authority; this is the reminder where the list
+        /// lives.
+        ///
+        /// `Default` is derived because every vocabulary enum in this file derives it
+        /// (the structural `ComponentNode` enums excepted);
+        /// **no field consumes it**. `icon` is `Option<SurfaceIcon>` so that an
+        /// absent icon and an explicit one stay distinct on the wire, and the two
+        /// render differently. Do not reach for `unwrap_or_default()`: it would
+        /// collapse that distinction into the default word, `package`.
+        #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+        #[cfg_attr(
+            feature = "ts",
+            derive(ts_rs::TS),
+            ts(export, export_to = "packages/vue/src/generated/")
+        )]
+        #[cfg_attr(feature = "ts", ts(rename_all = "kebab-case"))]
+        #[serde(rename_all = "kebab-case")]
+        pub enum SurfaceIcon {
+            $(
+                $(#[$meta])*
+                $variant,
+            )*
+        }
+
+        impl SurfaceIcon {
+            /// Every variant, in declaration order -- DERIVED from the same
+            /// list that declares the enum, never written beside it.
+            pub const ALL: &'static [Self] = &[$(Self::$variant),*];
+
+            /// How many variants the vocabulary has.
+            pub const COUNT: usize = Self::ALL.len();
+        }
+
+        #[cfg(feature = "icons")]
+        impl SurfaceIcon {
+            /// The Rust glyph this word draws.
+            ///
+            /// Generated from the SAME list that declares the enum, so the
+            /// word -> glyph mapping has exactly one place it can be written.
+            ///
+            /// # Why the `deny` and not just the missing `_` arm
+            ///
+            /// A missing `_` arm makes the match total only while nothing else
+            /// changes: appending `_ => MdiIcon::Alert` after the last arm
+            /// compiles with nothing worse than an `unreachable_patterns`
+            /// WARNING, and this workspace runs no `-D warnings` on the normal
+            /// build, so it would stay green. The attribute turns that warning
+            /// into the compile error it should be, which is what actually
+            /// keeps the fallback out.
+            ///
+            /// The attribute was LOST once already, when this table moved and
+            /// the old function carrying it was deleted -- a fixed defect
+            /// reintroduced by the next rewrite. It sits next to the match it
+            /// guards.
+            ///
+            /// Public because the mapping IS the contract: a host that draws
+            /// these words has to resolve them the same way. The return type
+            /// is the same type `hikari-components::prelude::MdiIcon` names --
+            /// it is a re-export of `hikari_icons::MdiIcon`, and nothing more:
+            /// `packages/components` neither depends on this crate nor
+            /// references `SurfaceIcon`, so no other coupling is implied.
+            /// Reachable only with the non-default `icons` feature on.
+            #[deny(unreachable_patterns)]
+            pub fn glyph(self) -> ::hikari_icons::MdiIcon {
+                match self {
+                    $(Self::$variant => ::hikari_icons::MdiIcon::$glyph,)*
+                }
+            }
+        }
+    };
+}
+
+surface_icon_catalog! {
+    #[doc = " `arrow-right` -- `MdiIcon::ArrowRight` in Rust, `ArrowRight` in the Vue registry."]
+    ArrowRight => ArrowRight,
+    #[doc = " `bell` -- `MdiIcon::Bell` in Rust, `Bell` in the Vue registry."]
+    Bell => Bell,
+    #[doc = " `calendar` -- `MdiIcon::Calendar` in Rust, `Calendar` in the Vue registry."]
+    Calendar => Calendar,
+    #[doc = " `check` -- `MdiIcon::Check` in Rust, `Check` in the Vue registry."]
+    Check => Check,
+    #[doc = " `chevron-down` -- `MdiIcon::ChevronDown` in Rust, `ChevronDown` in the Vue registry."]
+    ChevronDown => ChevronDown,
+    #[doc = " `chevron-left` -- `MdiIcon::ChevronLeft` in Rust, `ChevronLeft` in the Vue registry."]
+    ChevronLeft => ChevronLeft,
+    #[doc = " `chevron-right` -- `MdiIcon::ChevronRight` in Rust, `ChevronRight` in the Vue registry."]
+    ChevronRight => ChevronRight,
+    #[doc = " `chevron-up` -- `MdiIcon::ChevronUp` in Rust, `ChevronUp` in the Vue registry."]
+    ChevronUp => ChevronUp,
+    #[doc = " `circle` -- `MdiIcon::Circle` in Rust, `Circle` in the Vue registry."]
+    Circle => Circle,
+    #[doc = " `image` -- `MdiIcon::Image` in Rust, `Image` in the Vue registry."]
+    Image => Image,
+    #[doc = " `layers` -- `MdiIcon::Layers` in Rust, `Layers` in the Vue registry."]
+    Layers => Layers,
+    #[doc = " `minus` -- `MdiIcon::Minus` in Rust, `Minus` in the Vue registry."]
+    Minus => Minus,
+    #[doc = " `package` -- `MdiIcon::Package` in Rust, `Package` in the Vue registry."]
+    #[default]
+    Package => Package,
+    #[doc = " `pause` -- `MdiIcon::Pause` in Rust, `Pause` in the Vue registry."]
+    Pause => Pause,
+    #[doc = " `pencil` -- `MdiIcon::Pencil` in Rust, `Pencil` in the Vue registry."]
+    Pencil => Pencil,
+    #[doc = " `play` -- `MdiIcon::Play` in Rust, `Play` in the Vue registry."]
+    Play => Play,
+    #[doc = " `plus` -- `MdiIcon::Plus` in Rust, `Plus` in the Vue registry."]
+    Plus => Plus,
+    #[doc = " `star` -- `MdiIcon::Star` in Rust, `Star` in the Vue registry."]
+    Star => Star,
+    #[doc = " `table` -- `MdiIcon::Table` in Rust, `Table` in the Vue registry."]
+    Table => Table,
+    #[doc = " `tag` -- `MdiIcon::Tag` in Rust, `Tag` in the Vue registry."]
+    Tag => Tag,
+    #[doc = " `upload` -- `MdiIcon::Upload` in Rust, `Upload` in the Vue registry."]
+    Upload => Upload,
+}
+
+/// An `emptyState` node -- the shared "nothing here yet" panel
+/// (`HkEmptyState`).
+///
+/// # Two degradations, on purpose
+///
+/// Vue's `HkEmptyState` takes an icon *component* (`props.icon`) plus an
+/// `icon` slot that wins over it, and an `action` slot. A surface wire is
+/// data, not code, so neither can travel as a component:
+///
+/// * `icon` degrades to a name from the CLOSED cross-language vocabulary
+///   ([`SurfaceIcon`]) -- not an arbitrary `HkIcon` key. A name outside that
+///   set is a deserialization error, because the other side could not resolve
+///   it to the same glyph. `None` and `Some(..)` are different renders: `None`
+///   means the component's own default glyph, while a supplied name selects a
+///   specific one.
+/// * `action` degrades to `children`: the action slot renders the child nodes
+///   (a `button` node, typically) instead of arbitrary elements.
+///
+/// Both are registered in the change that introduced the kind; the Rust
+/// mirror (`components/src/display/empty_state.rs`) takes `Option<Element>`
+/// for them and is therefore the lower half of the same mapping, not a second
+/// source of truth.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyStateNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order -- the `action` slot's contents.
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// Heading text; absent (or empty) omits `p.hk-empty-title`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Supporting copy; same truthiness rule as `title`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]).
+    /// Absent draws the component's own default; a supplied word selects one.
+    /// Degraded from Vue's icon *component* -- see the type docs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<SurfaceIcon>,
+    /// Loading variant: only the centered spinner plus the screen-reader text.
+    #[serde(default)]
+    pub loading: bool,
+    /// `page` (default) or `fill` -- Vue's `fit` prop.
+    #[serde(default)]
+    pub fit: EmptyStateFit,
+    /// Draw the component's own surface (Vue default false).
+    #[serde(default)]
+    pub boxed: bool,
+}
+
+/// `fit` -- the values of `HkEmptyState`'s `fit` prop: `page` = a bounded card
+/// on desktop, `fill` = stretch to the host container.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum EmptyStateFit {
+    /// Bounded, centered card on desktop (the component default).
+    #[default]
+    Page,
+    /// Stretch to the host container.
+    Fill,
+}
+
+/// [`EmptyStateNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct EmptyStateNodeView {
+    /// `id` / `children` / `action` -- the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// Heading text; absent (or empty) omits `p.hk-empty-title`.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Supporting copy; same truthiness rule as `title`.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The glyph, from the closed cross-language vocabulary ([`SurfaceIcon`]).
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<SurfaceIcon>,
+    /// Loading variant: only the centered spinner plus the screen-reader text.
+    pub loading: bool,
+    /// `page` (default) or `fill` -- Vue's `fit` prop.
+    pub fit: EmptyStateFit,
+    /// Draw the component's own surface (Vue default false).
+    pub boxed: bool,
+}
+
+// ---------------------------------------------------------------------------
 // The catalog itself
 // ---------------------------------------------------------------------------
 
@@ -798,9 +1107,11 @@ pub enum ComponentNode {
     Tag(TagNode),
     /// A divider rule.
     Divider(DividerNode),
+    /// The shared "nothing here yet" panel.
+    EmptyState(EmptyStateNode),
 }
 
-/// The component node as the host reads it: the same eight tags as
+/// The component node as the host reads it: the same tags as
 /// [`ComponentNode`], each variant composed from its [`ActionableNode`] tail
 /// and its own props.
 ///
@@ -835,6 +1146,8 @@ pub enum ComponentNodeView {
     Tag(TagNodeView),
     /// A divider rule.
     Divider(DividerNodeView),
+    /// The shared "nothing here yet" panel.
+    EmptyState(EmptyStateNodeView),
 }
 
 impl ComponentNodeView {
@@ -920,6 +1233,19 @@ impl ComponentNodeView {
                     action: n.action.clone(),
                 },
             }),
+            ComponentNode::EmptyState(n) => Self::EmptyState(EmptyStateNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                title: n.title.clone(),
+                description: n.description.clone(),
+                icon: n.icon,
+                loading: n.loading,
+                fit: n.fit,
+                boxed: n.boxed,
+            }),
         }
     }
 }
@@ -936,6 +1262,7 @@ impl ComponentNode {
             Self::Button(node) => &node.id,
             Self::Tag(node) => &node.id,
             Self::Divider(node) => &node.id,
+            Self::EmptyState(node) => &node.id,
         }
     }
 
@@ -950,6 +1277,7 @@ impl ComponentNode {
             Self::Button(node) => &node.children,
             Self::Tag(node) => &node.children,
             Self::Divider(node) => &node.children,
+            Self::EmptyState(node) => &node.children,
         }
     }
 
@@ -964,6 +1292,7 @@ impl ComponentNode {
             Self::Button(node) => node.action.as_ref(),
             Self::Tag(node) => node.action.as_ref(),
             Self::Divider(node) => node.action.as_ref(),
+            Self::EmptyState(node) => node.action.as_ref(),
         }
     }
 
@@ -978,6 +1307,7 @@ impl ComponentNode {
             Self::Button(_) => "button",
             Self::Tag(_) => "tag",
             Self::Divider(_) => "divider",
+            Self::EmptyState(_) => "emptyState",
         }
     }
 }
@@ -995,6 +1325,7 @@ pub const COMPONENT_KINDS: &[&str] = &[
     "button",
     "tag",
     "divider",
+    "emptyState",
 ];
 
 /// The data model of a surface: an arbitrary JSON object addressed by

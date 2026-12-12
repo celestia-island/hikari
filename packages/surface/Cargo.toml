@@ -18,8 +18,21 @@ doctest = false
 # `packages/vue/src/generated/*.ts`, and the checks workflow fails when a
 # committed binding lags its declaration.
 ts = ["dep:ts-rs"]
+# The word -> glyph table on `SurfaceIcon::glyph`. NON-DEFAULT on purpose: the
+# contract must stay cheap to depend on, and a host that only carries the wire
+# types never needs the icon data. It pulls `hikari-icons` and nothing else --
+# no tairitsu, no render surface tree -- which is what keeps this the contract
+# layer rather than the pipeline's business.
+#
+# The table itself is NOT optional behaviour: "which glyph does the word
+# `bell` draw" is part of the word's meaning, so it is declared next to the
+# enum in `src/component.rs` and generated from the same list. This feature
+# only controls whether the `MdiIcon` dependency is compiled in.
+icons = ["dep:hikari-icons"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 ts-rs = { version = "^12", optional = true }
+# Only for the word -> glyph table; see the `icons` feature above.
+hikari-icons = { version = "^0.6", path = "../icons", default-features = false, optional = true }

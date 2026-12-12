@@ -40,8 +40,9 @@ mod message;
 
 pub use component::{
     Align, ButtonNode, ButtonVariant, COMPONENT_KINDS, CardNode, ColumnNode, ComponentNode,
-    DividerNode, FlexGap, RowNode, StatCardNode, StatTone, SurfaceData, TagNode, TagVariant,
-    TrendChartNode, TrendPen, TrendPoint, TrendThresholds, TypedAction, Wrap,
+    DividerNode, EmptyStateFit, EmptyStateNode, FlexGap, RowNode, StatCardNode, StatTone,
+    SurfaceData, SurfaceIcon, TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint,
+    TrendThresholds, TypedAction, Wrap,
 };
 pub use data_ref::{DataPointer, DataRef, DataRefError, PointerMismatch, Segment};
 pub use message::{PatchComponents, PatchData, SURFACE_MESSAGE_TYPES, SurfaceId, SurfaceMessage};
@@ -52,8 +53,8 @@ pub use message::{PatchComponents, PatchData, SURFACE_MESSAGE_TYPES, SurfaceId, 
 pub mod view {
     pub use crate::component::{
         ActionableNode, ButtonNodeView, CardNodeView, ColumnNodeView, ComponentNodeView,
-        DividerNodeView, NodeFields, RowNodeView, StatCardNodeView, TagNodeView,
-        TrendChartNodeView,
+        DividerNodeView, EmptyStateNodeView, NodeFields, RowNodeView, StatCardNodeView,
+        TagNodeView, TrendChartNodeView,
     };
     pub use crate::message::SurfaceMessageView;
 }

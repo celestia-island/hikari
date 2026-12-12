@@ -33,7 +33,8 @@
 //   MUT:toolchain-skew         `keeps the workflow's toolchain and the file's
 //                              channel in step`
 //   MUT:channel-lane, MUT:read-step, MUT:read-step-broken, MUT:step-enum,
-//   MUT:step-comment, MUT:step-relabel, MUT:workflow-yaml, MUT:step-conditional —
+//   MUT:step-comment, MUT:step-relabel, MUT:workflow-yaml, MUT:step-conditional,
+//   MUT:cargo-override-pinned, MUT:read-step-shadowed —
 //                              `keeps every lane that runs the pin on the
 //                              pinned toolchain`
 //   MUT:lane-without-toolchain, MUT:nested-comment, MUT:nested-sibling,
@@ -53,7 +54,7 @@
 //                              that installs the pin`
 //   MUT:target-missing         `declares the wasm target the lanes compile for`
 //   MUT:lane-step-deleted, MUT:lane-jco-deleted, MUT:builder-lane-unregistered,
-//   MUT:step-conditional —
+//   MUT:lane-job-split, MUT:step-conditional —
 //                              `keeps the lanes that build the wasm bindings
 //                              pinned`
 //   MUT:env-override, MUT:rustup-override —
@@ -354,6 +355,13 @@ describe("wasm build inputs are pinned", () => {
           pinned += 1;
           expect(takesPin(name, step, channelOf(file)), name + ": a step that installs the pin must take it from the file").toBe(true);
         }
+        // in a job that runs the pin, a call naming another toolchain runs that
+        // one instead (MUT:cargo-override-pinned)
+        if (taking.length) {
+          for (const call of cargoCalls(treeShell(job))) {
+            expect(call, name + ": a cargo call names a toolchain in a job that runs the pin").not.toMatch(/^\+/);
+          }
+        }
         // a step that is skipped, or allowed to fail, installs nothing (MUT:step-conditional)
         for (const step of parsed.filter((found) => taking.some((taken) => taken.step === found) || scalarOfStep(found, "id") === "toolchain")) {
           expect(scalarOfStep(step, "if"), name + ": a step that installs or reads the pin is not conditional").toBeUndefined();
@@ -369,6 +377,9 @@ describe("wasm build inputs are pinned", () => {
         if (!read) throw new Error(name + " consumes the pin without a read step");
         const value = execFileSync("bash", ["-c", read[1]], { cwd: ROOT, encoding: "utf8" }).trim();
         expect(value, name + " read step must produce the file's channel").toBe(channelOf(file));
+        // a later line writing the same output would win over the read (MUT:read-step-shadowed)
+        const writers = shellLines(job).filter((line) => /channel=.*GITHUB_OUTPUT/.test(stripComment(line)));
+        expect(writers.length, name + ": more than one line writes the channel").toBe(1);
       }
     }
     expect(pinned, "no step installs the pin").toBeGreaterThan(0);
@@ -447,29 +458,37 @@ describe("wasm build inputs are pinned", () => {
   it("keeps the lanes that build the wasm bindings pinned", () => {
     const file = toolchainFile();
     const declared = fileTargets(file);
+    let builders = 0;
     for (const name of workflowNames()) {
-      const builds = shellLines(workflow(name)).some((line) => /packages\/wasm\/build\.py|ensure_bindings\.py/.test(stripComment(line)));
-      if (builds) expect(BINDING_LANES, name + " runs the binding builder but is not a binding lane").toContain(name);
-    }
-    for (const name of BINDING_LANES) {
-      const pinned = toolchainSteps(workflow(name)).filter((step) => !namesOtherToolchain(step));
-      expect(pinned.length, name + " installs the pin on exactly one step").toBe(1);
-      expect(takesPin(name, pinned[0], channelOf(file)), name + " binding lane takes the pin from the file").toBe(true);
-      for (const target of declared) {
-        expect(targetsOf(pinned[0].step).has(target), name + " binding lane installs " + target).toBe(true);
+      for (const job of jobs(workflow(name))) {
+        const shell = shellLines(job).map(stripComment);
+        if (!shell.some((line) => /packages\/wasm\/build\.py|ensure_bindings\.py/.test(line))) continue;
+        builders += 1;
+        expect(BINDING_LANES, name + " runs the binding builder but is not a binding lane").toContain(name);
+        const parsed = steps(job);
+        const pinned = toolchainStepsOf(parsed).filter((step) => !namesOtherToolchain(step));
+        expect(pinned.length, name + ": a job that builds the bindings installs the pin on exactly one step").toBe(1);
+        expect(takesPin(name, pinned[0], channelOf(file)), name + " binding job takes the pin from the file").toBe(true);
+        for (const target of declared) {
+          expect(targetsOf(pinned[0].step).has(target), name + " binding job installs " + target).toBe(true);
+        }
+        const jco = shell.filter((line) => /@bytecodealliance\/jco\b/.test(line));
+        expect(jco.length, name + " binding job installs jco exactly once").toBe(1);
+        for (const installer of parsed.filter((step) => step.shell.some((line) => /@bytecodealliance\/jco\b/.test(stripComment(line))))) {
+          expect(scalarOfStep(installer, "if"), name + ": the jco install is not conditional (MUT:step-conditional)").toBeUndefined();
+          expect(scalarOfStep(installer, "continue-on-error"), name + ": the jco install is not allowed to fail").toBeUndefined();
+        }
       }
-      const jco = shellLines(workflow(name)).map(stripComment).filter((line) => /@bytecodealliance\/jco\b/.test(line));
-      expect(jco.length, name + " installs jco exactly once").toBe(1);
-      for (const installer of steps(workflow(name)).filter((step) => step.shell.some((line) => /@bytecodealliance\/jco\b/.test(stripComment(line))))) {
-        expect(scalarOfStep(installer, "if"), name + ": the jco install is not conditional (MUT:step-conditional)").toBeUndefined();
-        expect(scalarOfStep(installer, "continue-on-error"), name + ": the jco install is not allowed to fail").toBeUndefined();
-      }
     }
+    expect(builders, "no job builds the bindings").toBeGreaterThan(0);
   });
-
   it("leaves the toolchain choice to the tree's file", () => {
     for (const name of workflowNames()) {
       expect(codeLines(workflow(name)).some((line) => /^[ \t]*RUSTUP_TOOLCHAIN[ \t]*:/.test(line)), name + " sets RUSTUP_TOOLCHAIN").toBe(false);
+      expect(
+        shellLines(workflow(name)).some((line) => /\bRUSTUP_TOOLCHAIN[ \t]*=/.test(stripComment(line))),
+        name + " sets RUSTUP_TOOLCHAIN on a command",
+      ).toBe(false);
       expect(
         shellLines(workflow(name)).some((line) => /\brustup[ \t]+override\b/.test(stripComment(line))),
         name + " sets a rustup override",

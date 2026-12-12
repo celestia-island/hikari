@@ -4,7 +4,7 @@
 # release lane must be able to reproduce a published build. Two releases
 # (0.55.557 and 0.55.558) were built on the same runner image with the same
 # rustc, yet their mermaid/highlight wasm differed — see the workspace
-# ledger's wasm-reproducibility entry. Floating toolchains are one of the
+# ledger, known-live-issues L14523, its wasm item. Floating toolchains are one of the
 # inputs that made "rebuild and compare" impossible; this file is the
 # anchor. Bump it deliberately, one release at a time.
 channel = "1.100.1"

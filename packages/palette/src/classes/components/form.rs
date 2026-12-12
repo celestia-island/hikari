@@ -20,37 +20,6 @@ impl UtilityClass for Input {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CheckboxClass {
-    Checkbox,
-    Sm,
-    Md,
-    Lg,
-    Checked,
-    Disabled,
-    Label,
-    Input,
-    Icon,
-    Text,
-}
-
-impl UtilityClass for CheckboxClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            CheckboxClass::Checkbox => "checkbox",
-            CheckboxClass::Sm => "checkbox-sm",
-            CheckboxClass::Md => "checkbox-md",
-            CheckboxClass::Lg => "checkbox-lg",
-            CheckboxClass::Checked => "checkbox-checked",
-            CheckboxClass::Disabled => "checkbox-disabled",
-            CheckboxClass::Label => "checkbox-label",
-            CheckboxClass::Input => "checkbox-input",
-            CheckboxClass::Icon => "checkbox-icon",
-            CheckboxClass::Text => "checkbox-text",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FileUploadClass {
     FileUploadWrapper,
     FileUpload,
@@ -118,23 +87,6 @@ impl UtilityClass for CascaderClass {
             CascaderClass::MenuItemSelected => "cascader-menu-item-selected",
             CascaderClass::MenuItemDisabled => "cascader-menu-item-disabled",
             CascaderClass::MenuItemArrow => "cascader-menu-item-arrow",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum NumberInputClass {
-    Wrapper,
-    Button,
-    Input,
-}
-
-impl UtilityClass for NumberInputClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            NumberInputClass::Wrapper => "number-input-wrapper",
-            NumberInputClass::Button => "number-input-button",
-            NumberInputClass::Input => "number-input-input",
         }
     }
 }

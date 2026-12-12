@@ -78,7 +78,7 @@
 // the legacy build was an `InputWrapper` shell with `MdiIcon::Minus` /
 // `MdiIcon::Plus` buttons, integer props (`value`/`min`/`max`/`step` as
 // `i64`), a mandatory `EventHandler<i64> on_change`, an unwired
-// `hk-palette` class family (`NumberInputClass`, `number-input-wrapper`) and a
+// `hk-palette` class family (`number-input-wrapper`; the enum behind it, since removed) and a
 // `Glow` preset — none of which exist in the Vue component. Retired with it:
 // the `glow*` props, `NumberInputSize::to_wrapper_size`, the `InputWrapperItem`
 // plumbing and the `type="text"` field (Vue uses `type="number"`, so the

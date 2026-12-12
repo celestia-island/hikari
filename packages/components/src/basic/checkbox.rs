@@ -52,7 +52,7 @@
 //
 // Retired legacy shape (documented delta): the old Rust `Checkbox` rendered
 // `label.hk-checkbox-label` / `div.hk-checkbox` / `span.hk-checkbox-text` from
-// the palette `CheckboxClass` builder, took a `children` slot plus a `value`
+// the palette checkbox class list (its enum, since removed), took a `children` slot plus a `value`
 // attribute and toggled `!checked` on click. Vue's component is the canonical
 // shape, so those shells, the palette classes and the `value` prop are gone;
 // the extra `class`/`style` props mirror Vue's attribute fallthrough.

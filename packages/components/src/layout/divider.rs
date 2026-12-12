@@ -14,8 +14,8 @@
 //     `rtl` (and the `hk-divider-rtl` class — the canonical sheet is
 //     direction-agnostic: the vertical rule margins through `margin-inline`
 //     logical properties), and the `class` passthrough.
-//   * RETIRED WIRING: `hikari_palette::classes::{ClassesBuilder,
-//     DividerClass}` and `crate::theme::use_layout_direction` — the class list
+//   * RETIRED WIRING: `hikari_palette::classes::ClassesBuilder` and
+//     `crate::theme::use_layout_direction` (the divider class enum went with it) — the class list
 //     is built by the pure [`divider_classes`] from plain enums.
 //   * RETIRED SHEET: the legacy inline stylesheet (with-text rules, dotted
 //     rule, dark-theme overrides) was removed ahead of this mirror (commit

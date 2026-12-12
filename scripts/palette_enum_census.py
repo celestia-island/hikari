@@ -3,7 +3,8 @@
 
     python3 scripts/palette_enum_census.py
 
-The palette carries 74 hand-written `*Class` enums, a second enum line
+The palette carries 36 hand-written `*Class` enums (74 before the 2026-12
+removal), a second enum line
 parallel to the `include_scss!`-generated ones and -- unlike those -- with
 no `ALL`, no sheet pin and no caller inventory. The vue-mirror rewrite moved
 most components to `hk-btn`-style literals; the enums that named the older
@@ -31,13 +32,20 @@ blocks (its `#[derive]` + `impl UtilityClass for X`), some a third
 that named them go stale -- `cargo check` stays green while the repo's
 clippy `-D warnings` turns red, so the removal slice must collect those too.
 
-Exit codes: 0 report produced (dead or not -- this is a census, not a gate);
+Exit codes: 0 report produced and `dead` within the baseline; 1 `dead` above
+the baseline (a palette enum lost its last reader);
 2 the tree cannot be read -- no `palette/src/classes`, no `*Class` enum in
 it, or no file outside it to scan (a partial checkout): a report built on a
 missing reference side reads as all-dead, which is worse than a refusal, so
 the script fails closed there, the way `docs_fences.py` does. All-dead on a
-FULL tree is a real answer and exits 0. A gate
-comes once the first batch is removed and the count pinned.
+FULL tree is a real answer -- and, since the 2026-12 removal landed with zero
+dead, a gate: exit 1 when `dead` exceeds DEAD_BASELINE, so a palette enum that
+loses its last reader is named instead of noticed. The constant may only go
+DOWN: scripts/tests/palette_enum_census_test.py pins it, so raising it to
+silence a fresh dead enum is red. The reference-side guard is about a tree
+with no `packages/` at all -- the palette crate's own src/*.rs count as a
+reference side, so a palette-only checkout reports honestly rather than
+refusing.
 """
 
 from __future__ import annotations
@@ -177,6 +185,25 @@ def index_mentions(names: set[str], files: list[Path], root: Path) -> dict[str, 
 
     return out
 
+#: The ratchet. `dead` is the only bucket the removal slice moves, and it
+#: only ever shrinks: an enum that comes back from the dead is a new use,
+#: and one that appears dead for the first time is a regression this pin
+#: names. To lower it after a removal batch, edit the constant here AND
+#: `COMMITTED_DEAD_BASELINE` in scripts/tests/palette_enum_census_test.py
+#: (that test pins the value, so raising it to silence a dead enum is red).
+DEAD_BASELINE = 0
+
+def _pin_check(dead: list[verdict]) -> int:
+    if len(dead) <= DEAD_BASELINE:
+        return 0
+
+    print(f"palette_enum_census: {len(dead)} dead enums, baseline {DEAD_BASELINE} -- a palette *Class enum lost its last reader:", file = sys.stderr)
+
+    for r in dead:
+        print(f"  {r.enum}", file = sys.stderr)
+
+    return 1
+
 def main() -> int:
     root = repo_root()
     enums = palette_enums(root)
@@ -225,7 +252,7 @@ def main() -> int:
         code = [m for m in r.uses if not m.in_comment]
         print(f"  {r.enum:26s} {len(code):3d} code refs  e.g. {code[0].path.relative_to(root)}:{code[0].line}")
 
-    return 0
+    return _pin_check(by["dead"])
 
 if __name__ == "__main__":
     sys.exit(main())

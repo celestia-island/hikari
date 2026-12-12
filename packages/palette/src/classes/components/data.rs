@@ -5,82 +5,6 @@ use serde::{Deserialize, Serialize};
 use crate::classes::UtilityClass;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TableClass {
-    Table,
-    TableSm,
-    TableMd,
-    TableLg,
-    TableBordered,
-    TableStriped,
-    TableHover,
-    TableWrapper,
-    TableHeaderCell,
-    TableCell,
-    TableHeaderRow,
-    TableBody,
-    TableRow,
-    TableEmpty,
-    TableEmptyContent,
-    TableSortable,
-    TableSortIcon,
-    TableSortActive,
-    TextLeft,
-    TextCenter,
-    TextRight,
-}
-
-impl UtilityClass for TableClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            TableClass::Table => "table",
-            TableClass::TableSm => "table-sm",
-            TableClass::TableMd => "table-md",
-            TableClass::TableLg => "table-lg",
-            TableClass::TableBordered => "table-bordered",
-            TableClass::TableStriped => "table-striped",
-            TableClass::TableHover => "table-hover",
-            TableClass::TableWrapper => "table-wrapper",
-            TableClass::TableHeaderCell => "table-header-cell",
-            TableClass::TableCell => "table-cell",
-            TableClass::TableHeaderRow => "table-header-row",
-            TableClass::TableBody => "table-body",
-            TableClass::TableRow => "table-row",
-            TableClass::TableEmpty => "table-empty",
-            TableClass::TableEmptyContent => "table-empty-content",
-            TableClass::TableSortable => "table-sortable",
-            TableClass::TableSortIcon => "table-sort-icon",
-            TableClass::TableSortActive => "table-sort-active",
-            TableClass::TextLeft => "text-left",
-            TableClass::TextCenter => "text-center",
-            TableClass::TextRight => "text-right",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CellClass {
-    Cell,
-    CellHover,
-    CellEditable,
-    AlignLeft,
-    AlignCenter,
-    AlignRight,
-}
-
-impl UtilityClass for CellClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            CellClass::Cell => "cell",
-            CellClass::CellHover => "cell-hover",
-            CellClass::CellEditable => "cell-editable",
-            CellClass::AlignLeft => "align-left",
-            CellClass::AlignCenter => "align-center",
-            CellClass::AlignRight => "align-right",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SortClass {
     Sort,
     SortButton,
@@ -260,21 +184,6 @@ impl FilterClass {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SelectionClass {
-    Selection,
-    RowSelection,
-}
-
-impl UtilityClass for SelectionClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            SelectionClass::Selection => "selection",
-            SelectionClass::RowSelection => "row-selection",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SelectionClassNew {
     SelectionColumn,
     SelectionFixed,
@@ -307,27 +216,6 @@ impl UtilityClass for SelectionClassNew {
             SelectionClassNew::RowSelectionCustom => "row-selection-custom",
             SelectionClassNew::RowSelectionChecked => "row-selection-checked",
             SelectionClassNew::RowSelectionRadioDot => "row-selection-radio-dot",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TreeClass {
-    DragNode,
-    VirtualTree,
-    NodeDisabled,
-    Dragging,
-    DragOver,
-}
-
-impl UtilityClass for TreeClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            TreeClass::DragNode => "drag-node",
-            TreeClass::VirtualTree => "virtual-tree",
-            TreeClass::NodeDisabled => "tree-node-disabled",
-            TreeClass::Dragging => "dragging",
-            TreeClass::DragOver => "drag-over",
         }
     }
 }

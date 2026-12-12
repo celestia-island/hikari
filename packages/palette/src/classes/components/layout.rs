@@ -26,75 +26,6 @@ impl UtilityClass for Layout {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AsideClass {
-    Aside,
-    Drawer,
-    Sm,
-    Md,
-    Lg,
-    Light,
-    Dark,
-    Content,
-    DrawerOpen,
-}
-
-impl UtilityClass for AsideClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            AsideClass::Aside => "aside",
-            AsideClass::Drawer => "aside-drawer",
-            AsideClass::Sm => "aside-sm",
-            AsideClass::Md => "aside-md",
-            AsideClass::Lg => "aside-lg",
-            AsideClass::Light => "aside-light",
-            AsideClass::Dark => "aside-dark",
-            AsideClass::Content => "aside-content",
-            AsideClass::DrawerOpen => "aside-drawer-open",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum GridClass {
-    Grid,
-    GapSm,
-    GapMd,
-    GapLg,
-    Col,
-}
-
-impl UtilityClass for GridClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            GridClass::Grid => "grid",
-            GridClass::GapSm => "grid-gap-sm",
-            GridClass::GapMd => "grid-gap-md",
-            GridClass::GapLg => "grid-gap-lg",
-            GridClass::Col => "col",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RowClass {
-    Row,
-    GapSm,
-    GapMd,
-    GapLg,
-}
-
-impl UtilityClass for RowClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            RowClass::Row => "row",
-            RowClass::GapSm => "row-gap-sm",
-            RowClass::GapMd => "row-gap-md",
-            RowClass::GapLg => "row-gap-lg",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContainerClass {
     Container,
     Sm,
@@ -128,23 +59,6 @@ impl UtilityClass for Footer {
     fn as_suffix(&self) -> &'static str {
         match self {
             Footer::Footer => "footer",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AppLayoutClass {
-    Body,
-    Main,
-    Content,
-}
-
-impl UtilityClass for AppLayoutClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            AppLayoutClass::Body => "layout-body",
-            AppLayoutClass::Main => "layout-main",
-            AppLayoutClass::Content => "layout-content",
         }
     }
 }

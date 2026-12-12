@@ -303,6 +303,8 @@ describe("usePagePrimaryAction", () => {
   it("ties with a create at the left edge by registration order (a page declares one or the other)", async () => {
     // Both seats share rank 0; the tie-break is the registration sequence,
     // pinned here so the "never both" rule has a visible consequence.
+    // MUT:primary-tie-by-seq — breaking the tie on the slot string instead
+    // of seq (or seating primary above create) flips this order.
     const view = defineComponent({
       name: "BothPage",
       setup() {

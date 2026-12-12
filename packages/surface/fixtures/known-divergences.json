@@ -1,0 +1,62 @@
+{
+  "$comment": [
+    "Known differences between the Rust and Vue renders of the SAME fixture.",
+    "",
+    "Each entry names one normalized path and the EXACT differences it excuses.",
+    "The comparator still compares that path like any other — tag, class set,",
+    "every attribute, text, and the WHOLE subtree — and drops only a difference",
+    "whose signature equals a recorded item. Excusing a tag or a child count does",
+    "NOT stop the walk: children stay aligned by index AND the longer side's tail",
+    "is compared too, so a regression inside the subtree is still caught.",
+    "",
+    "The recorded `rust` / `vue` values are what the match is made against, so an",
+    "entry that lies excuses nothing. A recorded difference that stops occurring",
+    "makes its entry STALE and fails the check.",
+    "",
+    "Two entries today, both the same COMPONENT-MIRROR gap in packages/components,",
+    "visible to any caller of that component.",
+    "",
+    "The `emptyState` icon used to be a third entry. It is gone because the Rust",
+    "renderer now builds the identical tree: `span.hk-icon.hk-icon-32` whose child",
+    "is the <svg>, from the icon primitive's own public helpers. Recording it was",
+    "right at the time; keeping it would have been an allowance outliving its bug."
+  ],
+  "divergences": [
+    {
+      "path": "#document > div.hk-surface > div.gap-4.hk-flex.hk-flex-col.hk-flex-nowrap.hk-items-stretch.hk-justify-start[root] > div.gap-2.hk-flex.hk-flex-nowrap.hk-flex-row.hk-items-center.hk-justify-start[foot] > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-success[status]",
+      "reason": "The `tag` kind maps to two different components. The Rust `Tag` is the palette-utility chip (`hk-inline-flex hk-flex-1 hk-items-center hk-gap-2 hk-tag hk-tag-{variant}`); Vue's `HkTag` emits the size-rung chip (`hk-tag hk-tag-{variant} hk-tag-{size}`). display/tag.rs's own header is just \"Tag component\"; the code that makes it the legacy chip is at :63 and :208. The two are not the same DOM and this table records that rather than hiding it.",
+      "differences": [
+        {
+          "kind": "class",
+          "rust": [
+            "hk-flex-1",
+            "hk-gap-2",
+            "hk-inline-flex",
+            "hk-items-center"
+          ],
+          "vue": [
+            "hk-tag-md"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "#document > div.hk-surface > span.hk-flex-1.hk-gap-2.hk-inline-flex.hk-items-center.hk-tag.hk-tag-info[aside]",
+      "reason": "The same tag-component gap as `status`, reached through the fixture's SECOND ROOT. It is a separate entry because it is a separate path, and that is the point: both sides emit roots in wire order, which is what makes the second one reachable and comparable at all.",
+      "differences": [
+        {
+          "kind": "class",
+          "rust": [
+            "hk-flex-1",
+            "hk-gap-2",
+            "hk-inline-flex",
+            "hk-items-center"
+          ],
+          "vue": [
+            "hk-tag-md"
+          ]
+        }
+      ]
+    }
+  ]
+}

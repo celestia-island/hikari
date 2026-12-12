@@ -1536,6 +1536,7 @@ export type { SiteBeianLine, SiteMeta } from "./siteMeta";
 // surface producer sends and a host renders; the `*NodeView` twins are the
 // same nodes with the shared `id`/`children`/`action` tail factored out.
 export type { SurfaceMessage } from "./generated/SurfaceMessage";
+export type { SurfaceIcon } from "./generated/SurfaceIcon";
 export type { SurfaceId } from "./generated/SurfaceId";
 export type { PatchComponents } from "./generated/PatchComponents";
 export type { PatchData } from "./generated/PatchData";
@@ -1560,6 +1561,9 @@ export type { TagNode } from "./generated/TagNode";
 export type { TagNodeView } from "./generated/TagNodeView";
 export type { DividerNode } from "./generated/DividerNode";
 export type { DividerNodeView } from "./generated/DividerNodeView";
+export type { EmptyStateNode } from "./generated/EmptyStateNode";
+export type { EmptyStateNodeView } from "./generated/EmptyStateNodeView";
+export type { EmptyStateFit } from "./generated/EmptyStateFit";
 export type { TypedAction } from "./generated/TypedAction";
 export type { FlexGap } from "./generated/FlexGap";
 export type { Wrap } from "./generated/Wrap";

@@ -3,6 +3,7 @@ import type { ButtonNodeView } from "./ButtonNodeView";
 import type { CardNodeView } from "./CardNodeView";
 import type { ColumnNodeView } from "./ColumnNodeView";
 import type { DividerNodeView } from "./DividerNodeView";
+import type { EmptyStateNodeView } from "./EmptyStateNodeView";
 import type { RowNodeView } from "./RowNodeView";
 import type { StatCardNodeView } from "./StatCardNodeView";
 import type { TagNodeView } from "./TagNodeView";
@@ -16,4 +17,4 @@ import type { TrendChartNodeView } from "./TrendChartNodeView";
  * `ComponentNode.ts` is generated from this type: the node the host
  * switches on `kind` and narrows to one props set.
  */
-export type ComponentNodeView = { "kind": "card" } & CardNodeView | { "kind": "row" } & RowNodeView | { "kind": "column" } & ColumnNodeView | { "kind": "statCard" } & StatCardNodeView | { "kind": "trendChart" } & TrendChartNodeView | { "kind": "button" } & ButtonNodeView | { "kind": "tag" } & TagNodeView | { "kind": "divider" } & DividerNodeView;
+export type ComponentNodeView = { "kind": "card" } & CardNodeView | { "kind": "row" } & RowNodeView | { "kind": "column" } & ColumnNodeView | { "kind": "statCard" } & StatCardNodeView | { "kind": "trendChart" } & TrendChartNodeView | { "kind": "button" } & ButtonNodeView | { "kind": "tag" } & TagNodeView | { "kind": "divider" } & DividerNodeView | { "kind": "emptyState" } & EmptyStateNodeView;

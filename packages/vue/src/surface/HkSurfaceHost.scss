@@ -3,14 +3,21 @@
  *
  * The host renders its nodes through hikari's own components, so every
  * component appearance (card, stat card, button, tag, trend chart, divider,
- * empty state) comes from the component itself. The layout classes it adds are
- * hikari's palette vocabulary. What is left here is the frame the design
- * system has no component for: the error card, the expired card, and the
- * block's own spacing/pass-through rules inside a host.
+ * empty state) comes from the component itself. What is left here is the frame
+ * the design system has no component for: the error card, the expired card, and
+ * the block's own spacing/pass-through rules inside a host.
  *
- * Upstreamed verbatim from shittim-chest's `HkSurfaceBlock.scss`: the class
- * names are part of the parity contract (`data-surface-id` /
- * `data-surface-revision` ride the frame), so they move with the component.
+ * Upstreamed from shittim-chest's `HkSurfaceBlock.scss`: the class names are
+ * part of the parity contract (`data-surface-id` / `data-surface-revision` ride
+ * the frame), so they move with the component.
+ *
+ * # The tokens
+ *
+ * These rules read the LIBRARY's theme tokens (`--hi-color-*`, the family the
+ * components use), so the fail-closed cards follow the host theme. They used to
+ * read `--hk-color-*`, a chest prefix this repository defines nowhere: every
+ * lookup missed, every declaration fell back to the hardcoded colour, and the
+ * cards kept chest's palette whatever theme the consumer loaded.
  */
 
 .hk-surface {
@@ -35,31 +42,35 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.75rem;
-  border: 1px solid var(--hk-color-danger-border, #c0392b);
+  border: 1px solid var(--hi-color-danger, #c0392b);
   border-radius: 0.5rem;
-  background: var(--hk-color-danger-surface, rgba(192, 57, 43, 0.08));
+  background: var(--hi-color-bg-subtle, rgba(192, 57, 43, 0.08));
   align-items: flex-start;
 }
 
 .hk-surface-expired {
-  border-color: var(--hk-color-warning-border, #b8860b);
-  background: var(--hk-color-warning-surface, rgba(184, 134, 11, 0.08));
+  border-color: var(--hi-color-warning, #b8860b);
+  background: var(--hi-color-bg-subtle, rgba(184, 134, 11, 0.08));
 }
 
 .hk-surface-error-title,
 .hk-surface-expired-title {
   font-weight: 600;
-  color: var(--hk-color-danger-fg, #c0392b);
+  color: var(--hi-color-danger-fg, #a62937);
 }
 
 .hk-surface-expired-title {
-  color: var(--hk-color-warning-fg, #8a6d00);
+  color: var(--hi-color-warning-fg, #894800);
 }
 
+// `.font-mono` was a Tailwind-ism here: nothing in this repository defines that
+// class, so the rule did nothing unless the consumer happened to ship Tailwind.
+// The family comes from the same token the other mono rules use.
 .hk-surface-error-detail,
 .hk-surface-expired-detail {
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.8125rem;
-  color: var(--hk-color-fg-muted, #666);
+  color: var(--hi-color-muted, #666);
   line-height: 1.4;
   word-break: break-word;
 }

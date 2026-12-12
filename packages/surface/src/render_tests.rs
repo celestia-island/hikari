@@ -60,7 +60,7 @@ fn button(id: &str) -> ComponentNode {
 /// including any per-variant `serde(rename)` — and NOT from a hand-rolled
 /// PascalCase -> kebab transform over `Debug`. Those agree today and would
 /// silently disagree the moment a variant carries an acronym, a digit or an
-/// explicit rename; measured in review round 7, a `#[serde(rename = "bell-ring")]`
+/// explicit rename; measured, a `#[serde(rename = "bell-ring")]`
 /// on `Bell` left every Rust suite green while Vue resolved `bell-ring` to
 /// `lucide-info`.
 fn wire_word(icon: SurfaceIcon) -> String {

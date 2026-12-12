@@ -385,8 +385,9 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
         # DELIBERATELY falls through. Excusing the tag says the two elements
         # stand in for one another; it does NOT say their classes, attributes,
         # text or children are uninteresting. Children stay aligned BY INDEX,
-        # which is what makes the icon subtree comparable at all (both sides
-        # draw the same glyph through a differently-named host element).
+        # which is what makes a subtree below an excused tag comparable at all
+        # (the retired emptyState allowance used to excuse a differently-named
+        # host element; the two sides now both draw `span.hk-icon.hk-icon-32`).
         # Returning here is the round-1 bug: five real injections inside the
         # icon subtree came back green because of exactly this line.
 
@@ -757,27 +758,33 @@ def render_vue(fixture: Path) -> str:
         HIKARI_SURFACE_DUMP=str(target),
         HIKARI_SURFACE_FIXTURE=str(fixture.resolve()),
     )
-    result = subprocess.run(
-        ["./node_modules/.bin/vitest", "run", "src/surface/HkSurfaceHost.ssr.test.tsx"],
-        cwd=REPO_ROOT / "packages" / "vue",
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-    if result.returncode != 0:
-        raise SystemExit(
-            "error: the Vue render failed. NOTE: the dump runs inside the SSR gate, "
-            "so a fixture that breaks THAT test's own content assertions lands "
-            "here too;\n" + result.stdout[-4000:]
-        )
     try:
-        return target.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise SystemExit(
-            "error: the Vue dump test ran but wrote nothing — HIKARI_SURFACE_DUMP "
-            "did not reach it"
+        result = subprocess.run(
+            ["./node_modules/.bin/vitest", "run", "src/surface/HkSurfaceHost.ssr.test.tsx"],
+            cwd=REPO_ROOT / "packages" / "vue",
+            capture_output=True,
+            text=True,
+            env=env,
         )
+        if result.returncode != 0:
+            raise SystemExit(
+                "error: the Vue render failed. NOTE: the dump runs inside the SSR gate, "
+                "so a fixture that breaks THAT test's own content assertions lands "
+                "here too;\n" + result.stdout[-4000:]
+            )
+        try:
+            return target.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise SystemExit(
+                "error: the Vue dump test ran but wrote nothing — HIKARI_SURFACE_DUMP "
+                "did not reach it"
+            )
     finally:
+        # The temp file is created before the run, so EVERY exit path has to
+        # clean it up — including the `SystemExit` above. The old shape put the
+        # `finally` on a `try` that the failure path never entered, so every
+        # failed render left a /tmp/*.surface.html behind (and the CI stray-file
+        # check only looks at the fixtures directory).
         target.unlink(missing_ok=True)
 
 
@@ -1699,7 +1706,7 @@ def _check_tail_excuses_do_not_swallow_a_subtree() -> list:
 def _verify_digest_fields() -> list:
     """Prove DIGEST_FIELDS: deleting any field must make a NAMED control fail.
 
-    Two bugs this function had, both found in review round 9 and both fixed here:
+    Two bugs this function had, both fixed here:
 
     * The marker text also appears in the table itself, and `str.replace(.., 1)`
       patched the FIRST occurrence — which was the table row, not `_serialize`.

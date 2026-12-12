@@ -89,7 +89,7 @@ fixture — they are renderable, and compared by nobody.
 The exhaustive per-word comparison — every word against what Vue itself
 draws, with the Vue side committed as a checked artifact — is the icon
 slice, not this one. Until it lands, a wrong drawing in an unused word is a
-real difference this suite reports as parity.
+real difference this suite would report AS parity — it is simply not looked at.
 
 ## Running it
 
@@ -100,8 +100,9 @@ python3 scripts/surface_parity.py --check      # render both sides and compare
 
 `--check` shells out to `cargo run -p hikari-surface --example dump_fixture
 --features render` and to `vitest run src/surface/HkSurfaceHost.ssr.test.tsx` with
-`HIKARI_SURFACE_DUMP` set, so it needs both toolchains and the wasm bindings the
-Vue side imports. Both
+`HIKARI_SURFACE_DUMP` set, so the parity step itself needs the Vue node deps
+and the Rust toolchain; the wasm bindings are built in that lane because its
+OTHER steps (`pnpm test` / `pnpm lint`) import them. Both
 renders go through the REAL components on each side — the Rust half calls
 `hikari-components`' component functions, the Vue half renders `HkSurfaceHost` —
 so a component-level regression on either side moves this check.

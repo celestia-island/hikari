@@ -12,8 +12,9 @@
  *   hikari's layout vocabulary (`hk-flex`, `hk-flex-row`, `hk-items-*`,
  *   `gap-N`, the established way to compose a flex box here), its OWN frame
  *   and error blocks (`hk-surface`, `hk-surface-error*`,
- *   `hk-surface-expired*`), and one palette utility (`font-mono`) on the error
- *   detail — nothing that restates a component's own styles;
+ *   `hk-surface-expired*`) — nothing that restates a component's own styles.
+ *   The fail-closed cards read the library's `--hi-color-*` tokens, so they
+ *   follow the host theme;
  * - it fails CLOSED. An unknown `kind`, a `catalogRevision` the host was not
  *   compiled against, or a node cycle renders a visible error card instead of
  *   guessing.
@@ -303,7 +304,7 @@ export const HkSurfaceHost = defineComponent({
     function renderError(title: string, detail: string): VNode {
       return h("div", { class: "hk-surface-error", role: "alert" }, [
         h("div", { class: "hk-surface-error-title" }, title),
-        h("div", { class: "hk-surface-error-detail font-mono" }, detail),
+        h("div", { class: "hk-surface-error-detail" }, detail),
       ]);
     }
 

@@ -77,11 +77,16 @@ jobs:
       # ----------------------------------------------------------------
       # Surface parity: the same fixture, rendered by BOTH sides, compared.
       # ----------------------------------------------------------------
-      # This step lives HERE, not in `surface-bindings.yml`, because it needs
-      # `packages/vue` node_modules and the wasm bindings on top of a Rust
-      # toolchain. That lane does install a Rust toolchain, and it deliberately
-      # does not install node deps or build the wasm bindings. This job has all
-      # three above.
+      # This step lives HERE, not in `surface-bindings.yml`, because the parity
+      # run needs the `packages/vue` node deps AND a Rust toolchain. That lane
+      # installs the toolchain and deliberately installs no node deps.
+      #
+      # The wasm bindings built above are NOT a parity requirement: they are
+      # there for this lane's other steps (`pnpm test` / `pnpm lint`, whose pre
+      # hooks import them). `--check` execs `./node_modules/.bin/vitest`
+      # directly, so it never runs those hooks, and the surface host imports no
+      # wasm module — measured by moving `packages/vue/src/wasm` aside and
+      # running `--check` with it gone.
       #
       # The crate-side half (regenerating and diffing the TypeScript bindings)
       # stays in `surface-bindings.yml`. Splitting it this way keeps that lane's

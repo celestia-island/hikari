@@ -50,7 +50,9 @@ page's main entry"). The plus stays the create affordance's shape; a primary
 action never borrows it, and it never lives in the page body either.
 
 A page declares a create OR a primary, never both: both sit at rank 0, so
-declaring both renders them side by side in registration order.
+declaring both renders them side by side in registration order. That
+includes a create registered by a card in the page's body: a page that
+declares a primary keeps those cards from declaring a create.
 
 Reference implementation: `usePagePrimaryAction` (the label and the glyph are
 functions, resolved on every header render; `disabled` / `loading` / `title`
@@ -230,7 +232,7 @@ The cluster is one row of chrome: every icon button steps the same size ladder
 ladder-sized neighbors reads as a different button family — compose the
 cluster from the shared helpers, never hand-pinned sizes.
 
-The labelled create button stands at the height of its icon siblings — the
+The labelled create or primary button stands at the height of its icon siblings — the
 same rung of the ladder (28 or 32 px) — with a 16 px glyph.
 
 ## Reference implementation

@@ -202,10 +202,38 @@ describe("usePagePrimaryAction", () => {
     expect(onRun).toHaveBeenCalledTimes(1);
   });
 
-  it("carries the persistent reason as its tooltip and refuses the click while disabled", async () => {
-    // A permission verdict is read BEFORE clicking (the toast is the
-    // after-the-fact half); a disabled button must not run the action.
-    // MUT:primary-title-dropped MUT:primary-disabled-ignored
+  it("carries the persistent reason as its tooltip while enabled, and the click still runs", async () => {
+    // The denied pattern: the button stays ENABLED with the verdict as its
+    // tooltip (a natively disabled control swallows pointer events, so a
+    // tooltip on it would never surface); the page's own handler toasts.
+    // MUT:primary-title-dropped
+    const onRun = vi.fn();
+    const view = defineComponent({
+      name: "ReasonPage",
+      setup() {
+        usePagePrimaryAction({
+          label: "Open node shell",
+          icon: "SquareTerminal",
+          title: "Opening a session needs the global permission system.write",
+          onRun,
+        });
+        return () => h("div", { class: "page-body" }, "page");
+      },
+    });
+    const container = mountUnderShell(() => h(view));
+    await settle();
+    const button = firstButton(container);
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("title")).toBe("Opening a session needs the global permission system.write");
+    button.click();
+    await settle();
+    expect(onRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the click while disabled", async () => {
+    // `disabled` is "nothing to do right now" (a live session): the
+    // control is natively disabled and must not run the action.
+    // MUT:primary-disabled-ignored
     const onRun = vi.fn();
     const view = defineComponent({
       name: "DeniedPage",

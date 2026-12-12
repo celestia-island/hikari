@@ -35,7 +35,7 @@ void refreshOptions;
 void searchReturn;
 
 describe("the public barrel", () => {
-  it("exports the three page-action composables from the package root", () => {
+  it("exports the four page-action composables from the package root", () => {
     // MUT:barrel-export-dropped
     expect(barrel.usePageCreateAction).toBe(usePageCreateAction);
     // MUT:barrel-primary-export-dropped

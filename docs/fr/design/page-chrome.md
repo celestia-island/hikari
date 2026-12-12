@@ -49,7 +49,7 @@ il reste où il est.
 
 Quand l'entrée principale d'une page n'est PAS une création — elle connecte,
 ouvre une session, lance quelque chose — cette action s'enregistre dans le
-slot **principal** : un bouton solide et titré (`HkButton`, `primary`, `sm`)
+slot **principal** (`primary`) : un bouton solide et titré (`HkButton`, `primary`, `sm`)
 portant le glyphe PROPRE de la page, assis au bord gauche du cluster
 exactement comme une création (c'est le même siège : « l'entrée principale de
 la page »). Le plus est la forme exclusive de la création ; une action
@@ -58,7 +58,9 @@ page non plus.
 
 Une page déclare une création OU une action principale, jamais les deux :
 elles partagent le rang 0, donc les déclarer toutes les deux les rend côte à
-côte dans l'ordre d'enregistrement.
+côte dans l'ordre d'enregistrement. Les cartes du corps de la page ne font
+pas exception : une page qui déclare une action principale ne laisse pas ses
+cartes déclarer une création.
 
 Implémentation de référence : `usePagePrimaryAction` (le titre et le glyphe
 sont des fonctions résolues à chaque rendu de l'en-tête ; `disabled` /

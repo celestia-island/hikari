@@ -15,7 +15,7 @@ import { computed, inject, onScopeDispose, provide, ref, type Ref, type VNode } 
  *
  * **Slot ordering (2026-10-11 standardization)**: registrations declare
  * their PURPOSE slot; the cluster renders canonical slots by rank
- * ([create][filter][search][window]) and customs after them, stuffed
+ * ([create | primary][filter][search][window]) and customs after them, stuffed
  * right-to-left in join order — see PageActionSlot below. The
  * registration CALL ORDER no longer influences the cluster. The grammar's
  * normative home (slot order, ranks, exempt edges) is the design doc

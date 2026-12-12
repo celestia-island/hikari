@@ -48,7 +48,7 @@ está.
 ## La regla de acción principal
 
 Cuando la entrada principal de una página NO es un crear — conecta, abre una
-sesión, ejecuta algo — esa acción se registra en el slot **principal**: un
+sesión, ejecuta algo — esa acción se registra en el slot **principal** (`primary`): un
 botón sólido y con título (`HkButton`, `primary`, `sm`) con el glifo PROPIO de
 la página, sentado en el borde izquierdo del grupo igual que un crear (es el
 mismo asiento: «la entrada principal de la página»). El más es la forma
@@ -57,7 +57,9 @@ vive en el cuerpo de la página.
 
 Una página declara un crear O una principal, nunca ambas: las dos comparten
 el rango 0, así que declarar las dos las renderiza lado a lado en orden de
-registro.
+registro. Las tarjetas del cuerpo de la página no son una excepción: una
+página que declara una acción principal no deja que sus tarjetas declaren
+un crear.
 
 Implementación de referencia: `usePagePrimaryAction` (el título y el glifo son
 funciones resueltas en cada renderizado de la cabecera; `disabled` /

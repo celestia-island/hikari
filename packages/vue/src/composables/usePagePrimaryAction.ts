@@ -25,8 +25,13 @@ export interface UsePagePrimaryActionOptions {
    *  loading ring and stays disabled for the duration. */
   loading?: Ref<boolean> | (() => boolean);
   /** A persistent reason riding the button's tooltip — the capability or
-   *  permission verdict an operator can read BEFORE clicking. Resolved on
-   *  every header render; `undefined` renders no tooltip. */
+   *  permission verdict an operator reads BEFORE clicking. Resolved on
+   *  every header render; `undefined` renders no tooltip. It is the
+   *  ENABLED button's channel: a natively disabled control swallows
+   *  pointer events, so browsers do not surface its tooltip — a page
+   *  that must explain a refusal keeps the button enabled, states the
+   *  verdict here and toasts it on the click (the grammar's denied
+   *  pattern); `disabled` is for "nothing to do right now". */
   title?: string | (() => string | undefined);
   /** False hides the button entirely (evaluated on every header render). */
   visible?: () => boolean;

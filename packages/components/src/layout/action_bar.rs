@@ -2,7 +2,7 @@
 //
 // The action-bar slot palette and its render order — the Rust counterpart of
 // Vue's `packages/vue/src/composables/useActionBar.ts` (`SLOT_RANK` +
-// `orderActionRegistrations`, lines 84-145).
+// `orderActionRegistrations`, lines 84-155).
 //
 // This module ships NO component and NO sheet: it is the ordering FACILITY the
 // layout family's action clusters consult, so a host composing an
@@ -23,7 +23,7 @@
 //
 // ── Vue comparator, transcribed line for line ──────────────────────────
 //
-// `orderActionRegistrations` (useActionBar.ts:139-145) is:
+// `orderActionRegistrations` (useActionBar.ts:149-155) is:
 //
 //     const canonical = regs
 //       .filter((r) => r.slot in SLOT_RANK)
@@ -44,7 +44,7 @@
 //      "{rank, then registration order}" reproduces neither: it would leave
 //      customs in registration order, the exact mirror image of the grammar.
 //   2. THE SECONDARY KEY IS `seq`, NOT the array position. `seq` is the bar's
-//      per-provider monotonic counter (useActionBar.ts:153-156), unique across
+//      per-provider monotonic counter (useActionBar.ts:163-166), unique across
 //      every scope sharing the bar. Both arms therefore break ties on a TOTAL
 //      order, so the comparator's result is fully determined by the data and
 //      JS's sort stability never enters the answer. The Rust port keeps that
@@ -53,7 +53,7 @@
 //   3. MEMBERSHIP IS `slot in SLOT_RANK`, and the retired Refresh slot is NOT
 //      in it. `PageActionSlot.Refresh` survives only as a deprecated enum
 //      member "so a stale registration names something" — it has no rank, so a
-//      leftover registration sorts WITH the customs (useActionBar.ts:118-119).
+//      leftover registration sorts WITH the customs (useActionBar.ts:128-129).
 //      Refresh is therefore deliberately absent from [`PageActionSlot::rank`],
 //      and [`page_action_slot_rank`] returns `None` for its wire spelling.
 //
@@ -82,17 +82,26 @@
 //      there. Hence no sugar: the ordering needs the registration records.
 
 /// The canonical top-right cluster slots (Vue: `PageActionSlot`,
-/// useActionBar.ts:84-104) — a page's button declares its PURPOSE, and the
+/// useActionBar.ts:84-111) — a page's button declares its PURPOSE, and the
 /// cluster renders canonical slots by rank regardless of the order they were
 /// registered in.
 ///
-/// Variant order IS the rank order: `Create` < `Filter` < `Search` < `Window`.
-/// That is what makes the derived `Ord` agree with [`Self::rank`]; keep the
-/// declaration order and the rank table moving together.
+/// Variant order IS the rank order — `Create` and `Primary` share rank 0, so
+/// the order is MONOTONIC rather than strict: `Create` = `Primary` < `Filter`
+/// < `Search` < `Window`. That is what makes the derived `Ord` agree with
+/// [`Self::rank`] (never ranking a later variant lower); keep the declaration
+/// order and the rank table moving together. The shared seat is the grammar's
+/// (2026-12-12: a page's primary NON-create action takes the create's left
+/// edge); a page declares one or the other, and when both arrive anyway the
+/// render order breaks the tie on `seq`, exactly as Vue's `(rank, seq)` key does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PageActionSlot {
     /// The page's primary create action (the plus).
     Create,
+    /// The page's primary NON-create action (connect / open a session / run):
+    /// a solid, labelled button with the page's own glyph, in the create's
+    /// seat. Vue: `PageActionSlot.Primary`, same rank as `Create`.
+    Primary,
     /// The page's filter trigger.
     Filter,
     /// The page's search trigger (the list scaffold's keyword panel).
@@ -104,7 +113,7 @@ pub enum PageActionSlot {
 
 impl PageActionSlot {
     /// The slot's canonical rank — lower renders further LEFT
-    /// (Vue's `SLOT_RANK`, useActionBar.ts:114-121).
+    /// (Vue's `SLOT_RANK`, useActionBar.ts:121-131).
     ///
     /// Returns a bare `usize`, not an `Option`: every `PageActionSlot` variant
     /// IS canonical and therefore always ranked. The retired Refresh slot has no
@@ -116,6 +125,7 @@ impl PageActionSlot {
     pub fn rank(self) -> usize {
         match self {
             PageActionSlot::Create => 0,
+            PageActionSlot::Primary => 0,
             PageActionSlot::Filter => 1,
             PageActionSlot::Search => 2,
             PageActionSlot::Window => 3,
@@ -127,6 +137,7 @@ impl PageActionSlot {
     pub fn as_str(self) -> &'static str {
         match self {
             PageActionSlot::Create => "create",
+            PageActionSlot::Primary => "primary",
             PageActionSlot::Filter => "filter",
             PageActionSlot::Search => "search",
             PageActionSlot::Window => "window",
@@ -134,7 +145,7 @@ impl PageActionSlot {
     }
 
     /// The wire spelling of the RETIRED refresh slot (Vue:
-    /// `PageActionSlot.Refresh`, useActionBar.ts:93-97). Shipped as a constant
+    /// `PageActionSlot.Refresh`, useActionBar.ts:101-105). Shipped as a constant
     /// rather than a variant because the slot has no rank: a registration that
     /// still names it is a leftover and sorts with the customs. A host holding
     /// a stale `"refresh"` string can keep naming it through this constant
@@ -147,7 +158,7 @@ impl PageActionSlot {
 ///
 ///   * `None` for the retired Refresh spelling
 ///     ([`PageActionSlot::RETIRED_REFRESH`]) — "it has no rank, so it renders
-///     with the customs" (useActionBar.ts:93-96);
+///     with the customs" (useActionBar.ts:101-104);
 ///   * `None` for any other spelling — a CUSTOM slot.
 ///
 /// Both `None`s are what the grammar treats the same way, which is why this is
@@ -166,6 +177,7 @@ impl PageActionSlot {
 pub fn page_action_slot_rank(slot: &str) -> Option<usize> {
     match slot {
         "create" => Some(PageActionSlot::Create.rank()),
+        "primary" => Some(PageActionSlot::Primary.rank()),
         "filter" => Some(PageActionSlot::Filter.rank()),
         "search" => Some(PageActionSlot::Search.rank()),
         "window" => Some(PageActionSlot::Window.rank()),
@@ -174,7 +186,7 @@ pub fn page_action_slot_rank(slot: &str) -> Option<usize> {
 }
 
 /// One action-bar registration (Vue: `ActionBarRegistration`,
-/// useActionBar.ts:123-131): the declared slot plus its registration
+/// useActionBar.ts:134-141): the declared slot plus its registration
 /// sequence number.
 ///
 /// `seq` is the bar's per-provider monotonic counter, NOT the registration's
@@ -208,7 +220,7 @@ pub struct PageActionRegistration {
 /// `order.into_iter().map(|i| &regs[i])`.
 ///
 /// Semantics, transcribed from `orderActionRegistrations`
-/// (useActionBar.ts:139-145 — see the module note for the three traps):
+/// (useActionBar.ts:149-155 — see the module note for the three traps):
 ///
 ///   * canonical slots (a slot with a rank) come first, ascending by rank;
 ///     same-rank entries break on ascending `seq`;
@@ -278,9 +290,10 @@ mod tests {
     #[test]
     fn canonical_ranks_match_the_vue_slot_rank_table() {
         // MUT:rank-table-reordered
-        // Vue SLOT_RANK (useActionBar.ts:114-121): Create=0 Filter=1 Search=2
-        // Window=3.
+        // Vue SLOT_RANK (useActionBar.ts:121-131): Create=0 Primary=0 Filter=1
+        // Search=2 Window=3.
         assert_eq!(PageActionSlot::Create.rank(), 0);
+        assert_eq!(PageActionSlot::Primary.rank(), 0);
         assert_eq!(PageActionSlot::Filter.rank(), 1);
         assert_eq!(PageActionSlot::Search.rank(), 2);
         assert_eq!(PageActionSlot::Window.rank(), 3);
@@ -289,6 +302,7 @@ mod tests {
     #[test]
     fn the_wire_spellings_are_the_vue_enum_values() {
         assert_eq!(PageActionSlot::Create.as_str(), "create");
+        assert_eq!(PageActionSlot::Primary.as_str(), "primary");
         assert_eq!(PageActionSlot::Filter.as_str(), "filter");
         assert_eq!(PageActionSlot::Search.as_str(), "search");
         assert_eq!(PageActionSlot::Window.as_str(), "window");
@@ -296,6 +310,7 @@ mod tests {
         // The rank lookup and the enum agree for every canonical variant.
         for slot in [
             PageActionSlot::Create,
+            PageActionSlot::Primary,
             PageActionSlot::Filter,
             PageActionSlot::Search,
             PageActionSlot::Window,
@@ -309,7 +324,7 @@ mod tests {
         // MUT:slot-lookup-prefix-matches
         // MUT:slot-lookup-case-folded
         // Vue's membership test is `slot in SLOT_RANK`, i.e. exact string
-        // equality against the four object keys. A `starts_with` lookup would
+        // equality against the object keys. A `starts_with` lookup would
         // promote a page's own "create-draft" custom to the Create rank, and a
         // case-folded lookup would promote "Filter" — both silently displace
         // the canonical zone, which the grammar forbids.
@@ -343,15 +358,20 @@ mod tests {
         // honest while the variants are declared in rank order.
         let mut slots = [
             PageActionSlot::Window,
+            PageActionSlot::Primary,
             PageActionSlot::Create,
             PageActionSlot::Search,
             PageActionSlot::Filter,
         ];
         slots.sort();
+        // The two rank-0 seats sort by declaration (create first) — the
+        // sugar form stays usable, it just cannot express the seq tie-break
+        // a mixed bar needs (that is page_action_render_order's job).
         assert_eq!(
             slots,
             [
                 PageActionSlot::Create,
+                PageActionSlot::Primary,
                 PageActionSlot::Filter,
                 PageActionSlot::Search,
                 PageActionSlot::Window,
@@ -360,9 +380,60 @@ mod tests {
     }
 
     #[test]
+    fn the_primary_slot_shares_the_create_seat_and_sorts_left_of_the_rest() {
+        // The Rust mirror of useActionBar.test.ts "seats the primary action
+        // at the create's left edge": without the rank, "primary" is a
+        // custom and stuffs RIGHT of the window.
+        // MUT:primary-rank-dropped
+        let regs = [
+            reg("window", 0),
+            reg("primary", 1),
+            reg("custom-x", 2),
+            reg("search", 3),
+            reg("filter", 4),
+        ];
+        assert_eq!(
+            order_of(&regs),
+            vec!["primary", "filter", "search", "window", "custom-x"]
+        );
+        assert_eq!(page_action_slot_rank("primary"), Some(0));
+        // Near-misses stay customs.
+        assert_eq!(page_action_slot_rank("Primary"), None);
+        assert_eq!(page_action_slot_rank("primary-action"), None);
+    }
+
+    #[test]
+    fn the_derived_ord_never_ranks_a_later_variant_lower() {
+        // With two rank-0 variants the order is monotonic, not strict: the
+        // derived `Ord` must agree with `rank` wherever it compares.
+        let all = [
+            PageActionSlot::Create,
+            PageActionSlot::Primary,
+            PageActionSlot::Filter,
+            PageActionSlot::Search,
+            PageActionSlot::Window,
+        ];
+        for left in all {
+            for right in all {
+                if left < right {
+                    assert!(left.rank() <= right.rank(), "{left:?} < {right:?}");
+                }
+                if left == right {
+                    assert_eq!(left.rank(), right.rank());
+                }
+            }
+        }
+        assert!(PageActionSlot::Create < PageActionSlot::Primary);
+        assert_eq!(
+            PageActionSlot::Create.rank(),
+            PageActionSlot::Primary.rank()
+        );
+    }
+
+    #[test]
     fn the_retired_refresh_slot_has_no_rank_and_customs_are_customs() {
         // Vue: `Refresh` is a deprecated member with NO SLOT_RANK entry
-        // (useActionBar.ts:118-119) — a leftover, not chrome.
+        // (useActionBar.ts:128-129) — a leftover, not chrome.
         // MUT:refresh-rank-restored
         assert_eq!(page_action_slot_rank(PageActionSlot::RETIRED_REFRESH), None);
         assert_eq!(page_action_slot_rank("refresh"), None);

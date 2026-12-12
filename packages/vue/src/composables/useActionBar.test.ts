@@ -606,6 +606,10 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
   });
 
   it("seats the primary action at the create's left edge — a canonical rank, never a custom", () => {
+    // The wire spelling is pinned on this side too (the Rust mirror pins
+    // the other four): a custom slot a host happened to call "primary"
+    // is promoted to the left edge, so the string is part of the contract.
+    expect(PageActionSlot.Primary).toBe("primary");
     // The 2026-12-12 primary rule: a page whose main entry is not a create
     // (connect / open / run) takes the SAME left-edge seat as a create.
     // Dropping the rank makes it a custom, which stuffs right of the window.

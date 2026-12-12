@@ -35,10 +35,10 @@ const MANIFEST = JSON.parse(
  *    read from `package.json` and its targets checked — the only mechanical
  *    form of that claim available inside the test process.
  *
- * What this file therefore does NOT prove: that a real `resolve()` of
- * `@celestia-island/hikari/surface` succeeds under Node's own resolver. It
- * proves the map has the keys, in the shape the sibling `./components/*` keys
- * use, pointing at files that exist.
+ * The claim this file makes is therefore exactly: the map has the keys, in the
+ * shape the sibling `./components/*` keys use, pointing at files that exist. A
+ * live resolver check (`import.meta.resolve`) is out of scope here, because
+ * vitest's config aliases the bare specifier to `src/index.ts`.
  *
  * This file imports both barrels directly ("./index" and "../index"); mocking
  * "@celestia-island/hikari" here would swap the barrel under test for the
@@ -119,8 +119,8 @@ describe("the public barrel", () => {
       Object.keys(exportsMap["./components/*"] as object).sort(),
     );
 
-    // A key pointing at a file that does not exist is the same failure one
-    // layer down, and the import specifier cannot see it either.
+    // A key whose target has moved is the same failure one layer down, and the
+    // import specifier marked above is blind to it for the same reason.
     const entry = (exportsMap["./surface"] as { import: string }).import;
     expect(existsSync(resolve(PACKAGE_ROOT, entry)), `${entry} must exist`).toBe(true);
     expect(

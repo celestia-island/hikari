@@ -478,14 +478,62 @@ def _digest(node) -> str:
 
 
 def _serialize(node) -> str:
-    """Canonical text of a normalized node, for digests.
+    """Canonical text of a normalized node, for digests, plus a purity guard.
 
-    Every field is LENGTH-PREFIXED. A plain separator lets content forge
-    structure: with `|`-joined classes, one token spelled `c|c2` encoded
-    identically to two tokens `c` and `c2` (measured in review round 6), which
-    would make a real class change digest-invisible — exactly what the tail
-    entries rely on.
+    The encoding lives in [`_serialize_node`]; this wrapper is the guard around
+    it, and the guard is not a formality. A digest is taken over a live tree,
+    and a field can enter it two ways: through a statement that writes `parts`
+    (every one of which is a `DIGEST_FIELDS` row, EXECUTED by
+    `_verify_digest_fields`) or through a change to the node itself, which every
+    existing statement then reads. The second kind has no statement to register:
+
+        node.attrs.setdefault("zz-injected", "1")
+
+    adds a whole field to every digest, writes no `parts`, calls no `_field(`,
+    and stayed green at `selftest: OK (49 controls)`.
+
+    Enumerating the SPELLINGS of that mutation does not converge — `setdefault`,
+    `dict.__setitem__(node.attrs, ...)`, `operator.setitem(...)`,
+    `node.classes.__iadd__(...)`, `__delitem__` are all the same defect, and a
+    whitelist of method names catches only the ones its author thought of. So
+    the guard is on the OPERATION, not the spelling: the tree is snapshotted
+    before and compared after, and ANY net change raises. There is nothing to
+    whitelist, so nothing can be left off a list.
     """
+    before = _tree_shape(node)
+    text = _serialize_node(node)
+    if _tree_shape(node) != before:
+        raise _SerializationMutatedInput(
+            "_serialize changed the tree it is digesting: a field would reach "
+            "the digest without a DIGEST_FIELDS row"
+        )
+    return text
+
+
+class _SerializationMutatedInput(AssertionError):
+    """`_serialize` wrote to the tree it was digesting."""
+
+
+def _tree_shape(node):
+    """A read-only structural snapshot of one node, for the purity guard.
+
+    Deliberately NOT the digest encoder: the guard must not be able to agree
+    with a broken encoder. This reads the same four fields `_serialize_node`
+    writes and nothing else, so a mutation to any of them shows up as a
+    difference.
+    """
+    if isinstance(node, str):
+        return node
+    return (
+        node.tag,
+        tuple(node.classes),
+        tuple(sorted(node.attrs.items())),
+        tuple(_tree_shape(child) for child in node.children),
+    )
+
+
+def _serialize_node(node) -> str:
+    """The digest text for one node. Call [`_serialize`], not this."""
     if isinstance(node, str):
         return "T" + _field(node)
     # No LENGTH COUNTS: with length-prefixed fields a sequence is already
@@ -509,7 +557,7 @@ def _serialize(node) -> str:
     for key, value in sorted(node.attrs.items()):
         parts.append("A" + _field(key))
         parts.append("V" + _field(value))
-    parts += ["N" + _serialize(child) for child in node.children]
+    parts += ["N" + _serialize_node(child) for child in node.children]
     return "[" + "".join(parts) + "]"
 
 
@@ -604,6 +652,11 @@ def _count(node: Node) -> int:
 # control green, so every digest was blind to it. A field cannot be added to
 # `_serialize` without a row here, and `selftest` VERIFIES each row by actually
 # deleting the text and requiring the named control to fail.
+#: The function every `DIGEST_FIELDS` row describes. NOT `_serialize`: that
+#: one is the purity guard around the encoder, and it writes no field.
+_ENCODER = "_serialize_node"
+
+
 DIGEST_FIELDS = (
     # One row per field `_serialize` emits: (name, marker, replacement, control).
     # `_check_field_coverage` refuses a table that does not describe the whole
@@ -640,7 +693,7 @@ DIGEST_FIELDS = (
     ),
     (
         "children",
-        '    parts += ["N" + _serialize(child) for child in node.children]',
+        '    parts += ["N" + _serialize_node(child) for child in node.children]',
         "",
         "a tail child with an added GRANDCHILD is still reported",
     ),
@@ -679,6 +732,19 @@ def render_vue(fixture: Path) -> str:
     compared two DIFFERENT documents and reported the difference as a defect.
     `--fixture` is hidden from `--help`, which is what kept that a trap for the
     next reader rather than a live bug.
+
+    # The coupling `--fixture` still carries
+
+    The dump runs INSIDE `HkSurfaceHost.ssr.test.tsx`, which is also the SSR
+    gate and therefore asserts on the content it renders ("No channel yet", the
+    seat of every component in `batch1`). An alternate fixture that violates one
+    of those assertions fails that test, and this function reports it as "the
+    Vue render failed" — an SSR-gate failure wearing a render-failure hat, not a
+    parity difference. So `--fixture` is usable for any document that keeps the
+    SSR gate's own claims true (a variant of `batch1`, a reformatted copy), and
+    a genuinely different surface needs the SSR gate's assertions generalised
+    first. Stated here because the alternative — a silent, one-sided render — is
+    worse than a loud failure with the wrong name.
     """
     handle, name = tempfile.mkstemp(suffix=".surface.html")
     os.close(handle)
@@ -696,7 +762,11 @@ def render_vue(fixture: Path) -> str:
         env=env,
     )
     if result.returncode != 0:
-        raise SystemExit("error: the Vue render failed:\n" + result.stdout[-4000:])
+        raise SystemExit(
+            "error: the Vue render failed. NOTE: the dump runs inside the SSR gate, "
+            "so a fixture that breaks THAT test's own content assertions lands "
+            "here too;\n" + result.stdout[-4000:]
+        )
     try:
         return target.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -1130,8 +1200,8 @@ def selftest() -> int:
 
     failures.extend(_check_encoding())
     failures.extend(_check_field_is_lossless())
-    failures.extend(_check_serialize_is_pure())
-    failures.extend(_check_serialize_purity_is_not_vacuous())
+    failures.extend(_check_purity_guard_fires())
+    failures.extend(_check_purity_control_is_live())
     failures.extend(_check_tail_excuses_do_not_swallow_a_subtree())
     failures.extend(_check_field_coverage())
     failures.extend(_check_table_size())
@@ -1429,16 +1499,19 @@ def _serialize_statements() -> list:
 
     source = Path(__file__).read_text(encoding="utf-8")
     tree = _ast.parse(source)
+    # The ENCODER, not the guard around it: `_serialize` is the purity wrapper
+    # (two `_tree_shape` calls and a raise, none of which contributes a field),
+    # and `_serialize_node` is where every field is written.
     function = next(
         (
             node
             for node in _ast.walk(tree)
-            if isinstance(node, _ast.FunctionDef) and node.name == "_serialize"
+            if isinstance(node, _ast.FunctionDef) and node.name == _ENCODER
         ),
         None,
     )
     if function is None:
-        raise AssertionError("_serialize is gone")
+        raise AssertionError(_ENCODER + " is gone")
 
     # LEAF statements only: a `for`/`if` containing an append is not the unit a
     # row describes.
@@ -1482,8 +1555,8 @@ def _check_table_size() -> list:
     statements = _serialize_statements()
     if len(DIGEST_FIELDS) != len(statements):
         failures.append(
-            "DIGEST_FIELDS has %d rows but _serialize has %d contributing statements"
-            % (len(DIGEST_FIELDS), len(statements))
+            "DIGEST_FIELDS has %d rows but %s has %d contributing statements"
+            % (len(DIGEST_FIELDS), _ENCODER, len(statements))
         )
     return failures
 
@@ -1504,128 +1577,65 @@ def _check_field_coverage() -> list:
 
 # Which methods MUTATE a container. Used by `_serialize_mutations` below: a
 # digest that changes the tree it is digesting is not a digest.
-_MUTATORS = frozenset(
-    "append extend insert remove pop popitem clear update setdefault sort reverse split".split()
-)
+def _check_purity_guard_fires() -> list:
+    """The purity guard must actually refuse a mutation, in any spelling.
 
+    The guard is the ONLY thing standing between an unregistered field and
+    every digest, so the control runs it against a mutating worker and requires
+    the refusal. The probe mutates through `dict.__setitem__` on purpose: that
+    is the spelling a method-name whitelist missed, and a guard that only
+    knows `setdefault` would pass this test by accident if the test used
+    `setdefault`.
 
-def _serialize_mutations(source=None) -> list:
-    """Statements in `_serialize` that WRITE to the node it is digesting.
-
-    This is the field-level half of coverage, and it exists because the
-    statement-level check has a hole that is not theoretical:
-
-        node.attrs.setdefault("zz-injected", "1")
-
-    inserted before the attribute loop adds a WHOLE FIELD to every digest, adds
-    no `_field(`/`_serialize(` statement and no `parts` write, and therefore
-    passed `_check_field_coverage` (measured: 49 controls, `selftest: OK`).
-    "Every contributing STATEMENT is described by a row" cannot see a field
-    that rides an EXISTING statement.
-
-    The invariant that closes it is smaller and stronger than enumerating how a
-    field could get in: a serializer must be a PURE function of its input. If
-    `_serialize` never writes to its input, then the only way a field reaches
-    the output is a statement that writes `parts` — exactly what the rows
-    describe. So this reports any assignment, deletion or mutating method call
-    rooted at the function name's parameter.
-    """
-    import ast as _ast
-
-    source = Path(__file__).read_text(encoding="utf-8") if source is None else source
-    tree = _ast.parse(source)
-    function = next(
-        (
-            node
-            for node in _ast.walk(tree)
-            if isinstance(node, _ast.FunctionDef) and node.name == "_serialize"
-        ),
-        None,
-    )
-    if function is None:
-        raise AssertionError("_serialize is gone")
-    parameters = {arg.arg for arg in function.args.args}
-
-    def rooted_at_parameter(node) -> bool:
-        """Is this expression `param`, `param.attr` or `param[...]`?"""
-        while True:
-            if isinstance(node, _ast.Name):
-                return node.id in parameters
-            if isinstance(node, _ast.Attribute):
-                node = node.value
-                continue
-            if isinstance(node, _ast.Subscript):
-                node = node.value
-                continue
-            return False
-
-    found = []
-    for node in _ast.walk(function):
-        target = None
-        if isinstance(node, (_ast.Assign, _ast.AugAssign, _ast.AnnAssign)):
-            targets = node.targets if isinstance(node, _ast.Assign) else [node.target]
-            if any(rooted_at_parameter(item) for item in targets):
-                target = node
-        elif isinstance(node, _ast.Delete):
-            if any(rooted_at_parameter(item) for item in node.targets):
-                target = node
-        elif isinstance(node, _ast.Call):
-            func = node.func
-            if (
-                isinstance(func, _ast.Attribute)
-                and func.attr in _MUTATORS
-                and rooted_at_parameter(func.value)
-            ):
-                target = node
-        if target is not None:
-            found.append(_ast.get_source_segment(source, target) or "<unreadable>")
-    return found
-
-
-def _check_serialize_is_pure() -> list:
-    """`_serialize` must not write to the tree it is digesting.
-
-    A field can enter a digest two ways: through a statement that writes
-    `parts` (registered, and the rows are EXECUTED), or through a change to the
-    node itself, which every existing statement then reads. The first is
-    covered by `_check_field_coverage`; this covers the second, and it is what
-    makes "every field is registered" true rather than "every statement is".
+    Gutting the comparison in `_serialize` — deleting the two `_tree_shape`
+    calls, or the `raise` — makes this control fail, which is what makes it
+    load-bearing rather than decorative.
     """
     failures = []
-    for segment in _serialize_mutations():
+    node = normalize(parse('<div class="x"><b class="y">t</b></div>')).children[0]
+    original = _serialize_node
+
+    def mutating(target):
+        # The bypass, spelled the way a whitelist does not see it. Text
+        # children are not nodes, so only element frames get the injection.
+        if not isinstance(target, str):
+            dict.__setitem__(target.attrs, "zz-injected", "1")
+        return original(target)
+
+    globals()["_serialize_node"] = mutating
+    try:
+        _serialize(node)
+    except _SerializationMutatedInput:
+        pass
+    else:
         failures.append(
-            "_serialize MUTATES its input, so a field can enter the digest "
-            "without a registered statement: %s" % segment.strip()
+            "the purity guard did not fire on a `dict.__setitem__` mutation, "
+            "so an unregistered field can enter every digest"
         )
+    finally:
+        globals()["_serialize_node"] = original
     return failures
 
+def _check_purity_control_is_live() -> list:
+    """`_check_purity_guard_fires` must be able to fail.
 
-def _check_serialize_purity_is_not_vacuous() -> list:
-    """The purity check must notice a real injection.
-
-    A checker nobody fails is indistinguishable from one that cannot fail, so
-    this runs `_serialize_mutations` against the SAME source with the exact
-    bypass injected and requires it to report — the bypass that was measured
-    green before this check existed.
+    A control nobody can fail is indistinguishable from a control that cannot
+    fail — the failure mode this whole comparator keeps unlearning. So this runs
+    the purity control against a `_serialize` with the guard REMOVED and requires
+    it to report. Replacing that control's body with `return []` (or deleting it
+    and calling nothing) makes this function the thing that goes red.
     """
     failures = []
-    source = Path(__file__).read_text(encoding="utf-8")
-    seed = "    for key, value in sorted(node.attrs.items()):"
-    if seed not in source:
-        failures.append("the attribute loop moved; the purity control cannot inject")
-        return failures
-    injected = source.replace(
-        seed,
-        '    node.attrs.setdefault("zz-injected", "1")\n' + seed,
-        1,
-    )
-    if injected == source:
-        failures.append("the purity control did not inject anything")
-        return failures
-    if not _serialize_mutations(injected):
+    guarded = _serialize
+    globals()["_serialize"] = _serialize_node  # the encoder alone: no guard
+    try:
+        report = _check_purity_guard_fires()
+    finally:
+        globals()["_serialize"] = guarded
+    if not report:
         failures.append(
-            "the purity check MISSES an injected `node.attrs.setdefault`, so "
-            "the field-level coverage it claims is a proxy after all"
+            "the purity control stayed green with the guard REMOVED, so it "
+            "pins nothing"
         )
     return failures
 
@@ -1700,7 +1710,7 @@ def _verify_digest_fields() -> list:
     """
     failures = []
     source = Path(__file__).read_text(encoding="utf-8")
-    body_start = source.index("def _serialize(")
+    body_start = source.index("def " + _ENCODER + "(")
     body_end = source.index("def _field(")
     # The mutant runs the SAME selftest, so the named control must be REGISTERED
     # before it can be required: a typo in a row's control name would otherwise

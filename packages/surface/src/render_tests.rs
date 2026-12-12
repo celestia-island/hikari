@@ -566,12 +566,47 @@ fn svg_attributes(html: &str) -> Vec<(String, String)> {
     attributes
 }
 
-/// The frame a lucide glyph must carry, as a name -> value map.
-fn frame(size: u32, stroke: &str, class: &str) -> std::collections::BTreeMap<String, String> {
+/// The frame a lucide glyph must carry, as an ORDERED list of name/value pairs.
+///
+/// A `BTreeMap` was the first shape and it was blind by construction: a
+/// duplicate `.attr(name, same_value)` call written back into a branch folds
+/// into the map and compares equal, so "the frame came from the list" would
+/// hold for a branch that spells the frame itself. A Vec keeps the count and
+/// the order, which is what makes a duplicate visible.
+fn frame(size: u32, stroke: &str, class: &str) -> Vec<(String, String)> {
     lucide_svg_attributes(Some(size), stroke, class)
         .into_iter()
         .map(|(name, value)| (name.to_string(), value))
         .collect()
+}
+
+/// Assert that a rendered `<svg>` carries exactly `expected`, once each.
+fn assert_frame(html: &str, expected: &[(String, String)], label: &str) {
+    let rendered = svg_attributes(html);
+    // Every name appears ONCE. The two branches reach the wire differently and
+    // only one of them can carry a duplicate at all: the NAMED branch embeds a
+    // markup STRING, where a second `viewBox=...` survives verbatim, so this is
+    // the assertion that catches it (measured: duplicating `viewBox` in
+    // `lucide_svg_attributes`' prefix reds this line). The DEFAULT branch
+    // builds a `VElement`, and the renderer folds a repeated name — a second
+    // `.attr("width", "48")` there leaves the output unchanged, so the
+    // duplicate has no wire form to detect. Stated rather than implied.
+    let mut names: Vec<&String> = rendered.iter().map(|(name, _)| name).collect();
+    names.sort();
+    let total = names.len();
+    names.dedup();
+    assert_eq!(
+        names.len(),
+        total,
+        "{label}: a frame attribute is rendered twice: {rendered:?}"
+    );
+    // Order-insensitive on the pairs themselves (the renderer sorts), but the
+    // COUNT and the exact pair set come from the list.
+    let mut got = rendered;
+    let mut want = expected.to_vec();
+    got.sort();
+    want.sort();
+    assert_eq!(got, want, "{label}: frame differs from the shared list");
 }
 
 #[test]
@@ -607,12 +642,10 @@ fn both_icon_frames_come_from_the_one_attribute_list() {
 
     // The NAMED branch: 24px at the sheet's stroke 2, inside the 32 rung.
     let named = render_icon(SurfaceIcon::Table).render_to_html();
-    let named_attributes: std::collections::BTreeMap<String, String> =
-        svg_attributes(&named).into_iter().collect();
-    assert_eq!(
-        named_attributes,
-        frame(24, "2", "lucide lucide-table-icon lucide-table"),
-        "the named branch must render the shared frame: {named}"
+    assert_frame(
+        &named,
+        &frame(24, "2", "lucide lucide-table-icon lucide-table"),
+        "the named branch",
     );
 
     // The DEFAULT branch: Vue's `<Package size={48} stroke-width={1.5}/>`.
@@ -628,18 +661,28 @@ fn both_icon_frames_come_from_the_one_attribute_list() {
         boxed: false,
     })]);
     let default = render_node(&table, table.get("e").unwrap()).unwrap();
-    let default_attributes: std::collections::BTreeMap<String, String> =
-        svg_attributes(&default).into_iter().collect();
-    assert_eq!(
-        default_attributes,
-        frame(48, "1.5", "lucide lucide-package-icon lucide-package"),
-        "the default branch must render the same frame at Vue's default values: {default}"
+    assert_frame(
+        &default,
+        &frame(48, "1.5", "lucide lucide-package-icon lucide-package"),
+        "the default branch",
     );
 
     // Two branches, ONE frame: the size and the stroke are the only values that
     // differ, so a difference anywhere else is a second copy of the list.
-    let named_names: Vec<String> = named_attributes.keys().cloned().collect();
-    let default_names: Vec<String> = default_attributes.keys().cloned().collect();
+    // SORTED, because the two branches reach the wire differently: the named
+    // branch embeds a markup string (list order) and the default branch builds
+    // a `VElement` (the renderer sorts). Source order is not the property under
+    // test here; the NAME SET is.
+    let mut named_names: Vec<String> = svg_attributes(&named)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    let mut default_names: Vec<String> = svg_attributes(&default)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    named_names.sort();
+    default_names.sort();
     assert_eq!(
         named_names, default_names,
         "both branches must carry the same attribute NAMES"

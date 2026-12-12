@@ -6,13 +6,13 @@
  * make it a HOST rather than a renderer, each of which was a chest-application
  * decision before the component was upstreamed:
  *
- *   MUT:on-action — the injected `onAction` is the ONLY action sink, and it
+ *   MUT:surface-on-action — the injected `onAction` is the ONLY action sink, and it
  *     receives the event name with its context RESOLVED against the local
  *     data model (not the pointers);
- *   MUT:patches — the reply's patches fold in synchronously;
- *   MUT:is-gone — a failure the host calls "gone" renders the expired card,
+ *   MUT:surface-patches — the reply's patches fold in synchronously;
+ *   MUT:surface-is-gone — a failure the host calls "gone" renders the expired card,
  *     and any other failure reaches `onError` (never swallowed);
- *   MUT:revision — a revision mismatch renders the error card and no frame.
+ *   MUT:surface-revision — a revision mismatch renders the error card and no frame.
  *
  * Mounted with the same `createApp` + happy-dom helper the rest of this suite
  * uses: `@vue/test-utils` is deliberately not a dependency of this package.

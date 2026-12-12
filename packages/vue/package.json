@@ -3,7 +3,7 @@
   "version": "0.55.560",
   "private": false,
   "type": "module",
-  "description": "Hikari UI library, Vue 3 runtime — one design system for Vue 3 and Rust/WASM applications",
+  "description": "Hikari UI library, Vue 3 runtime — one design system for Vue 3, Rust/WASM applications, and theme-driven 3D scene primitives",
   "license": "SySL-1.0",
   "repository": {
     "type": "git",

@@ -128,8 +128,20 @@ describe("HkSurfaceHost", () => {
 
   it("folds the reply's patches in synchronously", async () => {
     const surface = fixture();
+    const create = surface.components.find((node) => node.id === "create")!;
+    // BOTH patch kinds: the component upsert is what an observer can SEE, and
+    // it is the half this test used to leave unasserted — its name said
+    // "patches", its only assertion was the confirmation tick, so dropping
+    // `applyPatches` entirely left it green (measured).
+    // MUT:surface-patches drops the fold and reds this.
     const onAction = vi.fn(() =>
       Promise.resolve([
+        {
+          type: "patchComponents" as const,
+          surfaceId: surface.surfaceId,
+          upserts: [{ ...create, label: "Create channel!" } as typeof create],
+          removals: [],
+        },
         {
           type: "patchData" as const,
           surfaceId: surface.surfaceId,
@@ -139,14 +151,17 @@ describe("HkSurfaceHost", () => {
       ]),
     );
     const container = mountHost({ onAction });
-    expect(container.querySelector(`[data-surface-node="create"]`)!.textContent).toBe(
+    expect(container.querySelector('[data-surface-node="create"]')!.textContent).toBe(
       "Create channel",
     );
 
     await click(container, "create");
 
-    // The success state is a brief confirmation on the button itself.
-    expect(container.querySelector(`[data-surface-node="create"]`)!.textContent).toContain("✓");
+    // The upsert landed in the SAME tick as the confirmation: sibling patches
+    // are applied synchronously, not on a later render.
+    const patched = container.querySelector('[data-surface-node="create"]')!;
+    expect(patched.textContent).toContain("Create channel!");
+    expect(patched.textContent).toContain("✓");
   });
 
   it("turns a failure the host calls gone into the expired card", async () => {

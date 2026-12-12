@@ -342,20 +342,35 @@ impl GlyphMechanism {
     }
 }
 
-/// lucide's `defaultAttributes`, in lucide v1.0.0's order, as the ONE list this
-/// crate writes a glyph frame from.
+/// lucide's `defaultAttributes`, in lucide v1.0.0's order, as the list the two
+/// markup producers in THIS module (`lucide_svg_markup_with_class` and
+/// `css_sized_svg_markup`) and the `hikari-surface` parity renderer draw a glyph
+/// frame from.
 ///
 /// A lucide glyph is a STROKE drawing: the geometry in the body carries no ink
-/// of its own, and these seven attributes are what make it visible. They were
-/// written out in three places (`lucide_svg_markup_with_class`,
-/// `css_sized_svg_markup`, and `hikari-icons`'s `build_svg!`); the two in this
-/// module now render from this list, so a change to the frame set is one edit
-/// rather than a hunt.
+/// of its own, and these seven attributes are what make it visible.
+///
+/// # What this list does not cover
+///
+/// Scope, stated rather than implied, because the natural reading of a frame
+/// list is that it is the crate's only one and this crate has several: the same
+/// seven attributes are hand-written again in `layout/window_controls.rs`,
+/// `utils/icon_helper.rs`, `layout/locale_picker_popup.rs`,
+/// `layout/solar_location_setting.rs`, `layout/affix_picker.rs`,
+/// `layout/header_picker.rs`, `navigation/localized_input.rs`,
+/// `basic/tag_input.rs`, `entry/template_field.rs`,
+/// `data/filter_operator_icon.rs`, `scene/minimap.rs` and
+/// `scene/zoom_toolbar.rs`, and again as static frame constants (for example
+/// `layout/title_bar.rs`, which carries its own stroke width). Moving them onto
+/// this list is follow-up work, not part of the surface parity slice; until then
+/// a change to the frame set reaches the producers above and leaves those sites
+/// behind. `hikari-icons`'s `build_svg!` is a fourth producer of its own kind
+/// (a separate crate, same frame).
 ///
 /// Bound stated rather than implied: lucide's own `defaultAttributes.js` is not
 /// vendored in this repository, so NOTHING here can detect a lucide-side change
-/// to that set. What is pinned is that every Rust producer agrees — not that
-/// the list still matches lucide.
+/// to that set. What is pinned is that the producers above agree with this list
+/// — not that the list still matches lucide.
 pub const LUCIDE_SVG_ATTRIBUTES: &[(&str, &str)] = &[
     ("xmlns", "http://www.w3.org/2000/svg"),
     ("viewBox", "0 0 24 24"),

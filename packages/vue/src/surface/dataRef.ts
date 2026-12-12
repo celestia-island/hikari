@@ -41,6 +41,17 @@ function isContainer(value: unknown): value is Record<string, unknown> | unknown
  * Read the value a pointer addresses, or `undefined` when any segment is
  * missing. Arrays accept numeric indices; a non-index segment on an array
  * (or `-`, the append marker) reads as missing.
+ *
+ * The result is a COPY (see [`cloneValue`]), which is what the file header
+ * promises and what makes the boundary real. A live reference out of the model
+ * is not merely untidy here: `HkSurfaceHost` hands these values to a host's
+ * `onAction` as the action's resolved `context`, so a host that writes to what
+ * it was given would edit the surface's own data model from outside — and the
+ * next `patchData` would re-apply on top of that edit. The cost is one deep
+ * clone per resolved pointer, on a click, not per frame.
+ *
+ * `undefined` stays `undefined`: "no such value" must remain distinguishable
+ * from "the value is null".
  */
 export function readPointer(model: unknown, pointer: string): unknown {
   let current: unknown = model;
@@ -56,7 +67,9 @@ export function readPointer(model: unknown, pointer: string): unknown {
       current = current[segment as string];
     }
   }
-  return current;
+  // A COPY, not the live node: see the doc comment. `undefined` passes through
+  // `cloneValue` unchanged, so "no such value" stays distinguishable.
+  return cloneValue(current);
 }
 
 /** Structured-clone a JSON value so callers cannot alias the model. */

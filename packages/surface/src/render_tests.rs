@@ -571,8 +571,9 @@ fn svg_attributes(html: &str) -> Vec<(String, String)> {
 /// A `BTreeMap` was the first shape and it was blind by construction: a
 /// duplicate `.attr(name, same_value)` call written back into a branch folds
 /// into the map and compares equal, so "the frame came from the list" would
-/// hold for a branch that spells the frame itself. A Vec keeps the count and
-/// the order, which is what makes a duplicate visible.
+/// hold for a branch that spells the frame itself. A Vec keeps the COUNT and
+/// the pair SET — `assert_frame` sorts both sides, so order is not part of the
+/// comparison — and the count is what makes a duplicate visible.
 fn frame(size: u32, stroke: &str, class: &str) -> Vec<(String, String)> {
     lucide_svg_attributes(Some(size), stroke, class)
         .into_iter()

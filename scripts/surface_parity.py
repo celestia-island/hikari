@@ -1208,7 +1208,7 @@ def selftest() -> int:
 
     # --- the field -> control table, VERIFIED rather than asserted ---
     #
-    # Each row claims "delete this text from _serialize and this control fails".
+    # Each row claims "delete this text from the ENCODER and this control fails".
     # A table nobody executes is the same defect this whole comparator keeps
     # unlearning, so every row is run here: patch the source, re-import, re-run
     # the named control, require it to fail, then restore.
@@ -1575,8 +1575,6 @@ def _check_field_coverage() -> list:
             failures.append("DIGEST_FIELDS has no row for: %s" % statement.strip())
     return failures
 
-# Which methods MUTATE a container. Used by `_serialize_mutations` below: a
-# digest that changes the tree it is digesting is not a digest.
 def _check_purity_guard_fires() -> list:
     """The purity guard must actually refuse a mutation, in any spelling.
 

@@ -43,6 +43,22 @@ describe("readPointer", () => {
     expect(readPointer(model, "/a/nope")).toBeUndefined();
     expect(readPointer(model, "/a/b/9")).toBeUndefined();
   });
+
+  it("returns a COPY, so a host cannot edit the model through it", () => {
+    // The boundary `HkSurfaceHost` depends on: the value it hands a host as
+    // the action's resolved `context` comes from here, and a host that writes
+    // to what it was given must not be editing the surface's own data model.
+    // MUT:surface-readpointer-live-reference returns the live node instead.
+    const live = { deep: { list: [1, 2] } };
+    const source = { ref: live };
+    const read = readPointer(source, "/ref") as typeof live;
+    expect(read).toEqual(live);
+    expect(read).not.toBe(live);
+    expect(read.deep).not.toBe(live.deep);
+    read.deep.list.push(3);
+    read.deep.list[0] = 99;
+    expect(live.deep.list).toEqual([1, 2]);
+  });
 });
 
 describe("writePointer", () => {

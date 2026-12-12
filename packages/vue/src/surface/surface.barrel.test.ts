@@ -63,8 +63,9 @@ describe("the public barrel", () => {
     // A host that resolves an action's context pointers itself needs these, and
     // `TypedAction.context` IS a pointer map, so they are public API rather
     // than host-private helpers. MUT:surface-barrel-export-line-dropped covers
-    // this row too: it removes the index.ts re-export and every name here
-    // disappears from the barrel.
+    // this row too: `applyComponentPatch` rides the SAME export statement as
+    // `HkSurfaceHost`, so deleting that one line takes this test down with the
+    // host test.
     const names = [
       "applyComponentPatch",
       "applyDataPatch",
@@ -107,7 +108,7 @@ describe("the public barrel", () => {
     const exportsMap = MANIFEST.exports;
     expect(
       exportsMap["./surface"],
-      "./surface must be listed: exports is an exclusive map, and nothing outside",
+      "./surface must be listed: exports is an exclusive map, so a directory with no key here is not importable from outside the package at all",
     ).toBeTruthy();
     expect(exportsMap["./surface"]).toEqual({
       import: "./src/surface/index.ts",

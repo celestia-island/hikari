@@ -1578,7 +1578,7 @@ def _check_field_coverage() -> list:
 def _check_purity_guard_fires() -> list:
     """The purity guard must actually refuse a mutation, in any spelling.
 
-    The guard is the ONLY thing standing between an unregistered field and
+    The guard is what stands between an unregistered field and
     every digest, so the control runs it against a mutating worker and requires
     the refusal. The probe mutates through `dict.__setitem__` on purpose: that
     is the spelling a method-name whitelist missed, and a guard that only

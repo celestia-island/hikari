@@ -8,10 +8,12 @@
  * - it keeps the node table (id → node) and the data model, applying
  *   `patchComponents` / `patchData` messages as they arrive;
  * - it renders every node through the REAL hikari component its `kind` maps
- *   to — no hand-rolled style mirrors. The only classes written here are
- *   hikari's own layout vocabulary (`hk-flex`, `hk-flex-row`, `hk-items-*`,
- *   `gap-N`), which is the established way to compose a flex box in this
- *   design system;
+ *   to — no hand-rolled style mirrors. The classes this file writes itself are
+ *   hikari's layout vocabulary (`hk-flex`, `hk-flex-row`, `hk-items-*`,
+ *   `gap-N`, the established way to compose a flex box here), its OWN frame
+ *   and error blocks (`hk-surface`, `hk-surface-error*`,
+ *   `hk-surface-expired*`), and one palette utility (`font-mono`) on the error
+ *   detail — nothing that restates a component's own styles;
  * - it fails CLOSED. An unknown `kind`, a `catalogRevision` the host was not
  *   compiled against, or a node cycle renders a visible error card instead of
  *   guessing.
@@ -19,11 +21,13 @@
  * # Upstreamed from shittim-chest
  *
  * This is the chest chat lane's `HkSurfaceBlock`, lifted into the library so
- * ONE renderer serves both hosts (the workspace rule: business judgement has
- * exactly one home, and a TSX renderer is the second half of the Rust
- * declaration, not a second source of truth). Four chest-specific things did
- * NOT come along, because each is a host decision rather than a rendering
- * one:
+ * one renderer CAN serve both hosts (the workspace rule: business judgement
+ * has one home, and a TSX renderer is the second half of the Rust declaration,
+ * not a second source of truth). The chest copy is NOT switched over yet — it
+ * still ships its own renderer, and `dataRef.ts` records that the two have
+ * diverged in one behaviour and the write-back has not been synced. Four
+ * chest-specific things did NOT come along, because each is a host decision
+ * rather than a rendering one:
  *
  * 1. the `chat.surface.action` RPC — replaced by the [`onAction`](#onAction)
  *    prop, the single injection point. The host resolves the reply's patches

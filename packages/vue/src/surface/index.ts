@@ -12,7 +12,7 @@
  *     import HkSurfaceHost from "@celestia-island/hikari/surface/HkSurfaceHost";
  *
  * Both spellings have to work: the library's whole reason for carrying this
- * directory is that ONE renderer serves every host, and `exports` is an
+ * directory is that one renderer can serve every host, and `exports` is an
  * exclusive map — a directory that is not listed there is not importable at
  * all, however complete its source is.
  */

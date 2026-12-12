@@ -6,7 +6,7 @@
  * make it a HOST rather than a renderer, each of which was a chest-application
  * decision before the component was upstreamed:
  *
- *   MUT:surface-on-action — the injected `onAction` is the ONLY action sink, and it
+ *   MUT:surface-on-action — the injected `onAction` is the action sink, and it
  *     receives the event name with its context RESOLVED against the local
  *     data model (not the pointers);
  *   MUT:surface-patches — the reply's patches reach the page;

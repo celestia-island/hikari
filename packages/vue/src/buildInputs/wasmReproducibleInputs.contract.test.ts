@@ -34,6 +34,7 @@
 //                              channel in step`
 //   MUT:channel-lane, MUT:read-step, MUT:read-step-broken, MUT:step-enum,
 //   MUT:step-comment, MUT:step-relabel, MUT:workflow-yaml, MUT:step-conditional,
+//   MUT:apostrophe, MUT:read-id-quoted,
 //   MUT:cargo-override-pinned, MUT:read-step-shadowed —
 //                              `keeps every lane that runs the pin on the
 //                              pinned toolchain`
@@ -45,7 +46,7 @@
 //   MUT:install-leg-bare, MUT:cargo-mid-line, MUT:cargo-wrong-toolchain,
 //   MUT:block-chomp, MUT:cargo-quoted, MUT:cargo-shell-string,
 //   MUT:cargo-continued, MUT:cargo-path, MUT:cargo-dash-spaces,
-//   MUT:comment-in-quotes, MUT:apostrophe —
+//   MUT:comment-in-quotes, MUT:cargo-continued-line, MUT:step-key —
 //                              `names the non-pinned toolchain on every cargo
 //                              call of a nightly or matrix leg`
 //   MUT:cache-key, MUT:cache-comment, MUT:cache-restore —
@@ -55,7 +56,7 @@
 //                              that installs the pin`
 //   MUT:target-missing         `declares the wasm target the lanes compile for`
 //   MUT:lane-step-deleted, MUT:lane-jco-deleted, MUT:builder-lane-unregistered,
-//   MUT:builder-hook, MUT:lane-job-split, MUT:lane-build-dropped,
+//   MUT:builder-hook, MUT:builder-hook-dir, MUT:lane-job-split, MUT:lane-build-dropped,
 //   MUT:step-conditional —
 //                              `keeps the lanes that build the wasm bindings
 //                              pinned`
@@ -93,7 +94,8 @@ const BINDING_LANES = ["npm-release.yml", "ci-hosted.yml"];
  * a pnpm script of the vue package whose pre-hook runs the guard
  * (MUT:builder-hook).
  */
-const BINDING_RUN = /packages\/wasm\/build\.py|ensure_bindings\.py|pnpm[ \t]+(?:-[ \t]*C[ \t]+\S+[ \t]+)?(?:install[ \t]+[^\n]*&&[ \t]*)?(?:test|lint|build)(?:[ \t]|$)/;
+// the vue package's scripts by either directory flag and with or without run (MUT:builder-hook-dir)
+const BINDING_RUN = /packages\/wasm\/build\.py|ensure_bindings\.py|(?:^|[ \t])pnpm(?:[ \t]+(?:-C|--dir)[ \t]+packages\/vue)?[ \t]+(?:run[ \t]+)?(?:install[ \t]+[^\n]*&&[ \t]*)?(?:test|lint|build)(?:[ \t]|$)/;
 /** An exact release, not a channel (MUT:toolchain-floating). */
 const EXACT_SEMVER = /^\d+\.\d+\.\d+$/;
 
@@ -122,9 +124,10 @@ function stripComment(line: string): string {
     if (quote) {
       if (ch === "\\") i += 1;
       else if (ch === quote) quote = "";
-    } else if (ch === '"' || (ch === "'" && !/[\w}\]'"]/m.test(line.slice(Math.max(0, i - 1), i)))) {
-      // a double quote opens a value anywhere; a single one only after a separator
-      quote = ch;
+    } else if (ch === '"' || ch === "'") {
+      // a value starts after the line start, whitespace, `:`, `-` or a separator
+      const before = line.slice(0, i);
+      if (/^[ \t]*(?:[-:][ \t]*)?(?:[\w.-]+[ \t]*:[ \t]*|-[ \t]*)?(?:&&|;)?[ \t]*$/.test(before) || /[\s:&;|(]\s*$/.test(before)) quote = ch;
     } else if (ch === "#" && /[\s]/.test(before)) {
       return line.slice(0, i);
     }
@@ -196,7 +199,10 @@ function shellLines(text: string): string[] {
 
 /** Every step begins with a key line: `- name:`, `- uses:`, `- run:`, … */
 // a dash and its key may be separated by any run of spaces (MUT:cargo-dash-spaces)
-const STEP_BOUNDARY = /(?=^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:)/m;
+// the first key of a step is a step key: a list item of the on: block, such as
+// a schedule entry, is not a step (MUT:step-key)
+const STEP_KEYS = "name|uses|run|id|shell|env|if|with|working-directory|continue-on-error|timeout-minutes";
+const STEP_BOUNDARY = new RegExp("(?=^[ \\t]*-[ \\t]+(?:" + STEP_KEYS + ")[ \\t]*:)", "m");
 
 interface Step {
   /** the step's text, from its first key line to the next step's */
@@ -215,7 +221,7 @@ interface Step {
 function steps(text: string): Step[] {
   return text
     .split(STEP_BOUNDARY)
-    .filter((chunk) => /^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:/.test(chunk))
+    .filter((chunk) => new RegExp("^[ \\t]*-[ \\t]+(?:" + STEP_KEYS + ")[ \\t]*:").test(chunk))
     .map((chunk) => ({ chunk, lines: codeLines(chunk), shell: shellLines(chunk) }));
 }
 
@@ -273,6 +279,9 @@ function targetsOf(step: Step): Set<string> {
 /** A step that must take the pin: it is not a leg on nightly or on the matrix (MUT:step-relabel). */
 const mustTakePin = (step: ToolchainStep): boolean => !namesOtherToolchain(step);
 
+/** Whether any toolchain step of the job takes the pin. */
+const mustTakePinJob = (steps: ToolchainStep[]): boolean => steps.some((step) => mustTakePin(step));
+
 /**
  * The jobs of a workflow text, as the text from one job key to the next.
  * A job key is a key indented as deep as the first key under `jobs:`,
@@ -306,41 +315,58 @@ const CARGO_CALL = /(?:^|[\s;&|(){}"'`])(?:[^\s"'`]*\/)?(?:rustup[ \t]+run[ \t]+
 
 function cargoCalls(shell: string[]): string[] {
   const calls: string[] = [];
-  for (const line of shell) {
-    for (const match of stripComment(line).matchAll(CARGO_CALL)) calls.push(match[1] ? "+" + match[1] : match[2]);
-  }
+  const code = shell.map(stripComment);
+  code.forEach((line, i) => {
+    for (const match of line.matchAll(CARGO_CALL)) {
+      let token = match[1] ? "+" + match[1] : match[2];
+      // a line continued with a backslash carries its token on the next line (MUT:cargo-continued-line)
+      if (token === "\\\\" || token === "\\") token = (code[i + 1] ?? "").trim().split(/[ \t]+/)[0] ?? "";
+      calls.push(token);
+    }
+  });
   return calls;
 }
 
 /**
  * The shell lines of a job that run in this tree. A `cd` into another
  * checkout takes the rest of its line with it, and a line that is only that
- * `cd` takes the `&& …` line after it. Another checkout is a
- * directory some `actions/checkout` step of the job declares by its
- * `path:` input, or a path that leaves the tree (`..`, absolute);
- * a `cd` to a directory of this tree does not earn it, and neither does
- * a comment (MUT:nested-comment, MUT:nested-sibling, MUT:nested-in-tree).
+ * `cd` takes every line after it in the same script. Another checkout
+ * is a directory some `actions/checkout` step of the job declares by its
+ * `path:` input, or a path that leaves the tree (`..`, `~`,
+ * absolute), quoted or not; a `cd` to a directory of this tree does not
+ * earn it, and neither does a comment (MUT:nested-comment, MUT:nested-sibling,
+ * MUT:nested-in-tree).
  */
 function treeShell(job: string): string[] {
-  const lines = shellLines(job).map(stripComment);
+  // one entry per step: the shell lines of its run values, so a cd holds for
+  // the rest of the script it is in and no longer
+  const parsed = steps(job);
+  const scripts = parsed.map((step) => step.shell.map(stripComment));
   // directories other checkouts are placed in by this job
-  const nested = new Set(
-    steps(job)
+  const nested = [...new Set(
+    parsed
       .filter((step) => /^actions\/checkout(?:\/[a-z]+)?@/.test(scalarOfStep(step, "uses") ?? ""))
       .map((step) => scalarOfStep(step, "path") ?? ".")
       .filter((path) => path !== "." && !path.includes("${{")),
-  );
-  // the target of a cd into another checkout: a declared checkout path, ../ or an
-  // absolute path
-  const target = [...nested].map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + "|(?:\\.\\.[\\/]|\\/)[\\w./~-]*";
-  const away = new RegExp("\\bcd[ \\t]+(?:" + target + ")[ \\t]*(?:$|&&|;)");
-  const onlyCd = new RegExp("^[ \\t]*cd[ \\t]+(?:" + target + ")[ \\t]*$");
-  return lines.map((line, i) => {
-    const before = lines[i - 1] ?? "";
-    if (onlyCd.test(before) && /^[ \\t]*(?:&&|;)/.test(line)) return "";
-    const cd = line.match(away);
-    return cd ? line.slice(0, cd.index) : line;
-  });
+  )].map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  // the target of a cd into another checkout: a declared checkout path, or a
+  // path that leaves the tree (a .. segment, ~, or an absolute path)
+  const away = new RegExp("\\bcd[ \\t]+(?:(?:\"|')?(?:" + (nested.join("|") || "(?!)") + "|(?:~|\\/)[\\w./~-]*|(?:[\\w./~-]*\\/)?\\.\\.(?:[\\/][\\w./~-]*)*)(?:\"|')?)[ \\t]*(?:$|&&|;)");
+  const out: string[] = [];
+  for (const script of scripts) {
+    let left = false;
+    for (const line of script) {
+      const cd = line.match(away);
+      if (cd) {
+        out.push(line.slice(0, cd.index));
+        // a bare cd holds from the next line on; with && or ; only that line
+        left = /^[ \t]*cd[ \t]/.test(line) && !/&&|;/.test(line.slice(cd.index));
+      } else {
+        out.push(left ? "" : line);
+      }
+    }
+  }
+  return out;
 }
 
 describe("wasm build inputs are pinned", () => {
@@ -393,7 +419,10 @@ describe("wasm build inputs are pinned", () => {
         // a job may also install another toolchain for one of its steps; a call
         // that names a toolchain must then name one the job installed
         // (MUT:cargo-override-pinned)
-        const legs = here.filter((step) => !mustTakePin(step)).map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""));
+        const legs = here
+          .map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""))
+          // the pin the job installs is a toolchain a call may name too
+          .concat(mustTakePinJob(here) ? [PIN_REF.slice(2, -2).trim(), channelOf(file)] : []);
         for (const call of cargoCalls(treeShell(job)).filter((found) => found.startsWith("+"))) {
           expect(legs, name + ": a cargo call names a toolchain the job does not install").toContain(call.slice(1));
         }
@@ -404,7 +433,8 @@ describe("wasm build inputs are pinned", () => {
         }
         // a job that reads the pin takes it on exactly one step; it may install
         // other toolchains for other steps beside it
-        if (/\bid:[ \t]*toolchain[ \t]*$/m.test(job)) {
+        // the id is read as a value, so a quoted spelling keeps the guard (MUT:read-id-quoted)
+        if (parsed.some((step) => scalarOfStep(step, "id") === "toolchain")) {
           expect(taking.length, name + ": a job that reads the pin takes it on one toolchain step").toBe(1);
         }
         if (!job.includes(PIN_REF)) continue;

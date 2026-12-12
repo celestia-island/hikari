@@ -286,6 +286,37 @@ export {
   type Board3DEngine,
   type Board3DObjectDef,
 } from "./components/HkBoard3D";
+// The NARROW engine contract HkMinimap3D actually consumes: a consumer with
+// its own three runtime (the SCADA board, any bespoke scene) hosts the
+// minimap by implementing seven members instead of the board's ~40. A
+// Board3DEngine stays structurally assignable, so this is additive.
+export {
+  isMinimap3DEngine,
+  type Minimap3DControls,
+  type Minimap3DCameraConfig,
+  type Minimap3DEngine,
+  type Minimap3DObjectDef,
+} from "./scene3d/minimap3dEngine";
+// Scene-3D typography + node primitives (one font truth for every canvas /
+// WebGL text surface; the slightly-thick card node with its wiring
+// terminals).
+export {
+  resolveScene3DFontFamily,
+  scene3DCanvasFont,
+  scene3DFontString,
+  SCENE3D_FONT_STACK,
+  SCENE3D_FONT_VAR,
+  type Scene3DCanvasFontOptions,
+  type Scene3DFontSlot,
+  type Scene3DFontSpec,
+} from "./scene3d/themeText";
+export {
+  CARD_NODE_DEFAULT_DEPTH,
+  createCardTerminal,
+  createExtrudedCardGeometry,
+  disposeCardSubtree,
+  type CardTerminalSpec,
+} from "./scene3d/extrudedCard";
 export {
   hashIdToUnit,
   lerpPalette,

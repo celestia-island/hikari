@@ -20,6 +20,11 @@ import * as barrel from "./index";
 type Engine = barrel.Board3DEngine;
 type Def = barrel.Board3DObjectDef;
 type Vec = barrel.Vec3;
+type MinimapEngine = barrel.Minimap3DEngine;
+type MinimapControls = barrel.Minimap3DControls;
+type MinimapDef = barrel.Minimap3DObjectDef;
+type FontSlot = barrel.Scene3DFontSlot;
+type TerminalSpec = barrel.CardTerminalSpec;
 type ModelOpts = barrel.Board3DModelOptions;
 type CameraCfg = barrel.Board3DCameraConfig;
 type FocusOpts = barrel.Board3DFocusOptions;
@@ -32,6 +37,20 @@ type StarSpec = barrel.HkStarSystemBodySpec;
 const engineProbe: Engine | null = null;
 const defProbe: Def | null = null;
 const vecProbe: Vec = [0, 0, 0];
+const minimapEngineProbe: MinimapEngine | null = null;
+const minimapControlsProbe: MinimapControls | null = null;
+const minimapDefProbe: MinimapDef | null = null;
+const fontSlotProbe: FontSlot = "mono";
+const terminalProbe: TerminalSpec = { position: [0, 0, 0], direction: [0, 0, 1] };
+// A board engine must stay usable wherever the narrow contract is asked
+// for — that is what makes extracting it additive rather than a break.
+const narrowOf = (engine: Engine): MinimapEngine => engine;
+void minimapEngineProbe;
+void minimapControlsProbe;
+void minimapDefProbe;
+void fontSlotProbe;
+void terminalProbe;
+void narrowOf;
 const modelProbe: ModelOpts | null = null;
 const cameraProbe: CameraCfg = { fov: 45 };
 const focusProbe: FocusOpts = { padding: 1.6, lateralBias: 0 };
@@ -131,6 +150,76 @@ describe("hikari barrel — 3D board surface", () => {
       : false;
     const has: HasSelection = true;
     expect(has).toBe(true);
+  });
+
+  it("exports the NARROW minimap engine contract", () => {
+    // HkMinimap3D accepts a runtime with seven members, so a consumer with
+    // its own three runtime (SCADA) can host the map without a board.
+    // Type-only names vanish at runtime — the probes above keep them live
+    // under vue-tsc; the guard is the runtime half of the contract.
+    expect(typeof barrel.isMinimap3DEngine).toBe("function");
+    const custom = {
+      scene: null as unknown,
+      camera: null as unknown,
+      controls: { target: null, enabled: true, minPolarAngle: 0, maxPolarAngle: Math.PI },
+      objects: () => new Map(),
+      flyTo: () => {},
+      applyCameraConfig: () => {},
+      addPostRender: () => () => {},
+    };
+    // scene/camera are checked for presence only — the guard is about the
+    // METHOD surface, not about owning three.
+    expect(barrel.isMinimap3DEngine(custom)).toBe(false);
+    expect(barrel.isMinimap3DEngine({ ...custom, scene: {}, camera: {} })).toBe(true);
+    expect(barrel.isMinimap3DEngine(null)).toBe(false);
+  });
+
+  it("exports the scene-3D typography facility", () => {
+    // One font truth: every canvas/WebGL text surface resolves its family
+    // through the font context instead of restating a literal stack.
+    expect(typeof barrel.resolveScene3DFontFamily).toBe("function");
+    expect(typeof barrel.scene3DCanvasFont).toBe("function");
+    expect(typeof barrel.scene3DFontString).toBe("function");
+    expect(barrel.SCENE3D_FONT_VAR).toEqual({
+      sans: "--font-sans",
+      mono: "--font-mono",
+      reading: "--font-reading",
+    });
+    // The canonical stacks ARE the font context's, not a second copy.
+    expect(barrel.SCENE3D_FONT_STACK.sans).toBe(barrel.HIKARI_FONT_SANS);
+    expect(barrel.SCENE3D_FONT_STACK.mono).toBe(barrel.HIKARI_FONT_MONO);
+    expect(barrel.SCENE3D_FONT_STACK.reading).toBe(barrel.HIKARI_FONT_READING);
+    expect(
+      barrel.scene3DCanvasFont(null, { weight: 600, sizePx: 40 }),
+    ).toBe(`600 40px ${barrel.HIKARI_FONT_SANS}`);
+  });
+
+  it("exports the extruded card node and its wiring terminal", () => {
+    expect(barrel.CARD_NODE_DEFAULT_DEPTH).toBe(18);
+    expect(typeof barrel.createExtrudedCardGeometry).toBe("function");
+    expect(typeof barrel.createCardTerminal).toBe("function");
+    expect(typeof barrel.disposeCardSubtree).toBe("function");
+    // Through the barrel, the slab is still centred on z = 0 — the promise
+    // a consumer's node layout depends on.
+    const geometry = barrel.createExtrudedCardGeometry(10, 10);
+    try {
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox!;
+      expect(box.min.z + box.max.z).toBeCloseTo(0, 6);
+      expect(box.max.z - box.min.z).toBeCloseTo(barrel.CARD_NODE_DEFAULT_DEPTH, 6);
+    } finally {
+      geometry.dispose();
+    }
+    const terminal = barrel.createCardTerminal({
+      position: [3, 4, 0],
+      direction: [0, 0, 1],
+    });
+    try {
+      expect(terminal.position.toArray()).toEqual([3, 4, 0]);
+      expect(terminal.getObjectByName("terminal-washer")).toBeTruthy();
+    } finally {
+      barrel.disposeCardSubtree(terminal);
+    }
   });
 
   it("exports the minimap governance constants, drag sensitivity included", () => {

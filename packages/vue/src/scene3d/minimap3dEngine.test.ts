@@ -24,6 +24,10 @@ import {
  *    extraction is additive for existing consumers;
  *  - the contract must NOT smuggle in `renderer` or the board's unrelated
  *    surfaces (the minimap owns its renderer).
+ *
+ * MUT:minimap-narrow-surface — making the polar window optional breaks the
+ * type gate, while removing any one of the seven runtime members breaks the
+ * custom-engine acceptance check; restoring the full board stays assignable.
  */
 
 /** A hand-written custom runtime: exactly the contract, nothing else. */

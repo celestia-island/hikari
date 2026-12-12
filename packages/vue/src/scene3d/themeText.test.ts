@@ -83,6 +83,7 @@ describe("resolveScene3DFontFamily — resolution order", () => {
     expect(SCENE3D_FONT_STACK.reading).toBe(HIKARI_FONT_READING);
     // A null host is a legal call (module-scope canvas helpers): still
     // resolves, never throws.
+    // MUT:font-null-host — dropping every fallback tier turns this into a throw.
     expect(resolveScene3DFontFamily(null, "sans")).toBe(HIKARI_FONT_SANS);
     expect(resolveScene3DFontFamily(undefined, "mono")).toBe(HIKARI_FONT_MONO);
   });
@@ -146,6 +147,8 @@ describe("resolveScene3DFontFamily — resolution order", () => {
     // Every caller resolves inside a canvas paint (an rAF tick, a texture
     // rebuild), never inside setup(). Reading the singleton there must
     // neither throw nor need an active component.
+    // MUT:font-draw-outside-setup — requiring an active component breaks this
+    // exact draw-path call even though the singleton remains readable.
     const el = host({ mono: '"Draw Mono", monospace' });
     expect(() => resolveScene3DFontFamily(el, "mono")).not.toThrow();
     expect(resolveScene3DFontFamily(el, "mono")).toBe('"Draw Mono", monospace');

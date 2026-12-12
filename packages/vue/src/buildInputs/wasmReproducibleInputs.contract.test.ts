@@ -103,6 +103,47 @@ function toolchainSteps(yml: string): Array<{ ref: string; with: string }> {
   return steps;
 }
 
+/**
+ * Every cargo invocation in the shell text of a job, as the token after
+ * `cargo`: the toolchain override (`+nightly`, `+…`) or the subcommand.
+ * Only `run:` lines and the bodies of `run: |` blocks are read (a step's
+ * name may mention cargo); a call starts at a line start, after a shell
+ * separator (`&&`, `;`, `|`) or after leading VAR=value assignments;
+ * comment lines do not count.
+ */
+function cargoCalls(text: string): string[] {
+  const calls: string[] = [];
+  const shell: string[] = [];
+  let inBlock = false;
+  for (const raw of text.split("\n")) {
+    const run = raw.match(/^\s*(?:- )?run: (.*)$/);
+    if (run) {
+      inBlock = run[1].trim() === "|" || run[1].trim() === ">";
+      if (!inBlock) shell.push(run[1]);
+      continue;
+    }
+    if (inBlock) {
+      if (/^\s{8,}\S/.test(raw)) shell.push(raw); else inBlock = false;
+    }
+  }
+  for (const line of shell) {
+    const code = line.replace(/\s#.*$/, "");
+    for (const m of code.matchAll(/(?:^|[\s;&|(])cargo\s+([a-z+][a-z+-]*)(?=\s|$)/g)) {
+      if (m[1] === "install" || m[1] === "audit" || m[1] === "deny" || m[1] === "metadata") continue;
+      calls.push(m[1]);
+    }
+  }
+  return calls;
+}
+
+/**
+ * True when the job's shell first changes into a nested checkout that pins
+ * its own toolchain, so its cargo calls are not this tree's.
+ */
+function runsInNestedCheckout(text: string): boolean {
+  return /\bcd\s+[\w./-]+\s*\n\s*&&\s*cargo|\bcd\s+[\w./-]+\s*&&\s*cargo/.test(text);
+}
+
 /** A step that means a channel other than the pin: nightly, or a matrix leg. */
 function namesOtherToolchain(step: { ref: string; with: string }): boolean {
   return step.ref === "nightly" || /toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})/.test(step.with);
@@ -173,6 +214,21 @@ describe("wasm build inputs are pinned", () => {
     expect(pinned, "no lane installs the pinned toolchain").toBeGreaterThan(0);
   });
 
+  it("gives every job that calls cargo a toolchain step", () => {
+    // MUT:lane-without-toolchain — a new lane that runs cargo and installs
+    // nothing would run whatever the tree's file says, unchecked.
+    let jobs = 0;
+    for (const name of workflowNames()) {
+      for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
+        if (!cargoCalls(job).length) continue;
+        if (runsInNestedCheckout(job)) continue; // pins its own toolchain
+        jobs += 1;
+        expect(toolchainSteps(job).length, name + ": a job calls cargo without a toolchain step").toBeGreaterThan(0);
+      }
+    }
+    expect(jobs, "no cargo job found").toBeGreaterThan(0);
+  });
+
   it("names the non-pinned toolchain on every cargo call of a nightly or matrix leg", () => {
     // MUT:nightly-leg-bare — a job that installs nightly or a matrix toolchain
     // must say so on every cargo call; a bare cargo would run the pinned
@@ -183,10 +239,8 @@ describe("wasm build inputs are pinned", () => {
       for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
         if (!toolchainSteps(job).some((step) => namesOtherToolchain(step))) continue;
         legs += 1;
-        // block form (`run: cargo …`), inline form (`- run: cargo …`) and a
-        // bare line inside a `run: |` block all count
-        for (const call of job.matchAll(/^\s*(?:- )?(?:run: )?cargo ([a-z+-]+)/gm)) {
-          expect(call[1], name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
+        for (const call of cargoCalls(job)) {
+          expect(call, name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
         }
       }
     }

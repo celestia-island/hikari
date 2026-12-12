@@ -81,6 +81,9 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
+          # The file also declares these; naming them here keeps the install
+          # from leaving them to rustup's implicit sync on the first cargo call.
+          targets: wasm32-wasip2,wasm32-unknown-unknown
 
       - name: Cache cargo
         env:

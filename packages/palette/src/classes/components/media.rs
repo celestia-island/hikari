@@ -44,66 +44,6 @@ impl UtilityClass for CalendarClass {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TimelineClass {
-    Timeline,
-    Alternate,
-    Left,
-    Right,
-    NoLine,
-    Item,
-    Dot,
-    Content,
-    Time,
-    Title,
-    Last,
-}
-
-impl UtilityClass for TimelineClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            TimelineClass::Timeline => "timeline",
-            TimelineClass::Alternate => "timeline-alternate",
-            TimelineClass::Left => "timeline-left",
-            TimelineClass::Right => "timeline-right",
-            TimelineClass::NoLine => "timeline-no-line",
-            TimelineClass::Item => "timeline-item",
-            TimelineClass::Dot => "timeline-dot",
-            TimelineClass::Content => "timeline-content",
-            TimelineClass::Time => "timeline-time",
-            TimelineClass::Title => "timeline-title",
-            TimelineClass::Last => "timeline-last",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CodeHighlightClass {
-    Container,
-    Header,
-    Language,
-    CopyButton,
-    Content,
-    LineNumbers,
-    LineNumber,
-    Code,
-}
-
-impl UtilityClass for CodeHighlightClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            CodeHighlightClass::Container => "code-highlight",
-            CodeHighlightClass::Header => "code-highlight-header",
-            CodeHighlightClass::Language => "code-highlight-language",
-            CodeHighlightClass::CopyButton => "code-highlight-copy",
-            CodeHighlightClass::Content => "code-highlight-content",
-            CodeHighlightClass::LineNumbers => "code-highlight-line-numbers",
-            CodeHighlightClass::LineNumber => "code-highlight-line-number",
-            CodeHighlightClass::Code => "code-highlight-code",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VideoPlayerClass {
     Container,
     Video,
@@ -330,35 +270,6 @@ impl UtilityClass for CarouselClass {
             CarouselClass::Dot => "carousel-dot",
             CarouselClass::DotActive => "carousel-dot-active",
             CarouselClass::Pause => "carousel-pause",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CommentClass {
-    Container,
-    Header,
-    Avatar,
-    Meta,
-    Author,
-    Datetime,
-    Content,
-    Actions,
-    Nested,
-}
-
-impl UtilityClass for CommentClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            CommentClass::Container => "comment",
-            CommentClass::Header => "comment-header",
-            CommentClass::Avatar => "comment-avatar",
-            CommentClass::Meta => "comment-meta",
-            CommentClass::Author => "comment-author",
-            CommentClass::Datetime => "comment-datetime",
-            CommentClass::Content => "comment-content",
-            CommentClass::Actions => "comment-actions",
-            CommentClass::Nested => "comment-nested",
         }
     }
 }

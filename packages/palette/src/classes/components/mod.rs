@@ -4,7 +4,6 @@
 //! that start with `hi-`. Each component in hikari-components
 //! should expose its classes here.
 
-pub mod button;
 pub mod data;
 pub mod display;
 pub mod feedback;
@@ -15,7 +14,6 @@ pub mod media;
 pub mod misc;
 pub mod navigation;
 
-pub use button::*;
 pub use data::*;
 pub use display::*;
 pub use feedback::*;

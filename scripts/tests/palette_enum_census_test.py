@@ -1,0 +1,157 @@
+"""Tests for `scripts/palette_enum_census.py` (the palette enum census + ratchet).
+
+Run:  python3 -m unittest discover -s scripts/tests -p 'palette_enum_census_test.py'
+
+Each test builds a small synthetic tree in a temp dir and runs the census's
+`main()` with `repo_root` pointed at it, so what is pinned is the exit code
+and the named output a contributor meets, not an internal helper.
+
+Mutation anchors: MUT:R1 (a dead enum above the baseline is exit 1 and
+names itself), MUT:R2 (the baseline is a CEILING -- a dead count at or
+under it exits 0), MUT:R3 (the ratchet only turns one way: RAISING
+`DEAD_BASELINE` is not a way to make a dead enum pass, because the pin
+compares the constant against the committed value, not only the tree),
+MUT:F1 (a tree with no reference side outside palette/src is exit 2, never
+a silent all-dead report), MUT:F2 (no classes dir at all is exit 2).
+"""
+
+from __future__ import annotations
+import contextlib
+import importlib.util
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+def _load_census():
+    """The script under test, loaded by path inside a function so the import
+    block stays contiguous and at the top (both py-style rules)."""
+    spec = importlib.util.spec_from_file_location("palette_enum_census", Path(__file__).resolve().parents[1] / "palette_enum_census.py")
+    assert (spec is not None) and (spec.loader is not None)
+    mod = importlib.util.module_from_spec(spec)
+    # @dataclass resolves its module through sys.modules; an unregistered
+    # module makes that lookup fail, so register before exec.
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+#: The committed ratchet value. MUT:R3 -- `DEAD_BASELINE` in the script must
+#: equal this: raising the constant to silence a new dead enum turns this
+#: test red, so the only way past a dead enum is to give it a reader (or
+#: remove it and lower the constant here too).
+COMMITTED_DEAD_BASELINE = 0
+
+def _tree(*, classes: str, refs: dict[str, str] | None = None) -> Path:
+    """A synthetic repo: `classes` goes under palette/src/classes, `refs`
+    are `relative/path -> content` files elsewhere under packages/."""
+    root = Path(tempfile.mkdtemp())
+    cls = root / census.PALETTE_CLASSES
+    cls.mkdir(parents = True)
+    (cls / "components").mkdir()
+    (cls / "components" / "mod.rs").write_text(classes, encoding = "utf-8")
+
+    for rel, text in (refs or {}).items():
+        p = root / rel
+        p.parent.mkdir(parents = True, exist_ok = True)
+        p.write_text(text, encoding = "utf-8")
+
+    return root
+
+def _enum(name: str, suffix: str) -> str:
+    return f"#[derive(Debug, Clone, Copy)]\npub enum {name} {{\n    A,\n}}\n\n" f"impl UtilityClass for {name} {{\n    fn as_suffix(&self) -> &'static str {{\n" f"        match self {{\n            {name}::A => \"{suffix}\",\n        }}\n    }}\n}}\n"
+
+def _run(root: Path) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+
+    with mock.patch.object(census, "repo_root", return_value = root):
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = census.main()
+
+    return rc, out.getvalue(), err.getvalue()
+
+census = _load_census()
+
+class test_ratchet(unittest.TestCase):
+    def test_dead_above_baseline_is_exit_1_and_named(self):
+        # MUT:R1 -- a palette enum with no reader is refused, by name.
+        refs = {"packages/x/src/lib.rs": "use hikari_palette::classes::LiveClass;\n"}
+        root = _tree(classes = _enum("ZedClass", "zed") + _enum("LiveClass", "live"), refs = refs)
+        rc, out, err = _run(root)
+        self.assertEqual(rc, 1)
+        self.assertIn("ZedClass", err)
+        self.assertIn("baseline 0", err)
+
+    def test_dead_at_or_under_baseline_exits_0(self):
+        # MUT:R2 -- the baseline is a ceiling, not an exact count.
+        refs = {"packages/x/src/lib.rs": "use hikari_palette::classes::LiveClass;\n"}
+        root = _tree(classes = _enum("LiveClass", "live"), refs = refs)
+        rc, out, _ = _run(root)
+        self.assertEqual(rc, 0)
+        self.assertIn("dead 0", out)
+
+    def test_below_a_raised_baseline_exits_0(self):
+        # MUT:R2, the half the shipped constant cannot exercise: with
+        # DEAD_BASELINE at 0, `len(dead) <= 0` and `len(dead) == 0` are the
+        # same predicate. Under a raised baseline one dead enum is UNDER the
+        # ceiling and must pass -- an exact-count comparison would refuse it.
+        refs = {"packages/x/src/lib.rs": "pub fn nothing() {}\n"}
+        root = _tree(classes = _enum("ZedClass", "zed"), refs = refs)
+
+        with mock.patch.object(census, "DEAD_BASELINE", 2):
+            rc, out, _ = _run(root)
+
+        self.assertEqual(rc, 0)
+        self.assertIn("dead 1", out)
+
+    def test_the_committed_baseline_is_the_ratchet(self):
+        # MUT:R3 -- the constant may only go DOWN. Raising it in the script
+        # (the way to silence a fresh dead enum without doing the work) reds
+        # this; lowering it after a removal batch means editing both lines.
+        self.assertEqual(census.DEAD_BASELINE, COMMITTED_DEAD_BASELINE)
+
+class test_fail_closed(unittest.TestCase):
+    def test_no_reference_side_is_exit_2(self):
+        # MUT:F1 -- only palette/src/classes on disk: every enum would read
+        # as dead. Refuse instead of reporting.
+        root = Path(tempfile.mkdtemp())
+        cls = root / census.PALETTE_CLASSES
+        cls.mkdir(parents = True)
+        (cls / "components").mkdir()
+        (cls / "components" / "mod.rs").write_text(_enum("ZedClass", "zed"), encoding = "utf-8")
+        rc, out, err = _run(root)
+        self.assertEqual(rc, 2)
+        self.assertEqual(out, "")
+        self.assertIn("nothing to scan", err)
+
+    def test_no_classes_dir_is_exit_2(self):
+        # MUT:F2 -- the palette itself is missing.
+        root = Path(tempfile.mkdtemp())
+        (root / "packages" / "x").mkdir(parents = True)
+        rc, _, err = _run(root)
+        self.assertEqual(rc, 2)
+        self.assertIn("no *Class enum", err)
+
+    def test_a_real_partial_checkout_with_palette_rs_is_not_refused(self):
+        # The palette crate's own src/*.rs outside classes/ IS a reference
+        # side; a tree with it reports honestly (all-dead is a real answer).
+        refs = {"packages/palette/src/lib.rs": "pub fn nothing() {}\n"}
+        root = _tree(classes = _enum("ZedClass", "zed"), refs = refs)
+        rc, out, _ = _run(root)
+        self.assertEqual(rc, 1)  # one dead, above baseline
+        self.assertIn("dead 1", out)
+
+class test_classification(unittest.TestCase):
+    def test_comment_only_and_live(self):
+        # MUT:C1 -- a prose mention is a use (comment-only), a code mention
+        # is live; neither is dead.
+        lib = "use hikari_palette::classes::CodeClass;\n// ProseClass used to live here\n"
+        refs = {"packages/x/src/lib.rs": lib}
+        root = _tree(classes = _enum("ProseClass", "prose") + _enum("CodeClass", "code"), refs = refs)
+        rc, out, _ = _run(root)
+        self.assertEqual(rc, 0)
+        self.assertIn("live 1, comment-only 1, dead 0", out)
+
+if __name__ == "__main__":
+    unittest.main()

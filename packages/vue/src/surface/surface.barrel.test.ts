@@ -17,26 +17,28 @@ import { asIndexable } from "../utils/typing";
  * `@celestia-island/hikari` resolves to) and the `./surface` subpath barrel
  * (what `@celestia-island/hikari/surface` resolves to).
  *
- * This file deliberately does NOT mock "@celestia-island/hikari": the
- * package's self-reference resolves to the very same src/index.ts module as
- * "../index", so a vi.mock here would replace the barrel under test with the
- * mock's own namespace.
+ * This file imports both barrels directly ("./index" and "../index"); mocking
+ * "@celestia-island/hikari" here would swap the barrel under test for the
+ * mock's namespace, because the package's self-reference resolves to that same
+ * src/index.ts module.
  */
 describe("the public barrel", () => {
   it("exports the surface host and its one injection point", () => {
     const host = asIndexable(rootBarrel.HkSurfaceHost);
     expect(host, "HkSurfaceHost must be re-exported").toBeTruthy();
     expect(host.name).toBe("HkSurfaceHost");
-    // The root barrel has never carried a default export (every entry in it is
-    // named), so a consumer's only way in is the named one — pin that it is
-    // there rather than leaving "index.ts forgot it" to an external user.
+    // index.ts exports by name only (every entry in it is named), so a
+    // consumer's way in is the named export — pin that it is there rather than
+    // leaving "index.ts forgot it" to an external user. MUT:M12 deletes that
+    // export line and this whole file goes red.
     expect(rootBarrel).not.toHaveProperty("default");
   });
 
   it("exports the data-pointer helpers the host hands to callers", () => {
-    // A host that resolves an action's context pointers itself needs these; a
-    // surface consumer that only receives the rendered tree does not. Both are
-    // public because `TypedAction.context` IS a pointer map.
+    // A host that resolves an action's context pointers itself needs these, and
+    // `TypedAction.context` IS a pointer map, so they are public API rather
+    // than host-private helpers. MUT:M12 covers this row too: it removes the
+    // index.ts re-export and every name here disappears from the barrel.
     const names = [
       "applyComponentPatch",
       "applyDataPatch",

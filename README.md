@@ -1,10 +1,6 @@
-<div align="center"><img src="https://raw.githubusercontent.com/celestia-island/celestia-island.github.io/main/res/logos/hikari.webp" /></div>
+<p align="center"><img src="https://raw.githubusercontent.com/celestia-island/celestia-island.github.io/main/res/logos/hikari.webp" alt="Hikari" width="180"/></p>
 <h1 align="center">Hikari</h1>
-<div align="center">
-  <strong>
-    The Frontend of Everything
-  </strong>
-</div>
+<div align="center"><strong>UI components for WASI</strong></div>
 
 <br />
 
@@ -36,6 +32,8 @@
   </a>
 </div>
 
+**English** · [简体中文](docs/zh-Hans/README.md) · [繁體中文](docs/zh-Hant/README.md) · [日本語](docs/ja/README.md) · [한국어](docs/ko/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [Русский](docs/ru/README.md) · [العربية](docs/ar/README.md)
+
 <div align="center">
   <h3>
     <a href="https://celestia.world">
@@ -43,7 +41,7 @@
     </a>
     <span> | </span>
     <a href="#quick-start">
-      Quick Start
+      Quick start
     </a>
     <span> | </span>
     <a href="docs/en/">
@@ -97,7 +95,7 @@ The Rust crates are published to [crates.io](https://crates.io/search?q=hikari) 
 - **Web port**: Vue 3 (TypeScript, `packages/vue`, npm package `@celestia-island/hikari`)
 - **Build System**: Justfile
 
-## Quick Start
+## Quick start
 
 ### Rust (tairitsu)
 
@@ -305,10 +303,6 @@ any component's Rust source, because those all change the output. The
 
 We welcome contributions! Please see the [Contributing guide](docs/en/guides/CONTRIBUTING.md) for guidelines.
 
-## License
-
-Hikari is licensed under the [Synthetic Source License (SySL), Version 1.0](./LICENSE).
-
 ## Acknowledgments
 
 Inspired by and built upon:
@@ -317,6 +311,10 @@ Inspired by and built upon:
 - [ChineseColors](https://github.com/zhaoolee/ChineseColors) - Color data source for one palette collection
 - [akasha](https://github.com/TairitsuMC/akasha) - Node graph system reference
 
-## Name
+## The name
 
 "Hikari" (光) means "light" in Japanese. The name comes from the rhythm game [Arcaea](https://arcaea.lowiro.com/). It stands for clarity and precision in interface design — one visual language that follows your product across every runtime it runs on.
+
+## License
+
+Hikari is licensed under the [Synthetic Source License (SySL), Version 1.0](./LICENSE).

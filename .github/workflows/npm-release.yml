@@ -115,15 +115,23 @@ jobs:
       # the tree. `prepublishOnly` (check_npm_pack.py) refuses a publish whose
       # tarball would lack them; this step is what makes that guard pass.
       - name: Setup Rust (wasm32-wasip2)
-        uses: dtolnay/rust-toolchain@stable
+        # The version is the one rust-toolchain.toml pins, written here
+        # literally and held to the file by wasmReproducibleInputs.contract,
+        # not a floating channel: a published wasm artifact has to be
+        # reproducible from the commit that produced it.
+        uses: dtolnay/rust-toolchain@master
         with:
-          targets: wasm32-wasip2
+          toolchain: "1.100.1"
+          targets: wasm32-wasip2,wasm32-unknown-unknown
 
       - name: Build wasm bindings
         run: |
           # `node`/`npm` ship on this runner; jco needs a Node >= 20, which every
           # job here already provides (setup-node 24, or the self-hosted default).
-          command -v jco >/dev/null || npm install --global @bytecodealliance/jco@1
+          # Exact version, installed unconditionally: a preinstalled jco on the
+          # runner would otherwise win the "command -v" test and quietly change
+          # the bindings between releases.
+          npm install --global @bytecodealliance/jco@1.43.0
           python3 packages/wasm/build.py
 
       # The tree-version check runs BEFORE the shards: on the tag-push lane

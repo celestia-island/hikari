@@ -353,19 +353,14 @@ impl GlyphMechanism {
 /// # What this list does not cover
 ///
 /// Scope, stated rather than implied, because the natural reading of a frame
-/// list is that it is the crate's only one and this crate has several: the same
-/// seven attributes are hand-written again in `layout/window_controls.rs`,
-/// `utils/icon_helper.rs`, `layout/locale_picker_popup.rs`,
-/// `layout/solar_location_setting.rs`, `layout/affix_picker.rs`,
-/// `layout/header_picker.rs`, `navigation/localized_input.rs`,
-/// `basic/tag_input.rs`, `entry/template_field.rs`,
-/// `data/filter_operator_icon.rs`, `scene/minimap.rs` and
-/// `scene/zoom_toolbar.rs`, and again as static frame constants (for example
-/// `layout/title_bar.rs`, which carries its own stroke width). Moving them onto
-/// this list is follow-up work, not part of the surface parity slice; until then
-/// a change to the frame set reaches the producers above and leaves those sites
-/// behind. `hikari-icons`'s `build_svg!` is a fourth producer of its own kind
-/// (a separate crate, same frame).
+/// list is that it is the crate's only one. This crate hand-writes the same
+/// frame in dozens of other places — `rg -l stroke-linejoin
+/// packages/components/src` lists them, and they include static frame constants
+/// that carry their own stroke width. They are not migrated, and nothing here
+/// pins them to this list: a change to the frame set reaches the producers above
+/// and leaves them behind. Moving them over is follow-up work, not part of the
+/// surface parity slice. `hikari-icons`'s `build_svg!` is a producer of its own,
+/// in a separate crate with the same frame.
 ///
 /// Bound stated rather than implied: lucide's own `defaultAttributes.js` is not
 /// vendored in this repository, so NOTHING here can detect a lucide-side change

@@ -52,16 +52,19 @@ describe("the public barrel", () => {
     expect(host.name).toBe("HkSurfaceHost");
     // index.ts exports by name only (every entry in it is named), so a
     // consumer's way in is the named export — pin that it is there rather than
-    // leaving "index.ts forgot it" to an external user. MUT:surface-barrel-export-line-dropped deletes that
-    // export line and this whole file goes red.
+    // leaving "index.ts forgot it" to an external user.
+    // MUT:surface-barrel-export-line-dropped deletes that export line and three
+    // of this file's four tests go red (the exports-map test reads
+    // package.json and survives it).
     expect(rootBarrel).not.toHaveProperty("default");
   });
 
   it("exports the data-pointer helpers the host hands to callers", () => {
     // A host that resolves an action's context pointers itself needs these, and
     // `TypedAction.context` IS a pointer map, so they are public API rather
-    // than host-private helpers. MUT:surface-barrel-export-line-dropped covers this row too: it removes the
-    // index.ts re-export and every name here disappears from the barrel.
+    // than host-private helpers. MUT:surface-barrel-export-line-dropped covers
+    // this row too: it removes the index.ts re-export and every name here
+    // disappears from the barrel.
     const names = [
       "applyComponentPatch",
       "applyDataPatch",
@@ -96,8 +99,11 @@ describe("the public barrel", () => {
     // imports above cannot see this — a relative path never consults the map —
     // so the map is read as data.
     //
-    // MUT:surface-barrel-export-line-dropped deletes the ./surface key and this
-    // test, alone in the suite, goes red.
+    // MUT:surface-exports-key-dropped deletes the ./surface key from
+    // package.json; this test, alone in the suite, goes red.
+    // MUT:surface-barrel-export-line-dropped is the OTHER half (the index.ts
+    // re-export) and leaves this test green, which is why the two mutations
+    // need two anchors.
     const exportsMap = MANIFEST.exports;
     expect(
       exportsMap["./surface"],

@@ -16,17 +16,17 @@ permissions:
   actions: read
 
 concurrency:
-  group: cnb-overflow-lane-pr-${{ github.event.pull_request.number || 'manual' }}
+  group: cnb-overflow-lane-pr-manual
   cancel-in-progress: true
 
 jobs:
   lane:
-    uses: celestia-island/celestia-devtools/.github/workflows/cnb-overflow.yml@c45f1881e00cb55d0a2a1fcf57b28734ece119bb
+    uses: celestia-island/celestia-devtools/.github/workflows/cnb-overflow.yml@2e48179968f0791900353dead533a7299810faa8
     with:
       target_repo: ${{ github.event.repository.name }}
-      target_sha: ${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
+      target_sha: ${{ inputs.target_sha || github.sha }}
       task: cargo-check
-      lane: pr-${{ github.event.pull_request.number || 'manual' }}
+      lane: pr-manual
       queue_threshold: 3
       poll_minutes: 10
     secrets: inherit

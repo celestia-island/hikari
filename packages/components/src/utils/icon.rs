@@ -353,7 +353,7 @@ impl GlyphMechanism {
 /// # What this list does not cover
 ///
 /// Scope, stated rather than implied, because the natural reading of a frame
-/// list is that it is the crate's only one. This crate hand-writes the same
+/// list is that nothing else states one. This crate hand-writes the same
 /// frame in dozens of other places — `rg -l stroke-linejoin
 /// packages/components/src` lists them, and they include static frame constants
 /// that carry their own stroke width. They are not migrated, and nothing here

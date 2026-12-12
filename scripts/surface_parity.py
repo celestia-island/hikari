@@ -284,7 +284,7 @@ class Allowance:
         return [s for s in self.signatures if s not in self.used]
 
 
-# The difference kinds `load_allowances` accepts, in the ONE list the loader and
+# The difference kinds `load_allowances` accepts, in the list the loader and
 # the selftest both read — no second copy to drift.
 _SIGNATURE_KINDS = ("tag", "class", "attr", "text", "children", "tail")
 
@@ -603,7 +603,7 @@ def check(rust_html: str, vue_html: str, allowances) -> int:
     # bookkeeping starts clean. A shared Allowance object is exactly what the
     # selftest reuses across controls, and carrying a match over from an earlier
     # call would make a difference that has since DISAPPEARED still look live —
-    # i.e. the stale report (the only thing that retires an allowance) would be
+    # i.e. the report that retires an allowance would be
     # suppressed by an unrelated earlier run.
     for allowance in allowances.values():
         allowance.used.clear()
@@ -950,7 +950,7 @@ def selftest() -> int:
     # An Allowance object carries which signatures it matched. That bookkeeping
     # is what the ratchet reads, so it must belong to ONE comparison: a match
     # left over from an earlier call would make a difference that has since
-    # disappeared look live, and the stale report (the only thing that retires
+    # disappeared look live, and the report that retires
     # an allowance) would never come.
     reused = _allowance(CARD_PATH, [{"kind": "class", "rust": ["hk-card"], "vue": ["hk-card-body"]}])
     expect("a reused allowance excuses its recorded difference", RUST_SAMPLE, VUE_RENAMED_CLASS, True, reused)

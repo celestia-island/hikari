@@ -32,8 +32,8 @@ const MANIFEST = JSON.parse(
  *    That is NOT provable by importing: this file reaches the directory by
  *    relative path, which bypasses `exports` entirely, and vitest's config
  *    aliases the bare specifier to `src/index.ts` anyway. So the map itself is
- *    read from `package.json` and its targets checked — the only mechanical
- *    form of that claim available inside the test process.
+ *    read from `package.json` and its targets checked — the mechanical form of
+ *    that claim available inside the test process.
  *
  * The claim this file makes is therefore exactly: the map has the keys, in the
  * shape the sibling `./components/*` keys use, pointing at files that exist. A

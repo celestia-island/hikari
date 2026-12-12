@@ -136,9 +136,10 @@ export const HkSurfaceHost = defineComponent({
       required: true,
     },
     /**
-     * The ONE host injection point: a node raised `event` with its `context`
+     * The host injection point: a node raised `event` with its `context`
      * resolved against the local data model. Resolve to the patches the
-     * server answered with (they are applied synchronously), or to nothing.
+     * server answered with (they are applied to the same node table and data
+     * model the opening message built), or to nothing.
      *
      * Rejecting marks the surface expired when `isGone` says the server no
      * longer holds it, and reaches `onError` otherwise. Never swallowed.

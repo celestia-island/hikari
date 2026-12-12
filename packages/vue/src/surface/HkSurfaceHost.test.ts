@@ -9,7 +9,7 @@
  *   MUT:surface-on-action — the injected `onAction` is the ONLY action sink, and it
  *     receives the event name with its context RESOLVED against the local
  *     data model (not the pointers);
- *   MUT:surface-patches — the reply's patches fold in synchronously;
+ *   MUT:surface-patches — the reply's patches reach the page;
  *   MUT:surface-is-gone — a failure the host calls "gone" renders the expired card,
  *     and any other failure reaches `onError` (never swallowed);
  *   MUT:surface-revision — a revision mismatch renders the error card and no frame.
@@ -22,7 +22,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
+import {
+  createApp,
+  h,
+  nextTick,
+  ref,
+  type App,
+  type VNode,
+} from "vue";
 
 import { SURFACE_CATALOG_REVISION } from "../generated/CatalogRevision";
 import type { ComponentNodeView } from "../generated/ComponentNodeView";
@@ -126,14 +133,15 @@ describe("HkSurfaceHost", () => {
     expect(onAction).toHaveBeenCalledWith("create_channel", { absent: null });
   });
 
-  it("folds the reply's patches in synchronously", async () => {
+  it("folds the reply's patches in the same commit, not a queued one", async () => {
     const surface = fixture();
     const create = surface.components.find((node) => node.id === "create")!;
-    // BOTH patch kinds: the component upsert is what an observer can SEE, and
-    // it is the half this test used to leave unasserted — its name said
-    // "patches", its only assertion was the confirmation tick, so dropping
-    // `applyPatches` entirely left it green (measured).
-    // MUT:surface-patches drops the fold and reds this.
+    // "Synchronously" is observable as UPDATE COUNT on the host vnode: Vue
+    // commits every write made in one tick as a single update. A fold applied
+    // inline rides the same commit as the confirmation; a fold queued on
+    // `nextTick` costs one more. Two updates = pending, then patch+confirm.
+    // MUT:surface-patches-deferred queues the fold on `nextTick` and reds this.
+    let updates = 0;
     const onAction = vi.fn(() =>
       Promise.resolve([
         {
@@ -142,26 +150,27 @@ describe("HkSurfaceHost", () => {
           upserts: [{ ...create, label: "Create channel!" } as typeof create],
           removals: [],
         },
-        {
-          type: "patchData" as const,
-          surfaceId: surface.surfaceId,
-          set: { "/draft/name": "east" },
-          removals: [],
-        },
       ]),
     );
-    const container = mountHost({ onAction });
+    const container = mount(
+      h(HkSurfaceHost, {
+        surface,
+        onAction: onAction as never,
+        onVnodeUpdated: () => {
+          updates += 1;
+        },
+      }),
+    );
     expect(container.querySelector('[data-surface-node="create"]')!.textContent).toBe(
       "Create channel",
     );
 
     await click(container, "create");
 
-    // The upsert landed in the SAME tick as the confirmation: sibling patches
-    // are applied synchronously, not on a later render.
     const patched = container.querySelector('[data-surface-node="create"]')!;
     expect(patched.textContent).toContain("Create channel!");
     expect(patched.textContent).toContain("✓");
+    expect(updates).toBe(2);
   });
 
   it("turns a failure the host calls gone into the expired card", async () => {

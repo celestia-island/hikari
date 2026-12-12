@@ -489,7 +489,7 @@ fn the_default_icon_draws_the_package_frame_vue_uses() {
     // fall through to `packages/components`'s own default -- a 48px INBOX glyph
     // with no class and no `aria-hidden` -- while Vue drew
     // `<Package size={48} stroke-width={1.5}/>`. Pinned at the unit level so the
-    // parity suite is not the only thing holding it.
+    // parity suite is not the place that holds it.
     let table = NodeTable::new([ComponentNode::EmptyState(EmptyStateNode {
         id: "e".to_string(),
         children: Vec::new(),
@@ -585,7 +585,7 @@ fn frame(size: u32, stroke: &str, class: &str) -> Vec<(String, String)> {
 fn assert_frame(html: &str, expected: &[(String, String)], label: &str) {
     let rendered = svg_attributes(html);
     // Every name appears ONCE. The two branches reach the wire differently and
-    // only one of them can carry a duplicate at all: the NAMED branch embeds a
+    // of the two, one can carry a duplicate at all: the NAMED branch embeds a
     // markup STRING, where a second `viewBox=...` survives verbatim, so this is
     // the assertion that catches it (measured: duplicating `viewBox` in
     // `lucide_svg_attributes`' prefix reds this line). The DEFAULT branch
@@ -612,12 +612,12 @@ fn assert_frame(html: &str, expected: &[(String, String)], label: &str) {
 
 #[test]
 fn both_icon_frames_come_from_the_one_attribute_list() {
-    // The frame's attribute NAMES live in exactly ONE place
-    // (`hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`). Both branches
-    // of the empty state go through it, so this reads each RENDERED `<svg>`
-    // back and compares it to the list: an attribute hand-written back into
-    // either branch is caught here by name, instead of only by the one glyph
-    // the parity fixture happens to draw.
+    // The attribute NAMES this renderer and the two markup producers draw come
+    // from `hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`. Both icon
+    // branches of the empty state go through it, so this reads each RENDERED
+    // `<svg>` back and compares it to the list: an attribute hand-written into
+    // either branch shows up here by name, rather than only on the glyph the
+    // parity fixture happens to draw.
     //
     // The list itself is the frame lucide's own `defaultAttributes` describes,
     // in lucide's order. That JS file is not vendored in this repository, so
@@ -668,8 +668,9 @@ fn both_icon_frames_come_from_the_one_attribute_list() {
         "the default branch",
     );
 
-    // Two branches, ONE frame: the size and the stroke are the only values that
-    // differ, so a difference anywhere else is a second copy of the list.
+    // The two branches carry the same attribute names; the size and the stroke
+    // are the values that differ, so a difference anywhere else would mean a
+    // second source for the names.
     // SORTED, because the two branches reach the wire differently: the named
     // branch embeds a markup string (list order) and the default branch builds
     // a `VElement` (the renderer sorts). Source order is not the property under

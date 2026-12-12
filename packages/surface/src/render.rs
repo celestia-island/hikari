@@ -30,7 +30,7 @@
 //! the tree is serialized with `VNode::render_to_html`. The component
 //! functions are called directly, so their own props mapping runs — the
 //! classes, the header/body split, the default glyph, the action slot — and
-//! the only thing this module adds is the `data-surface-node` seat the
+//! the addition this module makes is the `data-surface-node` seat the
 //! comparator aligns on, plus the child flattening the wire keeps as ids.
 //!
 //! # Kinds this build renders
@@ -503,7 +503,7 @@ fn escape_attribute(value: &str) -> String {
 /// This used to be a second hand-written 22-arm table beside the catalog, so
 /// a wrong arm was undetectable: `Bell => MdiIcon::BellOutline` compiled,
 /// passed every test, and rendered a different glyph than Vue (measured in
-/// review round 6). The mapping now lives in the ONE list the macro expands
+/// review round 6). The mapping now lives in the list the macro expands
 /// from, and `glyph()` is generated there.
 fn mdi_icon(icon: SurfaceIcon) -> MdiIcon {
     icon.glyph()

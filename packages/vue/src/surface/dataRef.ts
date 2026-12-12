@@ -11,10 +11,13 @@
  * never hold a live reference into the model, or a later patch would mutate
  * data that is already on screen.
  *
- * Scope of the copy: the CODE and the per-function doc comments below are the
- * chest file unchanged (its 17 unit tests came with it verbatim too). Only the
- * two paragraphs above — this file-level header — were extended to record
- * where it came from and why both hosts must agree.
+ * Scope of the copy: the code and the tests below are `shittim-chest`'s file
+ * with one behavioural change — `readPointer` returns a clone where the chest
+ * copy hands back a live reference (see its own doc comment), because this host
+ * passes the value to `onAction` as the resolved action context. That write-back
+ * to the chest copy has NOT been synced: it belongs to the surface expansion's
+ * icon slice, or to a PR of its own. Until one of those lands, the two hosts
+ * differ there and nowhere else.
  */
 
 /** Decode one pointer segment: `~1` → `/`, `~0` → `~` (RFC 6901 §4). The

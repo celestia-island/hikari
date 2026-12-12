@@ -36,9 +36,10 @@
 //! palette enum is pinned as a recorded dormant API
 //! (see `filter_class_enum_is_a_recorded_dormant_api`). The 2026-12
 //! no-caller sweep retired the `Sort` and `Pagination` components together
-//! with their sheets, so their pairs left with them (the `SortClass` /
-//! `PaginationClass` palette enums stay as recorded dormant vocabulary —
-//! `sort.rs` keeps the `SortDirection`/`SortConfig` types `table.rs` uses). Four live
+//! with their sheets, so their pairs left with them; their palette enums
+//! (`SortClass` / `PaginationClass`) went in the follow-up to the 2026-12
+//! dead-enum sweep, which left nothing here to pin (the `sort.rs` that remains keeps the
+//! `SortDirection`/`SortConfig` types `table.rs` uses). Four live
 //! emitted-but-unstyled names are whitelisted with reasons — the styling
 //! direction call is registered in the ledger, not smuggled in here.
 

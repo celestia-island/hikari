@@ -45,7 +45,7 @@ export interface UsePageSearchReturn {
  *
  * The cluster orders itself by slot rank, so the order this composable is
  * called in relative to `usePageCreateAction` / `usePageRefresh` does not
- * matter — the header reads [create][filter?][search][window] (the refresh
+ * matter — the header reads [create | primary][filter?][search][window] (the refresh
  * slot between them was retired on 2026-12-03).
  *
  *   const { search } = usePageSearch();

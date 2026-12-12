@@ -129,7 +129,7 @@ afterEach(() => {
 describe("usePageSearch", () => {
   it("takes the Search slot — between a create registered after it and a window opener registered before it", async () => {
     // Call order: the window opener, search, then the create LAST; the rank
-    // table seats the cluster [create][search][window] whatever the order.
+    // table seats the cluster [create | primary][search][window] whatever the order.
     // The Refresh slot this pin used to ride is retired (2026-12-03), so the
     // right-hand neighbour is the Window slot instead.
     // MUT:search-in-window-slot

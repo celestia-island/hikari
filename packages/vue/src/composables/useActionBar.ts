@@ -15,7 +15,7 @@ import { computed, inject, onScopeDispose, provide, ref, type Ref, type VNode } 
  *
  * **Slot ordering (2026-10-11 standardization)**: registrations declare
  * their PURPOSE slot; the cluster renders canonical slots by rank
- * ([create][filter][search][window]) and customs after them, stuffed
+ * ([create | primary][filter][search][window]) and customs after them, stuffed
  * right-to-left in join order — see PageActionSlot below. The
  * registration CALL ORDER no longer influences the cluster. The grammar's
  * normative home (slot order, ranks, exempt edges) is the design doc
@@ -69,7 +69,7 @@ export type ActionBarRenderer = () => VNode[];
 /**
  * The canonical top-right cluster slots (2026-10-11 standardization, user
  * direction): every button declares its PURPOSE, and the cluster renders
- * by the slot's canonical rank — [create][filter][search][window]
+ * by the slot's canonical rank — [create | primary][filter][search][window]
  * — regardless of registration order. A button whose purpose is not in
  * the enum is a CUSTOM slot: customs ride AFTER the canonical ranks,
  * stuffed 由右往左 — the zone's right edge (adjacent to the global
@@ -84,6 +84,13 @@ export type ActionBarRenderer = () => VNode[];
 export const PageActionSlot = {
   /** The page's primary create action (the plus). */
   Create: "create",
+  /** The page's primary NON-create action (2026-12-12): the one thing the
+   *  page is for when that is not creating an entity — connect, open a
+   *  session, run. A SOLID, LABELLED button with the page's OWN glyph,
+   *  seated at the cluster's left edge like a create (same rank). A page
+   *  declares a create OR a primary, never both: two rank-0 entries would
+   *  both render, tie-broken by registration order. */
+  Primary: "primary",
   /** The page's filter trigger. */
   Filter: "filter",
   /** The page's search trigger (the list scaffold's keyword panel;
@@ -113,6 +120,9 @@ export type PageActionSlotValue = (typeof PageActionSlot)[keyof typeof PageActio
  */
 const SLOT_RANK: Record<string, number> = {
   [PageActionSlot.Create]: 0,
+  // The primary action shares the create's left edge: the same
+  // grammatical seat ("the page's main entry"), just not a create.
+  [PageActionSlot.Primary]: 0,
   [PageActionSlot.Filter]: 1,
   [PageActionSlot.Search]: 2,
   // No Refresh rank: the slot is retired (2026-12-03) — a registration that

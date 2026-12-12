@@ -11,7 +11,7 @@ Cada registro declara un PROPÓSITO; el grupo renderiza los slots canónicos por
 rango, sin importar el orden en que las vistas se registran:
 
 ```text
-[crear][filtrar][buscar][ventana]
+[crear | principal][filtrar][buscar][ventana]
 ```
 
 El slot de refrescar está RETIRADO (2026-12-03): ninguna página lleva ya botón
@@ -44,6 +44,27 @@ sublista dentro de un editor, diálogo, asistente o tarjeta («añadir una fila
 de modelo», «añadir un miembro», «añadir un montaje») forma parte de la
 gramática local, no de la acción de creación de la página — se queda donde
 está.
+
+## La regla de acción principal
+
+Cuando la entrada principal de una página NO es un crear — conecta, abre una
+sesión, ejecuta algo — esa acción se registra en el slot **principal** (`primary`): un
+botón sólido y con título (`HkButton`, `primary`, `sm`) con el glifo PROPIO de
+la página, sentado en el borde izquierdo del grupo igual que un crear (es el
+mismo asiento: «la entrada principal de la página»). El más es la forma
+exclusiva de crear; una acción principal nunca lo toma prestado, y tampoco
+vive en el cuerpo de la página.
+
+Una página declara un crear O una principal, nunca ambas: las dos comparten
+el rango 0, así que declarar las dos las renderiza lado a lado en orden de
+registro. Las tarjetas del cuerpo de la página no son una excepción: una
+página que declara una acción principal no deja que sus tarjetas declaren
+un crear.
+
+Implementación de referencia: `usePagePrimaryAction` (el título y el glifo son
+funciones resueltas en cada renderizado de la cabecera; `disabled` /
+`loading` / `title` llevan los veredictos de la página). `title` es el canal de motivo del botón HABILITADO: un control deshabilitado de forma nativa se traga su tooltip, así que una página que debe explicar un rechazo mantiene el botón habilitado, escribe el veredicto en `title` y lo anuncia con un toast al pulsar; `disabled` es para "nada que hacer ahora mismo". Por debajo de 640px
+el título se pliega al cuadro del icono, igual que un crear.
 
 ## Mantenerse al día (sin botón de refrescar)
 
@@ -87,10 +108,10 @@ de tamaños (`useChromeActionSize`), con glifos de 16 px. Un botón de tamaño
 fijo entre vecinos de tamaño de escala se lee como otra familia — monta el
 grupo con los helpers compartidos, nunca tamaños clavados a mano.
 
-El botón de creación rotulado queda a la altura de sus hermanos de icono — el
+El botón rotulado de crear o de la acción principal queda a la altura de sus hermanos de icono — el
 mismo peldaño de la escala (28 o 32 px) — con un glifo de 16 px.
 
-El botón de creación rotulado queda a la altura de sus hermanos de icono — el
+El botón rotulado de crear o de la acción principal queda a la altura de sus hermanos de icono — el
 mismo peldaño de la escala (28 o 32 px) — con un glifo de 16 px.
 
 ## Implementación de referencia

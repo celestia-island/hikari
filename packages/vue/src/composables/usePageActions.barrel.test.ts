@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as barrel from "../index";
 import type {
   UsePageCreateActionOptions,
+  UsePagePrimaryActionOptions,
   UsePageRefreshOptions,
   UsePageSearchOptions,
   UsePageSearchReturn,
@@ -10,6 +11,7 @@ import type {
 import { useAutoRefresh, PAGE_POLL_INTERVAL_MS } from "./useAutoRefresh";
 import { useDataFreshness } from "./useDataFreshness";
 import { usePageCreateAction } from "./usePageCreateAction";
+import { usePagePrimaryAction } from "./usePagePrimaryAction";
 import { usePageRefresh } from "./usePageRefresh";
 import { usePageSearch } from "./usePageSearch";
 
@@ -22,18 +24,22 @@ import { usePageSearch } from "./usePageSearch";
  */
 
 const createOptions: UsePageCreateActionOptions = { label: "Add", onCreate: () => {} };
+const primaryOptions: UsePagePrimaryActionOptions = { label: "Connect", icon: "Plug", onRun: () => {} };
 const refreshOptions: UsePageRefreshOptions = {};
 function searchReturn(options: UsePageSearchOptions): UsePageSearchReturn {
   return usePageSearch(options);
 }
 void createOptions;
+void primaryOptions;
 void refreshOptions;
 void searchReturn;
 
 describe("the public barrel", () => {
-  it("exports the three page-action composables from the package root", () => {
+  it("exports the four page-action composables from the package root", () => {
     // MUT:barrel-export-dropped
     expect(barrel.usePageCreateAction).toBe(usePageCreateAction);
+    // MUT:barrel-primary-export-dropped
+    expect(barrel.usePagePrimaryAction).toBe(usePagePrimaryAction);
     expect(barrel.usePageRefresh).toBe(usePageRefresh);
     expect(barrel.usePageSearch).toBe(usePageSearch);
   });

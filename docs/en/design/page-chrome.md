@@ -10,7 +10,7 @@ Every registration declares a PURPOSE; the cluster renders canonical slots by
 rank, regardless of the order the views register them in:
 
 ```text
-[create][filter][search][window]
+[create | primary][filter][search][window]
 ```
 
 The refresh slot is RETIRED (2026-12-03): no page ships a refresh button any
@@ -39,6 +39,25 @@ the accessible name keeps the same string.
 editor, dialog, wizard, or card ("add a model row", "add a member", "add a
 mount scheme") is part of that local grammar, not the page's create action,
 and stays where it is.
+
+## The primary rule
+
+A page whose main entry is NOT a create — it connects, opens a session, runs
+something — registers that action as the **primary** slot: a solid, labelled
+button (`HkButton`, `primary`, `sm`) wearing the page's OWN glyph, seated at
+the cluster's left edge exactly like a create (it is the same seat: "the
+page's main entry"). The plus stays the create affordance's shape; a primary
+action never borrows it, and it never lives in the page body either.
+
+A page declares a create OR a primary, never both: both sit at rank 0, so
+declaring both renders them side by side in registration order. That
+includes a create registered by a card in the page's body: a page that
+declares a primary keeps those cards from declaring a create.
+
+Reference implementation: `usePagePrimaryAction` (the label and the glyph are
+functions, resolved on every header render; `disabled` / `loading` / `title`
+carry the page's verdicts). `title` is the ENABLED button's reason channel: a natively disabled control swallows its tooltip, so a page that must explain a refusal keeps the button enabled, states the verdict in `title` and toasts it on the click; `disabled` is for "nothing to do right now". Below 640px the label collapses to the icon
+square, as for a create.
 
 ## Keeping current (no refresh button)
 
@@ -213,7 +232,7 @@ The cluster is one row of chrome: every icon button steps the same size ladder
 ladder-sized neighbors reads as a different button family — compose the
 cluster from the shared helpers, never hand-pinned sizes.
 
-The labelled create button stands at the height of its icon siblings — the
+The labelled create or primary button stands at the height of its icon siblings — the
 same rung of the ladder (28 or 32 px) — with a 16 px glyph.
 
 ## Reference implementation

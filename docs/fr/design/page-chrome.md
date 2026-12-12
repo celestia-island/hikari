@@ -11,7 +11,7 @@ Chaque enregistrement déclare un OBJET ; le cluster rend les slots canoniques
 par rang, indépendamment de l'ordre d'enregistrement des vues :
 
 ```text
-[créer][filtrer][rechercher][fenêtre]
+[créer | principal][filtrer][rechercher][fenêtre]
 ```
 
 Le slot rafraîchir est RETIRÉ (2026-12-03) : plus aucune page n'embarque de
@@ -44,6 +44,28 @@ sous-liste dans un éditeur, une boîte de dialogue, un assistant ou une carte
 (« ajouter une ligne de modèle », « ajouter un membre », « ajouter un montage »)
 fait partie de la grammaire locale, pas de l'action de création de la page —
 il reste où il est.
+
+## La règle de l'action principale
+
+Quand l'entrée principale d'une page n'est PAS une création — elle connecte,
+ouvre une session, lance quelque chose — cette action s'enregistre dans le
+slot **principal** (`primary`) : un bouton solide et titré (`HkButton`, `primary`, `sm`)
+portant le glyphe PROPRE de la page, assis au bord gauche du cluster
+exactement comme une création (c'est le même siège : « l'entrée principale de
+la page »). Le plus est la forme exclusive de la création ; une action
+principale ne l'emprunte jamais, et elle ne vit jamais dans le corps de la
+page non plus.
+
+Une page déclare une création OU une action principale, jamais les deux :
+elles partagent le rang 0, donc les déclarer toutes les deux les rend côte à
+côte dans l'ordre d'enregistrement. Les cartes du corps de la page ne font
+pas exception : une page qui déclare une action principale ne laisse pas ses
+cartes déclarer une création.
+
+Implémentation de référence : `usePagePrimaryAction` (le titre et le glyphe
+sont des fonctions résolues à chaque rendu de l'en-tête ; `disabled` /
+`loading` / `title` portent les verdicts de la page). `title` est le canal de raison du bouton ACTIF : un contrôle désactivé nativement absorbe son infobulle, donc une page qui doit expliquer un refus garde le bouton actif, écrit le verdict dans `title` et l'annonce par un toast au clic ; `disabled` sert à « rien à faire là ». Sous 640px, le titre se
+replie sur le carré de l'icône, comme pour une création.
 
 ## Rester à jour (pas de bouton de rafraîchissement)
 
@@ -89,10 +111,10 @@ taille figée entre des voisins à taille d'échelle se lit comme une autre
 famille — assemblez le cluster avec les helpers partagés, jamais de tailles
 clouées à la main.
 
-Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+Le bouton libellé de création ou d'action principale s'aligne sur la hauteur de ses voisins icônes —
 même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
 
-Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+Le bouton libellé de création ou d'action principale s'aligne sur la hauteur de ses voisins icônes —
 même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
 
 ## Implémentation de référence

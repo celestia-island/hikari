@@ -212,7 +212,7 @@ describe("useActionBar", () => {
     // The composition contract: a page registering its filter trigger
     // and then its filter gets [filter][search] left-to-right — and
     // one that registers refresh first and create last still gets the
-    // canonical rank order [create][filter][search].
+    // canonical rank order [create | primary][filter][search].
     const view = defineComponent({
       name: "DualView",
       setup() {
@@ -582,7 +582,7 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
 
   it("ranks the window slot right of the search, left of customs — and gives the retired refresh slot no rank", () => {
     // The secondary-window opener is canonical:
-    // [create][filter][search][window] — regardless of the order the page
+    // [create | primary][filter][search][window] — regardless of the order the page
     // registered them in. The Refresh slot was retired on 2026-12-03, so a
     // registration that still names it sorts WITH the customs (it is a
     // leftover, not chrome) — the assertion below pins exactly that.
@@ -602,6 +602,31 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
       "window",
       "custom-x",
       "refresh",
+    ]);
+  });
+
+  it("seats the primary action at the create's left edge — a canonical rank, never a custom", () => {
+    // The wire spelling is pinned on this side too (the Rust mirror pins
+    // the other four): a custom slot a host happened to call "primary"
+    // is promoted to the left edge, so the string is part of the contract.
+    expect(PageActionSlot.Primary).toBe("primary");
+    // The 2026-12-12 primary rule: a page whose main entry is not a create
+    // (connect / open / run) takes the SAME left-edge seat as a create.
+    // Dropping the rank makes it a custom, which stuffs right of the window.
+    // MUT:primary-rank-dropped
+    const out = orderActionRegistrations([
+      reg("window", 0),
+      reg("primary", 1),
+      reg("custom-x", 2),
+      reg("search", 3),
+      reg("filter", 4),
+    ]);
+    expect(out.map((r) => r.slot)).toEqual([
+      "primary",
+      "filter",
+      "search",
+      "window",
+      "custom-x",
     ]);
   });
 

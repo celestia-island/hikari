@@ -133,15 +133,21 @@ describe("HkSurfaceHost", () => {
     expect(onAction).toHaveBeenCalledWith("create_channel", { absent: null });
   });
 
-  it("folds the reply's patches in the same commit, not a queued one", async () => {
+  it("folds the reply's patches into the page", async () => {
     const surface = fixture();
     const create = surface.components.find((node) => node.id === "create")!;
-    // "Synchronously" is observable as UPDATE COUNT on the host vnode: Vue
-    // commits every write made in one tick as a single update. A fold applied
-    // inline rides the same commit as the confirmation; a fold queued on
-    // `nextTick` costs one more. Two updates = pending, then patch+confirm.
-    // MUT:surface-patches-deferred queues the fold on `nextTick` and reds this.
-    let updates = 0;
+    // BOTH patch kinds: the component upsert is what an observer can SEE, and
+    // it is the half this test used to leave unasserted — its name said
+    // "patches", its only assertion was the confirmation tick, so dropping
+    // `applyPatches` entirely left it green (measured).
+    //
+    // The comment does NOT say "in the same tick": that timing is not
+    // observable here. Queueing the fold on `nextTick` commits in the same Vue
+    // batch, so a vnode-update count stays at two either way (measured), and
+    // the claim was withdrawn from this file and from the component contract
+    // rather than shipped unpinned. What is pinned is that the patches reach
+    // the page.
+    // MUT:surface-patches drops the fold and reds this.
     const onAction = vi.fn(() =>
       Promise.resolve([
         {
@@ -150,17 +156,15 @@ describe("HkSurfaceHost", () => {
           upserts: [{ ...create, label: "Create channel!" } as typeof create],
           removals: [],
         },
+        {
+          type: "patchData" as const,
+          surfaceId: surface.surfaceId,
+          set: { "/draft/name": "east" },
+          removals: [],
+        },
       ]),
     );
-    const container = mount(
-      h(HkSurfaceHost, {
-        surface,
-        onAction: onAction as never,
-        onVnodeUpdated: () => {
-          updates += 1;
-        },
-      }),
-    );
+    const container = mountHost({ onAction });
     expect(container.querySelector('[data-surface-node="create"]')!.textContent).toBe(
       "Create channel",
     );
@@ -170,7 +174,6 @@ describe("HkSurfaceHost", () => {
     const patched = container.querySelector('[data-surface-node="create"]')!;
     expect(patched.textContent).toContain("Create channel!");
     expect(patched.textContent).toContain("✓");
-    expect(updates).toBe(2);
   });
 
   it("turns a failure the host calls gone into the expired card", async () => {

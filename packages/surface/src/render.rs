@@ -53,7 +53,7 @@ use hikari_components::layout::{
 };
 use hikari_components::prelude::*;
 use hikari_components::utils::icon::{
-    IconSize, icon_body, icon_classes, lucide_svg_markup_with_class,
+    IconSize, icon_body, icon_classes, lucide_svg_attributes, lucide_svg_markup_with_class,
 };
 use hikari_components::utils::passthrough::onto_root;
 
@@ -569,31 +569,31 @@ pub fn render_icon(icon: SurfaceIcon) -> Element {
 /// problem ledger L49 records applies to live mounting, so the wrapper the
 /// primitive needs there would be a node Vue does not have.
 ///
-/// The geometry AND the class triple come from the icon primitive's own
-/// public helpers, so neither is re-typed here: `icon_body` supplies the
-/// paths and `lucide_svg_markup_with_class` the class string the named
-/// branch also gets.
+/// The geometry, the class triple AND the frame come from the icon primitive's
+/// own public helpers, so none of them is re-typed here: `icon_body` supplies
+/// the paths, `lucide_svg_markup_with_class` the class string the named branch
+/// also gets, and `lucide_svg_attributes` the attribute NAMES.
+///
+/// # Why the attribute list is imported and not written out
+///
+/// This branch used to spell all nine frame attributes by hand while its class
+/// came from a helper, so the two halves had different owners: a lucide-side
+/// change to the frame set would have moved the named branch (which reads the
+/// helper's markup) and left this one behind, and the parity comparator could
+/// only notice on a glyph the fixture happens to draw. The frame is now ONE
+/// list on the Rust side (`hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`),
+/// and this function supplies only the two values that are genuinely its own:
+/// the 48px box and the 1.5 stroke Vue's `HkEmptyState` default passes.
 fn render_default_icon() -> Element {
     // The word AND the glyph both come from the catalogue's default variant, so
     // they cannot disagree about which word the default stands for.
     let glyph = SurfaceIcon::default();
     let body = icon_body(glyph.glyph()).unwrap_or_default();
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            width: "48",
-            height: "48",
-            viewBox: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            "stroke-width": "1.5",
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
-            class: class_pair_for(glyph),
-            "aria-hidden": "true",
-            dangerous_inner_html: body,
-        }
+    let mut svg = VElement::new("svg");
+    for (name, value) in lucide_svg_attributes(Some(48), "1.5", &class_pair_for(glyph)) {
+        svg = svg.attr(name, value);
     }
+    VNode::Element(Box::new(svg.dangerous_inner_html(body)))
 }
 
 /// The class triple a lucide glyph carries, taken from the SAME format the

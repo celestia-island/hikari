@@ -493,22 +493,38 @@ def _serialize(node) -> str:
     # count adds nothing a control could catch — and three count fields were
     # exactly the rows that survived their own deletion during review. Every
     # field below is listed in DIGEST_FIELDS with the control that pins it.
+    #
+    # Every field carries ITS OWN KIND BYTE, and that is not decoration. Length
+    # prefixing makes the encoding injective WITHIN one field, not ACROSS a
+    # namespace: the class list and the attribute list are both "a sequence of
+    # strings", so `<div class="a b">` and `<div a="b">` used to encode to the
+    # same bytes, `[E3:div1:a1:b]`. They are different documents — a class word
+    # and an attribute are not interchangeable — so a class -> attribute swap
+    # inside a registered tail subtree was excused as "no difference". Measured
+    # with an end-to-end `--check` returning `rc=0`; the control is
+    # `a class->attribute swap inside a registered tail child still fails`, and
+    # the encoder pair is in `_LOSSY_PAIRS`.
     parts = ["E" + _field(node.tag)]
-    parts += [_field(name) for name in node.classes]
+    parts += ["C" + _field(name) for name in node.classes]
     for key, value in sorted(node.attrs.items()):
-        parts.append(_field(key))
-        parts.append(_field(value))
-    parts += [_serialize(child) for child in node.children]
+        parts.append("A" + _field(key))
+        parts.append("V" + _field(value))
+    parts += ["N" + _serialize(child) for child in node.children]
     return "[" + "".join(parts) + "]"
 
 
 def _field(value: str) -> str:
-    """Length-prefixed field, so content cannot forge structure.
+    """Length-prefixed field, so content cannot forge a field boundary.
 
-    The prefix counts BYTES, not characters. A reader that slices the string by
-    the declared length must land on a field boundary, and a character count only
-    does that for ASCII — which is why the count is taken on the UTF-8 encoding
-    and the assertion below pins it.
+    The prefix counts BYTES, not characters. Both counts make the encoding
+    SELF-DELIMITING — a reader that slices by the declared length lands on a
+    field boundary — so what the byte count actually pins is the FORMAT: the
+    number in front of a value must describe the bytes that follow it. It is
+    not what makes the digest injective; the length prefix is, under either
+    count (a whole-number character count and a byte count both delimit; they
+    disagree only about where the next field starts for non-ASCII text).
+    `_check_field_is_lossless` pins the injectivity separately, and the kind
+    bytes in `_serialize` pin the namespaces apart.
     """
     return str(len(value.encode("utf-8"))) + ":" + value
 
@@ -529,11 +545,6 @@ def _describe(children) -> str:
     return "[" + ", ".join(parts) + "]"
 
 
-def collect_paths(node: Node, path: str, out: dict) -> None:
-    out[path] = node
-    for child in node.children:
-        if isinstance(child, Node):
-            collect_paths(child, path + " > " + child.label(), out)
 
 
 def check(rust_html: str, vue_html: str, allowances) -> int:
@@ -606,7 +617,7 @@ DIGEST_FIELDS = (
     ),
     (
         "class names",
-        "    parts += [_field(name) for name in node.classes]",
+        '    parts += ["C" + _field(name) for name in node.classes]',
         "",
         # The control that actually fires: a tail child's own class change is
         # caught by the tail ENTRY failing to match (its label moves with it), so
@@ -617,19 +628,19 @@ DIGEST_FIELDS = (
     ),
     (
         "attribute NAMES",
-        "        parts.append(_field(key))",
+        '        parts.append("A" + _field(key))',
         "",
         "a tail child whose ATTRIBUTE is RENAMED is still reported",
     ),
     (
         "attribute VALUES",
-        "        parts.append(_field(value))",
+        '        parts.append("V" + _field(value))',
         "",
         "a tail child with a changed ATTRIBUTE VALUE is still reported",
     ),
     (
         "children",
-        "    parts += [_serialize(child) for child in node.children]",
+        '    parts += ["N" + _serialize(child) for child in node.children]',
         "",
         "a tail child with an added GRANDCHILD is still reported",
     ),
@@ -650,7 +661,7 @@ DIGEST_FIELDS = (
 def render_rust(fixture: Path) -> str:
     command = [
         "cargo", "run", "--quiet", "-p", "hikari-surface",
-        "--example", "dump_fixture", "--features", "render", "--", str(fixture),
+        "--example", "dump_fixture", "--features", "render", "--", str(fixture.resolve()),
     ]
     result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
     if result.returncode != 0:
@@ -659,11 +670,24 @@ def render_rust(fixture: Path) -> str:
 
 
 def render_vue(fixture: Path) -> str:
-    """Run the SSR dump test with `HIKARI_SURFACE_DUMP` pointed at a temp file."""
+    """Run the SSR dump test against `fixture`, capturing the page body.
+
+    The fixture travels by ENVIRONMENT (`HIKARI_SURFACE_FIXTURE`), the same way
+    the output path does, because the Vue half runs in another process. It used
+    to be IGNORED here: `--fixture` reached the Rust renderer while the Vue side
+    kept rendering its hard-coded path, so a run over a different fixture
+    compared two DIFFERENT documents and reported the difference as a defect.
+    `--fixture` is hidden from `--help`, which is what kept that a trap for the
+    next reader rather than a live bug.
+    """
     handle, name = tempfile.mkstemp(suffix=".surface.html")
     os.close(handle)
     target = Path(name)
-    env = dict(os.environ, HIKARI_SURFACE_DUMP=str(target))
+    env = dict(
+        os.environ,
+        HIKARI_SURFACE_DUMP=str(target),
+        HIKARI_SURFACE_FIXTURE=str(fixture.resolve()),
+    )
     result = subprocess.run(
         ["./node_modules/.bin/vitest", "run", "src/surface/HkSurfaceHost.ssr.test.tsx"],
         cwd=REPO_ROOT / "packages" / "vue",
@@ -1106,6 +1130,8 @@ def selftest() -> int:
 
     failures.extend(_check_encoding())
     failures.extend(_check_field_is_lossless())
+    failures.extend(_check_serialize_is_pure())
+    failures.extend(_check_serialize_purity_is_not_vacuous())
     failures.extend(_check_tail_excuses_do_not_swallow_a_subtree())
     failures.extend(_check_field_coverage())
     failures.extend(_check_table_size())
@@ -1119,6 +1145,35 @@ def selftest() -> int:
     if not os.environ.get("SURFACE_PARITY_MUTANT"):
         # The mutant subprocess sets this: a mutant must not spawn more mutants.
         failures.extend(_verify_digest_fields())
+
+    # --- MANDATORY FIX 3, the namespace half: a class is not an attribute ---
+    #
+    # The encoder is injective within one field, so the first version of this
+    # digest still mapped `class="a b"` and `a="b"` to the SAME bytes: the class
+    # list and the attribute list are both sequences of strings. That made a
+    # class -> attribute swap invisible inside a registered tail subtree, and
+    # the swap IS a page change (a class is styling, an attribute is data).
+    #
+    # The tail entry is built from the ORIGINAL subtree, so the mutated one can
+    # only stay green by colliding with it.
+    swapped_ok = kids_extra.replace("Three", '<b class="a b">x</b>')
+    swapped_bad = kids_extra.replace("Three", '<b a="b">x</b>')
+    allow_swap = _allowance(
+        root_path,
+        [
+            {"kind": "children", "rust": 2, "vue": 3},
+            {"kind": "tail", "side": "vue", "child": "p.c", "index": 2,
+             "rust": None,
+             "vue": _digest(normalize(parse(swapped_ok)).children[0].children[2])},
+        ],
+    )
+    expect(
+        "a class->attribute swap inside a registered tail child is excused when identical",
+        sample_kids, swapped_ok, True, allow_swap),
+    expect(
+        "a class->attribute swap inside a registered tail child still fails",
+        sample_kids, swapped_bad, False, allow_swap,
+    )
 
     # --- the ratchet ---
     expect(
@@ -1257,6 +1312,16 @@ _LOSSY_PAIRS = (
     ('<div role="note"></div>', '<div aria-role="note"></div>'),
     # Same name, different value.
     ('<div role="note"></div>', '<div role="alert"></div>'),
+    # A CLASS WORD versus an ATTRIBUTE: the two namespaces length-prefix
+    # identically, so without a kind byte both documents encoded to the same
+    # bytes. Measured end to end: a class -> attribute swap inside a registered
+    # tail child made `--check` return rc 0.
+    ('<div class="a b"></div>', '<div a="b"></div>'),
+    # CASE. The digest itself is case-faithful, but nothing here used to notice
+    # a `_field` that lowercased what it encodes: every probe was already
+    # lowercase, so that mutation kept the suite green.
+    ('<div class="C"></div>', '<div class="c"></div>'),
+    ('<div role="NOTE"></div>', '<div role="note"></div>'),
     # Text that forges a field boundary.
     ('<div>a</div>', '<div>a]E0:</div>'),
     # Same tag and classes, different child COUNT (a lost count field looks
@@ -1437,6 +1502,133 @@ def _check_field_coverage() -> list:
             failures.append("DIGEST_FIELDS has no row for: %s" % statement.strip())
     return failures
 
+# Which methods MUTATE a container. Used by `_serialize_mutations` below: a
+# digest that changes the tree it is digesting is not a digest.
+_MUTATORS = frozenset(
+    "append extend insert remove pop popitem clear update setdefault sort reverse split".split()
+)
+
+
+def _serialize_mutations(source=None) -> list:
+    """Statements in `_serialize` that WRITE to the node it is digesting.
+
+    This is the field-level half of coverage, and it exists because the
+    statement-level check has a hole that is not theoretical:
+
+        node.attrs.setdefault("zz-injected", "1")
+
+    inserted before the attribute loop adds a WHOLE FIELD to every digest, adds
+    no `_field(`/`_serialize(` statement and no `parts` write, and therefore
+    passed `_check_field_coverage` (measured: 49 controls, `selftest: OK`).
+    "Every contributing STATEMENT is described by a row" cannot see a field
+    that rides an EXISTING statement.
+
+    The invariant that closes it is smaller and stronger than enumerating how a
+    field could get in: a serializer must be a PURE function of its input. If
+    `_serialize` never writes to its input, then the only way a field reaches
+    the output is a statement that writes `parts` — exactly what the rows
+    describe. So this reports any assignment, deletion or mutating method call
+    rooted at the function name's parameter.
+    """
+    import ast as _ast
+
+    source = Path(__file__).read_text(encoding="utf-8") if source is None else source
+    tree = _ast.parse(source)
+    function = next(
+        (
+            node
+            for node in _ast.walk(tree)
+            if isinstance(node, _ast.FunctionDef) and node.name == "_serialize"
+        ),
+        None,
+    )
+    if function is None:
+        raise AssertionError("_serialize is gone")
+    parameters = {arg.arg for arg in function.args.args}
+
+    def rooted_at_parameter(node) -> bool:
+        """Is this expression `param`, `param.attr` or `param[...]`?"""
+        while True:
+            if isinstance(node, _ast.Name):
+                return node.id in parameters
+            if isinstance(node, _ast.Attribute):
+                node = node.value
+                continue
+            if isinstance(node, _ast.Subscript):
+                node = node.value
+                continue
+            return False
+
+    found = []
+    for node in _ast.walk(function):
+        target = None
+        if isinstance(node, (_ast.Assign, _ast.AugAssign, _ast.AnnAssign)):
+            targets = node.targets if isinstance(node, _ast.Assign) else [node.target]
+            if any(rooted_at_parameter(item) for item in targets):
+                target = node
+        elif isinstance(node, _ast.Delete):
+            if any(rooted_at_parameter(item) for item in node.targets):
+                target = node
+        elif isinstance(node, _ast.Call):
+            func = node.func
+            if (
+                isinstance(func, _ast.Attribute)
+                and func.attr in _MUTATORS
+                and rooted_at_parameter(func.value)
+            ):
+                target = node
+        if target is not None:
+            found.append(_ast.get_source_segment(source, target) or "<unreadable>")
+    return found
+
+
+def _check_serialize_is_pure() -> list:
+    """`_serialize` must not write to the tree it is digesting.
+
+    A field can enter a digest two ways: through a statement that writes
+    `parts` (registered, and the rows are EXECUTED), or through a change to the
+    node itself, which every existing statement then reads. The first is
+    covered by `_check_field_coverage`; this covers the second, and it is what
+    makes "every field is registered" true rather than "every statement is".
+    """
+    failures = []
+    for segment in _serialize_mutations():
+        failures.append(
+            "_serialize MUTATES its input, so a field can enter the digest "
+            "without a registered statement: %s" % segment.strip()
+        )
+    return failures
+
+
+def _check_serialize_purity_is_not_vacuous() -> list:
+    """The purity check must notice a real injection.
+
+    A checker nobody fails is indistinguishable from one that cannot fail, so
+    this runs `_serialize_mutations` against the SAME source with the exact
+    bypass injected and requires it to report — the bypass that was measured
+    green before this check existed.
+    """
+    failures = []
+    source = Path(__file__).read_text(encoding="utf-8")
+    seed = "    for key, value in sorted(node.attrs.items()):"
+    if seed not in source:
+        failures.append("the attribute loop moved; the purity control cannot inject")
+        return failures
+    injected = source.replace(
+        seed,
+        '    node.attrs.setdefault("zz-injected", "1")\n' + seed,
+        1,
+    )
+    if injected == source:
+        failures.append("the purity control did not inject anything")
+        return failures
+    if not _serialize_mutations(injected):
+        failures.append(
+            "the purity check MISSES an injected `node.attrs.setdefault`, so "
+            "the field-level coverage it claims is a proxy after all"
+        )
+    return failures
+
 def _check_tail_excuses_do_not_swallow_a_subtree() -> list:
     """A known-divergence entry must excuse exactly what it records.
 
@@ -1584,9 +1776,6 @@ def _verify_digest_fields() -> list:
             )
     return failures
 
-def _quiet(rust: str, vue: str, allowances) -> int:
-    with redirect_stdout(io.StringIO()):
-        return check(rust, vue, allowances)
 
 
 def main(argv=None) -> int:

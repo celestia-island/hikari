@@ -342,6 +342,78 @@ impl GlyphMechanism {
     }
 }
 
+/// lucide's `defaultAttributes`, in lucide v1.0.0's order, as the ONE list this
+/// crate writes a glyph frame from.
+///
+/// A lucide glyph is a STROKE drawing: the geometry in the body carries no ink
+/// of its own, and these seven attributes are what make it visible. They were
+/// written out in three places (`lucide_svg_markup_with_class`,
+/// `css_sized_svg_markup`, and `hikari-icons`'s `build_svg!`); the two in this
+/// module now render from this list, so a change to the frame set is one edit
+/// rather than a hunt.
+///
+/// Bound stated rather than implied: lucide's own `defaultAttributes.js` is not
+/// vendored in this repository, so NOTHING here can detect a lucide-side change
+/// to that set. What is pinned is that every Rust producer agrees — not that
+/// the list still matches lucide.
+pub const LUCIDE_SVG_ATTRIBUTES: &[(&str, &str)] = &[
+    ("xmlns", "http://www.w3.org/2000/svg"),
+    ("viewBox", "0 0 24 24"),
+    ("fill", "none"),
+    ("stroke", "currentColor"),
+    ("stroke-width", "2"),
+    ("stroke-linecap", "round"),
+    ("stroke-linejoin", "round"),
+];
+
+/// One glyph's svg attributes: [`LUCIDE_SVG_ATTRIBUTES`] with the size pair at
+/// lucide's own position, `stroke-width` overridden, then `class` (Vue puts the
+/// class last among the presentation attributes) and `aria-hidden`.
+///
+/// `size_px` is `None` for a glyph the HOST sheet sizes: the pair is dropped and
+/// nothing else changes, which is what keeps the Shape C frame and the plain
+/// one from being two independent spellings.
+///
+/// The ORDER here is the order the markup functions emit — a caller that
+/// serializes this list produces the same bytes the hand-written format strings
+/// used to.
+pub fn lucide_svg_attributes(
+    size_px: Option<u32>,
+    stroke_width: &str,
+    class: &str,
+) -> Vec<(&'static str, String)> {
+    let mut attributes: Vec<(&'static str, String)> = Vec::with_capacity(11);
+    for &(name, value) in LUCIDE_SVG_ATTRIBUTES {
+        if name == "xmlns" {
+            attributes.push((name, value.to_string()));
+            if let Some(px) = size_px {
+                attributes.push(("width", px.to_string()));
+                attributes.push(("height", px.to_string()));
+            }
+            continue;
+        }
+        let value = if name == "stroke-width" {
+            stroke_width.to_string()
+        } else {
+            value.to_string()
+        };
+        attributes.push((name, value));
+    }
+    attributes.push(("class", class.to_string()));
+    attributes.push(("aria-hidden", "true".to_string()));
+    attributes
+}
+
+/// Serialize an attribute list the way lucide writes a frame: ` name="value"`
+/// with a single leading space, in list order.
+fn svg_frame_prefix(attributes: &[(&str, String)]) -> String {
+    let mut prefix = String::from("<svg");
+    for (name, value) in attributes {
+        prefix.push_str(&format!(" {name}=\"{value}\""));
+    }
+    prefix.push('>');
+    prefix
+}
 /// The svg attribute/class frame every lucide glyph carries, with `width` /
 /// `height` set to the rung and `body` spliced in front of the close tag.
 ///
@@ -426,13 +498,8 @@ pub fn css_sized_svg_markup(name: &str, meta: &GlyphSvgMeta, body: &str) -> Stri
     // it stays (`2` unless the site overrides it, e.g. the tree chevron's
     // `1.5`). Only the size attributes go missing.
     let stroke_width = meta.stroke_width.as_deref().unwrap_or("2");
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" \
-         viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" \
-         stroke-width=\"{stroke_width}\" \
-         stroke-linecap=\"round\" stroke-linejoin=\"round\" \
-         class=\"{class}\" aria-hidden=\"true\">{body}</svg>"
-    )
+    let prefix = svg_frame_prefix(&lucide_svg_attributes(None, stroke_width, &class));
+    format!("{prefix}{body}</svg>")
 }
 
 /// [`lucide_svg_markup`] with the host's extra classes spliced into the svg's
@@ -452,12 +519,8 @@ pub fn lucide_svg_markup_with_class(name: &str, size_px: u32, extra: &str, body:
     } else {
         format!("lucide {extra} lucide-{name}-icon lucide-{name}")
     };
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size_px}\" height=\"{size_px}\" \
-         viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" \
-         stroke-linecap=\"round\" stroke-linejoin=\"round\" \
-         class=\"{class}\" aria-hidden=\"true\">{body}</svg>"
-    )
+    let prefix = svg_frame_prefix(&lucide_svg_attributes(Some(size_px), "2", &class));
+    format!("{prefix}{body}</svg>")
 }
 
 /// One [`MdiIcon`]'s body markup: every element of the icon's lucide geometry

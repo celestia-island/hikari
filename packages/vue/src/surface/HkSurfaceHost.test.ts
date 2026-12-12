@@ -122,6 +122,7 @@ describe("HkSurfaceHost", () => {
 
     // The key set is what the producer defined; a missing key would read as
     // "the client never had this field".
+    // MUT:surface-action-context-key-dropped
     expect(onAction).toHaveBeenCalledWith("create_channel", { absent: null });
   });
 
@@ -208,6 +209,7 @@ describe("HkSurfaceHost", () => {
     // self-claiming `root` would also claim itself, but the fixture's other
     // nodes still hold it as a child, so it stays a root and the guard would
     // never be reached.)
+    // MUT:surface-cycle-guard-dropped
     const surface = fixture();
     const components = surface.components.map((node) => {
       if (node.kind === "column" && node.id === "root") {

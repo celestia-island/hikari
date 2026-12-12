@@ -17,6 +17,8 @@ use crate::render::{
     NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_icon, render_node,
     render_surface_frame,
 };
+use hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES;
+use hikari_components::utils::icon::lucide_svg_attributes;
 
 fn fixture() -> SurfaceMessage {
     serde_json::from_str(include_str!("../fixtures/batch1.surface.json"))
@@ -534,5 +536,112 @@ fn the_default_icon_draws_the_package_frame_vue_uses() {
     assert!(
         html[start..end].contains("<path d=\"M11 21.73"),
         "the PACKAGE geometry, not another file icon: {html}"
+    );
+}
+
+/// The attributes of an `html` string's first `<svg>` open tag, in source order.
+///
+/// A tiny reader on purpose: the point is to compare what was RENDERED against
+/// the one list, not to reuse the renderer's own serializer (which would make
+/// the check tautological).
+fn svg_attributes(html: &str) -> Vec<(String, String)> {
+    let start = html.find("<svg").expect("the markup carries an svg");
+    let end = html[start..].find('>').expect("the tag is closed") + start;
+    let tag = &html[start + "<svg".len()..end];
+    let mut attributes = Vec::new();
+    let mut rest = tag.trim();
+    while !rest.is_empty() {
+        let eq = rest
+            .find('=')
+            .expect("every attribute here is spelled name=value");
+        let name = rest[..eq].trim().to_string();
+        let after = rest[eq + 1..].trim_start();
+        let quote = after.chars().next().expect("a value is quoted");
+        assert!(quote == '"' || quote == '\'', "unquoted value for {name}");
+        let value_rest = &after[1..];
+        let close = value_rest.find(quote).expect("the quote is closed");
+        attributes.push((name, value_rest[..close].to_string()));
+        rest = value_rest[close + 1..].trim();
+    }
+    attributes
+}
+
+/// The frame a lucide glyph must carry, as a name -> value map.
+fn frame(size: u32, stroke: &str, class: &str) -> std::collections::BTreeMap<String, String> {
+    lucide_svg_attributes(Some(size), stroke, class)
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value))
+        .collect()
+}
+
+#[test]
+fn both_icon_frames_come_from_the_one_attribute_list() {
+    // The frame's attribute NAMES live in exactly ONE place
+    // (`hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`). Both branches
+    // of the empty state go through it, so this reads each RENDERED `<svg>`
+    // back and compares it to the list: an attribute hand-written back into
+    // either branch is caught here by name, instead of only by the one glyph
+    // the parity fixture happens to draw.
+    //
+    // The list itself is the frame lucide's own `defaultAttributes` describes,
+    // in lucide's order. That JS file is not vendored in this repository, so
+    // this test pins what it CAN: that no Rust producer adds, drops or renames
+    // a frame attribute. Stated as a limit, not as coverage.
+    let names: Vec<&str> = LUCIDE_SVG_ATTRIBUTES
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            "xmlns",
+            "viewBox",
+            "fill",
+            "stroke",
+            "stroke-width",
+            "stroke-linecap",
+            "stroke-linejoin",
+        ],
+        "the lucide frame set is the contract both branches render"
+    );
+
+    // The NAMED branch: 24px at the sheet's stroke 2, inside the 32 rung.
+    let named = render_icon(SurfaceIcon::Table).render_to_html();
+    let named_attributes: std::collections::BTreeMap<String, String> =
+        svg_attributes(&named).into_iter().collect();
+    assert_eq!(
+        named_attributes,
+        frame(24, "2", "lucide lucide-table-icon lucide-table"),
+        "the named branch must render the shared frame: {named}"
+    );
+
+    // The DEFAULT branch: Vue's `<Package size={48} stroke-width={1.5}/>`.
+    let table = NodeTable::new([ComponentNode::EmptyState(EmptyStateNode {
+        id: "e".to_string(),
+        children: Vec::new(),
+        action: None,
+        title: None,
+        description: None,
+        icon: None,
+        loading: false,
+        fit: EmptyStateFit::Page,
+        boxed: false,
+    })]);
+    let default = render_node(&table, table.get("e").unwrap()).unwrap();
+    let default_attributes: std::collections::BTreeMap<String, String> =
+        svg_attributes(&default).into_iter().collect();
+    assert_eq!(
+        default_attributes,
+        frame(48, "1.5", "lucide lucide-package-icon lucide-package"),
+        "the default branch must render the same frame at Vue's default values: {default}"
+    );
+
+    // Two branches, ONE frame: the size and the stroke are the only values that
+    // differ, so a difference anywhere else is a second copy of the list.
+    let named_names: Vec<String> = named_attributes.keys().cloned().collect();
+    let default_names: Vec<String> = default_attributes.keys().cloned().collect();
+    assert_eq!(
+        named_names, default_names,
+        "both branches must carry the same attribute NAMES"
     );
 }

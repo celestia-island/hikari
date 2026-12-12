@@ -1589,3 +1589,23 @@ export type { TrendPoint as SurfaceTrendPoint } from "./generated/TrendPoint";
 // `openSurface`'s `catalogRevision`. Same generator, same directory; unlike
 // the bindings it is not a ts-rs type, so it ships as a plain constant.
 export { SURFACE_CATALOG_REVISION } from "./generated/CatalogRevision";
+
+// ---------------------------------------------------------------------------
+// The surface HOST — the renderer half of the `hikari-surface` contract.
+// ---------------------------------------------------------------------------
+// The wire types above are generated; these are hand-written and have to be
+// reachable, because the whole point of the directory is that ONE renderer
+// serves every host. `package.json` maps `./surface` (and `./surface/*`) at the
+// same directory, so both the root barrel and the subpath barrel expose the
+// same objects; `surface.barrel.test.ts` pins that they do.
+export { HkSurfaceHost, applyComponentPatch } from "./surface/HkSurfaceHost";
+export type { SurfaceActionContext } from "./surface/HkSurfaceHost";
+export {
+  applyDataPatch,
+  cloneValue,
+  decodeSegment,
+  pointerSegments,
+  readPointer,
+  removePointer,
+  writePointer,
+} from "./surface/dataRef";

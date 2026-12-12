@@ -26,7 +26,14 @@ import type { SurfaceMessage } from "../generated/SurfaceMessage";
 import { HkSurfaceHost } from "./HkSurfaceHost";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FIXTURE = join(here, "../../../surface/fixtures/batch1.surface.json");
+// The one fixture both renderers read. `HIKARI_SURFACE_FIXTURE` lets
+// `scripts/surface_parity.py --fixture` point BOTH halves at another document:
+// the comparator runs each renderer in its own process, so an argument cannot
+// travel except through the environment — and an ignored argument here would
+// make a run over fixture B compare Rust(B) against Vue(batch1).
+const FIXTURE =
+  process.env.HIKARI_SURFACE_FIXTURE ??
+  join(here, "../../../surface/fixtures/batch1.surface.json");
 
 type OpenSurface = Extract<SurfaceMessage, { type: "openSurface" }>;
 

@@ -600,3 +600,229 @@ fn generated_enums_see_every_emitted_class() {
         }
     }
 }
+
+// ── Palette enum ↔ sheet, for the families the pilot legs do not cover ─────
+//
+// The `pairs()` legs above carry a HAND-WRITTEN `emitted` list between the
+// palette enum and the sheet, because the third leg needs the list to
+// cross-check the component's render output. The legacy families that are
+// not among the four pilots have no such list, and the 2026-12 census
+// (goal round, `palette *Class` vs same-named sheet) found 8 live pairs whose
+// enum and sheet sets are EQUAL today and pinned nowhere: a variant added to
+// the enum, or a selector renamed in the sheet, would recreate the Sort
+// family's unstyled-from-genesis shape with every existing test green.
+//
+// The enum side is read from the palette SOURCE (`as_suffix` match arms), not
+// hand-copied: the hand-written enums expose no `ALL`, and a list copied
+// here would be a third copy to drift.
+
+/// One live family: `(palette enum name, sheet path under src/styles)`.
+const PALETTE_SHEET_PAIRS: &[(&str, &str)] = &[
+    ("ArrowClass", "components/arrow.scss"),
+    ("CarouselClass", "vue-mirror/components/HkCarousel.scss"),
+    ("CascaderClass", "components/cascader.scss"),
+    ("DragLayerClass", "vue-mirror/components/HkDragLayer.scss"),
+    ("SectionClass", "components/section.scss"),
+    ("TransferClass", "components/transfer.scss"),
+    ("UserGuideClass", "vue-mirror/components/HkUserGuide.scss"),
+    (
+        "ZoomControlsClass",
+        "vue-mirror/components/HkZoomControls.scss",
+    ),
+];
+
+/// The `as_suffix` literals in one `impl UtilityClass` body.
+///
+/// Deliberately NOT line-based: rustfmt wraps an arm whose single line would
+/// exceed 100 columns into
+///
+/// ```ignore
+///     Variant => {
+///         "suffix"
+///     }
+/// ```
+///
+/// so a `split_once("=> ")`-per-line reader silently DROPS that suffix. In the
+/// real tree that made the pin green on a genuine added variant (the drift it
+/// exists to catch) and red on a correct one -- measured by rvpsca, whose
+/// wrapped-arm case is pinned below.
+///
+/// The scan is: find `=>`, skip whitespace / `{`, then read the first
+/// double-quoted literal with backslash escapes honoured. Anything else after
+/// the arrow is not a suffix arm.
+///
+/// MUT: suffix-parser-line-based -- reverting to a per-line `=> "…"` read reds
+/// the wrapped-arm case below.
+fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
+    let bytes = body.as_bytes();
+    let mut out = BTreeSet::new();
+    let mut i = 0;
+    while i + 1 < bytes.len() {
+        if bytes[i] != b'=' || bytes[i + 1] != b'>' {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 2;
+        // skip whitespace and a wrapping `{`
+        while j < bytes.len() && (bytes[j].is_ascii_whitespace() || bytes[j] == b'{') {
+            j += 1;
+        }
+        if j < bytes.len() && bytes[j] == b'"' {
+            // collect RAW bytes, decode once: a per-byte `as char` would split
+            // a UTF-8 suffix into Latin-1 mojibake ("café" -> "cafÃ©"). No
+            // palette suffix is non-ASCII today, but the sibling walker
+            // (`walk_classes_accepts_non_ascii_leading_class_names`) treats such
+            // names as first-class, so a future one must read correctly.
+            let mut raw: Vec<u8> = Vec::new();
+            let mut k = j + 1;
+            while k < bytes.len() {
+                match bytes[k] {
+                    b'\\' if k + 1 < bytes.len() => {
+                        raw.push(bytes[k + 1]);
+                        k += 2;
+                    }
+                    b'"' => break,
+                    b => {
+                        raw.push(b);
+                        k += 1;
+                    }
+                }
+            }
+            out.insert(String::from_utf8_lossy(&raw).into_owned());
+            i = k;
+            continue;
+        }
+        i += 2;
+    }
+    out
+}
+
+/// Every `as_suffix` suffix of `enum`'s `impl UtilityClass` block, read from
+/// the palette source on disk.
+fn palette_enum_suffixes(enum_name: &str) -> BTreeSet<String> {
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let palette_classes = crate_root.join("../palette/src/classes");
+    let head = format!("impl UtilityClass for {enum_name} {{");
+    for entry in walk_rs(&palette_classes) {
+        let text = std::fs::read_to_string(&entry)
+            .unwrap_or_else(|e| panic!("read {}: {e}", entry.display()));
+        let Some(i) = text.find(&head) else { continue };
+        let rest = &text[i + head.len()..];
+        let end = rest.find("\n}").unwrap_or(rest.len());
+        let body = &rest[..end];
+        let k = body.find("fn as_suffix").expect("as_suffix in impl");
+        let arms = &body[k..];
+        let arms = match arms.find('{') {
+            Some(b) => &arms[b + 1..],
+            None => arms,
+        };
+        let out = suffixes_in_impl_body(arms);
+        assert!(!out.is_empty(), "{enum_name}: as_suffix yielded nothing");
+        return out;
+    }
+    panic!("palette has no `impl UtilityClass for {enum_name}`");
+}
+
+/// A rustfmt-wrapped arm must contribute its suffix exactly like a one-liner.
+///
+/// MUT: suffix-parser-line-based -- a per-line `=> ` reader drops `second`
+/// (and `fourth`), reddening this.
+#[test]
+fn suffix_parser_reads_a_wrapped_arm() {
+    let body = r#"Self::First => "first",
+Self::Second => {
+    "second"
+}
+Self::Third => "third",
+Self::Fourth => { "fourth" }
+Self::Cafe => "café"
+"#;
+    let got = suffixes_in_impl_body(body);
+    assert_eq!(
+        got,
+        BTreeSet::from([
+            "first".to_string(),
+            "second".to_string(),
+            "third".to_string(),
+            "fourth".to_string(),
+            "café".to_string(),
+        ]),
+    );
+}
+
+fn walk_rs(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let rd = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("read_dir {}: {e}", dir.display()));
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walk_rs(&p));
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// MUT: palette-sheet-pair -- adding a variant to any listed enum, or
+/// renaming a selector in its sheet, reds the named pair; dropping a row from
+/// the table reds the name-set assert.
+///
+/// The census's pairing rule: a pair is listed only when both SELECTOR-NAME
+/// sets are equal today, so this is a pure drift tripwire -- no whitelist.
+///
+/// What this does NOT assert: that the rules have declarations. A selector
+/// present in the sheet with an empty body still counts as "styled" here,
+/// while grass drops it from the compiled CSS -- the Sort family's failure
+/// shape. One of the eight is in exactly that state today:
+/// `.hk-section-body` in `section.scss` carries only a comment, and
+/// `layout/section.rs` really emits `SectionClass::SectionBody`, so nothing
+/// styles it (rvpscc: the compiled bundle has zero matches for it). Pinning the
+/// name sets is still worth doing -- a rename or an added variant shows up as a
+/// set difference -- but "pinned" must not be read as "has pixels". The dead
+/// atom is its own
+/// slice; adding the declaration here would be a visual change.
+#[test]
+fn palette_enums_match_their_sheets() {
+    // The TABLE itself needs a tooth, or this guard is a vacuous pass: deleting
+    // a row (or emptying the array) leaves every assertion below green, which
+    // is exactly the failure the `pairs()` legs above were given
+    // `assert_pilot_families_present` for. Counting is not enough -- a row can
+    // be swapped for another family -- so the NAMES are pinned.
+    // MUT: palette-pair-dropped -- deleting any row here reds the set assert.
+    let listed: BTreeSet<&str> = PALETTE_SHEET_PAIRS.iter().map(|(e, _)| *e).collect();
+    let expected: BTreeSet<&str> = [
+        "ArrowClass",
+        "CarouselClass",
+        "CascaderClass",
+        "DragLayerClass",
+        "SectionClass",
+        "TransferClass",
+        "UserGuideClass",
+        "ZoomControlsClass",
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(
+        listed, expected,
+        "the census\'s 8 equal pairs are the guard\'s whole value: dropping or swapping one silently drops a family"
+    );
+
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (enum_name, sheet_rel) in PALETTE_SHEET_PAIRS {
+        let sheet = std::fs::read_to_string(crate_root.join("src/styles").join(sheet_rel))
+            .unwrap_or_else(|e| panic!("read {sheet_rel}: {e}"));
+        let atoms: BTreeSet<String> = sheet_atoms(&sheet);
+        let enum_cls: BTreeSet<String> = palette_enum_suffixes(enum_name)
+            .iter()
+            .map(|s| format!("hk-{s}"))
+            .collect();
+        assert_eq!(
+            enum_cls,
+            atoms,
+            "{enum_name} <-> {sheet_rel}: enum-only = {:?}, sheet-only = {:?}",
+            enum_cls.difference(&atoms).collect::<Vec<_>>(),
+            atoms.difference(&enum_cls).collect::<Vec<_>>(),
+        );
+    }
+}

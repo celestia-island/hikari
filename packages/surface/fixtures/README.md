@@ -83,9 +83,9 @@ drawing of every glyph the shipped fixture happens to use — `<path>`,
 them are ordinary elements to it.
 
 What it cannot see is a glyph **no fixture exercises**. The fixture uses
-`package` (once named, once as the `emptyState` default) and that is the
-only glyph either side draws here, so the other twenty words in the
-`SurfaceIcon` catalogue are rendered by both sides and compared by nobody.
+`package` (once named, once as the `emptyState` default), so the other twenty
+words in the `SurfaceIcon` catalogue are not drawn by either side in this
+fixture — they are renderable, and compared by nobody.
 The exhaustive per-word comparison — every word against what Vue itself
 draws, with the Vue side committed as a checked artifact — is the icon
 slice, not this one. Until it lands, a wrong drawing in an unused word is a
@@ -100,7 +100,8 @@ python3 scripts/surface_parity.py --check      # render both sides and compare
 
 `--check` shells out to `cargo run -p hikari-surface --example dump_fixture
 --features render` and to `vitest run src/surface/HkSurfaceHost.ssr.test.tsx` with
-`HIKARI_SURFACE_DUMP` set, so it needs both toolchains and nothing else. Both
+`HIKARI_SURFACE_DUMP` set, so it needs both toolchains and the wasm bindings the
+Vue side imports. Both
 renders go through the REAL components on each side — the Rust half calls
 `hikari-components`' component functions, the Vue half renders `HkSurfaceHost` —
 so a component-level regression on either side moves this check.

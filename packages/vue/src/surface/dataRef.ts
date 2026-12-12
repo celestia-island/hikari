@@ -16,8 +16,11 @@
  * copy hands back a live reference (see its own doc comment), because this host
  * passes the value to `onAction` as the resolved action context. That write-back
  * to the chest copy has NOT been synced: it belongs to the surface expansion's
- * icon slice, or to a PR of its own. Until one of those lands, the two hosts
- * differ there and nowhere else.
+ * icon slice, or to a PR of its own. So the two dataRef copies differ in that
+ * one line and nowhere else — while the two HOSTS around them still differ in
+ * the ways the `HkSurfaceHost` header records (an RPC versus a prop, a host's
+ * error vocabulary versus `isGone`, toast/i18n versus `onError`, a copied
+ * revision versus the generated constant).
  */
 
 /** Decode one pointer segment: `~1` → `/`, `~0` → `~` (RFC 6901 §4). The

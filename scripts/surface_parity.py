@@ -78,10 +78,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = REPO_ROOT / "packages" / "surface" / "fixtures" / "batch1.surface.json"
 DIVERGENCES = REPO_ROOT / "packages" / "surface" / "fixtures" / "known-divergences.json"
 
-# The only attribute whose EMPTY value is a rendering no-op: Vue writes
-# `style=""` when a component passes an empty style object, and an empty
-# style block paints nothing. Every other empty value is a boolean or a
-# presence attribute and must take part in the comparison.
+# The ONE attribute this comparator treats as a rendering no-op when it is
+# EMPTY: Vue writes `style=""` when a component passes an empty style object,
+# and an empty style block paints nothing. Every other empty value takes part
+# in the comparison — most are boolean/presence attributes (`disabled=""`,
+# `hidden=""`, `aria-hidden=""`), and some are load-bearing strings
+# (`title=""`, `value=""`, `src=""`), which is why the exemption is a
+# one-name set rather than a rule about emptiness.
 _NON_RENDERING_EMPTY = frozenset({"style"})
 
 VOID = frozenset(

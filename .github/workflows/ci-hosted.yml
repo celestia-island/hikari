@@ -78,9 +78,10 @@ jobs:
       # Surface parity: the same fixture, rendered by BOTH sides, compared.
       # ----------------------------------------------------------------
       # This step lives HERE, not in `surface-bindings.yml`, because it needs
-      # three things that lane deliberately does not have: `packages/vue`
-      # node_modules, the wasm bindings, and a Rust toolchain. This job sets up
-      # all three above; that lane installs nothing and says so.
+      # `packages/vue` node_modules and the wasm bindings on top of a Rust
+      # toolchain. That lane does install a Rust toolchain, and it deliberately
+      # does not install node deps or build the wasm bindings. This job has all
+      # three above.
       #
       # The crate-side half (regenerating and diffing the TypeScript bindings)
       # stays in `surface-bindings.yml`. Splitting it this way keeps that lane's

@@ -580,10 +580,13 @@ pub fn render_icon(icon: SurfaceIcon) -> Element {
 /// came from a helper, so the two halves had different owners: a lucide-side
 /// change to the frame set would have moved the named branch (which reads the
 /// helper's markup) and left this one behind, and the parity comparator could
-/// only notice on a glyph the fixture happens to draw. The frame is now ONE
-/// list on the Rust side (`hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`),
-/// and this function supplies only the two values that are genuinely its own:
-/// the 48px box and the 1.5 stroke Vue's `HkEmptyState` default passes.
+/// only notice on a glyph the fixture happens to draw. This branch's frame now
+/// comes from the shared list
+/// (`hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES`), and this function
+/// supplies the two values that are its own: the 48px box and the 1.5 stroke
+/// Vue's `HkEmptyState` default passes. (The crate writes that frame by hand in
+/// other places too; the list's own doc comment says what it does and does not
+/// cover.)
 fn render_default_icon() -> Element {
     // The word AND the glyph both come from the catalogue's default variant, so
     // they cannot disagree about which word the default stands for.

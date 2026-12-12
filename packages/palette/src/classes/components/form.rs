@@ -183,4 +183,3 @@ impl UtilityClass for TransferClass {
         }
     }
 }
-

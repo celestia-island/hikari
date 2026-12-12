@@ -3,8 +3,8 @@
 
     python3 scripts/palette_enum_census.py
 
-The palette carries 36 hand-written `*Class` enums (74 before the 2026-12
-removal), a second enum line
+The palette carries 34 hand-written `*Class` enums (74 before the 2026-12
+removals), a second enum line
 parallel to the `include_scss!`-generated ones and -- unlike those -- with
 no `ALL`, no sheet pin and no caller inventory. The vue-mirror rewrite moved
 most components to `hk-btn`-style literals; the enums that named the older
@@ -193,6 +193,16 @@ def index_mentions(names: set[str], files: list[Path], root: Path) -> dict[str, 
 #: (that test pins the value, so raising it to silence a dead enum is red).
 DEAD_BASELINE = 0
 
+#: The enum count this file's own docstring states -- PARSED from the prose,
+#: not a second copy, so the docstring is the only place the figure lives.
+#: Checked against what the scan found: a removal that forgets the prose
+#: reds the run (the 2026-12 removals took 74 -> 36 -> 34).
+#: Anchored to the opening sentence (multiline, with the `*Class` token) so a
+#: later sentence carrying the same words cannot be picked up instead; `or ""`
+#: keeps `python -OO` (no `__doc__`) on the -1 refusal path instead of a crash.
+_DOC_COUNT = re.search(r"^The palette carries (\d+) hand-written `\*Class` enums", __doc__ or "", re.MULTILINE)
+DOCSTRING_ENUM_COUNT = int(_DOC_COUNT.group(1)) if _DOC_COUNT else -1
+
 def _pin_check(dead: list[verdict]) -> int:
     if len(dead) <= DEAD_BASELINE:
         return 0
@@ -228,6 +238,13 @@ def main() -> int:
 
     for r in rows:
         by[r.kind].append(r)
+
+    if len(rows) != DOCSTRING_ENUM_COUNT:
+        # MUT: docstring-count-drift -- the docstring's figure is pinned to the
+        # tree: removing an enum without editing the docstring reds this run.
+        msg = f"palette_enum_census: found {len(rows)} *Class enums, this file's docstring says {DOCSTRING_ENUM_COUNT} -- edit the docstring's first paragraph"
+        print(msg, file = sys.stderr)
+        return 1
 
     print(f"palette *Class enums: {len(rows)}  (live {len(by['live'])}, comment-only {len(by['comment-only'])}, dead {len(by['dead'])})")
     print()

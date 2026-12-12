@@ -43,6 +43,10 @@ def _load_census():
 #: remove it and lower the constant here too).
 COMMITTED_DEAD_BASELINE = 0
 
+#: Same shape for the docstring figure: the prose is parsed at import, so this
+#: pins the PROSE value. A removal edits the docstring and this together.
+COMMITTED_DOCSTRING_ENUM_COUNT = 34
+
 def _tree(*, classes: str, refs: dict[str, str] | None = None) -> Path:
     """A synthetic repo: `classes` goes under palette/src/classes, `refs`
     are `relative/path -> content` files elsewhere under packages/."""
@@ -65,7 +69,15 @@ def _enum(name: str, suffix: str) -> str:
 def _run(root: Path) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
 
-    with mock.patch.object(census, "repo_root", return_value = root):
+    # The docstring-count pin is about the REAL repo's docstring; a synthetic
+    # tree has 1-2 enums and no such prose, so the figure is patched to match
+    # whatever the tree holds. Trade-off, stated: the 7 synthetic-tree tests
+    # below therefore run with the pin DISABLED and cannot see the pin itself
+    # break -- `test_docstring_count_drift_is_exit_1` and
+    # `test_the_committed_docstring_figure_is_the_ratchet` are what cover it.
+    n_enums = len(census.palette_enums(root))
+
+    with mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", n_enums):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = census.main()
 
@@ -110,6 +122,31 @@ class test_ratchet(unittest.TestCase):
         # (the way to silence a fresh dead enum without doing the work) reds
         # this; lowering it after a removal batch means editing both lines.
         self.assertEqual(census.DEAD_BASELINE, COMMITTED_DEAD_BASELINE)
+
+    def test_docstring_count_drift_is_exit_1(self):
+        # MUT:docstring-count-drift -- the docstring's enum figure is read by
+        # nothing else; a removal that forgets it must red the run.
+        refs = {"packages/x/src/lib.rs": "pub fn nothing() {}\n"}
+        root = _tree(classes = _enum("ZedClass", "zed"), refs = refs)
+        out, err = io.StringIO(), io.StringIO()
+        patches = (mock.patch.object(census, "repo_root", return_value = root), mock.patch.object(census, "DOCSTRING_ENUM_COUNT", 2), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err))
+
+        with contextlib.ExitStack() as stack:
+            for p in patches:
+                stack.enter_context(p)
+
+            rc = census.main()
+
+        self.assertEqual(rc, 1)
+        self.assertIn("docstring says 2", err.getvalue())
+        self.assertEqual(out.getvalue(), "")
+
+    def test_the_committed_docstring_figure_is_the_ratchet(self):
+        # MUT:docstring-figure-ratchet -- the figure is PARSED from the
+        # docstring, so this pins the prose itself: a removal that edits the
+        # tree but not the first paragraph (or lowers the prose to hide a
+        # stray) reds here, the way COMMITTED_DEAD_BASELINE reds a raise.
+        self.assertEqual(census.DOCSTRING_ENUM_COUNT, COMMITTED_DOCSTRING_ENUM_COUNT)
 
 class test_fail_closed(unittest.TestCase):
     def test_no_reference_side_is_exit_2(self):

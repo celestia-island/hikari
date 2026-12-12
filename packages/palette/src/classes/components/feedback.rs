@@ -59,4 +59,3 @@ impl UtilityClass for DropdownClass {
         }
     }
 }
-

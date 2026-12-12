@@ -8,35 +8,49 @@
 // produced different mermaid/highlight wasm (0.55.557 vs 0.55.558, same
 // inputs.sha256), because the toolchain and the binding generator were
 // floating. These assertions keep them from floating again, and keep every
-// lane that runs cargo inside the tree on the pinned toolchain. A lane that
-// installs a channel instead leaves the tree's toolchain to rustup's
-// implicit install (removed in 1.28.0, restored in 1.28.1, opt-out through
-// RUSTUP_AUTO_INSTALL) and puts the wasm targets into the channel's
-// directory, where the pinned toolchain cannot see them; a nightly or matrix
-// leg that calls a bare `cargo` silently runs the pin instead. Installing the
-// pin explicitly depends on none of that.
+// lane that runs cargo inside the tree on the pinned toolchain.
 //
-// MUT:toolchain-floating — a channel name instead of a version reds the
-// first case.
-// MUT:jco-floating, MUT:jco-comment, MUT:jco-probe — a floating, commented
-// or probed jco install reds the second case.
-// MUT:toolchain-skew — editing either the file's channel or the release
-// lane's input alone reds the third case.
-// MUT:channel-lane, MUT:read-step, MUT:read-step-broken — a lane that
-// installs the stable channel, consumes the pin without reading it, or
-// reads it with a sed that matches nothing reds the fourth case.
-// MUT:nightly-leg-bare, MUT:nightly-ref-leg-bare, MUT:matrix-leg-bare —
-// a bare `cargo` in a job that installs another toolchain, or one naming a
-// toolchain that job did not install, reds the fifth case.
-// MUT:cache-key — a cargo cache keyed without the toolchain file reds the
-// sixth case.
-// MUT:lane-without-toolchain, MUT:cargo-mid-line — a cargo job with no
-// toolchain step, or a bare cargo after `&&` or an assignment, reds the
-// seventh and eighth cases.
-// MUT:targets-implicit — a cross-compiling job whose step does not install
-// its targets reds the ninth case.
-// MUT:target-missing — dropping `wasm32-wasip2` from the file's targets
-// reds the seventh case.
+// Why each lane installs the pin itself: a lane that installs a channel
+// puts the wasm targets into the channel's directory, where the pinned
+// toolchain cannot see them; a step that installs the pin without naming
+// the targets leaves them to rustup's implicit sync; a nightly or matrix
+// leg that calls a bare `cargo` runs the pin instead. rustup's implicit
+// install is not relied on either way (removed in 1.28.0, restored in
+// 1.28.1, opt-out through RUSTUP_AUTO_INSTALL).
+//
+// Mutation ids, each naming the case that pins it:
+//   MUT:toolchain-floating  a channel name instead of a version —
+//                           `pins the Rust toolchain to an exact version`
+//   MUT:jco-floating, MUT:jco-comment, MUT:jco-probe, MUT:jco-unversioned —
+//                           a floating, comment-only, probed or unversioned
+//                           jco install — `installs an exact jco, …`
+//   MUT:toolchain-skew      the file's channel or the release lane's input
+//                           moved alone — `keeps the workflow's toolchain and
+//                           the file's channel in step`
+//   MUT:channel-lane, MUT:read-step, MUT:read-step-broken, MUT:step-enum,
+//   MUT:step-comment        a lane on the stable channel, a job consuming the
+//                           pin without a working read step, a step the
+//                           enumerator misreads, or a comment relabelling a
+//                           pinned step — `keeps every lane that runs the pin
+//                           on the pinned toolchain`
+//   MUT:step-boundary       a script step's comment relabelling the pinned
+//                           step before it — `installs the file's targets on
+//                           every step that installs the pin`
+//   MUT:lane-without-toolchain, MUT:nested-comment — a cargo job with no
+//                           toolchain step, or exempted as a nested checkout
+//                           by a comment — `gives every job that calls cargo a
+//                           toolchain step`
+//   MUT:nightly-leg-bare, MUT:nightly-ref-leg-bare, MUT:matrix-leg-bare,
+//   MUT:cargo-mid-line, MUT:cargo-wrong-toolchain, MUT:block-chomp — a bare
+//                           cargo, or one naming a toolchain the job did not
+//                           install, in a job on another toolchain —
+//                           `names the non-pinned toolchain on every cargo …`
+//   MUT:cache-key           a cargo cache keyed without the toolchain file —
+//                           `keys every cargo cache on the toolchain file`
+//   MUT:targets-implicit    a pinned step without the file's targets —
+//                           `installs the file's targets on every step …`
+//   MUT:target-missing      a --target the file does not declare —
+//                           `declares the wasm target the lanes compile for`
 
 import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -100,7 +114,9 @@ function workflowNames(): string[] {
 function toolchainSteps(yml: string): Array<{ ref: string; with: string }> {
   const steps: Array<{ ref: string; with: string }> = [];
   // split on step boundaries; keep the delimiter attached to the following chunk
-  const chunks = yml.split(/(?=^[ \t]*- (?:name|uses):)/m);
+  // `- run:` starts a step too, so a script's comment cannot reach back
+  // into the toolchain step before it (MUT:step-boundary)
+  const chunks = yml.split(/(?=^[ \t]*- (?:name|uses|run):)/m);
   for (const chunk of chunks) {
     const m = chunk.match(/uses:\s*dtolnay\/rust-toolchain@([^\s]+)/);
     if (!m) continue;
@@ -117,22 +133,31 @@ function toolchainSteps(yml: string): Array<{ ref: string; with: string }> {
  * separator (`&&`, `;`, `|`) or after leading VAR=value assignments;
  * comment lines do not count.
  */
-function cargoCalls(text: string): string[] {
-  const calls: string[] = [];
+function shellLines(text: string): string[] {
   const shell: string[] = [];
   let inBlock = false;
+  let indent = "";
   for (const raw of text.split("\n")) {
-    const run = raw.match(/^\s*(?:- )?run: (.*)$/);
+    const run = raw.match(/^(\s*)(?:- )?run: (.*)$/);
     if (run) {
-      inBlock = run[1].trim() === "|" || run[1].trim() === ">";
-      if (!inBlock) shell.push(run[1]);
+      // |, |- , |+ and their folded forms all open a script block (MUT:block-chomp)
+      inBlock = /^[|>][-+]?$/.test(run[2].trim());
+      indent = run[1] + "  ";
+      if (!inBlock) shell.push(run[2]);
       continue;
     }
     if (inBlock) {
-      if (/^\s{8,}\S/.test(raw)) shell.push(raw); else inBlock = false;
+      // a block line is indented past its run: key; the first line that is
+      // not closes the block
+      if (raw.trim() === "" || raw.startsWith(indent) || /^\s*$/.test(raw)) shell.push(raw); else inBlock = false;
     }
   }
-  for (const line of shell) {
+  return shell;
+}
+
+function cargoCalls(text: string): string[] {
+  const calls: string[] = [];
+  for (const line of shellLines(text)) {
     const code = line.replace(/\s#.*$/, "");
     // the token after cargo is a toolchain override, a subcommand, or an
     // expression such as ${{ matrix.toolchain }} — read up to the next space
@@ -145,16 +170,19 @@ function cargoCalls(text: string): string[] {
 }
 
 /**
- * True when the job's shell first changes into a nested checkout that pins
- * its own toolchain, so its cargo calls are not this tree's.
+ * True when the job's shell (comments aside) first changes into a nested
+ * checkout that pins its own toolchain, so its cargo calls are not this
+ * tree's; a comment cannot earn the exemption (MUT:nested-comment).
  */
 function runsInNestedCheckout(text: string): boolean {
-  return /\bcd\s+[\w./-]+\s*\n\s*&&\s*cargo|\bcd\s+[\w./-]+\s*&&\s*cargo/.test(text);
+  const shell = shellLines(text).map((l) => l.replace(/\s#.*$/, "")).join("\n");
+  return /\bcd\s+[\w./-]+\s*\n\s*&&\s*cargo|\bcd\s+[\w./-]+\s*&&\s*cargo/.test(shell);
 }
 
 /** A step that means a channel other than the pin: nightly, or a matrix leg. */
 function namesOtherToolchain(step: { ref: string; with: string }): boolean {
-  return step.ref === "nightly" || /toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})/.test(step.with);
+  const code = step.with.split("\n").map((l) => l.replace(/\s#.*$/, "")).join("\n");
+  return step.ref === "nightly" || /^\s*toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})\s*$/m.test(code);
 }
 describe("wasm build inputs are pinned", () => {
   it("pins the Rust toolchain to an exact version", () => {
@@ -175,7 +203,8 @@ describe("wasm build inputs are pinned", () => {
       const line = yml.match(/^(.*npm install --global @bytecodealliance\/jco@(\d+\.\d+\.\d+))\s*$/m);
       if (!line) throw new Error(name + " installs jco without an exact version on its own line");
       expect(line[2], name + ": jco must be an exact release").toMatch(EXACT_SEMVER);
-      // any "is it already there?" probe would let a runner's preinstalled copy win
+      // any "is it already there?" probe (MUT:jco-probe) would let a runner's
+      // preinstalled copy win
       expect(yml, name + " probes for jco").not.toMatch(/\b(command -v|type -p|hash|which)\s+jco\b/);
       expect(yml.match(/npm install --global @bytecodealliance\/jco@/g)?.length, name + " must have one jco install").toBe(1);
     }
@@ -193,14 +222,14 @@ describe("wasm build inputs are pinned", () => {
       // MUT:channel-lane — a step that installs the stable channel fights the file
       expect(yml, name + " installs the stable channel").not.toMatch(/dtolnay\/rust-toolchain@stable\b/);
       expect(yml, name + " passes toolchain: stable").not.toMatch(/^\s*toolchain:\s*stable\s*$/m);
-      // every dtolnay step in the file must be seen by the enumerator
+      // every dtolnay step in the file must be seen by the enumerator (MUT:step-enum)
       const seen = toolchainSteps(yml);
       expect(seen.length, name + ": toolchain steps not all enumerated").toBe((yml.match(/dtolnay\/rust-toolchain@/g) ?? []).length);
       for (const step of seen) {
         if (namesOtherToolchain(step)) continue;
         pinned += 1;
-        // the release lane writes the pin literally (and case 3 holds it to the
-        // file); every other lane reads it at run time
+        // the release lane writes the pin literally (the in-step case holds it
+        // to the file); every other lane reads it at run time
         const literal = step.with.match(/toolchain:\s*"?(\d+\.\d+\.\d+)"?/);
         if (name === RELEASE_WORKFLOW && literal) {
           expect(literal[1], name + " literal pin must equal the file").toBe(channelOf(toolchainFile()));
@@ -211,7 +240,7 @@ describe("wasm build inputs are pinned", () => {
       }
       // a job that consumes the pin must be the one that reads it, and the
       // read must really produce the file's channel: run the step's sed
-      // against the file (MUT:channel-lane, MUT:read-step-broken)
+      // against the file (MUT:read-step, MUT:read-step-broken)
       for (const job of yml.split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
         if (!job.includes(PIN_REF)) continue;
         // the whole $(…) of the read step, e.g. sed -nE '…' rust-toolchain.toml
@@ -243,7 +272,9 @@ describe("wasm build inputs are pinned", () => {
     // MUT:nightly-leg-bare — a job that installs nightly or a matrix toolchain
     // must say so on every cargo call; a bare cargo would run the pinned
     // toolchain instead. Decided per job, by action ref or by input, the same
-    // rule namesOtherToolchain applies to the pinned-lane check.
+    // rule namesOtherToolchain applies to the pinned-lane check. The other
+    // ids of this case: MUT:nightly-ref-leg-bare, MUT:matrix-leg-bare,
+    // MUT:cargo-mid-line, MUT:cargo-wrong-toolchain, MUT:block-chomp.
     let legs = 0;
     for (const name of workflowNames()) {
       for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
@@ -251,6 +282,7 @@ describe("wasm build inputs are pinned", () => {
         legs += 1;
         // the override must name the toolchain the job installed: +nightly
         // for a nightly step, +${{ matrix.toolchain }} for a matrix leg
+        // (MUT:cargo-wrong-toolchain)
         const expected = toolchainSteps(job)
           .filter((step) => namesOtherToolchain(step))
           .map((step) => step.ref === "nightly" ? "nightly" : (step.with.match(/toolchain:\s*(\S+)/)?.[1] ?? "").replace(/^"|"$/g, ""));
@@ -266,20 +298,20 @@ describe("wasm build inputs are pinned", () => {
 
   it("keys every cargo cache on the toolchain file", () => {
     // MUT:cache-key — a cache that ignores the pin would hand a lane the
-    // previous toolchain's build output after a bump.
-    let keyed = 0;
+    // previous toolchain's build output after a bump. Every actions/cache
+    // step whose path holds cargo output (a cargo home or target/) counts,
+    // whether its key uses hashFiles or not.
+    let caches = 0;
     for (const name of workflowNames()) {
-      const yml = workflow(name);
-      if (!/actions\/cache@/.test(yml)) continue;
-      for (const key of yml.matchAll(/key:.*hashFiles\(([^)]*)\)/g)) {
-        if (!/Cargo\.toml/.test(key[1])) continue;
-        keyed += 1;
-        expect(key[1], name + " cargo cache key").toContain("rust-toolchain.toml");
+      for (const chunk of workflow(name).split(/(?=^[ \t]*- (?:name|uses|run):)/m)) {
+        if (!/uses:\s*actions\/cache@/.test(chunk)) continue;
+        if (!/(cargo|target\/)/.test(chunk)) continue;
+        caches += 1;
+        expect(chunk, name + " cargo cache key").toMatch(/key:[^\n]*rust-toolchain\.toml/);
       }
     }
-    expect(keyed, "no cargo cache found").toBeGreaterThan(0);
+    expect(caches, "no cargo cache found").toBeGreaterThan(0);
   });
-
 
   it("installs the file's targets on every step that installs the pin", () => {
     // MUT:targets-implicit — the file's targets reach a lane through rustup's
@@ -307,7 +339,8 @@ describe("wasm build inputs are pinned", () => {
   it("declares the wasm target the lanes compile for", () => {
     const targets = fileTargets(toolchainFile());
     expect(targets).toContain("wasm32-wasip2");
-    // every --target the workflows pass to cargo must be installable from the file
+    // every --target the workflows pass to cargo must be installable from the
+    // file (MUT:target-missing)
     for (const name of workflowNames()) {
       for (const m of workflow(name).matchAll(/--target[=\s]+([a-z0-9_-]+)/g)) {
         expect(targets, name + " builds for " + m[1]).toContain(m[1]);

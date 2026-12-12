@@ -270,28 +270,27 @@ describe("wasm build inputs are pinned", () => {
   });
 
 
-  it("installs the targets a job compiles for on that job's toolchain step", () => {
-    // MUT:targets-implicit — the file's targets are installed by rustup's
-    // implicit sync, which a lane that installs the pin explicitly does not
-    // run; a job that passes --target must name those targets on its step.
-    let cross = 0;
+  it("installs the file's targets on every step that installs the pin", () => {
+    // MUT:targets-implicit — the file's targets reach a lane through rustup's
+    // implicit sync, which a step that installs the pin explicitly does not
+    // run: the first cargo call of that lane would then download them, or
+    // compile for a target it does not have. Each pinned step names them.
+    const declared = fileTargets(toolchainFile());
+    expect(declared.length).toBeGreaterThan(0);
+    let pinned = 0;
     for (const name of workflowNames()) {
-      for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
-        const wanted = new Set([...job.matchAll(/--target[=\s]+([a-z0-9_-]+)/g)].map((m) => m[1]));
-        if (!wanted.size) continue;
-        cross += 1;
+      for (const step of toolchainSteps(workflow(name))) {
+        if (namesOtherToolchain(step)) continue;
+        pinned += 1;
         const installed = new Set(
-          toolchainSteps(job)
-            .filter((step) => !namesOtherToolchain(step))
-            .flatMap((step) => (step.with.match(/^\s*targets:\s*(.+)$/m)?.[1] ?? "").split(/[,\s]+/))
-            .filter(Boolean),
+          (step.with.match(/^\s*targets:\s*(.+)$/m)?.[1] ?? "").split(/[,\s]+/).filter(Boolean),
         );
-        for (const target of wanted) {
-          expect(installed.has(target), name + " compiles for " + target + " without installing it").toBe(true);
+        for (const target of declared) {
+          expect(installed.has(target), name + " installs the pin without " + target).toBe(true);
         }
       }
     }
-    expect(cross, "no cross-compiling job found").toBeGreaterThan(0);
+    expect(pinned, "no step installs the pin").toBeGreaterThan(0);
   });
 
   it("declares the wasm target the lanes compile for", () => {

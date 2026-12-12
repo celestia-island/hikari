@@ -110,6 +110,7 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
+          targets: wasm32-wasip2,wasm32-unknown-unknown
 
       - name: Cache cargo
         env:

@@ -71,7 +71,7 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
-          targets: wasm32-wasip2
+          targets: wasm32-wasip2,wasm32-unknown-unknown
       - name: Build wasm bindings
         run: |
           # `node`/`npm` ship on this runner; jco needs a Node >= 20, which every

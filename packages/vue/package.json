@@ -45,6 +45,14 @@
       "types": "./dist/types/composables/*.d.ts",
       "default": "./src/composables/*"
     },
+    "./surface": {
+      "import": "./src/surface/index.ts",
+      "types": "./src/surface/index.ts"
+    },
+    "./surface/*": {
+      "types": "./dist/types/surface/*.d.ts",
+      "default": "./src/surface/*"
+    },
     "./plugins": {
       "import": "./src/plugins/index.ts",
       "types": "./src/plugins/index.ts"

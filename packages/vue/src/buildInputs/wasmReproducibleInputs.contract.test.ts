@@ -26,7 +26,8 @@
 // installs the stable channel, consumes the pin without reading it, or
 // reads it with a sed that matches nothing reds the fourth case.
 // MUT:nightly-leg-bare, MUT:nightly-ref-leg-bare, MUT:matrix-leg-bare —
-// a bare `cargo` in a job that installs another toolchain reds the fifth.
+// a bare `cargo` in a job that installs another toolchain, or one naming a
+// toolchain that job did not install, reds the fifth case.
 // MUT:cache-key — a cargo cache keyed without the toolchain file reds the
 // sixth case.
 // MUT:lane-without-toolchain, MUT:cargo-mid-line — a cargo job with no
@@ -133,7 +134,9 @@ function cargoCalls(text: string): string[] {
   }
   for (const line of shell) {
     const code = line.replace(/\s#.*$/, "");
-    for (const m of code.matchAll(/(?:^|[\s;&|(])cargo\s+([a-z+][a-z+-]*)(?=\s|$)/g)) {
+    // the token after cargo is a toolchain override, a subcommand, or an
+    // expression such as ${{ matrix.toolchain }} — read up to the next space
+    for (const m of code.matchAll(/(?:^|[\s;&|(])cargo\s+(\S+)(?=\s|$)/g)) {
       if (m[1] === "install" || m[1] === "audit" || m[1] === "deny" || m[1] === "metadata") continue;
       calls.push(m[1]);
     }
@@ -165,10 +168,12 @@ describe("wasm build inputs are pinned", () => {
     let installs = 0;
     for (const name of workflowNames()) {
       const yml = workflow(name);
-      if (!/@bytecodealliance\/jco@/.test(yml)) continue;
+      // MUT:jco-unversioned — an install that names jco without any version is
+      // a floating install too, so the search is for the package, not for a tag
+      if (!/@bytecodealliance\/jco\b/.test(yml)) continue;
       installs += 1;
       const line = yml.match(/^(.*npm install --global @bytecodealliance\/jco@(\d+\.\d+\.\d+))\s*$/m);
-      if (!line) throw new Error(name + " installs no versioned jco on its own line");
+      if (!line) throw new Error(name + " installs jco without an exact version on its own line");
       expect(line[2], name + ": jco must be an exact release").toMatch(EXACT_SEMVER);
       // any "is it already there?" probe would let a runner's preinstalled copy win
       expect(yml, name + " probes for jco").not.toMatch(/\b(command -v|type -p|hash|which)\s+jco\b/);
@@ -244,8 +249,14 @@ describe("wasm build inputs are pinned", () => {
       for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
         if (!toolchainSteps(job).some((step) => namesOtherToolchain(step))) continue;
         legs += 1;
+        // the override must name the toolchain the job installed: +nightly
+        // for a nightly step, +${{ matrix.toolchain }} for a matrix leg
+        const expected = toolchainSteps(job)
+          .filter((step) => namesOtherToolchain(step))
+          .map((step) => step.ref === "nightly" ? "nightly" : (step.with.match(/toolchain:\s*(\S+)/)?.[1] ?? "").replace(/^"|"$/g, ""));
         for (const call of cargoCalls(job)) {
           expect(call, name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
+          expect(expected, name + ": cargo names a toolchain the job does not install").toContain(call.slice(1));
         }
       }
     }

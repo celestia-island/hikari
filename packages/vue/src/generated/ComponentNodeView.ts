@@ -10,7 +10,7 @@ import type { TagNodeView } from "./TagNodeView";
 import type { TrendChartNodeView } from "./TrendChartNodeView";
 
 /**
- * The component node as the host reads it: the same eight tags as
+ * The component node as the host reads it: the same tags as
  * [`ComponentNode`], each variant composed from its [`ActionableNode`] tail
  * and its own props.
  *

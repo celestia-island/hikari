@@ -775,10 +775,19 @@ pub struct DividerNodeView {
 /// # Why the word -> glyph table lives here and not in a renderer
 ///
 /// "Which lucide glyph does the word `bell` draw" is part of what the word
-/// MEANS, not part of how it is drawn. Keeping the mapping beside the enum is
-/// what stops the two sides drifting: a separate hand-written table let
-/// ``Bell => MdiIcon::BellOutline`` compile, pass every test, and render a
-/// different picture than Vue (measured in review round 6).
+/// MEANS, not part of how it is drawn, so it is declared beside the enum and
+/// generated from the same list.
+///
+/// Be exact about what that buys. Generating from ONE list guarantees that
+/// **every word has an arm and none falls back** -- the `_ => MdiIcon::Alert`
+/// shortcut is a compile error, and an arm naming a glyph that does not exist
+/// is a compile error too. It does NOT guarantee that a given arm is *right*:
+/// `Bell => MdiIcon::BellOutline`, or `Bell => MdiIcon::Alert`, compiles and
+/// passes every test in this crate. Nothing here compares the drawn picture
+/// against Vue's; that is the icon-body parity lane's job, not the contract's.
+/// The drift this DOES prevent is structural: a word added to the enum
+/// without an arm, an arm added for a word that does not exist, and a
+/// fallback that would turn an unknown word into a confident wrong glyph.
 macro_rules! surface_icon_catalog {
     ($( $(#[$meta:meta])* $variant:ident => $glyph:ident ),* $(,)?) => {
         /// The icon names a surface may carry on an `emptyState` -- a CLOSED,
@@ -1092,7 +1101,7 @@ pub enum ComponentNode {
     EmptyState(EmptyStateNode),
 }
 
-/// The component node as the host reads it: the same eight tags as
+/// The component node as the host reads it: the same tags as
 /// [`ComponentNode`], each variant composed from its [`ActionableNode`] tail
 /// and its own props.
 ///

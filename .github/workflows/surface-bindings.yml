@@ -111,8 +111,8 @@ jobs:
         # the workspace root by `.cargo/config.toml`, so a declaration that
         # omits it writes `<TypeName>.ts` at the root, and that stray file is
         # what the repo-root glob catches. The anchor itself is what keeps the
-        # other thirty-four bindings inside `packages/vue/src/generated/` —
-        # losing it would move every file, and the first two checks would see
+        # other bindings inside `packages/vue/src/generated/` — losing it would
+        # move every file, and the first two checks would see
         # the whole directory as deleted and a pile of root-level `.ts` as
         # untracked.
         run: |

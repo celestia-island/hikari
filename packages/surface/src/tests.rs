@@ -1417,24 +1417,81 @@ fn generated_vocabularies_match_the_rust_enums() {
 #[cfg(feature = "ts")]
 const SURFACE_ICON_WORDS: usize = 21;
 
-/// The serde name of a variant -- the REASON it is read from serde rather
-/// than hand-rolled from `Debug`.
+/// The wire name of a value, read from SERDE.
 ///
-/// The contract the two sides share is "the wire word is the lucide name".
-/// Deriving the word from a PascalCase -> kebab transform over the variant
-/// name would agree today and diverge the moment a variant carries an
-/// acronym, a digit or an explicit `#[serde(rename)]`: an explicit rename to
-/// `bell-ring` leaves every other test in this file green while Vue resolves
-/// `bell-ring` to its unknown-icon fallback, drawing a different picture.
-/// Reading the word back through `serde_json` is what makes such a rename
-/// visible the moment it is written.
+/// The contract the two sides share is "the wire word is the lucide name",
+/// and the wire word is whatever `serde` emits -- `rename_all = "kebab-case"`
+/// plus any per-variant `#[serde(rename)]`. Recomputing it with a
+/// PascalCase -> kebab transform over `Debug` would agree today and diverge
+/// the moment a variant carries an explicit rename: a `Bell` renamed to
+/// `bell-ring` leaves a Debug-derived reading at `bell` while the wire and
+/// the generated binding both say `bell-ring`, and Vue resolves `bell-ring`
+/// to its unknown-icon fallback -- a confidently wrong picture.
+///
+/// # Why this function is generic, and why that is not cosmetic
+///
+/// Its correctness is pinned by
+/// [`wire_word_reads_the_serde_name_not_the_debug_name`] against a PROBE
+/// whose serde name and Debug-derived name genuinely differ. A probe is the
+/// only input that makes the assertion bite: across the real catalog the two
+/// readings coincide, so a comparison made over the catalog alone would pass
+/// under EITHER implementation and pin nothing at all.
 #[cfg(feature = "ts")]
-fn wire_word(icon: SurfaceIcon) -> String {
-    serde_json::to_value(icon)
+fn wire_word<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
         .expect("a vocabulary word serializes")
         .as_str()
         .expect("it serializes as a string")
         .to_string()
+}
+
+/// A probe whose serde names diverge from what a `Debug`-derived kebab
+/// transform would produce.
+///
+/// `#[serde(rename_all = "kebab-case")]` alone makes every variant coincide
+/// with the transform, so [`Renamed`] carries an explicit rename the
+/// transform cannot reproduce. It lives in the test file precisely because
+/// the real catalog must never contain such a variant -- a rename there is a
+/// wire break, not a probe.
+#[cfg(feature = "ts")]
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum WireWordProbe {
+    /// Serde says `plain`; the transform also says `plain`.
+    Plain,
+    /// Serde says `bell-ring`; the transform would say `renamed`.
+    #[serde(rename = "bell-ring")]
+    Renamed,
+}
+
+/// `wire_word` must read the SERDE name, not a name recomputed from `Debug`.
+///
+/// This is the guard on the guard. Every other vocabulary assertion compares
+/// `wire_word(..)` against an expectation, so swapping `wire_word` for a
+/// `Debug`-derived kebab transform would keep them all green -- both sides
+/// would become the same derivation, and a `#[serde(rename)]` on a catalog
+/// word would then sail through with the suite fully green (measured: a
+/// `Bell` -> `bell-2` rename under a Debug-derived `wire_word` left 62/62
+/// green while the generated binding carried `bell-2` and Vue resolved it to
+/// its `Info` fallback).
+///
+/// `Renamed` is the one input where the two derivations disagree, so this is
+/// the only assertion that can tell them apart.
+#[cfg(feature = "ts")]
+#[test]
+fn wire_word_reads_the_serde_name_not_the_debug_name() {
+    assert_eq!(
+        wire_word(&WireWordProbe::Plain),
+        "plain",
+        "a variant with no rename reads as its kebab-cased name"
+    );
+    // The load-bearing line: an explicit rename must win over the transform.
+    // A Debug-derived `wire_word` returns "renamed" here, and fails.
+    assert_eq!(
+        wire_word(&WireWordProbe::Renamed),
+        "bell-ring",
+        "wire_word must follow #[serde(rename)], not a Debug-derived transform"
+    );
 }
 
 /// Every word is kebab-case, is the kebab form of its own variant name, and
@@ -1445,7 +1502,7 @@ fn the_icon_vocabulary_is_kebab_case_and_its_size_is_pinned() {
     let mut walked = 0;
     for icon in SurfaceIcon::ALL {
         walked += 1;
-        let word = wire_word(*icon);
+        let word = wire_word(icon);
         assert!(
             !word.is_empty()
                 && word
@@ -1457,9 +1514,15 @@ fn the_icon_vocabulary_is_kebab_case_and_its_size_is_pinned() {
             !word.starts_with('-') && !word.ends_with('-') && !word.contains("--"),
             "{icon:?} must be kebab-case with single separators, got {word:?}"
         );
-        // The kebab form of the PascalCase variant name, which is what Vue
-        // reverses with its PascalCase transform. An acronym or a digit would
-        // break that transform and is caught here.
+        // The word must also equal the kebab form of its own variant name,
+        // which is what Vue reverses with its PascalCase transform.
+        //
+        // Exactly what this does and does not pin: it pins the SHAPE (single
+        // separators, lowercase) and AGREEMENT with the serde name read
+        // above. It does not catch an acronym or a digit -- those produce a
+        // self-consistent kebab name under both this transform and serde's
+        // `rename_all`, so `ArrowRight => ArrowURL` passes. What it rules out
+        // is a wire word that drifted from its variant.
         let mut expected = String::new();
         for (index, ch) in format!("{icon:?}").chars().enumerate() {
             if ch.is_ascii_uppercase() {
@@ -1586,6 +1649,22 @@ fn barrel_reexports_every_generated_binding() {
     // a row silently dropped THERE would thin every per-binding check without
     // failing anything. Tying its length to the attribute count (read from
     // source) makes a single-place deletion impossible.
+    // A LENGTH pin alone is not enough: an equal-length SUBSTITUTION (listing
+    // one binding twice, or swapping one row for another) keeps the count
+    // right while that binding silently leaves every content pin (measured:
+    // `EmptyStateNode` replaced by a duplicate `EmptyStateNodeView` left 62/62
+    // green). So the comparison is by SET, not by count.
+    let mut covered_file_stems: Vec<&str> =
+        ALL_GENERATED.iter().map(|row| row.file_stem()).collect();
+    let covered_rows = covered_file_stems.len();
+    covered_file_stems.sort_unstable();
+    covered_file_stems.dedup();
+    assert_eq!(
+        covered_file_stems.len(),
+        covered_rows,
+        "ALL_GENERATED must not repeat a binding: {covered_rows} rows cover only {} distinct types",
+        covered_file_stems.len()
+    );
     assert_eq!(
         ALL_GENERATED.len(),
         attributed,

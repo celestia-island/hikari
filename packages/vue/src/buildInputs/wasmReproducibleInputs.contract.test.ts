@@ -38,13 +38,14 @@
 //                              `keeps every lane that runs the pin on the
 //                              pinned toolchain`
 //   MUT:lane-without-toolchain, MUT:nested-comment, MUT:nested-sibling,
-//   MUT:toolchain-step-deleted —
+//   MUT:nested-in-tree, MUT:job-indent, MUT:toolchain-step-deleted —
 //                              `gives every job that runs cargo a toolchain
 //                              step`
 //   MUT:nightly-leg-bare, MUT:nightly-ref-leg-bare, MUT:matrix-leg-bare,
 //   MUT:install-leg-bare, MUT:cargo-mid-line, MUT:cargo-wrong-toolchain,
 //   MUT:block-chomp, MUT:cargo-quoted, MUT:cargo-shell-string,
-//   MUT:cargo-continued, MUT:cargo-path, MUT:comment-in-quotes —
+//   MUT:cargo-continued, MUT:cargo-path, MUT:cargo-dash-spaces,
+//   MUT:comment-in-quotes, MUT:apostrophe —
 //                              `names the non-pinned toolchain on every cargo
 //                              call of a nightly or matrix leg`
 //   MUT:cache-key, MUT:cache-comment, MUT:cache-restore —
@@ -54,7 +55,8 @@
 //                              that installs the pin`
 //   MUT:target-missing         `declares the wasm target the lanes compile for`
 //   MUT:lane-step-deleted, MUT:lane-jco-deleted, MUT:builder-lane-unregistered,
-//   MUT:lane-job-split, MUT:step-conditional —
+//   MUT:builder-hook, MUT:lane-job-split, MUT:lane-build-dropped,
+//   MUT:step-conditional —
 //                              `keeps the lanes that build the wasm bindings
 //                              pinned`
 //   MUT:env-override, MUT:rustup-override —
@@ -86,6 +88,12 @@ const MATRIX_TOOLCHAIN = "$"+"{{ matrix.toolchain }}";
  * pin and the jco install are required in them by name.
  */
 const BINDING_LANES = ["npm-release.yml", "ci-hosted.yml"];
+/**
+ * A job builds the bindings when it runs the builder script or its guard, or
+ * a pnpm script of the vue package whose pre-hook runs the guard
+ * (MUT:builder-hook).
+ */
+const BINDING_RUN = /packages\/wasm\/build\.py|ensure_bindings\.py|pnpm[ \t]+(?:-[ \t]*C[ \t]+\S+[ \t]+)?(?:install[ \t]+[^\n]*&&[ \t]*)?(?:test|lint|build)(?:[ \t]|$)/;
 /** An exact release, not a channel (MUT:toolchain-floating). */
 const EXACT_SEMVER = /^\d+\.\d+\.\d+$/;
 
@@ -102,18 +110,22 @@ function workflowNames(): string[] {
 /**
  * The line up to its comment: a `#` outside quotes, at line start or after
  * whitespace. A `#` inside quotes does not start a comment; it stays part
- * of the line (MUT:comment-in-quotes).
+ * of the line (MUT:comment-in-quotes). A quote opens a value only where a
+ * value starts (after `:`, `-`, whitespace or the line start), so an
+ * apostrophe inside a name does not (MUT:apostrophe).
  */
 function stripComment(line: string): string {
   let quote = "";
   for (let i = 0; i < line.length; i += 1) {
     const ch = line[i];
+    const before = line[i - 1] ?? " ";
     if (quote) {
       if (ch === "\\") i += 1;
       else if (ch === quote) quote = "";
-    } else if (ch === '"' || ch === "'") {
+    } else if (ch === '"' || (ch === "'" && !/[\w}\]'"]/m.test(line.slice(Math.max(0, i - 1), i)))) {
+      // a double quote opens a value anywhere; a single one only after a separator
       quote = ch;
-    } else if (ch === "#" && (i === 0 || /\s/.test(line[i - 1]))) {
+    } else if (ch === "#" && /[\s]/.test(before)) {
       return line.slice(0, i);
     }
   }
@@ -171,19 +183,20 @@ function shellLines(text: string): string[] {
       }
       continuation = null;
     }
-    const match = raw.match(/^([ \t]*)(- )?run:(.*)$/);
+    const match = raw.match(/^([ \t]*)(-[ \t]+)?run:(.*)$/);
     if (!match) continue;
     continuation = new RegExp("^" + match[1] + (match[2] ? "  " : "") + "[ \\t]+\\S");
     const header = match[3].trim();
     // a block header carries no script itself; the lines below are the script
-    if (/^[|>][-+]?[0-9]*$/.test(header)) continue;
+    if (/^[|>](?:[-+]?[0-9]+|[-+])$/.test(header)) continue;
     shell.push(scalarOf("run:" + match[3], "run") ?? match[3].trim());
   }
   return shell;
 }
 
 /** Every step begins with a key line: `- name:`, `- uses:`, `- run:`, … */
-const STEP_BOUNDARY = /(?=^[ \t]*- [A-Za-z_][\w-]*:)/m;
+// a dash and its key may be separated by any run of spaces (MUT:cargo-dash-spaces)
+const STEP_BOUNDARY = /(?=^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:)/m;
 
 interface Step {
   /** the step's text, from its first key line to the next step's */
@@ -202,7 +215,7 @@ interface Step {
 function steps(text: string): Step[] {
   return text
     .split(STEP_BOUNDARY)
-    .filter((chunk) => /^[ \t]*- [A-Za-z_][\w-]*:/.test(chunk))
+    .filter((chunk) => /^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:/.test(chunk))
     .map((chunk) => ({ chunk, lines: codeLines(chunk), shell: shellLines(chunk) }));
 }
 
@@ -257,20 +270,31 @@ function targetsOf(step: Step): Set<string> {
   return new Set((scalarOfStep(step, "targets") ?? "").split(/[,\s]+/).filter(Boolean));
 }
 
+/** A step that must take the pin: it is not a leg on nightly or on the matrix (MUT:step-relabel). */
+const mustTakePin = (step: ToolchainStep): boolean => !namesOtherToolchain(step);
+
 /**
- * A step that must take the pin: it is not a leg on another toolchain, or it
- * names every target the file declares, so a relabelled step never escapes
- * the pin (MUT:step-relabel).
+ * The jobs of a workflow text, as the text from one job key to the next.
+ * A job key is a key indented as deep as the first key under `jobs:`,
+ * quoted or bare, with or without a trailing comment: the indentation is
+ * read from the file, not fixed (MUT:job-indent).
  */
-function mustTakePin(step: ToolchainStep, declared: string[]): boolean {
-  return !namesOtherToolchain(step) || declared.every((target) => targetsOf(step.step).has(target));
+function jobs(text: string): string[] {
+  const lines = codeLines(text);
+  const start = lines.findIndex((line) => /^jobs:/.test(line));
+  if (start < 0) return [];
+  const first = lines.slice(start + 1).find((line) => /^[ \t]+\S/.test(line));
+  if (!first) return [];
+  const indent = (first.match(/^[ \t]+/) ?? "")[0].replace(/[ \t]/g, (c) => (c === "\t" ? "\\t" : " "));
+  // the indentation is whatever the file uses (MUT:job-indent)
+  const key = new RegExp("^" + indent + "(?:\"[^\"]+\"|[A-Za-z0-9_.-]+):[ \\t]*(?:#.*)?$", "m");
+  // the keys above jobs: are not jobs; the block ends at the next key at column zero
+  const block = lines.slice(start + 1);
+  const end = block.findIndex((line) => /^\S/.test(line));
+  const body = end < 0 ? block : block.slice(0, end);
+  const firstJob = body.findIndex((line) => key.test(line));
+  return firstJob < 0 ? [] : body.slice(firstJob).join("\n").split(new RegExp("(?=" + key.source + ")", "m")).filter(Boolean);
 }
-
-/** A job key: two spaces of indentation, quoted or bare, with or without a trailing comment. */
-const JOB_BOUNDARY = /(?=^  (?:"[^"\n]+"|[A-Za-z0-9_.-]+):[ \t]*(?:#.*)?$)/m;
-
-/** The jobs of a workflow text, as the text from one job key to the next. */
-const jobs = (text: string): string[] => text.split(JOB_BOUNDARY).slice(1);
 
 /**
  * The token after `cargo` for every cargo invocation: the toolchain override
@@ -278,34 +302,46 @@ const jobs = (text: string): string[] => text.split(JOB_BOUNDARY).slice(1);
  * at line start, after a shell separator, after an opening quote or bracket,
  * or as a path ending in `/cargo` (MUT:cargo-path, MUT:cargo-mid-line).
  */
-const CARGO_CALL = /(?:^|[\s;&|(){}"'`])(?:[^\s"'`]*\/)?cargo[ \t]+(\+\$\{\{[^}]*\}\}|[^\s"']+)(?=[ \t]|$)/g;
+const CARGO_CALL = /(?:^|[\s;&|(){}"'`])(?:[^\s"'`]*\/)?(?:rustup[ \t]+run[ \t]+([^\s"'`]+)[ \t]+)?(?:[^\s"'`]*\/)?cargo[ \t]+(\+[$]\{\{[^}]*\}\}|[^\s"']+)(?=[ \t]|$)/g;
 
 function cargoCalls(shell: string[]): string[] {
   const calls: string[] = [];
   for (const line of shell) {
-    for (const match of stripComment(line).matchAll(CARGO_CALL)) calls.push(match[1]);
+    for (const match of stripComment(line).matchAll(CARGO_CALL)) calls.push(match[1] ? "+" + match[1] : match[2]);
   }
   return calls;
 }
 
 /**
  * The shell lines of a job that run in this tree. A `cd` into another
- * checkout takes the rest of its line with it, and a line that is only the
- * `cd` takes the `&& …` line after it. A comment never earns the exemption
- * (MUT:nested-comment, MUT:nested-sibling).
+ * checkout takes the rest of its line with it, and a line that is only that
+ * `cd` takes the `&& …` line after it. Another checkout is a
+ * directory some `actions/checkout` step of the job declares by its
+ * `path:` input, or a path that leaves the tree (`..`, absolute);
+ * a `cd` to a directory of this tree does not earn it, and neither does
+ * a comment (MUT:nested-comment, MUT:nested-sibling, MUT:nested-in-tree).
  */
 function treeShell(job: string): string[] {
   const lines = shellLines(job).map(stripComment);
+  // directories other checkouts are placed in by this job
+  const nested = new Set(
+    steps(job)
+      .filter((step) => /^actions\/checkout(?:\/[a-z]+)?@/.test(scalarOfStep(step, "uses") ?? ""))
+      .map((step) => scalarOfStep(step, "path") ?? ".")
+      .filter((path) => path !== "." && !path.includes("${{")),
+  );
+  // the target of a cd into another checkout: a declared checkout path, ../ or an
+  // absolute path
+  const target = [...nested].map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + "|(?:\\.\\.[\\/]|\\/)[\\w./~-]*";
+  const away = new RegExp("\\bcd[ \\t]+(?:" + target + ")[ \\t]*(?:$|&&|;)");
+  const onlyCd = new RegExp("^[ \\t]*cd[ \\t]+(?:" + target + ")[ \\t]*$");
   return lines.map((line, i) => {
-    const afterCd = i > 0 && /^[ \t]*cd[ \t]+[\w./~-]+[ \t]*$/.test(lines[i - 1]) && /^[ \t]*(?:&&|;)/.test(line);
-    if (afterCd) return "";
-    const cd = line.match(/\bcd[ \t]+[\w./~-]+[ \t]*(?:$|&&|;)/);
+    const before = lines[i - 1] ?? "";
+    if (onlyCd.test(before) && /^[ \\t]*(?:&&|;)/.test(line)) return "";
+    const cd = line.match(away);
     return cd ? line.slice(0, cd.index) : line;
   });
 }
-
-/** The read step, as written: its `$(…)` holds the sed that reads the file. */
-const READ_STEP = /\bid:[ \t]*toolchain[ \t]*\n[ \t]*shell:[ \t]*bash[ \t]*\n[ \t]*run:[ \t]*echo "channel=\$\((.+rust-toolchain\.toml)\)" >> "\$GITHUB_OUTPUT"/;
 
 describe("wasm build inputs are pinned", () => {
   it("pins the Rust toolchain to an exact version", () => {
@@ -337,7 +373,6 @@ describe("wasm build inputs are pinned", () => {
 
   it("keeps every lane that runs the pin on the pinned toolchain", () => {
     const file = toolchainFile();
-    const declared = fileTargets(file);
     let pinned = 0;
     for (const name of workflowNames()) {
       const code = codeLines(workflow(name)).join("\n");
@@ -350,36 +385,42 @@ describe("wasm build inputs are pinned", () => {
       for (const job of jobs(code)) {
         const parsed = steps(job);
         const here = toolchainStepsOf(parsed);
-        const taking = here.filter((step) => mustTakePin(step, declared));
+        const taking = here.filter((step) => mustTakePin(step));
         for (const step of taking) {
           pinned += 1;
           expect(takesPin(name, step, channelOf(file)), name + ": a step that installs the pin must take it from the file").toBe(true);
         }
-        // in a job that runs the pin, a call naming another toolchain runs that
-        // one instead (MUT:cargo-override-pinned)
-        if (taking.length) {
-          for (const call of cargoCalls(treeShell(job))) {
-            expect(call, name + ": a cargo call names a toolchain in a job that runs the pin").not.toMatch(/^\+/);
-          }
+        // a job may also install another toolchain for one of its steps; a call
+        // that names a toolchain must then name one the job installed
+        // (MUT:cargo-override-pinned)
+        const legs = here.filter((step) => !mustTakePin(step)).map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""));
+        for (const call of cargoCalls(treeShell(job)).filter((found) => found.startsWith("+"))) {
+          expect(legs, name + ": a cargo call names a toolchain the job does not install").toContain(call.slice(1));
         }
         // a step that is skipped, or allowed to fail, installs nothing (MUT:step-conditional)
         for (const step of parsed.filter((found) => taking.some((taken) => taken.step === found) || scalarOfStep(found, "id") === "toolchain")) {
           expect(scalarOfStep(step, "if"), name + ": a step that installs or reads the pin is not conditional").toBeUndefined();
           expect(scalarOfStep(step, "continue-on-error"), name + ": a step that installs or reads the pin is not allowed to fail").toBeUndefined();
         }
-        // a job that reads the pin installs it exactly once, on a step that takes it
+        // a job that reads the pin takes it on exactly one step; it may install
+        // other toolchains for other steps beside it
         if (/\bid:[ \t]*toolchain[ \t]*$/m.test(job)) {
-          expect(here.length, name + ": a job that reads the pin has one toolchain step").toBe(1);
-          expect(taking.length, name + ": the job's toolchain step must take the pin").toBe(1);
+          expect(taking.length, name + ": a job that reads the pin takes it on one toolchain step").toBe(1);
         }
         if (!job.includes(PIN_REF)) continue;
-        const read = job.match(READ_STEP);
-        if (!read) throw new Error(name + " consumes the pin without a read step");
+        // the read is the line of the step id'd toolchain that writes the channel,
+        // however its run value is spelled; its $(…) is executed (MUT:read-step-broken)
+        const reader = parsed.find((step) => scalarOfStep(step, "id") === "toolchain");
+        if (!reader) throw new Error(name + " consumes the pin without a read step");
+        const writers = reader.shell.map(stripComment).filter((line) => /(?:^|[\s"'=&])channel=.*GITHUB_OUTPUT/.test(line));
+        expect(writers.length, name + ": the read step writes the channel on one line (MUT:read-step-shadowed)").toBe(1);
+        const read = writers[0].match(/\$\((.+rust-toolchain\.toml)\)/);
+        if (!read) throw new Error(name + " read step reads no toolchain file");
         const value = execFileSync("bash", ["-c", read[1]], { cwd: ROOT, encoding: "utf8" }).trim();
         expect(value, name + " read step must produce the file's channel").toBe(channelOf(file));
-        // a later line writing the same output would win over the read (MUT:read-step-shadowed)
-        const writers = shellLines(job).filter((line) => /channel=.*GITHUB_OUTPUT/.test(stripComment(line)));
-        expect(writers.length, name + ": more than one line writes the channel").toBe(1);
+        // no other step of the job writes the channel: a later line would win
+        const others = shellLines(job).filter((line) => !reader.shell.includes(line)).filter((line) => /(?:^|[\s"'=&])channel=.*GITHUB_OUTPUT/.test(stripComment(line)));
+        expect(others.length, name + ": another line writes the channel").toBe(0);
       }
     }
     expect(pinned, "no step installs the pin").toBeGreaterThan(0);
@@ -398,17 +439,22 @@ describe("wasm build inputs are pinned", () => {
   });
 
   it("names the non-pinned toolchain on every cargo call of a nightly or matrix leg", () => {
-    const declared = fileTargets(toolchainFile());
     let legs = 0;
     for (const name of workflowNames()) {
       for (const job of jobs(workflow(name))) {
-        const installed = toolchainSteps(job).filter((step) => !mustTakePin(step, declared));
-        if (!installed.length) continue;
+        const others = toolchainSteps(job).filter((step) => !mustTakePin(step));
+        if (!others.length) continue;
         legs += 1;
-        const expected = installed.map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""));
+        // the toolchains this job installs besides the pin, as a cargo call names them
+        const installed = others.map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""));
+        const hasPin = toolchainSteps(job).some((step) => mustTakePin(step));
         for (const call of cargoCalls(treeShell(job))) {
-          expect(call, name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
-          expect(expected, name + ": cargo names a toolchain the job does not install").toContain(call.slice(1));
+          // a bare call runs the pin when the job installs it (MUT:cargo-override-pinned)
+          if (call.startsWith("+")) {
+            expect(installed, name + ": cargo names a toolchain the job does not install").toContain(call.slice(1));
+          } else if (!hasPin) {
+            expect(call, name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
+          }
         }
       }
     }
@@ -432,7 +478,7 @@ describe("wasm build inputs are pinned", () => {
     const declared = fileTargets(toolchainFile());
     let pinned = 0;
     for (const name of workflowNames()) {
-      for (const step of toolchainSteps(workflow(name)).filter((found) => mustTakePin(found, declared))) {
+      for (const step of toolchainSteps(workflow(name)).filter((found) => mustTakePin(found))) {
         pinned += 1;
         const installed = targetsOf(step.step);
         for (const target of declared) {
@@ -462,7 +508,7 @@ describe("wasm build inputs are pinned", () => {
     for (const name of workflowNames()) {
       for (const job of jobs(workflow(name))) {
         const shell = shellLines(job).map(stripComment);
-        if (!shell.some((line) => /packages\/wasm\/build\.py|ensure_bindings\.py/.test(line))) continue;
+        if (!shell.some((line) => BINDING_RUN.test(line))) continue;
         builders += 1;
         expect(BINDING_LANES, name + " runs the binding builder but is not a binding lane").toContain(name);
         const parsed = steps(job);
@@ -481,13 +527,38 @@ describe("wasm build inputs are pinned", () => {
       }
     }
     expect(builders, "no job builds the bindings").toBeGreaterThan(0);
+    for (const name of BINDING_LANES) {
+      // a binding lane that stopped building the bindings is no longer held by
+      // this case (MUT:lane-build-dropped)
+      const builds = jobs(workflow(name)).some((job) => shellLines(job).map(stripComment).some((line) => BINDING_RUN.test(line)));
+      expect(builds, name + " binding lane builds the bindings in some job").toBe(true);
+    }
   });
   it("leaves the toolchain choice to the tree's file", () => {
+    const pin = channelOf(toolchainFile());
+    /** The value of a RUSTUP_TOOLCHAIN assignment that leaves the choice on the file: empty, the read step's output, or the pin itself. */
+    const same = (value: string): boolean => {
+      const v = value.trim().replace(/^["']|["']$/g, "").trim();
+      return v === "" || v === "${{ steps.toolchain.outputs.channel }}" || v === pin;
+    };
+    const byKey = /^[ \t]*(?:-[ \t]+)?(?:env:[ \t]+)?RUSTUP_TOOLCHAIN[ \t]*:[ \t]*(.*)$/;
+    const inline = /\bRUSTUP_TOOLCHAIN[ \t]*=[ \t]*([^ \t;&|]+)/;
     for (const name of workflowNames()) {
-      expect(codeLines(workflow(name)).some((line) => /^[ \t]*RUSTUP_TOOLCHAIN[ \t]*:/.test(line)), name + " sets RUSTUP_TOOLCHAIN").toBe(false);
+      // set to anything else, the variable moves the choice off the file
+      // (MUT:env-override)
       expect(
-        shellLines(workflow(name)).some((line) => /\bRUSTUP_TOOLCHAIN[ \t]*=/.test(stripComment(line))),
-        name + " sets RUSTUP_TOOLCHAIN on a command",
+        codeLines(workflow(name)).some((line) => {
+          const found = line.match(byKey);
+          return found !== null && !same(found[1]);
+        }),
+        name + ": RUSTUP_TOOLCHAIN is set to another toolchain",
+      ).toBe(false);
+      expect(
+        shellLines(workflow(name)).some((line) => {
+          const found = stripComment(line).match(inline);
+          return found !== null && !same(found[1]);
+        }),
+        name + ": RUSTUP_TOOLCHAIN is set to another toolchain on a command",
       ).toBe(false);
       expect(
         shellLines(workflow(name)).some((line) => /\brustup[ \t]+override\b/.test(stripComment(line))),

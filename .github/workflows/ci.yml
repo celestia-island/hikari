@@ -81,9 +81,19 @@ jobs:
       - name: Install apt dependencies
         run: sudo apt-get install -y libasound2-dev libudev-dev
 
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. rustup
+        # 1.28 no longer installs it implicitly, and a lane that installs a
+        # channel instead leaves the tree's toolchain missing: every cargo call
+        # in this checkout then fails. Read the pin here, hand it to the action.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
           components: rustfmt, clippy
           # wasm32-unknown-unknown moved here with the deleted `test` job: that
           # job was the only gate compiling the WEB wasm target (the clippy step

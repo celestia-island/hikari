@@ -57,9 +57,19 @@ jobs:
       # defect. `pnpm test` / `pnpm lint` regenerate them through their pre*
       # hooks; this step is the explicit one, so a toolchain problem surfaces
       # here (with the compiler's own message) instead of inside a test run.
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. rustup
+        # 1.28 no longer installs it implicitly, and a lane that installs a
+        # channel instead leaves the tree's toolchain missing: every cargo call
+        # in this checkout then fails. Read the pin here, hand it to the action.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Rust (wasm32-wasip2)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
           targets: wasm32-wasip2
       - name: Build wasm bindings
         run: |

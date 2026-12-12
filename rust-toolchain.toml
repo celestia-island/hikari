@@ -8,4 +8,10 @@
 # inputs that made "rebuild and compare" impossible; this file is the
 # anchor. Bump it deliberately, one release at a time.
 channel = "1.100.1"
+# Global to every lane that runs cargo inside the repository: rustup switches
+# to the "1.100.1" directory on entry, where targets a `@stable` step
+# installed into the "stable" directory do not exist. rustup installs this
+# list on entry; keep it a superset of every `--target` the workflows pass to
+# cargo (wasmReproducibleInputs.contract.test.ts pins that).
+targets = ["wasm32-wasip2", "wasm32-unknown-unknown"]
 components = ["rustfmt", "clippy"]

@@ -22,8 +22,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. rustup
+        # 1.28 no longer installs it implicitly, and a lane that installs a
+        # channel instead leaves the tree's toolchain missing: every cargo call
+        # in this checkout then fails. Read the pin here, hand it to the action.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Install cargo-audit
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
 
       - name: Run cargo audit
         run: cargo install --locked cargo-audit && cargo audit
@@ -43,8 +54,19 @@ jobs:
       # Runner hosts carry no ambient cargo on PATH; the audit job above already
       # pays for a toolchain step, and this job died with `cargo: command not
       # found` without one (2026-11-03, both farm nodes).
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. rustup
+        # 1.28 no longer installs it implicitly, and a lane that installs a
+        # channel instead leaves the tree's toolchain missing: every cargo call
+        # in this checkout then fails. Read the pin here, hand it to the action.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
 
       - name: Install cargo-deny
         # Version-pinned guard (same pattern as tairitsu audit.yml): an unknown

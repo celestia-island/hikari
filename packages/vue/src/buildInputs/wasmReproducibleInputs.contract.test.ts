@@ -7,16 +7,25 @@
 // Two releases built on the same runner image with the same rustc still
 // produced different mermaid/highlight wasm (0.55.557 vs 0.55.558, same
 // inputs.sha256), because the toolchain and the binding generator were
-// floating. These assertions keep them from floating again.
+// floating. These assertions keep them from floating again, and keep every
+// lane that runs cargo inside the tree on the pinned toolchain: rustup 1.28
+// no longer installs the toolchain a rust-toolchain.toml names, so a lane
+// that installs a channel leaves the tree's toolchain missing.
 //
 // MUT:toolchain-floating — putting `channel = "stable"` back in
 // rust-toolchain.toml reds the first case.
-// MUT:jco-floating — changing the workflow's jco tag to `@1` (or dropping the
-// version) reds the second.
+// MUT:jco-floating — changing the workflow's jco tag to `@1` reds the
+// second case.
 // MUT:toolchain-skew — editing either the file's channel or the workflow's
-// toolchain input alone reds the third.
+// toolchain input alone reds the third case.
+// MUT:channel-lane — making a default lane install `@stable` again reds
+// the fourth case.
+// MUT:target-missing — dropping `wasm32-wasip2` from the file's targets
+// reds the target case.
+// MUT:nightly-leg-bare — removing `+nightly` from a coverage cargo call reds
+// the nightly case.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,12 +37,17 @@ const VUE_DIR = resolve(HERE, "../..");
 /** repository root */
 const ROOT = resolve(VUE_DIR, "../..");
 const TOOLCHAIN_PATH = resolve(ROOT, "rust-toolchain.toml");
-const WORKFLOW_PATH = resolve(ROOT, ".github/workflows/npm-release.yml");
+const WORKFLOWS_DIR = resolve(ROOT, ".github/workflows");
+const RELEASE_WORKFLOW = "npm-release.yml";
+/** How a lane refers to the pin the read step exported. */
+const PIN_REF = "${{ steps.toolchain.outputs.channel }}";
+/** The one place the release lane's jco version is written. */
+const JCO_TAG = /npm install --global @bytecodealliance\/jco@(\d+\.\d+\.\d+)\s*$/m;
 
 const toolchainFile = () => readFileSync(TOOLCHAIN_PATH, "utf8");
-const workflow = () => readFileSync(WORKFLOW_PATH, "utf8");
+const workflow = (name: string): string => readFileSync(resolve(WORKFLOWS_DIR, name), "utf8");
 
-/** An exact release, not a channel (`stable`/`beta`) — MUT:toolchain-floating. */
+/** An exact release, not a channel: `1.100.1`, never `stable`/`beta` (MUT:toolchain-floating). */
 const EXACT_SEMVER = /^\d+\.\d+\.\d+$/;
 
 function channelOf(toml: string): string {
@@ -42,18 +56,51 @@ function channelOf(toml: string): string {
   return match[1];
 }
 
-function workflowToolchain(yml: string): string {
-  const match = yml.match(/uses:\s*dtolnay\/rust-toolchain@[^\n]+\n(?:\s*#.*\n)*\s*with:\n(?:.*\n)*?\s*toolchain:\s*"([^"]+)"/);
-  if (!match) throw new Error("npm-release.yml names no rust toolchain input");
-  return match[1];
+function fileTargets(toml: string): string[] {
+  const match = toml.match(/^targets\s*=\s*\[([^\]]*)\]/m);
+  if (!match) throw new Error("rust-toolchain.toml declares no targets");
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
-function jcoTag(yml: string): string {
-  const match = yml.match(/@bytecodealliance\/jco@([^\s\\"]+)/);
-  if (!match) throw new Error("npm-release.yml installs no versioned jco");
-  return match[1];
+/** The `with:` block that follows the release lane's toolchain step. */
+function releaseToolchainInput(yml: string): string {
+  const step = yml.match(/uses:\s*dtolnay\/rust-toolchain@(\S+)[^\n]*\n((?:[ \t]+[^\n]*\n|\n)*)/);
+  if (!step) throw new Error("npm-release.yml has no rust-toolchain step");
+  const input = step[2].match(/toolchain:\s*"?([^"\s]+)"?/);
+  if (!input) throw new Error("the release lane's toolchain step names no toolchain");
+  return input[1];
 }
 
+function releaseActionRef(yml: string): string {
+  const ref = yml.match(/uses:\s*dtolnay\/rust-toolchain@([^\s]+)/);
+  if (!ref) throw new Error("npm-release.yml has no rust-toolchain step");
+  return ref[1];
+}
+
+/**
+ * Workflows whose toolchain step takes the pin from the file: none of them
+ * may install a channel directly, and each must hand the pin to the action.
+ */
+function workflowNames(): string[] {
+  return readdirSync(WORKFLOWS_DIR).filter((name) => name.endsWith(".yml"));
+}
+
+/**
+ * Every toolchain step in the given workflow, as [action ref, with-block].
+ * A step is a toolchain step when its action is dtolnay/rust-toolchain.
+ */
+function toolchainSteps(yml: string): Array<{ ref: string; with: string }> {
+  const steps: Array<{ ref: string; with: string }> = [];
+  for (const m of yml.matchAll(/uses:\s*dtolnay\/rust-toolchain@([^\s]+)[^\n]*\n((?:[ \t]+[^\n]*\n|\n)*)/g)) {
+    steps.push({ ref: m[1], with: m[2] });
+  }
+  return steps;
+}
+
+/** A step that means a channel other than the pin: nightly, or a matrix leg. */
+function namesOtherToolchain(step: { ref: string; with: string }): boolean {
+  return step.ref === "nightly" || /toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})/.test(step.with);
+}
 describe("wasm build inputs are pinned", () => {
   it("pins the Rust toolchain to an exact version", () => {
     const channel = channelOf(toolchainFile());
@@ -61,13 +108,70 @@ describe("wasm build inputs are pinned", () => {
   });
 
   it("installs an exact jco, without the skip-if-present shortcut", () => {
-    const yml = workflow();
-    expect(jcoTag(yml), "jco must be an exact release").toMatch(EXACT_SEMVER);
-    // `command -v jco` would let a runner's preinstalled copy win.
-    expect(yml).not.toMatch(/command -v jco/);
+    const yml = workflow(RELEASE_WORKFLOW);
+    const tag = yml.match(JCO_TAG);
+    if (!tag) throw new Error("npm-release.yml installs no versioned jco");
+    expect(tag[1], "jco must be an exact release").toMatch(EXACT_SEMVER);
+    // any "is it already there?" probe would let a runner's preinstalled copy win
+    expect(yml).not.toMatch(/\b(command -v|type -p|hash|which)\s+jco\b/);
+    expect(yml, "exactly one jco install line").toMatch(/^.*npm install --global @bytecodealliance\/jco@\d+\.\d+\.\d+\s*$/m);
   });
 
   it("keeps the workflow's toolchain and the file's channel in step", () => {
-    expect(workflowToolchain(workflow())).toBe(channelOf(toolchainFile()));
+    expect(releaseToolchainInput(workflow(RELEASE_WORKFLOW))).toBe(channelOf(toolchainFile()));
+  });
+
+  it("keeps every lane that runs the pin on the pinned toolchain", () => {
+    let pinned = 0;
+    for (const name of workflowNames()) {
+      const yml = workflow(name);
+      // MUT:channel-lane — a step that installs the stable channel fights the file
+      expect(yml, name + " installs the stable channel").not.toMatch(/dtolnay\/rust-toolchain@stable\b/);
+      expect(yml, name + " passes toolchain: stable").not.toMatch(/^\s*toolchain:\s*stable\s*$/m);
+      for (const step of toolchainSteps(yml)) {
+        if (namesOtherToolchain(step)) continue;
+        pinned += 1;
+        // the release lane writes the pin literally (and case 3 holds it to the
+        // file); every other lane reads it at run time
+        const literal = step.with.match(/toolchain:\s*"?(\d+\.\d+\.\d+)"?/);
+        if (name === RELEASE_WORKFLOW && literal) {
+          expect(literal[1], name + " literal pin must equal the file").toBe(channelOf(toolchainFile()));
+        } else {
+          expect(step.with, name + " must hand the pin to the action").toMatch(/toolchain:\s*\$\{\{ steps\.toolchain\.outputs\.channel \}\}/);
+        }
+        expect(step.ref, name + " must take an explicit toolchain input").toBe("master");
+      }
+      // a job that consumes the pin must be the one that reads it: the
+      // output is per job, so check per job (MUT:channel-lane)
+      for (const job of yml.split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
+        if (!job.includes(PIN_REF)) continue;
+        expect(job, name + " consumes the pin without reading it").toMatch(/id: toolchain\s*\n\s*shell: bash\s*\n\s*run: echo "channel=\$\(sed -nE/);
+      }
+    }
+    expect(pinned, "no lane installs the pinned toolchain").toBeGreaterThan(0);
+  });
+
+  it("names the non-pinned toolchain on every cargo call of a nightly or matrix leg", () => {
+    // A lane that installs nightly or a matrix toolchain must say so on the
+    // cargo call too; a bare cargo would run the pinned toolchain instead.
+    for (const name of readdirSync(WORKFLOWS_DIR).filter((n) => n.endsWith(".yml"))) {
+      const yml = workflow(name);
+      if (!/toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})/.test(yml)) continue;
+      for (const call of yml.matchAll(/^(\s*)(?:run: )?cargo ([a-z+-]+)/gm)) {
+        const toolchain = call[2];
+        expect(toolchain, name + ": bare cargo in a lane that does not install the pin").toMatch(/^\+/);
+      }
+    }
+  });
+
+  it("declares the wasm target the lanes compile for", () => {
+    const targets = fileTargets(toolchainFile());
+    expect(targets).toContain("wasm32-wasip2");
+    // every --target the workflows pass to cargo must be installable from the file
+    for (const name of readdirSync(WORKFLOWS_DIR).filter((n) => n.endsWith(".yml"))) {
+      for (const m of workflow(name).matchAll(/--target[=\s]+([a-z0-9_-]+)/g)) {
+        expect(targets, name + " builds for " + m[1]).toContain(m[1]);
+      }
+    }
   });
 });

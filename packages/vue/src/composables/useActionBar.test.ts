@@ -212,7 +212,7 @@ describe("useActionBar", () => {
     // The composition contract: a page registering its filter trigger
     // and then its filter gets [filter][search] left-to-right — and
     // one that registers refresh first and create last still gets the
-    // canonical rank order [create][filter][search].
+    // canonical rank order [create | primary][filter][search].
     const view = defineComponent({
       name: "DualView",
       setup() {
@@ -582,7 +582,7 @@ describe("orderActionRegistrations (slot ranks + right-to-left customs)", () => 
 
   it("ranks the window slot right of the search, left of customs — and gives the retired refresh slot no rank", () => {
     // The secondary-window opener is canonical:
-    // [create][filter][search][window] — regardless of the order the page
+    // [create | primary][filter][search][window] — regardless of the order the page
     // registered them in. The Refresh slot was retired on 2026-12-03, so a
     // registration that still names it sorts WITH the customs (it is a
     // leftover, not chrome) — the assertion below pins exactly that.

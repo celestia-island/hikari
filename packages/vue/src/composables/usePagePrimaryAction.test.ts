@@ -203,7 +203,8 @@ describe("usePagePrimaryAction", () => {
   });
 
   it("carries the persistent reason as its tooltip while enabled, and the click still runs", async () => {
-    // The denied pattern: the button stays ENABLED with the verdict as its
+    // The primary rule's enabled-reason channel: the button stays ENABLED
+    // with the verdict as its
     // tooltip (a natively disabled control swallows pointer events, so a
     // tooltip on it would never surface); the page's own handler toasts.
     // MUT:primary-title-dropped

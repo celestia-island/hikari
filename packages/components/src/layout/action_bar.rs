@@ -62,8 +62,10 @@
 // `page_action_render_order` is THE ordering entry point: it splits the
 // canonical and custom arms and sorts each the way Vue does.
 //
-// `slots.sort()` on a `[PageActionSlot]` is also correct — the variant order is
-// the rank order and the derived `Ord` is load-bearing for exactly that — but
+// `slots.sort()` on a `[PageActionSlot]` is also sound — the variant order
+// never ranks a later variant lower and the derived `Ord` is load-bearing for
+// exactly that — but since `Create` and `Primary` share rank 0 it only
+// yields the MONOTONIC order (not the `seq` tie-break a shared seat needs), and
 // it only covers canonical slots, so it cannot order a mixed cluster.
 //
 // What does NOT work, and must not be offered as sugar, is
@@ -145,7 +147,7 @@ impl PageActionSlot {
     }
 
     /// The wire spelling of the RETIRED refresh slot (Vue:
-    /// `PageActionSlot.Refresh`, useActionBar.ts:101-105). Shipped as a constant
+    /// `PageActionSlot.Refresh`, useActionBar.ts:101-104). Shipped as a constant
     /// rather than a variant because the slot has no rank: a registration that
     /// still names it is a leftover and sorts with the customs. A host holding
     /// a stale `"refresh"` string can keep naming it through this constant
@@ -353,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn the_declaration_order_is_the_rank_order() {
+    fn the_declaration_order_never_ranks_a_later_variant_lower() {
         // `slots.sort()` on the enum is the family's sugar form; it is only
         // honest while the variants are declared in rank order.
         let mut slots = [

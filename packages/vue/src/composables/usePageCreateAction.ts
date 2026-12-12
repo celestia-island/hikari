@@ -44,7 +44,7 @@ export interface UsePageCreateActionOptions {
  *
  * The registration declares the Create slot, whose canonical rank (the rank
  * table in `useActionBar.ts`) seats the button leftmost no matter which
- * composable the view calls first: [create][filter?][search][window].
+ * composable the view calls first: [create | primary][filter?][search][window].
  *
  * Call once from a view's (or card's) setup; the registration dies with that
  * scope, so leaving the page — or switching the tab that mounted the card —

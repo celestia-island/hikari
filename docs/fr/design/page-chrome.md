@@ -64,7 +64,7 @@ cartes déclarer une création.
 
 Implémentation de référence : `usePagePrimaryAction` (le titre et le glyphe
 sont des fonctions résolues à chaque rendu de l'en-tête ; `disabled` /
-`loading` / `title` portent les verdicts de la page). Sous 640px, le titre se
+`loading` / `title` portent les verdicts de la page).`title` est le canal de raison du bouton ACTIF : un contrôle désactivé nativement absorbe son infobulle, donc une page qui doit expliquer un refus garde le bouton actif, écrit le verdict dans `title` et l'annonce par un toast au clic ; `disabled` sert à « rien à faire là ».  Sous 640px, le titre se
 replie sur le carré de l'icône, comme pour une création.
 
 ## Rester à jour (pas de bouton de rafraîchissement)
@@ -111,10 +111,10 @@ taille figée entre des voisins à taille d'échelle se lit comme une autre
 famille — assemblez le cluster avec les helpers partagés, jamais de tailles
 clouées à la main.
 
-Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+Le bouton libellé de création ou d'action principale s'aligne sur la hauteur de ses voisins icônes —
 même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
 
-Le bouton de création libellé s'aligne sur la hauteur de ses voisins icônes —
+Le bouton libellé de création ou d'action principale s'aligne sur la hauteur de ses voisins icônes —
 même barreau de l'échelle (28 ou 32 px) — avec un glyphe de 16 px.
 
 ## Implémentation de référence

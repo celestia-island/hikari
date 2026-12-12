@@ -30,8 +30,9 @@ export interface UsePagePrimaryActionOptions {
    *  ENABLED button's channel: a natively disabled control swallows
    *  pointer events, so browsers do not surface its tooltip — a page
    *  that must explain a refusal keeps the button enabled, states the
-   *  verdict here and toasts it on the click (the grammar's denied
-   *  pattern); `disabled` is for "nothing to do right now". */
+   *  verdict here and toasts it on the click (the primary rule's
+   *  enabled-reason channel, `design/page-chrome.md`);
+   *  `disabled` is for "nothing to do right now". */
   title?: string | (() => string | undefined);
   /** False hides the button entirely (evaluated on every header render). */
   visible?: () => boolean;

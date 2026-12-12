@@ -781,10 +781,13 @@ def render_vue(fixture: Path) -> str:
             )
     finally:
         # The temp file is created before the run, so EVERY exit path has to
-        # clean it up — including the `SystemExit` above. The old shape put the
-        # `finally` on a `try` that the failure path never entered, so every
-        # failed render left a /tmp/*.surface.html behind (and the CI stray-file
-        # check only looks at the fixtures directory).
+        # clean it up — including the `SystemExit` above. The original shape
+        # had no `finally` at all: mkstemp, run, `SystemExit` on a non-zero
+        # exit — so every failed render left a /tmp/*.surface.html behind (and
+        # the CI stray-file check only looks at the fixtures directory). A
+        # later shape attached a `finally` to the READ path only; that one
+        # did unlink on failure (a raise propagates through it), so the leak
+        # it described was already gone — the claim here is about the original.
         target.unlink(missing_ok=True)
 
 

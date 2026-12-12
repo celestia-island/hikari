@@ -75,7 +75,10 @@ jobs:
         run: |
           # `node`/`npm` ship on this runner; jco needs a Node >= 20, which every
           # job here already provides (setup-node 24, or the self-hosted default).
-          command -v jco >/dev/null || npm install --global @bytecodealliance/jco@1
+          # Exact version, installed unconditionally (same reason as the release
+          # lane): a preinstalled jco on the runner would otherwise win the
+          # "command -v" test and quietly change the bindings under test.
+          npm install --global @bytecodealliance/jco@1.43.0
           python3 packages/wasm/build.py
       - name: Unit tests (vitest)
         working-directory: packages/vue

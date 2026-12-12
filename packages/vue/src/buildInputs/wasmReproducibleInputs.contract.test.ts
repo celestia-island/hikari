@@ -26,6 +26,7 @@
 // the nightly case.
 
 import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -108,13 +109,21 @@ describe("wasm build inputs are pinned", () => {
   });
 
   it("installs an exact jco, without the skip-if-present shortcut", () => {
-    const yml = workflow(RELEASE_WORKFLOW);
-    const tag = yml.match(JCO_TAG);
-    if (!tag) throw new Error("npm-release.yml installs no versioned jco");
-    expect(tag[1], "jco must be an exact release").toMatch(EXACT_SEMVER);
-    // any "is it already there?" probe would let a runner's preinstalled copy win
-    expect(yml).not.toMatch(/\b(command -v|type -p|hash|which)\s+jco\b/);
-    expect(yml, "exactly one jco install line").toMatch(/^.*npm install --global @bytecodealliance\/jco@\d+\.\d+\.\d+\s*$/m);
+    // MUT:jco-floating, MUT:jco-comment — checked in every workflow that
+    // installs jco: ci-hosted builds the same bindings for the test lane.
+    let installs = 0;
+    for (const name of workflowNames()) {
+      const yml = workflow(name);
+      if (!/@bytecodealliance\/jco@/.test(yml)) continue;
+      installs += 1;
+      const line = yml.match(/^(.*npm install --global @bytecodealliance\/jco@(\d+\.\d+\.\d+))\s*$/m);
+      if (!line) throw new Error(name + " installs no versioned jco on its own line");
+      expect(line[2], name + ": jco must be an exact release").toMatch(EXACT_SEMVER);
+      // any "is it already there?" probe would let a runner's preinstalled copy win
+      expect(yml, name + " probes for jco").not.toMatch(/\b(command -v|type -p|hash|which)\s+jco\b/);
+      expect(yml.match(/npm install --global @bytecodealliance\/jco@/g)?.length, name + " must have one jco install").toBe(1);
+    }
+    expect(installs, "no workflow installs jco").toBeGreaterThan(0);
   });
 
   it("keeps the workflow's toolchain and the file's channel in step", () => {
@@ -141,27 +150,37 @@ describe("wasm build inputs are pinned", () => {
         }
         expect(step.ref, name + " must take an explicit toolchain input").toBe("master");
       }
-      // a job that consumes the pin must be the one that reads it: the
-      // output is per job, so check per job (MUT:channel-lane)
+      // a job that consumes the pin must be the one that reads it, and the
+      // read must really produce the file's channel: run the step's sed
+      // against the file (MUT:channel-lane, MUT:read-step-broken)
       for (const job of yml.split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
         if (!job.includes(PIN_REF)) continue;
-        expect(job, name + " consumes the pin without reading it").toMatch(/id: toolchain\s*\n\s*shell: bash\s*\n\s*run: echo "channel=\$\(sed -nE/);
+        // the whole $(…) of the read step, e.g. sed -nE '…' rust-toolchain.toml
+        const cmd = job.match(/id: toolchain\s*\n\s*shell: bash\s*\n\s*run: echo "channel=\$\((.+rust-toolchain\.toml)\)"/);
+        if (!cmd) throw new Error(name + " consumes the pin without a read step");
+        const read = execFileSync("bash", ["-c", cmd[1]], { cwd: ROOT, encoding: "utf8" }).trim();
+        expect(read, name + " read step must produce the file's channel").toBe(channelOf(toolchainFile()));
       }
     }
     expect(pinned, "no lane installs the pinned toolchain").toBeGreaterThan(0);
   });
 
   it("names the non-pinned toolchain on every cargo call of a nightly or matrix leg", () => {
-    // A lane that installs nightly or a matrix toolchain must say so on the
-    // cargo call too; a bare cargo would run the pinned toolchain instead.
-    for (const name of readdirSync(WORKFLOWS_DIR).filter((n) => n.endsWith(".yml"))) {
-      const yml = workflow(name);
-      if (!/toolchain:\s*(nightly|\$\{\{ matrix\.toolchain \}\})/.test(yml)) continue;
-      for (const call of yml.matchAll(/^(\s*)(?:run: )?cargo ([a-z+-]+)/gm)) {
-        const toolchain = call[2];
-        expect(toolchain, name + ": bare cargo in a lane that does not install the pin").toMatch(/^\+/);
+    // MUT:nightly-leg-bare — a job that installs nightly or a matrix toolchain
+    // must say so on every cargo call; a bare cargo would run the pinned
+    // toolchain instead. Decided per job, by action ref or by input, the same
+    // rule namesOtherToolchain applies to the pinned-lane check.
+    let legs = 0;
+    for (const name of workflowNames()) {
+      for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
+        if (!toolchainSteps(job).some((step) => namesOtherToolchain(step))) continue;
+        legs += 1;
+        for (const call of job.matchAll(/^\s*(?:run: )?cargo ([a-z+-]+)/gm)) {
+          expect(call[1], name + ": bare cargo in a job that does not install the pin").toMatch(/^\+/);
+        }
       }
     }
+    expect(legs, "no nightly or matrix job found").toBeGreaterThan(0);
   });
 
   it("declares the wasm target the lanes compile for", () => {

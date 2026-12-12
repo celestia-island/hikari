@@ -60,15 +60,84 @@ describe("HkNotificationBell scss contract", () => {
     );
   });
 
-  it("the clear-all foot carries bottom padding (the glass edge gap)", () => {
-    // User direction 2026-11-19: the popover panel's own 4px pad glued
-    // the clear-all button to the panel's bottom edge — the foot owns
-    // the extra bottom inset. The VALUE is pinned (round-3 review,
-    // mutant M4): a presence-only match let `padding-bottom: 0` — a
-    // no-op revert — stay green.
-    const footBlock = scss.match(/^\.hk-notification-center__foot \{([^}]*)\}/m);
+  it("the clear-all foot is an edge band: one token, glass pad cancelled", () => {
+    // Ruling 2026-12-12: the divider above, the trailing glass edge and
+    // the floor owe the button ONE uniform inset. The 2026-11-19 patch
+    // pinned only the floor and left the trio 8/4/12 with the button
+    // outdented past the rows' content line. The band must (a) come
+    // from the shared mixin — a hand-rolled padding trio is exactly the
+    // drift the ruling retires — and (b) mirror the glass panel's OWN
+    // fallback in the cancel, or an unset --hk-pad under-cancels and
+    // the 4px stacks back on top of the band's 8px (8/4+8/12 again).
+    const footBlock = scss.match(/^\.hk-notification-center__foot \{([\s\S]*?)\n\}/m);
     expect(footBlock).toBeTruthy();
-    expect(footBlock![1]).toContain("padding-bottom: var(--space-8, 0.5rem)");
+    expect(footBlock![1]).toContain(
+      '$panel-pad: "var(--hk-pad, var(--space-4, 0.25rem))"',
+    );
+    // The family step is stated AT the call site (guard-enforced for
+    // every band): an implicit fallback would silently inherit the
+    // compact-popover step onto whatever surface hosts the band next.
+    expect(footBlock![1]).toContain('$fallback: "var(--space-8, 0.5rem)"');
+    // The mixin is the ONLY padding source in the band's OWN
+    // declarations: any longhand here would fight the shorthand and
+    // re-split the corners. Nested blocks are stripped first so a
+    // legal child rule (a scoped inner element's padding) does not
+    // false-positive this pin (MUT:t1), while a hand
+    // padding on the band itself — before or AFTER a nested block —
+    // stays red (MUT:x2).
+    const ownDecls = footBlock![1].replace(/\{[\s\S]*?\}/g, ";");
+    expect(ownDecls).not.toMatch(/padding(-[a-z-]+)?\s*:/);
+    // The gap ABOVE the divider stays the list's rhythm (the rows' own
+    // floor padding lands there) — it is not part of the invariant.
+    expect(footBlock![1]).toMatch(/margin-top:\s*var\(--space-8, 0\.5rem\)/);
+  });
+
+  it("the popover sheet floor fallback and the bell re-mirror are pinned to the SAME expression (coupling pin)", () => {
+    // rv2-adv round-2: the sheet half of the coupling was only pinned
+    // on the bell's side — retuning HkPopover's sheet floor fallback
+    // (the natural --space-12 → --space-16 step) left the re-mirror at
+    // --space-12 and the mobile floor silently grew to inset+4. Both
+    // files must carry the same literal.
+    const popover = readFileSync(join(__dirname, "HkPopover.scss"), "utf-8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^[ \t]*\/\/.*$/gm, "");
+    expect(popover).toContain(
+      "padding-bottom: calc(var(--hk-pad, var(--space-12, 0.75rem)) + env(safe-area-inset-bottom, 0px));",
+    );
+    expect(scss).toContain("var(--hk-pad, var(--space-12, 0.75rem))");
+  });
+
+  it("the popover glass fallback and the bell cancel are pinned to the SAME expression (coupling pin)", () => {
+    // rv1900-adv round-1: HkPopover retuning its glass fallback (say
+    // --space-4 → --space-6) left the bell's mirrored cancel untouched
+    // and every test green — the two files must drift together or the
+    // equalities silently re-stack. Pinned at LITERAL granularity,
+    // deliberately stricter than "same value": a coordinated retune
+    // must touch both pins (rv2-mut round-2 p2), so the coupling can
+    // never silently fall back to string equality of different steps
+    // (MUT:p1, MUT:p2).
+    // Both halves read the same literal.
+    const popover = readFileSync(join(__dirname, "HkPopover.scss"), "utf-8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^[ \t]*\/\/.*$/gm, "");
+    const glassPad = 'padding: var(--hk-pad, var(--space-4, 0.25rem));';
+    expect(popover).toContain(glassPad);
+    expect(scss).toContain('$panel-pad: "var(--hk-pad, var(--space-4, 0.25rem))"');
+  });
+
+  it("the sheet branch re-mirrors the floor cancel at the sheet's --space-12 fallback", () => {
+    // HkPopover's sheet floor pad fallback is --space-12 + safe-area,
+    // not the glass 4px: without this re-mirror, when --hk-pad is
+    // unset the floor keeps its 12px panel pad, the glass 4px cancel
+    // under-cancels, and 8px of panel pad sits UNDER the band's own
+    // inset (a 16px floor against the desktop 8px). With --hk-pad set,
+    // both reads track the token; safe-area stays stacked ON TOP — it
+    // is chrome clearance (home bar), not content inset.
+    const footBlock = scss.match(/^\.hk-notification-center__foot \{([\s\S]*?)\n\}/m);
+    expect(footBlock).toBeTruthy();
+    expect(footBlock![1]).toMatch(
+      /\.hk-is-sheet &[^}]*margin-block-end:\s*calc\(-1 \* var\(--hk-pad, var\(--space-12, 0\.75rem\)\)\);/,
+    );
   });
 
   it("the row centers its columns against the ROW height (one-line rows included)", () => {

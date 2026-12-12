@@ -1,0 +1,107 @@
+/**
+ * Edge bands — the surface-terminating band invariant (ruling 2026-12-12).
+ *
+ * A band that ENDS a surface — the action row under a footer divider,
+ * the clear-all foot before the glass floor — owes its content ONE
+ * uniform inset to EVERY edge of the frame: the divider above, both
+ * inline edges (the trailing glass edge AND the leading edge whose
+ * mirror a foot-lead slot reads in RTL), and the floor. Per-corner
+ * arithmetic ("top 8 / right 4 / bottom 12") is the
+ * button-glued-to-the-glass bug shape; the family law replaces it with
+ * one token read on all four sides.
+ *
+ * The band cancels the hosting frame's pad on ALL cancelled edges and
+ * owns its full inset, so it spans the frame edge-to-edge: its top
+ * border (when the surface draws one) is a SURFACE TERMINATOR and runs
+ * full-bleed. Row-internal dividers stay inset to their content — that
+ * is row rhythm, a different grammar, deliberately kept (rv1900-adv
+ * round-1: the two divider geometries coexist by ruling).
+ *
+ * Mechanism, two halves (the runtime/containerPad shape):
+ *
+ *   1. TOKEN — the band's padding is `padding: var(--hk-foot-inset, …)`.
+ *      Hosts and themes retune any band (or a whole subtree) by setting
+ *      the custom property; the override channel never touches a
+ *      stylesheet. The FALLBACK after the token is per surface family,
+ *      chosen at the call site (compact popovers = --space-8; the modal
+ *      family = --hk-modal-padding-body, so footer buttons stay on the
+ *      body's alignment line). It is deliberately NOT a :root constant:
+ *      one global step would force the same air onto a 22rem flyout and
+ *      a 40rem dialog.
+ *
+ *   2. MIXIN — `@include eb.band(...)` also cancels the hosting frame's
+ *      own container pad on the band's cancelled edges (negative margins,
+ *      the same valid-CSS twin of a negative padding the popover sheet
+ *      header uses), so the band OWNS its full inset: the equal distances
+ *      survive whatever `--hk-pad` step a host picks, instead of stacking
+ *      panel pad + band pad into unequal corners.
+ *
+ * Guard: components/edgeBand.contract.test.ts leaves every foot-shaped
+ * selector exactly two states — `@include eb.band(...)` or a
+ * reason-coded exemption in that test's map. A hand-rolled asymmetric
+ * padding in a new band is a red test, not a review comment.
+ *
+ * Grass note: plain declarations + string interpolation only, so this
+ * partial can be vendored verbatim by scripts/sync-vue-mirror.py once a
+ * mirrored (Rust-compiled) sheet consumes it — the modal family lane.
+ * Vendoring is TWO steps there: add the components/_edge-band.scss row
+ * to the script's explicit pair registry FIRST (the mirror compiler
+ * resolves the mirrored sheets' @use against the vendored copies), then
+ * run the sync — without the registry row the --check gate goes red and
+ * the Rust-side @use cannot resolve.
+ */
+
+/// The full inset expression for one band — `var(--hk-foot-inset, …)`
+/// with the surface family's fallback. ONE home for the expression, so
+/// the mixin's padding and a caller's extra floor terms (sheet footer
+/// gap + safe-area) cannot drift apart.
+@function foot-inset($fallback: null) {
+  @return var(--hk-foot-inset, #{$fallback or "var(--space-8, 0.5rem)"});
+}
+
+/// $panel-pad — the FULL padding expression the hosting frame uses on
+/// the cancelled edges. The cancel must mirror the frame's own fallback
+/// (glass chrome = --space-4, bare popover panel = 0, popover sheet
+/// floor = --space-12), or an unset --hk-pad under-cancels and the
+/// frame's pad stacks ON TOP of the band's own — the unequal-corner
+/// bug this file exists to kill. The hosting frame must consume
+/// --hk-pad as a SINGLE length (every HkPopover panel form does):
+/// containers that treat the token as a full shorthand (HkAlert /
+/// HkStatCard bodies default to a two-length value) must not host an
+/// edge band — calc(-1 * shorthand) is invalid at computed-value time
+/// and would silently drop the cancel.
+/// $fallback — the surface family's inset step after the token. State
+/// it EXPLICITLY at every call site (the family guard enforces this);
+/// the null default resolves to the compact-popover step and exists
+/// only so ad-hoc probes stay one-liners.
+/// $cancel-inline-start / $cancel-inline-end / $cancel-block-end —
+/// which frame edges to cancel. Defaults cancel everything a frame
+/// might pad: the band spans the frame edge-to-edge and its content
+/// reads ONE inset from every side (leading included — a foot-lead
+/// slot reads the same number as the trailing actions, in either
+/// direction). Pass false for frames that carry no container pad
+/// around the band (the modal content box pads nothing around its
+/// footer — the footer's own padding IS the band's inset, not a frame
+/// pad to undo). Plain booleans, deliberately: a list membership test
+/// would reach for the global index() builtin — the one global builtin
+/// this family otherwise avoids (rv1900-gate S3) — and the module
+/// twin's availability in the mirror compiler (grass) is not
+/// verifiable on this machine.
+@mixin band(
+  $panel-pad: "var(--hk-pad, 0px)",
+  $fallback: null,
+  $cancel-inline-start: true,
+  $cancel-inline-end: true,
+  $cancel-block-end: true
+) {
+  @if $cancel-inline-start {
+    margin-inline-start: calc(-1 * #{$panel-pad});
+  }
+  @if $cancel-inline-end {
+    margin-inline-end: calc(-1 * #{$panel-pad});
+  }
+  @if $cancel-block-end {
+    margin-block-end: calc(-1 * #{$panel-pad});
+  }
+  padding: #{foot-inset($fallback)};
+}

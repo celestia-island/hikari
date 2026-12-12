@@ -7,6 +7,8 @@
  * scroll, sheet band) is HkPopover's job, not ours.
  */
 
+@use "./edge-band" as eb;
+
 .hk-notification-bell {
   position: relative;
   display: inline-flex;
@@ -91,15 +93,39 @@
 }
 
 .hk-notification-center__foot {
+  /* Edge-band invariant (ruling 2026-12-12): the clear-all row owes the
+     divider above, BOTH glass edges (leading included — a foot-lead
+     slot reads the same number in RTL) and the floor ONE uniform
+     inset. The 2026-11-19 "breathing room below" patch fixed the floor
+     alone and left the trio unequal (divider 8 / right 4 / floor 12,
+     the corner-crammed footprint the ruling retires). The band cancels
+     the glass panel's own pad on every side and owns all four from one
+     token — 8/8/8 after the fix. The rows' TEXT line stays 4px deeper
+     (their own 8px row pad rides inside their hover box): the
+     invariant governs band-to-edge distances, not body-text alignment.
+     The border-top below is a SURFACE TERMINATOR and runs full-bleed
+     (edge to edge of the glass); the rows' own bottom dividers stay
+     inset to their content — two grammars, kept by ruling.
+     edge-band's $panel-pad must mirror HkPopover's glass fallback, or
+     an unset --hk-pad under-cancels. */
+  @include eb.band(
+    $panel-pad: "var(--hk-pad, var(--space-4, 0.25rem))",
+    // The compact-popover step, stated at the call site (ruling
+    // discipline: the family guard rejects implicit fallbacks).
+    $fallback: "var(--space-8, 0.5rem)"
+  );
   display: flex;
   justify-content: flex-end;
-  padding-top: var(--space-8, 0.5rem);
-  /* Breathing room BELOW the clear-all (user direction 2026-11-19):
-     the popover panel's own pad is a bare 4px, which glued the button
-     to the glass edge — the foot owns the extra bottom inset. */
-  padding-bottom: var(--space-8, 0.5rem);
   border-top: 1px solid rgb(var(--color-border) / 10%);
   margin-top: var(--space-8, 0.5rem);
+
+  /* The mobile sheet's floor pad fallback is the --space-12 scroll
+     cushion (HkPopover's sheet baseline), not the glass 4px — re-mirror
+     the cancel so the 8px inset holds there too; the safe-area term
+     stays stacked ON TOP (chrome clearance, not content inset). */
+  .hk-is-sheet & {
+    margin-block-end: calc(-1 * var(--hk-pad, var(--space-12, 0.75rem)));
+  }
 }
 
 /* ── rows ─────────────────────────────────────────────────────────── */

@@ -1453,10 +1453,7 @@ fn the_generated_word_list_is_the_rust_vocabulary() {
         written.len()
     );
 
-    let mut derived: Vec<String> = SurfaceIcon::ALL
-        .iter()
-        .map(wire_word)
-        .collect();
+    let mut derived: Vec<String> = SurfaceIcon::ALL.iter().map(wire_word).collect();
     derived.sort_unstable();
 
     assert_eq!(
@@ -1721,7 +1718,7 @@ fn barrel_reexports_every_generated_binding() {
     assert_eq!(
         ALL_GENERATED.len(),
         attributed,
-        "the content pins walk {} bindings but the crate carries {attributed}          `#[ts(export)]` attributes",
+        "the content pins walk {} bindings but the crate carries {attributed} `#[ts(export)]` attributes",
         ALL_GENERATED.len()
     );
     assert_eq!(

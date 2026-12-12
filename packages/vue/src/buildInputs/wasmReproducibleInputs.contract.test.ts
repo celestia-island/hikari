@@ -29,6 +29,11 @@
 // a bare `cargo` in a job that installs another toolchain reds the fifth.
 // MUT:cache-key — a cargo cache keyed without the toolchain file reds the
 // sixth case.
+// MUT:lane-without-toolchain, MUT:cargo-mid-line — a cargo job with no
+// toolchain step, or a bare cargo after `&&` or an assignment, reds the
+// seventh and eighth cases.
+// MUT:targets-implicit — a cross-compiling job whose step does not install
+// its targets reds the ninth case.
 // MUT:target-missing — dropping `wasm32-wasip2` from the file's targets
 // reds the seventh case.
 
@@ -262,6 +267,31 @@ describe("wasm build inputs are pinned", () => {
       }
     }
     expect(keyed, "no cargo cache found").toBeGreaterThan(0);
+  });
+
+
+  it("installs the targets a job compiles for on that job's toolchain step", () => {
+    // MUT:targets-implicit — the file's targets are installed by rustup's
+    // implicit sync, which a lane that installs the pin explicitly does not
+    // run; a job that passes --target must name those targets on its step.
+    let cross = 0;
+    for (const name of workflowNames()) {
+      for (const job of workflow(name).split(/^  [a-zA-Z0-9_-]+:\s*$/m).slice(1)) {
+        const wanted = new Set([...job.matchAll(/--target[=\s]+([a-z0-9_-]+)/g)].map((m) => m[1]));
+        if (!wanted.size) continue;
+        cross += 1;
+        const installed = new Set(
+          toolchainSteps(job)
+            .filter((step) => !namesOtherToolchain(step))
+            .flatMap((step) => (step.with.match(/^\s*targets:\s*(.+)$/m)?.[1] ?? "").split(/[,\s]+/))
+            .filter(Boolean),
+        );
+        for (const target of wanted) {
+          expect(installed.has(target), name + " compiles for " + target + " without installing it").toBe(true);
+        }
+      }
+    }
+    expect(cross, "no cross-compiling job found").toBeGreaterThan(0);
   });
 
   it("declares the wasm target the lanes compile for", () => {

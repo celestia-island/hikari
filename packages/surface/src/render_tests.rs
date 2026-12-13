@@ -701,6 +701,13 @@ fn both_icon_frames_come_from_the_one_attribute_list() {
 /// this file. A dump test that reads the fixture back instead of drawing it
 /// looks perfectly in sync to itself, so one route cannot certify anything.
 /// MUT:icon-dump-readback
+///
+/// What that does NOT cover: a coordinated edit of BOTH the dump test and the
+/// script. The probe's source lives in the script, so rewriting it to read this
+/// file makes both routes agree on a forgery — the trust root is ultimately the
+/// script's own bytes, and both routes also share one HkIcon / lucide
+/// installation. Those are edits to the GATE, visible in a diff; they are
+/// review's job, not a property this gate can test for itself.
 const VUE_ICON_BODIES: &str = include_str!("../fixtures/icon-bodies.vue.json");
 
 /// One svg's DRAWING: every element tag with its attributes, attribute order
@@ -912,11 +919,15 @@ fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
     }
     // `checked == named.len()` would be a tautology: the set equality above
     // already forces the two key sets to match, so the loop visits every entry
-    // by construction. What is NOT self-evident is that the WALK covered the
-    // vocabulary -- `SurfaceIcon::ALL` could be sliced and the set pin compares
-    // against the same slice. Pinning the literal is what catches that; it is
-    // the same shape as `every_word_draws_the_glyph_its_wire_name_names`, and it
-    // has to be edited when the vocabulary changes, which is the point.
+    // by construction.
+    //
+    // The literal below is DEFENCE IN DEPTH, not the primary pin. A sliced
+    // `SurfaceIcon::ALL` would already red
+    // `every_word_draws_the_glyph_its_wire_name_names` (:481, over the same
+    // iterator), which bites first; this one repeats the number so this test does
+    // not depend on a neighbour to notice that its own walk shrank. Being a
+    // literal, it needs an edit when the vocabulary changes — that is the cost,
+    // and it is the point.
     assert_eq!(checked, 21, "every word in the contract must be walked");
 }
 

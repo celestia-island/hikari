@@ -74,6 +74,28 @@ async function defaultGlyph(): Promise<string> {
   return html.slice(start, end + "</svg>".length);
 }
 
+/**
+ * `value` with every object's keys sorted, recursively.
+ *
+ * The gate's canonical form is `json.dumps(..., sort_keys=True)` on the Python
+ * side, so the dump has to sort too — otherwise this file's output would match
+ * only while the union happened to be declared in alphabetical order, and the
+ * next word inserted anywhere else would red `--sync --check` on a fixture that
+ * was perfectly correct. Sorting here removes the coupling instead of
+ * documenting it: both sides now emit the same order by construction.
+ */
+function sorted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value as Record<string, unknown>)
+        .sort()
+        .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
+    );
+  }
+  return value;
+}
+
 describe("icon bodies", () => {
   it("emits every word's drawing for the Rust side to compare", async () => {
     const all = words();
@@ -82,7 +104,7 @@ describe("icon bodies", () => {
     const bodies = { default: { svg: await defaultGlyph() }, named };
     const target = process.env.HIKARI_ICON_BODIES;
     if (target) {
-      writeFileSync(target, JSON.stringify(bodies, null, 2) + "\n", "utf-8");
+      writeFileSync(target, JSON.stringify(sorted(bodies), null, 2) + "\n", "utf-8");
     }
     // A real count pin: an empty-ish union would otherwise let this test carry
     // no coverage at all and still pass.

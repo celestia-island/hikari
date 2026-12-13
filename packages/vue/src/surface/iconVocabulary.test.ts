@@ -33,6 +33,20 @@ import { iconByName } from "../composables/iconRegistry";
 const here = dirname(fileURLToPath(import.meta.url));
 
 /**
+ * The word whose LEGITIMATE glyph is the fallback glyph, so both checks below
+ * would misreport it as missing.
+ *
+ * `iconByName` returns `Info` for an unknown key, and the registry's own
+ * `Info` is the same component, so a contract word spelled `info` would draw
+ * `lucide-info` (matching the substring this file looks for) and resolve to
+ * the very component it compares against. No such word exists today — the
+ * vocabulary is the 21 in `SurfaceIcon.ts` — and this constant is what would
+ * have to move if one were added. Named here rather than duplicated as a
+ * literal in two assertions.
+ */
+const FALLBACK_WORD = "info";
+
+/**
  * The contract vocabulary, read from the generated union.
  *
  * The union file is itself generated from Rust (`#[ts(export)]` on
@@ -59,7 +73,9 @@ describe("the Vue registry covers the contract vocabulary", () => {
       const html = await renderToString(
         createSSRApp({ render: () => h(HkIcon, { name: word, size: 32 }) }),
       );
-      if (html.includes("lucide-info")) {
+      // A substring match, so it is exempted for the one word whose own glyph
+      // IS the fallback glyph — see `FALLBACK_WORD`.
+      if (word !== FALLBACK_WORD && html.includes("lucide-info")) {
         wrong.push(`${word} -> the Info fallback`);
         continue;
       }
@@ -86,11 +102,15 @@ describe("the Vue registry covers the contract vocabulary", () => {
     // registry entry deleted. That is not hypothetical: it was written that way
     // first, and deleting `ArrowRight` from the registry left it green.
     // MUT:icon-vocab-fallback-identity
+    //
+    // The identity comparison is exempted for `FALLBACK_WORD`, whose own entry
+    // IS the fallback: comparing it would call a correct registry entry missing.
     const fallback = iconByName("__definitely_not_a_registry_key__");
     expect(fallback, "the fallback key must resolve to something").toBeTruthy();
     for (const word of words()) {
       const resolved = iconByName(word);
       expect(resolved, `${word} has no registry entry`).toBeTruthy();
+      if (word === FALLBACK_WORD) continue;
       expect(
         resolved,
         `${word} resolves to the Info fallback, so the registry has no entry for it`,

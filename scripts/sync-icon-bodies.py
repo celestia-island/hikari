@@ -40,6 +40,26 @@ A dump test swapped for a readback then disagrees with the probe, and a
 disagreement is a red. The fixture can only be certified by a run that
 RENDERED it.
 
+# What this certifies, and what it does not
+
+CERTIFIES: the committed fixture equals what the dump test AND a probe this
+script writes both render, and those two routes agree with each other on every
+word.
+
+DOES NOT CERTIFY: a coordinated edit of BOTH the dump test and this script.
+The probe's SOURCE lives in this file, so rewriting it to read the fixture and
+print those bytes makes both routes agree on the forgery — the trust root is
+ultimately this script's own bytes. Nor does it certify a coordinated edit of
+the `HkIcon` / lucide installation both routes share, since then they agree
+because they draw the same wrong picture.
+
+Both of those are edits to the gate itself, visible in a diff and reviewable as
+such; that is code review's job, not this gate's. What the two routes DO buy is
+that a single-file sabotage — the one a busy reviewer is least likely to catch,
+because it looks like an ordinary test — cannot pass on its own
+(MUT:icon-probe-readback is the coordinated case, which passes and is therefore
+out of this gate's reach by construction).
+
 Exit codes: 0 in sync, 1 drifted / disagreeing / unreadable, 2 usage.
 """
 
@@ -51,12 +71,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = REPO_ROOT / "packages" / "surface" / "fixtures" / "icon-bodies.vue.json"
 DUMP_TEST = "src/surface/iconBodies.dump.test.ts"
-PROBE_TEST = "hsiprobe.generated.test.ts"
 VUE_PACKAGE = REPO_ROOT / "packages" / "vue"
 ENV_VAR = "HIKARI_ICON_BODIES"
 
@@ -208,14 +228,21 @@ def take_probe() -> str:
 
     The probe file is written here and removed in a finally, so a run that
     crashes does not leave a test behind for the next person's suite.
+
+    Its name carries the pid and a random suffix: two `--check` runs that would
+    otherwise share one filename would each write, run and delete the same path,
+    and the loser would report the winner's bytes or a missing file. A name
+    nobody can predict is also a name nobody can accidentally commit.
     """
 
-    path = VUE_PACKAGE / PROBE_TEST
-    source = PROBE_SOURCE.replace("MARK_VALUE", PROBE_MARK)
-    path.write_text(source, encoding="utf-8")
+    name = "hsiprobe.%d.%s.test.ts" % (os.getpid(), uuid.uuid4().hex[:8])
+    path = VUE_PACKAGE / name
+    if path.exists():
+        raise DumpError("the probe path %s already exists; refusing to overwrite it" % path)
+    path.write_text(PROBE_SOURCE.replace("MARK_VALUE", PROBE_MARK), encoding="utf-8")
     try:
         result = subprocess.run(
-            [str(_vitest()), "run", PROBE_TEST],
+            [str(_vitest()), "run", name],
             cwd=str(VUE_PACKAGE),
             capture_output=True,
             text=True,
@@ -230,21 +257,41 @@ def take_probe() -> str:
             "the probe could not render (exit %d):\n%s"
             % (result.returncode, (result.stdout or "")[-4000:])
         )
-    mark = result.stdout.find(PROBE_MARK)
-    if mark < 0:
+    payload = _probe_payload(result.stdout or "")
+    if payload is None:
         raise DumpError(
-            "the probe ran but printed no %s marker; it writes its bodies on "
-            "stdout, so a run without one measured nothing:\n%s"
-            % (PROBE_MARK, (result.stdout or "")[-4000:])
+            "the probe ran but printed no parseable %s payload; it writes its "
+            "bodies on stdout, so a run without one measured nothing:\n%s"
+            % (PROBE_MARK, result.stdout[-4000:])
         )
-    rest = result.stdout[mark + len(PROBE_MARK):]
-    line = rest.splitlines()[0] if rest else ""
-    if not line.strip():
-        raise DumpError(
-            "the probe printed its marker with no JSON after it:\n%s"
-            % (result.stdout or "")[-4000:]
-        )
-    return line
+    return payload
+
+
+def _probe_payload(stdout: str) -> str | None:
+    """The JSON the probe printed, or `None` when its output carried none.
+
+    The marker is followed by one line of JSON. Reading it with
+    `splitlines()[0]` assumed the marker and the payload share a line and that
+    vitest never interleaves — both true today and neither guaranteed, so a
+    run whose marker line got split used to surface as a raw index error. This
+    scans the marker's line for the JSON object instead and hands back `None`
+    when there is nothing parseable, which the caller turns into a named
+    refusal.
+    """
+
+    for line in stdout.splitlines():
+        mark = line.find(PROBE_MARK)
+        if mark < 0:
+            continue
+        candidate = line[mark + len(PROBE_MARK):].strip()
+        if not candidate:
+            continue
+        try:
+            json.loads(candidate)
+        except ValueError:
+            continue
+        return candidate
+    return None
 
 
 def serialized(bodies: dict) -> str:
@@ -404,6 +451,15 @@ def write(fixture: Path, fresh_text: str) -> int:
     return 0
 
 
+#: How many controls `--selftest` runs. A pin, not a decoration: deleting or
+#: merging a control changes this number, and the summary line reports both, so
+#: "13/13 green" is a claim a reader can check against a named list. It cannot
+#: stop someone who edits this file to fake a control — nothing in the file can,
+#: since the file IS the gate — but it makes the count itself a statement that
+#: has to be maintained rather than a number that drifts.
+CONTROL_COUNT = 13
+
+
 def selftest() -> int:
     """This gate's own controls. Each one must be a NAMED red, never a crash.
 
@@ -411,11 +467,21 @@ def selftest() -> int:
     gate that reds for the wrong reason (the probe crashed, the fixture was
     missing) would otherwise satisfy a code-only assertion while measuring
     nothing about the behaviour under test.
+
+    What this cannot do: a coordinated edit of this FILE. Replacing a control's
+    body with `Verdict(True)` leaves every control green, because the controls
+    are this script's own code. The count pin below catches a control being
+    deleted or merged, not one being hollowed out; that is a diff-visible edit
+    to the gate, and review's job. Stated here so the number is not mistaken for
+    tamper-proofing.
     """
 
     failures: list[str] = []
+    ran = 0
 
     def check_control(name: str, ok: bool, detail: str = "") -> None:
+        nonlocal ran
+        ran += 1
         print(
             "%s  %s%s"
             % ("ok  " if ok else "FAIL", name, (" — " + detail) if detail and not ok else "")
@@ -604,6 +670,14 @@ def selftest() -> int:
             sabotaged.detail,
         )
 
+    # The count pin. A control that was deleted, merged or short-circuited out
+    # of the run changes this, so the summary can never claim a number it did
+    # not execute.
+    if ran != CONTROL_COUNT:
+        failures.append(
+            "the run executed %d control(s), not the pinned %d" % (ran, CONTROL_COUNT)
+        )
+
     if failures:
         print()
         print(
@@ -612,7 +686,9 @@ def selftest() -> int:
         )
         return 1
     print()
-    print("icon-bodies selftest: all controls passed")
+    print(
+        "icon-bodies selftest: all %d controls passed" % ran
+    )
     return 0
 
 
@@ -745,11 +821,6 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="use an already-taken dump instead of running one (the self-test's seam)",
     )
-    parser.add_argument(
-        "--skip-probe",
-        action="store_true",
-        help="compare only against the dump test — refuses to certify, see the code",
-    )
     args = parser.parse_args(argv)
 
     if args.selftest:
@@ -807,7 +878,15 @@ def main(argv: list[str] | None = None) -> int:
                 "comparison rests entirely on the dump test."
             )
             return 1
-        agree, why = _agreement(fresh_text, probe_text)
+        try:
+            agree, why = _agreement(fresh_text, probe_text)
+        except DumpError as exc:
+            # A probe whose OUTPUT is unreadable is a defect in the probe, not a
+            # clean pass and not a disagreement: name it rather than let a
+            # ValueError-shaped traceback escape.
+            print("icon-bodies: FAILED — %s" % exc)
+            print("  The probe rendered bytes this gate cannot read as JSON.")
+            return 1
         if not agree:
             print(
                 "icon-bodies: FAILED — %s: the dump and the probe disagree."

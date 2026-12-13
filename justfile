@@ -251,11 +251,22 @@ test-verbose:
 # packages/surface/src/render_tests.rs. It is a COPY of a dump taken from
 # packages/vue, so it goes stale the moment HkIcon, iconRegistry or the lucide
 # pin moves — and the Rust side then compares against an old account of the
-# other renderer. --check re-runs the same dump the test runs and compares the
-# bytes, so a hand-edited fixture fails instead of certifying itself.
+# other renderer.
+#
+# The gate renders the icons TWO ways and requires them to agree before either
+# is compared to the fixture: the dump test, and a probe the script writes and
+# deletes. One route alone is not a trust root — a dump test that reads the
+# fixture back instead of drawing it agrees with itself perfectly. What the two
+# routes still cannot catch is a coordinated edit of both (see the script's
+# docstring); that is a diff-visible edit to the gate, which is review's job.
+#
+# The self-test runs first: the controls are code too, so they are exercised
+# rather than trusted.
 #
 # Needs packages/vue's dependencies; it shells out to ./node_modules/.bin/vitest.
 icon-bodies-check:
+    @echo "  →  Checking the Vue icon-body gate's own controls..."
+    @{{py}} scripts/sync-icon-bodies.py --selftest
     @echo "  →  Checking the Vue icon-body fixture..."
     @{{py}} scripts/sync-icon-bodies.py --check
 

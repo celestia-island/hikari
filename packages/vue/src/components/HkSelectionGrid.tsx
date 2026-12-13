@@ -61,10 +61,11 @@ export default defineComponent({
      *  row's trailing edge instead of parking at the top corner. */
     layout: { type: String as PropType<"grid" | "list">, default: "grid" },
     /** Optional emphasis for the selected item: a primary accent tab on
-     *  the item's leading side, DETACHED from the selected frame (a pseudo
-     *  element inside the border box, so the geometry never shifts — and
-     *  the 2px ring stays uniform on all four sides instead of merging
-     *  with the tab into a fattened leading edge). */
+     *  the item's leading side INSTEAD OF the selected frame — with the
+     *  tab on, a selected card keeps its resting hairline border and the
+     *  tab is the signal (user direction 2026-12-13: the even 2px frame
+     *  read as noise next to the bar). The tab stays a detached pseudo
+     *  element pill inside the border box, so the geometry never shifts. */
     selectedEdge: { type: Boolean, default: false },
   },
   emits: {

@@ -84,22 +84,15 @@
     outline-offset: -2px;
   }
 
-  // Selected emphasis is drawn INSIDE the border box (border + inset ring =
-  // 2px on every side). An outer ring (`0 0 0 1px`) lives outside the border
-  // box, where any overlapping chrome — frosted sticky headers, clipping
-  // ancestors, adjacent paint order — can shave individual sides and leave
-  // the frame visibly lopsided (observed as a 1px top vs 2px sides under
-  // HkStepFlow's sticky header).
+  // Selected tint + lit check/name/icon — shared by BOTH variants. The
+  // selected FRAME (primary border + inset ring) is variant-specific and
+  // lives in the scoped rule below the item block, so the edge variant
+  // (data-edge) can leave it out entirely.
   &[data-selected] {
-    border-color: var(--hi-color-primary, #7aa2f7);
     background: color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 6%, transparent);
-    box-shadow: inset 0 0 0 1px var(--hi-color-primary, #7aa2f7);
 
     &:hover {
       background: color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 9%, transparent);
-      box-shadow:
-        inset 0 0 0 1px var(--hi-color-primary, #7aa2f7),
-        0 2px 12px color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 14%, transparent);
     }
 
     .hk-selection-grid-check {
@@ -116,6 +109,47 @@
       font-weight: 600;
     }
   }
+}
+
+/* Base variant's selected FRAME: primary border + inset ring drawn INSIDE
+ * the border box (border + ring = 2px on every side). An outer ring
+ * (`0 0 0 1px`) lives outside the border box, where overlapping chrome —
+ * frosted sticky headers, clipping ancestors, adjacent paint order — can
+ * shave individual sides and leave the frame visibly lopsided (observed as
+ * a 1px top vs 2px sides under HkStepFlow's sticky header).
+ *
+ * Scoped to `:not([data-edge])`: with the accent tab on, the tab IS the
+ * selected signal and this frame is noise around it (admission-policy
+ * card, user direction 2026-12-13 — keep the bar, drop the box). A
+ * data-edge selected card keeps its resting hairline border and paints no
+ * primary line; the override rule below pins its border-color back to the
+ * resting value (the plain `:hover` above would otherwise re-tint it blue).
+ * MUT:edge-frame-scoped — unscoping either box-shadow declaration (dropping
+ * the `:not([data-edge])` guard) repaints the ring on edge cards, and the
+ * edge-selected shadow contract below goes red.
+ */
+.hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected] {
+  border-color: var(--hi-color-primary, #7aa2f7);
+  box-shadow: inset 0 0 0 1px var(--hi-color-primary, #7aa2f7);
+
+  &:hover {
+    box-shadow:
+      inset 0 0 0 1px var(--hi-color-primary, #7aa2f7),
+      0 2px 12px color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 14%, transparent);
+  }
+}
+
+/* Edge variant: a selected card keeps its RESTING hairline frame — the
+ * accent tab is the selected signal. This override must out-rank
+ * `.hk-selection-grid-item:hover`'s primary border tint (specificity
+ * 0-4-0 vs 0-2-0, so it covers the hover state too) or the blue border
+ * returns the moment the pointer crosses the card.
+ * MUT:edge-selected-neutral-border — deleting this rule (or retinting it
+ * primary) brings the frame back on the edge variant, and the
+ * edge-selected border contract below goes red.
+ */
+.hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected] {
+  border-color: var(--hi-color-border, #646464);
 }
 
 .hk-selection-grid-check {
@@ -272,9 +306,11 @@
 
 /* ── Optional selected edge ──────────────────────────────────────────────
    A primary accent TAB on the item's LEADING side, DETACHED from the
-   selected frame. The frame's emphasis is one even inset ring (1px border
-   + 1px ring = 2px on every side, unchanged by this rule); the tab is a
-   separate 3px pill.
+   border box. On this variant the tab REPLACES the selected frame — the
+   scoped base-variant rule above only paints its border + ring without
+   [data-edge] — so the tab is a separate 3px pill inside the resting
+   hairline border (user direction 2026-12-13: the even frame read as
+   noise next to the bar).
 
    Measured geometry (Chrome, 2026-11-17): an absolutely-positioned child
    resolves against the PADDING box, so `inset-inline-start: 4px` puts the

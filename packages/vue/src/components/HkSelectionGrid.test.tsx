@@ -20,10 +20,12 @@ import HkSelectionGrid, { type SelectionGridItem } from "./HkSelectionGrid";
  *   the floor as a CSS var, and NO `data-cols` hook (the narrow-viewport
  *   overrides key off data-cols and must not fight the fluid template)
  * - without `minItemWidth` the fixed `columns` contract is unchanged
- * - `selectedEdge`'s accent tab stays DETACHED from the selected frame
- *   (stylesheet contract below): flush against border + inset ring it
- *   merged into one fattened leading edge (fleet admission card, user
- *   report 2026-11-17)
+ * - `selectedEdge` REPLACES the selected frame with its accent tab
+ *   (stylesheet contract below): the base variant keeps the even 2px
+ *   frame, while an edge card keeps its resting hairline border and paints
+ *   no primary line — the tab is the signal (user direction 2026-12-13;
+ *   the 2026-11-17 report that a flush bar merged into one fattened
+ *   leading edge is why the tab is a detached pill)
  *
  * House style: raw createApp mounts on a shared container list torn down
  * after each case; DOM assertions via document queries.
@@ -465,6 +467,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
   const TAB = ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]::before";
   const ITEM = ".hk-selection-grid-item";
   const SELECTED = ".hk-selection-grid-item[data-selected]";
+  // Variant-scoped selected rules: the base FRAME lives on the :not form,
+  // the edge override on the data-edge form — the bare SELECTED compound no
+  // longer carries border/shadow declarations at all.
+  const BASE = ".hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected]";
+  const EDGE = ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]";
 
   /** Rules whose selector list can match an element carrying `token`
    *  (`data-selected` here), in document order.
@@ -504,10 +511,12 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       .replace(/(^|[^:]):(before|after)\b/g, "$1::$2");
   }
 
-  it("detaches the accent tab from the selected frame", () => {
-    // Flush (`0`), the bar merged with the 1px border and the 1px inset ring
-    // into one unbroken primary slab on the leading edge — the reported
-    // defect. Exact values, so a zeroed FALLBACK cannot pass either.
+  it("detaches the accent tab inside the border box", () => {
+    // Flush (`0`), the bar merged with the then-present 1px border + 1px
+    // inset ring into one unbroken primary slab on the leading edge (the
+    // 2026-11-17 report; the frame itself has since been removed on this
+    // variant, but the pill still must not hug the border box). Exact
+    // values, so a zeroed FALLBACK cannot pass either.
     const tab = computedFor(TAB);
     expect(tab.get("position")).toBe("absolute");
     expect(tab.get("inset-inline-start")).toBe("var(--space-4, 0.25rem)");
@@ -584,11 +593,20 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     ].sort();
     expect(borderProps).toEqual(["border", "border-color", "border-radius"]);
     // The one width-bearing declaration is the item's shorthand, and the
-    // selected state colours the border instead of resizing it.
+    // selected state colours the border instead of resizing it — on the
+    // BASE variant only. MUT:edge-selected-neutral-border — the EDGE
+    // override pins the selected card to the resting hairline (the accent
+    // tab is the signal there); deleting the override or retinting it
+    // primary reddens the EDGE assertion.
     expect(computedFor(ITEM).get("border")).toMatch(/^1px solid /);
     expect(computedFor(SELECTED).get("border")).toBeUndefined();
-    expect(computedFor(SELECTED).get("border-color")).toBe(
+    expect(computedFor(BASE).get("border")).toBeUndefined();
+    expect(computedFor(BASE).get("border-color")).toBe(
       "var(--hi-color-primary, #7aa2f7)",
+    );
+    expect(computedFor(EDGE).get("border")).toBeUndefined();
+    expect(computedFor(EDGE).get("border-color")).toBe(
+      "var(--hi-color-border, #646464)",
     );
   });
 
@@ -710,13 +728,31 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       }
     }
     expect(foreign).toEqual([]);
-    // The selected state's own shadow carries exactly ONE inset layer — the
-    // ring (its `:hover` sibling adds the documented elevation on top).
-    const insetLayers = splitLayers(computedFor(SELECTED).get("box-shadow") ?? "").filter(
+    // The BASE variant's selected shadow carries exactly ONE inset layer —
+    // the ring (its `:hover` sibling adds the documented elevation on top).
+    // MUT:base-frame-intact — deleting the ring declaration reddens this.
+    const insetLayers = splitLayers(computedFor(BASE).get("box-shadow") ?? "").filter(
       (l) => /^inset\b/i.test(l),
     );
     expect(insetLayers).toHaveLength(1);
     expect(insetLayers[0]).toMatch(/^inset 0 0 0 1px/i);
+    // The EDGE variant paints NO box-shadow on a selected card at all: the
+    // accent tab replaced the ring (2026-12-13 user direction — keep the
+    // bar, drop the box). Every rule that BOTH touches the data-selected
+    // token AND declares box-shadow must scope itself to the base variant.
+    // MUT:edge-frame-scoped — dropping any `:not([data-edge])` guard (or
+    // adding an unscoped selected ring) reddens this scan.
+    const selectedShadowTouch = /\[data-selected(?![a-z-])/i;
+    const edgeFrameLeaks: string[] = [];
+    for (const r of rules) {
+      if (!r.declarations.some(([p]) => /(^|-)box-shadow$/.test(p))) continue;
+      for (const one of r.selector.split(",")) {
+        if (selectedShadowTouch.test(one) && !one.includes(":not([data-edge])")) {
+          edgeFrameLeaks.push(`${r.selector} → box-shadow`);
+        }
+      }
+    }
+    expect(edgeFrameLeaks).toEqual([]);
   });
 
 });

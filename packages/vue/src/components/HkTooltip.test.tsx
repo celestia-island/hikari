@@ -268,6 +268,8 @@ describe("HkTooltip show/hide", () => {
   it("stays silent for a caret a window seated programmatically", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
     const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    // MUT:tooltip-focus-visible — restoring an unconditional show() in the
+    // focusin handler turns this test red.
     // The browser's real shape for "a script seated this caret after a
     // pointer gesture": focus is HERE, :focus-visible is false. HkModal's
     // open-time focusFirst does exactly this — the report window used to
@@ -293,6 +295,8 @@ describe("HkTooltip show/hide", () => {
   it("retires a focus-shown hint on the next pointer movement elsewhere", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
     const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    // MUT:tooltip-pointer-yield — dropping attachPointerYield() from the
+    // show timer turns this test red.
     anchor.focus();
     anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await settle();
@@ -308,6 +312,8 @@ describe("HkTooltip show/hide", () => {
 
   it("keeps a hovered hint while the pointer travels inside the trigger", async () => {
     const { container } = mount({ text: "hovered", delay: 0 });
+    // MUT:tooltip-pointer-yield-scope — dropping the wrapper-containment
+    // early return in the yield listener turns this test red.
     enter(container);
     await settle();
     expect(popup().className).toContain("hk-tooltip-visible");

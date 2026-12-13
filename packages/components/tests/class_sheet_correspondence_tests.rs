@@ -730,7 +730,9 @@ fn whitelist_evidence_is_real() {
         // then ties the two halves together.
         let arm_shape = format!("{variant} => ");
         assert!(
-            emitter.lines().any(|l| l.trim_start().starts_with(&arm_shape)),
+            emitter
+                .lines()
+                .any(|l| l.trim_start().starts_with(&arm_shape)),
             "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `{variant} => ...`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class
@@ -1395,7 +1397,6 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
     }
     out
 }
-
 
 /// Every `hk-` class the palette can produce, across all `impl UtilityClass`
 /// blocks -- the existence check behind `DECLARED_NOT_PAINTED`.

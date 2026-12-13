@@ -572,10 +572,18 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     atoms
 }
 /// Every whitelist row has to account for itself against a source the test
-/// can read. Four assertions:
+/// can read. Seven rules, in the order they run:
 ///
-/// 1. every whitelisted name is claimed by exactly one evidence table;
-/// 2. a `STYLED_ELSEWHERE` claim is true -- the class is really in that sheet;
+/// 1. every whitelisted name is claimed by exactly one evidence table, and a
+///    `DECLARED_NOT_PAINTED` name is a real palette arm the asking row emits
+///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
+///    red);
+/// 2. each table's claim is true against the source it names -- the class is
+///    really in the foreign sheet (`STYLED_ELSEWHERE`, and the sheet is not one
+///    of the rows' own), really carried by the row's sheet and not emitted by the
+///    row (`OWN_SHEET_NOT_EMITTED`, and some row sheet has to carry it), and
+///    really produced by the named emitter under the matching variant
+///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it);
 /// 3. no name is whitelisted while ALSO sitting on both sides already, which
 ///    would make the row a hiding place rather than an excuse;
 /// 4. nothing in the evidence tables has gone stale (a name dropped from every
@@ -1360,8 +1368,6 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
     out
 }
 
-/// Every `as_suffix` suffix of `enum`'s `impl UtilityClass` block, read from
-/// the palette source on disk.
 /// Every `hk-` class the palette can produce, across all `impl UtilityClass`
 /// blocks -- the existence check behind `DECLARED_NOT_PAINTED`.
 fn all_palette_arms() -> BTreeSet<String> {
@@ -1391,6 +1397,8 @@ fn all_palette_arms() -> BTreeSet<String> {
     out
 }
 
+/// Every `as_suffix` suffix of `enum`'s `impl UtilityClass` block, read from
+/// the palette source on disk.
 fn palette_enum_suffixes(enum_name: &str) -> BTreeSet<String> {
     let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let palette_classes = crate_root.join("../palette/src/classes");

@@ -519,7 +519,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-medium",
-                    "emitted by the Glow child, but no sheet styles it -- see DECLARED_NOT_PAINTED",
+                    "emitted by the Glow child, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
                 ),
                 (
                     "hk-glow-dim",
@@ -527,7 +527,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-light",
-                    "emitted by the glow branch, but no sheet styles it -- see DECLARED_NOT_PAINTED",
+                    "emitted by the glow branch, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
                 ),
                 (
                     "hk-glow-soft",
@@ -645,13 +645,17 @@ fn whitelist_evidence_is_real() {
     // FOREIGN: pointing an entry at the row's own sheet would let a name that
     // this sheet already styles ride along as "explained elsewhere".
     let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
-    // (2b) the own-sheet table: styled here, not emitted here.
+    // (2b) the own-sheet table: styled here, not emitted here. A name no row
+    // sheet carries is not an exemption -- the same hole as a typo in
+    // DECLARED (whitelist-evidence).
+    let mut own_seen: BTreeSet<&str> = BTreeSet::new();
     for pair in pairs() {
         let atoms = sheet_atoms(pair.sheet);
         for class in OWN_SHEET_NOT_EMITTED {
             if !atoms.contains(*class) {
                 continue;
             }
+            own_seen.insert(class);
             assert!(
                 !pair.emitted.contains(class),
                 "{}: `{}` is listed as styled-but-not-emitted, yet the row emits it -- move it to the emitted list",
@@ -660,6 +664,14 @@ fn whitelist_evidence_is_real() {
             );
         }
     }
+    let own_missing: Vec<&&str> = OWN_SHEET_NOT_EMITTED
+        .iter()
+        .filter(|c| !own_seen.contains(**c))
+        .collect();
+    assert!(
+        own_missing.is_empty(),
+        "listed as styled-but-not-emitted, but no row sheet carries them: {own_missing:?}"
+    );
     for (class, sheet) in STYLED_ELSEWHERE {
         let atoms = sheet_atoms(sheet);
         assert!(
@@ -683,8 +695,15 @@ fn whitelist_evidence_is_real() {
 
     // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
     // produce the class (as a string it emits, not as prose), and no row's
-    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE.
-    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
+    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE. "No sheet" means
+    // every sheet the tables can name, not only the rows': the row sheets alone let a
+    // class that glow.scss paints through (whitelist-evidence).
+    let every_atom: BTreeSet<String> = pairs()
+        .iter()
+        .map(|p| p.sheet)
+        .chain(STYLED_ELSEWHERE.iter().map(|(_, sh)| *sh))
+        .flat_map(sheet_atoms)
+        .collect();
     for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
         assert!(
             palette_arms.contains(*class),
@@ -693,6 +712,18 @@ fn whitelist_evidence_is_real() {
         assert!(
             emitter.contains(&format!("::{variant}")),
             "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
+        );
+        // The pair has to agree: the variant, read as kebab-case, IS the class
+        // suffix. Otherwise any variant the file happens to name can vouch for
+        // any class (whitelist-evidence: light backed by GlowBlurHeavy).
+        let kebab = variant
+            .strip_prefix("GlowBlur")
+            .unwrap_or(variant)
+            .to_ascii_lowercase();
+        let suffix = class.trim_start_matches("hk-glow-blur-");
+        assert_eq!(
+            kebab, suffix,
+            "`{class}` is backed by `{variant}` -- the pair does not agree"
         );
         assert!(
             !every_atom.contains(*class),
@@ -995,6 +1026,9 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
             // MUT: menu-item-branches -- see the fixture above.
             "hk-menu-item-icon",
             "hk-menu-item-wrapper",
+            // MUT: glow-blur-emitted -- deleting the emission in glow.rs reds
+            // here, which is what keeps the EMITTED_ELSEWHERE_UNPAINTED row honest.
+            "hk-glow-blur-light",
         ],
         &emitted,
         &allow,

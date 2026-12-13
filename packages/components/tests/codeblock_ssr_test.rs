@@ -314,7 +314,7 @@ fn every_palette_publishes_its_own_data_attribute() {
 /// The card's sheet is registered into every `register_all()` host's bundle,
 /// so every rule in it is document-wide CSS. Both highlighting vocabularies
 /// (Prism `.token-*` and syntect `.comment`/`.string`/`.keyword`/…) use BARE
-/// class names, and the historical sheet emitted 53 un-namespaced selector
+/// class names, and the historical sheet emitted 52 un-namespaced selector
 /// items plus a `:root` token block — a host that never rendered a card still
 /// got rules painting its own `.label`, `.tag` and `.number` elements with the
 /// code card's token colours, and a document-wide `--code-syntax-*` override.
@@ -322,7 +322,7 @@ fn every_palette_publishes_its_own_data_attribute() {
 ///
 /// The sheet's selector lists span SEVERAL LINES (a Prism/syntect group names
 /// four or five selectors before its `{`). A line-based reader sees only the
-/// LAST line of each such group — measured on this sheet: 37 selector items
+/// LAST line of each such group — measured on this sheet: 36 selector items
 /// parsed, 37 invisible — so un-scoping `.token-prolog` (the second line of
 /// the `.token-comment` group) survived a line-based version of this guard.
 /// This walks BRACES and collects the whole pre-`{` preamble, so a selector
@@ -381,8 +381,9 @@ fn sheet_selector_items(sheet: &str) -> Vec<String> {
             // A declaration ends at ';': anything accumulated there is a
             // property value, never a selector. At rules (`@media`) keep their
             // own preamble, which is why the brace arm above is what collects.
-            // MUT:sheet-scoping — a selector after a declaration is still judged,
-            // so un-scoping it reds this guard by name.
+            // MUT:semi-arm — `the_walker_clears_its_preamble_at_a_semicolon_semicolon_terminated_at_rule`
+            // deletes this arm and reds: the `@import` prelude would otherwise
+            // swallow the next selector.
             ';' => preamble.clear(),
             _ => {
                 // Nested declarations: once inside a rule, only a nested
@@ -396,13 +397,37 @@ fn sheet_selector_items(sheet: &str) -> Vec<String> {
     items
 }
 
+/// The `';'` arm of the walker, held by a fixture the shipped sheet cannot
+/// express: the card's own sheet has no `;`-terminated at-rule, so deleting
+/// the arm leaves THIS sheet's 73 items byte-identical (measured) and no
+/// production assertion could notice.
+///
+/// With the arm, `@import url("x.css");` contributes no item and the `;` resets
+/// the preamble, so the next selector is read on its own. Without it the
+/// at-rule's prelude stays in the buffer and the `@` skip swallows the
+/// selector that follows — the walker silently loses a rule, which is the
+/// failure direction that hides an unscoped selector instead of reporting one.
+///
+/// MUT:semi-arm — delete `';' => preamble.clear()` and this reds on the
+/// missing `.label` item.
+#[test]
+fn the_walker_clears_its_preamble_at_a_semicolon_semicolon_terminated_at_rule() {
+    let fixture =
+        "@import url(\"x.css\");\n.label { color: red }\n.hk-code-highlight .ok { color: blue }\n";
+    assert_eq!(
+        sheet_selector_items(fixture),
+        vec![".label".to_string(), ".hk-code-highlight .ok".to_string()],
+        "a ';'-terminated at-rule must emit no item and must not swallow the next selector"
+    );
+}
+
 #[test]
 fn the_registered_sheet_paints_only_inside_the_card() {
     let sheet = CodeHighlightComponent::styles();
     let items = sheet_selector_items(sheet);
 
     // Known-positive floor: the walk must see the entire sheet, not a corner of
-    // it. comment-gate-ok: measured count of the shipped sheet, re-derived by the floor assert below
+    // it. comment-gate-ok: measured count of the shipped sheet; the floor below only bounds it from below (>= 70)
     // The sheet carries 73 items today (52 un-namespaced ones + `:root` before
     // the scoping change; one dead rule has since been removed).
     assert!(

@@ -170,14 +170,18 @@ mod tests {
     }
 
     /// Copy-feedback source contract (user direction 2026-11-11): the
-    /// copy button's face is CONSTANT (never a "Copied" flip) and the
-    /// REAL write result feeds the crate's own toast store. The wasm
+    /// copy button's face is CONSTANT (never a "Copied" flip).
+    /// MUT:copy-face-flip — pointing the control's label at the Copied string
+    /// reds the "constant face missing" assertion below.
+    ///
+    /// The REAL write result feeds the crate's own toast store. The wasm
     /// branch (cfg'd out of this host test binary, browser-only) is
     /// unreachable by render tests, so the contract is pinned on the
     /// source — the same source-contract pattern the Vue-side
     /// HkLogWindow.contract.test.ts uses where the DOM is unreachable.
     /// MUT:copy-real-result — making the failure path report success reds the
-    /// "failure path missing" assertion below.
+    /// "failure path missing" assertion below (a different assert from the
+    /// face one above: each mutant falsifies only its own sentence).
     #[test]
     fn test_code_highlight_copy_contract() {
         let raw = include_str!(concat!(

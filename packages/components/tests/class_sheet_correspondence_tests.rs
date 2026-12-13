@@ -376,6 +376,41 @@ fn pairs() -> Vec<Pair> {
                     "hk-menu-vertical",
                     "enum arm for the default mode; `menu.scss` has only `.hk-menu-horizontal`, so vertical is laid out by the base `.hk-menu` rules and has no rule of its own",
                 ),
+                // Cross-family emissions the render leg sees on the SubMenu
+                // tree (the Arrow, Glow and Icon children). Each is styled by
+                // its own sheet, not by menu.scss.
+                (
+                    "hk-arrow",
+                    "cross-family emission, styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-14",
+                    "cross-family emission (Arrow size), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-right",
+                    "cross-family emission (Arrow direction), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-down",
+                    "cross-family emission (Arrow direction when expanded), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-glow-wrapper",
+                    "cross-family emission, styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-blur-medium",
+                    "cross-family emission (Glow blur), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-dim",
+                    "cross-family emission (Glow intensity), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-icon",
+                    "cross-family emission (the MenuItem icon slot), styled by the shared Icon sheet",
+                ),
                 (
                     "hk-menu-submenu-list-open",
                     "no sheet rule; the open state is painted by an inline style (`display/opacity/transform`) on the sibling `ul.hk-menu-submenu-list`, not on the `li` that carries this class",
@@ -815,9 +850,15 @@ fn generated_enums_see_every_emitted_class() {
                 generated,
             );
         }
-        // The other half (rv-a K4a, rv-b K4a): a new arm nobody lists is a
-        // class the enum can emit but the row never names. The half above
-        // only checks emitted within enum, which a new arm cannot break.
+        // The other half (rv-a K4a, rv-b K4a), for the hand-written-enum row
+        // only: a new arm nobody lists is a class the enum can emit but the row
+        // never names. The half above only checks emitted within enum, which a
+        // new arm cannot break. The filter rows are skipped here on purpose:
+        // their generated enums come from SHARED sheets, so many of their atoms
+        // are emitted by other components and are not these rows' to list.
+        if pair.component != "menu" {
+            continue;
+        }
         let allow: BTreeSet<String> = pair
             .whitelist
             .iter()

@@ -669,7 +669,7 @@ fn whitelist_evidence_is_real() {
             // (1b) a "nothing paints this" claim still has to name a real class.
             if DECLARED_NOT_PAINTED.iter().any(|(c, _)| c == name) {
                 assert!(
-                    palette_arms.contains(name),
+                    palette_arms.contains(*name),
                     "{}: `{}` is declared not-painted but is no `impl UtilityClass` arm -- a typo cannot be an exemption",
                     pair.component,
                     name,
@@ -1280,7 +1280,9 @@ fn all_palette_arms() -> BTreeSet<String> {
         let text = std::fs::read_to_string(&entry)
             .unwrap_or_else(|e| panic!("read {}: {e}", entry.display()));
         for line in text.lines() {
-            let Some(at) = line.find("=> \"") else { continue };
+            let Some(at) = line.find("=> \"") else {
+                continue;
+            };
             let rest = &line[at + 4..];
             let Some(end) = rest.find('"') else { continue };
             let suffix = &rest[..end];

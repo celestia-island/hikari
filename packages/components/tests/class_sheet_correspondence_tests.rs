@@ -564,8 +564,10 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     fn hk_classes(html: &str) -> BTreeSet<String> {
         let mut out = BTreeSet::new();
         let mut rest = html;
-        while let Some(i) = rest.find("class=\"") {
-            let after = &rest[i + "class=\"".len()..];
+        // Anchored on a leading space so `data-class="..."` is not read as
+        // `class="..."` -- the attribute name has to start a token (rv-a S2-1).
+        while let Some(i) = rest.find(" class=\"") {
+            let after = &rest[i + " class=\"".len()..];
             let end = after.find('"').unwrap_or(after.len());
             for token in after[..end].split_whitespace() {
                 if token.starts_with("hk-") || token.starts_with("hi-") {
@@ -649,8 +651,15 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
         compact: false,
         class: String::new(),
         children: rsx! {
+            // `icon` and `glow` are not decoration here: `hk-menu-item-icon`
+            // only renders when there is an icon, and `hk-menu-item-wrapper`
+            // only when the item glows. Both carry literal class strings in
+            // `menu.rs`, so both branches have to be live for this leg to see
+            // them (rv-a S1: without this the fixture covered 2 of 4).
             MenuItem {
                 item_key: "a".to_string(),
+                icon: Some(rsx! { span { "i" } }),
+                glow: true,
                 ..Default::default()
             }
         },
@@ -665,6 +674,12 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
             "hk-menu-item",
             "hk-menu-item-inner",
             "hk-menu-item-content",
+            // The two conditional branches: `-icon` renders only with an
+            // icon, `-wrapper` only when the item glows. Both carry literal
+            // class strings in `menu.rs` (rv-a S1: without them this leg saw
+            // 2 of the 4).
+            "hk-menu-item-icon",
+            "hk-menu-item-wrapper",
         ],
         &emitted,
         &allow,

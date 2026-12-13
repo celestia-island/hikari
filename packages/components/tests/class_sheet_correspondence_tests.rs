@@ -69,6 +69,100 @@ const FILTER_TRIGGER_SHEET: &str =
 // The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
 // has no submenu), so its sheet lives in `styles/components/`.
 const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
+// ── Evidence for whitelisted names ──────────────────────────────────────────
+//
+// A whitelist row excuses a name from one of the two directions. Until now
+// the excuse was prose: nothing checked that "styled by the shared HkButton
+// sheet" was true, so "delete the emitter and whitelist it" and "delete the
+// rule and whitelist it" both went green (rv-a K8b, rv-b T5c/T5d).
+//
+// These two tables make every row account for itself: a name must appear in
+// exactly one of them, and each table is machine-checked against the source
+// it names.
+
+/// Sheets a cross-family exemption points at. Each is checked below: the
+/// class must really appear in this source.
+const HKBUTTON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkButton.scss");
+const HKBADGE_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkBadge.scss");
+const HKPILLTOGGLEGROUP_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkPillToggleGroup.scss");
+const HKICONBUTTON_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkIconButton.scss");
+const HKICONBUTTONVARS_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkIconButtonVars.scss");
+const HKCORNERBADGE_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkCornerBadge.scss");
+const HKICON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkIcon.scss");
+const HKPOPUPSELECT_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
+const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
+const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
+
+/// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
+/// sheet's source). Checked by `whitelist_evidence_is_real`, so a row can no
+/// longer claim a foreign owner that does not style it.
+const STYLED_ELSEWHERE: &[(&str, &str)] = &[
+    ("hk-btn", HKBUTTON_SHEET),
+    ("hk-btn-primary", HKBUTTON_SHEET),
+    ("hk-btn-secondary", HKBUTTON_SHEET),
+    ("hk-btn-ghost", HKBUTTON_SHEET),
+    ("hk-btn-sm", HKBUTTON_SHEET),
+    ("hk-badge", HKBADGE_SHEET),
+    ("hk-badge-primary", HKBADGE_SHEET),
+    ("hk-pill-group", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-pill-group-pill", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-pill-group-icon", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-icon-button", HKICONBUTTON_SHEET),
+    ("hk-icon-button-icon", HKICONBUTTON_SHEET),
+    ("hk-icon-button-28", HKICONBUTTONVARS_SHEET),
+    ("hk-icon-button-32", HKICONBUTTONVARS_SHEET),
+    ("hk-icon-button-ghost", HKICONBUTTONVARS_SHEET),
+    ("hk-corner-badge", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge-success", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge-anchor", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge--dot", HKCORNERBADGE_SHEET),
+    ("hk-scroll-container-viewport", HKPOPUPSELECT_SHEET),
+    ("hk-icon", HKICON_SHEET),
+    ("hk-arrow", ARROW_SHEET),
+    ("hk-arrow-14", ARROW_SHEET),
+    ("hk-arrow-right", ARROW_SHEET),
+    ("hk-arrow-down", ARROW_SHEET),
+    ("hk-glow-wrapper", GLOW_SHEET),
+    ("hk-glow-wrapper-block", GLOW_SHEET),
+    ("hk-glow-dim", GLOW_SHEET),
+    ("hk-glow-soft", GLOW_SHEET),
+];
+
+/// The names no other sheet explains. Each carries the reason it is excused
+/// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
+/// the honest floor: a name here is a declarative exemption, so keep it small
+/// and keep the reason checkable by a human.
+const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
+    (
+        "hk-menu-compact",
+        "`MenuClass` arm; the sheet paints density through the explicit `hk-menu-height-*` scale",
+    ),
+    (
+        "hk-menu-inline",
+        "`MenuClass` arm; no rule of its own",
+    ),
+    (
+        "hk-menu-vertical",
+        "`MenuClass` arm for the default mode; `menu.scss` carries only `.hk-menu-horizontal`, so the base `.hk-menu` rules lay vertical out",
+    ),
+    (
+        "hk-menu-submenu-list-open",
+        "no rule; the open state is painted by an inline style on the sibling `ul`",
+    ),
+    (
+        "hk-filter-add-viewport",
+        "styled, but emitted only by the Vue twin; the Rust sheet carries the rule for the twin's markup",
+    ),
+    (
+        "hk-is-sheet",
+        "not a class: the name appears inside a `.scss` comment that the comment-scanning scanner picks up",
+    ),
+];
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a
 // variant, or reversing ALL reds the pilot leg below (upstream rv203

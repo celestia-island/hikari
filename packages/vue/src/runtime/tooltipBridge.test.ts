@@ -245,6 +245,25 @@ describe("installHkTooltipBridge", () => {
     expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(false);
   });
 
+  it("keeps a focus hold through a pointerover on the trigger's own child", () => {
+    // MUT:bridge-yield-containment — the yield's containment test is a
+    // CONTAINMENT test, not an identity test: the wave of pointerover a
+    // real hover emits while crossing the trigger's own label must not
+    // retire the hold (contains → === turns this red).
+    vi.useFakeTimers();
+    install();
+    const el = trigger("Child hold");
+    const child = document.createElement("span");
+    el.appendChild(child);
+    el.focus();
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    vi.advanceTimersByTime(300);
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
+    child.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    expect(el.hasAttribute("title")).toBe(false);
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
+  });
+
   it("retires a focus-shown hold on the next pointer movement elsewhere", () => {
     // MUT:bridge-pointer-yield — dropping the yield branch from the
     // pointerover handler leaves the popup up here (the caret never left

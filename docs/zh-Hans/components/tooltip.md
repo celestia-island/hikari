@@ -34,7 +34,7 @@ Rust 形态是 `Tooltip(TooltipProps { … })`；触发器是 `children: Element
 
 ## 悬停、聚焦、延迟与四条边
 
-文字提示在 `mouseenter` 与 `focusin` 上启动（焦点事件会冒泡，所以包装层用 `in`/`out` 这一对而不是 `focus`/`blur`）。过了 `delay` 泡泡出现；离开则隐藏它并取消一次待定的显示。在 Vue 运行时里，焦点这一半跟随平台的 `:focus-visible` 启发式：脚本在**指针**手势之后安放的插入符——用鼠标打开窗口时把焦点落到首个控件、宿主脚本移动焦点——不算键盘可见，不弹出提示——**取键盘输入的控件（`input`、`textarea`）除外**：平台总是把它们标成 focus-visible，所以鼠标打开的窗口里，带 title 的文本框仍会弹出提示；用**键盘**打开的窗口则保留它所聚焦控件的提示，那正是键盘读者的线索；引擎没有该伪类时退回旧行为，任何焦点都会弹出。因焦点而弹出的提示，在指针于触发器之外再次 **`pointerover`** 时收起（在同一个外部元素内部移动不会触发）——Rust 镜像两条都没有，见「无障碍」下的 `[D]` 注。空的 `text` 什么都不显示——空泡泡比没有泡泡更糟，两个运行时都对它设了防御。
+文字提示在 `mouseenter` 与 `focusin` 上启动（焦点事件会冒泡，所以包装层用 `in`/`out` 这一对而不是 `focus`/`blur`）。过了 `delay` 泡泡出现；离开则隐藏它并取消一次待定的显示。在 Vue 运行时里，焦点这一半跟随平台的 `:focus-visible` 启发式：脚本在**指针**手势之后安放的插入符——用鼠标打开窗口时把焦点落到首个控件、宿主脚本移动焦点——不算键盘可见，不弹出提示——**取键盘输入的控件（`input`、`textarea`）除外**：平台总是把它们标成 focus-visible，所以鼠标打开的窗口里，带 title 的文本框仍会弹出提示；用**键盘**打开的窗口则保留它所聚焦控件的提示，那正是键盘读者的线索；引擎没有该伪类时退回旧行为，任何焦点都会弹出。因焦点而弹出的提示，在指针于触发器之外再次 **`pointerover`** 时收起（收起的是「进入」外部元素这一刻，而非其内部的移动）——Rust 镜像两条都没有，见「无障碍」下的 `[D]` 注。空的 `text` 什么都不显示——空泡泡比没有泡泡更糟，两个运行时都对它设了防御。
 
 位置是四条边之一——`top`（默认）、`bottom`、`left`、`right`——间隙 8px（Rust 一侧的 `TOOLTIP_GAP_PX`，Vue 的 `runtime/tooltipPosition.ts` 里也是同一个 `TOOLTIP_GAP_PX`）。几何在两边都是**纯函数**：`tooltip_position_declarations(rect, placement, max_width)` 按 Vue 的顺序返回五条声明——`width: max-content`、可选的 `max-width`、`top`、`left`、`transform`——而 `tooltip_position_style` 把它们拼成一条行内字符串。
 

@@ -35,7 +35,7 @@ Rust 形態是 `Tooltip(TooltipProps { … })`；觸發器是 `children: Element
 
 ## 懸停、聚焦、延遲與四側
 
-提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。在 Vue 執行期裡，焦點這一半跟隨平台的 `:focus-visible` 啟發式：指令碼在**指標**手勢之後安插的插入符——以滑鼠開啟視窗時把焦點落到首個控制項、宿主指令碼移動焦點——不算鍵盤可見，不彈出提示——**取鍵盤輸入的控制項（`input`、`textarea`）除外**：平台總是把它們標成 focus-visible，所以滑鼠開啟的視窗裡，帶 title 的文字框仍會彈出提示；以**鍵盤**開啟的視窗則保留它所聚焦控制項的提示，那正是鍵盤讀者的線索；引擎沒有該偽類時退回舊行為，任何焦點都會彈出。因焦點而彈出的提示，在指標於觸發器之外再次 **`pointerover`** 時收起（在同一個外部元素內部移動不會觸發）——Rust 鏡像兩條都沒有，見「無障礙」下的 `[D]` 註。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
+提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。在 Vue 執行期裡，焦點這一半跟隨平台的 `:focus-visible` 啟發式：指令碼在**指標**手勢之後安插的插入符——以滑鼠開啟視窗時把焦點落到首個控制項、宿主指令碼移動焦點——不算鍵盤可見，不彈出提示——**取鍵盤輸入的控制項（`input`、`textarea`）除外**：平台總是把它們標成 focus-visible，所以滑鼠開啟的視窗裡，帶 title 的文字框仍會彈出提示；以**鍵盤**開啟的視窗則保留它所聚焦控制項的提示，那正是鍵盤讀者的線索；引擎沒有該偽類時退回舊行為，任何焦點都會彈出。因焦點而彈出的提示，在指標於觸發器之外再次 **`pointerover`** 時收起（收起的是「進入」外部元素這一刻，而非其內部的移動）——Rust 鏡像兩條都沒有，見「無障礙」下的 `[D]` 註。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
 
 定位是四側之一——`top`（預設）、`bottom`、`left`、`right`——帶 8px 間隙（Rust 一側是 `TOOLTIP_GAP_PX`，Vue 的 `runtime/tooltipPosition.ts` 裡是同一個 `TOOLTIP_GAP_PX`）。幾何在兩側都是**純函式**：`tooltip_position_declarations(rect, placement, max_width)` 以 Vue 的順序回傳五個宣告——`width: max-content`、選填 `max-width`、`top`、`left`、`transform`——而 `tooltip_position_style` 把它們接成一個行內字串。
 

@@ -51,7 +51,9 @@
 mod scss_lex;
 use tairitsu_macros::include_scss;
 
-use hikari_components::navigation::{Menu, MenuItem, MenuMode, MenuProps, SubMenu, SubMenuProps};
+use hikari_components::navigation::{
+    Menu, MenuItem, MenuItemProps, MenuMode, MenuProps, SubMenu, SubMenuProps,
+};
 use hikari_components::rsx;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;

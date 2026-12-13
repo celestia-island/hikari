@@ -36,6 +36,28 @@ theme = []
 hikari-palette = { version = "^0.6", path = "../palette" }
 hikari-icons = { version = "^0.6", path = "../icons", default-features = false, features = ["tairitsu"] }
 hikari-i18n = { version = "^0.6", path = "../i18n" }
+# The theme's two self-contained partials are vendored at this crate's root
+# (`variables.scss`, `mixins.scss`, byte-identical copies of
+# `packages/theme/styles/*`), because `scss!` resolves a bare `@use
+# 'variables'` through the sheet's own directory, then the crate root, then a
+# *sibling* theme checkout. Only the first two are guaranteed to exist:
+#
+#   - in the monorepo the sibling path works, which is exactly why this went
+#     unnoticed for months;
+#   - in a registry build cargo unpacks `hikari-theme-<ver>` as a sibling
+#     **only if something depends on it**, and nothing in this crate's code
+#     does, so a plain dependency edge on hikari-theme would be a cargo
+#     "unused dependency" that a cleanup deletes (it was deleted twice:
+#     `5662f6c`, `9e17e59`);
+#   - at `cargo package` time neither root exists (`target/package/<crate>-<ver>/`
+#     has no sibling theme), so a published release could not even be verified.
+#
+# Vendoring is the only layout that satisfies all three. The copies must stay
+# byte-identical to `packages/theme/styles/`. Two tests keep it so:
+# `tests/theme_stylesheets_compile_without_a_sibling.rs` hands every sheet to the
+# compiler under a published crate's conditions and fails when a sheet resolves
+# an import through a sibling; it also compares the copies against the theme when
+# the monorepo is present, and reports a missing upstream rather than skipping.
 
 # Tairitsu framework (replaces Dioxus (legacy compat))
 # Local development redirects these to working copies via ~/.cargo/config.toml [patch.crates-io].
@@ -115,3 +137,6 @@ tairitsu-web = { version = "^0.6", default-features = false, features = ["vdom",
 
 [build-dependencies]
 
+[dev-dependencies]
+# Dev-only: tests/theme_stylesheets_compile_without_a_sibling.rs judges the sheets with the real `scss!` compiler (same declaration as packages/builder's build-dependency).
+grass = "^0.13"

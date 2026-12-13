@@ -79,8 +79,8 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 // These two tables make every row account for itself: a name must appear in
 // exactly one of them, and each table is machine-checked against the source
 // it names.
-// MUT: whitelist-evidence -- `whitelist_evidence_is_real` pins all four rules;
-// the mutations it was built from are listed on that test.
+// MUT: whitelist-evidence -- `whitelist_evidence_is_real` pins every rule
+// these tables are held to; the mutations are listed on that test.
 
 /// Sheets a cross-family exemption points at. Each is checked below: the
 /// class must really appear in this source.
@@ -723,17 +723,19 @@ fn whitelist_evidence_is_real() {
             palette_arms.contains(*class),
             "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
         );
-        // The evidence is the whole ARM SHAPE, `Variant => Enum::Class`, on one
-        // line -- not a bare `::Variant` mention. A comment cannot spell that
-        // shape, so a variant named only in prose is not an emission (rv-a R5
-        // rode a `//` mention through the bare check). The kebab check below
-        // then ties the two halves together.
-        let arm_shape = format!("{variant} => ");
+        // The evidence is the whole ARM on one line, `GlowBlur::X => GlowClass::Y`,
+        // with X the variant short of Y -- not a bare `::Y` mention. A comment
+        // cannot spell that shape, so a variant named only in prose is not an
+        // emission (rv-a R5 rode a `//` mention through the bare check). No
+        // hand-written comment stripper: the shape does the work.
+        let short = variant.strip_prefix("GlowBlur").unwrap_or(variant);
+        let left = format!("GlowBlur::{short} => ");
+        let right = format!("GlowClass::{variant},");
         assert!(
             emitter
                 .lines()
-                .any(|l| l.trim_start().starts_with(&arm_shape)),
-            "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `{variant} => ...`"
+                .any(|l| l.trim_start().starts_with(&left) && l.trim_end().ends_with(&right)),
+            "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `GlowBlur::{short} => GlowClass::{variant}`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class
         // suffix. Otherwise any variant the file happens to name can vouch for

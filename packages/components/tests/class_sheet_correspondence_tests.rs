@@ -551,11 +551,13 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
     let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
 
-    /// Every class token in the rendered tree that starts with `hk-` -- the
-    /// prefix every name in the row carries, cross-family ones included.
+    /// Every class token in the rendered tree under either prefix -- `hk-`
+    /// (the prefix every name in the row carries, cross-family ones included)
+    /// and the legacy `hi-`, so a class slipped in under the old spelling is
+    /// seen and named rather than filtered out before the check.
     fn hk_classes(html: &str) -> BTreeSet<String> {
         html.split(|c: char| c == '"' || c.is_whitespace())
-            .filter(|t| t.starts_with("hk-"))
+            .filter(|t| t.starts_with("hk-") || t.starts_with("hi-"))
             .map(str::to_string)
             .collect()
     }
@@ -833,9 +835,8 @@ fn generated_enums_see_every_emitted_class() {
             // `menu` has a HAND-WRITTEN enum, so there is no generated one to
             // cross-check -- but the hand-written one is still readable from
             // source (`palette_enum_suffixes`), and the emitted list is a
-            // hand COPY of it. Reconcile the copy against the enum so a new
-            // `MenuClass` arm that nobody adds to `emitted` reds here (rv-a
-            // K4) instead of leaving the row silently stale.
+            // hand COPY of it. This half reconciles the copy against the enum
+            // in one direction; the other half follows the loop below.
             "menu" => palette_enum_suffixes("MenuClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
@@ -858,7 +859,9 @@ fn generated_enums_see_every_emitted_class() {
         // The other half (rv-a K4a, rv-b K4a), for the hand-written-enum row
         // only: a new arm nobody lists is a class the enum can emit but the row
         // never names. The half above only checks emitted within enum, which a
-        // new arm cannot break. The filter rows are skipped here on purpose:
+        // new arm cannot break.
+        // MUT: menu-arm-unlisted -- add `MenuClass::MenuProbeNew => "menu-probe-new"`
+        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The filter rows are skipped here on purpose:
         // their generated enums come from SHARED sheets, so many of their atoms
         // are emitted by other components and are not these rows' to list.
         if pair.component != "menu" {

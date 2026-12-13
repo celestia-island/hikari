@@ -572,22 +572,28 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     atoms
 }
 /// Every whitelist row has to account for itself against a source the test
-/// can read. Seven rules, in the order they run:
+/// can read. Seven rule groups:
 ///
-/// 1. every whitelisted name is claimed by exactly one evidence table, and a
-///    `DECLARED_NOT_PAINTED` name is a real palette arm the asking row emits
-///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
-///    red);
+/// 1. every whitelisted name is claimed by exactly one evidence table;
 /// 2. each table's claim is true against the source it names -- the class is
 ///    really in the foreign sheet (`STYLED_ELSEWHERE`, and the sheet is not one
-///    of the rows' own), really carried by the row's sheet and not emitted by the
-///    row (`OWN_SHEET_NOT_EMITTED`, and some row sheet has to carry it), and
-///    really produced by the named emitter under the matching variant
-///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it);
-/// 3. no name is whitelisted while ALSO sitting on both sides already, which
-///    would make the row a hiding place rather than an excuse;
-/// 4. nothing in the evidence tables has gone stale (a name dropped from every
-///    whitelist must be dropped here too).
+///    of the rows' own), really carried by a row's sheet and not emitted by that
+///    row (`OWN_SHEET_NOT_EMITTED`), and really produced by the named emitter
+///    under the matching variant (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet
+///    paints it);
+/// 3. no name sits in two tables;
+/// 4. the tables have no stale entry (a name dropped from every whitelist must
+///    be dropped here too);
+/// 5. a name whitelisted while the row already emits it AND the sheet already
+///    styles it is refused -- that row was a hiding place, not an excuse;
+/// 6. a `DECLARED_NOT_PAINTED` name is a real palette arm the asking row emits
+///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
+///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
+///    own sheet;
+/// 7. one name from `EMITTED_ELSEWHERE_UNPAINTED` per emitting surface is
+///    pinned on the DOM by `menu_subtree_renders_the_classes_the_row_lists`, so
+///    deleting the emission reds there (this test reads the emitter's code,
+///    which a comment used to satisfy).
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -756,11 +762,11 @@ fn whitelist_evidence_is_real() {
                 name,
                 reason,
             );
-            // (1c) an own-sheet exemption is bound to the asking row too: the
-            // name has to be in THIS row's sheet. A row emitting a class its own
-            // sheet never paints is real drift, and must not ride on another
-            // row's sheet carrying the name (rv-b P3).
-            if OWN_SHEET_NOT_EMITTED.contains(&name) {
+            // (1c) an own-sheet exemption is bound to the asking row: the name
+            // has to be in THIS row's sheet.
+            // MUT: own-sheet-bound -- a row that emits the name while leaning on
+            // another row's sheet for the evidence reds here.
+            if OWN_SHEET_NOT_EMITTED.contains(name) {
                 assert!(
                     atoms.contains(*name),
                     "{}: `{}` is excused as styled-but-not-emitted, but this row's sheet does not carry it",

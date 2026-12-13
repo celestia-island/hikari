@@ -457,19 +457,6 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
    *  either — and a reviewer's frame rule keyed on aria alone slipped past
    *  a data-selected-only scan while painting the real border. */
   const selectedTouch = /\[(data-selected|aria-selected)(?![a-z-])/i;
-  /** Frame-ink declarations a selected card must not get on the edge
-   *  variant, with the human name used in the failure message. `outline`
-   *  is included: it paints a box around (or, with a negative offset, over)
-   *  the border box exactly like a frame — this sheet's own focus ring is
-   *  `outline: 2px solid primary`, so the channel is proven live. The legal
-   *  focus rule never carries the `data-selected` token, so listing outline
-   *  here cannot false-red it. */
-  const FRAME_INK: Array<[RegExp, string]> = [
-    [/(^|-)box-shadow$/, "box-shadow"],
-    [/^border(-(color|top|right|bottom|left|inline|block))?$/, "border"],
-    [/^outline(-(color|width|style|offset))?$/, "outline"],
-  ];
-
   // FALSE REDS ARE THE INTENDED FAILURE MODE. These pins are source-level
   // allowlists, so a legitimate edit can trip one — tinting a border
   // (`border-inline-color`), adding a corner radius longhand, a gradient
@@ -892,19 +879,20 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     }
   });
 
-  it("keeps the edge selected card frame-free under an emulated :hover", () => {
-    // happy-dom has no pointer state, so the resting pin above cannot see a
-    // :hover-keyed frame. Emulate it: the compiled sheet is recompiled with
-    // :hover rewritten to a class the probe card can carry, and the same
-    // cascade assertions run against the HOVER state. Whatever the spelling,
+  it("keeps the edge selected card frame-free under emulated pointer states", () => {
+    // happy-dom has no pointer state, so the resting pin above cannot see
+    // :hover/:active-keyed frames. Emulate them: the compiled sheet is
+    // recompiled with :hover AND :active rewritten to a class the probe card
+    // can carry (a pressed hover is a legal state), and the same cascade
+    // assertions run against the POINTER state. Whatever the spelling,
     // if a primary border/inset ring reaches the edge card on hover, this
     // goes red; the legal shared elevation glow (non-inset) and the base
     // variant's frame stay the negative controls.
-    // MUT:edge-frame-hover - a :hover-keyed primary border/inset ring on the
-    // edge selected card reddens this.
+    // MUT:edge-frame-pointer - a :hover/:active-keyed primary border/inset
+    // ring/outline on the edge selected card reddens this.
     const themed = [
       ":root { --hi-color-primary: rgb(255, 0, 0); --hi-color-border: rgb(0, 0, 255); }",
-      css.replaceAll(":hover", ".hk-hover-emulated"),
+      css.replaceAll(/:hover|:active/g, ".hk-pointer-emulated"),
     ].join("\n");
     const styleHost = mount(h("div"));
     styleHost.innerHTML = `<style>${themed}</style>`;
@@ -925,7 +913,7 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     const sel = c.querySelector<HTMLElement>(
       ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]",
     )!;
-    sel.classList.add("hk-hover-emulated");
+    sel.classList.add("hk-pointer-emulated");
     const hover = getComputedStyle(sel);
 
     // Under the emulated hover the edge card still wears the resting
@@ -934,15 +922,36 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     expect(hover.boxShadow).not.toContain("inset");
     expect(["none", ""]).toContain(hover.outlineStyle);
 
-    // Negative control: the BASE variant under the same emulation must show
-    // its primary frame (border-color AND the inset ring) - a rewrite that
-    // broke :hover handling would hollow this out loudly.
+    // Negative control, and it must be a REAL hover-state read: the BASE
+    // selected card carries the emulated class too, and the sheet's own
+    // base-selected:hover rule (a :not([data-edge])-guarded color-mix
+    // elevation + ring) must light it up - a rewrite that broke :hover
+    // handling would hollow this out loudly.
     const baseSel = base.querySelector<HTMLElement>(
       ".hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected]",
     )!;
+    baseSel.classList.add("hk-hover-emulated");
     const baseHover = getComputedStyle(baseSel);
     expect(baseHover.borderColor).toBe("rgb(255, 0, 0)");
+    expect(baseHover.boxShadow).toContain("inset");
   });
+
+  /** Frame ink must use colours the cascade can RESOLVE: every function
+   *  call in the value must be an engine-readable one (var/rgb/rgba/hsl/
+   *  hsla/calc). happy-dom drops declarations in colour functions it cannot
+   *  resolve - color-mix, hwb, light-dark, relative rgb(from ...), color()
+   *  are all measured drops - so a blacklist of "known bad" functions can
+   *  never be complete; review found hwb/light-dark/display-p3 escaping
+   *  one. Bare values (hex, none, keyword forms) carry no function and
+   *  pass. */
+  function engineReadable(value: string): boolean {
+    const fns = [...value.matchAll(/([a-z-]+)\s*\(/gi)].map((m) =>
+      m[1].toLowerCase(),
+    );
+    return fns.every((fn) =>
+      ["var", "rgb", "rgba", "hsl", "hsla", "calc"].includes(fn),
+    );
+  }
 
   it("keeps frame ink in engine-readable colours only", () => {
     // happy-dom DROPS declarations written in colour functions it cannot
@@ -951,9 +960,12 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     // frame painted that way on the selected card would be invisible to the
     // cascade pin while a real browser rendered it. The sheet's frame ink is
     // therefore written in engine-readable values only.
-    // MUT:edge-frame-opaque - engine-opaque colour functions in any
-    // frame-ink declaration on a selected-touching rule redden this scan.
-    const opaque = /color-mix\(|oklch\(|oklab\(|lab\(|lch\(|color\(/i;
+    // MUT:edge-frame-opaque - frame ink must stay in ENGINE-READABLE colour
+    // forms (var(--token), rgb/rgba, hsl/hsla, hex, transparent,
+    // currentColor). happy-dom DROPS declarations in colour functions it
+    // cannot resolve - color-mix AND hwb/light-dark/relative rgb(from ...)
+    // are all measured drops - so a function blacklist can never be
+    // complete; an allowlist is the honest gate.
     const offenders: string[] = [];
     for (const rule of rules) {
       // A rule whose FIRST compound starts with the guarded grid root
@@ -974,7 +986,7 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
         if (!isFrameInk) continue;
         // A NON-inset box-shadow is the shared elevation glow - legal.
         if (/(^|-)box-shadow$/.test(prop) && !/\binset\b/i.test(value)) continue;
-        if (opaque.test(value)) {
+        if (!engineReadable(value)) {
           offenders.push(`${rule.selector} -> ${prop}: ${value}`);
         }
       }

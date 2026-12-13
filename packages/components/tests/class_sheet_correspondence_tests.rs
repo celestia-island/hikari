@@ -586,6 +586,7 @@ fn whitelist_evidence_is_real() {
         .iter()
         .map(|(c, _)| *c)
         .chain(OWN_SHEET_NOT_EMITTED.iter().copied())
+        .chain(EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _)| *c))
         .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
         .collect();
 
@@ -596,6 +597,8 @@ fn whitelist_evidence_is_real() {
     let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
     let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
+    let emitted_unpainted: BTreeSet<&str> =
+        EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _)| *c).collect();
     for (a, b, what) in [
         (
             &styled,
@@ -608,9 +611,24 @@ fn whitelist_evidence_is_real() {
             "styled-elsewhere / own-sheet-not-emitted",
         ),
         (
+            &styled,
+            &emitted_unpainted,
+            "styled-elsewhere / emitted-elsewhere-unpainted",
+        ),
+        (
             &own_not_emitted,
             &declared,
             "own-sheet-not-emitted / declared-not-painted",
+        ),
+        (
+            &own_not_emitted,
+            &emitted_unpainted,
+            "own-sheet-not-emitted / emitted-elsewhere-unpainted",
+        ),
+        (
+            &emitted_unpainted,
+            &declared,
+            "emitted-elsewhere-unpainted / declared-not-painted",
         ),
     ] {
         let overlap: Vec<&&str> = a.intersection(b).collect();
@@ -635,6 +653,24 @@ fn whitelist_evidence_is_real() {
                 class
             );
         }
+    }
+    // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
+    // produce the class (as a string it emits, not as prose), and no row's
+    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE.
+    let every_atom: BTreeSet<String> = pairs()
+        .iter()
+        .flat_map(|p| sheet_atoms(p.sheet))
+        .collect();
+    for (class, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
+        let arm = class.trim_start_matches("hk-");
+        assert!(
+            emitter.contains(&format!("\"{arm}\"")),
+            "`{class}` is said to be emitted elsewhere, but the emitter source does not produce it as a string"
+        );
+        assert!(
+            !every_atom.contains(*class),
+            "`{class}` is listed as unpainted but a row's sheet styles it"
+        );
     }
     for (class, sheet) in STYLED_ELSEWHERE {
         let atoms = sheet_atoms(sheet);

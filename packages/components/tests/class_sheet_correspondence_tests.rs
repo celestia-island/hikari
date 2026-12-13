@@ -52,7 +52,6 @@ mod scss_lex;
 use tairitsu_macros::include_scss;
 
 use hikari_components::navigation::{SubMenu, SubMenuProps};
-use hikari_components::prelude::*;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;

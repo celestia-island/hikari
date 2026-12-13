@@ -366,12 +366,13 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-menu-inline",
-                    "enum arm kept for the mode contract; vertical/horizontal are the styles this sheet carries",
+                    "enum arm kept for the mode contract; no sheet rule carries it",
                 ),
-                (
-                    "hk-menu-vertical",
-                    "enum arm kept for the mode contract; vertical/horizontal are the styles this sheet carries",
-                ),
+                // `hk-menu-vertical` is deliberately NOT whitelisted and NOT in
+                // `emitted`: `menu.scss` has only `.hk-menu-horizontal`, so the
+                // default vertical mode is laid out by the base `.hk-menu` rules.
+                // It sits outside the Pair on both sides by measurement, not by
+                // an exemption that could go stale (rv-b T11/T13).
                 (
                     "hk-menu-submenu-list-open",
                     "the open state is painted by an inline style (`display/opacity/transform`), not a sheet rule",
@@ -638,6 +639,9 @@ fn assert_pilot_families_present() {
         "filter_chip",
         "filter_panel",
         "filter_trigger",
+        // The legacy menu row is pinned here too: without it, deleting the
+        // whole Pair (and its `MENU_SHEET`) left both legs green (rv-b T9b).
+        "menu",
     ] {
         assert!(
             families.contains(expected),

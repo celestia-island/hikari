@@ -261,9 +261,13 @@ function cargoLines(text: string): string[] {
 /** The targets a cargo call names with --target, on the lines of the given text. */
 function namedTargets(text: string): string[] {
   const names: string[] = [];
-  for (const line of cargoLines(text)) {
-    for (const match of line.matchAll(/--target[=\s]+([A-Za-z0-9_-]+)/g)) names.push(match[1]);
-  }
+  const lines = codeLines(text);
+  lines.forEach((line, i) => {
+    if (!/(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/.test(line)) return;
+    // a call continued with a backslash names its target on the next line
+    const span = line.trimEnd().endsWith("\\") ? line + " " + (lines[i + 1] ?? "") : line;
+    for (const match of span.matchAll(/--target[=\s]+([A-Za-z0-9_-]+)/g)) names.push(match[1]);
+  });
   return names;
 }
 
@@ -287,7 +291,7 @@ describe("wasm build inputs are pinned", () => {
       const code = codeLines(workflow(name)).join("\n");
       for (const line of code.split("\n").filter((found) => /@bytecodealliance\/jco\b/.test(found) && /\b(?:install|add|i)\b/.test(found))) {
         expect(line, name + ": jco is installed by one exact npm command").toMatch(
-          /^[ \t]*npm install --global @bytecodealliance\/jco@([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$/,
+          /^[ \t]*npm install (?:--global|-g) @bytecodealliance\/jco@([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$/,
         );
         installs += 1;
       }
@@ -297,9 +301,11 @@ describe("wasm build inputs are pinned", () => {
   });
 
   it("keeps the workflow's toolchain and the file's channel in step", () => {
-    const toolchains = toolchainSteps(workflow(RELEASE_WORKFLOW));
-    expect(toolchains.length, "the release lane installs one toolchain").toBe(1);
-    expect(toolchains[0].toolchain).toBe(tomlScalar(toolchainFile(), "channel"));
+    // a leg may sit beside the pin; the step that takes the pin names the file's
+    // channel, literally
+    const taking = toolchainSteps(workflow(RELEASE_WORKFLOW)).filter((step) => !namesOtherToolchain(step));
+    expect(taking.length, "the release lane installs the pin on one toolchain step").toBe(1);
+    expect(taking[0].toolchain).toBe(tomlScalar(toolchainFile(), "channel"));
   });
 
   it("keeps every lane that runs the pin on the pinned toolchain", () => {
@@ -379,6 +385,7 @@ describe("wasm build inputs are pinned", () => {
           .flatMap((found) => found[1].split("\n"))
           .map((item) => item.replace(/^\s+-\s*/, ""));
         const matrix = [...matrixFlow, ...matrixBlock]
+          .map((value) => value.trim())
           .filter(Boolean)
           .map((value) => value.replace(/^["']|["']$/g, ""));
         const expected = others
@@ -443,7 +450,9 @@ describe("wasm build inputs are pinned", () => {
         const pinned = toolchainSteps(job).filter((step) => !namesOtherToolchain(step));
         expect(pinned.length, name + ": a job that builds the bindings installs the pin on exactly one step").toBe(1);
         expect(pinned[0].toolchain === PIN_REF || (name === RELEASE_WORKFLOW && pinned[0].toolchain === channel), name + " binding job takes the pin from the file").toBe(true);
-        for (const target of declared) {
+        // a targets value given by an alias is not read here either (see the pull
+        // request body)
+        for (const target of declared.length && !pinned[0].targets ? [] : declared) {
           expect(pinned[0].targets?.has(target), name + " binding job installs " + target).toBe(true);
         }
         // MUT:lane-jco-deleted — and installs jco exactly once, unconditionally

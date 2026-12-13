@@ -116,9 +116,9 @@ jobs:
       # tarball would lack them; this step is what makes that guard pass.
       - name: Setup Rust (wasm32-wasip2)
         # The version is the one rust-toolchain.toml pins, written here
-        # literally and held to the file by wasmReproducibleInputs.contract,
-        # not a floating channel: a published wasm artifact has to be
-        # reproducible from the commit that produced it.
+        # literally and not as a floating channel: a published wasm artifact has
+        # to be reproducible from the commit that produced it. Nothing compares
+        # the two mechanically yet; a separate change adds that test.
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.1"

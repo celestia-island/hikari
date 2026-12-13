@@ -496,22 +496,40 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
    *  Review reproduced BOTH of those as escapes on earlier versions of this
    *  predicate; the self-tests at the end of the shadow pin hold them now.
    *
-   *  Every rule that touches a selected card and paints frame ink (border
-   *  colour or box-shadow) must satisfy this, whatever its spelling —
+   *  Every rule that touches a selected card and paints frame ink (border,
+   *  outline or box-shadow) must satisfy this, whatever its spelling —
    *  matching on values alone let a differently-spelled selector repaint the
    *  edge card while every value pin stayed green. */
   function excludesEdgeVariant(selector: string): boolean {
     const compounds = compoundsOf(selector);
     if (!compounds.length) return false;
     const root = compounds[0];
-    return ROOT_COMPOUND.test(root) && EDGE_GUARD.test(root);
+    if (!ROOT_COMPOUND.test(root)) return false;
+    // Every `:not(` in the root compound must guard DIRECTLY on
+    // `[data-edge]`. `:not(:not([data-edge]))` contains the guard token yet
+    // semantically REQUIRES the edge variant (double negation) — a review
+    // round painted a primary frame on edge cards through exactly that
+    // spelling while the token match stayed green. Any `:not(` that negates
+    // something else disqualifies the exclusion outright: a false red there
+    // is this file's intended failure mode, a false green is not.
+    const guards = [...root.matchAll(/:not\s*\(/gi)];
+    if (!guards.length) return false;
+    return guards.every((m) =>
+      root.slice((m.index ?? 0) + m[0].length).trimStart().startsWith("[data-edge]"),
+    );
   }
 
   /** Frame-ink declarations a selected card must not get on the edge
-   *  variant, with the human name used in the failure message. */
+   *  variant, with the human name used in the failure message. `outline`
+   *  is included: it paints a box around (or, with a negative offset, over)
+   *  the border box exactly like a frame — this sheet's own focus ring is
+   *  `outline: 2px solid primary`, so the channel is proven live. The legal
+   *  focus rule never carries the `data-selected` token, so listing outline
+   *  here cannot false-red it. */
   const FRAME_INK: Array<[RegExp, string]> = [
     [/(^|-)box-shadow$/, "box-shadow"],
     [/^border(-(color|top|right|bottom|left|inline|block))?$/, "border"],
+    [/^outline(-(color|width|offset))?$/, "outline"],
   ];
 
   // FALSE REDS ARE THE INTENDED FAILURE MODE. These pins are source-level
@@ -562,10 +580,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     );
   }
 
-  /** Normalized form of one compound selector: lowercased (pseudo-element
-   *  NAMES are ASCII case-insensitive in CSS) and with `:before` folded
-   *  into `::before` (the same pseudo-element). Both sides of a comparison
-   *  go through this, so the folding is consistent. */
+  /** Normalized form of one compound selector: lowercased (HTML/CSS
+   *  keywords here are ASCII case-insensitive) and with the CSS2 spelling
+   *  `:before` folded into `::before` (the same pseudo-element — the
+   *  single-colon form is legacy syntax, not a case variant). Both sides of
+   *  a comparison go through this, so the folding is consistent. */
   function normalized(selector: string): string {
     return selector
       .toLowerCase()
@@ -856,10 +875,12 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     );
     expect(insetLayers).toHaveLength(1);
     expect(insetLayers[0]).toMatch(/^inset 0 0 0 1px/i);
-    // The EDGE variant paints NO box-shadow on a selected card at all: the
-    // accent tab replaced the ring (2026-12-13 user direction — keep the
-    // bar, drop the box). Every rule that BOTH touches the data-selected
-    // token AND declares box-shadow must be unable to reach an edge card.
+    // The EDGE variant paints no PRIMARY ring on a selected card — the
+    // accent tab replaced the frame (2026-12-13 user direction — keep the
+    // bar, drop the box); the shared neutral elevation glows on
+    // :hover/:active are not frame ink and stay. Every rule that BOTH
+    // touches the data-selected token AND declares box-shadow must be
+    // unable to reach an edge card with a primary layer.
     //
     // WHY THIS IS A PREDICATE AND NOT A SUBSTRING: an earlier version of
     // this scan looked for `:not([data-edge])` anywhere in the selector and
@@ -887,9 +908,10 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     //     and it short-circuited entirely when the subject was written
     //     without the item class (`[data-selected]:not([data-edge])`), where
     //     there is no item compound to compare against.
-    // The subject is therefore the LAST compound (combinators are stripped,
-    // so the last one is the element the rule paints on), and the guard must
-    // live in the FIRST.
+    // The guard must live in the FIRST compound — the only one that can
+    // match the grid root. This predicate does not try to identify the
+    // "subject" compound at all: earlier versions did (by finding the item
+    // class) and both spellings review reproduced slipped past them.
     // MUT:edge-frame-scoped — unscoping the ring reddens this scan.
     // MUT:edge-guard-on-item / MUT:edge-guard-on-parent — the two vacuous
     // guard placements, pinned by the synthetic cases below.
@@ -944,6 +966,18 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     expect(
       excludesEdgeVariant("[data-selected]:not([data-edge])"),
       "a guard on a subject written without the item class must count as a leak",
+    ).toBe(false);
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid:not(:not([data-edge])) .hk-selection-grid-item[data-selected]",
+      ),
+      "a double-negated guard (which REQUIRES the edge variant) must count as a leak",
+    ).toBe(false);
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid:not([data-edge]):not(.other) .hk-selection-grid-item[data-selected]",
+      ),
+      "a guard bundle negating anything besides data-edge must count as a leak",
     ).toBe(false);
     // …and the whitespace-tolerant spelling of the shipped guard still counts.
     expect(

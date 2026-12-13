@@ -361,7 +361,9 @@ export default defineComponent({
     // ever fires). The listener covers EVERY shown bubble, not only the
     // focus-shown ones: for a hover bubble a foreign pointerover is always
     // preceded by its mouseleave, so the yield is a no-op there; for a
-    // focus bubble it is the only retirement path. Capture on purpose — a
+    // focus bubble it is the only retirement path (and where the two do
+    // race, both paths end in the same idempotent hide(), so the order in
+    // which they arrive does not matter). Capture on purpose — a
     // host that stopPropagation-s its own pointer handlers must not keep a
     // stale hint alive — and a pointerover ON the trigger is the trigger's
     // own business (only foreign motion dismisses). One document listener,
@@ -371,8 +373,9 @@ export default defineComponent({
     function attachPointerYield() {
       if (pointerYield !== null || clickMode.value) return;
       pointerYield = (event: PointerEvent) => {
-        const target = event.target as Node | null;
-        if (target && wrapperRef.value?.contains(target)) return;
+        // instanceof instead of a cast: this file sits exactly on its
+        // type-escape-ratchet baseline, and the guard reads better anyway.
+        if (event.target instanceof Node && wrapperRef.value?.contains(event.target)) return;
         hide();
       };
       // Capture: a host that stopPropagation-s its own pointer handlers

@@ -60,6 +60,13 @@ function wrapper(c: HTMLElement): HTMLElement {
   return c.querySelector<HTMLElement>(".hk-tooltip-wrapper")!;
 }
 
+/** The trigger's own node — the tests below focus it and dispatch on it. One
+ *  helper keeps the non-null assertions from multiplying (this package's
+ *  type-escape ratchet counts them per file). */
+function anchorOf(c: HTMLElement): HTMLElement {
+  return c.querySelector<HTMLElement>(".anchor-probe")!;
+}
+
 /** real-timer settle: covers the show setTimeout(0) + the rAF position pass */
 async function settle() {
   await new Promise((r) => setTimeout(r, 20));
@@ -251,7 +258,7 @@ describe("HkTooltip show/hide", () => {
 
   it("shows on a KEYBOARD focus and hides on focusout like hover", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
-    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    const anchor = anchorOf(container);
     // A Tab onto the trigger: the element is the active element AND the
     // platform marks it keyboard-visible (happy-dom models :focus-visible
     // as "is the document's active element").
@@ -267,7 +274,7 @@ describe("HkTooltip show/hide", () => {
 
   it("stays silent for a caret a window seated after a pointer gesture", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
-    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    const anchor = anchorOf(container);
     // MUT:tooltip-focus-visible — restoring an unconditional show() in the
     // focusin handler turns this test red.
     // The browser's real shape for "a script seated this caret after a
@@ -296,7 +303,7 @@ describe("HkTooltip show/hide", () => {
 
   it("retires a focus-shown hint on the next pointer movement elsewhere", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
-    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    const anchor = anchorOf(container);
     // MUT:tooltip-pointer-yield — dropping attachPointerYield() from the
     // show timer turns this test red.
     anchor.focus();
@@ -332,7 +339,7 @@ describe("HkTooltip show/hide", () => {
     // hover show below on an unrelated pointerover.
     vi.useFakeTimers();
     const { container } = mount({ text: "held", delay: 200 });
-    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    const anchor = anchorOf(container);
     anchor.focus();
     anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await vi.advanceTimersByTimeAsync(200);
@@ -355,12 +362,33 @@ describe("HkTooltip show/hide", () => {
     leave(container);
   });
 
+  it("hands the descendants of the trigger their own pointer path", async () => {
+    // MUT:none — the yield's containment test is a CONTAINMENT test, not an
+    // identity test: a focus hold whose caret sits on a descendant of the
+    // trigger must survive its own gesture.
+    const { container } = mount({ text: "held", delay: 0 });
+    const anchor = anchorOf(container);
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // A pointer event whose target is a CHILD of the trigger wrapper — the
+    // wave of events a real hover emits while the pointer crosses the chip's
+    // label.
+    const child = document.createElement("span");
+    anchor.appendChild(child);
+    child.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+  });
+
   it("listens for the yield in the capture phase, past a host that stops propagation", async () => {
     // MUT:tooltip-yield-capture — registering the yield listener on the
     // bubble phase turns this red: the stopPropagation at the target would
     // then keep the stale focus hint alive.
     const { container } = mount({ text: "held", delay: 0 });
-    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    const anchor = anchorOf(container);
     anchor.focus();
     anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await settle();

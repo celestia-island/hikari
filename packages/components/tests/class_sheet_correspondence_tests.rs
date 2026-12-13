@@ -358,7 +358,7 @@ fn pairs() -> Vec<Pair> {
             whitelist: &[
                 (
                     "hk-glow-wrapper-block",
-                    "cross-family emission, styled by the shared Glow sheet (the submenu title is wrapped in a Glow)",
+                    "cross-family emission, styled by the shared Glow sheet (`Glow { block: true }` on the sibling `MenuItem`; the submenu's own Glow does not set block)",
                 ),
                 (
                     "hk-menu-compact",
@@ -375,7 +375,7 @@ fn pairs() -> Vec<Pair> {
                 // an exemption that could go stale (rv-b T11/T13).
                 (
                     "hk-menu-submenu-list-open",
-                    "the open state is painted by an inline style (`display/opacity/transform`), not a sheet rule",
+                    "no sheet rule; the open state is painted by an inline style (`display/opacity/transform`) on the sibling `ul.hk-menu-submenu-list`, not on the `li` that carries this class",
                 ),
             ],
         },
@@ -658,11 +658,13 @@ fn generated_enums_see_every_emitted_class() {
             "filter_chip" => FilterChipSheet::ALL.iter().map(|v| v.as_str()).collect(),
             "filter_panel" => FilterPanelSheet::ALL.iter().map(|v| v.as_str()).collect(),
             "filter_trigger" => FilterTriggerSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            // `menu` has a HAND-WRITTEN enum (`MenuClass`), not one generated
-            // from the compiled sheet, so there is nothing to cross-check it
-            // against here. Its two-directional leg above still runs: that is
-            // the guard this row was added for (see L14527).
-            "menu" => continue,
+            // `menu` has a HAND-WRITTEN enum, so there is no generated one to
+            // cross-check -- but the hand-written one is still readable from
+            // source (`palette_enum_suffixes`), and the emitted list is a
+            // hand COPY of it. Reconcile the copy against the enum so a new
+            // `MenuClass` arm that nobody adds to `emitted` reds here (rv-a
+            // K4) instead of leaving the row silently stale.
+            "menu" => palette_enum_suffixes("MenuClass"),
             other => panic!("unmapped family: {other}"),
         };
         for emitted in &pair.emitted {

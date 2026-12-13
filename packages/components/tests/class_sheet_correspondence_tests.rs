@@ -51,6 +51,8 @@
 mod scss_lex;
 use tairitsu_macros::include_scss;
 
+use hikari_components::navigation::{SubMenu, SubMenuProps};
+use hikari_components::prelude::*;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
@@ -447,6 +449,70 @@ fn emitted_classes_match_their_sheets_in_both_directions() {
 ///
 /// MUT: hk-is-sheet-pair -- dropping `scan_comments` reds the first half;
 /// removing the `popover.rs` emission reds the second.
+/// The third leg: what the COMPONENT actually renders. The two-directional
+/// leg compares a hand-copied `emitted` list against the sheet, and the
+/// generated-enum leg compares it against `MenuClass` -- so a change to
+/// `menu.rs` itself touches neither. Reverting #1915 byte-for-byte left every
+/// gate green (rv-a K13, rv-c R1). This leg closes that: it renders `SubMenu`
+/// and checks the DOM's `hk-menu-*` classes against the row.
+///
+/// MUT: revert-1915 -- putting `hi-menu-submenu-title` back in `menu.rs`
+/// reddens the open and closed renders (the styled title is missing).
+#[test]
+fn menu_subtree_renders_the_classes_the_row_lists() {
+    let row = pairs()
+        .into_iter()
+        .find(|p| p.component == "menu")
+        .expect("menu row");
+    let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
+    let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
+
+    for expanded in [false, true] {
+        let props = SubMenuProps {
+            title: "T".to_string(),
+            default_expanded: expanded,
+            ..Default::default()
+        };
+        let html = SubMenu(props).render_to_html();
+        let classes: BTreeSet<String> = html
+            .split(|c: char| c == '"' || c.is_whitespace())
+            .filter(|t| t.starts_with("hk-menu-"))
+            .map(str::to_string)
+            .collect();
+
+        let unlisted: Vec<&String> = classes
+            .iter()
+            .filter(|c| !emitted.contains(c.as_str()) && !allow.contains(c.as_str()))
+            .collect();
+        assert!(
+            unlisted.is_empty(),
+            "SubMenu (expanded={expanded}) renders classes the menu row does not list: {unlisted:?}"
+        );
+        assert!(
+            !html.contains("hi-"),
+            "SubMenu (expanded={expanded}) still emits a `hi-` class"
+        );
+
+        for must in [
+            "hk-menu-submenu-title",
+            "hk-menu-submenu-title-inner",
+            "hk-menu-item-content",
+            "hk-menu-item-wrapper",
+            "hk-menu-item-arrow",
+        ] {
+            assert!(
+                classes.contains(must),
+                "SubMenu (expanded={expanded}) does not render `{must}` -- the styled title is gone again"
+            );
+        }
+        assert_eq!(
+            classes.contains("hk-menu-submenu-arrow-open"),
+            expanded,
+            "hk-menu-submenu-arrow-open must track the expanded state"
+        );
+    }
+}
+
 #[test]
 fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     let sheet = include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");

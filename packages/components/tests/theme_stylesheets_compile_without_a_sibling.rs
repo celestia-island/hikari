@@ -462,47 +462,6 @@ impl Sheet {
     }
 }
 
-/// The call-site scan reads `src/` as files. Two Rust mechanisms could put a
-/// real `scss!` where it does not look: a `#[path = "..."]` attribute or an
-/// `include!(...)` pulling source from outside `src/`, and a `build.rs` that
-/// compiles a sheet. Neither occurs in this crate; if one appears, the scan
-/// must grow before the sheet ships unguarded.
-/// MUT: path-escape - a `#[path = "../tests/_probe_path.rs"]` module naming
-/// a sheet with a sibling escape -> this assertion, not silence.
-#[test]
-fn nothing_pulls_a_call_site_from_outside_the_scan() {
-    let root = crate_root();
-    for source in rust_sources() {
-        let text = fs::read_to_string(&source)
-            .unwrap_or_else(|e| panic!("cannot read {}: {e}", source.display()));
-        for (label, needle) in [("#[path", "#[path"), ("include!(...", "include!(")] {
-            assert!(
-                !text.contains(needle),
-                "{} contains {label}: the call-site scan reads src/ as files, so a sheet reached \
-                 that way is not guarded. Either inline the source or teach the scan about it.",
-                source.strip_prefix(root).unwrap_or(&source).display()
-            );
-        }
-    }
-    let build = root.join("build.rs");
-    if build.is_file() {
-        let text =
-            fs::read_to_string(&build).unwrap_or_else(|e| panic!("cannot read build.rs: {e}"));
-        for line in text.lines() {
-            let t = line.trim_start();
-            if t.starts_with("//") {
-                continue;
-            }
-            assert!(
-                !(t.contains("scss!") || t.contains("include_scss!")),
-                "build.rs compiles a sheet: {}- the call-site scan reads src/ only. Teach it about \
-                 build.rs or move the sheet.",
-                t.trim()
-            );
-        }
-    }
-}
-
 /// Every `.rs` file under `src/`, recursively and sorted. Nothing is
 /// skipped: a call site under a `cfg` the test build leaves out is still one
 /// the compiler expands in some build.

@@ -282,6 +282,7 @@
 ## 文件與程式碼 {icon=file-code}
 - [終端機](./components/terminal.md)
 - [差異查看器](./components/diff-viewer.md)
+- [代碼高亮](./components/code-highlight.md)
 
 ## Markdown 編輯器 {icon=file-pen}
 - [Markdown 編輯器](./components/markdown-editor.md)

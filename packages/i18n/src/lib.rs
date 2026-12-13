@@ -195,7 +195,7 @@ pub fn lookup<'a>(keys: &'a I18nKeys, dotted_key: &str) -> Option<&'a str> {
 ///
 /// ```no_run
 /// use hikari_i18n::t;
-/// let label = t("hikari.code.copy", "Copy");
+/// let label = t("components.hk.code.copy", "Copy");
 /// ```
 pub fn t(dotted_key: &str, fallback: &str) -> String {
     CURRENT.with(|c| {

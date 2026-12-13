@@ -282,6 +282,7 @@
 ## ドキュメントとコード {icon=file-code}
 - [ターミナル](./components/terminal.md)
 - [差分ビューアー](./components/diff-viewer.md)
+- [コードハイライト](./components/code-highlight.md)
 
 ## マークダウンエディター {icon=file-pen}
 - [マークダウンエディター](./components/markdown-editor.md)

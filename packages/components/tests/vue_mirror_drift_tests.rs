@@ -733,6 +733,25 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-canvas",
         ".hk-carousel",
         ".hk-zoom-controls",
+        // The code card has no vendored mirror: its whole sheet is the inline
+        // string in `production/code_highlight.rs`, and `styled.rs` is the only
+        // place the crate registers it. Without this needle, deleting that one
+        // `CodeHighlightComponent::register(self);` line left the suite green
+        // (measured) while every `register_all()` host silently lost the card's
+        // paint.
+        //
+        // BOUNDARY, not substring: a bare `.hk-code-highlight-copy` needle is
+        // satisfied by `.hk-code-highlight-copy svg`, `:hover` and
+        // `-copy-icon`, so renaming the rule itself to
+        // `.hk-code-highlight-clipboard` used to stay green (measured). The
+        // needles below carry the sheet's own trailing boundary — the ` {` that
+        // opens each rule — so they only match the rule they name.
+        // MUT:code-highlight-registration — removing the registration reds
+        // this loop on its own name; renaming any of the three rules reds it
+        // the same way.
+        ".hk-code-highlight-copy {",
+        ".hk-code-highlight-content {",
+        ".hk-code-highlight-code {",
     ] {
         assert!(
             bundle.contains(needle),

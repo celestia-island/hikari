@@ -46,13 +46,13 @@ COMMITTED_DEAD_BASELINE = 0
 
 #: Same shape for the docstring figure: the prose is parsed at import, so this
 #: pins the PROSE value. A removal edits the docstring and this together.
-COMMITTED_DOCSTRING_ENUM_COUNT = 31
+COMMITTED_DOCSTRING_ENUM_COUNT = 32
 
 #: Same for the SCOPE triple (total, CSS utility, unsuffixed component): a
 #: committed value, so tree and prose drifting TOGETHER to a new figure is
 #: red until someone edits this too -- the derived triple alone only pins
 #: prose == tree, which a joint move satisfies.
-COMMITTED_SCOPE = (85, 53, 1)
+COMMITTED_SCOPE = (86, 53, 1)
 
 def _tree(*, classes: str, refs: dict[str, str] | None = None) -> Path:
     """A synthetic repo: `classes` goes under palette/src/classes, `refs`

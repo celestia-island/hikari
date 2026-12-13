@@ -104,7 +104,20 @@ jobs:
             exit 1
           fi
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. A lane
+        # that installs a channel instead leaves the tree's toolchain to rustup's
+        # implicit install (opt-out through RUSTUP_AUTO_INSTALL) and puts the
+        # wasm targets into the channel's directory. Read the pin here, hand it
+        # to the action: explicit, independent of the runner's policy.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+          targets: wasm32-wasip2,wasm32-unknown-unknown
 
       - name: Cache cargo
         uses: actions/cache@v6
@@ -112,7 +125,7 @@ jobs:
           path: |
             ${{ env.CARGO_HOME }}
             target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-
 
       - name: Generate icon data

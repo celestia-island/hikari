@@ -81,9 +81,20 @@ jobs:
       - name: Install apt dependencies
         run: sudo apt-get install -y libasound2-dev libudev-dev
 
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. A lane
+        # that installs a channel instead leaves the tree's toolchain to rustup's
+        # implicit install (opt-out through RUSTUP_AUTO_INSTALL) and puts the
+        # wasm targets into the channel's directory. Read the pin here, hand it
+        # to the action: explicit, independent of the runner's policy.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
           components: rustfmt, clippy
           # wasm32-unknown-unknown moved here with the deleted `test` job: that
           # job was the only gate compiling the WEB wasm target (the clippy step

@@ -21,13 +21,15 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
           toolchain: nightly
           components: rustfmt
 
       - name: Generate icon modules
-        run: cargo build -p hikari-icons
+        # +nightly: the step above installs nightly, and rust-toolchain.toml
+        # would otherwise pick the pinned stable toolchain for this tree.
+        run: cargo +nightly build -p hikari-icons
 
       - name: Run fmt
         run: cargo +nightly fmt --all -- --check --unstable-features

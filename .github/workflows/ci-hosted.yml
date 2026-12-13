@@ -57,15 +57,29 @@ jobs:
       # defect. `pnpm test` / `pnpm lint` regenerate them through their pre*
       # hooks; this step is the explicit one, so a toolchain problem surfaces
       # here (with the compiler's own message) instead of inside a test run.
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. A lane
+        # that installs a channel instead leaves the tree's toolchain to rustup's
+        # implicit install (opt-out through RUSTUP_AUTO_INSTALL) and puts the
+        # wasm targets into the channel's directory. Read the pin here, hand it
+        # to the action: explicit, independent of the runner's policy.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Rust (wasm32-wasip2)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
-          targets: wasm32-wasip2
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+          targets: wasm32-wasip2,wasm32-unknown-unknown
       - name: Build wasm bindings
         run: |
           # `node`/`npm` ship on this runner; jco needs a Node >= 20, which every
           # job here already provides (setup-node 24, or the self-hosted default).
-          command -v jco >/dev/null || npm install --global @bytecodealliance/jco@1
+          # Exact version, installed unconditionally (same reason as the release
+          # lane): a preinstalled jco on the runner would otherwise win the
+          # "command -v" test and quietly change the bindings under test.
+          npm install --global @bytecodealliance/jco@1.43.0
           python3 packages/wasm/build.py
       - name: Unit tests (vitest)
         working-directory: packages/vue

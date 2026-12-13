@@ -67,10 +67,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Read the pinned toolchain
+        # rust-toolchain.toml is the single source of the Rust version. A lane
+        # that installs a channel instead leaves the tree's toolchain to rustup's
+        # implicit install (opt-out through RUSTUP_AUTO_INSTALL) and puts the
+        # wasm targets into the channel's directory. Read the pin here, hand it
+        # to the action: explicit, independent of the runner's policy.
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
       - name: Setup toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+          # The file also declares these; naming them here keeps the install
+          # from leaving them to rustup's implicit sync on the first cargo call.
+          targets: wasm32-wasip2,wasm32-unknown-unknown
 
       - name: Cache cargo
         env:

@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
         with:
           toolchain: nightly
           components: llvm-tools-preview
@@ -37,12 +37,15 @@ jobs:
 
       - name: Generate coverage report (HTML + lcov)
         run: |
-          cargo llvm-cov --workspace --lcov --output-path lcov.info
-          cargo llvm-cov --workspace --html
+          # +nightly on purpose: rust-toolchain.toml pins the stable channel
+          # for this tree, so a bare `cargo` would run the pinned toolchain,
+          # which has no llvm-tools-preview.
+          cargo +nightly llvm-cov --workspace --lcov --output-path lcov.info
+          cargo +nightly llvm-cov --workspace --html
 
       - name: Summarize coverage
         run: |
-          cargo llvm-cov --workspace --summary-only 2>&1 | tee coverage-summary.txt
+          cargo +nightly llvm-cov --workspace --summary-only 2>&1 | tee coverage-summary.txt
           echo ""
           echo "## Coverage Summary" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY

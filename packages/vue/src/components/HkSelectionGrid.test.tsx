@@ -692,8 +692,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     //
     //   item:hover          0 2px 12px color-mix(...)   (elevation)
     //   item:active         0 1px 4px  color-mix(...)   (pressed)
-    //   item[data-selected] inset 0 0 0 1px var(…)      (the ring)
-    //   …[data-selected]:hover  ring + the same elevation
+    //   BASE selected       inset 0 0 0 1px var(…)      (the ring; the rule
+    //                       is `.hk-selection-grid:not([data-edge]) …` since
+    //                       the edge variant dropped its frame — the VALUE
+    //                       is unchanged, only its selector moved)
+    //   BASE selected:hover ring + the same elevation
     //
     // Everything else is a loud red that means "update this contract in the
     // same commit as the design change": a scoped variant, a var()-composed
@@ -739,20 +742,88 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     // The EDGE variant paints NO box-shadow on a selected card at all: the
     // accent tab replaced the ring (2026-12-13 user direction — keep the
     // bar, drop the box). Every rule that BOTH touches the data-selected
-    // token AND declares box-shadow must scope itself to the base variant.
-    // MUT:edge-frame-scoped — dropping any `:not([data-edge])` guard (or
-    // adding an unscoped selected ring) reddens this scan.
+    // token AND declares box-shadow must be unable to reach an edge card.
+    //
+    // WHY THIS IS A PREDICATE AND NOT A SUBSTRING: an earlier version of
+    // this scan looked for `:not([data-edge])` anywhere in the selector and
+    // passed on that alone. That is the wrong test — `data-edge` is carried
+    // by the ROOT element only (HkSelectionGrid.tsx), so a guard written on
+    // the ITEM (`.hk-selection-grid-item[data-selected]:not([data-edge])`)
+    // is ALWAYS TRUE and paints the ring on edge cards while that check
+    // stayed green. Gridchrome's review caught it; the scan below models the
+    // DOM instead of the source text.
+    //
+    // Model: an edge card is a selected .hk-selection-grid-item inside
+    // .hk-selection-grid[data-edge]. A rule can reach it unless the selector
+    // excludes data-edge on the ROOT compound — i.e. `:not([data-edge])`
+    // appears in a compound that is NOT itself the item (a compound whose
+    // last class is the item / the item's own state is evaluated against the
+    // item element, which never carries data-edge). Anything else — a bare
+    // rule, a guard on the item, a :not() on a descendant — is a leak.
+    // MUT:edge-frame-scoped — unscoping the ring (or moving the guard onto
+    // the item) repaints the ring on edge cards and reddens this scan.
+    // MUT:edge-guard-on-item — the item-scoped spelling above specifically;
+    // pinned by the synthetic case at the end of this block.
     const selectedShadowTouch = /\[data-selected(?![a-z-])/i;
+    // Compounds are attribute-, class-, pseudo- and combinator separated.
+    const compoundsOf = (selector: string): string[] =>
+      selector.split(/[\s>+~]+/).filter(Boolean);
+
+    /** True when the selector provably excludes the edge variant, i.e. some
+     *  compound that is NOT the item element carries `:not([data-edge])`.
+     *  The item compound is the one naming .hk-selection-grid-item (or a
+     *  state/pseudo applied to it); the ROOT compound names the grid. */
+    function excludesEdgeVariant(selector: string): boolean {
+      const compounds = compoundsOf(selector);
+      const itemIndex = compounds.findIndex((c) =>
+        c.includes(".hk-selection-grid-item"),
+      );
+      return compounds.some((compound, i) => {
+        if (!/:not\(\s*\[data-edge\]\s*\)/i.test(compound)) return false;
+        // A guard on the item (or on anything at/after it, where the item is
+        // the subject) does not exclude the edge variant: items never carry
+        // data-edge, so there the :not() is vacuous.
+        if (itemIndex >= 0 && i >= itemIndex) return false;
+        return true;
+      });
+    }
+
     const edgeFrameLeaks: string[] = [];
     for (const r of rules) {
       if (!r.declarations.some(([p]) => /(^|-)box-shadow$/.test(p))) continue;
       for (const one of r.selector.split(",")) {
-        if (selectedShadowTouch.test(one) && !one.includes(":not([data-edge])")) {
+        if (selectedShadowTouch.test(one) && !excludesEdgeVariant(one)) {
           edgeFrameLeaks.push(`${r.selector} → box-shadow`);
         }
       }
     }
     expect(edgeFrameLeaks).toEqual([]);
+
+    // Self-test of the predicate itself (a guard that cannot fail is not a
+    // guard): the two spellings reviewers actually threatened must land on
+    // opposite sides. Without this, a broken predicate reads as "no leaks".
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected]",
+      ),
+      "the shipped ancestor guard must count as excluded",
+    ).toBe(true);
+    expect(
+      excludesEdgeVariant(".hk-selection-grid-item[data-selected]"),
+      "a bare selected rule must count as a leak",
+    ).toBe(false);
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid-item[data-selected]:not([data-edge])",
+      ),
+      "a vacuous :not() on the ITEM must count as a leak",
+    ).toBe(false);
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]",
+      ),
+      "an explicit edge rule must count as a leak",
+    ).toBe(false);
   });
 
 });

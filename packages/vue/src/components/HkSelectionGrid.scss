@@ -305,24 +305,26 @@
 }
 
 /* ── Optional selected edge ──────────────────────────────────────────────
-   A primary accent TAB on the item's LEADING side, DETACHED from the
-   border box. On this variant the tab REPLACES the selected frame — the
-   scoped base-variant rule above only paints its border + ring without
-   [data-edge] — so the tab is a separate 3px pill inside the resting
-   hairline border (user direction 2026-12-13: the even frame read as
+   A primary accent TAB on the item's LEADING side. On this variant the tab
+   REPLACES the selected frame: the scoped base-variant rule above paints
+   its primary border + inset ring only WITHOUT [data-edge], so a selected
+   edge card keeps its resting 1px hairline border and the tab is the
+   selected signal (user direction 2026-12-13 — the even frame read as
    noise next to the bar).
 
-   Measured geometry (Chrome, 2026-11-17): an absolutely-positioned child
-   resolves against the PADDING box, so `inset-inline-start: 4px` puts the
-   tab 5px in from the border box — 3px of visible gap to the ring — and
-   leaves 5px of clearance to the label (3px in `dense`, whose leading
-   padding is 10px). `top`/`bottom` inset the pill the same 4px, so it
-   stops short of the frame instead of running into it.
+   Measured geometry (Chrome, 2026-11-17; re-read for this variant
+   2026-12-13): an absolutely-positioned child resolves against the
+   PADDING box, so `inset-inline-start: 4px` puts the tab 5px in from the
+   BORDER box, leaving 4px of visible gap to the 1px hairline border (5px
+   to the padding edge) and 5px of clearance to the label (3px in `dense`,
+   whose leading padding is 10px). `top`/`bottom` inset the pill the same
+   4px, so it stops short of the hairline instead of running into it.
 
    The flush bar this replaced sat at the padding edge and merged with the
-   border + ring into one unbroken 4px primary slab on the leading edge
-   only — the frame read as lopsided/fattened there (fleet admission card,
-   user report 2026-11-17). A pseudo element, so nothing shifts. */
+   then-present border + ring into one unbroken 4px primary slab on the
+   leading edge only — the frame read as lopsided/fattened there (fleet
+   admission card, user report 2026-11-17). A pseudo element, so nothing
+   shifts. */
 .hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]::before {
   content: "";
   position: absolute;

@@ -479,6 +479,17 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     return tokens.filter((tok) => !tok.startsWith("::")).length;
   }
 
+  /** TRUE real-browser specificity ids, which the class counter above cannot
+   *  see: an ID selector out-ranks ANY number of classes, so
+   *  `:hover:not(#x)` sits at (1,2,0) and beats the 0-4-0 resting repin
+   *  while looking like three classes (review painted a frame through
+   *  exactly that spelling and the suite stayed green). */
+  function canOutRankRepin(selector: string): boolean {
+    const noPseudoEl = selector.replace(/::[a-z-]+(\([^)]*\))?/gi, "");
+    const ids = (noPseudoEl.match(/#[\w-]+/g) ?? []).length;
+    return ids > 0 || specificityClasses(selector) >= 4;
+  }
+
   // Compounds are attribute-, class-, pseudo- and combinator separated. A
   // `:not()` carrying whitespace (`:not( [data-edge] )`) is folded to its
   // canonical spelling first, so spacing inside the functional notation
@@ -887,13 +898,35 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
           // painted a frame through :is(.a.b.c.d) + a display-p3 colour).
           const hasBooster = /:is\(|:where\(|:has\(/i.test(one);
           const loses =
-            repinned && specificityClasses(one) < 4 && !hasBooster;
+            repinned && !canOutRankRepin(one) && !hasBooster;
           if (!important && !opaque && loses) continue;
           edgeBorderLeaks.push(`${one} → ${prop}: ${value}`);
         }
       }
     }
     expect(edgeBorderLeaks).toEqual([]);
+  });
+
+  it("never redefines the frame tokens a card consumes", () => {
+    // The edge repin is `border-color: var(--hi-color-border, …)`. Redefining
+    // that token on a rule that can reach a card makes the REPIN ITSELF paint
+    // the primary frame — no border/outline/shadow declaration involved, so
+    // every frame-ink scan above is blind to it (review injected
+    // `.hk-selection-grid-item:hover { --hi-color-border: primary }` and the
+    // real browser painted the frame while all 27 pins stayed green).
+    // The sheet is the token's CONSUMER, never its definer: both frame tokens
+    // are declared only in the theme/scales, so any custom-property
+    // declaration of them here is a defect by construction.
+    // MUT:edge-token-redefine — declaring either token in this sheet
+    // reddens this scan.
+    const redefined: string[] = [];
+    for (const rule of rules) {
+      for (const [prop, value] of rule.declarations) {
+        if (!/^--hi-color-(border|primary)$/.test(prop)) continue;
+        redefined.push(`${rule.selector} → ${prop}: ${value}`);
+      }
+    }
+    expect(redefined).toEqual([]);
   });
 
   it("lets no frame ink escape specificity games with !important", () => {

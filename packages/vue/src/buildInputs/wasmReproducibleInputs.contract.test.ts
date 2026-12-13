@@ -37,7 +37,7 @@
 //   MUT:nightly-leg-bare, MUT:matrix-leg-bare, MUT:cargo-override-pinned —
 //                              `names the toolchain on every cargo call of a
 //                              nightly or matrix leg`
-//   MUT:cache-key              `keys every cargo cache on the toolchain file`
+//   MUT:cache-key, MUT:cache-path              `keys every cargo cache on the toolchain file`
 //   MUT:targets-implicit, MUT:targets-list —
 //                              `installs the file's targets on every step that
 //                              installs the pin`; the list spellings of
@@ -192,9 +192,6 @@ function namesOtherToolchain(step: { ref: string; toolchain?: string }): boolean
   return step.ref === "nightly" || step.toolchain === "nightly" || step.toolchain === "${{ matrix.toolchain }}";
 }
 
-/** A job key: two spaces of indentation, quoted or bare, with or without a trailing comment. */
-const JOB_BOUNDARY = /(?=^  (?:"[^"\n]+"|[A-Za-z0-9_.-]+):[ \t]*(?:#.*)?$)/m;
-
 /**
  * The jobs of a workflow text: the block under the top-level `jobs:` key,
  * cut at each job key. Keys above that block (`on:`, its sub-keys) are not
@@ -315,7 +312,9 @@ describe("wasm build inputs are pinned", () => {
       const code = codeLines(workflow(name)).join("\n");
       // MUT:channel-lane — a step that installs the stable channel fights the file
       expect(code, name + " installs the stable channel").not.toMatch(/dtolnay\/rust-toolchain@stable\b/);
-      expect(code, name + " passes toolchain: stable").not.toMatch(/^[ \t]*(?:- )?toolchain:[ \t]*stable[ \t]*$/m);
+      // a step's toolchain input sits under `with:`; the same key under `matrix:` names a leg
+      expect(code, name + " passes toolchain: stable").not.toMatch(/^[ \t]*with:[ \t]*\n[ \t]*toolchain:[ \t]*stable[ \t]*$/m);
+      expect(code, name + " passes toolchain: stable").not.toMatch(/^[ \t]*toolchain:[ \t]*stable[ \t]*\n(?:[ \t]+\S[\n]*)*?[ \t]*targets:/m);
       const seen = toolchainSteps(code);
       // every mention of the action is a step the reader sees; a dash on its own
       // line or an alias is a spelling it does not read (see the pull request
@@ -410,9 +409,28 @@ describe("wasm build inputs are pinned", () => {
     for (const name of workflowNames()) {
       for (const step of steps(workflow(name))) {
         if (!/^actions\/cache(?:\/[a-z]+)?@/.test(scalarOfStep(step, "uses") ?? "")) continue;
-        // cargo's output lands in a target directory; a cache for its binaries
-        // (~/.cargo/bin) does not hold build output and is not held
-        if (!/(?:^|[\s/'\"])target(?:[\s/'\"]|$)|\.cargo\/registry|CARGO_HOME|cargo-home/i.test(step)) continue;
+        // what the step caches decides whether it is held: cargo's output lands
+        // in a target directory and its downloads under the registry, spelled
+        // ~/.cargo/registry, CARGO_HOME or cargo-home. Only the `path:` value is
+        // looked at: a CARGO_HOME set in the step's `env:` says where cargo lives,
+        // not what the cache holds, and a cache for cargo's own binaries
+        // (~/.cargo/bin) holds no build output and is not held (MUT:cache-path)
+        const lines = step.split("\n");
+        const at = lines.findIndex((line) => scalarOf(line, "path") !== undefined);
+        if (at < 0) continue;
+        const cached: string[] = [scalarOf(lines[at], "path") ?? ""];
+        for (const line of lines.slice(at + 1)) {
+          // a block scalar lists the paths on the lines after the key
+          if (!/^[ \t]+\S/.test(line) || scalarOf(line, "key") !== undefined) break;
+          cached.push(line.trim());
+        }
+        const paths = cached.join(" ").split(/[\n]+/).map((path) => path.replace(/^[ \t]+|[ \t]+$/g, "")).filter(Boolean);
+        // each cached path, on its own, is one of: cargo's bin directory (its
+        // binaries, not held), the cargo home or its registry (held), a target
+        // directory (held), or something else (not held)
+        const isBin = (path: string) => /(?:^|[/: ])bin\/?$/.test(path);
+        const isOutput = (path: string) => /(?:^|[/: ])target\/?$/.test(path) || /registry\/?$/.test(path) || /CARGO_HOME|cargo-home/i.test(path) || /(?:^|[/: ])\.cargo\/?$/.test(path);
+        if (!paths.some((path) => !isBin(path) && isOutput(path))) continue;
         caches += 1;
         // MUT:cache-key — a cache that ignores the pin hands back the old toolchain's output
         expect(scalarOfStep(step, "key") ?? "", name + " cargo cache key").toContain("rust-toolchain.toml");
@@ -428,9 +446,10 @@ describe("wasm build inputs are pinned", () => {
       for (const step of toolchainSteps(workflow(name)).filter((found) => !namesOtherToolchain(found))) {
         pinned += 1;
         // however the step spells its targets, the set is read (MUT:targets-list)
+        // a targets value given by an alias is not read, and so is not held
+        if (!step.targets) continue;
         for (const target of declared) {
           // MUT:targets-implicit — left to rustup's implicit sync, the lane's first cargo call fetches them
-      if (!step.targets) continue;
           expect(step.targets?.has(target), name + " installs the pin without " + target).toBe(true);
         }
       }

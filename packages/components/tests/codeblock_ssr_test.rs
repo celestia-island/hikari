@@ -401,11 +401,10 @@ fn the_registered_sheet_paints_only_inside_the_card() {
     let sheet = CodeHighlightComponent::styles();
     let items = sheet_selector_items(sheet);
 
-    // Known-positive floor: the walk must see the WHOLE sheet, not a corner of
-    // it. Measured on the current sheet: 73 selector items (the historical
-    // sheet carried 52 un-namespaced items + `:root`; the scoped form spells
-    // every one with the card prefix, and one dead rule was removed).
-    // comment-gate-ok: mechanical count of the shipped sheet, re-derived by the floor assertion below
+    // Known-positive floor: the walk must see the entire sheet, not a corner of
+    // it. comment-gate-ok: measured count of the shipped sheet, re-derived by the floor assert below
+    // The sheet carries 73 items today (52 un-namespaced ones + `:root` before
+    // the scoping change; one dead rule has since been removed).
     assert!(
         items.len() >= 70,
         "the selector walk found only {} items — the brace walk is broken, so an empty result would \

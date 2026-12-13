@@ -34,7 +34,7 @@ Rust 形态是 `Tooltip(TooltipProps { … })`；触发器是 `children: Element
 
 ## 悬停、聚焦、延迟与四条边
 
-文字提示在 `mouseenter` 与 `focusin` 上启动（焦点事件会冒泡，所以包装层用 `in`/`out` 这一对而不是 `focus`/`blur`）。过了 `delay` 泡泡出现；离开则隐藏它并取消一次待定的显示。焦点这一半**只认键盘**：平台不以 `:focus-visible` 报出的焦点——窗口打开时以脚本安放插入符、宿主脚本移动焦点——不会弹出提示；因焦点而弹出的提示，在指针于触发器之外再次移动时收起。空的 `text` 什么都不显示——空泡泡比没有泡泡更糟，两个运行时都对它设了防御。
+文字提示在 `mouseenter` 与 `focusin` 上启动（焦点事件会冒泡，所以包装层用 `in`/`out` 这一对而不是 `focus`/`blur`）。过了 `delay` 泡泡出现；离开则隐藏它并取消一次待定的显示。在 Vue 运行时里，焦点这一半跟随平台的 `:focus-visible` 启发式：脚本在**指针**手势之后安放的插入符——用鼠标打开窗口时把焦点落到首个控件、宿主脚本移动焦点——不算键盘可见，不会弹出提示；用**键盘**打开的窗口则保留它所聚焦控件的提示，那正是键盘读者的线索。因焦点而弹出的提示，在指针于触发器之外再次移动时收起（Rust 镜像两者皆无——见「无障碍」下的 `[D]` 注）。空的 `text` 什么都不显示——空泡泡比没有泡泡更糟，两个运行时都对它设了防御。
 
 位置是四条边之一——`top`（默认）、`bottom`、`left`、`right`——间隙 8px（Rust 一侧的 `TOOLTIP_GAP_PX`，Vue 的 `runtime/tooltipPosition.ts` 里也是同一个 `TOOLTIP_GAP_PX`）。几何在两边都是**纯函数**：`tooltip_position_declarations(rect, placement, max_width)` 按 Vue 的顺序返回五条声明——`width: max-content`、可选的 `max-width`、`top`、`left`、`transform`——而 `tooltip_position_style` 把它们拼成一条行内字符串。
 
@@ -169,6 +169,7 @@ rsx! {
 - `trigger="click"`（Vue）是另一份契约：泡泡变成 `role="dialog"`，包装层上带 `aria-haspopup="dialog"` 与实时的 `aria-expanded`，打开时接收焦点（`tabindex="-1"`），在 Escape 上（把焦点还给触发器）与外部指针按压时关闭，并把关闭的弹层标为 `inert`，好让它的动作既不进 Tab 序列也不被播报。用它做「你确定吗？」这类形式，并把问题传进 `text`——它成为对话框的 `aria-labelledby` 标题。
 - 触摸：锚定泡泡就压在手指底下，会遮住正要被检视的那个元素，这正是两边都把这个球交给顶部停靠提示条的原因。快速轻点上什么都不显示。
 - `[D]` Rust 镜像没有点击模式、没有 `inert`、没有关闭接线、也没有焦点交还。Rust 一侧的确认表面是带自己 `on_open_change` 的 [Popover](./popover.md)，不是 `Tooltip`。
+- `[D]` Rust 镜像没有焦点模态闸、也没有指针让位：任何 `focusin`（含脚本安放）都会显示，只在 focusout 或 pointerout 时收起。因此脚本安放插入符的窗口在 Rust 侧仍会弹出提示。
 
 ## 相关组件
 

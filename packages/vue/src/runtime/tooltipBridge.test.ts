@@ -219,9 +219,10 @@ describe("installHkTooltipBridge", () => {
     expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
   });
 
-  it("never engages for a caret a window seated programmatically", () => {
+  it("never engages for a caret a window seated after a pointer gesture", () => {
     // The browser's real shape for "a script seated this caret after a
-    // pointer gesture": focus is HERE, :focus-visible is false. happy-dom
+    // pointer gesture" (a mouse-opened window focusing a title-carrying
+    // control): focus is HERE, :focus-visible is false. happy-dom
     // equates the pseudo-class with "is the active element", so the
     // pseudo-class is what gets modelled — installed BEFORE focus(), which
     // this environment dispatches focusin from. MUT:bridge-focus-visible —

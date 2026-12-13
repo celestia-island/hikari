@@ -37,8 +37,16 @@ describe("focusWantsHint", () => {
   it("keeps the legacy behaviour when the engine lacks the pseudo-class", () => {
     const el = document.createElement("button");
     document.body.appendChild(el);
-    vi.spyOn(el, "matches").mockImplementation(() => {
-      throw new SyntaxError("not a valid selector");
+    el.focus();
+    // An engine without :focus-visible throws on THAT selector alone and
+    // answers the rest normally — the probe is the throw, so the element
+    // is focused and every other selector still resolves.
+    const nativeMatches = el.matches.bind(el);
+    vi.spyOn(el, "matches").mockImplementation((selector: string) => {
+      if (selector === ":focus-visible") {
+        throw new SyntaxError("not a valid selector");
+      }
+      return nativeMatches(selector);
     });
     expect(focusWantsHint(el)).toBe(true);
   });

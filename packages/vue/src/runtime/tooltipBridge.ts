@@ -8,9 +8,10 @@
 //   engage (pointerover / focusin, delegated; a pointerover with
 //     pointerType "touch" never engages — the touch hint bar owns
 //     touch pointers, and stripping the title would break its fallback;
-//     the focus half is KEYBOARD-only — a caret a script seated after a
-//     pointer gesture is not :focus-visible and never engages, so a window
-//     opening onto a title-carrying control cannot pop the hint)
+//     the focus half follows :focus-visible — a caret a script seated
+//     after a POINTER gesture is not keyboard-visible and never engages,
+//     so a window opened with the mouse cannot pop the hint; a window
+//     opened by keyboard keeps it)
 //     → the element's title is moved aside into `data-hk-title` and the
 //       attribute is REMOVED — the native tooltip can no longer appear
 //     → after the delay the shared `.hk-tooltip-popup` element is filled,
@@ -153,6 +154,9 @@ function restoreTitle(state: BridgeState) {
   const saved = state.savedTitle;
   state.active = null;
   state.savedTitle = null;
+  // The hold's origin goes with the hold: a stale "by focus" flag must
+  // never make a later hover hold look yield-prone.
+  state.engagedByFocus = false;
   if (!el) return;
   // Write back ONLY into the exact state WE created (attr removed).
   // Anything else is a fresher writer that must win:

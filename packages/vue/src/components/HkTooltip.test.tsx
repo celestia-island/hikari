@@ -265,19 +265,21 @@ describe("HkTooltip show/hide", () => {
     expect(popup().className).not.toContain("hk-tooltip-visible");
   });
 
-  it("stays silent for a caret a window seated programmatically", async () => {
+  it("stays silent for a caret a window seated after a pointer gesture", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
     const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
     // MUT:tooltip-focus-visible — restoring an unconditional show() in the
     // focusin handler turns this test red.
     // The browser's real shape for "a script seated this caret after a
     // pointer gesture": focus is HERE, :focus-visible is false. HkModal's
-    // open-time focusFirst does exactly this — the report window used to
-    // pop its header chip's hint over a window the user had just opened
-    // with the mouse (2026-12-14 user report). happy-dom equates
-    // :focus-visible with "is the active element", so the pseudo-class is
-    // what gets modelled here — installed BEFORE focus(), which this
-    // environment dispatches focusin from.
+    // open-time focusFirst after a mouse click does exactly this — the
+    // report window used to pop its header chip's hint over a window the
+    // user had just opened with the mouse (2026-12-14 user report). (The
+    // keyboard-opened window is the other side of the same heuristic: there
+    // the caret stays focus-visible and the hint is wanted.) happy-dom
+    // equates :focus-visible with "is the active element", so the
+    // pseudo-class is what gets modelled here — installed BEFORE focus(),
+    // which this environment dispatches focusin from.
     const nativeMatches = anchor.matches.bind(anchor);
     const spy = vi
       .spyOn(anchor, "matches")
@@ -322,6 +324,54 @@ describe("HkTooltip show/hide", () => {
     wrapper(container).dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     await nextTick();
     expect(popup().className).toContain("hk-tooltip-visible");
+  });
+
+  it("detaches the yield with the bubble, so a stale listener cannot cancel a later show", async () => {
+    // MUT:tooltip-yield-detach — making hide() skip detachPointerYield()
+    // turns this red: the leaked listener would then cancel the pending
+    // hover show below on an unrelated pointerover.
+    vi.useFakeTimers();
+    const { container } = mount({ text: "held", delay: 200 });
+    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(200);
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // The bubble goes down (focusout): its yield listener must go with it.
+    anchor.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
+
+    // A fresh HOVER show is pending when the pointer moves elsewhere…
+    enter(container);
+    await vi.advanceTimersByTimeAsync(50);
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    await nextTick();
+    // …and it still opens: nothing stale was left to cancel it.
+    expect(popup().className).toContain("hk-tooltip-visible");
+    leave(container);
+  });
+
+  it("listens for the yield in the capture phase, past a host that stops propagation", async () => {
+    // MUT:tooltip-yield-capture — registering the yield listener on the
+    // bubble phase turns this red: the stopPropagation at the target would
+    // then keep the stale focus hint alive.
+    const { container } = mount({ text: "held", delay: 0 });
+    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    const elsewhere = document.createElement("div");
+    document.body.appendChild(elsewhere);
+    elsewhere.addEventListener("pointerover", (e) => e.stopPropagation());
+    elsewhere.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
   });
 });
 

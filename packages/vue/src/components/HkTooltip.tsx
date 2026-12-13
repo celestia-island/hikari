@@ -357,10 +357,15 @@ export default defineComponent({
     // A bubble that came up for a FOCUS must not outlive the user's move to
     // the mouse: the first pointerover anywhere outside the trigger retires
     // it (the pointer is the authority on "I am looking elsewhere now"; the
-    // caret is still inside the trigger, so mouseleave never fires). A
-    // hover-shown bubble is already retired by mouseleave, and a pointerover
-    // ON the trigger is the trigger's own business — only foreign motion
-    // dismisses. One document listener, live only while a bubble is up.
+    // caret is still inside the trigger, so neither focusout nor mouseleave
+    // ever fires). The listener covers EVERY shown bubble, not only the
+    // focus-shown ones: for a hover bubble a foreign pointerover is always
+    // preceded by its mouseleave, so the yield is a no-op there; for a
+    // focus bubble it is the only retirement path. Capture on purpose — a
+    // host that stopPropagation-s its own pointer handlers must not keep a
+    // stale hint alive — and a pointerover ON the trigger is the trigger's
+    // own business (only foreign motion dismisses). One document listener,
+    // live only while a bubble is up; `hide` and unmount always detach it.
     let pointerYield: ((event: PointerEvent) => void) | null = null;
 
     function attachPointerYield() {
@@ -618,8 +623,10 @@ export default defineComponent({
             ? undefined
             : (event: FocusEvent) => {
               // Only a KEYBOARD-visible focus is the reader asking (see
-              // focusWantsHint): a window seating the caret on open must
-              // not pop its own chrome's hint.
+              // focusWantsHint): a window seating the caret on open after a
+              // mouse click must not pop its own chrome's hint. A window
+              // opened by keyboard keeps the hint — the platform still
+              // reports that script-moved caret as focus-visible.
               if (!focusWantsHint(event.target)) return;
               show();
             }

@@ -35,7 +35,7 @@ Rust 形態是 `Tooltip(TooltipProps { … })`；觸發器是 `children: Element
 
 ## 懸停、聚焦、延遲與四側
 
-提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。焦點這一半**只認鍵盤**：平台不以 `:focus-visible` 報出的焦點——視窗開啟時以指令碼安插插入符、宿主指令碼移動焦點——不會彈出提示；因焦點而彈出的提示，在指標於觸發器之外再次移動時收起。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
+提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。在 Vue 執行期裡，焦點這一半跟隨平台的 `:focus-visible` 啟發式：指令碼在**指標**手勢之後安插的插入符——以滑鼠開啟視窗時把焦點落到首個控制項、宿主指令碼移動焦點——不算鍵盤可見，不會彈出提示；以**鍵盤**開啟的視窗則保留它所聚焦控制項的提示，那正是鍵盤讀者的線索。因焦點而彈出的提示，在指標於觸發器之外再次移動時收起（Rust 鏡像兩者皆無——見「無障礙」下的 `[D]` 註）。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
 
 定位是四側之一——`top`（預設）、`bottom`、`left`、`right`——帶 8px 間隙（Rust 一側是 `TOOLTIP_GAP_PX`，Vue 的 `runtime/tooltipPosition.ts` 裡是同一個 `TOOLTIP_GAP_PX`）。幾何在兩側都是**純函式**：`tooltip_position_declarations(rect, placement, max_width)` 以 Vue 的順序回傳五個宣告——`width: max-content`、選填 `max-width`、`top`、`left`、`transform`——而 `tooltip_position_style` 把它們接成一個行內字串。
 
@@ -172,6 +172,7 @@ rsx! {
 - `trigger="click"`（Vue）是不同契約：氣泡變成 `role="dialog"`，包裝上有 `aria-haspopup="dialog"` 與即時 `aria-expanded`，開啟時取焦點（`tabindex="-1"`），在 Escape（把焦點還給觸發器）與外部指標按壓時關閉，並把關閉的彈出層標 `inert` 好讓它的動作既不是 Tab 停靠點也不被播報。用它做「你確定嗎？」形狀，並在 `text` 裡傳問題——它成為對話框的 `aria-labelledby` 標題。
 - 觸控：手指下的錨定氣泡會藏住正在被檢視的那個元素，那就是為什麼兩側都把球交給頂端停靠的提示條。快速輕觸什麼都不顯示。
 - `[D]` Rust 鏡像沒有點擊模式、沒有 `inert`、沒有關閉接線，也沒有焦點交還。Rust 一側的確認表面是帶自己 `on_open_change` 的 [Popover](./popover.md)，不是 `Tooltip`。
+- `[D]` Rust 鏡像沒有焦點模態閘、也沒有指標讓位：任何 `focusin`（含指令碼安插）都會顯示，只在 focusout 或 pointerout 時收起。因此指令碼安插插入符的視窗在 Rust 側仍會彈出提示。
 
 ## 相關元件
 

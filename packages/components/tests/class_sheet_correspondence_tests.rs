@@ -717,8 +717,11 @@ fn whitelist_evidence_is_real() {
             palette_arms.contains(*class),
             "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
         );
+        // Comments are stripped first: a variant named only in a `//` line is
+        // prose, not an emission (rv-a R5 rode a comment through here).
+        let emitter_code = strip_rust_comments(emitter);
         assert!(
-            emitter.contains(&format!("::{variant}")),
+            emitter_code.contains(&format!("::{variant}")),
             "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class
@@ -1368,6 +1371,51 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
             continue;
         }
         i += 2;
+    }
+    out
+}
+
+/// Drop `//` line comments and `/* */` blocks from Rust source, keeping string
+/// literals intact. Only used to tell an emission from a mention in prose.
+fn strip_rust_comments(src: &str) -> String {
+    let b = src.as_bytes();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'"' {
+            let q = b[i];
+            out.push(q as char);
+            i += 1;
+            while i < b.len() {
+                out.push(b[i] as char);
+                if b[i] == b'\\' && i + 1 < b.len() {
+                    out.push(b[i + 1] as char);
+                    i += 2;
+                    continue;
+                }
+                if b[i] == q {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+        } else if b[i] == b'/' && b.get(i + 1) == Some(&b'/') {
+            while i < b.len() && b[i] != b'\n' {
+                i += 1;
+            }
+        } else if b[i] == b'/' && b.get(i + 1) == Some(&b'*') {
+            i += 2;
+            while i + 1 < b.len() && !(b[i] == b'*' && b[i + 1] == b'/') {
+                if b[i] == b'\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+            i = (i + 2).min(b.len());
+        } else {
+            out.push(b[i] as char);
+            i += 1;
+        }
     }
     out
 }

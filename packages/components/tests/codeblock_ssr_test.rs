@@ -318,6 +318,7 @@ fn every_palette_publishes_its_own_data_attribute() {
 /// items plus a `:root` token block — a host that never rendered a card still
 /// got rules painting its own `.label`, `.tag` and `.number` elements with the
 /// code card's token colours, and a document-wide `--code-syntax-*` override.
+/// MUT:sheet-scoping-root — a host that never renders a card gains no rules.
 ///
 /// The sheet's selector lists span SEVERAL LINES (a Prism/syntect group names
 /// four or five selectors before its `{`). A line-based reader sees only the
@@ -363,6 +364,8 @@ fn sheet_selector_items(sheet: &str) -> Vec<String> {
                     // after the at-rule's own `{`. Without this skip a correct
                     // scoped edit wrapped in `@media` would red here and blame
                     // the at-rule.
+                    // MUT:at-rule-probe — a scoped rule inside `@media` stays green;
+                    // MUT:at-rule-inner-unscoped — an unscoped rule inside it still reds.
                     if part.is_empty() || part.starts_with('@') {
                         continue;
                     }
@@ -378,6 +381,8 @@ fn sheet_selector_items(sheet: &str) -> Vec<String> {
             // A declaration ends at ';': anything accumulated there is a
             // property value, never a selector. At rules (`@media`) keep their
             // own preamble, which is why the brace arm above is what collects.
+            // MUT:sheet-scoping — a selector after a declaration is still judged,
+            // so un-scoping it reds this guard by name.
             ';' => preamble.clear(),
             _ => {
                 // Nested declarations: once inside a rule, only a nested
@@ -400,6 +405,7 @@ fn the_registered_sheet_paints_only_inside_the_card() {
     // it. Measured on the current sheet: 73 selector items (the historical
     // sheet carried 52 un-namespaced items + `:root`; the scoped form spells
     // every one with the card prefix, and one dead rule was removed).
+    // comment-gate-ok: mechanical count of the shipped sheet, re-derived by the floor assertion below
     assert!(
         items.len() >= 70,
         "the selector walk found only {} items — the brace walk is broken, so an empty result would \
@@ -418,6 +424,7 @@ fn the_registered_sheet_paints_only_inside_the_card() {
     );
 
     // The default token set lives on the card root, never on `:root`.
+    // MUT:sheet-scoping-root — restoring the `:root` block reds the assert below.
     assert!(
         !sheet.contains(":root"),
         "the sheet still declares document-wide custom properties on :root"

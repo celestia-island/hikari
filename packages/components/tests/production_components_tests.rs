@@ -176,6 +176,8 @@ mod tests {
     /// unreachable by render tests, so the contract is pinned on the
     /// source — the same source-contract pattern the Vue-side
     /// HkLogWindow.contract.test.ts uses where the DOM is unreachable.
+    /// MUT:copy-real-result — making the failure path report success reds the
+    /// "failure path missing" assertion below.
     #[test]
     fn test_code_highlight_copy_contract() {
         let raw = include_str!(concat!(

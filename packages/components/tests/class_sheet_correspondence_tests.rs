@@ -79,6 +79,8 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 // These two tables make every row account for itself: a name must appear in
 // exactly one of them, and each table is machine-checked against the source
 // it names.
+// MUT: whitelist-evidence -- `whitelist_evidence_is_real` pins all four rules;
+// the mutations it was built from are listed on that test.
 
 /// Sheets a cross-family exemption points at. Each is checked below: the
 /// class must really appear in this source.
@@ -99,8 +101,11 @@ const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 
 /// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
-/// sheet's source). Checked by `whitelist_evidence_is_real`, so a row can no
-/// longer claim a foreign owner that does not style it.
+/// sheet's source). `whitelist_evidence_is_real` asserts the class really is
+/// in that source.
+/// MUT: whitelist-evidence -- pointing an entry at a sheet that does not
+/// carry the class reds `is claimed to be styled outside ... but the sheet
+/// named does not carry it`.
 const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     ("hk-btn", HKBUTTON_SHEET),
     ("hk-btn-primary", HKBUTTON_SHEET),
@@ -142,10 +147,7 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
         "hk-menu-compact",
         "`MenuClass` arm; the sheet paints density through the explicit `hk-menu-height-*` scale",
     ),
-    (
-        "hk-menu-inline",
-        "`MenuClass` arm; no rule of its own",
-    ),
+    ("hk-menu-inline", "`MenuClass` arm; no rule of its own"),
     (
         "hk-menu-vertical",
         "`MenuClass` arm for the default mode; `menu.scss` carries only `.hk-menu-horizontal`, so the base `.hk-menu` rules lay vertical out",
@@ -161,6 +163,14 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     (
         "hk-is-sheet",
         "not a class: the name appears inside a `.scss` comment that the comment-scanning scanner picks up",
+    ),
+    (
+        "hk-glow-blur-light",
+        "`GlowClass::GlowBlurLight` arm the component really emits, but NO sheet in the repo carries `.hk-glow-blur-*`: the blur is carried by `--glow-spread` from the intensity class, so this is a dead class name (registered in the ledger)",
+    ),
+    (
+        "hk-glow-blur-medium",
+        "`GlowClass::GlowBlurMedium` arm the component really emits, with no `.hk-glow-blur-*` rule anywhere -- same dead class name as its light sibling",
     ),
 ];
 
@@ -496,7 +506,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-medium",
-                    "cross-family emission (Glow blur), styled by the shared Glow sheet",
+                    "emitted by the Glow child, but no sheet styles it -- see DECLARED_NOT_PAINTED",
                 ),
                 (
                     "hk-glow-dim",
@@ -504,7 +514,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-light",
-                    "cross-family emission (the glow branch's `GlowBlur::Light`), styled by the shared Glow sheet",
+                    "emitted by the glow branch, but no sheet styles it -- see DECLARED_NOT_PAINTED",
                 ),
                 (
                     "hk-glow-soft",
@@ -570,7 +580,9 @@ fn whitelist_evidence_is_real() {
         .collect();
 
     // Both tables must stay disjoint: a name is either explained by another
-    // sheet or declared, never both (that would let a stale claim ride along).
+    // sheet or declared, never both.
+    // MUT: whitelist-evidence -- naming one class in both tables reds
+    // `named both as styled elsewhere and as not painted`.
     let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
     let overlap: Vec<&&str> = styled.intersection(&declared).collect();

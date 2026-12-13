@@ -3,6 +3,16 @@
 //
 // This file imports all component SCSS files, which will be compiled
 // to CSS by the Grass compiler during the build process.
+//
+// It is a WORKSPACE entry, not a crate one: the three theme references below
+// reach out of this crate into the sibling checkout. Its only compilers are
+// workspace-side - packages/builder (packages/builder/build.rs, from the
+// workspace root) and scripts/build/compile_scss.py - both of which sit next
+// to that sibling. Neither ships in the published crate, and no sheet in
+// src/ imports this file. A consumer that needs the same bundle builds it from
+// the workspace; the crate itself does not depend on this file, and the sheets
+// it lists resolve their own theme imports through the crate-root copies (see
+// Cargo.toml).
 
 // ------
 // SCSS Variables & Mixins (must be first)

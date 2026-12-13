@@ -548,6 +548,79 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     );
     atoms
 }
+/// Every whitelist row has to account for itself against a source the test
+/// can read. Four assertions:
+///
+/// 1. every whitelisted name is claimed by exactly one evidence table;
+/// 2. a `STYLED_ELSEWHERE` claim is true -- the class is really in that sheet;
+/// 3. no name is whitelisted while ALSO sitting on both sides already, which
+///    would make the row a hiding place rather than an excuse;
+/// 4. nothing in the evidence tables has gone stale (a name dropped from every
+///    whitelist must be dropped here too).
+///
+/// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
+/// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
+/// entry at a sheet that does not carry the class reds (2).
+#[test]
+fn whitelist_evidence_is_real() {
+    let claimed: BTreeSet<&str> = STYLED_ELSEWHERE
+        .iter()
+        .map(|(c, _)| *c)
+        .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
+        .collect();
+
+    // Both tables must stay disjoint: a name is either explained by another
+    // sheet or declared, never both (that would let a stale claim ride along).
+    let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
+    let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
+    let overlap: Vec<&&str> = styled.intersection(&declared).collect();
+    assert!(
+        overlap.is_empty(),
+        "named both as styled elsewhere and as not painted: {overlap:?}"
+    );
+
+    // (2) a foreign owner has to really carry the class.
+    for (class, sheet) in STYLED_ELSEWHERE {
+        let atoms = sheet_atoms(sheet);
+        assert!(
+            atoms.contains(*class),
+            "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
+        );
+    }
+
+    let mut used: BTreeSet<&str> = BTreeSet::new();
+    for pair in pairs() {
+        let atoms = sheet_atoms(pair.sheet);
+        let emitted: BTreeSet<&str> = pair.emitted.iter().copied().collect();
+        for (name, reason) in pair.whitelist {
+            used.insert(name);
+            // (1) an excuse needs a source.
+            assert!(
+                claimed.contains(name),
+                "{}: `{}` is whitelisted ({}) but neither table says where its paint lives -- (whitelist-evidence)",
+                pair.component,
+                name,
+                reason,
+            );
+            // (3) a name that already sits on both sides needs no excuse;
+            // whitelisting it hides a real mismatch instead of explaining one.
+            assert!(
+                !(atoms.contains(*name) && emitted.contains(*name)),
+                "{}: `{}` is whitelisted but the row already emits it AND the sheet already styles it -- drop the row",
+                pair.component,
+                name,
+            );
+        }
+    }
+
+    // (4) no stale evidence.
+    let stale: Vec<&&str> = claimed.difference(&used).collect();
+    assert!(
+        stale.is_empty(),
+        "evidence tables name classes no whitelist row mentions: {stale:?}"
+    );
+}
+
 #[test]
 fn emitted_classes_match_their_sheets_in_both_directions() {
     assert_pilot_families_present();

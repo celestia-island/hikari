@@ -63,8 +63,8 @@ export default defineComponent({
      *  HkDrawer.panelClass (attrs fallthrough cannot reach a teleported
      *  panel). Desktop has no equivalent hook on HkModal. */
     panelClass: { type: String, default: undefined },
-    /** Consume the browser/system back gesture while open (HkModal
-     *  `backGuard`, forwarded verbatim on the desktop shell). Default
+    /** Consume the browser/system back gesture while open (forwarded
+     *  verbatim to the desktop HkModal AND the mobile HkDrawer). Default
      *  `true` keeps every existing consumer's behaviour.
      *
      *  Pass `false` for a dialog whose OPEN/CLOSED state is itself
@@ -73,10 +73,9 @@ export default defineComponent({
      *  opens the dialog, so after the close any rewind or Back press
      *  lands back on that URL and re-opens the surface — measured as an
      *  unbounded open/close ping-pong the user cannot escape (chest's
-     *  provider row window, 2026-12-13). HkModal's own docstring states
-     *  the rule: disable the guard for surfaces that manage their own
-     *  history entries. The mobile drawer never guards back, so the prop
-     *  is desktop-only — the same asymmetry footerActions has. */
+     *  provider row window, 2026-12-13). Both shells' own docstrings
+     *  state the rule: disable the guard for surfaces that manage their
+     *  own history entries. */
     backGuard: { type: Boolean, default: true },
   },
   emits: {
@@ -152,6 +151,7 @@ export default defineComponent({
             size={props.mobileSize}
             title={props.title}
             closable={props.closable}
+            backGuard={props.backGuard}
             panelClass={props.panelClass}
           >
             {{

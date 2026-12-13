@@ -133,7 +133,6 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     // These two are also carried by another sheet: the rows that whitelist them
     // sit on a sheet that does not paint them, but `HkFilterPanel.scss` and
     // `HkPopover.scss` do.
-    ("hk-filter-add-viewport", HKFILTERPANEL_SHEET),
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
@@ -145,6 +144,11 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     ("hk-glow-dim", GLOW_SHEET),
     ("hk-glow-soft", GLOW_SHEET),
 ];
+
+/// Names the row's OWN sheet styles while the Rust component does not emit
+/// them -- the Vue twin does. Verifiable both ways: the row's sheet must carry
+/// the class, and the row must not emit it.
+const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
 
 /// The names no other sheet explains. Each carries the reason it is excused
 /// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
@@ -164,7 +168,6 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
         "hk-menu-submenu-list-open",
         "no rule; the open state is painted by an inline style on the sibling `ul`",
     ),
-
     (
         "hk-glow-blur-light",
         "`GlowClass::GlowBlurLight` arm the component really emits, but NO sheet in the repo carries `.hk-glow-blur-*`: the blur is carried by `--glow-spread` from the intensity class, so this is a dead class name (registered in the ledger)",
@@ -577,6 +580,7 @@ fn whitelist_evidence_is_real() {
     let claimed: BTreeSet<&str> = STYLED_ELSEWHERE
         .iter()
         .map(|(c, _)| *c)
+        .chain(OWN_SHEET_NOT_EMITTED.iter().copied())
         .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
         .collect();
 
@@ -586,16 +590,38 @@ fn whitelist_evidence_is_real() {
     // `named both as styled elsewhere and as not painted`.
     let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
-    let overlap: Vec<&&str> = styled.intersection(&declared).collect();
-    assert!(
-        overlap.is_empty(),
-        "named both as styled elsewhere and as not painted: {overlap:?}"
-    );
+    let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
+    for (a, b, what) in [
+        (&styled, &declared, "styled-elsewhere / declared-not-painted"),
+        (&styled, &own_not_emitted, "styled-elsewhere / own-sheet-not-emitted"),
+        (&own_not_emitted, &declared, "own-sheet-not-emitted / declared-not-painted"),
+    ] {
+        let overlap: Vec<&&str> = a.intersection(b).collect();
+        assert!(
+            overlap.is_empty(),
+            "named in both {what}: {overlap:?}"
+        );
+    }
 
     // (2) a foreign owner has to really carry the class -- and it has to be
     // FOREIGN: pointing an entry at the row's own sheet would let a name that
     // this sheet already styles ride along as "explained elsewhere".
     let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
+    // (2b) the own-sheet table: styled here, not emitted here.
+    for pair in pairs() {
+        let atoms = sheet_atoms(pair.sheet);
+        for class in OWN_SHEET_NOT_EMITTED {
+            if !atoms.contains(*class) {
+                continue;
+            }
+            assert!(
+                !pair.emitted.contains(class),
+                "{}: `{}` is listed as styled-but-not-emitted, yet the row emits it -- move it to the emitted list",
+                pair.component,
+                class
+            );
+        }
+    }
     for (class, sheet) in STYLED_ELSEWHERE {
         let atoms = sheet_atoms(sheet);
         assert!(
@@ -611,10 +637,7 @@ fn whitelist_evidence_is_real() {
     // The whole-repo surface a whitelisted name has to exist on somewhere; a
     // name no sheet styles and no row emits is not an exemption, it is a typo
     // pretending to be one (rv-c M7: `hk-glow-blur-heavy` went green).
-    let every_atom: BTreeSet<String> = pairs()
-        .iter()
-        .flat_map(|p| sheet_atoms(p.sheet))
-        .collect();
+    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
     let every_emitted: BTreeSet<&str> = pairs()
         .iter()
         .flat_map(|p| p.emitted.iter().copied())

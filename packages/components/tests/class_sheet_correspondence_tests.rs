@@ -51,6 +51,10 @@
 mod scss_lex;
 use tairitsu_macros::include_scss;
 
+use hikari_components::navigation::{
+    Menu, MenuItem, MenuItemProps, MenuMode, MenuProps, SubMenu, SubMenuProps,
+};
+use hikari_components::rsx;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
@@ -62,6 +66,9 @@ const FILTER_PANEL_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
 const FILTER_TRIGGER_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterTrigger.scss");
+// The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
+// has no submenu), so its sheet lives in `styles/components/`.
+const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a
 // variant, or reversing ALL reds the pilot leg below (upstream rv203
@@ -308,6 +315,117 @@ fn pairs() -> Vec<Pair> {
                 ),
             ],
         },
+        Pair {
+            component: "menu",
+            sheet: MENU_SHEET,
+            emitted: vec![
+                "hk-menu",
+                "hk-menu-animate-in",
+                "hk-menu-collapsed",
+                "hk-menu-compact",
+                "hk-menu-divider",
+                "hk-menu-fade-in",
+                "hk-menu-group",
+                "hk-menu-group-title",
+                "hk-menu-header",
+                "hk-menu-height-compact",
+                "hk-menu-height-default",
+                "hk-menu-height-extra-compact",
+                "hk-menu-horizontal",
+                "hk-menu-icon-only",
+                "hk-menu-inline",
+                "hk-menu-item",
+                "hk-menu-item-active",
+                "hk-menu-item-arrow",
+                "hk-menu-item-content",
+                "hk-menu-item-danger",
+                "hk-menu-item-disabled",
+                "hk-menu-item-icon",
+                "hk-menu-item-inner",
+                "hk-menu-item-label",
+                "hk-menu-item-pulse",
+                "hk-menu-item-ripple",
+                "hk-menu-item-shortcut",
+                "hk-menu-item-wrapper",
+                "hk-menu-lg",
+                "hk-menu-list",
+                "hk-menu-md",
+                "hk-menu-popover",
+                "hk-menu-sm",
+                "hk-menu-submenu",
+                "hk-menu-submenu-arrow-open",
+                "hk-menu-submenu-list",
+                "hk-menu-submenu-list-open",
+                "hk-menu-submenu-title",
+                "hk-menu-submenu-title-inner",
+                "hk-menu-vertical",
+            ],
+            whitelist: &[
+                (
+                    "hk-glow-wrapper-block",
+                    "cross-family emission, styled by the shared Glow sheet (`Glow { block: true }` on the sibling `MenuItem`; the submenu's own Glow does not set block)",
+                ),
+                (
+                    "hk-menu-compact",
+                    "enum arm kept for the density contract; the sheet styles the explicit `hk-menu-height-*` scale instead",
+                ),
+                (
+                    "hk-menu-inline",
+                    "enum arm kept for the mode contract; no sheet rule carries it",
+                ),
+                (
+                    "hk-menu-vertical",
+                    "enum arm for the default mode; `menu.scss` has only `.hk-menu-horizontal`, so vertical is laid out by the base `.hk-menu` rules and has no rule of its own",
+                ),
+                // Cross-family emissions the render leg sees on the SubMenu
+                // tree (the Arrow, Glow and Icon children). Each is styled by
+                // its own sheet, not by menu.scss.
+                (
+                    "hk-arrow",
+                    "cross-family emission, styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-14",
+                    "cross-family emission (Arrow size), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-right",
+                    "cross-family emission (Arrow direction), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-arrow-down",
+                    "cross-family emission (Arrow direction when expanded), styled by the shared Arrow sheet",
+                ),
+                (
+                    "hk-glow-wrapper",
+                    "cross-family emission, styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-blur-medium",
+                    "cross-family emission (Glow blur), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-dim",
+                    "cross-family emission (Glow intensity), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-blur-light",
+                    "cross-family emission (the glow branch's `GlowBlur::Light`), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-soft",
+                    "cross-family emission (the glow branch's `GlowIntensity::Soft`), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-icon",
+                    "cross-family emission from the Arrow subtree's inner Icon, styled by the shared Icon sheet",
+                ),
+                (
+                    "hk-menu-submenu-list-open",
+                    "no sheet rule; the open state is painted by an inline style (`display/opacity/transform`) on the sibling `ul.hk-menu-submenu-list`, not on the `li` that carries this class",
+                ),
+            ],
+        },
     ]
 }
 
@@ -376,6 +494,7 @@ fn emitted_classes_match_their_sheets_in_both_directions() {
 ///
 /// MUT: hk-is-sheet-pair -- dropping `scan_comments` reds the first half;
 /// removing the `popover.rs` emission reds the second.
+
 #[test]
 fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     let sheet = include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
@@ -420,6 +539,167 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     assert!(
         live.contains("push_str(\" hk-is-sheet\")"),
         "feedback::popover stopped emitting hk-is-sheet in live code -- retire the whitelist row",
+    );
+}
+
+/// The third leg: what the COMPONENT actually renders. The two-directional
+/// leg compares a hand-copied `emitted` list against the sheet, and the
+/// generated-enum leg compares it against `MenuClass` -- so a change to
+/// `menu.rs` itself touches neither. Reverting #1915 byte-for-byte left every
+/// gate green (rv-a K13, rv-c R1). This leg closes that. It renders three
+/// surfaces -- `SubMenu` collapsed and expanded, and a `Menu` holding one
+/// `MenuItem` with an icon and with glow -- and checks every `hk-` and legacy
+/// `hi-` class token found inside their `class="..."` attributes against the
+/// row. It does NOT render `MenuActionItem`, `MenuGroup`, the popover mode or
+/// the compact/collapsed variants; their classes are in the row but have no
+/// render coverage here.
+///
+/// MUT: revert-1915 -- putting `hi-menu-submenu-title` back in `menu.rs`
+/// reddens the open and closed renders (the styled title is missing).
+/// MUT: menu-item-branches -- `hi-` on any of `MenuItem`'s four literal class
+/// strings reds the `Menu` surface, but only while the fixture keeps its icon
+/// and glow set.
+#[test]
+fn menu_subtree_renders_the_classes_the_row_lists() {
+    let row = pairs()
+        .into_iter()
+        .find(|p| p.component == "menu")
+        .expect("menu row");
+    let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
+    let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
+
+    /// Every class token in the rendered tree under either prefix -- `hk-`
+    /// (the prefix every name in the row carries, cross-family ones included)
+    /// and the legacy `hi-`, so a class slipped in under the old spelling is
+    /// seen and named rather than filtered out before the check.
+    ///
+    /// Only the INSIDE of `class="..."` attributes is read. The whole markup
+    /// used to be split on quotes and whitespace, which also picked up text
+    /// nodes (`title = "hi-there"`) and attribute values
+    /// (`data-key = "hk-menu-ghost"`) -- neither is a class.
+    fn hk_classes(html: &str) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut rest = html;
+        // Anchored on a leading space so `data-class="..."` is not read as
+        // `class="..."` -- the attribute name has to start a token (rv-a S2-1).
+        while let Some(i) = rest.find(" class=\"") {
+            let after = &rest[i + " class=\"".len()..];
+            let end = after.find('"').unwrap_or(after.len());
+            for token in after[..end].split_whitespace() {
+                if token.starts_with("hk-") || token.starts_with("hi-") {
+                    out.insert(token.to_string());
+                }
+            }
+            rest = &after[end..];
+        }
+        out
+    }
+
+    /// One rendered surface against the row. `surface` names the component in
+    /// the failure; `must` are the classes it has to carry for the sheet rules
+    /// to have an emitter.
+    fn check(
+        html: &str,
+        surface: &str,
+        must: &[&str],
+        emitted: &BTreeSet<&str>,
+        allow: &BTreeSet<&str>,
+    ) {
+        let classes = hk_classes(html);
+        // Checked on class tokens, not on the whole markup: a text node that
+        // says `hi-there` is not a class (rv-a G).
+        let legacy: Vec<&String> = classes.iter().filter(|c| c.starts_with("hi-")).collect();
+        assert!(
+            legacy.is_empty(),
+            "{surface} still emits a legacy `hi-` class: {legacy:?}"
+        );
+        let unlisted: Vec<&String> = classes
+            .iter()
+            .filter(|c| !emitted.contains(c.as_str()) && !allow.contains(c.as_str()))
+            .collect();
+        assert!(
+            unlisted.is_empty(),
+            "{surface} renders classes the menu row does not list: {unlisted:?}"
+        );
+        for m in must {
+            assert!(
+                classes.contains(*m),
+                "{surface} does not render `{m}` -- the sheet rule for it has lost its emitter again"
+            );
+        }
+    }
+
+    // SubMenu, both states: the title band #1915 moved onto the enum.
+    for expanded in [false, true] {
+        let html = SubMenu(SubMenuProps {
+            title: "T".to_string(),
+            default_expanded: expanded,
+            ..Default::default()
+        })
+        .render_to_html();
+        check(
+            &html,
+            &format!("SubMenu (expanded={expanded})"),
+            &[
+                "hk-menu-submenu-title",
+                "hk-menu-submenu-title-inner",
+                "hk-menu-item-content",
+                "hk-menu-item-wrapper",
+                "hk-menu-item-arrow",
+            ],
+            &emitted,
+            &allow,
+        );
+        assert_eq!(
+            hk_classes(&html).contains("hk-menu-submenu-arrow-open"),
+            expanded,
+            "hk-menu-submenu-arrow-open must track the expanded state"
+        );
+    }
+
+    // Menu and MenuItem: the sibling surfaces that still carry literal class
+    // strings (the `hk-menu-item-*` names). They share the sheet, so they
+    // share the row.
+    let html = Menu(MenuProps {
+        default_active: String::new(),
+        inline: true,
+        mode: MenuMode::Vertical,
+        compact: false,
+        class: String::new(),
+        children: rsx! {
+            // `icon` and `glow` are not decoration here: `hk-menu-item-icon`
+            // only renders when there is an icon, and `hk-menu-item-wrapper`
+            // only when the item glows, so keeping both branches live is what
+            // lets this leg see all four of `MenuItem`'s literal class strings
+            // (rv-a S1: without this the fixture covered 2 of 4).
+            // MUT: menu-item-branches -- see the fn doc.
+            MenuItem {
+                item_key: "a".to_string(),
+                icon: Some(rsx! { span { "i" } }),
+                glow: true,
+                ..Default::default()
+            }
+        },
+        ..Default::default()
+    })
+    .render_to_html();
+    check(
+        &html,
+        "Menu + MenuItem",
+        &[
+            "hk-menu",
+            "hk-menu-item",
+            "hk-menu-item-inner",
+            "hk-menu-item-content",
+            // The two conditional branches: `-icon` renders only with an
+            // icon, `-wrapper` only when the item glows (rv-a S1: without
+            // them this leg saw 2 of the 4).
+            // MUT: menu-item-branches -- see the fixture above.
+            "hk-menu-item-icon",
+            "hk-menu-item-wrapper",
+        ],
+        &emitted,
+        &allow,
     );
 }
 
@@ -568,6 +848,9 @@ fn assert_pilot_families_present() {
         "filter_chip",
         "filter_panel",
         "filter_trigger",
+        // The legacy menu row is pinned here too: without it, deleting the
+        // whole Pair (and its `MENU_SHEET`) left both legs green (rv-b T9b).
+        "menu",
     ] {
         assert!(
             families.contains(expected),
@@ -579,11 +862,32 @@ fn assert_pilot_families_present() {
 fn generated_enums_see_every_emitted_class() {
     assert_pilot_families_present();
     for pair in pairs() {
-        let generated: BTreeSet<&'static str> = match pair.component {
-            "filter_bar" => FilterBarSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_chip" => FilterChipSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_panel" => FilterPanelSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_trigger" => FilterTriggerSheet::ALL.iter().map(|v| v.as_str()).collect(),
+        let generated: BTreeSet<String> = match pair.component {
+            "filter_bar" => FilterBarSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_chip" => FilterChipSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_panel" => FilterPanelSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_trigger" => FilterTriggerSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            // `menu` has a HAND-WRITTEN enum, so there is no generated one to
+            // cross-check -- but the hand-written one is still readable from
+            // source (`palette_enum_suffixes`), and the emitted list is a
+            // hand COPY of it. This half reconciles the copy against the enum
+            // in one direction; the other half follows the loop below.
+            "menu" => palette_enum_suffixes("MenuClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
             other => panic!("unmapped family: {other}"),
         };
         for emitted in &pair.emitted {
@@ -592,13 +896,39 @@ fn generated_enums_see_every_emitted_class() {
                 continue;
             }
             assert!(
-                generated.contains(emitted),
+                generated.contains(*emitted),
                 "{}: emitted class `{}` is missing from the generated enum ({:?}) -- the compiled sheet does not carry it",
                 pair.component,
                 emitted,
                 generated,
             );
         }
+        // The other half (rv-a K4a, rv-b K4a), for the hand-written-enum row
+        // only: a new arm nobody lists is a class the enum can emit but the row
+        // never names. The half above only checks emitted within enum, which a
+        // new arm cannot break.
+        // MUT: menu-arm-unlisted -- add `MenuClass::MenuProbeNew => "menu-probe-new"`
+        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The filter rows are skipped here on purpose:
+        // their generated enums come from SHARED sheets, so many of their atoms
+        // are emitted by other components and are not these rows' to list.
+        if pair.component != "menu" {
+            continue;
+        }
+        let allow: BTreeSet<String> = pair
+            .whitelist
+            .iter()
+            .map(|(n, _)| (*n).to_string())
+            .collect();
+        let unlisted_arms: Vec<&String> = generated
+            .iter()
+            .filter(|g| !pair.emitted.contains(&g.as_str()) && !allow.contains(*g))
+            .collect();
+        assert!(
+            unlisted_arms.is_empty(),
+            "{}: enum arms the row neither emits nor whitelists: {:?} -- add them to `emitted` (and give them a rule), or whitelist with a reason",
+            pair.component,
+            unlisted_arms,
+        );
     }
 }
 

@@ -302,6 +302,10 @@ generate-scss:
 #   test-all-features  cargo test --workspace --all-features   (test.yml)
 #   icon-bodies-check  the Vue drawing fixture still matches what Vue draws
 #   surface-parity     the two renderers agree on the shipped fixture
+#   island-contract    the markdown island's two routes agree on the corpus
+#                      (needs ISLAND_ADAPTER — a tairitsu checkout; the recipe
+#                      SKIPS with a notice rather than reding when it is unset,
+#                      because the adapter is a tairitsu file, not hikari's)
 #
 # NOT included, because they need something this recipe will not fetch for you:
 # the wasm bindings (`packages/wasm/build.py`) that packages/vue's own test suite and
@@ -309,7 +313,7 @@ generate-scss:
 # .github/workflows/ci-hosted.yml, which builds them first. Run those two
 # directly when the Vue package is what you changed.
 [no-exit-message]
-ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check
+ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check island-contract
     @echo "  ✓  Every aggregate gate passed."
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).
@@ -328,4 +332,24 @@ surface-parity-check:
     @echo "  →  Checking surface parity..."
     {{py}} scripts/surface_parity.py --selftest
     {{py}} scripts/surface_parity.py --check
+
+# The markdown island: the same corpus through the module directly and through
+# tairitsu's WIT adapter, compared BYTE for byte.
+#
+# ISLAND_ADAPTER must name the adapter in a tairitsu checkout
+# (<tairitsu>/packages/browser-glue/src/runtime/islandMarkdown.ts). It is a
+# TAIRITSU file — hikari consumes it and must not keep a copy that could drift —
+# so an unset variable is a SKIP with a loud notice, not a red: a hikari-only
+# checkout has no way to supply it, and a gate that reds on a missing sibling
+# checkout teaches people to bypass it. Both halves (self-test and check) load
+# the adapter, so both are gated on the same variable.
+island-contract:
+    @echo "  →  Checking the markdown island contract..."
+    @if [ -z "$$ISLAND_ADAPTER" ]; then \
+        echo "  ⚠  SKIP: ISLAND_ADAPTER is unset (needs a tairitsu checkout:"; \
+        echo "     <tairitsu>/packages/browser-glue/src/runtime/islandMarkdown.ts)"; \
+    else \
+        {{py}} scripts/island_contract.py --selftest && \
+        {{py}} scripts/island_contract.py --check; \
+    fi
 

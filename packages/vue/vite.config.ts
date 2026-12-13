@@ -12,6 +12,22 @@ export default defineConfig({
   resolve: {
     alias: {
       '@celestia-island/hikari': resolve(__dirname, 'src'),
+      // ---- the markdown island (packages/islands) --------------------------
+      // Three aliases, one reason: the island is a SOURCE package that declares
+      // its dependencies but has no node_modules of its own (a worktree may not
+      // run an install, and a second physical copy of marked would BE the two
+      // renderers this island exists to delete). So:
+      //
+      //   * the subpath resolves to the real source file — vitest resolves bare
+      //     specifiers at bundle time, where tsconfig `paths` does not
+      //     participate (tsconfig.json carries the same three mappings for the
+      //     type check, and both marked+dompurify entries there are measured
+      //     load-bearing: without them vue-tsc reports TS2307 on the island);
+      //   * the island's two bare imports resolve to the copies THIS package
+      //     installed, which are the same majors it declares.
+      '@celestia-island/hikari-islands/markdown': resolve(__dirname, '../islands/markdown/index.ts'),
+      marked: resolve(__dirname, 'node_modules/marked'),
+      dompurify: resolve(__dirname, 'node_modules/dompurify'),
       // Cross-package contract tests import packages/default_theme sources,
       // whose peer deps (lucide-vue-next) resolve against THIS package's
       // install — the alias pins them to the same physical copy the vue

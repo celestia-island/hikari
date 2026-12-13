@@ -1,0 +1,403 @@
+/**
+ * `@tairitsu-island/markdown` — the markdown island.
+ *
+ * ONE implementation of "markdown source in, sanitised HTML out", shared by
+ * the two renderers hikari ships:
+ *
+ *   * the Vue renderer (`HkMarkdownRenderer`) imports this module directly;
+ *   * the Rust/WASM renderer reaches it through tairitsu's WIT import
+ *     `island-markdown.render`, whose glue adapter
+ *     (`packages/browser-glue/src/runtime/islandMarkdown.ts`) looks the module
+ *     up in `globalThis.__TAIRITSU_ISLAND_MODULES__` and calls the same `render`.
+ *
+ * The contract the adapter holds this module to is exactly one SYNC function:
+ *
+ *     render(src: string): string
+ *
+ * A non-string return (including a Promise) is a contract violation the adapter
+ * answers `err` for; an empty string is a legitimate render (an empty
+ * document). There are no options, no container handle and no event channel —
+ * adding any of them requires widening the WIT first, not this file.
+ *
+ * ZERO FRAMEWORK DEPENDENCIES: this module imports `marked` and `dompurify`
+ * (the same majors the Vue side pinned) and NOTHING from `packages/vue`,
+ * `packages/components` or `vue` itself — that is what makes it loadable in a
+ * plain Node realm, which is what lets the contract gate render the corpus
+ * through it without a browser.
+ *
+ * WHY EVERYTHING IS IN ONE FILE. The island is the whole "third-party library"
+ * surface: the parse, the sanitiser policy and the two URL predicates. Splitting
+ * it into a policy module plus a render module bought nothing and cost a
+ * cross-module import — and this package has no `node_modules` of its own, so
+ * every intra-package import would need an extension Node's ESM loader accepts
+ * while the repository's TypeScript settings still allow it. One file has no
+ * such seam, and it reads as what it is: the auditable unit.
+ *
+ * THE DOM. `marked` is pure string work, but DOMPurify needs a document. The
+ * island resolves one at call time from `globalThis.window` — in a browser that
+ * is the page, and in a Node lane the caller installs a shim before rendering
+ * (`./domShim.ts`, which `scripts/island_contract.py` uses; the Vue suite has
+ * vitest's own happy-dom document and needs no shim). No DOM is NOT a licence to
+ * skip sanitising: `render` THROWS, and the adapter reports the message as `err`
+ * rather than handing back unsanitised HTML.
+ */
+
+import { marked, type Renderer, type Tokens } from "marked";
+import DOMPurifyFactory from "dompurify";
+
+// ---------------------------------------------------------------------------
+// The URL policy
+// ---------------------------------------------------------------------------
+
+/**
+ * WHY THE DANGEROUS-SCHEME LIST IS RESTATED HERE RATHER THAN IMPORTED from
+ * `packages/vue/src/runtime/hyperlink.ts`: importing it would make this module
+ * depend on the Vue package, which is the one property the island design exists
+ * to keep. The two copies are pinned to each other by
+ * `packages/islands/markdown/drift.test.ts`, which drives both over one shared
+ * case list — an edit to either side that the other does not follow reds.
+ *
+ * `blob:` and `filesystem:` are on the list because a blob minted by the page is
+ * same-origin HTML, and one click away from running script in it.
+ */
+const DANGEROUS_SCHEME = /^(?:javascript|vbscript|data|file|blob|filesystem)$/;
+
+function schemeOf(candidate: string): string | null {
+  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(candidate.trim());
+  return match?.[1]?.toLowerCase() ?? null;
+}
+
+/**
+ * True when `href` would execute script (or reach local files) if a browser
+ * navigated to it.
+ *
+ * NOT true for http(s)/mailto/tel/relative/fragment, and not true for a custom
+ * scheme such as `vscode:` — those keep their attribute and flow to the host's
+ * coordinator, which decides what to do with them.
+ */
+export function isDangerousUrl(href: string): boolean {
+  if (typeof href !== "string") return false;
+  const direct = schemeOf(href);
+  if (direct !== null) return DANGEROUS_SCHEME.test(direct);
+  // No clean scheme at the front: re-test after removing what engines skip (a
+  // tab, newline or NUL inside the scheme is dropped by the parser).
+  const squeezed = schemeOf(href.replace(/[\u0000-\u0020]/g, ""));
+  return squeezed !== null && DANGEROUS_SCHEME.test(squeezed);
+}
+
+/**
+ * The fence languages the code-block markup will carry.
+ *
+ * A language tag is interpolated into a class name and a visible label, so it is
+ * whitelisted rather than escaped: a fence like ```ru"st``` must not reach
+ * the markup as an attribute break. The character set and the 32-char ceiling are
+ * the ones the Vue renderer has used since the perfsec follow-up;
+ * `packages/components/src/display/markdown_renderer.rs`
+ * (`markdown_language_is_safe`) mirrors the same rule for the SSR fallback.
+ */
+export function isSafeFenceLanguage(lang: string): boolean {
+  if (typeof lang !== "string") return false;
+  if (lang.length === 0 || lang.length > 32) return false;
+  return /^[a-zA-Z0-9+#._-]+$/.test(lang);
+}
+
+// ---------------------------------------------------------------------------
+// Host-provided engines (the hljs convention)
+// ---------------------------------------------------------------------------
+
+/**
+ * The global a host installs its mermaid parser on. The island deliberately does
+ * not import hikari's mermaid engine: it reads the same global the Vue side's
+ * `getMermaidEngine()` reads. A test drives both names off one constant, so
+ * renaming one without the other reds rather than silently disabling every
+ * mermaid fence.
+ */
+export const MERMAID_ENGINE_GLOBAL = "hkMermaidParser";
+
+interface Highlighter {
+  highlight(code: string, options: { language?: string }): { value: string };
+}
+
+interface MermaidProbe {
+  parse(source: string): unknown;
+}
+
+function realmGlobal(name: string): unknown {
+  return (globalThis as unknown as Record<string, unknown>)[name];
+}
+
+/** The realm's mermaid engine, when a host installed one. */
+function mermaidEngine(): MermaidProbe | null {
+  const engine = realmGlobal(MERMAID_ENGINE_GLOBAL) as Partial<MermaidProbe> | undefined;
+  return engine && typeof engine.parse === "function" ? (engine as MermaidProbe) : null;
+}
+
+function highlighter(): Highlighter | null {
+  const hljs = realmGlobal("hljs") as Partial<Highlighter> | undefined;
+  return hljs && typeof hljs.highlight === "function" ? (hljs as Highlighter) : null;
+}
+
+// ---------------------------------------------------------------------------
+// The DOM plumbing
+// ---------------------------------------------------------------------------
+
+/**
+ * The sanitise pass, memoised per realm.
+ *
+ * A fresh DOMPurify instance per render would rebuild its hook table and
+ * element/attribute allow-lists every call, and a streamed reply renders on every
+ * coalesced chunk. The instance is bound to the window it was created for, so the
+ * memo is keyed by that window rather than being one module global: two realms in
+ * one process (a test suite's happy-dom and a jsdom-in-Node lane, say) must not
+ * share a purifier.
+ */
+const purifiers = new WeakMap<object, { sanitize(input: string): string }>();
+
+interface DomRealm {
+  window: object;
+  parseHtml(html: string): Document;
+}
+
+/**
+ * The realm this render runs in, or `null` when there is no DOM at all.
+ *
+ * Read at CALL time, not import time: a Node lane installs its shim on
+ * `globalThis` before the first `render`, and a page may only have a document
+ * once it boots.
+ */
+function currentRealm(): DomRealm | null {
+  const scope = globalThis as unknown as {
+    window?: { document?: unknown; DOMParser?: unknown };
+    DOMParser?: unknown;
+  };
+  const win = scope.window;
+  if (!win || typeof win !== "object" || !win.document) return null;
+  const Parser =
+    (typeof win.DOMParser === "function" ? win.DOMParser : undefined) ??
+    (typeof scope.DOMParser === "function" ? scope.DOMParser : undefined);
+  if (Parser === undefined) return null;
+  return {
+    window: win,
+    parseHtml(html: string): Document {
+      const parser = new (Parser as new () => {
+        parseFromString(input: string, type: string): Document;
+      })();
+      return parser.parseFromString(html, "text/html");
+    },
+  };
+}
+
+function purifierFor(realm: DomRealm): { sanitize(input: string): string } {
+  const cached = purifiers.get(realm.window);
+  if (cached) return cached;
+  // DOMPurify takes a `WindowLike` (the handful of constructors it calls), not a
+  // `Window`: a happy-dom Window satisfies it at runtime but not in the type
+  // system, and the cast is the honest way to say "this realm answers the
+  // constructor probes below, verified by `isSupported` immediately after".
+  const purify = DOMPurifyFactory(realm.window as unknown as Parameters<typeof DOMPurifyFactory>[0]);
+  // FAIL CLOSED. DOMPurify reports `isSupported === false` when it could not find
+  // a usable DOM, and in that state `sanitize` returns its INPUT unchanged —
+  // measured against a bare Node realm, where a hostile payload comes straight
+  // back. Returning that as "sanitised HTML" is the one failure this island must
+  // never have, so it is refused here instead.
+  if (!purify.isSupported) {
+    throw new Error(
+      "@tairitsu-island/markdown: DOMPurify reports no usable DOM in this realm; " +
+        "refusing to return unsanitised HTML",
+    );
+  }
+  const bound = { sanitize: (input: string) => purify.sanitize(input) };
+  purifiers.set(realm.window, bound);
+  return bound;
+}
+
+/**
+ * SECURITY: drop every surviving dangerous URL — and every executable element —
+ * from the FINAL html.
+ *
+ * WHY THIS IS THE BRACES AND NOT A DUPLICATE OF DOMPurify. Two holes are measured,
+ * not hypothesised:
+ *
+ *   1. `renderer.link` only sees marked's LINK tokens, so raw HTML written
+ *      straight into the markdown (`<a href="javascript:…">`) rides
+ *      `renderer.html` through to the sanitise pass.
+ *   2. some environments' sanitisers do not remove an element that is not the
+ *      FIRST node. Measured under happy-dom 20 (the environment the Vue suite
+ *      runs in): `DOMPurify.sanitize("<script>alert(2)</script>")` gives
+ *      `"alert(2)"` but `sanitize("a<script>alert(2)</script>")` gives the
+ *      script element back VERBATIM. The pre-island pipeline produced exactly the
+ *      same string for the same input, so this is not a regression — it is the
+ *      "sanitiser is unreliable under some environments" case the renderer's own
+ *      history already records (the perfsec follow-up), and the browser behaves
+ *      correctly. But "the browser is fine" is not a property the module can
+ *      rely on when its output is also consumed by a Node lane.
+ *
+ * So the sweep enforces the two things a sanitised document must never contain,
+ * whatever path produced them: an executable ELEMENT (`script`, `style`,
+ * `iframe`, `object`, `embed`, …) and a dangerous URL attribute. The element is
+ * REMOVED entirely, the attribute is dropped and its element kept (the text stays
+ * visible, the navigation face does not).
+ */
+function sweepDangerousMarkup(html: string, realm: DomRealm): string {
+  try {
+    const doc = realm.parseHtml(html);
+    let swept = false;
+    // Executable elements. `template` is included because its content is inert
+    // until cloned, but a consumer that clones it would resurrect whatever the
+    // sanitiser left inside.
+    for (const element of [...doc.querySelectorAll("script, style, iframe, object, embed, template, base, link, meta")]) {
+      element.remove();
+      swept = true;
+    }
+    for (const anchor of [...doc.querySelectorAll("a[href], area[href]")]) {
+      if (isDangerousUrl(anchor.getAttribute("href") ?? "")) {
+        anchor.removeAttribute("href");
+        swept = true;
+      }
+    }
+    for (const image of [...doc.querySelectorAll("img[src]")]) {
+      if (isDangerousUrl(image.getAttribute("src") ?? "")) {
+        image.removeAttribute("src");
+        swept = true;
+      }
+    }
+    // Inline event handlers, whatever produced them (`onclick` on a raw HTML
+    // block survives some parser/attribute combinations).
+    for (const element of [...doc.querySelectorAll("*")]) {
+      for (const name of element.getAttributeNames()) {
+        if (/^on/i.test(name)) {
+          element.removeAttribute(name);
+          swept = true;
+        }
+      }
+    }
+    return swept ? doc.body.innerHTML : html;
+  } catch {
+    // A realm whose parser refuses this document still gets DOMPurify's output:
+    // the sweep is defence in depth, and losing it must not lose the render.
+    return html;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The render
+// ---------------------------------------------------------------------------
+
+/** marked's option set, as the Vue renderer has always set it. */
+marked.setOptions({ gfm: true, breaks: true });
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function tryHighlight(code: string, lang?: string): string {
+  try {
+    const hljs = highlighter();
+    if (hljs) return hljs.highlight(code, { language: lang }).value;
+  } catch {
+    // A host highlighter that throws must not take the whole render down: the
+    // escaped source is still a correct, unstyled code block.
+  }
+  return escapeHtml(code);
+}
+
+/**
+ * One marked renderer, built per call.
+ *
+ * Built per call rather than shared: `marked.Renderer` instances carry the
+ * overrides and marked passes the renderer as `this`, so a shared instance is
+ * mutable state, not a function table — a cross-render leak waiting to happen.
+ * The construction is cheap next to the parse.
+ */
+function buildRenderer(): Renderer {
+  const renderer = new marked.Renderer();
+
+  renderer.code = function ({ text, lang }: Tokens.Code): string {
+    // A mermaid fence becomes a CARRIER block the renderer's consumer swaps for a
+    // mounted diagram after the DOM settles. The carrier is a PRE, never a
+    // wrapper DIV: a div leading the sanitised string is not universally kept by
+    // the sanitise pass, while pre/code survive every observed shape.
+    if (lang === "mermaid" && mermaidEngine()) {
+      return `<pre class="hk-md-mermaid-src" data-mermaid="pending"><code>${escapeHtml(text)}</code></pre>`;
+    }
+    const highlighted = tryHighlight(text, lang);
+    // The language tag is whitelisted before it is interpolated (depth in
+    // defence: the DOMPurify pass is the primary guard, this keeps the raw
+    // template safe on its own).
+    const safeLang = isSafeFenceLanguage(lang ?? "") ? (lang as string) : "";
+    const langAttr = safeLang ? ` language-${safeLang}` : "";
+    const langLabel = safeLang ? `<span class="hk-md-code-lang">${safeLang}</span>` : "";
+    return `<div class="hk-md-code-wrap"><div class="hk-md-code">${langLabel}<pre><code class="hljs${langAttr}">${highlighted}</code></pre></div></div>`;
+  };
+
+  // SECURITY: an anchor's HREF must never carry a script scheme. The delegated
+  // click covers plain activation, but middle-click / "open in new tab" reads the
+  // attribute directly, and the sanitiser is unreliable under some environments
+  // (happy-dom strips odd shapes), so a dangerous href renders as an inert span
+  // with NO href at all. Legit custom protocols (`vscode:`, …) keep their
+  // attribute — the host's coordinator decides on click.
+  renderer.link = function (this: Renderer, token: Tokens.Link): string {
+    if (isDangerousUrl(token.href)) {
+      const text = this.parser.parseInline(token.tokens);
+      return `<span class="hk-md-link-neutralized" title="link removed: unsafe scheme">${text}</span>`;
+    }
+    return marked.Renderer.prototype.link.call(this, token);
+  };
+
+  // Tables size to their content: a wide one pushes every ancestor's min-content
+  // width past its box, and clipping hosts leave the far columns unreachable. Two
+  // levels: `.hk-md-table-wrap` is the rail HOST, `.hk-md-table-scroll` is the
+  // viewport that actually rails. Rail the TABLE itself — normal tables keep
+  // their full-width layout; only a genuinely overflowing one grows the
+  // horizontal scroll.
+  renderer.table = function (this: Renderer, token: Tokens.Table): string {
+    const inner = marked.Renderer.prototype.table.call(this, token);
+    return `<div class="hk-md-table-wrap"><div class="hk-md-table-scroll">${inner}</div></div>`;
+  };
+
+  return renderer;
+}
+
+/**
+ * Render markdown source to sanitised HTML.
+ *
+ * SYNCHRONOUS, and it must stay that way: the WIT op is synchronous, so a Promise
+ * return would be a contract violation the adapter answers `err` for.
+ * `marked.parse` is told `async: false` for the same reason.
+ *
+ * @throws when this realm has no DOM to sanitise in — never returns unsanitised
+ *   markup.
+ */
+export function render(src: string): string {
+  if (typeof src !== "string") {
+    // The WIT face types this as `string`, so a non-string reaching here is a
+    // caller bug rather than a document; refusing is how the adapter turns it
+    // into a diagnosable `err` instead of a mysterious `[object Object]`.
+    throw new TypeError(`@tairitsu-island/markdown: render(src) takes a string, got ${typeof src}`);
+  }
+  const realm = currentRealm();
+  if (realm === null) {
+    throw new Error(
+      "@tairitsu-island/markdown: no DOM in this realm, so markdown cannot be sanitised; " +
+        "install a document on globalThis.window before rendering",
+    );
+  }
+  const raw = marked.parse(src, { renderer: buildRenderer(), async: false });
+  const html = typeof raw === "string" ? raw : "";
+  return sweepDangerousMarkup(purifierFor(realm).sanitize(html), realm);
+}
+
+/**
+ * The module namespace shape a host installs under
+ * `globalThis.__TAIRITSU_ISLAND_MODULES__`.
+ *
+ * The adapter reads `render` off whatever a host installs, so exporting the named
+ * function above is already enough; this object exists so a host that installs
+ * `import * as island` and a host that installs this default are the same thing
+ * to the adapter.
+ */
+export default { render };

@@ -676,7 +676,10 @@ fn generated_enums_see_every_emitted_class() {
             // hand COPY of it. Reconcile the copy against the enum so a new
             // `MenuClass` arm that nobody adds to `emitted` reds here (rv-a
             // K4) instead of leaving the row silently stale.
-            "menu" => palette_enum_suffixes("MenuClass"),
+            "menu" => palette_enum_suffixes("MenuClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
             other => panic!("unmapped family: {other}"),
         };
         for emitted in &pair.emitted {

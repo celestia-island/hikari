@@ -242,6 +242,30 @@ test-verbose:
     @cargo test --workspace -- --nocapture
 
 # ------
+# Surface icon parity
+# ------
+
+# Keep packages/surface/fixtures/icon-bodies.vue.json equal to what Vue draws.
+#
+# The fixture is the Vue half of the drawing comparison in
+# packages/surface/src/render_tests.rs. It is a COPY of a dump taken from
+# packages/vue, so it goes stale the moment HkIcon, iconRegistry or the lucide
+# pin moves — and the Rust side then compares against an old account of the
+# other renderer. --check re-runs the same dump the test runs and compares the
+# bytes, so a hand-edited fixture fails instead of certifying itself.
+#
+# Needs packages/vue's dependencies; it shells out to ./node_modules/.bin/vitest.
+icon-bodies-check:
+    @echo "  →  Checking the Vue icon-body fixture..."
+    @{{py}} scripts/sync-icon-bodies.py --check
+
+# Regenerate it. Only run this once you know WHY it drifted: it replaces the
+# ground truth with whatever Vue draws now, and the test above is what says
+# whether the two sides still agree.
+icon-bodies-write:
+    @{{py}} scripts/sync-icon-bodies.py --write
+
+# ------
 # Utilities
 # ------
 
@@ -253,3 +277,44 @@ update:
 # Generate SCSS bundle manually
 generate-scss:
     @cargo build --manifest-path packages/builder/Cargo.toml
+
+# ------
+# Aggregate gate
+# ------
+
+# Everything this repository can check without a browser, a network fetch or a
+# wasm build:
+#
+#   fmt-check          cargo fmt --all -- --check        (fmt.yml)
+#   clippy             cargo clippy --all-targets --all-features -D warnings
+#                                                        (clippy.yml)
+#   test-all-features  cargo test --workspace --all-features   (test.yml)
+#   icon-bodies-check  the Vue drawing fixture still matches what Vue draws
+#   surface-parity     the two renderers agree on the shipped fixture
+#
+# NOT included, because they need something this recipe will not fetch for you:
+# the wasm bindings ({just wasm@) that packages/vue's own test suite and its
+# vue-tsc type check import — that pair is the "web: vitest + vue-tsc" job in
+# .github/workflows/ci-hosted.yml, which builds them first. Run those two
+# directly when the Vue package is what you changed.
+[no-exit-message]
+ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check
+    @echo "  ✓  Every aggregate gate passed."
+
+# Formatting CHECK (the non-destructive twin of {just fmt}).
+fmt-check:
+    @echo "  →  Checking formatting..."
+    @cargo fmt --all -- --check
+
+# The workspace test suite at its widest feature set, which is the set the
+# Tests lane runs.
+test-all-features:
+    @echo "  →  Running the workspace suite (all features)..."
+    @cargo test --workspace --all-features
+
+# The two renderers, compared on the shipped fixture.
+surface-parity-check:
+    @echo "  →  Checking surface parity..."
+    {{py}} scripts/surface_parity.py --selftest
+    {{py}} scripts/surface_parity.py --check
+

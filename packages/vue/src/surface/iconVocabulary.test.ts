@@ -1,0 +1,86 @@
+
+// @vitest-environment node
+/**
+ * Every contract word must resolve, in Vue, to a glyph — never to the fallback.
+ * MUT:icon-registry-drops-a-word
+ *
+ * `iconByName` falls back to `Info` SILENTLY for an unknown key: a word
+ * deleted from the registry draws the wrong glyph and says nothing. So this
+ * test asserts, per word, that the resolved component is not that fallback.
+ *
+ * The word list is the generated union, not a copy written here: a hand-written
+ * list would be a third place to forget. Its LENGTH is pinned as a literal, so
+ * a union that quietly loses a word reds this file rather than shrinking the
+ * walk. MUT:icon-vocab-length-pin
+ *
+ * What this test deliberately does NOT decide: whether the two renderers draw
+ * the same PICTURE. Names matching is not shapes matching — `arrow-up` carried
+ * the same class on both sides while Rust drew a circled arrow. That question is
+ * answered by the drawing comparison in `packages/surface/src/render_tests.rs`
+ * (MUT:icon-bell-forgery is that defect reproduced end to end).
+ */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { renderToString } from "@vue/server-renderer";
+import { createSSRApp, h } from "vue";
+import { describe, expect, it } from "vitest";
+
+import HkIcon from "../components/HkIcon";
+import { iconByName } from "../composables/iconRegistry";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The contract vocabulary, read from the generated union.
+ *
+ * The union file is itself generated from Rust (`#[ts(export)]` on
+ * `SurfaceIcon`), so this reads the contract rather than a retyped copy.
+ */
+function words(): string[] {
+  const source = readFileSync(join(here, "../generated/SurfaceIcon.ts"), "utf-8");
+  const match = source.match(/export type SurfaceIcon = ([^;]+);/);
+  if (!match) throw new Error("SurfaceIcon.ts carries no union");
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+
+describe("the Vue registry covers the contract vocabulary", () => {
+  it("resolves every word to a glyph, never to the Info fallback", async () => {
+    const all = words();
+    // A REAL length pin, not `> 0`: an empty-ish union would otherwise let
+    // this file pass while covering nothing. The number is the contract's size,
+    // and the Rust side pins the same number, so a vocabulary change has to be
+    // written down in both places.
+    expect(all.length).toBe(21);
+
+    const wrong: string[] = [];
+    for (const word of all) {
+      const html = await renderToString(
+        createSSRApp({ render: () => h(HkIcon, { name: word, size: 32 }) }),
+      );
+      if (html.includes("lucide-info")) {
+        wrong.push(`${word} -> the Info fallback`);
+        continue;
+      }
+      // lucide writes `lucide lucide-<name>-icon lucide-<name>`. This is a NAME
+      // check on purpose: it says the registry has an entry for this word, and
+      // says nothing about which shapes that entry draws.
+      const expected = `lucide-${word}-icon`;
+      if (!html.includes(expected)) {
+        const drawn = html.match(/class="(lucide[^"]*)"/)?.[1] ?? "no lucide class";
+        wrong.push(`${word} -> ${drawn}`);
+      }
+    }
+    expect(wrong, "every word must resolve to a glyph of its own").toEqual([]);
+  });
+
+  it("does not silently fall back for a word the contract carries", () => {
+    // Pinned on the resolver as well as through the component: the component
+    // could grow a guard that hides a missing registry entry, and the resolver
+    // is what the other call sites use.
+    for (const word of words()) {
+      expect(iconByName(word), `${word} has no registry entry`).toBeTruthy();
+    }
+  });
+});

@@ -82,14 +82,20 @@ drawing of every glyph the shipped fixture happens to use — `<path>`,
 `<polyline>`, their `d`/`points` attributes, and the `<svg>` frame around
 them are ordinary elements to it.
 
-What it cannot see is a glyph **no fixture exercises**. The fixture uses
+What it cannot see is a glyph **no fixture exercises**. This fixture uses
 `package` (once named, once as the `emptyState` default), so the other twenty
 words in the `SurfaceIcon` catalogue are not drawn by either side in this
-fixture — they are renderable, and compared by nobody.
-The exhaustive per-word comparison — every word against what Vue itself
-draws, with the Vue side committed as a checked artifact — is the icon
-slice, not this one. Until it lands, a wrong drawing in an unused word is a
-real difference this suite would report AS parity — it is simply not looked at.
+document — they are renderable, and compared by nobody HERE.
+
+The exhaustive per-word comparison lives one level down, in
+`packages/surface/src/render_tests.rs`: `every_word_draws_the_same_picture_as_vue_not_just_the_same_class`
+walks `SurfaceIcon::ALL` and compares each word's drawing against
+`icon-bodies.vue.json` — the Vue side's own output, committed as a checked
+artifact and kept honest by `scripts/sync-icon-bodies.py`. A wrong drawing in
+a word this fixture does not use is therefore caught there. What stays outside
+BOTH lanes is a glyph with no `SurfaceIcon` word at all: `packages/components`
+draws icon markup of its own in more places than this catalogue reaches, and
+none of those has a Vue-side dump to compare against.
 
 ## Running it
 

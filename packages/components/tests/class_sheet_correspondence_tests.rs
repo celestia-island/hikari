@@ -983,6 +983,10 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
                 "hk-menu-item-content",
                 "hk-menu-item-wrapper",
                 "hk-menu-item-arrow",
+                // MUT: glow-blur-emitted -- `SubMenu`'s Glow is the one that sets
+                // `GlowBlur::Medium`; pinning it here is what keeps the
+                // `EMITTED_ELSEWHERE_UNPAINTED` row for `-medium` honest.
+                "hk-glow-blur-medium",
             ],
             &emitted,
             &allow,

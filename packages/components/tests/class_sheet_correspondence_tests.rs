@@ -97,8 +97,6 @@ const HKCORNERBADGE_SHEET: &str =
 const HKICON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkIcon.scss");
 const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
-const HKFILTERPANEL_SHEET: &str =
-    include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
@@ -130,9 +128,7 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     ("hk-corner-badge-anchor", HKCORNERBADGE_SHEET),
     ("hk-corner-badge--dot", HKCORNERBADGE_SHEET),
     ("hk-scroll-container-viewport", HKPOPUPSELECT_SHEET),
-    // These two are also carried by another sheet: the rows that whitelist them
-    // sit on a sheet that does not paint them, but `HkFilterPanel.scss` and
-    // `HkPopover.scss` do.
+    // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
@@ -146,10 +142,11 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 ];
 
 /// Names the row's OWN sheet names while the Rust component does not emit
-/// them. Verifiable both ways: the row's sheet must carry the class, and the
-/// row must not emit it. `hk-filter-add-viewport` appears only as an ANCESTOR
-/// in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
-/// properties of its own; the Vue twin emits it.
+/// them -- the Vue twin does. `hk-filter-add-viewport` appears only as an
+/// ANCESTOR in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
+/// properties of its own.
+/// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
+/// table for every pair.
 const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
 
 /// Names another component emits and NO sheet paints. Each is checked
@@ -606,7 +603,7 @@ fn whitelist_evidence_is_real() {
     let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
     let emitted_unpainted: BTreeSet<&str> = EMITTED_ELSEWHERE_UNPAINTED
         .iter()
-        .map(|(c, _)| *c)
+        .map(|(c, _, _)| *c)
         .collect();
     for (a, b, what) in [
         (

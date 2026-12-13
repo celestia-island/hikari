@@ -756,6 +756,18 @@ fn whitelist_evidence_is_real() {
                 name,
                 reason,
             );
+            // (1c) an own-sheet exemption is bound to the asking row too: the
+            // name has to be in THIS row's sheet. A row emitting a class its own
+            // sheet never paints is real drift, and must not ride on another
+            // row's sheet carrying the name (rv-b P3).
+            if OWN_SHEET_NOT_EMITTED.contains(&name) {
+                assert!(
+                    atoms.contains(*name),
+                    "{}: `{}` is excused as styled-but-not-emitted, but this row's sheet does not carry it",
+                    pair.component,
+                    name,
+                );
+            }
             // (1b) a "nothing paints this" claim still has to name a real class
             // that this row really emits: a `DECLARED_NOT_PAINTED` name is an
             // arm nobody paints, so it has to be on the emitted side of the row

@@ -157,13 +157,15 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
 /// this" is not prose: the emitter's file has to name the class.
 /// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
 /// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
-const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str)] = &[
+const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
     (
         "hk-glow-blur-light",
+        "GlowBlurLight",
         include_str!("../src/feedback/glow.rs"),
     ),
     (
         "hk-glow-blur-medium",
+        "GlowBlurMedium",
         include_str!("../src/feedback/glow.rs"),
     ),
 ];
@@ -661,24 +663,6 @@ fn whitelist_evidence_is_real() {
             );
         }
     }
-    // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
-    // produce the class (as a string it emits, not as prose), and no row's
-    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE.
-    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
-    for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
-        assert!(
-            palette_arms.contains(*class),
-            "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
-        );
-        assert!(
-            emitter.contains(&format!("::{variant}")),
-            "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
-        );
-        assert!(
-            !every_atom.contains(*class),
-            "`{class}` is listed as unpainted but a row's sheet styles it"
-        );
-    }
     for (class, sheet) in STYLED_ELSEWHERE {
         let atoms = sheet_atoms(sheet);
         assert!(
@@ -699,6 +683,25 @@ fn whitelist_evidence_is_real() {
     // the test reads separates those. That is this table's ceiling, and the
     // reason it stays short.
     let palette_arms = all_palette_arms();
+
+    // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
+    // produce the class (as a string it emits, not as prose), and no row's
+    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE.
+    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
+    for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
+        assert!(
+            palette_arms.contains(*class),
+            "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
+        );
+        assert!(
+            emitter.contains(&format!("::{variant}")),
+            "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
+        );
+        assert!(
+            !every_atom.contains(*class),
+            "`{class}` is listed as unpainted but a row's sheet styles it"
+        );
+    }
 
     let mut used: BTreeSet<&str> = BTreeSet::new();
     for pair in pairs() {

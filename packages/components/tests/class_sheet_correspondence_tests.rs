@@ -590,10 +590,10 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
 ///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
 ///    own sheet;
-/// 7. one name from `EMITTED_ELSEWHERE_UNPAINTED` per emitting surface is
-///    pinned on the DOM by `menu_subtree_renders_the_classes_the_row_lists`, so
-///    deleting the emission reds there (this test reads the emitter's code,
-///    which a comment used to satisfy).
+/// 7. (enforced by the sibling test
+///    `menu_subtree_renders_the_classes_the_row_lists`, not here) one name per
+///    emitting surface from `EMITTED_ELSEWHERE_UNPAINTED` is pinned on the DOM,
+///    so deleting the emission reds there.
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -723,12 +723,15 @@ fn whitelist_evidence_is_real() {
             palette_arms.contains(*class),
             "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
         );
-        // Comments are stripped first: a variant named only in a `//` line is
-        // prose, not an emission (rv-a R5 rode a comment through here).
-        let emitter_code = strip_rust_comments(emitter);
+        // The evidence is the whole ARM SHAPE, `Variant => Enum::Class`, on one
+        // line -- not a bare `::Variant` mention. A comment cannot spell that
+        // shape, so a variant named only in prose is not an emission (rv-a R5
+        // rode a `//` mention through the bare check). The kebab check below
+        // then ties the two halves together.
+        let arm_shape = format!("{variant} => ");
         assert!(
-            emitter_code.contains(&format!("::{variant}")),
-            "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
+            emitter.lines().any(|l| l.trim_start().starts_with(&arm_shape)),
+            "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `{variant} => ...`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class
         // suffix. Otherwise any variant the file happens to name can vouch for
@@ -1393,50 +1396,6 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
     out
 }
 
-/// Drop `//` line comments and `/* */` blocks from Rust source, keeping string
-/// literals intact. Only used to tell an emission from a mention in prose.
-fn strip_rust_comments(src: &str) -> String {
-    let b = src.as_bytes();
-    let mut out = String::with_capacity(src.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'"' {
-            let q = b[i];
-            out.push(q as char);
-            i += 1;
-            while i < b.len() {
-                out.push(b[i] as char);
-                if b[i] == b'\\' && i + 1 < b.len() {
-                    out.push(b[i + 1] as char);
-                    i += 2;
-                    continue;
-                }
-                if b[i] == q {
-                    i += 1;
-                    break;
-                }
-                i += 1;
-            }
-        } else if b[i] == b'/' && b.get(i + 1) == Some(&b'/') {
-            while i < b.len() && b[i] != b'\n' {
-                i += 1;
-            }
-        } else if b[i] == b'/' && b.get(i + 1) == Some(&b'*') {
-            i += 2;
-            while i + 1 < b.len() && !(b[i] == b'*' && b[i + 1] == b'/') {
-                if b[i] == b'\n' {
-                    out.push('\n');
-                }
-                i += 1;
-            }
-            i = (i + 2).min(b.len());
-        } else {
-            out.push(b[i] as char);
-            i += 1;
-        }
-    }
-    out
-}
 
 /// Every `hk-` class the palette can produce, across all `impl UtilityClass`
 /// blocks -- the existence check behind `DECLARED_NOT_PAINTED`.

@@ -37,6 +37,8 @@
 //!   will always be resolved relative to the current file first"), and no
 //!   option turns that off. In the monorepo a `../../../../theme/styles/
 //!   variables` url therefore lands on the sibling whatever the load paths say.
+//!   MUT:M4, MUT:M5, MUT:M6, MUT:M10 (each such a url -> A red only because
+//!   the filesystem is confined; with load paths alone they compiled).
 //!   `Options::fs` is the one knob through which every `is_file` / `is_dir`
 //!   / `read` grass performs can be answered the way an unpacked crate would:
 //!   nothing there.
@@ -79,6 +81,7 @@
 //! this one (`sibling_theme_package`). A theme package WITHOUT its `styles/`
 //! directory is a broken monorepo, not a published crate, and reds B and C
 //! rather than skipping. A skip prints its reason; it is never taken silently.
+//! MUT:M8 (styles/ renamed wholesale -> B and C red).
 //!
 //! `src/styles/index.scss` is excluded throughout: it is the workspace
 //! builder's entry and reaches into the sibling by design (its header says
@@ -156,6 +159,8 @@ fn published_load_paths(sheet: &Path) -> Vec<PathBuf> {
 /// Its `Cargo.toml` is what tells a checkout with a sibling apart from a
 /// published crate: a registry neighbour is `hikari-theme-<ver>`, never
 /// `theme`. Returns the package's `styles/` directory.
+/// comment-gate-ok: naming rule for a path lookup, not a behaviour claim; the
+/// consequence is pinned by MUT:M8.
 fn sibling_theme_package() -> Option<PathBuf> {
     let package = crate_root().parent()?.join("theme");
     package

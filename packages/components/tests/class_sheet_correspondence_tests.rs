@@ -653,11 +653,23 @@ fn assert_pilot_families_present() {
 fn generated_enums_see_every_emitted_class() {
     assert_pilot_families_present();
     for pair in pairs() {
-        let generated: BTreeSet<&'static str> = match pair.component {
-            "filter_bar" => FilterBarSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_chip" => FilterChipSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_panel" => FilterPanelSheet::ALL.iter().map(|v| v.as_str()).collect(),
-            "filter_trigger" => FilterTriggerSheet::ALL.iter().map(|v| v.as_str()).collect(),
+        let generated: BTreeSet<String> = match pair.component {
+            "filter_bar" => FilterBarSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_chip" => FilterChipSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_panel" => FilterPanelSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
+            "filter_trigger" => FilterTriggerSheet::ALL
+                .iter()
+                .map(|v| v.as_str().to_string())
+                .collect(),
             // `menu` has a HAND-WRITTEN enum, so there is no generated one to
             // cross-check -- but the hand-written one is still readable from
             // source (`palette_enum_suffixes`), and the emitted list is a
@@ -673,7 +685,7 @@ fn generated_enums_see_every_emitted_class() {
                 continue;
             }
             assert!(
-                generated.contains(emitted),
+                generated.contains(*emitted),
                 "{}: emitted class `{}` is missing from the generated enum ({:?}) -- the compiled sheet does not carry it",
                 pair.component,
                 emitted,

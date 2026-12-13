@@ -1042,6 +1042,14 @@ fn rollout_sheet_atoms(sheet: &str) -> std::collections::BTreeSet<String> {
     atoms
 }
 
+// `#[path]` because this file is compiled two ways (see scss_lex.rs); the
+// membership pin lives in its own file so the batch-2 driver can call the
+// same one -- a pin with a single call site is one deleted line from off.
+#[path = "batch_membership.rs"]
+mod batch_membership;
+
+use batch_membership::assert_batch_membership;
+
 #[test]
 fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
     let mut failures: Vec<String> = Vec::new();
@@ -1054,6 +1062,17 @@ fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
         batch_entries().len(),
         94,
         "batch coverage shrank -- a sheet lost its generated enum",
+    );
+    // The MEMBER SET, not the count: called from both drivers via #[path].
+    assert_batch_membership(
+        &batch_entries(),
+        &std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/scss_enum_rollout_batch2_tests.rs"),
+        )
+        .expect("batch2 source"),
+        "batch2_entries",
+        81,
     );
     for (sheet, compiled_set, count) in batch_entries() {
         if compiled_set.len() != count {

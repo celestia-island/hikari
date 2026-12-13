@@ -358,6 +358,7 @@ fn pairs() -> Vec<Pair> {
                 "hk-menu-submenu-list-open",
                 "hk-menu-submenu-title",
                 "hk-menu-submenu-title-inner",
+                "hk-menu-vertical",
             ],
             whitelist: &[
                 (
@@ -555,11 +556,25 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     /// (the prefix every name in the row carries, cross-family ones included)
     /// and the legacy `hi-`, so a class slipped in under the old spelling is
     /// seen and named rather than filtered out before the check.
+    ///
+    /// Only the INSIDE of `class="..."` attributes is read. The whole markup
+    /// used to be split on quotes and whitespace, which also picked up text
+    /// nodes (`title = "hi-there"`) and attribute values
+    /// (`data-key = "hk-menu-ghost"`) -- neither is a class.
     fn hk_classes(html: &str) -> BTreeSet<String> {
-        html.split(|c: char| c == '"' || c.is_whitespace())
-            .filter(|t| t.starts_with("hk-") || t.starts_with("hi-"))
-            .map(str::to_string)
-            .collect()
+        let mut out = BTreeSet::new();
+        let mut rest = html;
+        while let Some(i) = rest.find("class=\"") {
+            let after = &rest[i + "class=\"".len()..];
+            let end = after.find('"').unwrap_or(after.len());
+            for token in after[..end].split_whitespace() {
+                if token.starts_with("hk-") || token.starts_with("hi-") {
+                    out.insert(token.to_string());
+                }
+            }
+            rest = &after[end..];
+        }
+        out
     }
 
     /// One rendered surface against the row. `surface` names the component in

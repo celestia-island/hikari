@@ -51,7 +51,8 @@
 mod scss_lex;
 use tairitsu_macros::include_scss;
 
-use hikari_components::navigation::{SubMenu, SubMenuProps};
+use hikari_components::navigation::{Menu, MenuItem, MenuMode, MenuProps, SubMenu, SubMenuProps};
+use hikari_components::rsx;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
@@ -369,11 +370,10 @@ fn pairs() -> Vec<Pair> {
                     "hk-menu-inline",
                     "enum arm kept for the mode contract; no sheet rule carries it",
                 ),
-                // `hk-menu-vertical` is deliberately NOT whitelisted and NOT in
-                // `emitted`: `menu.scss` has only `.hk-menu-horizontal`, so the
-                // default vertical mode is laid out by the base `.hk-menu` rules.
-                // It sits outside the Pair on both sides by measurement, not by
-                // an exemption that could go stale (rv-b T11/T13).
+                (
+                    "hk-menu-vertical",
+                    "enum arm for the default mode; `menu.scss` has only `.hk-menu-horizontal`, so vertical is laid out by the base `.hk-menu` rules and has no rule of its own",
+                ),
                 (
                     "hk-menu-submenu-list-open",
                     "no sheet rule; the open state is painted by an inline style (`display/opacity/transform`) on the sibling `ul.hk-menu-submenu-list`, not on the `li` that carries this class",
@@ -514,50 +514,102 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
     let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
 
-    for expanded in [false, true] {
-        let props = SubMenuProps {
-            title: "T".to_string(),
-            default_expanded: expanded,
-            ..Default::default()
-        };
-        let html = SubMenu(props).render_to_html();
-        let classes: BTreeSet<String> = html
-            .split(|c: char| c == '"' || c.is_whitespace())
-            .filter(|t| t.starts_with("hk-menu-"))
+    /// Every class token in the rendered tree that starts with `hk-` -- the
+    /// prefix every name in the row carries, cross-family ones included.
+    fn hk_classes(html: &str) -> BTreeSet<String> {
+        html.split(|c: char| c == '"' || c.is_whitespace())
+            .filter(|t| t.starts_with("hk-"))
             .map(str::to_string)
-            .collect();
+            .collect()
+    }
 
+    /// One rendered surface against the row. `surface` names the component in
+    /// the failure; `must` are the classes it has to carry for the sheet rules
+    /// to have an emitter.
+    fn check(
+        html: &str,
+        surface: &str,
+        must: &[&str],
+        emitted: &BTreeSet<&str>,
+        allow: &BTreeSet<&str>,
+    ) {
+        let classes = hk_classes(html);
+        // Checked on class tokens, not on the whole markup: a text node that
+        // says `hi-there` is not a class (rv-a G).
+        let legacy: Vec<&String> = classes.iter().filter(|c| c.starts_with("hi-")).collect();
+        assert!(
+            legacy.is_empty(),
+            "{surface} still emits a legacy `hi-` class: {legacy:?}"
+        );
         let unlisted: Vec<&String> = classes
             .iter()
             .filter(|c| !emitted.contains(c.as_str()) && !allow.contains(c.as_str()))
             .collect();
         assert!(
             unlisted.is_empty(),
-            "SubMenu (expanded={expanded}) renders classes the menu row does not list: {unlisted:?}"
+            "{surface} renders classes the menu row does not list: {unlisted:?}"
         );
-        assert!(
-            !html.contains("hi-"),
-            "SubMenu (expanded={expanded}) still emits a `hi-` class"
-        );
-
-        for must in [
-            "hk-menu-submenu-title",
-            "hk-menu-submenu-title-inner",
-            "hk-menu-item-content",
-            "hk-menu-item-wrapper",
-            "hk-menu-item-arrow",
-        ] {
+        for m in must {
             assert!(
-                classes.contains(must),
-                "SubMenu (expanded={expanded}) does not render `{must}` -- the styled title is gone again"
+                classes.contains(*m),
+                "{surface} does not render `{m}` -- the sheet rule for it has lost its emitter again"
             );
         }
+    }
+
+    // SubMenu, both states: the title band #1915 moved onto the enum.
+    for expanded in [false, true] {
+        let html = SubMenu(SubMenuProps {
+            title: "T".to_string(),
+            default_expanded: expanded,
+            ..Default::default()
+        })
+        .render_to_html();
+        check(
+            &html,
+            &format!("SubMenu (expanded={expanded})"),
+            &[
+                "hk-menu-submenu-title",
+                "hk-menu-submenu-title-inner",
+                "hk-menu-item-content",
+                "hk-menu-item-wrapper",
+                "hk-menu-item-arrow",
+            ],
+            &emitted,
+            &allow,
+        );
         assert_eq!(
-            classes.contains("hk-menu-submenu-arrow-open"),
+            hk_classes(&html).contains("hk-menu-submenu-arrow-open"),
             expanded,
             "hk-menu-submenu-arrow-open must track the expanded state"
         );
     }
+
+    // Menu and MenuItem: the sibling surfaces that still carry literal class
+    // strings (the `hk-menu-item-*` names). They share the sheet, so they
+    // share the row.
+    let html = Menu(MenuProps {
+        default_active: String::new(),
+        inline: true,
+        mode: MenuMode::Vertical,
+        compact: false,
+        class: String::new(),
+        children: rsx! {
+            MenuItem {
+                item_key: "a".to_string(),
+                ..Default::default()
+            }
+        },
+        ..Default::default()
+    })
+    .render_to_html();
+    check(
+        &html,
+        "Menu + MenuItem",
+        &["hk-menu-item-inner", "hk-menu-item-label"],
+        &emitted,
+        &allow,
+    );
 }
 
 #[test]
@@ -761,6 +813,24 @@ fn generated_enums_see_every_emitted_class() {
                 generated,
             );
         }
+        // The other half (rv-a K4a, rv-b K4a): a new arm nobody lists is a
+        // class the enum can emit but the row never names. The half above
+        // only checks emitted within enum, which a new arm cannot break.
+        let allow: BTreeSet<String> = pair
+            .whitelist
+            .iter()
+            .map(|(n, _)| (*n).to_string())
+            .collect();
+        let unlisted_arms: Vec<&String> = generated
+            .iter()
+            .filter(|g| !pair.emitted.contains(&g.as_str()) && !allow.contains(*g))
+            .collect();
+        assert!(
+            unlisted_arms.is_empty(),
+            "{}: enum arms the row neither emits nor whitelists: {:?} -- add them to `emitted` (and give them a rule), or whitelist with a reason",
+            pair.component,
+            unlisted_arms,
+        );
     }
 }
 

@@ -145,10 +145,22 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     ("hk-glow-soft", GLOW_SHEET),
 ];
 
-/// Names the row's OWN sheet styles while the Rust component does not emit
-/// them -- the Vue twin does. Verifiable both ways: the row's sheet must carry
-/// the class, and the row must not emit it.
+/// Names the row's OWN sheet names while the Rust component does not emit
+/// them. Verifiable both ways: the row's sheet must carry the class, and the
+/// row must not emit it. `hk-filter-add-viewport` appears only as an ANCESTOR
+/// in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
+/// properties of its own; the Vue twin emits it.
 const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
+
+/// Names another component emits and NO sheet paints. Each is checked
+/// against the source that emits it, so the claim "the component really emits
+/// this" is not prose: the emitter's file has to name the class.
+/// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
+/// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
+const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str)] = &[
+    ("hk-glow-blur-light", include_str!("../src/feedback/glow.rs")),
+    ("hk-glow-blur-medium", include_str!("../src/feedback/glow.rs")),
+];
 
 /// The names no other sheet explains. Each carries the reason it is excused
 /// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
@@ -168,14 +180,7 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
         "hk-menu-submenu-list-open",
         "no rule; the open state is painted by an inline style on the sibling `ul`",
     ),
-    (
-        "hk-glow-blur-light",
-        "`GlowClass::GlowBlurLight` arm the component really emits, but NO sheet in the repo carries `.hk-glow-blur-*`: the blur is carried by `--glow-spread` from the intensity class, so this is a dead class name (registered in the ledger)",
-    ),
-    (
-        "hk-glow-blur-medium",
-        "`GlowClass::GlowBlurMedium` arm the component really emits, with no `.hk-glow-blur-*` rule anywhere -- same dead class name as its light sibling",
-    ),
+
 ];
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a

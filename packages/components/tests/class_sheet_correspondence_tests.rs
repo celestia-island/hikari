@@ -97,6 +97,9 @@ const HKCORNERBADGE_SHEET: &str =
 const HKICON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkIcon.scss");
 const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
+const HKFILTERPANEL_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
+const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 
@@ -127,6 +130,11 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     ("hk-corner-badge-anchor", HKCORNERBADGE_SHEET),
     ("hk-corner-badge--dot", HKCORNERBADGE_SHEET),
     ("hk-scroll-container-viewport", HKPOPUPSELECT_SHEET),
+    // These two are also carried by another sheet: the rows that whitelist them
+    // sit on a sheet that does not paint them, but `HkFilterPanel.scss` and
+    // `HkPopover.scss` do.
+    ("hk-filter-add-viewport", HKFILTERPANEL_SHEET),
+    ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
     ("hk-arrow-14", ARROW_SHEET),
@@ -156,14 +164,7 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
         "hk-menu-submenu-list-open",
         "no rule; the open state is painted by an inline style on the sibling `ul`",
     ),
-    (
-        "hk-filter-add-viewport",
-        "styled, but emitted only by the Vue twin; the Rust sheet carries the rule for the twin's markup",
-    ),
-    (
-        "hk-is-sheet",
-        "not a class: the name appears inside a `.scss` comment that the comment-scanning scanner picks up",
-    ),
+
     (
         "hk-glow-blur-light",
         "`GlowClass::GlowBlurLight` arm the component really emits, but NO sheet in the repo carries `.hk-glow-blur-*`: the blur is carried by `--glow-spread` from the intensity class, so this is a dead class name (registered in the ledger)",
@@ -591,14 +592,33 @@ fn whitelist_evidence_is_real() {
         "named both as styled elsewhere and as not painted: {overlap:?}"
     );
 
-    // (2) a foreign owner has to really carry the class.
+    // (2) a foreign owner has to really carry the class -- and it has to be
+    // FOREIGN: pointing an entry at the row's own sheet would let a name that
+    // this sheet already styles ride along as "explained elsewhere".
+    let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
     for (class, sheet) in STYLED_ELSEWHERE {
         let atoms = sheet_atoms(sheet);
         assert!(
             atoms.contains(*class),
             "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
         );
+        assert!(
+            !own_sheets.contains(sheet),
+            "`{class}` is explained by a sheet that is itself one of the rows' sheets -- say \"another sheet\" or drop the entry"
+        );
     }
+
+    // The whole-repo surface a whitelisted name has to exist on somewhere; a
+    // name no sheet styles and no row emits is not an exemption, it is a typo
+    // pretending to be one (rv-c M7: `hk-glow-blur-heavy` went green).
+    let every_atom: BTreeSet<String> = pairs()
+        .iter()
+        .flat_map(|p| sheet_atoms(p.sheet))
+        .collect();
+    let every_emitted: BTreeSet<&str> = pairs()
+        .iter()
+        .flat_map(|p| p.emitted.iter().copied())
+        .collect();
 
     let mut used: BTreeSet<&str> = BTreeSet::new();
     for pair in pairs() {
@@ -606,13 +626,20 @@ fn whitelist_evidence_is_real() {
         let emitted: BTreeSet<&str> = pair.emitted.iter().copied().collect();
         for (name, reason) in pair.whitelist {
             used.insert(name);
-            // (1) an excuse needs a source.
+            // (1a) an excuse needs a source.
             assert!(
                 claimed.contains(name),
                 "{}: `{}` is whitelisted ({}) but neither table says where its paint lives -- (whitelist-evidence)",
                 pair.component,
                 name,
                 reason,
+            );
+            // (1b) and the name has to exist somewhere at all.
+            assert!(
+                every_atom.contains(*name) || every_emitted.contains(name),
+                "{}: `{}` is whitelisted but no sheet in the rows styles it and no row emits it -- nothing to exempt",
+                pair.component,
+                name,
             );
             // (3) a name that already sits on both sides needs no excuse;
             // whitelisting it hides a real mismatch instead of explaining one.

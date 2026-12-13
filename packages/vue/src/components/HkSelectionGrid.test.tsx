@@ -451,8 +451,12 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     return layers;
   }
 
-  /** An element is a SELECTED card when it carries the data-selected token. */
-  const selectedTouch = /\[data-selected(?![a-z-])/i;
+  /** An element is a SELECTED card when it carries EITHER selection token:
+   *  the component emits `data-selected` and `aria-selected` on the SAME
+   *  element (HkSelectionGrid.tsx), so a frame rule may legally key on
+   *  either — and a reviewer's frame rule keyed on aria alone slipped past
+   *  a data-selected-only scan while painting the real border. */
+  const selectedTouch = /\[(data-selected|aria-selected)(?![a-z-])/i;
 
   // Compounds are attribute-, class-, pseudo- and combinator separated. A
   // `:not()` carrying whitespace (`:not( [data-edge] )`) is folded to its
@@ -667,7 +671,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     const pseudo = /::?(before|after)\b/i;
     const tabs = [
       ...new Set(
-        [...rulesNaming(".hk-selection-grid-item"), ...rulesTouching("data-selected")]
+        [
+          ...rulesNaming(".hk-selection-grid-item"),
+          ...rulesTouching("data-selected"),
+          ...rulesTouching("aria-selected"),
+        ]
           .filter((r) => pseudo.test(r.selector))
           .map((r) => normalized(r.selector)),
       ),
@@ -737,6 +745,14 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     // compound, or be the edge variant's own override.
     // MUT:edge-frame-unspellable — adding a frame-ink rule for a selected
     // card under any other selector reddens this scan.
+    // MUT:edge-aria-token — the scan keys on BOTH selection tokens
+    // (data-selected and aria-selected); dropping aria-selected from
+    // selectedTouch lets an aria-keyed frame rule through and reddens
+    // nothing but this contract.
+    // MUT:edge-pseudo-frame — the token gate covers ::before/::after rules
+    // too (a pseudo element on the position:relative card can draw a full
+    // frame with inset:0 + border), so an aria-keyed pseudo-element frame
+    // is caught here rather than only by the element-self cascade pin.
     // The resting hairline every card starts from — read from the sheet's
     // own `border: 1px solid <colour>` shorthand, so the assertion tracks the
     // token instead of a copied literal.
@@ -1047,9 +1063,13 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     // answer — whatever the spelling, if a primary frame reaches the
     // selected card of the edge variant, this goes red.
     // MUT:edge-frame-cascade — any change that paints a primary border,
-    // inset ring or outline on the edge variant's selected card reddens
-    // this (the base-variant assertions are the negative control: the same
-    // sheet MUST still paint the frame there).
+    // inset ring or outline on the edge variant's selected CARD ELEMENT
+    // reddens this (the base-variant assertions are the negative control:
+    // the same sheet MUST still paint the frame there). Scope note: this
+    // reads the card element itself; rules on ::before/::after pseudo
+    // elements or on descendants are covered at the source level by the
+    // frame-ink scan (MUT:edge-aria-token / MUT:edge-pseudo-frame), since
+    // happy-dom cannot resolve pseudo-element computed styles.
     const themed = [
       ":root { --hi-color-primary: rgb(255, 0, 0); --hi-color-border: rgb(0, 0, 255); }",
       css,

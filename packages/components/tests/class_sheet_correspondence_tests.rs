@@ -158,8 +158,14 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
 /// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
 /// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
 const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str)] = &[
-    ("hk-glow-blur-light", include_str!("../src/feedback/glow.rs")),
-    ("hk-glow-blur-medium", include_str!("../src/feedback/glow.rs")),
+    (
+        "hk-glow-blur-light",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+    (
+        "hk-glow-blur-medium",
+        include_str!("../src/feedback/glow.rs"),
+    ),
 ];
 
 /// The names no other sheet explains. Each carries the reason it is excused
@@ -180,7 +186,6 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
         "hk-menu-submenu-list-open",
         "no rule; the open state is painted by an inline style on the sibling `ul`",
     ),
-
 ];
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a
@@ -586,7 +591,7 @@ fn whitelist_evidence_is_real() {
         .iter()
         .map(|(c, _)| *c)
         .chain(OWN_SHEET_NOT_EMITTED.iter().copied())
-        .chain(EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _)| *c))
+        .chain(EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _, _)| *c))
         .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
         .collect();
 
@@ -597,8 +602,10 @@ fn whitelist_evidence_is_real() {
     let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
     let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
-    let emitted_unpainted: BTreeSet<&str> =
-        EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _)| *c).collect();
+    let emitted_unpainted: BTreeSet<&str> = EMITTED_ELSEWHERE_UNPAINTED
+        .iter()
+        .map(|(c, _)| *c)
+        .collect();
     for (a, b, what) in [
         (
             &styled,
@@ -657,15 +664,15 @@ fn whitelist_evidence_is_real() {
     // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
     // produce the class (as a string it emits, not as prose), and no row's
     // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE.
-    let every_atom: BTreeSet<String> = pairs()
-        .iter()
-        .flat_map(|p| sheet_atoms(p.sheet))
-        .collect();
-    for (class, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
-        let arm = class.trim_start_matches("hk-");
+    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
+    for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
         assert!(
-            emitter.contains(&format!("\"{arm}\"")),
-            "`{class}` is said to be emitted elsewhere, but the emitter source does not produce it as a string"
+            palette_arms.contains(*class),
+            "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
+        );
+        assert!(
+            emitter.contains(&format!("::{variant}")),
+            "`{class}` is said to be emitted elsewhere, but the emitter source never uses `{variant}`"
         );
         assert!(
             !every_atom.contains(*class),

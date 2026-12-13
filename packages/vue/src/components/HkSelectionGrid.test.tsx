@@ -851,8 +851,13 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
           // hairline itself (every card starts from it — naming the border
           // colour token is the OPPOSITE of painting a primary frame) and
           // the keyboard focus ring (an a11y affordance, not selection).
+          // …and the resting-colour exemption is for the HAIRLINE channels
+          // (border / border-color) only: an outline or an inset shadow in
+          // the resting colour is still a visible ring on the edge card.
           const legalInk =
-            /--hi-color-border/i.test(value) || /:focus-visible/i.test(one);
+            (/^border(-color)?$/.test(prop) &&
+              /--hi-color-border/i.test(value)) ||
+            /:focus-visible/i.test(one);
           if (!important && !opaque && legalInk) continue;
           if (excludesEdgeVariant(one)) continue;
           if (selectedTouch.test(one)) {
@@ -875,7 +880,14 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
           // the browser paints it at any specificity (review injected a
           // 0-3-0 outline on :hover that no layer saw).
           const repinned = prop === "border-color";
-          const loses = repinned && specificityClasses(one) < 4;
+          // :is()/:where()/:has() carry their ARGUMENT'S specificity (max for
+          // :is), which the token counter below under-counts — a selector
+          // wearing one of those can out-rank the repin however small it
+          // looks, so it never enjoys the low-specificity exemption (review
+          // painted a frame through :is(.a.b.c.d) + a display-p3 colour).
+          const hasBooster = /:is\(|:where\(|:has\(/i.test(one);
+          const loses =
+            repinned && specificityClasses(one) < 4 && !hasBooster;
           if (!important && !opaque && loses) continue;
           edgeBorderLeaks.push(`${one} → ${prop}: ${value}`);
         }

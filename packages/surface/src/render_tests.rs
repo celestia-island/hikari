@@ -694,6 +694,13 @@ fn both_icon_frames_come_from_the_one_attribute_list() {
 /// Two sections: `named` carries one `span.hk-icon.hk-icon-32` box per
 /// contract word, `default` the bare 48px svg the empty state draws when the
 /// wire word is absent. Both are compared; see the two tests below.
+///
+/// Kept equal to what Vue draws by `scripts/sync-icon-bodies.py --check`, which
+/// renders by TWO independent routes — that dump test, and a probe the script
+/// writes and deletes — and requires them to agree before comparing either to
+/// this file. A dump test that reads the fixture back instead of drawing it
+/// looks perfectly in sync to itself, so one route cannot certify anything.
+/// MUT:icon-dump-readback
 const VUE_ICON_BODIES: &str = include_str!("../fixtures/icon-bodies.vue.json");
 
 /// One svg's DRAWING: every element tag with its attributes, attribute order
@@ -710,6 +717,17 @@ const VUE_ICON_BODIES: &str = include_str!("../fixtures/icon-bodies.vue.json");
 /// it builds and Vue writes them in template order, so the reducer sorts each
 /// element's attributes before joining them. Everything else about the two
 /// spellings is compared as-is. MUT:icon-drawing-drops-frame
+///
+/// # A limit, stated rather than implied: this is FLAT
+///
+/// The reducer walks the elements in document order and drops the tree, so it
+/// cannot tell `<g><path/></g>` from `<g></g><path/>` — same tags, same
+/// attributes, same sequence, different structure. That is safe for what it
+/// compares today because lucide emits no grouping elements at all (the packed
+/// archive carries only `path` / `circle` / `rect` / `line` / `polyline` and
+/// friends, never a `<g>`); it would stop being safe the moment a glyph drew
+/// with a transform on a group. The day that happens this reducer needs a
+/// nesting-aware walk, not a patch to its string form.
 fn drawing(svg: &str) -> String {
     // Start at the OPENING tag, not after it.
     let start = svg.find("<svg").expect("an svg has an opening tag");
@@ -823,11 +841,25 @@ fn rust_default_glyph() -> String {
 #[test]
 fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
     // The defect this test exists for: a word's `lucide-*` class triple is
-    // derived from the WIRE WORD, not from the module that actually drew it. So
-    // comparing classes passed for every word while `arrow-up` rendered a
-    // CIRCLED arrow on the Rust side (`scripts/icons/lucide_map.py` redirects
-    // it to `circle-arrow-up`) and a plain one in Vue. This compares the
-    // DRAWING: every element, every attribute, in order-insensitive form.
+    // derived from the WIRE WORD, not from the module that actually drew it, so
+    // two renderers can agree on every class and draw different shapes.
+    //
+    // # The motivating case is no longer in the vocabulary
+    //
+    // `arrow-up` was exactly that: `scripts/icons/lucide_map.py` redirected it
+    // to `circle-arrow-up`, so Rust drew a circled arrow under the
+    // `lucide-arrow-up` class while Vue drew lucide's plain one. It was removed
+    // from `SurfaceIcon` in the contract slice precisely because of this, and
+    // today all 21 remaining words map to themselves in that table. So no word
+    // in the shipped catalogue exercises the defect RIGHT NOW — the comparison
+    // is insurance, not a live catch.
+    //
+    // What keeps it honest is `MUT:icon-bell-forgery`, which reintroduces the
+    // defect synthetically (redirect `bell`, repack, hand-edit the fixture to
+    // match) and is the reason the freshness gate below renders by two routes.
+    // A reader should not mistake a green run here for "the redirect class of
+    // bug is impossible"; it means no redirect is currently in the catalogue,
+    // and the next one to be added would red this test.
     //
     // `SurfaceIcon::ALL` is the walk. The fixture's word set is pinned to it in
     // both directions, so a word deleted from the vocabulary
@@ -878,7 +910,14 @@ fn every_word_draws_the_same_picture_as_vue_not_just_the_same_class() {
         );
         checked += 1;
     }
-    assert_eq!(checked, named.len(), "every dumped word must be compared");
+    // `checked == named.len()` would be a tautology: the set equality above
+    // already forces the two key sets to match, so the loop visits every entry
+    // by construction. What is NOT self-evident is that the WALK covered the
+    // vocabulary -- `SurfaceIcon::ALL` could be sliced and the set pin compares
+    // against the same slice. Pinning the literal is what catches that; it is
+    // the same shape as `every_word_draws_the_glyph_its_wire_name_names`, and it
+    // has to be edited when the vocabulary changes, which is the point.
+    assert_eq!(checked, 21, "every word in the contract must be walked");
 }
 
 #[test]

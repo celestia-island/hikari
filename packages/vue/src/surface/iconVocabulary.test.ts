@@ -75,12 +75,26 @@ describe("the Vue registry covers the contract vocabulary", () => {
     expect(wrong, "every word must resolve to a glyph of its own").toEqual([]);
   });
 
-  it("does not silently fall back for a word the contract carries", () => {
-    // Pinned on the resolver as well as through the component: the component
+  it("does not resolve a contract word to the Info fallback", () => {
+    // Pinned on the RESOLVER, not only through the component: the component
     // could grow a guard that hides a missing registry entry, and the resolver
     // is what the other call sites use.
+    //
+    // The assertion is IDENTITY against the fallback, not truthiness.
+    // `iconByName` returns a Component for ANY key — Info for an unknown one —
+    // and a component is truthy, so `toBeTruthy()` here would pass with every
+    // registry entry deleted. That is not hypothetical: it was written that way
+    // first, and deleting `ArrowRight` from the registry left it green.
+    // MUT:icon-vocab-fallback-identity
+    const fallback = iconByName("__definitely_not_a_registry_key__");
+    expect(fallback, "the fallback key must resolve to something").toBeTruthy();
     for (const word of words()) {
-      expect(iconByName(word), `${word} has no registry entry`).toBeTruthy();
+      const resolved = iconByName(word);
+      expect(resolved, `${word} has no registry entry`).toBeTruthy();
+      expect(
+        resolved,
+        `${word} resolves to the Info fallback, so the registry has no entry for it`,
+      ).not.toBe(fallback);
     }
   });
 });

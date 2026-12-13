@@ -293,7 +293,7 @@ generate-scss:
 #   surface-parity     the two renderers agree on the shipped fixture
 #
 # NOT included, because they need something this recipe will not fetch for you:
-# the wasm bindings ({just wasm@) that packages/vue's own test suite and its
+# the wasm bindings (`packages/wasm/build.py`) that packages/vue's own test suite and
 # vue-tsc type check import — that pair is the "web: vitest + vue-tsc" job in
 # .github/workflows/ci-hosted.yml, which builds them first. Run those two
 # directly when the Vue package is what you changed.
@@ -301,7 +301,7 @@ generate-scss:
 ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check
     @echo "  ✓  Every aggregate gate passed."
 
-# Formatting CHECK (the non-destructive twin of {just fmt}).
+# Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:
     @echo "  →  Checking formatting..."
     @cargo fmt --all -- --check

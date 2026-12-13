@@ -128,6 +128,34 @@ jobs:
         # bodies.
         run: python3 scripts/surface_parity.py --check
 
+      - name: Icon bodies are what Vue draws (freshness gate)
+        # The Rust drawing comparison (`every_word_draws_the_same_picture_as_vue_not_just_the_same_class`)
+        # reads `packages/surface/fixtures/icon-bodies.vue.json`, a COPY of a dump
+        # taken from this package. Without this step nothing keeps that copy
+        # equal to what Vue draws, so a lucide bump or an `HkIcon` change would
+        # leave the Rust side comparing against an old account of the other
+        # renderer — and a hand-edited fixture would certify itself.
+        #
+        # `--check` renders the icons by TWO routes (the dump test, and a probe
+        # the script writes and deletes) and requires them to agree before it
+        # compares either to the fixture, so sabotaging the dump test is a red
+        # rather than a silent pass. It shells out to
+        # `./node_modules/.bin/vitest` directly, so it needs the node deps
+        # installed above but NOT the wasm bindings those suites' `pre*` hooks
+        # import — the same property the parity step relies on.
+        run: python3 scripts/sync-icon-bodies.py --check
+
+      - name: Icon bodies left no stray files
+        # The probe is written into packages/vue and deleted in a finally. If a
+        # future edit loses that, this catches the leftover file instead of
+        # letting it reach a release. Scoped to the probe and to UNTRACKED files
+        # on purpose: this PR legitimately edits a tracked file under
+        # packages/vue, so a bare `git diff` over that subtree would refuse the
+        # change it is meant to protect.
+        run: |
+          test ! -e packages/vue/hsiprobe.generated.test.ts
+          test -z "$(git ls-files --others --exclude-standard -- packages/vue)"
+
       - name: Surface parity left no stray files
         # The dump test writes only when `HIKARI_SURFACE_DUMP` is set. If a
         # future edit sets it unconditionally, this catches the artifact instead

@@ -451,6 +451,69 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     return layers;
   }
 
+  /** An element is a SELECTED card when it carries the data-selected token. */
+  const selectedTouch = /\[data-selected(?![a-z-])/i;
+
+  // Compounds are attribute-, class-, pseudo- and combinator separated. A
+  // `:not()` carrying whitespace (`:not( [data-edge] )`) is folded to its
+  // canonical spelling first, so spacing inside the functional notation
+  // cannot split a compound in half.
+  const compoundsOf = (selector: string): string[] =>
+    selector
+      .replace(/:not\(\s*\[data-edge\]\s*\)/gi, ":not([data-edge])")
+      .trim()
+      .split(/[\s>+~]+/)
+      .filter(Boolean);
+
+  /** The ROOT compound can only be the first one: every other compound in a
+   *  selector is a descendant/sibling of it. */
+  const ROOT_COMPOUND = /\.hk-selection-grid(?![\w-])/i;
+  const EDGE_GUARD = /:not\(\[data-edge\]\)/i;
+  /** True when the ROOT compound asserts the edge variant POSITIVELY —
+   *  i.e. it carries `[data-edge]` outside a `:not()`. A plain regex is not
+   *  enough: `:not([data-edge])` also contains the token, and treating the
+   *  BASE guard as the edge override would exempt exactly the leak the scan
+   *  exists to catch (review found that spelling repainting an edge card
+   *  while every pin stayed green). */
+  function assertsEdgeVariant(rootCompound: string): boolean {
+    if (!ROOT_COMPOUND.test(rootCompound)) return false;
+    for (const m of rootCompound.matchAll(/\[data-edge\]/gi)) {
+      const before = rootCompound.slice(0, m.index).trimEnd();
+      if (/:(not|is|where)\(\s*$/.test(before)) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /** True when the selector provably excludes the edge variant: the FIRST
+   *  compound matches the grid root AND carries `:not([data-edge])`.
+   *
+   *  `data-edge` is carried by the ROOT element only (HkSelectionGrid.tsx),
+   *  so a guard anywhere else cannot exclude an edge card:
+   *   · on the item — items never carry data-edge, the `:not()` is vacuous;
+   *   · on an intermediate ancestor (.hk-selection-grid-grid is the item's
+   *     direct parent) — that element never carries data-edge either.
+   *  Review reproduced BOTH of those as escapes on earlier versions of this
+   *  predicate; the self-tests at the end of the shadow pin hold them now.
+   *
+   *  Every rule that touches a selected card and paints frame ink (border
+   *  colour or box-shadow) must satisfy this, whatever its spelling —
+   *  matching on values alone let a differently-spelled selector repaint the
+   *  edge card while every value pin stayed green. */
+  function excludesEdgeVariant(selector: string): boolean {
+    const compounds = compoundsOf(selector);
+    if (!compounds.length) return false;
+    const root = compounds[0];
+    return ROOT_COMPOUND.test(root) && EDGE_GUARD.test(root);
+  }
+
+  /** Frame-ink declarations a selected card must not get on the edge
+   *  variant, with the human name used in the failure message. */
+  const FRAME_INK: Array<[RegExp, string]> = [
+    [/(^|-)box-shadow$/, "box-shadow"],
+    [/^border(-(color|top|right|bottom|left|inline|block))?$/, "border"],
+  ];
+
   // FALSE REDS ARE THE INTENDED FAILURE MODE. These pins are source-level
   // allowlists, so a legitimate edit can trip one — tinting a border
   // (`border-inline-color`), adding a corner radius longhand, a gradient
@@ -608,6 +671,60 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     expect(computedFor(EDGE).get("border-color")).toBe(
       "var(--hi-color-border, #646464)",
     );
+    // The assertions above are EXACT-SELECTOR lookups, so on their own they
+    // only police the spelling this sheet happens to use: a rule written any
+    // other way (.hk-selection-grid-grid:not([data-edge]) …, [data-selected]
+    // …, a .hk-selection-grid[data-edge] variant) repaints the edge card
+    // while they stay green. Review demonstrated exactly that. The scan below
+    // closes the hole for every frame-ink property: a rule that can reach a
+    // SELECTED card must either exclude the edge variant on the root
+    // compound, or be the edge variant's own override.
+    // MUT:edge-frame-unspellable — adding a frame-ink rule for a selected
+    // card under any other selector reddens this scan.
+    // The resting hairline every card starts from — read from the sheet's
+    // own `border: 1px solid <colour>` shorthand, so the assertion tracks the
+    // token instead of a copied literal.
+    const restingBorder = computedFor(ITEM).get("border") ?? "";
+    const RESTING_BORDER = restingBorder
+      .replace(/^\s*1px\s+solid\s+/i, "")
+      .trim();
+    expect(
+      RESTING_BORDER,
+      `the item's resting border colour must be derivable from "${restingBorder}"`,
+    ).toMatch(/^var\(--hi-color-border/);
+
+    const edgeBorderLeaks: string[] = [];
+    for (const r of rules) {
+      for (const one of r.selector.split(",")) {
+        if (!selectedTouch.test(one)) continue;
+        const frameInk = r.declarations.filter(([p]) =>
+          FRAME_INK.some(([re]) => re.test(p)),
+        );
+        if (!frameInk.length) continue;
+        // The edge variant's own override may touch a selected edge card —
+        // but ONLY to re-pin the RESTING hairline. Anything else there is the
+        // exact regression this pin exists for, so the exemption is by
+        // DECLARATION, not by selector: a `[data-edge]` rule that paints the
+        // primary border (or any shadow) on a selected card is a leak
+        // (review reproduced a surviving `:hover { border-color: primary }`).
+        if (assertsEdgeVariant(compoundsOf(one)[0] ?? "")) {
+          for (const [prop, value] of frameInk) {
+            const isRestPinned =
+              prop === "border-color" && value.trim() === RESTING_BORDER;
+            if (!isRestPinned) {
+              edgeBorderLeaks.push(`${one} → ${prop}: ${value}`);
+            }
+          }
+          continue;
+        }
+        if (!excludesEdgeVariant(one)) {
+          edgeBorderLeaks.push(
+            `${one} → ${frameInk.map(([p, v]) => `${p}: ${v}`).join("; ")}`,
+          );
+        }
+      }
+    }
+    expect(edgeBorderLeaks).toEqual([]);
   });
 
   it("paints no image, no halo, and shadows no layout token, anywhere", () => {
@@ -754,47 +871,39 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     // DOM instead of the source text.
     //
     // Model: an edge card is a selected .hk-selection-grid-item inside
-    // .hk-selection-grid[data-edge]. A rule can reach it unless the selector
-    // excludes data-edge on the ROOT compound — i.e. `:not([data-edge])`
-    // appears in a compound that is NOT itself the item (a compound whose
-    // last class is the item / the item's own state is evaluated against the
-    // item element, which never carries data-edge). Anything else — a bare
-    // rule, a guard on the item, a :not() on a descendant — is a leak.
-    // MUT:edge-frame-scoped — unscoping the ring (or moving the guard onto
-    // the item) repaints the ring on edge cards and reddens this scan.
-    // MUT:edge-guard-on-item — the item-scoped spelling above specifically;
-    // pinned by the synthetic case at the end of this block.
-    const selectedShadowTouch = /\[data-selected(?![a-z-])/i;
-    // Compounds are attribute-, class-, pseudo- and combinator separated.
-    const compoundsOf = (selector: string): string[] =>
-      selector.split(/[\s>+~]+/).filter(Boolean);
-
-    /** True when the selector provably excludes the edge variant, i.e. some
-     *  compound that is NOT the item element carries `:not([data-edge])`.
-     *  The item compound is the one naming .hk-selection-grid-item (or a
-     *  state/pseudo applied to it); the ROOT compound names the grid. */
-    function excludesEdgeVariant(selector: string): boolean {
-      const compounds = compoundsOf(selector);
-      const itemIndex = compounds.findIndex((c) =>
-        c.includes(".hk-selection-grid-item"),
-      );
-      return compounds.some((compound, i) => {
-        if (!/:not\(\s*\[data-edge\]\s*\)/i.test(compound)) return false;
-        // A guard on the item (or on anything at/after it, where the item is
-        // the subject) does not exclude the edge variant: items never carry
-        // data-edge, so there the :not() is vacuous.
-        if (itemIndex >= 0 && i >= itemIndex) return false;
-        return true;
-      });
-    }
-
+    // .hk-selection-grid[data-edge]. `data-edge` is carried by the ROOT
+    // element ONLY (HkSelectionGrid.tsx), so a rule can reach an edge card
+    // unless the selector's FIRST compound — the only one that can match
+    // that root — excludes data-edge. Everything else is a leak: a bare
+    // rule; a guard on the item (items never carry data-edge, so the
+    // :not() is vacuous); a guard on an intermediate ancestor such as
+    // .hk-selection-grid-grid (the item's direct parent — it never carries
+    // data-edge either).
+    //
+    // Two earlier versions of this predicate were proven insufficient by
+    // review, and both failures are pinned below as self-tests:
+    //   · substring match on ":not([data-edge])" — vacuous on the item;
+    //   · "any compound before the item" — vacuous on .hk-selection-grid-grid,
+    //     and it short-circuited entirely when the subject was written
+    //     without the item class (`[data-selected]:not([data-edge])`), where
+    //     there is no item compound to compare against.
+    // The subject is therefore the LAST compound (combinators are stripped,
+    // so the last one is the element the rule paints on), and the guard must
+    // live in the FIRST.
+    // MUT:edge-frame-scoped — unscoping the ring reddens this scan.
+    // MUT:edge-guard-on-item / MUT:edge-guard-on-parent — the two vacuous
+    // guard placements, pinned by the synthetic cases below.
     const edgeFrameLeaks: string[] = [];
     for (const r of rules) {
       if (!r.declarations.some(([p]) => /(^|-)box-shadow$/.test(p))) continue;
       for (const one of r.selector.split(",")) {
-        if (selectedShadowTouch.test(one) && !excludesEdgeVariant(one)) {
-          edgeFrameLeaks.push(`${r.selector} → box-shadow`);
-        }
+        if (!selectedTouch.test(one)) continue;
+        if (excludesEdgeVariant(one)) continue;
+        // The edge variant's own override is allowed to name a selected edge
+        // card (it is the rule that REMOVES the frame there) — but it may
+        // never declare a shadow, so it is not exempted here: a shadow on
+        // [data-edge] selected is exactly the regression this pin exists for.
+        edgeFrameLeaks.push(`${one} → box-shadow`);
       }
     }
     expect(edgeFrameLeaks).toEqual([]);
@@ -824,6 +933,25 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       ),
       "an explicit edge rule must count as a leak",
     ).toBe(false);
+    // The two escapes review actually reproduced on the previous predicate
+    // (both painted the ring on edge cards while every pin stayed green):
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid-grid:not([data-edge]) .hk-selection-grid-item[data-selected]",
+      ),
+      "a guard on an INTERMEDIATE ancestor (the item's parent) must count as a leak",
+    ).toBe(false);
+    expect(
+      excludesEdgeVariant("[data-selected]:not([data-edge])"),
+      "a guard on a subject written without the item class must count as a leak",
+    ).toBe(false);
+    // …and the whitespace-tolerant spelling of the shipped guard still counts.
+    expect(
+      excludesEdgeVariant(
+        ".hk-selection-grid:not( [data-edge] ) .hk-selection-grid-item[data-selected]",
+      ),
+      "spacing inside :not() must not turn the shipped guard into a leak",
+    ).toBe(true);
   });
 
 });

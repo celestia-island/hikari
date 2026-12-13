@@ -135,15 +135,39 @@ const scalarOfStep = (step: string, key: string): string | undefined => {
 };
 
 /** Every step whose action is dtolnay/rust-toolchain, as [ref after the @, toolchain input, targets input]. */
-function toolchainSteps(text: string): Array<{ ref: string; toolchain?: string; targets?: string }> {
-  const found: Array<{ ref: string; toolchain?: string; targets?: string }> = [];
+/**
+ * The targets a step installs, however it spells them: a scalar, a flow list,
+ * or a block list under `targets:` (MUT:targets-list).
+ */
+function targetsOfStep(step: string): Set<string> {
+  const lines = step.split("\n");
+  const at = lines.findIndex((line) => /^[ \t]*(?:- )?targets:/.test(line));
+  if (at < 0) return new Set();
+  const block: string[] = [];
+  for (const line of lines.slice(at + 1)) {
+    const item = line.match(/^[ \t]+-[ \t]+(.*)$/);
+    if (!item) break;
+    block.push(item[1]);
+  }
+  const own = (scalarOf(lines[at], "targets") ?? "").replace(/^[\[(\s]*|[\]) \s]*$/g, "");
+  return new Set(
+    [own, ...block]
+      .join(",")
+      .split(/[,\s]+/)
+      .map((item) => item.replace(/^["']|["']$/g, ""))
+      .filter(Boolean),
+  );
+}
+
+function toolchainSteps(text: string): Array<{ ref: string; toolchain?: string; targets?: Set<string> }> {
+  const found: Array<{ ref: string; toolchain?: string; targets?: Set<string> }> = [];
   for (const step of steps(text)) {
     const uses = scalarOfStep(step, "uses");
     if (!uses?.startsWith("dtolnay/rust-toolchain@")) continue;
     found.push({
       ref: uses.slice("dtolnay/rust-toolchain@".length),
       toolchain: scalarOfStep(step, "toolchain"),
-      targets: scalarOfStep(step, "targets"),
+      targets: targetsOfStep(step),
     });
   }
   return found;
@@ -241,7 +265,9 @@ describe("wasm build inputs are pinned", () => {
       // every mention of the action is a step the reader sees; a dash on its own
       // line or an alias is a spelling it does not read (see the pull request
       // body), so the count is not checked for a file that uses one
-      const unread = /^[ \t]*-[ \t]*$/m.test(code) || /&[A-Za-z_]+|\*[A-Za-z_]+/.test(code);
+      // a dash on its own line, an alias or an anchor where a value starts, and a
+      // step written in flow style are spellings the reader does not follow
+      const unread = /^[ \t]*-[ \t]*$/m.test(code) || /^[ \t]*(?:- )?[A-Za-z_][\w-]*:[ \t]*[&*][A-Za-z_]/m.test(code) || /^[ \t]*-[ \t]*\{/m.test(code);
       if (!unread) expect(seen.length, name + ": toolchain steps not all enumerated").toBe((code.match(/dtolnay\/rust-toolchain@/g) ?? []).length);
       for (const job of jobs(code)) {
         const here = toolchainSteps(job);
@@ -331,14 +357,10 @@ describe("wasm build inputs are pinned", () => {
     for (const name of workflowNames()) {
       for (const step of toolchainSteps(workflow(name)).filter((found) => !namesOtherToolchain(found))) {
         pinned += 1;
-        // a block list is not read (see the pull request body): it is not held either
-        const blockList = steps(workflow(name)).some((found) => /dtolnay\/rust-toolchain@/.test(found) && /^[ \t]*targets:[ \t]*\n[ \t]+-[ \t]/m.test(found));
-        const alias = /^\*[A-Za-z_]+$/.test((step.targets ?? "").trim());
-        if (alias || (!(step.targets ?? "").trim() && blockList)) continue;
-        const installed = new Set((step.targets ?? "").replace(/^[\[(\s]*|[\])\s]*$/g, "").split(/[,\s]+/).map((item) => item.replace(/^["']|["']$/g, "")).filter(Boolean));
+        // however the step spells its targets, the set is read (MUT:targets-list)
         for (const target of declared) {
           // MUT:targets-implicit — left to rustup's implicit sync, the lane's first cargo call fetches them
-          expect(installed.has(target), name + " installs the pin without " + target).toBe(true);
+          expect(step.targets?.has(target), name + " installs the pin without " + target).toBe(true);
         }
       }
     }
@@ -359,7 +381,7 @@ describe("wasm build inputs are pinned", () => {
         expect(pinned.length, name + ": a job that builds the bindings installs the pin on exactly one step").toBe(1);
         expect(pinned[0].toolchain === PIN_REF || (name === RELEASE_WORKFLOW && pinned[0].toolchain === channel), name + " binding job takes the pin from the file").toBe(true);
         for (const target of declared) {
-          expect((pinned[0].targets ?? "").split(/[,\s]+/).includes(target), name + " binding job installs " + target).toBe(true);
+          expect(pinned[0].targets?.has(target), name + " binding job installs " + target).toBe(true);
         }
         // MUT:lane-jco-deleted — and installs jco exactly once, unconditionally
         const jco = codeLines(job).filter((line) => /@bytecodealliance\/jco\b/.test(line));

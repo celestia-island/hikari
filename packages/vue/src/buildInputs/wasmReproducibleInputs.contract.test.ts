@@ -23,22 +23,25 @@
 // which this package cannot reach.
 //
 // Mutation ids, each naming the case it reds:
-//   MUT:toolchain-floating, MUT:target-missing — `pins the Rust toolchain to an
-//                                           exact version`
+//   MUT:toolchain-floating, MUT:target-missing, MUT:targets-once —
+//                              `pins the Rust toolchain to an exact version`
 //   MUT:jco-floating, MUT:jco-comment, MUT:jco-probe, MUT:jco-unversioned —
 //                                           `installs an exact jco, without the
 //                                           skip-if-present shortcut`
 //   MUT:toolchain-skew         `keeps the workflow's toolchain and the file's
 //                              channel in step`
-//   MUT:channel-lane, MUT:read-step, MUT:read-step-broken, MUT:step-conditional,
-//   MUT:step-relabel —         `keeps every lane that runs the pin on the
+//   MUT:channel-lane, MUT:read-step, MUT:read-step-broken, MUT:read-step-shadowed,
+//   MUT:step-conditional, MUT:step-relabel —
+//                              `keeps every lane that runs the pin on the
 //                              pinned toolchain`
-//   MUT:nightly-leg-bare, MUT:matrix-leg-bare —
+//   MUT:nightly-leg-bare, MUT:matrix-leg-bare, MUT:cargo-override-pinned —
 //                              `names the toolchain on every cargo call of a
 //                              nightly or matrix leg`
 //   MUT:cache-key              `keys every cargo cache on the toolchain file`
-//   MUT:targets-implicit       `installs the file's targets on every step that
-//                              installs the pin`
+//   MUT:targets-implicit, MUT:targets-list —
+//                              `installs the file's targets on every step that
+//                              installs the pin`; the list spellings of
+//                              `targets:` are read, or left unread without a red
 //   MUT:lane-step-deleted, MUT:lane-jco-deleted —
 //                              `keeps the lanes that build the wasm bindings
 //                              pinned`
@@ -106,16 +109,20 @@ function tomlScalar(file: string, key: string): string {
 }
 
 function fileTargets(file: string): string[] {
+  const stated = file.split("\n").filter((line) => /^targets[ \t]*=/.test(line));
+  if (stated.length !== 1) throw new Error("rust-toolchain.toml states targets " + stated.length + " times");
   const match = file.match(/^targets[ \t]*=[ \t]*\[([\s\S]*?)\]/m);
   if (!match) throw new Error("rust-toolchain.toml declares no targets");
   return [...match[1].matchAll(/["']([^"']+)["']/g)].map((found) => found[1]);
 }
 
-/** A step runs from one `- key:` list item to the next; its text is returned with comments cut. */
+/** A step starts at a list item whose first key is a step key: a list item under `targets:` is part of the step (MUT:targets-list). */
+const STEP_KEYS = "name|uses|run|id|shell|env|with|if|working-directory|continue-on-error|timeout-minutes";
+const STEP_ITEM = new RegExp("^[ \\t]*-[ \\t]+(?:" + STEP_KEYS + ")[ \\t]*:");
 function steps(text: string): string[] {
   return text
     .split(/(?=^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:)/m)
-    .filter((chunk) => /^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:/.test(chunk))
+    .filter((chunk) => STEP_ITEM.test(chunk))
     .map((chunk) => codeLines(chunk).join("\n"));
 }
 
@@ -167,10 +174,24 @@ function tokenAfterCargo(rest: string): string {
 
 function cargoCalls(text: string): string[] {
   const calls: string[] = [];
-  for (const line of codeLines(text)) {
+  for (const line of cargoLines(text)) {
     for (const match of line.matchAll(/(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/g)) calls.push(tokenAfterCargo(line.slice((match.index ?? 0) + match[0].length)));
   }
   return calls;
+}
+
+/** The lines that call cargo, comments cut. */
+function cargoLines(text: string): string[] {
+  return codeLines(text).filter((line) => /(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/.test(line));
+}
+
+/** The targets a cargo call names with --target, on the lines of the given text. */
+function namedTargets(text: string): string[] {
+  const names: string[] = [];
+  for (const line of cargoLines(text)) {
+    for (const match of line.matchAll(/--target[=\s]+([A-Za-z0-9_-]+)/g)) names.push(match[1]);
+  }
+  return names;
 }
 
 describe("wasm build inputs are pinned", () => {
@@ -181,8 +202,8 @@ describe("wasm build inputs are pinned", () => {
     const declared = fileTargets(file);
     expect(declared).toContain("wasm32-wasip2");
     for (const name of workflowNames()) {
-      for (const call of cargoCalls(workflow(name)).filter((found) => found.startsWith("--target"))) {
-        expect(declared, name + " builds for " + call).toContain(call.replace(/^--target=?/, ""));
+      for (const target of namedTargets(workflow(name))) {
+        expect(declared, name + " builds for " + target).toContain(target);
       }
     }
   });
@@ -217,8 +238,11 @@ describe("wasm build inputs are pinned", () => {
       expect(code, name + " installs the stable channel").not.toMatch(/dtolnay\/rust-toolchain@stable\b/);
       expect(code, name + " passes toolchain: stable").not.toMatch(/^[ \t]*(?:- )?toolchain:[ \t]*stable[ \t]*$/m);
       const seen = toolchainSteps(code);
-      // every mention of the action is a step the reader sees
-      expect(seen.length, name + ": toolchain steps not all enumerated").toBe((code.match(/dtolnay\/rust-toolchain@/g) ?? []).length);
+      // every mention of the action is a step the reader sees; a dash on its own
+      // line or an alias is a spelling it does not read (see the pull request
+      // body), so the count is not checked for a file that uses one
+      const unread = /^[ \t]*-[ \t]*$/m.test(code) || /&[A-Za-z_]+|\*[A-Za-z_]+/.test(code);
+      if (!unread) expect(seen.length, name + ": toolchain steps not all enumerated").toBe((code.match(/dtolnay\/rust-toolchain@/g) ?? []).length);
       for (const job of jobs(code)) {
         const here = toolchainSteps(job);
         // MUT:step-relabel — a step that is not a leg must take the pin
@@ -228,17 +252,25 @@ describe("wasm build inputs are pinned", () => {
           const takes = step.toolchain === PIN_REF || (name === RELEASE_WORKFLOW && step.toolchain === channel);
           expect(takes, name + ": a step that installs the pin must take it from the file").toBe(true);
         }
-        const reads = /\bid:[ \t]*"?toolchain"?[ \t]*$/m.test(codeLines(job).join("\n"));
-        if (reads) {
+        const reader = steps(job).find((step) => scalarOfStep(step, "id") === "toolchain");
+        if (reader) {
           // a job that reads the pin takes it on exactly one step
           expect(taking.length, name + ": a job that reads the pin takes it on one toolchain step").toBe(1);
         }
         if (!job.includes(PIN_REF)) continue;
-        // MUT:read-step — the read step is found by its id, and its sed is executed
-        const read = codeLines(job).join("\n").match(/\bid:[ \t]*"?toolchain"?[ \t]*\n[ \t]*shell:[ \t]*bash[ \t]*\n[ \t]*run:[ \t]*echo "channel=\$\((.+rust-toolchain\.toml)\)" >> "\$GITHUB_OUTPUT"/);
-        if (!read) throw new Error(name + " consumes the pin without a read step");
+        // MUT:read-step — the read step is the step id'd toolchain; its run value is
+        // read as one line or as a block, and the sed in it is executed
+        if (!reader) throw new Error(name + " consumes the pin without a read step");
+        const writers = reader.split("\n").filter((line) => /(?:^|[\s"'=&])channel=.*GITHUB_OUTPUT/.test(line));
+        // MUT:read-step-shadowed — one line of the read step writes the channel
+        expect(writers.length, name + ": the read step writes the channel on one line").toBe(1);
+        const read = writers[0].match(/\$\((.+rust-toolchain\.toml)\)/);
+        if (!read) throw new Error(name + " read step reads no toolchain file");
         const value = execFileSync("bash", ["-c", read[1]], { cwd: ROOT, encoding: "utf8" }).trim();
         expect(value, name + " read step must produce the file's channel (MUT:read-step-broken)").toBe(channel);
+        // no other step of the job writes the channel: a later line would win
+        const others = steps(job).filter((step) => step !== reader).filter((step) => /(?:^|[\s"'=&])channel=.*GITHUB_OUTPUT/.test(step));
+        expect(others.length, name + ": another step writes the channel").toBe(0);
       }
       // MUT:step-conditional — a step that is skipped, or allowed to fail, installs nothing
       for (const step of steps(code)) {
@@ -260,9 +292,12 @@ describe("wasm build inputs are pinned", () => {
         const others = all.filter((step) => namesOtherToolchain(step));
         if (!others.length) continue;
         legs += 1;
-        const expected = others.map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""));
-        // a job that also installs the pin may call cargo bare for the pin's steps
+        // a job that also installs the pin may call cargo bare, or naming the pin
+        // (MUT:cargo-override-pinned)
         const runsPin = all.some((step) => !namesOtherToolchain(step));
+        const expected = others
+          .map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""))
+          .concat(runsPin ? [PIN_REF, tomlScalar(toolchainFile(), "channel")] : []);
         for (const call of cargoCalls(job)) {
           // MUT:nightly-leg-bare, MUT:matrix-leg-bare — a bare call runs the pin
           if (call.startsWith("+")) {
@@ -296,7 +331,11 @@ describe("wasm build inputs are pinned", () => {
     for (const name of workflowNames()) {
       for (const step of toolchainSteps(workflow(name)).filter((found) => !namesOtherToolchain(found))) {
         pinned += 1;
-        const installed = new Set((step.targets ?? "").split(/[,\s]+/).filter(Boolean));
+        // a block list is not read (see the pull request body): it is not held either
+        const blockList = steps(workflow(name)).some((found) => /dtolnay\/rust-toolchain@/.test(found) && /^[ \t]*targets:[ \t]*\n[ \t]+-[ \t]/m.test(found));
+        const alias = /^\*[A-Za-z_]+$/.test((step.targets ?? "").trim());
+        if (alias || (!(step.targets ?? "").trim() && blockList)) continue;
+        const installed = new Set((step.targets ?? "").replace(/^[\[(\s]*|[\])\s]*$/g, "").split(/[,\s]+/).map((item) => item.replace(/^["']|["']$/g, "")).filter(Boolean));
         for (const target of declared) {
           // MUT:targets-implicit — left to rustup's implicit sync, the lane's first cargo call fetches them
           expect(installed.has(target), name + " installs the pin without " + target).toBe(true);

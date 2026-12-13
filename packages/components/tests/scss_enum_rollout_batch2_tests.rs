@@ -14,6 +14,12 @@
 // test (crate root, `tests/` is the search dir) and as a child module of
 // `tests/mod.rs` (where a bare `mod scss_lex;` would look under
 // `tests/<this file>/`). Anchoring the path makes both resolve the same file.
+// The batch membership pin, shared with the batch-1 driver.
+#[path = "batch_membership.rs"]
+mod batch_membership;
+
+use batch_membership::assert_batch_membership;
+
 #[path = "scss_lex.rs"]
 mod scss_lex;
 
@@ -890,6 +896,19 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
     assert_eq!(batch2_entries().len(), 81, "batch coverage shrank");
+    // The MEMBER SET from this side too (the pin is shared by #[path]): a row
+    // swapped out of batch 2 is named here, not only in the batch-1 driver.
+    // MUT: batch-member-dropped -- same anchor as the batch-1 call.
+    assert_batch_membership(
+        &batch2_entries(),
+        &std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/scss_enum_rollout_tests.rs"),
+        )
+        .expect("batch1 source"),
+        "batch_entries",
+        94,
+    );
     let mut seen_sheets = std::collections::BTreeSet::<&'static str>::new();
     for (sheet, _, _) in batch2_entries() {
         assert!(

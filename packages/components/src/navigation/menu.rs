@@ -295,9 +295,30 @@ pub fn SubMenu(props: SubMenuProps) -> Element {
     });
 
     let is_open_for_click = is_open.clone();
+    let title_classes = ClassesBuilder::new()
+        .add_raw(props.height.as_str())
+        .add(MenuClass::SubmenuTitle)
+        .build();
+    // The arrow's open-state class rides on `hk-menu-item-arrow`; both go
+    // through the enum so the spelling cannot drift from the sheet again.
+    let is_open_for_arrow = is_open.read();
+    let arrow_classes = ClassesBuilder::new()
+        .add(MenuClass::MenuItemArrow)
+        .add_if(MenuClass::SubmenuArrowOpen, || is_open_for_arrow)
+        .build();
+    // The whole submenu title subtree goes through the enum: four of these
+    // class names were literals, and one (`hk-menu-submenu-title-inner`) is
+    // the load-bearing layout rule for the title bar.
+    let title_inner_classes = ClassesBuilder::new()
+        .add(MenuClass::SubmenuTitleInner)
+        .build();
+    let item_icon_classes = ClassesBuilder::new().add(MenuClass::MenuItemIcon).build();
+    let item_content_classes = ClassesBuilder::new()
+        .add(MenuClass::MenuItemContent)
+        .build();
     let title_content = rsx! {
         div {
-            class: "{props.height.as_str()} hi-menu-submenu-title",
+            class: "{title_classes}",
             aria_disabled: props.disabled.to_string(),
             onclick: move |_e| {
                 if !props.disabled {
@@ -305,23 +326,26 @@ pub fn SubMenu(props: SubMenuProps) -> Element {
                 }
             },
 
-            div { class: "hk-menu-submenu-title-inner",
+            div { class: title_inner_classes,
                 if let Some(icon) = props.icon {
-                    span { class: "hk-menu-item-icon", {icon} }
+                    span { class: item_icon_classes, {icon} }
                 }
 
-                span { class: "hk-menu-item-content", "{props.title}" }
+                span { class: item_content_classes, "{props.title}" }
 
                 Arrow {
                     direction: if is_open.read() { ArrowDirection::Down } else { ArrowDirection::Right },
                     size: 14,
-                    class: if is_open.read() { "hk-menu-item-arrow hi-menu-submenu-arrow-open".to_string() } else { "hk-menu-item-arrow".to_string() },
+                    class: arrow_classes,
                 }
             }
         }
     };
 
-    let wrapper_class = format!("hk-menu-item-wrapper {}", props.height.as_str());
+    let wrapper_class = ClassesBuilder::new()
+        .add(MenuClass::MenuItemWrapper)
+        .add_raw(props.height.as_str())
+        .build();
     let title_with_glow = rsx! {
         div { class: wrapper_class, style: "width: 100%; position: relative;",
             Glow {

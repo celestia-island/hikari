@@ -63,7 +63,7 @@
 //! has one and names no sheet), a `scss!` inside a comment or a string
 //! literal, and the inline forms of `scss!` (`scope: "...", "<css>"` and
 //! raw SCSS tokens), which compile no file. An invocation of none of these
-//! shapes is reported and fails the scan -- never skipped. Every line of this
+//! shapes is reported and fails the scan -- not skipped. Every line of this
 //! list is pinned on source text, not on the tree, by `call_site_forms` at the
 //! foot of this file: a mutation in `src/` has to compile before the binary
 //! can run, so the lexer's own blind spots are proven where they are read.
@@ -202,7 +202,8 @@ struct At<'a> {
 /// Tokenise Rust source far enough to find macro invocations: comments (a
 /// line, or a block nested as Rust allows), string literals (plain and raw)
 /// and char literals are consumed whole, so a `scss!` or a brace inside any
-/// of them is never an atom. A lifetime's quote is not a char literal and
+/// of them is not an atom. MUT: lexer-mutations - raw-string arm off, or the
+/// line-comment arm off - each red `nothing_else_is_a_call_site`. A lifetime's quote is not a char literal and
 /// lets its identifier through as the next word.
 fn tokens(src: &str) -> Vec<At<'_>> {
     let mut out = Vec::new();
@@ -280,7 +281,7 @@ fn tokens(src: &str) -> Vec<At<'_>> {
                 }
                 let word = &src[start..end];
                 // A raw string's prefix: the literal is one atom and its
-                // contents are never code.
+                // contents are not code. MUT: raw-string arm off -> red.
                 if matches!(word, "r" | "br" | "cr")
                     && let Some(raw_end) = raw_string_end(src, end)
                 {
@@ -330,7 +331,8 @@ enum Named {
     File(String),
     /// Inline SCSS: no file is compiled.
     Inline,
-    /// Neither: a shape the module doc does not list.
+    /// Neither: a shape the module doc does not list. MUT: an unrecognised
+    /// invocation is asserted empty, so adding one reds the scan.
     Unrecognized,
 }
 
@@ -486,7 +488,8 @@ fn rust_sources() -> Vec<PathBuf> {
 /// Every sheet the `scss!` / `include_scss!` call sites under `src/` name,
 /// sorted by path so a failure list reads stably, each with the sites that
 /// name it. Panics on an invocation of a shape the module doc does not list:
-/// a call site this cannot read is a sheet nobody checks, and that is never
+/// a call site this cannot read is a sheet nobody checks. MUT: unrecognised
+/// shape -> red, never skipped. That is never
 /// allowed to pass quietly.
 fn sheets() -> Vec<Sheet> {
     let mut by_path: BTreeMap<PathBuf, Sheet> = BTreeMap::new();

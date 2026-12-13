@@ -253,3 +253,64 @@ describe("HkFilterChip", () => {
     );
   });
 });
+
+describe("HkFilterChip icon-anchor mode", () => {
+  it("renders a ghost icon button instead of the text chip", () => {
+    const glyph = { render: () => h("svg", { "data-probe": "glyph" }) };
+    const c = mount(
+      h(HkFilterChip as never, {
+        label: "Filter",
+        allLabel: "All",
+        options: OPTIONS,
+        selected: new Set<string>(),
+        open: false,
+        icon: h("svg", { class: "probe-ico" }),
+      }),
+    );
+    const btn = c.querySelector<HTMLButtonElement>(".hk-filter-chip-icon");
+    expect(btn).not.toBeNull();
+    // The text chip class is NOT rendered in this mode.
+    expect(c.querySelector(".hk-filter-chip-text")).toBeNull();
+    // The glyph replaces the text.
+    expect(c.querySelector(".hk-filter-chip-glyph .probe-ico")).not.toBeNull();
+    // The accessible name still comes from `label` (an unnamed glyph button
+    // would be the a11y failure this mode must avoid).
+    expect(btn!.getAttribute("aria-label")).toBe("Filter");
+    void glyph;
+  });
+
+  it("marks the picked state on the icon variant's own --on class", () => {
+    const c = mount(
+      h(HkFilterChip as never, {
+        label: "Filter",
+        allLabel: "All",
+        options: OPTIONS,
+        selected: new Set<string>(["openai"]),
+        open: false,
+        icon: h("svg", { class: "probe-ico" }),
+      }),
+    );
+    const btn = c.querySelector<HTMLButtonElement>(".hk-filter-chip-icon")!;
+    expect(btn.classList.contains("hk-filter-chip-icon--on")).toBe(true);
+    // The text-chip class never mounts in icon mode.
+    expect(btn.classList.contains("hk-filter-chip")).toBe(false);
+  });
+
+  it("still opens the same popover from the icon trigger", async () => {
+    const opens: boolean[] = [];
+    const c = mountRendered(() =>
+      h(HkFilterChip as never, {
+        label: "Filter",
+        allLabel: "All",
+        options: OPTIONS,
+        selected: new Set<string>(),
+        open: false,
+        icon: h("svg", {}),
+        "onUpdate:open": (v: boolean) => opens.push(v),
+      }),
+    );
+    c.querySelector<HTMLButtonElement>(".hk-filter-chip-icon")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(opens).toEqual([true]);
+  });
+});

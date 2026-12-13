@@ -666,11 +666,21 @@ fn whitelist_evidence_is_real() {
                 name,
                 reason,
             );
-            // (1b) a "nothing paints this" claim still has to name a real class.
+            // (1b) a "nothing paints this" claim still has to name a real class
+            // that this row really emits: a `DECLARED_NOT_PAINTED` name is an
+            // arm nobody paints, so it has to be on the emitted side of the row
+            // asking for the excuse. (rv-c M7: a real arm with no emitter went
+            // green -- that is a dead class name, not an exemption.)
             if DECLARED_NOT_PAINTED.iter().any(|(c, _)| c == name) {
                 assert!(
                     palette_arms.contains(*name),
                     "{}: `{}` is declared not-painted but is no `impl UtilityClass` arm -- a typo cannot be an exemption",
+                    pair.component,
+                    name,
+                );
+                assert!(
+                    emitted.contains(name),
+                    "{}: `{}` is declared not-painted but the row does not emit it -- a class nothing paints and nothing emits is dead, not exempt",
                     pair.component,
                     name,
                 );

@@ -464,6 +464,28 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
    *  while the dotted form matched nothing. */
   const touchesItem = /hk-selection-grid-item/i;
 
+  /** Every class the component's own DOM can carry. A selector whose
+   *  compounds all name one of these cannot leave the component; anything
+   *  else (`*`, `[class]`, `>*`, a bare type selector) can reach the card
+   *  from outside and is therefore always in scope for the frame-ink scan. */
+  const COMPONENT_VOCABULARY =
+    /hk-selection-grid(-title|-grid|-item|-check|-content|-header|-icon|-name|-desc|-badge|-actions|-action|-hint)?(?![\w-])/i;
+
+  /** True when EVERY compound of the selector is component vocabulary — i.e.
+   *  the rule provably cannot style anything outside this component. */
+  function isComponentVocabulary(selector: string): boolean {
+    const compounds = compoundsOf(selector);
+    if (!compounds.length) return false;
+    return compounds.every((compound) => {
+      // Strip state/pseudo fragments; what remains must be vocabulary.
+      const owned = compound
+        .replace(/::?[a-z-]+(\([^)]*\))?/gi, "")
+        .replace(/\[[^\]]*\]/g, (m) => (/^\[data-(selected|edge|layout|cols|fluid|dense|variant)/i.test(m) ? m : "\u0000"));
+      if (owned.includes("\u0000")) return false; // foreign attribute selector
+      return COMPONENT_VOCABULARY.test(owned) && /hk-selection-grid/i.test(owned);
+    });
+  }
+
   /** Functional colour notations happy-dom DROPS during cascade resolution
    *  (measured: a color-mix declaration — even !important — is discarded and
    *  the computed value falls back to the losing rule), so a frame painted
@@ -810,9 +832,26 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
         // it addresses the card element under ANY spelling (review painted
         // a frame through [class~="…"] while the dotted form matched).
         const edgeRule = assertsEdgeVariant(compoundsOf(one)[0] ?? "");
-        const reaches =
-          selectedTouch.test(one) || edgeRule || touchesItem.test(one);
-        if (!reaches) continue;
+        // REACH is an ANCESTOR-CHAIN question, not a text question. Every
+        // element a rule can style inside this component is one of the
+        // classes below (or a card, or the item's own state); any compound
+        // OUTSIDE that vocabulary — `*`, `[class]`, `>*`, `div`, a foreign
+        // class — can select the card too, and a :hover/:active rule written
+        // that way is invisible to the cascade pin (happy-dom has no pointer
+        // state) AND to a token-keyed scan. Review drove a primary outline
+        // and an inset ring onto the edge card that way with all pins green
+        // (real Chrome 155, dispatching mouse events). So the exemption is
+        // inverted: a frame-ink rule is IN SCOPE unless every one of its
+        // compounds is inside the component's own vocabulary.
+        // MUT:edge-foreign-reach — `.hk-selection-grid [class]:hover { outline:
+        // primary }` and `.hk-selection-grid-grid > *:hover { box-shadow:
+        // inset … }` redden this scan.
+        const inScope =
+          selectedTouch.test(one) ||
+          edgeRule ||
+          touchesItem.test(one) ||
+          !isComponentVocabulary(one);
+        if (!inScope) continue;
         const frameInk = r.declarations.filter(([p, v]) => {
           if (!FRAME_INK.some(([re]) => re.test(p))) return false;
           // A NON-inset box-shadow is an elevation glow, not frame ink —

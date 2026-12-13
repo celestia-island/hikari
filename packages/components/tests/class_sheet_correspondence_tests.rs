@@ -62,6 +62,9 @@ const FILTER_PANEL_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
 const FILTER_TRIGGER_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkFilterTrigger.scss");
+// The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
+// has no submenu), so its sheet lives in `styles/components/`.
+const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a
 // variant, or reversing ALL reds the pilot leg below (upstream rv203
@@ -305,6 +308,73 @@ fn pairs() -> Vec<Pair> {
                 (
                     "hk-btn-sm",
                     "runtime emission via the shared Button contract; styled by the shared HkButton sheet",
+                ),
+            ],
+        },
+        Pair {
+            component: "menu",
+            sheet: MENU_SHEET,
+            emitted: vec![
+                "hk-menu",
+                "hk-menu-animate-in",
+                "hk-menu-collapsed",
+                "hk-menu-compact",
+                "hk-menu-divider",
+                "hk-menu-fade-in",
+                "hk-menu-group",
+                "hk-menu-group-title",
+                "hk-menu-header",
+                "hk-menu-height-compact",
+                "hk-menu-height-default",
+                "hk-menu-height-extra-compact",
+                "hk-menu-horizontal",
+                "hk-menu-icon-only",
+                "hk-menu-inline",
+                "hk-menu-item",
+                "hk-menu-item-active",
+                "hk-menu-item-arrow",
+                "hk-menu-item-content",
+                "hk-menu-item-danger",
+                "hk-menu-item-disabled",
+                "hk-menu-item-icon",
+                "hk-menu-item-inner",
+                "hk-menu-item-label",
+                "hk-menu-item-pulse",
+                "hk-menu-item-ripple",
+                "hk-menu-item-shortcut",
+                "hk-menu-item-wrapper",
+                "hk-menu-lg",
+                "hk-menu-list",
+                "hk-menu-md",
+                "hk-menu-popover",
+                "hk-menu-sm",
+                "hk-menu-submenu",
+                "hk-menu-submenu-arrow-open",
+                "hk-menu-submenu-list",
+                "hk-menu-submenu-list-open",
+                "hk-menu-submenu-title",
+                "hk-menu-submenu-title-inner",
+            ],
+            whitelist: &[
+                (
+                    "hk-glow-wrapper-block",
+                    "cross-family emission, styled by the shared Glow sheet (the submenu title is wrapped in a Glow)",
+                ),
+                (
+                    "hk-menu-compact",
+                    "enum arm kept for the density contract; the sheet styles the explicit `hk-menu-height-*` scale instead",
+                ),
+                (
+                    "hk-menu-inline",
+                    "enum arm kept for the mode contract; vertical/horizontal are the styles this sheet carries",
+                ),
+                (
+                    "hk-menu-vertical",
+                    "enum arm kept for the mode contract; vertical/horizontal are the styles this sheet carries",
+                ),
+                (
+                    "hk-menu-submenu-list-open",
+                    "the open state is painted by an inline style (`display/opacity/transform`), not a sheet rule",
                 ),
             ],
         },
@@ -584,6 +654,11 @@ fn generated_enums_see_every_emitted_class() {
             "filter_chip" => FilterChipSheet::ALL.iter().map(|v| v.as_str()).collect(),
             "filter_panel" => FilterPanelSheet::ALL.iter().map(|v| v.as_str()).collect(),
             "filter_trigger" => FilterTriggerSheet::ALL.iter().map(|v| v.as_str()).collect(),
+            // `menu` has a HAND-WRITTEN enum (`MenuClass`), not one generated
+            // from the compiled sheet, so there is nothing to cross-check it
+            // against here. Its two-directional leg above still runs: that is
+            // the guard this row was added for (see L14527).
+            "menu" => continue,
             other => panic!("unmapped family: {other}"),
         };
         for emitted in &pair.emitted {

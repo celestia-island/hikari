@@ -643,7 +643,12 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     check(
         &html,
         "Menu + MenuItem",
-        &["hk-menu-item-inner", "hk-menu-item-label"],
+        &[
+            "hk-menu",
+            "hk-menu-item",
+            "hk-menu-item-inner",
+            "hk-menu-item-content",
+        ],
         &emitted,
         &allow,
     );

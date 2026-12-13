@@ -8,22 +8,22 @@
 //! - Hierarchical organization for better discoverability
 //! - IDE auto-completion support
 //! - Compile-time checking for typos
-//! - `hi-` prefix for all classes to avoid conflicts
+//! - `hk-` prefix for all classes to avoid conflicts
 //!
 //! # Example
 //!
-//! ```ignore
-//! use palette::classes::*;
-//! use palette::ClassesBuilder;
+//! ```
+//! use hikari_palette::classes::*;
+//! use hikari_palette::ClassesBuilder;
 //!
 //! let classes = ClassesBuilder::new()
 //!     .add(Display::Flex)
 //!     .add(FlexDirection::Row)
 //!     .add(Gap::Gap4)
-//!     .add(components::Header::HeaderMain)
+//!     .add(components::SectionClass::Section)
 //!     .build();
 //!
-//! // Output: "hk-flex hi-flex-row hi-gap-4 hi-header-main"
+//! assert_eq!(classes, "hk-flex hk-flex-row hk-gap-4 hk-section");
 //! ```
 
 pub mod colors;
@@ -49,14 +49,14 @@ pub use typography::*;
 /// Base trait for all utility classes
 ///
 /// This trait is automatically implemented for enums that derive
-/// the necessary attributes. All classes get the `hi-` prefix automatically.
+/// the necessary attributes. All classes get the `hk-` prefix automatically.
 pub trait UtilityClass {
-    /// Get the CSS class name suffix (without `hi-` prefix)
+    /// Get the CSS class name suffix (without `hk-` prefix)
     ///
     /// The prefix will be automatically added by the ClassesBuilder.
     fn as_suffix(&self) -> &'static str;
 
-    /// Get the full CSS class name (with `hi-` prefix)
+    /// Get the full CSS class name (with `hk-` prefix)
     fn as_class(&self) -> String {
         format!("hk-{}", self.as_suffix())
     }
@@ -111,7 +111,7 @@ impl ClassesBuilder {
         self
     }
 
-    /// Add a raw class string (for external classes without hi- prefix)
+    /// Add a raw class string (for external classes without hk- prefix)
     pub fn add_raw(mut self, class: &str) -> Self {
         self.classes.push(class.to_string());
         self
@@ -132,7 +132,7 @@ impl ClassesBuilder {
     ///     .add(Display::Flex)
     ///     .add_if(FlexDirection::Row, || is_active)
     ///     .build();
-    /// // Output: "hk-flex hi-flex-row" (only if is_active is true)
+    /// // Output: "hk-flex hk-flex-row" (only if is_active is true)
     /// ```
     pub fn add_if<T: UtilityClass>(mut self, class: T, condition: impl Fn() -> bool) -> Self {
         if condition() {
@@ -147,7 +147,7 @@ impl ClassesBuilder {
     ///
     /// # Arguments
     ///
-    /// * `class` - The class to add (raw string without hi- prefix)
+    /// * `class` - The class to add (raw string without hk- prefix)
     /// * `condition` - A closure that returns true if the class should be added
     pub fn add_if_raw(mut self, class: &str, condition: impl Fn() -> bool) -> Self {
         if condition() {
@@ -176,7 +176,7 @@ impl ClassesBuilder {
 /// use palette::classes::{Display, FlexDirection};
 ///
 /// let classes = build_classes(&[Display::Flex, FlexDirection::Row]);
-/// // Returns: "hk-flex hi-flex-row"
+/// // Returns: "hk-flex hk-flex-row"
 /// ```
 pub fn build_classes(classes: &[impl UtilityClass]) -> String {
     ClassesBuilder::new().add_all(classes).build()

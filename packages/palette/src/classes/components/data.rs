@@ -1,4 +1,4 @@
-//! Data component classes (Filter, Selection, Tree, Collapse, etc.)
+//! Data component classes (Filter, DragDropTree, VirtualScroll, TreeNode, Collapse, etc.)
 
 use serde::{Deserialize, Serialize};
 
@@ -73,58 +73,6 @@ impl FilterClass {
             FilterClass::FilterFooter,
             FilterClass::FilterHint,
         ]
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SelectionClassNew {
-    SelectionColumn,
-    SelectionFixed,
-    SelectionHeader,
-    SelectionAll,
-    SelectionCheckbox,
-    SelectionRow,
-    SelectionItem,
-    RowSelection,
-    RowSelectionLabel,
-    RowSelectionInput,
-    RowSelectionCustom,
-    RowSelectionChecked,
-    RowSelectionRadioDot,
-}
-
-impl UtilityClass for SelectionClassNew {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            SelectionClassNew::SelectionColumn => "selection-column",
-            SelectionClassNew::SelectionFixed => "selection-fixed",
-            SelectionClassNew::SelectionHeader => "selection-header",
-            SelectionClassNew::SelectionAll => "selection-all",
-            SelectionClassNew::SelectionCheckbox => "selection-checkbox",
-            SelectionClassNew::SelectionRow => "selection-row",
-            SelectionClassNew::SelectionItem => "selection-item",
-            SelectionClassNew::RowSelection => "row-selection",
-            SelectionClassNew::RowSelectionLabel => "row-selection-label",
-            SelectionClassNew::RowSelectionInput => "row-selection-input",
-            SelectionClassNew::RowSelectionCustom => "row-selection-custom",
-            SelectionClassNew::RowSelectionChecked => "row-selection-checked",
-            SelectionClassNew::RowSelectionRadioDot => "row-selection-radio-dot",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TreeClassNew {
-    TreeContainer,
-    Tree,
-}
-
-impl UtilityClass for TreeClassNew {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            TreeClassNew::TreeContainer => "tree-container",
-            TreeClassNew::Tree => "tree",
-        }
     }
 }
 

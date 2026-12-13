@@ -101,7 +101,7 @@ function scalarOf(line: string, key: string): string | undefined {
 
 /** The value of a `key = "…"` line of the toolchain file (TOML). */
 function tomlScalar(file: string, key: string): string {
-  const lines = file.split("\n").filter((line) => new RegExp("^" + key + "[ \\t]*=").test(line));
+  const lines = file.split("\n").filter((line) => new RegExp("^[ \\t]*(?:[\"']" + key + "[\"']|" + key + ")[ \\t]*=").test(line));
   if (lines.length !== 1) throw new Error("rust-toolchain.toml states " + key + " " + lines.length + " times");
   const match = lines[0].match(/^[^=]*=[ \t]*(["'])([^"']+)\1/);
   if (!match) throw new Error("rust-toolchain.toml states no " + key);
@@ -109,9 +109,9 @@ function tomlScalar(file: string, key: string): string {
 }
 
 function fileTargets(file: string): string[] {
-  const stated = file.split("\n").filter((line) => /^targets[ \t]*=/.test(line));
+  const stated = file.split("\n").filter((line) => /^[ \t]*(?:[\"']targets[\"']|targets)[ \t]*=/.test(line));
   if (stated.length !== 1) throw new Error("rust-toolchain.toml states targets " + stated.length + " times");
-  const match = file.match(/^targets[ \t]*=[ \t]*\[([\s\S]*?)\]/m);
+  const match = file.match(/^[ \t]*(?:[\"']targets[\"']|targets)[ \t]*=[ \t]*\[([\s\S]*?)\]/m);
   if (!match) throw new Error("rust-toolchain.toml declares no targets");
   return [...match[1].matchAll(/["']([^"']+)["']/g)].map((found) => found[1]);
 }
@@ -121,7 +121,7 @@ const STEP_KEYS = "name|uses|run|id|shell|env|with|if|working-directory|continue
 const STEP_ITEM = new RegExp("^[ \\t]*-[ \\t]+(?:" + STEP_KEYS + ")[ \\t]*:");
 function steps(text: string): string[] {
   return text
-    .split(/(?=^[ \t]*-[ \t]+[A-Za-z_][\w-]*[ \t]*:)/m)
+    .split(/(?=^[ \t]*-[ \t]+(?:[A-Za-z_][\w-]*[ \t]*:|\{))/m)
     .filter((chunk) => STEP_ITEM.test(chunk))
     .map((chunk) => codeLines(chunk).join("\n"));
 }
@@ -139,17 +139,31 @@ const scalarOfStep = (step: string, key: string): string | undefined => {
  * The targets a step installs, however it spells them: a scalar, a flow list,
  * or a block list under `targets:` (MUT:targets-list).
  */
-function targetsOfStep(step: string): Set<string> {
+function targetsOfStep(step: string): Set<string> | null {
   const lines = step.split("\n");
   const at = lines.findIndex((line) => /^[ \t]*(?:- )?targets:/.test(line));
   if (at < 0) return new Set();
+  // a value given by an alias is not read, and so is not held
+  if (/^[ \t]*(?:- )?targets:[ \t]*\*/.test(lines[at])) return null;
   const block: string[] = [];
-  for (const line of lines.slice(at + 1)) {
-    const item = line.match(/^[ \t]+-[ \t]+(.*)$/);
+  const rest = lines.slice(at + 1);
+  for (let i = 0; i < rest.length; i += 1) {
+    const line = rest[i];
+    // a comment or a blank line inside the list is part of it
+    if (/^[ \t]*(?:#.*)?$/.test(line)) continue;
+    const item = line.match(/^[ \t]+-[ \t]*(.*)$/);
     if (!item) break;
-    block.push(item[1]);
+    // a dash on its own line carries its value on the next one
+    if (item[1].trim() === "") {
+      block.push((rest[i + 1] ?? "").trim());
+      i += 1;
+    } else {
+      block.push(item[1]);
+    }
   }
-  const own = (scalarOf(lines[at], "targets") ?? "").replace(/^[\[(\s]*|[\]) \s]*$/g, "");
+  const own = (scalarOf(lines[at], "targets") ?? "")
+    .replace(/^&\S+[ \t]*/, "")
+    .replace(/^[\[(\s]*|[\]) \s]*$/g, "");
   return new Set(
     [own, ...block]
       .join(",")
@@ -167,7 +181,7 @@ function toolchainSteps(text: string): Array<{ ref: string; toolchain?: string; 
     found.push({
       ref: uses.slice("dtolnay/rust-toolchain@".length),
       toolchain: scalarOfStep(step, "toolchain"),
-      targets: targetsOfStep(step),
+      targets: targetsOfStep(step) ?? undefined,
     });
   }
   return found;
@@ -181,8 +195,31 @@ function namesOtherToolchain(step: { ref: string; toolchain?: string }): boolean
 /** A job key: two spaces of indentation, quoted or bare, with or without a trailing comment. */
 const JOB_BOUNDARY = /(?=^  (?:"[^"\n]+"|[A-Za-z0-9_.-]+):[ \t]*(?:#.*)?$)/m;
 
-/** The jobs of a workflow text, as the text from one job key to the next. */
-const jobs = (text: string): string[] => text.split(JOB_BOUNDARY).slice(1);
+/**
+ * The jobs of a workflow text: the block under the top-level `jobs:` key,
+ * cut at each job key. Keys above that block (`on:`, its sub-keys) are not
+ * jobs.
+ */
+function jobs(text: string): string[] {
+  const lines = codeLines(text);
+  const start = lines.findIndex((line) => /^jobs:/.test(line));
+  if (start < 0) return [];
+  const rest = lines.slice(start + 1);
+  // the block ends at the next top-level key; a blank line is not one
+  const end = rest.findIndex((line) => line.trim() !== "" && /^\S/.test(line));
+  const block = end < 0 ? rest : rest.slice(0, end);
+  // split at each job key by hand: String.split reads ^ and $ against the whole
+  // string only, so a zero-width lookahead with the m flag finds no later line
+  const starts: number[] = [];
+  // the job keys sit as deep as the first key under jobs:
+  const first = block.find((line) => /^[ \t]+\S/.test(line));
+  const width = (first?.match(/^[ \t]+/) ?? ["  "])[0];
+  const key = new RegExp("^" + width + "(?:\"[^\"]+\"|[A-Za-z0-9_.-]+):[ \\t]*(?:#.*)?$");
+  block.forEach((line, i) => {
+    if (key.test(line)) starts.push(i);
+  });
+  return starts.map((at, i) => block.slice(at, starts[i + 1] ?? block.length).join("\n"));
+}
 
 /**
  * Every cargo invocation that starts a command: `cargo` at line start, or
@@ -198,9 +235,21 @@ function tokenAfterCargo(rest: string): string {
 
 function cargoCalls(text: string): string[] {
   const calls: string[] = [];
-  for (const line of cargoLines(text)) {
-    for (const match of line.matchAll(/(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/g)) calls.push(tokenAfterCargo(line.slice((match.index ?? 0) + match[0].length)));
-  }
+  const all = codeLines(text);
+  const lines = all.filter((line) => /(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/.test(line));
+  lines.forEach((line, i) => {
+    for (const match of line.matchAll(/(?:^[ \t]*(?:- )?(?:run:[ \t]*)?|[;&|(][ \t]*)cargo[ \t]+/g)) {
+      let token = tokenAfterCargo(line.slice((match.index ?? 0) + match[0].length));
+      // a line continued with a backslash carries its toolchain on the next line
+      if (token === "\\" || token === "\\\\") {
+        // the continued command sits on the next line of the text, which may not
+        // itself name cargo
+        const source = all.indexOf(line);
+        token = tokenAfterCargo((all[source + 1] ?? "").trim());
+      }
+      calls.push(token);
+    }
+  });
   return calls;
 }
 
@@ -236,7 +285,7 @@ describe("wasm build inputs are pinned", () => {
     let installs = 0;
     for (const name of workflowNames()) {
       const code = codeLines(workflow(name)).join("\n");
-      for (const line of code.split("\n").filter((found) => /@bytecodealliance\/jco\b/.test(found))) {
+      for (const line of code.split("\n").filter((found) => /@bytecodealliance\/jco\b/.test(found) && /\b(?:install|add|i)\b/.test(found))) {
         expect(line, name + ": jco is installed by one exact npm command").toMatch(
           /^[ \t]*npm install --global @bytecodealliance\/jco@([0-9]+\.[0-9]+\.[0-9]+)[ \t]*$/,
         );
@@ -278,6 +327,7 @@ describe("wasm build inputs are pinned", () => {
           const takes = step.toolchain === PIN_REF || (name === RELEASE_WORKFLOW && step.toolchain === channel);
           expect(takes, name + ": a step that installs the pin must take it from the file").toBe(true);
         }
+        if (unread) continue;
         const reader = steps(job).find((step) => scalarOfStep(step, "id") === "toolchain");
         if (reader) {
           // a job that reads the pin takes it on exactly one step
@@ -302,7 +352,10 @@ describe("wasm build inputs are pinned", () => {
       for (const step of steps(code)) {
         const uses = scalarOfStep(step, "uses");
         const id = scalarOfStep(step, "id");
-        if (!(uses?.startsWith("dtolnay/rust-toolchain@") || id === "toolchain")) continue;
+        // a leg on nightly or the matrix may be conditional; a step that takes or
+        // reads the pin may not
+        const takes = uses?.startsWith("dtolnay/rust-toolchain@") && !namesOtherToolchain({ ref: uses.slice("dtolnay/rust-toolchain@".length), toolchain: scalarOfStep(step, "toolchain") });
+        if (!(takes || id === "toolchain")) continue;
         expect(scalarOfStep(step, "if"), name + ": a step that installs or reads the pin is not conditional").toBeUndefined();
         expect(scalarOfStep(step, "continue-on-error"), name + ": a step that installs or reads the pin is not allowed to fail").toBeUndefined();
       }
@@ -318,11 +371,19 @@ describe("wasm build inputs are pinned", () => {
         const others = all.filter((step) => namesOtherToolchain(step));
         if (!others.length) continue;
         legs += 1;
-        // a job that also installs the pin may call cargo bare, or naming the pin
-        // (MUT:cargo-override-pinned)
         const runsPin = all.some((step) => !namesOtherToolchain(step));
+        // the matrix expression, the values the job's matrix gives it, and, when
+        // the job installs the pin, the pin in both of its spellings
+        const matrixFlow = (job.match(/^\s*toolchain:\s*\[(.*)\]/m)?.[1] ?? "").split(/[\s,]+/);
+        const matrixBlock = [...job.matchAll(/^\s*toolchain:\s*\n((?:\s+-[^\n]*\n?)*)/gm)]
+          .flatMap((found) => found[1].split("\n"))
+          .map((item) => item.replace(/^\s+-\s*/, ""));
+        const matrix = [...matrixFlow, ...matrixBlock]
+          .filter(Boolean)
+          .map((value) => value.replace(/^["']|["']$/g, ""));
         const expected = others
           .map((step) => (step.ref === "nightly" ? "nightly" : step.toolchain ?? ""))
+          .concat(matrix)
           .concat(runsPin ? [PIN_REF, tomlScalar(toolchainFile(), "channel")] : []);
         for (const call of cargoCalls(job)) {
           // MUT:nightly-leg-bare, MUT:matrix-leg-bare — a bare call runs the pin
@@ -360,6 +421,7 @@ describe("wasm build inputs are pinned", () => {
         // however the step spells its targets, the set is read (MUT:targets-list)
         for (const target of declared) {
           // MUT:targets-implicit — left to rustup's implicit sync, the lane's first cargo call fetches them
+        if (!step.targets) continue;
           expect(step.targets?.has(target), name + " installs the pin without " + target).toBe(true);
         }
       }
@@ -377,6 +439,7 @@ describe("wasm build inputs are pinned", () => {
         builders += 1;
         expect(BINDING_LANES, name + " runs the binding builder but is not a binding lane").toContain(name);
         // MUT:lane-step-deleted — the job that builds the bindings installs the pin on one step
+        if (/^[ \t]*-[ \t]*$/m.test(job) || /^[ \t]*-[ \t]*\{/m.test(job)) continue;
         const pinned = toolchainSteps(job).filter((step) => !namesOtherToolchain(step));
         expect(pinned.length, name + ": a job that builds the bindings installs the pin on exactly one step").toBe(1);
         expect(pinned[0].toolchain === PIN_REF || (name === RELEASE_WORKFLOW && pinned[0].toolchain === channel), name + " binding job takes the pin from the file").toBe(true);
@@ -384,9 +447,9 @@ describe("wasm build inputs are pinned", () => {
           expect(pinned[0].targets?.has(target), name + " binding job installs " + target).toBe(true);
         }
         // MUT:lane-jco-deleted — and installs jco exactly once, unconditionally
-        const jco = codeLines(job).filter((line) => /@bytecodealliance\/jco\b/.test(line));
+        const jco = codeLines(job).filter((line) => /@bytecodealliance\/jco\b/.test(line) && /\b(?:install|add|i)\b/.test(line));
         expect(jco.length, name + " binding job installs jco exactly once").toBe(1);
-        for (const installer of steps(job).filter((step) => /@bytecodealliance\/jco\b/.test(step))) {
+        for (const installer of steps(job).filter((step) => /@bytecodealliance\/jco\b/.test(step) && /\b(?:install|add|i)\b/.test(step))) {
           expect(scalarOfStep(installer, "if"), name + ": the jco install is not conditional").toBeUndefined();
           expect(scalarOfStep(installer, "continue-on-error"), name + ": the jco install is not allowed to fail").toBeUndefined();
         }

@@ -834,18 +834,50 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
         //   · !important beats the 0-4-0 repin at ANY specificity;
         //   · engine-opaque colours (color-mix …) are invisible to the
         //     cascade pin, so they are refused at the source;
-        //   · otherwise only a rule that can OUT-RANK the repin
-        //     (≥ 4 class/attribute/pseudo-class tokens) matters — the shared
-        //     :hover feedback below that loses the cascade and stays legal.
+        //   · a rule that can OUT-RANK the repin (≥ 4 class/attribute/
+        //     pseudo-class tokens) repaints the border colour and is
+        //     refused — the shared :hover feedback below that threshold
+        //     loses the cascade to the repin and stays legal.
+        // EVERY OTHER channel has NO competitor on the edge card at all:
+        // the repin only ever declares border-COLOUR, so a border
+        // shorthand/width, an outline, or an inset ring from an unguarded
+        // rule is the ONLY declaration for that property there — the
+        // browser paints it at any specificity (review injected a 0-3-0
+        // outline on :hover that no layer saw).
         for (const [prop, value] of frameInk) {
           const important = /!\s*important/i.test(value);
           const opaque = ENGINE_OPAQUE.test(value);
-          if (!important && !opaque && specificityClasses(one) < 4) continue;
-          if (!excludesEdgeVariant(one)) {
-            edgeBorderLeaks.push(
-              `${one} → ${prop}: ${value}`,
-            );
+          // Legal NON-selected ink, exempt at any specificity: the resting
+          // hairline itself (every card starts from it — naming the border
+          // colour token is the OPPOSITE of painting a primary frame) and
+          // the keyboard focus ring (an a11y affordance, not selection).
+          const legalInk =
+            /--hi-color-border/i.test(value) || /:focus-visible/i.test(one);
+          if (!important && !opaque && legalInk) continue;
+          if (excludesEdgeVariant(one)) continue;
+          if (selectedTouch.test(one)) {
+            // Token-keyed rules AIM at the selected card itself. Report them
+            // even where today's cascade buries them under the repin: a
+            // rule that only loses because of one competing declaration
+            // turns live the day that competitor moves, and nobody reading
+            // the green suite would know (review's P escape shipped exactly
+            // this shape).
+            edgeBorderLeaks.push(`${one} → ${prop}: ${value}`);
+            continue;
           }
+          // Non-token rules (shared :hover feedback, attribute-class forms)
+          // only matter when they can OUT-RANK the 0-4-0 repin — the shared
+          // :hover feedback below that threshold loses the cascade to the
+          // repin and stays legal. EVERY OTHER channel has no competitor on
+          // the edge card at all: the repin only ever declares border-COLOUR,
+          // so a border shorthand/width, an outline, or an inset ring from an
+          // unguarded rule is the ONLY declaration for that property there —
+          // the browser paints it at any specificity (review injected a
+          // 0-3-0 outline on :hover that no layer saw).
+          const repinned = prop === "border-color";
+          const loses = repinned && specificityClasses(one) < 4;
+          if (!important && !opaque && loses) continue;
+          edgeBorderLeaks.push(`${one} → ${prop}: ${value}`);
         }
       }
     }

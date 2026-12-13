@@ -409,8 +409,16 @@ fn pairs() -> Vec<Pair> {
                     "cross-family emission (Glow intensity), styled by the shared Glow sheet",
                 ),
                 (
+                    "hk-glow-blur-light",
+                    "cross-family emission (the glow branch's `GlowBlur::Light`), styled by the shared Glow sheet",
+                ),
+                (
+                    "hk-glow-soft",
+                    "cross-family emission (the glow branch's `GlowIntensity::Soft`), styled by the shared Glow sheet",
+                ),
+                (
                     "hk-icon",
-                    "cross-family emission (the MenuItem icon slot), styled by the shared Icon sheet",
+                    "cross-family emission from the Arrow subtree's inner Icon, styled by the shared Icon sheet",
                 ),
                 (
                     "hk-menu-submenu-list-open",
@@ -538,11 +546,19 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
 /// leg compares a hand-copied `emitted` list against the sheet, and the
 /// generated-enum leg compares it against `MenuClass` -- so a change to
 /// `menu.rs` itself touches neither. Reverting #1915 byte-for-byte left every
-/// gate green (rv-a K13, rv-c R1). This leg closes that: it renders `SubMenu`
-/// and checks the DOM's `hk-menu-*` classes against the row.
+/// gate green (rv-a K13, rv-c R1). This leg closes that. It renders three
+/// surfaces -- `SubMenu` collapsed and expanded, and a `Menu` holding one
+/// `MenuItem` with an icon and with glow -- and checks every `hk-` and legacy
+/// `hi-` class token found inside their `class="..."` attributes against the
+/// row. It does NOT render `MenuActionItem`, `MenuGroup`, the popover mode or
+/// the compact/collapsed variants; their classes are in the row but have no
+/// render coverage here.
 ///
 /// MUT: revert-1915 -- putting `hi-menu-submenu-title` back in `menu.rs`
 /// reddens the open and closed renders (the styled title is missing).
+/// MUT: menu-item-branches -- `hi-` on any of `MenuItem`'s four literal class
+/// strings reds the `Menu` surface, but only while the fixture keeps its icon
+/// and glow set.
 #[test]
 fn menu_subtree_renders_the_classes_the_row_lists() {
     let row = pairs()
@@ -653,9 +669,10 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
         children: rsx! {
             // `icon` and `glow` are not decoration here: `hk-menu-item-icon`
             // only renders when there is an icon, and `hk-menu-item-wrapper`
-            // only when the item glows. Both carry literal class strings in
-            // `menu.rs`, so both branches have to be live for this leg to see
-            // them (rv-a S1: without this the fixture covered 2 of 4).
+            // only when the item glows, so keeping both branches live is what
+            // lets this leg see all four of `MenuItem`'s literal class strings
+            // (rv-a S1: without this the fixture covered 2 of 4).
+            // MUT: menu-item-branches -- see the fn doc.
             MenuItem {
                 item_key: "a".to_string(),
                 icon: Some(rsx! { span { "i" } }),
@@ -675,9 +692,9 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
             "hk-menu-item-inner",
             "hk-menu-item-content",
             // The two conditional branches: `-icon` renders only with an
-            // icon, `-wrapper` only when the item glows. Both carry literal
-            // class strings in `menu.rs` (rv-a S1: without them this leg saw
-            // 2 of the 4).
+            // icon, `-wrapper` only when the item glows (rv-a S1: without
+            // them this leg saw 2 of the 4).
+            // MUT: menu-item-branches -- see the fixture above.
             "hk-menu-item-icon",
             "hk-menu-item-wrapper",
         ],

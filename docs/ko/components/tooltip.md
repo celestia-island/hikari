@@ -35,7 +35,7 @@ Rust 형태는 `Tooltip(TooltipProps { … })`입니다. 트리거는 `children:
 
 ## 호버, 포커스, 지연, 네 방향
 
-툴팁은 `mouseenter`와 `focusin`에서 걸립니다(포커스 이벤트는 버블링되므로 래퍼가 `focus`/`blur`가 아니라 `in`/`out` 쌍을 씁니다). `delay` 후에 말풍선이 나타나고, 떠나면 숨기며 대기 중인 표시를 취소합니다. 빈 `text`는 아무것도 보여 주지 않습니다. 빈 말풍선은 말풍선이 없는 것보다 나쁘고, 두 런타임 모두 이것을 가드합니다.
+툴팁은 `mouseenter`와 `focusin`에서 걸립니다(포커스 이벤트는 버블링되므로 래퍼가 `focus`/`blur`가 아니라 `in`/`out` 쌍을 씁니다). `delay` 후에 말풍선이 나타나고, 떠나면 숨기며 대기 중인 표시를 취소합니다. 포커스로 뜨는 말풍선은 **키보드 전용**입니다. 플랫폼이 `:focus-visible`로 보고하지 않는 포커스——창이 열릴 때 스크립트가 캐럿을 옮기는 경우, 호스트 스크립트가 포커스를 옮기는 경우——에서는 말풍선이 뜨지 않고, 포커스로 뜬 말풍선은 포인터가 트리거 바깥에서 다시 움직이면 사라집니다. 빈 `text`는 아무것도 보여 주지 않습니다. 빈 말풍선은 말풍선이 없는 것보다 나쁘고, 두 런타임 모두 이것을 가드합니다.
 
 배치는 네 방향 중 하나입니다. `top`(기본값), `bottom`, `left`, `right`이며 간격은 8px입니다(Rust 쪽은 `TOOLTIP_GAP_PX`, Vue의 `runtime/tooltipPosition.ts`도 같은 `TOOLTIP_GAP_PX`입니다). 지오메트리는 양쪽 모두 **순수 함수**입니다. `tooltip_position_declarations(rect, placement, max_width)`가 Vue의 순서대로 다섯 개의 선언(`width: max-content`, 선택적인 `max-width`, `top`, `left`, `transform`)을 반환하고, `tooltip_position_style`이 이를 하나의 인라인 문자열로 잇습니다.
 

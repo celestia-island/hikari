@@ -1,6 +1,7 @@
 import { computed, defineComponent, nextTick, onBeforeUnmount, ref, Teleport, watch, type CSSProperties, type PropType, type SlotsType } from "vue";
 import { usePopupManager, type PopupHandle } from "../runtime/usePopupManager";
 import { applyTooltipPosition, type TooltipPlacement } from "../runtime/tooltipPosition";
+import { focusWantsHint } from "../runtime/focusVisible";
 import { armTouchHint } from "../runtime/touchHint";
 import "./HkTooltip.scss";
 import { ensureOverlayRoot } from "../overlay/overlayRoot";
@@ -348,7 +349,36 @@ export default defineComponent({
         hostInTopRoot.value = host?.closest?.(TOP_ROOT_SELECTOR) != null;
         visible.value = true;
         beginPositionTracking();
+        attachPointerYield();
       }, props.delay);
+    }
+
+    // ── the hint yields to the pointer ───────────────────────────────
+    // A bubble that came up for a FOCUS must not outlive the user's move to
+    // the mouse: the first pointerover anywhere outside the trigger retires
+    // it (the pointer is the authority on "I am looking elsewhere now"; the
+    // caret is still inside the trigger, so mouseleave never fires). A
+    // hover-shown bubble is already retired by mouseleave, and a pointerover
+    // ON the trigger is the trigger's own business — only foreign motion
+    // dismisses. One document listener, live only while a bubble is up.
+    let pointerYield: ((event: PointerEvent) => void) | null = null;
+
+    function attachPointerYield() {
+      if (pointerYield !== null || clickMode.value) return;
+      pointerYield = (event: PointerEvent) => {
+        const target = event.target as Node | null;
+        if (target && wrapperRef.value?.contains(target)) return;
+        hide();
+      };
+      // Capture: a host that stopPropagation-s its own pointer handlers
+      // must not be able to leave a stale hint behind.
+      document.addEventListener("pointerover", pointerYield, true);
+    }
+
+    function detachPointerYield() {
+      if (pointerYield === null) return;
+      document.removeEventListener("pointerover", pointerYield, true);
+      pointerYield = null;
     }
 
     function detachDismissal() {
@@ -395,6 +425,7 @@ export default defineComponent({
       const wasVisible = visible.value;
       visible.value = false;
       stopPositionTracking();
+      detachPointerYield();
       // A hide means the hover/focus gesture is over — a touch hint
       // armed in parallel (pen press while hovering) retires with it.
       cancelTouchHint();
@@ -505,6 +536,7 @@ export default defineComponent({
       unhookPositionSignals();
       cancelTouchHint();
       detachDismissal();
+      detachPointerYield();
       if (popupHandle) {
         manager.unregister(popupHandle.id);
         popupHandle = null;
@@ -581,7 +613,17 @@ export default defineComponent({
             }
         }
         onMouseleave={clickMode.value ? undefined : () => hide()}
-        onFocusin={clickMode.value ? undefined : show}
+        onFocusin={
+          clickMode.value
+            ? undefined
+            : (event: FocusEvent) => {
+              // Only a KEYBOARD-visible focus is the reader asking (see
+              // focusWantsHint): a window seating the caret on open must
+              // not pop its own chrome's hint.
+              if (!focusWantsHint(event.target)) return;
+              show();
+            }
+        }
         onFocusout={clickMode.value ? undefined : () => hide()}
       >
         <span class="hk-tooltip-trigger">

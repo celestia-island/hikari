@@ -14,7 +14,9 @@ import { POPUP_Z_BANDS, POPUP_Z_STEP, usePopupManager } from "../runtime/usePopu
  * - the band z lands INLINE on the teleported popup element
  * - show/hide: anchor mouseenter shows after the delay (default 300ms),
  *   mouseleave hides and cancels a pending show; focusin/focusout ride
- *   the same path
+ *   the same path BUT the focus half is keyboard-only (a window seating
+ *   the caret programmatically must not open its own chrome's hint), and
+ *   a focus-shown hint yields to the next pointer movement elsewhere
  * - the touch half: a touch/pen press ARMS the long-press recognizer of
  *   runtime/touchHint.ts — the hint surfaces in the top-docked touch
  *   hint bar, never in the anchored popup (which stays hover/focus
@@ -247,19 +249,73 @@ describe("HkTooltip show/hide", () => {
     expect(popup().className).not.toContain("hk-tooltip-visible");
   });
 
-  it("shows on focusin and hides on focusout like hover", async () => {
+  it("shows on a KEYBOARD focus and hides on focusout like hover", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
-    container
-      .querySelector(".hk-tooltip-trigger")!
-      .dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    // A Tab onto the trigger: the element is the active element AND the
+    // platform marks it keyboard-visible (happy-dom models :focus-visible
+    // as "is the document's active element").
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await settle();
     expect(popup().className).toContain("hk-tooltip-visible");
 
-    container
-      .querySelector(".hk-tooltip-trigger")!
-      .dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    anchor.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     await nextTick();
     expect(popup().className).not.toContain("hk-tooltip-visible");
+  });
+
+  it("stays silent for a caret a window seated programmatically", async () => {
+    const { container } = mount({ text: "focused", delay: 0 });
+    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    // The browser's real shape for "a script seated this caret after a
+    // pointer gesture": focus is HERE, :focus-visible is false. HkModal's
+    // open-time focusFirst does exactly this — the report window used to
+    // pop its header chip's hint over a window the user had just opened
+    // with the mouse (2026-12-14 user report). happy-dom equates
+    // :focus-visible with "is the active element", so the pseudo-class is
+    // what gets modelled here — installed BEFORE focus(), which this
+    // environment dispatches focusin from.
+    const nativeMatches = anchor.matches.bind(anchor);
+    const spy = vi
+      .spyOn(anchor, "matches")
+      .mockImplementation((selector: string) =>
+        selector === ":focus-visible" ? false : nativeMatches(selector),
+      );
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    // Not merely hidden — never engaged at all (the lazy contract).
+    expect(document.querySelector(".hk-tooltip-popup")).toBeNull();
+    spy.mockRestore();
+  });
+
+  it("retires a focus-shown hint on the next pointer movement elsewhere", async () => {
+    const { container } = mount({ text: "focused", delay: 0 });
+    const anchor = container.querySelector<HTMLElement>(".anchor-probe")!;
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // The caret is still inside the trigger, so neither focusout nor
+    // mouseleave is coming — foreign pointer motion is the only signal
+    // that the reader moved on.
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
+  });
+
+  it("keeps a hovered hint while the pointer travels inside the trigger", async () => {
+    const { container } = mount({ text: "hovered", delay: 0 });
+    enter(container);
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // Moving between the trigger's own descendants is not "elsewhere".
+    wrapper(container).dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
   });
 });
 

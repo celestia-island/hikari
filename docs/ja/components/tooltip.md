@@ -35,7 +35,7 @@ Rust の形は `Tooltip(TooltipProps { … })` で、トリガーは `children: 
 
 ## ホバー、フォーカス、遅延、4 つの側
 
-ツールチップは `mouseenter` と `focusin` で動き出します（フォーカスのイベントはバブルするので、ラッパーは `focus` / `blur` ではなく `in` / `out` の組を使います）。`delay` の後に吹き出しが現れ、離れるとそれを隠して待機中の表示を取り消します。`text` が空なら何も表示されません。空の吹き出しは吹き出しがないより悪く、どちらのランタイムもそれを防いでいます。
+ツールチップは `mouseenter` と `focusin` で動き出します（フォーカスのイベントはバブルするので、ラッパーは `focus` / `blur` ではなく `in` / `out` の組を使います）。`delay` の後に吹き出しが現れ、離れるとそれを隠して待機中の表示を取り消します。フォーカス経由の表示は**キーボードのみ**です。プラットフォームが `:focus-visible` として報じないフォーカス——ウィンドウが開いたときにスクリプトでキャレットを置く、ホストのスクリプトがフォーカスを動かす——では吹き出しは出ず、フォーカスで出た吹き出しはトリガーの外でポインターが次に動いたときに収まります。`text` が空なら何も表示されません。空の吹き出しは吹き出しがないより悪く、どちらのランタイムもそれを防いでいます。
 
 配置は 4 つの側の 1 つで、`top`（既定）、`bottom`、`left`、`right` であり、8px の間隔を持ちます（Rust 側では `TOOLTIP_GAP_PX`、Vue の `runtime/tooltipPosition.ts` でも同じ `TOOLTIP_GAP_PX`）。形状はどちらの側でも**純粋関数**です。`tooltip_position_declarations(rect, placement, max_width)` は Vue の順序で 5 つの宣言、`width: max-content`、任意の `max-width`、`top`、`left`、`transform` を返し、`tooltip_position_style` がそれらを 1 つのインライン文字列に結合します。
 

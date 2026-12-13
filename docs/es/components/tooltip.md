@@ -35,7 +35,7 @@ La forma en Rust es `Tooltip(TooltipProps { … })`; el disparador es el campo `
 
 ## Hover, foco, retardo y los cuatro lados
 
-Una información sobre herramientas se activa con `mouseenter` y con `focusin` (los eventos de foco burbujean, y por eso el envoltorio usa el par `in`/`out` en lugar de `focus`/`blur`). Tras `delay` la burbuja aparece; salir la oculta y cancela una aparición pendiente. Un `text` vacío no muestra nada en absoluto: una burbuja vacía es peor que ninguna, y ambos tiempos de ejecución lo comprueban.
+Una información sobre herramientas se activa con `mouseenter` y con `focusin` (los eventos de foco burbujean, y por eso el envoltorio usa el par `in`/`out` en lugar de `focus`/`blur`). Tras `delay` la burbuja aparece; salir la oculta y cancela una aparición pendiente. La mitad de foco es **solo de teclado**: un foco que la plataforma no informa como `:focus-visible` —una ventana que coloca el cursor por script al abrir, un script del anfitrión que mueve el foco— nunca abre una burbuja, y una burbuja nacida de un foco se retira con el siguiente movimiento del puntero fuera del disparador. Un `text` vacío no muestra nada en absoluto: una burbuja vacía es peor que ninguna, y ambos tiempos de ejecución lo comprueban.
 
 La colocación es uno de cuatro lados —`top` (el predeterminado), `bottom`, `left`, `right`— con un hueco de 8px (`TOOLTIP_GAP_PX` en el lado de Rust, el mismo `TOOLTIP_GAP_PX` en `runtime/tooltipPosition.ts` de Vue). La geometría es una **función pura** en ambos lados: `tooltip_position_declarations(rect, placement, max_width)` devuelve las cinco declaraciones en el orden de Vue —`width: max-content`, `max-width` opcional, `top`, `left`, `transform`— y `tooltip_position_style` las une en una sola cadena en línea.
 

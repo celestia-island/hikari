@@ -35,7 +35,7 @@ The Rust form is `Tooltip(TooltipProps { … })`; the trigger is the `children: 
 
 ## Hover, focus, delay and the four sides
 
-A tooltip engages on `mouseenter` and on `focusin` (focus events bubble, which is why the wrapper uses the `in`/`out` pair rather than `focus`/`blur`). After `delay` the bubble appears; leaving hides it and cancels a pending show. An empty `text` shows nothing at all — an empty bubble is worse than no bubble, and both runtimes guard on it.
+A tooltip engages on `mouseenter` and on `focusin` (focus events bubble, which is why the wrapper uses the `in`/`out` pair rather than `focus`/`blur`). After `delay` the bubble appears; leaving hides it and cancels a pending show. The focus half is **keyboard-only**: a focus the platform does not report as `:focus-visible` — a window seating the caret programmatically on open, a host script moving focus — never opens a hint, and a hint that did come up for a focus retires on the next pointer movement outside the trigger. An empty `text` shows nothing at all — an empty bubble is worse than no bubble, and both runtimes guard on it.
 
 Placement is one of four sides — `top` (the default), `bottom`, `left`, `right` — with an 8px gap (`TOOLTIP_GAP_PX` on the Rust side, the same `TOOLTIP_GAP_PX` in Vue's `runtime/tooltipPosition.ts`). The geometry is a **pure function** on both sides: `tooltip_position_declarations(rect, placement, max_width)` returns the five declarations in Vue's order — `width: max-content`, optional `max-width`, `top`, `left`, `transform` — and `tooltip_position_style` joins them into one inline string.
 

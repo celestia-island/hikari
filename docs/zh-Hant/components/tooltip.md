@@ -35,7 +35,7 @@ Rust 形態是 `Tooltip(TooltipProps { … })`；觸發器是 `children: Element
 
 ## 懸停、聚焦、延遲與四側
 
-提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
+提示在 `mouseenter` 與 `focusin` 上接合（焦點事件會冒泡，那就是為什麼包裝用 `in`／`out` 對而不是 `focus`／`blur`）。`delay` 之後氣泡出現；離開就隱藏它並取消待決顯示。焦點這一半**只認鍵盤**：平台不以 `:focus-visible` 報出的焦點——視窗開啟時以指令碼安插插入符、宿主指令碼移動焦點——不會彈出提示；因焦點而彈出的提示，在指標於觸發器之外再次移動時收起。空的 `text` 完全不顯示——空氣泡比沒有氣泡更糟，兩個執行期都對它設守衛。
 
 定位是四側之一——`top`（預設）、`bottom`、`left`、`right`——帶 8px 間隙（Rust 一側是 `TOOLTIP_GAP_PX`，Vue 的 `runtime/tooltipPosition.ts` 裡是同一個 `TOOLTIP_GAP_PX`）。幾何在兩側都是**純函式**：`tooltip_position_declarations(rect, placement, max_width)` 以 Vue 的順序回傳五個宣告——`width: max-content`、選填 `max-width`、`top`、`left`、`transform`——而 `tooltip_position_style` 把它們接成一個行內字串。
 

@@ -122,6 +122,10 @@ describe("installHkTooltipBridge", () => {
     vi.useFakeTimers();
     install();
     const el = trigger("Focused");
+    // A real focus: the element becomes the active element, which is what
+    // :focus-visible keys on (this environment dispatches focusin from
+    // focus() itself; the explicit event is the modelled bubble).
+    el.focus();
     el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     vi.advanceTimersByTime(300);
     expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
@@ -208,9 +212,61 @@ describe("installHkTooltipBridge", () => {
     expect(el.hasAttribute("title")).toBe(true);
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
     el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    el.focus();
     el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(el.hasAttribute("title")).toBe(false);
     vi.advanceTimersByTime(400);
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
+  });
+
+  it("never engages for a caret a window seated programmatically", () => {
+    // The browser's real shape for "a script seated this caret after a
+    // pointer gesture": focus is HERE, :focus-visible is false. happy-dom
+    // equates the pseudo-class with "is the active element", so the
+    // pseudo-class is what gets modelled — installed BEFORE focus(), which
+    // this environment dispatches focusin from. MUT:bridge-focus-visible —
+    // dropping the gate in the bridge's focusin handler turns this red.
+    vi.useFakeTimers();
+    install();
+    const el = trigger("Seated");
+    const nativeMatches = el.matches.bind(el);
+    const spy = vi
+      .spyOn(el, "matches")
+      .mockImplementation((selector: string) =>
+        selector === ":focus-visible" ? false : nativeMatches(selector),
+      );
+    el.focus();
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    spy.mockRestore();
+    // The title was never even taken.
+    expect(el.getAttribute("title")).toBe("Seated");
+    vi.advanceTimersByTime(1000);
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(false);
+  });
+
+  it("retires a focus-shown hold on the next pointer movement elsewhere", () => {
+    // MUT:bridge-pointer-yield — dropping the yield branch from the
+    // pointerover handler leaves the popup up here (the caret never left
+    // the trigger, so no focusout / pointerout is coming).
+    vi.useFakeTimers();
+    install();
+    const el = trigger("Focus hold");
+    el.focus();
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    vi.advanceTimersByTime(300);
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
+
+    const elsewhere = document.createElement("div");
+    document.body.appendChild(elsewhere);
+    hover(elsewhere);
+    expect(el.getAttribute("title")).toBe("Focus hold");
+    expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(false);
+    // …and a hover hold is NOT yield-prone: it is pointerout's to retire,
+    // so foreign pointer motion alone leaves it up.
+    const held = trigger("Hover hold");
+    hover(held);
+    vi.advanceTimersByTime(300);
+    hover(elsewhere);
     expect(bridgePopup()?.classList.contains("hk-tooltip-visible")).toBe(true);
   });
 

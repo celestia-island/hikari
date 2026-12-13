@@ -592,15 +592,24 @@ fn whitelist_evidence_is_real() {
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
     let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
     for (a, b, what) in [
-        (&styled, &declared, "styled-elsewhere / declared-not-painted"),
-        (&styled, &own_not_emitted, "styled-elsewhere / own-sheet-not-emitted"),
-        (&own_not_emitted, &declared, "own-sheet-not-emitted / declared-not-painted"),
+        (
+            &styled,
+            &declared,
+            "styled-elsewhere / declared-not-painted",
+        ),
+        (
+            &styled,
+            &own_not_emitted,
+            "styled-elsewhere / own-sheet-not-emitted",
+        ),
+        (
+            &own_not_emitted,
+            &declared,
+            "own-sheet-not-emitted / declared-not-painted",
+        ),
     ] {
         let overlap: Vec<&&str> = a.intersection(b).collect();
-        assert!(
-            overlap.is_empty(),
-            "named in both {what}: {overlap:?}"
-        );
+        assert!(overlap.is_empty(), "named in both {what}: {overlap:?}");
     }
 
     // (2) a foreign owner has to really carry the class -- and it has to be
@@ -634,14 +643,14 @@ fn whitelist_evidence_is_real() {
         );
     }
 
-    // The whole-repo surface a whitelisted name has to exist on somewhere; a
-    // name no sheet styles and no row emits is not an exemption, it is a typo
-    // pretending to be one (rv-c M7: `hk-glow-blur-heavy` went green).
-    let every_atom: BTreeSet<String> = pairs().iter().flat_map(|p| sheet_atoms(p.sheet)).collect();
-    let every_emitted: BTreeSet<&str> = pairs()
-        .iter()
-        .flat_map(|p| p.emitted.iter().copied())
-        .collect();
+    // (1b) `DECLARED_NOT_PAINTED` claims "this name is real and deliberately has
+    // no rule". The existence half is checkable: it has to be an arm of some
+    // `impl UtilityClass`, so a typo cannot be an exemption.
+    //
+    // It cannot tell a by-design arm from a rule somebody deleted -- no source
+    // the test reads separates those. That is this table's ceiling, and the
+    // reason it stays short.
+    let palette_arms = all_palette_arms();
 
     let mut used: BTreeSet<&str> = BTreeSet::new();
     for pair in pairs() {
@@ -657,13 +666,15 @@ fn whitelist_evidence_is_real() {
                 name,
                 reason,
             );
-            // (1b) and the name has to exist somewhere at all.
-            assert!(
-                every_atom.contains(*name) || every_emitted.contains(name),
-                "{}: `{}` is whitelisted but no sheet in the rows styles it and no row emits it -- nothing to exempt",
-                pair.component,
-                name,
-            );
+            // (1b) a "nothing paints this" claim still has to name a real class.
+            if DECLARED_NOT_PAINTED.iter().any(|(c, _)| c == name) {
+                assert!(
+                    palette_arms.contains(name),
+                    "{}: `{}` is declared not-painted but is no `impl UtilityClass` arm -- a typo cannot be an exemption",
+                    pair.component,
+                    name,
+                );
+            }
             // (3) a name that already sits on both sides needs no excuse;
             // whitelisting it hides a real mismatch instead of explaining one.
             assert!(
@@ -1259,6 +1270,33 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
 
 /// Every `as_suffix` suffix of `enum`'s `impl UtilityClass` block, read from
 /// the palette source on disk.
+/// Every `hk-` class the palette can produce, across all `impl UtilityClass`
+/// blocks -- the existence check behind `DECLARED_NOT_PAINTED`.
+fn all_palette_arms() -> BTreeSet<String> {
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let palette_classes = crate_root.join("../palette/src/classes");
+    let mut out = BTreeSet::new();
+    for entry in walk_rs(&palette_classes) {
+        let text = std::fs::read_to_string(&entry)
+            .unwrap_or_else(|e| panic!("read {}: {e}", entry.display()));
+        for line in text.lines() {
+            let Some(at) = line.find("=> \"") else { continue };
+            let rest = &line[at + 4..];
+            let Some(end) = rest.find('"') else { continue };
+            let suffix = &rest[..end];
+            if !suffix.is_empty()
+                && suffix
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            {
+                out.insert(format!("hk-{suffix}"));
+            }
+        }
+    }
+    assert!(!out.is_empty(), "palette yielded no arms");
+    out
+}
+
 fn palette_enum_suffixes(enum_name: &str) -> BTreeSet<String> {
     let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let palette_classes = crate_root.join("../palette/src/classes");

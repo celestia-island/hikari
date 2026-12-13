@@ -412,7 +412,7 @@ describe("wasm build inputs are pinned", () => {
         if (!/^actions\/cache(?:\/[a-z]+)?@/.test(scalarOfStep(step, "uses") ?? "")) continue;
         // cargo's output lands in a target directory; a cache for its binaries
         // (~/.cargo/bin) does not hold build output and is not held
-        if (!/(?:^|[\s/'\"])target(?:[\s/'\"]|$)|\.cargo\/registry/i.test(step)) continue;
+        if (!/(?:^|[\s/'\"])target(?:[\s/'\"]|$)|\.cargo\/registry|CARGO_HOME|cargo-home/i.test(step)) continue;
         caches += 1;
         // MUT:cache-key — a cache that ignores the pin hands back the old toolchain's output
         expect(scalarOfStep(step, "key") ?? "", name + " cargo cache key").toContain("rust-toolchain.toml");
@@ -430,7 +430,7 @@ describe("wasm build inputs are pinned", () => {
         // however the step spells its targets, the set is read (MUT:targets-list)
         for (const target of declared) {
           // MUT:targets-implicit — left to rustup's implicit sync, the lane's first cargo call fetches them
-        if (!step.targets) continue;
+      if (!step.targets) continue;
           expect(step.targets?.has(target), name + " installs the pin without " + target).toBe(true);
         }
       }

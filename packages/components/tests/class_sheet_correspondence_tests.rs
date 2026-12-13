@@ -448,6 +448,54 @@ fn emitted_classes_match_their_sheets_in_both_directions() {
 ///
 /// MUT: hk-is-sheet-pair -- dropping `scan_comments` reds the first half;
 /// removing the `popover.rs` emission reds the second.
+
+#[test]
+fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
+    let sheet = include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
+    assert!(
+        sheet_atoms(sheet).contains("hk-is-sheet"),
+        "the block-comment mention must be read (scan_comments)",
+    );
+    let popover = include_str!("../src/feedback/popover.rs");
+    // Match the EMITTING STATEMENT in live code, not any mention: a doc comment
+    // already carries ` | .hk-is-sheet]`, and a `//` or `/* */` comment can
+    // quote the whole statement verbatim. So blank out both comment forms with
+    // a real state machine -- a byte-level scan, so a live statement that
+    // shares a line with a CLOSED block comment survives (a line-level stripper
+    // dropped it; rvlexa r4), while a statement inside a block comment does not.
+    //
+    // MUT: hk-is-sheet-emission -- deleting the `push_str` line reds this;
+    // moving it into a `//` or `/* */` comment reds this too (rvlexa r2-r4).
+    let src = popover.as_bytes();
+    let mut live = String::with_capacity(popover.len());
+    let mut i = 0;
+    while i < src.len() {
+        match src[i] {
+            b'/' if i + 1 < src.len() && src[i + 1] == b'/' => {
+                while i < src.len() && src[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < src.len() && src[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < src.len() && !(src[i] == b'*' && src[i + 1] == b'/') {
+                    i += 1;
+                }
+                i = (i + 2).min(src.len());
+                live.push(' ');
+            }
+            c => {
+                live.push(c as char);
+                i += 1;
+            }
+        }
+    }
+    assert!(
+        live.contains("push_str(\" hk-is-sheet\")"),
+        "feedback::popover stopped emitting hk-is-sheet in live code -- retire the whitelist row",
+    );
+}
+
 /// The third leg: what the COMPONENT actually renders. The two-directional
 /// leg compares a hand-copied `emitted` list against the sheet, and the
 /// generated-enum leg compares it against `MenuClass` -- so a change to
@@ -510,53 +558,6 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
             "hk-menu-submenu-arrow-open must track the expanded state"
         );
     }
-}
-
-#[test]
-fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
-    let sheet = include_str!("../src/styles/vue-mirror/components/HkFilterPanel.scss");
-    assert!(
-        sheet_atoms(sheet).contains("hk-is-sheet"),
-        "the block-comment mention must be read (scan_comments)",
-    );
-    let popover = include_str!("../src/feedback/popover.rs");
-    // Match the EMITTING STATEMENT in live code, not any mention: a doc comment
-    // already carries ` | .hk-is-sheet]`, and a `//` or `/* */` comment can
-    // quote the whole statement verbatim. So blank out both comment forms with
-    // a real state machine -- a byte-level scan, so a live statement that
-    // shares a line with a CLOSED block comment survives (a line-level stripper
-    // dropped it; rvlexa r4), while a statement inside a block comment does not.
-    //
-    // MUT: hk-is-sheet-emission -- deleting the `push_str` line reds this;
-    // moving it into a `//` or `/* */` comment reds this too (rvlexa r2-r4).
-    let src = popover.as_bytes();
-    let mut live = String::with_capacity(popover.len());
-    let mut i = 0;
-    while i < src.len() {
-        match src[i] {
-            b'/' if i + 1 < src.len() && src[i + 1] == b'/' => {
-                while i < src.len() && src[i] != b'\n' {
-                    i += 1;
-                }
-            }
-            b'/' if i + 1 < src.len() && src[i + 1] == b'*' => {
-                i += 2;
-                while i + 1 < src.len() && !(src[i] == b'*' && src[i + 1] == b'/') {
-                    i += 1;
-                }
-                i = (i + 2).min(src.len());
-                live.push(' ');
-            }
-            c => {
-                live.push(c as char);
-                i += 1;
-            }
-        }
-    }
-    assert!(
-        live.contains("push_str(\" hk-is-sheet\")"),
-        "feedback::popover stopped emitting hk-is-sheet in live code -- retire the whitelist row",
-    );
 }
 
 #[test]

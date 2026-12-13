@@ -1,23 +1,8 @@
-//! Form component classes (Input, Checkbox, Radio, Select, etc.)
+//! Form component classes (FileUpload, Cascader, Transfer, etc.)
 
 use serde::{Deserialize, Serialize};
 
 use crate::classes::UtilityClass;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Input {
-    Input,
-    Wrapper,
-}
-
-impl UtilityClass for Input {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            Input::Input => "input",
-            Input::Wrapper => "input-wrapper",
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FileUploadClass {

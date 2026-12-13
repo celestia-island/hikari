@@ -506,28 +506,22 @@ let button_classes = use_memo(move || {
 ### 示例 3：组合多个组件类
 
 ```rust
-use hikari_palette::classes::{ClassesBuilder, Display, Gap, Padding};
-use hikari_palette::classes::components::{Card, Button, Input};
+use hikari_palette::classes::{ClassesBuilder, Display, Padding};
+use hikari_palette::classes::components::{SectionClass, SpaceClass};
 
-let card_classes = ClassesBuilder::new()
-    .add(Card::Card)
+let section_classes = ClassesBuilder::new()
+    .add(SectionClass::Section)
     .add(Padding::P4)
     .build();
 
-let input_classes = ClassesBuilder::new()
-    .add(Input::Input)
-    .add(Padding::P2)
-    .build();
-
-let button_classes = ClassesBuilder::new()
-    .add(Button::Button)
-    .add(Button::ButtonPrimary)
+let space_classes = ClassesBuilder::new()
+    .add(SpaceClass::Vertical)
+    .add(Display::Flex)
     .build();
 
 rsx! {
-    div { class: "{card_classes}",
-        div { class: "{input_classes}", "输入框" }
-        div { class: "{button_classes}", "按钮" }
+    div { class: "{section_classes}",
+        div { class: "{space_classes}", "Content" }
     }
 }
 ```

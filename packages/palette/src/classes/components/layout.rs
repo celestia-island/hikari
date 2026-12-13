@@ -1,29 +1,8 @@
-//! Layout component classes (Layout, Aside, Grid, Row, Container, etc.)
+//! Layout component classes (Container, Footer, Section, Space, etc.)
 
 use serde::{Deserialize, Serialize};
 
 use crate::classes::UtilityClass;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Layout {
-    Layout,
-    Light,
-    Dark,
-    HasSidebar,
-    OverlayOpen,
-}
-
-impl UtilityClass for Layout {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            Layout::Layout => "layout",
-            Layout::Light => "layout-light",
-            Layout::Dark => "layout-dark",
-            Layout::HasSidebar => "layout-has-sidebar",
-            Layout::OverlayOpen => "layout-overlay-open",
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContainerClass {

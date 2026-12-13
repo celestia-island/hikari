@@ -11,18 +11,21 @@ most components to `hk-btn`-style literals; the enums that named the older
 `hk-button`-style classes stayed behind. This reports, per enum, whether
 anything outside `packages/palette/src/classes` still names it.
 
-SCOPE: only enums whose name ends in `Class`. The palette carried 90
-`impl UtilityClass` enums when this was measured (2026-12); the other 59 --
-53 CSS utility vocabularies (`Flex`, `Padding`, `ZIndex`, ...) and 6
-component class enums without the suffix (`Footer`, `Header`, `Input`,
-`Layout`, `SelectionClassNew`, `TreeClassNew`) -- are not looked at, and
-their readers are not counted here. Of those 6 only `Footer` had a reader
-outside `palette/src/classes`; `Header`, `Input`, `Layout`,
-`SelectionClassNew` and `TreeClassNew` had none (a reader = a
-palette-qualified import or `<Name>::` on the palette enum; prose and
-identifier collisions -- `AffixLayout`, `UserGuideClass::Header`, the
-`Input` component -- do not count). A census run reading `31 live` says
-nothing about any of them.
+SCOPE: only enums whose name ends in `Class`. The palette carries 85
+`impl UtilityClass` enums; the other 54 -- 53 CSS utility vocabularies
+(`Flex`, `Padding`, `ZIndex`, ...) and 1 component class enum without the
+suffix (`Footer`, which has a reader) -- are not looked at, and their
+readers are not counted here. A census run reading `31 live` says nothing
+about any of them. What `live` means here is the mechanism, not a claim
+about use: the enum's name occurs as a whole identifier on a `.rs` line
+that does not start with `//`, in the files this scan reads (`.rs`/`.md`
+under `packages/` and `examples/`, `.md` under `docs/`).
+An import, a `<Name>::` use, a bare mention in code and an identifier that
+merely shares the spelling all count the same; `.md` prose and `//` lines
+are what `comment-only` is. So `live` is an upper bound on "used". (The
+five unsuffixed enums retired after #1910 were checked by hand with a
+stricter test -- palette-qualified import or `<Name>::` -- because this
+scan does not look at them at all.)
 
 The criterion is deliberately NARROW and loud about what it cannot see:
 
@@ -216,9 +219,10 @@ DEAD_BASELINE = 0
 _DOC_COUNT = re.search(r"^The palette carries (\d+) hand-written `\*Class` enums", __doc__ or "", re.MULTILINE)
 DOCSTRING_ENUM_COUNT = int(_DOC_COUNT.group(1)) if _DOC_COUNT else -1
 
-#: Same for the SCOPE paragraph's total ("carried 90 ... when this was
-#: measured"): parsed, not copied, so the prose is its only home.
-_SCOPE_RE = r"carried (\d+)\s+`impl UtilityClass` enums.*?(\d+)\s+CSS utility.*?(\d+)\s+component class enums"
+#: Same for the SCOPE paragraph's figures ("carries 85 ... 53 CSS utility
+#: ... 1 component class enum"): parsed, not copied, so the prose is their
+#: only home.
+_SCOPE_RE = r"carries (\d+)\s+`impl UtilityClass` enums.*?(\d+)\s+CSS utility.*?(\d+)\s+component class enums?"
 _SCOPE = re.search(_SCOPE_RE, __doc__ or "", re.DOTALL)
 #: (total impl UtilityClass, CSS utility vocabularies, unsuffixed component class enums)
 #: -- all three parsed from the SCOPE paragraph. The script holds no copy;
@@ -265,7 +269,7 @@ def main() -> int:
     if -1 in DOCSTRING_SCOPE:
         # Same fail-closed shape as the first-line figure: an unreadable SCOPE
         # paragraph is a refusal, not a silent skip.
-        msg = "palette_enum_census: the SCOPE paragraph's figures are unreadable -- restore the 'carried N ... CSS utility ... component class enums' sentences"
+        msg = "palette_enum_census: the SCOPE paragraph's figures are unreadable -- restore the 'carries N ... CSS utility ... component class enum(s)' sentences"
         print(msg, file = sys.stderr)
         return 1
 

@@ -1,6 +1,6 @@
 //! Display utility classes
 //!
-//! CSS display properties with `hi-` prefix.
+//! CSS display properties with `hk-` prefix.
 
 use serde::{Deserialize, Serialize};
 

@@ -4,7 +4,7 @@ use hikari_palette::classes::*;
 fn assert_all_non_empty(variants: &[String]) {
     for v in variants {
         assert!(!v.is_empty(), "Class name should not be empty");
-        assert!(v.starts_with("hk-"), "Class '{v}' should start with 'hi-'");
+        assert!(v.starts_with("hk-"), "Class '{v}' should start with 'hk-'");
     }
 }
 

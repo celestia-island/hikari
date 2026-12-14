@@ -745,9 +745,8 @@ fn whitelist_evidence_is_real() {
         let arm_found = emitter.lines().any(|l| {
             let line = l.trim_start();
             if in_block {
-                if let Some(after) = line.find("*/") {
+                if line.contains("*/") {
                     in_block = false;
-                    let _ = after;
                 }
                 return false;
             }
@@ -766,6 +765,7 @@ fn whitelist_evidence_is_real() {
             rest.trim_start().starts_with(&right)
         });
         assert!(
+            arm_found,
             "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `GlowBlur::{short} => GlowClass::{variant}`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class

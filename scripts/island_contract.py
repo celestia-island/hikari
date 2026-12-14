@@ -226,7 +226,7 @@ if (typeof island.render !== "function") {
   console.log(JSON.stringify({ ok: false, reason: "the island module exports no render()" }));
   process.exit(1);
 }
-// The island loads `marked`/`dompurify` LAZILY (they are ~160 KB and most
+// The island loads `marked`/`dompurify` LAZILY (they are ~126 KB and most
 // consumers never render markdown), and its `render` is synchronous by contract,
 // so the caller awaits the load once. A WIT host installing the island has to do
 // the same — `render` throws a message naming `preload()` if it is ever called

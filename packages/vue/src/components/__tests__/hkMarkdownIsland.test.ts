@@ -12,8 +12,8 @@ import {
 } from "../../islands/markdown";
 
 /**
- * The island loads `marked`/`dompurify` LAZILY (126,517 B of emitted chunks —
- * 52,177 + 74,340 — and most consumers never render markdown), and `render` is
+ * The island loads `marked`/`dompurify` LAZILY (126,523 B of emitted chunks —
+ * 52,180 + 74,343 — and most consumers never render markdown), and `render` is
  * synchronous by contract — so
  * a caller awaits `preload()` once. This suite is such a caller; the renderer
  * does the same in `renderMarkdown`, and the contract gate does it in its Node

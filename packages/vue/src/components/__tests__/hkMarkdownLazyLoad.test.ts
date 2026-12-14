@@ -5,7 +5,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const ISLAND_SOURCE = join(here, "../../islands/markdown/index.ts");
+// EVERY shipped module of the island, not just the renderer. The island is two
+// modules (the renderer and the shared scheme rule); pinning only `index.ts`
+// left `void import("marked")` added to `scheme.ts` invisible — measured: the
+// suite stayed 5/5, `--check` and `--selftest` both green.
+const ISLAND_SOURCES = [
+  join(here, "../../islands/markdown/index.ts"),
+  join(here, "../../islands/markdown/scheme.ts"),
+];
 
 /**
  * The markdown engines are loaded LAZILY, and this file is the pin on that.
@@ -61,6 +68,14 @@ const ISLAND_SOURCE = join(here, "../../islands/markdown/index.ts");
 type EngineUse =
   | { kind: "dynamic-import"; insidePreload: boolean }
   | { kind: "type-only-import" }
+  // A `typeof import("engine")` type query: erased by the compiler, so it cannot
+  // put anything on the wire.
+  | { kind: "type-position" }
+  // An `import()` whose argument the compiler cannot read statically. Counted as
+  // a failure rather than skipped: the claim being pinned is "the ONLY runtime
+  // mention is one dynamic import() inside preload()", and an unreadable one is a
+  // hole in that claim.
+  | { kind: "COMPUTED"; detail: string }
   | { kind: "RUNTIME"; detail: string };
 
 function engineUses(source: string, engine: string): EngineUse[] {
@@ -121,6 +136,17 @@ function engineUses(source: string, engine: string): EngineUse[] {
       uses.push({ kind: "dynamic-import", insidePreload: withinPreload(node) });
     }
 
+    // A dynamic import() whose argument is not a string literal: not readable
+    // statically, so it is reported and the caller fails on it.
+    if (ts.isCallExpression(node)
+        && node.expression.kind === ts.SyntaxKind.ImportKeyword
+        && !(node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0]))) {
+      uses.push({
+        kind: "COMPUTED",
+        detail: "import() with a computed argument at offset " + node.getStart(file),
+      });
+    }
+
     ts.forEachChild(node, visit);
   };
   visit(file);
@@ -128,32 +154,46 @@ function engineUses(source: string, engine: string): EngineUse[] {
 }
 
 describe("the markdown engines load lazily", () => {
-  it("the island's only RUNTIME mention of each engine is one dynamic import inside preload()", () => {
-    const source = readFileSync(ISLAND_SOURCE, "utf-8");
-
+  it("across the island's shipped modules, each engine has ONE runtime mention, inside preload()", () => {
+    // AGGREGATED over every shipped island module, not just the renderer. The
+    // island is two modules; pinning only `index.ts` left `void import("marked")`
+    // added to `scheme.ts` completely invisible — measured: this suite stayed
+    // green, and so did `--check` and `--selftest`.
     for (const engine of ["marked", "dompurify"]) {
-      const uses = engineUses(source, engine);
-      const runtime = uses.filter((use) => use.kind === "RUNTIME") as Extract<
-        EngineUse,
-        { kind: "RUNTIME" }
-      >[];
-      const dynamic = uses.filter(
-        (use): use is Extract<EngineUse, { kind: "dynamic-import" }> =>
-          use.kind === "dynamic-import",
-      );
+      const runtime: string[] = [];
+      const dynamic: Array<{ module: string; insidePreload: boolean }> = [];
+      const unreadable: string[] = [];
+
+      for (const islandSource of ISLAND_SOURCES) {
+        const label = islandSource.split("/islands/markdown/").pop() ?? islandSource;
+        const source = readFileSync(islandSource, "utf-8");
+        const uses = engineUses(source, engine);
+        for (const use of uses) {
+          if (use.kind === "RUNTIME") runtime.push(label + ": " + use.detail);
+          else if (use.kind === "dynamic-import") {
+            dynamic.push({ module: label, insidePreload: use.insidePreload });
+          } else if (use.kind === "COMPUTED") unreadable.push(label + ": " + use.detail);
+        }
+      }
 
       expect(
-        runtime.map((use) => use.detail),
+        runtime,
         engine + " must not be reached by a static import, an export-from, or a " +
           "bare side-effect import — each of those loads it for every consumer",
+      ).toEqual([]);
+
+      // A specifier the compiler cannot read statically is a HOLE in the claim
+      // below, so it is a failure rather than a silent exclusion.
+      expect(
+        unreadable,
+        "an import() with a computed specifier cannot be checked; use a literal",
       ).toEqual([]);
 
       expect(dynamic.length, "exactly one dynamic import() of " + engine).toBe(1);
       expect(
         dynamic[0].insidePreload,
-        "the dynamic import() of " + engine +
-          " must live inside preload(), not at module scope (a module-scope call " +
-          "starts the fetch as soon as the entry loads)",
+        "the dynamic import() of " + engine + " must live inside preload() in " +
+          dynamic[0].module + ", not at module scope",
       ).toBe(true);
     }
   });
@@ -163,10 +203,15 @@ describe("the markdown engines load lazily", () => {
     // module scope would silently change how every other marked consumer in the
     // page parses. Measured: this WAS green while marked was being evaluated,
     // which is why the source check exists alongside the runtime one.
-    const source = readFileSync(ISLAND_SOURCE, "utf-8");
     const moduleScopeSetOptions = /^(?!\s*(?:\/\/|\*|\/\*))\s*[A-Za-z_$][\w$.]*\.setOptions\(/m;
-    expect(source, "setOptions at module scope re-configures the whole page")
-      .not.toMatch(moduleScopeSetOptions);
+    for (const islandSource of ISLAND_SOURCES) {
+      const source = readFileSync(islandSource, "utf-8");
+      expect(
+        source,
+        "setOptions at module scope re-configures the whole page: " +
+          islandSource.split("/islands/markdown/").pop(),
+      ).not.toMatch(moduleScopeSetOptions);
+    }
   });
 
   it("importing the island leaves the engines unloaded", async () => {

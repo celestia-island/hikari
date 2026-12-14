@@ -28,7 +28,8 @@
  * makes it loadable in a plain Node realm, which is what lets the contract gate
  * render the corpus through it without a browser.
  *
- * TWO SHIPPED FILES, not one: this renderer, and `./scheme.ts` (the shared
+ * TWO MODULES in the shipped import graph, not one: this renderer, and
+ * `./scheme.ts` (the shared
  * dangerous-URL rule, which `runtime/hyperlink.ts` also imports — sharing it is
  * what removed the duplication a drift test could not police). Everything else
  * the island owns — the parse, the sanitiser policy, the fence-language
@@ -311,7 +312,7 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
  *     module either way. Importing `HkToast` from the root barrel produced a
  *     bundle whose bytes are IDENTICAL with and without this change, because the
  *     island is tree-shaken out of that entry graph entirely. (The 41,878 B /
- *     117,887 B often quoted for these two libraries are their SOURCE file sizes,
+ *     117,877 B often quoted for these two libraries are their SOURCE file sizes,
  *     not bundle bytes, and they were never in that bundle.)
  *   * a consumer that DOES import `HkMarkdownRenderer` gets the libraries as two
  *     separate dynamically-imported chunks — measured: `marked.esm-*.mjs` at

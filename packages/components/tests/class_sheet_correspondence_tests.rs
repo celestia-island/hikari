@@ -591,9 +591,10 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
 ///    own sheet;
 /// 7. (enforced by the sibling test
-///    `menu_subtree_renders_the_classes_the_row_lists`, not here) one name per
-///    emitting surface from `EMITTED_ELSEWHERE_UNPAINTED` is pinned on the DOM,
-///    so deleting the emission reds there.
+///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
+///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
+///    emitting surface -- so deleting the emission reds there. Adding a third
+///    entry to that table does not by itself demand a pin: do it by hand.
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -723,18 +724,31 @@ fn whitelist_evidence_is_real() {
             palette_arms.contains(*class),
             "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
         );
-        // The evidence is the whole ARM on one line, `GlowBlur::X => GlowClass::Y`,
-        // with X the variant short of Y -- not a bare `::Y` mention. A comment
-        // cannot spell that shape, so a variant named only in prose is not an
-        // emission (rv-a R5 rode a `//` mention through the bare check). No
+        // The evidence is the whole ARM, `GlowBlur::X => GlowClass::Y`, on one
+        // line, with X the variant short of Y -- not a bare `::Y` mention. A
+        // comment cannot spell that shape, so a variant named only in prose is
+        // not an emission (rv-a R5 rode a `//` mention through the bare check).
+        // The left half has to START the line and the right half has to follow
+        // the arrow; a trailing `//` comment after the class is fine, because a
+        // fmt-clean annotation on a real arm must not red (rv-c S2). No
         // hand-written comment stripper: the shape does the work.
         let short = variant.strip_prefix("GlowBlur").unwrap_or(variant);
         let left = format!("GlowBlur::{short} => ");
-        let right = format!("GlowClass::{variant},");
+        let right = format!("GlowClass::{variant}");
         assert!(
-            emitter
-                .lines()
-                .any(|l| l.trim_start().starts_with(&left) && l.trim_end().ends_with(&right)),
+            emitter.lines().any(|l| {
+                let line = l.trim_start();
+                // A line that starts a comment is prose, whatever it spells:
+                // an arm shape sitting on its own line inside a block comment
+                // is not an arm (rv-a SHAPE3, rv-b R6c).
+                if line.starts_with("//") || line.starts_with("/*") || line.starts_with("*") {
+                    return false;
+                }
+                let Some(rest) = line.strip_prefix(&left) else {
+                    return false;
+                };
+                rest.trim_start().starts_with(&right)
+            }),
             "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `GlowBlur::{short} => GlowClass::{variant}`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class

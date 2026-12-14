@@ -39,9 +39,10 @@
 # `packages/components` must add its directory here — that is the price of the
 # narrow set, and it is why this note exists.
 #
-# `Cargo.lock` is deliberately absent: hikari is a library workspace, so the
-# lockfile is gitignored and no pull request can ever touch it. A path that
-# can never match is dead configuration, not a promise.
+# `Cargo.lock` is listed: #1930 tracked it, so a PR can now add or re-resolve
+# it. A stale lock is a compile-time failure for this lane (`--locked` below),
+# and the lock belongs to the same resolution graph as the manifests — leaving
+# it out lets a lock-only PR skip the one lane that would have judged it.
 name: Rust check
 
 on:
@@ -56,6 +57,7 @@ on:
       - "packages/theme/styles/**/*.scss"
       - "packages/**/Cargo.toml"
       - "Cargo.toml"
+      - "Cargo.lock"
 
 permissions:
   contents: read
@@ -126,7 +128,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cargo-home
             target/
-          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'packages/components/Cargo.toml', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-check-components-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'packages/components/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-check-components-
 
       - name: Check the component crate

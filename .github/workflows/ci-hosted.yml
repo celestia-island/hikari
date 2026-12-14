@@ -120,7 +120,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cargo-home-parity
             packages/surface/target/
-          key: ${{ runner.os }}-cargo-surface-parity-${{ hashFiles('packages/surface/Cargo.toml', 'Cargo.toml', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-surface-parity-${{ hashFiles('packages/surface/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-surface-parity-
 
       - name: Surface parity self-test (the comparator alone)

@@ -97,7 +97,7 @@ jobs:
           path: |
             ${{ runner.temp }}/cargo-home-surface
             target/
-          key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('packages/surface/Cargo.toml', '.cargo/config.toml', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-surface-bindings-${{ hashFiles('packages/surface/Cargo.toml', '.cargo/config.toml', 'Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: ${{ runner.os }}-cargo-surface-bindings-
 
       - name: Run the contract tests

@@ -170,8 +170,9 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &[
 /// Names another component emits and NO sheet paints. Each is checked
 /// against the source that emits it, so the claim "the component really emits
 /// this" is not prose: the emitter's file has to name the class.
-/// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
-/// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
+/// (`hk-glow-blur-*`: `Glow` builds them, but nothing paints them -- the
+/// spotlight spread is a variable the intensity classes set, and no rule
+/// mentions the blur names at all.)
 const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
     (
         "hk-glow-blur-heavy",
@@ -795,10 +796,11 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    row and a self-citation for another;
 ///    MUT: own-sheet-in-elsewhere -- the anchored mutations are on the check itself.
 /// 8. (enforced by the sibling test
-///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
-///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
-///    emitting surface -- so deleting the emission reds there. Adding a third
-///    entry to that table does not by itself demand a pin: do it by hand.
+///    `menu_subtree_renders_the_classes_the_row_lists`, not here) the two names
+///    that leg pins (`hk-glow-blur-light` on Menu, `-medium` on SubMenu) are
+///    checked on the DOM, so deleting those emissions reds there. The table now
+///    has four entries; adding another does not by itself demand a pin: do it
+///    by hand.
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -1591,15 +1593,17 @@ fn generated_enums_see_every_emitted_class() {
                 generated,
             );
         }
-        // The other half (rv-a K4a, rv-b K4a), for the hand-written-enum row
-        // only: a new arm nobody lists is a class the enum can emit but the row
-        // never names. The half above only checks emitted within enum, which a
-        // new arm cannot break.
+        // The other half (rv-a K4a, rv-b K4a): a new arm nobody lists is a class
+        // the enum can emit but the row never names. The half above only checks
+        // emitted within enum, which a new arm cannot break.
         // MUT: menu-arm-unlisted -- add `MenuClass::MenuProbeNew => "menu-probe-new"`
-        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The filter rows are skipped here on purpose:
-        // their generated enums come from SHARED sheets, so many of their atoms
-        // are emitted by other components and are not these rows' to list.
-        if pair.component != "menu" {
+        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The
+        // filter rows are skipped here on purpose: their generated enums come
+        // from SHARED sheets, so many of their atoms are emitted by other
+        // components and are not these rows' to list. `glow` is skipped because
+        // six of its arms are dormant (nothing constructs them): the rest of the
+        // rows list every arm they have.
+        if pair.component.starts_with("filter_") || pair.component == "glow" {
             continue;
         }
         let allow: BTreeSet<String> = pair

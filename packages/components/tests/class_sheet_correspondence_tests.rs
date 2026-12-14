@@ -730,6 +730,18 @@ fn whitelist_evidence_is_real() {
         assert!(overlap.is_empty(), "named in both {what}: {overlap:?}");
     }
 
+    // (0b) one name, one owner: a duplicate entry is how a self-citation gets
+    // appended behind a legal one, so refuse the duplicate rather than trust
+    // the per-row loop to notice.
+    // MUT: own-sheet-in-elsewhere -- listing the same class twice reds here.
+    let mut seen_names: BTreeSet<&str> = BTreeSet::new();
+    for (class, _) in STYLED_ELSEWHERE {
+        assert!(
+            seen_names.insert(class),
+            "`{class}` is listed twice in STYLED_ELSEWHERE -- one name, one owner"
+        );
+    }
+
     // (2) a foreign owner has to really carry the class -- and it has to be
     // FOREIGN: pointing an entry at the row's own sheet would let a name that
     // this sheet already styles ride along as "explained elsewhere".
@@ -911,13 +923,14 @@ fn whitelist_evidence_is_real() {
             }
             // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's sheet
             // (the `arrow` row paints the `menu` row's arrow classes) but never
-            // THIS row's. No current row trips this: a class its own sheet styles
-            // is either in `emitted` (caught as a redundant row above) or is an
-            // `OWN_SHEET_NOT_EMITTED` entry, which is the other table. It is here
-            // for the row that would otherwise make the two tables overlap.
-            // MUT: own-sheet-in-elsewhere -- unreachable on today's data, kept as
-            // the guard for the row that closes the gap.
-            if let Some((_, named)) = STYLED_ELSEWHERE.iter().find(|(c, _)| c == name) {
+            // THIS row's. This IS reachable: `hk-glow-wrapper-block` is styled by
+            // menu.scss itself while being listed against the Glow sheet, so a
+            // row citing its own sheet is a shape the data can take (rv-a M4).
+            // Every entry with this name is checked -- a `.find` would stop at the
+            // first, legal one and let an appended self-citation through (rv-a M5).
+            // MUT: own-sheet-in-elsewhere -- appending `(name, this row's sheet)`
+            // reds here even when a legal entry for the same name precedes it.
+            for (_, named) in STYLED_ELSEWHERE.iter().filter(|(c, _)| c == name) {
                 assert!(
                     *named != pair.sheet,
                     "{}: `{}` is explained by its own sheet -- say \"another row\" or drop the entry",

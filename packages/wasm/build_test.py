@@ -14,7 +14,7 @@ comment-gate-ok: provenance note about a review finding; the enforceable claims 
 
 Mutation anchors for the claims above (each id names the behaviour whose removal
 the listed test covers): MUT:defence-follows-cargo MUT:artifact-present
-MUT:no-inject-remap MUT:stamp-before-build
+MUT:no-inject-remap MUT:no-global-rustflags-check MUT:stamp-before-build MUT:lock-locked MUT:lock-hint MUT:lock-hint-conditional MUT:lock-in-digest MUT:root-not-walked MUT:stderr-echoed MUT:success-warnings
 
 The stamp's write timing is pinned too: MUT:stamp-before-build -- the stamp
 (``inputs.sha256``) records the digest of the sources a build used, so ``main``
@@ -97,6 +97,33 @@ def test_build_injects_the_remapped_rustflags(
     flags = seen.get("CARGO_TARGET_WASM32_WASIP2_RUSTFLAGS", "")
     assert "--remap-path-prefix=/home/ci/.cargo=/cargo" in flags, flags
     assert "--remap-path-prefix=/home/ci/.rustup=/rustup" in flags, flags
+
+
+def test_build_passes_locked_so_the_tracked_lock_is_the_baseline(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`cargo build` gets `--locked`, so it resolves from the tracked Cargo.lock.
+
+    Without it cargo rewrites a stale lock and still succeeds, which is the
+    per-machine resolution the descriptor pins were never verified against.
+    """
+    # MUT:lock-locked -- drop `--locked` from the argv and this goes red.
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    seen: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        seen.extend(cmd)
+
+        class Done:
+            returncode = 0
+
+        artifact(lane, "qr").write_bytes(b"\0asm")
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+    build_lane.build("qr")
+    assert "--locked" in seen, seen
+    assert seen[:2] == ["cargo", "build"] and "--target" in seen, seen
 
 
 def test_build_refuses_a_global_rustflags(
@@ -274,17 +301,79 @@ def test_a_missing_cargo_names_the_install(lane: Path, monkeypatch: pytest.Monke
     assert "cargo is not on PATH" in message and "rustup" in message, message
 
 
-def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_failing_cargo_says_so_without_a_traceback(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     import subprocess
 
     def failing(*args, **kwargs):
-        raise subprocess.CalledProcessError(101, ["cargo", "build"])
+        raise subprocess.CalledProcessError(101, ["cargo", "build"], stderr="error[E0308]: mismatched types")
 
     monkeypatch.setattr(build_lane.subprocess, "run", failing)
     monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
     with pytest.raises(SystemExit) as failure:
         build_lane.build("qr")
-    assert "exit 101" in str(failure.value.code), failure.value.code
+    message = str(failure.value.code)
+    assert "exit 101" in message, message
+    # MUT:lock-hint-conditional -- the lock hint is appended only to the lock
+    # refusal; a type error must keep reading as a build failure, or the hint
+    # invites a `cargo update` into an unrelated change.
+    assert "Cargo.lock" not in message and "--locked" not in message, message
+    # MUT:stderr-echoed -- the stream is captured (PIPE), so the wrapper must
+    # print it for every failure; otherwise the fallback points at "the compiler
+    # output above" with nothing above.
+    assert "mismatched types" in capsys.readouterr().err
+
+
+def test_a_successful_build_still_shows_its_warnings(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A green build's captured warnings are printed, not swallowed."""
+    # MUT:success-warnings -- the base inherited stderr and showed them.
+    import subprocess
+
+    def ok(cmd, **kwargs):
+        class Done:
+            returncode = 0
+            stderr = "warning: unused variable `x`"
+
+        artifact(lane, "qr").write_bytes(b"\0asm")
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", ok)
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    build_lane.build("qr")
+    assert "unused variable" in capsys.readouterr().err
+
+
+def test_a_lock_refusal_names_the_lock_and_the_two_causes(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A `--locked` refusal names the lock, and what to do in both cases that produce it.
+
+    Measured in the sandbox lane: with `--locked` cargo itself names the lock on
+    stderr; the wrapper passes that text through and adds the two causes the
+    contributor cannot see in cargo output (a new dependency, a local
+    `[patch.crates-io]`), plus the one command that is always safe.
+    """
+    # MUT:lock-hint -- drop the lock branch and this goes red.
+    import subprocess
+
+    def refusing(*args, **kwargs):
+        raise subprocess.CalledProcessError(
+            101, ["cargo", "build"],
+            stderr="error: cannot update the lock file /sandbox/src/Cargo.lock because --locked was passed to prevent this",
+        )
+
+    monkeypatch.setattr(build_lane.subprocess, "run", refusing)
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    with pytest.raises(SystemExit) as failure:
+        build_lane.build("qr")
+    message = str(failure.value.code)
+    assert "Cargo.lock" in message and "--locked" in message, message
+    assert "[patch.crates-io]" in message and "added a dependency" in message, message
+    assert "git checkout -- Cargo.lock" in message, message
+    assert "cannot update the lock file" in capsys.readouterr().err
 
 
 def test_a_built_component_gets_an_inputs_stamp(
@@ -316,6 +405,43 @@ def test_a_built_component_gets_an_inputs_stamp(
     # A source change after the build must not still match the recorded stamp.
     (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode(v2: u32) {}")
     assert build_lane.source_digest.component_digest("qr") != current
+
+
+def test_a_lock_only_change_moves_the_stamp_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The tracked `Cargo.lock` and the root manifest feed the stamp digest.
+
+    `build.py` builds `--locked`, so a lock-only change moves the component bytes
+    while every file under `packages/wasm/<c>/` stays identical; if the stamp did
+    not see the lock, `ensure_bindings` would keep reporting "current" (L14388).
+    """
+    # MUT:lock-in-digest -- remove `_feed_workspace` and this goes red.
+    fake_wasm = tmp_path / "packages" / "wasm"
+    (fake_wasm / "qr" / "src").mkdir(parents=True)
+    (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode() {}")
+    # Production-shaped: every real component dir holds its own Cargo.toml, so a
+    # root discovered by walking up from the component dir would stop here and
+    # never reach the lock (review round 10). MUT:root-not-walked
+    (fake_wasm / "qr" / "Cargo.toml").write_bytes(b"[package]\nname = \"hikari-wasm-qr\"\n")
+    for name in build_lane.source_digest.SCRIPTS:
+        (fake_wasm / name).write_bytes(b"# build-lane script: " + name.encode())
+    (tmp_path / "Cargo.toml").write_bytes(b"[workspace]\n")
+    (tmp_path / "Cargo.lock").write_bytes(b"# lock v1\n")
+    monkeypatch.setattr(build_lane.source_digest, "HERE", fake_wasm)
+    before = build_lane.source_digest.component_digest("qr")
+    (tmp_path / "Cargo.lock").write_bytes(b"# lock v2\n")
+    assert build_lane.source_digest.component_digest("qr") != before
+    # Without a lock (a checkout of a pre-lock commit) the digest still exists
+    # and differs from either locked state.
+    (tmp_path / "Cargo.lock").unlink()
+    unlocked = build_lane.source_digest.component_digest("qr")
+    assert unlocked != before
+    # The root manifest is an input on its own.
+    (tmp_path / "Cargo.lock").write_bytes(b"# lock v2\n")
+    locked = build_lane.source_digest.component_digest("qr")
+    (tmp_path / "Cargo.toml").write_bytes(b"[workspace]\nmembers = []\n")
+    assert build_lane.source_digest.component_digest("qr") != locked
 
 
 def _main_env(lane: Path, monkeypatch: pytest.MonkeyPatch, comp: str = "qr") -> Path:

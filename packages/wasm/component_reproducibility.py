@@ -72,9 +72,13 @@ table that costs a full rebuild (above). The tairitsu packager's
 and would need its own env injection.
 
 *What it does NOT claim:* remapping normalizes *strings*, not bytes. The rest
-of reproducibility (same toolchain, same ``Cargo.lock``, same profile) is
-cargo's usual guarantee and is not re-checked here -- this gate answers one
-question, "will this environment's host paths reach the artifact?".
+of reproducibility (same toolchain, same profile) is cargo's usual guarantee
+and is not re-checked here -- this gate answers one question, "will this
+environment's host paths reach the artifact?". For ``build.py``'s own path the
+lock is enforced rather than assumed: ``Cargo.lock`` is tracked and it passes
+``--locked``, so a stale lock is refused instead of re-resolved. The two entry
+points named above (a bare ``cargo build --target wasm32-wasip2``, the tairitsu
+packager) still resolve unlocked.
 """
 
 from __future__ import annotations

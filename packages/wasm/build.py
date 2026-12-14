@@ -3,7 +3,7 @@
 
 For each component under ``packages/wasm/``:
 
-1. ``cargo build --target wasm32-wasip2 --release -p hikari-wasm-<c>``
+1. ``cargo build --target wasm32-wasip2 --release --locked -p hikari-wasm-<c>``
 2. ``jco transpile`` → JS + ``.d.ts`` bindings
 3. replace ``packages/vue/src/wasm/<c>/`` with the result (the Vue layer
    imports those files directly)
@@ -152,6 +152,7 @@ def cargo_target_dir() -> pathlib.Path:
             "`rustup target add wasm32-wasip2`"
         ) from None
     except subprocess.CalledProcessError as failure:
+        sys.stderr.write(failure.stderr or "")
         raise SystemExit(
             f"error: `cargo metadata` failed (exit {failure.returncode}) — "
             f"see the output above"
@@ -222,9 +223,11 @@ def build(comp: str) -> pathlib.Path:
         component_reproducibility.RUSTFLAGS_VAR: component_reproducibility.rustflags(),
     }
     try:
-        subprocess.run(
-            ["cargo", "build", "--target", "wasm32-wasip2", "--release", "-p", crate_package(comp)],
+        completed = subprocess.run(
+            ["cargo", "build", "--target", "wasm32-wasip2", "--release", "--locked",
+             "-p", crate_package(comp)],
             cwd=ROOT, check=True, env=environment,
+            stderr=subprocess.PIPE, text=True,
         )
     except FileNotFoundError:
         raise SystemExit(
@@ -232,10 +235,36 @@ def build(comp: str) -> pathlib.Path:
             "`rustup target add wasm32-wasip2`"
         ) from None
     except subprocess.CalledProcessError as failure:
+        # Only the lock refusal gets the lock hint. Measured in the sandbox
+        # lane: with --locked cargo itself names the lock and the fix on stderr;
+        # every other failure (a type error, a missing target) must keep
+        # reading as what it is, or the hint invites a `cargo update` into an
+        # unrelated change. MUT:lock-hint-conditional
+        # The captured stream is echoed for EVERY failure first (with PIPE set,
+        # nothing else prints it; review round 10 measured a type error leaving
+        # the fallback pointing at "the compiler output above" with nothing
+        # above). Only the extra sentences are conditional. MUT:stderr-echoed
+        stderr = failure.stderr or ""
+        sys.stderr.write(stderr)
+        if "Cargo.lock" in stderr and "--locked" in stderr:
+            raise SystemExit(
+                f"error: cargo build refused to change the tracked Cargo.lock for {comp}. "
+                f"This build passes `--locked`: the lock is the baseline the component "
+                f"digests are computed against. First check ~/.cargo/config.toml: if it "
+                f"carries a `[patch.crates-io]` redirect for local tairitsu work, drop it "
+                f"for this build and `git checkout -- Cargo.lock` -- a lock regenerated "
+                f"under a patch records the patched path source for everyone. Otherwise, if "
+                f"you added a dependency, regenerate the lock and commit it with the change."
+            ) from None
         raise SystemExit(
             f"error: cargo build failed for {comp} (exit {failure.returncode}) — "
             f"see the compiler output above"
         ) from None
+    # A successful build's warnings were captured too; print them or they are
+    # lost (the base inherited stderr and showed them). MUT:stderr-echoed
+    warnings = getattr(completed, "stderr", None)
+    if warnings:
+        sys.stderr.write(warnings)
     if signature(wasm) is None:
         raise SystemExit(
             f"error: cargo reported success but {wasm} does not exist — "
@@ -275,9 +304,11 @@ def main() -> int:
     # Not to the caller's shell -- `build` rewrites the variable from the homes
     # above -- so a stale export left in a shell from an older CARGO_HOME cannot
     # silently produce bytes nobody's descriptor pins. The scope is deliberate:
-    # the rest of reproducibility (same toolchain, same `Cargo.lock`, same
-    # profile) is cargo's usual guarantee and is NOT checked here -- see
-    # `component_reproducibility`'s "what it does NOT claim".
+    # the rest of reproducibility (same toolchain, same profile) is cargo's
+    # usual guarantee and is NOT checked here -- see `component_reproducibility`'s
+    # "what it does NOT claim". The one input this lane holds fixed is the lock:
+    # `Cargo.lock` is tracked, and `build` passes `--locked` so a stale lock is
+    # refused instead of rewritten.
     for comp in sorted(comps):
         wasm = build(comp)
         out = VUE_DST / comp

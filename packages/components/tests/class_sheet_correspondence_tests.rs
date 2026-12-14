@@ -754,29 +754,39 @@ fn whitelist_evidence_is_real() {
             }
             // comment-gate-ok: the block-state loop; its mutations are anchored
             // on the arm-in-block-comment MUT above.
+            // Walk the line: a `//` ends it as code, a `/* ... */` that closes
+            // here is cut out, a `/*` that does not close opens the block. A
+            // `/*` that opens mid-line is handled the same way (rv-a r8).
             let mut code = line;
+            let mut is_arm = false;
             loop {
-                if let Some(rest) = code.strip_prefix("/*") {
-                    match rest.find("*/") {
+                let (head, tail) = match (code.find("//"), code.find("/*")) {
+                    (Some(a), Some(b)) if a < b => (Some(&code[..a]), None),
+                    (_, Some(b)) => (Some(&code[..b]), Some(&code[b..])),
+                    (Some(a), None) => (Some(&code[..a]), None),
+                    (None, None) => (Some(code), None),
+                };
+                if let Some(h) = head {
+                    let h = h.trim_start();
+                    if !is_arm && h.starts_with(&left) {
+                        is_arm = h[left.len()..].trim_start().starts_with(&right);
+                    }
+                }
+                match tail {
+                    None => break,
+                    Some(t) => match t[2..].find("*/") {
                         Some(end) => {
-                            code = rest[end + 2..].trim_start();
+                            code = t[end + 4..].trim_start();
                             continue;
                         }
                         None => {
                             in_block = true;
-                            return false;
+                            return is_arm;
                         }
-                    }
+                    },
                 }
-                break;
             }
-            if code.starts_with("//") {
-                return false;
-            }
-            let Some(rest) = code.strip_prefix(&left) else {
-                return false;
-            };
-            rest.trim_start().starts_with(&right)
+            is_arm
         });
         assert!(
             arm_found,

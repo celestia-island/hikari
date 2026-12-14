@@ -1603,6 +1603,9 @@ fn generated_enums_see_every_emitted_class() {
         // components and are not these rows' to list. `glow` is skipped because
         // six of its arms are dormant (nothing constructs them): the rest of the
         // rows list every arm they have.
+        // MUT: unlisted-arms-widened -- a new SidebarClass arm with no emitted
+        // entry reds here; before this check ran for sidebar only the menu row was
+        // covered.
         if pair.component.starts_with("filter_") || pair.component == "glow" {
             continue;
         }

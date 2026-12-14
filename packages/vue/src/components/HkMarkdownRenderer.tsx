@@ -347,8 +347,8 @@ export default defineComponent({
     //
     // MUT:island-watcher-order — MECHANISM ONLY. No committed test observes this
     // order: moving these two watchers above the DOM pass leaves all 128 markdown
-    // tests green, and renders suna plain-first probe green too (measured twice,
-    // by two reviewers independently).
+    // tests green, and a plain-first probe green too (measured twice, by two
+    // reviewers independently).
     //
     // The mechanism is real even so: this watcher is `immediate`, so it runs during
     // setup, and the `parseSeq` watcher is created AFTER it — an immediate

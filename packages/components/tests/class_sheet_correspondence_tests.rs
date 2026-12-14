@@ -733,7 +733,6 @@ fn whitelist_evidence_is_real() {
     // (2) a foreign owner has to really carry the class -- and it has to be
     // FOREIGN: pointing an entry at the row's own sheet would let a name that
     // this sheet already styles ride along as "explained elsewhere".
-    let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
     // (2b) the own-sheet table: styled here, not emitted here. A name no row
     // sheet carries is not an exemption -- the same hole as a typo in
     // DECLARED (whitelist-evidence).

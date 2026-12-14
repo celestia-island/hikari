@@ -3,6 +3,8 @@
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;
+use hikari_palette::classes::UtilityClass;
+use hikari_palette::classes::components::TabsClass;
 
 pub struct TabsComponent;
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
@@ -69,40 +71,44 @@ pub fn Tabs(props: TabsProps) -> Element {
     use_context_provider(|| active_key);
 
     let position_class = match props.tab_position {
-        TabPosition::Top => "hk-tabs-top",
-        TabPosition::Right => "hk-tabs-right",
-        TabPosition::Bottom => "hk-tabs-bottom",
-        TabPosition::Left => "hk-tabs-left",
+        TabPosition::Top => TabsClass::TabsTop.as_class(),
+        TabPosition::Right => TabsClass::TabsRight.as_class(),
+        TabPosition::Bottom => TabsClass::TabsBottom.as_class(),
+        TabPosition::Left => TabsClass::TabsLeft.as_class(),
     };
 
     let animated_class = if props.animated {
-        "hk-tabs-animated"
+        TabsClass::TabsAnimated.as_class()
     } else {
-        ""
+        String::new()
     };
 
     rsx! {
         div {
-            class: format!("hk-tabs {position_class} {animated_class} {}", props.class),
+            class: format!(
+                "{} {position_class} {animated_class} {}",
+                TabsClass::Tabs.as_class(),
+                props.class
+            ),
 
             div {
-                class: "hk-tabs-nav",
+                class: TabsClass::TabsNav.as_class(),
 
                 div {
-                    class: "hk-tabs-nav-list",
+                    class: TabsClass::TabsNavList.as_class(),
                     role: "tablist",
 
                     { props.children.clone() }
                 }
 
                 div {
-                    class: "hk-tabs-ink-bar",
+                    class: TabsClass::TabsInkBar.as_class(),
                     style: "transform: translateX(...)",
                 }
             }
 
             div {
-                class: "hk-tabs-content",
+                class: TabsClass::TabsContent.as_class(),
                 role: "tabpanel",
 
                 { props.children }
@@ -124,7 +130,6 @@ impl StyledComponent for TabsComponent {
 #[component]
 pub fn TabPane(props: TabPaneProps) -> Element {
     use hikari_palette::classes::ClassesBuilder;
-    use hikari_palette::classes::components::TabsClass;
 
     let active_key = use_context::<Signal<String>>().expect("TabsContext not found");
     let item_key = props.item_key.clone();
@@ -154,10 +159,10 @@ pub fn TabPane(props: TabPaneProps) -> Element {
             "aria-disabled": props.disabled,
 
             if let Some(icon) = props.icon {
-                span { class: "hk-tabs-tab-icon", {icon} }
+                span { class: TabsClass::TabsTabIcon.as_class(), {icon} }
             }
 
-            span { class: "hk-tabs-tab-label", "{props.tab}" }
+            span { class: TabsClass::TabsTabLabel.as_class(), "{props.tab}" }
         }
     };
 

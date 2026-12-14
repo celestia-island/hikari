@@ -89,6 +89,7 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
 const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
+const TABS_SHEET: &str = include_str!("../src/styles/components/tabs.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
 //
 // A whitelist row excuses a name from one of the two directions. Until now
@@ -174,6 +175,23 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 /// table for every pair.
 const OWN_SHEET_NOT_EMITTED: &[&str] = &[
     "hk-filter-add-viewport",
+    "hk-tab-close",
+    "hk-tab-icon",
+    "hk-tabs-add-button",
+    "hk-tabs-fade",
+    "hk-tabs-header",
+    "hk-tabs-indicator",
+    "hk-tabs-lg",
+    "hk-tabs-md",
+    "hk-tabs-nav-button",
+    "hk-tabs-scrollable",
+    "hk-tabs-scroll-left",
+    "hk-tabs-scroll-right",
+    "hk-tabs-sm",
+    "hk-tabs-type-border-card",
+    "hk-tabs-type-card",
+    "hk-tabs-type-segment",
+    "hk-tabs-zoom",
     "hk-sidebar-compact",
     "hk-sidebar-minimal",
 ];
@@ -232,6 +250,14 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     (
         "hk-sidebar-section-arrow-rotated",
         "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-section-arrow.rotated`, same spelling drift as the item arrow (pre-existing drift)",
+    ),
+    (
+        "hk-tab-panel-inactive",
+        "TabsClass arm the row emits; no rule -- tabs.scss carries only .hk-tab-panel-active",
+    ),
+    (
+        "hk-tabs-nav-list",
+        "TabsClass arm the row emits; no rule -- the list is laid out by .hk-tabs-nav around it",
     ),
     (
         "hk-menu-submenu-list-open",
@@ -761,6 +787,93 @@ fn pairs() -> Vec<Pair> {
                 (
                     "hk-sidebar-minimal",
                     "sheet selector with no emitter of its own -- reachable through the `class` prop of Sidebar/SidebarSection/SidebarItem/SidebarLeaf, which pass it raw",
+                ),
+            ],
+        },
+        Pair {
+            component: "tabs",
+            sheet: TABS_SHEET,
+            emitted: vec![
+                "hk-tab",
+                "hk-tab-active",
+                "hk-tab-disabled",
+                "hk-tab-panel",
+                "hk-tab-panel-active",
+                "hk-tab-panel-inactive",
+                "hk-tabs",
+                "hk-tabs-animated",
+                "hk-tabs-bottom",
+                "hk-tabs-content",
+                "hk-tabs-ink-bar",
+                "hk-tabs-left",
+                "hk-tabs-nav",
+                "hk-tabs-nav-list",
+                "hk-tabs-right",
+                "hk-tabs-tab-icon",
+                "hk-tabs-tab-label",
+                "hk-tabs-top",
+            ],
+            whitelist: &[
+                (
+                    "hk-tab-close",
+                    "sheet selector with no emitter anywhere: Tabs never renders a tab close button",
+                ),
+                (
+                    "hk-tab-icon",
+                    "sheet selector with no emitter anywhere: Tabs renders hk-tabs-tab-icon, not this legacy name",
+                ),
+                (
+                    "hk-tabs-add-button",
+                    "sheet selector with no emitter anywhere",
+                ),
+                ("hk-tabs-fade", "sheet selector with no emitter anywhere"),
+                (
+                    "hk-tabs-header",
+                    "sheet selector with no emitter anywhere: Tabs renders hk-tabs-nav instead",
+                ),
+                (
+                    "hk-tabs-indicator",
+                    "sheet selector not emitted by Tabs: other components (solar_location_setting, segmented_tabs, color_scheme_editor) emit this name",
+                ),
+                ("hk-tabs-lg", "sheet selector with no emitter anywhere"),
+                ("hk-tabs-md", "sheet selector with no emitter anywhere"),
+                (
+                    "hk-tabs-nav-button",
+                    "sheet selector with no emitter anywhere",
+                ),
+                (
+                    "hk-tabs-scrollable",
+                    "sheet selector with no emitter anywhere",
+                ),
+                (
+                    "hk-tabs-scroll-left",
+                    "sheet selector with no emitter anywhere",
+                ),
+                (
+                    "hk-tabs-scroll-right",
+                    "sheet selector with no emitter anywhere",
+                ),
+                ("hk-tabs-sm", "sheet selector with no emitter anywhere"),
+                (
+                    "hk-tabs-type-border-card",
+                    "sheet selector with no emitter anywhere",
+                ),
+                (
+                    "hk-tabs-type-card",
+                    "sheet selector with no emitter anywhere",
+                ),
+                (
+                    "hk-tabs-type-segment",
+                    "sheet selector with no emitter anywhere",
+                ),
+                ("hk-tabs-zoom", "sheet selector with no emitter anywhere"),
+                (
+                    "hk-tab-panel-inactive",
+                    "TabsClass arm the row emits; no rule -- tabs.scss carries only .hk-tab-panel-active",
+                ),
+                (
+                    "hk-tabs-nav-list",
+                    "TabsClass arm the row emits; no rule -- the list is laid out by .hk-tabs-nav around it",
                 ),
             ],
         },
@@ -1724,6 +1837,7 @@ fn assert_pilot_families_present() {
         "arrow",
         "glow",
         "sidebar",
+        "tabs",
     ] {
         assert!(
             families.contains(expected),
@@ -1778,6 +1892,10 @@ fn generated_enums_see_every_emitted_class() {
                 .map(|s| format!("hk-{s}"))
                 .collect(),
             "sidebar" => palette_enum_suffixes("SidebarClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "tabs" => palette_enum_suffixes("TabsClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

@@ -138,7 +138,7 @@ rsx! {
 ## Accessibilité
 
 - Le conteneur est un vrai `<nav>` nommé « Breadcrumb », si bien qu'un utilisateur de lecteur d'écran obtient un repère `navigation` vers lequel sauter. Deux traces sur une page produisent deux repères du même nom ; séparez-les ou renommez l'un dans le balisage de l'hôte.
-- Il n'y a **aucune liste** : les éléments sont des `div` de liens et de spans, si bien que le nombre de niveaux et la « page courante » ne sont pas annoncés. `aria-current="page"` n'est écrit par aucun des deux composants — l'élément courant est marqué par la classe `hk-breadcrumb-current` et par la seule règle du dernier enfant de la feuille.
+- Il n'y a **aucune liste** : les éléments sont des `div` de liens et de spans, si bien que le nombre de niveaux et la « page courante » ne sont pas annoncés. `aria-current="page"` n'est écrit par aucun des deux composants — l'élément courant est marqué par la classe `hk-breadcrumb-current` (qui a désormais sa propre règle) ; le dernier élément lié reçoit en plus la règle `:last-child` de la feuille.
 - Le séparateur chevron est un SVG en ligne sans `aria-hidden` et sans titre, si bien qu'un lecteur d'écran peut s'y arrêter et n'annoncer rien. Le chevron de queue du dernier élément est le fautif habituel ; la trace Vue [HkBreadcrumb](./breadcrumb.md) omet le séparateur après le dernier élément.
 - Un élément rendu cliquable par `onclick` sans `href` est un `<span>` : il n'est pas focalisable et n'a pas de rôle, donc l'action est réservée au pointeur. Donnez à l'hôte un vrai lien (un `href`) chaque fois que la trace doit être opérable au clavier.
 - Les événements de pointeur du dernier élément sont retirés par la feuille, ce qui est la bonne forme pour « vous êtes ici » et le mauvais endroit pour un menu.

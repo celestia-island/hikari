@@ -82,7 +82,8 @@
 }
 
 // ------
-// Current page (a span, when the item has neither href nor a click handler)
+// Current item: the span with neither href nor a click handler. The component
+// emits this class for any such item, not only the last one.
 // ------
 
 .hk-breadcrumb-current {

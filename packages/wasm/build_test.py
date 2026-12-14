@@ -14,7 +14,7 @@ comment-gate-ok: provenance note about a review finding; the enforceable claims 
 
 Mutation anchors for the claims above (each id names the behaviour whose removal
 the listed test covers): MUT:defence-follows-cargo MUT:artifact-present
-MUT:no-inject-remap MUT:stamp-before-build MUT:lock-locked MUT:lock-hint MUT:lock-hint-conditional MUT:lock-in-digest
+MUT:no-inject-remap MUT:no-global-rustflags-check MUT:stamp-before-build MUT:lock-locked MUT:lock-hint MUT:lock-hint-conditional MUT:lock-in-digest MUT:root-not-walked MUT:stderr-echoed
 
 The stamp's write timing is pinned too: MUT:stamp-before-build -- the stamp
 (``inputs.sha256``) records the digest of the sources a build used, so ``main``
@@ -301,7 +301,9 @@ def test_a_missing_cargo_names_the_install(lane: Path, monkeypatch: pytest.Monke
     assert "cargo is not on PATH" in message and "rustup" in message, message
 
 
-def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_failing_cargo_says_so_without_a_traceback(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     import subprocess
 
     def failing(*args, **kwargs):
@@ -317,6 +319,10 @@ def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: py
     # refusal; a type error must keep reading as a build failure, or the hint
     # invites a `cargo update` into an unrelated change.
     assert "Cargo.lock" not in message and "--locked" not in message, message
+    # MUT:stderr-echoed -- the stream is captured (PIPE), so the wrapper must
+    # print it for every failure; otherwise the fallback points at "the compiler
+    # output above" with nothing above.
+    assert "mismatched types" in capsys.readouterr().err
 
 
 def test_a_lock_refusal_names_the_lock_and_the_two_causes(
@@ -393,6 +399,10 @@ def test_a_lock_only_change_moves_the_stamp_digest(
     fake_wasm = tmp_path / "packages" / "wasm"
     (fake_wasm / "qr" / "src").mkdir(parents=True)
     (fake_wasm / "qr" / "src" / "lib.rs").write_bytes(b"pub fn encode() {}")
+    # Production-shaped: every real component dir holds its own Cargo.toml, so a
+    # root discovered by walking up from the component dir would stop here and
+    # never reach the lock (review round 10). MUT:root-not-walked
+    (fake_wasm / "qr" / "Cargo.toml").write_bytes(b"[package]\nname = \"hikari-wasm-qr\"\n")
     for name in build_lane.source_digest.SCRIPTS:
         (fake_wasm / name).write_bytes(b"# build-lane script: " + name.encode())
     (tmp_path / "Cargo.toml").write_bytes(b"[workspace]\n")

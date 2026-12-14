@@ -78,27 +78,25 @@ WORKSPACE_MANIFEST = "Cargo.toml"
 WORKSPACE_LOCK = "Cargo.lock"
 
 
-def _workspace_root(component_dir: pathlib.Path) -> pathlib.Path | None:
-    """The nearest ancestor of ``component_dir`` holding the root manifest.
 
-    Walked rather than counted (``packages/wasm/<c>`` is three levels down in
-    the real checkout) because the tests relocate the layout to arbitrary
-    depths under a tmp dir; a relocated tree with no root manifest hashes
-    without the workspace inputs, exactly as before they were inputs.
+def _workspace_root(script_dir: pathlib.Path) -> pathlib.Path | None:
+    """The workspace root above ``script_dir`` -- two levels up, never by walking.
+
+    ``script_dir`` is ``packages/wasm`` in the real checkout (and the relocated
+    ``fake_wasm`` in tests), so the root is its grandparent. It must NOT be
+    found by walking up from a component directory: every ``packages/wasm/<c>``
+    holds its own ``Cargo.toml``, and a nearest-ancestor search stops there and
+    never reaches the root (review round 10 measured exactly that). A relocated
+    tree whose grandparent has no root manifest hashes without the workspace
+    inputs, exactly as before they were inputs.
     """
-    here = component_dir
-    for _ in range(4):
-        if (here / WORKSPACE_MANIFEST).is_file():
-            return here
-        if here.parent == here:
-            break
-        here = here.parent
-    return None
+    root = script_dir.parent.parent
+    return root if (root / WORKSPACE_MANIFEST).is_file() else None
 
 
-def _feed_workspace(h, component_dir: pathlib.Path) -> None:
+def _feed_workspace(h, script_dir: pathlib.Path) -> None:
     """Hash the root manifest, and the lock when the checkout has one."""
-    root = _workspace_root(component_dir)
+    root = _workspace_root(script_dir)
     if root is None:
         return
     for name in (WORKSPACE_MANIFEST, WORKSPACE_LOCK):
@@ -116,12 +114,11 @@ def digest(component_dir: pathlib.Path, script_dir: pathlib.Path) -> str:
     Both arguments are explicit (rather than defaulting to this module's
     ``HERE``) so a test can relocate the whole layout into a tmp dir without
     touching the real checkout; ``component_digest`` is the checkout-shaped
-    wrapper. The workspace root is the nearest ancestor of ``component_dir``
-    holding the root manifest, so a relocated layout without one hashes as
-    before.
+    wrapper. The workspace root is ``script_dir``'s grandparent, so a relocated
+    layout without a root manifest there hashes as before.
     """
     h = hashlib.sha256()
-    _feed_workspace(h, component_dir)
+    _feed_workspace(h, script_dir)
     for path in sorted(component_dir.rglob("*")):
         if not path.is_file():
             continue

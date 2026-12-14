@@ -152,6 +152,7 @@ def cargo_target_dir() -> pathlib.Path:
             "`rustup target add wasm32-wasip2`"
         ) from None
     except subprocess.CalledProcessError as failure:
+        sys.stderr.write(failure.stderr or "")
         raise SystemExit(
             f"error: `cargo metadata` failed (exit {failure.returncode}) — "
             f"see the output above"
@@ -239,17 +240,21 @@ def build(comp: str) -> pathlib.Path:
         # every other failure (a type error, a missing target) must keep
         # reading as what it is, or the hint invites a `cargo update` into an
         # unrelated change. MUT:lock-hint-conditional
+        # The captured stream is echoed for EVERY failure first (with PIPE set,
+        # nothing else prints it; review round 10 measured a type error leaving
+        # the fallback pointing at "the compiler output above" with nothing
+        # above). Only the extra sentences are conditional. MUT:stderr-echoed
         stderr = failure.stderr or ""
+        sys.stderr.write(stderr)
         if "Cargo.lock" in stderr and "--locked" in stderr:
-            sys.stderr.write(stderr)
             raise SystemExit(
                 f"error: cargo build refused to change the tracked Cargo.lock for {comp}. "
                 f"This build passes `--locked`: the lock is the baseline the component "
-                f"digests are computed against. If you added a dependency, commit the "
-                f"regenerated lock with it; if ~/.cargo/config.toml carries a "
-                f"`[patch.crates-io]` redirect for local tairitsu work, drop it for this "
-                f"build and `git checkout -- Cargo.lock` -- a lock regenerated under a "
-                f"patch records the patched path source for everyone."
+                f"digests are computed against. First check ~/.cargo/config.toml: if it "
+                f"carries a `[patch.crates-io]` redirect for local tairitsu work, drop it "
+                f"for this build and `git checkout -- Cargo.lock` -- a lock regenerated "
+                f"under a patch records the patched path source for everyone. Otherwise, if "
+                f"you added a dependency, regenerate the lock and commit it with the change."
             ) from None
         raise SystemExit(
             f"error: cargo build failed for {comp} (exit {failure.returncode}) — "

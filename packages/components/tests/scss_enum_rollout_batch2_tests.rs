@@ -36,6 +36,7 @@ include_scss!("src/styles/vue-mirror/components/HkBoard.scss", enum_name: BoardS
 include_scss!("src/styles/vue-mirror/components/HkButton.scss", enum_name: ButtonSheet);
 include_scss!("src/styles/vue-mirror/components/HkCard.scss", enum_name: CardSheet);
 include_scss!("src/styles/vue-mirror/components/HkCheckbox.scss", enum_name: CheckboxSheet);
+include_scss!("src/styles/vue-mirror/components/HkCodeHighlight.scss", enum_name: CodeHighlightSheet);
 include_scss!("src/styles/vue-mirror/components/HkCollapse.scss", enum_name: CollapseSheet);
 include_scss!("src/styles/vue-mirror/components/HkColorPicker.scss", enum_name: ColorPickerSheet);
 include_scss!("src/styles/vue-mirror/components/HkConfirmDialog.scss", enum_name: ConfirmDialogSheet);
@@ -212,6 +213,15 @@ fn batch2_entries() -> Vec<(
                 names
             },
             CheckboxSheet::COUNT,
+        ),
+        (
+            "HkCodeHighlight",
+            {
+                let names: std::collections::BTreeSet<&str> =
+                    CodeHighlightSheet::ALL.iter().map(|v| v.as_str()).collect();
+                names
+            },
+            CodeHighlightSheet::COUNT,
         ),
         (
             "HkCollapse",
@@ -895,7 +905,7 @@ fn rollout_batch2_scanned_atoms_are_compiled_subset() {
     // duplicate) reds the count and uniqueness pins (rvs4b2b M2b/M4b).
     // Coverage pin (batch-1 style): the driver is blind to table rows it
     // does not iterate, so the batch size itself is pinned.
-    assert_eq!(batch2_entries().len(), 81, "batch coverage shrank");
+    assert_eq!(batch2_entries().len(), 82, "batch coverage shrank");
     // The MEMBER SET from this side too (the pin is shared by #[path]): a row
     // swapped out of batch 2 is named here, not only in the batch-1 driver.
     // MUT: batch-member-dropped -- same anchor as the batch-1 call.

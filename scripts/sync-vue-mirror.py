@@ -214,6 +214,12 @@ DISPLAY_SHEETS: list[str] = [
     "HkJsonTree.scss",
     "HkMarkdownRenderer.scss",
     "HkDiffViewer.scss",
+    # The code-card pair: this sheet is canonical for BOTH halves (the Vue
+    # HkCodeHighlight renders from it directly; the Rust CodeHighlight compiles
+    # this mirror through its own `styles()`, the HkAudioPlayer form). Before
+    # the mirror it was the crate's inline `StyledComponent::styles()` string —
+    # one sheet either way, and no dual-sources debt.
+    "HkCodeHighlight.scss",
     # Legacy-parity mirrors of the pre-mirror crate media surfaces
     # (AudioPlayer / VideoPlayer), shipped from the same registry as every
     # other sheet. Neither has a crate-side static sheet (the inline

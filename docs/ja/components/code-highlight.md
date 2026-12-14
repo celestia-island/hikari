@@ -6,13 +6,14 @@ component:
   group: docs-code
   order: 530
   rust: CodeHighlight
+  vue: HkCodeHighlight
 ---
 
 # CodeHighlight
 
-`CodeHighlight` はコードの**カード**です。言語ラベルとコピーコントロールを備えたヘッダー、任意の行番号ガター、そして `language-<lang>` クラス付きの `pre > code` に入ったソースからなり、外部のハイライターがそれを装飾できます。コードブロックの Rust 側の描画で、コンポーネントページが存在する前に docs とエディターのファミリーで生まれました。
+`CodeHighlight` はコードの**カード**です。言語ラベルとコピーコントロールを備えたヘッダー、任意の行番号ガター、そして `language-<lang>` クラスを持つ `pre > code` に置かれたソースから成り、外部のハイライターがそれを装飾できます。ライブラリの両側——Rust の `CodeHighlight` と Vue の `HkCodeHighlight`——に、ひとつの視覚的・行動的契約として存在します。
 
-同時にこれは**保守されているペア**であり、退役したものではありません。ユーザーの裁定（2026-12-13、2026-12-14 再確認）は「両側のレンダラーが一つの契約を保つ」——*两边要对等*——です。Vue 側の半分 `HkCodeHighlight` が着地すれば、chest の登録ウィザードのコードカードはそちらへ切り替わります（evernight の埋め込み UI が続きます）。この Rust 側の半分は、Vue の双子が着地したときに両者が一つのコンポーネントであり続けるために存在します。`lagrange`——かつてすべてのコードカードをこのコンポーネントで描画していたドキュメントサイトのジェネレーター——は lagrange #262 でこのカードの**自前のコピー**を持ち、もはやこのクレートに依存していません。この復帰はその移行に依存しません。**このページが扱うのは Rust 側です。** Vue の双子は別の変更で出荷され、そのときこのページに TSX フェンスが加わります。以下のどこにも、まだ存在しない Vue コンポーネントは記述されていません。
+同時にこれは**保守されているペア**であり、退役したものではありません。同一のカードが両側にあり、ひとつの契約を守ります。ユーザーの裁定（2026-12-13、2026-12-14 再確認）は「両側のレンダラーが対等であり続ける」こと——*两边要对等*——であり、いま両側が揃っています。Rust の `CodeHighlight` と Vue の `HkCodeHighlight` は**ひとつの**スタイルシート（`HkCodeHighlight.scss`、Vue パッケージが正典で、クレートはその vendored ミラーをコンパイルします）から描画し、クラス名、ヘッダーの 2 つのクラスター、ガターと `pre > code` の本体、コピーコントロール、6 つのパレットのトークン集合まで同じです。最初の Vue 利用者は chest の登録ウィザードのコードカードで、1 行のインストールコマンド（PowerShell / CMD / Bash）を描画し、カード自身の右上のコピーコントロールに依存します。`lagrange`——かつてすべてのコードカードをこの Rust コンポーネント経由で描画していたドキュメントサイト生成器——は lagrange #262 でこのカードの**独自のコピー**を携え、もはや本クレートに依存していません。その移行はこのペアとは独立です。両側とも本ページで記録し、API の節は各プロップを対応する項目と並べて示します。
 
 - **差分**はこのコンポーネントではありません。[DiffViewer](./diff-viewer.md) が変更を解析して折りたたみます。
 - **インタラクティブ**なセッションは [Terminal](./terminal.md) です。このカードは静的なテキストです。
@@ -20,12 +21,16 @@ component:
 
 ## インポート
 
+```tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+```
+
 ```rust
 use hikari_components::*;          // CodeHighlight, CodePalette
 use hikari_components::prelude::*; // CodeHighlightProps, rsx!, VNode
 ```
 
-`CodeHighlight` はクレートルートの通常の関数 `CodeHighlight(CodeHighlightProps { … })` で、`CodeHighlightProps` はプレリュードに含まれます。`CodePalette` はプレリュードに**含まれない**クレートルートの名前で、名指しするなら `hikari_components::*` からインポートしてください。このページに TSX のインポートはありません。Vue 側の半分は別の変更であり、それが着地したときにそのフェンスがこの隣に並びます。
+`CodeHighlight` はクレートルートの通常の関数 `CodeHighlight(CodeHighlightProps { … })` で、`CodeHighlightProps` はプレリュードに含まれます。`CodePalette` はプレリュードに**含まれない**クレートルートの名前です——指名するなら `hikari_components::*` からインポートしてください。Vue 側はパッケージのバレルから輸出されるコンポーネントで、フィールドは同じ、綴りだけ Vue 流です：`codeHtml` は `code_html`、`lineNumbers` は `line_numbers`、`showHeader` / `copyAsIcon` / `copyIconSize` / `maxHeight` はそれぞれの snake_case 版、`labelExtra` / `actions` は名前付きスロット——既定値は両側で同じです。
 
 ## ヘッダーとその 2 つのクラスター
 
@@ -45,9 +50,23 @@ rsx! {
 
 この単一フェンスのカードがコンポーネントのデフォルトの形のすべてです。描画されたカードは `data-framed="true"`、`data-palette="tokyonight"`、`rust` ラベルと `Copy` ボタンを持つ `.hk-code-highlight-header`、3 行のガター、そしてソースを保持する `pre.hk-code-highlight-code > code.language-rust` を帯びます。
 
+同じカードの Vue 版——両側にひとつずつ、同じ形の実例です：
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const install = "iwr -useb https://example.com/install.ps1 | iex";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
+  </div>
+);
+```
+
 ## ソース、行番号、フレームモード
 
-`code` はソーステキストです。ガターは 1 から `line_count` まで採番し、1 行につき 1 つの `div.hk-code-highlight-line-number` を置きます。`line_numbers: false` ではガターは完全にスキップされます。`framed`（デフォルト `true`）はカード自身の枠線、角丸、影を保ちます。埋め込みのペインは `false` を渡し、外側のカードが唯一の額縁を所有します。`max_height` はコンテンツボックスに `max-height` と `overflow-y: auto` を設定し、長いファイルをダイアログ内に収める仕組みです。
+`code` はソーステキストです。ガターは 1 から `line_count` まで採番し、1 行につき 1 つの `div.hk-code-highlight-line-number` を置きます。`line_numbers: false` ではガターは完全にスキップされます。`framed`（デフォルト `true`）はカード自身の枠線、角丸、影を保ちます。埋め込みのペインは `false` を渡し、外側のカードが唯一の額縁を所有します。`max_height` はコンテンツボックスに `max-height` と `overflow-y: auto` を設定し、長いファイルをダイアログ内に収める仕組みです。 `wrap`（既定 `false`）はソフト折り返しに切り替えます：シートの `.hk-code-highlight-wrap` ルールがコード列に `white-space: pre-wrap` と `overflow-wrap: anywhere` を与えるので、数百文字に及ぶ 1 行のインストールコマンドも横スクロールの裏に隠れず読めます——chest ウィザードのコマンドがまさにその形です。
 
 `code_html` は既にハイライト済みのホストのための逃げ道です。ハイライト済みの**ソースマークアップ**が `code` に勝り、HTML として注入されます。これがあるのは、サーバー側のハイライター（ドキュメントレンダラー内の syntect パイプライン）が、自分の span を捨てずにこのカードへプレーンテキストを渡すことができないからです。カードの仕事はクロームで、トークンのマークアップはそれを生成できる者のものです。信頼できるマークアップのみ：エスケープせずに注入されます。
 
@@ -79,8 +98,32 @@ rsx! {
 
 `copyable`（デフォルト `true`）はコピーコントロールを追加し、`copy_as_icon`（デフォルト `false`）はファミリー標準の `IconButton` として描画し、`copy_icon_size` はそのアイコンの段を選びます。コピーコントロール自身のラベルが `components.hk.code.copy` を読み、結果は `components.hk.code.copyOk` / `components.hk.code.copyFailed` を読みます（クレートのコンポーネントカタログでの綴り。ホストは自身のバンドルで翻訳を供給します）。コントロールの**表示は一定**で、決して「Copied」に変わらず、リセットタイマーもありません。実際の書き込み結果はクレート自身のトーストストアに `components.hk.code.copyOk` / `components.hk.code.copyFailed` で押し込まれ、ファミリーの `ToastComponent` を描画するホストは「Copied」または「Copy failed」を見、それがないホストは何も聞きません。クリックは静かで、ボタンは決して嘘をつきません。
 
+Vue 側も同じ 2 つの面です：テキストボタン、そして `copyAsIcon` のときは複製グリフを持つ本ファミリーの ghost `HkIconButton`（段は `copyIconSize`）。アクセシブル名とツールチップは既存のカタログキー（テキスト面は `hikari::protocol.copy`、アイコン面は `hikari::clipboard.clickToCopy`）から取り、書き込みは `useClipboardWithToast(useToast())` を通るので、結果はカードローカルではなくファミリー共通のトースト（`hikari::clipboard.copied` / `hikari::clipboard.copyFailed`）です。こちらの面も一定のまま——「Copied」に切り替わらず、リセットタイマーもありません。
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**プロップ**
+
+| 名前 | 型 | デフォルト | 必須 |
+| --- | --- | --- | --- |
+| `language` | `String` | `""` | — |
+| `label` | `String` | `undefined` | — |
+| `code` | `String` | `""` | — |
+| `codeHtml` | `String` | `undefined` | — |
+| `lineNumbers` | `Boolean` | `true` | — |
+| `showHeader` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
+| `copyable` | `Boolean` | `true` | — |
+| `copyAsIcon` | `Boolean` | `false` | — |
+| `copyIconSize` | `Number` | `28` | — |
+| `palette` | `String` | `"tokyonight"` | — |
+| `maxHeight` | `String` | `undefined` | — |
+| `wrap` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -97,6 +140,7 @@ rsx! {
 | `line_numbers` | `bool` | `true` | — |
 | `show_header` | `bool` | `true` | Render the card's own header. |
 | `framed` | `bool` | `true` | Standalone cards keep their border/radius/shadow. |
+| `wrap` | `bool` | `false` | Soft-wrap long lines instead of scrolling horizontally. |
 | `copyable` | `bool` | `true` | — |
 | `copy_as_icon` | `bool` | `false` | Render the copy control as an `IconButton` (the family's standard icon button) instead of the text button. |
 | `copy_icon_size` | `IconButtonSize` | `IconButtonSize::S28` | Icon size for the `Self::copy_as_icon` face. |
@@ -115,6 +159,7 @@ rsx! {
 - `code_html` は信頼された HTML として注入され、**サニタイズされません**。ホストが渡したものは属性も含めて DOM の一部になります。自分が生成したマークアップを渡し、ユーザー入力は決して渡さないでください。
 - コピー結果はトーストストアを通じてのみ告知されます。`ToastComponent` のないホストは、成功しても失敗してもスクリーンリーダー利用者に何のフィードバックも与えず、一定のボタン表示も視覚的フィードバックを与えません。それが重要なら独自の告知を押し込んでください。
 - キーボードトラップもフォーカス管理もありません。停止点はレンダー順に、ホストの `actions` とコピーコントロールだけです。
+- Vue 側のアイコン面は本物の `<button>` で、`aria-label` と `title` は `hikari::clipboard.clickToCopy` から取ります。グリフはボタン自身のアイコンボックスにあり、それ自体はアクセシブル名を持ちません。
 
 ## 関連コンポーネント
 

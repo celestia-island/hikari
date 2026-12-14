@@ -6,13 +6,14 @@ component:
   group: docs-code
   order: 530
   rust: CodeHighlight
+  vue: HkCodeHighlight
 ---
 
 # CodeHighlight
 
-`CodeHighlight` is a code **card**: a header with a language label and a copy control, an optional line-number gutter, and the source in a `pre > code` with a `language-<lang>` class so an external highlighter can decorate it. It is the Rust-side rendering of a code block, born in the docs and editor family before the component pages existed.
+`CodeHighlight` is a code **card**: a header with a language label and a copy control, an optional line-number gutter, and the source in a `pre > code` with a `language-<lang>` class so an external highlighter can decorate it. It exists in both halves of the library — `CodeHighlight` in Rust and `HkCodeHighlight` in Vue — as one visual and behavioural contract.
 
-It is also a **maintained pair**, not a retirement. The user's ruling (2026-12-13, re-confirmed 2026-12-14) is that the two renderers keep one contract: *两边要对等*. The Vue half `HkCodeHighlight` is what the chest enrollment wizard's code card switches to once that half lands (evernight's embedded UI follows), and this Rust half exists so the two stay one component when the Vue twin lands. `lagrange` — the docs site generator that used to render every code card through this component — carried its **own** copy of the card in lagrange #262 and no longer depends on this crate; that is the migration this restore does not depend on. **This page documents the Rust half.** The Vue twin lands in a separate change, and this page grows its TSX fence when it does. Nothing below describes a Vue component that does not exist yet.
+It is a **maintained pair**, not a retirement: the same card on both sides, held to one contract. The user's ruling (2026-12-13, re-confirmed 2026-12-14) is that the two renderers stay equal — *两边要对等* — and both halves now exist. `CodeHighlight` in Rust and `HkCodeHighlight` in Vue render from **one** stylesheet (`HkCodeHighlight.scss`, canonical in the Vue package; the crate compiles its vendored mirror), with the same class names, the same two header clusters, the same gutter and `pre > code` body, the same copy control and the same six palette token sets. The chest enrollment wizard's code card is the first Vue consumer: it renders one-line install commands (PowerShell / CMD / Bash) and relies on the card's own copy control at the top right. `lagrange` — the docs site generator that used to render every code card through the Rust component — carried its **own** copy of the card in lagrange #262 and no longer depends on this crate; that migration is independent of this pair. Both halves are documented here, and the API section lists each prop against its counterpart.
 
 - A **diff** is not this component: [DiffViewer](./diff-viewer.md) parses and folds changes.
 - An **interactive** session is [Terminal](./terminal.md); this card is static text.
@@ -20,12 +21,16 @@ It is also a **maintained pair**, not a retirement. The user's ruling (2026-12-1
 
 ## Import
 
+```tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+```
+
 ```rust
 use hikari_components::*;          // CodeHighlight, CodePalette
 use hikari_components::prelude::*; // CodeHighlightProps, rsx!, VNode
 ```
 
-`CodeHighlight` is a plain function at the crate root, `CodeHighlight(CodeHighlightProps { … })`, and `CodeHighlightProps` is in the prelude. `CodePalette` is a crate-root name that is **not** in the prelude — import it from `hikari_components::*` if you name it. There is no TSX import on this page because the Vue half is a separate change; when it lands, its fence sits beside this one.
+`CodeHighlight` is a plain function at the crate root, `CodeHighlight(CodeHighlightProps { … })`, and `CodeHighlightProps` is in the prelude. `CodePalette` is a crate-root name that is **not** in the prelude — import it from `hikari_components::*` if you name it. The Vue form is a component exported from the package barrel, and it takes the same fields in Vue's spelling: `codeHtml` for `code_html`, `lineNumbers` for `line_numbers`, `showHeader` / `copyAsIcon` / `copyIconSize` / `maxHeight` for their snake_case counterparts, `labelExtra` / `actions` as named slots — with the same defaults on both sides.
 
 ## The header and its two clusters
 
@@ -45,9 +50,23 @@ rsx! {
 
 This single-fence card is the component's whole default shape. The rendered card carries `data-framed="true"`, `data-palette="tokyonight"`, a `.hk-code-highlight-header` with the `rust` label and a `Copy` button, a three-line gutter and a `pre.hk-code-highlight-code > code.language-rust` holding the source.
 
+The same card in Vue — one live example per half, the same shape:
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const install = "iwr -useb https://example.com/install.ps1 | iex";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
+  </div>
+);
+```
+
 ## Source, line numbers and framed mode
 
-`code` is the source text; the gutter numbers it from 1 to `line_count`, one `div.hk-code-highlight-line-number` per line, and the gutter is skipped entirely with `line_numbers: false`. `framed` (default `true`) keeps the card's own border, radius and shadow; an embedded pane passes `false` so the outer card owns the only frame. `max_height` sets `max-height` plus `overflow-y: auto` on the content box, which is how a long file stays inside a dialog.
+`code` is the source text; the gutter numbers it from 1 to `line_count`, one `div.hk-code-highlight-line-number` per line, and the gutter is skipped entirely with `line_numbers: false`. `framed` (default `true`) keeps the card's own border, radius and shadow; an embedded pane passes `false` so the outer card owns the only frame. `max_height` sets `max-height` plus `overflow-y: auto` on the content box, which is how a long file stays inside a dialog. `wrap` (default `false`) switches to soft wrapping: the sheet's `.hk-code-highlight-wrap` rule gives the code column `white-space: pre-wrap` and `overflow-wrap: anywhere`, so a one-line install command hundreds of characters long stays readable instead of hiding behind the horizontal scrollbar — exactly the shape of the chest wizard's commands.
 
 `code_html` is the escape hatch for a host that already highlighted: already-highlighted **source markup** wins over `code` and is injected as HTML. That exists because a server-side highlighter (a syntect pipeline in a docs renderer) cannot hand this card plain text without discarding its spans — the card's job is the chrome, and the token markup belongs to whoever can produce it. Trusted markup only: it is injected unescaped.
 
@@ -79,8 +98,32 @@ The second card shows every header slot at once: the label is the filename `src/
 
 `copyable` (default `true`) adds the copy control; `copy_as_icon` (default `false`) renders it as the family's standard `IconButton` instead of a text button, and `copy_icon_size` picks that icon's step. The copy control's own label reads `components.hk.code.copy`, with `components.hk.code.copyOk` / `components.hk.code.copyFailed` for the result (the crate's component-catalogue spelling; a host supplies translations through its own bundle). The control's **face is constant** — it never flips to "Copied", and there is no reset timer — and the real write result is pushed into the crate's own toast store under `components.hk.code.copyOk` / `components.hk.code.copyFailed`: a host rendering the family's `ToastComponent` sees "Copied" or "Copy failed", and a host without one hears nothing at all. The click is silent and the button never lies.
 
+On the Vue half the same two faces are the text button and — with `copyAsIcon` — the family's ghost `HkIconButton` carrying the copy glyph, stepped by `copyIconSize`. Its accessible name and tooltip come from existing catalogue keys (`hikari::protocol.copy` on the text face, `hikari::clipboard.clickToCopy` on the icon face), and the write goes through `useClipboardWithToast(useToast())`, so the result is the family's shared toast (`hikari::clipboard.copied` / `hikari::clipboard.copyFailed`) rather than a card-local surface. The face stays constant there too: no "Copied" flip, no reset timer.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**Props**
+
+| Name | Type | Default | Required |
+| --- | --- | --- | --- |
+| `language` | `String` | `""` | — |
+| `label` | `String` | `undefined` | — |
+| `code` | `String` | `""` | — |
+| `codeHtml` | `String` | `undefined` | — |
+| `lineNumbers` | `Boolean` | `true` | — |
+| `showHeader` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
+| `copyable` | `Boolean` | `true` | — |
+| `copyAsIcon` | `Boolean` | `false` | — |
+| `copyIconSize` | `Number` | `28` | — |
+| `palette` | `String` | `"tokyonight"` | — |
+| `maxHeight` | `String` | `undefined` | — |
+| `wrap` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -97,6 +140,7 @@ The second card shows every header slot at once: the label is the filename `src/
 | `line_numbers` | `bool` | `true` | — |
 | `show_header` | `bool` | `true` | Render the card's own header. |
 | `framed` | `bool` | `true` | Standalone cards keep their border/radius/shadow. |
+| `wrap` | `bool` | `false` | Soft-wrap long lines instead of scrolling horizontally. |
 | `copyable` | `bool` | `true` | — |
 | `copy_as_icon` | `bool` | `false` | Render the copy control as an `IconButton` (the family's standard icon button) instead of the text button. |
 | `copy_icon_size` | `IconButtonSize` | `IconButtonSize::S28` | Icon size for the `Self::copy_as_icon` face. |
@@ -115,6 +159,7 @@ The second card shows every header slot at once: the label is the filename `src/
 - `code_html` is injected as trusted HTML and is **not** sanitized — whatever a host passes becomes part of the DOM, including any attributes. Pass markup you produced, never user input.
 - The copy result is announced only through the toast store: a host with no `ToastComponent` gives a screen-reader user no feedback for a successful or failed copy, and the constant button face gives no visual feedback either. Push your own announcement if that matters.
 - There is no keyboard trap and no focus management: the only stops are the host's `actions` and the copy control, in render order.
+- On the Vue half the icon face is a real `<button>` with `aria-label` and `title` from `hikari::clipboard.clickToCopy`; the glyph lives in the button's icon box and carries no accessible name of its own.
 
 ## Related components
 

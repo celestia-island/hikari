@@ -1072,7 +1072,7 @@ fn rollout_batch1_enums_match_the_scanner_in_both_directions() {
         )
         .expect("batch2 source"),
         "batch2_entries",
-        81,
+        82,
     );
     for (sheet, compiled_set, count) in batch_entries() {
         if compiled_set.len() != count {

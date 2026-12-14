@@ -1010,6 +1010,13 @@ export type {
   HkCarouselIndicatorType,
 } from "./components/HkCarousel";
 export { default as HkCheckbox } from "./components/HkCheckbox";
+// The legacy code card (CodeHighlight), mirrored from the Rust crate: the same
+// header clusters, gutter, `pre > code` body, copy control and six palettes.
+export { default as HkCodeHighlight } from "./components/HkCodeHighlight";
+export type {
+  HkCodeHighlightIconSize,
+  HkCodeHighlightPalette,
+} from "./components/HkCodeHighlight";
 export { default as HkCollapse } from "./components/HkCollapse";
 export { default as HkColorPicker } from "./components/HkColorPicker";
 export { default as HkCopyBadge } from "./components/HkCopyBadge";

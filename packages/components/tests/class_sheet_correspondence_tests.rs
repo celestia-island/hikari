@@ -735,12 +735,14 @@ fn whitelist_evidence_is_real() {
         let short = variant.strip_prefix("GlowBlur").unwrap_or(variant);
         let left = format!("GlowBlur::{short} => ");
         let right = format!("GlowClass::{variant}");
-        // Comment lines are skipped by BLOCK STATE, not by how a line starts:
-        // inside `/* ... */` the body lines carry no marker, so a line-shaped
-        // test let a verbatim arm ride through (rv-a SHAPE3, rv-b R6c). Only
-        // code lines are candidates. Nested blocks are not tracked -- a
-        // `/*` inside a block reopens nothing here, which is the one shape this
-        // still cannot see; the DOM pin is what makes the claim load-bearing.
+        // Comment text is excluded by BLOCK STATE, not by how a line starts:
+        // inside `/* ... */` the body lines carry no marker (rv-a SHAPE3, rv-b
+        // R6c, rv-c ISO). A `/* ... */` that closes on the same line is
+        // stripped; the code after it is still a candidate.
+        // MUT: arm-in-block-comment -- the verbatim arm on a bare line inside a
+        // block comment, with the DOM pin removed, reds `has no arm`.
+        // Not covered: nested block comments, and an arm rustfmt folds onto two
+        // lines (the DOM pin is what makes the claim load-bearing).
         let mut in_block = false;
         let arm_found = emitter.lines().any(|l| {
             let line = l.trim_start();
@@ -750,16 +752,28 @@ fn whitelist_evidence_is_real() {
                 }
                 return false;
             }
-            if line.starts_with("//") {
-                return false;
-            }
-            if line.starts_with("/*") {
-                if !line[2..].contains("*/") {
-                    in_block = true;
+            // comment-gate-ok: the block-state loop; its mutations are anchored
+            // on the arm-in-block-comment MUT above.
+            let mut code = line;
+            loop {
+                if let Some(rest) = code.strip_prefix("/*") {
+                    match rest.find("*/") {
+                        Some(end) => {
+                            code = rest[end + 2..].trim_start();
+                            continue;
+                        }
+                        None => {
+                            in_block = true;
+                            return false;
+                        }
+                    }
                 }
+                break;
+            }
+            if code.starts_with("//") {
                 return false;
             }
-            let Some(rest) = line.strip_prefix(&left) else {
+            let Some(rest) = code.strip_prefix(&left) else {
                 return false;
             };
             rest.trim_start().starts_with(&right)

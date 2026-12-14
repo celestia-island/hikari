@@ -733,12 +733,13 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-canvas",
         ".hk-carousel",
         ".hk-zoom-controls",
-        // The code card has no vendored mirror: its whole sheet is the inline
-        // string in `production/code_highlight.rs`, and `styled.rs` is the only
+        // The code card compiles the vendored HkCodeHighlight.scss mirror — the
+        // canonical sheet is packages/vue/src/components/HkCodeHighlight.scss,
+        // shared with the Vue half of the pair — and `styled.rs` is the only
         // place the crate registers it. Without this needle, deleting that one
         // `CodeHighlightComponent::register(self);` line left the suite green
-        // (measured) while every `register_all()` host silently lost the card's
-        // paint.
+        // (measured — MUT:code-highlight-registration) while every
+        // `register_all()` host silently lost the card's paint.
         //
         // BOUNDARY, not substring: a bare `.hk-code-highlight-copy` needle is
         // satisfied by `.hk-code-highlight-copy svg`, `:hover` and
@@ -1001,7 +1002,7 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
     };
     // Known dual-source debt from earlier waves (each entry is retired with the
     // family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 13] = [
+    const KNOWN_DUAL_SOURCES: [&str; 14] = [
         // "hk-icon" is a benign overlap: sidebar.scss still scopes the
         // wrapper's FLEX GEOMETRY under a sidebar ancestor, but its
         // width/height (and the -16/-24 overrides) are removed so HkIcon's
@@ -1033,6 +1034,18 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         // narrows under a pinning host, so the legacy base is intentional.
         // Retires when BOTH legacy sidebar.scss and scrollbar_container.scss do.
         "hk-sidebar",
+        // The docs demo shell (components/demo_block.scss:106) strips the code
+        // card's frame with `.hk-component-demo-source > .hk-code-highlight` — an
+        // ancestor-scoped narrowing over the card's own root, the same shape as
+        // the sidebar row above. The card's sheet (the HkCodeHighlight mirror)
+        // paints the base; the legacy rule only removes its frame inside a demo
+        // source pane. It became a MIRROR overlap with the sheet move, not before,
+        // and nothing else in the legacy tree paints `hk-code-highlight`
+        // (`grep -rn hk-code-highlight packages/components/src/styles/components`
+        // answers that one file).
+        // MUT:clash-whitelist-row — deleting this row reds the clash assert by
+        // name, which is what keeps the row honest.
+        "hk-code-highlight",
     ];
     // MUT: sizing-pin-walker -- re-adding width/height/inline-size to any
     // `.hk-icon` or content-container-svg rule under a sidebar ancestor (flat,

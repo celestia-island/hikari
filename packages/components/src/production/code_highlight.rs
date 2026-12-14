@@ -242,6 +242,15 @@ pub struct CodeHighlightProps {
     #[default(true)]
     pub framed: bool,
 
+    /// Soft-wrap long lines instead of scrolling horizontally. By default every
+    /// line stays one visual line behind the code column's horizontal
+    /// scrollbar; the one-line install commands the first consumer renders run
+    /// to hundreds of characters, where that scrollbar hides most of the
+    /// instruction. Lands on the root as the `hk-code-highlight-wrap` modifier
+    /// class, the selector the card's sheet scopes its wrap rule on.
+    #[default(false)]
+    pub wrap: bool,
+
     #[default(true)]
     pub copyable: bool,
 
@@ -283,6 +292,7 @@ pub fn CodeHighlight(props: CodeHighlightProps) -> Element {
 
     let container_classes = ClassesBuilder::new()
         .add(CodeHighlightClass::Container)
+        .add_if_raw("hk-code-highlight-wrap", || props.wrap)
         .add_raw(&props.class)
         .build();
 
@@ -494,270 +504,11 @@ pub fn CodeHighlight(props: CodeHighlightProps) -> Element {
 
 impl StyledComponent for CodeHighlightComponent {
     fn styles() -> &'static str {
-        r#"
-.hk-code-highlight {
-    background-color: var(--hi-color-bg-container, #ffffff);
-    border: 1px solid var(--hi-color-border, #e2e8f0);
-    border-radius: var(--radius-md, 8px);
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.hk-code-highlight[data-framed="false"] {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
-
-.hk-code-highlight-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1rem;
-    background-color: var(--hi-color-bg-elevated, #f6f8fa);
-    border-bottom: 1px solid var(--hi-color-border, #e2e8f0);
-}
-
-.hk-code-highlight-language {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--hi-color-primary, #3b82f6);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.hk-code-highlight-copy {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.75rem;
-    font-size: 0.75rem;
-    background-color: transparent;
-    border: 1px solid var(--hi-color-border, #e2e8f0);
-    border-radius: var(--radius-sm, 4px);
-    color: var(--hi-color-text-secondary, #64748b);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.hk-code-highlight-copy svg {
-    display: block;
-}
-
-.hk-code-highlight-copy:hover {
-    background-color: var(--hi-color-primary, #3b82f6);
-    color: var(--hi-color-text-on-solid, #ffffff);
-    border-color: var(--hi-color-primary, #3b82f6);
-    box-shadow: 0 0 8px var(--hi-color-primary-glow, rgba(127, 127, 127, 0.35));
-}
-
-/* Header slots (2026-11-28): the RIGHT cluster holds host actions plus this
-   card's own copy control, in that order — so the card's control sits
-   closest to the corner, the family's header-action convention. The LEFT
-   cluster takes a host label plus any extra marks. */
-.hk-code-highlight-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-shrink: 0;
-}
-
-.hk-code-highlight-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.hk-code-highlight-content {
-    display: flex;
-    background-color: var(--hi-color-bg-container, #ffffff);
-}
-
-.hk-code-highlight-line-numbers {
-    flex-shrink: 0;
-    padding: 1rem 0.5rem;
-    background-color: var(--hi-color-bg-elevated, #f6f8fa);
-    border-right: 1px solid var(--hi-color-border, #e2e8f0);
-    text-align: right;
-    user-select: none;
-}
-
-.hk-code-highlight-line-number {
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--hi-color-text-tertiary, #94a3b8);
-}
-
-/* margin: 0 — the UA `pre { margin-block: 1em }` otherwise pushes the code
-   column half a line below the line-number gutter in the flex row.
-   font metrics must also be pinned here, not only on `code`: the pre's own
-   strut (inherited family/size/line-height, e.g. body sans at 1.65) both
-   stretches every line box and shifts its baseline, drifting code away
-   from the gutter numbers. */
-.hk-code-highlight-code {
-    flex: 1;
-    margin: 0;
-    padding: 1rem;
-    overflow-x: auto;
-    background-color: transparent;
-    border: none;
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
-    font-size: 0.875rem;
-    line-height: 1.6;
-}
-
-.hk-code-highlight-code code {
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--hi-color-text-primary, #1f2328);
-}
-
-/* Syntax highlighting — palette-driven CSS variables.
-   Each palette (TokyoNight, Catppuccin, Gruvbox, Nord, OneDark, GitHub Light)
-   defines its own set of --code-syntax-* variables via [data-palette="..."].
-   A host can override any variable or add a palette in its site CSS, but the
-   override must TARGET THE CARD (e.g. `.hk-code-highlight { --code-syntax-keyword: … }`
-   or `.hk-code-highlight[data-palette="my-set"] { … }`): the card root declares
-   these properties itself, so an ancestor-level declaration no longer reaches
-   it — the element's own declaration beats inheritance. */
-
-/* Default palette: TokyoNight, defined ON the card root so a host that
-   never renders a card gains no document-wide custom properties. */
-.hk-code-highlight {
---code-syntax-comment:#565f89;--code-syntax-string:#9ece6a;--code-syntax-keyword:#bb9af7;
---code-syntax-function:#7aa2f7;--code-syntax-type:#2ac3de;--code-syntax-constant:#ff9e64;
---code-syntax-operator:#89ddff;--code-syntax-punctuation:#c0caf5;--code-syntax-tag:#f7768e;
---code-syntax-attribute:#bb9af7;--code-syntax-number:#ff9e64;--code-syntax-regexp:#b4f9f8;
-}
-
-/* Palette definitions */
-.hk-code-highlight[data-palette="tokyonight"]{
---code-syntax-comment:#565f89;--code-syntax-string:#9ece6a;--code-syntax-keyword:#bb9af7;
---code-syntax-function:#7aa2f7;--code-syntax-type:#2ac3de;--code-syntax-constant:#ff9e64;
---code-syntax-operator:#89ddff;--code-syntax-punctuation:#c0caf5;--code-syntax-tag:#f7768e;
---code-syntax-attribute:#bb9af7;--code-syntax-number:#ff9e64;--code-syntax-regexp:#b4f9f8;
-}
-.hk-code-highlight[data-palette="catppuccin"]{
---code-syntax-comment:#6c7086;--code-syntax-string:#a6e3a1;--code-syntax-keyword:#cba6f7;
---code-syntax-function:#89b4fa;--code-syntax-type:#89dceb;--code-syntax-constant:#fab387;
---code-syntax-operator:#94e2d5;--code-syntax-punctuation:#cdd6f4;--code-syntax-tag:#f38ba8;
---code-syntax-attribute:#cba6f7;--code-syntax-number:#fab387;--code-syntax-regexp:#f5c2e7;
-}
-.hk-code-highlight[data-palette="gruvbox"]{
---code-syntax-comment:#928374;--code-syntax-string:#b8bb26;--code-syntax-keyword:#d3869b;
---code-syntax-function:#fabd2f;--code-syntax-type:#83a598;--code-syntax-constant:#fe8019;
---code-syntax-operator:#8ec07c;--code-syntax-punctuation:#ebdbb2;--code-syntax-tag:#fb4934;
---code-syntax-attribute:#d3869b;--code-syntax-number:#d3869b;--code-syntax-regexp:#fe8019;
-}
-.hk-code-highlight[data-palette="nord"]{
---code-syntax-comment:#616e88;--code-syntax-string:#a3be8c;--code-syntax-keyword:#81a1c1;
---code-syntax-function:#88c0d0;--code-syntax-type:#8fbcbb;--code-syntax-constant:#d08770;
---code-syntax-operator:#81a1c1;--code-syntax-punctuation:#e5e9f0;--code-syntax-tag:#bf616a;
---code-syntax-attribute:#b48ead;--code-syntax-number:#b48ead;--code-syntax-regexp:#ebcb8b;
-}
-.hk-code-highlight[data-palette="onedark"]{
---code-syntax-comment:#7f848e;--code-syntax-string:#98c379;--code-syntax-keyword:#c678dd;
---code-syntax-function:#61afef;--code-syntax-type:#56b6c2;--code-syntax-constant:#d19a66;
---code-syntax-operator:#56b6c2;--code-syntax-punctuation:#abb2bf;--code-syntax-tag:#e06c75;
---code-syntax-attribute:#d19a66;--code-syntax-number:#d19a66;--code-syntax-regexp:#98c379;
-}
-.hk-code-highlight[data-palette="github-light"]{
---code-syntax-comment:#6a737d;--code-syntax-string:#032f62;--code-syntax-keyword:#d73a49;
---code-syntax-function:#6f42c1;--code-syntax-type:#22863a;--code-syntax-constant:#005cc5;
---code-syntax-operator:#d73a49;--code-syntax-punctuation:#24292e;--code-syntax-tag:#22863a;
---code-syntax-attribute:#6f42c1;--code-syntax-number:#005cc5;--code-syntax-regexp:#032f62;
-}
-
-/* Syntax token → CSS variable mapping.
-   Works with both Prism.js (.token-*) and syntect (.comment, .keyword, etc.)
-   token class names.
-
-   EVERY selector is scoped under the card root. Both vocabularies use BARE
-   class names (.comment, .string, .keyword, .label, .tag, .number, ...), and
-   this sheet is compiled into the registry bundle of any host that calls
-   register_all()/register_available(). Unscoped, those rules would paint the
-   host's own document — every .label and .tag on the page would take the
-   card's token colour. Scoping keeps the palette contract (a card's own
-   subtree still resolves the same variables) while making the sheet's reach
-   exactly the card. */
-.hk-code-highlight .token-comment, .hk-code-highlight .token-prolog,
-.hk-code-highlight .token-doctype, .hk-code-highlight .token-cdata,
-.hk-code-highlight .comment {
-    color: var(--code-syntax-comment);
-    font-style: italic;
-}
-
-.hk-code-highlight .token-punctuation, .hk-code-highlight .punctuation {
-    color: var(--code-syntax-punctuation);
-}
-
-.hk-code-highlight .token-property, .hk-code-highlight .token-tag,
-.hk-code-highlight .token.boolean, .hk-code-highlight .token.number,
-.hk-code-highlight .token.constant, .hk-code-highlight .token.symbol,
-.hk-code-highlight .tag, .hk-code-highlight .number,
-.hk-code-highlight .numeric, .hk-code-highlight .constant {
-    color: var(--code-syntax-constant);
-}
-
-.hk-code-highlight .token-selector, .hk-code-highlight .token.attr-name,
-.hk-code-highlight .token.string, .hk-code-highlight .token.char,
-.hk-code-highlight .token.builtin, .hk-code-highlight .token.inserted,
-.hk-code-highlight .string {
-    color: var(--code-syntax-string);
-}
-
-.hk-code-highlight .token-operator, .hk-code-highlight .token-entity,
-.hk-code-highlight .token.url,
-.hk-code-highlight .language-css .token.string,
-.hk-code-highlight .style .token.string,
-.hk-code-highlight .operator {
-    color: var(--code-syntax-operator);
-}
-
-.hk-code-highlight .token-atrule, .hk-code-highlight .token.attr-value,
-.hk-code-highlight .token.keyword,
-.hk-code-highlight .keyword, .hk-code-highlight .storage,
-.hk-code-highlight .annotation {
-    color: var(--code-syntax-keyword);
-}
-
-.hk-code-highlight .token-function, .hk-code-highlight .token.class-name,
-.hk-code-highlight .function {
-    color: var(--code-syntax-function);
-}
-
-.hk-code-highlight .token-regex, .hk-code-highlight .token.important,
-.hk-code-highlight .token.variable,
-.hk-code-highlight .entity, .hk-code-highlight .type {
-    color: var(--code-syntax-type);
-}
-
-.hk-code-highlight .token-attribute-name, .hk-code-highlight .attribute-name,
-.hk-code-highlight .property {
-    color: var(--code-syntax-attribute);
-}
-
-.hk-code-highlight .token-deleted {
-    color: var(--code-syntax-tag);
-}
-
-.hk-code-highlight .support, .hk-code-highlight .meta,
-.hk-code-highlight .variable {
-    color: var(--code-syntax-function);
-}
-
-.hk-code-highlight .label {
-    color: var(--code-syntax-constant);
-}
-
-"#
+        // The canonical sheet lives in packages/vue (ONE sheet per pair); the
+        // crate compiles its byte-identical vendored mirror — the same
+        // `scss! { file: … }` shape AudioPlayerComponent / VideoPlayerComponent
+        // use. Edit the Vue sheet, then `python3 scripts/sync-vue-mirror.py`.
+        tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkCodeHighlight.scss", no_hash }.0
     }
 
     fn name() -> &'static str {

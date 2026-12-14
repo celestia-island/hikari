@@ -22,6 +22,54 @@ fn card() -> String {
     }))
 }
 
+/// The bodies of every rule whose selector is exactly `selector` in COMPILED
+/// CSS (the card's sheet is the vendored `HkCodeHighlight.scss` mirror, so the
+/// assertions read what the compiler emits, not the SCSS source). A selector
+/// matches when nothing but whitespace sits between it and the rule's `{`;
+/// anything else between them (a comma, another selector) means a different
+/// rule, which keeps `.hk-code-highlight` from also matching
+/// `.hk-code-highlight-header`.
+fn compiled_rule_bodies<'a>(css: &'a str, selector: &str) -> Vec<&'a str> {
+    let mut out = Vec::new();
+    let mut search = 0usize;
+    while let Some(found) = css[search..].find(selector) {
+        let start = search + found;
+        let after = &css[start + selector.len()..];
+        search = start + selector.len();
+        let Some(open) = after.find('{') else {
+            continue;
+        };
+        if !after[..open].trim().is_empty() {
+            continue;
+        }
+        let body = &after[open + 1..];
+        let Some(close) = body.find('}') else {
+            continue;
+        };
+        out.push(&body[..close]);
+    }
+    out
+}
+
+/// The `--code-syntax-*` declarations of a CSS fragment, name → value.
+/// Comparing DECLARATIONS rather than bytes is what survives the compiler: the
+/// sheet is compiled, so whitespace differs from the SCSS source while the
+/// token values are the contract.
+fn token_set(css: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut rest = css;
+    while let Some(found) = rest.find("--code-syntax-") {
+        rest = &rest[found..];
+        let Some(colon) = rest.find(':') else { break };
+        let name = rest[..colon].trim().to_string();
+        let tail = &rest[colon + 1..];
+        let end = tail.find(';').unwrap_or(tail.len());
+        out.insert(name, tail[..end].trim().to_string());
+        rest = &tail[end..];
+    }
+    out
+}
+
 /// MUT: emitting the source as an attribute instead of a text child never
 /// passes — the text assertions here catch it (the empty-`<code>` defect).
 #[test]
@@ -242,6 +290,48 @@ fn embedded_mode_omits_the_header_and_frame_but_keeps_the_code() {
         "copy control: {standalone}"
     );
 }
+
+/// `wrap` is opt-in on both halves: the default card keeps every line on one
+/// visual line behind the code column's horizontal scrollbar, and the flag
+/// lands the modifier class the sheet scopes its soft-wrap rule under.
+///
+/// MUT:wrap-class-rust — dropping the `add_if_raw` call in the Rust render reds
+/// the wrapped arm by name; emitting the class unconditionally reds the
+/// default arm (the two arms are what make the flag, not the class, the
+/// subject).
+#[test]
+fn wrap_soft_wraps_long_lines_only_when_asked() {
+    // A one-line install command: the shape the first consumer renders, and
+    // the reason the flag exists at all.
+    let long = "iwr -useb https://example.com/install.ps1 | iex".to_string();
+    let plain = render(CodeHighlight(CodeHighlightProps {
+        language: "powershell".to_string(),
+        code: long.clone(),
+        ..Default::default()
+    }));
+    assert!(
+        !plain.contains("hk-code-highlight-wrap"),
+        "wrap must stay off by default: {plain}"
+    );
+
+    let wrapped = render(CodeHighlight(CodeHighlightProps {
+        language: "powershell".to_string(),
+        code: long,
+        wrap: true,
+        ..Default::default()
+    }));
+    assert!(
+        wrapped.contains("hk-code-highlight-wrap"),
+        "the wrap modifier class is missing: {wrapped}"
+    );
+    // The modifier sits on the card ROOT, right after the base class — the
+    // element the sheet's `.hk-code-highlight-wrap` rule scopes from.
+    assert!(
+        wrapped.contains("class=\"hk-code-highlight hk-code-highlight-wrap"),
+        "the modifier must ride the card root: {wrapped}"
+    );
+}
+
 /// Every palette the page documents must actually reach the DOM as its own
 /// `data-palette` value. The historical SSR file never pinned this, so a
 /// palette could have been dropped (or two palettes collapsed onto one
@@ -276,27 +366,44 @@ fn every_palette_publishes_its_own_data_attribute() {
             "palette {expected} did not reach the DOM: {html}"
         );
         // …and the CSS variable set the attribute selects ships with the card,
-        // BYTE for byte: `CodePalette::css_vars()` is public API that documents
-        // itself as the definition of that set, while the card paints from its
-        // own sheet copy. Two copies of one token table drift silently — a host
-        // emitting `css_vars()` would then style a card whose own sheet says
-        // something else — so the pair is pinned together here.
-        let selector = format!("[data-palette=\"{expected}\"]");
+        // value for value: `CodePalette::css_vars()` is public API that
+        // documents itself as the definition of that set, while the card paints
+        // from its own sheet. Two copies of one token table drift silently — a
+        // host emitting `css_vars()` would then style a card whose own sheet
+        // says something else — so the pair is pinned together here. The
+        // comparison is on the DECLARATIONS, not on bytes: the sheet is
+        // compiled (the vendored `HkCodeHighlight.scss` mirror), and the
+        // compiler normalises whitespace and unquotes attribute selectors, so
+        // a byte comparison would red on formatting while saying nothing about
+        // the token values.
+        // MUT:palette-token-drift — re-pointing an arm of `css_vars()` at
+        // another palette's set reds the equality below by that palette's name.
         let sheet = CodeHighlightComponent::styles();
+        let selector = format!(".hk-code-highlight[data-palette={expected}]");
+        let bodies = compiled_rule_bodies(sheet, &selector);
         assert!(
-            sheet.contains(&selector),
-            "the sheet carries no token set for {selector}"
+            !bodies.is_empty(),
+            "the sheet carries no token set for {selector}: {sheet}"
         );
         let vars = palette.css_vars().trim();
-        let scoped = format!(".hk-code-highlight{selector}");
+        let scoped = format!(".hk-code-highlight[data-palette=\"{expected}\"]");
         assert!(
             vars.starts_with(&scoped),
             "CodePalette::css_vars() answers with another palette's set: {selector}"
         );
-        assert!(
-            sheet.contains(vars),
-            "CodePalette::css_vars() and the card's sheet disagree for {selector}"
+        let api_tokens = token_set(vars);
+        assert_eq!(
+            api_tokens.len(),
+            12,
+            "the {expected} set publishes twelve --code-syntax tokens"
         );
+        for body in bodies {
+            assert_eq!(
+                token_set(body),
+                api_tokens,
+                "CodePalette::css_vars() and the card's sheet disagree for {selector}"
+            );
+        }
         seen.push(expected);
     }
     assert_eq!(seen.len(), 6, "the page documents six palettes");
@@ -453,9 +560,32 @@ fn the_registered_sheet_paints_only_inside_the_card() {
         !sheet.contains(":root"),
         "the sheet still declares document-wide custom properties on :root"
     );
-    assert!(
-        sheet.contains(".hk-code-highlight {\n--code-syntax-comment:"),
-        "the default token set is not defined on the card root"
+    // …and the default (TokyoNight) set sits on a `.hk-code-highlight` rule
+    // itself. The card root declares the twelve tokens, so a host that renders
+    // no card inherits none of them, and a card with no `data-palette` value
+    // still paints readable tokens. The compiled sheet carries several
+    // `.hk-code-highlight` rules, so the pin is the one that carries the token
+    // block, not the first rule the walk meets.
+    // MUT:sheet-default-token-root — moving the default block onto another
+    // selector (or deleting it) reds the two asserts below.
+    let root_with_tokens = compiled_rule_bodies(sheet, ".hk-code-highlight")
+        .into_iter()
+        .find(|body| body.contains("--code-syntax-comment:"))
+        .unwrap_or_else(|| {
+            panic!("no .hk-code-highlight rule declares the default token set: {sheet}")
+        });
+    let default_tokens = token_set(root_with_tokens);
+    assert_eq!(
+        default_tokens.len(),
+        12,
+        "the default set on the card root publishes twelve tokens: {default_tokens:?}"
+    );
+    assert_eq!(
+        default_tokens
+            .get("--code-syntax-comment")
+            .map(String::as_str),
+        Some("#565f89"),
+        "the root's default set is the TokyoNight one: {default_tokens:?}"
     );
     assert!(
         sheet.matches(".hk-code-highlight").count() > 40,

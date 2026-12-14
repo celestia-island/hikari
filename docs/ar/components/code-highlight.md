@@ -6,13 +6,14 @@ component:
   group: docs-code
   order: 530
   rust: CodeHighlight
+  vue: HkCodeHighlight
 ---
 
 # CodeHighlight
 
-`CodeHighlight` **بطاقة** شيفرة: ترويسة بتسمية لغة وعنصر نسخ، وهامش أرقام أسطر اختياري، والمصدر في `pre > code` بصنف `language-<lang>` ليتمكّن مُظلِّل خارجي من تزيينه. وهو عرض كتلة شيفرة في جانب Rust، وُلد في عائلة التوثيق والمحرر قبل وجود صفحات المكوّنات.
+`CodeHighlight` **بطاقة** شيفرة: ترويسة فيها وسم اللغة وزر النسخ، ومسطرة أرقام أسطر اختيارية، والشفرة المصدرية في `pre > code` يحمل صنف `language-<lang>` كي يزيّنه مُبرِز خارجي. وهي موجودة في طرفي المكتبة — `CodeHighlight` في Rust و`HkCodeHighlight` في Vue — بعقد بصري وسلوكي واحد.
 
-وهو أيضاً **زوج مُصان** لا سطح مُتقاعد. حكم المستخدم (2026-12-13، وأُكِّد في 2026-12-14) أن العارضين يحفظان عقداً واحداً: *两边要对等*. ونصفه في Vue، `HkCodeHighlight`، هو ما ستنتقل إليه بطاقة الشيفرة في معالج تسجيل chest حين يصل ذلك النصف (وواجهة evernight المضمَّنة تليه)، وهذا النصف في Rust موجود ليبقى الاثنان مكوّناً واحداً حين يصل نظير Vue. أما `lagrange` — مولّد موقع التوثيق الذي كان يرسم كل بطاقة شيفرة بهذا المكوّن — فيحمل **نسخته الخاصة** من البطاقة منذ lagrange #262 ولم يعد يعتمد على هذا الـ crate؛ وعودتنا هذه لا تعتمد على ذلك الترحيل. **هذه الصفحة توثّق جانب Rust.** نظير Vue يأتي في تغيير منفصل، وعندها تنمو لهذه الصفحة سياجه TSX. ولا شيء أدناه يصف مكوّن Vue غير موجود بعد.
+وهو **زوج مُصان** لا سطح مُتقاعد: البطاقة نفسها في الطرفين، بعقد واحد. حكم المستخدم (2026-12-13، وأُكِّد في 2026-12-14) أن العارضين يبقيان متكافئين — *两边要对等* — وقد أصبح الطرفان موجودين الآن. يرسم `CodeHighlight` في Rust و`HkCodeHighlight` في Vue من **ورقة أنماط واحدة** (`HkCodeHighlight.scss`، وهي الأصل في حزمة Vue ويُصرِّف الـ crate نسختها المنسوخة vendored)، بأسماء الأصناف نفسها، ومجموعتي الترويسة نفسيهما، والمسطرة نفسها وجسم `pre > code` نفسه، وزر النسخ نفسه، ومجموعات رموز اللوحات الست نفسها. بطاقة الشيفرة في معالج التسجيل في chest هي أول مستهلك في Vue: ترسم أوامر تثبيت من سطر واحد (PowerShell / CMD / Bash) وتعتمد على زر النسخ الخاص بالبطاقة في الزاوية العلوية اليمنى. أما `lagrange` — مولّد موقع التوثيق الذي كان يرسم كل بطاقة شيفرة عبر مكوّن Rust هذا — فقد حمل **نسخته الخاصة** من البطاقة في lagrange #262 ولم يعد يعتمد على هذه الـ crate؛ وتلك الهجرة مستقلة عن هذا الزوج. الطرفان موثّقان هنا، ويعرض قسم الـ API كل خاصية مقابل نظيرها.
 
 - **الفروق** (diff) ليست هذا المكوّن: [DiffViewer](./diff-viewer.md) يحلّل التغييرات ويطويها.
 - و**الجلسة التفاعلية** هي [Terminal](./terminal.md)؛ وهذه البطاقة نص ثابت.
@@ -20,12 +21,16 @@ component:
 
 ## الاستيراد
 
+```tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+```
+
 ```rust
 use hikari_components::*;          // CodeHighlight, CodePalette
 use hikari_components::prelude::*; // CodeHighlightProps, rsx!, VNode
 ```
 
-`CodeHighlight` دالة عادية في جذر الـ crate، `CodeHighlight(CodeHighlightProps { … })`، و`CodeHighlightProps` في الـ prelude. أما `CodePalette` فاسم في جذر الـ crate و**ليس** في الـ prelude — استورده من `hikari_components::*` إن سمّيته. ولا يوجد استيراد TSX في هذه الصفحة لأن نصف Vue تغيير منفصل؛ وعندما يصل، يقف سياجه بجانب هذا.
+`CodeHighlight` دالة عادية في جذر الـ crate، `CodeHighlight(CodeHighlightProps { … })`، و`CodeHighlightProps` في الـ prelude. أما `CodePalette` فاسم في جذر الـ crate و**ليس** في الـ prelude — استورده من `hikari_components::*` إن سمّيته. وأما صيغة Vue فهي مكوّن يُصدَّر من برميل الحزمة، ويأخذ الحقول نفسها بإملاء Vue: `codeHtml` بدل `code_html`، و`lineNumbers` بدل `line_numbers`، و`showHeader` / `copyAsIcon` / `copyIconSize` / `maxHeight` بدل نظيراتها بالشرطة السفلية، و`labelExtra` / `actions` كـ slots مُسمّاة — مع القيم الافتراضية نفسها في الطرفين.
 
 ## الترويسة ومجموعتاها
 
@@ -43,7 +48,21 @@ rsx! {
 }
 ```
 
-هذه البطاقة ذات السياج الواحد هي كامل الشكل الافتراضي للمكوّن. والبطاقة المرسومة تحمل `data-framed="true"`، و`data-palette="tokyonight"`، و`.hk-code-highlight-header` بتسمية `rust` وزر `Copy`، وهامشاً من ثلاثة أسطر، و`pre.hk-code-highlight-code > code.language-rust` يحمل المصدر.
+هذه البطاقة ذات السياج الواحد هي كامل الشكل الافتراضي للمكوّن. والبطاقة المرسومة تحمل `data-framed="true"`، و`data-palette="tokyonight"`، و`.hk-code-highlight-header` بتسمية `rust` وزر `Copy`، وهامشاً من ثلاثة أسطر، و`pre.hk-code-highlight-code > code.language-rust` يحمل المصدر. و`wrap` (افتراضياً `false`) ينتقل إلى الالتفاف اللين: قاعدة `.hk-code-highlight-wrap` في الورقة تعطي الشيفرة `white-space: pre-wrap` مع `overflow-wrap: anywhere`، فيبقى أمر التثبيت ذو السطر الواحد والمئات من المحارف مقروءاً بدل أن يختفي خلف شريط التمرير الأفقي — وهو شكل أوامر معالج chest بالضبط.
+
+البطاقة نفسها في Vue — مثال حيّ لكل طرف، بالشكل نفسه:
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const install = "iwr -useb https://example.com/install.ps1 | iex";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
+  </div>
+);
+```
 
 ## المصدر وأرقام الأسطر ووضع الإطار
 
@@ -79,8 +98,32 @@ rsx! {
 
 و`copyable` (الافتراضية `true`) تضيف عنصر النسخ؛ و`copy_as_icon` (الافتراضية `false`) ترسمه كـ `IconButton` القياسي في العائلة بدل زر نصي، و`copy_icon_size` تختار درجته. وتسمية عنصر النسخ نفسه تقرأ `components.hk.code.copy`، ونتيجته تقرأ `components.hk.code.copyOk` / `components.hk.code.copyFailed` (هجاء كتالوج مكوّنات الـ crate؛ والمضيف يوفّر الترجمات عبر حزمته). أما **وجه العنصر فثابت** — فلا ينقلب إلى «Copied»، ولا يوجد مؤقّت إعادة ضبط — ونتيجة الكتابة الفعلية تُدفع إلى مخزن التنبيهات الخاص بالـ crate تحت `components.hk.code.copyOk` / `components.hk.code.copyFailed`: فمضيف يرسم `ToastComponent` في العائلة يرى «Copied» أو «Copy failed»، ومضيف بلا واحد منها لا يسمع شيئاً إطلاقاً. فالنقرة صامتة والزر لا يكذب أبداً.
 
+وفي طرف Vue الوجهان نفسهان: زر نصّي، وعند `copyAsIcon` زر `HkIconButton` الشبحاني من العائلة يحمل رمز النسخ، بمقاس يحدده `copyIconSize`. ويأتي اسمه الميسَّر وتلميحه من مفاتيح موجودة في الكتالوج (`hikari::protocol.copy` للوجه النصّي و`hikari::clipboard.clickToCopy` للوجه الأيقوني)، ويمرّ الكتابة عبر `useClipboardWithToast(useToast())`، فتكون النتيجة تنبيه العائلة المشترك (`hikari::clipboard.copied` / `hikari::clipboard.copyFailed`) لا سطحاً محلياً للبطاقة. والوجه هناك ثابت أيضاً: لا يتحوّل إلى «Copied» ولا مؤقّت إعادة ضبط.
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**الخصائص**
+
+| الاسم | النوع | الافتراضي | مطلوب |
+| --- | --- | --- | --- |
+| `language` | `String` | `""` | — |
+| `label` | `String` | `undefined` | — |
+| `code` | `String` | `""` | — |
+| `codeHtml` | `String` | `undefined` | — |
+| `lineNumbers` | `Boolean` | `true` | — |
+| `showHeader` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
+| `copyable` | `Boolean` | `true` | — |
+| `copyAsIcon` | `Boolean` | `false` | — |
+| `copyIconSize` | `Number` | `28` | — |
+| `palette` | `String` | `"tokyonight"` | — |
+| `maxHeight` | `String` | `undefined` | — |
+| `wrap` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -97,6 +140,7 @@ rsx! {
 | `line_numbers` | `bool` | `true` | — |
 | `show_header` | `bool` | `true` | Render the card's own header. |
 | `framed` | `bool` | `true` | Standalone cards keep their border/radius/shadow. |
+| `wrap` | `bool` | `false` | Soft-wrap long lines instead of scrolling horizontally. |
 | `copyable` | `bool` | `true` | — |
 | `copy_as_icon` | `bool` | `false` | Render the copy control as an `IconButton` (the family's standard icon button) instead of the text button. |
 | `copy_icon_size` | `IconButtonSize` | `IconButtonSize::S28` | Icon size for the `Self::copy_as_icon` face. |
@@ -115,6 +159,7 @@ rsx! {
 - `code_html` يُحقَن كـ HTML موثوق و**غير** مُعرَّق — فكل ما يمرّره المضيف يصير جزءاً من DOM، بما في ذلك أي سمات. فمرّر ترميزاً أنتجته أنت، ولا تمرّر إدخال مستخدم أبداً.
 - نتيجة النسخ لا تُعلَن إلا عبر مخزن التنبيهات: فمضيف بلا `ToastComponent` لا يعطي مستخدم قارئ الشاشة أي تغذية راجعة لنسخ ناجح أو فاشل، وثبات وجه الزر لا يعطي تغذية بصرية أيضاً. فادفع إعلانك إن كان ذلك يهمّ.
 - لا يوجد فخّ لوحة مفاتيح ولا إدارة تركيز: فالمحطات الوحيدة هي `actions` الخاصة بالمضيف وعنصر النسخ، بترتيب الرسم.
+- في طرف Vue الوجه الأيقوني زر `<button>` حقيقي، ويأتي `aria-label` و`title` من `hikari::clipboard.clickToCopy`، والرمز يقيم في صندوق أيقونة الزر ولا يحمل اسماً ميسَّراً خاصاً به.
 
 ## مكوّنات ذات صلة
 

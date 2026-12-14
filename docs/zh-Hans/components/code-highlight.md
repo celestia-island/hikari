@@ -6,13 +6,14 @@ component:
   group: docs-code
   order: 530
   rust: CodeHighlight
+  vue: HkCodeHighlight
 ---
 
 # CodeHighlight 代码高亮
 
-`CodeHighlight` 是一张代码**卡片**：一个带语言标签与复制控件的头部、一道可选的行号槽，以及放在 `pre > code` 里的源码，并带 `language-<lang>` 类，好让外部高亮器去装饰它。它是代码块在 Rust 一侧的渲染，在组件文档页出现之前就诞生于文档与编辑器这一族。
+`CodeHighlight` 是一张代码**卡片**：一个带语言标签与复制控件的头部、一道可选的行号槽，以及放在 `pre > code` 里的源码，并带 `language-<lang>` 类，好让外部高亮器去装饰它。它在这座库的两侧都存在——Rust 的 `CodeHighlight` 与 Vue 的 `HkCodeHighlight`——是同一份视觉与行为契约。
 
-它同时是一个**维护中的配对件**，而不是退役件。用户的裁决（2026-12-13，2026-12-14 复述）是两侧渲染器保持同一份契约：*两边要对等*。Vue 那一半 `HkCodeHighlight` 一旦落地，chest 报名向导的代码卡片就切过去（evernight 的内嵌界面随后跟进）；而这个 Rust 半边存在的理由，就是让两者在 Vue 孪生件落地时仍是同一个组件。`lagrange`——那个过去把每张代码卡片都渲染成本组件的文档站生成器——在 lagrange #262 里带了这张卡片**自己的副本**，已经不再依赖本 crate；这次恢复并不依赖那条迁移路径。**本页记录 Rust 一侧。** Vue 孪生件单独一次变更交付，届时本页才长出它的 TSX 围栏。下文没有任何一处描述一个尚不存在的 Vue 组件。
+它是一对**维护中的配对件**，而不是退役件：同一张卡片在两侧，守同一份契约。用户的裁决（2026-12-13，2026-12-14 复述）是两侧渲染器保持对等——*两边要对等*——而这一对如今两侧都在。Rust 的 `CodeHighlight` 与 Vue 的 `HkCodeHighlight` 渲染自**同一张**样式表（`HkCodeHighlight.scss`，以 Vue 包为唯一家，crate 编译它的 vendored 镜像）：类名相同、头部两个簇相同、行号槽与 `pre > code` 主体相同、复制控件相同、六套调色板令牌也相同。chest 报名向导的代码卡片是第一个 Vue 消费者：它渲染一行式安装命令（PowerShell / CMD / Bash），并依赖卡片自己在右上角的复制控件。`lagrange`——那个过去把每张代码卡片都经本 Rust 组件渲染的文档站生成器——在 lagrange #262 里带了这张卡片**自己的副本**，已经不再依赖本 crate；那条迁移与这一对无关。两半都在本页记录，API 一节把每个属性与它的对应项并排列出。
 
 - 一份 **diff** 不归本组件：[DiffViewer](./diff-viewer.md) 解析并折叠改动。
 - 一个**交互式**会话是 [Terminal](./terminal.md)；这张卡片是静态文本。
@@ -20,12 +21,16 @@ component:
 
 ## 导入
 
+```tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+```
+
 ```rust
 use hikari_components::*;          // CodeHighlight, CodePalette
 use hikari_components::prelude::*; // CodeHighlightProps, rsx!, VNode
 ```
 
-`CodeHighlight` 是 crate 根上的普通函数 `CodeHighlight(CodeHighlightProps { … })`，而 `CodeHighlightProps` 在 prelude 里。`CodePalette` 是 crate 根上的名字，**不在** prelude 里——要指名它就从 `hikari_components::*` 导入。本页没有 TSX 导入，因为 Vue 那一半是单独一次变更；等它落地，它的围栏就放在这一道旁边。
+`CodeHighlight` 是 crate 根上的普通函数 `CodeHighlight(CodeHighlightProps { … })`，而 `CodeHighlightProps` 在 prelude 里。`CodePalette` 是 crate 根上的名字，**不在** prelude 里——要指名它就从 `hikari_components::*` 导入。Vue 那一半是从包桶导出的组件，字段与 Rust 相同、只是拼写按 Vue 的来：`codeHtml` 对应 `code_html`，`lineNumbers` 对应 `line_numbers`，`showHeader` / `copyAsIcon` / `copyIconSize` / `maxHeight` 对应各自的下划线版本，`labelExtra` / `actions` 是具名插槽——默认值两侧一致。
 
 ## 头部与它的两个簇
 
@@ -45,9 +50,23 @@ rsx! {
 
 这张单围栏卡片就是组件的全部默认形状。渲染出来的卡片带 `data-framed="true"`、`data-palette="tokyonight"`、一个含 `rust` 标签与 `Copy` 按钮的 `.hk-code-highlight-header`、一道三行的槽，以及一个承载源码的 `pre.hk-code-highlight-code > code.language-rust`。
 
+同一张卡片的 Vue 写法——两半各一个可运行示例，形状一致：
+
+```hikari tsx
+import { HkCodeHighlight } from "@celestia-island/hikari";
+
+const install = "iwr -useb https://example.com/install.ps1 | iex";
+
+export default () => (
+  <div style={{ width: "520px" }}>
+    <HkCodeHighlight language="powershell" label="PowerShell" code={install} wrap />
+  </div>
+);
+```
+
 ## 源码、行号与框架模式
 
-`code` 是源码文本；行号槽把它从 1 编到 `line_count`，每行一个 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 会整道跳过行号槽。`framed`（默认 `true`）保留卡片自己的边框、圆角与阴影；嵌入的窗格传 `false`，让外层卡片拥有唯一的框架。`max_height` 给内容盒设上 `max-height` 与 `overflow-y: auto`，长文件因此能留在对话框里。
+`code` 是源码文本；行号槽把它从 1 编到 `line_count`，每行一个 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 会整道跳过行号槽。`framed`（默认 `true`）保留卡片自己的边框、圆角与阴影；嵌入的窗格传 `false`，让外层卡片拥有唯一的框架。`max_height` 给内容盒设上 `max-height` 与 `overflow-y: auto`，长文件因此能留在对话框里。 `wrap`（默认 `false`）改为软换行：sheet 里 `.hk-code-highlight-wrap` 那条规则给代码列加上 `white-space: pre-wrap` 与 `overflow-wrap: anywhere`，于是动辄数百字符的一行式安装命令仍然可读，而不是躲进横向滚动条后面——正是 chest 向导那些命令的形状。
 
 `code_html` 是给已经高亮过的宿主的逃生口：已高亮的**源码标记**胜过 `code`，并被当 HTML 注入。之所以有它，是因为服务端高亮器（文档渲染器里的 syntect 流水线）没法把纯文本交给这张卡片而不丢掉自己的 span——卡片只管外壳，令牌标记归能产出它的人。只传可信标记：它是不转义注入的。
 
@@ -79,8 +98,32 @@ rsx! {
 
 `copyable`（默认 `true`）加上复制控件；`copy_as_icon`（默认 `false`）把它渲染成本家族标准的 `IconButton` 而不是文字按钮，`copy_icon_size` 选那个图标的档位。复制控件自己的标签读 `components.hk.code.copy`，结果则读 `components.hk.code.copyOk` / `components.hk.code.copyFailed`（crate 组件目录里的拼写；宿主经由自己的 bundle 提供翻译）。控件的**表面是恒定的**——它从不翻成 "Copied"，也没有重置计时器——而真正的写入结果被推进 crate 自己的提示条存储，键为 `components.hk.code.copyOk` / `components.hk.code.copyFailed`：渲染本家族 `ToastComponent` 的宿主会看到 "Copied" 或 "Copy failed"，没有它的宿主什么也听不到。点击是无声的，而按钮从不说谎。
 
+在 Vue 那一半，同样两种面：文字按钮，以及 `copyAsIcon` 时本家族的 ghost `HkIconButton`（带复制字形，档位由 `copyIconSize` 决定）。它的可访问名与提示条取自既有的目录键（文字面用 `hikari::protocol.copy`，图标面用 `hikari::clipboard.clickToCopy`），写入走 `useClipboardWithToast(useToast())`，所以结果是本家族共用的提示条（`hikari::clipboard.copied` / `hikari::clipboard.copyFailed`），而不是卡片自己的局部表面。那边的面同样恒定：不翻成 "Copied"，也没有重置计时器。
+
 <!-- api:start -->
 ## API
+
+### Vue
+
+**属性**
+
+| 名称 | 类型 | 默认值 | 必填 |
+| --- | --- | --- | --- |
+| `language` | `String` | `""` | — |
+| `label` | `String` | `undefined` | — |
+| `code` | `String` | `""` | — |
+| `codeHtml` | `String` | `undefined` | — |
+| `lineNumbers` | `Boolean` | `true` | — |
+| `showHeader` | `Boolean` | `true` | — |
+| `framed` | `Boolean` | `true` | — |
+| `copyable` | `Boolean` | `true` | — |
+| `copyAsIcon` | `Boolean` | `false` | — |
+| `copyIconSize` | `Number` | `28` | — |
+| `palette` | `String` | `"tokyonight"` | — |
+| `maxHeight` | `String` | `undefined` | — |
+| `wrap` | `Boolean` | `false` | — |
+| `class` | `String` | `""` | — |
+| `style` | `String` | `""` | — |
 
 ### Rust
 
@@ -97,6 +140,7 @@ rsx! {
 | `line_numbers` | `bool` | `true` | — |
 | `show_header` | `bool` | `true` | Render the card's own header. |
 | `framed` | `bool` | `true` | Standalone cards keep their border/radius/shadow. |
+| `wrap` | `bool` | `false` | Soft-wrap long lines instead of scrolling horizontally. |
 | `copyable` | `bool` | `true` | — |
 | `copy_as_icon` | `bool` | `false` | Render the copy control as an `IconButton` (the family's standard icon button) instead of the text button. |
 | `copy_icon_size` | `IconButtonSize` | `IconButtonSize::S28` | Icon size for the `Self::copy_as_icon` face. |
@@ -115,6 +159,7 @@ rsx! {
 - `code_html` 以受信任 HTML 注入，且**不**做消毒——宿主传什么就成为 DOM 的一部分，包括任何属性。请传你自己产出的标记，绝不要传用户输入。
 - 复制结果只经由提示条存储播报：没有 `ToastComponent` 的宿主，无论复制成功还是失败都不会给屏幕阅读器用户任何反馈，恒定的按钮表面也不给任何视觉反馈。若这件事要紧，请自己推一条播报。
 - 没有键盘陷阱，也没有焦点管理：唯一的停靠点是宿主的 `actions` 与复制控件，按渲染顺序。
+- Vue 那一半的图标面是真正的 `<button>`，`aria-label` 与 `title` 取自 `hikari::clipboard.clickToCopy`；字形住在按钮自己的图标盒里，自身不带可访问名。
 
 ## 相关组件
 

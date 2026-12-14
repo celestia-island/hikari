@@ -328,15 +328,15 @@ impl StyleRegistry {
             AudioPlayerComponent, CodeHighlightComponent, VideoPlayerComponent,
         };
         AudioPlayerComponent::register(self);
-        // The code card (production/code_highlight.rs) carries an INLINE
-        // StyledComponent sheet rather than a vendored mirror: no vendored
-        // file, no `scss!` call site, so the sheet-channel guard resolves the
-        // registrar from this file's enclosing impl and needs no entry. Its
-        // three pinned hooks are `.hk-code-highlight-code`,
-        // `.hk-code-highlight-content` and `.hk-code-highlight-copy`;
-        // registering it here is what puts them in a `register_all()` host's
-        // bundle, and the needle guard in `vue_mirror_drift_tests` is what
-        // keeps this line honest (deleting it used to leave the suite green).
+        // The code card (production/code_highlight.rs) compiles the vendored
+        // HkCodeHighlight.scss mirror — the canonical sheet lives in
+        // packages/vue beside the Vue half of the pair, and this registration
+        // is what puts its rules (and its six palette token sets) in a
+        // `register_all()` host's bundle. Its three pinned hooks are
+        // `.hk-code-highlight-code`, `.hk-code-highlight-content` and
+        // `.hk-code-highlight-copy`; the needle guard in
+        // `vue_mirror_drift_tests` is what keeps this line honest (deleting it
+        // used to leave the suite green).
         CodeHighlightComponent::register(self);
         // The video card rides the same wave: same production module, same
         // first-ever registration, same vendored-mirror compilation.

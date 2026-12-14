@@ -65,19 +65,26 @@ function renderPlain(content: string): string {
 }
 
 /**
- * Render one body through the island.
+ * Render one body through the island — ASYNCHRONOUS here, SYNCHRONOUS there.
  *
- * Synchronous by contract: the WIT op it serves is synchronous, so a Promise
- * here would be a shape the Rust route could not have. The `try` lives at the
- * call site (`parse`), which falls back to `renderPlain` — an island failure must
- * degrade to visible text, never to a blank card.
+ * Two different contracts live in these three lines, and the earlier revision of
+ * this comment conflated them: it called this function synchronous while its
+ * signature was already `async`, three lines above the body.
+ *
+ *   * the ISLAND's `render(src)` is SYNCHRONOUS — the WIT op it serves is, and
+ *     the glue adapter answers `err` for a thenable. That is the contract.
+ *   * THIS WRAPPER is async, and only because of WHEN the engines load: `marked`
+ *     and `dompurify` are fetched on the first non-plain parse (most consumers
+ *     never render markdown at all), so the wrapper awaits `preload()` and THEN
+ *     calls the synchronous `render`. The Rust route has no equivalent await
+ *     because a host installs the island after loading it; see the island's
+ *     `preload` docstring.
+ *
+ * The `try` lives at the call site (`parse`), which falls back to
+ * `renderPlain` — an island failure must degrade to visible text, never to a
+ * blank card.
  */
 async function renderMarkdown(content: string): Promise<string> {
-  // THE LAZY EDGE. `marked` and `dompurify` are ~160 KB combined and most
-  // consumers of this library never render markdown, so they are loaded on the
-  // first parse — the same discipline the pre-island renderer had, and the
-  // reason this function is still async. The island's `render` itself is
-  // synchronous by contract (the WIT op it serves is), so the await happens here.
   await preloadIslandMarkdown();
   return renderIslandMarkdown(content);
 }
@@ -325,16 +332,22 @@ export default defineComponent({
     // `flush: "post"` keeps the parse behind any prop update that landed in
     // the same tick, so it always reads the settled props.
     //
-    // REGISTERED AFTER THE `parseSeq` WATCHER, and that order is load-bearing.
-    // This watcher is `immediate`, so it runs during setup; the island's
-    // `render` is SYNCHRONOUS (it has to be — the WIT op it also serves is), so
-    // with this registration ABOVE the DOM pass the very first body would be
-    // parsed, `parseSeq` bumped, and the bump seen by nobody: the innerHTML
-    // write, the chip pass and the mermaid mount would all be skipped and the
-    // user would get an empty card. (The previous pipeline awaited a dynamic
-    // `import("marked")`, which pushed the bump into a later microtask and hid
-    // the ordering — measured: moving these two watchers above the DOM pass
-    // left `.hk-md-mermaid` never mounting.)
+    // REGISTERED AFTER THE `parseSeq` WATCHER. The order matters for the
+    // SYNCHRONOUS paths only — and it is worth being exact about which those are,
+    // because the earlier wording claimed the whole markdown path:
+    //
+    //   * `plain: true` and the empty-body path complete without awaiting
+    //     anything, so with this watcher registered ABOVE the DOM pass the very
+    //     first body would be parsed, `parseSeq` bumped, and the bump seen by
+    //     nobody — the innerHTML write, the chip pass and the mermaid mount would
+    //     all be skipped and the user would get an empty card;
+    //   * the normal markdown path cannot fail that way, because
+    //     `await renderMarkdown(content)` (which awaits `preload()`) pushes the
+    //     bump into a microtask after setup.
+    //
+    // MUT:island-watcher-order — moving these two watchers above the DOM pass
+    // reds the plain-mode and empty-body cases (measured: the first body rendered
+    // as an empty card). It is NOT the reason the mermaid cases pass.
     watch(
       () => props.content,
       () => { scheduleParse(); },

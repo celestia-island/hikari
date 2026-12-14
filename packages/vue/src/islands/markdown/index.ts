@@ -304,29 +304,47 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
 /**
  * LAZY ENGINE LOADING — and it must stay lazy.
  *
- * `marked` (~42 KB) and `dompurify` (~118 KB) are the two heaviest things this
- * package could drag into a consumer's bundle, and almost every consumer of
- * `@celestia-island/hikari` never renders markdown at all. The renderer that
- * ships in the root barrel imports this module statically, so a VALUE import here
- * would evaluate both libraries for everybody — measured on this branch before
- * the fix: `import { HkToast } from "@celestia-island/hikari"` pulled in marked
- * and dompurify. The pre-island renderer was lazy (`await
+ * WHY: a VALUE import here evaluates `marked` and `dompurify` the moment
+ * `HkMarkdownRenderer` is loaded — and that component is re-exported from the
+ * package's root barrel. The pre-island renderer loaded them lazily (`await
  * Promise.all([ensureMarked(), ensureDOMPurify()])` on the first non-plain
  * parse); this restores exactly that behaviour.
+ *
+ * WHAT IT ACTUALLY BUYS, measured on a `vite build --lib` bundle of this package
+ * (minify off, `vue` external), and stated narrowly because the first revision of
+ * this comment claimed more than the measurement supports:
+ *
+ *   * a consumer that does NOT import the markdown renderer pays NOTHING for this
+ *     module either way. Importing `HkToast` from the root barrel produced a
+ *     bundle whose bytes are IDENTICAL with and without this change, because the
+ *     island is tree-shaken out of that entry graph entirely. (The 41,878 B /
+ *     117,887 B often quoted for these two libraries are their SOURCE file sizes,
+ *     not bundle bytes, and they were never in that bundle.)
+ *   * a consumer that DOES import `HkMarkdownRenderer` gets the libraries as two
+ *     separate dynamically-imported chunks — measured: `marked.esm-*.js` at
+ *     52,177 B and `purify.es-*.js` at 74,340 B — instead of inlined into the
+ *     entry. That defers ~126 KB off the initial payload for a page that has a
+ *     markdown surface but has not rendered one yet.
+ *   * and, unchanged from the pre-island renderer, importing this module does not
+ *     touch `marked`'s module-global defaults.
  *
  * WHY `preload()` AND NOT A DYNAMIC IMPORT INSIDE `render`: `render` is
  * SYNCHRONOUS by contract — the WIT op it serves is synchronous, and the adapter
  * answers `err` for a thenable. So the modules cannot be awaited where they are
  * used; they are awaited ONCE, by whoever is about to render.
  *
- * WHO CALLS `preload()`:
+ * WHO CALLS `preload()`, and what happens if nobody does:
  *   * `HkMarkdownRenderer.parse()` — already async, and it is the point where
  *     master used to load them;
  *   * `scripts/island_contract.py` — once, before the corpus;
- *   * a host installing this island for the WIT route must await it too, because
- *     the adapter calls `render` synchronously. `render` THROWS a message naming
- *     `preload()` when called cold, so that is a diagnosable refusal rather than
- *     a silent empty render.
+ *   * a TAIRITSU HOST MUST AWAIT IT AFTER INSTALLING THIS ISLAND. tairitsu's
+ *     install doors (`__TAIRITSU_ISLANDS__.install`, `installIslands`, and
+ *     `loadComponent({ islands })`) are synchronous and do not await anything, so
+ *     a host that installs and then immediately calls `render` through the WIT
+ *     adapter gets a cold render. That is REPORTED, not silent: `render` throws a
+ *     message naming `preload()`, the adapter turns it into the WIT `err` string,
+ *     and the guest sees the reason instead of a blank card. A host that renders
+ *     markdown should `await island.preload()` once at boot.
  */
 let markedModule: typeof import("marked") | null = null;
 let purifyFactory: (typeof import("dompurify"))["default"] | null = null;

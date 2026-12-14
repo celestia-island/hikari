@@ -18,9 +18,11 @@ import {
  * does the same in `renderMarkdown`, and the contract gate does it in its Node
  * driver. Awaiting here once is what keeps every case below synchronous.
  *
- * MUT:island-lazy-load — a value import of `marked`/`dompurify` here (or a missing
- * `await preload()`) reds `the barrel does not evaluate marked` and the cold-render
- * refusal; both controls are in the published-surface gate.
+ * MUT:island-lazy-load — the lazy-load property is pinned in TWO real places, not
+ * here: `hkMarkdownLazyLoad.test.ts` (a cold `render` refuses with a message
+ * naming `preload()`) and `scripts/check_published_markdown_island.py`'s bundle
+ * control (a renderer consumer gets the engines as separately-imported chunks).
+ * This comment used to name a control that did not exist.
  */
 beforeAll(async () => {
   await preload();
@@ -65,12 +67,12 @@ const ENGINE_SOURCE = join(here, "../../mermaid/engine.ts");
  * `EXPECTED_CASE_NAMES`.
  *
  * The gate pins the names, but this suite reads the corpus file directly — so
- * without its own pin, deleting a case here would silently run the loop over 43
- * instead of 44 and stay green ("15 passed" regardless). Keeping both pins means
+ * without its own pin, deleting a case here would silently run a shorter loop and
+ * stay green ("15 passed" regardless). Keeping both pins means
  * a corpus edit that updates only one side reds on the other, which is the point
  * of having two consumers of one fixture.
  */
-const EXPECTED_CASE_NAMES = 45;
+const EXPECTED_CASE_NAMES = 46;
 
 
 describe("the island's sanitiser", () => {
@@ -95,8 +97,11 @@ describe("the island's sanitiser", () => {
     // covering a renamed case.) The assertions are the point; the shim's noise
     // on stderr is not.
     //
-    // MUT:island-iframe-not-skipped — re-adding a name-keyed skip for this case reds
-    // `every corpus case runs` (the skip set is checked against the corpus names).
+    // comment-gate-ok: re-adding a name-keyed skip for this case has no named
+    // control — what stops it is the COUNT pin two lines above
+    // (`expect(corpus.cases.length).toBe(EXPECTED_CASE_NAMES)`), which reds if a
+    // case is dropped and the corpus file edited to match. A skip keyed by name is
+    // the weaker shape this comment used to claim a control for.
     for (const { name, src } of corpus.cases) {
       const html = render(src);
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);

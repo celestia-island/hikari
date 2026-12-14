@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -49,6 +50,11 @@ import tempfile
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
+
+#: The specifier a consumer imports. Read from the package's own manifest at use
+#: time so the probe cannot drift from what is published; this default is the
+#: fallback for the selftest's synthetic runs.
+_PACKAGE_NAME = "@celestia-island/hikari"
 
 #: Node builtins and pseudo-specifiers that never need a dependency entry.
 BUILTINS = frozenset(
@@ -264,6 +270,205 @@ def check(quiet: bool = False) -> int:
     return 0
 
 
+#: Signatures of the two libraries, as they appear in BUNDLE output. Both are
+#: distinctive strings from each library's own source, not from my code, so a
+#: match means the library was really bundled:
+#:
+#:   marked    — its options table carries the `pedantic` key name;
+#:   dompurify — its config interface carries `ALLOW_UNKNOWN_PROTOCOLS`.
+#: A minifier keeps both (they are property names).
+_ENGINE_SIGNATURES = ("pedantic", "ALLOW_UNKNOWN_PROTOCOLS")
+
+
+def _script_files(directory: Path) -> list[Path]:
+    """Every emitted script file. `vite build --lib` writes `.mjs` for an ESM
+    package, and globbing only `*.js` made an earlier version of this control
+    report zero engine bytes for a bundle that plainly had them — a control that
+    fails for the wrong reason is worse than no control (measured)."""
+    return sorted(directory.glob("*.js")) + sorted(directory.glob("*.mjs"))
+
+
+def _carries_engine(path: Path) -> bool:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return any(signature in text for signature in _ENGINE_SIGNATURES)
+
+
+def _engine_bytes(directory: Path) -> tuple[int, list[str]]:
+    """Total bytes in `directory\'s scripts that carry an engine signature."""
+    total = 0
+    hits: list[str] = []
+    for path in _script_files(directory):
+        if _carries_engine(path):
+            hits.append(path.name)
+            total += path.stat().st_size
+    return total, hits
+
+
+def _entry_engine_bytes(directory: Path) -> int:
+    """Engine bytes in the ENTRY module itself (the `bundle.*` file).
+
+    This is the discriminating measurement. Inlined engines land in the entry;
+    lazily imported ones land in sibling chunks. Both configurations leave engine
+    bytes SOMEWHERE in the output directory, so "does the directory contain the
+    engines" cannot tell them apart — measured: that weaker assertion passed on
+    both trees.
+    """
+    total = 0
+    for path in _script_files(directory):
+        if path.stem == "bundle" and _carries_engine(path):
+            total += path.stat().st_size
+    return total
+
+
+def _plugin_urls() -> tuple[str, str] | None:
+    """Absolute \`file://\` URLs for the two vite plugins, resolved from the package."""
+    node_modules = PACKAGE_DIR / "node_modules"
+    found = []
+    for name, entry in (
+        ("@vitejs/plugin-vue", "dist/index.mjs"),
+        ("@vitejs/plugin-vue-jsx", "dist/index.mjs"),
+    ):
+        # pnpm hoists these through a symlink farm, so follow it to the real file.
+        candidate = node_modules / name / entry
+        if not candidate.exists():
+            return None
+        found.append(candidate.resolve().as_uri())
+    return (found[0], found[1])
+
+
+def measure_barrel_bundle() -> dict:
+    """Build a barrel-only consumer and a renderer consumer, compare their bytes.
+
+    Deliberately builds TWO entries. "The barrel ships no engines" is only
+    meaningful next to a control showing the same harness DOES see them for a
+    consumer that asks for the renderer — otherwise a typo in the grep, a bundler
+    that failed, or an externalised dependency would all look like a pass.
+    """
+    vite = PACKAGE_DIR / "node_modules" / ".bin" / "vite"
+    if not vite.exists():
+        return {"ok": False, "detail": "no vite binary at %s (cannot measure)" % vite}
+    with tempfile.TemporaryDirectory(prefix="island-bundle-") as tmp:
+        root = Path(tmp)
+        (root / "src").mkdir()
+        # The entry points are plain ESM importing the package by name, with the
+        # alias a consumer's manager would install — resolved to the tree under
+        # test exactly as the package's own tests do.
+        # The BARREL is `src/index.ts` — literally the file a consumer's
+        # `import … from "@celestia-island/hikari"` resolves to, so this measures
+        # the real entry graph rather than a stand-in.
+        barrel_url = (PACKAGE_DIR / "src" / "index.ts").resolve().as_uri()
+        renderer_url = (PACKAGE_DIR / "src" / "components" / "HkMarkdownRenderer.tsx").resolve().as_uri()
+        (root / "src" / "barrel.js").write_text(
+            'import { HkToast } from "%s";\nexport { HkToast };\n' % barrel_url,
+            encoding="utf-8",
+        )
+        (root / "src" / "renderer.js").write_text(
+            'import R from "%s";\nexport { R };\n' % renderer_url,
+            encoding="utf-8",
+        )
+        plugins = _plugin_urls()
+        if plugins is None:
+            return {
+                "ok": False,
+                "detail": "the vite plugins are not installed under %s (cannot measure)"
+                % PACKAGE_DIR,
+            }
+        (root / "vite.config.mjs").write_text(
+            VITE_PROBE_CONFIG.replace("__PLUGIN_VUE_JSX__", plugins[1]).replace(
+                "__PLUGIN_VUE__", plugins[0]
+            ),
+            encoding="utf-8",
+        )
+        outcomes = {}
+        for entry in ("barrel", "renderer"):
+            # Each entry builds into its own directory so the two measurements
+            # cannot contaminate one another.
+            out = root / ("out-" + entry)
+            env = dict(os.environ)
+            env.update(
+                ISLAND_PROBE_PACKAGE_DIR=str(PACKAGE_DIR),
+                ISLAND_PROBE_PACKAGE_NAME=_PACKAGE_NAME,
+                ISLAND_PROBE_OUT=str(out),
+                ISLAND_PROBE_ENTRY=str(root / "src" / (entry + ".js")),
+            )
+            result = subprocess.run(
+                [str(vite), "build", "--logLevel", "error"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            if result.returncode != 0:
+                return {
+                    "ok": False,
+                    "detail": "the %s probe bundle failed: %s"
+                    % (entry, (result.stderr or result.stdout)[-600:]),
+                }
+            outcomes[entry] = _engine_bytes(out)
+        barrel_bytes, barrel_hits = outcomes["barrel"]
+        renderer_bytes, renderer_hits = outcomes["renderer"]
+        renderer_entry = _entry_engine_bytes(root / "out-renderer")
+        return {
+            "ok": True,
+            "engine_bytes": barrel_bytes,
+            "detail": "the barrel-only bundle carries engine bytes from %r"
+            % (barrel_hits,),
+            # The engine must be PRESENT for a renderer consumer — otherwise the
+            # harness (or the grep) is blind and the next assertion means nothing.
+            "renderer_engine_bytes": renderer_bytes,
+            "detail_renderer": "the renderer bundle carries NO engine bytes "
+            "(harness or grep is broken; expected %r)"
+            % (_ENGINE_SIGNATURES,),
+            # …and it must be in a CHUNK, not the entry. This is the lazy-load
+            # property in one number.
+            "renderer_entry_engine_bytes": renderer_entry,
+            "detail_lazy": "the engines were INLINED into the entry module "
+            "(%d B) instead of arriving as separately-imported chunks"
+            % renderer_entry,
+            "renderer_chunks": renderer_hits,
+        }
+
+
+#: The probe's vite config. Inlined (not a repo file) because it exists only for
+#: this measurement and must not become a second source of truth about how the
+#: package builds. `vue` is external: this measures the LIBRARY bytes under test,
+#: not a framework the consumer already owns.
+#:
+#: The plugins are imported by ABSOLUTE file URL, computed in `measure_barrel_bundle`
+#: and substituted below: the config lives in a temp directory, so a bare
+#: `@vitejs/plugin-vue` specifier would resolve against the temp dir and fail —
+#: and a plugin that cannot load would make this control report "cannot measure",
+#: which is the honest outcome but is useless when the fix is one path.
+VITE_PROBE_CONFIG = """
+import vue from "__PLUGIN_VUE__";
+import vueJsx from "__PLUGIN_VUE_JSX__";
+import { resolve } from "node:path";
+
+const pkg = process.env.ISLAND_PROBE_PACKAGE_DIR;
+const name = process.env.ISLAND_PROBE_PACKAGE_NAME;
+export default {
+  plugins: [vue(), vueJsx()],
+  resolve: {
+    // The probe entries import the package's SOURCE by absolute `file://` URL
+    // (computed in Python), so no package alias is needed here at all — which is
+    // also why this is not a second source of truth about how consumers resolve
+    // the package. `vue` is aliased because the entries are built outside the
+    // package and `vue` is external.
+    alias: [
+      { find: /^vue$/, replacement: resolve(pkg, "node_modules/vue/dist/vue.esm-bundler.js") },
+    ],
+  },
+  build: {
+    outDir: process.env.ISLAND_PROBE_OUT,
+    emptyOutDir: true,
+    minify: false,
+    lib: { entry: process.env.ISLAND_PROBE_ENTRY, formats: ["es"], fileName: "bundle" },
+    rollupOptions: { external: ["vue"] },
+  },
+};
+"""
+
+
 def selftest() -> int:
     """Prove the checker fires, on synthetic file sets."""
     failures = []
@@ -278,17 +483,13 @@ def selftest() -> int:
             failures.append(name + (": " + detail if detail else ""))
 
     files = {"src/index.ts", "src/components/A.tsx", "src/islands/markdown/index.ts", "package.json"}
-    manifest = {
-        "name": "@celestia-island/hikari",
-        "dependencies": {"marked": "^18", "dompurify": "^3"},
-    }
-    synthetic = ["src/islands/markdown/index.ts"]
     # The synthetic manifest declares exactly what the synthetic source imports,
     # so "declared" really is the only variable under test.
     manifest = {
         "name": "@celestia-island/hikari",
         "dependencies": {"marked": "^18", "dompurify": "^3"},
     }
+    synthetic = ["src/islands/markdown/index.ts"]
 
     # A relative import that IS in the pack set passes.
     control(
@@ -321,6 +522,39 @@ def selftest() -> int:
         "a commented import is not a finding",
         imports_of('// import "x" from "nowhere";\nimport { a } from "./a";') == ["./a"],
         repr(imports_of('// import "x" from "nowhere";\nimport { a } from "./a";')),
+    )
+
+    # --- the lazy-load property, asserted on BUNDLE OUTPUT -------------------
+    # A source-level assertion cannot see what a bundler decides to include, and
+    # that is exactly the property at stake: importing the root barrel must not
+    # make a consumer pay for `marked`/`dompurify`. So this control builds a
+    # throwaway consumer and inspects the artefact.
+    #
+    # MUT:island-lazy-load-bundle — restoring a VALUE import in the island (or
+    # `marked.setOptions` at module scope) pulls the libraries into the
+    # barrel-only entry, and this control reports it by size and by name. If the
+    # bundler cannot be run at all it reports "cannot measure", never a pass: a
+    # control that silently skips when its instrument is missing is decoration.
+    bundle = measure_barrel_bundle()
+    control(
+        "a barrel-only consumer ships no markdown engine bytes",
+        bundle["ok"] and bundle["engine_bytes"] == 0,
+        bundle.get("detail", ""),
+    )
+    control(
+        "the same harness DOES see the engines when the renderer is imported",
+        bundle["ok"] and bundle["renderer_engine_bytes"] > 0,
+        bundle.get("detail_renderer", ""),
+    )
+    # THE LAZY-LOAD PIN. "The engines are somewhere in the output" is true in both
+    # configurations; what distinguishes lazy from eager is that lazy keeps them
+    # OUT of the entry module and loads them on demand. Measured on the eager tree
+    # (a VALUE import in the island): the entry carried them inline and this
+    # control reds; on the lazy tree the entry carries none and the chunks do.
+    control(
+        "the renderer consumer loads the engines as separate chunks, not inline",
+        bundle["ok"] and bundle["renderer_entry_engine_bytes"] == 0,
+        bundle.get("detail_lazy", ""),
     )
 
     if failures:

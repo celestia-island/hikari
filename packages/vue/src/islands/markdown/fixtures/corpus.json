@@ -191,6 +191,10 @@
     {
       "name": "mermaid-fence-with-engine",
       "src": "# Diagram\n\n```mermaid\ngraph TD\nA[Alpha] --> B[Beta]\n```\n\ntail prose\n"
+    },
+    {
+      "name": "code-fence-host-highlighted",
+      "src": "```rust\nfn main() {}\n```\n"
     }
   ]
 }

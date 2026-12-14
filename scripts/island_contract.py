@@ -35,15 +35,21 @@ hand-written subset in the runner could drift from it silently, so the runner
 reads the corpus and refuses to run when a case went missing. Deleting a case
 reds; adding one requires updating the pin, which is a diff a reviewer sees.
 
-HOW THE TWO ROUTES ARE LOADED. The island's two bare dependencies (``marked``,
-``dompurify``) and the Node DOM shim (``happy-dom``) are pointed at the copies
-the REPOSITORY ALREADY INSTALLED, resolved from ``packages/vue/node_modules`` —
-never from a fresh install. The gate installs nothing: a package the repository
-does not have is a red, not a download. The island package itself deliberately
-has no ``node_modules`` (it declares dependencies, it does not vendor them), so
-the resolution is done by a Node ``resolve`` hook that maps those three bare
-specifiers onto the host's copies — the same single-instance property the Vue
-side gets from its bundler alias.
+HOW THE TWO ROUTES ARE LOADED. The island lives at
+``packages/vue/src/islands/markdown`` — INSIDE the package that ships it — so its
+two bare dependencies (``marked``, ``dompurify``) and the Node DOM shim
+(``happy-dom``) resolve by ordinary Node resolution from
+``packages/vue/node_modules``, which the repository already installed. Nothing is
+installed here: a package the repository does not have is a red, not a download.
+
+The driver still registers a ``resolve`` hook, and it is the SAME mapping rather
+than a second one: the hook pins each of those three specifiers to the exact file
+the HOST resolved, which makes "both routes see one physical copy of each
+library" a stated property of this gate instead of an assumption about directory
+layout. It is a belt, not the braces — measured with it removed, the driver still
+resolves all three, because Node walks up from the island's own directory to
+``packages/vue/node_modules``. It stays because it puts that intent where a reader
+of the driver can see it, and costs nothing.
 
 WHY THE NODE LANE NEEDS A DOM AT ALL, and what it means for the evidence: the
 sanitising pass is DOMPurify, which needs a document. ``happy-dom`` supplies one
@@ -96,6 +102,7 @@ EXPECTED_CASE_NAMES = (
     "blockquote-nested-inline",
     "cjk-mixed-latin",
     "cjk-prose",
+    "code-fence-host-highlighted",
     "code-fenced-hostile-language",
     "code-fenced-no-language",
     "code-fenced-with-language",
@@ -200,11 +207,23 @@ if (typeof island.render !== "function") {
 if (typeof island.preload === "function") await island.preload();
 
 // INSTALL A MERMAID ENGINE for the whole run, so the corpus's `mermaid-fence`
-// case exercises the island's ONLY host-global branch (a fence becomes a carrier
-// block instead of an ordinary code block). Without this the two-route gate never
+// case exercises the MERMAID host-global branch (a fence becomes a carrier block
+// instead of an ordinary code block). Without this the two-route gate never
 // reaches that branch: the island is the same code on both sides, but a branch no
 // corpus case enters is a branch the gate does not cover. The engine is a stub —
 // the island only ever probes `typeof engine.parse === "function"`.
+//
+// The island has a SECOND host global: `globalThis.hljs` in `tryHighlight`. A
+// stub is installed and marked, so the corpus's `code-fence-host-highlighted`
+// case takes the "a highlighter is present" branch and the two routes are
+// compared with it in play. The stub REWRITES the text (wrapping it in a marker)
+// because otherwise "the branch ran" is unobservable: the same escaped source
+// comes out either way, which is how the earlier revision of this comment could
+// claim coverage it did not have. The renderer suite pins the real hljs
+// convention; this pins that both routes take the same path through it.
+globalThis.hljs = {
+  highlight: (code) => ({ value: '<span class="hljs-marker">' + code + "</span>" }),
+};
 globalThis.hkMermaidParser = { parse: () => ({}) };
 
 // ---------------------------------------------------------------------------
@@ -598,6 +617,36 @@ def selftest() -> int:
     control("the control case exists in the corpus", any(c["name"] == target for c in cases))
     stub = run_driver("stub", {"ISLAND_STUB_CASE": target})
     stub_failures = compare(cases, stub["cases"], stub.get("canary"))
+    # The mermaid case must really have taken the CARRIER branch. Without this,
+    # deleting the `hkMermaidParser` install in the driver left every control
+    # green: the case still "rendered", it just rendered the ordinary code block,
+    # which is the branch every other case already covers. The observable is the
+    # carrier markup the island emits only when an engine is present.
+    mermaid_entry = next(
+        (entry for entry in clean["cases"] if entry["name"] == "mermaid-fence-with-engine"),
+        None,
+    )
+    control(
+        "the mermaid corpus case exercises the carrier branch",
+        mermaid_entry is not None and "hk-md-mermaid-src" in str(mermaid_entry.get("direct")),
+        "the case did not emit a carrier block, so the engine install is not being exercised",
+    )
+
+    # The hljs case must really have taken the "a host highlighter is installed"
+    # branch. The stub rewrites code text into a marker span, so its presence in
+    # the output is the observable — without this assertion, deleting the stub
+    # install would leave both routes rendering plain escaped code and every
+    # control green (the same "exists but never runs" shape as the mermaid one).
+    hljs_entry = next(
+        (entry for entry in clean["cases"] if entry["name"] == "code-fence-host-highlighted"),
+        None,
+    )
+    control(
+        "the hosted-highlight corpus case exercises the hljs branch",
+        hljs_entry is not None and "hljs-marker" in str(hljs_entry.get("direct")),
+        "the case did not run through a host highlighter, so the hljs branch is uncovered",
+    )
+
     control(
         "a one-case stub divergence reds",
         len(stub_failures) >= 1,
@@ -668,13 +717,14 @@ def selftest() -> int:
     )
 
     # --- control 5: the routed arm really goes through the ADAPTER ----------
-    # Without this, `routed = island.render(src)` agrees with the reference on
     # MUT:island-adapter-bypass — the routed arm computing its value with
     # `island.render` instead of `adapter.render` reds every case with "the WIT
     # route returned a bare string, not the adapter's result object".
-    # every case forever (measured: --check reported "44 cases, both routes
-    # byte-identical" under that exact edit). The clean report must therefore
-    # carry the canary, and the canary must not be present on the direct side.
+    #
+    # Without the canary, such an arm agrees with the reference on every case
+    # forever (measured: --check reported "45 cases, both routes byte-identical"
+    # under that exact edit). The clean report must therefore carry the canary,
+    # and the canary must not be present on the direct side.
     control(
         "the live routes report carries a canary marker",
         isinstance(clean.get("canary"), str) and clean["canary"] != "",

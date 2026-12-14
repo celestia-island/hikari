@@ -64,6 +64,8 @@ use hikari_components::entry::{
 use hikari_components::navigation::{
     Menu, MenuItem, MenuItemProps, MenuMode, MenuProps, SubMenu, SubMenuProps,
 };
+use hikari_components::navigation::{TabPane, TabPaneProps, TabPosition, Tabs, TabsProps};
+use hikari_components::prelude::*;
 use hikari_components::rsx;
 use hikari_palette::classes::UtilityClass;
 use hikari_palette::classes::components::data::FilterClass;
@@ -804,12 +806,11 @@ fn pairs() -> Vec<Pair> {
         // sheet carries) or `declared not-painted but the row does not emit it`
         // (for the two whitelisted ones).
         //
-        // No render leg: `Tabs` renders `children` twice and each `TabPane`
-        // reads the active key from the context `Tabs` provides, so an SSR
-        // render of `Tabs { TabPane { .. } }` panics on the second traversal
-        // (docs/*/components/tabs-rust.md says so too). An emission deleted in
-        // `tabs.rs` therefore stays green -- recorded in the ledger, like the
-        // glow and sidebar rows.
+        // The render leg lives in `tabs_rows_render_the_classes_the_row_lists`
+        // and has two surfaces: `Tabs` with an empty child (the container half)
+        // and a `TabPane` against a context of its own (the pane half). A
+        // `TabPane` built outside a provider panics at construction, which is
+        // why the two are not nested here.
         Pair {
             component: "tabs",
             sheet: TABS_SHEET,
@@ -849,7 +850,7 @@ fn pairs() -> Vec<Pair> {
                 ("hk-tabs-fade", "sheet selector with no emitter anywhere"),
                 (
                     "hk-tabs-header",
-                    "sheet selector with no emitter in this repo: a downstream host emits it (tsdm-x5-pokemon-plugin/rust/admin/src/hk.rs, which @use-s tabs.scss)",
+                    "sheet selector with no emitter in this repo: a downstream host emits it (tsdm-x5-pokemon-plugin/rust/admin/src/hk.rs; its styles/hikari.scss @use-s tabs.scss)",
                 ),
                 (
                     "hk-tabs-indicator",
@@ -1702,6 +1703,109 @@ fn legacy_rows_render_the_classes_the_row_lists() {
             "hk-transfer-panel-item-disabled",
         ],
     );
+}
+
+/// The rendered leg for the tabs row, in two surfaces. `TabPane` reads the
+/// active key from the context `Tabs` provides AT CONSTRUCTION TIME
+/// (`#[component]` runs its body when the VNode is built), so a `TabPane`
+/// built outside a provider panics before `Tabs` ever provides it -- hence
+/// the container is rendered with an empty child and the pane against a
+/// provider of its own.
+///
+/// MUT: tabs-render-leg -- dropping a class emission in `tabs.rs` reds here
+/// naming the surface and the class.
+#[test]
+fn tabs_rows_render_the_classes_the_row_lists() {
+    let row = pairs()
+        .into_iter()
+        .find(|p| p.component == "tabs")
+        .expect("tabs row");
+    let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
+    let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
+
+    for (pos, pos_class) in [
+        (TabPosition::Top, "hk-tabs-top"),
+        (TabPosition::Right, "hk-tabs-right"),
+        (TabPosition::Bottom, "hk-tabs-bottom"),
+        (TabPosition::Left, "hk-tabs-left"),
+    ] {
+        let html = Tabs(TabsProps {
+            default_active: String::new(),
+            tab_position: pos,
+            animated: true,
+            class: String::new(),
+            children: VNode::empty(),
+            on_change: None,
+        })
+        .render_to_html();
+        check(
+            &html,
+            &format!("Tabs ({pos:?})"),
+            &[
+                "hk-tabs",
+                pos_class,
+                "hk-tabs-nav",
+                "hk-tabs-nav-list",
+                "hk-tabs-ink-bar",
+                "hk-tabs-content",
+                "hk-tabs-animated",
+            ],
+            &emitted,
+            &allow,
+        );
+    }
+
+    // `TabPane` needs the signal `Tabs` provides; it is read at construction.
+    provide_context(Signal::new("a".to_string()));
+    let html = TabPane(TabPaneProps {
+        item_key: "a".to_string(),
+        tab: "A".to_string(),
+        disabled: false,
+        icon: None,
+        children: rsx! { span { "body" } },
+        class: String::new(),
+    })
+    .render_to_html();
+    check(
+        &html,
+        "TabPane (active)",
+        &[
+            "hk-tab",
+            "hk-tab-active",
+            "hk-tabs-tab-label",
+            "hk-tab-panel",
+            "hk-tab-panel-active",
+        ],
+        &emitted,
+        &allow,
+    );
+    // The state hint is a split, not just a pair of names: the active pane
+    // must not carry the inactive class and vice versa (MUT: tabs-state-split).
+    assert!(!hk_classes(&html).contains("hk-tab-panel-inactive"));
+    let html = TabPane(TabPaneProps {
+        item_key: "b".to_string(),
+        tab: "B".to_string(),
+        disabled: true,
+        icon: Some(rsx! { span { "i" } }),
+        children: rsx! { span { "body" } },
+        class: String::new(),
+    })
+    .render_to_html();
+    check(
+        &html,
+        "TabPane (inactive, disabled, with icon)",
+        &[
+            "hk-tab",
+            "hk-tab-disabled",
+            "hk-tabs-tab-icon",
+            "hk-tabs-tab-label",
+            "hk-tab-panel",
+            "hk-tab-panel-inactive",
+        ],
+        &emitted,
+        &allow,
+    );
+    assert!(!hk_classes(&html).contains("hk-tab-panel-active"));
 }
 
 #[test]

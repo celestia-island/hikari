@@ -14,23 +14,19 @@ import { describe, expect, it } from "vitest";
 
 import * as barrel from "../index";
 import type { SymbolDeclaration, SymbolOverrides, SymbolPathSource } from "../index";
-import {
-  MAX_SYMBOL_PATH_LENGTH as directMax,
-  registerSymbols as directRegister,
-  resolveSymbolPath as directResolve,
-} from "./symbolRegistry";
+import * as direct from "./symbolRegistry";
 
 const source: SymbolPathSource = { pump: "M0 0" };
 const declarations: SymbolDeclaration[] = [{ id: "pump", svg: "M1 1" }];
-const overrides: SymbolOverrides = directRegister(declarations);
+const overrides: SymbolOverrides = direct.registerSymbols(declarations);
 
 describe("the public barrel", () => {
   it("exports the symbol registry from the package root", () => {
     // MUT:barrel-symbol-registry-dropped — a consumer must never deep-import
     // the graph layer; the barrel is the only entry it is allowed to use.
-    expect(barrel.registerSymbols).toBe(directRegister);
-    expect(barrel.resolveSymbolPath).toBe(directResolve);
-    expect(barrel.MAX_SYMBOL_PATH_LENGTH).toBe(directMax);
+    expect(barrel.registerSymbols).toBe(direct.registerSymbols);
+    expect(barrel.resolveSymbolPath).toBe(direct.resolveSymbolPath);
+    expect(barrel.MAX_SYMBOL_PATH_LENGTH).toBe(direct.MAX_SYMBOL_PATH_LENGTH);
     // The cap is a host-facing number, so it is pinned to its literal value as
     // well as to the module: a silent drift changes which authored documents
     // validate after an upgrade.

@@ -240,11 +240,12 @@ describe("resolveSymbolPath — resolution", () => {
     // MUT:symbol-source-shapes — a host keys its glyphs its own way; all
     // three shapes must answer identically.
     const empty = registerSymbols(declarations());
-    const asMap = new Map(Object.entries(DOMAIN_A));
-    const asFunction = (key: string) => DOMAIN_A[key];
-    for (const source of [DOMAIN_A, asMap, asFunction] as SymbolPathSource[]) {
-      expect(resolveSymbolPath("pump", empty, source)).toBe(DOMAIN_A.pump);
-    }
+    const asRecord: SymbolPathSource = DOMAIN_A;
+    const asMap: SymbolPathSource = new Map(Object.entries(DOMAIN_A));
+    const asFunction: SymbolPathSource = (key: string) => DOMAIN_A[key];
+    expect(resolveSymbolPath("pump", empty, asRecord)).toBe(DOMAIN_A.pump);
+    expect(resolveSymbolPath("pump", empty, asMap)).toBe(DOMAIN_A.pump);
+    expect(resolveSymbolPath("pump", empty, asFunction)).toBe(DOMAIN_A.pump);
   });
 
   it("returns undefined when neither side has a glyph (no invented default)", () => {
@@ -265,6 +266,14 @@ describe("resolveSymbolPath — resolution", () => {
       expect(resolveSymbolPath(key, empty, {}), key).toBeUndefined();
       expect(resolveSymbolPath(key, empty, { [key]: "M0 0" }), key).toBe("M0 0");
     }
+    // MUT:symbol-proto-leak — the inheritance shape the string check CANNOT
+    // catch: a STRING reached through the prototype chain. Only the
+    // own-property guard refuses it, so this pair is what goes red when that
+    // guard is weakened (the function members above are already refused by
+    // `typeof` alone).
+    const inherited = Object.create({ pump: "M9 9" });
+    expect(inherited.pump).toBe("M9 9");
+    expect(resolveSymbolPath("pump", empty, inherited)).toBeUndefined();
   });
 
   it("ignores a built-in member that is not a string", () => {
@@ -272,8 +281,13 @@ describe("resolveSymbolPath — resolution", () => {
     // build it wrongly (`{ pump: 42 }`); the resolver answers `undefined`
     // rather than handing a non-string to a `d` attribute.
     const empty = registerSymbols(declarations());
-    const bad: SymbolPathSource = Object.fromEntries([["pump", 42]]);
-    expect(resolveSymbolPath("pump", empty, bad)).toBeUndefined();
+    // A host table built from dynamic data: the type says `string`, the value
+    // is not. Mutating after construction keeps the fixture honest without a
+    // cast — and this file is inside the `vue-tsc` program, so a fixture that
+    // did not type-check would be a red gate, not a red test.
+    const wrong: SymbolPathSource = { pump: "M0 0" };
+    Object.assign(wrong, { pump: 42 });
+    expect(resolveSymbolPath("pump", empty, wrong)).toBeUndefined();
   });
 
   it("does not mutate the overrides it is given", () => {

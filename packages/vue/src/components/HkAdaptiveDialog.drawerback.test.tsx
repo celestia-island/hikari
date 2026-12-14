@@ -1,5 +1,5 @@
 import { createApp, defineComponent, h, nextTick } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import HkAdaptiveDialog from "./HkAdaptiveDialog";
 
@@ -41,12 +41,11 @@ function mountDialog(props: Record<string, unknown> = {}) {
     },
   });
   const app = createApp(Wrapper);
-  const container2 = container;
-  app.mount(container2);
+  app.mount(container);
   return {
     unmount: () => {
       app.unmount();
-      container2.remove();
+      container.remove();
     },
   };
 }

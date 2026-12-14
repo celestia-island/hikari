@@ -142,7 +142,6 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
-    ("hk-icon-16", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
     ("hk-arrow-14", ARROW_SHEET),
     ("hk-arrow-right", ARROW_SHEET),
@@ -154,7 +153,7 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 ];
 
 /// Names the row's OWN sheet names while the Rust component does not emit
-/// them -- the Vue twin does. `hk-filter-add-viewport` appears only as an
+/// them -- the Vue twin emits them, or a caller can through the `class` prop. `hk-filter-add-viewport` appears only as an
 /// ANCESTOR in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
 /// properties of its own.
 /// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
@@ -163,7 +162,6 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &[
     "hk-filter-add-viewport",
     "hk-sidebar-compact",
     "hk-sidebar-minimal",
-    "hk-sidebar-item-content-inner",
 ];
 
 /// Names another component emits and NO sheet paints. Each is checked
@@ -210,15 +208,15 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     ),
     (
         "hk-sidebar-item-secondary",
-        "``SidebarClass`` arm; the sheet paints the muted state through the item-content rule, not this name",
+        "`SidebarClass` arm the row emits; no rule -- the sheet puts the muted styling on `.hk-sidebar-item-content`, not on this name (pre-existing drift)",
     ),
     (
         "hk-sidebar-item-arrow-rotated",
-        "``SidebarClass`` arm; the arrow rotates through its direction class, no own rule",
+        "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-item-arrow.rotated`, a literal `rotated` class the component never emits (pre-existing drift)",
     ),
     (
         "hk-sidebar-section-arrow-rotated",
-        "``SidebarClass`` arm; same as the item arrow -- no own rule",
+        "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-section-arrow.rotated`, same spelling drift as the item arrow (pre-existing drift)",
     ),
     (
         "hk-menu-submenu-list-open",
@@ -650,9 +648,9 @@ fn pairs() -> Vec<Pair> {
         // the Glow block but no sheet paints them (EMITTED_ELSEWHERE_UNPAINTED,
         // which is why its whitelist points at that table and not at a reason
         // string). sidebar: three arms are emitted with no rule
-        // (DECLARED_NOT_PAINTED), two names are painted by the Icon sheet
-        // (STYLED_ELSEWHERE) and three selectors have no emitter
-        // (OWN_SHEET_NOT_EMITTED).
+        // (DECLARED_NOT_PAINTED), one name is painted by the Icon sheet
+        // (STYLED_ELSEWHERE) and two selectors are reachable only through the
+        // class prop (OWN_SHEET_NOT_EMITTED).
         // MUT: legacy-rows -- deleting either row reds `pilot family ...
         // vanished` and drops its two-directional leg.
         Pair {
@@ -714,35 +712,27 @@ fn pairs() -> Vec<Pair> {
             whitelist: &[
                 (
                     "hk-sidebar-item-secondary",
-                    "enum arm for the secondary (muted) item; the sheet paints that state with the item-content rule instead",
+                    "`SidebarClass` arm the row emits; no rule -- the sheet puts the muted styling on `.hk-sidebar-item-content`, not on this name (pre-existing drift)",
                 ),
                 (
                     "hk-sidebar-item-arrow-rotated",
-                    "enum arm for the rotated arrow; the rotation comes from the arrow direction class, no own rule",
+                    "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-item-arrow.rotated`, a literal `rotated` class the component never emits (pre-existing drift)",
                 ),
                 (
                     "hk-sidebar-section-arrow-rotated",
-                    "enum arm for the rotated section arrow -- same as the item arrow",
+                    "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-section-arrow.rotated`, same spelling drift as the item arrow (pre-existing drift)",
                 ),
                 (
                     "hk-icon",
                     "cross-family emission from the Icon inside sidebar items, styled by the shared Icon sheet",
                 ),
                 (
-                    "hk-icon-16",
-                    "cross-family emission (Icon size 16), styled by the shared Icon sheet",
-                ),
-                (
                     "hk-sidebar-compact",
-                    "sheet selector with no emitter -- kept for callers that set it by hand",
+                    "sheet selector with no emitter of its own -- reachable through the `class` prop of Sidebar/SidebarSection/SidebarItem/SidebarLeaf, which pass it raw",
                 ),
                 (
                     "hk-sidebar-minimal",
-                    "sheet selector with no emitter -- kept for callers that set it by hand",
-                ),
-                (
-                    "hk-sidebar-item-content-inner",
-                    "sheet selector with no emitter",
+                    "sheet selector with no emitter of its own -- reachable through the `class` prop of Sidebar/SidebarSection/SidebarItem/SidebarLeaf, which pass it raw",
                 ),
             ],
         },

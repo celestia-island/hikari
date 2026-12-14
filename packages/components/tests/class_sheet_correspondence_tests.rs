@@ -646,6 +646,15 @@ fn pairs() -> Vec<Pair> {
             ],
             whitelist: &[],
         },
+        // The glow and sidebar rows. glow: the four blur arms are emitted by
+        // the Glow block but no sheet paints them (EMITTED_ELSEWHERE_UNPAINTED,
+        // which is why its whitelist points at that table and not at a reason
+        // string). sidebar: three arms are emitted with no rule
+        // (DECLARED_NOT_PAINTED), two names are painted by the Icon sheet
+        // (STYLED_ELSEWHERE) and three selectors have no emitter
+        // (OWN_SHEET_NOT_EMITTED).
+        // MUT: legacy-rows -- deleting either row reds `pilot family ...
+        // vanished` and drops its two-directional leg.
         Pair {
             component: "glow",
             sheet: GLOW_SHEET,

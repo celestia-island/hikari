@@ -29,9 +29,11 @@
    this sheet ships in every register_all() host's bundle and must not paint
    a host that never renders a card. */
 
+@use "../styles/polyfill" as *;
+
 .hk-code-highlight {
     background-color: var(--hi-color-bg-container, #ffffff);
-    border: 1px solid var(--hi-color-border, #e2e8f0);
+    border: 1px solid var(--hi-color-border, #646464);
     border-radius: var(--radius-md, 8px);
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -45,10 +47,10 @@
 
 /* Soft wrap: the modifier class the card's wrap prop emits. The first
    consumer renders one-line install commands hundreds of characters long,
-   where a horizontal scrollbar hides most of the instruction; wrapping keeps
-   the whole command readable and copyable in place. Scoped under the
-   modifier so the default card keeps its single-line, horizontally
-   scrolling body. */
+   where the column clips most of the instruction past its right edge;
+   wrapping keeps the whole command readable and copyable in place. Scoped
+   under the modifier so the default card keeps its single-line,
+   horizontally scrolling body. */
 .hk-code-highlight-wrap .hk-code-highlight-code,
 .hk-code-highlight-wrap .hk-code-highlight-code code {
     white-space: pre-wrap;
@@ -61,13 +63,13 @@
     justify-content: space-between;
     padding: 0.75rem 1rem;
     background-color: var(--hi-color-bg-elevated, #f6f8fa);
-    border-bottom: 1px solid var(--hi-color-border, #e2e8f0);
+    border-bottom: 1px solid var(--hi-color-border, #646464);
 }
 
 .hk-code-highlight-language {
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--hi-color-primary, #3b82f6);
+    color: var(--hi-color-primary, #7aa2f7);
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
@@ -80,9 +82,9 @@
     padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
     background-color: transparent;
-    border: 1px solid var(--hi-color-border, #e2e8f0);
+    border: 1px solid var(--hi-color-border, #646464);
     border-radius: var(--radius-sm, 4px);
-    color: var(--hi-color-text-secondary, #64748b);
+    color: var(--hi-color-text-secondary, #666666);
     cursor: pointer;
     transition: all 0.2s ease;
 }
@@ -92,9 +94,9 @@
 }
 
 .hk-code-highlight-copy:hover {
-    background-color: var(--hi-color-primary, #3b82f6);
+    background-color: var(--hi-color-primary, #7aa2f7);
     color: var(--hi-color-text-on-solid, #ffffff);
-    border-color: var(--hi-color-primary, #3b82f6);
+    border-color: var(--hi-color-primary, #7aa2f7);
     box-shadow: 0 0 8px var(--hi-color-primary-glow, rgba(127, 127, 127, 0.35));
 }
 
@@ -128,9 +130,12 @@
     flex-shrink: 0;
     padding: 1rem 0.5rem;
     background-color: var(--hi-color-bg-elevated, #f6f8fa);
-    border-right: 1px solid var(--hi-color-border, #e2e8f0);
+    border-right: 1px solid var(--hi-color-border, #646464);
     text-align: right;
-    user-select: none;
+    // The gutter is chrome, not content: a selection spanning the code must
+    // not pick up the line numbers. The house mixin authors both the
+    // `-webkit-` and the unprefixed declaration (styles/polyfill.scss).
+    @include user-select(none);
 }
 
 .hk-code-highlight-line-number {
@@ -151,18 +156,28 @@
     margin: 0;
     padding: 1rem;
     overflow-x: auto;
+    /* The platform bar would paint INSIDE the card's frame, so it is
+       suppressed here like every other hikari scroll surface; the column
+       still scrolls (wheel, trackpad, keyboard). `wrap` is the alternative
+       that needs no scroll at all: the modifier rule above soft-wraps the
+       same column instead. */
+    scrollbar-width: none;
     background-color: transparent;
     border: none;
     font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
     font-size: 0.875rem;
     line-height: 1.6;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .hk-code-highlight-code code {
     font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
     font-size: 0.875rem;
     line-height: 1.6;
-    color: var(--hi-color-text-primary, #1f2328);
+    color: var(--hi-color-text-primary, #1e1e1e);
 }
 
 /* Syntax highlighting — palette-driven CSS variables.

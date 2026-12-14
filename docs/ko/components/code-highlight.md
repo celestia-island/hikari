@@ -66,7 +66,7 @@ export default () => (
 
 ## 소스, 줄 번호, 프레임 모드
 
-`code`는 소스 텍스트입니다. 거터는 1부터 `line_count`까지 매기고 줄마다 `div.hk-code-highlight-line-number` 하나를 둡니다. `line_numbers: false`면 거터를 완전히 건너뜁니다. `framed`(기본값 `true`)는 카드 자체의 테두리, 모서리 반경, 그림자를 유지합니다. 삽입된 페인은 `false`를 넘겨 바깥 카드가 유일한 액자를 소유합니다. `max_height`는 콘텐츠 상자에 `max-height`와 `overflow-y: auto`를 설정하여 긴 파일이 대화상자 안에 머물게 합니다. `wrap`(기본 `false`)은 소프트 줄바꿈으로 바꿉니다: 시트의 `.hk-code-highlight-wrap` 규칙이 코드 열에 `white-space: pre-wrap`과 `overflow-wrap: anywhere`를 주므로, 수백 자에 이르는 한 줄 설치 명령도 가로 스크롤 뒤에 숨지 않고 읽힙니다 — chest 마법사의 명령이 바로 그 모양입니다.
+`code`는 소스 텍스트입니다. 거터는 1부터 `line_count`까지 매기고 줄마다 `div.hk-code-highlight-line-number` 하나를 둡니다. `line_numbers: false`면 거터를 완전히 건너뜁니다. `framed`(기본값 `true`)는 카드 자체의 테두리, 모서리 반경, 그림자를 유지합니다. 삽입된 페인은 `false`를 넘겨 바깥 카드가 유일한 액자를 소유합니다. `max_height`는 콘텐츠 상자에 `max-height`와 `overflow-y: auto`를 설정하여 긴 파일이 대화상자 안에 머물게 합니다. `wrap`(기본 `false`)은 소프트 줄바꿈으로 바꿉니다: 시트의 `.hk-code-highlight-wrap` 규칙이 코드 열에 `white-space: pre-wrap`과 `overflow-wrap: anywhere`를 주므로, 수백 자에 이르는 한 줄 설치 명령도 코드 열의 오른쪽 경계 밖으로 밀려나지 않고 읽힙니다 — chest 마법사의 명령이 바로 그 모양입니다.
 
 `code_html`은 이미 하이라이팅한 호스트를 위한 탈출구입니다. 하이라이팅된 **소스 마크업**이 `code`를 이기고 HTML로 주입됩니다. 이것이 있는 이유는 서버 측 하이라이터(문서 렌더러의 syntect 파이프라인)가 자신의 span을 버리지 않고는 이 카드에 평문을 넘길 수 없기 때문입니다. 카드의 일은 크롬이고, 토큰 마크업은 그것을 만들 수 있는 사람의 것입니다. 신뢰된 마크업만: 이스케이프 없이 주입됩니다.
 

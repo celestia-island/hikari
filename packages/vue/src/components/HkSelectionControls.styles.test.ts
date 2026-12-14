@@ -2971,6 +2971,15 @@ describe("label first-line anchoring", () => {
       "components/HkAboutModal.scss :: - | .s-about-modal-backdrop > * | height: 100%; width: 100%",
       "components/HkCalendarHeatmap.scss :: - | .hk-calendar-heatmap-markers > span | white-space: nowrap",
       "components/HkCalendarHeatmap.scss :: - | .hk-calendar-heatmap-rail > span | white-space: nowrap",
+      // The code card's two monospace rules style the anonymous `code` TEXT
+      // node the card owns (pre.hk-code-highlight-code > code): the DOM the
+      // Rust half and the Vue half share puts no hk- class on that node, so
+      // neither rule can name a part without changing the DOM contract both
+      // halves render from. Precedent: `.hk-markdown code` just below.
+      // MUT:code-card-mover-rows — deleting either row reds this table (the
+      // computed set keeps both, so the comparison reads 75 vs 76).
+      "components/HkCodeHighlight.scss :: - | .hk-code-highlight-code code | font-family: ui-monospace, \"SF Mono\", Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", monospace; font-size: 0.875rem; line-height: 1.6",
+      "components/HkCodeHighlight.scss :: - | .hk-code-highlight-wrap .hk-code-highlight-code code | overflow-wrap: anywhere; white-space: pre-wrap",
       "components/HkDiffViewer.scss :: - | .hk-diff-viewer__hunk-stats em | font-style: normal; font-weight: 600",
       "components/HkDraggableList.scss :: - | .hk-draggable-list-content > :only-child | flex: 1; min-width: 0",
       "components/HkMarkdownRenderer.scss :: - | .hk-markdown code | font-family: var(--font-mono, ui-monospace, \"SF Mono\", Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", monospace); font-size: 0.85em; padding: 0.15em 0.35em",

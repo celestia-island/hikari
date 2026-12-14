@@ -84,8 +84,9 @@ export default defineComponent({
     maxHeight: { type: String, default: undefined },
     /** Soft-wrap long lines instead of scrolling horizontally. The first
      *  consumer renders one-line install commands hundreds of characters
-     *  long, where a horizontal scrollbar hides the instruction. Lands on the
-     *  root as the `hk-code-highlight-wrap` modifier class. */
+     *  long, where the column's right edge clips the instruction (the sheet
+     *  hides the platform bar, the scrolling stays). Lands on the root as
+     *  the `hk-code-highlight-wrap` modifier class. */
     wrap: { type: Boolean, default: false },
     /** Extra class, appended after the card classes on the root. */
     class: { type: String, default: "" },

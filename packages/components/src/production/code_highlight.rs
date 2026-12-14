@@ -243,11 +243,12 @@ pub struct CodeHighlightProps {
     pub framed: bool,
 
     /// Soft-wrap long lines instead of scrolling horizontally. By default every
-    /// line stays one visual line behind the code column's horizontal
-    /// scrollbar; the one-line install commands the first consumer renders run
-    /// to hundreds of characters, where that scrollbar hides most of the
-    /// instruction. Lands on the root as the `hk-code-highlight-wrap` modifier
-    /// class, the selector the card's sheet scopes its wrap rule on.
+    /// line stays one visual line inside the code column's horizontal scroll
+    /// (the sheet hides the platform bar, the scrolling stays); the one-line
+    /// install commands the first consumer renders run to hundreds of
+    /// characters, where that clipping hides most of the instruction. Lands on
+    /// the root as the `hk-code-highlight-wrap` modifier class, the selector
+    /// the card's sheet scopes its wrap rule on.
     #[default(false)]
     pub wrap: bool,
 

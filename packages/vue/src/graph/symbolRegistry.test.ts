@@ -288,6 +288,15 @@ describe("resolveSymbolPath — resolution", () => {
     const wrong: SymbolPathSource = { pump: "M0 0" };
     Object.assign(wrong, { pump: 42 });
     expect(resolveSymbolPath("pump", empty, wrong)).toBeUndefined();
+    // MUT:symbol-source-type — the `Map` shape answers the SAME way for the
+    // same stored value, so the table guards are shape-independent rather than
+    // a property of the record branch. `Map.prototype.set.call` is the untyped
+    // door an `any`-typed loader walks; the assertion after it proves the
+    // number really did land in the map.
+    const wrongMap = new Map<string, string>([["pump", "M0 0"]]);
+    Map.prototype.set.call(wrongMap, "pump", 42);
+    expect(typeof wrongMap.get("pump")).toBe("number");
+    expect(resolveSymbolPath("pump", empty, wrongMap)).toBeUndefined();
   });
 
   it("does not mutate the overrides it is given", () => {

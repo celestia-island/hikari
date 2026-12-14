@@ -89,32 +89,43 @@ export interface SymbolDeclaration {
  *  - a lookup function — a host whose glyphs are already behind a resolver
  *    with its own internal fallback (chest's `topologySymbolPath`).
  *
- *  A record is read through OWN data properties only: the prototype chain
- *  would otherwise hand `toString` / `constructor` (functions) to a `d`
- *  attribute, and a polluted `Object.prototype` would become a pictogram for
- *  every key. `undefined` means "this domain has no glyph for that key".
+ *  Both TABLE shapes are guarded the same way: the stored value has to be a
+ *  string, so a table built from dynamic data cannot hand a number (or a
+ *  function) to a `d` attribute. They differ only in where a value may come
+ *  from — a record is read through its OWN data properties (the prototype
+ *  chain would otherwise hand `toString` / `constructor` to the attribute,
+ *  and a polluted `Object.prototype` would become a pictogram for every key),
+ *  while a `Map` carries no prototype-chain hazard to defend against.
+ *  `undefined` means "this domain has no glyph for that key".
  *
- *  The guard belongs to the RECORD. A `Map` carries no prototype-chain hazard,
- *  and a lookup function is host code answering for itself — its return value
- *  is trusted as given and NOT re-validated here. A host that wants the same
- *  own-property + string guarantees must pass a record (spelling its generic
- *  fallback out in the table) instead of a function. */
+ *  A lookup FUNCTION is the one shape without guards: it is host code
+ *  answering for itself, and its return value is trusted as given. A host that
+ *  wants the table guarantees must pass a record or a `Map` (spelling its
+ *  generic fallback out in the table) instead of a function. */
 export type SymbolPathSource =
   | Readonly<Record<string, string | undefined>>
   | ReadonlyMap<string, string>
   | ((key: string) => string | undefined);
 
+/** A glyph has to be a string. Both table shapes declare string values, but a
+ *  host can build its table from dynamic data (a record mutated after
+ *  construction, an `any`-typed loader filling a `Map`), so the runtime check
+ *  is the honest one — and it is the SAME check for both, which is what keeps
+ *  resolution shape-independent. */
+function asPath(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 /** Read `key` out of the domain's built-in source. A record answers through
- *  its own data properties only; a function or a `Map` is asked directly. */
+ *  its own data properties only; a `Map` or a function is asked directly. */
 function builtinOf(source: SymbolPathSource, key: string): string | undefined {
   if (typeof source === "function") return source(key);
-  if (source instanceof Map) return source.get(key);
+  if (source instanceof Map) return asPath(source.get(key));
   // The OWN descriptor IS the guard: `getOwnPropertyDescriptor` answers
   // `undefined` for an inherited member, so neither a prototype chain nor a
   // polluted `Object.prototype` can answer for a key at all. An accessor is
   // not a glyph either — only a data property carries a `value` to draw with.
-  const own = Object.getOwnPropertyDescriptor(source, key);
-  return typeof own?.value === "string" ? own.value : undefined;
+  return asPath(Object.getOwnPropertyDescriptor(source, key)?.value);
 }
 
 /**
@@ -146,10 +157,6 @@ export function registerSymbols(declarations: unknown): Map<string, string> {
   if (!Array.isArray(declarations)) return overrides;
   for (const entry of declarations) {
     if (entry === null || typeof entry !== "object") continue;
-    // Both halves have to be present before the entry is a declaration at all
-    // (`in` sees inherited members too, exactly like the property read it
-    // guards). A field that is absent is not a declaration, not an empty one.
-    if (!("id" in entry) || !("svg" in entry)) continue;
     const { id, svg } = entry;
     if (typeof id !== "string" || id.length === 0) continue;
     if (typeof svg !== "string") continue;

@@ -279,6 +279,18 @@ export {
   type GraphNode,
   type GraphViewport,
 } from "./graph/graphDocument";
+// The graph layer's symbol registry: a document overrides the pictogram of a
+// node KEY, the registry applies the path-data guard and the length cap, and
+// the host's own glyph table resolves the fallback. Glyph data and the key
+// vocabulary stay in the domain — this is the mechanism, not a symbol table.
+export {
+  MAX_SYMBOL_PATH_LENGTH,
+  registerSymbols,
+  resolveSymbolPath,
+  type SymbolDeclaration,
+  type SymbolOverrides,
+  type SymbolPathSource,
+} from "./graph/symbolRegistry";
 export { type ModalAction } from "./components/HkModal";
 export {
   type ModalWidth,

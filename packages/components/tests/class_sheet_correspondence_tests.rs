@@ -15,6 +15,12 @@
 //! touched: sheet↔hand-written emission list, emission list↔palette
 //! enum, and component render→DOM classes.
 //!
+//! The render→DOM leg covers `menu`, `arrow`, `cascader` and `transfer`.
+//! `glow` (later) and `sidebar` (later, a stateful tree) have the two
+//! source-level legs only -- the ledger records that they have no DOM leg.
+//! The four filter rows have no DOM leg here either; their components carry
+//! inline `#[cfg(test)]` render assertions of their own.
+//!
 //! The `emitted` lists carry the family-prefix names the bidirectional
 //! legs enforce PLUS every recorded cross-family emission: literals,
 //! enum-slot tokens, and embedded-component contract outputs (the
@@ -51,6 +57,10 @@
 mod scss_lex;
 use tairitsu_macros::include_scss;
 
+use hikari_components::basic::{Arrow, ArrowDirection, ArrowProps};
+use hikari_components::entry::{
+    Cascader, CascaderOption, CascaderProps, CascaderSize, Transfer, TransferItem, TransferProps,
+};
 use hikari_components::navigation::{
     Menu, MenuItem, MenuItemProps, MenuMode, MenuProps, SubMenu, SubMenuProps,
 };
@@ -69,9 +79,10 @@ const FILTER_TRIGGER_SHEET: &str =
 // The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
 // has no submenu), so its sheet lives in `styles/components/`.
 const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
-// Two more legacy sheets whose components build every class from a palette
-// enum that agrees with the sheet exactly -- that agreement is why these need
-// no whitelist at all.
+// Three more legacy sheets: the component builds every class from a palette
+// enum that agrees with the sheet exactly. Their rows sit at the end of
+// `pairs()`; each whitelists only `hk-icon`, the Icon child the render
+// leg sees.
 // MUT: legacy-row-drift -- renaming one class on either side of either row
 // reds the two-directional leg naming that row; deleting the row reds
 // `pilot family ... vanished`.
@@ -607,7 +618,10 @@ fn pairs() -> Vec<Pair> {
                 "hk-cascader-text",
                 "hk-cascader-wrapper",
             ],
-            whitelist: &[],
+            whitelist: &[(
+                "hk-icon",
+                "cross-family emission from the Cascader children Icons, styled by the shared Icon sheet",
+            )],
         },
         Pair {
             component: "transfer",
@@ -631,7 +645,10 @@ fn pairs() -> Vec<Pair> {
                 "hk-transfer-panel-search",
                 "hk-transfer-panel-title",
             ],
-            whitelist: &[],
+            whitelist: &[(
+                "hk-icon",
+                "cross-family emission from the Transfer panel Icons, styled by the shared Icon sheet",
+            )],
         },
         Pair {
             component: "arrow",
@@ -646,7 +663,10 @@ fn pairs() -> Vec<Pair> {
                 "hk-arrow-right",
                 "hk-arrow-up",
             ],
-            whitelist: &[],
+            whitelist: &[(
+                "hk-icon",
+                "cross-family emission from the Arrow child Icon, styled by the shared Icon sheet",
+            )],
         },
         // The glow and sidebar rows. glow: the four blur arms are emitted by
         // the Glow block but no sheet paints them (EMITTED_ELSEWHERE_UNPAINTED,
@@ -1202,6 +1222,67 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     );
 }
 
+/// Every class token in the rendered tree under either prefix -- `hk-`
+/// (the prefix every name in the row carries, cross-family ones included)
+/// and the legacy `hi-`, so a class slipped in under the old spelling is
+/// seen and named rather than filtered out before the check.
+///
+/// Only the INSIDE of `class="..."` attributes is read. The whole markup
+/// used to be split on quotes and whitespace, which also picked up text
+/// nodes (`title = "hi-there"`) and attribute values
+/// (`data-key = "hk-menu-ghost"`) -- neither is a class.
+fn hk_classes(html: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut rest = html;
+    // Anchored on a leading space so `data-class="..."` is not read as
+    // `class="..."` -- the attribute name has to start a token (rv-a S2-1).
+    while let Some(i) = rest.find(" class=\"") {
+        let after = &rest[i + " class=\"".len()..];
+        let end = after.find('"').unwrap_or(after.len());
+        for token in after[..end].split_whitespace() {
+            if token.starts_with("hk-") || token.starts_with("hi-") {
+                out.insert(token.to_string());
+            }
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+/// One rendered surface against the row. `surface` names the component in
+/// the failure; `must` are the classes it has to carry for the sheet rules
+/// to have an emitter.
+fn check(
+    html: &str,
+    surface: &str,
+    must: &[&str],
+    emitted: &BTreeSet<&str>,
+    allow: &BTreeSet<&str>,
+) {
+    let classes = hk_classes(html);
+    // Checked on class tokens, not on the whole markup: a text node that
+    // says `hi-there` is not a class (rv-a G).
+    let legacy: Vec<&String> = classes.iter().filter(|c| c.starts_with("hi-")).collect();
+    assert!(
+        legacy.is_empty(),
+        "{surface} still emits a legacy `hi-` class: {legacy:?}"
+    );
+    let unlisted: Vec<&String> = classes
+        .iter()
+        .filter(|c| !emitted.contains(c.as_str()) && !allow.contains(c.as_str()))
+        .collect();
+    assert!(
+        unlisted.is_empty(),
+        "{surface} renders classes the row does not list: {unlisted:?}"
+    );
+    for m in must {
+        assert!(
+            classes.contains(*m),
+            "{surface} does not render `{m}` -- the sheet rule for it has lost its emitter again"
+        );
+    }
+}
+
 /// The third leg: what the COMPONENT actually renders. The two-directional
 /// leg compares a hand-copied `emitted` list against the sheet, and the
 /// generated-enum leg compares it against `MenuClass` -- so a change to
@@ -1219,6 +1300,7 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
 /// MUT: menu-item-branches -- `hi-` on any of `MenuItem`'s four literal class
 /// strings reds the `Menu` surface, but only while the fixture keeps its icon
 /// and glow set.
+
 #[test]
 fn menu_subtree_renders_the_classes_the_row_lists() {
     let row = pairs()
@@ -1227,67 +1309,6 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
         .expect("menu row");
     let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
     let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
-
-    /// Every class token in the rendered tree under either prefix -- `hk-`
-    /// (the prefix every name in the row carries, cross-family ones included)
-    /// and the legacy `hi-`, so a class slipped in under the old spelling is
-    /// seen and named rather than filtered out before the check.
-    ///
-    /// Only the INSIDE of `class="..."` attributes is read. The whole markup
-    /// used to be split on quotes and whitespace, which also picked up text
-    /// nodes (`title = "hi-there"`) and attribute values
-    /// (`data-key = "hk-menu-ghost"`) -- neither is a class.
-    fn hk_classes(html: &str) -> BTreeSet<String> {
-        let mut out = BTreeSet::new();
-        let mut rest = html;
-        // Anchored on a leading space so `data-class="..."` is not read as
-        // `class="..."` -- the attribute name has to start a token (rv-a S2-1).
-        while let Some(i) = rest.find(" class=\"") {
-            let after = &rest[i + " class=\"".len()..];
-            let end = after.find('"').unwrap_or(after.len());
-            for token in after[..end].split_whitespace() {
-                if token.starts_with("hk-") || token.starts_with("hi-") {
-                    out.insert(token.to_string());
-                }
-            }
-            rest = &after[end..];
-        }
-        out
-    }
-
-    /// One rendered surface against the row. `surface` names the component in
-    /// the failure; `must` are the classes it has to carry for the sheet rules
-    /// to have an emitter.
-    fn check(
-        html: &str,
-        surface: &str,
-        must: &[&str],
-        emitted: &BTreeSet<&str>,
-        allow: &BTreeSet<&str>,
-    ) {
-        let classes = hk_classes(html);
-        // Checked on class tokens, not on the whole markup: a text node that
-        // says `hi-there` is not a class (rv-a G).
-        let legacy: Vec<&String> = classes.iter().filter(|c| c.starts_with("hi-")).collect();
-        assert!(
-            legacy.is_empty(),
-            "{surface} still emits a legacy `hi-` class: {legacy:?}"
-        );
-        let unlisted: Vec<&String> = classes
-            .iter()
-            .filter(|c| !emitted.contains(c.as_str()) && !allow.contains(c.as_str()))
-            .collect();
-        assert!(
-            unlisted.is_empty(),
-            "{surface} renders classes the menu row does not list: {unlisted:?}"
-        );
-        for m in must {
-            assert!(
-                classes.contains(*m),
-                "{surface} does not render `{m}` -- the sheet rule for it has lost its emitter again"
-            );
-        }
-    }
 
     // SubMenu, both states: the title band #1915 moved onto the enum.
     for expanded in [false, true] {
@@ -1367,6 +1388,186 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
         ],
         &emitted,
         &allow,
+    );
+}
+
+/// The rendered leg for the three legacy rows that have a palette enum:
+/// `arrow`, `cascader`, `transfer`. Their `emitted` lists are hand copies of
+/// the enum; without this leg, dropping a class emission in the component is
+/// only caught if the enum moves too.
+///
+/// Coverage: every class the fixtures below render -- arrow 8/8, cascader 10
+/// of 18, transfer 17/17. Cascader's dropdown half (`open`, `dropdown`,
+/// `menu`, `menu-list`, `menu-item`, `menu-item-arrow`, `menu-item-selected`,
+/// `menu-item-disabled`) is NOT rendered and is unreachable from SSR: `is_open`
+/// is an internal signal that starts false and `CascaderProps` exposes no way
+/// to open it.
+///
+/// MUT: legacy-render-leg -- dropping an emission a fixture renders reds here
+/// naming the class the sheet rule lost its emitter for.
+#[test]
+fn legacy_rows_render_the_classes_the_row_lists() {
+    let row = |component: &str| {
+        pairs()
+            .into_iter()
+            .find(|p| p.component == component)
+            .expect("row")
+    };
+    let check_row = |component: &str, html: &str, surface: &str, must: &[&str]| {
+        let r = row(component);
+        let emitted: BTreeSet<&str> = r.emitted.iter().copied().collect();
+        let allow: BTreeSet<&str> = r.whitelist.iter().map(|(n, _)| *n).collect();
+        check(html, surface, must, &emitted, &allow);
+    };
+
+    // arrow: each direction, and only the sizes that have a class (24 has none).
+    for (direction, size, dir_class, size_class) in [
+        (
+            ArrowDirection::Right,
+            16u32,
+            "hk-arrow-right",
+            Some("hk-arrow-16"),
+        ),
+        (
+            ArrowDirection::Down,
+            14,
+            "hk-arrow-down",
+            Some("hk-arrow-14"),
+        ),
+        (
+            ArrowDirection::Left,
+            20,
+            "hk-arrow-left",
+            Some("hk-arrow-20"),
+        ),
+        (ArrowDirection::Up, 24, "hk-arrow-up", None),
+    ] {
+        let html = Arrow(ArrowProps {
+            direction,
+            size,
+            class: String::new(),
+        })
+        .render_to_html();
+        let mut must = vec!["hk-arrow", dir_class, "hk-icon"];
+        if let Some(c) = size_class {
+            must.push(c);
+        }
+        check_row(
+            "arrow",
+            &html,
+            &format!("Arrow ({direction:?}, {size})"),
+            &must,
+        );
+    }
+
+    let option = CascaderOption {
+        label: "A".to_string(),
+        value: "a".to_string(),
+        children: None,
+        disabled: false,
+    };
+    let html = Cascader(CascaderProps {
+        options: vec![option.clone()],
+        allow_clear: true,
+        value: Some(vec!["a".to_string()]),
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row(
+        "cascader",
+        &html,
+        "Cascader (md, with a value)",
+        &[
+            "hk-cascader-wrapper",
+            "hk-cascader",
+            "hk-cascader-md",
+            "hk-cascader-display",
+            "hk-cascader-text",
+            "hk-cascader-arrow",
+            "hk-cascader-clear",
+            "hk-icon",
+        ],
+    );
+    let html = Cascader(CascaderProps {
+        options: vec![option.clone()],
+        size: CascaderSize::Lg,
+        disabled: true,
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row(
+        "cascader",
+        &html,
+        "Cascader (lg, disabled)",
+        &["hk-cascader-lg", "hk-cascader-disabled"],
+    );
+    let html = Cascader(CascaderProps {
+        options: vec![option.clone()],
+        size: CascaderSize::Sm,
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row("cascader", &html, "Cascader (sm)", &["hk-cascader-sm"]);
+
+    let html = Transfer(TransferProps {
+        data: vec![TransferItem {
+            item_key: "k".to_string(),
+            label: "L".to_string(),
+            disabled: false,
+        }],
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row(
+        "transfer",
+        &html,
+        "Transfer",
+        &[
+            "hk-transfer",
+            "hk-transfer-item-checkbox",
+            "hk-transfer-item-label",
+            "hk-transfer-operation",
+            "hk-transfer-operations",
+            "hk-transfer-panel",
+            "hk-transfer-panel-checkbox",
+            "hk-transfer-panel-count",
+            "hk-transfer-panel-empty",
+            "hk-transfer-panel-header",
+            "hk-transfer-panel-item",
+            "hk-transfer-panel-list",
+            "hk-transfer-panel-title",
+            "hk-icon",
+        ],
+    );
+    // The four classes that need a prop: search, a selected row, a disabled row.
+    let html = Transfer(TransferProps {
+        data: vec![
+            TransferItem {
+                item_key: "k".to_string(),
+                label: "L".to_string(),
+                disabled: false,
+            },
+            TransferItem {
+                item_key: "d".to_string(),
+                label: "D".to_string(),
+                disabled: true,
+            },
+        ],
+        source_selected_keys: vec!["k".to_string()],
+        show_search: true,
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row(
+        "transfer",
+        &html,
+        "Transfer (search, selected, disabled)",
+        &[
+            "hk-transfer-panel-search",
+            "hk-transfer-panel-input",
+            "hk-transfer-panel-item-selected",
+            "hk-transfer-panel-item-disabled",
+        ],
     );
 }
 

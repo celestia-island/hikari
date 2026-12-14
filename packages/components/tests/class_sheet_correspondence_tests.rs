@@ -109,9 +109,11 @@ const HKPOPUPSELECT_SHEET: &str =
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
 
-/// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
-/// sheet's source). `whitelist_evidence_is_real` asserts the class really is
-/// in that source.
+/// A whitelisted name whose paint lives in another ROW's sheet: (`class`, that
+/// sheet's source). `whitelist_evidence_is_real` asserts the class really is in
+/// that source, and that it is not the asking row's own sheet -- a row may lean
+/// on a sibling row (the `menu` row's arrow classes are painted by the `arrow`
+/// row) but not on itself.
 /// MUT: whitelist-evidence -- pointing an entry at a sheet that does not
 /// carry the class reds `is claimed to be styled outside ... but the sheet
 /// named does not carry it`.

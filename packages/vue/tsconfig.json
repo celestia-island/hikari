@@ -32,9 +32,6 @@
       "lucide-vue-next": [
         "./node_modules/lucide-vue-next/dist/lucide-vue-next.d.ts"
       ],
-      "@celestia-island/hikari-islands/*": [
-        "../islands/*"
-      ],
       "marked": [
         "./node_modules/marked"
       ],

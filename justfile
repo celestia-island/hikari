@@ -306,6 +306,9 @@ generate-scss:
 #                      (needs ISLAND_ADAPTER — a tairitsu checkout; the recipe
 #                      SKIPS with a notice rather than reding when it is unset,
 #                      because the adapter is a tairitsu file, not hikari's)
+#   published-surface  a packed @celestia-island/hikari tarball can RESOLVE the
+#                      markdown island (no alias, no sibling package, no
+#                      undeclared bare specifier)
 #
 # NOT included, because they need something this recipe will not fetch for you:
 # the wasm bindings (`packages/wasm/build.py`) that packages/vue's own test suite and
@@ -313,7 +316,7 @@ generate-scss:
 # .github/workflows/ci-hosted.yml, which builds them first. Run those two
 # directly when the Vue package is what you changed.
 [no-exit-message]
-ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check island-contract
+ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check published-surface island-contract
     @echo "  ✓  Every aggregate gate passed."
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).
@@ -332,6 +335,15 @@ surface-parity-check:
     @echo "  →  Checking surface parity..."
     {{py}} scripts/surface_parity.py --selftest
     {{py}} scripts/surface_parity.py --check
+
+# The published surface: the tarball npm would receive must be able to resolve
+# the markdown island. Aliases are development configuration and a consumer gets
+# only the tarball, so this checks the PACKED FILE SET — it is the gate that
+# would have caught a bare specifier no consumer can install.
+published-surface:
+    @echo "  →  Checking the published surface resolves the markdown island..."
+    {{py}} scripts/check_published_markdown_island.py --selftest
+    {{py}} scripts/check_published_markdown_island.py --check
 
 # The markdown island: the same corpus through the module directly and through
 # tairitsu's WIT adapter, compared BYTE for byte.

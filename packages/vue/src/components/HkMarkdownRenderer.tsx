@@ -1,5 +1,5 @@
 import { createApp, defineComponent, nextTick, onBeforeUnmount, ref, watch, type App } from "vue";
-import { render as renderIslandMarkdown } from "@celestia-island/hikari-islands/markdown";
+import { render as renderIslandMarkdown } from "../islands/markdown";
 import HSpinner from "./HkSpinner";
 import HkMermaidDiagram from "./HkMermaidDiagram";
 import { applyInlineChipsToBody } from "./inlineChips";
@@ -13,7 +13,7 @@ import "./HkMarkdownRenderer.scss";
  * HkMarkdownRenderer — the Vue face of the markdown island.
  *
  * THE HTML IS NO LONGER PRODUCED HERE. Markdown parsing and HTML sanitising are
- * `@celestia-island/hikari-islands/markdown`'s `render(src)`, imported directly
+ * `../islands/markdown`'s `render(src)`, imported directly
  * (this component lives in a consumer's own page, where tairitsu's glue runtime
  * is not installed, so the WIT route — and with it the adapter — is the Rust
  * renderer's path, not this one). The Rust mirror

@@ -35,10 +35,13 @@ import { describe, expect, it } from "vitest";
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const tsx = readFileSync(join(here, "../HkMarkdownRenderer.tsx"), "utf-8");
-const island = readFileSync(join(here, "../../../../islands/markdown/index.ts"), "utf-8");
+const island = readFileSync(join(here, "../../islands/markdown/index.ts"), "utf-8");
 const scss = readFileSync(join(here, "../HkMarkdownRenderer.scss"), "utf-8");
 
 describe("markdown table rail contract", () => {
+  // MUT:island-table-rail — dropping the two-level wrap from the island's
+  // `renderer.table` reds the first assertion; restoring a table override in the
+  // COMPONENT reds the last one (a second copy is the duplication line).
   it("the island wraps tables in the rail via the base renderer", () => {
     // The wrap is TWO-level (`.hk-md-table-wrap` host containing the
     // `.hk-md-table-scroll` viewport): the overlay engine anchors its track in

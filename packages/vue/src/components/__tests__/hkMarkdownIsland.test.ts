@@ -8,7 +8,7 @@ import {
   isSafeFenceLanguage,
   MERMAID_ENGINE_GLOBAL,
   render,
-} from "@celestia-island/hikari-islands/markdown";
+} from "../../islands/markdown";
 
 /**
  * The island module's own contract, asserted directly.
@@ -25,28 +25,51 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 // `here` is packages/vue/src/components/__tests__ — four levels up reaches the
 // repository root, then into the island package.
-const CORPUS = join(here, "../../../../islands/markdown/fixtures/corpus.json");
+const CORPUS = join(here, "../../islands/markdown/fixtures/corpus.json");
+/**
+ * The engine module whose global name the island must match. Read as SOURCE
+ * rather than imported: the assertion is about the pair of string literals
+ * agreeing, and importing the module would let a refactor satisfy the test while
+ * changing the name on both sides without a behaviour that still works (the
+ * island does not call this module — it reads the global).
+ */
+const ENGINE_SOURCE = join(here, "../../mermaid/engine.ts");
+
+/**
+ * The corpus shape, mirrored from `scripts/island_contract.py`'s
+ * `EXPECTED_CASE_NAMES`.
+ *
+ * The gate pins the names, but this suite reads the corpus file directly — so
+ * without its own pin, deleting a case here would silently run the loop over 43
+ * instead of 44 and stay green ("15 passed" regardless). Keeping both pins means
+ * a corpus edit that updates only one side reds on the other, which is the point
+ * of having two consumers of one fixture.
+ */
+const EXPECTED_CASE_NAMES = 44;
+
 
 describe("the island's sanitiser", () => {
+  // MUT:island-corpus-sanitised — bypassing the sweep (`render` returning
+  // `sanitize(html)` directly) reds this case by name.
   it("strips every adversarial payload the corpus carries", () => {
     const corpus = JSON.parse(
       readFileSync(CORPUS, "utf-8"),
     ) as { cases: Array<{ name: string; src: string }> };
+    // The corpus is the coverage; a case that disappears must not be a silent
+    // narrowing just because this suite reads the file itself.
+    expect(corpus.cases.length, "corpus case count").toBe(EXPECTED_CASE_NAMES);
     // The whole corpus, not a hand-picked subset: a case added to the corpus is
     // automatically subject to the "no active content survives" claim below.
     //
-    // SKIPPED HERE: the case that carries an `<iframe src="https://…">`.
-    // happy-dom's parser RESOLVES an iframe's src eagerly and issues a real
-    // fetch, so rendering that one case in this lane reaches the network for a
-    // hostname that does not resolve. That is an artifact of the shim (a browser
-    // would not fetch until the frame was attached, and the island's sweep
-    // removes the element before that) — but a unit test must not depend on the
-    // network either way, so the case is exercised by
-    // `scripts/island_contract.py` (which runs in a Node lane that never
-    // resolves it) and its own `removes an executable element` assertion below.
-    const skipped = new Set(["adversarial-iframe-style"]);
+    // EVERY case runs here, including `adversarial-iframe-style`: happy-dom
+    // fires a BACKGROUND fetch for an `<iframe>`'s `src` while parsing, and that
+    // fetch fails for the corpus's non-resolving hostname — but it is async, it
+    // does not touch the return value, and nothing asserts on it. (Measured:
+    // 36 ms, output `"\n"`. An earlier revision skipped this case believing the
+    // fetch was eager; it is not, and a skip keyed by name silently stopped
+    // covering a renamed case.) The assertions are the point; the shim's noise
+    // on stderr is not.
     for (const { name, src } of corpus.cases) {
-      if (skipped.has(name)) continue;
       const html = render(src);
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);
       expect(html, name + " must not emit an event handler").not.toMatch(/\son[a-z]+=/i);
@@ -66,6 +89,9 @@ describe("the island's sanitiser", () => {
   });
 
   it("removes an executable element, not merely its attributes", () => {
+    // MUT:island-sweep-removes-elements — dropping the executable-element pass
+    // from `sweepDangerousMarkup` reds this case with the <script> element
+    // present in the output (measured; the three sanitiser tests fail together).
     // MEASURED GAP (see the island's `sweepDangerousMarkup` docstring): a
     // sanitiser in some environments returns a non-leading <script> verbatim, and
     // the pre-island pipeline did too — so this asserts the island's OWN sweep,
@@ -122,6 +148,8 @@ describe("the island's contract shape", () => {
     expect(() => render(42 as unknown as string)).toThrow(/takes a string/);
   });
 
+  // MUT:island-fail-closed — removing the realm guard makes `render` return
+  // DOMPurify's INPUT unchanged instead of throwing, and this case reds.
   it("refuses to render when the realm has no DOM", () => {
     // FAIL CLOSED: DOMPurify with no document returns its INPUT unchanged, so a
     // render that proceeded here would hand back unsanitised HTML. The island
@@ -209,10 +237,22 @@ describe("the host engines the island reads off the realm", () => {
     }
   });
 
+  // MUT:island-engine-global — renaming MERMAID_ENGINE_GLOBAL in
+  // mermaid/engine.ts alone reds this case ("expected 'hkMermaidParser2' to be
+  // 'hkMermaidParser'"); before the source read it stayed green.
   it("does not import hikari's mermaid engine, it reads the shared global", () => {
-    // The name is the contract with packages/vue/src/mermaid/engine.ts. Pinned
-    // here as a literal so renaming one side without the other reds, rather than
-    // silently disabling every mermaid fence.
-    expect(MERMAID_ENGINE_GLOBAL).toBe("hkMermaidParser");
+    // The name is the contract with `mermaid/engine.ts`: the island never imports
+    // that module (it may not import from the Vue package at all), so the two
+    // sides agree on a STRING. Asserting the island's literal alone would be a
+    // tautology — renaming the engine's global while leaving the island alone
+    // keeps such a test green and silently disables every mermaid fence. So the
+    // opposite half is read out of the engine's own SOURCE.
+    const engineSource = readFileSync(ENGINE_SOURCE, "utf-8");
+    const declared = /MERMAID_ENGINE_GLOBAL\s*=\s*"([^"]+)"/.exec(engineSource);
+    expect(declared, "mermaid/engine.ts must declare MERMAID_ENGINE_GLOBAL").not.toBeNull();
+    expect(
+      declared?.[1],
+      "the island and mermaid/engine.ts must name the same global",
+    ).toBe(MERMAID_ENGINE_GLOBAL);
   });
 });

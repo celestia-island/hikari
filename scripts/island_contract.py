@@ -148,7 +148,7 @@ EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 #: The self-test's control count, PINNED — same reason as the corpus pin: a
 #: control set that can shrink silently is not a control set. Deleting one used to
 #: print `OK (20 controls)` and still pass (measured).
-EXPECTED_SELFTEST_CONTROLS = 21
+EXPECTED_SELFTEST_CONTROLS = 22
 
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
@@ -483,7 +483,7 @@ def check_pins(cases: list) -> list:
     return failures
 
 
-def compare(cases: list, results: list, canary: str | None = None) -> list:
+def compare(cases: list, results: list, canary: str | None = None) -> tuple[list, int]:
     """Byte-compare the two routes, naming every divergent case.
 
     `canary` is the marker the routed arm has to carry (see the driver's "routes"
@@ -492,6 +492,12 @@ def compare(cases: list, results: list, canary: str | None = None) -> list:
     not come back through the adapter.
     """
     by_name = {entry["name"]: entry for entry in results}
+    compared = 0
+    # COUNTED, not assumed: a name-keyed `continue` here would silently stop
+    # comparing a case while this function still appeared to cover the corpus,
+    # and the gate would print "46 cases" from the CORPUS length rather than
+    # from the work done. The caller pins this number against the corpus.
+
     failures = []
     for case in cases:
         name = case["name"]
@@ -499,6 +505,7 @@ def compare(cases: list, results: list, canary: str | None = None) -> list:
         if entry is None:
             failures.append("%s: the driver returned no result" % name)
             continue
+        compared += 1
         direct, routed = entry["direct"], entry["routed"]
         # The adapter answers the WIT `result<string, string>` shape jco hands to
         # a guest: an `{tag, val}` object. An `ok` arm is unwrapped to its string
@@ -542,7 +549,7 @@ def compare(cases: list, results: list, canary: str | None = None) -> list:
                 "%s: the two routes disagree — direct %s, WIT route %s"
                 % (name, _describe(direct), _describe(routed))
             )
-    return failures
+    return failures, compared
 
 
 def _describe(text: str) -> str:
@@ -565,7 +572,15 @@ def check(quiet: bool = False) -> int:
     if not report.get("ok"):
         print("FAIL: the driver refused to run: %s" % report.get("reason"))
         return 1
-    failures.extend(compare(cases, report["cases"], report.get("canary")))
+    compared_failures, compared_count = compare(
+        cases, report["cases"], report.get("canary")
+    )
+    failures.extend(compared_failures)
+    if compared_count != EXPECTED_CASES:
+        failures.append(
+            "only %d of %d corpus cases were actually compared; a case was "
+            "skipped without being counted" % (compared_count, EXPECTED_CASES)
+        )
     if failures:
         for line in failures:
             print("FAIL: " + line)
@@ -636,7 +651,7 @@ def selftest() -> int:
 
     # --- control 1: the real comparison passes ------------------------------
     clean = run_driver("routes")
-    quiet_failures = compare(cases, clean["cases"], clean.get("canary"))
+    quiet_failures, _ = compare(cases, clean["cases"], clean.get("canary"))
     control("the live comparison passes", quiet_failures == [], "; ".join(quiet_failures))
 
     # --- control 2: a stub that differs on ONE case reds THAT CASE ----------
@@ -645,7 +660,7 @@ def selftest() -> int:
     target = "link-javascript-must-be-stripped"
     control("the control case exists in the corpus", any(c["name"] == target for c in cases))
     stub = run_driver("stub", {"ISLAND_STUB_CASE": target})
-    stub_failures = compare(cases, stub["cases"], stub.get("canary"))
+    stub_failures, _ = compare(cases, stub["cases"], stub.get("canary"))
     # The mermaid case must really have taken the CARRIER branch. Without this,
     # deleting the `hkMermaidParser` install in the driver left every control
     # green: the case still "rendered", it just rendered the ordinary code block,
@@ -768,13 +783,30 @@ def selftest() -> int:
         ),
         "at least one routed value did not come back through the adapter",
     )
+    # THE COMPARED COUNT IS PINNED. A name-keyed `continue` inside `compare()`
+    # stopped one case from ever being compared, while the gate still printed
+    # "46 cases" — that number came from the CORPUS length, not from the work
+    # done. Measured: skipping `adversarial-iframe-style` that way left the
+    # self-test at 21 controls and `--check` reporting OK (46 cases).
+    #
+    # MUT:island-compared-count — any skip inside `compare()` reds this control.
+    _sample = cases[:3]
+    _counted_failures, counted = compare(
+        _sample, [{"name": case["name"], "direct": "x", "routed": "x"} for case in _sample]
+    )
+    control(
+        "compare() reports how many cases it actually compared",
+        counted == 3 and len(_counted_failures) == 0,
+        "compared=%r failures=%r" % (counted, _counted_failures[:2]),
+    )
+
     control(
         "a bare string on the routed side reds as a bypass",
         compare(
             cases,
             [{"name": cases[0]["name"], "direct": "x", "routed": "x"}],
             "<!-- canary -->",
-        )
+        )[0]
         != [],
         "a bare-string routed value was accepted",
     )

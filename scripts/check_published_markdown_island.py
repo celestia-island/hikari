@@ -64,7 +64,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 28
+EXPECTED_SELFTEST_CONTROLS = 31
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -1136,6 +1136,13 @@ def selftest() -> int:
         repr(sorted(live_seeds)[:5]),
     )
     control(
+        "a NARROW subpath door contributes its own seed",
+        "src/plugins/boot-chrome.js" in live_seeds,
+        "`./plugins/boot-chrome` maps to src/plugins/boot-chrome.js and nothing "
+        "else reaches it; missing it means non-wildcard doors are being skipped. "
+        "seeds=%r" % (sorted(live_seeds)[:8],),
+    )
+    control(
         "a wildcard door contributes seeds the barrel cannot reach",
         "src/styles/theme-boot.js" in live_seeds,
         "styles/theme-boot.js is reachable only through ./styles/*; missing it "
@@ -1270,23 +1277,50 @@ def selftest() -> int:
     # The renderer is a required file in check()'s own gate, so the probe carries
     # one: without it the run stops on "the renderer is not in the tarball" and
     # never reaches the graph assertion this control is about.
-    probe_files = [
-        "src/index.ts",
-        "src/entry.ts",
-        "src/components/HkMarkdownRenderer.tsx",
-    ]
     probe_manifest = {"name": "@celestia-island/hikari", "exports": {".": "./src/index.ts"}}
-    probe_texts = {
-        "src/index.ts": 'export * from "./entry";' + chr(10),
-        "src/entry.ts": 'const p = "./nowhere"; void import(p);' + chr(10),
-        "src/components/HkMarkdownRenderer.tsx": "export const Renderer = 1;" + chr(10),
-    }
-    with contextlib.redirect_stdout(io.StringIO()) as probe_out:
-        probe_code = check(files=probe_files, manifest=probe_manifest, texts=probe_texts)
+
+    def probe(entry_body: str) -> tuple[int, str]:
+        """Run the REAL `check()` over a synthetic pack set carrying one defect."""
+        files = [
+            "src/index.ts",
+            "src/entry.ts",
+            "src/components/HkMarkdownRenderer.tsx",
+        ]
+        texts = {
+            "src/index.ts": 'export * from "./entry";' + chr(10),
+            "src/entry.ts": entry_body + chr(10),
+            "src/components/HkMarkdownRenderer.tsx": "export const Renderer = 1;" + chr(10),
+        }
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = check(files=files, manifest=probe_manifest, texts=texts)
+        return code, out.getvalue()
+
+    # ALL THREE FAILURE CLASSES, not just the graph one. An earlier control drove
+    # only "module graph is incomplete", so a filter that dropped IMPORT failures
+    # after `assess()` left every control green while `--check` printed OK for a
+    # shipped component importing an undeclared package — the round-2 failure.
+    #
+    # MUT:island-filter-graph / -bare / -relative — a filter dropping any ONE of
+    # these three classes reds the matching control.
+    graph_code, graph_out = probe('const p = "./nowhere"; void import(p);')
     control(
-        "check() fails, and says why, when the module graph has a hole",
-        probe_code == 1 and "module graph is incomplete" in probe_out.getvalue(),
-        "exit=%r output=%r" % (probe_code, probe_out.getvalue()[:200]),
+        "check() fails on a module-graph hole, with the reason",
+        graph_code != 0 and "module graph is incomplete" in graph_out,
+        "exit=%r output=%r" % (graph_code, graph_out[:200]),
+    )
+
+    bare_code, bare_out = probe('import "totally-undeclared-pkg";')
+    control(
+        "check() fails on an undeclared BARE import, with the reason",
+        bare_code != 0 and "bare import" in bare_out,
+        "exit=%r output=%r" % (bare_code, bare_out[:200]),
+    )
+
+    relative_code, relative_out = probe('import "./definitely-missing-module.js";')
+    control(
+        "check() fails on an unresolvable RELATIVE import, with the reason",
+        relative_code != 0 and "relative import" in relative_out,
+        "exit=%r output=%r" % (relative_code, relative_out[:200]),
     )
 
     # THE TWO PRODUCTION BRANCHES, both of which had no control.
@@ -1322,8 +1356,10 @@ def selftest() -> int:
         degraded_message = ""
         degraded_failed = False
         try:
+            # The same synthetic pack set the class probes use, so the only
+            # difference under test is the missing toolchain.
             with contextlib.redirect_stdout(io.StringIO()):
-                code = check(files=probe_files, manifest=probe_manifest, texts=probe_texts)
+                code, _ = probe('const p = "./nowhere"; void import(p);')
             degraded_failed = code != 0
             degraded_message = "returned %r" % (code,)
         except SystemExit as exit_error:

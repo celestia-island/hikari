@@ -16,9 +16,10 @@
 //! enum, and component render→DOM classes.
 //!
 //! The render→DOM leg covers `menu`, `arrow`, `cascader` and `transfer`.
-//! `glow` and `sidebar` (added later, stateful trees) and the filter rows
-//! have the two source-level legs only, so an emission deleted there stays
-//! green until a DOM leg is added -- recorded in the ledger, not hidden.
+//! `glow` (later) and `sidebar` (later, a stateful tree) have the two
+//! source-level legs only -- the ledger records that they have no DOM leg.
+//! The four filter rows have no DOM leg here either; their components carry
+//! inline `#[cfg(test)]` render assertions of their own.
 //!
 //! The `emitted` lists carry the family-prefix names the bidirectional
 //! legs enforce PLUS every recorded cross-family emission: literals,
@@ -78,9 +79,10 @@ const FILTER_TRIGGER_SHEET: &str =
 // The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
 // has no submenu), so its sheet lives in `styles/components/`.
 const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
-// Two more legacy sheets whose components build every class from a palette
-// enum that agrees with the sheet exactly -- that agreement is why these need
-// no whitelist at all.
+// Three more legacy sheets: the component builds every class from a palette
+// enum that agrees with the sheet exactly. Their rows sit at the end of
+// `pairs()`; each whitelists only `hk-icon`, the Icon child the render
+// leg sees.
 // MUT: legacy-row-drift -- renaming one class on either side of either row
 // reds the two-directional leg naming that row; deleting the row reds
 // `pilot family ... vanished`.
@@ -1220,23 +1222,6 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     );
 }
 
-/// The third leg: what the COMPONENT actually renders. The two-directional
-/// leg compares a hand-copied `emitted` list against the sheet, and the
-/// generated-enum leg compares it against `MenuClass` -- so a change to
-/// `menu.rs` itself touches neither. Reverting #1915 byte-for-byte left every
-/// gate green (rv-a K13, rv-c R1). This leg closes that. It renders three
-/// surfaces -- `SubMenu` collapsed and expanded, and a `Menu` holding one
-/// `MenuItem` with an icon and with glow -- and checks every `hk-` and legacy
-/// `hi-` class token found inside their `class="..."` attributes against the
-/// row. It does NOT render `MenuActionItem`, `MenuGroup`, the popover mode or
-/// the compact/collapsed variants; their classes are in the row but have no
-/// render coverage here.
-///
-/// MUT: revert-1915 -- putting `hi-menu-submenu-title` back in `menu.rs`
-/// reddens the open and closed renders (the styled title is missing).
-/// MUT: menu-item-branches -- `hi-` on any of `MenuItem`'s four literal class
-/// strings reds the `Menu` surface, but only while the fixture keeps its icon
-/// and glow set.
 /// Every class token in the rendered tree under either prefix -- `hk-`
 /// (the prefix every name in the row carries, cross-family ones included)
 /// and the legacy `hi-`, so a class slipped in under the old spelling is
@@ -1297,6 +1282,24 @@ fn check(
         );
     }
 }
+
+/// The third leg: what the COMPONENT actually renders. The two-directional
+/// leg compares a hand-copied `emitted` list against the sheet, and the
+/// generated-enum leg compares it against `MenuClass` -- so a change to
+/// `menu.rs` itself touches neither. Reverting #1915 byte-for-byte left every
+/// gate green (rv-a K13, rv-c R1). This leg closes that. It renders three
+/// surfaces -- `SubMenu` collapsed and expanded, and a `Menu` holding one
+/// `MenuItem` with an icon and with glow -- and checks every `hk-` and legacy
+/// `hi-` class token found inside their `class="..."` attributes against the
+/// row. It does NOT render `MenuActionItem`, `MenuGroup`, the popover mode or
+/// the compact/collapsed variants; their classes are in the row but have no
+/// render coverage here.
+///
+/// MUT: revert-1915 -- putting `hi-menu-submenu-title` back in `menu.rs`
+/// reddens the open and closed renders (the styled title is missing).
+/// MUT: menu-item-branches -- `hi-` on any of `MenuItem`'s four literal class
+/// strings reds the `Menu` surface, but only while the fixture keeps its icon
+/// and glow set.
 
 #[test]
 fn menu_subtree_renders_the_classes_the_row_lists() {
@@ -1388,13 +1391,20 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
     );
 }
 
-/// The rendered leg for the three legacy rows that have a palette enum and no
-/// DOM test: `arrow`, `cascader`, `transfer`. Their `emitted` lists are hand
-/// copies of the enum; without this leg, dropping a class emission in the
-/// component is only caught if the enum moves too.
+/// The rendered leg for the three legacy rows that have a palette enum:
+/// `arrow`, `cascader`, `transfer`. Their `emitted` lists are hand copies of
+/// the enum; without this leg, dropping a class emission in the component is
+/// only caught if the enum moves too.
 ///
-/// MUT: legacy-render-leg -- dropping an emission in any of the three
-/// components reds here naming the class the sheet rule lost its emitter for.
+/// Coverage: every class the fixtures below render -- arrow 8/8, cascader 10
+/// of 18, transfer 17/17. Cascader's dropdown half (`open`, `dropdown`,
+/// `menu`, `menu-list`, `menu-item`, `menu-item-arrow`, `menu-item-selected`,
+/// `menu-item-disabled`) is NOT rendered and is unreachable from SSR: `is_open`
+/// is an internal signal that starts false and `CascaderProps` exposes no way
+/// to open it.
+///
+/// MUT: legacy-render-leg -- dropping an emission a fixture renders reds here
+/// naming the class the sheet rule lost its emitter for.
 #[test]
 fn legacy_rows_render_the_classes_the_row_lists() {
     let row = |component: &str| {
@@ -1491,6 +1501,13 @@ fn legacy_rows_render_the_classes_the_row_lists() {
         "Cascader (lg, disabled)",
         &["hk-cascader-lg", "hk-cascader-disabled"],
     );
+    let html = Cascader(CascaderProps {
+        options: vec![option.clone()],
+        size: CascaderSize::Sm,
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row("cascader", &html, "Cascader (sm)", &["hk-cascader-sm"]);
 
     let html = Transfer(TransferProps {
         data: vec![TransferItem {
@@ -1515,7 +1532,38 @@ fn legacy_rows_render_the_classes_the_row_lists() {
             "hk-icon",
         ],
     );
+    // The four classes that need a prop: search, a selected row, a disabled row.
+    let html = Transfer(TransferProps {
+        data: vec![
+            TransferItem {
+                item_key: "k".to_string(),
+                label: "L".to_string(),
+                disabled: false,
+            },
+            TransferItem {
+                item_key: "d".to_string(),
+                label: "D".to_string(),
+                disabled: true,
+            },
+        ],
+        source_selected_keys: vec!["k".to_string()],
+        show_search: true,
+        ..Default::default()
+    })
+    .render_to_html();
+    check_row(
+        "transfer",
+        &html,
+        "Transfer (search, selected, disabled)",
+        &[
+            "hk-transfer-panel-search",
+            "hk-transfer-panel-input",
+            "hk-transfer-panel-item-selected",
+            "hk-transfer-panel-item-disabled",
+        ],
+    );
 }
+
 #[test]
 fn sheet_atom_scanner_handles_nesting_and_descendants() {
     // Positive control: the scanner must see atoms through SCSS nesting,

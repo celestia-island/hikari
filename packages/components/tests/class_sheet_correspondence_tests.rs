@@ -108,6 +108,7 @@ const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
+const SIDEBAR_SHEET: &str = include_str!("../src/styles/components/sidebar.scss");
 
 /// A whitelisted name whose paint lives in another ROW's sheet: (`class`, that
 /// sheet's source). `whitelist_evidence_is_real` asserts the class really is in
@@ -141,6 +142,7 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
+    ("hk-icon-16", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
     ("hk-arrow-14", ARROW_SHEET),
     ("hk-arrow-right", ARROW_SHEET),
@@ -157,7 +159,12 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 /// properties of its own.
 /// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
 /// table for every pair.
-const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
+const OWN_SHEET_NOT_EMITTED: &[&str] = &[
+    "hk-filter-add-viewport",
+    "hk-sidebar-compact",
+    "hk-sidebar-minimal",
+    "hk-sidebar-item-content-inner",
+];
 
 /// Names another component emits and NO sheet paints. Each is checked
 /// against the source that emits it, so the claim "the component really emits
@@ -166,8 +173,18 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
 /// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
 const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
     (
+        "hk-glow-blur-heavy",
+        "GlowBlurHeavy",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+    (
         "hk-glow-blur-light",
         "GlowBlurLight",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+    (
+        "hk-glow-blur-none",
+        "GlowBlurNone",
         include_str!("../src/feedback/glow.rs"),
     ),
     (
@@ -190,6 +207,18 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     (
         "hk-menu-vertical",
         "`MenuClass` arm for the default mode; `menu.scss` carries only `.hk-menu-horizontal`, so the base `.hk-menu` rules lay vertical out",
+    ),
+    (
+        "hk-sidebar-item-secondary",
+        "``SidebarClass`` arm; the sheet paints the muted state through the item-content rule, not this name",
+    ),
+    (
+        "hk-sidebar-item-arrow-rotated",
+        "``SidebarClass`` arm; the arrow rotates through its direction class, no own rule",
+    ),
+    (
+        "hk-sidebar-section-arrow-rotated",
+        "``SidebarClass`` arm; same as the item arrow -- no own rule",
     ),
     (
         "hk-menu-submenu-list-open",
@@ -616,6 +645,97 @@ fn pairs() -> Vec<Pair> {
                 "hk-arrow-up",
             ],
             whitelist: &[],
+        },
+        Pair {
+            component: "glow",
+            sheet: GLOW_SHEET,
+            emitted: vec![
+                "hk-glow-bright",
+                "hk-glow-blur-heavy",
+                "hk-glow-blur-light",
+                "hk-glow-blur-medium",
+                "hk-glow-blur-none",
+                "hk-glow-dim",
+                "hk-glow-soft",
+                "hk-glow-wrapper",
+                "hk-glow-wrapper-block",
+            ],
+            whitelist: &[
+                (
+                    "hk-glow-blur-heavy",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-light",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-medium",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-none",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+            ],
+        },
+        Pair {
+            component: "sidebar",
+            sheet: SIDEBAR_SHEET,
+            emitted: vec![
+                "hk-sidebar",
+                "hk-sidebar-item",
+                "hk-sidebar-item-arrow",
+                "hk-sidebar-item-arrow-rotated",
+                "hk-sidebar-item-children",
+                "hk-sidebar-item-content",
+                "hk-sidebar-item-header",
+                "hk-sidebar-item-secondary",
+                "hk-sidebar-leaf",
+                "hk-sidebar-leaf-content",
+                "hk-sidebar-section",
+                "hk-sidebar-section-arrow",
+                "hk-sidebar-section-arrow-rotated",
+                "hk-sidebar-section-children",
+                "hk-sidebar-section-header",
+                "hk-sidebar-section-title-group",
+                "hk-sidebar-section-title-primary",
+                "hk-sidebar-section-title-secondary",
+            ],
+            whitelist: &[
+                (
+                    "hk-sidebar-item-secondary",
+                    "enum arm for the secondary (muted) item; the sheet paints that state with the item-content rule instead",
+                ),
+                (
+                    "hk-sidebar-item-arrow-rotated",
+                    "enum arm for the rotated arrow; the rotation comes from the arrow direction class, no own rule",
+                ),
+                (
+                    "hk-sidebar-section-arrow-rotated",
+                    "enum arm for the rotated section arrow -- same as the item arrow",
+                ),
+                (
+                    "hk-icon",
+                    "cross-family emission from the Icon inside sidebar items, styled by the shared Icon sheet",
+                ),
+                (
+                    "hk-icon-16",
+                    "cross-family emission (Icon size 16), styled by the shared Icon sheet",
+                ),
+                (
+                    "hk-sidebar-compact",
+                    "sheet selector with no emitter -- kept for callers that set it by hand",
+                ),
+                (
+                    "hk-sidebar-minimal",
+                    "sheet selector with no emitter -- kept for callers that set it by hand",
+                ),
+                (
+                    "hk-sidebar-item-content-inner",
+                    "sheet selector with no emitter",
+                ),
+            ],
         },
     ]
 }
@@ -1391,6 +1511,8 @@ fn assert_pilot_families_present() {
         "cascader",
         "transfer",
         "arrow",
+        "glow",
+        "sidebar",
     ] {
         assert!(
             families.contains(expected),
@@ -1437,6 +1559,14 @@ fn generated_enums_see_every_emitted_class() {
                 .map(|s| format!("hk-{s}"))
                 .collect(),
             "arrow" => palette_enum_suffixes("ArrowClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "glow" => palette_enum_suffixes("GlowClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "sidebar" => palette_enum_suffixes("SidebarClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

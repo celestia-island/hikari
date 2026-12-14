@@ -116,31 +116,6 @@
 }
 
 // ------
-// Button Enhancement (Managed by AnimationBuilder)
-// ------
-
-// Remove transform translateY from button hover when wrapped in glow
-.hk-glow-wrapper .hk-button:hover {
-  transform: none;
-}
-
-// Default: No box-shadow - controlled by AnimationBuilder via CSS variables
-// The glow wrapper handles all visual feedback through --glow-intensity-scale
-.hk-glow-wrapper .hk-button:focus-visible {
-  box-shadow: none;
-}
-
-.hk-glow-wrapper .hk-button:active:not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-
-// Input hover enhancement
-.hk-glow-wrapper .hk-input-wrapper:hover {
-  // No hover effect - handled by glow overlay
-}
-
-// ------
 // Glow Animation Presets
 // ------
 //

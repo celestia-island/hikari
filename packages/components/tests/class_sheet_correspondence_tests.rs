@@ -735,20 +735,37 @@ fn whitelist_evidence_is_real() {
         let short = variant.strip_prefix("GlowBlur").unwrap_or(variant);
         let left = format!("GlowBlur::{short} => ");
         let right = format!("GlowClass::{variant}");
-        assert!(
-            emitter.lines().any(|l| {
-                let line = l.trim_start();
-                // A line that starts a comment is prose, whatever it spells:
-                // an arm shape sitting on its own line inside a block comment
-                // is not an arm (rv-a SHAPE3, rv-b R6c).
-                if line.starts_with("//") || line.starts_with("/*") || line.starts_with("*") {
-                    return false;
+        // Comment lines are skipped by BLOCK STATE, not by how a line starts:
+        // inside `/* ... */` the body lines carry no marker, so a line-shaped
+        // test let a verbatim arm ride through (rv-a SHAPE3, rv-b R6c). Only
+        // code lines are candidates. Nested blocks are not tracked -- a
+        // `/*` inside a block reopens nothing here, which is the one shape this
+        // still cannot see; the DOM pin is what makes the claim load-bearing.
+        let mut in_block = false;
+        let arm_found = emitter.lines().any(|l| {
+            let line = l.trim_start();
+            if in_block {
+                if let Some(after) = line.find("*/") {
+                    in_block = false;
+                    let _ = after;
                 }
-                let Some(rest) = line.strip_prefix(&left) else {
-                    return false;
-                };
-                rest.trim_start().starts_with(&right)
-            }),
+                return false;
+            }
+            if line.starts_with("//") {
+                return false;
+            }
+            if line.starts_with("/*") {
+                if !line[2..].contains("*/") {
+                    in_block = true;
+                }
+                return false;
+            }
+            let Some(rest) = line.strip_prefix(&left) else {
+                return false;
+            };
+            rest.trim_start().starts_with(&right)
+        });
+        assert!(
             "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `GlowBlur::{short} => GlowClass::{variant}`"
         );
         // The pair has to agree: the variant, read as kebab-case, IS the class

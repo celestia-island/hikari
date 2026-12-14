@@ -1687,7 +1687,7 @@ fn walk_rs(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 /// What this does NOT assert: that the rules have declarations. A selector
 /// present in the sheet with an empty body still counts as "styled" here,
 /// while grass drops it from the compiled CSS -- the Sort family's failure
-/// shape. One of the eight is in exactly that state today:
+/// shape. One of the nine is in exactly that state today:
 /// `.hk-section-body` in `section.scss` carries only a comment, and
 /// `layout/section.rs` really emits `SectionClass::SectionBody`, so nothing
 /// styles it (rvpscc: the compiled bundle has zero matches for it). Pinning the
@@ -1706,6 +1706,7 @@ fn palette_enums_match_their_sheets() {
     let listed: BTreeSet<&str> = PALETTE_SHEET_PAIRS.iter().map(|(e, _)| *e).collect();
     let expected: BTreeSet<&str> = [
         "ArrowClass",
+        "BreadcrumbClass",
         "CarouselClass",
         "CascaderClass",
         "DragLayerClass",

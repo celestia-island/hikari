@@ -58,41 +58,27 @@ import type DOMPurifyFactory from "dompurify";
 // ---------------------------------------------------------------------------
 
 /**
- * WHY THE DANGEROUS-SCHEME LIST IS RESTATED HERE RATHER THAN IMPORTED from
- * `packages/vue/src/runtime/hyperlink.ts`: importing it would make this module
- * depend on the Vue package, which is the one property the island design exists
- * to keep (it must load in a plain Node realm for the contract gate). The two
- * copies are pinned to each other by
- * `packages/vue/src/islands/markdown/drift.test.ts`, which drives both over one
- * shared case list — an edit to either side that the other does not follow reds.
+ * The dangerous-scheme rule is NOT restated here: it lives in `./scheme.ts`,
+ * which imports nothing, and `runtime/hyperlink.ts` imports the same rule.
  *
- * `blob:` and `filesystem:` are on the list because a blob minted by the page is
- * same-origin HTML, and one click away from running script in it.
- */
-const DANGEROUS_SCHEME = /^(?:javascript|vbscript|data|file|blob|filesystem)$/;
-
-function schemeOf(candidate: string): string | null {
-  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(candidate.trim());
-  return match?.[1]?.toLowerCase() ?? null;
-}
-
-/**
- * True when `href` would execute script (or reach local files) if a browser
- * navigated to it.
+ * The history is worth keeping, because it is why the shape changed. The rule
+ * used to be duplicated — importing from the Vue package would break the island's
+ * "loads in a plain Node realm" property — and a `drift.test.ts` was written to
+ * compare the copies. A reviewer then showed the ceiling of that design: the test
+ * enumerated a fixed list of schemes, so adding `|jar` to ONE copy left all 21
+ * assertions green while the two predicates already disagreed about `jar:`. A
+ * sampled comparison cannot see a set grow.
  *
- * NOT true for http(s)/mailto/tel/relative/fragment, and not true for a custom
- * scheme such as `vscode:` — those keep their attribute and flow to the host's
- * coordinator, which decides what to do with them.
+ * A shared module cannot drift at all, which is stronger than a test that notices
+ * drift. Re-exported so existing importers of the island keep working.
  */
-export function isDangerousUrl(href: string): boolean {
-  if (typeof href !== "string") return false;
-  const direct = schemeOf(href);
-  if (direct !== null) return DANGEROUS_SCHEME.test(direct);
-  // No clean scheme at the front: re-test after removing what engines skip (a
-  // tab, newline or NUL inside the scheme is dropped by the parser).
-  const squeezed = schemeOf(href.replace(/[\u0000-\u0020]/g, ""));
-  return squeezed !== null && DANGEROUS_SCHEME.test(squeezed);
-}
+// Extension-less on purpose: that is what the package's own TypeScript settings
+// and its bundler expect. The contract gate imports this module in a plain Node
+// ESM runtime, which does NOT guess extensions, so its resolve hook appends
+// `.ts` for relative specifiers — the same hook that pins the engines.
+import { isDangerousUrl } from "./scheme";
+
+export { isDangerousUrl };
 
 /**
  * The fence languages the code-block markup will carry.

@@ -63,16 +63,16 @@ const CORPUS = join(here, "../../islands/markdown/fixtures/corpus.json");
 const ENGINE_SOURCE = join(here, "../../mermaid/engine.ts");
 
 /**
- * The corpus shape, mirrored from `scripts/island_contract.py`'s
- * `EXPECTED_CASE_NAMES`.
+ * The corpus LENGTH, pinned alongside `scripts/island_contract.py`'s name set.
  *
- * The gate pins the names, but this suite reads the corpus file directly — so
- * without its own pin, deleting a case here would silently run a shorter loop and
- * stay green ("15 passed" regardless). Keeping both pins means
- * a corpus edit that updates only one side reds on the other, which is the point
- * of having two consumers of one fixture.
+ * This suite reads the corpus file directly, so without a pin of its own a case
+ * deleted from the file would silently shorten the loop below and the suite would
+ * still pass. The pin here is a COUNT; the gate pins the NAMES. It was named
+ * `EXPECTED_CASE_NAMES` and described as "mirrored from the gate's pin", which
+ * claimed something it never did: a case RENAMED or REPLACED at the same count
+ * stays green on both sides.
  */
-const EXPECTED_CASE_NAMES = 46;
+const EXPECTED_CASE_COUNT = 46;
 
 
 describe("the island's sanitiser", () => {
@@ -84,7 +84,7 @@ describe("the island's sanitiser", () => {
     ) as { cases: Array<{ name: string; src: string }> };
     // The corpus is the coverage; a case that disappears must not be a silent
     // narrowing just because this suite reads the file itself.
-    expect(corpus.cases.length, "corpus case count").toBe(EXPECTED_CASE_NAMES);
+    expect(corpus.cases.length, "corpus case count").toBe(EXPECTED_CASE_COUNT);
     // The whole corpus, not a hand-picked subset: a case added to the corpus is
     // automatically subject to the "no active content survives" claim below.
     //
@@ -97,12 +97,15 @@ describe("the island's sanitiser", () => {
     // covering a renamed case.) The assertions are the point; the shim's noise
     // on stderr is not.
     //
-    // comment-gate-ok: re-adding a name-keyed skip for this case has no named
-    // control — what stops it is the COUNT pin two lines above
-    // (`expect(corpus.cases.length).toBe(EXPECTED_CASE_NAMES)`), which reds if a
-    // case is dropped and the corpus file edited to match. A skip keyed by name is
-    // the weaker shape this comment used to claim a control for.
+    // MUT:island-no-case-skipped — the rendered-case COUNT below is bumped one per
+    // `render`, so a name-keyed `continue` reds it by leaving the count short.
+    // (The corpus-length pin above cannot see a skip: it counts the file, not the
+    // renders. That distinction is why this counter exists.)
+    // One increment per case that is actually RENDERED, so a skip inside the loop
+    // shows up as a short count. Pinned against the corpus length at the end.
+    let renderedCases = 0;
     for (const { name, src } of corpus.cases) {
+      renderedCases += 1;
       const html = render(src);
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);
       expect(html, name + " must not emit an event handler").not.toMatch(/\son[a-z]+=/i);
@@ -110,6 +113,9 @@ describe("the island's sanitiser", () => {
       expect(html, name + " must not emit a vbscript: URL").not.toMatch(/vbscript:/i);
       expect(html, name + " must not emit a data: URL").not.toMatch(/(?:src|href)\s*=\s*"\s*data:/i);
     }
+    // The skip-detector: every case must have been rendered. A `continue` keyed
+    // by name leaves this short without touching `corpus.cases.length`.
+    expect(renderedCases, "every corpus case must be rendered").toBe(corpus.cases.length);
   });
 
   it("renders raw HTML through the sanitiser rather than passing it", () => {
@@ -183,8 +189,11 @@ describe("the island's contract shape", () => {
     expect(() => render(42 as unknown as string)).toThrow(/takes a string/);
   });
 
-  // MUT:island-fail-closed — removing the realm guard makes `render` return
-  // DOMPurify's INPUT unchanged instead of throwing, and this case reds.
+  // MUT:island-fail-closed — removing the realm guard moves the failure EARLIER:
+  // `currentRealm()` returns null, the next line dereferences `realm.window`, and
+  // the caller gets a bare "Cannot read properties of null" TypeError instead of
+  // the island's own sentence naming the missing DOM. This case reds either way;
+  // what it protects is the DIAGNOSABLE message, not merely "it throws".
   it("refuses to render when the realm has no DOM", () => {
     // FAIL CLOSED: DOMPurify with no document returns its INPUT unchanged, so a
     // render that proceeded here would hand back unsanitised HTML. The island

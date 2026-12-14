@@ -180,11 +180,33 @@ for (const specifier of ["marked", "dompurify", "happy-dom"]) {
   OVERRIDES[specifier] = pathToFileURL(hostRequire.resolve(specifier)).href;
 }
 const { register } = await import("node:module");
+// The hook does two things, and the second one is why it is not optional:
+//
+//   1. it pins the three bare specifiers to the copies the HOST resolved, so
+//      "both routes see one physical module" is a property of this gate;
+//   2. it appends `.ts` to a RELATIVE specifier that has no extension.
+//
+// (2) exists because the island is written for its own package: an
+// extension-less `./scheme` is what tsc and Vite expect there, and Node's ESM
+// loader refuses it. Rewriting the source to `./scheme.ts` instead would mean
+// turning on `allowImportingTsExtensions` for the WHOLE package — a compiler
+// relaxation paid by every file to satisfy one harness. The hook is the cheaper
+// half.
 const hookSource =
+  "import { existsSync } from 'node:fs';" +
+  "import { fileURLToPath, pathToFileURL } from 'node:url';" +
   "const OVERRIDES = " + JSON.stringify(OVERRIDES) + ";" +
   "export async function resolve(specifier, context, next) {" +
   "  if (Object.prototype.hasOwnProperty.call(OVERRIDES, specifier)) {" +
   "    return { url: OVERRIDES[specifier], shortCircuit: true };" +
+  "  }" +
+  "  if (specifier.startsWith('.') && !/\\.[cm]?[jt]sx?$/.test(specifier) && context.parentURL) {" +
+  "    const base = fileURLToPath(new URL(specifier, context.parentURL));" +
+  "    for (const suffix of ['.ts', '.tsx']) {" +
+  "      if (existsSync(base + suffix)) {" +
+  "        return { url: pathToFileURL(base + suffix).href, shortCircuit: true };" +
+  "      }" +
+  "    }" +
   "  }" +
   "  return next(specifier, context);" +
   "}";
@@ -224,8 +246,10 @@ if (typeof island.preload === "function") await island.preload();
 // compared with it in play. The stub REWRITES the text (wrapping it in a marker)
 // because otherwise "the branch ran" is unobservable: the same escaped source
 // comes out either way, which is how the earlier revision of this comment could
-// claim coverage it did not have. The renderer suite pins the real hljs
-// convention; this pins that both routes take the same path through it.
+// claim coverage it did not have. The earlier wording also said the renderer's
+// own suite pinned the hljs convention INSTEAD; it does not — no vitest in this
+// repository drives `globalThis.hljs`, so this gate is the only place the island's
+// hljs branch runs at all.
 globalThis.hljs = {
   highlight: (code) => ({ value: '<span class="hljs-marker">' + code + "</span>" }),
 };

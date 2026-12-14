@@ -101,25 +101,21 @@ export function classifyHyperlink(href: string): HyperlinkKind {
 // module ASSIGNS `location.href` (navigating the app away) and a blob minted
 // by the page is same-origin HTML — one click away from running script here.
 // A legitimate download should carry `download`, not ride a hyperlink.
-const DANGEROUS_SCHEME = /^(?:javascript|vbscript|data|file|blob|filesystem)$/;
+/**
+ * The predicate now comes from ONE place: `islands/markdown/scheme.ts`, which
+ * imports nothing and is imported by both the island and this module.
+ *
+ * It used to be restated here. The two copies were kept honest by a drift test,
+ * and the reviewer showed the ceiling of that approach: the test sampled a
+ * hard-coded list of schemes, so adding a scheme to ONE copy stayed green while
+ * the copies genuinely disagreed. A shared constant cannot drift, so the drift
+ * test is gone and this is a re-export.
+ */
+import { isDangerousUrl as isDangerousHref } from "../islands/markdown/scheme";
 
-function schemeOf(candidate: string): string | null {
-  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(candidate.trim());
-  return match?.[1]?.toLowerCase() ?? null;
-}
-
-/** True when `href` would execute script (or reach local files) if a browser
- *  navigated to it. Never true for http(s)/mailto/tel/relative/fragment, and
- *  never true for a custom scheme such as `vscode:` — those stay in `other`
- *  and keep flowing to the OS handler. */
-export function isDangerousHref(href: string): boolean {
-  if (typeof href !== "string") return false;
-  const direct = schemeOf(href);
-  if (direct !== null) return DANGEROUS_SCHEME.test(direct);
-  // No clean scheme at the front: re-test after removing what engines skip.
-  const squeezed = schemeOf(href.replace(/[\u0000-\u0020]/g, ""));
-  return squeezed !== null && DANGEROUS_SCHEME.test(squeezed);
-}
+// Re-exported for the callers that already import it from this module
+// (`HkMarkdownRenderer` used to, and hosts reach for it here).
+export { isDangerousHref };
 
 /** True when an absolute http(s) URL points at the CURRENT app origin.
  *  Only used by the default native opener — a system browser must never

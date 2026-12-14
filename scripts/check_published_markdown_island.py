@@ -528,7 +528,17 @@ def selftest() -> int:
         if not condition:
             failures.append(name + (": " + detail if detail else ""))
 
-    files = {"src/index.ts", "src/components/A.tsx", "src/islands/markdown/index.ts", "package.json"}
+    # The synthetic set mirrors the real island's shape: it now has a second
+    # module (`scheme.ts`), because the dangerous-URL rule moved there so it can
+    # be shared with `runtime/hyperlink.ts`. A synthetic set that predates a real
+    # file reports it as unpacked — which is how this one failed after the move.
+    files = {
+        "src/index.ts",
+        "src/components/A.tsx",
+        "src/islands/markdown/index.ts",
+        "src/islands/markdown/scheme.ts",
+        "package.json",
+    }
     # The synthetic manifest declares exactly what the synthetic source imports,
     # so "declared" really is the only variable under test.
     manifest = {

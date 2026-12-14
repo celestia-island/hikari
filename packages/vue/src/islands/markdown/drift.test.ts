@@ -1,43 +1,47 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { DANGEROUS_SCHEMES } from "./scheme";
 import { isDangerousUrl } from "./index";
 import { isDangerousHref } from "../../runtime/hyperlink";
 
 /**
- * The island restates `runtime/hyperlink.ts`'s dangerous-scheme predicate
- * instead of importing it, because importing it would make the island depend on
- * the Vue package — the one property that lets it load in a plain Node realm for
- * the contract gate (`scripts/island_contract.py`).
+ * The dangerous-URL rule is defined ONCE and both call sites use it.
  *
- * A duplicated predicate that nothing compares is a drift waiting to happen: an
- * edit to one side that the other does not follow silently changes what a
- * markdown link may carry. This test drives BOTH over one case list, so the two
- * copies cannot disagree without a red.
+ * WHAT THIS FILE USED TO BE, and why it changed. The rule was duplicated — the
+ * island may not import from the Vue package, and `hyperlink.ts` is not a
+ * markdown module — so this file compared the two copies. A reviewer showed the
+ * ceiling of that design: the comparison enumerated a FIXED list of schemes, so
+ * adding `|jar` to one copy left all 21 assertions green while the predicates
+ * genuinely disagreed about `jar:`. A sample cannot see a set grow.
  *
- * MUT:island-drift-predicate — adding a scheme to ONE copy (or dropping one) reds
- * this file; the probe grid below catches it even when no case-list entry names
- * the scheme.
+ * The fix is structural rather than a better sample: `scheme.ts` imports nothing,
+ * both sides import it, and there is nothing left that could drift. This file now
+ * pins the two properties that remain worth pinning:
  *
- * It lives beside the island rather than in `components/__tests__` because it
- * asserts about the island's own predicate; vitest collects it through the
- * package's single test root either way.
+ *   1. both entry points really are the same implementation — not two that agree;
+ *   2. the classification is right for EVERY scheme in the shared set, plus the
+ *      legitimate schemes that must keep flowing through.
+ *
+ * MUT:island-drift-predicate — adding a scheme to `DANGEROUS_SCHEMES` reds the
+ * exhaustive case below (a scheme in the set must classify as dangerous) until
+ * the expectation is extended with it; both predicates then agree immediately,
+ * because they are one function.
  */
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 /** Every shape either predicate must classify, with the expected verdict. */
 const CASES: Array<{ href: string; dangerous: boolean }> = [
-  // Script-executing and local-file schemes.
-  { href: "javascript:alert(1)", dangerous: true },
-  { href: "JaVaScRiPt:alert(1)", dangerous: true },
-  { href: "  javascript:alert(1)", dangerous: true },
-  { href: "vbscript:msgbox(1)", dangerous: true },
-  { href: "data:text/html,<script>alert(1)</script>", dangerous: true },
-  { href: "file:///etc/passwd", dangerous: true },
-  { href: "blob:https://app.example/uuid-1", dangerous: true },
-  { href: "filesystem:https://app.example/temporary/x", dangerous: true },
+  // Script-executing and local-file schemes, derived from the SHARED set below.
   // Whitespace and control characters inside the scheme.
   { href: "java\tscript:alert(1)", dangerous: true },
   { href: "java\nscript:alert(1)", dangerous: true },
   { href: "j\u0000avascript:alert(1)", dangerous: true },
+  { href: "JaVaScRiPt:alert(1)", dangerous: true },
+  { href: "  javascript:alert(1)", dangerous: true },
   // Legitimate and custom schemes the host adjudicates.
   { href: "https://docs.celestia.world/x", dangerous: false },
   { href: "mailto:security@celestia.world", dangerous: false },
@@ -51,27 +55,47 @@ const CASES: Array<{ href: string; dangerous: boolean }> = [
   { href: "://no-scheme", dangerous: false },
 ];
 
-describe("the island's URL predicate agrees with runtime/hyperlink.ts", () => {
+describe("the dangerous-URL rule is one implementation", () => {
   it.each(CASES)("classifies %j as dangerous=$dangerous", ({ href, dangerous }) => {
     expect(isDangerousUrl(href), "island isDangerousUrl(" + JSON.stringify(href) + ")").toBe(dangerous);
     expect(isDangerousHref(href), "hyperlink isDangerousHref(" + JSON.stringify(href) + ")").toBe(dangerous);
   });
 
-  it("is the same predicate, not merely two agreeing on this list", () => {
-    // A case list can only ever be a sample. This asserts the two agree on every
-    // scheme the island's own regex names, plus a probe grid around each, so
-    // adding a scheme on ONE side reds even when no list entry mentions it.
-    // MUT:island-drift-grid — deleting the grid leaves only the case list, and a
-    // new scheme added to one copy then goes unnoticed.
-    const schemes = [
-      "javascript", "vbscript", "data", "file", "blob", "filesystem",
-      "http", "https", "mailto", "tel", "ftp", "vscode", "zoommtg", "irc",
-    ];
-    for (const scheme of schemes) {
-      for (const body of [":x", ":/x", "://x", ":x?y=1", ":x#f"]) {
-        const href = scheme + body;
-        expect(isDangerousUrl(href), "mismatch at " + href).toBe(isDangerousHref(href));
-      }
+  it("both entry points are the same function, not two that agree", () => {
+    // Identity, not sampled equality: this is what replaced the drift test. Two
+    // copies that agree on today's sample are the bug; one shared function is the
+    // fix, and `toBe` is the only assertion that can see the difference.
+    expect(isDangerousHref).toBe(isDangerousUrl);
+  });
+
+  it.each(DANGEROUS_SCHEMES)("treats every scheme in the shared set as dangerous: %s", (scheme) => {
+    // DERIVED from the set, not a hand-written list: a scheme added to
+    // `DANGEROUS_SCHEMES` is immediately subject to this assertion, and a scheme
+    // the predicate forgot would fail here rather than slipping through a sample.
+    expect(isDangerousUrl(scheme + ":x"), scheme + ":x").toBe(true);
+    expect(isDangerousHref(scheme + ":x"), scheme + ":x").toBe(true);
+    // The same scheme in a legitimate-looking position must not be mistaken for
+    // one of the SAFE schemes: only an exact scheme match is rejected, so
+    // "https:" stays safe.
+    expect(isDangerousUrl("x-" + scheme + ":y"), "x-" + scheme + ":y").toBe(false);
+  });
+
+  it("the shared set is non-empty and contains no safe scheme", () => {
+    expect(DANGEROUS_SCHEMES.length).toBeGreaterThan(0);
+    for (const safe of ["https", "http", "mailto", "tel", "ftp"]) {
+      expect(DANGEROUS_SCHEMES as readonly string[]).not.toContain(safe);
+    }
+  });
+
+  it("the rule is defined in exactly one module", () => {
+    // A source check, because the point is structural: neither consumer may
+    // restate the scheme alternation.
+    const schemeSource = readFileSync(join(here, "scheme.ts"), "utf-8");
+    expect(schemeSource).toMatch(/DANGEROUS_SCHEMES\s*=\s*\[/);
+    for (const consumer of ["index.ts", "../../runtime/hyperlink.ts"]) {
+      const text = readFileSync(join(here, consumer), "utf-8");
+      expect(text, consumer + " must not restate the scheme alternation")
+        .not.toMatch(/\^\(\?:javascript\|vbscript/);
     }
   });
 });

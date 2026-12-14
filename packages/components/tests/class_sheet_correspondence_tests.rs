@@ -108,7 +108,6 @@ const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
-const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 
 /// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
 /// sheet's source). `whitelist_evidence_is_real` asserts the class really is

@@ -316,7 +316,7 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
  *     not bundle bytes, and they were never in that bundle.)
  *   * a consumer that DOES import `HkMarkdownRenderer` gets the libraries as two
  *     separate dynamically-imported chunks — measured: `marked.esm-*.mjs` at
- *     52,177 B and `purify.es-*.mjs` at 74,340 B — instead of inlined into the
+ *     52,180 B and `purify.es-*.mjs` at 74,343 B — instead of inlined into the
  *     entry. That defers ~126 KB off the initial payload for a page that has a
  *     markdown surface but has not rendered one yet.
  *   * and, unchanged from the pre-island renderer, importing this module does not

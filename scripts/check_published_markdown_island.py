@@ -34,8 +34,12 @@ WHAT IT CHECKS, in order:
      `dependencies`/`peerDependencies` — the only places a consumer is told about
      it — unless it is a node builtin or one of the package's own entry points.
 
-Exit codes: 0 the published surface resolves, 1 it does not, 2 the tooling could
-not run.
+Exit codes: 0 the published surface resolves, 1 it does not.
+
+There is no separate "could not run" code: a missing toolchain is a FAILURE, not a
+third state, because a gate that degrades to a weaker answer when its instrument is
+absent is how this script twice reported OK while the tarball could not resolve an
+import. The earlier docstring promised an exit 2 that no code path ever produced.
 """
 
 from __future__ import annotations
@@ -58,7 +62,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 16
+EXPECTED_SELFTEST_CONTROLS = 22
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -74,7 +78,16 @@ BUILTINS = frozenset(
 )
 
 #: Vite/Vitest virtual modules and asset imports: not resolvable files by design.
-IGNORED_BARE_PREFIXES = ("virtual:", "/", "@vite", "@id/", "@fs/")
+#: Bare specifiers that name a VIRTUAL module rather than a package: they are
+#: provided by the bundler at build time, so no consumer installs them.
+#:
+#: \`"@vite"\` used to be here and it was a package PREFIX: it exempted the real,
+#: published \`@vitejs/*\` packages (installed only as devDependencies). Measured:
+#: \`import { defineConfig } from "@vitejs/plugin-vue"\` in a reachable file left the
+#: gate at rc=0; removing \`"@vite"\` from the tuple reds the same file. The
+#: entries below are Vite's actual virtual-module spellings, none of which is a
+#: prefix of a real package name.
+IGNORED_BARE_PREFIXES = ("virtual:", "\0", "/", "@id/", "@fs/")
 
 #: A static ESM import/export-from, plus a dynamic import with a literal.
 #: The Node helper that reads module specifiers with the TypeScript compiler.
@@ -106,7 +119,11 @@ const ts = require("typescript");
 const input = JSON.parse(readFileSync(0, "utf8"));
 const out = {};
 for (const item of input) {
-  const kind = item.name.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const kind = item.name.endsWith(".tsx") || item.name.endsWith(".jsx")
+    ? ts.ScriptKind.TSX
+    : item.name.endsWith(".mjs") || item.name.endsWith(".js")
+      ? ts.ScriptKind.JS
+      : ts.ScriptKind.TS;
   const file = ts.createSourceFile(item.name, item.text, ts.ScriptTarget.Latest, true, kind);
   const imports = [];
   // Specifiers that exist but cannot be read statically. Reported rather than
@@ -117,8 +134,22 @@ for (const item of input) {
   // consumer's runtime never loads it, so it need not be a declared dependency.
   // \`import type { X } from "v" + "ite"\` and \`import { type X } from "vite"\` both qualify.
   const allBindingsTypeOnly = (clause) => {
-    if (!clause) return true;
+    // NO CLAUSE MEANS A BARE SIDE-EFFECT IMPORT (\`import "x"`), which is the most
+    // runtime import there is: it exists solely for its side effects. Returning
+    // true here made \`analyse\` skip it, so an undeclared runtime package could be
+    // imported by a shipped component and the gate stayed green — measured with
+    // \`import "@celestia-island/hikari-islands/markdown"\` appended to two shipped
+    // components: EXIT=0, while the same specifier in \`from\` or \`import()\` form
+    // red. A live harmless instance was \`HkTerminal.tsx\`'s
+    // \`import "@xterm/xterm/css/xterm.css"\`, read as type-only only because the
+    // package happened to be declared.
+    if (!clause) return false;
     if (clause.isTypeOnly) return true;
+    // A DEFAULT BINDING is a runtime binding. \`import d, { type A } from "pkg"\`
+    // was judged type-only because only \`namedBindings\` was inspected and
+    // \`clause.name\` (the default import) never was — measured: that form came back
+    // typeOnly=true, so the package was never required to be declared.
+    if (clause.name !== undefined) return false;
     const bindings = clause.namedBindings;
     if (!bindings) return false;
     if (!bindings.elements || bindings.elements.length === 0) return false;
@@ -259,6 +290,12 @@ def resolve_within(specifier: str, importer: str, files: set[str]) -> str | None
         normalised + "/index.ts",
         normalised + "/index.tsx",
         normalised + ".json",
+        # .js/.mjs/.jsx are real published sources here: two doors point at
+        # \`src/plugins/boot-*.js\`. Without these the seed resolved to nothing and
+        # was dropped before the walk.
+        normalised + ".js",
+        normalised + ".mjs",
+        normalised + ".jsx",
         # A bundler may also resolve an explicit `.js` specifier to `.ts`
         # source (the repo builds from source; `allowImportingTsExtensions` is
         # off, so `.js` spelling over `.ts` sources is the norm).
@@ -318,7 +355,9 @@ def _resolve_graph(
         current = queue.pop()
         if current in seen:
             continue
-        if not current.endswith((".ts", ".tsx")):
+        # A .js door is a published entry in this package
+        # (`"./plugins/boot-chrome"` -> `src/plugins/boot-*.js`).
+        if not _is_source(current):
             continue
         seen.add(current)
         info = parsed.get(current, {})
@@ -339,12 +378,26 @@ def _closure_from_sources(sources: dict[str, str], entry: str = "src/index.ts") 
     parsed = specifiers_of(dict(sources))
     if parsed is None:
         raise RuntimeError("the TypeScript toolchain is unavailable")
-    reached, _ = _resolve_graph(parsed, set(sources), [entry])
+    reached, problems = _resolve_graph(parsed, set(sources), [entry])
+    if problems:
+        raise RuntimeError("; ".join(problems))
     return sorted(reached)
 
 
 def _read_packed_source(files: list[str], relative: str) -> str:
     return (PACKAGE_DIR / relative).read_text(encoding="utf-8", errors="replace")
+
+
+#: Source extensions this gate walks. \`.js\`/\`.mjs\` are here because two
+#: PUBLISHED DOORS point at them: \`"./plugins/boot-chrome"\` and
+#: \`"./plugins/boot-recovery"\` resolve to \`src/plugins/boot-*.js\`. Walking only
+#: \`.ts\`/\`.tsx\` dropped both seeds before the walk began — measured: appending
+#: \`import "./definitely-missing.js";\` to \`boot-recovery.js\` left the gate at rc=0.
+_SOURCE_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".jsx")
+
+
+def _is_source(relative: str) -> bool:
+    return relative.endswith(_SOURCE_SUFFIXES)
 
 
 def is_test_source(relative: str) -> bool:
@@ -392,7 +445,7 @@ def entry_points(files: list[str], manifest: dict) -> list[str]:
         prefix, _, suffix = relative.partition("*")
         for candidate in packed:
             if candidate.startswith(prefix) and candidate.endswith(suffix):
-                if candidate.endswith((".ts", ".tsx")) and not is_test_source(candidate):
+                if _is_source(candidate) and not is_test_source(candidate):
                     seeds.append(candidate)
 
     exports = manifest.get("exports") or {}
@@ -429,7 +482,7 @@ def source_closure(files: list[str], manifest: dict | None = None) -> list[str]:
     for relative in files:
         if relative.startswith(_GENERATED_PREFIXES):
             continue
-        if not relative.endswith((".ts", ".tsx")) or is_test_source(relative):
+        if not _is_source(relative) or is_test_source(relative):
             continue
         if not (PACKAGE_DIR / relative).is_file():
             # Packed but absent from the tree (generated, gitignored).
@@ -451,8 +504,11 @@ def source_closure(files: list[str], manifest: dict | None = None) -> list[str]:
             "error: the TypeScript toolchain is unavailable, so the module graph "
             "cannot be walked; this gate does not pass on a degraded parser"
         )
-    reached, _ = _resolve_graph(parsed, set(texts), seeds)
-    return sorted(reached)
+    reached, problems = _resolve_graph(parsed, set(texts), seeds)
+    # THE COMPLAINTS ARE RETURNED, not dropped. A computed \`import()\` is a hole in
+    # the graph, and \`check()\` turns them into failures — the docstring above
+    # promised this and two call sites discarded it with \`reached, _ =\`.
+    return sorted(reached), problems
 
 
 def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) -> list[str]:
@@ -539,41 +595,6 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
     return failures
 
 
-def island_closure() -> list[str]:
-    """The markdown island's source files — the import closure this change OWNS.
-
-    The full `src/` graph is not this script's business: it contains long-standing
-    shapes that this change neither introduced nor may judge (the jco-transpiled
-    `src/wasm/**/*.d.ts` files name `./wasi-*.js` siblings that jco does not
-    emit, so a whole-`src/` sweep reports them — measured, and present before
-    this change). The invariant that matters here is narrower and exact: the
-    island and everything it imports must be inside the tarball, because the
-    renderer that ships in the root barrel imports it.
-    """
-    island_dir = PACKAGE_DIR / "src" / "islands"
-    return sorted(
-        path.relative_to(PACKAGE_DIR).as_posix()
-        for path in island_dir.rglob("*")
-        # TESTS and the Node-lane DOM shim DO ship — `files` covers `src/`, and the
-        # packed set really does contain `domShim.ts`, `drift.test.ts` and
-        # `corpus.json` (verified against `npm pack --dry-run`). The earlier
-        # wording here said they "never ship", which is false.
-        #
-        # What is true is narrower and is the reason they are skipped: NO
-        # SHIPPED MODULE IMPORTS THEM. A consumer's bundler starts at the package
-        # entry and never reaches a `.test.ts` (nothing imports one) or the shim
-        # (only `scripts/island_contract.py` does, and that is not in the
-        # tarball), so their dev-only dependencies — vitest, happy-dom — cannot
-        # enter a consumer's graph. If one ever becomes importable from shipped
-        # source, the renderer sweep below follows the real graph and reports it.
-        if path.is_file()
-        and path.suffix in (".ts", ".tsx")
-        and not path.name.endswith(".test.ts")
-        and not path.name.endswith(".test.tsx")
-        and path.name != "domShim.ts"
-    )
-
-
 def check(quiet: bool = False) -> int:
     files = packed_files()
     manifest = packed_package_json(files, PACKAGE_DIR)
@@ -581,7 +602,7 @@ def check(quiet: bool = False) -> int:
     # See `source_closure` for why this is no longer "the island files plus the
     # renderer": that narrower sweep left a broken specifier one import away from
     # the renderer, which is the exact failure this gate exists to catch.
-    sources = source_closure(files, manifest)
+    sources, graph_problems = source_closure(files, manifest)
     if not sources:
         print("published-surface: FAIL: no source is reachable from src/index.ts")
         return 1
@@ -595,7 +616,9 @@ def check(quiet: bool = False) -> int:
             "  FAIL: %s is not in the tarball, so the root barrel cannot ship" % renderer
         )
         return 1
-    failures = analyse(files, manifest, sources)
+    failures = [
+        "the module graph is incomplete: " + problem for problem in graph_problems
+    ] + analyse(files, manifest, sources)
     if failures:
         print("published-surface: the tarball would not resolve:")
         for line in failures:
@@ -998,7 +1021,7 @@ def selftest() -> int:
     # set reds the first of these.
     live_files = packed_files()
     live_manifest = packed_package_json(live_files, PACKAGE_DIR)
-    live_closure = source_closure(live_files, live_manifest)
+    live_closure, _live_problems = source_closure(live_files, live_manifest)
     control(
         "the production walk reaches far more than the island's own files",
         len(live_closure) > 100,
@@ -1016,6 +1039,99 @@ def selftest() -> int:
         "every entry door the manifest publishes is a seed",
         set(entry_points(live_files, live_manifest)) >= {"src/index.ts"},
         repr(sorted(entry_points(live_files, live_manifest))[:5]),
+    )
+
+    # A BARE SIDE-EFFECT IMPORT IS RUNTIME. It has no importClause at all, and an
+    # earlier classifier read "no clause" as "no runtime bindings" — returning
+    # type-only for the most runtime import form there is. Measured: an undeclared
+    # package imported as \`import "pkg"\` passed while \`from\` and \`import()\`
+    # forms red.
+    #
+    # MUT:island-bare-side-effect-import — returning true for a missing clause reds
+    # this control, and lets an undeclared runtime package into a shipped bundle.
+    side_effect = specifiers_of(
+        {
+            "side.ts": 'import "some-package";\n',
+            "named.ts": 'import { a } from "some-package";\n',
+            "default.ts": 'import d, { type A } from "some-package";\n',
+            "type.ts": 'import type { a } from "some-package";\n',
+            "typeDefault.ts": 'import type D from "some-package";\n',
+        }
+    )
+    control(
+        "a bare side-effect import is runtime, not type-only",
+        side_effect is not None
+        and side_effect["side.ts"]["imports"][0]["typeOnly"] is False,
+        repr(side_effect and side_effect["side.ts"]),
+    )
+    # A DEFAULT BINDING is runtime too, even beside type-only named bindings.
+    # `import d, { type A } from "pkg"` was judged erased because only
+    # `namedBindings` was inspected and `clause.name` never was.
+    #
+    # MUT:island-default-binding — dropping the `clause.name` test makes a
+    # default import of an undeclared package pass.
+    control(
+        "a default binding makes the import runtime",
+        side_effect is not None
+        and side_effect["default.ts"]["imports"][0]["typeOnly"] is False
+        and side_effect["named.ts"]["imports"][0]["typeOnly"] is False,
+        repr(side_effect and side_effect["default.ts"]),
+    )
+    control(
+        "a fully type-only import stays erased, including import type D",
+        side_effect is not None
+        and side_effect["type.ts"]["imports"][0]["typeOnly"] is True
+        and side_effect["typeDefault.ts"]["imports"][0]["typeOnly"] is True,
+        repr(side_effect and side_effect["typeDefault.ts"]),
+    )
+    # A REAL PACKAGE NAME must not be exempted by a virtual-module prefix.
+    # Measured: \`"@vite"\` in the ignore tuple exempted the published \`@vitejs/*\`
+    # packages, so a devDependency-only package could be imported by shipped code.
+    #
+    # MUT:island-ignored-prefix — re-adding a package prefix (\`"@vite"\`) to
+    # IGNORED_BARE_PREFIXES makes a reachable \`@vitejs/plugin-vue\` import pass.
+    control(
+        "no ignored prefix exempts a real package name",
+        not any("@vitejs/plugin-vue".startswith(prefix) for prefix in IGNORED_BARE_PREFIXES),
+        "an ignored prefix shadows the published package @vitejs/plugin-vue: "
+        + repr(IGNORED_BARE_PREFIXES),
+    )
+    # COMPUTED import() MUST SURFACE. A graph with an unreadable edge is incomplete,
+    # and silently treating it as complete is the round-7 failure shape.
+    #
+    # MUT:island-computed-import-dropped — discarding the returned complaints makes
+    # this control pass and lets a whole subtree escape the walk.
+    computed_sources = {
+        "src/index.ts": 'const p = "./zzz"; void import(p);\n',
+    }
+    _computed_reached, computed_problems = _resolve_graph(
+        specifiers_of(computed_sources) or {}, set(computed_sources), ["src/index.ts"]
+    )
+    control(
+        "a computed import() is reported rather than silently skipped",
+        len(computed_problems) == 1 and "computed" in computed_problems[0],
+        repr(computed_problems),
+    )
+    # .js DOORS ARE WALKED. Two published doors point at \`src/plugins/boot-*.js\`;
+    # walking only .ts/.tsx dropped both seeds before the walk began.
+    #
+    # MUT:island-js-doors — narrowing the walked extensions to .ts/.tsx makes a
+    # missing import inside a published .js door invisible.
+    control(
+        "a published .js door is walked like any other source",
+        _is_source("src/plugins/boot-recovery.js")
+        and _closure_from_sources(
+            {
+                "src/plugins/boot-recovery.js": 'import "./definitely-missing.js";\n',
+                "src/index.ts": 'export * from "./plugins/boot-recovery";\n',
+            },
+            "src/index.ts",
+        )
+        == ["src/index.ts", "src/plugins/boot-recovery.js"],
+        repr(_closure_from_sources({
+            "src/plugins/boot-recovery.js": 'import "./definitely-missing.js";\n',
+            "src/index.ts": 'export * from "./plugins/boot-recovery";\n',
+        }, "src/index.ts")),
     )
 
     # TYPE-ONLY IMPORTS ARE ERASED, so they need no declared dependency.
@@ -1059,14 +1175,23 @@ def selftest() -> int:
     # make a consumer pay for `marked`/`dompurify`. So this control builds a
     # throwaway consumer and inspects the artefact.
     #
-    # MUT:island-lazy-load-bundle — restoring a VALUE import in the island ADDS A
-    # STATIC ENGINE EDGE TO THE RENDERER ENTRY: the entry module opens with
-    # `import { … } from "./marked.esm-XXXX.mjs"`, so the chunk is back on the
-    # initial payload. It does NOT change the barrel-only bundle: that entry
-    # never reaches the island at all (tree-shaken), so it is 0 engine bytes on
-    # every tree measured — eager, lazy, and three separate value-import
-    # mutations. The earlier wording of this comment claimed the barrel paid,
-    # which the measurement contradicts.
+    # MUT:island-lazy-load-bundle — WHAT ACTUALLY HAPPENS on this harness: restoring
+    # a VALUE import in the island makes the bundler INLINE the engines into the
+    # entry module (745,516 B of marked, 767,598 B of dompurify). Control 11
+    # ("loaded as separate chunks, not inline") is therefore the WITNESS and it
+    # fires; control 12 ("no static import edge") never fires here, because
+    # `renderer_static_edges` stays `[]` in every variant — a single-entry
+    # `vite build --lib` that reaches a module both statically and dynamically
+    # inlines it rather than emitting a chunk edge.
+    #
+    # An earlier version of this comment claimed the opposite on both counts (that
+    # control 12 caught it, and that removing it left every gate green). Control 12
+    # stays because it is the right assertion for the property and would fire under
+    # a build that does emit such an edge; it is documented as unreachable on THIS
+    # harness rather than sold as the thing that catches value imports.
+    #
+    # Neither control changes the barrel-only bundle: that entry never reaches the
+    # island at all (tree-shaken), so it is 0 engine bytes on every tree measured.
     #
     # If the bundler cannot be run at all these controls report "cannot measure",
     # never a pass: a control that silently skips when its instrument is missing
@@ -1092,11 +1217,12 @@ def selftest() -> int:
         bundle["ok"] and bundle["renderer_entry_engine_bytes"] == 0,
         bundle.get("detail_lazy", ""),
     )
-    # AND the chunks must not be STATICALLY imported. This is the half a byte
-    # count cannot see: a VALUE import in the island makes the entry open with
-    # `import { … } from "./marked.esm-XXXX.mjs"`, so the chunk sits on the
-    # initial payload while the entry's inline bytes stay at 0. Measured: without
-    # this control the value-import regression left every gate green.
+    # AND the chunks must not be STATICALLY imported — the right assertion for the
+    # property, though NOT the one that fires on this harness. Measured: a VALUE
+    # import in the island is INLINED into the entry (control 11 fires), and
+    # `renderer_static_edges` remains `[]` in every variant, so this control is
+    # unreachable here and its own MUT note says so. It is kept because the
+    # assertion is correct and would fire under a build that DOES emit an edge.
     control(
         "the entry module has no static import edge to an engine chunk",
         bundle["ok"] and bundle["renderer_static_edges"] == [],

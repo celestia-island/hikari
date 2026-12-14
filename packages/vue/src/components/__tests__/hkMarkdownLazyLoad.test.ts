@@ -1,20 +1,32 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// EVERY shipped module of the island, not just the renderer. The island is two
-// modules (the renderer and the shared scheme rule); pinning only `index.ts`
-// left `void import("marked")` added to `scheme.ts` invisible — measured: the
-// suite stayed 5/5, `--check` and `--selftest` both green.
-// (MUT:island-source-shape now walks every module in ISLAND_SOURCES below, so
-// that shape reds `expected 2 to be 1`.)
-const ISLAND_SOURCES = [
-  join(here, "../../islands/markdown/index.ts"),
-  join(here, "../../islands/markdown/scheme.ts"),
-];
+const ISLAND_DIR = join(here, "../../islands/markdown");
+
+/**
+ * EVERY shipped module in the island directory, DISCOVERED rather than listed.
+ *
+ * MUT:island-source-shape — the loop below reads this list, so a module-scope
+ * engine mention in any island module reds it ("expected 2 to be 1"). Measured
+ * on `scheme.ts` and on an added `probeExtra.ts`.
+ *
+ * The first version was a HAND-WRITTEN two-file list under a comment claiming it
+ * covered every module. A reviewer added `probeExtra.ts` with a module-scope
+ * engine mention, imported it from `index.ts`, and this suite stayed 5/5 with
+ * nothing red — a list cannot see a file it does not name. Reading the directory
+ * means a new module is covered the moment it exists.
+ *
+ * Test files are excluded: a `.test.ts` ships in the tarball but is not a module
+ * of the island's import graph (nothing imports one).
+ */
+const ISLAND_SOURCES = readdirSync(ISLAND_DIR)
+  .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+  .sort()
+  .map((name) => join(ISLAND_DIR, name));
 
 /**
  * The markdown engines are loaded LAZILY, and this file is the pin on that.
@@ -105,7 +117,15 @@ function engineUses(source: string, engine: string): EngineUse[] {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)
         && node.moduleSpecifier.text === engine) {
       const clause = node.importClause;
-      const typeOnly = clause?.isTypeOnly === true;
+      // Mirrors the gate's classifier: clause-level \`import type\`, a fully
+      // type-only named-binding list, and a default binding that makes the whole
+      // import runtime even when the named ones are types.
+      const bindings = clause?.namedBindings;
+      const allNamedTypeOnly = bindings !== undefined && "elements" in bindings
+        && bindings.elements.length > 0
+        && bindings.elements.every((element) => element.isTypeOnly);
+      const typeOnly = clause?.isTypeOnly === true
+        || (clause?.name === undefined && allNamedTypeOnly);
       if (typeOnly) {
         uses.push({ kind: "type-only-import" });
       } else {

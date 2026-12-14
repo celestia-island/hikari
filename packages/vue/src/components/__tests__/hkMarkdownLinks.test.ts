@@ -37,9 +37,12 @@ async function mountMarkdown(content: string, linkContext?: string): Promise<voi
   // The renderer loads marked + DOMPurify LAZILY, on the first non-plain parse
   // (via the markdown island's `preload()`) — so POLL for the rendered body: a
   // fixed settle races the module transform. (An earlier revision of the island
-  // made those two VALUE imports evaluated at import time, which made this
-  // comment false and pulled ~160 KB into every consumer; #1925 restored the
-  // lazy edge, so the poll is needed again for the reason it was written.)
+  // made those two VALUE imports evaluate at import time, which made this comment
+  // false; #1925 restored the lazy edge, so the poll is needed again for the
+  // reason it was written. The cost that returns is ~126 KB deferred off the
+  // initial payload for a consumer that IMPORTS THE RENDERER — a barrel-only
+  // consumer measures byte-identical either way, because the island is
+  // tree-shaken out of that graph.)
   for (let i = 0; i < 100; i += 1) {
     await nextTick();
     await new Promise((resolve) => setTimeout(resolve, 10));

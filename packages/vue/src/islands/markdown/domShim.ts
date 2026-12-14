@@ -34,7 +34,7 @@ import { Window } from "happy-dom";
 /** The window this module installed, or `null` when it installed nothing. */
 export interface DomShimHandle {
   readonly window: Window;
-  /** The/restore earlier globals this shim overwrote. */
+  /** Restore the globals this shim overwrote. */
   restore(): void;
 }
 

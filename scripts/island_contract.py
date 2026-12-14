@@ -145,6 +145,11 @@ EXPECTED_CASE_NAMES = (
 #: Kept as the readable count, derived from the set so the two cannot drift.
 EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 
+#: The self-test's control count, PINNED — same reason as the corpus pin: a
+#: control set that can shrink silently is not a control set. Deleting one used to
+#: print `OK (20 controls)` and still pass (measured).
+EXPECTED_SELFTEST_CONTROLS = 21
+
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
 RESOLVED_FROM_HOST = ("marked", "dompurify", "happy-dom")
@@ -750,6 +755,12 @@ def selftest() -> int:
         "a bare-string routed value was accepted",
     )
 
+    if controls != EXPECTED_SELFTEST_CONTROLS:
+        failures.append(
+            "the self-test ran %d controls but EXPECTED_SELFTEST_CONTROLS pins %d — "
+            "a control was added or removed; update the pin deliberately"
+            % (controls, EXPECTED_SELFTEST_CONTROLS)
+        )
     if failures:
         for line in failures:
             print("SELFTEST FAIL: " + line)

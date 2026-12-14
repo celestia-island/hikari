@@ -51,6 +51,14 @@ from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 
+#: The self-test's control count, PINNED.
+#:
+#: Without this, deleting a control prints `OK (8 controls)` instead of `OK (9
+#: controls)` and the gate still passes — measured, which makes a control set a
+#: thing that can shrink silently. Bumping this number is the visible half of
+#: adding or removing a control.
+EXPECTED_SELFTEST_CONTROLS = 9
+
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
 #: fallback for the selftest's synthetic runs.
@@ -226,12 +234,18 @@ def island_closure() -> list[str]:
     return sorted(
         path.relative_to(PACKAGE_DIR).as_posix()
         for path in island_dir.rglob("*")
-        # TESTS and the Node-lane DOM shim never ship: a consumer's bundler never
-        # reaches them (no source file imports a `.test.ts`, and the shim is only
-        # imported by `scripts/island_contract.py`). Their dev-only dependencies
-        # (vitest, happy-dom) are therefore not a consumer concern. If one of them
-        # ever becomes importable from shipped source, the renderer sweep below
-        # still walks the real graph and reports it.
+        # TESTS and the Node-lane DOM shim DO ship — `files` covers `src/`, and the
+        # packed set really does contain `domShim.ts`, `drift.test.ts` and
+        # `corpus.json` (verified against `npm pack --dry-run`). The earlier
+        # wording here said they "never ship", which is false.
+        #
+        # What is true is narrower and is the reason they are skipped: NO
+        # SHIPPED MODULE IMPORTS THEM. A consumer's bundler starts at the package
+        # entry and never reaches a `.test.ts` (nothing imports one) or the shim
+        # (only `scripts/island_contract.py` does, and that is not in the
+        # tarball), so their dev-only dependencies — vitest, happy-dom — cannot
+        # enter a consumer's graph. If one ever becomes importable from shipped
+        # source, the renderer sweep below follows the real graph and reports it.
         if path.is_file()
         and path.suffix in (".ts", ".tsx")
         and not path.name.endswith(".test.ts")
@@ -304,20 +318,47 @@ def _engine_bytes(directory: Path) -> tuple[int, list[str]]:
     return total, hits
 
 
-def _entry_engine_bytes(directory: Path) -> int:
-    """Engine bytes in the ENTRY module itself (the `bundle.*` file).
-
-    This is the discriminating measurement. Inlined engines land in the entry;
-    lazily imported ones land in sibling chunks. Both configurations leave engine
-    bytes SOMEWHERE in the output directory, so "does the directory contain the
-    engines" cannot tell them apart — measured: that weaker assertion passed on
-    both trees.
-    """
-    total = 0
+def _entry_module(directory: Path) -> Path | None:
+    """The entry module `vite build --lib` emits (any script extension)."""
     for path in _script_files(directory):
-        if path.stem == "bundle" and _carries_engine(path):
-            total += path.stat().st_size
-    return total
+        if path.stem == "bundle":
+            return path
+    return None
+
+
+def _entry_engine_bytes(directory: Path) -> int:
+    """Engine bytes INLINED into the entry module itself.
+
+    Inlined engines land here; engines reached through a STATIC import land in a
+    sibling chunk but are still part of the initial payload — which is why this
+    number alone is not enough (see `_entry_static_engine_edges`).
+    """
+    entry = _entry_module(directory)
+    if entry is None or not _carries_engine(entry):
+        return 0
+    return entry.stat().st_size
+
+
+def _entry_static_engine_edges(directory: Path) -> list[str]:
+    """Engine chunks the entry module pulls in with a STATIC import.
+
+    THIS is the measurement that catches the regression the byte counter missed.
+    A VALUE import of `marked` in the island becomes a static edge — the entry
+    opens with `import { p as g } from "./marked.esm-XXXX.mjs"` — so the chunk is
+    part of the initial payload even though the entry itself contains zero engine
+    BYTES. Measured: under that mutation the byte counter still reported 0 and
+    every gate stayed green, which is exactly the false green this function
+    exists to prevent.
+
+    A DYNAMIC import is written `import("./marked.esm-…")`; that shape is the
+    whole point (the chunk loads on demand), so the pattern must match the
+    `from ` form only.
+    """
+    entry = _entry_module(directory)
+    if entry is None:
+        return []
+    text = entry.read_text(encoding="utf-8", errors="replace")
+    return sorted(set(re.findall(r'from "\./((?:marked|purify)\.es[mn][^"]*)"', text)))
 
 
 def _plugin_urls() -> tuple[str, str] | None:
@@ -408,6 +449,7 @@ def measure_barrel_bundle() -> dict:
         barrel_bytes, barrel_hits = outcomes["barrel"]
         renderer_bytes, renderer_hits = outcomes["renderer"]
         renderer_entry = _entry_engine_bytes(root / "out-renderer")
+        renderer_static_edges = _entry_static_engine_edges(root / "out-renderer")
         return {
             "ok": True,
             "engine_bytes": barrel_bytes,
@@ -426,6 +468,10 @@ def measure_barrel_bundle() -> dict:
             "(%d B) instead of arriving as separately-imported chunks"
             % renderer_entry,
             "renderer_chunks": renderer_hits,
+            "renderer_static_edges": renderer_static_edges,
+            "detail_edges": "the entry module STATICALLY imports engine chunk(s) %r, "
+            "so they are on the initial payload even though the entry carries no "
+            "inline engine bytes" % (renderer_static_edges,),
         }
 
 
@@ -530,11 +576,18 @@ def selftest() -> int:
     # make a consumer pay for `marked`/`dompurify`. So this control builds a
     # throwaway consumer and inspects the artefact.
     #
-    # MUT:island-lazy-load-bundle — restoring a VALUE import in the island (or
-    # `marked.setOptions` at module scope) pulls the libraries into the
-    # barrel-only entry, and this control reports it by size and by name. If the
-    # bundler cannot be run at all it reports "cannot measure", never a pass: a
-    # control that silently skips when its instrument is missing is decoration.
+    # MUT:island-lazy-load-bundle — restoring a VALUE import in the island ADDS A
+    # STATIC ENGINE EDGE TO THE RENDERER ENTRY: the entry module opens with
+    # `import { … } from "./marked.esm-XXXX.mjs"`, so the chunk is back on the
+    # initial payload. It does NOT change the barrel-only bundle: that entry
+    # never reaches the island at all (tree-shaken), so it is 0 engine bytes on
+    # every tree measured — eager, lazy, and three separate value-import
+    # mutations. The earlier wording of this comment claimed the barrel paid,
+    # which the measurement contradicts.
+    #
+    # If the bundler cannot be run at all these controls report "cannot measure",
+    # never a pass: a control that silently skips when its instrument is missing
+    # is decoration.
     bundle = measure_barrel_bundle()
     control(
         "a barrel-only consumer ships no markdown engine bytes",
@@ -556,7 +609,23 @@ def selftest() -> int:
         bundle["ok"] and bundle["renderer_entry_engine_bytes"] == 0,
         bundle.get("detail_lazy", ""),
     )
+    # AND the chunks must not be STATICALLY imported. This is the half a byte
+    # count cannot see: a VALUE import in the island makes the entry open with
+    # `import { … } from "./marked.esm-XXXX.mjs"`, so the chunk sits on the
+    # initial payload while the entry's inline bytes stay at 0. Measured: without
+    # this control the value-import regression left every gate green.
+    control(
+        "the entry module has no static import edge to an engine chunk",
+        bundle["ok"] and bundle["renderer_static_edges"] == [],
+        bundle.get("detail_edges", ""),
+    )
 
+    if controls != EXPECTED_SELFTEST_CONTROLS:
+        failures.append(
+            "the self-test ran %d controls but EXPECTED_SELFTEST_CONTROLS pins %d — "
+            "a control was added or removed; update the pin deliberately"
+            % (controls, EXPECTED_SELFTEST_CONTROLS)
+        )
     if failures:
         for line in failures:
             print("SELFTEST FAIL: " + line)

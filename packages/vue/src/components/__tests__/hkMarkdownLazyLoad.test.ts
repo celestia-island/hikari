@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const ISLAND_SOURCE = join(here, "../../islands/markdown/index.ts");
 
 /**
  * The markdown engines are loaded LAZILY, and this file is the pin on that.
@@ -10,12 +16,17 @@ import { describe, expect, it } from "vitest";
  *
  * WHAT IS PINNED, in the order the failures would hurt:
  *
- *   1. importing the renderer does NOT evaluate marked/dompurify and does not
- *      mutate `marked`'s module-global defaults (the page's other marked
- *      consumers must not be re-configured by a library import);
- *   2. calling `render` before `preload()` refuses with a DIAGNOSABLE error —
+ *   1. the island's SOURCE carries no VALUE import of either engine and no
+ *      module-scope `setOptions` — a source-shape assertion, because a runtime
+ *      one cannot see this: an unused value import still evaluates the module at
+ *      import time, and `isReady()` would stay false for it;
+ *   2. importing the island leaves `isReady()` FALSE — i.e. the engines have not
+ *      been loaded YET. (Not "marked was not evaluated": that is the source
+ *      assertion's job, above. Measured: a module-scope `setOptions` evaluated
+ *      marked with this suite still green.)
+ *   3. calling `render` before `preload()` refuses with a DIAGNOSABLE error —
  *      not an empty `ok` and not a blank card;
- *   3. `preload()` is idempotent, so a caller can await it freely.
+ *   4. `preload()` is idempotent, so a caller can await it freely.
  *
  * The bundle-byte half of the same property is asserted in
  * `scripts/check_published_markdown_island.py`, which builds a consumer entry
@@ -28,7 +39,38 @@ import { describe, expect, it } from "vitest";
  */
 
 describe("the markdown engines load lazily", () => {
-  it("importing the island does not evaluate the libraries or touch marked's defaults", async () => {
+  it("the island's SOURCE has no value import of the engines and no module-scope setOptions", () => {
+    // A SOURCE-SHAPE pin, because the runtime one below cannot see this: a value
+    // import whose binding is never read still evaluates the module at import
+    // time, and `isReady()` would still be false for it. Measured: adding
+    // `import { marked } from "marked"` plus a module-scope
+    // `marked.setOptions(...)` left the three runtime assertions green while the
+    // engines were back on the initial payload.
+    //
+    // The idiomatic shape for this in the repository is a source assertion (see
+    // `hkMarkdownTableWrap.test.ts`, which reads the island's own file).
+    const source = readFileSync(ISLAND_SOURCE, "utf-8");
+    // Every mention of the two engines must be TYPE-ONLY, or a dynamic import().
+    for (const engine of ["marked", "dompurify"]) {
+      const staticValueImport = new RegExp(
+        '^\\s*import\\s+(?!type\\b)[^;]*from\\s+"' + engine + '"',
+        "m",
+      );
+      expect(source, "a VALUE import of " + engine + " re-evaluates it at import time")
+        .not.toMatch(staticValueImport);
+    }
+    // `setOptions` mutates the shared parser's module-global defaults, so it must
+    // never be called at module scope — a library import must not re-configure
+    // every other marked consumer in the page.
+    const moduleScopeSetOptions = /^(?!\s*(?:\/\/|\*|\/\*))\s*[A-Za-z_$][\w$.]*\.setOptions\(/m;
+    expect(source, "setOptions at module scope re-configures the whole page")
+      .not.toMatch(moduleScopeSetOptions);
+  });
+  it("importing the island leaves the engines unloaded", async () => {
+    // MUT:island-lazy-load — the runtime half of the pair. Together with the
+    // source-shape case above it catches both shapes of the regression: a value
+    // import (source) and a missing guard (here).
+    //
     // vitest isolates the module registry per TEST FILE, so this file is the only
     // thing that has touched the island in this realm: whatever state it observes
     // at import time was produced by the import.

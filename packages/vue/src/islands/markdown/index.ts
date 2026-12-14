@@ -304,11 +304,16 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
 /**
  * LAZY ENGINE LOADING — and it must stay lazy.
  *
- * WHY: a VALUE import here evaluates `marked` and `dompurify` the moment
- * `HkMarkdownRenderer` is loaded — and that component is re-exported from the
- * package's root barrel. The pre-island renderer loaded them lazily (`await
- * Promise.all([ensureMarked(), ensureDOMPurify()])` on the first non-plain
- * parse); this restores exactly that behaviour.
+ * WHY: a VALUE import here evaluates `marked` and `dompurify` the moment this
+ * module is loaded, which puts both libraries on the initial payload of any
+ * entry that reaches `HkMarkdownRenderer`. The pre-island renderer loaded them
+ * lazily (`await Promise.all([ensureMarked(), ensureDOMPurify()])` on the first
+ * non-plain parse); this restores exactly that behaviour.
+ *
+ * NOTE WHAT IS NOT CLAIMED: a value import here does NOT change a barrel-only
+ * consumer's bundle, because that entry graph never reaches this module — it is
+ * tree-shaken out, and measured byte-identical on the eager tree. The saving is
+ * for entries that DO reach the renderer.
  *
  * WHAT IT ACTUALLY BUYS, measured on a `vite build --lib` bundle of this package
  * (minify off, `vue` external), and stated narrowly because the first revision of
@@ -321,8 +326,8 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
  *     117,887 B often quoted for these two libraries are their SOURCE file sizes,
  *     not bundle bytes, and they were never in that bundle.)
  *   * a consumer that DOES import `HkMarkdownRenderer` gets the libraries as two
- *     separate dynamically-imported chunks — measured: `marked.esm-*.js` at
- *     52,177 B and `purify.es-*.js` at 74,340 B — instead of inlined into the
+ *     separate dynamically-imported chunks — measured: `marked.esm-*.mjs` at
+ *     52,177 B and `purify.es-*.mjs` at 74,340 B — instead of inlined into the
  *     entry. That defers ~126 KB off the initial payload for a page that has a
  *     markdown surface but has not rendered one yet.
  *   * and, unchanged from the pre-island renderer, importing this module does not

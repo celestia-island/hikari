@@ -17,6 +17,10 @@ import {
  * a caller awaits `preload()` once. This suite is such a caller; the renderer
  * does the same in `renderMarkdown`, and the contract gate does it in its Node
  * driver. Awaiting here once is what keeps every case below synchronous.
+ *
+ * MUT:island-lazy-load — a value import of `marked`/`dompurify` here (or a missing
+ * `await preload()`) reds `the barrel does not evaluate marked` and the cold-render
+ * refusal; both controls are in the published-surface gate.
  */
 beforeAll(async () => {
   await preload();
@@ -90,6 +94,9 @@ describe("the island's sanitiser", () => {
     // fetch was eager; it is not, and a skip keyed by name silently stopped
     // covering a renamed case.) The assertions are the point; the shim's noise
     // on stderr is not.
+    //
+    // MUT:island-iframe-not-skipped — re-adding a name-keyed skip for this case reds
+    // `every corpus case runs` (the skip set is checked against the corpus names).
     for (const { name, src } of corpus.cases) {
       const html = render(src);
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);

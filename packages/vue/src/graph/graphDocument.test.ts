@@ -122,13 +122,20 @@ describe("a current document", () => {
     // MUT:doc-payload-dropped — the payload is the host's data; a read that
     // forgets it hands back a document with nothing to render from.
     const nodePayload = { lane: "north" };
-    const edgePayload = { medium: "water" };
     const document = documentOf(rawDocument({
       nodes: [rawNode({ data: nodePayload }), rawNode({ id: "b", x: 240 })],
-      edges: [rawEdge({ data: edgePayload })],
     }));
     expect(document.nodes[0].data).toBe(nodePayload);
-    expect(document.edges[0].data).toBe(edgePayload);
+  });
+
+  it("carries no edge payload, because the board has no channel for one", () => {
+    // MUT:doc-edge-payload — re-adding `data` to GraphEdge would give the
+    // envelope a field nothing reads: the board has no edge slot and no
+    // edge `data`, so the value would travel without a consumer.
+    const document = documentOf(rawDocument({
+      edges: [rawEdge({ data: { medium: "water" } })],
+    }));
+    expect(document.edges[0]).not.toHaveProperty("data");
   });
 
   it("runs no migration step for a document that is already current", () => {
@@ -257,6 +264,50 @@ describe("the migration chain", () => {
       version: 0,
     });
   });
+
+  it("refuses a step output that carries a different version field", () => {
+    // MUT:doc-step-version-field — the walk takes the version from
+    // `step.toVersion`, so an envelope whose own field disagrees has to be
+    // refused by the shape walk rather than believed.
+    const steps: GraphDocumentMigration[] = [
+      { fromVersion: 0, toVersion: 1, migrate: (document) => ({ ...document, version: 2 }) },
+    ];
+    expect(problemOf(rawDocument({ version: 0 }), steps)).toEqual({
+      issue: "invalidShape",
+      path: "version",
+      version: 0,
+    });
+  });
+
+  it("hands a step a copy of the envelope it migrates", () => {
+    // MUT:doc-step-raw-object — handing over the envelope itself lets a step
+    // that writes to its argument rewrite the value the caller still owns.
+    const steps: GraphDocumentMigration[] = [
+      {
+        fromVersion: 0,
+        toVersion: 1,
+        migrate: (document) => {
+          document.injected = true;
+          return { ...document, version: 1 };
+        },
+      },
+    ];
+    const raw = rawDocument({ version: 0 });
+    const before = JSON.parse(JSON.stringify(raw));
+    const document = documentOf(raw, steps);
+    expect(raw).toEqual(before);
+    expect(document).not.toHaveProperty("injected");
+  });
+
+  it("refuses a migration chain that is not a list", () => {
+    // MUT:doc-chain-argument — the chain is an argument, not data: a broken
+    // one has to raise under its own name instead of failing inside a spread.
+    for (const chain of [null, "steps", 7]) {
+      expect(() =>
+        Reflect.apply(migrateGraphDocument, undefined, [rawDocument(), chain]),
+      ).toThrow(/additionalMigrations must be an array/);
+    }
+  });
 });
 
 describe("the shipped registry", () => {
@@ -320,6 +371,42 @@ describe("the node shape", () => {
   it("refuses a label that is not a string or a payload that is not a bag of named values", () => {
     expect(problemOf(rawDocument({ nodes: [rawNode({ label: 3 })] })).path).toBe("nodes[0].label");
     expect(problemOf(rawDocument({ nodes: [rawNode({ data: [] })] })).path).toBe("nodes[0].data");
+  });
+
+  it("carries the two node flags a saved graph cannot be restored without", () => {
+    // MUT:doc-junction-flags — dropping either flag loses the only way a
+    // document describes a junction (a painted shell on every edge elbow) or a
+    // cluster frame (a pan drag swallowed by the frame meant to let it pass).
+    const document = documentOf(rawDocument({
+      nodes: [
+        rawNode({ id: "a", w: 0, h: 0, hidden: true }),
+        rawNode({ id: "b", x: 240, passthrough: true }),
+      ],
+    }));
+    expect(document.nodes[0].hidden).toBe(true);
+    expect(document.nodes[0].w).toBe(0);
+    expect(document.nodes[1].passthrough).toBe(true);
+    expect(document.nodes[1].hidden).toBeUndefined();
+  });
+
+  it("refuses a node flag that is not a boolean", () => {
+    // MUT:doc-node-flag-type — `hidden: "yes"` is a truthy string the board
+    // reads as a boolean, so coercing instead of refusing hides a node on a
+    // typo.
+    expect(problemOf(rawDocument({ nodes: [rawNode({ hidden: "yes" })] })).path).toBe(
+      "nodes[0].hidden",
+    );
+    expect(problemOf(rawDocument({ nodes: [rawNode({ passthrough: 1 })] })).path).toBe(
+      "nodes[0].passthrough",
+    );
+  });
+
+  it("refuses an id that is only whitespace", () => {
+    // MUT:doc-id-whitespace — a blank id clears a length check while nothing
+    // can address it: an edge cannot name it and the board's DOM key is blank.
+    for (const id of [" ", "\u00a0", "\t\n"]) {
+      expect(problemOf(rawDocument({ nodes: [rawNode({ id })] })).path).toBe("nodes[0].id");
+    }
   });
 });
 
@@ -388,6 +475,17 @@ describe("the edge shape", () => {
     expect(problemOf(rawDocument({ edges: [rawEdge({ via: "a" })] })).path).toBe("edges[0].via");
     expect(problemOf(rawDocument({ edges: [rawEdge({ id: "" })] })).path).toBe("edges[0].id");
   });
+
+  it("refuses two edges that claim one id", () => {
+    // MUT:doc-duplicate-edge-ids — the board keys its edge layer, its
+    // per-source fan ordinals and its edge captions by the edge id, so a
+    // duplicate collides in all three.
+    expect(
+      problemOf(
+        rawDocument({ edges: [rawEdge({ id: "e1" }), rawEdge({ id: "e1", to: "a" })] }),
+      ),
+    ).toEqual({ issue: "duplicateEdgeId", path: "edges[1].id", version: 1 });
+  });
 });
 
 // ── The viewport ────────────────────────────────────────────────────────
@@ -426,7 +524,10 @@ describe("the answer itself", () => {
 
   it("answers the same value twice the same way", () => {
     const raw = rawDocument();
-    expect(documentOf(raw)).toEqual(documentOf(raw));
+    // Byte for byte, key ORDER included: `toEqual` ignores key order, so a
+    // rebuild that walked a Set or an object's insertion order would still
+    // read as "equal" there.
+    expect(JSON.stringify(documentOf(raw))).toBe(JSON.stringify(documentOf(raw)));
     const broken = rawDocument({ nodes: [rawNode({ id: "" })] });
     expect(problemOf(broken)).toEqual(problemOf(broken));
   });

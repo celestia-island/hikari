@@ -19,8 +19,10 @@
  *  - `unknown` in, a `GraphDocument` or a named `GraphDocumentProblem` out:
  *    bad DATA produces a refusal, not an exception;
  *  - an already-current document runs no migration step, and the answer is a
- *    fresh value-equal copy of the envelope — not the caller's own object, so
- *    a host cannot corrupt its document by mutating what it passed in;
+ *    fresh value-equal copy of the ENVELOPE — not the caller's own object, so
+ *    rewriting the envelope it handed in cannot corrupt the document. A
+ *    payload inside `data` is the deliberate exception: it is the host's own
+ *    data and travels by reference (see `GraphNode`);
  *  - version handling is explicit and fail-closed: an absent version, a
  *    version that is not a non-negative integer, and a version with no
  *    registered path to `GRAPH_DOCUMENT_VERSION` are three distinct refusals,
@@ -28,8 +30,17 @@
  *    if it were the current one;
  *  - migrations are a registered chain, not a special case: a next version
  *    lands as ONE appended `GraphDocumentMigration` in
- *    `GRAPH_DOCUMENT_MIGRATIONS` (plus its own interface), and a caller
- *    carrying its own documents passes its own chain as the second argument.
+ *    `GRAPH_DOCUMENT_MIGRATIONS` (plus its own interface), and a caller may
+ *    APPEND its own steps as the second argument — the shipped registry is
+ *    walked first, so a caller's chain cannot drop a shipped step;
+ *  - a step is handed a shallow COPY of the envelope it migrates, so a step
+ *    that writes to its argument cannot reach the value the caller still owns.
+ *
+ * What throws, and what refuses: an ARGUMENT that is not a list of steps (a
+ * non-array chain) is code wearing a data shape and raises a `TypeError`, as
+ * does an envelope whose property ACCESS throws — a getter with a side effect,
+ * a revoked `Proxy`. The reader refuses data with a problem; it does not
+ * pretend to survive hostile code.
  *
  * Pure functions only — no Vue import, no DOM, no clock, no randomness.
  */
@@ -89,13 +100,25 @@ export type GraphViewport = BoardCamera;
 
 /**
  * One node: an id, its world rect (the board's own `BoardNodeRect`), and what
- * the page needs to redraw it. The board's renderer flags stay OUT of the
- * envelope — `hidden` / `passthrough` / `draggable` describe the current
- * interaction, not the saved graph — and `data` is the host's own payload,
- * carried through by reference and never interpreted here.
+ * the page needs to redraw it. The fields line up with `HkBoard`'s
+ * `BoardNodeInput` minus `draggable`, so a node from a document can be handed
+ * to the board without a conversion step.
  *
- * The fields line up with `HkBoard`'s `BoardNodeInput` minus those flags, so a
- * node from a document can be handed to the board without a conversion step.
+ * `hidden` and `passthrough` are part of the GRAPH, not scene dressing:
+ *
+ *  - `hidden` is how a junction node exists at all. Every edge-lane corner and
+ *    every self-loop jog in the layered layouts is a node with `w: 0, h: 0,
+ *    hidden: true` (`mermaid/layout.ts`), and the board paints only the nodes
+ *    that are not hidden. Restoring such a document without the flag would
+ *    paint a full shell — surface, border and shadow — on every elbow.
+ *  - `passthrough` is how a cluster frame paints over its members without
+ *    taking their pointer gestures (the board's `pointer-events: none` class).
+ *    A frame that lost it would swallow the pan drag it exists to let through.
+ *
+ * `draggable` is the one board flag the document leaves out: it answers "may
+ * the person drag this on THIS screen", which the host decides per session.
+ * `data` is the host's own payload, handed back through the board's node slot,
+ * carried by reference and never interpreted here.
  */
 export interface GraphNode extends BoardNodeRect {
   /** Document-unique id; edges address nodes by it. */
@@ -104,6 +127,10 @@ export interface GraphNode extends BoardNodeRect {
   label?: string;
   /** The page's own discriminator (a node family, an icon key, …). */
   kind?: string;
+  /** Invisible junction node — routes edges, paints nothing. */
+  hidden?: boolean;
+  /** Paints, but lets pointer gestures fall through to what is underneath. */
+  passthrough?: boolean;
   /** Host payload — opaque to hikari, passed through by reference. */
   data?: Record<string, unknown>;
 }
@@ -112,11 +139,15 @@ export interface GraphNode extends BoardNodeRect {
  * One edge: both ends address nodes by id, so the document never freezes a
  * coordinate for an endpoint the way a stored point pair would.
  *
- * The field names and the two enums are `HkBoard`'s own (`BoardEdgeInput`), so
- * an edge from a document can be handed to the board as-is. Ink, width, dashes
- * and arrowheads are deliberately absent: a document states topology, routing
- * and captions, while appearance belongs to the theme. `via` names the junction
- * nodes the route passes through (their centers).
+ * Every field here is one `HkBoard`'s `BoardEdgeInput` already declares — same
+ * name, same two enums — so an edge from a document is handed to the board
+ * as-is. Appearance stays out (`ink`, `width`, `dashed`, `arrow`, `headEnd`,
+ * `headStart`, `labelFrom`, `labelTo`): a document states topology, routing and
+ * captions. So does an edge payload: unlike a node, an edge has no channel on
+ * the board (no slot, no `data`) that could receive one, so a field nothing
+ * reads would be surface without a consumer. Domain semantics for an edge
+ * belong to the document's owner, which can model them beside this envelope.
+ * `via` names the junction nodes the route passes through (their centers).
  */
 export interface GraphEdge {
   id: string;
@@ -131,16 +162,16 @@ export interface GraphEdge {
   anchorTo?: BoardAnchorMode;
   /** Caption painted at the path midpoint. */
   label?: string;
-  /** Host payload — opaque to hikari, passed through by reference. */
-  data?: Record<string, unknown>;
 }
 
 /**
  * A graph document, version 1: `{version, nodes, edges, viewport}`.
  *
- * Ids are unique across `nodes`, and every id an edge names (`from`, `to`,
- * `via[]`) is declared in `nodes` — the document is self-contained, which is
- * what lets a host load one without asking anything else.
+ * Node ids are unique across `nodes`, edge ids are unique across `edges` (the
+ * board keys its edge layer, its per-source fan ordinals and its edge captions
+ * by the edge id), and every id an edge names (`from`, `to`, `via[]`) is
+ * declared in `nodes` — the document is self-contained, which is what lets a
+ * host load one without asking anything else.
  */
 export interface GraphDocumentV1 {
   version: 1;
@@ -177,8 +208,9 @@ export interface GraphDocumentMigration {
  * This constant is the registration point. A next version arrives as ONE
  * appended entry here (`{fromVersion: 1, toVersion: 2, migrate}`), never as a
  * special case inside the reader; and a caller that carries its own documents
- * passes its own chain to `migrateGraphDocument`, which is both how a fork
- * migrates without forking this module and how the chain is exercised today.
+ * appends extra steps to `migrateGraphDocument`, which walks this registry
+ * first — so a fork migrates without forking the module, and so a caller's
+ * chain cannot drop a step a later version ships here.
  */
 export const GRAPH_DOCUMENT_MIGRATIONS: readonly GraphDocumentMigration[] = Object.freeze([]);
 
@@ -194,6 +226,8 @@ export type GraphDocumentIssue =
   | "unknownVersion"
   /** Two nodes claim one id, so an edge addressed to it is ambiguous. */
   | "duplicateNodeId"
+  /** Two edges claim one id: the board keys its edge layer by that id. */
+  | "duplicateEdgeId"
   /** An edge names a node the document does not declare. */
   | "danglingEdgeEnd"
   /** A field is missing, mistyped or out of range. */
@@ -220,17 +254,33 @@ export type GraphDocumentResult =
 /**
  * Read `unknown` into a `GraphDocument`, walking the version chain first.
  *
- * The walk is bounded by the registry's own length, so a step that does not
- * move `version` cannot spin here; ending anywhere but
- * `GRAPH_DOCUMENT_VERSION` is the same refusal as a version with no path
- * (`unknownVersion`). A migration's output is re-validated as a document of the
- * current version — a step that hands back garbage is refused, and so is a step
- * that hands back a well-formed envelope carrying the wrong `version` field.
+ * The chain is `GRAPH_DOCUMENT_MIGRATIONS` followed by `additionalMigrations` —
+ * MERGED, not replaced, so a caller cannot drop a shipped step (on a
+ * `fromVersion` collision the shipped step wins, because it is walked first).
+ * The walk is bounded by the merged chain's length, so a step that fails to
+ * move `version` cannot spin; ending anywhere but `GRAPH_DOCUMENT_VERSION` is
+ * the same refusal as a version with no path (`unknownVersion`). A migration's
+ * output is re-validated as a document of the current version — a step that
+ * hands back garbage is refused, and so is a step that hands back a
+ * well-formed envelope carrying the wrong `version` field.
+ *
+ * `additionalMigrations` is an ARGUMENT, not data: anything but an array
+ * raises a `TypeError`, because reporting a caller's broken chain as a
+ * document problem would blame the file for the code.
  */
 export function migrateGraphDocument(
   raw: unknown,
-  migrations: readonly GraphDocumentMigration[] = GRAPH_DOCUMENT_MIGRATIONS,
+  additionalMigrations: readonly GraphDocumentMigration[] = [],
 ): GraphDocumentResult {
+  if (!Array.isArray(additionalMigrations)) {
+    throw new TypeError(
+      "migrateGraphDocument: additionalMigrations must be an array of migration steps",
+    );
+  }
+  const chain: readonly GraphDocumentMigration[] = [
+    ...GRAPH_DOCUMENT_MIGRATIONS,
+    ...additionalMigrations,
+  ];
   if (!isEnvelope(raw)) {
     return { ok: false, problem: { issue: "notAnObject", path: "" } };
   }
@@ -245,12 +295,13 @@ export function migrateGraphDocument(
   let candidate = raw;
   for (
     let walked = 0;
-    walked < migrations.length && version !== GRAPH_DOCUMENT_VERSION;
+    walked < chain.length && version !== GRAPH_DOCUMENT_VERSION;
     walked += 1
   ) {
-    const step = findStep(migrations, version);
+    const step = findStep(chain, version);
     if (step === null) break;
-    const produced = step.migrate(candidate);
+    // A COPY: the step owns its argument, and the caller still owns `raw`.
+    const produced = step.migrate({ ...candidate });
     if (!isEnvelope(produced)) {
       return { ok: false, problem: { issue: "invalidShape", path: "", version: claimed } };
     }
@@ -287,10 +338,17 @@ const readBad = (path: string, issue: GraphDocumentIssue = "invalidShape"): Fiel
   path,
 });
 
+/** A non-blank id: `trim()` so a whitespace-only key is not a key. */
 function readId(value: unknown, path: string): FieldRead<string> {
-  return typeof value === "string" && value.length > 0 ? readOk(value) : readBad(path);
+  return typeof value === "string" && value.trim().length > 0 ? readOk(value) : readBad(path);
 }
 
+/**
+ * A finite number — and the only magnitude rule this module applies. An
+ * absurd-but-finite coordinate (`w: 1e308`) is a LAYOUT problem, not a
+ * malformed document: fit and the camera clamp govern magnitude, and a ceiling
+ * invented here would refuse envelopes that are shaped exactly right.
+ */
 function readFinite(value: unknown, path: string): FieldRead<number> {
   return typeof value === "number" && Number.isFinite(value) ? readOk(value) : readBad(path);
 }
@@ -324,6 +382,11 @@ function readOptionalPayload(
 ): FieldRead<Record<string, unknown> | undefined> {
   if (value === undefined) return readOk(undefined);
   return isEnvelope(value) ? readOk(value) : readBad(path);
+}
+
+function readOptionalBoolean(value: unknown, path: string): FieldRead<boolean | undefined> {
+  if (value === undefined) return readOk(undefined);
+  return typeof value === "boolean" ? readOk(value) : readBad(path);
 }
 
 function readOptionalEnum<T extends string>(
@@ -433,11 +496,17 @@ function readNode(value: unknown, path: string): FieldRead<GraphNode> {
   if (!label.ok) return label;
   const kind = readOptionalString(value.kind, `${path}.kind`);
   if (!kind.ok) return kind;
+  const hidden = readOptionalBoolean(value.hidden, `${path}.hidden`);
+  if (!hidden.ok) return hidden;
+  const passthrough = readOptionalBoolean(value.passthrough, `${path}.passthrough`);
+  if (!passthrough.ok) return passthrough;
   const data = readOptionalPayload(value.data, `${path}.data`);
   if (!data.ok) return data;
   const node: GraphNode = { id: id.value, x: x.value, y: y.value, w: w.value, h: h.value };
   if (label.value !== undefined) node.label = label.value;
   if (kind.value !== undefined) node.kind = kind.value;
+  if (hidden.value !== undefined) node.hidden = hidden.value;
+  if (passthrough.value !== undefined) node.passthrough = passthrough.value;
   if (data.value !== undefined) node.data = data.value;
   return readOk(node);
 }
@@ -445,9 +514,13 @@ function readNode(value: unknown, path: string): FieldRead<GraphNode> {
 function readEdges(value: unknown, ids: ReadonlySet<string>): FieldRead<{ edges: GraphEdge[] }> {
   if (!Array.isArray(value)) return readBad("edges");
   const edges: GraphEdge[] = [];
+  const edgeIds = new Set<string>();
   for (let index = 0; index < value.length; index += 1) {
-    const edge = readEdge(value[index], `edges[${index}]`, ids);
+    const path = `edges[${index}]`;
+    const edge = readEdge(value[index], path, ids);
     if (!edge.ok) return edge;
+    if (edgeIds.has(edge.value.id)) return readBad(`${path}.id`, "duplicateEdgeId");
+    edgeIds.add(edge.value.id);
     edges.push(edge.value);
   }
   return readOk({ edges });
@@ -471,15 +544,12 @@ function readEdge(value: unknown, path: string, ids: ReadonlySet<string>): Field
   if (!anchorTo.ok) return anchorTo;
   const label = readOptionalString(value.label, `${path}.label`);
   if (!label.ok) return label;
-  const data = readOptionalPayload(value.data, `${path}.data`);
-  if (!data.ok) return data;
   const edge: GraphEdge = { id: id.value, from: from.value, to: to.value };
   if (via.value !== undefined) edge.via = via.value;
   if (style.value !== undefined) edge.style = style.value;
   if (anchorFrom.value !== undefined) edge.anchorFrom = anchorFrom.value;
   if (anchorTo.value !== undefined) edge.anchorTo = anchorTo.value;
   if (label.value !== undefined) edge.label = label.value;
-  if (data.value !== undefined) edge.data = data.value;
   return readOk(edge);
 }
 

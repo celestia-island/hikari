@@ -1489,7 +1489,7 @@ fn legacy_rows_render_the_classes_the_row_lists() {
         ],
     );
     let html = Cascader(CascaderProps {
-        options: vec![option],
+        options: vec![option.clone()],
         size: CascaderSize::Lg,
         disabled: true,
         ..Default::default()

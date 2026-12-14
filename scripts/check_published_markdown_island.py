@@ -64,7 +64,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 26
+EXPECTED_SELFTEST_CONTROLS = 28
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -773,10 +773,10 @@ def _entry_static_engine_edges(directory: Path, engine_chunks: list[str]) -> lis
     THE ASSERTION IS RIGHT; IT IS JUST NOT THE ONE THAT FIRES HERE. Measured on
     this harness, a VALUE import in the island makes the bundler INLINE the
     engines into the entry (the entry grows to ~745 KB, almost all of it the
-    renderer's own graph rather than the engine): the
-    11 ("loaded as separate chunks, not inline") is the witness, and
-    \`renderer_static_edges\` stays \`[]\` in every variant, so this control passes
-    rather than firing.
+    renderer's own graph rather than the engine). The control that witnesses
+    that regression is "the renderer consumer loads the engines as separate
+    chunks, not inline"; this one passes in every variant, because
+    \`renderer_static_edges\` stays \`[]\`.
 
     An earlier version of this docstring claimed the opposite — that a value
     import "becomes a static edge" and that without this control "every gate
@@ -1287,6 +1287,54 @@ def selftest() -> int:
         "check() fails, and says why, when the module graph has a hole",
         probe_code == 1 and "module graph is incomplete" in probe_out.getvalue(),
         "exit=%r output=%r" % (probe_code, probe_out.getvalue()[:200]),
+    )
+
+    # THE TWO PRODUCTION BRANCHES, both of which had no control.
+    #
+    # The injected call above pins the DECISION. It does not touch the path
+    # `just ci` actually runs — `check()` with no arguments, which resolves the
+    # real pack set — nor the degraded-toolchain branch. Measured by a reviewer:
+    # `if files is None: return 0` left the self-test at 26 OK and the real
+    # `--check` at rc=0 with NO output at all, and wrapping `assess` in
+    # `except SystemExit: return 0` did the same while the docstring promised the
+    # gate "never passes on a degraded parser".
+    #
+    # MUT:island-default-path — returning early when `files` is None reds this.
+    # MUT:island-degraded-toolchain — swallowing SystemExit around `assess` reds
+    # the next one.
+    with contextlib.redirect_stdout(io.StringIO()) as live_out:
+        live_code = check()
+    live_text = live_out.getvalue()
+    control(
+        "the gate's OWN invocation (no injected inputs) resolves the real pack set",
+        live_code == 0
+        and "published-surface: OK (" in live_text
+        and "packed files" in live_text
+        and "shipped source files" in live_text,
+        "exit=%r output=%r" % (live_code, live_text[:200]),
+    )
+
+    # The degraded-toolchain branch: with no node, the walk cannot run, and the
+    # gate must FAIL rather than silently degrade. Stubbed, then restored.
+    saved_node_binary = globals()["_node_binary"]
+    try:
+        globals()["_node_binary"] = lambda: None
+        degraded_message = ""
+        degraded_failed = False
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = check(files=probe_files, manifest=probe_manifest, texts=probe_texts)
+            degraded_failed = code != 0
+            degraded_message = "returned %r" % (code,)
+        except SystemExit as exit_error:
+            degraded_failed = True
+            degraded_message = str(exit_error)
+    finally:
+        globals()["_node_binary"] = saved_node_binary
+    control(
+        "a missing TypeScript toolchain is a FAILURE, not a silent pass",
+        degraded_failed and "degraded parser" in degraded_message,
+        repr(degraded_message[:200]),
     )
     # .js DOORS ARE WALKED. Two published doors point at \`src/plugins/boot-*.js\`;
     # walking only .ts/.tsx dropped both seeds before the walk began.

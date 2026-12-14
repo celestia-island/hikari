@@ -110,6 +110,8 @@ describe("the island's sanitiser", () => {
       // COUNTED AFTER THE RENDER, not before. The first version incremented first,
       // so a `continue` placed after the increment left every case unrendered and
       // the counter full — measured: 15/15 green with the render skipped.
+      // MUT:island-count-after-render — moving this increment back above the
+      // render re-opens that hole.
       renderedCases += 1;
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);
       expect(html, name + " must not emit an event handler").not.toMatch(/\son[a-z]+=/i);

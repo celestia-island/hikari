@@ -102,6 +102,8 @@ function engineUses(source: string, engine: string): EngineUse[] {
     }
 
     // `export … from "engine"` — always a runtime edge.
+    // (MUT:island-source-shape — the export-from shape is one of the five the
+    // AST pin must red; measured red in the round-6 mutation lane.)
     if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined
         && ts.isStringLiteral(node.moduleSpecifier)
         && node.moduleSpecifier.text === engine) {

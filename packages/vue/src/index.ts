@@ -260,6 +260,25 @@ export {
 } from "./utils/oauthErrorCodes";
 export { type BoardAnchorMode, type BoardEdgeStyle, type BoardPoint } from "./utils/boardEdges";
 export { type BoardCamera, type BoardRect, type BoardViewport } from "./utils/boardCamera";
+// The graph FAMILY's document envelope: a versioned `{version, nodes, edges,
+// viewport}` plain-data shape plus the reader that migrates an old file up to
+// it. No storage ships with it — a document belongs to the host's own store.
+export {
+  GRAPH_ANCHOR_MODES,
+  GRAPH_DOCUMENT_MIGRATIONS,
+  GRAPH_DOCUMENT_VERSION,
+  GRAPH_EDGE_STYLES,
+  migrateGraphDocument,
+  type GraphDocument,
+  type GraphDocumentIssue,
+  type GraphDocumentMigration,
+  type GraphDocumentProblem,
+  type GraphDocumentResult,
+  type GraphDocumentV1,
+  type GraphEdge,
+  type GraphNode,
+  type GraphViewport,
+} from "./graph/graphDocument";
 export { type ModalAction } from "./components/HkModal";
 export {
   type ModalWidth,

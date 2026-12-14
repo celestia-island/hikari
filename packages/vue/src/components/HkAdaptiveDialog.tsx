@@ -63,6 +63,20 @@ export default defineComponent({
      *  HkDrawer.panelClass (attrs fallthrough cannot reach a teleported
      *  panel). Desktop has no equivalent hook on HkModal. */
     panelClass: { type: String, default: undefined },
+    /** Consume the browser/system back gesture while open (forwarded
+     *  verbatim to the desktop HkModal AND the mobile HkDrawer). Default
+     *  `true` keeps every existing consumer's behaviour.
+     *
+     *  Pass `false` for a dialog whose OPEN/CLOSED state is itself
+     *  derived from the URL (a deep-link-driven row window): the guard
+     *  pushes a sentinel history entry whose URL equals the one that
+     *  opens the dialog, so after the close any rewind or Back press
+     *  lands back on that URL and re-opens the surface — measured as an
+     *  unbounded open/close ping-pong the user cannot escape (chest's
+     *  provider row window, 2026-12-13). Both shells' own docstrings
+     *  state the rule: disable the guard for surfaces that manage their
+     *  own history entries. */
+    backGuard: { type: Boolean, default: true },
   },
   emits: {
     "update:modelValue": (_value: boolean) => true,
@@ -137,6 +151,7 @@ export default defineComponent({
             size={props.mobileSize}
             title={props.title}
             closable={props.closable}
+            backGuard={props.backGuard}
             panelClass={props.panelClass}
           >
             {{
@@ -157,6 +172,7 @@ export default defineComponent({
           closable={props.closable}
           width={props.width}
           draggable={props.draggable}
+          backGuard={props.backGuard}
           footerActions={props.footerActions}
         >
           {{

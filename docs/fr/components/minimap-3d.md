@@ -157,7 +157,7 @@ rsx! {
 
 | Nom | Type | Défaut | Obligatoire |
 | --- | --- | --- | --- |
-| `engine` | `Object as PropType<Board3DEngine>` | — | ✓ |
+| `engine` | `Object as PropType<Minimap3DEngine>` | — | ✓ |
 | `collapsible` | `Boolean` | `false` | — |
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |

@@ -126,6 +126,37 @@ describe("HkAdaptiveDialog", () => {
     expect(entries.some((e) => e.kind === "drawer")).toBe(false);
   });
 
+  // The MOBILE (HkDrawer) branch forwarding is pinned in its own file
+  // (HkAdaptiveDialog.drawerback.test.tsx): that test walks real
+  // window.history, which this suite's accumulated entries would race
+  // with the guard's deferred rewind. Measured there: at width 375 the
+  // default guard DOES push a sentinel and backGuard={false} suppresses
+  // it (MUT:adaptive-backguard-drawer reds that pin).
+
+  it("forwards backGuard to the desktop shell so a URL-driven dialog can opt out", () => {
+    // MUT:adaptive-backguard — the provider row window (chest, 2026-12-13)
+    // derives its open state from ?detail=<id>; the modal's default guard
+    // pushes a sentinel entry carrying that same URL, so closing it and
+    // pressing Back re-opens the surface in an unbounded ping-pong.
+    // HkModal's own docstring prescribes the fix (disable the guard for
+    // surfaces that manage their own history); this pins the forwarding
+    // that lets a consumer do it.
+    setWidth(1280);
+    const guarded = mountDialog();
+    expect(modalContent()).toBeTruthy();
+    // Default keeps the guard: the sentinel entry is pushed on open.
+    const guardedLength = window.history.length;
+    expect(guardedLength).toBeGreaterThan(0);
+    guarded.unmount();
+
+    window.history.replaceState(null, "", window.location.href);
+    const unguarded = mountDialog({ backGuard: false });
+    expect(modalContent()).toBeTruthy();
+    // Opting out pushes NO sentinel: opening left the history length as-is.
+    expect(window.history.length).toBe(guardedLength - 1);
+    unguarded.unmount();
+  });
+
   it("renders the bottom drawer shell at mobile width and registers kind drawer", () => {
     setWidth(375);
     mountDialog();

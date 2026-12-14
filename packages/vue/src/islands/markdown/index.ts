@@ -5,10 +5,13 @@
  * the two renderers hikari ships:
  *
  *   * the Vue renderer (`HkMarkdownRenderer`) imports this module directly;
- *   * the Rust/WASM renderer reaches it through tairitsu's WIT import
+ *   * the Rust/WASM renderer WILL reach it through tairitsu's WIT import
  *     `island-markdown.render`, whose glue adapter
  *     (`packages/browser-glue/src/runtime/islandMarkdown.ts`) looks the module
- *     up in `globalThis.__TAIRITSU_ISLAND_MODULES__` and calls the same `render`.
+ *     up in `globalThis.__TAIRITSU_ISLAND_MODULES__` and calls the same `render`
+ *     — once a published `tairitsu-web` carries the binding. Until then the
+ *     Rust mirror's GFM subset is a SEPARATE implementation that no WIT path
+ *     reaches (see PR #1925, Known limits).
  *
  * The contract the adapter holds this module to is exactly one SYNC function:
  *
@@ -28,10 +31,15 @@
  * WHY EVERYTHING IS IN ONE FILE. The island is the whole "third-party library"
  * surface: the parse, the sanitiser policy and the two URL predicates. Splitting
  * it into a policy module plus a render module bought nothing and cost a
- * cross-module import — and this package has no `node_modules` of its own, so
- * every intra-package import would need an extension Node's ESM loader accepts
- * while the repository's TypeScript settings still allow it. One file has no
- * such seam, and it reads as what it is: the auditable unit.
+ * cross-module import for the privilege. One file has no such seam, and it reads
+ * as what it is: the auditable unit.
+ *
+ * It lives under `packages/vue/src/` — INSIDE the package that ships it — because
+ * the repository publishes `packages/vue` as SOURCE: its `files` covers `src/`
+ * and nothing outside it, so a module anywhere else would be an import no
+ * consumer's build could resolve (the measured failure of this island's first
+ * revision). Its two dependencies, `marked` and `dompurify`, resolve through
+ * `packages/vue/node_modules` like every other import in this package.
  *
  * THE DOM. `marked` is pure string work, but DOMPurify needs a document. The
  * island resolves one at call time from `globalThis.window` — in a browser that
@@ -53,9 +61,10 @@ import DOMPurifyFactory from "dompurify";
  * WHY THE DANGEROUS-SCHEME LIST IS RESTATED HERE RATHER THAN IMPORTED from
  * `packages/vue/src/runtime/hyperlink.ts`: importing it would make this module
  * depend on the Vue package, which is the one property the island design exists
- * to keep. The two copies are pinned to each other by
- * `packages/islands/markdown/drift.test.ts`, which drives both over one shared
- * case list — an edit to either side that the other does not follow reds.
+ * to keep (it must load in a plain Node realm for the contract gate). The two
+ * copies are pinned to each other by
+ * `packages/vue/src/islands/markdown/drift.test.ts`, which drives both over one
+ * shared case list — an edit to either side that the other does not follow reds.
  *
  * `blob:` and `filesystem:` are on the list because a blob minted by the page is
  * same-origin HTML, and one click away from running script in it.

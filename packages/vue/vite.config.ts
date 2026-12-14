@@ -12,14 +12,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@celestia-island/hikari': resolve(__dirname, 'src'),
-      // The island's two bare imports resolve to the copies THIS package
-      // installed. The island lives at `src/islands/markdown`, under the same
-      // package root as every other source file, so a RELATIVE import reaches
-      // it in any consumer's build; only its LIBRARY dependencies need a
-      // mapping, and only because they are resolved from here (the copies the
-      // repo installed) rather than from the island's own directory.
-      marked: resolve(__dirname, 'node_modules/marked'),
-      dompurify: resolve(__dirname, 'node_modules/dompurify'),
       // Cross-package contract tests import packages/default_theme sources,
       // whose peer deps (lucide-vue-next) resolve against THIS package's
       // install — the alias pins them to the same physical copy the vue

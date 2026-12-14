@@ -17,11 +17,13 @@ import "./HkMarkdownRenderer.scss";
  * (this component lives in a consumer's own page, where tairitsu's glue runtime
  * is not installed, so the WIT route — and with it the adapter — is the Rust
  * renderer's path, not this one). The Rust mirror
- * (`packages/components/src/display/markdown_renderer.rs`) reaches the SAME
- * module through `island-markdown.render`/the glue adapter, so there is one
- * implementation behind both renderers rather than two that agree by luck.
+ * (`packages/components/src/display/markdown_renderer.rs`) WILL reach the SAME
+ * module through `island-markdown.render`/the glue adapter once a published
+ * `tairitsu-web` carries that binding; until then its GFM subset is a separate
+ * implementation that no WIT path reaches (PR #1925, Known limits).
  * `scripts/island_contract.py` is the gate that holds the two ROUTES together
- * byte-for-byte.
+ * byte-for-byte, and it runs today because the adapter exists in tairitsu even
+ * though the released Rust crate cannot yet call it.
  *
  * WHAT STAYED HERE, AND WHY IT IS NOT "RENDER LOGIC":
  *

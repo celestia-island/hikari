@@ -20,11 +20,17 @@ import {
  * that the output carries no active content, that an empty document is a
  * legitimate render rather than a failure, and that the module refuses to
  * produce HTML it could not sanitise.
+ *
+ * MUT:island-gate-is-blind — the gate compares the two routes to each other, so
+ * deleting the sanitiser entirely would still leave it green; these tests are the
+ * half that says the output is actually safe.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-// `here` is packages/vue/src/components/__tests__ — four levels up reaches the
-// repository root, then into the island package.
+// `here` is packages/vue/src/components/__tests__ — two levels up is
+// packages/vue/src, then into the island's own fixtures directory.
+// MUT:island-corpus-path — pointing this constant one level off makes the suite
+// fail at import (ENOENT) rather than silently testing nothing.
 const CORPUS = join(here, "../../islands/markdown/fixtures/corpus.json");
 /**
  * The engine module whose global name the island must match. Read as SOURCE
@@ -33,6 +39,9 @@ const CORPUS = join(here, "../../islands/markdown/fixtures/corpus.json");
  * changing the name on both sides without a behaviour that still works (the
  * island does not call this module — it reads the global).
  */
+// MUT:island-engine-source — this reads the engine's SOURCE rather than importing
+// it; swapping to an import makes the assertion satisfy itself (both sides move
+// together) and the engine-global control stops firing.
 const ENGINE_SOURCE = join(here, "../../mermaid/engine.ts");
 
 /**
@@ -138,6 +147,8 @@ describe("the island's contract shape", () => {
     expect(typeof result).toBe("string");
     // A thenable here would be a WIT contract violation; the adapter would
     // answer err for it, so the module must never produce one.
+    // MUT:island-sync-contract — making `render` async reds this assertion, which
+    // is the shape the WIT adapter answers `err` for.
     expect(typeof (result as unknown as { then?: unknown }).then).toBe("undefined");
   });
 

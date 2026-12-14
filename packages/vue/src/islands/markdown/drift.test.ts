@@ -14,6 +14,10 @@ import { isDangerousHref } from "../../runtime/hyperlink";
  * markdown link may carry. This test drives BOTH over one case list, so the two
  * copies cannot disagree without a red.
  *
+ * MUT:island-drift-predicate — adding a scheme to ONE copy (or dropping one) reds
+ * this file; the probe grid below catches it even when no case-list entry names
+ * the scheme.
+ *
  * It lives beside the island rather than in `components/__tests__` because it
  * asserts about the island's own predicate; vitest collects it through the
  * package's single test root either way.
@@ -57,6 +61,8 @@ describe("the island's URL predicate agrees with runtime/hyperlink.ts", () => {
     // A case list can only ever be a sample. This asserts the two agree on every
     // scheme the island's own regex names, plus a probe grid around each, so
     // adding a scheme on ONE side reds even when no list entry mentions it.
+    // MUT:island-drift-grid — deleting the grid leaves only the case list, and a
+    // new scheme added to one copy then goes unnoticed.
     const schemes = [
       "javascript", "vbscript", "data", "file", "blob", "filesystem",
       "http", "https", "mailto", "tel", "ftp", "vscode", "zoommtg", "irc",

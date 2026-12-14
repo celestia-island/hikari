@@ -20,6 +20,10 @@ import { describe, expect, it } from "vitest";
  * the component half of it (the overlay reconciliation) is still asserted
  * against the component.
  *
+ * MUT:island-table-rail-scss — the SCSS half of these assertions lives here
+ * because vitest never resolves stylesheets; deleting the two-level wrap from the
+ * island reds the sibling assertion, and editing the sheet reds these.
+ *
  * vitest never resolves stylesheets, so these are source contracts in the same
  * idiom as hkMarkdownLang.test.ts:
  *
@@ -79,6 +83,8 @@ describe("markdown table rail contract", () => {
     // because the scroll box never collapses margins with its children — this
     // keeps normal tables' surrounding rhythm identical to the pre-wrap bare
     // table.
+    // MUT:island-table-wrap-margin — making the wrap static, or moving the margin
+    // onto the table, reds these three assertions (the double-margin regression).
     expect(scss).toMatch(
       /\.hk-md-table-wrap\s*\{[^}]*position:\s*relative/,
     );

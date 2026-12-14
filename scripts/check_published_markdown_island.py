@@ -269,6 +269,8 @@ def selftest() -> int:
     failures = []
     controls = 0
 
+    # Duplicated verbatim from `scripts/island_contract.py` on purpose — see the
+    # note there: two independent `python3 <script>` entry points, no package.
     def control(name: str, condition: bool, detail: str = "") -> None:
         nonlocal controls
         controls += 1

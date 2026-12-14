@@ -240,6 +240,13 @@ if (MODE === "routes") {
   // marker is stripped it must equal the direct render byte for byte. Two claims,
   // one run: "the adapter really produced this" and "what it produced is the
   // island's output, unchanged".
+  //
+  // HONEST BOUNDARY OF THIS CONTROL: a deliberate bypass that ALSO prefixed the
+  // marker would pass, because CANARY is a literal in this same file — measured,
+  // and accepted. What the canary rules out is the realistic failure: an arm that
+  // calls `island.render` and never thinks about the adapter at all (that is the
+  // one-line edit this control was added for). It cannot prove a second renderer
+  // is absent; that is `check_published_markdown_island.py`'s and review's job.
   const CANARY = "<!-- island-canary -->";
   install(
     new Map([
@@ -524,6 +531,13 @@ def selftest() -> int:
     failures = []
     controls = 0
 
+    # This four-line helper is duplicated verbatim in the sibling gate
+    # (`scripts/check_published_markdown_island.py`), deliberately: the two
+    # scripts are independent entry points that must run under a bare
+    # `python3 <script>` with no shared import path between them (neither is a
+    # package, and inventing one would make each gate depend on a module that the
+    # other owns). The harness is four lines; the coupling of a shared module
+    # would be larger than the duplication.
     def control(name: str, condition: bool, detail: str = "") -> None:
         nonlocal controls
         controls += 1
@@ -690,6 +704,19 @@ def main(argv: list) -> int:
     group.add_argument("--check", action="store_true", help="render the corpus through both routes")
     group.add_argument("--selftest", action="store_true", help="run the gate's own controls")
     arguments = parser.parse_args(argv)
+    # THE CORPUS PIN RUNS FIRST, BEFORE THE ADAPTER IS LOOKED FOR.
+    #
+    # The corpus and its pinned name set do not depend on tairitsu at all, so on a
+    # hikari-only machine the gate used to exit 2 at the adapter check and a
+    # BROKEN corpus produced exactly the same "adapter not found" as a healthy one
+    # — the one structural claim that CAN be made without tairitsu was silently
+    # never made. Fail the corpus first, then the adapter.
+    cases = load_corpus()
+    pin_failures = check_pins(cases)
+    if pin_failures:
+        for line in pin_failures:
+            print("FAIL: " + line)
+        return 1
     if not adapter_path().is_file():
         # EXIT 2, NOT 0, AND NOT 1. The adapter is a tairitsu file, so a
         # hikari-only checkout genuinely cannot run the comparison — but this must
@@ -703,7 +730,8 @@ def main(argv: list) -> int:
             "       <tairitsu>/packages/browser-glue/src/runtime/islandMarkdown.ts.\n"
             "       The adapter is a tairitsu file; this gate consumes it rather\n"
             "       than keeping a second copy that could drift.\n"
-            "       NOTE: without it the two-route comparison does NOT run."
+            "       NOTE: without it the two-route comparison does NOT run\n"
+            "       (the corpus pin above DID run)."
         )
         return 2
     if arguments.selftest:

@@ -82,6 +82,20 @@
 }
 
 // ------
+// Current page (a span, when the item has neither href nor a click handler)
+// ------
+
+.hk-breadcrumb-current {
+  color: var(--hi-color-text-primary);
+  font-weight: 500;
+  cursor: default;
+  pointer-events: none;
+
+  // Subtle glow on current item
+  text-shadow: 0 0 8px var(--hi-primary);
+}
+
+// ------
 // Breadcrumb Link
 // ------
 

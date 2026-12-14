@@ -1503,6 +1503,7 @@ fn generated_enums_see_every_emitted_class() {
 const PALETTE_SHEET_PAIRS: &[(&str, &str)] = &[
     ("ArrowClass", "components/arrow.scss"),
     ("CarouselClass", "vue-mirror/components/HkCarousel.scss"),
+    ("BreadcrumbClass", "components/breadcrumb.scss"),
     ("CascaderClass", "components/cascader.scss"),
     ("DragLayerClass", "vue-mirror/components/HkDragLayer.scss"),
     ("SectionClass", "components/section.scss"),

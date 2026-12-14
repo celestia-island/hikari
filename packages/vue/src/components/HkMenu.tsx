@@ -281,6 +281,12 @@ export default defineComponent({
     // same way. Plain timers (not the animation bus): they gate DOM
     // lifecycle, not per-frame motion, and must fire even when the tab
     // is throttling RAF.
+    //
+    // A level that lingers is LEAVING: it stays painted (rows, regions
+    // and all) but is marked `inert` for the whole window — a fading
+    // menu must not answer input. The panel box behind it stays
+    // interactive, so a click landing on a leaving row is swallowed by
+    // the panel (never passed through to the page underneath).
     const POP_LEAVE_MS = 320;
 
     const lingering = ref(false);
@@ -728,9 +734,14 @@ export default defineComponent({
       return out;
     }
 
-    function levelSurface(level: number, list: HkMenuItem[]): VNode {
+    /** One level's surface. `live` is the level's own open state: a
+     *  level that renders open=false but is still mounted is mid-leave,
+     *  and its content turns `inert` — rows, cascade children and the
+     *  host's custom regions alike cannot be activated while they fade
+     *  (see the linger note above). */
+    function levelSurface(level: number, list: HkMenuItem[], live: boolean): VNode {
       return (
-        <div class="hk-menu-level" role="menu">
+        <div class="hk-menu-level" role="menu" inert={!live || undefined}>
           {renderLevelBody(level, list)}
         </div>
       );
@@ -745,7 +756,7 @@ export default defineComponent({
     function rootLevelSlots() {
       const pinned = slots.pinnedHeader;
       return {
-        default: () => levelSurface(0, props.items),
+        default: () => levelSurface(0, props.items, props.open),
         ...(pinned ? { pinnedHeader: () => pinned() } : {}),
       };
     }
@@ -799,7 +810,7 @@ export default defineComponent({
                 panelInsts.value[level] = inst as PanelInstance | null;
               }}
             >
-              {levelSurface(level, list)}
+              {levelSurface(level, list, levelOpen)}
             </HkSelectPanel>,
           );
         }
@@ -843,7 +854,7 @@ export default defineComponent({
               panelInsts.value[level] = inst as PanelInstance | null;
             }}
           >
-            {levelSurface(level, entry.item.children ?? [])}
+            {levelSurface(level, entry.item.children ?? [], props.open && !entry.closing)}
           </HkSelectPanel>,
         );
       });

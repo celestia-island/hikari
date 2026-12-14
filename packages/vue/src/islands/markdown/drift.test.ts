@@ -38,7 +38,8 @@ import { isDangerousHref } from "../../runtime/hyperlink";
  * Adding a scheme to the list DOES red, which is the deliberate half of this pin:
  * the probe grid asserts that `jar`, `about`, `chrome`, `ms-msdt` and `gopher`
  * are NOT in the set, so growing the set fails until the probe list is revisited
- * on purpose. (Measured: adding `jar` reds "jar must not be in the list".) The
+ * on purpose. (Measured: adding `jar` reds "jar must not be in the list" — that
+ * is the MUT:island-drift-predicate case.) The
  * earlier wording said the opposite — that the set could grow freely — which was
  * wrong in the direction that matters here, since it described the pin as weaker
  * than it is.

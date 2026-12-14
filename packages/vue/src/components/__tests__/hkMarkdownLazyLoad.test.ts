@@ -9,6 +9,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 // modules (the renderer and the shared scheme rule); pinning only `index.ts`
 // left `void import("marked")` added to `scheme.ts` invisible — measured: the
 // suite stayed 5/5, `--check` and `--selftest` both green.
+// (MUT:island-source-shape now walks every module in ISLAND_SOURCES below, so
+// that shape reds `expected 2 to be 1`.)
 const ISLAND_SOURCES = [
   join(here, "../../islands/markdown/index.ts"),
   join(here, "../../islands/markdown/scheme.ts"),
@@ -158,7 +160,8 @@ describe("the markdown engines load lazily", () => {
     // AGGREGATED over every shipped island module, not just the renderer. The
     // island is two modules; pinning only `index.ts` left `void import("marked")`
     // added to `scheme.ts` completely invisible — measured: this suite stayed
-    // green, and so did `--check` and `--selftest`.
+    // green, and so did `--check` and `--selftest`. MUT:island-source-shape is
+    // the loop below that now reds for it.
     for (const engine of ["marked", "dompurify"]) {
       const runtime: string[] = [];
       const dynamic: Array<{ module: string; insidePreload: boolean }> = [];
@@ -203,6 +206,7 @@ describe("the markdown engines load lazily", () => {
     // module scope would silently change how every other marked consumer in the
     // page parses. Measured: this WAS green while marked was being evaluated,
     // which is why the source check exists alongside the runtime one.
+    // (MUT:island-source-shape — the regex below is what reds for it now.)
     const moduleScopeSetOptions = /^(?!\s*(?:\/\/|\*|\/\*))\s*[A-Za-z_$][\w$.]*\.setOptions\(/m;
     for (const islandSource of ISLAND_SOURCES) {
       const source = readFileSync(islandSource, "utf-8");

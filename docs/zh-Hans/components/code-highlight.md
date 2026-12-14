@@ -66,7 +66,7 @@ export default () => (
 
 ## 源码、行号与框架模式
 
-`code` 是源码文本；行号槽把它从 1 编到 `line_count`，每行一个 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 会整道跳过行号槽。`framed`（默认 `true`）保留卡片自己的边框、圆角与阴影；嵌入的窗格传 `false`，让外层卡片拥有唯一的框架。`max_height` 给内容盒设上 `max-height` 与 `overflow-y: auto`，长文件因此能留在对话框里。 `wrap`（默认 `false`）改为软换行：sheet 里 `.hk-code-highlight-wrap` 那条规则给代码列加上 `white-space: pre-wrap` 与 `overflow-wrap: anywhere`，于是动辄数百字符的一行式安装命令仍然可读，而不是躲进横向滚动条后面——正是 chest 向导那些命令的形状。
+`code` 是源码文本；行号槽把它从 1 编到 `line_count`，每行一个 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 会整道跳过行号槽。`framed`（默认 `true`）保留卡片自己的边框、圆角与阴影；嵌入的窗格传 `false`，让外层卡片拥有唯一的框架。`max_height` 给内容盒设上 `max-height` 与 `overflow-y: auto`，长文件因此能留在对话框里。 `wrap`（默认 `false`）改为软换行：sheet 里 `.hk-code-highlight-wrap` 那条规则给代码列加上 `white-space: pre-wrap` 与 `overflow-wrap: anywhere`，于是动辄数百字符的一行式安装命令仍然可读，而不是跑到代码列的右边界之外——正是 chest 向导那些命令的形状。
 
 `code_html` 是给已经高亮过的宿主的逃生口：已高亮的**源码标记**胜过 `code`，并被当 HTML 注入。之所以有它，是因为服务端高亮器（文档渲染器里的 syntect 流水线）没法把纯文本交给这张卡片而不丢掉自己的 span——卡片只管外壳，令牌标记归能产出它的人。只传可信标记：它是不转义注入的。
 

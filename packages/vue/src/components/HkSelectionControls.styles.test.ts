@@ -1205,7 +1205,7 @@ const PAINTS_ONLY =
  * `a { line-height: 2 }` in a foreign sheet pulled the label 3.0/3.5/4.0px off
  * the box with the whole gate green — the exact hazard the comment above
  * names. Widening it to EVERY tag is not an option either: reaching every
- * replaced element as well turns the table from 73 rows into 980 (that read
+ * replaced element as well turns the then-73-row table into 980 (that read
  * admits `data-field-embedded`; without it the same widening is 975) — 613 of the
  * rows are `@keyframes` steps and the other 367 are element/registration rows
  * — `svg` alone is 154 of them — and 306 of those rows are new, i.e. a table
@@ -1213,7 +1213,8 @@ const PAINTS_ONLY =
  * shape in that table — the six `h1`…`h6` `line-height` rows merge and six block
  * rows gain declarations — so 61 survive verbatim. Both totals move whenever
  * the shipped table does: they were 975/362 before the attribute-qualified
- * content rows of round 19 landed.)
+ * content rows of round 19 landed. NOT re-run against the 76-row table: its
+ * 975/980/613/367/154/306 figures are that experiment's own baseline.)
  * Deliberately NOT in this set, with what each omission costs:
  *
  * - the replaced elements (`img`, `svg`, `canvas`, `input`, `video`, …): sized
@@ -1224,8 +1225,8 @@ const PAINTS_ONLY =
  *   holds (`HkIcon` renders `span.hk-icon > svg` and the label's slot can hold
  *   an `HkIcon`) — the limit is that a SCOPED rule is not a row, not that it
  *   cannot match: lifting the unscoped restriction
- *   alone takes this table from 73 rows to 279 (measured), one row per host
- *   icon/track sizing rule, and `svg` alone is 154 of the full-reach rows.
+ *   alone takes this table from 76 rows to 249 (measured), one row per host  comment-gate-ok: measured census count from a probe copy, not a mutation claim
+ *   icon/track sizing rule (173 added rows, 116 of them `svg`).
  *   An ATTRIBUTE-QUALIFIED replaced rule falls out of the table for a second
  *   reason (the `PART_ATTRS` gate sits in front of the `REPLACED_CONTENT` test,
  *   though the tag itself is read first), and the host bundle really ships one:
@@ -1285,9 +1286,10 @@ const LABEL_BLOCK_CONTENT = new Set([
  * (`svg { display: block }` in the reset). A descendant rule is refused as
  * NOISE, not because it cannot match: `HkIcon` renders `span.hk-icon > svg`
  * inside the label's slot, so `.hk-icon svg` does reach it (two such rows ship).
- * Lifting only the unscoped half would add 206 rows to the causal table — the
+ * Lifting only the unscoped half would add 173 rows to the causal table — the
  * whole replaced-element delta, every row carrying a replaced-element subject,
- * 136 from the host bundle and 70 from the component sheets.
+ * 91 from the host bundle and 82 from the component sheets (measured against  comment-gate-ok: measured census count from a probe copy, not a mutation claim
+ * today's 76-row table: 76 → 249).
  * Review put `svg { height: 40px }` in a foreign sheet — and `height: 40px` on
  * the already-shipped reset — and the icon ink moved 32px with the gate green,
  * so the unscoped shape has to be a row. */
@@ -2856,16 +2858,18 @@ describe("label first-line anchoring", () => {
     // (measured: the label 8px low with this table byte-identical), and the
     // same went for `:where(*) { padding: 0 }` → `4px`.
     //
-    // The 73 rows fall into six shapes, and the count of each is part of the
-    // claim, so a new shape cannot slip in unnoticed — though a new RULE of a
+    // The 76 rows fall into six shapes, and the count of each is part of the
+    // claim (9 universals + 8 inherited roots + 20 direct parents + 11
+    // phrasing + 9 unscoped replaced + 19 unscoped block children = 76), so a
+    // new shape cannot slip in unnoticed — though a new RULE of a
     // shape already here still shows up only as a row-count change (that is
     // what the `@property` reader and the string-aware stripping above are
     // for: the two shapes that used to be invisible entirely):
     //
-    // * NINE universals — `*`, `*::before`, `*::after` as the RESET's own rows,
-    //   the same three re-declared by the theme entry and by the host bundle
-    //   (those re-declarations land in the same three buckets), and the three
-    //   `:where(…)` spellings. They
+    // * NINE universals — two copies of the reset trio (`*`, `*::before`,
+    //   `*::after` in `styles/reset.scss` and again in `styles/index.scss`, six
+    //   rows) plus the bundle's three `:where(*)` / `:where(*::before)` /
+    //   `:where(*::after)` spellings. They
     //   reach the box directly; harmless AT THESE VALUES because they carry
     //   only `box-sizing` / `border-style` / `border-width` / `margin: 0` /
     //   `padding: 0` and the gated offset is (0,4,0) and compiles after them.
@@ -2875,21 +2879,29 @@ describe("label first-line anchoring", () => {
     //   would move the text the same way a `span` rule does. This is also why
     //   `html { writing-mode: vertical-rl }` is now a red test instead of a
     //   recorded limitation.
-    // * NINETEEN direct-parent rows (`.hk-row > *`, `.s-auth-form > *`, …).
+    // * TWENTY direct-parent rows — every row whose selector carries a child
+    //   combinator, whatever its subject (`.hk-row > *`, `.s-auth-form > *`,
+    //   …; `.hk-sidebar-leaf-content > a` is the one whose subject is a link,
+    //   so its bucket is the combinator and the phrasing count below is rows
+    //   WITHOUT one).
     //   They translate or size the control inside that row and never touch the
     //   box's own offset — but two re-shape the control itself:
     //   `.s-auth-form > *` (`display: flex; flex-direction: column`) and
     //   `.s-about-modal-backdrop > *` (`height: 100%`), so a control placed
     //   DIRECTLY under either parent loses the first-line anchoring. The
     //   package renders none there (see the migration notes).
-    // * NINE rows on phrasing content, in two shapes: SEVEN carry a descendant
-    //   combinator (`.hk-menu-item a`, `.icon-grid small`,
-    //   `.hk-diff-viewer__hunk-stats em`, …) and TWO are single-compound (`code`
-    //   and the `label:where(:not([class^=hk-])…)` host reset). Two fewer than
-    //   before: `.hk-markdown a:focus-visible` carried only `outline*`, which is
-    //   in `PAINTS_ONLY` now. These are the rows that make `a { line-height: 2 }`
-    //   impossible to ship silently: a label may hold a link, so a rule on a
-    //   link moves the row.
+    // * ELEVEN rows on phrasing content with NO child combinator, in two
+    //   shapes: NINE carry a descendant combinator (`.hk-menu-item a`,
+    //   `.icon-grid small`, `.hk-diff-viewer__hunk-stats em`, … and the code
+    //   card's two — `.hk-code-highlight-code code` and
+    //   `.hk-code-highlight-wrap .hk-code-highlight-code code`, which style the
+    //   anonymous `code` text node the card owns) and TWO are single-compound
+    //   (`code` and the `label:where(:not([class^=hk-])…)` host reset). Two more
+    //   than the nine this line carried before the code card landed; an earlier
+    //   state had two more still (`.hk-markdown a:focus-visible` carried only
+    //   `outline*`, which is in `PAINTS_ONLY` now). These are the rows that make
+    //   `a { line-height: 2 }` impossible to ship silently: a label may hold a
+    //   link, so a rule on a link moves the row.
     // * NINE unscoped replaced-element rows — `img`/`svg`/`canvas`/`input` in
     //   the reset (and the duplicated `styles/index.scss`/bundle copies), which
     //   is what the host ships: `svg { display: block; max-width: 100% }`
@@ -2899,13 +2911,13 @@ describe("label first-line anchoring", () => {
     //   `packages/vue/src/styles/reset.scss`, and the Rust host bundle's only
     //   bare-`svg` rule is `svg { color: inherit }`). Only the
     //   UNSCOPED shape is a row (`REPLACED_CONTENT` requires a selector with no
-    //   combinator): the scoped half is 206 rows of replaced-element styling a
-    //   label CAN match that the table refuses as noise (the shipped
+    //   combinator): the combinator half is 173 rows of replaced-element
+    //   styling a label CAN match that the table refuses as noise (the shipped
     //   `.hk-icon svg { height: 100% }` family is two of them) — every one of
-    //   them carries a replaced-
-    //   element subject, 136 of them come from the host bundle and the other 70
-    //   from the component sheets (measured by lifting only the unscoped half
-    //   of `REPLACED_CONTENT`: the pinned 73 → 279, i.e. +206).
+    //   the 173 carries a replaced-element subject, 91 of them come from the
+    //   host bundle and the other 82 from the component sheets (measured by  comment-gate-ok: measured census count from a probe copy, not a mutation claim
+    //   lifting only the unscoped half of `REPLACED_CONTENT`: the pinned
+    //   76 → 249, i.e. +173, `svg` alone 116 of them).
     // * NINETEEN unscoped block-child rows — and nineteen is a declaration
     //   count, not a tag count: `h1`–`h6` contribute two rows each (their
     //   `font-size` and their `line-height`), `hr`/`pre`/`pre::-webkit-scrollbar`
@@ -2971,6 +2983,15 @@ describe("label first-line anchoring", () => {
       "components/HkAboutModal.scss :: - | .s-about-modal-backdrop > * | height: 100%; width: 100%",
       "components/HkCalendarHeatmap.scss :: - | .hk-calendar-heatmap-markers > span | white-space: nowrap",
       "components/HkCalendarHeatmap.scss :: - | .hk-calendar-heatmap-rail > span | white-space: nowrap",
+      // The code card's two monospace rules style the anonymous `code` TEXT
+      // node the card owns (pre.hk-code-highlight-code > code): the DOM the
+      // Rust half and the Vue half share puts no hk- class on that node, so
+      // neither rule can name a part without changing the DOM contract both
+      // halves render from. Precedent: `.hk-markdown code` just below.
+      // MUT:code-card-mover-rows — deleting either row reds this table (the
+      // computed set keeps both, so the comparison reads 75 vs 76).
+      "components/HkCodeHighlight.scss :: - | .hk-code-highlight-code code | font-family: ui-monospace, \"SF Mono\", Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", monospace; font-size: 0.875rem; line-height: 1.6",
+      "components/HkCodeHighlight.scss :: - | .hk-code-highlight-wrap .hk-code-highlight-code code | overflow-wrap: anywhere; white-space: pre-wrap",
       "components/HkDiffViewer.scss :: - | .hk-diff-viewer__hunk-stats em | font-style: normal; font-weight: 600",
       "components/HkDraggableList.scss :: - | .hk-draggable-list-content > :only-child | flex: 1; min-width: 0",
       "components/HkMarkdownRenderer.scss :: - | .hk-markdown code | font-family: var(--font-mono, ui-monospace, \"SF Mono\", Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans CJK SC\", monospace); font-size: 0.85em; padding: 0.15em 0.35em",

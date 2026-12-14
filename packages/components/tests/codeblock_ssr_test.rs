@@ -292,8 +292,9 @@ fn embedded_mode_omits_the_header_and_frame_but_keeps_the_code() {
 }
 
 /// `wrap` is opt-in on both halves: the default card keeps every line on one
-/// visual line behind the code column's horizontal scrollbar, and the flag
-/// lands the modifier class the sheet scopes its soft-wrap rule under.
+/// visual line inside the code column, which scrolls horizontally (the sheet
+/// hides the platform bar, the scrolling stays), and the flag lands the
+/// modifier class the sheet scopes its soft-wrap rule under.
 ///
 /// MUT:wrap-class-rust — dropping the `add_if_raw` call in the Rust render reds
 /// the wrapped arm by name; emitting the class unconditionally reds the
@@ -329,6 +330,66 @@ fn wrap_soft_wraps_long_lines_only_when_asked() {
     assert!(
         wrapped.contains("class=\"hk-code-highlight hk-code-highlight-wrap"),
         "the modifier must ride the card root: {wrapped}"
+    );
+}
+
+/// `max_height` caps the content box with an inline `max-height` and NOTHING
+/// else: the box's vertical scroller and its hidden native bar belong to the
+/// sheet (`.hk-code-highlight-content`), because the native-scrollbar
+/// contract scans sheet SOURCE and can never see an inline style. The inline
+/// `overflow-y: auto` this replaced shipped a platform scrollbar on every
+/// host that set the cap — exactly the invariant the contract exists for.
+///
+/// MUT:content-overflow-inline-rust — restoring `overflow-y: auto` to the
+/// inline style reds the SECOND assertion (`!flat_html.contains("overflow-y")`)
+/// and leaves the cap assertion above green, because `max-height` is still
+/// written. Deleting the pair from the sheet reds the declaration assertions
+/// below (and the Vue native-scrollbar contract with them).
+#[test]
+fn max_height_caps_the_content_box_without_an_inline_scroller() {
+    let html = render(CodeHighlight(CodeHighlightProps {
+        language: "rust".to_string(),
+        code: "fn main() {}".to_string(),
+        max_height: Some("12rem".to_string()),
+        ..Default::default()
+    }));
+    // The SSR style attribute is emitted COMPACTED (`max-height:12rem`, no
+    // space after the colon and no trailing semicolon), so compare with the
+    // whitespace removed rather than against the formatted string.
+    let flat_html = html.replace(' ', "");
+    assert!(
+        flat_html.contains("max-height:12rem"),
+        "the cap must still ride the content box: {html}"
+    );
+    assert!(
+        !flat_html.contains("overflow-y"),
+        "the vertical scroller belongs to the sheet, not to an inline style: {html}"
+    );
+
+    // The sheet's half: the content box declares the scroller and suppresses
+    // the native bar, so a host that sets the cap still paints no platform
+    // bar — on this half OR on the Vue one (one canonical sheet).
+    let sheet = CodeHighlightComponent::styles();
+    let bodies = compiled_rule_bodies(sheet, ".hk-code-highlight-content");
+    assert!(
+        !bodies.is_empty(),
+        "the sheet carries no .hk-code-highlight-content rule: {sheet}"
+    );
+    let flat = bodies[0].replace(' ', "");
+    assert!(
+        flat.contains("overflow-y:auto"),
+        "the content box's vertical scroller must come from the sheet: {}",
+        bodies[0]
+    );
+    assert!(
+        flat.contains("scrollbar-width:none"),
+        "the content box must hide the native bar: {}",
+        bodies[0]
+    );
+    let webkit = compiled_rule_bodies(sheet, ".hk-code-highlight-content::-webkit-scrollbar");
+    assert!(
+        !webkit.is_empty() && webkit[0].replace(' ', "").contains("display:none"),
+        "the webkit half of the suppression pair must ship: {sheet}"
     );
 }
 

@@ -66,7 +66,7 @@ export default () => (
 
 ## 原始碼、行號與框架模式
 
-`code` 是原始碼文字；行號槽把它從 1 編到 `line_count`，每行一個 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 會整道跳過行號槽。`framed`（預設 `true`）保留卡片自己的邊框、圓角與陰影；內嵌的窗格傳 `false`，讓外層卡片擁有唯一的框架。`max_height` 給內容盒設上 `max-height` 與 `overflow-y: auto`，長檔案因此能留在對話框裡。 `wrap`（預設 `false`）改為軟換行：sheet 裡 `.hk-code-highlight-wrap` 那條規則給程式碼欄加上 `white-space: pre-wrap` 與 `overflow-wrap: anywhere`，於是動輒數百字元的一行式安裝命令仍然可讀，而不是躲進橫向捲軸後面——正是 chest 精靈那些命令的形狀。
+`code` 是原始碼文字；行號槽把它從 1 編到 `line_count`，每行一個 `div.hk-code-highlight-line-number`，而 `line_numbers: false` 會整道跳過行號槽。`framed`（預設 `true`）保留卡片自己的邊框、圓角與陰影；內嵌的窗格傳 `false`，讓外層卡片擁有唯一的框架。`max_height` 給內容盒設上 `max-height` 與 `overflow-y: auto`，長檔案因此能留在對話框裡。 `wrap`（預設 `false`）改為軟換行：sheet 裡 `.hk-code-highlight-wrap` 那條規則給程式碼欄加上 `white-space: pre-wrap` 與 `overflow-wrap: anywhere`，於是動輒數百字元的一行式安裝命令仍然可讀，而不是跑到程式碼欄的右邊界之外——正是 chest 精靈那些命令的形狀。
 
 `code_html` 是給已經高亮過的宿主的逃生口：已高亮的**原始碼標記**勝過 `code`，並被當 HTML 注入。之所以有它，是因為伺服端高亮器（文件渲染器裡的 syntect 管線）沒辦法把純文字交給這張卡片而不丟掉自己的 span——卡片只管外殼，token 標記歸能產出它的人。只傳可信任標記：它是不轉義注入的。
 

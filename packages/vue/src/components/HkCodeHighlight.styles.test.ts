@@ -90,7 +90,7 @@ describe("HkCodeHighlight stylesheet contract (compiled)", () => {
   it("the card is a bordered surface with the soft shadow", () => {
     const body = ruleBody(".hk-code-highlight");
     expect(declaration(body, "background-color")).toBe("var(--hi-color-bg-container, #ffffff)");
-    expect(declaration(body, "border")).toBe("1px solid var(--hi-color-border, #e2e8f0)");
+    expect(declaration(body, "border")).toBe("1px solid var(--hi-color-border, #646464)");
     expect(declaration(body, "border-radius")).toBe("var(--radius-md, 8px)");
     expect(declaration(body, "overflow")).toBe("hidden");
     expect(declaration(body, "box-shadow")).toBe("0 2px 8px rgba(0, 0, 0, 0.1)");
@@ -114,7 +114,7 @@ describe("HkCodeHighlight stylesheet contract (compiled)", () => {
     expect(declaration(body, "justify-content")).toBe("space-between");
     expect(declaration(body, "padding")).toBe("0.75rem 1rem");
     expect(declaration(body, "background-color")).toBe("var(--hi-color-bg-elevated, #f6f8fa)");
-    expect(declaration(body, "border-bottom")).toBe("1px solid var(--hi-color-border, #e2e8f0)");
+    expect(declaration(body, "border-bottom")).toBe("1px solid var(--hi-color-border, #646464)");
   });
 
   it("the label is the uppercase token and the clamp holds it to one line", () => {
@@ -143,16 +143,26 @@ describe("HkCodeHighlight stylesheet contract (compiled)", () => {
     const body = ruleBody(".hk-code-highlight-copy");
     expect(declaration(body, "display")).toBe("inline-flex");
     expect(declaration(body, "padding")).toBe("0.375rem 0.75rem");
-    expect(declaration(body, "border")).toBe("1px solid var(--hi-color-border, #e2e8f0)");
+    expect(declaration(body, "border")).toBe("1px solid var(--hi-color-border, #646464)");
     expect(declaration(body, "cursor")).toBe("pointer");
     const hover = ruleBody(".hk-code-highlight-copy:hover");
-    expect(declaration(hover, "background-color")).toBe("var(--hi-color-primary, #3b82f6)");
+    expect(declaration(hover, "background-color")).toBe("var(--hi-color-primary, #7aa2f7)");
     expect(declaration(hover, "color")).toBe("var(--hi-color-text-on-solid, #ffffff)");
   });
 
   it("the content row and the gutter hold the code column", () => {
     const content = ruleBody(".hk-code-highlight-content");
     expect(declaration(content, "display")).toBe("flex");
+    // The card's second scroll surface: `maxHeight` writes only an inline
+    // `max-height`, so the vertical scroller AND the hidden bar live here —
+    // the one place the native-scrollbar contract can see them.
+    // MUT:content-scrollbar-pair — deleting either half reds the three
+    // assertions below and the native-scrollbar source contract.
+    expect(declaration(content, "overflow-y")).toBe("auto");
+    expect(declaration(content, "scrollbar-width")).toBe("none");
+    expect(
+      declaration(ruleBody(".hk-code-highlight-content::-webkit-scrollbar"), "display"),
+    ).toBe("none");
     const gutter = ruleBody(".hk-code-highlight-line-numbers");
     expect(declaration(gutter, "flex-shrink")).toBe("0");
     expect(declaration(gutter, "padding")).toBe("1rem 0.5rem");
@@ -169,10 +179,17 @@ describe("HkCodeHighlight stylesheet contract (compiled)", () => {
     expect(declaration(pre, "margin")).toBe("0");
     expect(declaration(pre, "padding")).toBe("1rem");
     expect(declaration(pre, "overflow-x")).toBe("auto");
+    // MUT:scrollbar-pair — deleting either half of the suppression pair (the
+    // `scrollbar-width` declaration or the nested `&::-webkit-scrollbar`
+    // rule) reds the next two lines AND the native-scrollbar source contract.
+    expect(declaration(pre, "scrollbar-width")).toBe("none");
+    expect(
+      declaration(ruleBody(".hk-code-highlight-code::-webkit-scrollbar"), "display"),
+    ).toBe("none");
     expect(declaration(pre, "line-height")).toBe("1.6");
     const code = ruleBody(".hk-code-highlight-code code");
     expect(declaration(code, "line-height")).toBe("1.6");
-    expect(declaration(code, "color")).toBe("var(--hi-color-text-primary, #1f2328)");
+    expect(declaration(code, "color")).toBe("var(--hi-color-text-primary, #1e1e1e)");
   });
 
   it("the wrap modifier soft-wraps instead of scrolling", () => {

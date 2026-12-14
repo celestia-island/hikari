@@ -293,6 +293,13 @@ describe("HkCodeHighlight", () => {
     expect(root.style.marginTop).toBe("8px");
     const content = el(c, ".hk-code-highlight-content");
     expect(content.style.maxHeight).toBe("10rem");
-    expect(content.style.overflowY).toBe("auto");
+    // …and the cap is the ONLY inline style. The content box's vertical
+    // scroller and its hidden native bar are authored in the sheet, which is
+    // the surface the native-scrollbar contract reads; an inline `overflow-y`
+    // would paint a platform bar no source scan can see.
+    // MUT:content-overflow-inline-vue — restoring `overflow-y: auto` to this
+    // attribute reds the assertions below.
+    expect(content.style.overflowY).toBe("");
+    expect(content.getAttribute("style")?.includes("overflow-y")).toBe(false);
   });
 });

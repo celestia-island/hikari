@@ -79,13 +79,15 @@ export default defineComponent({
      *  `github-light`. Typed as `string` so the prop declaration needs no
      *  cast; `HkCodeHighlightPalette` is the exported union to write against. */
     palette: { type: String, default: "tokyonight" },
-    /** Caps the content box (`max-height` + `overflow-y: auto`) so a long
-     *  file scrolls inside a dialog. The value is written verbatim. */
+    /** Caps the content box with an inline `max-height` (the value is written
+     *  verbatim) so a long file scrolls inside a dialog; the box's own
+     *  `overflow-y: auto` and the hidden native bar come from the sheet. */
     maxHeight: { type: String, default: undefined },
     /** Soft-wrap long lines instead of scrolling horizontally. The first
      *  consumer renders one-line install commands hundreds of characters
-     *  long, where a horizontal scrollbar hides the instruction. Lands on the
-     *  root as the `hk-code-highlight-wrap` modifier class. */
+     *  long, where the column's right edge clips the instruction (the sheet
+     *  hides the platform bar, the scrolling stays). Lands on the root as
+     *  the `hk-code-highlight-wrap` modifier class. */
     wrap: { type: Boolean, default: false },
     /** Extra class, appended after the card classes on the root. */
     class: { type: String, default: "" },
@@ -129,7 +131,7 @@ export default defineComponent({
      *  this box instead — one of the halves' divergences, recorded in the PR
      *  body rather than left silent. */
     const contentStyle = computed(() =>
-      props.maxHeight ? `max-height: ${props.maxHeight}; overflow-y: auto;` : undefined,
+      props.maxHeight ? `max-height: ${props.maxHeight};` : undefined,
     );
 
     /** The rendered body. Already-highlighted markup wins; otherwise the

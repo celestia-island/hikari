@@ -66,7 +66,7 @@ export default () => (
 
 ## ソース、行番号、フレームモード
 
-`code` はソーステキストです。ガターは 1 から `line_count` まで採番し、1 行につき 1 つの `div.hk-code-highlight-line-number` を置きます。`line_numbers: false` ではガターは完全にスキップされます。`framed`（デフォルト `true`）はカード自身の枠線、角丸、影を保ちます。埋め込みのペインは `false` を渡し、外側のカードが唯一の額縁を所有します。`max_height` はコンテンツボックスに `max-height` と `overflow-y: auto` を設定し、長いファイルをダイアログ内に収める仕組みです。 `wrap`（既定 `false`）はソフト折り返しに切り替えます：シートの `.hk-code-highlight-wrap` ルールがコード列に `white-space: pre-wrap` と `overflow-wrap: anywhere` を与えるので、数百文字に及ぶ 1 行のインストールコマンドも横スクロールの裏に隠れず読めます——chest ウィザードのコマンドがまさにその形です。
+`code` はソーステキストです。ガターは 1 から `line_count` まで採番し、1 行につき 1 つの `div.hk-code-highlight-line-number` を置きます。`line_numbers: false` ではガターは完全にスキップされます。`framed`（デフォルト `true`）はカード自身の枠線、角丸、影を保ちます。埋め込みのペインは `false` を渡し、外側のカードが唯一の額縁を所有します。`max_height` はコンテンツボックスに `max-height` と `overflow-y: auto` を設定し、長いファイルをダイアログ内に収める仕組みです。 `wrap`（既定 `false`）はソフト折り返しに切り替えます：シートの `.hk-code-highlight-wrap` ルールがコード列に `white-space: pre-wrap` と `overflow-wrap: anywhere` を与えるので、数百文字に及ぶ 1 行のインストールコマンドもコード列の右端の外へはみ出さず読めます——chest ウィザードのコマンドがまさにその形です。
 
 `code_html` は既にハイライト済みのホストのための逃げ道です。ハイライト済みの**ソースマークアップ**が `code` に勝り、HTML として注入されます。これがあるのは、サーバー側のハイライター（ドキュメントレンダラー内の syntect パイプライン）が、自分の span を捨てずにこのカードへプレーンテキストを渡すことができないからです。カードの仕事はクロームで、トークンのマークアップはそれを生成できる者のものです。信頼できるマークアップのみ：エスケープせずに注入されます。
 

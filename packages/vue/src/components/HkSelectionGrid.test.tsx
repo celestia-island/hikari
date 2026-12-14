@@ -979,14 +979,15 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
 
   it("keeps frame ink in engine-readable colours only", () => {
     // happy-dom DROPS declarations written in colour functions it cannot
-    // resolve (color-mix, hwb, light-dark, relative rgb(from ...), color()
-    // - all measured drops). A frame painted that way on the selected card
-    // would be invisible to the cascade pin while a real browser rendered
-    // it. The sheet's frame ink is therefore written in engine-readable
-    // values only: every function call in a frame-ink value must be one of
-    // var/rgb/rgba/hsl/hsla/calc.
-    // MUT:edge-frame-opaque - an engine-opaque colour function in any
-    // frame-ink declaration on a selected-touching rule reddens this scan.
+    // resolve - color-mix, hwb, light-dark, RELATIVE COLOUR SYNTAX
+    // (rgb(from ...)), color(display-p3 ...): all measured drops. A frame
+    // painted that way on the selected card would be invisible to the
+    // cascade pin while a real browser rendered it. The sheet's frame ink
+    // is therefore written in engine-readable values only: every function
+    // call in a frame-ink value must be one of var/rgb/rgba/hsl/hsla/calc,
+    // and the RELATIVE COLOUR "from" keyword is refused outright.
+    // MUT:edge-frame-opaque - engine-opaque colour forms in any frame-ink
+    // declaration on a selected-touching rule redden this scan.
     const fnCall = /([a-z-]+)\s*\(/gi;
     const readable = new Set(["var", "rgb", "rgba", "hsl", "hsla", "calc"]);
     const offenders: string[] = [];
@@ -995,12 +996,10 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       // (.hk-selection-grid:not([data-edge]) ...) provably cannot style an
       // edge card - its opaque colour only affects base cards, which is
       // legal (the shipped base-selected:hover elevation is exactly that).
+      // EVERY OTHER rule with frame ink is scanned - structural selectors,
+      // attribute buckets and foreign classes all reach the card.
       const first = rule.selector.split(",")[0].trim();
       if (/^\.hk-selection-grid:not\(\[data-edge\]\)/i.test(first)) continue;
-      const touches =
-        selectedTouch.test(rule.selector) ||
-        /hk-selection-grid-item/i.test(rule.selector);
-      if (!touches) continue;
       for (const [prop, value] of rule.declarations) {
         const isFrameInk =
           /(^|-)box-shadow$/.test(prop) ||
@@ -1009,6 +1008,14 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
         if (!isFrameInk) continue;
         // A NON-inset box-shadow is the shared elevation glow - legal.
         if (/(^|-)box-shadow$/.test(prop) && !/\binset\b/i.test(value)) continue;
+        // RELATIVE COLOUR SYNTAX (the "from" keyword inside any function)
+        // resolves in real browsers but is dropped/unresolvable in happy-dom
+        // - refused outright (review painted a frame through
+        // rgb(from var(--x) r g b) while the suite stayed green).
+        if (/\bfrom\b/i.test(value)) {
+          offenders.push(`${rule.selector} -> ${prop}: ${value} (relative colour)`);
+          continue;
+        }
         const fns = [...value.matchAll(fnCall)].map((m) => m[1].toLowerCase());
         const bad = fns.filter((fn) => !readable.has(fn));
         if (bad.length) {

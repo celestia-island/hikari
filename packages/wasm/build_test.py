@@ -14,7 +14,7 @@ comment-gate-ok: provenance note about a review finding; the enforceable claims 
 
 Mutation anchors for the claims above (each id names the behaviour whose removal
 the listed test covers): MUT:defence-follows-cargo MUT:artifact-present
-MUT:no-inject-remap MUT:no-global-rustflags-check MUT:stamp-before-build MUT:lock-locked MUT:lock-hint MUT:lock-hint-conditional MUT:lock-in-digest MUT:root-not-walked MUT:stderr-echoed
+MUT:no-inject-remap MUT:no-global-rustflags-check MUT:stamp-before-build MUT:lock-locked MUT:lock-hint MUT:lock-hint-conditional MUT:lock-in-digest MUT:root-not-walked MUT:stderr-echoed MUT:success-warnings
 
 The stamp's write timing is pinned too: MUT:stamp-before-build -- the stamp
 (``inputs.sha256``) records the digest of the sources a build used, so ``main``
@@ -323,6 +323,27 @@ def test_a_failing_cargo_says_so_without_a_traceback(
     # print it for every failure; otherwise the fallback points at "the compiler
     # output above" with nothing above.
     assert "mismatched types" in capsys.readouterr().err
+
+
+def test_a_successful_build_still_shows_its_warnings(
+    lane: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A green build's captured warnings are printed, not swallowed."""
+    # MUT:success-warnings -- the base inherited stderr and showed them.
+    import subprocess
+
+    def ok(cmd, **kwargs):
+        class Done:
+            returncode = 0
+            stderr = "warning: unused variable `x`"
+
+        artifact(lane, "qr").write_bytes(b"\0asm")
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", ok)
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    build_lane.build("qr")
+    assert "unused variable" in capsys.readouterr().err
 
 
 def test_a_lock_refusal_names_the_lock_and_the_two_causes(

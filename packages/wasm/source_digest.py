@@ -33,8 +33,12 @@ What is hashed, and the two deliberate exclusions:
   ``--locked`` against it, so a lock-only change moves the bytes while
   every file under ``packages/wasm/<c>/`` stays identical -- without these
   two in the digest the stamp would keep reporting "current" (MUT:lock-in-
-  digest). ``Cargo.lock`` is hashed only when it exists, so a checkout of a
-  pre-lock commit still hashes; the root manifest is required.
+  digest). The root is the lane's grandparent, not a walk: every component
+  directory holds its own ``Cargo.toml``, so a nearest-ancestor search would
+  stop there and never see the lock (MUT:root-not-walked). ``Cargo.lock`` is
+  hashed only when it exists, so a checkout of a pre-lock commit still hashes;
+  when the grandparent holds no root manifest at all (a relocated test tree),
+  neither workspace input is hashed.
 
 The walk is deterministic by construction: relative POSIX paths in sorted
 order, each fed as a line before its file's bytes, so the same tree hashes to

@@ -223,7 +223,7 @@ def build(comp: str) -> pathlib.Path:
         component_reproducibility.RUSTFLAGS_VAR: component_reproducibility.rustflags(),
     }
     try:
-        subprocess.run(
+        completed = subprocess.run(
             ["cargo", "build", "--target", "wasm32-wasip2", "--release", "--locked",
              "-p", crate_package(comp)],
             cwd=ROOT, check=True, env=environment,
@@ -260,6 +260,11 @@ def build(comp: str) -> pathlib.Path:
             f"error: cargo build failed for {comp} (exit {failure.returncode}) — "
             f"see the compiler output above"
         ) from None
+    # A successful build's warnings were captured too; print them or they are
+    # lost (the base inherited stderr and showed them). MUT:stderr-echoed
+    warnings = getattr(completed, "stderr", None)
+    if warnings:
+        sys.stderr.write(warnings)
     if signature(wasm) is None:
         raise SystemExit(
             f"error: cargo reported success but {wasm} does not exist — "

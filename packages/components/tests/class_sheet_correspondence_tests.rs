@@ -69,6 +69,14 @@ const FILTER_TRIGGER_SHEET: &str =
 // The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
 // has no submenu), so its sheet lives in `styles/components/`.
 const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
+// Two more legacy sheets whose components build every class from a palette
+// enum that agrees with the sheet exactly -- that agreement is why these need
+// no whitelist at all.
+// MUT: legacy-row-drift -- renaming one class on either side of either row
+// reds the two-directional leg naming that row; deleting the row reds
+// `pilot family ... vanished`.
+const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
+const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
 //
 // A whitelist row excuses a name from one of the two directions. Until now
@@ -542,6 +550,55 @@ fn pairs() -> Vec<Pair> {
                     "no sheet rule; the open state is painted by an inline style (`display/opacity/transform`) on the sibling `ul.hk-menu-submenu-list`, not on the `li` that carries this class",
                 ),
             ],
+        },
+        Pair {
+            component: "cascader",
+            sheet: CASCADER_SHEET,
+            emitted: vec![
+                "hk-cascader",
+                "hk-cascader-arrow",
+                "hk-cascader-clear",
+                "hk-cascader-disabled",
+                "hk-cascader-display",
+                "hk-cascader-dropdown",
+                "hk-cascader-lg",
+                "hk-cascader-md",
+                "hk-cascader-menu",
+                "hk-cascader-menu-item",
+                "hk-cascader-menu-item-arrow",
+                "hk-cascader-menu-item-disabled",
+                "hk-cascader-menu-item-selected",
+                "hk-cascader-menu-list",
+                "hk-cascader-open",
+                "hk-cascader-sm",
+                "hk-cascader-text",
+                "hk-cascader-wrapper",
+            ],
+            whitelist: &[],
+        },
+        Pair {
+            component: "transfer",
+            sheet: TRANSFER_SHEET,
+            emitted: vec![
+                "hk-transfer",
+                "hk-transfer-item-checkbox",
+                "hk-transfer-item-label",
+                "hk-transfer-operation",
+                "hk-transfer-operations",
+                "hk-transfer-panel",
+                "hk-transfer-panel-checkbox",
+                "hk-transfer-panel-count",
+                "hk-transfer-panel-empty",
+                "hk-transfer-panel-header",
+                "hk-transfer-panel-input",
+                "hk-transfer-panel-item",
+                "hk-transfer-panel-item-disabled",
+                "hk-transfer-panel-item-selected",
+                "hk-transfer-panel-list",
+                "hk-transfer-panel-search",
+                "hk-transfer-panel-title",
+            ],
+            whitelist: &[],
         },
     ]
 }
@@ -1282,6 +1339,8 @@ fn assert_pilot_families_present() {
         // The legacy menu row is pinned here too: without it, deleting the
         // whole Pair (and its `MENU_SHEET`) left both legs green (rv-b T9b).
         "menu",
+        "cascader",
+        "transfer",
     ] {
         assert!(
             families.contains(expected),
@@ -1316,6 +1375,14 @@ fn generated_enums_see_every_emitted_class() {
             // hand COPY of it. This half reconciles the copy against the enum
             // in one direction; the other half follows the loop below.
             "menu" => palette_enum_suffixes("MenuClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "cascader" => palette_enum_suffixes("CascaderClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "transfer" => palette_enum_suffixes("TransferClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

@@ -750,10 +750,7 @@ fn whitelist_evidence_is_real() {
             atoms.contains(*class),
             "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
         );
-        assert!(
-            !own_sheets.contains(sheet),
-            "`{class}` is explained by a sheet that is itself one of the rows' sheets -- say \"another sheet\" or drop the entry"
-        );
+
     }
 
     // (1b) `DECLARED_NOT_PAINTED` claims "this name is real and deliberately has
@@ -897,6 +894,21 @@ fn whitelist_evidence_is_real() {
                     name,
                 );
             }
+            // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's
+            // sheet (the Arrow row paints the menu's arrow classes) but never
+            // THIS row's: that would let a class this sheet already styles
+            // ride along as "explained elsewhere".
+            // MUT: own-sheet-in-elsewhere -- pointing a row's own entry at its
+            // own sheet reds here.
+            if let Some((_, named)) = STYLED_ELSEWHERE.iter().find(|(c, _)| c == name) {
+                assert!(
+                    *named != pair.sheet,
+                    "{}: `{}` is explained by its own sheet -- say \"another row\" or drop the entry",
+                    pair.component,
+                    name,
+                );
+            }
+
             // (1b) a "nothing paints this" claim still has to name a real class
             // that this row really emits: a `DECLARED_NOT_PAINTED` name is an
             // arm nobody paints, so it has to be on the emitted side of the row

@@ -212,7 +212,7 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     ),
     (
         "hk-sidebar-item-secondary",
-        "`SidebarClass` arm the row emits; no rule -- the sheet puts the muted styling on `.hk-sidebar-item-content`, not on this name (pre-existing drift)",
+        "`SidebarClass` arm the row emits; no rule -- no rule anywhere -- an item secondary_label inherits the header `--hi-color-text-primary`; only the leaf `.hk-sidebar-leaf-content` is muted (pre-existing drift)",
     ),
     (
         "hk-sidebar-item-arrow-rotated",
@@ -652,7 +652,7 @@ fn pairs() -> Vec<Pair> {
         // the Glow block but no sheet paints them (EMITTED_ELSEWHERE_UNPAINTED,
         // which is why its whitelist points at that table and not at a reason
         // string). sidebar: three arms are emitted with no rule
-        // (DECLARED_NOT_PAINTED), one name is painted by the Icon sheet
+        // (DECLARED_NOT_PAINTED), two names are painted by the Icon sheet
         // (STYLED_ELSEWHERE) and two selectors are reachable only through the
         // class prop (OWN_SHEET_NOT_EMITTED).
         // MUT: legacy-rows -- deleting either row reds `pilot family ...
@@ -716,7 +716,7 @@ fn pairs() -> Vec<Pair> {
             whitelist: &[
                 (
                     "hk-sidebar-item-secondary",
-                    "`SidebarClass` arm the row emits; no rule -- the sheet puts the muted styling on `.hk-sidebar-item-content`, not on this name (pre-existing drift)",
+                    "`SidebarClass` arm the row emits; no rule -- no rule anywhere -- an item secondary_label inherits the header `--hi-color-text-primary`; only the leaf `.hk-sidebar-leaf-content` is muted (pre-existing drift)",
                 ),
                 (
                     "hk-sidebar-item-arrow-rotated",
@@ -801,6 +801,8 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    checked on the DOM, so deleting those emissions reds there. The table now
 ///    has four entries; adding another does not by itself demand a pin: do it
 ///    by hand.
+///    MUT: glow-blur-four -- the two new rows (heavy, none) are checked by the
+///    emitter-shape assertion in this test.
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -1604,8 +1606,7 @@ fn generated_enums_see_every_emitted_class() {
         // six of its arms are dormant (nothing constructs them): the rest of the
         // rows list every arm they have.
         // MUT: unlisted-arms-widened -- a new SidebarClass arm with no emitted
-        // entry reds here; before this check ran for sidebar only the menu row was
-        // covered.
+        // entry reds here; before this, only the menu row ran this half.
         if pair.component.starts_with("filter_") || pair.component == "glow" {
             continue;
         }

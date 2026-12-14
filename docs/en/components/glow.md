@@ -131,7 +131,7 @@ What staying crate-original means, in one list:
 ## Accessibility
 
 - The glow is **decoration and nothing else**: `::before` with `pointer-events: none`, no text, no role, no state attribute, no `aria-*`. Nothing is announced, and nothing depends on it — a reader who cannot see the spotlight loses no information.
-- Focus is handled by the **child**, not by the wrapper: the sheet no longer suppresses the child button's `focus-visible` box shadow (the rule targeted the retired `.hk-button` prefix), so the button keeps its own focus ring. Verify focus visibility on any control you wrap; a `focus-visible` outline that the glow's own `overflow: visible` happens to cover is a real regression.
+- Focus is handled by the **child**, not by the wrapper: the sheet never suppressed the child button's `focus-visible` box shadow -- the rule targeted the retired `.hk-button` prefix and matched nothing -- so the button keeps its own focus ring. Verify focus visibility on any control you wrap; a `focus-visible` outline that the glow's own `overflow: visible` happens to cover is a real regression.
 - Hover and press raise the intensity, and neither has a keyboard equivalent — the interaction is pointer-only by construction. Never make "hover the glow" the only way to reveal information.
 - Presets animate continuously and pause only on hover / press: **there is no `prefers-reduced-motion` rule in the sheet for the presets**. A host that ships `Pulse` / `Breathe` / `Shimmer` in a reduced-motion environment must suppress the class itself.
 - All three presets are ongoing animations on a wrapper around a control; a screen reader user is not affected, but a reader with vestibular sensitivity is, which is why the opt-out above matters.

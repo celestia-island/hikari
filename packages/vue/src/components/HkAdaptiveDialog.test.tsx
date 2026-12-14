@@ -126,15 +126,12 @@ describe("HkAdaptiveDialog", () => {
     expect(entries.some((e) => e.kind === "drawer")).toBe(false);
   });
 
-  // The MOBILE (HkDrawer) branch forwarding is deliberately NOT pinned
-  // here: in hikari's own vitest environment the drawer's sentinel
-  // pushState never becomes observable through the adaptive wrapper
-  // (measured: neither history.length nor history.state.__hkBack moves at
-  // width 375, even with the default guard). The forwarding is the same
-  // one-line prop pass as the desktop shell, and the CONSUMER side
-  // measured the drawer honouring it (chest: backGuard={false} via attrs
-  // at width 420 — the __hkBack sentinel disappears, round 8 probe).
-  // The desktop pin below carries the identity assertion.
+  // The MOBILE (HkDrawer) branch forwarding is pinned in its own file
+  // (HkAdaptiveDialog.drawerback.test.tsx): that test walks real
+  // window.history, which this suite's accumulated entries would race
+  // with the guard's deferred rewind. Measured there: at width 375 the
+  // default guard DOES push a sentinel and backGuard={false} suppresses
+  // it (MUT:adaptive-backguard-drawer reds that pin).
 
   it("forwards backGuard to the desktop shell so a URL-driven dialog can opt out", () => {
     // MUT:adaptive-backguard — the provider row window (chest, 2026-12-13)

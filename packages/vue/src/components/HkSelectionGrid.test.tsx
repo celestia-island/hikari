@@ -998,8 +998,16 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       // legal (the shipped base-selected:hover elevation is exactly that).
       // EVERY OTHER rule with frame ink is scanned - structural selectors,
       // attribute buckets and foreign classes all reach the card.
-      const first = rule.selector.split(",")[0].trim();
-      if (/^\.hk-selection-grid:not\(\[data-edge\]\)/i.test(first)) continue;
+      // EVERY comma-branch must hit the base guard: one guarded branch does
+      // not exempt the whole rule (review joined a base-guarded branch with
+      // an edge-targeting branch in one selector - the edge half escaped
+      // while the guard only matched the first).
+      const allGuarded = rule.selector
+        .split(",")
+        .every((one) =>
+          /^\.hk-selection-grid:not\(\[data-edge\]\)/i.test(one.trim()),
+        );
+      if (allGuarded) continue;
       for (const [prop, value] of rule.declarations) {
         const isFrameInk =
           /(^|-)box-shadow$/.test(prop) ||

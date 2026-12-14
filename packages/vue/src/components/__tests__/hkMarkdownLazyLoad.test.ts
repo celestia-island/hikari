@@ -19,11 +19,14 @@ const ISLAND_SOURCE = join(here, "../../islands/markdown/index.ts");
  *   1. the island's SOURCE carries no VALUE import of either engine and no
  *      module-scope `setOptions` — a source-shape assertion, because a runtime
  *      one cannot see this: an unused value import still evaluates the module at
- *      import time, and `isReady()` would stay false for it;
+ *      import time, and `isReady()` would stay false for it
+ *      (MUT:island-lazy-load / MUT:island-source-shape — restoring a value import
+ *      reds the source-shape case below, measured in the round-4 mutation lane);
  *   2. importing the island leaves `isReady()` FALSE — i.e. the engines have not
  *      been loaded YET. (Not "marked was not evaluated": that is the source
- *      assertion's job, above. Measured: a module-scope `setOptions` evaluated
- *      marked with this suite still green.)
+ *      assertion's job, above. Measured in the round-4 mutation lane: a
+ *      module-scope `setOptions` evaluated marked with this suite still green —
+ *      MUT:island-source-shape is the case that now reds for it.)
  *   3. calling `render` before `preload()` refuses with a DIAGNOSABLE error —
  *      not an empty `ok` and not a blank card;
  *   4. `preload()` is idempotent, so a caller can await it freely.

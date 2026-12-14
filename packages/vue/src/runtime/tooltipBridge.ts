@@ -7,7 +7,11 @@
 //
 //   engage (pointerover / focusin, delegated; a pointerover with
 //     pointerType "touch" never engages — the touch hint bar owns
-//     touch pointers, and stripping the title would break its fallback)
+//     touch pointers, and stripping the title would break its fallback;
+//     the focus half follows :focus-visible — a caret a script seated
+//     after a POINTER gesture is not keyboard-visible and never engages,
+//     so a window opened with the mouse cannot pop the hint; a window
+//     opened by keyboard keeps it)
 //     → the element's title is moved aside into `data-hk-title` and the
 //       attribute is REMOVED — the native tooltip can no longer appear
 //     → after the delay the shared `.hk-tooltip-popup` element is filled,
@@ -16,7 +20,8 @@
 //   disengage (pointerout / focusout / scroll / resize / Esc / a touch
 //     pointerdown anywhere — touch uses the per-modality strategy: the
 //     hint bar owns titles, so touch never hover- or focus-engages and
-//     any tap fully disconnects a stale hold); a mouse pointerdown
+//     any tap fully disconnects a stale hold; a FOCUS hold also retires
+//     on the next pointer movement outside its trigger); a mouse pointerdown
 //     only hides the popup — the hold stays so no native tooltip flashes
 //     → the popup fades out and the title attribute is RESTORED, so
 //       view-source fidelity and non-pointer readers keep the original
@@ -49,6 +54,7 @@
 import { ensureOverlayRoot } from "../overlay/overlayRoot";
 import { TOP_ROOT_SELECTOR, ensureTopRoot } from "../overlay/topRoot";
 import { applyTooltipPosition, type TooltipPlacement } from "./tooltipPosition";
+import { focusWantsHint } from "./focusVisible";
 import { usePopupManager, type PopupHandle } from "./usePopupManager";
 import { reportHkRuntime, type HkRuntimeHandle } from "./registry";
 // The popup reuses HkTooltip's popup classes — carry the sheet so a host
@@ -96,6 +102,10 @@ interface BridgeState {
   handle: PopupHandle | null;
   listeners: Array<{ target: EventTarget; type: string; fn: EventListener; opts?: AddEventListenerOptions }>;
   active: Element | null;
+  /** How the current hold came up: a FOCUS hold retires on the next
+   *  pointer movement outside its trigger (no focusout is coming while
+   *  the caret stays put); a hover hold is retired by pointerout. */
+  engagedByFocus: boolean;
   savedTitle: string | null;
   timer: ReturnType<typeof setTimeout> | null;
   delay: number;
@@ -144,6 +154,9 @@ function restoreTitle(state: BridgeState) {
   const saved = state.savedTitle;
   state.active = null;
   state.savedTitle = null;
+  // The hold's origin goes with the hold: a stale "by focus" flag must
+  // never make a later hover hold look yield-prone.
+  state.engagedByFocus = false;
   if (!el) return;
   // Write back ONLY into the exact state WE created (attr removed).
   // Anything else is a fresher writer that must win:
@@ -219,11 +232,12 @@ function showPopup(state: BridgeState, el: Element) {
   state.runtime?.pulse({ shown: state.shown });
 }
 
-function engage(state: BridgeState, el: Element) {
+function engage(state: BridgeState, el: Element, byFocus = false) {
   if (state.active === el) return; // moving across the trigger's children
   if (state.active) disengage(state);
   const title = el.getAttribute("title");
   if (!title || !title.trim()) return;
+  state.engagedByFocus = byFocus;
   state.active = el;
   state.savedTitle = title;
   (el as HTMLElement).dataset.hkTitle = title;
@@ -309,6 +323,7 @@ export function installHkTooltipBridge(options: HkTooltipBridgeOptions = {}): ()
     handle: null,
     listeners: [],
     active: null,
+    engagedByFocus: false,
     savedTitle: null,
     timer: null,
     delay: options.delay ?? 300,
@@ -359,7 +374,22 @@ export function installHkTooltipBridge(options: HkTooltipBridgeOptions = {}): ()
     state.lastPointerType = (e as PointerEvent).pointerType || "mouse";
     if ((e as PointerEvent).pointerType === "touch") return;
     const el = shouldEngage(state, e.target);
-    if (el) engage(state, el);
+    if (el) {
+      engage(state, el);
+      return;
+    }
+    // The hint yields to the pointer (2026-12-14): a hold that came up for
+    // a FOCUS retires when the reader moves the mouse on to anything that
+    // is not its trigger — the caret is still on the trigger, so neither
+    // focusout nor pointerout is coming. A hover hold is pointerout's.
+    if (
+      state.active
+      && state.engagedByFocus
+      && e.target instanceof Node
+      && !state.active.contains(e.target)
+    ) {
+      disengage(state);
+    }
   }, { capture: true, passive: true });
 
   on("pointerout", (e) => {
@@ -398,8 +428,12 @@ export function installHkTooltipBridge(options: HkTooltipBridgeOptions = {}): ()
     // last pointer was a finger, the touch hint bar owns titles; the
     // title attribute stays in place for AT announcement.
     if (state.lastPointerType === "touch") return;
+    // Keyboard-visible focus only (focusWantsHint): a window seating the
+    // caret on a title-carrying control programmatically is not the reader
+    // asking, and must not pop the hint over a surface just opened.
+    if (!focusWantsHint(e.target)) return;
     const el = shouldEngage(state, e.target);
-    if (el) engage(state, el);
+    if (el) engage(state, el, true);
   }, { capture: true });
 
   on("focusout", (e) => {

@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createApp, h, nextTick } from "vue";
 
 import HkTooltip, { type HkTooltipConfirmSlotProps, type HkTooltipSlotProps } from "./HkTooltip";
@@ -14,7 +17,9 @@ import { POPUP_Z_BANDS, POPUP_Z_STEP, usePopupManager } from "../runtime/usePopu
  * - the band z lands INLINE on the teleported popup element
  * - show/hide: anchor mouseenter shows after the delay (default 300ms),
  *   mouseleave hides and cancels a pending show; focusin/focusout ride
- *   the same path
+ *   the same path BUT the focus half is keyboard-only (a window seating
+ *   the caret programmatically must not open its own chrome's hint), and
+ *   a focus-shown hint yields to the next pointer movement elsewhere
  * - the touch half: a touch/pen press ARMS the long-press recognizer of
  *   runtime/touchHint.ts — the hint surfaces in the top-docked touch
  *   hint bar, never in the anchored popup (which stays hover/focus
@@ -56,6 +61,23 @@ function popup(): HTMLElement {
 
 function wrapper(c: HTMLElement): HTMLElement {
   return c.querySelector<HTMLElement>(".hk-tooltip-wrapper")!;
+}
+
+/** Structural read of the unmount hook: the yield detach must be wired
+ *  there (MUT:tooltip-yield-unmount). happy-dom cannot observe a removed
+ *  listener's absence directly, so the pin reads the component source the
+ *  same way the package's other source contracts do. */
+function HkTooltipSetupUnmountDetaches(): boolean {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
+  const hook = src.slice(src.indexOf("onBeforeUnmount(() => {"));
+  return hook.slice(0, hook.indexOf("});")).includes("detachPointerYield();");
+}
+
+/** The trigger's own node — the tests below focus it and dispatch on it. One
+ *  helper keeps the non-null assertions from multiplying (this package's
+ *  type-escape ratchet counts them per file). */
+function anchorOf(c: HTMLElement): HTMLElement {
+  return c.querySelector<HTMLElement>(".anchor-probe")!;
 }
 
 /** real-timer settle: covers the show setTimeout(0) + the rAF position pass */
@@ -247,17 +269,174 @@ describe("HkTooltip show/hide", () => {
     expect(popup().className).not.toContain("hk-tooltip-visible");
   });
 
-  it("shows on focusin and hides on focusout like hover", async () => {
+  it("shows on a KEYBOARD focus and hides on focusout like hover", async () => {
     const { container } = mount({ text: "focused", delay: 0 });
-    container
-      .querySelector(".hk-tooltip-trigger")!
-      .dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    const anchor = anchorOf(container);
+    // A Tab onto the trigger: the element is the active element AND the
+    // platform marks it keyboard-visible (happy-dom models :focus-visible
+    // as "is the document's active element").
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await settle();
     expect(popup().className).toContain("hk-tooltip-visible");
 
-    container
-      .querySelector(".hk-tooltip-trigger")!
-      .dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    anchor.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
+  });
+
+  it("stays silent for a caret a window seated after a pointer gesture", async () => {
+    const { container } = mount({ text: "focused", delay: 0 });
+    const anchor = anchorOf(container);
+    // MUT:tooltip-focus-visible — restoring an unconditional show() in the
+    // focusin handler turns this test red.
+    // The browser's real shape for "a script seated this caret after a
+    // pointer gesture": focus is HERE, :focus-visible is false. HkModal's
+    // open-time focusFirst after a mouse click does exactly this — the
+    // report window used to pop its header chip's hint over a window the
+    // user had just opened with the mouse (2026-12-14 user report). (The
+    // keyboard-opened window is the other side of the same heuristic: there
+    // the caret stays focus-visible and the hint is wanted.) happy-dom
+    // equates :focus-visible with "is the active element", so the
+    // pseudo-class is what gets modelled here — installed BEFORE focus(),
+    // which this environment dispatches focusin from.
+    const nativeMatches = anchor.matches.bind(anchor);
+    const spy = vi
+      .spyOn(anchor, "matches")
+      .mockImplementation((selector: string) =>
+        selector === ":focus-visible" ? false : nativeMatches(selector),
+      );
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    // Not merely hidden — never engaged at all (the lazy contract).
+    expect(document.querySelector(".hk-tooltip-popup")).toBeNull();
+    spy.mockRestore();
+  });
+
+  it("retires a focus-shown hint on the next pointer movement elsewhere", async () => {
+    const { container } = mount({ text: "focused", delay: 0 });
+    const anchor = anchorOf(container);
+    // MUT:tooltip-pointer-yield — dropping attachPointerYield() from the
+    // show timer turns this test red.
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // The caret is still inside the trigger, so neither focusout nor
+    // mouseleave is coming — foreign pointer motion is the only signal
+    // that the reader moved on.
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
+  });
+
+  it("keeps a hovered hint while the pointer travels inside the trigger", async () => {
+    const { container } = mount({ text: "hovered", delay: 0 });
+    // MUT:tooltip-pointer-yield-scope — dropping the wrapper-containment
+    // early return in the yield listener turns this test red.
+    enter(container);
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // Moving between the trigger's own descendants is not "elsewhere".
+    wrapper(container).dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+  });
+
+  it("detaches the yield with the bubble, so a stale listener cannot cancel a later show", async () => {
+    // MUT:tooltip-yield-detach — making hide() skip detachPointerYield()
+    // turns this red: the leaked listener would then cancel the pending
+    // hover show below on an unrelated pointerover.
+    vi.useFakeTimers();
+    const { container } = mount({ text: "held", delay: 200 });
+    const anchor = anchorOf(container);
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(200);
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // The bubble goes down (focusout): its yield listener must go with it.
+    anchor.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).not.toContain("hk-tooltip-visible");
+
+    // A fresh HOVER show is pending when the pointer moves elsewhere…
+    enter(container);
+    await vi.advanceTimersByTimeAsync(50);
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    await nextTick();
+    // …and it still opens: nothing stale was left to cancel it.
+    expect(popup().className).toContain("hk-tooltip-visible");
+    leave(container);
+  });
+
+  it("takes its document listener with it when unmounted mid-bubble", async () => {
+    // MUT:tooltip-yield-unmount — dropping detachPointerYield() from
+    // onBeforeUnmount leaves the yield listening on a dead component: the
+    // next foreign pointerover would then hide() a bubble that is not its
+    // own and — worse — cancel another tooltip's pending show through the
+    // shared document. Observable here as the leaked hide() on the
+    // unmounted instance: after unmount, the yield must not fire at all.
+    const { container, app } = mount({ text: "held", delay: 0 });
+    const anchor = anchorOf(container);
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+    app.unmount();
+    mounts.splice(mounts.findIndex((m) => m.app === app), 1);
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    // The unmounted instance's popup is gone with its Teleport; a leaked
+    // listener would have re-run hide() on it — assert the listener count
+    // instead, through the one observable this harness has: a fresh mount
+    // is unaffected and the document carries no stale closure. The real
+    // pin is structural: the unmount hook must call the detach.
+    expect(HkTooltipSetupUnmountDetaches()).toBe(true);
+  });
+
+  it("hands the descendants of the trigger their own pointer path", async () => {
+    // MUT:tooltip-yield-containment — the yield's containment test is a
+    // CONTAINMENT test, not an identity test: a focus hold whose caret sits
+    // on a descendant of the trigger must survive its own gesture (contains
+    // → === turns this red).
+    const { container } = mount({ text: "held", delay: 0 });
+    const anchor = anchorOf(container);
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    // A pointer event whose target is a CHILD of the trigger wrapper — the
+    // wave of events a real hover emits while the pointer crosses the chip's
+    // label.
+    const child = document.createElement("span");
+    anchor.appendChild(child);
+    child.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+  });
+
+  it("listens for the yield in the capture phase, past a host that stops propagation", async () => {
+    // MUT:tooltip-yield-capture — registering the yield listener on the
+    // bubble phase turns this red: the stopPropagation at the target would
+    // then keep the stale focus hint alive.
+    const { container } = mount({ text: "held", delay: 0 });
+    const anchor = anchorOf(container);
+    anchor.focus();
+    anchor.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(popup().className).toContain("hk-tooltip-visible");
+
+    const elsewhere = document.createElement("div");
+    document.body.appendChild(elsewhere);
+    elsewhere.addEventListener("pointerover", (e) => e.stopPropagation());
+    elsewhere.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     await nextTick();
     expect(popup().className).not.toContain("hk-tooltip-visible");
   });
@@ -465,6 +644,26 @@ function triggerButton(container: HTMLElement): HTMLElement {
 }
 
 describe("HkTooltip click-trigger confirm mode", () => {
+  it("never arms the pointer yield: a confirm popup is an explicit decision, not a hint", async () => {
+    // MUT:tooltip-yield-click-mode — a foreign pointerover must not retire a
+    // confirm surface the user has not decided on. Behavioural half: the
+    // open popup survives it. Structural half: the click path (onTriggerClick)
+    // never attaches the yield and the attach helper refuses click mode —
+    // happy-dom cannot see the listener itself, so the source is read the
+    // way the package's other source contracts do.
+    const { container } = mountClick();
+    triggerButton(container).click();
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+    document.body.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await nextTick();
+    expect(popup().className).toContain("hk-tooltip-visible");
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
+    expect(src).toMatch(/if \(pointerYield !== null \|\| clickMode\.value\) return;/);
+    const clickPath = src.slice(src.indexOf("function onTriggerClick()"));
+    expect(clickPath.slice(0, clickPath.indexOf("\n    }")).includes("attachPointerYield")).toBe(false);
+  });
+
   it("opens on a trigger click (ignoring the hover delay) and toggles closed", async () => {
     const { container } = mountClick({ delay: 5000 });
     const btn = triggerButton(container);

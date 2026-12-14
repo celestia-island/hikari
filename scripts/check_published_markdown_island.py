@@ -64,7 +64,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 31
+EXPECTED_SELFTEST_CONTROLS = 33
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -1307,6 +1307,50 @@ def selftest() -> int:
         "check() fails on a module-graph hole, with the reason",
         graph_code != 0 and "module graph is incomplete" in graph_out,
         "exit=%r output=%r" % (graph_code, graph_out[:200]),
+    )
+
+    # THE TWO GUARDS OUTSIDE assess(). Both were load-bearing and neither was
+    # witnessed: `if False:` on either left all 31 controls green, and `if False:`
+    # on both produced "OK (2 packed files; all 0 shipped source files …)" exit 0.
+    #
+    # MUT:island-empty-source-guard / MUT:island-missing-renderer-guard — turning
+    # either into `if False:` reds its control.
+    # No door resolves: the manifest advertises `./src/index.ts`, but neither the
+    # pack set nor the supplied text contains it, so nothing is reachable. The
+    # renderer IS present, so this isolates the `not sources` branch rather than
+    # tripping the next guard.
+    with contextlib.redirect_stdout(io.StringIO()) as empty_out:
+        empty_code = check(
+            files=["src/unrelated.ts", "src/components/HkMarkdownRenderer.tsx"],
+            manifest=probe_manifest,
+            texts={
+                "src/unrelated.ts": "export const x = 1;" + chr(10),
+                "src/components/HkMarkdownRenderer.tsx": "export const R = 1;" + chr(10),
+            },
+        )
+    control(
+        "a pack set where nothing is reachable is a failure, not an empty OK",
+        empty_code == 1 and "no source is reachable" in empty_out.getvalue(),
+        "exit=%r output=%r" % (empty_code, empty_out.getvalue()[:160]),
+    )
+
+    # The renderer must be IN the tarball. Without the guard, a pack set that
+    # simply omits it prints OK for zero shipped sources.
+    with contextlib.redirect_stdout(io.StringIO()) as no_renderer_out:
+        no_renderer_code = check(
+            files=["src/index.ts", "src/entry.ts"],
+            manifest=probe_manifest,
+            texts={
+                "src/index.ts": "export const x = 1;" + chr(10),
+                "src/entry.ts": "export const y = 1;" + chr(10),
+            },
+        )
+    control(
+        "a tarball without the renderer is a failure, not an empty OK",
+        no_renderer_code == 1
+        and "cannot ship" in no_renderer_out.getvalue(),
+        "exit=%r output=%r"
+        % (no_renderer_code, no_renderer_out.getvalue()[:160]),
     )
 
     bare_code, bare_out = probe('import "totally-undeclared-pkg";')

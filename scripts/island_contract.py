@@ -148,7 +148,7 @@ EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 #: The self-test's control count, PINNED — same reason as the corpus pin: a
 #: control set that can shrink silently is not a control set. Deleting one used to
 #: print `OK (20 controls)` and still pass (measured).
-EXPECTED_SELFTEST_CONTROLS = 22
+EXPECTED_SELFTEST_CONTROLS = 28
 
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
@@ -483,7 +483,7 @@ def check_pins(cases: list) -> list:
     return failures
 
 
-def compare(cases: list, results: list, canary: str | None = None) -> tuple[list, int]:
+def compare(cases: list, results: list, canary: str | None = None) -> tuple[list, list]:
     """Byte-compare the two routes, naming every divergent case.
 
     `canary` is the marker the routed arm has to carry (see the driver's "routes"
@@ -492,7 +492,7 @@ def compare(cases: list, results: list, canary: str | None = None) -> tuple[list
     not come back through the adapter.
     """
     by_name = {entry["name"]: entry for entry in results}
-    compared = 0
+    compared: list = []
     # COUNTED, not assumed: a name-keyed `continue` here would silently stop
     # comparing a case while this function still appeared to cover the corpus,
     # and the gate would print "46 cases" from the CORPUS length rather than
@@ -505,7 +505,7 @@ def compare(cases: list, results: list, canary: str | None = None) -> tuple[list
         if entry is None:
             failures.append("%s: the driver returned no result" % name)
             continue
-        compared += 1
+        compared.append(name)
         direct, routed = entry["direct"], entry["routed"]
         # The adapter answers the WIT `result<string, string>` shape jco hands to
         # a guest: an `{tag, val}` object. An `ok` arm is unwrapped to its string
@@ -560,36 +560,65 @@ def _describe(text: str) -> str:
     return rendered[:157] + "..."
 
 
-def check(quiet: bool = False) -> int:
-    """The live comparison. Returns a process exit code."""
-    cases = load_corpus()
+def run_check(
+    cases: list, report: dict, quiet: bool = False
+) -> tuple[int, list[str]]:
+    """The judgement, over SUPPLIED corpus and driver report.
+
+    Returns (exit code, output lines). \`check()\` is the thin live wrapper
+    around this; the controls drive THIS so the real logic is under test — a
+    reviewer found five one-line mutations of \`check()\` that left all 22
+    controls green, including one that silently stopped comparing a case.
+    """
     failures = check_pins(cases)
     if failures:
-        for line in failures:
-            print("FAIL: " + line)
-        return 1
-    report = run_driver("routes")
+        return 1, failures
     if not report.get("ok"):
-        print("FAIL: the driver refused to run: %s" % report.get("reason"))
-        return 1
-    compared_failures, compared_count = compare(
+        return 1, ["the driver refused to run: %s" % report.get("reason")]
+    compared_failures, compared_names = compare(
         cases, report["cases"], report.get("canary")
     )
     failures.extend(compared_failures)
-    if compared_count != EXPECTED_CASES:
+    # THE COVERAGE CHECK IS DERIVED FROM THE DATA, not from a number compare()
+    # reports: a reviewer made compare() skip a case and return \`len(cases)\`,
+    # which fooled a count-based pin. The names come from the loop that actually
+    # does the comparison, and each must appear exactly once.
+    expected_names = [case["name"] for case in cases]
+    if sorted(compared_names) != sorted(expected_names):
+        missing = sorted(set(expected_names) - set(compared_names))
+        duplicates = sorted(
+            name for name in set(compared_names) if compared_names.count(name) > 1
+        )
         failures.append(
-            "only %d of %d corpus cases were actually compared; a case was "
-            "skipped without being counted" % (compared_count, EXPECTED_CASES)
+            "only %d of %d corpus cases were actually compared (missing: %r%s)"
+            % (
+                len(compared_names),
+                len(expected_names),
+                missing[:5],
+                ", duplicated: %r" % (duplicates[:5],) if duplicates else "",
+            )
         )
     if failures:
-        for line in failures:
-            print("FAIL: " + line)
-        print("island-contract: %d of %d cases disagree" % (len(failures), len(cases)))
-        return 1
-    if not quiet:
-        print("island-contract: OK (%d cases, both routes byte-identical)" % len(cases))
-    return 0
+        return 1, failures + [
+            "%d of %d cases disagree" % (len(failures), len(cases))
+        ]
+    lines = (
+        []
+        if quiet
+        else ["island-contract: OK (%d cases, both routes byte-identical)" % len(cases)]
+    )
+    return 0, lines
 
+
+def check(quiet: bool = False) -> int:
+    """The live comparison: read the corpus, run the driver, judge it."""
+    cases = load_corpus()
+    report = run_driver("routes")
+    code, lines = run_check(cases, report, quiet=quiet)
+    prefix = "" if code == 0 else ""
+    for line in lines:
+        print(("FAIL: " + line) if code != 0 else line)
+    return code
 
 
 # ---------------------------------------------------------------------------
@@ -796,8 +825,97 @@ def selftest() -> int:
     )
     control(
         "compare() reports how many cases it actually compared",
-        counted == 3 and len(_counted_failures) == 0,
+        len(counted) == 3 and len(_counted_failures) == 0,
         "compared=%r failures=%r" % (counted, _counted_failures[:2]),
+    )
+
+    # THE LIVE JUDGEMENT, DRIVEN DIRECTLY. \`check()\` — what \`just ci\` runs —
+    # had no control at all: five one-line mutations of it left all 22 controls
+    # green, including one that silently stopped comparing a corpus case while the
+    # gate still printed \"46 cases, both routes byte-identical\". \`run_check()\` is
+    # the whole logic; \`check()\` only reads the corpus and the driver report.
+    #
+    # These controls supply BOTH, so every branch is exercised.
+    #
+    # MUT:island-live-check — dropping the coverage check, discarding
+    # \`compared_failures\`, clearing \`check_pins\`, removing the driver-refusal
+    # branch, or making \`compare()\` lie about coverage each reds one of these.
+    # The REAL corpus: \`check_pins\` compares against the module-level name set,
+    # so a synthetic corpus would trip the pin before reaching the branch under test.
+    good_cases = load_corpus()
+    good_names = [case["name"] for case in good_cases]
+    def route_report(names):
+        return {
+            "ok": True,
+            "cases": [
+                {"name": n, "direct": "D", "routed": {"tag": "ok", "val": "D"}}
+                for n in names
+            ],
+        }
+    good_code, good_lines = run_check(good_cases, route_report(good_names))
+    control(
+        "the live judgement passes a clean run",
+        good_code == 0
+        and any("OK (%d cases" % len(good_cases) in line for line in good_lines),
+        repr(good_lines[:2]),
+    )
+    # (a)/(e) COVERAGE: a report missing a case must be refused, and the count
+    # comes from compare()'s own loop, so a skip cannot be masked by returning
+    # the corpus length.
+    short_code, short_lines = run_check(good_cases, route_report(good_names[:-1]))
+    control(
+        "a case the driver did not return is refused",
+        short_code == 1 and any("compared" in line for line in short_lines),
+        repr(short_lines[:2]),
+    )
+    # (b) DIVERGENCE: a byte difference must be reported, not discarded.
+    divergent = route_report(good_names)
+    divergent["cases"][1]["routed"] = {"tag": "ok", "val": "DIFFERENT"}
+    div_code, div_lines = run_check(good_cases, divergent)
+    control(
+        "a byte divergence between the routes is reported",
+        div_code == 1 and any("disagree" in line for line in div_lines),
+        repr(div_lines[:2]),
+    )
+    # (c) CORPUS PIN: an unpinned case must be refused before any comparison.
+    unpinned = [{"name": "a", "src": "x"}, {"name": "unpinned-case", "src": "y"}]
+    pin_code, pin_lines = run_check(unpinned, route_report(["a", "unpinned-case"]))
+    control(
+        "a case missing from the pin is refused before comparison",
+        pin_code == 1 and any("unpinned-case" in line for line in pin_lines),
+        repr(pin_lines[:2]),
+    )
+    # (e) EVERY CASE DIVERGES: the count of FAILURE LINES must equal the corpus
+    # size. This is the one shape a skip inside the comparison cannot fake — it
+    # reports what it looked at, but a skipped case produces no line.
+    #
+    # MUT:island-compare-skip — skipping any case inside compare() leaves this
+    # control short by exactly one.
+    all_diverge = route_report(good_names)
+    for entry in all_diverge["cases"]:
+        entry["routed"] = {"tag": "ok", "val": "DIVERGENT"}
+    diverge_code, diverge_lines = run_check(good_cases, all_diverge)
+    diverge_failures = [line for line in diverge_lines if line.startswith("island") is False and "disagree" in line]
+    control(
+        "every divergent case produces a failure line (no silent skip)",
+        diverge_code == 1
+        and any(
+            ("%d of %d cases disagree" % (len(good_cases), len(good_cases))) in line
+            for line in diverge_lines
+        ),
+        repr(diverge_lines[:2] + diverge_lines[-2:]),
+    )
+
+    # (d) DRIVER REFUSAL: a report that is not ok must fail with its reason.
+    refused_code, refused_lines = run_check(
+        good_cases,
+        {"ok": False, "reason": "the adapter was bypassed", "cases": []},
+    )
+    control(
+        "a driver that refuses to run is a failure, with its reason",
+        refused_code == 1
+        and any("the adapter was bypassed" in line for line in refused_lines),
+        repr(refused_lines[:2]),
     )
 
     control(

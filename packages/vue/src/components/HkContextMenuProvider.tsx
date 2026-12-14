@@ -85,6 +85,20 @@ export default defineComponent({
   setup(props, { slots }) {
     const open = ref(false);
     const request = shallowRef<ContextMenuRequest | null>(null);
+    /** What the menu RENDERS: the live request while open, and the
+     *  FINISHED request after a close, until the next open replaces
+     *  it. HkMenu keeps the panel tree mounted through its leave window
+     *  (POP_LEAVE_MS) so the pop can fade out — and that tree must keep
+     *  showing what it showed. The logical `request` drops at close (a
+     *  finished menu must not answer onSelect/onClose again), but reading
+     *  the content off it emptied every closing menu BEFORE its leave:
+     *  rows, title and custom regions vanished at once and the
+     *  content-sized popout collapsed to an empty box mid-fade (2026-12
+     *  WoWSP report — the player menu's tag strip blinked out). The
+     *  anchor and placement read `shown` as well, so the props handed to
+     *  the leaving panel stay the ones it was placed against — nothing
+     *  re-seats it against a (0, 0) anchor. */
+    const shown = shallowRef<ContextMenuRequest | null>(null);
     /** Remount identity: every open() swaps the HkMenu instance, so a
      *  replacement menu starts from a CLEAN slate — cascade levels,
      *  back-guard, hovered submenus — without racing a
@@ -99,12 +113,18 @@ export default defineComponent({
      *  onSelect handler opened in the meantime. One-shot flag. */
     let justSelected = false;
 
-    /** Close hooks fire exactly once per open. */
+    /** Close hooks fire exactly once per open. The logical request is
+     *  dropped BEFORE the hook runs: an onClose that hands the menu on
+     *  (opens the next request synchronously) must find the provider
+     *  already closed — nulling afterwards wiped that NEW request and
+     *  left a menu that rendered but never answered. `shown` still keeps
+     *  the finished request: the panel is mounted for its leave. */
     function close(announce: boolean) {
       if (!open.value) return;
       open.value = false;
-      if (announce) request.value?.onClose?.();
+      const finished = request.value;
       request.value = null;
+      if (announce) finished?.onClose?.();
     }
 
     const api: ContextMenuApi = {
@@ -113,6 +133,7 @@ export default defineComponent({
         // the "closed without a selection" hook it was promised.
         if (open.value) request.value?.onClose?.();
         request.value = next;
+        shown.value = next;
         menuEpoch.value += 1;
         open.value = true;
       },
@@ -191,22 +212,23 @@ export default defineComponent({
     const anchor = computed<PanelAnchor | null>(() =>
       typeof document === "undefined"
         ? null
-        : pointAnchor(request.value?.x ?? 0, request.value?.y ?? 0),
+        : pointAnchor(shown.value?.x ?? 0, shown.value?.y ?? 0),
     );
     const placement = computed(() =>
-      quadrantPlacement(request.value?.x ?? 0, request.value?.y ?? 0),
+      quadrantPlacement(shown.value?.x ?? 0, shown.value?.y ?? 0),
     );
 
     /** The request's custom regions become HkMenu's level-0 header/
      *  footer slots (object children = slots in Vue JSX). Only the
      *  keys that exist are handed over, so a request without custom
      *  content renders exactly as before. The slot closures re-read
-     *  the CURRENT request through the shallowRef, and each open
+     *  the SHOWN request through the shallowRef (live while open, the
+     *  finished one through the leave window), and each open
      *  bumps menuEpoch — a fresh HkMenu mounts with fresh slots, and
      *  the region's own reactive reads (host state) keep it live
      *  while the menu stays open. */
     const menuSlots = () => {
-      const req = request.value;
+      const req = shown.value;
       return {
         ...(req?.header ? { header: () => req.header!() } : {}),
         ...(req?.footer ? { footer: () => req.footer!() } : {}),
@@ -219,7 +241,7 @@ export default defineComponent({
         <HkMenu
           key={menuEpoch.value}
           variant="popup"
-          items={request.value?.items ?? []}
+          items={shown.value?.items ?? []}
           open={open.value}
           onUpdate:open={(v: boolean) => {
             if (!v && justSelected) {
@@ -238,7 +260,7 @@ export default defineComponent({
           }}
           anchorRef={anchor.value}
           placement={placement.value}
-          title={request.value?.title ?? ""}
+          title={shown.value?.title ?? ""}
         >
           {menuSlots()}
         </HkMenu>

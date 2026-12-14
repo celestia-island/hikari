@@ -646,15 +646,15 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     atoms
 }
 /// Every whitelist row has to account for itself against a source the test
-/// can read. Seven rule groups:
+/// can read. Nine rule groups:
 ///
+/// 0. one name, one owner: `STYLED_ELSEWHERE` lists each class once;
 /// 1. every whitelisted name is claimed by exactly one evidence table;
 /// 2. each table's claim is true against the source it names -- the class is
-///    really in the foreign sheet (`STYLED_ELSEWHERE`, and the sheet is not one
-///    of the rows' own), really carried by a row's sheet and not emitted by that
-///    row (`OWN_SHEET_NOT_EMITTED`), and really produced by the named emitter
-///    under the matching variant (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet
-///    paints it);
+///    really in the sheet it names (`STYLED_ELSEWHERE`), really carried by a
+///    row's sheet and not emitted by that row (`OWN_SHEET_NOT_EMITTED`), and
+///    really produced by the named emitter under the matching variant
+///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it);
 /// 3. no name sits in two tables;
 /// 4. the tables have no stale entry (a name dropped from every whitelist must
 ///    be dropped here too);
@@ -664,7 +664,10 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
 ///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
 ///    own sheet;
-/// 7. (enforced by the sibling test
+/// 7. a `STYLED_ELSEWHERE` entry may name a sibling row's sheet, never the
+///    asking row's own -- checked per row, since the same entry is legal for one
+///    row and a self-citation for another;
+/// 8. (enforced by the sibling test
 ///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
 ///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
 ///    emitting surface -- so deleting the emission reds there. Adding a third
@@ -742,9 +745,9 @@ fn whitelist_evidence_is_real() {
         );
     }
 
-    // (2) a foreign owner has to really carry the class -- and it has to be
-    // FOREIGN: pointing an entry at the row's own sheet would let a name that
-    // this sheet already styles ride along as "explained elsewhere".
+    // (2) a named sheet has to really carry the class. Whether that sheet is
+    // another row's or the asking row's own is checked per row in (1c2), not
+    // here: the same entry is legal for one row and a self-citation for another.
     // (2b) the own-sheet table: styled here, not emitted here. A name no row
     // sheet carries is not an exemption -- the same hole as a typo in
     // DECLARED (whitelist-evidence).
@@ -923,13 +926,16 @@ fn whitelist_evidence_is_real() {
             }
             // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's sheet
             // (the `arrow` row paints the `menu` row's arrow classes) but never
-            // THIS row's. This IS reachable: `hk-glow-wrapper-block` is styled by
-            // menu.scss itself while being listed against the Glow sheet, so a
-            // row citing its own sheet is a shape the data can take (rv-a M4).
+            // THIS row's. The shape is real, not hypothetical: `menu.scss` itself
+            // paints `hk-glow-wrapper-block`, so if its entry named MENU_SHEET
+            // instead of GLOW_SHEET the class would be excused by the very sheet
+            // that styles it (rv-a M4 -- red). Appending such an entry behind the
+            // legal one is the duplicate case, caught by (0b) (rv-a M5).
             // Every entry with this name is checked -- a `.find` would stop at the
             // first, legal one and let an appended self-citation through (rv-a M5).
-            // MUT: own-sheet-in-elsewhere -- appending `(name, this row's sheet)`
-            // reds here even when a legal entry for the same name precedes it.
+            // MUT: own-sheet-in-elsewhere -- replacing the legal owner with this
+            // row's own sheet reds here; a second entry for the same name reds
+            // earlier, at (0b).
             for (_, named) in STYLED_ELSEWHERE.iter().filter(|(c, _)| c == name) {
                 assert!(
                     *named != pair.sheet,

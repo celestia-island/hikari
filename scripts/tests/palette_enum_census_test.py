@@ -243,5 +243,67 @@ class test_classification(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("live 1, comment-only 1, dead 0", out)
 
+class test_mechanism_prose(unittest.TestCase):
+    """The mechanism paragraph tells a reader which lines count as a
+    reference, and it is prose. This pins it to the scan it describes: the
+    roots and the `//` rule it names are the ones the scan uses.
+
+    MUT: mechanism-prose -- wording it back to "anywhere outside
+    palette/src/classes", dropping `examples/` or `docs/` from the root list,
+    or changing the `//` rule in the wording without the code reds this."""
+
+    def test_a_doc_mention_is_a_comment_only_use(self):
+        # MUT: doc-mention -- the paragraph says a doc mention counts as a
+        # use: a `.md` mention makes the enum comment-only, never dead.
+        refs = {"docs/x/page.md": "DocClass is described here.\n"}
+        root = _tree(classes = _enum("DocClass", "doc"), refs = refs)
+        rc, out, _ = _run(root)
+        self.assertEqual(rc, 0)
+        self.assertIn("live 0, comment-only 1, dead 0", out)
+
+    def test_the_paragraph_names_the_scan_it_describes(self):
+        doc = " ".join((census.__doc__ or "").split())
+        self.assertIn("the enum's name occurs as a whole identifier on a `.rs` line that does not start with `//`, in the files this scan reads (`.rs`/`.md` under `packages/` and `examples/`, `.md` under `docs/`)", doc)
+        self.assertIn("* `dead` -- zero occurrences of the bare identifier in any `.rs` or `.md` under `packages/` and `examples/`, and any `.md` under `docs/`, outside `palette/src/classes` itself.", doc)
+        self.assertIn("`.md` prose and `//` lines are what `comment-only` is", doc)
+        self.assertIn("An import, a `<Name>::` use, a bare mention in code and an identifier that merely shares the spelling all count the same", doc)
+        self.assertIn("So `live` is an upper bound on \"used\".", doc)
+
+    def test_a_longer_identifier_is_not_a_use_of_the_short_one(self):
+        # MUT: whole-identifier -- the paragraph says the name occurs as a
+        # whole identifier, so `ZedClassic` must not read as a use of ZedClass.
+        refs = {"packages/x/src/lib.rs": "use hikari_palette::classes::LiveClass;\nuse hikari_palette::classes::ZedClassic;\n"}
+        root = _tree(classes = _enum("ZedClass", "zed") + _enum("LiveClass", "live"), refs = refs)
+        rc, out, err = _run(root)
+        self.assertEqual(rc, 1)
+        self.assertIn("live 1, comment-only 0, dead 1", out)
+        self.assertIn("ZedClass", err)
+
+    def test_a_call_counts_as_a_use_not_only_an_import(self):
+        # MUT: any-rs-line -- the paragraph says any `.rs` line counts, so a
+        # `ClassesBuilder::add(CallClass::A)` call makes the enum live even
+        # when no `use` line names it.
+        refs = {"packages/x/src/lib.rs": "let b = ClassesBuilder::new().add(CallClass::A);\n"}
+        root = _tree(classes = _enum("CallClass", "call"), refs = refs)
+        rc, out, _ = _run(root)
+        self.assertEqual(rc, 0)
+        self.assertIn("live 1, comment-only 0, dead 0", out)
+
+    def test_the_scan_roots_are_the_ones_the_paragraph_names(self):
+        self.assertEqual(tuple(census.SCAN_ROOTS), ("packages", "examples"))
+        root = Path(tempfile.mkdtemp())
+        for rel in ("packages/p/a.rs", "packages/p/a.md", "examples/e/b.rs", "examples/e/b.md", "docs/d/c.md", "docs/d/c.rs", "other/o.rs"):
+            target = root / rel
+            target.parent.mkdir(parents = True, exist_ok = True)
+            target.write_text("x", encoding = "utf-8")
+        names = sorted(p.name for p in census.rs_and_md(root))
+        self.assertEqual(names, ["a.md", "a.rs", "b.md", "b.rs", "c.md"])
+
+    def test_the_double_slash_rule_is_the_one_the_paragraph_names(self):
+        self.assertTrue(census.is_comment_line("// x", ".rs"))
+        self.assertTrue(census.is_comment_line("   // x", ".rs"))
+        self.assertFalse(census.is_comment_line("let x = 1; // y", ".rs"))
+        self.assertTrue(census.is_comment_line("prose", ".md"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -142,6 +142,9 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
+    // comment-only atom: `sheet_atoms` reads comments, and the Icon Alignment
+    // note in `sidebar.scss` names this rung.
+    ("hk-icon-16", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
     ("hk-arrow-14", ARROW_SHEET),
     ("hk-arrow-right", ARROW_SHEET),
@@ -725,6 +728,10 @@ fn pairs() -> Vec<Pair> {
                 (
                     "hk-icon",
                     "cross-family emission from the Icon inside sidebar items, styled by the shared Icon sheet",
+                ),
+                (
+                    "hk-icon-16",
+                    "comment-only atom: sheet_atoms reads comments, and the Icon Alignment note in sidebar.scss names this rung; sidebar emits hk-icon with no rung",
                 ),
                 (
                     "hk-sidebar-compact",

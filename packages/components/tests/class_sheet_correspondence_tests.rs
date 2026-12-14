@@ -69,6 +69,123 @@ const FILTER_TRIGGER_SHEET: &str =
 // The menu sheet is NOT a vue-mirror: `SubMenu` is Rust-only (the Vue package
 // has no submenu), so its sheet lives in `styles/components/`.
 const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
+// ── Evidence for whitelisted names ──────────────────────────────────────────
+//
+// A whitelist row excuses a name from one of the two directions. Until now
+// the excuse was prose: nothing checked that "styled by the shared HkButton
+// sheet" was true, so "delete the emitter and whitelist it" and "delete the
+// rule and whitelist it" both went green (rv-a K8b, rv-b T5c/T5d).
+//
+// These two tables make every row account for itself: a name must appear in
+// exactly one of them, and each table is machine-checked against the source
+// it names.
+// MUT: whitelist-evidence -- `whitelist_evidence_is_real` pins every rule
+// these tables are held to; the mutations are listed on that test.
+
+/// Sheets a cross-family exemption points at. Each is checked below: the
+/// class must really appear in this source.
+const HKBUTTON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkButton.scss");
+const HKBADGE_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkBadge.scss");
+const HKPILLTOGGLEGROUP_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkPillToggleGroup.scss");
+const HKICONBUTTON_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkIconButton.scss");
+const HKICONBUTTONVARS_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkIconButtonVars.scss");
+const HKCORNERBADGE_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkCornerBadge.scss");
+const HKICON_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkIcon.scss");
+const HKPOPUPSELECT_SHEET: &str =
+    include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
+const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
+const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
+const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
+
+/// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
+/// sheet's source). `whitelist_evidence_is_real` asserts the class really is
+/// in that source.
+/// MUT: whitelist-evidence -- pointing an entry at a sheet that does not
+/// carry the class reds `is claimed to be styled outside ... but the sheet
+/// named does not carry it`.
+const STYLED_ELSEWHERE: &[(&str, &str)] = &[
+    ("hk-btn", HKBUTTON_SHEET),
+    ("hk-btn-primary", HKBUTTON_SHEET),
+    ("hk-btn-secondary", HKBUTTON_SHEET),
+    ("hk-btn-ghost", HKBUTTON_SHEET),
+    ("hk-btn-sm", HKBUTTON_SHEET),
+    ("hk-badge", HKBADGE_SHEET),
+    ("hk-badge-primary", HKBADGE_SHEET),
+    ("hk-pill-group", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-pill-group-pill", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-pill-group-icon", HKPILLTOGGLEGROUP_SHEET),
+    ("hk-icon-button", HKICONBUTTON_SHEET),
+    ("hk-icon-button-icon", HKICONBUTTON_SHEET),
+    ("hk-icon-button-28", HKICONBUTTONVARS_SHEET),
+    ("hk-icon-button-32", HKICONBUTTONVARS_SHEET),
+    ("hk-icon-button-ghost", HKICONBUTTONVARS_SHEET),
+    ("hk-corner-badge", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge-success", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge-anchor", HKCORNERBADGE_SHEET),
+    ("hk-corner-badge--dot", HKCORNERBADGE_SHEET),
+    ("hk-scroll-container-viewport", HKPOPUPSELECT_SHEET),
+    // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
+    ("hk-is-sheet", HKPOPOVER_SHEET),
+    ("hk-icon", HKICON_SHEET),
+    ("hk-arrow", ARROW_SHEET),
+    ("hk-arrow-14", ARROW_SHEET),
+    ("hk-arrow-right", ARROW_SHEET),
+    ("hk-arrow-down", ARROW_SHEET),
+    ("hk-glow-wrapper", GLOW_SHEET),
+    ("hk-glow-wrapper-block", GLOW_SHEET),
+    ("hk-glow-dim", GLOW_SHEET),
+    ("hk-glow-soft", GLOW_SHEET),
+];
+
+/// Names the row's OWN sheet names while the Rust component does not emit
+/// them -- the Vue twin does. `hk-filter-add-viewport` appears only as an
+/// ANCESTOR in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
+/// properties of its own.
+/// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
+/// table for every pair.
+const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
+
+/// Names another component emits and NO sheet paints. Each is checked
+/// against the source that emits it, so the claim "the component really emits
+/// this" is not prose: the emitter's file has to name the class.
+/// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
+/// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
+const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
+    (
+        "hk-glow-blur-light",
+        "GlowBlurLight",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+    (
+        "hk-glow-blur-medium",
+        "GlowBlurMedium",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+];
+
+/// The names no other sheet explains. Each carries the reason it is excused
+/// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
+/// the honest floor: a name here is a declarative exemption, so keep it small
+/// and keep the reason checkable by a human.
+const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
+    (
+        "hk-menu-compact",
+        "`MenuClass` arm; the sheet paints density through the explicit `hk-menu-height-*` scale",
+    ),
+    ("hk-menu-inline", "`MenuClass` arm; no rule of its own"),
+    (
+        "hk-menu-vertical",
+        "`MenuClass` arm for the default mode; `menu.scss` carries only `.hk-menu-horizontal`, so the base `.hk-menu` rules lay vertical out",
+    ),
+    (
+        "hk-menu-submenu-list-open",
+        "no rule; the open state is painted by an inline style on the sibling `ul`",
+    ),
+];
 
 // MUT: include-scss-compilation -- mutating any sheet selector, dropping a
 // variant, or reversing ALL reds the pilot leg below (upstream rv203
@@ -402,7 +519,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-medium",
-                    "cross-family emission (Glow blur), styled by the shared Glow sheet",
+                    "emitted by the Glow child, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
                 ),
                 (
                     "hk-glow-dim",
@@ -410,7 +527,7 @@ fn pairs() -> Vec<Pair> {
                 ),
                 (
                     "hk-glow-blur-light",
-                    "cross-family emission (the glow branch's `GlowBlur::Light`), styled by the shared Glow sheet",
+                    "emitted by the glow branch, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
                 ),
                 (
                     "hk-glow-soft",
@@ -454,6 +571,313 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     );
     atoms
 }
+/// Every whitelist row has to account for itself against a source the test
+/// can read. Seven rule groups:
+///
+/// 1. every whitelisted name is claimed by exactly one evidence table;
+/// 2. each table's claim is true against the source it names -- the class is
+///    really in the foreign sheet (`STYLED_ELSEWHERE`, and the sheet is not one
+///    of the rows' own), really carried by a row's sheet and not emitted by that
+///    row (`OWN_SHEET_NOT_EMITTED`), and really produced by the named emitter
+///    under the matching variant (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet
+///    paints it);
+/// 3. no name sits in two tables;
+/// 4. the tables have no stale entry (a name dropped from every whitelist must
+///    be dropped here too);
+/// 5. a name whitelisted while the row already emits it AND the sheet already
+///    styles it is refused -- that row was a hiding place, not an excuse;
+/// 6. a `DECLARED_NOT_PAINTED` name is a real palette arm the asking row emits
+///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
+///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
+///    own sheet;
+/// 7. (enforced by the sibling test
+///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
+///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
+///    emitting surface -- so deleting the emission reds there. Adding a third
+///    entry to that table does not by itself demand a pin: do it by hand.
+///
+/// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
+/// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
+/// entry at a sheet that does not carry the class reds (2).
+#[test]
+fn whitelist_evidence_is_real() {
+    let claimed: BTreeSet<&str> = STYLED_ELSEWHERE
+        .iter()
+        .map(|(c, _)| *c)
+        .chain(OWN_SHEET_NOT_EMITTED.iter().copied())
+        .chain(EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _, _)| *c))
+        .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
+        .collect();
+
+    // Both tables must stay disjoint: a name is either explained by another
+    // sheet or declared, never both.
+    // MUT: whitelist-evidence -- naming one class in both tables reds
+    // `named both as styled elsewhere and as not painted`.
+    let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
+    let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
+    let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
+    let emitted_unpainted: BTreeSet<&str> = EMITTED_ELSEWHERE_UNPAINTED
+        .iter()
+        .map(|(c, _, _)| *c)
+        .collect();
+    for (a, b, what) in [
+        (
+            &styled,
+            &declared,
+            "styled-elsewhere / declared-not-painted",
+        ),
+        (
+            &styled,
+            &own_not_emitted,
+            "styled-elsewhere / own-sheet-not-emitted",
+        ),
+        (
+            &styled,
+            &emitted_unpainted,
+            "styled-elsewhere / emitted-elsewhere-unpainted",
+        ),
+        (
+            &own_not_emitted,
+            &declared,
+            "own-sheet-not-emitted / declared-not-painted",
+        ),
+        (
+            &own_not_emitted,
+            &emitted_unpainted,
+            "own-sheet-not-emitted / emitted-elsewhere-unpainted",
+        ),
+        (
+            &emitted_unpainted,
+            &declared,
+            "emitted-elsewhere-unpainted / declared-not-painted",
+        ),
+    ] {
+        let overlap: Vec<&&str> = a.intersection(b).collect();
+        assert!(overlap.is_empty(), "named in both {what}: {overlap:?}");
+    }
+
+    // (2) a foreign owner has to really carry the class -- and it has to be
+    // FOREIGN: pointing an entry at the row's own sheet would let a name that
+    // this sheet already styles ride along as "explained elsewhere".
+    let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
+    // (2b) the own-sheet table: styled here, not emitted here. A name no row
+    // sheet carries is not an exemption -- the same hole as a typo in
+    // DECLARED (whitelist-evidence).
+    let mut own_seen: BTreeSet<&str> = BTreeSet::new();
+    for pair in pairs() {
+        let atoms = sheet_atoms(pair.sheet);
+        for class in OWN_SHEET_NOT_EMITTED {
+            if !atoms.contains(*class) {
+                continue;
+            }
+            own_seen.insert(class);
+            assert!(
+                !pair.emitted.contains(class),
+                "{}: `{}` is listed as styled-but-not-emitted, yet the row emits it -- move it to the emitted list",
+                pair.component,
+                class
+            );
+        }
+    }
+    let own_missing: Vec<&&str> = OWN_SHEET_NOT_EMITTED
+        .iter()
+        .filter(|c| !own_seen.contains(**c))
+        .collect();
+    assert!(
+        own_missing.is_empty(),
+        "listed as styled-but-not-emitted, but no row sheet carries them: {own_missing:?}"
+    );
+    for (class, sheet) in STYLED_ELSEWHERE {
+        let atoms = sheet_atoms(sheet);
+        assert!(
+            atoms.contains(*class),
+            "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
+        );
+        assert!(
+            !own_sheets.contains(sheet),
+            "`{class}` is explained by a sheet that is itself one of the rows' sheets -- say \"another sheet\" or drop the entry"
+        );
+    }
+
+    // (1b) `DECLARED_NOT_PAINTED` claims "this name is real and deliberately has
+    // no rule". The existence half is checkable: it has to be an arm of some
+    // `impl UtilityClass`, so a typo cannot be an exemption.
+    //
+    // It cannot tell a by-design arm from a rule somebody deleted -- no source
+    // the test reads separates those. That is this table's ceiling, and the
+    // reason it stays short.
+    let palette_arms = all_palette_arms();
+
+    // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
+    // produce the class (as a string it emits, not as prose), and no row's
+    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE. "No sheet" means
+    // every sheet the tables can name, not only the rows': the row sheets alone let a
+    // class that glow.scss paints through (whitelist-evidence).
+    let every_atom: BTreeSet<String> = pairs()
+        .iter()
+        .map(|p| p.sheet)
+        .chain(STYLED_ELSEWHERE.iter().map(|(_, sh)| *sh))
+        .flat_map(sheet_atoms)
+        .collect();
+    for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
+        assert!(
+            palette_arms.contains(*class),
+            "`{class}` is said to be emitted elsewhere, but it is not a palette arm"
+        );
+        // The evidence is the whole ARM, `GlowBlur::X => GlowClass::Y`, on one
+        // line, with X the variant short of Y -- not a bare `::Y` mention. A
+        // comment cannot spell that shape, so a variant named only in prose is
+        // not an emission (rv-a R5 rode a `//` mention through the bare check).
+        // The left half has to START the line and the right half has to follow
+        // the arrow; a trailing `//` comment after the class is fine, because a
+        // fmt-clean annotation on a real arm must not red (rv-c S2). No
+        // hand-written comment stripper: the shape does the work.
+        let short = variant.strip_prefix("GlowBlur").unwrap_or(variant);
+        let left = format!("GlowBlur::{short} => ");
+        let right = format!("GlowClass::{variant}");
+        // Comment text is excluded by BLOCK STATE, not by how a line starts:
+        // inside `/* ... */` the body lines carry no marker (rv-a SHAPE3, rv-b
+        // R6c, rv-c ISO). A `/* ... */` that closes on the same line is
+        // stripped; the code after it is still a candidate.
+        // MUT: arm-in-block-comment -- the verbatim arm on a bare line inside a
+        // block comment, opened at a line start OR mid-line after code, with the
+        // DOM pin removed, reds `has no arm`; a block that closes on a line and
+        // is followed by a real arm stays green.
+        // Not covered: nested block comments, and an arm rustfmt folds onto two
+        // lines (the DOM pin is what makes the claim load-bearing).
+        let mut in_block = false;
+        let arm_found = emitter.lines().any(|l| {
+            // comment-gate-ok: the block-state walk; its mutations are anchored
+            // on the arm-in-block-comment MUT above.
+            let mut code = l.trim_start();
+            if in_block {
+                // The closing line of a block: whatever follows `*/` is code
+                // again and goes through the same walk (rv-c r8).
+                match code.find("*/") {
+                    None => return false,
+                    Some(end) => {
+                        in_block = false;
+                        code = code[end + 2..].trim_start();
+                    }
+                }
+            }
+            let mut is_arm = false;
+            loop {
+                // Cut the line at the first `//` or `/*`.
+                let (head, tail) = match (code.find("//"), code.find("/*")) {
+                    (Some(a), Some(b)) if a < b => (Some(&code[..a]), None),
+                    (_, Some(b)) => (Some(&code[..b]), Some(&code[b..])),
+                    (Some(a), None) => (Some(&code[..a]), None),
+                    (None, None) => (Some(code), None),
+                };
+                if let Some(h) = head {
+                    let h = h.trim_start();
+                    if !is_arm && h.starts_with(&left) {
+                        is_arm = h[left.len()..].trim_start().starts_with(&right);
+                    }
+                }
+                match tail {
+                    None => break,
+                    Some(t) => match t[2..].find("*/") {
+                        Some(end) => {
+                            code = t[end + 4..].trim_start();
+                            continue;
+                        }
+                        None => {
+                            in_block = true;
+                            return is_arm;
+                        }
+                    },
+                }
+            }
+            is_arm
+        });
+        assert!(
+            arm_found,
+            "`{class}` is said to be emitted elsewhere, but the emitter source has no arm `GlowBlur::{short} => GlowClass::{variant}`"
+        );
+        // The pair has to agree: the variant, read as kebab-case, IS the class
+        // suffix. Otherwise any variant the file happens to name can vouch for
+        // any class (whitelist-evidence: light backed by GlowBlurHeavy).
+        let kebab = variant
+            .strip_prefix("GlowBlur")
+            .unwrap_or(variant)
+            .to_ascii_lowercase();
+        let suffix = class.trim_start_matches("hk-glow-blur-");
+        assert_eq!(
+            kebab, suffix,
+            "`{class}` is backed by `{variant}` -- the pair does not agree"
+        );
+        assert!(
+            !every_atom.contains(*class),
+            "`{class}` is listed as unpainted but a row's sheet styles it"
+        );
+    }
+
+    let mut used: BTreeSet<&str> = BTreeSet::new();
+    for pair in pairs() {
+        let atoms = sheet_atoms(pair.sheet);
+        let emitted: BTreeSet<&str> = pair.emitted.iter().copied().collect();
+        for (name, reason) in pair.whitelist {
+            used.insert(name);
+            // (1a) an excuse needs a source.
+            assert!(
+                claimed.contains(name),
+                "{}: `{}` is whitelisted ({}) but neither table says where its paint lives -- (whitelist-evidence)",
+                pair.component,
+                name,
+                reason,
+            );
+            // (1c) an own-sheet exemption is bound to the asking row: the name
+            // has to be in THIS row's sheet.
+            // MUT: own-sheet-bound -- a row that emits the name while leaning on
+            // another row's sheet for the evidence reds here.
+            if OWN_SHEET_NOT_EMITTED.contains(name) {
+                assert!(
+                    atoms.contains(*name),
+                    "{}: `{}` is excused as styled-but-not-emitted, but this row's sheet does not carry it",
+                    pair.component,
+                    name,
+                );
+            }
+            // (1b) a "nothing paints this" claim still has to name a real class
+            // that this row really emits: a `DECLARED_NOT_PAINTED` name is an
+            // arm nobody paints, so it has to be on the emitted side of the row
+            // asking for the excuse. (rv-c M7: a real arm with no emitter went
+            // green -- that is a dead class name, not an exemption.)
+            if DECLARED_NOT_PAINTED.iter().any(|(c, _)| c == name) {
+                assert!(
+                    palette_arms.contains(*name),
+                    "{}: `{}` is declared not-painted but is no `impl UtilityClass` arm -- a typo cannot be an exemption",
+                    pair.component,
+                    name,
+                );
+                assert!(
+                    emitted.contains(name),
+                    "{}: `{}` is declared not-painted but the row does not emit it -- a class nothing paints and nothing emits is dead, not exempt",
+                    pair.component,
+                    name,
+                );
+            }
+            // (3) a name that already sits on both sides needs no excuse;
+            // whitelisting it hides a real mismatch instead of explaining one.
+            assert!(
+                !(atoms.contains(*name) && emitted.contains(*name)),
+                "{}: `{}` is whitelisted but the row already emits it AND the sheet already styles it -- drop the row",
+                pair.component,
+                name,
+            );
+        }
+    }
+
+    // (4) no stale evidence.
+    let stale: Vec<&&str> = claimed.difference(&used).collect();
+    assert!(
+        stale.is_empty(),
+        "evidence tables name classes no whitelist row mentions: {stale:?}"
+    );
+}
+
 #[test]
 fn emitted_classes_match_their_sheets_in_both_directions() {
     assert_pilot_families_present();
@@ -646,6 +1070,10 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
                 "hk-menu-item-content",
                 "hk-menu-item-wrapper",
                 "hk-menu-item-arrow",
+                // MUT: glow-blur-emitted -- `SubMenu`'s Glow is the one that sets
+                // `GlowBlur::Medium`; pinning it here is what keeps the
+                // `EMITTED_ELSEWHERE_UNPAINTED` row for `-medium` honest.
+                "hk-glow-blur-medium",
             ],
             &emitted,
             &allow,
@@ -697,6 +1125,9 @@ fn menu_subtree_renders_the_classes_the_row_lists() {
             // MUT: menu-item-branches -- see the fixture above.
             "hk-menu-item-icon",
             "hk-menu-item-wrapper",
+            // MUT: glow-blur-emitted -- deleting the emission in glow.rs reds
+            // here, which is what keeps the EMITTED_ELSEWHERE_UNPAINTED row honest.
+            "hk-glow-blur-light",
         ],
         &emitted,
         &allow,
@@ -1025,6 +1456,35 @@ fn suffixes_in_impl_body(body: &str) -> BTreeSet<String> {
         }
         i += 2;
     }
+    out
+}
+
+/// Every `hk-` class the palette can produce, across all `impl UtilityClass`
+/// blocks -- the existence check behind `DECLARED_NOT_PAINTED`.
+fn all_palette_arms() -> BTreeSet<String> {
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let palette_classes = crate_root.join("../palette/src/classes");
+    let mut out = BTreeSet::new();
+    for entry in walk_rs(&palette_classes) {
+        let text = std::fs::read_to_string(&entry)
+            .unwrap_or_else(|e| panic!("read {}: {e}", entry.display()));
+        for line in text.lines() {
+            let Some(at) = line.find("=> \"") else {
+                continue;
+            };
+            let rest = &line[at + 4..];
+            let Some(end) = rest.find('"') else { continue };
+            let suffix = &rest[..end];
+            if !suffix.is_empty()
+                && suffix
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            {
+                out.insert(format!("hk-{suffix}"));
+            }
+        }
+    }
+    assert!(!out.is_empty(), "palette yielded no arms");
     out
 }
 

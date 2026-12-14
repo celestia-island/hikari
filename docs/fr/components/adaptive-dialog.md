@@ -183,6 +183,7 @@ rsx! {
 | `mobileSize` | `String` | `"70vh"` | — |
 | `footerActions` | `Array as PropType<ModalAction[]>` | `undefined` | — |
 | `panelClass` | `String` | `undefined` | — |
+| `backGuard` | `Boolean` | `true` | — |
 
 **Événements**
 

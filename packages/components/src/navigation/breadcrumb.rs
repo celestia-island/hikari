@@ -2,7 +2,7 @@
 // Breadcrumb component
 
 use hikari_palette::classes::components::BreadcrumbClass;
-use hikari_palette::classes::{ClassesBuilder, Display, FlexDirection, Gap};
+use hikari_palette::classes::{ClassesBuilder, Display, FlexDirection, Gap, UtilityClass};
 
 use crate::prelude::*;
 use crate::styled::StyledComponent;

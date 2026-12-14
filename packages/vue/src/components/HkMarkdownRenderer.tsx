@@ -345,9 +345,23 @@ export default defineComponent({
     //     `await renderMarkdown(content)` (which awaits `preload()`) pushes the
     //     bump into a microtask after setup.
     //
-    // MUT:island-watcher-order — moving these two watchers above the DOM pass
-    // reds the plain-mode and empty-body cases (measured: the first body rendered
-    // as an empty card). It is NOT the reason the mermaid cases pass.
+    // MUT:island-watcher-order — MECHANISM ONLY. No committed test observes this
+    // order: moving these two watchers above the DOM pass leaves all 128 markdown
+    // tests green, and renders suna plain-first probe green too (measured twice,
+    // by two reviewers independently).
+    //
+    // The mechanism is real even so: this watcher is `immediate`, so it runs during
+    // setup, and the `parseSeq` watcher is created AFTER it — an immediate
+    // synchronous bump would land before any observer exists and be missed. That
+    // is why the order is kept.
+    //
+    // What an earlier version of this comment claimed — "the first body rendered as
+    // an empty card" — cannot happen in this component: the template renders
+    // `innerHTML={renderedHtml.value}`, so Vue patches the body itself. A skipped
+    // DOM pass loses only the chip pass, the overlay scan and the mermaid mount,
+    // and on the synchronous paths (plain, empty) those are no-ops: the plain
+    // branch emits a `<pre>` that `CHIP_SKIP_SELECTOR` excludes, and there are no
+    // code blocks or carriers to mount.
     watch(
       () => props.content,
       () => { scheduleParse(); },

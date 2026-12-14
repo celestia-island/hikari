@@ -35,14 +35,15 @@ import { isDangerousHref } from "../../runtime/hyperlink";
  *     derivation replaced by a hard-coded alternation, that case reds.)
  *   * list → both predicates being the same function: covered by `toBe` below.
  *
- * Adding a scheme to the list DOES red, which is the deliberate half of this pin:
- * the probe grid asserts that `jar`, `about`, `chrome`, `ms-msdt` and `gopher`
- * are NOT in the set, so growing the set fails until the probe list is revisited
- * on purpose. (Measured: adding `jar` reds "jar must not be in the list" — that
- * is the MUT:island-drift-predicate case.) The
- * earlier wording said the opposite — that the set could grow freely — which was
- * wrong in the direction that matters here, since it described the pin as weaker
- * than it is.
+ * Growing the set reds ONLY for the names the probe lists. The grid asserts the
+ * five probes (`jar`, `about`, `chrome`, `ms-msdt`, `gopher`) are NOT in the set,
+ * so adding one of those fails "… must not be in the list" (measured with `jar`).
+ * Adding a name the probes do not mention — `gopher2`, say — passes, and the
+ * derived `it.each` merely gains a case (measured). The earlier wording said the
+ * set could not grow at all, which overstated it in the direction that matters:
+ * it described the pin as stronger than it is. (An even earlier version said the
+ * opposite — that the set could grow freely — which was wrong the other way round:
+ * it described the pin as weaker than it is.)
  */
 
 const here = dirname(fileURLToPath(import.meta.url));

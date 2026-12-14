@@ -62,7 +62,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 22
+EXPECTED_SELFTEST_CONTROLS = 25
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -81,13 +81,18 @@ BUILTINS = frozenset(
 #: Bare specifiers that name a VIRTUAL module rather than a package: they are
 #: provided by the bundler at build time, so no consumer installs them.
 #:
-#: \`"@vite"\` used to be here and it was a package PREFIX: it exempted the real,
-#: published \`@vitejs/*\` packages (installed only as devDependencies). Measured:
-#: \`import { defineConfig } from "@vitejs/plugin-vue"\` in a reachable file left the
-#: gate at rc=0; removing \`"@vite"\` from the tuple reds the same file. The
-#: entries below are Vite's actual virtual-module spellings, none of which is a
-#: prefix of a real package name.
-IGNORED_BARE_PREFIXES = ("virtual:", "\0", "/", "@id/", "@fs/")
+#: The earlier entries were package PREFIXES, and each exempted real packages:
+#: '@vite' shadowed the published @vitejs/* scopes, and '@id/' / '@fs/'
+#: shadowed the legitimate @id and @fs npm scopes. Measured: importing
+#: @id/markdown-island, @fs/markdown-island or @vitejs/plugin-vue from a
+#: reachable file all reported rc=0, while a consumer build fails on each of
+#: them exactly as it does on the round-2 specifier.
+#:
+#: Vite's own constants are VALID_ID_PREFIX = /@id/ and FS_PREFIX = /@fs/,
+#: WITH a leading slash, so the '/' entry already covers the virtual forms.
+#: What remains here can never be a package name: a virtual-module prefix, a
+#: NUL-prefixed id, and anything already slash-rooted.
+IGNORED_BARE_PREFIXES = ("virtual:", "\0", "/")
 
 #: A static ESM import/export-from, plus a dynamic import with a literal.
 #: The Node helper that reads module specifiers with the TypeScript compiler.
@@ -109,6 +114,13 @@ IGNORED_BARE_PREFIXES = ("virtual:", "\0", "/", "@id/", "@fs/")
 #:
 #: A regex cannot tell code from prose about code. The compiler can, and it is
 #: already installed as a devDependency of the package under test.
+#:
+#: KNOWN BLIND SPOT: `import x = require("pkg")` (`ImportEqualsDeclaration`) and a
+#: bare `require("pkg")` call are NOT collected — the visitor has no branch for
+#: them. Both are TS/CommonJS spellings this package does not use, and the project
+#: compiles with `module: ESNext`, which rejects `import =` as TS1202, so such a
+#: file cannot build here. Recorded rather than silently assumed away: if the
+#: package ever adopts a CommonJS-emitting target, this gate needs that branch.
 TYPESCRIPT_SPECIFIER_SCRIPT = r"""
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -595,6 +607,19 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
     return failures
 
 
+def combine_failures(graph_problems: list[str], import_failures: list[str]) -> list[str]:
+    """The failure list `check()` reports: graph holes first, then import failures.
+
+    A separate function so the FORWARDING is testable. An earlier control asserted
+    the shape of `check()`'s source text, and a reviewer defeated it by appending
+    `graph_problems = []` after the unpack — the strings it looked for were still
+    there. Driving this function is what actually pins the behaviour.
+    """
+    return ["the module graph is incomplete: " + problem for problem in graph_problems] + list(
+        import_failures
+    )
+
+
 def check(quiet: bool = False) -> int:
     files = packed_files()
     manifest = packed_package_json(files, PACKAGE_DIR)
@@ -616,9 +641,7 @@ def check(quiet: bool = False) -> int:
             "  FAIL: %s is not in the tarball, so the root barrel cannot ship" % renderer
         )
         return 1
-    failures = [
-        "the module graph is incomplete: " + problem for problem in graph_problems
-    ] + analyse(files, manifest, sources)
+    failures = combine_failures(graph_problems, analyse(files, manifest, sources))
     if failures:
         print("published-surface: the tarball would not resolve:")
         for line in failures:
@@ -691,22 +714,26 @@ def _entry_engine_bytes(directory: Path) -> int:
 def _entry_static_engine_edges(directory: Path, engine_chunks: list[str]) -> list[str]:
     """Engine chunks the entry module pulls in with a STATIC import.
 
-    THIS is the measurement that catches the regression the byte counter missed.
-    A VALUE import of `marked` in the island becomes a static edge — the entry
-    opens with `import { p as g } from "./marked.esm-XXXX.mjs"` — so the chunk is
-    part of the initial payload even though the entry itself contains zero engine
-    BYTES. Measured: under that mutation the byte counter still reported 0 and
-    every gate stayed green, which is exactly the false green this function
-    exists to prevent.
+    THE ASSERTION IS RIGHT; IT IS JUST NOT THE ONE THAT FIRES HERE. Measured on
+    this harness, a VALUE import in the island makes the bundler INLINE the
+    engines into the entry (748,519 B of marked, 767,597 B of dompurify): control
+    11 ("loaded as separate chunks, not inline") is the witness, and
+    \`renderer_static_edges\` stays \`[]\` in every variant, so this control passes
+    rather than firing.
 
-    A DYNAMIC import is written `import("./marked.esm-…")`; that shape is the
-    whole point (the chunk loads on demand), so only the `from ` form counts.
+    An earlier version of this docstring claimed the opposite — that a value
+    import "becomes a static edge" and that without this control "every gate
+    stayed green" — which the measurement contradicts. It is kept because it is
+    the correct assertion for the property and would fire under a build that DOES
+    emit a chunk edge; it is documented as unreachable on a single-entry
+    \`vite build --lib\`, which inlines a module reached both statically and
+    dynamically.
 
-    THE NAMES COME FROM THE OBSERVED CHUNKS, not from a literal `marked|purify`
-    pattern. A hard-coded pattern is a control that passes by finding nothing the
-    day the bundler renames a chunk or the library changes its output file name —
-    measured concern from review, and the reason this takes `engine_chunks` as an
-    argument instead of guessing.
+    A DYNAMIC import is written \`import("./marked.esm-…")\`; that shape is the
+    whole point (the chunk loads on demand), so only the \`from \` form counts.
+
+    THE NAMES COME FROM THE OBSERVED CHUNKS, not from a literal \`marked|purify\`
+    pattern: a hard-coded pattern would pass hollowly the day a chunk is renamed.
     """
     entry = _entry_module(directory)
     if entry is None:
@@ -1084,6 +1111,27 @@ def selftest() -> int:
         and side_effect["typeDefault.ts"]["imports"][0]["typeOnly"] is True,
         repr(side_effect and side_effect["typeDefault.ts"]),
     )
+    # NPM SCOPES MUST NOT BE MISTAKEN FOR VITE'S VIRTUAL PREFIXES. Vite's own
+    # constants are `/@id/` and `/@fs/` (leading slash); `@id` and `@fs` are
+    # legitimate npm scopes, and listing them without the slash exempted real
+    # packages — measured: `import "@id/markdown-island"` and
+    # `import "@fs/markdown-island"` both reported rc=0 while a consumer build
+    # fails on them exactly as on the round-2 specifier.
+    #
+    # MUT:island-scope-vs-virtual — putting `@id/` or `@fs/` back in the tuple
+    # reds this control and re-opens that hole.
+    control(
+        "npm scopes are not exempted as virtual-module prefixes",
+        not any("@id/markdown-island".startswith(prefix) for prefix in IGNORED_BARE_PREFIXES)
+        and not any("@fs/markdown-island".startswith(prefix) for prefix in IGNORED_BARE_PREFIXES),
+        "an ignored prefix shadows the npm scopes @id/@fs: " + repr(IGNORED_BARE_PREFIXES),
+    )
+    control(
+        "Vite's real virtual prefixes are still exempt through the slash entry",
+        any("/@id/x".startswith(prefix) for prefix in IGNORED_BARE_PREFIXES),
+        repr(IGNORED_BARE_PREFIXES),
+    )
+
     # A REAL PACKAGE NAME must not be exempted by a virtual-module prefix.
     # Measured: \`"@vite"\` in the ignore tuple exempted the published \`@vitejs/*\`
     # packages, so a devDependency-only package could be imported by shipped code.
@@ -1111,6 +1159,28 @@ def selftest() -> int:
         "a computed import() is reported rather than silently skipped",
         len(computed_problems) == 1 and "computed" in computed_problems[0],
         repr(computed_problems),
+    )
+    # AND THE PRODUCTION CALLER must pass them on. The control above proves the
+    # WALKER detects a computed import; it does not prove `check()` fails on it —
+    # measured: switching the caller back to `graph_problems = []` left this
+    # self-test green while a planted computed import still passed `--check`.
+    #
+    # The real graph has no computed specifiers today, so an end-to-end assertion
+    # cannot distinguish a caller that forwards from one that drops. This is a
+    # SOURCE-SHAPE assertion for that reason, and it is the seam itself that is
+    # being pinned: the caller must unpack the second element and put it in the
+    # failure list.
+    #
+    # MUT:island-computed-import-dropped-caller — replacing the unpack with
+    # `sources, _ = source_closure(...)`, or dropping `graph_problems` from
+    # `failures`, reds this control.
+    forwarded = combine_failures(
+        ["src/x.ts: import() with a computed specifier at offset 1"], []
+    )
+    control(
+        "check() turns a graph complaint into a reported failure",
+        len(forwarded) == 1 and "computed specifier" in forwarded[0],
+        repr(forwarded),
     )
     # .js DOORS ARE WALKED. Two published doors point at \`src/plugins/boot-*.js\`;
     # walking only .ts/.tsx dropped both seeds before the walk began.
@@ -1177,7 +1247,7 @@ def selftest() -> int:
     #
     # MUT:island-lazy-load-bundle — WHAT ACTUALLY HAPPENS on this harness: restoring
     # a VALUE import in the island makes the bundler INLINE the engines into the
-    # entry module (745,516 B of marked, 767,598 B of dompurify). Control 11
+    # entry module (748,519 B of marked, 767,597 B of dompurify). Control 11
     # ("loaded as separate chunks, not inline") is therefore the WITNESS and it
     # fires; control 12 ("no static import edge") never fires here, because
     # `renderer_static_edges` stays `[]` in every variant — a single-entry

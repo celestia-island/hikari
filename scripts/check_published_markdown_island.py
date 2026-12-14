@@ -57,7 +57,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 9
+EXPECTED_SELFTEST_CONTROLS = 12
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -76,10 +76,22 @@ BUILTINS = frozenset(
 IGNORED_BARE_PREFIXES = ("virtual:", "/", "@vite", "@id/", "@fs/")
 
 #: A static ESM import/export-from, plus a dynamic import with a literal.
+# A module specifier is always a whole string literal that FOLLOWS a keyword, and
+# the keywords are anchored to the start of a statement or a \`import(\` call.
+#
+# THE FIRST VERSION WAS NOT ANCHORED, and that was invisible while this gate only
+# looked at the island's two files. Widened to the real closure it reported bare
+# imports named \`' | '\`, \`';\\n    case '\` and \`'getTerminalStderr'\` —
+# matches inside a string or template literal that merely END with the word
+# \`import\` or \`from\` (measured). A gate that invents findings is as bad as one that
+# misses them: both teach the reader to ignore it.
 IMPORT_RE = re.compile(
-    r"""(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']"""
+    r"""^[ \t]*(?:import\s+(?:[^;'"]*?\bfrom\s+)?|import\s*\(|export\s+(?:\*|\{[^}]*\})\s+from\s+)["']([^"']+)["']""",
+    re.M,
 )
-EXPORT_FROM_RE = re.compile(r"""\bexport\s+(?:\*|\{[^}]*\})\s+from\s*["']([^"']+)["']""")
+EXPORT_FROM_RE = re.compile(
+    r"""^[ \t]*export\s+(?:\*|\{[^}]*\})\s+from\s*["']([^"']+)["']""", re.M
+)
 
 
 def packed_files() -> list[str]:
@@ -131,8 +143,8 @@ def imports_of(source: str) -> list[str]:
     return sorted(found)
 
 
-def resolves_within(specifier: str, importer: str, files: set[str]) -> bool:
-    """Does a RELATIVE specifier name a file that is in the packed set?
+def resolve_within(specifier: str, importer: str, files: set[str]) -> str | None:
+    """The packed path a RELATIVE specifier names, or `None`.
 
     The extensionless spellings a bundler/TS resolver tries, in its order.
     """
@@ -164,7 +176,117 @@ def resolves_within(specifier: str, importer: str, files: set[str]) -> bool:
         re.sub(r"\.js$", ".ts", normalised),
         re.sub(r"\.js$", ".tsx", normalised),
     ]
-    return any(candidate in files for candidate in candidates)
+    for candidate in candidates:
+        if candidate in files:
+            return candidate
+    return None
+
+
+def resolves_within(specifier: str, importer: str, files: set[str]) -> bool:
+    """Does a RELATIVE specifier name a file that is in the packed set?"""
+    return resolve_within(specifier, importer, files) is not None
+
+
+def _closure_from_sources(sources: dict[str, str], entry: str = "src/index.ts") -> list[str]:
+    """`source_closure` over an in-memory file map — so the walker is testable.
+
+    The synthetic self-test cannot use `source_closure` directly: that one reads
+    the real tree from `PACKAGE_DIR`, which is what makes it trustworthy in
+    `--check` and useless in a control. This is the same walk over supplied text.
+    """
+    packed = set(sources)
+    seen: set[str] = set()
+    queue = [entry] if entry in packed else []
+    while queue:
+        current = queue.pop()
+        if current in seen or not current.endswith((".ts", ".tsx")):
+            continue
+        seen.add(current)
+        for specifier in imports_of(sources[current]):
+            if not specifier.startswith("."):
+                continue
+            target = resolve_within(specifier, current, packed)
+            if target is not None and target not in seen:
+                queue.append(target)
+    return sorted(seen)
+
+
+def source_closure(files: list[str], entry: str = "src/index.ts") -> list[str]:
+    """Every packed source file reachable from `entry` through relative imports.
+
+    WHY THIS EXISTS. The first version of this gate analysed a HAND-PICKED set: the
+    island's own files plus `HkMarkdownRenderer.tsx`. Its docstring promised "every
+    .ts/.tsx in the packed set" and its stated invariant was about "the package's
+    source graph", so the promise and the code disagreed. A reviewer showed the
+    practical consequence: putting the round-2 specifier
+    `@celestia-island/hikari-islands/markdown` back into
+    `src/runtime/hyperlink.ts` — a file the renderer imports one hop away and the
+    barrel re-exports — left this gate reporting OK. That is exactly the shape that
+    broke every consumer's build, sitting one import away from the renderer.
+
+    So the closure is actually walked: start at the package entry, follow every
+    RELATIVE specifier that resolves inside the packed set, and analyse the result.
+    Bare specifiers terminate a branch here and are checked by `analyse`.
+    """
+    packed = set(files)
+    seen: set[str] = set()
+    # GENERATED BUILD PRODUCTS are not walked. `src/wasm/**` is jco-transpiled
+    # glue produced by `packages/wasm/build.py` and excluded from git via
+    # `.git/info/exclude`; it exists in the pack set only on a machine that has
+    # built the bindings. Its body contains prose like
+    # `'getTerminalStderr' available at instantiation?`, which a source-level
+    # import scanner reads as a bare import — measured: walking it produced a
+    # wall of "names package 'getTerminalStderr'". Excluding the generator's
+    # OUTPUT is the honest boundary: this gate judges the source this repository
+    # writes, and the generated graph is covered by the web job that builds it.
+    generated_prefixes = ("src/wasm/",)
+    queue = [entry] if entry in packed else []
+    while queue:
+        current = queue.pop()
+        if current in seen:
+            continue
+        # NOT added to `seen`: a generated file must be neither analysed nor
+        # reported as part of the closure.
+        if current.startswith(generated_prefixes):
+            continue
+        seen.add(current)
+        if not current.endswith((".ts", ".tsx")):
+            continue
+        path = PACKAGE_DIR / current
+        if not path.is_file():
+            # Packed but not present in the tree (generated): its own imports are
+            # not walkable, and `analyse` skips it for the same reason.
+            continue
+        for specifier in imports_of(path.read_text(encoding="utf-8", errors="replace")):
+            if not specifier.startswith("."):
+                continue
+            target = resolve_within(specifier, current, packed)
+            if target is not None and target not in seen:
+                queue.append(target)
+    return sorted(seen)
+
+
+#: Directories whose contents are BUILD PRODUCTS, not source this repository
+#: writes by hand. Imports into them are neither followed nor required to resolve:
+#: they exist only after `packages/wasm/build.py` runs, which a clean checkout has
+#: not done.
+_GENERATED_PREFIXES = ("src/wasm/",)
+
+
+def _targets_generated(specifier: str, importer: str) -> bool:
+    """Does a relative specifier point INTO a generated directory?"""
+    base = (Path(importer).parent / specifier).as_posix()
+    parts: list[str] = []
+    for segment in base.split("/"):
+        if segment in ("", "."):
+            continue
+        if segment == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(segment)
+    normalised = "/".join(parts)
+    return normalised.startswith(_GENERATED_PREFIXES)
 
 
 def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) -> list[str]:
@@ -192,6 +314,16 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
         source = path.read_text(encoding="utf-8", errors="replace")
         for specifier in imports_of(source):
             if specifier.startswith("."):
+                if _targets_generated(specifier, relative):
+                    # A generated build product (`src/wasm/**`, produced by
+                    # `packages/wasm/build.py`) is in the tarball only on a machine
+                    # that built it. Requiring it would make this gate red on a
+                    # clean checkout — measured: with the bindings absent, --check
+                    # reported "src/utils/qr/qrEncoder.ts: relative import
+                    # '../../wasm/qr/hikari_wasm_qr.js' resolves to no file" — and a
+                    # gate that reds before you can run it gets bypassed. The wasm
+                    # graph's real resolution is the web job's business.
+                    continue
                 if not resolves_within(specifier, relative, packed):
                     failures.append(
                         "%s: relative import %r resolves to no file in the tarball"
@@ -257,19 +389,25 @@ def island_closure() -> list[str]:
 def check(quiet: bool = False) -> int:
     files = packed_files()
     manifest = packed_package_json(files, PACKAGE_DIR)
-    sources = island_closure()
+    # THE WHOLE REACHABLE GRAPH from the package entry, not a hand-picked set.
+    # See `source_closure` for why this is no longer "the island files plus the
+    # renderer": that narrower sweep left a broken specifier one import away from
+    # the renderer, which is the exact failure this gate exists to catch.
+    sources = source_closure(files)
     if not sources:
-        print("published-surface: FAIL: the island has no source files")
+        print("published-surface: FAIL: no source is reachable from src/index.ts")
         return 1
-    failures = analyse(files, manifest, sources)
     # The renderer that ships in the root barrel must be in the tarball too, and
     # its island import must resolve THERE — that is the failure this script was
     # written for.
     renderer = "src/components/HkMarkdownRenderer.tsx"
     if renderer not in files:
-        failures.append("%s is not in the tarball, so the root barrel cannot ship" % renderer)
-    else:
-        failures.extend(analyse(files, manifest, [renderer]))
+        print(
+            "published-surface: the tarball would not resolve:\n"
+            "  FAIL: %s is not in the tarball, so the root barrel cannot ship" % renderer
+        )
+        return 1
+    failures = analyse(files, manifest, sources)
     if failures:
         print("published-surface: the tarball would not resolve:")
         for line in failures:
@@ -277,9 +415,9 @@ def check(quiet: bool = False) -> int:
         return 1
     if not quiet:
         print(
-            "published-surface: OK (%d packed files; the markdown island's %d source "
-            "files and its renderer all resolve inside the tarball, and every bare "
-            "specifier they use is declared)" % (len(files), len(sources))
+            "published-surface: OK (%d packed files; all %d source files reachable "
+            "from src/index.ts resolve inside the tarball, and every bare specifier "
+            "they use is declared)" % (len(files), len(sources))
         )
     return 0
 
@@ -339,7 +477,7 @@ def _entry_engine_bytes(directory: Path) -> int:
     return entry.stat().st_size
 
 
-def _entry_static_engine_edges(directory: Path) -> list[str]:
+def _entry_static_engine_edges(directory: Path, engine_chunks: list[str]) -> list[str]:
     """Engine chunks the entry module pulls in with a STATIC import.
 
     THIS is the measurement that catches the regression the byte counter missed.
@@ -351,14 +489,25 @@ def _entry_static_engine_edges(directory: Path) -> list[str]:
     exists to prevent.
 
     A DYNAMIC import is written `import("./marked.esm-…")`; that shape is the
-    whole point (the chunk loads on demand), so the pattern must match the
-    `from ` form only.
+    whole point (the chunk loads on demand), so only the `from ` form counts.
+
+    THE NAMES COME FROM THE OBSERVED CHUNKS, not from a literal `marked|purify`
+    pattern. A hard-coded pattern is a control that passes by finding nothing the
+    day the bundler renames a chunk or the library changes its output file name —
+    measured concern from review, and the reason this takes `engine_chunks` as an
+    argument instead of guessing.
     """
     entry = _entry_module(directory)
     if entry is None:
         return []
     text = entry.read_text(encoding="utf-8", errors="replace")
-    return sorted(set(re.findall(r'from "\./((?:marked|purify)\.es[mn][^"]*)"', text)))
+    edges = []
+    for name in engine_chunks:
+        # An exact specifier, so a renamed or differently-hashed chunk cannot slip
+        # past a pattern that was written before it existed.
+        if 'from "./' + name + '"' in text:
+            edges.append(name)
+    return sorted(set(edges))
 
 
 def _plugin_urls() -> tuple[str, str] | None:
@@ -414,6 +563,14 @@ def measure_barrel_bundle() -> dict:
                 "detail": "the vite plugins are not installed under %s (cannot measure)"
                 % PACKAGE_DIR,
             }
+        # The empty stand-in the wasm alias points at. It must exist for the alias to
+        # resolve, and it must export nothing the real modules export — nothing in the
+        # measured path uses them.
+        (root / "__probe_wasm_stub__.js").write_text(
+            "// Stand-in for the generated wasm bindings; see the alias comment in "
+            "VITE_PROBE_CONFIG.\nexport default {};\nexport const initSync = () => {};\n",
+            encoding="utf-8",
+        )
         (root / "vite.config.mjs").write_text(
             VITE_PROBE_CONFIG.replace("__PLUGIN_VUE_JSX__", plugins[1]).replace(
                 "__PLUGIN_VUE__", plugins[0]
@@ -431,6 +588,7 @@ def measure_barrel_bundle() -> dict:
                 ISLAND_PROBE_PACKAGE_NAME=_PACKAGE_NAME,
                 ISLAND_PROBE_OUT=str(out),
                 ISLAND_PROBE_ENTRY=str(root / "src" / (entry + ".js")),
+                ISLAND_PROBE_WASM_STUB=str(root / "__probe_wasm_stub__.js"),
             )
             result = subprocess.run(
                 [str(vite), "build", "--logLevel", "error"],
@@ -449,7 +607,11 @@ def measure_barrel_bundle() -> dict:
         barrel_bytes, barrel_hits = outcomes["barrel"]
         renderer_bytes, renderer_hits = outcomes["renderer"]
         renderer_entry = _entry_engine_bytes(root / "out-renderer")
-        renderer_static_edges = _entry_static_engine_edges(root / "out-renderer")
+        # The chunk names are taken from what the build ACTUALLY emitted, so the
+        # edge check cannot go blind if a name changes.
+        renderer_static_edges = _entry_static_engine_edges(
+            root / "out-renderer", renderer_hits
+        )
         return {
             "ok": True,
             "engine_bytes": barrel_bytes,
@@ -502,6 +664,28 @@ export default {
     // package and `vue` is external.
     alias: [
       { find: /^vue$/, replacement: resolve(pkg, "node_modules/vue/dist/vue.esm-bundler.js") },
+      // THE WASM BINDINGS ARE STUBBED, and that is what keeps this gate usable.
+      //
+      // The barrel re-exports components that import `../wasm/<x>/hikari_wasm_<x>.js`
+      // — generated build products (`packages/wasm/build.py`) that a clean checkout
+      // does not have. Un-stubbed, this control reported UNRESOLVED_IMPORT and the
+      // self-test went red on a fresh worktree while passing on a machine that had
+      // built them: exactly the "reds on a missing sibling checkout, so people learn
+      // to bypass it" shape. Measured: with the bindings hidden, three of these
+      // controls failed; with them present, all passed.
+      //
+      // Stubbing does not weaken what is measured here: this probe answers "does a
+      // barrel consumer ship the markdown ENGINES", and the wasm modules are an
+      // unrelated, generated graph. Their real resolution is covered by
+      // `published-surface --check` and by the web job that builds them.
+      // ANCHORED at the start: a bare `[\/]wasm[\/]…` also matches the middle of
+      // a relative specifier, and Vite then substitutes only that tail — producing
+      // `../mnt/work/…` and a "not an absolute path" warning. Measured while
+      // building this fix.
+      // ANY wasm subdirectory, not a named list: a named list goes stale the moment
+      // a module is added, and the failure mode is a red gate on a clean checkout
+      // (measured: `scene3d` was missing from the first version).
+      { find: /^(?:\.{1,2}\/)+wasm\/[^/]+\/.*$/, replacement: process.env.ISLAND_PROBE_WASM_STUB },
     ],
   },
   build: {
@@ -573,6 +757,47 @@ def selftest() -> int:
         analyse(sorted(files), undeclared, synthetic) != [],
         "the checker accepted a bare import with no dependency entry",
     )
+    # THE CLOSURE MUST ACTUALLY BE WALKED. The previous revision's failure was not
+    # a wrong answer but a narrower question: it analysed a hand-picked set and
+    # reported OK while a broken specifier sat one import away from the renderer.
+    #
+    # MUT:island-surface-closure — restoring the round-2 specifier in a file the
+    # renderer imports (measured: src/runtime/hyperlink.ts) reds --check with
+    # "names package '@celestia-island/hikari-islands' …". It reported OK before
+    # this walk existed.
+    chain = {
+        "src/index.ts": 'export * from "./components/A";',
+        "src/components/A.ts": 'export * from "../islands/markdown/index";',
+        "src/islands/markdown/index.ts": "export const x = 1;",
+    }
+    control(
+        "the closure follows imports more than one hop",
+        _closure_from_sources(chain)
+        == ["src/components/A.ts", "src/index.ts", "src/islands/markdown/index.ts"],
+        repr(_closure_from_sources(chain)),
+    )
+    # And a file NOT reachable from the entry is not in the closure — otherwise
+    # "walked the graph" would be indistinguishable from "listed every file".
+    unreachable = dict(chain)
+    unreachable["src/orphan.ts"] = "export const y = 2;"
+    control(
+        "an unreachable file is not in the closure",
+        "src/orphan.ts" not in _closure_from_sources(unreachable),
+        repr(_closure_from_sources(unreachable)),
+    )
+    # A bare specifier ends a branch, and `analyse` is what judges it — so the
+    # walk must not silently absorb it as if it resolved.
+    control(
+        "a bare specifier terminates the walk instead of resolving",
+        _closure_from_sources(
+            {
+                "src/index.ts": 'export * from "some-package";',
+            }
+        )
+        == ["src/index.ts"],
+        repr(_closure_from_sources({"src/index.ts": 'export * from "some-package";'})),
+    )
+
     # Comment stripping: a commented-out import must not be a finding.
     control(
         "a commented import is not a finding",

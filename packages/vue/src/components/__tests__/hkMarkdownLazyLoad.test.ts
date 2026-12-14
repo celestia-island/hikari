@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,34 +42,131 @@ const ISLAND_SOURCE = join(here, "../../islands/markdown/index.ts");
  * here; removing the cold-render guard reds the second. Both were measured.
  */
 
-describe("the markdown engines load lazily", () => {
-  it("the island's SOURCE has no value import of the engines and no module-scope setOptions", () => {
-    // A SOURCE-SHAPE pin, because the runtime one below cannot see this: a value
-    // import whose binding is never read still evaluates the module at import
-    // time, and `isReady()` would still be false for it. Measured: adding
-    // `import { marked } from "marked"` plus a module-scope
-    // `marked.setOptions(...)` left the three runtime assertions green while the
-    // engines were back on the initial payload.
-    //
-    // The idiomatic shape for this in the repository is a source assertion (see
-    // `hkMarkdownTableWrap.test.ts`, which reads the island's own file).
-    const source = readFileSync(ISLAND_SOURCE, "utf-8");
-    // Every mention of the two engines must be TYPE-ONLY, or a dynamic import().
-    for (const engine of ["marked", "dompurify"]) {
-      const staticValueImport = new RegExp(
-        '^\\s*import\\s+(?!type\\b)[^;]*from\\s+"' + engine + '"',
-        "m",
-      );
-      expect(source, "a VALUE import of " + engine + " re-evaluates it at import time")
-        .not.toMatch(staticValueImport);
+/**
+ * The island's engine mentions, read from the AST.
+ *
+ * WHY AN AST AND NOT A REGEX. The first version of this pin matched
+ * `import … from "marked"`. A reviewer then measured FIVE eager shapes that all
+ * stayed green under it — bare `import "marked"`, `export { marked } from`,
+ * a single-quoted unused value import, a module-scope
+ * `Promise.all([import("marked"), …])`, and `typeof import("marked")` used as a
+ * value — while the engines were back on the initial payload. Two of those had
+ * no witness anywhere else.
+ *
+ * The lesson is that the property is about SYNTAX CLASS, not spelling, so it is
+ * asserted against the parsed module: import declarations, export declarations
+ * and dynamic `import()` calls are exactly the constructs that decide what the
+ * bundler pulls in, and the compiler is a better reader of them than a regex.
+ */
+type EngineUse =
+  | { kind: "dynamic-import"; insidePreload: boolean }
+  | { kind: "type-only-import" }
+  | { kind: "RUNTIME"; detail: string };
+
+function engineUses(source: string, engine: string): EngineUse[] {
+  const file = ts.createSourceFile(
+    "island.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    /* setParentNodes */ true,
+    ts.ScriptKind.TS,
+  );
+  const uses: EngineUse[] = [];
+
+  const preload = file.statements.find(
+    (node): node is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(node) && node.name?.text === "preload",
+  );
+
+  const withinPreload = (node: ts.Node): boolean =>
+    preload !== undefined &&
+    node.getStart(file) >= preload.getStart(file) &&
+    node.getEnd() <= preload.getEnd();
+
+  const visit = (node: ts.Node): void => {
+    // `import … from "engine"` — legal only as `import type`.
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)
+        && node.moduleSpecifier.text === engine) {
+      const clause = node.importClause;
+      const typeOnly = clause?.isTypeOnly === true;
+      if (typeOnly) {
+        uses.push({ kind: "type-only-import" });
+      } else {
+        uses.push({
+          kind: "RUNTIME",
+          detail: clause === undefined
+            ? 'a bare side-effect import ("' + engine + '")'
+            : 'a value import from "' + engine + '"',
+        });
+      }
     }
-    // `setOptions` mutates the shared parser's module-global defaults, so it must
-    // never be called at module scope — a library import must not re-configure
-    // every other marked consumer in the page.
+
+    // `export … from "engine"` — always a runtime edge.
+    if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined
+        && ts.isStringLiteral(node.moduleSpecifier)
+        && node.moduleSpecifier.text === engine) {
+      uses.push({ kind: "RUNTIME", detail: 'an export-from "' + engine + '"' });
+    }
+
+    // `import("engine")` — the ONLY allowed runtime mention, and only in preload.
+    // A `typeof import("engine")` type query is not a call expression, so it does
+    // not reach here; it is erased by the compiler.
+    if (ts.isCallExpression(node)
+        && node.expression.kind === ts.SyntaxKind.ImportKeyword
+        && node.arguments.length === 1
+        && ts.isStringLiteral(node.arguments[0])
+        && node.arguments[0].text === engine) {
+      uses.push({ kind: "dynamic-import", insidePreload: withinPreload(node) });
+    }
+
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return uses;
+}
+
+describe("the markdown engines load lazily", () => {
+  it("the island's only RUNTIME mention of each engine is one dynamic import inside preload()", () => {
+    const source = readFileSync(ISLAND_SOURCE, "utf-8");
+
+    for (const engine of ["marked", "dompurify"]) {
+      const uses = engineUses(source, engine);
+      const runtime = uses.filter((use) => use.kind === "RUNTIME") as Extract<
+        EngineUse,
+        { kind: "RUNTIME" }
+      >[];
+      const dynamic = uses.filter(
+        (use): use is Extract<EngineUse, { kind: "dynamic-import" }> =>
+          use.kind === "dynamic-import",
+      );
+
+      expect(
+        runtime.map((use) => use.detail),
+        engine + " must not be reached by a static import, an export-from, or a " +
+          "bare side-effect import — each of those loads it for every consumer",
+      ).toEqual([]);
+
+      expect(dynamic.length, "exactly one dynamic import() of " + engine).toBe(1);
+      expect(
+        dynamic[0].insidePreload,
+        "the dynamic import() of " + engine +
+          " must live inside preload(), not at module scope (a module-scope call " +
+          "starts the fetch as soon as the entry loads)",
+      ).toBe(true);
+    }
+  });
+
+  it("no module-scope setOptions re-configures the shared parser", () => {
+    // `setOptions` mutates `marked`'s module-global defaults, so calling it at
+    // module scope would silently change how every other marked consumer in the
+    // page parses. Measured: this WAS green while marked was being evaluated,
+    // which is why the source check exists alongside the runtime one.
+    const source = readFileSync(ISLAND_SOURCE, "utf-8");
     const moduleScopeSetOptions = /^(?!\s*(?:\/\/|\*|\/\*))\s*[A-Za-z_$][\w$.]*\.setOptions\(/m;
     expect(source, "setOptions at module scope re-configures the whole page")
       .not.toMatch(moduleScopeSetOptions);
   });
+
   it("importing the island leaves the engines unloaded", async () => {
     // MUT:island-lazy-load — the runtime half of the pair. Together with the
     // source-shape case above it catches both shapes of the regression: a value

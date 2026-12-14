@@ -25,10 +25,19 @@ import { isDangerousHref } from "../../runtime/hyperlink";
  *   2. the classification is right for EVERY scheme in the shared set, plus the
  *      legitimate schemes that must keep flowing through.
  *
- * MUT:island-drift-predicate — adding a scheme to `DANGEROUS_SCHEMES` reds the
- * exhaustive case below (a scheme in the set must classify as dangerous) until
- * the expectation is extended with it; both predicates then agree immediately,
- * because they are one function.
+ * MUT:island-drift-predicate — SCOPED HONESTLY. Two directions exist and only one
+ * was pinned before:
+ *
+ *   * list → pattern: covered. The pattern is built from `DANGEROUS_SCHEMES`, and
+ *     the "derived, not hand-maintained" case rejects every scheme in the list and
+ *     accepts schemes that are not in it — so replacing the derivation with a
+ *     hand-written pattern that disagrees fails there. (Measured: with the
+ *     derivation replaced by a hard-coded alternation, that case reds.)
+ *   * list → both predicates being the same function: covered by `toBe` below.
+ *
+ * Adding a scheme TO the list is NOT an error and does not red — the set grows
+ * deliberately, and the derived case simply gains an assertion. The earlier
+ * wording claimed otherwise.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -78,6 +87,28 @@ describe("the dangerous-URL rule is one implementation", () => {
     // one of the SAFE schemes: only an exact scheme match is rejected, so
     // "https:" stays safe.
     expect(isDangerousUrl("x-" + scheme + ":y"), "x-" + scheme + ":y").toBe(false);
+  });
+
+  it("the pattern is DERIVED from the list, not hand-maintained beside it", () => {
+    // THE HOLE THE PREVIOUS REVISION LEFT. `MUT:island-drift-predicate` claimed
+    // the pair covered both directions; a reviewer measured that it did not:
+    // adding `jar` to `DANGEROUS_SCHEMES` stayed green (the derived `it.each`
+    // simply gained a passing case), and replacing the derived pattern with a
+    // hard-coded one that ALSO contained `jar` stayed green too. Only the
+    // list → pattern direction was really covered.
+    //
+    // This is the missing direction: every scheme in the list must be rejected,
+    // and a scheme NOT in the list must not be — which is only true if the
+    // pattern is built from the list. A hand-written pattern that drifts from the
+    // list fails one of the two halves.
+    for (const scheme of DANGEROUS_SCHEMES) {
+      expect(isDangerousUrl(scheme + ":x"), scheme + " is in the list").toBe(true);
+    }
+    for (const scheme of ["jar", "about", "chrome", "ms-msdt", "gopher"]) {
+      expect(DANGEROUS_SCHEMES as readonly string[], scheme + " must not be in the list")
+        .not.toContain(scheme);
+      expect(isDangerousUrl(scheme + ":x"), scheme + " is not in the list").toBe(false);
+    }
   });
 
   it("the shared set is non-empty and contains no safe scheme", () => {

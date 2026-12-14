@@ -12,8 +12,9 @@ import {
 } from "../../islands/markdown";
 
 /**
- * The island loads `marked`/`dompurify` LAZILY (they are ~160 KB and most
- * consumers never render markdown), and `render` is synchronous by contract — so
+ * The island loads `marked`/`dompurify` LAZILY (126,517 B of emitted chunks —
+ * 52,177 + 74,340 — and most consumers never render markdown), and `render` is
+ * synchronous by contract — so
  * a caller awaits `preload()` once. This suite is such a caller; the renderer
  * does the same in `renderMarkdown`, and the contract gate does it in its Node
  * driver. Awaiting here once is what keeps every case below synchronous.
@@ -105,8 +106,11 @@ describe("the island's sanitiser", () => {
     // shows up as a short count. Pinned against the corpus length at the end.
     let renderedCases = 0;
     for (const { name, src } of corpus.cases) {
-      renderedCases += 1;
       const html = render(src);
+      // COUNTED AFTER THE RENDER, not before. The first version incremented first,
+      // so a `continue` placed after the increment left every case unrendered and
+      // the counter full — measured: 15/15 green with the render skipped.
+      renderedCases += 1;
       expect(html, name + " must not emit a script element").not.toMatch(/<script/i);
       expect(html, name + " must not emit an event handler").not.toMatch(/\son[a-z]+=/i);
       expect(html, name + " must not emit a javascript: URL").not.toMatch(/javascript:/i);

@@ -22,17 +22,19 @@
  * document). There are no options, no container handle and no event channel —
  * adding any of them requires widening the WIT first, not this file.
  *
- * ZERO FRAMEWORK DEPENDENCIES: this module imports `marked` and `dompurify`
- * (the same majors the Vue side pinned) and NOTHING from `packages/vue`,
- * `packages/components` or `vue` itself — that is what makes it loadable in a
- * plain Node realm, which is what lets the contract gate render the corpus
- * through it without a browser.
+ * ZERO FRAMEWORK DEPENDENCIES: it imports `marked` and `dompurify` (the same
+ * majors the Vue side pinned) and NOTHING from `packages/vue`,
+ * `packages/components`, `vue` itself, or `./scheme`'s callers — that is what
+ * makes it loadable in a plain Node realm, which is what lets the contract gate
+ * render the corpus through it without a browser.
  *
- * WHY EVERYTHING IS IN ONE FILE. The island is the whole "third-party library"
- * surface: the parse, the sanitiser policy and the two URL predicates. Splitting
- * it into a policy module plus a render module bought nothing and cost a
- * cross-module import for the privilege. One file has no such seam, and it reads
- * as what it is: the auditable unit.
+ * TWO SHIPPED FILES, not one: this renderer, and `./scheme.ts` (the shared
+ * dangerous-URL rule, which `runtime/hyperlink.ts` also imports — sharing it is
+ * what removed the duplication a drift test could not police). Everything else
+ * the island owns — the parse, the sanitiser policy, the fence-language
+ * whitelist, the mermaid carrier — is in THIS file, and that is deliberate: a
+ * render module and a policy module would buy nothing and cost a cross-module
+ * import for the privilege.
  *
  * It lives under `packages/vue/src/` — INSIDE the package that ships it — because
  * the repository publishes `packages/vue` as SOURCE: its `files` covers `src/`

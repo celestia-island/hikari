@@ -910,12 +910,14 @@ fn whitelist_evidence_is_real() {
                     name,
                 );
             }
-            // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's
-            // sheet (the Arrow row paints the menu's arrow classes) but never
-            // THIS row's: that would let a class this sheet already styles
-            // ride along as "explained elsewhere".
-            // MUT: own-sheet-in-elsewhere -- pointing a row's own entry at its
-            // own sheet reds here.
+            // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's sheet
+            // (the `arrow` row paints the `menu` row's arrow classes) but never
+            // THIS row's. No current row trips this: a class its own sheet styles
+            // is either in `emitted` (caught as a redundant row above) or is an
+            // `OWN_SHEET_NOT_EMITTED` entry, which is the other table. It is here
+            // for the row that would otherwise make the two tables overlap.
+            // MUT: own-sheet-in-elsewhere -- unreachable on today's data, kept as
+            // the guard for the row that closes the gap.
             if let Some((_, named)) = STYLED_ELSEWHERE.iter().find(|(c, _)| c == name) {
                 assert!(
                     *named != pair.sheet,

@@ -1114,12 +1114,30 @@ def selftest() -> int:
         "the walked closure is only %d files, which is a hand-picked set, not a graph"
         % len(live_closure),
     )
+    # A FILE REACHED ONLY THROUGH import(). The earlier version of this control
+    # asserted `HkTimeZoneGlobe.tsx` was in the closure and claimed that proved
+    # dynamic-import collection — but that file is a SEED (it matches the
+    # `./components/*` wildcard door), so it is in the closure whether or not any
+    # dynamic edge is followed. Measured: deleting the AST's dynamic-import branch
+    # left this control green.
+    #
+    # The property is asserted on a SYNTHETIC graph whose only edge into the target
+    # is `import()`, so nothing else can account for it being reached.
+    #
+    # MUT:island-dynamic-import-edge — removing the `ImportKeyword` branch from the
+    # extractor drops the target and reds this control.
+    dynamic_only = _closure_from_sources(
+        {
+            "src/index.ts": 'export const x = 1;' + chr(10)
+            + 'void import("./lazy");' + chr(10),
+            "src/lazy.ts": "export const lazy = 1;" + chr(10),
+        },
+        "src/index.ts",
+    )
     control(
-        "the production walk reaches a file only a dynamic import() reaches",
-        "src/components/HkTimeZoneGlobe.tsx" in live_closure,
-        "HkTimeZoneGlobe.tsx is reachable only through "
-        "defineAsyncComponent(() => import(...)); if it is missing from the closure "
-        "the walker dropped dynamic imports",
+        "the walk follows a dynamic import() edge",
+        "src/lazy.ts" in dynamic_only,
+        "a file whose only edge is import() was not reached: %r" % (dynamic_only,),
     )
     # A WILDCARD DOOR must be a seed, not just the barrel. Asserting only
     # `src/index.ts` was satisfied by the barrel alone, so disabling the

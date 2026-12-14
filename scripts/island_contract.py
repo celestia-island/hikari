@@ -68,6 +68,8 @@ failure), 2 usage or an unreadable input.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -148,7 +150,7 @@ EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 #: The self-test's control count, PINNED — same reason as the corpus pin: a
 #: control set that can shrink silently is not a control set. Deleting one used to
 #: print `OK (20 controls)` and still pass (measured).
-EXPECTED_SELFTEST_CONTROLS = 28
+EXPECTED_SELFTEST_CONTROLS = 32
 
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
@@ -610,12 +612,26 @@ def run_check(
     return 0, lines
 
 
-def check(quiet: bool = False) -> int:
-    """The live comparison: read the corpus, run the driver, judge it."""
-    cases = load_corpus()
-    report = run_driver("routes")
+#: The driver mode the live gate uses. A NAMED CONSTANT so a control can observe
+#: what `check()` actually asked the driver for: measured, changing the literal
+#: `"routes"` to `"stub"` inside `check()` left every control green while the
+#: canary wrapper silently disappeared from the comparison.
+DRIVER_MODE = "routes"
+
+
+def check(quiet: bool = False, driver=None, corpus=None) -> int:
+    """The live comparison: read the corpus, run the driver, judge it.
+
+    THE ENTRY POINT ITSELF IS CONTROLLED. Round 13 pinned `run_check` and the
+    reviewer moved up one layer: `return 0` at the top of this function left the
+    self-test green and `--check` silent, and swapping the driver mode removed the
+    canary with no trace. So the driver and the corpus are injectable, and a
+    control drives THIS function and asserts both what it asked the driver for and
+    what it reported.
+    """
+    cases = corpus if corpus is not None else load_corpus()
+    report = (driver if driver is not None else run_driver)(DRIVER_MODE)
     code, lines = run_check(cases, report, quiet=quiet)
-    prefix = "" if code == 0 else ""
     for line in lines:
         print(("FAIL: " + line) if code != 0 else line)
     return code
@@ -818,7 +834,12 @@ def selftest() -> int:
     # done. Measured: skipping `adversarial-iframe-style` that way left the
     # self-test at 21 controls and `--check` reporting OK (46 cases).
     #
-    # MUT:island-compared-count — any skip inside `compare()` reds this control.
+    # MUT:island-compared-count — this control only proves that `compare()` REPORTS
+    # the names it looked at; it drives `cases[:3]`, so a skip of any case outside
+    # that sample is invisible HERE. What catches a real skip is the "every
+    # divergent case produces a failure line" control further down, which runs the
+    # whole corpus through `run_check`. (The note previously claimed "any skip
+    # inside compare() reds this control", which was measured to be false.)
     _sample = cases[:3]
     _counted_failures, counted = compare(
         _sample, [{"name": case["name"], "direct": "x", "routed": "x"} for case in _sample]
@@ -889,8 +910,11 @@ def selftest() -> int:
     # size. This is the one shape a skip inside the comparison cannot fake — it
     # reports what it looked at, but a skipped case produces no line.
     #
-    # MUT:island-compare-skip — skipping any case inside compare() leaves this
-    # control short by exactly one.
+    # MUT:island-compare-skip — SCOPED: this control catches a skip that also
+    # refuses to claim the case (an honest skip). A skip that APPENDS the name
+    # anyway is caught by the production coverage pin instead, because
+    # `run_check` compares `compared_names` against the corpus. Measured: a plain
+    # skip reds this control, a skip-plus-claim reds only the live judgement.
     all_diverge = route_report(good_names)
     for entry in all_diverge["cases"]:
         entry["routed"] = {"tag": "ok", "val": "DIVERGENT"}
@@ -904,6 +928,69 @@ def selftest() -> int:
             for line in diverge_lines
         ),
         repr(diverge_lines[:2] + diverge_lines[-2:]),
+    )
+
+    # (f) ERR ARM: a routed `err` is a FAILURE of its own. This is what a cold or
+    # no-DOM host produces (see the PR's Known limits), so an adapter that renders
+    # nothing must never read as "both routes agree".
+    #
+    # MUT:island-err-arm — a `continue` before the `failures.append` in the err
+    # branch makes an all-err report pass with "OK (N cases, both routes
+    # byte-identical)".
+    all_err = route_report(good_names)
+    for entry in all_err["cases"]:
+        entry["routed"] = {"tag": "err", "val": "the island threw"}
+    err_code, err_lines = run_check(good_cases, all_err)
+    control(
+        "an all-err routed report fails, naming the err",
+        err_code == 1
+        and any("the WIT route answered 'err'" in line for line in err_lines),
+        repr(err_lines[:2]),
+    )
+
+    # (g) THE ENTRY POINT. `check()` is what `just ci` runs; round 13 pinned
+    # `run_check` and the reviewer moved up a layer. Two mutations that survived:
+    # `return 0` at the top (silent, no output) and `run_driver("stub")` (the
+    # canary wrapper silently gone).
+    #
+    # MUT:island-check-entry — both red this control, because it observes what
+    # `check()` asked the driver for AND what it printed.
+    asked_modes: list = []
+
+    def recording_driver(mode):
+        asked_modes.append(mode)
+        return route_report(good_names)
+
+    with contextlib.redirect_stdout(io.StringIO()) as entry_out:
+        entry_code = check(driver=recording_driver, corpus=good_cases)
+    control(
+        "check() asks the driver for the 'routes' mode",
+        asked_modes == [DRIVER_MODE] and DRIVER_MODE == "routes",
+        "asked=%r DRIVER_MODE=%r" % (asked_modes, DRIVER_MODE),
+    )
+    control(
+        "check() prints the verdict and returns its code",
+        entry_code == 0
+        and "OK (%d cases" % len(good_cases) in entry_out.getvalue(),
+        "exit=%r output=%r" % (entry_code, entry_out.getvalue()[:160]),
+    )
+
+    # (h) THE CANARY-MISSING MESSAGE. A routed value that came back without the
+    # marker must be refused BY NAME — the mechanism that makes a bypass visible
+    # (round-13's S2 was exactly a bypass that produced plausible bytes).
+    #
+    # MUT:island-canary-message — making that arm dead leaves a marker-less value
+    # to be byte-compared, so a bypass passes whenever the bytes happen to match.
+    unmarked = route_report(good_names[:2])
+    unmarked["canary"] = "<!-- c -->"
+    for entry in unmarked["cases"]:
+        entry["routed"] = {"tag": "ok", "val": "D"}  # same bytes, no canary
+    canary_code, canary_lines = run_check(good_cases, unmarked)
+    control(
+        "a routed value missing the canary is refused, by name",
+        canary_code == 1
+        and any("canary marker is absent" in line for line in canary_lines),
+        repr(canary_lines[:2]),
     )
 
     # (d) DRIVER REFUSAL: a report that is not ok must fail with its reason.
@@ -920,8 +1007,13 @@ def selftest() -> int:
 
     control(
         "a bare string on the routed side reds as a bypass",
+        # ONE case, so the ONLY way this can be non-empty is the bare-string arm.
+        # With the full corpus the other 45 entries each produced "the driver
+        # returned no result", which satisfied the assertion no matter what the
+        # bare-string branch did — measured: making that branch dead left the
+        # control green.
         compare(
-            cases,
+            cases[:1],
             [{"name": cases[0]["name"], "direct": "x", "routed": "x"}],
             "<!-- canary -->",
         )[0]

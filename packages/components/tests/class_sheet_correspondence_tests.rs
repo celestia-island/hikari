@@ -740,26 +740,30 @@ fn whitelist_evidence_is_real() {
         // R6c, rv-c ISO). A `/* ... */` that closes on the same line is
         // stripped; the code after it is still a candidate.
         // MUT: arm-in-block-comment -- the verbatim arm on a bare line inside a
-        // block comment, with the DOM pin removed, reds `has no arm`.
+        // block comment, opened at a line start OR mid-line after code, with the
+        // DOM pin removed, reds `has no arm`; a block that closes on a line and
+        // is followed by a real arm stays green.
         // Not covered: nested block comments, and an arm rustfmt folds onto two
         // lines (the DOM pin is what makes the claim load-bearing).
         let mut in_block = false;
         let arm_found = emitter.lines().any(|l| {
-            let line = l.trim_start();
-            if in_block {
-                if line.contains("*/") {
-                    in_block = false;
-                }
-                return false;
-            }
-            // comment-gate-ok: the block-state loop; its mutations are anchored
+            // comment-gate-ok: the block-state walk; its mutations are anchored
             // on the arm-in-block-comment MUT above.
-            // Walk the line: a `//` ends it as code, a `/* ... */` that closes
-            // here is cut out, a `/*` that does not close opens the block. A
-            // `/*` that opens mid-line is handled the same way (rv-a r8).
-            let mut code = line;
+            let mut code = l.trim_start();
+            if in_block {
+                // The closing line of a block: whatever follows `*/` is code
+                // again and goes through the same walk (rv-c r8).
+                match code.find("*/") {
+                    None => return false,
+                    Some(end) => {
+                        in_block = false;
+                        code = code[end + 2..].trim_start();
+                    }
+                }
+            }
             let mut is_arm = false;
             loop {
+                // Cut the line at the first `//` or `/*`.
                 let (head, tail) = match (code.find("//"), code.find("/*")) {
                     (Some(a), Some(b)) if a < b => (Some(&code[..a]), None),
                     (_, Some(b)) => (Some(&code[..b]), Some(&code[b..])),

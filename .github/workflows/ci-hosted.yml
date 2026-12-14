@@ -107,11 +107,11 @@ jobs:
       # "never pays for the component tree" property intact instead of quietly
       # breaking it.
       #
-      # The parity step runs `cargo run`, and `Cargo.lock` is gitignored
-      # (.gitignore:2) - hikari is a library workspace, so there is nothing to
-      # pin resolution against and every cold run re-resolves from the network.
-      # Cache the cargo home the way `surface-bindings.yml` does, keyed on the
-      # manifests that can move a dependency.
+      # The parity step runs `cargo run` without `--locked`; `Cargo.lock` is
+      # tracked (#1930), so a clean checkout resolves from it, but a stale lock
+      # is rewritten silently rather than refused here. Cache the cargo home the
+      # way `surface-bindings.yml` does, keyed on the manifests that can move a
+      # dependency (a lock-only change does not rotate the key).
       - name: Cache cargo (surface parity)
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home-parity

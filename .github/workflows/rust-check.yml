@@ -133,8 +133,8 @@ jobs:
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         # No `--offline`: a pull request may ADD a dependency, and that change
-        # must be checkable before it lands. No `--locked` either: Cargo.lock is
-        # untracked in this repo (devtools #375), so `--locked`
-        # refuses every fresh checkout and the lane was constant-red; tracking
-        # a lockfile to restore that guard stays open there (option 2).
-        run: cargo check -p hikari-components --all-targets
+        # must be checkable before it lands. `--locked` is back: Cargo.lock is
+        # tracked (#1930), so a manifest change that leaves the lock stale fails
+        # here instead of being silently re-resolved -- a PR that adds a
+        # dependency commits the lock with it.
+        run: cargo check -p hikari-components --all-targets --locked

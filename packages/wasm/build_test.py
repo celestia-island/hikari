@@ -99,6 +99,33 @@ def test_build_injects_the_remapped_rustflags(
     assert "--remap-path-prefix=/home/ci/.rustup=/rustup" in flags, flags
 
 
+def test_build_passes_locked_so_the_tracked_lock_is_the_baseline(
+    lane: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`cargo build` gets `--locked`, so it resolves from the tracked Cargo.lock.
+
+    Without it cargo rewrites a stale lock and still succeeds, which is the
+    per-machine resolution the descriptor pins were never verified against.
+    """
+    # MUT:lock-locked -- drop `--locked` from the argv and this goes red.
+    monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
+    seen: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        seen.extend(cmd)
+
+        class Done:
+            returncode = 0
+
+        artifact(lane, "qr").write_bytes(b"\0asm")
+        return Done()
+
+    monkeypatch.setattr(build_lane.subprocess, "run", fake_run)
+    build_lane.build("qr")
+    assert "--locked" in seen, seen
+    assert seen[:2] == ["cargo", "build"] and "--target" in seen, seen
+
+
 def test_build_refuses_a_global_rustflags(
     lane: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

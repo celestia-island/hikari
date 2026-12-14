@@ -3,7 +3,7 @@
 
 For each component under ``packages/wasm/``:
 
-1. ``cargo build --target wasm32-wasip2 --release -p hikari-wasm-<c>``
+1. ``cargo build --target wasm32-wasip2 --release --locked -p hikari-wasm-<c>``
 2. ``jco transpile`` → JS + ``.d.ts`` bindings
 3. replace ``packages/vue/src/wasm/<c>/`` with the result (the Vue layer
    imports those files directly)
@@ -223,7 +223,8 @@ def build(comp: str) -> pathlib.Path:
     }
     try:
         subprocess.run(
-            ["cargo", "build", "--target", "wasm32-wasip2", "--release", "-p", crate_package(comp)],
+            ["cargo", "build", "--target", "wasm32-wasip2", "--release", "--locked",
+             "-p", crate_package(comp)],
             cwd=ROOT, check=True, env=environment,
         )
     except FileNotFoundError:
@@ -275,9 +276,11 @@ def main() -> int:
     # Not to the caller's shell -- `build` rewrites the variable from the homes
     # above -- so a stale export left in a shell from an older CARGO_HOME cannot
     # silently produce bytes nobody's descriptor pins. The scope is deliberate:
-    # the rest of reproducibility (same toolchain, same `Cargo.lock`, same
-    # profile) is cargo's usual guarantee and is NOT checked here -- see
-    # `component_reproducibility`'s "what it does NOT claim".
+    # the rest of reproducibility (same toolchain, same profile) is cargo's
+    # usual guarantee and is NOT checked here -- see `component_reproducibility`'s
+    # "what it does NOT claim". The one input this lane holds fixed is the lock:
+    # `Cargo.lock` is tracked, and `build` passes `--locked` so a stale lock is
+    # refused instead of rewritten.
     for comp in sorted(comps):
         wasm = build(comp)
         out = VUE_DST / comp

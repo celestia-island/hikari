@@ -58,7 +58,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 15
+EXPECTED_SELFTEST_CONTROLS = 16
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -108,26 +108,53 @@ const out = {};
 for (const item of input) {
   const kind = item.name.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(item.name, item.text, ts.ScriptTarget.Latest, true, kind);
-  const specifiers = [];
+  const imports = [];
   // Specifiers that exist but cannot be read statically. Reported rather than
   // dropped: "the ONLY runtime mention is one dynamic import() inside preload()"
   // is a claim over ALL dynamic imports, so a computed one has to be visible.
   const computed = [];
+  // A specifier whose bindings are ALL type-only is erased by the compiler: the
+  // consumer's runtime never loads it, so it need not be a declared dependency.
+  // \`import type { X } from "v" + "ite"\` and \`import { type X } from "vite"\` both qualify.
+  const allBindingsTypeOnly = (clause) => {
+    if (!clause) return true;
+    if (clause.isTypeOnly) return true;
+    const bindings = clause.namedBindings;
+    if (!bindings) return false;
+    if (!bindings.elements || bindings.elements.length === 0) return false;
+    return bindings.elements.every((element) => element.isTypeOnly);
+  };
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    if (ts.isImportDeclaration(node)) {
       const target = node.moduleSpecifier;
-      if (target && ts.isStringLiteral(target)) specifiers.push(target.text);
+      if (target && ts.isStringLiteral(target)) {
+        imports.push({ spec: target.text, typeOnly: allBindingsTypeOnly(node.importClause) });
+      }
+    }
+    if (ts.isExportDeclaration(node)) {
+      const target = node.moduleSpecifier;
+      if (target && ts.isStringLiteral(target)) {
+        const named = node.exportClause && node.exportClause.elements;
+        const typeOnly = node.isTypeOnly
+          || (named && named.length > 0 && named.every((element) => element.isTypeOnly));
+        imports.push({ spec: target.text, typeOnly: Boolean(typeOnly) });
+      }
     }
     if (ts.isCallExpression(node)
         && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const argument = node.arguments[0];
-      if (argument && ts.isStringLiteral(argument)) specifiers.push(argument.text);
+      if (argument && ts.isStringLiteral(argument)) imports.push({ spec: argument.text, typeOnly: false });
       else computed.push("import() with a computed specifier at offset " + node.getStart(file));
     }
     ts.forEachChild(node, visit);
   };
   visit(file);
-  out[item.name] = { specifiers: [...new Set(specifiers)], computed };
+  const seenSpecs = new Map();
+  for (const entry of imports) {
+    const previous = seenSpecs.get(entry.spec);
+    seenSpecs.set(entry.spec, { spec: entry.spec, typeOnly: (previous ? previous.typeOnly : true) && entry.typeOnly });
+  }
+  out[item.name] = { imports: [...seenSpecs.values()], computed };
 }
 process.stdout.write(JSON.stringify(out));
 """
@@ -173,7 +200,7 @@ def imports_of(source: str) -> list[str]:
     parsed = specifiers_of({"synthetic.ts": source})
     if parsed is None:
         raise RuntimeError("the TypeScript toolchain is unavailable")
-    return parsed["synthetic.ts"]["specifiers"]
+    return sorted({entry["spec"] for entry in parsed["synthetic.ts"]["imports"]})
 
 
 def packed_files() -> list[str]:
@@ -297,7 +324,8 @@ def _resolve_graph(
         info = parsed.get(current, {})
         for complaint in info.get("computed", []):
             complaints.append("%s: %s" % (current, complaint))
-        for specifier in info.get("specifiers", []):
+        for entry in info.get("imports", []):
+            specifier = entry["spec"]
             if not specifier.startswith("."):
                 continue
             target = resolve_within(specifier, current, packed)
@@ -427,32 +455,6 @@ def source_closure(files: list[str], manifest: dict | None = None) -> list[str]:
     return sorted(reached)
 
 
-#: Bare imports that are UNDECLARED but PRE-EXISTING and out of this change's
-#: scope, with the reason each is allowed to stay.
-#:
-#: This is a deliberate, narrow exemption list rather than a relaxation of the
-#: check, and every entry is a REAL finding that is recorded in the PR's Known
-#: limits. The rule it encodes: the gate must not red on shapes this change did
-#: not introduce (that teaches reviewers to bypass it), but it must also not
-#: pretend they are fine — so they are named here, counted, and reported.
-#:
-#: `src/plugins/*` is a published door (`"./plugins"` in `exports`) whose modules
-#: import `vite` — declared only as a devDependency. A consumer reaching
-#: `@celestia-island/hikari/plugins` therefore needs its own `vite`; that is a
-#: manifest question (which dependency slot a build plugin belongs in), not a
-#: resolution bug, and changing it needs a lockfile regeneration.
-_KNOWN_UNDECLARED = {
-    "src/plugins/": "imports vite (devDependency); see the PR Known limits",
-}
-
-
-def _is_known_undeclared(relative: str, package: str) -> bool:
-    for prefix, _reason in _KNOWN_UNDECLARED.items():
-        if relative.startswith(prefix):
-            return True
-    return False
-
-
 def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) -> list[str]:
     """Every unresolvable import among `sources` (default: all packed src)."""
     packed = set(files)
@@ -487,7 +489,9 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
             "(this gate never passes on a degraded parser)"
         ]
     for relative in sorted(readable):
-        for specifier in parsed.get(relative, {}).get("specifiers", []):
+        for entry in parsed.get(relative, {}).get("imports", []):
+            specifier = entry["spec"]
+            type_only = bool(entry.get("typeOnly"))
             if specifier.startswith("."):
                 if _targets_generated(specifier, relative):
                     # A generated build product (`src/wasm/**`, produced by
@@ -517,7 +521,14 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
                 package = "/".join(parts[:2])
             else:
                 package = specifier.split("/")[0]
-            if package not in declared and _is_known_undeclared(relative, package):
+            # A TYPE-ONLY import is erased before the consumer ever runs: it needs
+            # no declared dependency. This is not a relaxation — it is the
+            # distinction the AST now carries, and `src/plugins/*` is why it
+            # matters: those modules take `vite` only through `import type`, so
+            # `vite` belongs in devDependencies and a consumer needs no copy.
+            # Measured: `import { defineConfig } from "vite"` (a VALUE import) still
+            # reds; `import type { Plugin } from "vite"` passes.
+            if type_only:
                 continue
             if package not in declared:
                 failures.append(
@@ -1005,6 +1016,34 @@ def selftest() -> int:
         "every entry door the manifest publishes is a seed",
         set(entry_points(live_files, live_manifest)) >= {"src/index.ts"},
         repr(sorted(entry_points(live_files, live_manifest))[:5]),
+    )
+
+    # TYPE-ONLY IMPORTS ARE ERASED, so they need no declared dependency.
+    #
+    # This is the distinction the AST carries and a regex could not: `src/plugins/*`
+    # takes `vite` only through `import type`, so `vite` correctly stays in
+    # devDependencies. Measured end to end: changing that line to
+    # `import { defineConfig } from "vite"` reds --check, and `import { type Plugin }`
+    # or `export type { Plugin }` pass.
+    #
+    # MUT:island-type-only-import — treating a type-only specifier as a runtime one
+    # reports `vite` as undeclared and reds the real pack set.
+    classified = specifiers_of(
+        {
+            "a.ts": 'import type { Plugin } from "vite";\n',
+            "b.ts": 'import { type Plugin } from "vite";\n',
+            "c.ts": 'export type { Plugin } from "vite";\n',
+            "d.ts": 'import { defineConfig } from "vite";\n',
+        }
+    )
+    control(
+        "type-only specifiers are classified as erased, value specifiers as runtime",
+        classified is not None
+        and classified["a.ts"]["imports"][0]["typeOnly"] is True
+        and classified["b.ts"]["imports"][0]["typeOnly"] is True
+        and classified["c.ts"]["imports"][0]["typeOnly"] is True
+        and classified["d.ts"]["imports"][0]["typeOnly"] is False,
+        repr(classified),
     )
 
     # Comment stripping: a commented-out import must not be a finding.

@@ -38,9 +38,9 @@
 //! surfaces stay recorded next to the guard that watches them.
 //!
 //! 2026-11 guard-promotion wave: the live filter family (four mirrored
-//! sheets, hand-written emission) joined as pairs, and the `FilterClass`
-//! palette enum is pinned as a recorded dormant API
-//! (see `filter_class_enum_is_a_recorded_dormant_api`). The 2026-12
+//! sheets, hand-written emission) joined as pairs. That wave also pinned
+//! the `FilterClass` palette enum as a recorded dormant API; the enum was
+//! retired once its only reader turned out to be that contract test. The 2026-12
 //! no-caller sweep retired the `Sort` and `Pagination` components together
 //! with their sheets, so their pairs left with them; their palette enums
 //! (`SortClass` / `PaginationClass`) went in the follow-up to the 2026-12
@@ -67,8 +67,6 @@ use hikari_components::navigation::{
 use hikari_components::navigation::{TabPane, TabPaneProps, TabPosition, Tabs, TabsProps};
 use hikari_components::prelude::*;
 use hikari_components::rsx;
-use hikari_palette::classes::UtilityClass;
-use hikari_palette::classes::components::data::FilterClass;
 use std::collections::BTreeSet;
 
 const FILTER_BAR_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkFilterBar.scss");
@@ -1852,64 +1850,6 @@ fn sheet_atom_scanner_handles_nesting_and_descendants() {
         BTreeSet::from(["hk-a".into()]),
         "scanner minted from a pseudo-class or a parentless &"
     );
-}
-
-/// The `FilterClass` palette enum is a recorded dormant API: it predates
-/// the live filter family (filter_bar/chip/panel/trigger above), nothing
-/// emits it, and only its `filter-trigger` name coincides with a live
-/// atom. This test keeps that state honest: if someone starts emitting
-/// the enum they must give it a real sheet + pair (or migrate to the
-/// live families), and a rename on either side of the coinciding name
-/// flags here instead of silently splitting the two surfaces.
-#[test]
-fn filter_class_enum_is_a_recorded_dormant_api() {
-    let live_atoms: BTreeSet<String> = [
-        FILTER_BAR_SHEET,
-        FILTER_CHIP_SHEET,
-        FILTER_PANEL_SHEET,
-        FILTER_TRIGGER_SHEET,
-    ]
-    .iter()
-    .flat_map(|sheet| sheet_atoms(sheet))
-    .collect();
-
-    let enum_classes: Vec<String> = FilterClass::all().iter().map(|c| c.as_class()).collect();
-
-    // 16 of 17 names are styled by no live sheet — that is exactly the
-    // recorded-dormant state; a new sheet or emitter must update this.
-    let styled: Vec<String> = enum_classes
-        .iter()
-        .filter(|c| live_atoms.contains(*c))
-        .cloned()
-        .collect();
-    assert_eq!(
-        styled,
-        vec!["hk-filter-trigger".to_string()],
-        "FilterClass gained a second styled name — promote it to a real pair instead of extending this contract"
-    );
-}
-
-#[allow(dead_code)]
-fn filter_class_exhaustiveness_probe(class: FilterClass) -> &'static str {
-    match class {
-        FilterClass::Filter => "hk-filter",
-        FilterClass::FilterContainer => "hk-filter-container",
-        FilterClass::FilterTrigger => "hk-filter-trigger",
-        FilterClass::FilterActive => "hk-filter-active",
-        FilterClass::FilterIcon => "hk-filter-icon",
-        FilterClass::FilterBadge => "hk-filter-badge",
-        FilterClass::FilterDropdownIcon => "hk-filter-dropdown-icon",
-        FilterClass::FilterDropdown => "hk-filter-dropdown",
-        FilterClass::FilterHeader => "hk-filter-header",
-        FilterClass::FilterTitle => "hk-filter-title",
-        FilterClass::FilterClearBtn => "hk-filter-clear-btn",
-        FilterClass::FilterOptions => "hk-filter-options",
-        FilterClass::FilterOption => "hk-filter-option",
-        FilterClass::FilterCheckbox => "hk-filter-checkbox",
-        FilterClass::FilterLabel => "hk-filter-label",
-        FilterClass::FilterFooter => "hk-filter-footer",
-        FilterClass::FilterHint => "hk-filter-hint",
-    }
 }
 
 // comment-gate-ok: one-directional scope measured by rv-b3b-a M9 -- a

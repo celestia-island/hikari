@@ -1,80 +1,8 @@
-//! Data component classes (Filter, DragDropTree, VirtualScroll, TreeNode, Collapse, etc.)
+//! Data component classes (DragDropTree, VirtualScroll, TreeNode, Collapse).
 
 use serde::{Deserialize, Serialize};
 
 use crate::classes::UtilityClass;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum FilterClass {
-    Filter,
-    FilterContainer,
-    FilterTrigger,
-    FilterActive,
-    FilterIcon,
-    FilterBadge,
-    FilterDropdownIcon,
-    FilterDropdown,
-    FilterHeader,
-    FilterTitle,
-    FilterClearBtn,
-    FilterOptions,
-    FilterOption,
-    FilterCheckbox,
-    FilterLabel,
-    FilterFooter,
-    FilterHint,
-}
-
-impl UtilityClass for FilterClass {
-    fn as_suffix(&self) -> &'static str {
-        match self {
-            FilterClass::Filter => "filter",
-            FilterClass::FilterContainer => "filter-container",
-            FilterClass::FilterTrigger => "filter-trigger",
-            FilterClass::FilterActive => "filter-active",
-            FilterClass::FilterIcon => "filter-icon",
-            FilterClass::FilterBadge => "filter-badge",
-            FilterClass::FilterDropdownIcon => "filter-dropdown-icon",
-            FilterClass::FilterDropdown => "filter-dropdown",
-            FilterClass::FilterHeader => "filter-header",
-            FilterClass::FilterTitle => "filter-title",
-            FilterClass::FilterClearBtn => "filter-clear-btn",
-            FilterClass::FilterOptions => "filter-options",
-            FilterClass::FilterOption => "filter-option",
-            FilterClass::FilterCheckbox => "filter-checkbox",
-            FilterClass::FilterLabel => "filter-label",
-            FilterClass::FilterFooter => "filter-footer",
-            FilterClass::FilterHint => "filter-hint",
-        }
-    }
-}
-
-impl FilterClass {
-    /// Every variant, for guard tests that keep the `filter` stylesheet in
-    /// correspondence with the reserved emission API (see
-    /// `packages/components/tests/class_sheet_correspondence_tests.rs`).
-    pub fn all() -> [FilterClass; 17] {
-        [
-            FilterClass::Filter,
-            FilterClass::FilterContainer,
-            FilterClass::FilterTrigger,
-            FilterClass::FilterActive,
-            FilterClass::FilterIcon,
-            FilterClass::FilterBadge,
-            FilterClass::FilterDropdownIcon,
-            FilterClass::FilterDropdown,
-            FilterClass::FilterHeader,
-            FilterClass::FilterTitle,
-            FilterClass::FilterClearBtn,
-            FilterClass::FilterOptions,
-            FilterClass::FilterOption,
-            FilterClass::FilterCheckbox,
-            FilterClass::FilterLabel,
-            FilterClass::FilterFooter,
-            FilterClass::FilterHint,
-        ]
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DragDropTreeClass {

@@ -3,15 +3,15 @@
 
     python3 scripts/palette_enum_census.py
 
-The palette carries 31 hand-written `*Class` enums (74 before the 2026-12
-removals), a second enum line
+The palette carries 32 hand-written `*Class` enums (74 before the 2026-12
+removals; `CodeHighlightClass` came back with the restored code card), a second enum line
 parallel to the `include_scss!`-generated ones and -- unlike those -- with
 no `ALL`, no sheet pin and no caller inventory. The vue-mirror rewrite moved
 most components to `hk-btn`-style literals; the enums that named the older
 `hk-button`-style classes stayed behind. This reports, per enum, whether
 anything outside `packages/palette/src/classes` still names it.
 
-SCOPE: only enums whose name ends in `Class`. The palette carries 85
+SCOPE: only enums whose name ends in `Class`. The palette carries 86
 `impl UtilityClass` enums; the other 54 -- 53 CSS utility vocabularies
 (`Flex`, `Padding`, `ZIndex`, ...) and 1 component class enum without the
 suffix (`Footer`, which has a reader) -- are not looked at, and their
@@ -212,14 +212,15 @@ DEAD_BASELINE = 0
 #: The enum count this file's own docstring states -- PARSED from the prose,
 #: not a second copy, so the docstring is the only place the figure lives.
 #: Checked against what the scan found: a removal that forgets the prose
-#: reds the run (the 2026-12 removals took 74 -> 36 -> 34 -> 31).
+#: reds the run (the 2026-12 removals took 74 -> 36 -> 34 -> 31, and the restored
+#: code card took it back to 32).
 #: Anchored to the opening sentence (multiline, with the `*Class` token) so a
 #: later sentence carrying the same words cannot be picked up instead; `or ""`
 #: keeps `python -OO` (no `__doc__`) on the -1 refusal path instead of a crash.
 _DOC_COUNT = re.search(r"^The palette carries (\d+) hand-written `\*Class` enums", __doc__ or "", re.MULTILINE)
 DOCSTRING_ENUM_COUNT = int(_DOC_COUNT.group(1)) if _DOC_COUNT else -1
 
-#: Same for the SCOPE paragraph's figures ("carries 85 ... 53 CSS utility
+#: Same for the SCOPE paragraph's figures ("carries 86 ... 53 CSS utility
 #: ... 1 component class enum"): parsed, not copied, so the prose is their
 #: only home.
 _SCOPE_RE = r"carries (\d+)\s+`impl UtilityClass` enums.*?(\d+)\s+CSS utility.*?(\d+)\s+component class enums?"

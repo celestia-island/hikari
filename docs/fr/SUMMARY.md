@@ -282,6 +282,7 @@
 ## Documents et code {icon=file-code}
 - [Terminal](./components/terminal.md)
 - [Visionneuse de différences](./components/diff-viewer.md)
+- [Coloration de code](./components/code-highlight.md)
 
 ## Éditeur Markdown {icon=file-pen}
 - [Éditeur Markdown](./components/markdown-editor.md)

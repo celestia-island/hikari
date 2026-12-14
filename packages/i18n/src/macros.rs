@@ -12,7 +12,7 @@
 /// ```rust,no_run
 /// use hikari_i18n::i18n;
 ///
-/// let label = i18n!("hikari.code.copy", "Copy");
+/// let label = i18n!("components.hk.code.copy", "Copy");
 /// ```
 #[macro_export]
 macro_rules! i18n {

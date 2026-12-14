@@ -373,8 +373,8 @@ fn no_define_props_field_uses_the_silent_equals_form_of_default() {
     assert!(
         sources.len() > 340,
         "the scan found only {} Rust sources under packages/*/src — the walk is broken, so an \
-         empty result would prove nothing. The tree has 354 such files (measured, after the \
-         2026-12 no-caller sweep).",
+         empty result would prove nothing. The tree has 355 such files (measured, after the \
+         2026-12 no-caller sweep and the restored code card).",
         sources.len()
     );
 

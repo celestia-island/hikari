@@ -161,7 +161,8 @@ pub use crate::overlay::{
 };
 // Production component Props
 pub use crate::production::{
-    AudioPlayerProps, MarkdownEditorProps, RichTextEditorProps, VideoPlayerProps,
+    AudioPlayerProps, CodeHighlightProps, MarkdownEditorProps, RichTextEditorProps,
+    VideoPlayerProps,
 };
 // Scene family Props
 pub use crate::scene::{

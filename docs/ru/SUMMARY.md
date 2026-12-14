@@ -282,6 +282,7 @@
 ## Документы и код {icon=file-code}
 - [Терминал](./components/terminal.md)
 - [Просмотрщик диффов](./components/diff-viewer.md)
+- [Подсветка кода](./components/code-highlight.md)
 
 ## Редактор Markdown {icon=file-pen}
 - [Редактор Markdown](./components/markdown-editor.md)

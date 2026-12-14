@@ -762,8 +762,8 @@ fn every_documented_component_name_is_reachable() {
     assert!(
         scan.all.len() > 230,
         "the scan found only {} `#[component]` heads under packages/components/src — the walk is \
-         broken, so an empty result would prove nothing (the tree has 236 heads, measured, after \
-         the 2026-12 no-caller sweep retired surfaces).",
+         broken, so an empty result would prove nothing (the tree has 237 heads, measured, after \
+         the 2026-12 no-caller sweep retired surfaces and the code card came back).",
         scan.all.len()
     );
     assert!(

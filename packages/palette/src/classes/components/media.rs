@@ -44,6 +44,33 @@ impl UtilityClass for CalendarClass {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CodeHighlightClass {
+    Container,
+    Header,
+    Language,
+    CopyButton,
+    Content,
+    LineNumbers,
+    LineNumber,
+    Code,
+}
+
+impl UtilityClass for CodeHighlightClass {
+    fn as_suffix(&self) -> &'static str {
+        match self {
+            CodeHighlightClass::Container => "code-highlight",
+            CodeHighlightClass::Header => "code-highlight-header",
+            CodeHighlightClass::Language => "code-highlight-language",
+            CodeHighlightClass::CopyButton => "code-highlight-copy",
+            CodeHighlightClass::Content => "code-highlight-content",
+            CodeHighlightClass::LineNumbers => "code-highlight-line-numbers",
+            CodeHighlightClass::LineNumber => "code-highlight-line-number",
+            CodeHighlightClass::Code => "code-highlight-code",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VideoPlayerClass {
     Container,
     Video,

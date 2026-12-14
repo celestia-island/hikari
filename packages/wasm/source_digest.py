@@ -27,6 +27,14 @@ What is hashed, and the two deliberate exclusions:
   ``component_descriptor`` and ``inline_wasm``, have no importer in the
   current build lane and are included defensively, so a future import still
   cannot build from stale bytes.
+* plus the workspace-level resolution inputs: the root ``Cargo.toml`` and the
+  tracked ``Cargo.lock``. The lock decides which ``qrcode``/``pest``/
+  ``wit-bindgen`` the component is built against, and ``build.py`` passes
+  ``--locked`` against it, so a lock-only change moves the bytes while
+  every file under ``packages/wasm/<c>/`` stays identical -- without these
+  two in the digest the stamp would keep reporting "current" (MUT:lock-in-
+  digest). ``Cargo.lock`` is hashed only when it exists, so a checkout of a
+  pre-lock commit still hashes; the root manifest is required.
 
 The walk is deterministic by construction: relative POSIX paths in sorted
 order, each fed as a line before its file's bytes, so the same tree hashes to
@@ -63,6 +71,43 @@ EXCLUDED_DIRS = frozenset({"target"})
 #: Files that are never hashed: the descriptor pins the output digest and must
 #: not feed the input digest (see the module docstring).
 EXCLUDED_FILES = frozenset({"component.toml"})
+#: Workspace-level resolution inputs, hashed before the component walk (see the
+#: module docstring). The lock is optional: it is tracked now, but a checkout
+#: of an older commit has none and must still produce a digest.
+WORKSPACE_MANIFEST = "Cargo.toml"
+WORKSPACE_LOCK = "Cargo.lock"
+
+
+def _workspace_root(component_dir: pathlib.Path) -> pathlib.Path | None:
+    """The nearest ancestor of ``component_dir`` holding the root manifest.
+
+    Walked rather than counted (``packages/wasm/<c>`` is three levels down in
+    the real checkout) because the tests relocate the layout to arbitrary
+    depths under a tmp dir; a relocated tree with no root manifest hashes
+    without the workspace inputs, exactly as before they were inputs.
+    """
+    here = component_dir
+    for _ in range(4):
+        if (here / WORKSPACE_MANIFEST).is_file():
+            return here
+        if here.parent == here:
+            break
+        here = here.parent
+    return None
+
+
+def _feed_workspace(h, component_dir: pathlib.Path) -> None:
+    """Hash the root manifest, and the lock when the checkout has one."""
+    root = _workspace_root(component_dir)
+    if root is None:
+        return
+    for name in (WORKSPACE_MANIFEST, WORKSPACE_LOCK):
+        path = root / name
+        if name == WORKSPACE_LOCK and not path.is_file():
+            return
+        h.update(name.encode("utf-8"))
+        h.update(b"\n")
+        h.update(path.read_bytes())
 
 
 def digest(component_dir: pathlib.Path, script_dir: pathlib.Path) -> str:
@@ -71,9 +116,12 @@ def digest(component_dir: pathlib.Path, script_dir: pathlib.Path) -> str:
     Both arguments are explicit (rather than defaulting to this module's
     ``HERE``) so a test can relocate the whole layout into a tmp dir without
     touching the real checkout; ``component_digest`` is the checkout-shaped
-    wrapper.
+    wrapper. The workspace root is the nearest ancestor of ``component_dir``
+    holding the root manifest, so a relocated layout without one hashes as
+    before.
     """
     h = hashlib.sha256()
+    _feed_workspace(h, component_dir)
     for path in sorted(component_dir.rglob("*")):
         if not path.is_file():
             continue

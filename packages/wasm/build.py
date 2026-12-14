@@ -226,6 +226,7 @@ def build(comp: str) -> pathlib.Path:
             ["cargo", "build", "--target", "wasm32-wasip2", "--release", "--locked",
              "-p", crate_package(comp)],
             cwd=ROOT, check=True, env=environment,
+            stderr=subprocess.PIPE, text=True,
         )
     except FileNotFoundError:
         raise SystemExit(
@@ -233,14 +234,26 @@ def build(comp: str) -> pathlib.Path:
             "`rustup target add wasm32-wasip2`"
         ) from None
     except subprocess.CalledProcessError as failure:
+        # Only the lock refusal gets the lock hint. Measured in the sandbox
+        # lane: with --locked cargo itself names the lock and the fix on stderr;
+        # every other failure (a type error, a missing target) must keep
+        # reading as what it is, or the hint invites a `cargo update` into an
+        # unrelated change. MUT:lock-hint-conditional
+        stderr = failure.stderr or ""
+        if "Cargo.lock" in stderr and "--locked" in stderr:
+            sys.stderr.write(stderr)
+            raise SystemExit(
+                f"error: cargo build refused to change the tracked Cargo.lock for {comp}. "
+                f"This build passes `--locked`: the lock is the baseline the component "
+                f"digests are computed against. If you added a dependency, commit the "
+                f"regenerated lock with it; if ~/.cargo/config.toml carries a "
+                f"`[patch.crates-io]` redirect for local tairitsu work, drop it for this "
+                f"build and `git checkout -- Cargo.lock` -- a lock regenerated under a "
+                f"patch records the patched path source for everyone."
+            ) from None
         raise SystemExit(
             f"error: cargo build failed for {comp} (exit {failure.returncode}) — "
-            f"see the compiler output above. This build passes `--locked`: if the "
-            f"tracked Cargo.lock cannot be changed (for example after adding a "
-            f"dependency, or while ~/.cargo/config.toml carries a `[patch.crates-io]` "
-            f"redirect for local tairitsu work), regenerate or drop the patch and "
-            f"rerun — the lock is the baseline the component digests are computed "
-            f"against."
+            f"see the compiler output above"
         ) from None
     if signature(wasm) is None:
         raise SystemExit(

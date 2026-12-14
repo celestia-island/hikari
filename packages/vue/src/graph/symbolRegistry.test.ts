@@ -32,12 +32,16 @@ const DOMAIN_B: Readonly<Record<string, string>> = {
   smoke: "M0 0 L8 8",
 };
 
-/** An alphabet-legal path-data string of exactly `length` characters. */
+/** An alphabet-legal path-data string of exactly `length` characters, with
+ *  no leading or trailing whitespace: the registry trims before it measures, so
+ *  a helper that ended mid-command would hand a "too long" fixture that is
+ *  already short by the time the cap sees it. */
 function pathOfLength(length: number): string {
   const unit = "M0 0 L1 1 ";
   const out = unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
-  expect(out).toHaveLength(length);
-  return out;
+  const padded = out.trimEnd().padEnd(length, "0");
+  expect(padded).toHaveLength(length);
+  return padded;
 }
 
 /** The declarations a document states, in the registry's own input shape. */
@@ -176,6 +180,10 @@ describe("registerSymbols — the path-data guard", () => {
     // MUT:symbol-length — without the cap a 4 KiB+ `d` fans out to every node
     // of the key. The boundary is pinned on BOTH sides: a cap that also
     // refuses the last legal character would be a regression of its own.
+    // MUT:symbol-cap-drift — the boundary alone says "whatever the constant
+    // is"; the cap VALUE is host-facing (authored documents are validated
+    // against it), so the literal is pinned here too.
+    expect(MAX_SYMBOL_PATH_LENGTH).toBe(4096);
     const atCap = pathOfLength(MAX_SYMBOL_PATH_LENGTH);
     const overCap = pathOfLength(MAX_SYMBOL_PATH_LENGTH + 1);
     const r = registerSymbols(

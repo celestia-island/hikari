@@ -33,7 +33,7 @@ La crate réexporte aussi ce composant sous trois alias pour le code plus ancien
 
 Trois axes de classes et une couleur en ligne :
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy`, écrits comme `hk-glow-blur-none` … `hk-glow-blur-heavy`.
+- `blur` — `None` / `Light` / `Medium` / `Heavy`, écrits comme `hk-glow-blur-none` … `hk-glow-blur-heavy`. Aucune règle de `glow.scss` ne vise ces quatre classes : elles ne peignent rien aujourd'hui ; l'étalement vient des classes d'intensité.
 - `intensity` — `Dim` / `Soft` / `Bright`, écrits comme `hk-glow-dim` / `-soft` / `-bright` ; ils règlent l'opacité de base et l'étalement du projecteur (`0.15` / `0.30` / `0.50` avec des étalements de `2.4` / `1.6` / `1.3`).
 - `color` — l'encre du projecteur, résolue en propriété personnalisée, sous forme de références de variables CSS (`--hi-glow-button-primary`, … ; `Ghost` retombe sur `--hi-ghost-glow`). La valeur est consommée par la feuille comme `--hi-glow-color` et n'existe **que** dans la version navigateur.
 

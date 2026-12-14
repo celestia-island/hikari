@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // GlowProps, rsx!, VNode
 
 ثلاثة محاور أصناف ولون سطري واحد:
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy`، مكتوبة `hk-glow-blur-none` … `hk-glow-blur-heavy`.
+- `blur` — `None` / `Light` / `Medium` / `Heavy`، مكتوبة `hk-glow-blur-none` … `hk-glow-blur-heavy`. لا تستهدف أي قاعدة في `glow.scss` هذه الفئات الأربع، فهي لا ترسم شيئًا اليوم؛ أما الانتشار فتوفره فئات الشدة.
 - `intensity` — `Dim` / `Soft` / `Bright`، مكتوبة `hk-glow-dim` / `-soft` / `-bright`؛ وهي تضبط العتامة الأساسية وانتشار بقعة الضوء (`0.15` / `0.30` / `0.50` مع انتشار `2.4` / `1.6` / `1.3`).
 - `color` — حبر بقعة الضوء، محسولاً إلى خاصية مخصّصة، كمراجع لمتغيّرات CSS (`--hi-glow-button-primary`، …؛ و`Ghost` ترجع إلى `--hi-ghost-glow`). وتستهلك الورقة القيمة كـ `--hi-glow-color`، و**لا توجد إلا في بناء المتصفح**.
 

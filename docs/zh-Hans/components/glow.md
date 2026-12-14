@@ -33,7 +33,7 @@ crate 还为旧代码把本组件以三个别名重新导出：`Acrylic`（组�
 
 三个类轴加一个内联颜色：
 
-- `blur`——`None` / `Light` / `Medium` / `Heavy`，写作 `hk-glow-blur-none` … `hk-glow-blur-heavy`。
+- `blur`——`None` / `Light` / `Medium` / `Heavy`，写作 `hk-glow-blur-none` … `hk-glow-blur-heavy`。`glow.scss` 里没有任何规则命中这四个类，所以它们目前不画任何东西；那种扩散感来自 intensity 类。
 - `intensity`——`Dim` / `Soft` / `Bright`，写作 `hk-glow-dim` / `-soft` / `-bright`；它们设定基础不透明度与聚光扩散度（`0.15` / `0.30` / `0.50`，扩散度 `2.4` / `1.6` / `1.3`）。
 - `color`——聚光的墨色，解析成一个自定义属性，以 CSS 变量引用的形式给出（`--hi-glow-button-primary` 等；`Ghost` 回退到 `--hi-ghost-glow`）。这个值由样式表作为 `--hi-glow-color` 消费，且**只**存在于浏览器构建里。
 

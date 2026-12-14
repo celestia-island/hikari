@@ -215,8 +215,7 @@
   position: relative;
 
   // Ensure links inside content fill the entire header area
-  & a,
-  & .hk-sidebar-item-content-inner {
+  & a {
     color: inherit;
     text-decoration: none;
     // Allow pointer events on links but prevent bubbling to parent
@@ -412,15 +411,6 @@
   justify-content: center;
   flex-shrink: 0;
 }
-// Link content inside sidebar items - make them flex containers
-// Note: .hk-sidebar-item-content-inner is handled with absolute positioning in .hk-sidebar-item-content
-.hk-sidebar-item-content-inner {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;  // 14px gap between icon and text
-  width: 100%;
-}
-
 // Direct SVG styling (for inline SVGs). Sizing is deliberately absent:
 // an SVG inside a `.hk-icon` rung fills the box (`.hk-icon svg { 100% }`),
 // and a (0,1,1) tie here used to win by source order (legacy sidebar.scss

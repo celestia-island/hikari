@@ -108,6 +108,7 @@ const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
+const SIDEBAR_SHEET: &str = include_str!("../src/styles/components/sidebar.scss");
 
 /// A whitelisted name whose paint lives in another ROW's sheet: (`class`, that
 /// sheet's source). `whitelist_evidence_is_real` asserts the class really is in
@@ -141,6 +142,9 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
     // `hk-is-sheet` rides on HkPopover.scss, not on the sheet whose row lists it.
     ("hk-is-sheet", HKPOPOVER_SHEET),
     ("hk-icon", HKICON_SHEET),
+    // comment-only atom: `sheet_atoms` reads comments, and the Icon Alignment
+    // note in `sidebar.scss` names this rung.
+    ("hk-icon-16", HKICON_SHEET),
     ("hk-arrow", ARROW_SHEET),
     ("hk-arrow-14", ARROW_SHEET),
     ("hk-arrow-right", ARROW_SHEET),
@@ -152,22 +156,37 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 ];
 
 /// Names the row's OWN sheet names while the Rust component does not emit
-/// them -- the Vue twin does. `hk-filter-add-viewport` appears only as an
+/// them -- the Vue twin emits them, or a caller can through the `class` prop. `hk-filter-add-viewport` appears only as an
 /// ANCESTOR in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
 /// properties of its own.
 /// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
 /// table for every pair.
-const OWN_SHEET_NOT_EMITTED: &[&str] = &["hk-filter-add-viewport"];
+const OWN_SHEET_NOT_EMITTED: &[&str] = &[
+    "hk-filter-add-viewport",
+    "hk-sidebar-compact",
+    "hk-sidebar-minimal",
+];
 
 /// Names another component emits and NO sheet paints. Each is checked
 /// against the source that emits it, so the claim "the component really emits
 /// this" is not prose: the emitter's file has to name the class.
-/// (`hk-glow-blur-*`: `Glow` builds them, but the blur is carried by the
-/// intensity class's `--glow-spread`, so no rule exists for them anywhere.)
+/// (`hk-glow-blur-*`: `Glow` builds them, but nothing paints them -- the
+/// spotlight spread is a variable the intensity classes set, and no rule
+/// mentions the blur names at all.)
 const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
+    (
+        "hk-glow-blur-heavy",
+        "GlowBlurHeavy",
+        include_str!("../src/feedback/glow.rs"),
+    ),
     (
         "hk-glow-blur-light",
         "GlowBlurLight",
+        include_str!("../src/feedback/glow.rs"),
+    ),
+    (
+        "hk-glow-blur-none",
+        "GlowBlurNone",
         include_str!("../src/feedback/glow.rs"),
     ),
     (
@@ -190,6 +209,18 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     (
         "hk-menu-vertical",
         "`MenuClass` arm for the default mode; `menu.scss` carries only `.hk-menu-horizontal`, so the base `.hk-menu` rules lay vertical out",
+    ),
+    (
+        "hk-sidebar-item-secondary",
+        "`SidebarClass` arm the row emits; no rule -- no rule anywhere -- an item secondary_label inherits the header `--hi-color-text-primary`; only the leaf `.hk-sidebar-leaf-content` is muted (pre-existing drift)",
+    ),
+    (
+        "hk-sidebar-item-arrow-rotated",
+        "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-item-arrow.rotated`, a literal `rotated` class the component never emits (pre-existing drift)",
+    ),
+    (
+        "hk-sidebar-section-arrow-rotated",
+        "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-section-arrow.rotated`, same spelling drift as the item arrow (pre-existing drift)",
     ),
     (
         "hk-menu-submenu-list-open",
@@ -617,6 +648,102 @@ fn pairs() -> Vec<Pair> {
             ],
             whitelist: &[],
         },
+        // The glow and sidebar rows. glow: the four blur arms are emitted by
+        // the Glow block but no sheet paints them (EMITTED_ELSEWHERE_UNPAINTED,
+        // which is why its whitelist points at that table and not at a reason
+        // string). sidebar: three arms are emitted with no rule
+        // (DECLARED_NOT_PAINTED), two names are painted by the Icon sheet
+        // (STYLED_ELSEWHERE) and two selectors are reachable only through the
+        // class prop (OWN_SHEET_NOT_EMITTED).
+        // MUT: legacy-rows -- deleting either row reds `pilot family ...
+        // vanished` and drops its two-directional leg.
+        Pair {
+            component: "glow",
+            sheet: GLOW_SHEET,
+            emitted: vec![
+                "hk-glow-bright",
+                "hk-glow-blur-heavy",
+                "hk-glow-blur-light",
+                "hk-glow-blur-medium",
+                "hk-glow-blur-none",
+                "hk-glow-dim",
+                "hk-glow-soft",
+                "hk-glow-wrapper",
+                "hk-glow-wrapper-block",
+            ],
+            whitelist: &[
+                (
+                    "hk-glow-blur-heavy",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-light",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-medium",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+                (
+                    "hk-glow-blur-none",
+                    "emitted by the Glow block, but no sheet styles it -- see EMITTED_ELSEWHERE_UNPAINTED",
+                ),
+            ],
+        },
+        Pair {
+            component: "sidebar",
+            sheet: SIDEBAR_SHEET,
+            emitted: vec![
+                "hk-sidebar",
+                "hk-sidebar-item",
+                "hk-sidebar-item-arrow",
+                "hk-sidebar-item-arrow-rotated",
+                "hk-sidebar-item-children",
+                "hk-sidebar-item-content",
+                "hk-sidebar-item-header",
+                "hk-sidebar-item-secondary",
+                "hk-sidebar-leaf",
+                "hk-sidebar-leaf-content",
+                "hk-sidebar-section",
+                "hk-sidebar-section-arrow",
+                "hk-sidebar-section-arrow-rotated",
+                "hk-sidebar-section-children",
+                "hk-sidebar-section-header",
+                "hk-sidebar-section-title-group",
+                "hk-sidebar-section-title-primary",
+                "hk-sidebar-section-title-secondary",
+            ],
+            whitelist: &[
+                (
+                    "hk-sidebar-item-secondary",
+                    "`SidebarClass` arm the row emits; no rule -- no rule anywhere -- an item secondary_label inherits the header `--hi-color-text-primary`; only the leaf `.hk-sidebar-leaf-content` is muted (pre-existing drift)",
+                ),
+                (
+                    "hk-sidebar-item-arrow-rotated",
+                    "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-item-arrow.rotated`, a literal `rotated` class the component never emits (pre-existing drift)",
+                ),
+                (
+                    "hk-sidebar-section-arrow-rotated",
+                    "`SidebarClass` arm the row emits; no rule -- the sheet rotates `.hk-sidebar-section-arrow.rotated`, same spelling drift as the item arrow (pre-existing drift)",
+                ),
+                (
+                    "hk-icon",
+                    "cross-family emission from the Icon inside sidebar items, styled by the shared Icon sheet",
+                ),
+                (
+                    "hk-icon-16",
+                    "comment-only atom: sheet_atoms reads comments, and the Icon Alignment note in sidebar.scss names this rung; sidebar emits hk-icon with no rung",
+                ),
+                (
+                    "hk-sidebar-compact",
+                    "sheet selector with no emitter of its own -- reachable through the `class` prop of Sidebar/SidebarSection/SidebarItem/SidebarLeaf, which pass it raw",
+                ),
+                (
+                    "hk-sidebar-minimal",
+                    "sheet selector with no emitter of its own -- reachable through the `class` prop of Sidebar/SidebarSection/SidebarItem/SidebarLeaf, which pass it raw",
+                ),
+            ],
+        },
     ]
 }
 
@@ -669,10 +796,13 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    row and a self-citation for another;
 ///    MUT: own-sheet-in-elsewhere -- the anchored mutations are on the check itself.
 /// 8. (enforced by the sibling test
-///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
-///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
-///    emitting surface -- so deleting the emission reds there. Adding a third
-///    entry to that table does not by itself demand a pin: do it by hand.
+///    `menu_subtree_renders_the_classes_the_row_lists`, not here) the two names
+///    that leg pins (`hk-glow-blur-light` on Menu, `-medium` on SubMenu) are
+///    checked on the DOM, so deleting those emissions reds there. The table now
+///    has four entries; adding another does not by itself demand a pin: do it
+///    by hand.
+///    MUT: glow-blur-four -- the two new rows (heavy, none) are checked by the
+///    emitter-shape assertion in this test.
 ///
 /// MUT: whitelist-evidence -- moving `hk-menu-submenu-title` into a whitelist
 /// row reds (1) because no table claims it; pointing a `STYLED_ELSEWHERE`
@@ -1391,6 +1521,8 @@ fn assert_pilot_families_present() {
         "cascader",
         "transfer",
         "arrow",
+        "glow",
+        "sidebar",
     ] {
         assert!(
             families.contains(expected),
@@ -1440,6 +1572,14 @@ fn generated_enums_see_every_emitted_class() {
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),
+            "glow" => palette_enum_suffixes("GlowClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "sidebar" => palette_enum_suffixes("SidebarClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
             other => panic!("unmapped family: {other}"),
         };
         for emitted in &pair.emitted {
@@ -1455,15 +1595,19 @@ fn generated_enums_see_every_emitted_class() {
                 generated,
             );
         }
-        // The other half (rv-a K4a, rv-b K4a), for the hand-written-enum row
-        // only: a new arm nobody lists is a class the enum can emit but the row
-        // never names. The half above only checks emitted within enum, which a
-        // new arm cannot break.
+        // The other half (rv-a K4a, rv-b K4a): a new arm nobody lists is a class
+        // the enum can emit but the row never names. The half above only checks
+        // emitted within enum, which a new arm cannot break.
         // MUT: menu-arm-unlisted -- add `MenuClass::MenuProbeNew => "menu-probe-new"`
-        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The filter rows are skipped here on purpose:
-        // their generated enums come from SHARED sheets, so many of their atoms
-        // are emitted by other components and are not these rows' to list.
-        if pair.component != "menu" {
+        // and leave `emitted` alone: this reds naming `hk-menu-probe-new`. The
+        // filter rows are skipped here on purpose: their generated enums come
+        // from SHARED sheets, so many of their atoms are emitted by other
+        // components and are not these rows' to list. `glow` is skipped because
+        // six of its arms are dormant (nothing constructs them): the rest of the
+        // rows list every arm they have.
+        // MUT: unlisted-arms-widened -- a new SidebarClass arm with no emitted
+        // entry reds here; before this, only the menu row ran this half.
+        if pair.component.starts_with("filter_") || pair.component == "glow" {
             continue;
         }
         let allow: BTreeSet<String> = pair

@@ -33,7 +33,7 @@ The crate also re-exports this component under three aliases for older code: `Ac
 
 Three class axes and one inline colour:
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy`, written as `hk-glow-blur-none` … `hk-glow-blur-heavy`.
+- `blur` — `None` / `Light` / `Medium` / `Heavy`, written as `hk-glow-blur-none` … `hk-glow-blur-heavy`. No rule in `glow.scss` targets those four classes, so they paint nothing today; the spread they suggest comes from the intensity classes.
 - `intensity` — `Dim` / `Soft` / `Bright`, written as `hk-glow-dim` / `-soft` / `-bright`; these set the base opacity and the spread of the spotlight (`0.15` / `0.30` / `0.50` with spreads `2.4` / `1.6` / `1.3`).
 - `color` — the spotlight's ink, resolved to a custom property, as CSS var references (`--hi-glow-button-primary`, …; `Ghost` falls back to `--hi-ghost-glow`). The value is consumed by the sheet as `--hi-glow-color` and **only** exists in the browser build.
 

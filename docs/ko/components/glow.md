@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // GlowProps, rsx!, VNode
 
 세 가지 클래스 축과 하나의 인라인 색입니다.
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy`이며, `hk-glow-blur-none` … `hk-glow-blur-heavy`로 기록됩니다.
+- `blur` — `None` / `Light` / `Medium` / `Heavy`이며, `hk-glow-blur-none` … `hk-glow-blur-heavy`로 기록됩니다. `glow.scss`에는 이 네 클래스를 겨냥하는 규칙이 없어 지금은 아무것도 그리지 않습니다. 퍼짐은 intensity 클래스가 맡습니다.
 - `intensity` — `Dim` / `Soft` / `Bright`이며, `hk-glow-dim` / `-soft` / `-bright`로 기록됩니다. 이것들이 기본 불투명도와 스포트라이트의 퍼짐을 정합니다(`0.15` / `0.30` / `0.50`, 퍼짐은 `2.4` / `1.6` / `1.3`).
 - `color` — 스포트라이트의 잉크로, CSS 변수 참조(`--hi-glow-button-primary`, …; `Ghost`는 `--hi-ghost-glow`로 대체)로 사용자 지정 속성에 해석됩니다. 이 값은 시트가 `--hi-glow-color`로 소비하며 **오직** 브라우저 빌드에만 존재합니다.
 

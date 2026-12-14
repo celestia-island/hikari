@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // GlowProps, rsx!, VNode
 
 クラスの 3 軸とインラインの色 1 つです。
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy` で、`hk-glow-blur-none` … `hk-glow-blur-heavy` として書かれます。
+- `blur` — `None` / `Light` / `Medium` / `Heavy` で、`hk-glow-blur-none` … `hk-glow-blur-heavy` として書かれます。`glow.scss` にこれら 4 クラスを対象とする規則はなく、現状は何も描きません。広がりは intensity クラスが担っています。
 - `intensity` — `Dim` / `Soft` / `Bright` で、`hk-glow-dim` / `-soft` / `-bright` として書かれます。これらはスポットライトの基準不透明度と広がりを設定します（`0.15` / `0.30` / `0.50` に対し、広がりは `2.4` / `1.6` / `1.3`）。
 - `color` — スポットライトの色で、カスタムプロパティに解決されます。CSS 変数参照（`--hi-glow-button-primary`, …）で、`Ghost` は `--hi-ghost-glow` にフォールバックします。値は `--hi-glow-color` としてスタイルシートに読まれ、**ブラウザービルドにのみ**存在します。
 

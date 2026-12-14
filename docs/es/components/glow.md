@@ -33,7 +33,7 @@ El crate también reexporta este componente bajo tres alias para código más an
 
 Tres ejes de clase y un color en línea:
 
-- `blur` — `None` / `Light` / `Medium` / `Heavy`, escritos como `hk-glow-blur-none` … `hk-glow-blur-heavy`.
+- `blur` — `None` / `Light` / `Medium` / `Heavy`, escritos como `hk-glow-blur-none` … `hk-glow-blur-heavy`. Ninguna regla de `glow.scss` apunta a esas cuatro clases, así que hoy no pintan nada; la dispersión la aportan las clases de intensidad.
 - `intensity` — `Dim` / `Soft` / `Bright`, escritos como `hk-glow-dim` / `-soft` / `-bright`; fijan la opacidad base y la extensión del foco (`0.15` / `0.30` / `0.50` con extensiones `2.4` / `1.6` / `1.3`).
 - `color` — la tinta del foco, resuelta a una propiedad personalizada, como referencias a variables CSS (`--hi-glow-button-primary`, …; `Ghost` recurre a `--hi-ghost-glow`). La hoja consume el valor como `--hi-glow-color` y **solo** existe en la compilación del navegador.
 

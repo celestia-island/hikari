@@ -202,17 +202,16 @@ describe("registerSymbols — the document boundary", () => {
   it("skips non-object and partially-typed entries instead of throwing", () => {
     // MUT:symbol-entry-guard — `entry.svg` off `null` / a string / a number
     // throws; one rotten declaration must not cost the rest of the document.
-    const r = registerSymbols(
-      declarations(
-        null as unknown as SymbolDeclaration,
-        "M0 0" as unknown as SymbolDeclaration,
-        42 as unknown as SymbolDeclaration,
-        { id: "numeric", svg: 42 },
-        { id: "nested", svg: { d: "M0 0" } },
-        { id: "nullish", svg: null },
-        { id: "ok", svg: "M0 0" },
-      ),
-    );
+    const rotten: unknown[] = [
+      null,
+      "M0 0",
+      42,
+      { id: "numeric", svg: 42 },
+      { id: "nested", svg: { d: "M0 0" } },
+      { id: "nullish", svg: null },
+      { id: "ok", svg: "M0 0" },
+    ];
+    const r = registerSymbols(rotten);
     expect(r.size).toBe(1);
     expect(r.get("ok")).toBe("M0 0");
   });
@@ -273,7 +272,7 @@ describe("resolveSymbolPath — resolution", () => {
     // build it wrongly (`{ pump: 42 }`); the resolver answers `undefined`
     // rather than handing a non-string to a `d` attribute.
     const empty = registerSymbols(declarations());
-    const bad = { pump: 42 } as unknown as Readonly<Record<string, string>>;
+    const bad: SymbolPathSource = Object.fromEntries([["pump", 42]]);
     expect(resolveSymbolPath("pump", empty, bad)).toBeUndefined();
   });
 

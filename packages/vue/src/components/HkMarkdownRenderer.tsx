@@ -339,8 +339,8 @@ export default defineComponent({
     //   * `plain: true` and the empty-body path complete without awaiting
     //     anything, so with this watcher registered ABOVE the DOM pass the very
     //     first body would be parsed, `parseSeq` bumped, and the bump seen by
-    //     nobody — the innerHTML write, the chip pass and the mermaid mount would
-    //     all be skipped and the user would get an empty card;
+    //     nobody — the chip pass, the overlay scan and the mermaid mount would be
+    //     skipped for that first body;
     //   * the normal markdown path cannot fail that way, because
     //     `await renderMarkdown(content)` (which awaits `preload()`) pushes the
     //     bump into a microtask after setup.

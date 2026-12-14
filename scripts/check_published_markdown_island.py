@@ -396,6 +396,25 @@ def _closure_from_sources(sources: dict[str, str], entry: str = "src/index.ts") 
     return sorted(reached)
 
 
+def load_texts(files: list[str]) -> dict[str, str]:
+    """Every readable packed source, keyed by packed path.
+
+    Generated products and tests are excluded: see \`_GENERATED_PREFIXES\` and
+    \`is_test_source\`. Separated from the walk so a control can supply SYNTHETIC
+    text and drive the SAME production judgement.
+    """
+    texts: dict[str, str] = {}
+    for relative in files:
+        if relative.startswith(_GENERATED_PREFIXES):
+            continue
+        if not _is_source(relative) or is_test_source(relative):
+            continue
+        if not (PACKAGE_DIR / relative).is_file():
+            continue
+        texts[relative] = _read_packed_source(files, relative)
+    return texts
+
+
 def _read_packed_source(files: list[str], relative: str) -> str:
     return (PACKAGE_DIR / relative).read_text(encoding="utf-8", errors="replace")
 
@@ -476,40 +495,17 @@ def entry_points(files: list[str], manifest: dict) -> list[str]:
     return sorted(set(seeds))
 
 
-def source_closure(files: list[str], manifest: dict | None = None) -> list[str]:
-    """Every packed source file reachable from ANY door a consumer can use.
+def _walk_with_complaints(
+    files: list[str], manifest: dict, texts: dict[str, str]
+) -> tuple[list[str], list[str]]:
+    """Reachability from every published door, over SUPPLIED text.
 
-    WHY THE DOORS, NOT JUST THE BARREL. An earlier version walked from
-    \`src/index.ts\` alone. Its docstring promised "every .ts/.tsx in the packed
-    set", but this package also publishes \`./components/*\` and friends, so a
-    consumer can import a component the barrel never touches. Measured: with the
-    barrel-only walk, planting the round-2 specifier in
-    \`HkTimeZoneGlobe.tsx\` — a shipped component reached only through
-    \`defineAsyncComponent(() => import("./HkTimeZoneGlobe"))\` — left this gate
-    reporting OK, and 96 shipped files sat outside the walk.
-
-    Generation is skipped: see \`_GENERATED_PREFIXES\`.
+    This is the production walk. \`source_closure\` is the disk-reading wrapper
+    around it, so a control that supplies synthetic text exercises the same code.
     """
-    texts: dict[str, str] = {}
-    for relative in files:
-        if relative.startswith(_GENERATED_PREFIXES):
-            continue
-        if not _is_source(relative) or is_test_source(relative):
-            continue
-        if not (PACKAGE_DIR / relative).is_file():
-            # Packed but absent from the tree (generated, gitignored).
-            continue
-        texts[relative] = _read_packed_source(files, relative)
-
-    if manifest is None:
-        manifest = packed_package_json(files, PACKAGE_DIR)
     seeds = entry_points(files, manifest)
     if not seeds:
         seeds = ["src/index.ts"] if "src/index.ts" in texts else []
-
-    # ONE compiler invocation for the whole packed set, then one BFS seeded with
-    # every door at once. Parsing per door spawned a Node process per wildcard
-    # entry (measured: the walk never finished within the CI budget).
     parsed = specifiers_of(texts)
     if parsed is None:
         raise SystemExit(
@@ -517,13 +513,35 @@ def source_closure(files: list[str], manifest: dict | None = None) -> list[str]:
             "cannot be walked; this gate does not pass on a degraded parser"
         )
     reached, problems = _resolve_graph(parsed, set(texts), seeds)
-    # THE COMPLAINTS ARE RETURNED, not dropped. A computed \`import()\` is a hole in
-    # the graph, and \`check()\` turns them into failures — the docstring above
-    # promised this and two call sites discarded it with \`reached, _ =\`.
     return sorted(reached), problems
 
 
-def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) -> list[str]:
+def source_closure(files: list[str], manifest: dict | None = None) -> tuple[list[str], list[str]]:
+    """Every packed source file reachable from ANY door a consumer can use.
+
+    WHY THE DOORS, NOT JUST THE BARREL. An earlier version walked from
+    src/index.ts alone. Its docstring promised "every .ts/.tsx in the packed
+    set", but this package also publishes ./components/* and friends, so a
+    consumer can import a component the barrel never touches. Measured: with
+    the barrel-only walk, planting the round-2 specifier in
+    HkTimeZoneGlobe.tsx — a shipped component reached only through
+    defineAsyncComponent(() => import("./HkTimeZoneGlobe")) — left this gate
+    reporting OK, and 96 shipped files sat outside the walk.
+
+    Returns (reachable files, complaints). The complaints are NOT dropped:
+    the production judgement turns them into failures (see judge).
+    """
+    if manifest is None:
+        manifest = packed_package_json(files, PACKAGE_DIR)
+    return _walk_with_complaints(files, manifest, load_texts(files))
+
+
+def analyse(
+    files: list[str],
+    manifest: dict,
+    sources: list[str] | None = None,
+    texts: dict[str, str] | None = None,
+) -> list[str]:
     """Every unresolvable import among `sources` (default: all packed src)."""
     packed = set(files)
     declared = set(manifest.get("dependencies") or {})
@@ -544,6 +562,11 @@ def analyse(files: list[str], manifest: dict, sources: list[str] | None = None) 
     # closure (measured while building it).
     readable = {}
     for relative in sorted(sources):
+        if texts is not None:
+            # A control supplies the text: same judgement, synthetic input.
+            if relative in texts:
+                readable[relative] = texts[relative]
+            continue
         path = PACKAGE_DIR / relative
         if not path.is_file():
             # Generated at build time and gitignored (the jco bindings): it is not
@@ -620,16 +643,22 @@ def combine_failures(graph_problems: list[str], import_failures: list[str]) -> l
     )
 
 
+def judge(files: list[str], manifest: dict, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """THE judgement: walk the graph, unpack its complaints, analyse imports.
+
+    """
+    reached, graph_problems = _walk_with_complaints(files, manifest, texts)
+    failures = combine_failures(graph_problems, analyse(files, manifest, sorted(reached), texts))
+    return sorted(reached), failures
+
+
 def check(quiet: bool = False) -> int:
     files = packed_files()
     manifest = packed_package_json(files, PACKAGE_DIR)
-    # THE WHOLE REACHABLE GRAPH from the package entry, not a hand-picked set.
-    # See `source_closure` for why this is no longer "the island files plus the
-    # renderer": that narrower sweep left a broken specifier one import away from
-    # the renderer, which is the exact failure this gate exists to catch.
-    sources, graph_problems = source_closure(files, manifest)
+    texts = load_texts(files)
+    sources, failures = judge(files, manifest, texts)
     if not sources:
-        print("published-surface: FAIL: no source is reachable from src/index.ts")
+        print("published-surface: FAIL: no source is reachable from the published entries")
         return 1
     # The renderer that ships in the root barrel must be in the tarball too, and
     # its island import must resolve THERE — that is the failure this script was
@@ -641,7 +670,6 @@ def check(quiet: bool = False) -> int:
             "  FAIL: %s is not in the tarball, so the root barrel cannot ship" % renderer
         )
         return 1
-    failures = combine_failures(graph_problems, analyse(files, manifest, sources))
     if failures:
         print("published-surface: the tarball would not resolve:")
         for line in failures:
@@ -1174,13 +1202,28 @@ def selftest() -> int:
     # MUT:island-computed-import-dropped-caller — replacing the unpack with
     # `sources, _ = source_closure(...)`, or dropping `graph_problems` from
     # `failures`, reds this control.
-    forwarded = combine_failures(
-        ["src/x.ts: import() with a computed specifier at offset 1"], []
-    )
+    # THE CONTROL MUST WALK THE PRODUCTION PATH. Two earlier versions did not: one
+    # asserted the SHAPE of check()'s source text (defeated by appending
+    # `graph_problems = []` after the unpack), and the next called
+    # `combine_failures` with its own literal — which never reaches check() at all,
+    # so the same inserted line still left --check AND --selftest green.
+    #
+    # `judge()` is the function check() calls and the unpack lives INSIDE it, so a
+    # synthetic pack set carrying a computed import exercises the real forwarding.
+    #
+    # MUT:island-computed-import-dropped-caller — discarding the walk's complaints
+    # inside judge() reds this control.
+    probe_files = ["src/index.ts", "src/entry.ts"]
+    probe_manifest = {"name": "@celestia-island/hikari", "exports": {".": "./src/index.ts"}}
+    probe_texts = {
+        "src/index.ts": 'export * from "./entry";' + chr(10),
+        "src/entry.ts": 'const p = "./nowhere"; void import(p);' + chr(10),
+    }
+    _probe_reached, probe_failures = judge(probe_files, probe_manifest, probe_texts)
     control(
-        "check() turns a graph complaint into a reported failure",
-        len(forwarded) == 1 and "computed specifier" in forwarded[0],
-        repr(forwarded),
+        "judge() turns a computed-import complaint into a reported failure",
+        len(probe_failures) == 1 and "computed specifier" in probe_failures[0],
+        repr(probe_failures),
     )
     # .js DOORS ARE WALKED. Two published doors point at \`src/plugins/boot-*.js\`;
     # walking only .ts/.tsx dropped both seeds before the walk began.
@@ -1247,18 +1290,20 @@ def selftest() -> int:
     #
     # MUT:island-lazy-load-bundle — WHAT ACTUALLY HAPPENS on this harness: restoring
     # a VALUE import in the island makes the bundler INLINE the engines into the
-    # entry module (748,519 B of marked, 767,597 B of dompurify). Control 11
+    # entry module (entry grows to ~745 KB / ~767 KB; almost all of that is the
+    # renderer's own graph, not the engine). Control 11
     # ("loaded as separate chunks, not inline") is therefore the WITNESS and it
-    # fires; control 12 ("no static import edge") never fires here, because
+    # fires; the "no static import edge" control never fires here, because
     # `renderer_static_edges` stays `[]` in every variant — a single-entry
     # `vite build --lib` that reaches a module both statically and dynamically
     # inlines it rather than emitting a chunk edge.
     #
-    # An earlier version of this comment claimed the opposite on both counts (that
-    # control 12 caught it, and that removing it left every gate green). Control 12
-    # stays because it is the right assertion for the property and would fire under
-    # a build that does emit such an edge; it is documented as unreachable on THIS
-    # harness rather than sold as the thing that catches value imports.
+    # An earlier version of this comment claimed the opposite on both counts: that
+    # the "no static import edge" control caught it, and that removing that control
+    # left every gate green. Both were wrong. The control stays because it is the
+    # right assertion for the property and would fire under a build that DOES emit
+    # such an edge; it is documented as unreachable on THIS harness rather than
+    # sold as the thing that catches value imports.
     #
     # Neither control changes the barrel-only bundle: that entry never reaches the
     # island at all (tree-shaken), so it is 0 engine bytes on every tree measured.
@@ -1289,7 +1334,8 @@ def selftest() -> int:
     )
     # AND the chunks must not be STATICALLY imported — the right assertion for the
     # property, though NOT the one that fires on this harness. Measured: a VALUE
-    # import in the island is INLINED into the entry (control 11 fires), and
+    # import in the island is INLINED into the entry (the "separate chunks"
+    # control fires), and
     # `renderer_static_edges` remains `[]` in every variant, so this control is
     # unreachable here and its own MUT note says so. It is kept because the
     # assertion is correct and would fire under a build that DOES emit an edge.

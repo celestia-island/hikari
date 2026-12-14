@@ -72,9 +72,11 @@ table that costs a full rebuild (above). The tairitsu packager's
 and would need its own env injection.
 
 *What it does NOT claim:* remapping normalizes *strings*, not bytes. The rest
-of reproducibility (same toolchain, same ``Cargo.lock``, same profile) is
-cargo's usual guarantee and is not re-checked here -- this gate answers one
-question, "will this environment's host paths reach the artifact?".
+of reproducibility (same toolchain, same profile) is cargo's usual guarantee
+and is not re-checked here -- this gate answers one question, "will this
+environment's host paths reach the artifact?". The lock is no longer part of
+that residual: ``Cargo.lock`` is tracked and ``build.py`` passes ``--locked``,
+so a stale lock is refused rather than re-resolved.
 """
 
 from __future__ import annotations

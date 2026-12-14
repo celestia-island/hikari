@@ -111,7 +111,7 @@ jobs:
       # tracked (#1930), so a clean checkout resolves from it, but a stale lock
       # is rewritten silently rather than refused here. Cache the cargo home the
       # way `surface-bindings.yml` does, keyed on the manifests that can move a
-      # dependency (a lock-only change does not rotate the key).
+      # dependency and on the tracked lock.
       - name: Cache cargo (surface parity)
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home-parity

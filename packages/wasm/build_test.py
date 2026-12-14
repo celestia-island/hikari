@@ -14,7 +14,7 @@ comment-gate-ok: provenance note about a review finding; the enforceable claims 
 
 Mutation anchors for the claims above (each id names the behaviour whose removal
 the listed test covers): MUT:defence-follows-cargo MUT:artifact-present
-MUT:no-inject-remap MUT:stamp-before-build
+MUT:no-inject-remap MUT:stamp-before-build MUT:lock-locked
 
 The stamp's write timing is pinned too: MUT:stamp-before-build -- the stamp
 (``inputs.sha256``) records the digest of the sources a build used, so ``main``

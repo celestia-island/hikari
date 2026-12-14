@@ -75,6 +75,7 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 // MUT: legacy-row-drift -- renaming one class on either side of either row
 // reds the two-directional leg naming that row; deleting the row reds
 // `pilot family ... vanished`.
+const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
 const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
@@ -600,6 +601,21 @@ fn pairs() -> Vec<Pair> {
             ],
             whitelist: &[],
         },
+        Pair {
+            component: "arrow",
+            sheet: ARROW_SHEET,
+            emitted: vec![
+                "hk-arrow",
+                "hk-arrow-14",
+                "hk-arrow-16",
+                "hk-arrow-20",
+                "hk-arrow-down",
+                "hk-arrow-left",
+                "hk-arrow-right",
+                "hk-arrow-up",
+            ],
+            whitelist: &[],
+        },
     ]
 }
 
@@ -750,7 +766,6 @@ fn whitelist_evidence_is_real() {
             atoms.contains(*class),
             "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
         );
-
     }
 
     // (1b) `DECLARED_NOT_PAINTED` claims "this name is real and deliberately has
@@ -1353,6 +1368,7 @@ fn assert_pilot_families_present() {
         "menu",
         "cascader",
         "transfer",
+        "arrow",
     ] {
         assert!(
             families.contains(expected),
@@ -1395,6 +1411,10 @@ fn generated_enums_see_every_emitted_class() {
                 .map(|s| format!("hk-{s}"))
                 .collect(),
             "transfer" => palette_enum_suffixes("TransferClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "arrow" => palette_enum_suffixes("ArrowClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

@@ -667,6 +667,7 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 /// 7. a `STYLED_ELSEWHERE` entry may name a sibling row's sheet, never the
 ///    asking row's own -- checked per row, since the same entry is legal for one
 ///    row and a self-citation for another;
+///    MUT: own-sheet-in-elsewhere -- the anchored mutations are on the check itself.
 /// 8. (enforced by the sibling test
 ///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
 ///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per

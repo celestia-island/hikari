@@ -12,6 +12,21 @@ pub enum TabsClass {
     TabsTabpane,
     TabpaneActive,
     TabpaneInactive,
+    // The container / chrome classes `Tabs` spelled out by hand before:
+    // `hk-tabs {position} {animated}`, the nav, the ink bar, the content box
+    // and the tab label/icon spans.
+    Tabs,
+    TabsAnimated,
+    TabsBottom,
+    TabsContent,
+    TabsInkBar,
+    TabsLeft,
+    TabsNav,
+    TabsNavList,
+    TabsRight,
+    TabsTabIcon,
+    TabsTabLabel,
+    TabsTop,
 }
 
 impl UtilityClass for TabsClass {
@@ -23,6 +38,18 @@ impl UtilityClass for TabsClass {
             TabsClass::TabsTabpane => "tab-panel",
             TabsClass::TabpaneActive => "tab-panel-active",
             TabsClass::TabpaneInactive => "tab-panel-inactive",
+            TabsClass::Tabs => "tabs",
+            TabsClass::TabsAnimated => "tabs-animated",
+            TabsClass::TabsBottom => "tabs-bottom",
+            TabsClass::TabsContent => "tabs-content",
+            TabsClass::TabsInkBar => "tabs-ink-bar",
+            TabsClass::TabsLeft => "tabs-left",
+            TabsClass::TabsNav => "tabs-nav",
+            TabsClass::TabsNavList => "tabs-nav-list",
+            TabsClass::TabsRight => "tabs-right",
+            TabsClass::TabsTabIcon => "tabs-tab-icon",
+            TabsClass::TabsTabLabel => "tabs-tab-label",
+            TabsClass::TabsTop => "tabs-top",
         }
     }
 }

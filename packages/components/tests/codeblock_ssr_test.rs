@@ -341,9 +341,10 @@ fn wrap_soft_wraps_long_lines_only_when_asked() {
 /// host that set the cap — exactly the invariant the contract exists for.
 ///
 /// MUT:content-overflow-inline-rust — restoring `overflow-y: auto` to the
-/// inline style reds the first two assertions. Deleting the pair from the
-/// sheet reds the declaration assertions below (and the Vue
-/// native-scrollbar contract with them).
+/// inline style reds the SECOND assertion (`!flat_html.contains("overflow-y")`)
+/// and leaves the cap assertion above green, because `max-height` is still
+/// written. Deleting the pair from the sheet reds the declaration assertions
+/// below (and the Vue native-scrollbar contract with them).
 #[test]
 fn max_height_caps_the_content_box_without_an_inline_scroller() {
     let html = render(CodeHighlight(CodeHighlightProps {

@@ -1225,7 +1225,7 @@ const PAINTS_ONLY =
  *   holds (`HkIcon` renders `span.hk-icon > svg` and the label's slot can hold
  *   an `HkIcon`) — the limit is that a SCOPED rule is not a row, not that it
  *   cannot match: lifting the unscoped restriction
- *   alone takes this table from 76 rows to 249 (measured), one row per host
+ *   alone takes this table from 76 rows to 249 (measured), one row per host  comment-gate-ok: measured census count from a probe copy, not a mutation claim
  *   icon/track sizing rule (173 added rows, 116 of them `svg`).
  *   An ATTRIBUTE-QUALIFIED replaced rule falls out of the table for a second
  *   reason (the `PART_ATTRS` gate sits in front of the `REPLACED_CONTENT` test,
@@ -1288,7 +1288,7 @@ const LABEL_BLOCK_CONTENT = new Set([
  * inside the label's slot, so `.hk-icon svg` does reach it (two such rows ship).
  * Lifting only the unscoped half would add 173 rows to the causal table — the
  * whole replaced-element delta, every row carrying a replaced-element subject,
- * 91 from the host bundle and 82 from the component sheets (measured against
+ * 91 from the host bundle and 82 from the component sheets (measured against  comment-gate-ok: measured census count from a probe copy, not a mutation claim
  * today's 76-row table: 76 → 249).
  * Review put `svg { height: 40px }` in a foreign sheet — and `height: 40px` on
  * the already-shipped reset — and the icon ink moved 32px with the gate green,
@@ -2866,9 +2866,10 @@ describe("label first-line anchoring", () => {
     // what the `@property` reader and the string-aware stripping above are
     // for: the two shapes that used to be invisible entirely):
     //
-    // * NINE universals — `*`, `*::before`, `*::after` as the RESET's own rows,
-    //   the same three re-declared by the theme entry (two copies, six rows),
-    //   plus the bundle's three `:where(…)` spellings. They
+    // * NINE universals — two copies of the reset trio (`*`, `*::before`,
+    //   `*::after` in `styles/reset.scss` and again in `styles/index.scss`, six
+    //   rows) plus the bundle's three `:where(*)` / `:where(*::before)` /
+    //   `:where(*::after)` spellings. They
     //   reach the box directly; harmless AT THESE VALUES because they carry
     //   only `box-sizing` / `border-style` / `border-width` / `margin: 0` /
     //   `padding: 0` and the gated offset is (0,4,0) and compiles after them.
@@ -2914,7 +2915,7 @@ describe("label first-line anchoring", () => {
     //   styling a label CAN match that the table refuses as noise (the shipped
     //   `.hk-icon svg { height: 100% }` family is two of them) — every one of
     //   the 173 carries a replaced-element subject, 91 of them come from the
-    //   host bundle and the other 82 from the component sheets (measured by
+    //   host bundle and the other 82 from the component sheets (measured by  comment-gate-ok: measured census count from a probe copy, not a mutation claim
     //   lifting only the unscoped half of `REPLACED_CONTENT`: the pinned
     //   76 → 249, i.e. +173, `svg` alone 116 of them).
     // * NINETEEN unscoped block-child rows — and nineteen is a declaration

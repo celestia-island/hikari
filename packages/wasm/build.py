@@ -235,7 +235,12 @@ def build(comp: str) -> pathlib.Path:
     except subprocess.CalledProcessError as failure:
         raise SystemExit(
             f"error: cargo build failed for {comp} (exit {failure.returncode}) — "
-            f"see the compiler output above"
+            f"see the compiler output above. This build passes `--locked`: if the "
+            f"tracked Cargo.lock cannot be changed (for example after adding a "
+            f"dependency, or while ~/.cargo/config.toml carries a `[patch.crates-io]` "
+            f"redirect for local tairitsu work), regenerate or drop the patch and "
+            f"rerun — the lock is the baseline the component digests are computed "
+            f"against."
         ) from None
     if signature(wasm) is None:
         raise SystemExit(

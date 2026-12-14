@@ -311,7 +311,11 @@ def test_a_failing_cargo_says_so_without_a_traceback(lane: Path, monkeypatch: py
     monkeypatch.setattr(build_lane, "ensure_artifact_fresh", lambda _p: None)
     with pytest.raises(SystemExit) as failure:
         build_lane.build("qr")
-    assert "exit 101" in str(failure.value.code), failure.value.code
+    message = str(failure.value.code)
+    assert "exit 101" in message, message
+    # MUT:lock-hint -- the build passes --locked, so a refusal must name the lock:
+    # in an offline lane cargo's own text is a DNS error that mentions nothing.
+    assert "--locked" in message and "Cargo.lock" in message, message
 
 
 def test_a_built_component_gets_an_inputs_stamp(

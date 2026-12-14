@@ -37,6 +37,7 @@ on:
       - "packages/vue/src/index.ts"
       - ".cargo/config.toml"
       - "Cargo.toml"
+      - "Cargo.lock"
       - "rust-toolchain.toml"
       - ".gitignore"
       - ".github/workflows/surface-bindings.yml"

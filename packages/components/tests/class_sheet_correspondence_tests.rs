@@ -75,6 +75,7 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 // MUT: legacy-row-drift -- renaming one class on either side of either row
 // reds the two-directional leg naming that row; deleting the row reds
 // `pilot family ... vanished`.
+const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
 const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
@@ -107,11 +108,12 @@ const HKPOPUPSELECT_SHEET: &str =
     include_str!("../src/styles/vue-mirror/components/HkPopupSelect.scss");
 const HKPOPOVER_SHEET: &str = include_str!("../src/styles/vue-mirror/components/HkPopover.scss");
 const GLOW_SHEET: &str = include_str!("../src/styles/components/glow.scss");
-const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 
-/// A whitelisted name whose paint lives in ANOTHER sheet: (`class`, that
-/// sheet's source). `whitelist_evidence_is_real` asserts the class really is
-/// in that source.
+/// A whitelisted name whose paint lives in another ROW's sheet: (`class`, that
+/// sheet's source). `whitelist_evidence_is_real` asserts the class really is in
+/// that source, and that it is not the asking row's own sheet -- a row may lean
+/// on a sibling row (the `menu` row's arrow classes are painted by the `arrow`
+/// row) but not on itself.
 /// MUT: whitelist-evidence -- pointing an entry at a sheet that does not
 /// carry the class reds `is claimed to be styled outside ... but the sheet
 /// named does not carry it`.
@@ -600,6 +602,21 @@ fn pairs() -> Vec<Pair> {
             ],
             whitelist: &[],
         },
+        Pair {
+            component: "arrow",
+            sheet: ARROW_SHEET,
+            emitted: vec![
+                "hk-arrow",
+                "hk-arrow-14",
+                "hk-arrow-16",
+                "hk-arrow-20",
+                "hk-arrow-down",
+                "hk-arrow-left",
+                "hk-arrow-right",
+                "hk-arrow-up",
+            ],
+            whitelist: &[],
+        },
     ]
 }
 
@@ -629,15 +646,15 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     atoms
 }
 /// Every whitelist row has to account for itself against a source the test
-/// can read. Seven rule groups:
+/// can read. Nine rule groups:
 ///
+/// 0. one name, one owner: `STYLED_ELSEWHERE` lists each class once;
 /// 1. every whitelisted name is claimed by exactly one evidence table;
 /// 2. each table's claim is true against the source it names -- the class is
-///    really in the foreign sheet (`STYLED_ELSEWHERE`, and the sheet is not one
-///    of the rows' own), really carried by a row's sheet and not emitted by that
-///    row (`OWN_SHEET_NOT_EMITTED`), and really produced by the named emitter
-///    under the matching variant (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet
-///    paints it);
+///    really in the sheet it names (`STYLED_ELSEWHERE`), really carried by a
+///    row's sheet and not emitted by that row (`OWN_SHEET_NOT_EMITTED`), and
+///    really produced by the named emitter under the matching variant
+///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it);
 /// 3. no name sits in two tables;
 /// 4. the tables have no stale entry (a name dropped from every whitelist must
 ///    be dropped here too);
@@ -647,7 +664,11 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    (so a typo, a dead arm, or a class nothing paints and nothing emits all
 ///    red), and an `OWN_SHEET_NOT_EMITTED` name is carried by the asking row's
 ///    own sheet;
-/// 7. (enforced by the sibling test
+/// 7. a `STYLED_ELSEWHERE` entry may name a sibling row's sheet, never the
+///    asking row's own -- checked per row, since the same entry is legal for one
+///    row and a self-citation for another;
+///    MUT: own-sheet-in-elsewhere -- the anchored mutations are on the check itself.
+/// 8. (enforced by the sibling test
 ///    `menu_subtree_renders_the_classes_the_row_lists`, not here) both names
 ///    currently in `EMITTED_ELSEWHERE_UNPAINTED` are pinned on the DOM -- one per
 ///    emitting surface -- so deleting the emission reds there. Adding a third
@@ -713,10 +734,21 @@ fn whitelist_evidence_is_real() {
         assert!(overlap.is_empty(), "named in both {what}: {overlap:?}");
     }
 
-    // (2) a foreign owner has to really carry the class -- and it has to be
-    // FOREIGN: pointing an entry at the row's own sheet would let a name that
-    // this sheet already styles ride along as "explained elsewhere".
-    let own_sheets: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
+    // (0b) one name, one owner: a duplicate entry is how a self-citation gets
+    // appended behind a legal one, so refuse the duplicate rather than trust
+    // the per-row loop to notice.
+    // MUT: own-sheet-in-elsewhere -- listing the same class twice reds here.
+    let mut seen_names: BTreeSet<&str> = BTreeSet::new();
+    for (class, _) in STYLED_ELSEWHERE {
+        assert!(
+            seen_names.insert(class),
+            "`{class}` is listed twice in STYLED_ELSEWHERE -- one name, one owner"
+        );
+    }
+
+    // (2) a named sheet has to really carry the class. Whether that sheet is
+    // another row's or the asking row's own is checked per row in (1c2), not
+    // here: the same entry is legal for one row and a self-citation for another.
     // (2b) the own-sheet table: styled here, not emitted here. A name no row
     // sheet carries is not an exemption -- the same hole as a typo in
     // DECLARED (whitelist-evidence).
@@ -749,10 +781,6 @@ fn whitelist_evidence_is_real() {
         assert!(
             atoms.contains(*class),
             "`{class}` is claimed to be styled outside this row's sheet, but the sheet named does not carry it"
-        );
-        assert!(
-            !own_sheets.contains(sheet),
-            "`{class}` is explained by a sheet that is itself one of the rows' sheets -- say \"another sheet\" or drop the entry"
         );
     }
 
@@ -897,6 +925,27 @@ fn whitelist_evidence_is_real() {
                     name,
                 );
             }
+            // (1c2) an entry in `STYLED_ELSEWHERE` may name ANOTHER row's sheet
+            // (the `arrow` row paints the `menu` row's arrow classes) but never
+            // THIS row's. The shape is real, not hypothetical: `menu.scss` itself
+            // paints `hk-glow-wrapper-block`, so if its entry named MENU_SHEET
+            // instead of GLOW_SHEET the class would be excused by the very sheet
+            // that styles it (rv-a M4 -- red). Appending such an entry behind the
+            // legal one is the duplicate case, caught by (0b) (rv-a M5).
+            // Every entry with this name is checked -- a `.find` would stop at the
+            // first, legal one and let an appended self-citation through (rv-a M5).
+            // MUT: own-sheet-in-elsewhere -- replacing the legal owner with this
+            // row's own sheet reds here; a second entry for the same name reds
+            // earlier, at (0b).
+            for (_, named) in STYLED_ELSEWHERE.iter().filter(|(c, _)| c == name) {
+                assert!(
+                    *named != pair.sheet,
+                    "{}: `{}` is explained by its own sheet -- say \"another row\" or drop the entry",
+                    pair.component,
+                    name,
+                );
+            }
+
             // (1b) a "nothing paints this" claim still has to name a real class
             // that this row really emits: a `DECLARED_NOT_PAINTED` name is an
             // arm nobody paints, so it has to be on the emitted side of the row
@@ -1341,6 +1390,7 @@ fn assert_pilot_families_present() {
         "menu",
         "cascader",
         "transfer",
+        "arrow",
     ] {
         assert!(
             families.contains(expected),
@@ -1383,6 +1433,10 @@ fn generated_enums_see_every_emitted_class() {
                 .map(|s| format!("hk-{s}"))
                 .collect(),
             "transfer" => palette_enum_suffixes("TransferClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "arrow" => palette_enum_suffixes("ArrowClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

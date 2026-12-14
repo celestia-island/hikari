@@ -50,8 +50,8 @@
  * rather than handing back unsanitised HTML.
  */
 
-import { marked, type Renderer, type Tokens } from "marked";
-import DOMPurifyFactory from "dompurify";
+import type { Renderer, Tokens } from "marked";
+import type DOMPurifyFactory from "dompurify";
 
 // ---------------------------------------------------------------------------
 // The URL policy
@@ -203,7 +203,8 @@ function purifierFor(realm: DomRealm): { sanitize(input: string): string } {
   // `Window`: a happy-dom Window satisfies it at runtime but not in the type
   // system, and the cast is the honest way to say "this realm answers the
   // constructor probes below, verified by `isSupported` immediately after".
-  const purify = DOMPurifyFactory(realm.window as unknown as Parameters<typeof DOMPurifyFactory>[0]);
+  if (purifyFactory === null) engine(); // throws the diagnosable "preload()" refusal
+  const purify = purifyFactory!(realm.window as unknown as Parameters<typeof DOMPurifyFactory>[0]);
   // FAIL CLOSED. DOMPurify reports `isSupported === false` when it could not find
   // a usable DOM, and in that state `sanitize` returns its INPUT unchanged —
   // measured against a bare Node realm, where a hostile payload comes straight
@@ -246,6 +247,14 @@ function purifierFor(realm: DomRealm): { sanitize(input: string): string } {
  * `iframe`, `object`, `embed`, …) and a dangerous URL attribute. The element is
  * REMOVED entirely, the attribute is dropped and its element kept (the text stays
  * visible, the navigation face does not).
+ *
+ * KNOWN BLIND SPOT, shared with the pre-island pipeline (identical on master):
+ * the URL sweep walks `a`/`area`/`img`, so an SVG `<use href="javascript:…">`
+ * is not checked there. DOMPurify is the guard for that shape in a browser; this
+ * sweep does not add a second one. Fixing it belongs in its own slice with its
+ * own fixture — noted in PR #1925's Known limits rather than silently widened
+ * here, because widening the sweep would change output bytes for shapes no case
+ * in this corpus covers.
  */
 function sweepDangerousMarkup(html: string, realm: DomRealm): string {
   try {
@@ -292,8 +301,91 @@ function sweepDangerousMarkup(html: string, realm: DomRealm): string {
 // The render
 // ---------------------------------------------------------------------------
 
-/** marked's option set, as the Vue renderer has always set it. */
-marked.setOptions({ gfm: true, breaks: true });
+/**
+ * LAZY ENGINE LOADING — and it must stay lazy.
+ *
+ * `marked` (~42 KB) and `dompurify` (~118 KB) are the two heaviest things this
+ * package could drag into a consumer's bundle, and almost every consumer of
+ * `@celestia-island/hikari` never renders markdown at all. The renderer that
+ * ships in the root barrel imports this module statically, so a VALUE import here
+ * would evaluate both libraries for everybody — measured on this branch before
+ * the fix: `import { HkToast } from "@celestia-island/hikari"` pulled in marked
+ * and dompurify. The pre-island renderer was lazy (`await
+ * Promise.all([ensureMarked(), ensureDOMPurify()])` on the first non-plain
+ * parse); this restores exactly that behaviour.
+ *
+ * WHY `preload()` AND NOT A DYNAMIC IMPORT INSIDE `render`: `render` is
+ * SYNCHRONOUS by contract — the WIT op it serves is synchronous, and the adapter
+ * answers `err` for a thenable. So the modules cannot be awaited where they are
+ * used; they are awaited ONCE, by whoever is about to render.
+ *
+ * WHO CALLS `preload()`:
+ *   * `HkMarkdownRenderer.parse()` — already async, and it is the point where
+ *     master used to load them;
+ *   * `scripts/island_contract.py` — once, before the corpus;
+ *   * a host installing this island for the WIT route must await it too, because
+ *     the adapter calls `render` synchronously. `render` THROWS a message naming
+ *     `preload()` when called cold, so that is a diagnosable refusal rather than
+ *     a silent empty render.
+ */
+let markedModule: typeof import("marked") | null = null;
+let purifyFactory: (typeof import("dompurify"))["default"] | null = null;
+let loading: Promise<void> | null = null;
+
+/** Load the two engines. Idempotent and safe to await from several callers. */
+export async function preload(): Promise<void> {
+  if (markedModule !== null && purifyFactory !== null) return;
+  if (loading === null) {
+    loading = Promise.all([import("marked"), import("dompurify")])
+      .then(([markedImport, purifyImport]) => {
+        markedModule = markedImport;
+        purifyFactory = purifyImport.default;
+      })
+      .finally(() => {
+        loading = null;
+      });
+  }
+  await loading;
+}
+
+/** True once `preload()` finished; `render` requires it. */
+export function isReady(): boolean {
+  return markedModule !== null && purifyFactory !== null;
+}
+
+/**
+ * The marked instance this island parses through (see `markedInstance`).
+ *
+ * Kept as a named accessor rather than reaching for the export at each call site
+ * so the "shared instance, per-call options" decision is written in one place.
+ */
+function engine(): typeof import("marked") {
+  if (markedModule === null) {
+    throw new Error(
+      "@tairitsu-island/markdown: the markdown engines are not loaded. Await " +
+        "\`preload()\` before calling \`render()\` — \`render\` is synchronous by " +
+        "contract (the WIT op it serves is), so it cannot await them itself.",
+    );
+  }
+  return markedModule;
+}
+
+function markedInstance(): typeof import("marked")["marked"] {
+  // The SHARED instance from the module export, not a private \`new Marked()\`.
+  // Two reasons, and the second is why this is not a preference:
+  //
+  //   1. it is what the pre-island renderer used, so \`marked.parse\` stays the
+  //      observable "a full body render happened" counter that
+  //      \`HkMarkdownRenderer.stream.test.tsx\` spies on (it counts parses to
+  //      prove streaming coalesces) — a private instance would make the library
+  //      uncountable from outside;
+  //   2. options are passed PER CALL below instead of through
+  //      \`marked.setOptions()\`, which is the part that must NOT happen at import
+  //      time: \`setOptions\` mutates module-global state and would silently change
+  //      how every other \`marked\` consumer in the page parses. Measured:
+  //      \`marked.defaults\` is untouched when the options ride the parse call.
+  return engine().marked;
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -323,7 +415,7 @@ function tryHighlight(code: string, lang?: string): string {
  * The construction is cheap next to the parse.
  */
 function buildRenderer(): Renderer {
-  const renderer = new marked.Renderer();
+  const renderer = new (engine().Renderer)();
 
   renderer.code = function ({ text, lang }: Tokens.Code): string {
     // A mermaid fence becomes a CARRIER block the renderer's consumer swaps for a
@@ -354,7 +446,7 @@ function buildRenderer(): Renderer {
       const text = this.parser.parseInline(token.tokens);
       return `<span class="hk-md-link-neutralized" title="link removed: unsafe scheme">${text}</span>`;
     }
-    return marked.Renderer.prototype.link.call(this, token);
+    return (engine().Renderer).prototype.link.call(this, token);
   };
 
   // Tables size to their content: a wide one pushes every ancestor's min-content
@@ -364,7 +456,7 @@ function buildRenderer(): Renderer {
   // their full-width layout; only a genuinely overflowing one grows the
   // horizontal scroll.
   renderer.table = function (this: Renderer, token: Tokens.Table): string {
-    const inner = marked.Renderer.prototype.table.call(this, token);
+    const inner = (engine().Renderer).prototype.table.call(this, token);
     return `<div class="hk-md-table-wrap"><div class="hk-md-table-scroll">${inner}</div></div>`;
   };
 
@@ -395,7 +487,14 @@ export function render(src: string): string {
         "install a document on globalThis.window before rendering",
     );
   }
-  const raw = marked.parse(src, { renderer: buildRenderer(), async: false });
+  // Options ride the CALL, never `setOptions`: the module-global defaults must
+  // stay exactly as the page found them.
+  const raw = markedInstance().parse(src, {
+    renderer: buildRenderer(),
+    async: false,
+    gfm: true,
+    breaks: true,
+  });
   const html = typeof raw === "string" ? raw : "";
   return sweepDangerousMarkup(purifierFor(realm).sanitize(html), realm);
 }

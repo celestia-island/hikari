@@ -187,6 +187,10 @@
     {
       "name": "table-escaped-inline-pipe",
       "src": "| expression | meaning |\n| --- | --- |\n| `a \\| b` | escaped pipe inside code |\n| x \\| y | escaped pipe in prose |\n"
+    },
+    {
+      "name": "mermaid-fence-with-engine",
+      "src": "# Diagram\n\n```mermaid\ngraph TD\nA[Alpha] --> B[Beta]\n```\n\ntail prose\n"
     }
   ]
 }

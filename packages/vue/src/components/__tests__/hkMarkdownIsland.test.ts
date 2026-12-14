@@ -1,14 +1,26 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   isDangerousUrl,
   isSafeFenceLanguage,
   MERMAID_ENGINE_GLOBAL,
+  preload,
   render,
 } from "../../islands/markdown";
+
+/**
+ * The island loads `marked`/`dompurify` LAZILY (they are ~160 KB and most
+ * consumers never render markdown), and `render` is synchronous by contract — so
+ * a caller awaits `preload()` once. This suite is such a caller; the renderer
+ * does the same in `renderMarkdown`, and the contract gate does it in its Node
+ * driver. Awaiting here once is what keeps every case below synchronous.
+ */
+beforeAll(async () => {
+  await preload();
+});
 
 /**
  * The island module's own contract, asserted directly.
@@ -54,7 +66,7 @@ const ENGINE_SOURCE = join(here, "../../mermaid/engine.ts");
  * a corpus edit that updates only one side reds on the other, which is the point
  * of having two consumers of one fixture.
  */
-const EXPECTED_CASE_NAMES = 44;
+const EXPECTED_CASE_NAMES = 45;
 
 
 describe("the island's sanitiser", () => {

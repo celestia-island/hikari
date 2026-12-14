@@ -34,9 +34,12 @@ async function mountMarkdown(content: string, linkContext?: string): Promise<voi
   const app = createApp(Wrapper);
   app.mount(container);
   mounts.push({ app, container });
-  // The renderer lazy-imports marked + DOMPurify on the first non-plain
-  // parse — POLL for the rendered body (the chest suites learned this
-  // the same way: a fixed settle races the module transform).
+  // The renderer loads marked + DOMPurify LAZILY, on the first non-plain parse
+  // (via the markdown island's `preload()`) — so POLL for the rendered body: a
+  // fixed settle races the module transform. (An earlier revision of the island
+  // made those two VALUE imports evaluated at import time, which made this
+  // comment false and pulled ~160 KB into every consumer; #1925 restored the
+  // lazy edge, so the poll is needed again for the reason it was written.)
   for (let i = 0; i < 100; i += 1) {
     await nextTick();
     await new Promise((resolve) => setTimeout(resolve, 10));

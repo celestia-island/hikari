@@ -1,5 +1,5 @@
 import { createApp, defineComponent, nextTick, onBeforeUnmount, ref, watch, type App } from "vue";
-import { render as renderIslandMarkdown } from "../islands/markdown";
+import { preload as preloadIslandMarkdown, render as renderIslandMarkdown } from "../islands/markdown";
 import HSpinner from "./HkSpinner";
 import HkMermaidDiagram from "./HkMermaidDiagram";
 import { applyInlineChipsToBody } from "./inlineChips";
@@ -72,7 +72,13 @@ function renderPlain(content: string): string {
  * call site (`parse`), which falls back to `renderPlain` — an island failure must
  * degrade to visible text, never to a blank card.
  */
-function renderMarkdown(content: string): string {
+async function renderMarkdown(content: string): Promise<string> {
+  // THE LAZY EDGE. `marked` and `dompurify` are ~160 KB combined and most
+  // consumers of this library never render markdown, so they are loaded on the
+  // first parse — the same discipline the pre-island renderer had, and the
+  // reason this function is still async. The island's `render` itself is
+  // synchronous by contract (the WIT op it serves is), so the await happens here.
+  await preloadIslandMarkdown();
   return renderIslandMarkdown(content);
 }
 
@@ -170,10 +176,10 @@ export default defineComponent({
       parseError.value = false;
       let html: string;
       try {
-        // The island's `render` is SYNCHRONOUS by contract (the WIT op it also
-        // serves is), so there is no `await` here: awaiting a plain string would
-        // be harmless today and would hide the day someone made it a Promise.
-        html = plain ? renderPlain(content) : renderMarkdown(content);
+        // `renderMarkdown` awaits the island's LAZY engine load and then calls
+        // the synchronous `render`. `plain` never touches markdown at all, which
+        // is why it stays synchronous.
+        html = plain ? renderPlain(content) : await renderMarkdown(content);
       } catch {
         parseError.value = true;
         html = renderPlain(content);

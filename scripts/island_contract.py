@@ -88,7 +88,6 @@ ISLAND_SPECIFIER = "@tairitsu-island/markdown"
 #: left the gate green.) Comparing the SORTED NAME SET makes any substitution a
 #: red that names both the missing and the unexpected case.
 EXPECTED_CASE_NAMES = (
-[
     "adversarial-attributes-carrying-events",
     "adversarial-form-input",
     "adversarial-iframe-style",
@@ -123,6 +122,7 @@ EXPECTED_CASE_NAMES = (
     "list-ordered",
     "list-ordered-nonone-start",
     "list-unordered",
+    "mermaid-fence-with-engine",
     "multibyte-and-long-word",
     "nul-byte-in-text",
     "raw-html-anchor-javascript",
@@ -132,8 +132,7 @@ EXPECTED_CASE_NAMES = (
     "table-escaped-inline-pipe",
     "table-gfm",
     "table-wide-single-cell",
-    "whitespace-only"
-]
+    "whitespace-only",
 )
 
 #: Kept as the readable count, derived from the set so the two cannot drift.
@@ -193,6 +192,20 @@ if (typeof island.render !== "function") {
   console.log(JSON.stringify({ ok: false, reason: "the island module exports no render()" }));
   process.exit(1);
 }
+// The island loads `marked`/`dompurify` LAZILY (they are ~160 KB and most
+// consumers never render markdown), and its `render` is synchronous by contract,
+// so the caller awaits the load once. A WIT host installing the island has to do
+// the same — `render` throws a message naming `preload()` if it is ever called
+// cold.
+if (typeof island.preload === "function") await island.preload();
+
+// INSTALL A MERMAID ENGINE for the whole run, so the corpus's `mermaid-fence`
+// case exercises the island's ONLY host-global branch (a fence becomes a carrier
+// block instead of an ordinary code block). Without this the two-route gate never
+// reaches that branch: the island is the same code on both sides, but a branch no
+// corpus case enters is a branch the gate does not cover. The engine is a stub —
+// the island only ever probes `typeof engine.parse === "function"`.
+globalThis.hkMermaidParser = { parse: () => ({}) };
 
 // ---------------------------------------------------------------------------
 // 4. Route (b): the WIT adapter, with the module installed in the table.

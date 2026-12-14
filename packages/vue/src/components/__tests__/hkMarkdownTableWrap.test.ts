@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  *
  * WHERE THIS TEST POINTS NOW. The table override MOVED: it is no longer in
  * `HkMarkdownRenderer.tsx` but in the island module
- * (`packages/islands/markdown/index.ts`), because the rail shape is part of the
+ * (`packages/vue/src/islands/markdown/index.ts`), because the rail shape is part of the
  * HTML the island produces — the Rust renderer must emit the same two-level
  * wrapper, and a wrapper emitted by only one renderer is the divergence the
  * island exists to prevent. The assertions below follow the code to its new
@@ -59,8 +59,12 @@ describe("markdown table rail contract", () => {
     // split) survives. A replacement that dropped the delegation would lose
     // marked's table rendering; a wrap without the override is the
     // dead-selector shape.
+    // The delegation itself, not the handle's spelling: the island reaches the
+    // base Renderer through its LAZY module handle (`engine().Renderer`) rather
+    // than the eagerly-imported `marked` namespace, because the whole point of
+    // the loader is that `marked` is not evaluated at import time.
     expect(island).toMatch(
-      /marked\.Renderer\.prototype\.table\.call\(this, token\)/,
+      /\(engine\(\)\.Renderer\)\.prototype\.table\.call\(this, token\)/,
     );
     // ... and the COMPONENT must no longer carry its own table override: a
     // second copy here is exactly the duplication the island deletes, and it

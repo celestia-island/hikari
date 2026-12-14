@@ -45,6 +45,8 @@ import. The earlier docstring promised an exit 2 that no code path ever produced
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -62,7 +64,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 25
+EXPECTED_SELFTEST_CONTROLS = 26
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -643,20 +645,46 @@ def combine_failures(graph_problems: list[str], import_failures: list[str]) -> l
     )
 
 
-def judge(files: list[str], manifest: dict, texts: dict[str, str]) -> tuple[list[str], list[str]]:
-    """THE judgement: walk the graph, unpack its complaints, analyse imports.
+def assess(files: list[str], manifest: dict, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """THE assessment: walk the graph, unpack its complaints, analyse imports.
 
+    Deliberately has no opinion about severity or filtering — it returns every
+    failure it can find. Suppressing any of them is `check()`'s decision, and
+    `check()` is what the controls drive (see `check`'s docstring for why that
+    matters).
     """
     reached, graph_problems = _walk_with_complaints(files, manifest, texts)
     failures = combine_failures(graph_problems, analyse(files, manifest, sorted(reached), texts))
     return sorted(reached), failures
 
 
-def check(quiet: bool = False) -> int:
-    files = packed_files()
-    manifest = packed_package_json(files, PACKAGE_DIR)
-    texts = load_texts(files)
-    sources, failures = judge(files, manifest, texts)
+def check(
+    files: list[str] | None = None,
+    manifest: dict | None = None,
+    texts: dict[str, str] | None = None,
+    quiet: bool = False,
+) -> int:
+    """Read the pack set, assess it, print the verdict, return the exit code.
+
+    THE INPUTS ARE INJECTABLE ON PURPOSE. This function is where a failure could
+    be silently dropped — one line after `assess`, filtering the list by message
+    would leave both gates green. Measured: exactly that filter, inserted here,
+    made a planted computed import pass `--check` AND `--selftest` while `assess`
+    and `combine_failures` were both correct.
+
+    So the self-test drives THIS function with a synthetic pack set and asserts
+    its verdict, which is the only placement that cannot be routed around: any
+    filtering added between `assess` and the return changes what this function
+    reports, and the control sees it. Two earlier attempts pinned the layer BELOW
+    this one and were defeated by moving the filter up.
+    """
+    if files is None:
+        files = packed_files()
+    if manifest is None:
+        manifest = packed_package_json(files, PACKAGE_DIR)
+    if texts is None:
+        texts = load_texts(files)
+    sources, failures = assess(files, manifest, texts)
     if not sources:
         print("published-surface: FAIL: no source is reachable from the published entries")
         return 1
@@ -744,7 +772,8 @@ def _entry_static_engine_edges(directory: Path, engine_chunks: list[str]) -> lis
 
     THE ASSERTION IS RIGHT; IT IS JUST NOT THE ONE THAT FIRES HERE. Measured on
     this harness, a VALUE import in the island makes the bundler INLINE the
-    engines into the entry (748,519 B of marked, 767,597 B of dompurify): control
+    engines into the entry (the entry grows to ~745 KB, almost all of it the
+    renderer's own graph rather than the engine): the
     11 ("loaded as separate chunks, not inline") is the witness, and
     \`renderer_static_edges\` stays \`[]\` in every variant, so this control passes
     rather than firing.
@@ -1064,7 +1093,9 @@ def selftest() -> int:
         repr(_closure_from_sources({"src/index.ts": 'export * from "some-package";'})),
     )
 
-    # THE PRODUCTION WALKER, driven on the REAL packed set.
+    # THE WALKER, driven on the REAL packed set. `check()` reaches it through
+    # `assess()` -> `_walk_with_complaints()`; `source_closure` is the thin
+    # disk-reading wrapper this control calls, and it delegates to the same walk.
     #
     # The controls above previously drove only a duplicate helper, so replacing
     # `check()`'s walk with a hand-picked set left BOTH `--check` and this
@@ -1090,10 +1121,25 @@ def selftest() -> int:
         "defineAsyncComponent(() => import(...)); if it is missing from the closure "
         "the walker dropped dynamic imports",
     )
+    # A WILDCARD DOOR must be a seed, not just the barrel. Asserting only
+    # `src/index.ts` was satisfied by the barrel alone, so disabling the
+    # `./components/*` / `./styles/*` expansion left this control green while
+    # `--check` silently lost files reachable only through those doors.
+    #
+    # MUT:island-wildcard-doors — skipping the `"*"` branch of `add_door` reds
+    # this control. `theme-boot.js` is reachable ONLY through a wildcard door
+    # (`./styles/*`), so it cannot come in via the barrel.
+    live_seeds = set(entry_points(live_files, live_manifest))
     control(
-        "every entry door the manifest publishes is a seed",
-        set(entry_points(live_files, live_manifest)) >= {"src/index.ts"},
-        repr(sorted(entry_points(live_files, live_manifest))[:5]),
+        "the barrel is a seed",
+        "src/index.ts" in live_seeds,
+        repr(sorted(live_seeds)[:5]),
+    )
+    control(
+        "a wildcard door contributes seeds the barrel cannot reach",
+        "src/styles/theme-boot.js" in live_seeds,
+        "styles/theme-boot.js is reachable only through ./styles/*; missing it "
+        "means the wildcard expansion is disabled. seeds=%r" % (sorted(live_seeds)[:8],),
     )
 
     # A BARE SIDE-EFFECT IMPORT IS RUNTIME. It has no importClause at all, and an
@@ -1202,28 +1248,45 @@ def selftest() -> int:
     # MUT:island-computed-import-dropped-caller — replacing the unpack with
     # `sources, _ = source_closure(...)`, or dropping `graph_problems` from
     # `failures`, reds this control.
-    # THE CONTROL MUST WALK THE PRODUCTION PATH. Two earlier versions did not: one
-    # asserted the SHAPE of check()'s source text (defeated by appending
-    # `graph_problems = []` after the unpack), and the next called
-    # `combine_failures` with its own literal — which never reaches check() at all,
-    # so the same inserted line still left --check AND --selftest green.
+    # THIS CONTROL DRIVES `check()` ITSELF, and that placement is the whole point.
+    # Two earlier versions pinned a layer BELOW it and were both defeated by moving
+    # the suppression one level up:
     #
-    # `judge()` is the function check() calls and the unpack lives INSIDE it, so a
-    # synthetic pack set carrying a computed import exercises the real forwarding.
+    #   * asserting the SHAPE of check()'s source text — defeated by appending
+    #     `graph_problems = []` after the unpack;
+    #   * calling `combine_failures` with a literal — defeated the same way, since
+    #     `check()` never routed through it.
     #
-    # MUT:island-computed-import-dropped-caller — discarding the walk's complaints
-    # inside judge() reds this control.
-    probe_files = ["src/index.ts", "src/entry.ts"]
+    # Then `judge()` (now `assess()`) was pinned, and a filter inserted in
+    # `check()` ONE LINE AFTER IT still made a planted computed import pass both
+    # gates. So the control now calls `check()` with an injected synthetic pack set
+    # and asserts its printed verdict AND its exit code. There is no layer left
+    # between this call and the decision.
+    #
+    # MUT:island-computed-import-dropped-caller — dropping the complaints inside
+    # `assess()` reds this control; so does ANY filter added in `check()` between
+    # `assess()` and the return (measured with
+    # `failures = [f for f in failures if "module graph is incomplete" not in f]`).
+    # The renderer is a required file in check()'s own gate, so the probe carries
+    # one: without it the run stops on "the renderer is not in the tarball" and
+    # never reaches the graph assertion this control is about.
+    probe_files = [
+        "src/index.ts",
+        "src/entry.ts",
+        "src/components/HkMarkdownRenderer.tsx",
+    ]
     probe_manifest = {"name": "@celestia-island/hikari", "exports": {".": "./src/index.ts"}}
     probe_texts = {
         "src/index.ts": 'export * from "./entry";' + chr(10),
         "src/entry.ts": 'const p = "./nowhere"; void import(p);' + chr(10),
+        "src/components/HkMarkdownRenderer.tsx": "export const Renderer = 1;" + chr(10),
     }
-    _probe_reached, probe_failures = judge(probe_files, probe_manifest, probe_texts)
+    with contextlib.redirect_stdout(io.StringIO()) as probe_out:
+        probe_code = check(files=probe_files, manifest=probe_manifest, texts=probe_texts)
     control(
-        "judge() turns a computed-import complaint into a reported failure",
-        len(probe_failures) == 1 and "computed specifier" in probe_failures[0],
-        repr(probe_failures),
+        "check() fails, and says why, when the module graph has a hole",
+        probe_code == 1 and "module graph is incomplete" in probe_out.getvalue(),
+        "exit=%r output=%r" % (probe_code, probe_out.getvalue()[:200]),
     )
     # .js DOORS ARE WALKED. Two published doors point at \`src/plugins/boot-*.js\`;
     # walking only .ts/.tsx dropped both seeds before the walk began.
@@ -1291,7 +1354,7 @@ def selftest() -> int:
     # MUT:island-lazy-load-bundle — WHAT ACTUALLY HAPPENS on this harness: restoring
     # a VALUE import in the island makes the bundler INLINE the engines into the
     # entry module (entry grows to ~745 KB / ~767 KB; almost all of that is the
-    # renderer's own graph, not the engine). Control 11
+    # renderer's own graph, not the engine). The "separate chunks"
     # ("loaded as separate chunks, not inline") is therefore the WITNESS and it
     # fires; the "no static import edge" control never fires here, because
     # `renderer_static_edges` stays `[]` in every variant — a single-entry

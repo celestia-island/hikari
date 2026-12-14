@@ -138,7 +138,7 @@ rsx! {
 ## Accesibilidad
 
 - El contenedor es un `<nav>` real con nombre «Breadcrumb», así que un usuario de lector de pantalla obtiene un referente `navigation` al que saltar. Dos rutas en una misma página producen dos referentes con el mismo nombre; sepárelos o renombre uno en el marcado del host.
-- **No hay lista**: los elementos son `div`s de enlaces y spans, así que el número de niveles y la «página actual» no se anuncian. Ninguno de los dos componentes escribe `aria-current="page"`: el elemento actual se marca solo con la clase `hk-breadcrumb-current` y con la regla de último hijo de la hoja.
+- **No hay lista**: los elementos son `div`s de enlaces y spans, así que el número de niveles y la «página actual» no se anuncian. Ninguno de los dos componentes escribe `aria-current="page"`: el elemento actual se marca solo con la clase `hk-breadcrumb-current` (que ahora tiene su propia regla); el último elemento enlazado recibe además la regla `:last-child` de la hoja.
 - El cheurón separador es un SVG en línea sin `aria-hidden` y sin título, así que un lector de pantalla puede detenerse en él y no anunciar nada. El cheurón final del último elemento es el infractor habitual; la ruta de Vue [HkBreadcrumb](./breadcrumb.md) omite el separador tras el último elemento.
 - Un elemento hecho clicable mediante `onclick` sin `href` es un `<span>`: no es enfocable y no tiene rol, así que la acción es solo de puntero. Dé al host un enlace real (un `href`) siempre que la ruta deba ser operable con teclado.
 - La hoja quita los eventos de puntero del último elemento, que es la forma correcta para «usted está aquí» y el sitio equivocado para un menú.

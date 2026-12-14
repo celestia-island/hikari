@@ -138,7 +138,7 @@ rsx! {
 ## Accessibility
 
 - The container is a real `<nav>` named "Breadcrumb", so a screen-reader user gets a `navigation` landmark they can jump to. Two trails on one page produce two landmarks with the same name; split them or rename one in the host markup.
-- There is **no list**: the items are `div`s of links and spans, so the number of levels and the "current page" are not announced. `aria-current="page"` is not written by either component — the current item is marked by the `hk-breadcrumb-current` class and by the sheet's last-child rule alone.
+- There is **no list**: the items are `div`s of links and spans, so the number of levels and the "current page" are not announced. `aria-current="page"` is not written by either component — the current item is marked by the `hk-breadcrumb-current` class (which now has its own rule), and a linked last item also gets the `:last-child` rule of the sheet.
 - The chevron separator is an inline SVG with no `aria-hidden` and no title, so a screen reader may stop on it and announce nothing. The last item's trailing chevron is the usual offender; the Vue trail [HkBreadcrumb](./breadcrumb.md) omits the separator after the final item.
 - An item made clickable through `onclick` without an `href` is a `<span>`: it is not focusable and has no role, so the action is pointer-only. Give the host a real link (an `href`) whenever the trail must be operable from the keyboard.
 - The last item's pointer events are removed by the sheet, which is the right shape for "you are here" and the wrong place for a menu.

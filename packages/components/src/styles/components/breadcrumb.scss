@@ -82,6 +82,21 @@
 }
 
 // ------
+// Current item: the span with neither href nor a click handler. The component
+// emits this class for any such item, not only the last one.
+// ------
+
+.hk-breadcrumb-current {
+  color: var(--hi-color-text-primary);
+  font-weight: 500;
+  cursor: default;
+  pointer-events: none;
+
+  // Subtle glow on current item
+  text-shadow: 0 0 8px var(--hi-primary);
+}
+
+// ------
 // Breadcrumb Link
 // ------
 

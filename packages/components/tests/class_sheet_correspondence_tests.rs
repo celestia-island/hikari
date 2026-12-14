@@ -1495,6 +1495,13 @@ fn generated_enums_see_every_emitted_class() {
 // the enum, or a selector renamed in the sheet, would recreate the Sort
 // family's unstyled-from-genesis shape with every existing test green.
 //
+// `BreadcrumbClass` is the ninth: it had 34 arms against 33 sheet atoms --
+// `breadcrumb-current` had no rule at all -- and the component emitted that
+// name as a literal, so the arm had no reader. The span now gets the rule and
+// the enum arm is the emitter. MUT: breadcrumb-current-rule -- deleting the
+// rule reds the BreadcrumbClass pair; a renamed selector in the sheet reds it
+// too.
+//
 // The enum side is read from the palette SOURCE (`as_suffix` match arms), not
 // hand-copied: the hand-written enums expose no `ALL`, and a list copied
 // here would be a third copy to drift.
@@ -1502,6 +1509,7 @@ fn generated_enums_see_every_emitted_class() {
 /// One live family: `(palette enum name, sheet path under src/styles)`.
 const PALETTE_SHEET_PAIRS: &[(&str, &str)] = &[
     ("ArrowClass", "components/arrow.scss"),
+    ("BreadcrumbClass", "components/breadcrumb.scss"),
     ("CarouselClass", "vue-mirror/components/HkCarousel.scss"),
     ("CascaderClass", "components/cascader.scss"),
     ("DragLayerClass", "vue-mirror/components/HkDragLayer.scss"),
@@ -1686,12 +1694,14 @@ fn walk_rs(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 /// What this does NOT assert: that the rules have declarations. A selector
 /// present in the sheet with an empty body still counts as "styled" here,
 /// while grass drops it from the compiled CSS -- the Sort family's failure
-/// shape. One of the eight is in exactly that state today:
+/// shape. One of the nine has an EMITTED selector in exactly that state today:
 /// `.hk-section-body` in `section.scss` carries only a comment, and
 /// `layout/section.rs` really emits `SectionClass::SectionBody`, so nothing
 /// styles it (rvpscc: the compiled bundle has zero matches for it). Pinning the
 /// name sets is still worth doing -- a rename or an added variant shows up as a
-/// set difference -- but "pinned" must not be read as "has pixels". The dead
+/// set difference -- but "pinned" must not be read as "has pixels". `breadcrumb.scss`
+/// also carries two comment-only atoms (`separator-chevron`, `separator-animated`)
+/// that nothing emits, so they are the other side of the coin. The dead
 /// atom is its own
 /// slice; adding the declaration here would be a visual change.
 #[test]
@@ -1705,6 +1715,7 @@ fn palette_enums_match_their_sheets() {
     let listed: BTreeSet<&str> = PALETTE_SHEET_PAIRS.iter().map(|(e, _)| *e).collect();
     let expected: BTreeSet<&str> = [
         "ArrowClass",
+        "BreadcrumbClass",
         "CarouselClass",
         "CascaderClass",
         "DragLayerClass",
@@ -1717,7 +1728,7 @@ fn palette_enums_match_their_sheets() {
     .collect();
     assert_eq!(
         listed, expected,
-        "the census\'s 8 equal pairs are the guard\'s whole value: dropping or swapping one silently drops a family"
+        "the census\'s 9 equal pairs are the guard\'s whole value: dropping or swapping one silently drops a family"
     );
 
     let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));

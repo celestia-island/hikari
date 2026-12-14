@@ -89,6 +89,8 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
 const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
+// The tabs sheet: a different shape -- 33 atoms against an 18-arm enum, with
+// its own row and nineteen exemptions below.
 const TABS_SHEET: &str = include_str!("../src/styles/components/tabs.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
 //
@@ -168,7 +170,10 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 ];
 
 /// Names the row's OWN sheet names while the Rust component does not emit
-/// them -- the Vue twin emits them, or a caller can through the `class` prop. `hk-filter-add-viewport` appears only as an
+/// them -- the Vue twin emits them, a caller can through the `class` prop, or
+/// a downstream host borrows the sheet directly (`hk-tabs-header` is emitted
+/// by tsdm-x5-pokemon-plugin/rust/admin/src/hk.rs, which `@use`s tabs.scss).
+/// `hk-filter-add-viewport` appears only as an
 /// ANCESTOR in a descendant rule (`HkFilterPanel.scss:220`), so it carries no
 /// properties of its own.
 /// MUT: whitelist-evidence -- the (2b) loop below asserts both halves of this
@@ -790,6 +795,21 @@ fn pairs() -> Vec<Pair> {
                 ),
             ],
         },
+        // The tabs row. `TabsClass` grew twelve arms for the container and
+        // chrome classes `tabs.rs` used to spell out as literals; the sheet's
+        // other names are recorded as sheet-only (OWN_SHEET_NOT_EMITTED) or
+        // unpainted arms (DECLARED_NOT_PAINTED).
+        // MUT: tabs-row -- deleting the row reds `pilot family tabs vanished`;
+        // dropping an arm from `emitted` reds the sheet drift (for a class the
+        // sheet carries) or `declared not-painted but the row does not emit it`
+        // (for the two whitelisted ones).
+        //
+        // No render leg: `Tabs` renders `children` twice and each `TabPane`
+        // reads the active key from the context `Tabs` provides, so an SSR
+        // render of `Tabs { TabPane { .. } }` panics on the second traversal
+        // (docs/*/components/tabs-rust.md says so too). An emission deleted in
+        // `tabs.rs` therefore stays green -- recorded in the ledger, like the
+        // glow and sidebar rows.
         Pair {
             component: "tabs",
             sheet: TABS_SHEET,
@@ -829,11 +849,11 @@ fn pairs() -> Vec<Pair> {
                 ("hk-tabs-fade", "sheet selector with no emitter anywhere"),
                 (
                     "hk-tabs-header",
-                    "sheet selector with no emitter anywhere: Tabs renders hk-tabs-nav instead",
+                    "sheet selector with no emitter in this repo: a downstream host emits it (tsdm-x5-pokemon-plugin/rust/admin/src/hk.rs, which @use-s tabs.scss)",
                 ),
                 (
                     "hk-tabs-indicator",
-                    "sheet selector not emitted by Tabs: other components (solar_location_setting, segmented_tabs, color_scheme_editor) emit this name",
+                    "comment-only atom: `sheet_atoms` reads comments, and the tabs.scss naming note names it; the live class is `hk-tabs-ink-bar`, and this name is emitted by solar_location_setting, segmented_tabs, color_scheme_editor and theme_panel_content",
                 ),
                 ("hk-tabs-lg", "sheet selector with no emitter anywhere"),
                 ("hk-tabs-md", "sheet selector with no emitter anywhere"),

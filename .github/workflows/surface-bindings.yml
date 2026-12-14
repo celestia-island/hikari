@@ -106,7 +106,7 @@ jobs:
         # The `ts` feature turns every `#[ts(export)]` into an export test and
         # keeps the cross-language checks (which read the committed bindings
         # with `include_str!`) in the same run.
-        run: cargo test -p hikari-surface --lib --features ts
+        run: cargo test -p hikari-surface --lib --features ts --locked
 
       - name: Regenerate and diff the bindings
         env:
@@ -129,7 +129,7 @@ jobs:
         # the whole directory as deleted and a pile of root-level `.ts` as
         # untracked.
         run: |
-          cargo test -p hikari-surface --lib --features ts export_bindings
+          cargo test -p hikari-surface --lib --features ts export_bindings --locked
           git diff --exit-code --stat -- packages/vue/src/generated
           test -z "$(git ls-files --others --exclude-standard -- packages/vue/src/generated)"
           test -z "$(git ls-files --others --exclude-standard -- '*.ts')"

@@ -385,8 +385,11 @@ pub struct SelectionGridProps {
     pub layout: SelectionGridLayout,
 
     /// Draw a primary accent tab on the selected option's leading side
-    /// (`data-edge`): drawn inside the frame, DETACHED from it, so the
-    /// selected ring stays uniform on all four sides.
+    /// (`data-edge`): the tab REPLACES the selected frame — the card keeps
+    /// its resting hairline border and paints no primary ring (user
+    /// direction 2026-12-13: the even frame read as noise next to the bar).
+    /// The tab is a detached pill inside the border box, so the geometry
+    /// never shifts.
     #[default]
     pub selected_edge: bool,
 

@@ -20,10 +20,12 @@ import HkSelectionGrid, { type SelectionGridItem } from "./HkSelectionGrid";
  *   the floor as a CSS var, and NO `data-cols` hook (the narrow-viewport
  *   overrides key off data-cols and must not fight the fluid template)
  * - without `minItemWidth` the fixed `columns` contract is unchanged
- * - `selectedEdge`'s accent tab stays DETACHED from the selected frame
- *   (stylesheet contract below): flush against border + inset ring it
- *   merged into one fattened leading edge (fleet admission card, user
- *   report 2026-11-17)
+ * - `selectedEdge` REPLACES the selected frame with its accent tab
+ *   (stylesheet contract below): the base variant keeps the even 2px
+ *   frame, while an edge card keeps its resting hairline border and paints
+ *   no primary line — the tab is the signal (user direction 2026-12-13;
+ *   the 2026-11-17 report that a flush bar merged into one fattened
+ *   leading edge is why the tab is a detached pill)
  *
  * House style: raw createApp mounts on a shared container list torn down
  * after each case; DOM assertions via document queries.
@@ -449,6 +451,26 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     return layers;
   }
 
+  /** An element is a SELECTED card when it carries EITHER selection token:
+   *  the component emits `data-selected` and `aria-selected` on the SAME
+   *  element (HkSelectionGrid.tsx), so a frame rule may legally key on
+   *  either — and a reviewer's frame rule keyed on aria alone slipped past
+   *  a data-selected-only scan while painting the real border. */
+  const selectedTouch = /\[(data-selected|aria-selected)(?![a-z-])/i;
+
+  /** Frame-ink declarations a selected card must not get on the edge
+   *  variant, with the human name used in the failure message. `outline`
+   *  is included: it paints a box around (or, with a negative offset, over)
+   *  the border box exactly like a frame — this sheet's own focus ring is
+   *  `outline: 2px solid primary`, so the channel is proven live. The legal
+   *  focus rule never carries the `data-selected` token, so listing outline
+   *  here cannot false-red it. */
+  const FRAME_INK: Array<[RegExp, string]> = [
+    [/(^|-)box-shadow$/, "box-shadow"],
+    [/^border(-(color|top|right|bottom|left|inline|block))?$/, "border"],
+    [/^outline(-(color|width|style|offset))?$/, "outline"],
+  ];
+
   // FALSE REDS ARE THE INTENDED FAILURE MODE. These pins are source-level
   // allowlists, so a legitimate edit can trip one — tinting a border
   // (`border-inline-color`), adding a corner radius longhand, a gradient
@@ -465,6 +487,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
   const TAB = ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]::before";
   const ITEM = ".hk-selection-grid-item";
   const SELECTED = ".hk-selection-grid-item[data-selected]";
+  // Variant-scoped selected rules: the base FRAME lives on the :not form,
+  // the edge override on the data-edge form — the bare SELECTED compound no
+  // longer carries border/shadow declarations at all.
+  const BASE = ".hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected]";
+  const EDGE = ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]";
 
   /** Rules whose selector list can match an element carrying `token`
    *  (`data-selected` here), in document order.
@@ -492,10 +519,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     );
   }
 
-  /** Normalized form of one compound selector: lowercased (pseudo-element
-   *  NAMES are ASCII case-insensitive in CSS) and with `:before` folded
-   *  into `::before` (the same pseudo-element). Both sides of a comparison
-   *  go through this, so the folding is consistent. */
+  /** Normalized form of one compound selector: lowercased (HTML/CSS
+   *  keywords here are ASCII case-insensitive) and with the CSS2 spelling
+   *  `:before` folded into `::before` (the same pseudo-element — the
+   *  single-colon form is legacy syntax, not a case variant). Both sides of
+   *  a comparison go through this, so the folding is consistent. */
   function normalized(selector: string): string {
     return selector
       .toLowerCase()
@@ -504,10 +532,12 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       .replace(/(^|[^:]):(before|after)\b/g, "$1::$2");
   }
 
-  it("detaches the accent tab from the selected frame", () => {
-    // Flush (`0`), the bar merged with the 1px border and the 1px inset ring
-    // into one unbroken primary slab on the leading edge — the reported
-    // defect. Exact values, so a zeroed FALLBACK cannot pass either.
+  it("detaches the accent tab inside the border box", () => {
+    // Flush (`0`), the bar merged with the then-present 1px border + 1px
+    // inset ring into one unbroken primary slab on the leading edge (the
+    // 2026-11-17 report; the frame itself has since been removed on this
+    // variant, but the pill still must not hug the border box). Exact
+    // values, so a zeroed FALLBACK cannot pass either.
     const tab = computedFor(TAB);
     expect(tab.get("position")).toBe("absolute");
     expect(tab.get("inset-inline-start")).toBe("var(--space-4, 0.25rem)");
@@ -539,7 +569,14 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     const pseudo = /::?(before|after)\b/i;
     const tabs = [
       ...new Set(
-        [...rulesNaming(".hk-selection-grid-item"), ...rulesTouching("data-selected")]
+        [
+          // Class text WITHOUT the dot too: [class~="hk-selection-grid-item"]
+          // selects the same element and review painted a full pseudo-element
+          // frame through that spelling while the dotted form matched nothing.
+          ...rulesNaming("hk-selection-grid-item"),
+          ...rulesTouching("data-selected"),
+          ...rulesTouching("aria-selected"),
+        ]
           .filter((r) => pseudo.test(r.selector))
           .map((r) => normalized(r.selector)),
       ),
@@ -584,12 +621,75 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     ].sort();
     expect(borderProps).toEqual(["border", "border-color", "border-radius"]);
     // The one width-bearing declaration is the item's shorthand, and the
-    // selected state colours the border instead of resizing it.
+    // selected state colours the border instead of resizing it — on the
+    // BASE variant only. MUT:edge-selected-neutral-border — the EDGE
+    // override pins the selected card to the resting hairline (the accent
+    // tab is the signal there); deleting the override or retinting it
+    // primary reddens the EDGE assertion.
     expect(computedFor(ITEM).get("border")).toMatch(/^1px solid /);
     expect(computedFor(SELECTED).get("border")).toBeUndefined();
-    expect(computedFor(SELECTED).get("border-color")).toBe(
+    expect(computedFor(BASE).get("border")).toBeUndefined();
+    expect(computedFor(BASE).get("border-color")).toBe(
       "var(--hi-color-primary, #7aa2f7)",
     );
+    expect(computedFor(EDGE).get("border")).toBeUndefined();
+    expect(computedFor(EDGE).get("border-color")).toBe(
+      "var(--hi-color-border, #646464)",
+    );
+    // COVERAGE NOTE (mechanism simplification): these exact-selector pins
+    // used to be backed by a selector-spelling scan (token gates, reach
+    // vocabulary, specificity exemptions). Ten review rounds kept finding
+    // legal spellings that slipped every arm of it, so the scan was retired
+    // in favour of the cascade BEHAVIOR pins below (resting + hover-
+    // emulated, mounted on the real component): whatever the spelling, if a
+    // primary frame reaches the edge card, those go red. Known residual,
+    // recorded rather than pretended away: pseudo-element and descendant
+    // frames are outside the behavior pin's reach (happy-dom cannot resolve
+    // pseudo-element styles) - covered by review on change, not by a pin.
+  });
+
+  it("never redefines the frame tokens a card consumes", () => {
+    // The edge repin is `border-color: var(--hi-color-border, …)`. Redefining
+    // that token on a rule that can reach a card makes the REPIN ITSELF paint
+    // the primary frame — no border/outline/shadow declaration involved, so
+    // every frame-ink scan above is blind to it (review injected
+    // `.hk-selection-grid-item:hover { --hi-color-border: primary }` and the
+    // real browser painted the frame while all 27 pins stayed green).
+    // The sheet is the token's CONSUMER, never its definer: both frame tokens
+    // are declared only in the theme/scales, so any custom-property
+    // declaration of them here is a defect by construction.
+    // MUT:edge-token-redefine — declaring either token in this sheet
+    // reddens this scan.
+    const redefined: string[] = [];
+    for (const rule of rules) {
+      for (const [prop, value] of rule.declarations) {
+        if (!/^--hi-color-(border|primary)$/.test(prop)) continue;
+        redefined.push(`${rule.selector} → ${prop}: ${value}`);
+      }
+    }
+    expect(redefined).toEqual([]);
+  });
+
+  it("lets no frame ink escape specificity games with !important", () => {
+    // `!important` beats the edge variant's 0-4-0 resting repin at ANY
+    // specificity, and it rides happily on rules this file's reach gates
+    // never see (a bare `* { border-color: … !important }` has no item
+    // text and no selection token). The repaint is exactly what the
+    // behavior pin forbids, so the escape hatch is closed at the source:
+    // frame ink may never carry it anywhere in the sheet. The shipped
+    // rules win without it (the resting repin is a plain declaration).
+    // MUT:edge-frame-important — adding it to any frame-ink declaration
+    // reddens this scan.
+    const offenders: string[] = [];
+    for (const rule of rules) {
+      for (const [prop, value] of rule.declarations) {
+        if (!FRAME_INK.some(([re]) => re.test(prop))) continue;
+        if (/!\s*important/i.test(value)) {
+          offenders.push(`${rule.selector} → ${prop}: ${value}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it("paints no image, no halo, and shadows no layout token, anywhere", () => {
@@ -674,8 +774,11 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
     //
     //   item:hover          0 2px 12px color-mix(...)   (elevation)
     //   item:active         0 1px 4px  color-mix(...)   (pressed)
-    //   item[data-selected] inset 0 0 0 1px var(…)      (the ring)
-    //   …[data-selected]:hover  ring + the same elevation
+    //   BASE selected       inset 0 0 0 1px var(…)      (the ring; the rule
+    //                       is `.hk-selection-grid:not([data-edge]) …` since
+    //                       the edge variant dropped its frame — the VALUE
+    //                       is unchanged, only its selector moved)
+    //   BASE selected:hover ring + the same elevation
     //
     // Everything else is a loud red that means "update this contract in the
     // same commit as the design change": a scoped variant, a var()-composed
@@ -710,13 +813,267 @@ describe("HkSelectionGrid selected-edge stylesheet contract", () => {
       }
     }
     expect(foreign).toEqual([]);
-    // The selected state's own shadow carries exactly ONE inset layer — the
-    // ring (its `:hover` sibling adds the documented elevation on top).
-    const insetLayers = splitLayers(computedFor(SELECTED).get("box-shadow") ?? "").filter(
+    // The BASE variant's selected shadow carries exactly ONE inset layer —
+    // the ring (its `:hover` sibling adds the documented elevation on top).
+    // MUT:base-frame-intact — deleting the ring declaration reddens this.
+    const insetLayers = splitLayers(computedFor(BASE).get("box-shadow") ?? "").filter(
       (l) => /^inset\b/i.test(l),
     );
     expect(insetLayers).toHaveLength(1);
     expect(insetLayers[0]).toMatch(/^inset 0 0 0 1px/i);
+    // The EDGE variant paints no PRIMARY ring on a selected card. Under the
+    // simplified guard this is enforced by the cascade BEHAVIOR pin at the
+    // end of this block (mounted on the real component), which reads the
+    // computed answer instead of the selector text: whatever the spelling,
+    // an inset primary ring on the edge card turns it red.
+  });
+
+
+  it("keeps a selected edge card visually frame-free in the real cascade", () => {
+    // BEHAVIOR pin, the counterpart of every source-text pin above. Five
+    // review rounds kept finding spellings that repainted the frame while
+    // the text scans stayed green: a comma inside :is(), aria-selected
+    // instead of data-selected, !important or higher specificity on the
+    // [data-edge] variant, outline-style — and, decisively, a probe DOM
+    // that did not match the component's real tree (the item lives inside
+    // a .hk-selection-grid-grid wrapper under a root that always carries
+    // data-layout; a hand-written probe missed every rule keyed on those).
+    // THIS test mounts the REAL COMPONENT twice (edge + base) on a real
+    // (happy-dom) document and reads the cascade's answer. The probe shape
+    // is the component's own render output, so it cannot drift.
+    // MUT:edge-frame-cascade — any change that paints a primary border,
+    // inset ring or outline on the edge variant's selected CARD ELEMENT
+    // reddens this (the base-variant assertions are the negative control:
+    // the same sheet MUST still paint the frame there). Scope note: this
+    // reads the card element itself in the RESTING state. Pointer states are
+    // covered by the pointer-emulated sibling pin below (the compiled sheet's
+    // :hover/:active are rewritten to a class the probe card can carry);
+    // pseudo ELEMENT frames remain a recorded boundary (happy-dom cannot
+    // resolve pseudo-element computed styles) - covered by the tab-uniqueness
+    // pin above plus review on change.
+    const themed = [
+      ":root { --hi-color-primary: rgb(255, 0, 0); --hi-color-border: rgb(0, 0, 255); }",
+      css,
+    ].join("\n");
+    const styleHost = mount(h("div"));
+    styleHost.innerHTML = `<style>${themed}</style>`;
+
+    const item = (id: string): SelectionGridItem => ({ id, title: id });
+    const mountGrid = (props: Record<string, unknown>, gridSel: string) => {
+      const c = mount(
+        h(HkSelectionGrid, {
+          items: [item("sel"), item("rest")],
+          selectedId: "sel",
+          ...props,
+        }),
+      );
+      return {
+        sel: c.querySelector<HTMLElement>(`${gridSel} .hk-selection-grid-item[data-selected]`)!,
+        rest: c.querySelector<HTMLElement>(
+          `${gridSel} .hk-selection-grid-item:not([data-selected])`,
+        )!,
+      };
+    };
+
+    const edge = mountGrid({ selectedEdge: true }, ".hk-selection-grid[data-edge]");
+    const base = mountGrid({}, ".hk-selection-grid:not([data-edge])");
+    const cs = (el: HTMLElement) => getComputedStyle(el);
+
+    // The two colours come from the :root override above — so the assertions
+    // track WHICH token a frame is painted with, not a hardcoded literal.
+    const resting = cs(base.rest).borderColor;
+    const primary = cs(base.sel).borderColor;
+    expect(resting).toBe("rgb(0, 0, 255)");
+    expect(primary).toBe("rgb(255, 0, 0)");
+
+    // THE assertion: the edge variant's selected card wears the resting
+    // hairline and no primary frame ink of any kind.
+    const edgeSel = cs(edge.sel);
+    expect(edgeSel.borderColor).toBe("rgb(0, 0, 255)");
+    expect(edgeSel.boxShadow).not.toContain("inset");
+    expect(["none", ""]).toContain(edgeSel.outlineStyle);
+
+    // Negative controls — the base variant's frame must be intact, or this
+    // test would pass on a sheet that paints nothing at all.
+    expect(cs(base.sel).borderColor).toBe(primary);
+    expect(cs(base.sel).boxShadow).toContain("inset");
+    // …and the edge card must STILL light up as selected (tint/tab are the
+    // signal) — a pin that passes on an unstyled sheet is worthless.
+    expect(edge.sel.getAttribute("data-selected")).not.toBeNull();
+
+    // Positive control on the READ PATH itself: paint the edge selected card
+    // through the same style element and require the cascade to REPORT it.
+    // Without this, a happy-dom upgrade that silently breaks computed-style
+    // resolution would turn every assertion above into a constant true.
+    const paint = document.createElement("style");
+    paint.textContent =
+      ".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected] { border-color: rgb(255, 0, 0) !important; }";
+    document.head.appendChild(paint);
+    try {
+      expect(cs(edge.sel).borderColor).toBe(primary);
+    } finally {
+      paint.remove();
+    }
+  });
+
+  it("keeps the edge selected card frame-free under emulated pointer states", () => {
+    // happy-dom has no pointer state, so the resting pin above cannot see
+    // :hover/:active-keyed frames. Emulate them: the compiled sheet is
+    // recompiled with :hover AND :active rewritten to a class the probe
+    // card can carry (a pressed hover is a legal state), and the same
+    // cascade assertions run against the POINTER state. Whatever the
+    // spelling, if a primary border/inset ring/outline reaches the edge
+    // card in a pointer state, this goes red; the legal shared elevation
+    // glow (non-inset) and the base variant's frame stay the negative
+    // controls.
+    // MUT:edge-frame-pointer - a :hover/:active-keyed primary border/inset
+    // ring/outline on the edge selected card reddens this.
+    const themed = [
+      ":root { --hi-color-primary: rgb(255, 0, 0); --hi-color-border: rgb(0, 0, 255); }",
+      css.replaceAll(/:hover|:active/g, ".hk-pointer-emulated"),
+    ].join("\n");
+    // SELF-TEST of the pointer rewrite: if the emulation is deleted or
+    // renamed, this pin fails loudly instead of silently reading the
+    // resting state (review proved a hand-written probe could be deleted
+    // wholesale with the suite still green).
+    expect(themed).toContain(".hk-pointer-emulated");
+    expect(themed).not.toMatch(/:hover|:active/);
+    const styleHost = mount(h("div"));
+    styleHost.innerHTML = `<style>${themed}</style>`;
+
+    const item = (id: string): SelectionGridItem => ({ id, title: id });
+    const mountGrid = (props: Record<string, unknown>) =>
+      mount(
+        h(HkSelectionGrid, {
+          items: [item("sel"), item("rest")],
+          selectedId: "sel",
+          ...props,
+        }),
+      );
+    const c = mountGrid({ selectedEdge: true });
+    const base = mountGrid({});
+    const cs = (el: HTMLElement) => getComputedStyle(el);
+
+    // THE assertion: under pointer state the edge card still wears the
+    // resting hairline - no primary border, no inset ring, no outline.
+    const edgeCard = c.querySelector<HTMLElement>(".hk-selection-grid[data-edge] .hk-selection-grid-item[data-selected]")!;
+    edgeCard.classList.add("hk-pointer-emulated");
+    const edgeSel = getComputedStyle(edgeCard);
+    expect(edgeSel.borderColor).toBe("rgb(0, 0, 255)");
+    expect(edgeSel.boxShadow).not.toContain("inset");
+    expect(["none", ""]).toContain(edgeSel.outlineStyle);
+
+    // Negative control (a REAL pointer-state read): the base selected card
+    // carries the emulated class too, and the sheet's own
+    // base-selected:pointer rule (guarded :not([data-edge]) color-mix
+    // elevation + ring) must light it up - a rewrite that broke pointer
+    // handling would hollow this out loudly.
+    const baseSelEl = base.querySelector<HTMLElement>(
+      ".hk-selection-grid:not([data-edge]) .hk-selection-grid-item[data-selected]",
+    )!;
+    baseSelEl.classList.add("hk-pointer-emulated");
+    const baseHover = getComputedStyle(baseSelEl);
+    expect(baseHover.borderColor).toBe("rgb(255, 0, 0)");
+    expect(baseHover.boxShadow).toContain("inset");
+  });
+
+  it("keeps frame ink in engine-readable colours only", () => {
+    // happy-dom DROPS declarations written in colour functions it cannot
+    // resolve - color-mix, hwb, light-dark, RELATIVE COLOUR SYNTAX
+    // (rgb(from ...)), color(display-p3 ...): all measured drops. A frame
+    // painted that way on the selected card would be invisible to the
+    // cascade pin while a real browser rendered it. The sheet's frame ink
+    // is therefore written in engine-readable values only: every function
+    // call in a frame-ink value must be one of var/rgb/rgba/hsl/hsla/calc,
+    // and the RELATIVE COLOUR "from" keyword is refused outright.
+    // MUT:edge-frame-opaque - engine-opaque colour forms in any frame-ink
+    // declaration on a selected-touching rule redden this scan.
+    const fnCall = /([a-z-]+)\s*\(/gi;
+    const readable = new Set(["var", "rgb", "rgba", "hsl", "hsla", "calc"]);
+    const offenders: string[] = [];
+    for (const rule of rules) {
+      // A rule whose FIRST compound starts with the guarded grid root
+      // (.hk-selection-grid:not([data-edge]) ...) provably cannot style an
+      // edge card - its opaque colour only affects base cards, which is
+      // legal (the shipped base-selected:hover elevation is exactly that).
+      // EVERY OTHER rule with frame ink is scanned - structural selectors,
+      // attribute buckets and foreign classes all reach the card.
+      // EVERY comma-branch must hit the base guard: one guarded branch does
+      // not exempt the whole rule (review joined a base-guarded branch with
+      // an edge-targeting branch in one selector - the edge half escaped
+      // while the guard only matched the first).
+      const allGuarded = rule.selector
+        .split(",")
+        .every((one) =>
+          /^\.hk-selection-grid:not\(\[data-edge\]\)/i.test(one.trim()),
+        );
+      if (allGuarded) continue;
+      for (const [prop, value] of rule.declarations) {
+        const isFrameInk =
+          /(^|-)box-shadow$/.test(prop) ||
+          /^border/.test(prop) ||
+          /^outline/.test(prop);
+        if (!isFrameInk) continue;
+        // A NON-inset box-shadow is the shared elevation glow - legal.
+        if (/(^|-)box-shadow$/.test(prop) && !/\binset\b/i.test(value)) continue;
+        // RELATIVE COLOUR SYNTAX (the "from" keyword inside any function)
+        // resolves in real browsers but is dropped/unresolvable in happy-dom
+        // - refused outright (review painted a frame through
+        // rgb(from var(--x) r g b) while the suite stayed green).
+        if (/\bfrom\b/i.test(value)) {
+          offenders.push(`${rule.selector} -> ${prop}: ${value} (relative colour)`);
+          continue;
+        }
+        const fns = [...value.matchAll(fnCall)].map((m) => m[1].toLowerCase());
+        const bad = fns.filter((fn) => !readable.has(fn));
+        if (bad.length) {
+          offenders.push(`${rule.selector} -> ${prop}: ${value} (fn: ${bad.join(",")})`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("lets no ID selector into the frame channels", () => {
+    // An ID out-ranks ANY number of classes ((1,0,0) beats (0,4,0)), and
+    // the edge repin is class-built - so a frame rule keyed on an ID
+    // always wins. Review painted a primary frame through
+    // .hk-selection-grid-item:hover:not(#x) (real Chrome) while every
+    // class-based pin stayed green; happy-dom resolves :not(#id)
+    // differently from real browsers, so the cascade pin cannot be the
+    // only guard. WHOLE-SHEET scan: structural selectors (.grid > div,
+    // :nth-child) and attribute buckets reach the card without naming it.
+    // MUT:edge-frame-id - an ID selector on any rule reddens this scan.
+    const offenders: string[] = [];
+    for (const rule of rules) {
+      if (/#\w/.test(rule.selector)) {
+        offenders.push(rule.selector);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("refuses specificity-boosting functional pseudo-classes on frame rules", () => {
+    // :is()/:where()/:has() carry their ARGUMENT'S specificity (:is takes
+    // the max), which text-level counting under-estimates - review painted
+    // a frame through :is(.a.b.c.d) + a display-p3 colour that out-ranked
+    // the repin while the counter read it as small. The sheet does not use
+    // them on frame-bearing rules.
+    // MUT:edge-frame-booster - :is(/:where(/:has( in a selected-touching or
+    // pointer-state frame rule reddens this scan.
+    const booster = /:(is|where|has)\(/i;
+    const offenders: string[] = [];
+    for (const rule of rules) {
+      const pointerGated = /:(hover|active|focus-visible|focus-within)\b/i.test(rule.selector);
+      const touches =
+        selectedTouch.test(rule.selector) ||
+        /hk-selection-grid-item/i.test(rule.selector);
+      if (!pointerGated && !touches) continue;
+      if (booster.test(rule.selector)) {
+        offenders.push(rule.selector);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
 });

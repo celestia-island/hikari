@@ -325,7 +325,7 @@ pub fn CodeHighlight(props: CodeHighlightProps) -> Element {
         .build();
 
     let max_height_style = if let Some(ref height) = props.max_height {
-        format!("max-height: {}; overflow-y: auto; {}", height, props.style)
+        format!("max-height: {}; {}", height, props.style)
     } else {
         props.style.clone()
     };

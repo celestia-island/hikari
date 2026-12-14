@@ -153,6 +153,16 @@ describe("HkCodeHighlight stylesheet contract (compiled)", () => {
   it("the content row and the gutter hold the code column", () => {
     const content = ruleBody(".hk-code-highlight-content");
     expect(declaration(content, "display")).toBe("flex");
+    // The card's second scroll surface: `maxHeight` writes only an inline
+    // `max-height`, so the vertical scroller AND the hidden bar live here —
+    // the one place the native-scrollbar contract can see them.
+    // MUT:content-scrollbar-pair — deleting either half reds the three
+    // assertions below and the native-scrollbar source contract.
+    expect(declaration(content, "overflow-y")).toBe("auto");
+    expect(declaration(content, "scrollbar-width")).toBe("none");
+    expect(
+      declaration(ruleBody(".hk-code-highlight-content::-webkit-scrollbar"), "display"),
+    ).toBe("none");
     const gutter = ruleBody(".hk-code-highlight-line-numbers");
     expect(declaration(gutter, "flex-shrink")).toBe("0");
     expect(declaration(gutter, "padding")).toBe("1rem 0.5rem");

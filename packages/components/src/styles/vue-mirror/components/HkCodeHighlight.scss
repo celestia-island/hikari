@@ -124,6 +124,17 @@
 .hk-code-highlight-content {
     display: flex;
     background-color: var(--hi-color-bg-container, #ffffff);
+    /* The card's second scroll surface. `maxHeight` writes only an inline
+       `max-height`; the vertical scroller and its hidden native bar are
+       authored HERE, so the sheet — the one thing the native-scrollbar
+       contract can read — is the only place this bar is defined. An inline
+       `overflow-y` would paint a platform bar no source scan can see. */
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .hk-code-highlight-line-numbers {

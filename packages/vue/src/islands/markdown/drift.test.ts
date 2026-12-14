@@ -39,7 +39,8 @@ import { isDangerousHref } from "../../runtime/hyperlink";
  * five probes (`jar`, `about`, `chrome`, `ms-msdt`, `gopher`) are NOT in the set,
  * so adding one of those fails "… must not be in the list" (measured with `jar`).
  * Adding a name the probes do not mention — `gopher2`, say — passes, and the
- * derived `it.each` merely gains a case (measured). The earlier wording said the
+ * derived `it.each` merely gains a case (measured).
+ * (Both directions are the MUT:island-drift-predicate case below.) The earlier wording said the
  * set could not grow at all, which overstated it in the direction that matters:
  * it described the pin as stronger than it is. (An even earlier version said the
  * opposite — that the set could grow freely — which was wrong the other way round:

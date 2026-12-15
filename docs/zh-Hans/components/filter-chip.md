@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // FilterChipProps, rsx!, VNode, EventHandler
 
 ## 标签镜像与「全选」药丸
 
-没有选中任何项时，芯片文字是 `allLabel`，否则是**按选项规范顺序**（而不是点击顺序）排列的已选标签，用逗号连接，最多三个，其余以 ` +N` 收尾——一个有十二项选择的分面不该把这条带撑宽。`chipText` 为芯片要表达别的东西的宿主整份覆写这个镜像（比如一个区间走廊读作「VI – ★」）；可访问名遵循同一规则：没有选中项时只是 `label`，一旦有选择或覆写生效就是 `label: chipText`，所以可见状态绝不会被一个光秃秃的类别名掩盖。
+没有选中任何项时，芯片文字是 `allLabel`，否则是**按选项规范顺序**（而不是点击顺序）排列的已选标签，用逗号连接，最多三个，其余以 ` +N` 收尾——一个有十二项选择的分面不该把这条带撑宽。`chipText` 为芯片要表达别的东西的宿主整份覆写这个镜像（比如一个区间走廊读作「VI – ★」）；可访问名遵循同一规则：没有选中项时只是 `label`，一旦有选择或覆写生效就是 `label: chipText`，所以可见状态绝不会被一个光秃秃的类别名掩盖。 `icon` 把触发器换成**图标锚**按钮：收起的芯片渲染那颗字形——一个预先构造的 vnode（如 `h('svg', …)`）——而不是它的文字，样式走幽灵工具条按钮（家族里 28px 的图标档位），选中状态落在该变体自己的 `--on` 面上。`label` 仍是可访问名，所以按钮永远不会读成一个没有名字的字形；而选择镜像虽然眼睛已经看不见它，依然进到那个名字里。
 
 只有当什么都没选时，前置的「all」药丸才戴生效色——「all」是一种状态，不是一个动作。按它会发出 `all()`，自身不改变任何东西。
 
@@ -195,7 +195,7 @@ rsx! {
 
 一个必须表现得像**单选**的分面是宿主的规则，不是组件的：读 `onToggle`，然后用那一个值重建 `selected`（就像上面的示例那样）。药丸组在构造上就是多选。
 
-> **Rust 缺口。** 镜像有三处：`selected` 是 `Vec<String>` 而不是 `Set`（成员判断是契约所需的全部，而 Vec 让 prop 可比较）；`icon` 是 `Element` 插槽，而不是该组要解析的组件或名称；并且**没有色调通道**——Vue 的 `options[].tone` / `data-tone`（逐通道的色相染色）没有对应物，所以镜像只发出 `data-active`。随附样式表里的色调规则在 Rust 形态里是惰性的，而不是错误的。
+> **Rust 缺口。** 镜像有四处——这里是 Vue 独有的属性与接缝，而不是这一侧漏掉的东西：`selected` 是 `Vec<String>` 而不是 `Set`（成员判断是契约所需的全部，而 Vec 让 prop 可比较）；`icon` 是 `Element` 插槽，而不是该组要解析的组件或名称；也**没有图标锚模式**——触发器永远画文字，这一侧的 `icon` 指的是药丸的前置字形（`FilterChipOption::icon`）；并且**没有色调通道**——Vue 的 `options[].tone` / `data-tone`（逐通道的色相染色）没有对应物，所以镜像只发出 `data-active`。随附样式表里的色调规则在 Rust 形态里是惰性的，而不是错误的。
 
 Rust 里也没有移动端底部抽屉分支：`sheetOnMobile` 是 Vue 从弹层运行时那里拿到的表现，而镜像保持锚定层，由宿主决定形态因子。
 
@@ -277,6 +277,7 @@ rsx! {
 | `closeOnBackdrop` | `Boolean` | `true` | — |
 | `renderChipTrailing` | <code>Function as PropType&lt;() =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
 | `renderPillTrailing` | <code>Function as PropType&lt;(value: string &#124; null) =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
+| `icon` | <code>[Object, Function] as PropType&lt;VNode &#124; object&gt;</code> | `undefined` | — |
 
 **事件**
 

@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // FilterChipProps, rsx!, VNode, EventHandler
 
 ## The label mirror and the all-pill
 
-The chip text is the `allLabel` when nothing is picked, otherwise the picked labels **in canonical option order** (not the order they were clicked), joined with commas and capped at three with a ` +N` tail — a facet with twelve picks must not widen the strip. `chipText` overrides the mirror entirely for hosts whose chip says something else (a range corridor reads "VI – ★"); the accessible name follows the same rule: `label` alone with no picks, `label: chipText` once a selection or an override engages, so the visible state is never masked by a bare category name.
+The chip text is the `allLabel` when nothing is picked, otherwise the picked labels **in canonical option order** (not the order they were clicked), joined with commas and capped at three with a ` +N` tail — a facet with twelve picks must not widen the strip. `chipText` overrides the mirror entirely for hosts whose chip says something else (a range corridor reads "VI – ★"); the accessible name follows the same rule: `label` alone with no picks, `label: chipText` once a selection or an override engages, so the visible state is never masked by a bare category name. `icon` turns the trigger into an **icon-anchor** button: the collapsed chip renders that glyph — a pre-built vnode (`h('svg', …)`) — instead of its text, on a ghost toolbar button (the family's 28px icon rung), and the picked state rides the variant's own `--on` face. `label` remains the accessible name, so the button never reads as an unnamed glyph, and the selection mirror still reaches that name even though the eye no longer sees it.
 
 The leading "all" pill wears the active tint exactly when nothing is picked — "all" is a state, not an action. Pressing it emits `all()` and changes nothing by itself.
 
@@ -195,7 +195,7 @@ Here the chip text is the explicit override `This month`, and the hint line sits
 
 A facet that must behave as **single** select is the host's rule, not the component's: read `onToggle`, then rebuild `selected` with just that one value (as the example above does). The pill group is multi-select by construction.
 
-> **Rust gaps.** The mirror has three: `selected` is a `Vec<String>` rather than a `Set` (membership is all the contract needs, and a Vec keeps the prop comparable); `icon` is an `Element` slot rather than a component or name the group resolves; and there is **no tone channel** — Vue's `options[].tone` / `data-tone` (the per-lane hue tint) has no counterpart, so the mirror emits `data-active` only. The vendored sheet's tone rules are inert in the Rust form rather than wrong.
+> **Rust gaps.** The mirror has four — Vue-only props and seams here, not omissions on this side: `selected` is a `Vec<String>` rather than a `Set` (membership is all the contract needs, and a Vec keeps the prop comparable); `icon` is an `Element` slot rather than a component or name the group resolves; there is **no icon-anchor mode** — the trigger always draws text, and `icon` on this side names a pill's leading glyph (`FilterChipOption::icon`); and there is **no tone channel** — Vue's `options[].tone` / `data-tone` (the per-lane hue tint) has no counterpart, so the mirror emits `data-active` only. The vendored sheet's tone rules are inert in the Rust form rather than wrong.
 
 There is also no mobile bottom-sheet branch in Rust: `sheetOnMobile` is a presentation Vue gets from its popover runtime, and the mirror keeps the anchored layer while the host decides the form factor.
 
@@ -277,6 +277,7 @@ Nothing is picked: the chip reads "All tiers" in its resting face and the all-pi
 | `closeOnBackdrop` | `Boolean` | `true` | — |
 | `renderChipTrailing` | <code>Function as PropType&lt;() =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
 | `renderPillTrailing` | <code>Function as PropType&lt;(value: string &#124; null) =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
+| `icon` | <code>[Object, Function] as PropType&lt;VNode &#124; object&gt;</code> | `undefined` | — |
 
 **Emits**
 

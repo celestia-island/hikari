@@ -135,6 +135,7 @@
   ],
   "filter-chip": [
     "closeOnBackdrop",
+    "icon",
     "padding",
     "renderChipTrailing",
     "renderPillTrailing"

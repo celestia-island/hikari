@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // FilterChipProps, rsx!, VNode, EventHandler
 
 ## El espejo de etiqueta y la píldora de «todas»
 
-El texto del chip es el `allLabel` cuando no hay nada elegido, y si no las etiquetas elegidas **en orden de opción canónico** (no en el orden en que se pulsaron), unidas por comas y limitadas a tres con una cola ` +N`: una faceta con doce elecciones no debe ensanchar la tira. `chipText` anula el espejo por completo para hosts cuyo chip diga otra cosa (un corredor de rango se lee «VI – ★»); el nombre accesible sigue la misma regla: `label` solo sin elecciones, `label: chipText` en cuanto se activa una selección o una anulación, así que el estado visible nunca queda enmascarado por un nombre de categoría desnudo.
+El texto del chip es el `allLabel` cuando no hay nada elegido, y si no las etiquetas elegidas **en orden de opción canónico** (no en el orden en que se pulsaron), unidas por comas y limitadas a tres con una cola ` +N`: una faceta con doce elecciones no debe ensanchar la tira. `chipText` anula el espejo por completo para hosts cuyo chip diga otra cosa (un corredor de rango se lee «VI – ★»); el nombre accesible sigue la misma regla: `label` solo sin elecciones, `label: chipText` en cuanto se activa una selección o una anulación, así que el estado visible nunca queda enmascarado por un nombre de categoría desnudo. `icon` convierte el disparador en un botón de **ancla de icono**: el chip plegado dibuja ese glifo —un vnode ya construido (`h('svg', …)`)— en lugar de su texto, sobre un botón fantasma de barra de herramientas (el escalón de 28px de icono de la familia), y el estado elegido cabalga sobre la propia cara `--on` de la variante. `label` sigue siendo el nombre accesible, así que el botón nunca se lee como un glifo sin nombre, y el espejo de selección sigue llegando a ese nombre aunque el ojo ya no lo vea.
 
 La píldora inicial «todas» lleva el tinte activo exactamente cuando no hay nada elegido: «todas» es un estado, no una acción. Pulsarla emite `all()` y no cambia nada por sí misma.
 
@@ -195,7 +195,7 @@ Aquí el texto del chip es la anulación explícita `This month`, y la línea de
 
 Una faceta que deba comportarse como selección **única** es regla del host, no del componente: lea `onToggle`, y reconstruya `selected` con solo ese valor (como hace el ejemplo de arriba). El grupo de píldoras es multiselección por construcción.
 
-> **Huecos de Rust.** El espejo tiene tres: `selected` es un `Vec<String>` en lugar de un `Set` (la pertenencia es todo lo que el contrato necesita, y un Vec mantiene la prop comparable); `icon` es un slot `Element` en lugar de un componente o nombre que resuelva el grupo; y **no hay canal de tono**: el `options[].tone` / `data-tone` de Vue (el tinte de tono por carril) no tiene contrapartida, así que el espejo emite solo `data-active`. Las reglas de tono de la hoja incluida quedan inertes en la forma de Rust en lugar de equivocadas.
+> **Huecos de Rust.** El espejo tiene cuatro — props y costuras que solo tiene Vue, no omisiones de este lado: `selected` es un `Vec<String>` en lugar de un `Set` (la pertenencia es todo lo que el contrato necesita, y un Vec mantiene la prop comparable); `icon` es un slot `Element` en lugar de un componente o nombre que resuelva el grupo; tampoco hay **modo de ancla de icono** — el disparador siempre dibuja texto, y aquí `icon` nombra el glifo inicial de una píldora (`FilterChipOption::icon`); y **no hay canal de tono**: el `options[].tone` / `data-tone` de Vue (el tinte de tono por carril) no tiene contrapartida, así que el espejo emite solo `data-active`. Las reglas de tono de la hoja incluida quedan inertes en la forma de Rust en lugar de equivocadas.
 
 Tampoco hay rama de hoja inferior móvil en Rust: `sheetOnMobile` es una presentación que Vue obtiene de su tiempo de ejecución de popovers, y el espejo conserva la capa anclada mientras el host decide el factor de forma.
 
@@ -277,6 +277,7 @@ No hay nada elegido: el chip lee «All tiers» en su cara en reposo y la píldor
 | `closeOnBackdrop` | `Boolean` | `true` | — |
 | `renderChipTrailing` | <code>Function as PropType&lt;() =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
 | `renderPillTrailing` | <code>Function as PropType&lt;(value: string &#124; null) =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
+| `icon` | <code>[Object, Function] as PropType&lt;VNode &#124; object&gt;</code> | `undefined` | — |
 
 **Eventos**
 

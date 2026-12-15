@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // FilterChipProps, rsx!, VNode, EventHandler
 
 ## 標籤鏡像與全選藥丸
 
-什麼都沒選時晶片文字是 `allLabel`，否則是被選的標籤**依選項的標準順序**（不是點擊順序），以逗號連接並封頂在三個，帶 ` +N` 尾巴——十二個選取的面向不能把條撐寬。`chipText` 為晶片說別的東西的宿主整個覆寫鏡像（一個範圍走廊讀作「VI – ★」）；無障礙名稱遵循同樣規則：沒有選取時只有 `label`，一旦有選取或覆寫生效就是 `label: chipText`，所以可見狀態永遠不會被單獨的類別名遮蓋。
+什麼都沒選時晶片文字是 `allLabel`，否則是被選的標籤**依選項的標準順序**（不是點擊順序），以逗號連接並封頂在三個，帶 ` +N` 尾巴——十二個選取的面向不能把條撐寬。`chipText` 為晶片說別的東西的宿主整個覆寫鏡像（一個範圍走廊讀作「VI – ★」）；無障礙名稱遵循同樣規則：沒有選取時只有 `label`，一旦有選取或覆寫生效就是 `label: chipText`，所以可見狀態永遠不會被單獨的類別名遮蓋。 `icon` 把觸發器換成**圖示錨**按鈕：收起的晶片渲染那顆字形——一個預先建構的 vnode（如 `h('svg', …)`）——而不是它的文字，樣式走幽靈工具列按鈕（家族裡 28px 的圖示檔位），選取狀態落在該變體自己的 `--on` 面上。`label` 仍是無障礙名稱，所以按鈕永遠不會被讀成一個沒有名字的字形；而選擇鏡像即使眼睛已看不見它，依然進到那個名稱裡。
 
 前導的「全部」藥丸正好在什麼都沒選時戴著作用中色調——「全部」是狀態，不是動作。按下它發出 `all()`，本身什麼都不改。
 
@@ -195,7 +195,7 @@ rsx! {
 
 必須表現成**單選**的面向是宿主的規則，不是元件的：讀 `onToggle`，然後只用那一個值重建 `selected`（如上例）。藥丸群組依構造是多選的。
 
-> **Rust 缺口。** 鏡像有三個：`selected` 是 `Vec<String>` 而不是 `Set`（成員判斷是契約所需的全部，而 Vec 讓 prop 保持可比較）；`icon` 是 `Element` 插槽，而不是群組會解析的元件或名稱；而且**沒有語氣通道**——Vue 的 `options[].tone` / `data-tone`（逐泳道的色相著色）沒有對應物，所以鏡像只發出 `data-active`。vendored 樣式表的語氣規則在 Rust 形態裡是無作用而不是錯的。
+> **Rust 缺口。** 鏡像有四個——這裡是 Vue 獨有的屬性與接縫，而不是這一側漏掉的東西：`selected` 是 `Vec<String>` 而不是 `Set`（成員判斷是契約所需的全部，而 Vec 讓 prop 保持可比較）；`icon` 是 `Element` 插槽，而不是群組會解析的元件或名稱；也**沒有圖示錨模式**——觸發器永遠畫文字，這一側的 `icon` 指的是藥丸的前置字形（`FilterChipOption::icon`）；而且**沒有語氣通道**——Vue 的 `options[].tone` / `data-tone`（逐泳道的色相著色）沒有對應物，所以鏡像只發出 `data-active`。vendored 樣式表的語氣規則在 Rust 形態裡是無作用而不是錯的。
 
 Rust 裡也沒有行動端底部底板分支：`sheetOnMobile` 是 Vue 從它的彈出層執行環境得到的呈現，而鏡像保留錨定層，由宿主決定形態。
 
@@ -277,6 +277,7 @@ rsx! {
 | `closeOnBackdrop` | `Boolean` | `true` | — |
 | `renderChipTrailing` | <code>Function as PropType&lt;() =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
 | `renderPillTrailing` | <code>Function as PropType&lt;(value: string &#124; null) =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
+| `icon` | <code>[Object, Function] as PropType&lt;VNode &#124; object&gt;</code> | `undefined` | — |
 
 **事件**
 

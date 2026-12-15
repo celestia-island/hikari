@@ -33,7 +33,7 @@ use hikari_components::prelude::*; // FilterChipProps, rsx!, VNode, EventHandler
 
 ## Le miroir de libellé et la pastille « tout »
 
-Le texte de la puce est l'`allLabel` quand rien n'est choisi, sinon les libellés choisis **dans l'ordre canonique des options** (pas l'ordre dans lequel on les a cliqués), joints par des virgules et plafonnés à trois avec une queue ` +N` — une facette à douze choix ne doit pas élargir la bande. `chipText` supplante entièrement le miroir pour les hôtes dont la puce dit autre chose (un corridor d'intervalle lit « VI – ★ ») ; le nom accessible suit la même règle : `label` seul sans choix, `label: chipText` dès qu'une sélection ou une surcharge s'engage, pour que l'état visible ne soit jamais masqué par un simple nom de catégorie.
+Le texte de la puce est l'`allLabel` quand rien n'est choisi, sinon les libellés choisis **dans l'ordre canonique des options** (pas l'ordre dans lequel on les a cliqués), joints par des virgules et plafonnés à trois avec une queue ` +N` — une facette à douze choix ne doit pas élargir la bande. `chipText` supplante entièrement le miroir pour les hôtes dont la puce dit autre chose (un corridor d'intervalle lit « VI – ★ ») ; le nom accessible suit la même règle : `label` seul sans choix, `label: chipText` dès qu'une sélection ou une surcharge s'engage, pour que l'état visible ne soit jamais masqué par un simple nom de catégorie. `icon` transforme le déclencheur en bouton **ancre d'icône** : la puce repliée dessine ce glyphe — un vnode déjà construit (`h('svg', …)`)— au lieu de son texte, sur un bouton fantôme de barre d'outils (le cran d'icône de 28px de la famille), et l'état choisi chevauche la propre face `--on` de la variante. `label` reste le nom accessible, si bien que le bouton ne se lit jamais comme un glyphe sans nom, et le miroir de sélection atteint toujours ce nom même si l'œil ne le voit plus.
 
 La pastille « tout » de tête porte la teinte active précisément quand rien n'est choisi — « tout » est un état, pas une action. La presser émet `all()` et ne change rien par elle-même.
 
@@ -195,7 +195,7 @@ Ici le texte de la puce est la surcharge explicite `This month`, et la ligne d'i
 
 Une facette qui doit se comporter en sélection **unique** est une règle de l'hôte, pas du composant : lisez `onToggle`, puis reconstruisez `selected` avec cette seule valeur (comme le fait l'exemple ci-dessus). Le groupe de pastilles est multisélection par construction.
 
-> **Manques Rust.** Le miroir en a trois : `selected` est un `Vec<String>` plutôt qu'un `Set` (l'appartenance est tout ce dont le contrat a besoin, et un Vec garde le prop comparable) ; `icon` est un slot `Element` plutôt qu'un composant ou un nom que le groupe résout ; et il n'y a **aucun canal de teinte** — le `options[].tone` / `data-tone` de Vue (la teinte de teinte par voie) n'a pas de pendant, donc le miroir n'émet que `data-active`. Les règles de teinte de la feuille vendue sont inertes dans la forme Rust plutôt que fausses.
+> **Manques Rust.** Le miroir en a quatre — des props et des coutures propres à Vue, pas des oublis de ce côté : `selected` est un `Vec<String>` plutôt qu'un `Set` (l'appartenance est tout ce dont le contrat a besoin, et un Vec garde le prop comparable) ; `icon` est un slot `Element` plutôt qu'un composant ou un nom que le groupe résout ; il n'y a pas non plus de **mode ancre d'icône** — le déclencheur dessine toujours du texte, et ici `icon` nomme le glyphe de tête d'une pastille (`FilterChipOption::icon`) ; et il n'y a **aucun canal de teinte** — le `options[].tone` / `data-tone` de Vue (la teinte de teinte par voie) n'a pas de pendant, donc le miroir n'émet que `data-active`. Les règles de teinte de la feuille vendue sont inertes dans la forme Rust plutôt que fausses.
 
 Il n'y a pas non plus de branche feuille basse mobile en Rust : `sheetOnMobile` est une présentation que Vue tient de son moteur de popover, et le miroir garde la couche ancrée pendant que l'hôte décide du facteur de forme.
 
@@ -277,6 +277,7 @@ Rien n'est choisi : la puce lit « All tiers » dans sa face de repos et la past
 | `closeOnBackdrop` | `Boolean` | `true` | — |
 | `renderChipTrailing` | <code>Function as PropType&lt;() =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
 | `renderPillTrailing` | <code>Function as PropType&lt;(value: string &#124; null) =&gt; VNode &#124; undefined&gt;</code> | `undefined` | — |
+| `icon` | <code>[Object, Function] as PropType&lt;VNode &#124; object&gt;</code> | `undefined` | — |
 
 **Événements**
 

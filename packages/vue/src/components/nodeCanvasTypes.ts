@@ -203,6 +203,35 @@ function sideExtent(
   return Math.max(span * 0.4, 40);
 }
 
+/** The two sides a bezier run leaves and arrives along. An absent entry side
+ *  is the classic horizontal exit, and an absent arrival side is the opposite
+ *  of the exit — which is what keeps an unsided run's geometry byte-for-byte
+ *  where it was. */
+function resolvedSides(
+  fromSide: EdgeSide | undefined,
+  toSide: EdgeSide | undefined,
+): { from: EdgeSide; to: EdgeSide } {
+  const from = fromSide ?? "E";
+  return { from, to: toSide ?? oppositeSide(from) };
+}
+
+/** The two control points of the cubic the bezier routing draws, handles
+ *  extending along the anchor side normals. Shared by the path writer and the
+ *  polyline reader so the drawn curve and the hit-tested one are one curve. */
+function bezierHandles(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  fromSide?: EdgeSide,
+  toSide?: EdgeSide,
+): { cp1: { x: number; y: number }; cp2: { x: number; y: number } } {
+  const sides = resolvedSides(fromSide, toSide);
+  const d = sideExtent(from, to, sides.from);
+  return {
+    cp1: sideOffset(from, sides.from, d),
+    cp2: sideOffset(to, sides.to, d),
+  };
+}
+
 /** Cubic bezier. Control points extend along the anchor side normals
  *  (default: the classic horizontal 40% offsets — identical geometry for
  *  unsided edges, so existing canvases do not move by a pixel). */
@@ -212,44 +241,245 @@ function bezierPath(
   fromSide?: EdgeSide,
   toSide?: EdgeSide,
 ): string {
-  const fs = fromSide ?? "E";
-  const ts = toSide ?? oppositeSide(fs);
-  const d = sideExtent(from, to, fs);
-  const cp1 = sideOffset(from, fs, d);
-  const cp2 = sideOffset(to, ts, d);
+  const { cp1, cp2 } = bezierHandles(from, to, fromSide, toSide);
   return `M ${from.x} ${from.y} C ${cp1.x} ${cp1.y}, ${cp2.x} ${cp2.y}, ${to.x} ${to.y}`;
 }
 
 /** How far an orthogonal stub leaves its anchor along the side normal. */
 export const ORTHO_STUB = 24;
 
-/** Manhattan routing. Without sides: the classic horizontal → vertical →
- *  horizontal elbow (unchanged). With a vertical exit side the run drops
- *  out of the anchor first and elbows through the vertical midpoint
- *  instead — the shape a top-down layered graph reads best. */
+/** A fresh copy of a caller's point: every polyline this module answers with
+ *  holds its own points, so a caller writing to one cannot reach the edge it
+ *  asked about. */
+function copyPoint(p: { x: number; y: number }): { x: number; y: number } {
+  return { x: p.x, y: p.y };
+}
+
+/** Corner points of the Manhattan run `orthogonalPath` writes. Without sides:
+ *  the classic horizontal → vertical → horizontal elbow. With a vertical exit
+ *  side the run drops out of the anchor first and elbows through the vertical
+ *  midpoint instead — the shape a top-down layered graph reads best. */
+function orthogonalPoints(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  fromSide?: EdgeSide,
+  toSide?: EdgeSide,
+): { x: number; y: number }[] {
+  const verticalFirst =
+    fromSide === "N" || fromSide === "S" || toSide === "N" || toSide === "S";
+  if (!verticalFirst) {
+    const midX = (from.x + to.x) / 2;
+    return [copyPoint(from), { x: midX, y: from.y }, { x: midX, y: to.y }, copyPoint(to)];
+  }
+  const a = fromSide ? sideOffset(from, fromSide, ORTHO_STUB) : from;
+  const b = toSide ? sideOffset(to, toSide, ORTHO_STUB) : to;
+  const midY = (a.y + b.y) / 2;
+  const points = [copyPoint(from)];
+  if (fromSide) points.push(a);
+  points.push({ x: a.x, y: midY }, { x: b.x, y: midY });
+  if (toSide) points.push(b);
+  points.push(copyPoint(to));
+  return points;
+}
+
+/** Manhattan routing (see `orthogonalPoints`). */
 function orthogonalPath(
   from: { x: number; y: number },
   to: { x: number; y: number },
   fromSide?: EdgeSide,
   toSide?: EdgeSide,
 ): string {
-  const verticalFirst =
-    fromSide === "N" || fromSide === "S" || toSide === "N" || toSide === "S";
-  if (!verticalFirst) {
-    const midX = (from.x + to.x) / 2;
-    return `M ${from.x} ${from.y} L ${midX} ${from.y} L ${midX} ${to.y} L ${to.x} ${to.y}`;
+  return pathFromPoints(orthogonalPoints(from, to, fromSide, toSide));
+}
+
+/** Write a polyline as absolute `M`/`L` path data — the format every routing
+ *  above emits, so a polyline and the stroke drawn from it stay one shape. */
+function pathFromPoints(points: readonly { x: number; y: number }[]): string {
+  return points
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+    .join(" ");
+}
+
+/** Default FLOOR on the chords `edgeRoutePolyline` spends on one cubic. It is
+ *  a floor, not the count: a curve is sampled as finely as `ROUTE_CURVE_ERROR`
+ *  requires, and this only keeps a nearly straight one from collapsing to a
+ *  two-chord walk (which would make a terminus read on a chord rather than on
+ *  the curve near it). */
+const ROUTE_CURVE_STEPS = 16;
+
+/**
+ * Hard ceiling on the chords one cubic may cost, caller's floor included.
+ *
+ * The adaptive count is `ceil(√(3·d₂))`, so 256 chords hold the 0.25-unit
+ * bound while `d₂ ≤ 256²/3 ≈ 21845`, which the shipped routing reaches at a
+ * span of about 21400 world units (a diagonal run; measured with the formula
+ * in `ROUTE_CURVE_ERROR`). PAST THAT SPAN THE CEILING BINDS AND THE BOUND NO
+ * LONGER HOLDS: the walk stays 256 chords and the deviation grows linearly
+ * with the span again — 0.34 units at span 30000, 1.14 at 100000, 11.4 at
+ * 1000000. What that costs, exactly:
+ *
+ *  - the smallest hit radius `maxZoom` 4 can produce is 1.25 world units (the
+ *    10-screen-pixel floor over `k` = 4, halved; any stroke 1.0 wide or less
+ *    lands there), and the default 1.5 stroke's is 1.875;
+ *  - so the clamped walk still lands inside the radius up to a span of about
+ *    109500 (thinnest) / 164300 (default), and a pointer exactly on the drawn
+ *    curve still resolves there;
+ *  - past that span a pointer ON the curve can resolve to `null` at high zoom
+ *    — degradation, not a hang: the walk is bounded, the answer is a miss.
+ *
+ * The trade is deliberate: a pointer event never walks an unbounded point
+ * list. `nodeCanvasTypes.polyline.test.ts` pins both sides of it — the bound
+ * up to the crossing, and the clamped walk at an extreme span.
+ */
+export const ROUTE_CURVE_MAX_STEPS = 256;
+
+/**
+ * DEFAULT error budget for `edgeRoutePolyline`'s bezier walk, in world units:
+ * how far the flattened line may sit from the cubic it stands for.
+ *
+ * A uniform-t chord walk of a cubic is off by at most (3/4)·d₂/n², where d₂ is
+ * the second difference `max(|P₀−2P₁+P₂|, |P₁−2P₂+P₃|)` and `n` the chord
+ * count. This module does not prove that bound (a review round of its own is
+ * the wrong place to re-derive a known one); it takes it as the design
+ * number, and `nodeCanvasTypes.polyline.test.ts` measures the deviation of
+ * the actual shipped curves against it instead of trusting it.
+ *
+ * THIS NUMBER IS A DEFAULT, NOT THE INVARIANT. It is a world constant, while
+ * the radius a pointer resolves against is not: `edgeHitWidth({width}, k)/2
+ * = max(2.5·width, 10/k)/2`, which falls to `1.25·width` once zoom passes
+ * the screen-pixel floor. For the default 1.5 stroke that floor is 1.875
+ * world units and never shrinks, but a hairline stroke is another matter —
+ * at width 0.2 the radius is 0.25, i.e. exactly this budget, and below that
+ * the error would exceed it. Zoom alone does not do it (`maxZoom` is a host
+ * setting, and the stroke term holds the radius up); a thin STROKE does.
+ *
+ * So the invariant that matters belongs to the caller that has a radius:
+ * pass `deviation = radius / 4` and the walk is sized against the radius it
+ * will be judged by. `HkNodeCanvas.edgeAt` does exactly that. This constant
+ * is what a caller with no radius in hand gets, and the module documents the
+ * regime it is safe in rather than pretending it is universal.
+ */
+export const ROUTE_CURVE_ERROR = 0.25;
+
+/** The geometric inputs a routing reads. `subpaths` is deliberately outside
+ *  this pick: explicit path data is the host's own geometry, and no anchor
+ *  pair re-derives it, so a polyline here describes the anchor-to-anchor
+ *  route only. */
+export type EdgeRouteInput = Pick<EdgeGeomInput, "from" | "to" | "fromSide" | "toSide">;
+
+/** The second difference of a cubic's control polygon: the length term the
+ *  flattening error is proportional to (see `ROUTE_CURVE_ERROR`). */
+function secondDifference(
+  from: { x: number; y: number },
+  cp1: { x: number; y: number },
+  cp2: { x: number; y: number },
+  to: { x: number; y: number },
+): number {
+  const a = Math.hypot(from.x - 2 * cp1.x + cp2.x, from.y - 2 * cp1.y + cp2.y);
+  const b = Math.hypot(cp1.x - 2 * cp2.x + to.x, cp1.y - 2 * cp2.y + to.y);
+  return Math.max(a, b);
+}
+
+/** Sample the cubic the bezier routing draws, as `steps` chords. */
+function bezierPolyline(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  fromSide: EdgeSide | undefined,
+  toSide: EdgeSide | undefined,
+  steps: number,
+  deviation: number,
+): { x: number; y: number }[] {
+  const { cp1, cp2 } = bezierHandles(from, to, fromSide, toSide);
+  // The chord count comes from the curve's own second difference rather than
+  // from its span: a long, gentle curve needs few chords and a short, sharply
+  // bent one needs many, and only d₂ separates them. A NaN / infinite /
+  // negative argument is not a chord count at all and falls back to the
+  // default floor, so a degenerate call still returns a route; a NaN in the
+  // COORDINATES makes `needed` NaN too and the floor answers the same way
+  // rather than producing an empty walk.
+  const floor = Number.isFinite(steps) && steps >= 1 ? Math.floor(steps) : ROUTE_CURVE_STEPS;
+  // The budget is a caller's number, not the constant: a hit test passes the
+  // radius it will judge against, so the walk stays inside the radius it is
+  // actually used with instead of inside a world constant that a thin stroke
+  // or a deep zoom can undercut.
+  const budget = Number.isFinite(deviation) && deviation > 0 ? deviation : ROUTE_CURVE_ERROR;
+  const needed = Math.ceil(Math.sqrt((0.75 * secondDifference(from, cp1, cp2, to)) / budget));
+  const wanted = Number.isFinite(needed) && needed > floor ? needed : floor;
+  const count = Math.min(wanted, ROUTE_CURVE_MAX_STEPS);
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i <= count; i++) {
+    const t = i / count;
+    const u = 1 - t;
+    points.push({
+      x: u * u * u * from.x + 3 * u * u * t * cp1.x + 3 * u * t * t * cp2.x + t * t * t * to.x,
+      y: u * u * u * from.y + 3 * u * u * t * cp1.y + 3 * u * t * t * cp2.y + t * t * t * to.y,
+    });
   }
-  const a = fromSide ? sideOffset(from, fromSide, ORTHO_STUB) : from;
-  const b = toSide ? sideOffset(to, toSide, ORTHO_STUB) : to;
-  const midY = (a.y + b.y) / 2;
-  return [
-    `M ${from.x} ${from.y}`,
-    a === from ? "" : `L ${a.x} ${a.y}`,
-    `L ${a.x} ${midY}`,
-    `L ${b.x} ${midY}`,
-    b === to ? "" : `L ${b.x} ${b.y}`,
-    `L ${to.x} ${to.y}`,
-  ].filter(Boolean).join(" ");
+  return points;
+}
+
+/**
+ * The route the edge layer draws, as a world-space polyline — the geometry a
+ *  pointer hit test needs when the surface has no DOM stroke to enter.
+ *
+ * It is the same route `edgePath` writes for `direct` and `orthogonal` (the
+ * elbows are the same corner points; the path is those points joined), and a
+ * flattening of the same cubic for `bezier`. Nothing here re-invents the
+ * routing: the point builders are shared with the path writers, so the drawn
+ * geometry and the hit-tested geometry cannot drift into two different
+ * curves.
+ *
+ * The bezier walk is adaptive, and `curveSteps` is a FLOOR rather than the
+ * chord count: the walk takes whichever is larger, the caller's floor or the
+ * count the curve's own second difference needs to stay within
+ * `ROUTE_CURVE_ERROR`. A fixed count cannot do that job — the deviation of a
+ * uniform-t walk grows with the square of the chord length, so one number
+ * that is generous on a short edge is several units off on a long one, and a
+ * pointer on the drawn line then resolves to no edge at all.
+ * `ROUTE_CURVE_MAX_STEPS` caps the walk, caller's floor included, so a
+ * pointer event never walks an unbounded point list.
+ *
+ * `deviation` is the error budget the walk is sized against, in caller
+ * units, and `ROUTE_CURVE_ERROR` only its default. A CALLER THAT JUDGES
+ * AGAINST A HIT RADIUS SHOULD PASS ITS OWN: `ROUTE_CURVE_ERROR` is a world
+ * constant while a hit radius is not — `edgeHitWidth({ width }, k) / 2`
+ * shrinks to `1.25 · width` at high zoom, which for a hairline stroke is
+ * below 0.25 and would let the flattening error outgrow the radius it is
+ * measured against. `HkNodeCanvas` passes `radius / 4` for exactly that
+ * reason (`edgeAt`), so its guarantee is a fraction of the radius rather
+ * than a fraction of a world unit.
+ *
+ * SEMANTIC CHANGE for a caller that passes a count: `curveSteps` used to BE
+ * the number of chords; it is now a lower bound. `curveSteps: 8` yields AT
+ * LEAST 8 chords — on a curve that needs 96 it yields 96, and on one that
+ * needs 25 it yields 25, so the "exactly 8" a caller used to get is gone.
+ * Values below 1 (zero, negative) and non-finite ones are not a chord count
+ * at all and fall back to the default floor of 16, so a degenerate argument
+ * still returns a route; a positive count is taken as given. Nothing inside
+ * this repo passes one today — the component uses the default and the tests
+ * pass a floor deliberately.
+ *
+ * An edge carrying `subpaths` is NOT described here: `edgePath` emits the
+ * host's own path data for it, which this function does not read back. A
+ * surface that authored those runs owns their points (see `EdgeSubpath`) and
+ * hit-tests them itself; this function answers the anchor-to-anchor route.
+ */
+export function edgeRoutePolyline(
+  edge: EdgeRouteInput,
+  routing: EdgeRouting,
+  curveSteps: number = ROUTE_CURVE_STEPS,
+  deviation: number = ROUTE_CURVE_ERROR,
+): { x: number; y: number }[] {
+  const { from, to } = edge;
+  switch (routing) {
+    case "direct":
+      return [copyPoint(from), copyPoint(to)];
+    case "orthogonal":
+      return orthogonalPoints(from, to, edge.fromSide, edge.toSide);
+    case "bezier":
+    default:
+      return bezierPolyline(from, to, edge.fromSide, edge.toSide, curveSteps, deviation);
+  }
 }
 
 /**

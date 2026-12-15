@@ -260,6 +260,20 @@ export {
 } from "./utils/oauthErrorCodes";
 export { type BoardAnchorMode, type BoardEdgeStyle, type BoardPoint } from "./utils/boardEdges";
 export { type BoardCamera, type BoardRect, type BoardViewport } from "./utils/boardCamera";
+// Edge hit-testing for graph-like surfaces: the pointer geometry behind wire
+// hover / context menus / a re-wire grab, over an id plus the polyline a
+// surface actually drew. Routing, layers and the camera stay with the caller,
+// which is what lets a Canvas2D surface and an SVG one answer the same way.
+export {
+  edgeById,
+  edgeDistance,
+  nearestEdge,
+  nearestTerminus,
+  type EdgeHit,
+  type EdgePolyline,
+  type Point2,
+  type TerminusHit,
+} from "./graph/edgeHit";
 // The graph layer's exporter: model + frame + resolved theme → ONE standalone
 // SVG document (no stylesheet, no script, no external reference), so an
 // exported view survives leaving the page as a file, a `data:` URL payload or

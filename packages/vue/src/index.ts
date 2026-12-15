@@ -279,6 +279,15 @@ export {
   type GraphNode,
   type GraphViewport,
 } from "./graph/graphDocument";
+// The graph layer's landing rule for a dragged node: the board's `snap` option
+// rounds a world point onto the `gridSize` lattice — cell boundaries the dot
+// grid implies but does not draw — and a host driving its own drag applies the
+// same function instead of re-deriving the rounding.
+export {
+  snapGridAxis,
+  snapGridPoint,
+  type GridPoint,
+} from "./graph/gridSnap";
 // The obstacle-aware orthogonal router for graph edges: a polyline from
 // anchor to anchor that keeps out of the node rects in between, on the strict
 // 90° discipline. The shape-only elbow is generated first and returned

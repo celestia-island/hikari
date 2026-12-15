@@ -628,7 +628,35 @@ pub fn board_can_zoom_out(k: f64, min_k: f64) -> bool {
 /// The world position a dragged node lands on: the pointer delta comes down
 /// through the ancestor scale and the camera's own zoom
 /// (`k = camera.k * pxScale()`), then rounds to whole world units — Vue:
-/// `node.x = Math.round(ox + (clientX - sx) / k)`.
+/// `node.x = Math.round(ox + (clientX - sx) / k)`, which is what the board
+/// lands on with `snap` off.
+///
+/// Whether a node lands on a GRID instead is the host's decision, so this
+/// function takes no grid argument. Two things a snapping host must know:
+///
+///  * the answer here is ALREADY rounded, so it cannot be snapped again —
+///    snapping `11.6` onto a 24-unit grid lands on `0`, while snapping this
+///    function's `12` lands on `24`. A second rounding is a different
+///    landing, not a finer one (measured: 2000 of 80001 coordinates in
+///    `[-40, 40]` disagree, each by a whole 24-unit cell);
+///  * what Vue snaps is the RAW landing — the node's ORIGIN plus the world
+///    delta, `start.x + (client.x - start_client.x) / k` (the delta alone is
+///    not a landing: from `ox = 30` and a 1-unit move, the delta is `1` and
+///    snapping it gives `0`, while Vue lands `snap(31) = 24`). Vue's `snap`
+///    prop applies `Math.round(raw / gridSize) * gridSize` on every move
+///    (`gridSize` read per move, never cached at the press), and the pure
+///    rule behind it is `snapGridPoint` in the Vue package.
+///
+/// This module holds NO grid-SNAPPING helper to call for a drag landing, and
+/// `board_drag_position` takes no policy argument — unlike [`board_fit`],
+/// whose `cap` IS a parameter. Two neighbours that are easy to mistake for
+/// one: the only scale snap here is [`quantize_board_k`], which puts a zoom on
+/// a 5% rung ([`board_clamp_k`] itself only clamps), and
+/// [`board_grid_style`] does exist but only builds the DOT grid's inline
+/// style — it marks cells, it snaps nothing. A Rust host that wants Vue's
+/// landing ports `gridSnap.ts` — the nearest multiple, with `-0` folded to `0`
+/// on every exit, plus two whole-unit fallbacks (an unusable size, and a
+/// product that overflows) — and applies it to the raw landing above.
 pub fn board_drag_position(
     start: BoardPoint,
     start_client: BoardPoint,

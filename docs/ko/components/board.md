@@ -188,6 +188,8 @@ Rust 미러는 원시 이벤트를 전달합니다. `on_pointer_down` / `on_poin
 - **제스처의 끝은 관찰되는 것이 아니라 복원됩니다.** Vue는 놓기를 `window`에서 듣지만 여기서 컴포넌트는 그럴 수 없습니다. 루트 자체의 pointerup이 보드 안의 모든 놓기를 처리하고, 누름이 아직 걸린 상태에서 누른 버튼이 없다고 보고하는 첫 pointer-move가 다른 곳에서 일어난 놓기로 보고됩니다.
 - **두 손가락 핀치는 닿을 수 없습니다.** 미러는 누름 하나만 추적하므로 자체 이벤트로 핀치를 재구성할 수 없습니다. 실제 포인터 id를 추적하는 호스트를 위해 `board_zoom_at`은 내보낸 채로 남아 있습니다.
 
+**[D]** `snap`은 Vue 쪽에만 있습니다: 착지 규칙은 순수 함수 `snapGridPoint`로 제공되므로, 드래그한 노드를 격자에 붙일지, 어떤 단위로 붙일지는 호스트가 정합니다. `board_drag_position`은 붙이지 않는 착지점(정수 월드 단위) 그대로이며 격자 폭 인자를 갖지 않습니다. 위의 `on_wheel`과 같은 분할입니다. 제스처는 호스트의 것이고, 미러는 기하만 제공합니다——격자 규칙은 없으므로 같은 착지점을 원하는 Rust 호스트는 `snapGridPoint`를 옮겨 와서 이미 반올림된 `board_drag_position`이 아니라 반올림 전 착지점(`start + delta`)에 적용합니다. `grid`와는 독립입니다: 그쪽은 점만 그리고, `grid: false` + `snap: true` 조합에서도 그려지지 않은 경계에 붙습니다.
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ Vue 샘플은 상호작용하는 쪽입니다. 보드가 드래그 중에 노드
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

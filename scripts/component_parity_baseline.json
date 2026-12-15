@@ -41,6 +41,7 @@
     "fitEndReserve",
     "minimapCollapsible",
     "pan",
+    "snap",
     "zoomLadder",
     "zoomStepPercent"
   ],

@@ -188,6 +188,8 @@ Rust のミラーは生のイベントを転送します。`on_pointer_down` / `
 - **ジェスチャの終わりは観測ではなく復元されます。** Vue は解放を `window` で待ち受けますが、ここのコンポーネントにはできません。ルート自身の pointerup が板の中のすべての解放を覆い、押下がまだ掛かっているあいだにボタンが 1 つも押されていないことを報告する最初のポインタームーブが、よそで起きた解放として報告されます。
 - **2 本指のピンチには手が届きません。** ミラーが追跡するのは押下 1 つなので、ピンチは自前のイベントから再構成できません。`board_zoom_at` は本物のポインター id を追跡するホストのためにエクスポートしたままです。
 
+**[D]** `snap` は Vue 側のみ：着地点の規則は純粋関数 `snapGridPoint` として提供されるため、ドラッグしたノードを格子に吸着させるかどうか、どの単位で吸着させるかはホストが決めます。`board_drag_position` は吸着しない着地点（ワールド整数単位）のままで、格子幅の引数は持ちません。上の `on_wheel` と同じ切り分けです。ジェスチャはホストのもので、ミラーは幾何だけを提供します——吸着規則は持たないため、同じ着地点が欲しい Rust ホストは `snapGridPoint` を移植し、丸め済みの `board_drag_position` ではなく未丸めの着地点（`start + delta`）に適用します。`grid` とは独立です: あちらは点を描くだけで、`grid: false` と `snap: true` の組み合わせでも描かれていない境界に吸着します。
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ Vue のサンプルはインタラクティブなほうです。板はドラッ�
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

@@ -188,6 +188,8 @@ El espejo de Rust reenvía los eventos en crudo: `on_pointer_down` / `on_pointer
 - **El final de un gesto se recupera, no se observa.** Vue escucha en `window` la suelta; un componente aquí no puede. El pointerup propio de la raíz cubre cada suelta dentro del tablero, y el primer movimiento de puntero que informe de que no hay botones pulsados mientras la pulsación sigue enganchada se informa como la suelta que ocurrió en otro sitio.
 - **El pellizco de dos dedos queda fuera de alcance.** El espejo rastrea una pulsación, así que el pellizco no puede reconstruirse desde sus propios eventos; `board_zoom_at` sigue exportado para un host que rastree ids de puntero reales.
 
+**[D]** `snap` es solo de Vue: la regla de aterrizaje se entrega como la función pura `snapGridPoint`, así que el host decide si un nodo arrastrado aterriza en la retícula y en qué unidades; `board_drag_position` sigue siendo el aterrizaje sin ajuste (unidades de mundo enteras) y no recibe un argumento de rejilla. Es la misma división que `on_wheel` arriba: el gesto es del host y el espejo aporta SOLO la geometría: no lleva regla de ajuste, así que un host Rust que quiera el mismo aterrizaje porta `snapGridPoint` y lo aplica al aterrizaje sin redondear (`start + delta`), no al ya redondeado `board_drag_position`. Es independiente de `grid`: ese solo pinta los puntos, así que `grid: false` con `snap: true` sigue ajustando a límites no dibujados.
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ El ejemplo de Vue es el interactivo: el tablero muta el objeto de nodo **en su s
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

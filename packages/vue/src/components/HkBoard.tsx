@@ -5,17 +5,24 @@
  * topic maps, operations scenes, PLC panels, and whatever comes next). The
  * board owns the motion feel and the chrome; the page owns the layout:
  *
- *  - CAMERA: 5% geometric zoom ladder with an ANIMATED settle (no snapping),
+ *  - CAMERA: 5% geometric zoom ladder with an ANIMATED settle (no camera
+ *    snapping — `snap` below is about where a dragged NODE lands),
  *    wheel zoom anchored at the pointer (desktop), two-finger pinch
  *    (touch, continuous while pinching → animated rung on release),
  *    clamped background pan, fit/reset;
  *  - GRID: the engineering dot grid is always on and world-anchored —
  *    it scales and translates with the camera so it doubles as an
- *    alignment aid;
+ *    alignment aid. The optional `snap` lands a dragged node on that
+ *    lattice's cell boundaries — the board draws no lines, the boundaries
+ *    are implied by the cells. The dots sit at cell CENTRES, so a snapped
+ *    corner is the corner four cells share: the four nearest dots surround
+ *    it, none of them on it;
  *  - NODES: DOM shells positioned in world coords, rendered through the
  *    `node` scoped slot (a labeled shell is provided when the slot is
  *    omitted). `draggable` nodes move in world coords and emit
- *    `node-move`; `hidden` nodes paint NOTHING but still route edges —
+ *    `node-move` (landing on whole world units, or on the `gridSize`
+ *    lattice when `snap` is on); `hidden` nodes paint NOTHING but still
+ *    route edges —
  *    that is how a page bakes a right-angle corner into its graph;
  *  - EDGES: SVG paths with independently configurable anchor modes
  *    (center / nearest / top / top-left / fan-天女散花) and route styles
@@ -64,6 +71,7 @@ import {
   type BoardEdgeStyle,
   type BoardTangents,
 } from "../utils/boardEdges";
+import { snapGridPoint } from "../graph/gridSnap";
 import "./HkBoard.scss";
 import { drawnScale } from "../composables/layoutGeometry";
 import { EDGE_LABEL_MAX_W } from "../mermaid/layout";
@@ -165,6 +173,16 @@ export default defineComponent({
     interactive: { type: Boolean, default: true },
     grid: { type: Boolean, default: true },
     gridSize: { type: Number, default: 24 },
+    /** Land a dragged node on the `gridSize` lattice instead of the nearest
+     *  whole world unit. Off by default, so a page that lets a node rest
+     *  anywhere keeps its exact landing point and the grid stays a visual
+     *  aid; the landing rule itself is graph/gridSnap's (`snapGridPoint`).
+     *
+     *  INDEPENDENT of `grid`: that prop only paints the dots. `grid: false`
+     *  with `snap: true` still snaps to lines nothing draws — a deliberate
+     *  combination (a host may want snapping without the visual), but a page
+     *  hiding the grid usually wants this off too. */
+    snap: { type: Boolean, default: false },
     minimap: { type: Boolean, default: true },
     /** Let the overview fold to its map-icon affordance. */
     minimapCollapsible: { type: Boolean, default: false },
@@ -584,9 +602,20 @@ export default defineComponent({
         const dx = (e.clientX - dragState.sx) / k;
         const dy = (e.clientY - dragState.sy) / k;
         if (Math.abs(e.clientX - dragState.sx) + Math.abs(e.clientY - dragState.sy) > 3) dragState.moved = true;
-        dragState.node.x = Math.round(dragState.ox + dx);
-        dragState.node.y = Math.round(dragState.oy + dy);
-        emit("nodeMove", dragState.node, dragState.node.x, dragState.node.y);
+        const nx = dragState.ox + dx;
+        const ny = dragState.oy + dy;
+        // The one landing point of a node drag. Unsnapped it keeps the whole
+        // world unit the board has always rounded to; with `snap` on, the rule
+        // is graph/gridSnap's, so a host driving its own drag applies the same
+        // rounding. `props.gridSize` is read HERE, on every move, NOT cached
+        // at the press: a grid-size change therefore lands the very next move
+        // of a drag already in progress.
+        const spot = props.snap
+          ? snapGridPoint({ x: nx, y: ny }, props.gridSize)
+          : { x: Math.round(nx), y: Math.round(ny) };
+        dragState.node.x = spot.x;
+        dragState.node.y = spot.y;
+        emit("nodeMove", dragState.node, spot.x, spot.y);
         return;
       }
       if (panState) {

@@ -180,6 +180,8 @@ rsx! {
 
 عيّنة Vue هي التفاعلية: فاللوحة تغيّر كائن العقدة **في موضعه** أثناء السحب وتُطلق المرجع الحيّ، فعلى المضيف أن يمرّر كائنات عقد تفاعلية عميقة وقابلة للتعديل لا نسخاً مجمَّدة. وعيّنة Rust هي الرسم نفسه كلقطة ثابتة — فاللقطة لا تُشغّل إيماءة أبداً، فيبقى صندوق "Drag me" حيث تضعه البيانات.
 
+**[D]** `snap` في Vue فقط: تُسلَّم قاعدة الهبوط كدالة نقية `snapGridPoint`، فيقرر المضيف هل يهبط العقدة المسحوبة على الشبكة وبأي وحدة؛ ويبقى `board_drag_position` هبوطًا بلا التقاط (وحدات عالم صحيحة) ولا يتلقى وسيط خطوة الشبكة. وهذا هو التقسيم نفسه المذكور في `on_wheel` أعلاه: الإيماءة للمضيف، والنسخة المطابقة تقدّم الهندسة فقط: لا تحوي قاعدة التقاط، فعلى مضيف Rust الذي يريد الهبوط نفسه أن ينقل `snapGridPoint` ويطبّقه على الهبوط غير المقرَّب (`start + delta`) لا على `board_drag_position` المقرَّب سابقًا. وهو مستقل عن `grid`: فذاك يرسم النقاط فقط، لذا يبقى `grid: false` مع `snap: true` يلتقط إلى حدود غير مرسومة.
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -260,6 +262,7 @@ rsx! {
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

@@ -98,6 +98,17 @@ export default defineComponent({
       type: Function as PropType<(value: string | null) => VNode | undefined>,
       default: undefined,
     },
+    /** Icon-anchor mode (2026-12-14): the collapsed trigger renders this
+     *  glyph instead of the chip text, styled as a ghost toolbar button —
+     *  for hosts that keep their filters inside an icon row rather than a
+     *  chip strip (wowsp's replay rail funnel, the ship picker's trigger).
+     *  `label` doubles as the button's accessible name; the picked state
+     *  keeps riding `--on` (the host's own wash) and the popup is
+     *  unchanged. Accepts a component or a prebuilt vnode. */
+    icon: {
+      type: [Object, Function] as PropType<VNode | object>,
+      default: undefined,
+    },
   },
   emits: {
     "update:open": (_v: boolean) => true,
@@ -134,7 +145,11 @@ export default defineComponent({
         <button
           {...attrs}
           type="button"
-          class={["hk-filter-chip", props.selected.size > 0 && "hk-filter-chip--on", attrs.class]}
+          class={[
+            props.icon ? "hk-filter-chip-icon" : "hk-filter-chip",
+            props.selected.size > 0 && (props.icon ? "hk-filter-chip-icon--on" : "hk-filter-chip--on"),
+            attrs.class,
+          ]}
           style={attrs.style || undefined}
           aria-haspopup="dialog"
           aria-expanded={props.open ? "true" : "false"}
@@ -142,7 +157,14 @@ export default defineComponent({
           title={props.label}
           onClick={() => emit("update:open", !props.open)}
         >
-          <span class="hk-filter-chip-text">{chipText.value}</span>
+          {props.icon ? (
+            /* Icon-anchor mode: the glyph IS the chip; `label` supplies the
+               accessible name (aria-label above) so the button never reads
+               as an unnamed glyph. */
+            <span class="hk-filter-chip-glyph">{props.icon as VNode}</span>
+          ) : (
+            <span class="hk-filter-chip-text">{chipText.value}</span>
+          )}
           {props.renderChipTrailing?.()}
         </button>
         <HkPopover

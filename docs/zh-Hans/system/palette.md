@@ -44,7 +44,7 @@
 - **层级化组织**：Display、Layout、Spacing、Sizing、Typography 等
 - **IDE 自动补全**：完整的类型提示
 - **编译时检查**：避免类名拼写错误
-- **`hi-` 前缀**：自动添加前缀避免冲突
+- **`hk-` 前缀**：自动添加前缀避免冲突
 
 ### Themes 主题色板
 
@@ -151,7 +151,7 @@ let classes = ClassesBuilder::new()
     .add(Padding::P4)
     .build();
 
-// 输出: "hi-flex hi-flex-row hi-gap-4 hi-p-4"
+// 输出: "hk-flex hk-flex-row hk-gap-4 hk-p-4"
 ```
 
 ### Display 类
@@ -162,11 +162,11 @@ let classes = ClassesBuilder::new()
 use hikari_palette::classes::Display;
 
 let classes = ClassesBuilder::new()
-    .add(Display::Block)      // hi-block
-    .add(Display::Inline)     // hi-inline
-    .add(Display::Flex)       // hi-flex
-    .add(Display::Grid)       // hi-grid
-    .add(Display::Hidden)     // hi-hidden
+    .add(Display::Block)      // hk-block
+    .add(Display::Inline)     // hk-inline
+    .add(Display::Flex)       // hk-flex
+    .add(Display::Grid)       // hk-grid
+    .add(Display::Hidden)     // hk-hidden
     .build();
 ```
 
@@ -179,14 +179,14 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Flexbox
-    .add(FlexDirection::Row)     // hi-flex-row
-    .add(FlexDirection::Col)     // hi-flex-col
-    .add(JustifyContent::Center) // hi-justify-center
-    .add(AlignItems::Center)     // hi-items-center
+    .add(FlexDirection::Row)     // hk-flex-row
+    .add(FlexDirection::Col)     // hk-flex-col
+    .add(JustifyContent::Center) // hk-justify-center
+    .add(AlignItems::Center)     // hk-items-center
     // Position
-    .add(Position::Relative)     // hi-relative
-    .add(Position::Absolute)     // hi-absolute
-    .add(Position::Fixed)        // hi-fixed
+    .add(Position::Relative)     // hk-relative
+    .add(Position::Absolute)     // hk-absolute
+    .add(Position::Fixed)        // hk-fixed
     .build();
 ```
 
@@ -199,18 +199,18 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Padding
-    .add(Padding::P0)    // hi-p-0
-    .add(Padding::P2)    // hi-p-2
-    .add(Padding::P4)    // hi-p-4
-    .add(Padding::Px4)   // hi-px-4
-    .add(Padding::Py2)   // hi-py-2
+    .add(Padding::P0)    // hk-p-0
+    .add(Padding::P2)    // hk-p-2
+    .add(Padding::P4)    // hk-p-4
+    .add(PaddingX::Px4)  // hk-px-4
+    .add(PaddingY::Py2)  // hk-py-2
     // Margin
-    .add(Margin::M0)     // hi-m-0
-    .add(Margin::M2)     // hi-m-2
-    .add(Margin::M4)     // hi-m-4
+    .add(Margin::M0)     // hk-m-0
+    .add(Margin::M2)     // hk-m-2
+    .add(Margin::M4)     // hk-m-4
     // Gap
-    .add(Gap::Gap2)      // hi-gap-2
-    .add(Gap::Gap4)      // hi-gap-4
+    .add(Gap::Gap2)      // hk-gap-2
+    .add(Gap::Gap4)      // hk-gap-4
     .build();
 ```
 
@@ -223,17 +223,17 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Font size
-    .add(FontSize::Xs)    // hi-text-xs
-    .add(FontSize::Sm)    // hi-text-sm
-    .add(FontSize::Base)  // hi-text-base
-    .add(FontSize::Lg)    // hi-text-lg
-    .add(FontSize::Xl)    // hi-text-xl
+    .add(FontSize::Xs)    // hk-text-xs
+    .add(FontSize::Sm)    // hk-text-sm
+    .add(FontSize::Base)  // hk-text-base
+    .add(FontSize::Lg)    // hk-text-lg
+    .add(FontSize::Xl)    // hk-text-xl
     // Font weight
-    .add(FontWeight::Medium)  // hi-font-medium
-    .add(FontWeight::Bold)    // hi-font-bold
+    .add(FontWeight::Medium)  // hk-font-medium
+    .add(FontWeight::Bold)    // hk-font-bold
     // Text align
-    .add(TextAlign::Center)   // hi-text-center
-    .add(TextAlign::Left)     // hi-text-left
+    .add(TextAlign::Center)   // hk-text-center
+    .add(TextAlign::Left)     // hk-text-left
     .build();
 ```
 
@@ -246,13 +246,13 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Text colors
-    .add(TextColor::Primary)    // hi-text-primary
-    .add(TextColor::Secondary)  // hi-text-secondary
-    .add(TextColor::White)      // hi-text-white
+    .add(TextColor::Primary)    // hk-text-primary
+    .add(TextColor::Secondary)  // hk-text-secondary
+    .add(TextColor::White)      // hk-text-white
     // Background colors
-    .add(BgColor::Primary)      // hi-bg-primary
-    .add(BgColor::White)        // hi-bg-white
-    .add(BgColor::Black)        // hi-bg-black
+    .add(BgColor::Primary)      // hk-bg-primary
+    .add(BgColor::White)        // hk-bg-white
+    .add(BgColor::Black)        // hk-bg-black
     .build();
 ```
 
@@ -265,13 +265,13 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Shadow
-    .add(Shadow::Sm)    // hi-shadow-sm
-    .add(Shadow::Md)    // hi-shadow-md
-    .add(Shadow::Lg)    // hi-shadow-lg
+    .add(Shadow::Sm)    // hk-shadow-sm
+    .add(Shadow::Md)    // hk-shadow-md
+    .add(Shadow::Lg)    // hk-shadow-lg
     // Border radius
-    .add(Radius::Sm)    // hi-radius-sm
-    .add(Radius::Md)    // hi-radius-md
-    .add(Radius::Lg)    // hi-radius-lg
+    .add(Radius::Sm)    // hk-radius-sm
+    .add(Radius::Md)    // hk-radius-md
+    .add(Radius::Lg)    // hk-radius-lg
     .build();
 ```
 
@@ -284,13 +284,13 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Transition properties
-    .add(Transition::All)        // hi-transition-all
-    .add(Transition::Colors)     // hi-transition-colors
+    .add(Transition::All)        // hk-transition-all
+    .add(Transition::Colors)     // hk-transition-colors
     // Duration
-    .add(Duration::Duration150)  // hi-duration-150
-    .add(Duration::Duration300)  // hi-duration-300
+    .add(Duration::Duration150)  // hk-duration-150
+    .add(Duration::Duration300)  // hk-duration-300
     // Easing
-    .add(Easing::EaseInOut)      // hi-ease-in-out
+    .add(Easing::EaseInOut)      // hk-ease-in-out
     .build();
 ```
 
@@ -438,8 +438,8 @@ use hikari_palette::{ClassesBuilder, classes::*};
 fn get_button_classes(is_disabled: bool, is_loading: bool) -> String {
     let mut builder = ClassesBuilder::new()
         .add(Display::Inline)
-        .add(Padding::Px4)
-        .add(Padding::Py2);
+        .add(PaddingX::Px4)
+        .add(PaddingY::Py2);
 
     if is_disabled {
         builder = builder.add(Opacity::Opacity50);
@@ -477,7 +477,7 @@ let card_classes = ClassesBuilder::new()
     .add(Duration::Duration300)
     .build();
 
-// 输出: "hi-flex hi-flex-col hi-p-6 hi-gap-4 hi-bg-surface hi-text-primary hi-radius-lg hi-shadow-md hi-transition-all hi-duration-300"
+// 输出: "hk-flex hk-flex-col hk-p-6 hk-gap-4 hk-bg-surface hk-text-primary hk-radius-lg hk-shadow-md hk-transition-all hk-duration-300"
 ```
 
 ## API 参考
@@ -533,10 +533,12 @@ pub struct ClassesBuilder {
 impl ClassesBuilder {
     pub fn new() -> Self;
     pub fn add(mut self, class: impl UtilityClass) -> Self;
-    pub fn add_optional(mut self, class: Option<impl UtilityClass>) -> Self;
-    pub fn add_many(mut self, classes: Vec<impl UtilityClass>) -> Self;
-    pub fn extend(mut self, classes: Vec<String>) -> Self;
+    pub fn add_all(mut self, classes: &[impl UtilityClass]) -> Self;
+    pub fn add_raw(mut self, class: &str) -> Self;
+    pub fn add_if<T: UtilityClass>(mut self, class: T, condition: impl Fn() -> bool) -> Self;
+    pub fn add_if_raw(mut self, class: &str, condition: impl Fn() -> bool) -> Self;
     pub fn build(self) -> String;
+    pub fn as_slice(&self) -> &[String];
 }
 ```
 

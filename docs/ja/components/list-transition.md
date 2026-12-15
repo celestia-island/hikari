@@ -112,7 +112,7 @@ Vue の `TransitionGroup` はバッチを子ごとのフックで走らせます
 
 `list_transition_row_classes` が完全な表で、`list_transition_name` は `disabled` のときに `hk-list-none` を与え（その場合 phase の対応は変わらず、接頭辞だけが移ります）、`list_transition_ghost_keys` は保持の規則（`items` に戻ったキーは決して幽霊にならず、重複は畳まれ、空のキーが行のキーになることはありません）、`list_transition_uses_absolute_leave` は退出の規則がホストの幾何の固定を必要とする変種の集合、`list_transition_enter_ms` は変種が必要とする予算で、すべての変種が 320 ms の報告の窓に収まる理由です。
 
-静止画でも見える構造の差分が 2 つあります。ミラーは**すべての行をスタイルのない `div.hk-list-item` で包み**、クラス、パッチのキー、`data-list-key` を運びます。tairitsu は呼び出し元が渡した要素にクラスを注入できないからです。余分な箱に敏感なレイアウトのホストは `.hk-list-item` 自体をスタイルしてください。またミラーには 6 つではなく 5 つの変種しかありません。Vue の `surface` の変種（ウィンドウの演出）には対応物がないので、`ListTransitionVariant` が提供するのは `pop` / `slide` / `fade` / `grow` / `reveal` で、surface の動きが欲しい Rust のホストは自分で組むか Vue のコンポーネントを使う必要があります。
+静止画でも見える構造の差分が 2 つあります。ミラーは**すべての行を、クラスが `list_transition_row_classes()` の返り値そのものである普通の `div` で包み**、`hk-list-{variant}-enter-active` と `hk-list-{variant}-enter-from` / `hk-list-{variant}-enter-to`、または `hk-list-{variant}-leave-active` と `hk-list-{variant}-leave-from` / `hk-list-{variant}-leave-to` を載せ（`disabled` のときは `hk-list-none` の接頭辞になります）、パッチのキーと `data-list-key` を運びます。tairitsu は呼び出し元が渡した要素にクラスを注入できないからです。余分な箱に敏感なレイアウトのホストは `[data-list-key]` で行を指すか、行の内容に自分でスタイルを当ててください。落ち着いた（`Idle`）行はクラスを一切持たず、固定の包装クラスも 2 つ目はありません。`.hk-list-item` という箱は退役した markdown スタイルシートが描いていたもので、いまこのツリーにはそれを出す行も、描く規則も残っていません。またミラーには 6 つではなく 5 つの変種しかありません。Vue の `surface` の変種（ウィンドウの演出）には対応物がないので、`ListTransitionVariant` が提供するのは `pop` / `slide` / `fade` / `grow` / `reveal` で、surface の動きが欲しい Rust のホストは自分で組むか Vue のコンポーネントを使う必要があります。
 
 行の長さは Rust ではプロップではなくスタイルシートのカスタムプロパティなので、報告の予算は Vue のインスタンスごとの拡張ではなく定数の `LIST_TRANSITION_REPORT_MS`（320 ms）です。
 

@@ -112,7 +112,7 @@ Vue 的 `TransitionGroup` 通过逐子钩子跑这个批次：`beforeEnter` / `a
 
 `list_transition_row_classes` 是完整的类表；`list_transition_name` 在 `disabled` 时给出 `hk-list-none`（此时相位映射不变，只是前缀换了）；`list_transition_ghost_keys` 是保留规则——回到 `items` 里的键永远不会被做成幽灵，重复的键会合并，空键永远不会给行定键；`list_transition_uses_absolute_leave` 是那些离场规则需要宿主几何钉住的那组变体，`list_transition_enter_ms` 是一个变体需要的预算——这也正是每个变体都留在 320ms 上报窗口之内的原因。
 
-有两处结构性差异，即使在一帧静止里也看得见：镜像**把每一行包进一个无样式的 `div.hk-list-item`**，带着那些类、补丁键与 `data-list-key`，因为 tairitsu 无法把类注入调用者提供的元素——布局对额外盒子敏感的宿主请给 `.hk-list-item` 自己加样式。另外镜像有五个变体，而不是六个：Vue 的 `surface` 变体（窗口编排）没有对应物，所以 `ListTransitionVariant` 只提供 `pop` / `slide` / `fade` / `grow` / `reveal`，想要 surface 动效的 Rust 宿主得自己做，或者改用 Vue 组件。
+有两处结构性差异，即使在一帧静止里也看得见：镜像**把每一行包进一个普通的 `div`，它的类表就是 `list_transition_row_classes()` 返回的相位类**——`hk-list-{variant}-enter-active` 配 `hk-list-{variant}-enter-from` / `hk-list-{variant}-enter-to`，或 `hk-list-{variant}-leave-active` 配 `hk-list-{variant}-leave-from` / `hk-list-{variant}-leave-to`，`disabled` 时前缀换成 `hk-list-none`——并带着补丁键与 `data-list-key`，因为 tairitsu 无法把类注入调用者提供的元素；布局对额外盒子敏感的宿主可以通过 `[data-list-key]` 选中自己的行，或给行内容自己加样式。已经落定的（`Idle`）行不带任何类，也没有第二个固定包装类：`.hk-list-item` 那个盒子曾由已退役的 markdown 样式表绘制，如今这棵树里既无发射者也无规则。另外镜像有五个变体，而不是六个：Vue 的 `surface` 变体（窗口编排）没有对应物，所以 `ListTransitionVariant` 只提供 `pop` / `slide` / `fade` / `grow` / `reveal`，想要 surface 动效的 Rust 宿主得自己做，或者改用 Vue 组件。
 
 行时长在 Rust 里是样式表的自定义属性，不是 prop，所以上报预算是常量 `LIST_TRANSITION_REPORT_MS`（320ms），而不是 Vue 那种按实例放宽。
 

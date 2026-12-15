@@ -100,10 +100,10 @@ const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scs
 // its own row and nineteen exemptions below.
 const TABS_SHEET: &str = include_str!("../src/styles/components/tabs.scss");
 // The container sheet: five atoms against a seven-arm enum. The component
-// emits six arms plus one literal, and the two arms this sheet does NOT
-// style are painted by the element's own inline `style` attribute, not by
-// any selector (the component's inline `StyledComponent::styles()` string
-// carries them too, but no registry ever registers it).
+// emits six arms, and the two arms this sheet does NOT style are painted by
+// the element's own inline `style` attribute, not by any selector. There is
+// no second source: the component's dead `StyledComponent::styles()` string
+// (and the `ContainerComponent` marker it hung off) retired in this wave.
 const CONTAINER_SHEET: &str = include_str!("../src/styles/components/container.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
 //
@@ -253,19 +253,26 @@ const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
 /// a `GlowBlur::X => GlowClass::Y` shape. The evidence here is the class
 /// STRING sitting on a live `add_raw` line of the emitter, which is exactly as
 /// checkable and does not fit an enum-shaped table.
-/// The needle is the whole call (`add_raw("hk-container-rtl")`), matched
-/// against text with comments BLANKED BY BLOCK STATE: moving the call into a
-/// `//` or a `/* ... */` comment (body lines without a leading `*` included)
-/// or renaming the class reds the emitter half. It is one short line, so
-/// rustfmt cannot wrap it away (a wrapped call would be a false red -- the
-/// limit of this shape, and the reason it stays one entry long).
-/// MUT: emitted-literal-unpainted -- dropping the `add_raw` call reds the
-/// emitter check, and a future rule anywhere in the compiled tree reds the
-/// nothing-paints half (both measured).
-const EMITTED_LITERAL_UNPAINTED: &[(&str, &str)] = &[(
-    "hk-container-rtl",
-    include_str!("../src/layout/container.rs"),
-)];
+/// The needle is the whole call (`add_raw("<class>")`), matched against text
+/// with comments BLANKED BY BLOCK STATE: moving the call into a `//` or a
+/// `/* ... */` comment (body lines without a leading `*` included) or renaming
+/// the class reds the emitter half. It is one short line, so rustfmt cannot
+/// wrap it away (a wrapped call would be a false red -- the limit of this
+/// shape, and the reason entries stay one line long).
+///
+/// EMPTY on purpose, and it is the table's happy outcome: the sole entry was
+/// `hk-container-rtl`, and this wave retired the EMISSION rather than
+/// whitelisting it again (a class no sheet paints and no component emits is
+/// dead API, not recorded debt -- the `hk-divider-rtl` precedent). The two
+/// legs below still run over the (now empty) table, so a future raw literal
+/// re-enters through the same door: add a row and both the "the emitter really
+/// carries `add_raw("<class>")`" half and the "no reachable sheet paints it"
+/// half apply.
+/// MUT: emitted-literal-unpainted -- restoring the emission (`container.rs`
+/// appending `hk-container-rtl`) WITHOUT a row reds the row's `check()`
+/// unlisted-class arm; adding the row back WITHOUT the emission reds
+/// `whitelist_evidence_is_real` (both measured).
+const EMITTED_LITERAL_UNPAINTED: &[(&str, &str)] = &[];
 
 /// The names no other sheet explains. Each carries the reason it is excused
 /// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
@@ -307,11 +314,11 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     ),
     (
         "hk-container-md",
-        "`ContainerClass::Md` arm the row emits for `ContainerSize::Medium`; `container.scss` has no `md` rule -- the only `.hk-container-md` in the tree sits in the component's own unregistered `StyledComponent::styles()` string (a sheet constant, not a stylesheet)",
+        "`ContainerClass::Md` arm the row emits for `ContainerSize::Medium`; `container.scss` has no `md` rule and no other sheet in the tree names the class -- the paint is the inline `max-width` (960px) `Container` sets on the element (its dead `StyledComponent::styles()` string, the only other place the name appeared, retired in this wave)",
     ),
     (
         "hk-container-centered",
-        "`ContainerClass::Centered` arm the row emits for `center: true`; `container.scss` has no rule -- the paint is the `margin-inline` inline style `Container` sets on the element itself, plus the same unregistered inline sheet's `.hk-container-centered`",
+        "`ContainerClass::Centered` arm the row emits for `center: true`; `container.scss` has no rule -- the paint is the `margin-inline` inline style `Container` sets on the element itself",
     ),
 ];
 
@@ -957,13 +964,13 @@ fn pairs() -> Vec<Pair> {
             ],
         },
         // The container row. `ContainerClass` has seven arms against this
-        // sheet's five atoms, and the component emits six of them plus the
-        // literal `hk-container-rtl`. `md` (the default `Medium` size) and
-        // `centered` have no rule here: the element's own inline `style`
-        // carries both (`max-width` / `margin-inline`), and the component's
-        // inline `StyledComponent::styles()` string -- a SECOND `.hk-container*`
-        // set with DIFFERENT values, registered by nobody -- is not a sheet.
-        // `xxl` is the arm no `ContainerSize` value reaches.
+        // sheet's five atoms, and the component emits six of them. `md` (the
+        // default `Medium` size) and `centered` have no rule here: the
+        // element's own inline `style` carries both (`max-width` /
+        // `margin-inline`). `xxl` is the arm no `ContainerSize` value reaches.
+        // The retired `hk-container-rtl` literal used to be the seventh
+        // emission; it is gone (no sheet ever painted it) and the render leg
+        // below now pins its ABSENCE.
         // MUT: container-row -- deleting the row reds `pilot family container
         // vanished`; dropping an arm from `emitted` reds the sheet drift (for a
         // class this sheet carries) or the declared-not-painted assert (for
@@ -979,12 +986,11 @@ fn pairs() -> Vec<Pair> {
                 "hk-container-md",
                 "hk-container-sm",
                 "hk-container-xl",
-                "hk-container-rtl",
             ],
             whitelist: &[
                 (
                     "hk-container-md",
-                    "`ContainerClass::Md` arm the row emits; no rule -- only the component's unregistered inline `styles()` string carries `.hk-container-md` (see DECLARED_NOT_PAINTED)",
+                    "`ContainerClass::Md` arm the row emits; no rule -- the size lands as the inline `max-width` style on the element (see DECLARED_NOT_PAINTED)",
                 ),
                 (
                     "hk-container-centered",
@@ -993,10 +999,6 @@ fn pairs() -> Vec<Pair> {
                 (
                     "hk-container-xxl",
                     "sheet selector with no emitter of its own: `ContainerClass::Xxl` exists but no `ContainerSize` value maps to it, and `ContainerProps.class` is the only way in (see OWN_SHEET_NOT_EMITTED)",
-                ),
-                (
-                    "hk-container-rtl",
-                    "literal the component appends through `add_raw` when the layout is RTL; no sheet -- no rule anywhere -- paints it (see EMITTED_LITERAL_UNPAINTED)",
                 ),
             ],
         },
@@ -1036,16 +1038,6 @@ const UNPAIRED_COMPONENT_SHEETS: &[(&str, Unpaired, &str)] = &[
         "breadcrumb.scss",
         Unpaired::PinnedByPalette,
         "BreadcrumbClass <-> sheet equality is pinned by PALETTE_SHEET_PAIRS",
-    ),
-    (
-        "code_block.scss",
-        Unpaired::Recorded,
-        "website-era chrome: no component compiles it and no emitter in this crate carries its five names today -- bundle-only, next sweep candidate",
-    ),
-    (
-        "demo_block.scss",
-        Unpaired::Recorded,
-        "same family as code_block.scss: the header says no Rust emitter exists here and downstream emitters (static sites, markdown renderers) output the markup",
     ),
     (
         "flex.scss",
@@ -1255,8 +1247,9 @@ fn sheet_atoms_without_comments(sheet: &str) -> BTreeSet<String> {
 ///
 /// Read from DISK, not from the `pairs()` rows: those only hand over the sheets
 /// a family owns, which is exactly how a rule in an unpaired sheet
-/// (`code_block.scss`, `theme/styles/base.scss`, a mirror) stayed invisible to
-/// the "nothing paints it" claims (rv-c S1-2).
+/// (`theme/styles/base.scss`, a mirror -- and `code_block.scss` before this
+/// wave retired it) stayed invisible to the "nothing paints it" claims
+/// (rv-c S1-2).
 ///
 /// The theme directory is read whole instead of following `base.scss`'s `@use`
 /// closure: answering "is it painted" over-inclusively errs toward a visible
@@ -1450,9 +1443,12 @@ fn whitelist_evidence_is_real() {
     // "Reachable" is the whole `src/styles` tree plus the theme's sheets, not
     // the rows' sheets: up to rv-c S1-2 this leg only read `pairs()` sheets and
     // the sheets `STYLED_ELSEWHERE` names, so appending
-    // `.hk-container-rtl { direction: rtl; }` to `code_block.scss` (a sheet no
-    // row owns) left both legs green while the class WAS painted. `every_atom`
-    // now comes from `every_reachable_sheet()`.
+    // `.hk-container-rtl { direction: rtl; }` to an unpaired sheet left both
+    // legs green while the class WAS painted -- that sheet was
+    // `code_block.scss`, retired in this wave with the five names no emitter
+    // ever carried. The shape still holds for every surviving unpaired
+    // sheet (`section.scss`, `image.scss`, the tombstones): `every_atom` comes
+    // from `every_reachable_sheet()`.
     let every_atom: BTreeSet<String> = every_reachable_sheet()
         .iter()
         .flat_map(|sheet| sheet_atoms(sheet))
@@ -2183,13 +2179,20 @@ fn tabs_rows_render_the_classes_the_row_lists() {
 /// and legacy rows get. It is the ONLY leg that sees `container.rs` itself:
 /// the enum half just reconciles the hand-written `emitted` list against the
 /// palette source, so a dropped emission slips through it, and the
-/// two-directional leg compares that same list against the sheet. The `rtl`
-/// literal and the size→arm mapping live in the component alone -- this leg
-/// renders them.
+/// two-directional leg compares that same list against the sheet. The
+/// size→arm mapping lives in the component alone -- this leg renders it.
 ///
-/// MUT: container-render-leg -- dropping `add(ContainerClass::Container)`,
-/// changing a `ContainerSize` arm, or dropping the `hk-container-rtl`
-/// literal reds here naming the surface.
+/// The retired `hk-container-rtl` literal is pinned NEGATIVELY (the
+/// `hk-divider-rtl` shape): the centred render must not carry it, and the
+/// default render must not either. A negative pin is the only honest one for a
+/// class nobody paints -- an emitted-but-unstyled name has no rule to drift
+/// against, which is exactly why it was retired.
+///
+/// MUT: container-render-leg -- dropping `add(ContainerClass::Container)` or
+/// changing a `ContainerSize` arm reds here naming the surface; restoring the
+/// `add_raw("hk-container-rtl")` emission reds the row's unlisted-class check
+/// first (the leg above names the surface); the negative asserts in the test
+/// are the shadow defence for the day a row lists the name again.
 #[test]
 fn container_rows_render_the_classes_the_row_lists() {
     let row = pairs()
@@ -2240,40 +2243,55 @@ fn container_rows_render_the_classes_the_row_lists() {
         );
     }
 
-    // Both optional arms: `Centered` (the enum arm with no rule of its own)
-    // and the `rtl` literal the component appends instead of an enum arm.
+    // The `Centered` arm (the enum arm with no rule of its own) still renders
+    // its class, and no render carries the retired literal any more -- so this
+    // render is ALSO the negative pin for it.
     let html = Container(ContainerProps {
         center: true,
-        rtl: Some(true),
         ..Default::default()
     })
     .render_to_html();
     check(
         &html,
-        "Container (centered, rtl)",
-        &["hk-container", "hk-container-centered", "hk-container-rtl"],
+        "Container (centered)",
+        &["hk-container", "hk-container-centered"],
         &emitted,
         &allow,
     );
-    // The default layout is LTR: the literal must not be unconditional.
+    // MUT: container-rtl-retired -- restoring the emission is caught one layer
+    // earlier (the row's `check()` unlisted-class arm); this pin is the shadow
+    // defence if a row ever lists the name again.
+    assert!(
+        !hk_classes(&html).contains("hk-container-rtl"),
+        "a centred Container must not carry the retired rtl literal: {html}"
+    );
+    // The default render must not carry it either.
     let html = Container(ContainerProps::default()).render_to_html();
     assert!(
         !hk_classes(&html).contains("hk-container-rtl"),
-        "an LTR Container must not carry the rtl literal: {html}"
+        "a default Container must not carry the retired rtl literal: {html}"
     );
 }
 
-/// The container row's two `DECLARED_NOT_PAINTED` reasons lean on one fact that
-/// is checkable, so it is checked instead of trusted: `ContainerComponent`'s
-/// inline `StyledComponent::styles()` string -- a SECOND `.hk-container*` set
-/// whose values DIFFER from the sheet's -- is registered by nobody, so it ships
-/// nowhere and those two arms really are unpainted.
+/// The container row's two `DECLARED_NOT_PAINTED` reasons used to lean on a
+/// fact this test could check: `ContainerComponent`'s inline
+/// `StyledComponent::styles()` string was a SECOND `.hk-container*` set whose
+/// values DIFFER from the sheet's, registered by nobody. That string -- and the
+/// marker struct it hung off -- is gone, so the reasons now rest on the plain
+/// fact that NO source in the crate carries those two names' rules at all.
+/// This leg pins exactly that: the impl is absent, and neither the file nor the
+/// rest of the crate re-introduces the value set behind the sheet's back.
 ///
-/// MUT: container-inline-unregistered -- adding
-/// `ContainerComponent::register(self)` to `styled.rs` (or anywhere live) reds
-/// the first assert; those arms would then be painted and must leave
-/// `DECLARED_NOT_PAINTED`. Emptying the inline string reds the second (the
-/// reason would stop being true).
+/// The needle is the impl HEADER, not the struct name: `ContainerComponent` is
+/// still spelled in this file's own doc comments, so a bare name search would
+/// be satisfied by prose.
+///
+/// MUT: container-inline-retired -- restoring
+/// `impl StyledComponent for ContainerComponent` (with or without a registration
+/// site) reds the first assert, because the second `.hk-container-md` /
+/// `-centered` value set would be back and the row's excuses would have to name
+/// it again; re-adding the `register` call alone no longer has anything to
+/// register.
 #[test]
 fn container_inline_styles_are_registered_by_nobody() {
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -2288,26 +2306,48 @@ fn container_inline_styles_are_registered_by_nobody() {
                 .is_some_and(|c| c.is_alphanumeric() || c == '_')
         })
     }
+    // The impl is gone: no file may spell the header, and nothing may register
+    // the marker. Both halves read COMMENT-STRIPPED text, so the retirement
+    // note in `container.rs` (which quotes the header) cannot satisfy them.
+    let retired = "impl StyledComponent for ContainerComponent";
+    let retired_qualified = "impl crate::styled::StyledComponent for ContainerComponent";
+    let mut holders: Vec<String> = Vec::new();
     let mut registrations: Vec<String> = Vec::new();
     for file in walk_rs(&src) {
         let raw = std::fs::read_to_string(&file)
             .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
-        if registers(&strip_rust_comments(&raw), "ContainerComponent::register") {
+        let live = strip_rust_comments(&raw);
+        if live.contains(retired) || live.contains(retired_qualified) {
+            holders.push(file.display().to_string());
+        }
+        if registers(&live, "ContainerComponent::register") {
             registrations.push(file.display().to_string());
         }
     }
     assert!(
+        holders.is_empty(),
+        "`ContainerComponent`'s `StyledComponent` impl is back in {holders:?}: its second, different `.hk-container*` value set would shadow the sheet again, so `hk-container-md` / `hk-container-centered` must leave DECLARED_NOT_PAINTED"
+    );
+    assert!(
         registrations.is_empty(),
-        "`ContainerComponent` is registered now ({registrations:?}): its inline `.hk-container*` sheet would ship, so `hk-container-md` / `hk-container-centered` must leave DECLARED_NOT_PAINTED"
+        "`ContainerComponent` is registered now ({registrations:?}), but the impl this test retired is gone -- a registration has nothing to carry"
     );
 
-    let inline = std::fs::read_to_string(src.join("layout/container.rs"))
-        .unwrap_or_else(|e| panic!("read container.rs: {e}"));
-    let inline = strip_rust_comments(&inline);
+    // The container really owns no stylesheet: no `scss!` site names it and
+    // the sheet the row pairs against is the ONLY `.hk-container*` rule set.
+    let live_src: Vec<String> = walk_rs(&src)
+        .into_iter()
+        .map(|file| {
+            strip_rust_comments(
+                &std::fs::read_to_string(&file)
+                    .unwrap_or_else(|e| panic!("read {}: {e}", file.display())),
+            )
+        })
+        .collect();
     for class in ["hk-container-md", "hk-container-centered"] {
         assert!(
-            inline.contains(class),
-            "the container row's reason cites the inline `styles()` string, but `layout/container.rs` no longer names `{class}` -- drop the excuse"
+            !live_src.iter().any(|text| text.contains(class)),
+            "`{class}` is named by a live line in `src/**` again -- the container row's reason says the paint is the inline `style` attribute alone, so drop the excuse"
         );
     }
 }

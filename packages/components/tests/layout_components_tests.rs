@@ -214,7 +214,6 @@ mod tests {
         assert_eq!(props.size, ContainerSize::Medium);
         assert!(props.max_width.is_none());
         assert!(!props.center);
-        assert!(props.rtl.is_none());
         assert_eq!(props.class, "");
     }
 

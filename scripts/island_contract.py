@@ -150,7 +150,7 @@ EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 #: The self-test's control count, PINNED — same reason as the corpus pin: a
 #: control set that can shrink silently is not a control set. Deleting one used to
 #: print `OK (20 controls)` and still pass (measured).
-EXPECTED_SELFTEST_CONTROLS = 36
+EXPECTED_SELFTEST_CONTROLS = 42
 
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
@@ -1072,6 +1072,163 @@ def selftest() -> int:
         and "OK (" in default_out.getvalue(),
         "asked=%r exit=%r" % (asked_by_default, default_code),
     )
+
+    # (l) main()'s CORPUS-PIN EXIT. Round 15 pinned main's `return check()` and the
+    # `return 2`; the pin guard's own `return 1` was still unwitnessed, and so was
+    # its `FAIL: ` prefix. Measured: `return 1` -> `return 0` left the gate printing
+    # two FAIL lines for a renamed case and exiting 0.
+    #
+    # MUT:island-pin-exit — dropping the return, or downgrading the prefix, reds this.
+    renamed = [dict(case) for case in good_cases]
+    renamed[0] = dict(renamed[0], name=renamed[0]["name"] + "-renamed")
+    saved_load_corpus = globals()["load_corpus"]
+    try:
+        globals()["load_corpus"] = lambda: renamed
+        with contextlib.redirect_stdout(io.StringIO()) as pin_out:
+            pin_code = main(["--check"])
+    finally:
+        globals()["load_corpus"] = saved_load_corpus
+    pin_lines = pin_out.getvalue().splitlines()
+    control(
+        "main() fails a renamed corpus case with a FAIL: line",
+        pin_code == 1
+        and len(pin_lines) > 0
+        and all(line.startswith("FAIL: ") for line in pin_lines),
+        "exit=%r lines=%r" % (pin_code, pin_lines[:2]),
+    )
+
+    # (m) main()'s SELFTEST DISPATCH. `return selftest()` -> `return 0` meant the
+    # 36 controls did not run at all and the process still exited 0 with no output.
+    # No control called `main(["--selftest"])`, so nothing saw it.
+    #
+    # MUT:island-main-selftest — that change reds this control.
+    saved_selftest = globals()["selftest"]
+    try:
+        globals()["selftest"] = lambda: 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            dispatched = main(["--selftest"])
+    finally:
+        globals()["selftest"] = saved_selftest
+    control(
+        "main() dispatches --selftest and returns its code",
+        dispatched == 1,
+        "main([--selftest]) returned %r while selftest() returned 1" % (dispatched,),
+    )
+
+    # (n) THE PROCESS BOUNDARY. `sys.exit(main(...))` and the propagated
+    # SystemExit are only visible from OUTSIDE the process — three earlier rounds
+    # pinned functions and never the exit path.
+    #
+    # MUT:island-process-exit — deleting `sys.exit` makes the missing-adapter run
+    # exit 0; swallowing SystemExit makes the failing-driver run exit 0.
+    script_path = str(Path(__file__).resolve())
+    no_adapter_env = dict(os.environ)
+    no_adapter_env.pop("ISLAND_ADAPTER", None)
+    no_adapter_run = subprocess.run(
+        [sys.executable, script_path, "--check"],
+        capture_output=True,
+        text=True,
+        env=no_adapter_env,
+    )
+    control(
+        "the PROCESS exits 2 when the adapter is absent",
+        no_adapter_run.returncode == 2,
+        "process returncode=%r stderr=%r"
+        % (no_adapter_run.returncode, no_adapter_run.stderr[-160:]),
+    )
+
+    broken_driver_env = dict(os.environ)
+    broken_driver_env["ISLAND_NODE"] = "/bin/false"
+    broken_driver_run = subprocess.run(
+        [sys.executable, script_path, "--check"],
+        capture_output=True,
+        text=True,
+        env=broken_driver_env,
+    )
+    broken_driver_text = broken_driver_run.stdout + broken_driver_run.stderr
+    control(
+        "the PROCESS exits non-zero, with a message, when the driver fails",
+        broken_driver_run.returncode not in (0,)
+        and "the Node driver failed" in broken_driver_text,
+        "process returncode=%r output=%r"
+        % (broken_driver_run.returncode, broken_driver_text[-160:]),
+    )
+
+    # (o) THE --selftest DISPATCH, OBSERVED FROM OUTSIDE. `return selftest()` ->
+    # `return 0` made `--selftest` exit 0 with ZERO output: the controls never ran,
+    # and no control can see that from inside, because the controls are what did
+    # not run. This spawns the script as a child. The child sets
+    # ISLAND_SELFTEST_CHILD so these two controls take a trivial branch instead of
+    # recursing forever.
+    #
+    # MUT:island-selftest-dispatch — that one-line change reds the first;
+    # deleting `sys.exit` reds the second.
+    if os.environ.get("ISLAND_SELFTEST_CHILD") == "1":
+        control("--selftest reaches the controls and exits 0", True, "recursion guard")
+        control("a failing control makes --selftest exit non-zero", True, "recursion guard")
+    else:
+        child_env = dict(os.environ)
+        child_env["ISLAND_SELFTEST_CHILD"] = "1"
+        healthy_child = subprocess.run(
+            [sys.executable, script_path, "--selftest"],
+            capture_output=True,
+            text=True,
+            env=child_env,
+        )
+        healthy_text = healthy_child.stdout + healthy_child.stderr
+        control(
+            "--selftest reaches the controls and exits 0",
+            healthy_child.returncode == 0 and "selftest: OK" in healthy_text,
+            "child rc=%r output=%r"
+            % (healthy_child.returncode, healthy_text[-200:]),
+        )
+        # A copy of this script whose selftest fails immediately: the exit code
+        # must carry that failure out, which is what `sys.exit(main(...))` does.
+        with tempfile.TemporaryDirectory(prefix="island-fail-") as fail_tmp:
+            broken = Path(fail_tmp) / "gate.py"
+            # The override must come BEFORE the __main__ guard: appending it to the
+            # end of the file looks right and changes nothing, because main() has
+            # already called the original selftest by then (measured — the control
+            # passed against a mutation that removed sys.exit).
+            # TWO TRAPS here, both measured:
+            #   1. anchor on the LINE, not the bare string — the literal also occurs
+            #      inside this block, and replacing the first occurrence rewrote the
+            #      control into a SyntaxError, so the child failed for the wrong
+            #      reason and the control passed vacuously;
+            #   2. the copy must live in scripts/, because every path in this file
+            #      derives from __file__. A copy in a temp directory cannot find the
+            #      corpus and exits 1 for THAT reason — the same vacuum.
+            marker = chr(10) + 'if __name__ == "__main__":'
+            source_text = Path(script_path).read_text(encoding="utf-8")
+            assert marker in source_text
+            override = (
+                chr(10)
+                + "def selftest() -> int:"
+                + chr(10)
+                + "    return 1"
+                + chr(10)
+            )
+            broken = Path(script_path).parent / (
+                ".selftest-fail-probe-%d.py" % os.getpid()
+            )
+            try:
+                broken.write_text(
+                    source_text.replace(marker, override + marker[1:], 1),
+                    encoding="utf-8",
+                )
+                failing_child = subprocess.run(
+                    [sys.executable, str(broken), "--selftest"],
+                    capture_output=True,
+                    text=True,
+                    env=child_env,
+                )
+            finally:
+                broken.unlink(missing_ok=True)
+        control(
+            "a failing control makes --selftest exit non-zero",
+            failing_child.returncode == 1,
+            "broken-copy rc=%r" % (failing_child.returncode,),
+        )
 
     # (h) THE CANARY-MISSING MESSAGE. A routed value that came back without the
     # marker must be refused BY NAME — the mechanism that makes a bypass visible

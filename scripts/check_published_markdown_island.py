@@ -64,7 +64,7 @@ PACKAGE_DIR = Path(__file__).resolve().parent.parent / "packages" / "vue"
 #: controls)` and the gate still passes — measured, which makes a control set a
 #: thing that can shrink silently. Bumping this number is the visible half of
 #: adding or removing a control.
-EXPECTED_SELFTEST_CONTROLS = 33
+EXPECTED_SELFTEST_CONTROLS = 36
 
 #: The specifier a consumer imports. Read from the package's own manifest at use
 #: time so the probe cannot drift from what is published; this default is the
@@ -1552,6 +1552,84 @@ def selftest() -> int:
         "the entry module has no static import edge to an engine chunk",
         bundle["ok"] and bundle["renderer_static_edges"] == [],
         bundle.get("detail_edges", ""),
+    )
+
+    # main() HAD NO CONTROL AT ALL. Two one-token changes survived:
+    # \`return check()\` -> \`return 0\` (a planted undeclared import printed FAIL
+    # and exited 0) and \`return selftest()\` -> \`return 0\` (zero output, exit 0).
+    #
+    # MUT:island-main-dispatch — either change reds one of these.
+    saved_check = globals()["check"]
+    saved_selftest = globals()["selftest"]
+    try:
+        globals()["check"] = lambda *disabled_args, **disabled_kwargs: 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            dispatched_check = main(["--check"])
+        globals()["check"] = saved_check
+        globals()["selftest"] = lambda: 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            dispatched_selftest = main(["--selftest"])
+    finally:
+        globals()["check"] = saved_check
+        globals()["selftest"] = saved_selftest
+    control(
+        "main() returns check()'s exit code",
+        dispatched_check == 1,
+        "main([--check]) returned %r while check() returned 1" % (dispatched_check,),
+    )
+    control(
+        "main() dispatches --selftest and returns its code",
+        dispatched_selftest == 1,
+        "main([--selftest]) returned %r while selftest() returned 1"
+        % (dispatched_selftest,),
+    )
+
+    # THE PROCESS BOUNDARY. \`sys.exit(main(...))\` is invisible from inside the
+    # module, so this control runs the script as a CHILD PROCESS against a
+    # throwaway package tree whose only source imports an undeclared package.
+    # The gate must exit non-zero; with \`sys.exit\` removed it exits 0.
+    #
+    # MUT:island-process-exit — deleting \`sys.exit\` reds this control.
+    with tempfile.TemporaryDirectory(prefix="island-proc-") as proc_tmp:
+        proc_root = Path(proc_tmp)
+        (proc_root / "scripts").mkdir()
+        (proc_root / "packages" / "vue" / "src" / "components").mkdir(parents=True)
+        package_dir = proc_root / "packages" / "vue"
+        package_dir.joinpath("package.json").write_text(
+            json.dumps({
+                "name": "@celestia-island/hikari",
+                # npm pack refuses a manifest without these two.
+                "version": "0.0.0",
+                "files": ["src/"],
+                "exports": {".": "./src/index.ts"},
+            }),
+            encoding="utf-8",
+        )
+        package_dir.joinpath("src", "index.ts").write_text(
+            'import "totally-undeclared-pkg";' + chr(10), encoding="utf-8"
+        )
+        package_dir.joinpath("src", "components", "HkMarkdownRenderer.tsx").write_text(
+            "export const Renderer = 1;" + chr(10), encoding="utf-8"
+        )
+        # The child needs the COMPILER, not the package's deps: link the real
+        # node_modules so the run reaches the resolution failure under test rather
+        # than "the TypeScript toolchain is unavailable". `files` excludes it from
+        # the fake tarball.
+        os.symlink(PACKAGE_DIR / "node_modules", package_dir / "node_modules")
+        child_script = proc_root / "scripts" / "gate.py"
+        child_script.write_text(Path(__file__).read_text(encoding="utf-8"), encoding="utf-8")
+        child = subprocess.run(
+            [sys.executable, str(child_script), "--check"],
+            capture_output=True,
+            text=True,
+            cwd=str(proc_root),
+        )
+        child_text = child.stdout + child.stderr
+    control(
+        "the PROCESS exits non-zero when the packed surface does not resolve",
+        child.returncode != 0 and "totally-undeclared-pkg" in child_text,
+        "process returncode=%r output=%r"
+        % (child.returncode, child_text[-200:]),
     )
 
     if controls != EXPECTED_SELFTEST_CONTROLS:

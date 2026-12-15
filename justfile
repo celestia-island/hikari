@@ -340,10 +340,22 @@ surface-parity-check:
 # the markdown island. Aliases are development configuration and a consumer gets
 # only the tarball, so this checks the PACKED FILE SET — it is the gate that
 # would have caught a bare specifier no consumer can install.
+# The SUCCESS LINES are asserted, not just the exit codes. A gate whose
+# `--selftest` dispatch is broken exits 0 having run nothing — exit status alone
+# cannot tell that apart from a pass, and no control inside the script can see it
+# (the controls are what did not run). The caller is the only observer that can.
 published-surface:
     @echo "  →  Checking the published surface resolves the markdown island..."
-    {{py}} scripts/check_published_markdown_island.py --selftest
-    {{py}} scripts/check_published_markdown_island.py --check
+    @out=$$(mktemp); \
+        {{py}} scripts/check_published_markdown_island.py --selftest | tee $$out; \
+        grep -q 'published-surface selftest: OK' $$out || { \
+            echo '  ✗ the self-test did not report success (did it run at all?)'; \
+            rm -f $$out; exit 1; }; \
+        {{py}} scripts/check_published_markdown_island.py --check | tee $$out; \
+        grep -q 'published-surface: OK' $$out || { \
+            echo '  ✗ the check did not report success (did it run at all?)'; \
+            rm -f $$out; exit 1; }; \
+        rm -f $$out
 
 # The markdown island: the same corpus through the module directly and through
 # tairitsu's WIT adapter, compared BYTE for byte.
@@ -361,7 +373,15 @@ island-contract:
         echo "  ⚠  SKIP: ISLAND_ADAPTER is unset (needs a tairitsu checkout:"; \
         echo "     <tairitsu>/packages/browser-glue/src/runtime/islandMarkdown.ts)"; \
     else \
-        {{py}} scripts/island_contract.py --selftest && \
-        {{py}} scripts/island_contract.py --check; \
+        out=$$(mktemp); \
+        {{py}} scripts/island_contract.py --selftest | tee $$out; \
+        grep -q 'island-contract selftest: OK' $$out || { \
+            echo '  ✗ the self-test did not report success (did it run at all?)'; \
+            rm -f $$out; exit 1; }; \
+        {{py}} scripts/island_contract.py --check | tee $$out; \
+        grep -q 'island-contract: OK' $$out || { \
+            echo '  ✗ the check did not report success (did it run at all?)'; \
+            rm -f $$out; exit 1; }; \
+        rm -f $$out; \
     fi
 

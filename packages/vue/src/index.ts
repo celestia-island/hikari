@@ -279,6 +279,26 @@ export {
   type GraphNode,
   type GraphViewport,
 } from "./graph/graphDocument";
+// The obstacle-aware orthogonal router for graph edges: a polyline from
+// anchor to anchor that keeps out of the node rects in between, on the strict
+// 90° discipline. The shape-only elbow is generated first and returned
+// verbatim when it is already clear, so a clean scene keeps today's wire; the
+// occupied-rail helpers are public because the joint pass (several wires in one
+// deterministic order) is what a host with many edges actually wants.
+export {
+  SHARED_END,
+  clearPath,
+  railOverlap,
+  railsOf,
+  routeBetween,
+  routeOrthogonal,
+  stubOut,
+  type Anchor,
+  type AnchorSide,
+  type Point2,
+  type Rail,
+  type Rect,
+} from "./graph/orthogonalRoute";
 // The graph layer's symbol registry: a document overrides the pictogram of a
 // node KEY, the registry applies the path-data guard and the length cap, and
 // the host's own glyph table resolves the fallback. Glyph data and the key

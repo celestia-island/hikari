@@ -150,7 +150,7 @@ EXPECTED_CASES = len(EXPECTED_CASE_NAMES)
 #: The self-test's control count, PINNED — same reason as the corpus pin: a
 #: control set that can shrink silently is not a control set. Deleting one used to
 #: print `OK (20 controls)` and still pass (measured).
-EXPECTED_SELFTEST_CONTROLS = 32
+EXPECTED_SELFTEST_CONTROLS = 36
 
 #: The three bare specifiers the island and the Node shim need, resolved from
 #: the host package that actually installed them.
@@ -836,10 +836,16 @@ def selftest() -> int:
     #
     # MUT:island-compared-count — this control only proves that `compare()` REPORTS
     # the names it looked at; it drives `cases[:3]`, so a skip of any case outside
-    # that sample is invisible HERE. What catches a real skip is the "every
-    # divergent case produces a failure line" control further down, which runs the
-    # whole corpus through `run_check`. (The note previously claimed "any skip
-    # inside compare() reds this control", which was measured to be false.)
+    # that sample is invisible HERE.
+    #
+    # Which control DOES catch a skip depends on its shape, measured:
+    #   * plain skip (the case is omitted from the report it returns) — reds "the
+    #     live judgement passes a clean run" and "check() prints the verdict and
+    #     returns its code", because `run_check` compares `compared_names` against
+    #     the whole corpus;
+    #   * skip that CLAIMS the case — reds only the "every divergent case produces
+    #     a failure line" control.
+    # Neither is "this" control, which is why both are named rather than one.
     _sample = cases[:3]
     _counted_failures, counted = compare(
         _sample, [{"name": case["name"], "direct": "x", "routed": "x"} for case in _sample]
@@ -910,11 +916,14 @@ def selftest() -> int:
     # size. This is the one shape a skip inside the comparison cannot fake — it
     # reports what it looked at, but a skipped case produces no line.
     #
-    # MUT:island-compare-skip — SCOPED: this control catches a skip that also
-    # refuses to claim the case (an honest skip). A skip that APPENDS the name
-    # anyway is caught by the production coverage pin instead, because
-    # `run_check` compares `compared_names` against the corpus. Measured: a plain
-    # skip reds this control, a skip-plus-claim reds only the live judgement.
+    # MUT:island-compare-skip — THIS CONTROL DOES NOT CATCH IT. Measured: a skip
+    # that honestly omits the case still produces 45 divergence lines plus the
+    # coverage line, so the "46 of 46 cases disagree" count below is satisfied.
+    #   * a plain skip reds "the live judgement passes a clean run" and "check()
+    #     prints the verdict and returns its code";
+    #   * a skip that CLAIMS the case (appends the name) satisfies the coverage
+    #     pin and reds only this control's all-diverge assertion.
+    # The note previously said the opposite on both counts.
     all_diverge = route_report(good_names)
     for entry in all_diverge["cases"]:
         entry["routed"] = {"tag": "ok", "val": "DIVERGENT"}
@@ -973,6 +982,95 @@ def selftest() -> int:
         entry_code == 0
         and "OK (%d cases" % len(good_cases) in entry_out.getvalue(),
         "exit=%r output=%r" % (entry_code, entry_out.getvalue()[:160]),
+    )
+
+    # (i) THE FAILURE PATH THROUGH THE ENTRY. Every control above that drives
+    # `check()` feeds it a PASSING report, so `return 0` at the end of `check()`
+    # was invisible: measured, a one-token change made a gate that prints 47 FAIL
+    # lines still exit 0.
+    #
+    # MUT:island-check-return — `return code` -> `return 0` reds this control.
+    failing = route_report(good_names)
+    for entry in failing["cases"]:
+        entry["routed"] = {"tag": "err", "val": "the island threw"}
+
+    def failing_driver(mode):
+        return failing
+
+    with contextlib.redirect_stdout(io.StringIO()) as fail_out:
+        fail_code = check(driver=failing_driver, corpus=good_cases)
+    fail_text = fail_out.getvalue()
+    control(
+        "check() returns NON-ZERO and prefixes FAIL: when the routes disagree",
+        fail_code == 1
+        and "FAIL: " in fail_text
+        and "the WIT route answered 'err'" in fail_text,
+        "exit=%r first_lines=%r" % (fail_code, fail_text[:200]),
+    )
+
+    # (j) MAIN FORWARDS THE CODE. `return check()` -> `return 0` in main() left the
+    # gate exiting 0 with zero output — the same class one layer up.
+    #
+    # MUT:island-main-return — stubbing that return reds this control.
+    saved_check = globals()["check"]
+    try:
+        globals()["check"] = lambda *disabled_args, **disabled_kwargs: 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            main_code = main(["--check"])
+    finally:
+        globals()["check"] = saved_check
+    control(
+        "main() returns check()'s exit code",
+        main_code == 1,
+        "main([--check]) returned %r while check() returned 1" % (main_code,),
+    )
+
+    # (j2) THE DOCUMENTED EXIT CODES. main() promises 2 for "the adapter is not
+    # there" and the recipe, the PR body and Known limit 3 all cite it — with no
+    # control, `return 2` -> `return 0` made a missing adapter look like a pass.
+    #
+    # MUT:island-exit-code-2 — changing that return reds this control.
+    saved_adapter = globals()["adapter_path"]
+    try:
+        globals()["adapter_path"] = lambda: Path("/nonexistent/islandMarkdown.ts")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+            io.StringIO()
+        ):
+            missing_adapter_code = main(["--check"])
+    finally:
+        globals()["adapter_path"] = saved_adapter
+    control(
+        "main() exits 2 when the adapter is absent",
+        missing_adapter_code == 2,
+        "main([--check]) returned %r with no adapter" % (missing_adapter_code,),
+    )
+
+    # (k) THE REAL DRIVER DEFAULT. `else run_driver` -> `else (lambda m: run_driver("stub"))`
+    # silently dropped the canary while every control stayed green, because the
+    # controls that exercise `check()` all inject a driver. This one does not: it
+    # leaves `driver=None` and stubs `run_driver` itself, so the DEFAULT path is
+    # what gets observed.
+    #
+    # MUT:island-default-driver — swapping the default for a fixed mode reds it.
+    asked_by_default: list = []
+
+    def recording_run_driver(mode):
+        asked_by_default.append(mode)
+        return route_report(good_names)
+
+    saved_run_driver = globals()["run_driver"]
+    try:
+        globals()["run_driver"] = recording_run_driver
+        with contextlib.redirect_stdout(io.StringIO()) as default_out:
+            default_code = check(corpus=good_cases)
+    finally:
+        globals()["run_driver"] = saved_run_driver
+    control(
+        "check() with no injected driver still asks for the 'routes' mode",
+        asked_by_default == ["routes"]
+        and default_code == 0
+        and "OK (" in default_out.getvalue(),
+        "asked=%r exit=%r" % (asked_by_default, default_code),
     )
 
     # (h) THE CANARY-MISSING MESSAGE. A routed value that came back without the

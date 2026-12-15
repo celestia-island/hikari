@@ -31,11 +31,11 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 **أمثلة Rust لهذا المكوّن لا تستطيع عبور بوابة التوثيق.** فـ `Tabs` ترسم `props.children` **مرتين** (مرة داخل `.hk-tabs-nav-list`، ومرة داخل `.hk-tabs-content`)، وكل `TabPane` يقرأ علم نشاطه من سياق توفّره `Tabs`. والسياج يُغلَّف بجسم مكوّن واحد يتبعه نداء `render_to_html()` واحد، والمسح الثاني للوحة نفسها يُنذر:
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 
-و`:129:54` في ذلك التقرير مخرَج rustc نفسه: فالعمود يشير إلى بداية نداء `expect(`، لا إلى سلسلة الرسالة.
+و`:134:54` في ذلك التقرير مخرَج rustc نفسه: فالعمود يشير إلى بداية نداء `expect(`، لا إلى سلسلة الرسالة.
 
 ويتكرّر الإنذار بالحاوية العقدةَ الوحيدة في السياج، وبسياق `<Signal<String>>` مبذوراً يدوياً، وفي `main` مكتوبة يدوياً — وتقسيم الأبناء بين المسحين وحده يتجنّبه، والسياج لا يستطيع ذلك. فلهذا لا تحمل هذه الصفحة **أي سياج** للمكوّن الأصيل في الحزمة: فشكل الاستدعاء والترميز الناتج موصوفان نثراً وفي شيفرة سطرية أدناه.
 
@@ -56,7 +56,7 @@ TabsContext not found
 
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 لا توفّر ذلك السياق إلا `Tabs`، وما دامت `Tabs` نفسها ترسم فقط — فشكل الاستدعاء المقصود `TabPane` ابناً مباشراً لـ `Tabs` ترسم، لا `TabPane` وحدها أبداً ولا `TabPane` تُقيَّم قبل رسم الحاوية نفسها. وتبذر `Tabs` الإشارة من `default_active` ولا تكتبها مرة أخرى، فاللوحة النشطة **ثابت وقت التركيب**: لا سبيل إلى تغيير التبويب الظاهر من الخارج، ولا حدث يُبلِّغ بتغيّر.

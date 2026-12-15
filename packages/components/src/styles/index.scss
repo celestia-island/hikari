@@ -820,11 +820,16 @@
 // `.hk-component-demo`, `-header`, `-badge`, `-toggle`, `-toggle-btn`,
 // `-toggle-active`, `-preview`, `-source`, `-error`) -- these fourteen selectors -- have no emitter
 // in this tree. The code-block chrome the crate really renders is the
-// `hk-code-highlight*` vocabulary of `production/code_highlight.rs`, painted
-// by the canonical vendor sheet `vue-mirror/components/HkCodeHighlight.scss`;
-// the demo shell these two shipped for was the website's markup, and neither
-// file has a consumer left (no `scss!` site, no `@import` of either, no
-// markup naming an atom anywhere in this repo).
+// `hk-code-highlight*` vocabulary of `production/code_highlight.rs`, and its
+// rules never pass through this aggregate: that component compiles the
+// canonical vendor sheet `vue-mirror/components/HkCodeHighlight.scss` at its
+// own `scss!` site, and `styled.rs` registers the result as
+// `CodeHighlightComponent` inside `register_display_components` (the `display`
+// feature, on by default), so a `register_all()` host gets the rules from the
+// registry bundle while `bundle.css` carries none of them (this file never
+// `@import`s that sheet). The demo shell these two shipped for was the
+// website's markup, and neither file has a consumer left (no `scss!` site, no
+// `@import` of either, no markup naming an atom anywhere in this repo).
 //
 // `markdown_renderer.scss` retired here: its twelve atoms
 // (`.hk-markdown-content`, `.hk-code-block`, `.hk-inline-code`,

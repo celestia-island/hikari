@@ -1447,8 +1447,10 @@ fn whitelist_evidence_is_real() {
     // legs green while the class WAS painted -- that sheet was
     // `code_block.scss`, retired in this wave with the five names no emitter
     // ever carried. The shape still holds for every surviving unpaired
-    // sheet (`section.scss`, `image.scss`, the tombstones): `every_atom` comes
-    // from `every_reachable_sheet()`.
+    // sheet (`section.scss` and `image.scss` are two of the eight listed in
+    // `UNPAIRED_COMPONENT_SHEETS`), because `every_atom` comes from
+    // `every_reachable_sheet()`, which walks the whole tree off disk instead
+    // of following a `pairs()` row.
     let every_atom: BTreeSet<String> = every_reachable_sheet()
         .iter()
         .flat_map(|sheet| sheet_atoms(sheet))

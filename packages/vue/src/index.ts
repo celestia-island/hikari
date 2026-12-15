@@ -299,6 +299,25 @@ export {
   type Rail,
   type Rect,
 } from "./graph/orthogonalRoute";
+// The graph layer's port/anchor algebra: a declared port names the border side
+// an edge lands on, a bare endpoint takes the side facing the other end, and
+// every occupant of one side spreads to its own slot. Pure geometry, so the
+// layered layout consumes it as an opt-in capability and any other graph
+// surface can too — the domain keeps only which node owns which port.
+export {
+  borderSlot,
+  facingSide,
+  MIN_NODE_GAP,
+  mkAnchor,
+  planAnchors,
+  separateRects,
+  unionRect,
+  type AnchorRequest,
+  type PortAnchor,
+  type PortDeclaration,
+  type PortSide,
+  type SeparationResult,
+} from "./graph/portAnchors";
 // The graph layer's symbol registry: a document overrides the pictogram of a
 // node KEY, the registry applies the path-data guard and the length cap, and
 // the host's own glyph table resolves the fallback. Glyph data and the key

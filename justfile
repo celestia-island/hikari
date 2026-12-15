@@ -302,6 +302,13 @@ generate-scss:
 #   test-all-features  cargo test --workspace --all-features   (test.yml)
 #   icon-bodies-check  the Vue drawing fixture still matches what Vue draws
 #   surface-parity     the two renderers agree on the shipped fixture
+#   island-contract    the markdown island's two routes agree on the corpus
+#                      (needs ISLAND_ADAPTER — a tairitsu checkout; the recipe
+#                      SKIPS with a notice rather than reding when it is unset,
+#                      because the adapter is a tairitsu file, not hikari's)
+#   published-surface  a packed @celestia-island/hikari tarball can RESOLVE the
+#                      markdown island (no alias, no sibling package, no
+#                      undeclared bare specifier)
 #
 # NOT included, because they need something this recipe will not fetch for you:
 # the wasm bindings (`packages/wasm/build.py`) that packages/vue's own test suite and
@@ -309,7 +316,7 @@ generate-scss:
 # .github/workflows/ci-hosted.yml, which builds them first. Run those two
 # directly when the Vue package is what you changed.
 [no-exit-message]
-ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check
+ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check published-surface island-contract
     @echo "  ✓  Every aggregate gate passed."
 
 # Formatting CHECK (the non-destructive twin of `just fmt`).
@@ -328,4 +335,55 @@ surface-parity-check:
     @echo "  →  Checking surface parity..."
     {{py}} scripts/surface_parity.py --selftest
     {{py}} scripts/surface_parity.py --check
+
+# The published surface: the tarball npm would receive must be able to resolve
+# the markdown island. Aliases are development configuration and a consumer gets
+# only the tarball, so this checks the PACKED FILE SET — it is the gate that
+# would have caught a bare specifier no consumer can install.
+# The SUCCESS LINES are asserted, not just the exit codes. A gate whose
+# `--selftest` dispatch is broken exits 0 having run nothing — exit status alone
+# cannot tell that apart from a pass, and no control inside the script can see it
+# (the controls are what did not run). The caller is the only observer that can.
+# TWO ASSERTIONS, both load-bearing:
+#   1. the gate's SUCCESS LINE, anchored at line start. A failing self-test quotes
+#      its child's healthy output in the failure detail, so an unanchored grep
+#      matched inside a FAILED run;
+#   2. the gate's EXIT STATUS. \`… | tee \` makes the pipeline status tee's, so a
+#      gate that printed OK and then exited 1 still looked green — a regression
+#      against the previous two-line recipe, where just aborted per line.
+published-surface:
+    @echo "  →  Checking the published surface resolves the markdown island..."
+    @set -o pipefail; out=$$(mktemp); \
+        {{py}} scripts/check_published_markdown_island.py --selftest 2>&1 | tee "$$out"; rc=$${PIPESTATUS[0]}; \
+        if [ $$rc -ne 0 ]; then echo "  ✗ self-test exited $$rc"; rm -f "$$out"; exit 1; fi; \
+        grep -qE '^published-surface selftest: OK \(' "$$out" || { \
+            echo '  ✗ the self-test did not report success (did it run at all?)'; \
+            rm -f "$$out"; exit 1; }; \
+        {{py}} scripts/check_published_markdown_island.py --check 2>&1 | tee "$$out"; rc=$${PIPESTATUS[0]}; \
+        if [ $$rc -ne 0 ]; then echo "  ✗ check exited $$rc"; rm -f "$$out"; exit 1; fi; \
+        grep -qE '^published-surface: OK \(' "$$out" || { \
+            echo '  ✗ the check did not report success (did it run at all?)'; \
+            rm -f "$$out"; exit 1; }; \
+        rm -f "$$out"
+
+
+island-contract:
+    @echo "  →  Checking the markdown island contract..."
+    @if [ -z "$$ISLAND_ADAPTER" ]; then \
+        echo "  ⚠  SKIP: ISLAND_ADAPTER is unset (needs a tairitsu checkout:"; \
+        echo "     <tairitsu>/packages/browser-glue/src/runtime/islandMarkdown.ts)"; \
+    else \
+        set -o pipefail; out=$$(mktemp); \
+        {{py}} scripts/island_contract.py --selftest 2>&1 | tee "$$out"; rc=$${PIPESTATUS[0]}; \
+        if [ $$rc -ne 0 ]; then echo "  ✗ self-test exited $$rc"; rm -f "$$out"; exit 1; fi; \
+        grep -qE '^island-contract selftest: OK \(' "$$out" || { \
+            echo '  ✗ the self-test did not report success (did it run at all?)'; \
+            rm -f "$$out"; exit 1; }; \
+        {{py}} scripts/island_contract.py --check 2>&1 | tee "$$out"; rc=$${PIPESTATUS[0]}; \
+        if [ $$rc -ne 0 ]; then echo "  ✗ check exited $$rc"; rm -f "$$out"; exit 1; fi; \
+        grep -qE '^island-contract: OK \(' "$$out" || { \
+            echo '  ✗ the check did not report success (did it run at all?)'; \
+            rm -f "$$out"; exit 1; }; \
+        rm -f "$$out"; \
+    fi
 

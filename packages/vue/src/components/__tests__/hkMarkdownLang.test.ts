@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-// Audit hikari-R1-5: the lang whitelist pattern used by HkMarkdownRenderer.
-const LANG_OK = /^[a-zA-Z0-9+#._-]{1,32}$/;
+import { isSafeFenceLanguage as LANG_OK } from "../../islands/markdown";
 
+/**
+ * Audit hikari-R1-5: the fence-language whitelist.
+ *
+ * MUT:island-lang-whitelist — the rule now lives ONCE, in the island
+ * (`isSafeFenceLanguage`), because that is where the code-block markup is
+ * produced. This file used to restate the regex locally, which made it a copy
+ * asserting against itself: editing the island's rule left this suite green.
+ * Importing the shipped predicate is what makes a change to it observable here.
+ */
 describe("markdown lang whitelist", () => {
   it("accepts common language tags", () => {
     for (const lang of ["rust", "ts", "c++", "c#", "objective-c", "json5", "node.v2"]) {
-      expect(LANG_OK.test(lang)).toBe(true);
+      expect(LANG_OK(lang), lang).toBe(true);
     }
   });
 
@@ -18,12 +26,12 @@ describe("markdown lang whitelist", () => {
       "a b",
       "a=b",
     ]) {
-      expect(LANG_OK.test(lang)).toBe(false);
+      expect(LANG_OK(lang), lang).toBe(false);
     }
   });
 
   it("caps length", () => {
-    expect(LANG_OK.test("a".repeat(33))).toBe(false);
-    expect(LANG_OK.test("a".repeat(32))).toBe(true);
+    expect(LANG_OK("a".repeat(33))).toBe(false);
+    expect(LANG_OK("a".repeat(32))).toBe(true);
   });
 });

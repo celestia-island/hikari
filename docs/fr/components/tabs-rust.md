@@ -31,10 +31,10 @@ Les deux sont des fonctions ordinaires, `Tabs(TabsProps { … })` et `TabPane(Ta
 **Les exemples Rust de ce composant ne peuvent pas passer la barrière de documentation.** `Tabs` rend `props.children` **deux fois** (une fois dans `.hk-tabs-nav-list`, une fois dans `.hk-tabs-content`), et chaque `TabPane` lit son drapeau actif dans un contexte que `Tabs` fournit. Une barrière est enveloppée dans un seul corps de composant suivi d'un seul `render_to_html()`, et la seconde traversée du même panneau panique :
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
-Le `:129:54` de ce rapport est la sortie propre à rustc : la colonne pointe sur le début de l'appel `expect(`, pas sur la chaîne de message.
+Le `:134:54` de ce rapport est la sortie propre à rustc : la colonne pointe sur le début de l'appel `expect(`, pas sur la chaîne de message.
 
 
 La panique se reproduit avec le conteneur comme seul nœud de la barrière, avec le contexte `<Signal<String>>` amorcé à la main, et dans un `main` écrit à la main — seule la séparation des enfants entre les deux traversées l'évite, et une barrière ne peut pas le faire. Cette page ne porte donc **aucune barrière** pour le composant natif de la crate : la forme d'appel et le balisage produit sont décrits en prose et en code en ligne ci-dessous.
@@ -55,7 +55,7 @@ Parce que la région de contenu est la même liste d'enfants que la navigation, 
 `TabPane` ne se suffit pas à lui-même. Il appelle `use_context::<Signal<String>>()` et **panique** quand rien ne le fournit :
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 

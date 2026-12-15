@@ -31,10 +31,10 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 **このコンポーネントの Rust の例は doc のゲートを通れません。** `Tabs` は `props.children` を**2 度**描画し（`.hk-tabs-nav-list` の中に 1 度、`.hk-tabs-content` の中に 1 度）、各 `TabPane` は `Tabs` が提供するコンテキストから自分のアクティブのフラグを読みます。フェンスは 1 つのコンポーネントの本体と、その後の単一の `render_to_html()` に包まれ、同じペインの 2 度目の走査で panic します。
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
-その報告の中の `:129:54` は rustc 自身の出力です。列はメッセージの文字列ではなく `expect(` の呼び出しの開始を指しています。
+その報告の中の `:134:54` は rustc 自身の出力です。列はメッセージの文字列ではなく `expect(` の呼び出しの開始を指しています。
 
 
 この panic は、コンテナをフェンスの唯一のノードにしても、`<Signal<String>>` のコンテキストを手で入れて seed しても、手書きの `main` でも再現し、2 度の走査のあいだで子を分割することだけがこれを避けられますが、フェンスはそれができません。したがってこのページはクレートネイティブのコンポーネントのフェンスを**持ちません**。呼び出しの形と生成されるマークアップは、下の散文とインラインのコードで説明します。
@@ -55,7 +55,7 @@ TabsContext not found
 `TabPane` は自己充足的ではありません。`use_context::<Signal<String>>()` を呼び、何も提供していなければ **panic** します。
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 

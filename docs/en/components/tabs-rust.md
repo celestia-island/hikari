@@ -31,10 +31,10 @@ Both are plain functions, `Tabs(TabsProps { … })` and `TabPane(TabPaneProps { 
 **Rust examples of this component cannot pass the docs gate.** `Tabs` renders `props.children` **twice** (once inside `.hk-tabs-nav-list`, once inside `.hk-tabs-content`), and each `TabPane` reads its active flag from a context that `Tabs` provides. A fence is wrapped in one component body followed by a single `render_to_html()`, and the second traversal of the same pane panics:
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
-The `:129:54` in that report is rustc's own output: the column points at the start of the `expect(` call, not at the message string.
+The `:134:54` in that report is rustc's own output: the column points at the start of the `expect(` call, not at the message string.
 
 
 The panic reproduces with the container as the only node in the fence, with the `<Signal<String>>` context seeded by hand, and in a hand-written `main` — only splitting the children between the two traversals avoids it, and a fence cannot do that. This page therefore carries **no fence** for the crate-native component: the call shape and the produced markup are described in prose and inline code below.
@@ -55,7 +55,7 @@ Because the content region is the same children list as the nav, a `Tabs` whose 
 `TabPane` is not self-sufficient. It calls `use_context::<Signal<String>>()` and **panics** when nothing provided it:
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 

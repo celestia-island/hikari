@@ -31,10 +31,10 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 **这个组件的 Rust 示例无法通过文档门禁。** `Tabs` 会把 `props.children` 渲染**两遍**（一次在 `.hk-tabs-nav-list` 里，一次在 `.hk-tabs-content` 里），而每个 `TabPane` 从 `Tabs` 提供的 context 里读自己的活动标志。一段围栏会被包进一个组件体，后面只跟一次 `render_to_html()`，而同一个面板的第二次遍历会 panic：
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
-报告里的 `:129:54` 是 rustc 自己的输出：该列指向 `expect(` 调用的起点，而不是消息字符串。
+报告里的 `:134:54` 是 rustc 自己的输出：该列指向 `expect(` 调用的起点，而不是消息字符串。
 
 
 这个 panic 在容器作为围栏里唯一节点时能复现，在手工写 `main`、手工灌入 `<Signal<String>>` context 时也能复现——只有把子节点在两次遍历之间拆开才能避免，而围栏做不到这一点。因此本页**不带**这个 crate 原生组件的围栏：调用形态与产出的标记都在下面的正文与行内代码里描述。
@@ -55,7 +55,7 @@ TabsContext not found
 `TabPane` 不能自理。它调用 `use_context::<Signal<String>>()`，没有任何东西提供它时就**panic**：
 
 ```
-thread 'main' panicked at packages/components/src/navigation/tabs.rs:129:54:
+thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
 TabsContext not found
 ```
 

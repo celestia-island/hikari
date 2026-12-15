@@ -585,9 +585,24 @@ mod tests {
         // A row's class list is the phase table and nothing else. `.hk-list-item`
         // was the markdown sheet's box (#1957 retired the sheet, no rule and no
         // emitter are left in this tree): this pin is on the REAL row markup, so
-        // the day a wrapper class comes back, the docs and the sheet have to
-        // agree with it before this test goes green again.
+        // the day `.hk-list-item` comes back, the docs and the sheet have to
+        // agree with it before this test goes green again. (A wrapper class under
+        // a different name is a new decision, not this pin.)
         assert!(!html.contains("hk-list-item"), "{html}");
+        // Every row is a PLAIN `div` wrapper around the caller's content (the
+        // header's DOM contract: tairitsu cannot inject a class into a
+        // caller-supplied `Element`, so the row `div` carries the phase classes
+        // and `data-list-key`). The phase-class pins above are substring pins —
+        // they still pass with the classes merged onto the caller's own element,
+        // which silently drops the wrapper (a flex-row host then gets a
+        // different box model). This is the STRUCTURAL pin for the wrapper.
+        // MUT:M9 -- in `list_row`, render `content` with the class list / `key` /
+        // `data-list-key` merged into the caller's element and no wrapping
+        // `div` — rli2 measured that shape green before this pin.
+        assert!(
+            html.contains("<div data-list-key="),
+            "rows must stay wrapped divs: {html}"
+        );
     }
 
     #[test]
@@ -599,6 +614,13 @@ mod tests {
         .render_to_html();
         assert!(idle.contains("data-list-key=\"only\""), "{idle}");
         assert!(!idle.contains("hk-list-pop-"), "{idle}");
+        // The Idle row is a settled row: no phase classes, and no wrapper class
+        // either. The batch fixture already pins `.hk-list-item` against an
+        // EVERY-row wrapper (that shape fails there), so this is the pin for the
+        // shape that survives it: only the settled/Idle row gains the class.
+        // MUT:M8b -- a settled row emitting `.hk-list-item` (rli2 measured that
+        // shape green before this pin).
+        assert!(!idle.contains("hk-list-item"), "{idle}");
 
         let disabled = ListTransition(ListTransitionProps {
             disabled: true,
@@ -612,8 +634,8 @@ mod tests {
         assert!(!disabled.contains("hk-list-move-disabled"), "{disabled}");
 
         // An empty active list is legal: no rows, no panic — and therefore no
-        // row markup to carry a class (the `.hk-list-item` pin lives on the
-        // rendered-row fixture above, where a wrapper class would actually land).
+        // row markup to carry a class (the `.hk-list-item` pins live on the
+        // rendered-row fixtures above, where a wrapper class would actually land).
         let empty = ListTransition(ListTransitionProps::default()).render_to_html();
         assert!(!empty.contains("data-list-key"), "{empty}");
     }

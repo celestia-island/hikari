@@ -83,7 +83,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: package: that is what makes its module addressable in the published tarball,
 #: whose `files` covers `src/` and nothing outside `packages/vue`.
 ISLAND_DIR = REPO_ROOT / "packages" / "vue" / "src" / "islands" / "markdown"
-CORPUS = ISLAND_DIR / "fixtures" / "corpus.json"
+#: The corpus the gate compares. Overridable so a COPY of this script can run
+#: against the real fixture: every other path here derives from `__file__`, so a
+#: copy outside the checkout would look for the corpus beside itself. The
+#: child-process control needs that, and nothing else uses the override.
+CORPUS = Path(os.environ.get("ISLAND_CORPUS") or (ISLAND_DIR / "fixtures" / "corpus.json"))
 HOST_PACKAGE = REPO_ROOT / "packages" / "vue"
 ISLAND_SPECIFIER = "@tairitsu-island/markdown"
 
@@ -1097,11 +1101,17 @@ def selftest() -> int:
         "exit=%r lines=%r" % (pin_code, pin_lines[:2]),
     )
 
-    # (m) main()'s SELFTEST DISPATCH. `return selftest()` -> `return 0` meant the
-    # 36 controls did not run at all and the process still exited 0 with no output.
-    # No control called `main(["--selftest"])`, so nothing saw it.
+    # (m) main()'s SELFTEST DISPATCH, checked with an injected selftest.
     #
-    # MUT:island-main-selftest — that change reds this control.
+    # IN-SCRIPT UNOBSERVABLE — stated explicitly, because an earlier version of
+    # this note claimed otherwise: with `return selftest()` -> `return 0`, the 42
+    # controls do not run AT ALL and the process exits 0 with no output, so no
+    # control can report it (the controls are what did not run).
+    #
+    # What this control DOES pin is that `main` forwards whatever `selftest`
+    # returns when it is called. The mutation that stops it being called is caught
+    # by the justfile recipe's success-line AND exit-status assertion — that is the
+    # load-bearing witness, not a redundancy.
     saved_selftest = globals()["selftest"]
     try:
         globals()["selftest"] = lambda: 1
@@ -1131,8 +1141,10 @@ def selftest() -> int:
         env=no_adapter_env,
     )
     control(
-        "the PROCESS exits 2 when the adapter is absent",
-        no_adapter_run.returncode == 2,
+        "the PROCESS exits 2 when the adapter is absent, saying so",
+        no_adapter_run.returncode == 2
+        and "the tairitsu glue adapter was not found"
+        in (no_adapter_run.stdout + no_adapter_run.stderr),
         "process returncode=%r stderr=%r"
         % (no_adapter_run.returncode, no_adapter_run.stderr[-160:]),
     )
@@ -1169,6 +1181,9 @@ def selftest() -> int:
     else:
         child_env = dict(os.environ)
         child_env["ISLAND_SELFTEST_CHILD"] = "1"
+        # The probe copy lives outside the checkout, so it must be told where the
+        # corpus is (see the note in the block below).
+        child_env["ISLAND_CORPUS"] = str(CORPUS)
         healthy_child = subprocess.run(
             [sys.executable, script_path, "--selftest"],
             capture_output=True,
@@ -1184,46 +1199,47 @@ def selftest() -> int:
         )
         # A copy of this script whose selftest fails immediately: the exit code
         # must carry that failure out, which is what `sys.exit(main(...))` does.
-        with tempfile.TemporaryDirectory(prefix="island-fail-") as fail_tmp:
-            broken = Path(fail_tmp) / "gate.py"
-            # The override must come BEFORE the __main__ guard: appending it to the
-            # end of the file looks right and changes nothing, because main() has
-            # already called the original selftest by then (measured — the control
-            # passed against a mutation that removed sys.exit).
-            # TWO TRAPS here, both measured:
-            #   1. anchor on the LINE, not the bare string — the literal also occurs
-            #      inside this block, and replacing the first occurrence rewrote the
-            #      control into a SyntaxError, so the child failed for the wrong
-            #      reason and the control passed vacuously;
-            #   2. the copy must live in scripts/, because every path in this file
-            #      derives from __file__. A copy in a temp directory cannot find the
-            #      corpus and exits 1 for THAT reason — the same vacuum.
-            marker = chr(10) + 'if __name__ == "__main__":'
-            source_text = Path(script_path).read_text(encoding="utf-8")
-            assert marker in source_text
-            override = (
-                chr(10)
-                + "def selftest() -> int:"
-                + chr(10)
-                + "    return 1"
-                + chr(10)
+        # The override must come BEFORE the __main__ guard: appending it to the end
+        # of the file looks right and changes nothing, because main() has already
+        # called the original selftest by then (measured — the control passed against
+        # a mutation that removed sys.exit).
+        #
+        # THREE TRAPS here, all measured, each of which made the control pass
+        # VACUOUSLY for the wrong reason:
+        #   1. anchor on the LINE, not the bare string — the literal also occurs
+        #      inside this block, and replacing the first occurrence rewrote the
+        #      control into a SyntaxError;
+        #   2. a copy in a temp DIRECTORY exits 1 for "corpus missing", because every
+        #      path derives from __file__ — hence ISLAND_CORPUS, which lets the copy
+        #      point at the real fixture;
+        #   3. writing the probe INTO the checkout (scripts/) worked but needed a
+        #      writable tree and could leave a stray dot-file if the run was killed.
+        marker = chr(10) + 'if __name__ == "__main__":'
+        source_text = Path(script_path).read_text(encoding="utf-8")
+        assert marker in source_text
+        override = (
+            chr(10)
+            + "def selftest() -> int:"
+            + chr(10)
+            + "    return 1"
+            + chr(10)
+        )
+        broken = Path(tempfile.gettempdir()) / (
+            "island-selftest-fail-probe-%d.py" % os.getpid()
+        )
+        try:
+            broken.write_text(
+                source_text.replace(marker, override + marker[1:], 1),
+                encoding="utf-8",
             )
-            broken = Path(script_path).parent / (
-                ".selftest-fail-probe-%d.py" % os.getpid()
+            failing_child = subprocess.run(
+                [sys.executable, str(broken), "--selftest"],
+                capture_output=True,
+                text=True,
+                env=child_env,
             )
-            try:
-                broken.write_text(
-                    source_text.replace(marker, override + marker[1:], 1),
-                    encoding="utf-8",
-                )
-                failing_child = subprocess.run(
-                    [sys.executable, str(broken), "--selftest"],
-                    capture_output=True,
-                    text=True,
-                    env=child_env,
-                )
-            finally:
-                broken.unlink(missing_ok=True)
+        finally:
+            broken.unlink(missing_ok=True)
         control(
             "a failing control makes --selftest exit non-zero",
             failing_child.returncode == 1,

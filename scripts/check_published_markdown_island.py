@@ -1558,7 +1558,13 @@ def selftest() -> int:
     # \`return check()\` -> \`return 0\` (a planted undeclared import printed FAIL
     # and exited 0) and \`return selftest()\` -> \`return 0\` (zero output, exit 0).
     #
-    # MUT:island-main-dispatch — either change reds one of these.
+    # MUT:island-main-dispatch — `return check()` -> `return 0` reds the first.
+    #
+    # The SECOND is IN-SCRIPT UNOBSERVABLE and this note says so rather than
+    # implying otherwise: with `return selftest()` -> `return 0` this self-test
+    # never runs, so nothing here can report it. The justfile recipe's
+    # success-line AND exit-status assertion is the load-bearing witness for
+    # that one, not a redundancy.
     saved_check = globals()["check"]
     saved_selftest = globals()["selftest"]
     try:

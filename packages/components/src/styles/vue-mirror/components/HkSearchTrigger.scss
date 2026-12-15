@@ -32,6 +32,29 @@
   gap: var(--space-8, 0.5rem);
 }
 
+/* The optional results region under the field (host-rendered rows):
+   its own scroll box would fight the panel, so it simply caps and
+   scrolls with the popover's overlay bar. */
+.hk-search-trigger-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(40vh, 320px);
+  overflow-y: auto;
+
+  /* Overlay scrollbar (useOverlayScrollbar) — the native chrome is
+     always hidden, never styled. */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  margin-top: var(--space-4, 0.25rem);
+  padding-top: var(--space-4, 0.25rem);
+  border-top: 1px solid rgb(var(--color-border) / 10%);
+}
+
 .hk-search-trigger-footer {
   display: flex;
   justify-content: flex-end;

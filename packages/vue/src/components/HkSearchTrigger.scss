@@ -31,6 +31,15 @@
   gap: 2px;
   max-height: min(40vh, 320px);
   overflow-y: auto;
+
+  /* Overlay scrollbar (useOverlayScrollbar) — the native chrome is
+     always hidden, never styled. */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
   margin-top: var(--space-4, 0.25rem);
   padding-top: var(--space-4, 0.25rem);
   border-top: 1px solid rgb(var(--color-border) / 10%);

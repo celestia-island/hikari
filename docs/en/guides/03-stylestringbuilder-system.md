@@ -1,59 +1,63 @@
-# 03-StyleStringBuilder：类型安全的样式构建系统
+# 03-StyleStringBuilder: the type-safe inline-style builder
 
-## 目录
+## Table of Contents
 
-- [概述](#概述)
-- [设计理念](#设计理念)
-- [核心架构](#核心架构)
-- [工作机制](#工作机制)
-- [CSS 属性枚举](#css-属性枚举)
-- [性能优化](#性能优化)
-- [使用示例](#使用示例)
-- [Phase 2 迁移](#phase-2-迁移)
+- [Overview](#overview)
+- [Design philosophy](#design-philosophy)
+- [Core architecture](#core-architecture)
+- [How it works](#how-it-works)
+- [CSS property enumeration](#css-property-enumeration)
+- [Performance](#performance)
+- [Usage examples](#usage-examples)
+- [Phase 2 migration](#phase-2-migration)
 
-## 概述
+## Overview
 
-StyleStringBuilder 是 Hikari 的内联样式构建器，提供了类型安全的 CSS 属性设置方式。它通过 `CssProperty` 枚举和便捷方法，完全替换了传统的 `style` 字符串拼接，实现了编译时属性名检查和运行时零开销。
+`StyleStringBuilder` is Hikari's inline-style builder: it turns a list of `CssProperty` declarations into the string a `style` attribute carries. The enum replaces hand-written style-string concatenation, so a misspelled property name is a compile error rather than a silently dead declaration.
 
-**更新 (Phase 2)**：StyleStringBuilder 和 CssProperty 现在从 `tairitsu-style` re-export，提供 **403 个 W3C 标准 CSS 属性**。
+**Note**: `StyleStringBuilder`, `CssProperty` and `Property` are not declared in this repository. They come from the shared `tairitsu-style` crate (`tairitsu-style = "^0.6"` in both `packages/animation` and `packages/components`, locked at 0.6.7) and are re-exported here (see [Phase 2 migration](#phase-2-migration)). The generated `CssProperty` enum carries **403 W3C CSS properties**; the crate's top-level docs round that to "300+".
 
-## 设计理念
+## Design philosophy
 
-### 核心原则
+### Core principles
 
-1. **类型安全** - 编译时检查 CSS 属性名
-2. **像素值优化** - 自动 `px` 单位转换
-3. **紧凑输出** - 去除冗余空格
-4. **CSS 变量支持** - 完美集成主题系统
+1. **Type safety** - CSS property names are checked at compile time
+2. **Pixel shorthand** - `add_px` appends the `px` unit for you
+3. **Compact output** - `build_clean` joins with no spaces and no trailing semicolon
+4. **Custom properties** - CSS custom properties (theme variables) travel through the same builder
 
-### 与 ClassesBuilder 的区别
+### How it differs from ClassesBuilder
 
-| 特性 | ClassesBuilder | StyleStringBuilder |
-|------|---------------|-------------------|
-| 输出 | class 属性 | style 属性 |
-| 使用场景 | 静态布局工具类 | 动态计算值、覆盖全局样式 |
-| 类型安全 | 工具类枚举 | CSS 属性枚举 |
-| 运行时开销 | 零（编译时） | 零（字符串连接） |
-| 示例 | `hi-p-4` | `padding:16px` |
+| | ClassesBuilder | StyleStringBuilder |
+|---|---|---|
+| Output | `class` attribute | `style` attribute |
+| When to reach for it | static layout utilities | computed values, overriding global rules |
+| Type safety | utility-class enums | CSS-property enum |
+| What one call costs | one `format!` per class at call time (the suffix is a compiled-in `&'static str`) | one `format!` per declaration at call time |
+| Example | `hk-p-4` | `padding:16px` |
 
-### 架构层次
+The two are complements, not alternatives: a component routinely builds both and writes them side by side (see [Example 5](#example-5-composing-with-classesbuilder)).
+
+(A note on the `hk-p-4` / `padding:16px` row: it pairs a class name with the *shape* of the inline equivalent, not with one canonical number. Two `.hk-p-4` rules exist in the tree - `1rem` in `packages/components/src/styles/index.scss:106` and `1.5rem` in `packages/theme/styles/base.scss:617` - and since the component sheet imports the theme sheet first, the later `1rem` rule is the one the component bundle resolves.)
+
+### Architecture layers
 
 ```mermaid
 graph TB
-    subgraph "应用层"
-        A[组件代码]
+    subgraph "Application layer"
+        A[component code]
     end
 
-    subgraph "Builder 层"
+    subgraph "Builder layer"
         B[StyleStringBuilder]
     end
 
-    subgraph "属性层"
-        C[CssProperty 枚举]
+    subgraph "Property layer"
+        C[CssProperty enum]
     end
 
-    subgraph "CSS 层"
-        D[CSS 变量<br/>内联样式]
+    subgraph "CSS layer"
+        D["CSS custom properties<br/>inline style"]
     end
 
     A --> B
@@ -61,33 +65,36 @@ graph TB
     C --> D
 ```
 
-## 核心架构
+## Core architecture
 
-### 1. StyleStringBuilder 结构
+### 1. The StyleStringBuilder struct
 
-**定义位置**：`packages/animation/src/style.rs`
+**Location**: `tairitsu-style` 0.6.7, `src/builder.rs`; re-exported by `packages/animation/src/style/mod.rs` and `packages/components/src/style_builder.rs`.
 
 ```rust
-pub struct StyleStringBuilder {
-    styles: Vec<(CssProperty, String)>,
-}
+pub struct StyleStringBuilder(Vec<(Property, String)>);
 ```
 
-**核心方法**：
+It is a tuple struct over `Property`, not over `CssProperty`: `Property` is the two-arm enum `Known(CssProperty) | Custom(String)`, so a CSS variable and a standard property share one list.
 
-| 方法 | 职责 | 返回值 |
-|------|------|--------|
-| `new()` | 创建 builder | `StyleStringBuilder` |
-| `add(property, value)` | 添加 CSS 属性 | `StyleStringBuilder` |
-| `add_px(property, pixels)` | 添加像素值（自动加 px） | `StyleStringBuilder` |
-| `build()` | 构建样式字符串（带空格） | `String` |
-| `build_clean()` | 构建紧凑样式字符串（无空格） | `String` |
+**Core methods**:
 
-### 2. CssProperty 枚举
+| Method | Responsibility | Returns |
+|---|---|---|
+| `new()` | create a builder | `StyleStringBuilder` |
+| `add(property, value)` | add a CSS property with a `&str` value | `StyleStringBuilder` |
+| `add_px(property, pixels)` | add a pixel value (`u32`, `px` appended) | `StyleStringBuilder` |
+| `build()` | build a style string with a trailing `;` | `String` |
+| `build_clean()` | build a compact style string, no trailing `;` | `String` |
 
-**定义位置**：`packages/animation/src/style.rs`
+The builder also carries the rest of the convenience shorthands: `add_custom` (a verbatim `--name`), `add_var` (a name, `--` prepended when missing), `add_auto`, `add_none`, `add_inherit`, `add_percent`, `add_em`, `add_rem`, `add_vw`, `add_vh`, and an `_f64` twin of each numeric one for fractional values. `add_length` and `add_var_with_length` take a typed `CssLength`, but they sit behind the crate's `parse` feature - and neither Hikari manifest (`packages/animation/Cargo.toml`, `packages/components/Cargo.toml`) enables any feature on `tairitsu-style`, so the two are not reachable from this repository today.
+
+### 2. The CssProperty enum
+
+**Location**: `tairitsu-style` 0.6.7, `src/properties/generated.rs` - generated by that crate's `build.rs` from `css_data/css_properties.json`, so the file is a build artifact, not a hand-edited list.
 
 ```rust
+// 403 variants; excerpt, grouped by `CssCategory`
 pub enum CssProperty {
     // Layout
     Display,
@@ -98,7 +105,7 @@ pub enum CssProperty {
     Left,
     ZIndex,
 
-    // Box Model
+    // BoxModel
     Width,
     MinWidth,
     MaxWidth,
@@ -115,6 +122,8 @@ pub enum CssProperty {
     FlexDirection,
     AlignItems,
     JustifyContent,
+
+    // FlexGridGap
     Gap,
 
     // Typography
@@ -122,21 +131,28 @@ pub enum CssProperty {
     FontSize,
     FontWeight,
     LineHeight,
-    Color,
 
-    // Visual
-    Opacity,
+    // Color
+    Color,
     Background,
     BackgroundColor,
-    BoxShadow,
+    Opacity,
+
+    // Visual
+    Filter,
+    BackdropFilter,
+
+    // Transform
     Transform,
     TransformOrigin,
 
-    // ... 更多属性
+    // ... 403 variants in total
 }
 ```
 
-**属性映射**：
+**Property mapping**:
+
+The CSS name is a `match` in `as_str`, not a lookup table:
 
 ```rust
 impl CssProperty {
@@ -145,121 +161,132 @@ impl CssProperty {
             CssProperty::Display => "display",
             CssProperty::Opacity => "opacity",
             CssProperty::Transform => "transform",
-            // ... 自动转换为 kebab-case
+            // ... one arm per variant, kebab-case
         }
     }
 }
 ```
 
-### 3. 像素值自动转换
+`CssProperty` also exposes `category() -> CssCategory`, `is_shorthand()`, `is_experimental()` and `mdn_url()`; `Property::category()` returns `None` for a custom property, because nothing classifies it.
+
+### 3. Pixel shorthands
+
+Abridged from the crate's `src/builder.rs`:
 
 ```rust
 impl StyleStringBuilder {
-    /// 添加像素值（自动添加 px 单位）
-    ///
-    /// # Example
-    ///
-    /// ```rust
-    /// let style = StyleStringBuilder::new()
-    ///     .add_px(CssProperty::Width, 100)  // => "width:100px"
-    ///     .add_px(CssProperty::Height, 200) // => "height:200px"
-    ///     .build_clean();
-    /// ```
-    pub fn add_px(mut self, property: CssProperty, pixels: i32) -> Self {
-        let value = format!("{}px", pixels);
-        self.styles.push((property, value));
+    pub fn add_px(mut self, property: CssProperty, pixels: u32) -> Self {
+        self.0
+            .push((Property::Known(property), format!("{}px", pixels)));
         self
     }
 }
+
+// Usage:
+let style = StyleStringBuilder::new()
+    .add_px(CssProperty::Width, 100)  // => "width:100px"
+    .add_px(CssProperty::Height, 200) // => "height:200px"
+    .build_clean();
 ```
 
-## 工作机制
+`pixels` is a `u32`. A computed value that arrives as `f64` goes through `add_px_f64`; a computed `i32` (a platform reading, say) is cast at the call site - see [Example 4](#example-4-runtime-computed-values).
 
-### 构建流程
+## How it works
+
+### Build flow
 
 ```mermaid
 sequenceDiagram
-    participant A as 应用代码
+    participant A as Application code
     participant B as StyleStringBuilder
     participant C as CssProperty
-    participant D as 输出字符串
+    participant D as Output string
 
     A->>B: StyleStringBuilder::new()
-    B->>B: 创建 Vec<(CssProperty, String)>
+    B->>B: create an empty Vec<(Property, String)>
 
     A->>B: .add_px(CssProperty::Width, 100)
-    B->>B: 添加 (Width, "100px")
+    B->>B: push (Known(Width), "100px")
 
     A->>B: .add_px(CssProperty::Height, 200)
-    B->>B: 添加 (Height, "200px")
+    B->>B: push (Known(Height), "200px")
 
     A->>B: .add(CssProperty::Opacity, "0.5")
-    B->>B: 添加 (Opacity, "0.5")
+    B->>B: push (Known(Opacity), "0.5")
 
     A->>B: .build_clean()
-    B->>B: 遍历 Vec<br/>格式化为 "property:value;..."
+    B->>C: as_str() for each entry
+    C-->>B: "width", "height", "opacity"
+    B->>B: format "property:value" and join with ";"
     B-->>A: "width:100px;height:200px;opacity:0.5"
 ```
 
-### 紧凑输出机制
+### Compact output vs standard output
+
+For a non-empty builder the two finishers differ by exactly one byte: `build` ends with a `;`, `build_clean` does not. Neither inserts a space after the colon; both return an empty string when nothing was added.
+
+Abridged from the crate's `src/builder.rs`:
 
 ```rust
 impl StyleStringBuilder {
-    /// 构建紧凑样式字符串（无空格）
-    ///
-    /// 输出: "property:value;property:value"
-    pub fn build_clean(self) -> String {
-        self.styles
-            .into_iter()
-            .map(|(property, value)| {
-                format!("{}:{}", property.as_str(), value)
-            })
-            .collect::<Vec<_>>()
-            .join(";")
+    // Output: "property:value;property:value;"
+    pub fn build(self) -> String {
+        let mut result = String::new();
+        for (property, value) in self.0 {
+            if !result.is_empty() {
+                result.push(';');
+            }
+            result.push_str(&format!("{}:{}", property.as_str(), value));
+        }
+        if !result.is_empty() {
+            result.push(';');
+        }
+        result
     }
 
-    /// 构建标准样式字符串（带空格）
-    ///
-    /// 输出: "property: value; property: value"
-    pub fn build(self) -> String {
-        self.styles
+    // Output: "property:value;property:value"
+    pub fn build_clean(self) -> String {
+        let parts: Vec<String> = self
+            .0
             .into_iter()
-            .map(|(property, value)| {
-                format!("{}: {}", property.as_str(), value)
-            })
-            .collect::<Vec<_>>()
-            .join("; ")
+            .map(|(property, value)| format!("{}:{}", property.as_str(), value))
+            .collect();
+        parts.join(";")
     }
 }
 ```
 
-### 类型检查机制
+Both forms feed a `style` attribute; the difference is only the trailing `;`, which CSS accepts either way. Hikari's component code uses both: `packages/components/src/basic/image.rs` finishes with `build_clean`, `packages/components/src/navigation/menu.rs` finishes with `build`.
+
+### Type checking
 
 ```rust
-// no 编译错误：属性名拼写错误
+// fails to compile: no such variant
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Widht, "100px")  // 没有这个变体
+    .add(CssProperty::Widht, "100px")  // CssProperty has no Widht
     .build();
 
-// no 编译错误：参数类型错误
+// fails to compile: add_px takes a u32, not a &str
 let style = StyleStringBuilder::new()
-    .add_px(CssProperty::Width, "100px")  // 应该是 i32
+    .add_px(CssProperty::Width, "100px")
     .build();
 
-// yes 编译通过：IDE 自动补全
+// compiles: the IDE offers the variants
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Width, "100px")  // IDE 提示 Width 变体
+    .add(CssProperty::Width, "100px")
     .build();
 ```
 
-## CSS 属性枚举
+## CSS property enumeration
 
-### 完整属性列表
+### Common properties
 
-#### 布局属性
+The five tables below are grouped by what the property does, which is not the same thing as the enum's own `category()` - query that when the exact bucket matters. `opacity` is `Color`, `box-shadow` is `BoxModel`, `isolation` is `Layout`, `filter` and `backdrop-filter` are `Visual`, and the gap family is `FlexGridGap`. The full 403, grouped by `CssCategory`, are [further down](#the-full-403-properties).
 
-| 枚举变体 | CSS 属性 | 示例值 |
-|---------|---------|--------|
+#### Layout properties
+
+| Variant | CSS property | Example values |
+|---|---|---|
 | `Display` | display | `flex`, `block`, `none` |
 | `Position` | position | `relative`, `absolute`, `fixed` |
 | `Top` | top | `10px`, `50%` |
@@ -267,107 +294,129 @@ let style = StyleStringBuilder::new()
 | `Bottom` | bottom | `10px`, `50%` |
 | `Left` | left | `10px`, `50%` |
 | `ZIndex` | z-index | `10`, `100` |
+| `Overflow` | overflow | `hidden`, `auto` |
+| `OverflowX` | overflow-x | `auto` |
+| `OverflowY` | overflow-y | `auto` |
+| `Visibility` | visibility | `hidden`, `visible` |
 
-#### 盒模型属性
+#### Box model properties
 
-| 枚举变体 | CSS 属性 | 示例值 |
-|---------|---------|--------|
+| Variant | CSS property | Example values |
+|---|---|---|
 | `Width` | width | `100px`, `50%`, `auto` |
-| `Height` | height | `100px`, `50%`, `auto` |
 | `MinWidth` | min-width | `100px` |
 | `MaxWidth` | max-width | `1000px` |
+| `Height` | height | `100px`, `50%`, `auto` |
+| `MinHeight` | min-height | `100px` |
+| `MaxHeight` | max-height | `1000px` |
 | `Padding` | padding | `16px`, `1rem` |
+| `PaddingLeft` | padding-left | `1em` |
 | `Margin` | margin | `16px`, `1rem` |
 | `BorderRadius` | border-radius | `8px`, `50%` |
+| `BoxSizing` | box-sizing | `border-box` |
+| `BoxShadow` | box-shadow | `0 2px 4px rgba(0,0,0,0.1)` |
 
-#### 弹性布局属性
+#### Flexbox and gap properties
 
-| 枚举变体 | CSS 属性 | 示例值 |
-|---------|---------|--------|
+| Variant | CSS property | Example values |
+|---|---|---|
+| `Flex` | flex | `1`, `1 1 auto` |
 | `FlexDirection` | flex-direction | `row`, `column` |
+| `FlexGrow` | flex-grow | `1`, `0` |
 | `AlignItems` | align-items | `center`, `flex-start` |
 | `JustifyContent` | justify-content | `center`, `space-between` |
+| `Order` | order | `1`, `-1` |
 | `Gap` | gap | `16px`, `1rem` |
-| `FlexGrow` | flex-grow | `1`, `0` |
+| `RowGap` | row-gap | `8px` |
+| `ColumnGap` | column-gap | `8px` |
 
-#### 视觉属性
+#### Visual and transform properties
 
-| 枚举变体 | CSS 属性 | 示例值 |
-|---------|---------|--------|
+| Variant | CSS property | Example values |
+|---|---|---|
 | `Opacity` | opacity | `0.5`, `1` |
+| `Filter` | filter | `blur(4px)` |
+| `BackdropFilter` | backdrop-filter | `blur(10px)` |
 | `Transform` | transform | `scale(1.1)`, `translate(10px)` |
 | `TransformOrigin` | transform-origin | `center`, `top` |
-| `BoxShadow` | box-shadow | `0 2px 4px rgba(0,0,0,0.1)` |
 | `Background` | background | `red`, `url(...)` |
+| `BackgroundColor` | background-color | `red`, `#ff0000` |
 
-#### 字体属性
+#### Typography properties
 
-| 枚举变体 | CSS 属性 | 示例值 |
-|---------|---------|--------|
+| Variant | CSS property | Example values |
+|---|---|---|
+| `FontFamily` | font-family | `inherit` |
 | `FontSize` | font-size | `16px`, `1rem` |
 | `FontWeight` | font-weight | `400`, `bold` |
 | `LineHeight` | line-height | `1.5`, `2` |
+| `LetterSpacing` | letter-spacing | `0.02em` |
+| `TextAlign` | text-align | `center`, `start` |
+| `WhiteSpace` | white-space | `nowrap` |
 | `Color` | color | `red`, `#ff0000` |
 
-## 性能优化
+## Performance
 
-### 1. 零运行时开销
+### 1. No runtime lookup
 
-**编译时确定**：所有属性名在编译时确定
+**Every name is compiled in**: `as_str` is a `match` over a `Copy` enum whose arms return `&'static str`, so building a style string costs one `format!` per declaration, then either a single `join` (`build_clean`) or a linear push-`;` pass (`build`) - there is no table to consult, no string to parse, and nothing to allocate for the property name itself.
 
 ```rust
-// 编译后等同于：
-let style = "width:100px;height:200px;opacity:0.5";
-
-// 不需要运行时拼接属性名
+// The string this produces is the whole payoff:
+// "width:100px;height:200px;opacity:0.5"
+// - no property name is assembled at run time,
+// - no lookup table is consulted.
 ```
 
-### 2. 紧凑输出
+### 2. Compact output
 
 ```rust
-// yes 推荐：紧凑输出（减少字节）
+// preferred for a full attribute: build_clean (no trailing semicolon)
 let style = StyleStringBuilder::new()
     .add_px(CssProperty::Width, 100)
     .build_clean();
-// 输出: "width:100px"
+// Output: "width:100px"
 
-// no 避免：标准输出（带空格）
+// for a fragment another builder appends to: build (trailing semicolon)
 let style = StyleStringBuilder::new()
     .add_px(CssProperty::Width, 100)
     .build();
-// 输出: "width: 100px"
+// Output: "width:100px;"
 ```
 
-### 3. 避免 clone
+Neither finisher inserts spaces, and both return an empty string for an empty builder; the only difference is the trailing `;`.
+
+### 3. One allocation per value
+
+Abridged from the crate's `src/builder.rs` - one allocation (the value's own `String`); the property name stays a `&'static str`:
 
 ```rust
 impl StyleStringBuilder {
-    pub fn add(mut self, property: CssProperty, value: impl Into<String>) -> Self {
-        // Into<String> 避免不必要的 clone
-        let value = value.into();
-        self.styles.push((property, value));
+    pub fn add(mut self, property: CssProperty, value: &str) -> Self {
+        self.0
+            .push((Property::Known(property), value.to_string()));
         self
     }
 }
 
-// yes 推荐：使用 &str（零成本转换）
-let style = StyleStringBuilder::new()
-    .add(CssProperty::Width, "100px")
-    .build();
-
-// yes 也支持：使用 String（会移动所有权）
+// An owned String already in hand: pass a reference, the builder copies the
+// bytes once into the value slot.
 let width = "100px".to_string();
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Width, width)
+    .add(CssProperty::Width, &width)
     .build();
 ```
 
-## 使用示例
+`add` takes `&str`, so a literal and an already-built `String` go through the same single `to_string()`; the caller keeps ownership of the source either way. `add_px` allocates only the formatted value.
 
-### 示例 1：基础样式
+## Usage examples
+
+The examples below use `hikari_components::style_builder`, which re-exports `tairitsu_style` on every target. `hikari_animation::style` re-exports the same three types, but that module is gated on `cfg(all(feature = "wasm", target_arch = "wasm32", target_os = "unknown"))` - browser builds only.
+
+### Example 1: basic styles
 
 ```rust
-use hikari_animation::style::{StyleStringBuilder, CssProperty};
+use hikari_components::style_builder::{CssProperty, StyleStringBuilder};
 
 let style = StyleStringBuilder::new()
     .add_px(CssProperty::Width, 100)
@@ -375,249 +424,328 @@ let style = StyleStringBuilder::new()
     .add(CssProperty::BackgroundColor, "red")
     .build_clean();
 
-// 输出: "width:100px;height:50px;background-color:red"
+// Output: "width:100px;height:50px;background-color:red"
 
 rsx! {
-    div { style: "{style}",
-        "内容"
+    div { style: style,
+        "Content"
     }
 }
 ```
 
-### 示例 2：CSS 变量
+### Example 2: CSS custom properties
+
+`add_custom` writes the property name verbatim; `add_var` prepends `--` for you. `packages/animation/src/glow.rs` writes `--glow-x` / `--glow-y` on the glow element as the pointer moves, and `packages/components/src/styles/components/glow.scss` reads those two with `50%` fallbacks:
 
 ```rust
 let style = StyleStringBuilder::new()
-    .add(CssProperty::Opacity, "var(--hi-dropdown-opacity)")
-    .add(CssProperty::Transform, "scale(var(--hi-dropdown-scale))")
-    .add(CssProperty::TransformOrigin, "top center")
+    .add_custom("--glow-x", "50%")
+    .add_custom("--glow-y", "50%")
     .build_clean();
 
-// 输出: "opacity:var(--hi-dropdown-opacity);transform:scale(var(--hi-dropdown-scale));transform-origin:top center"
+// Output: "--glow-x:50%;--glow-y:50%"
+
+// The same two, the shorter spelling: add_var supplies the leading --.
+let style = StyleStringBuilder::new()
+    .add_var("glow-x", "50%")
+    .add_var("glow-y", "50%")
+    .build_clean();
 ```
 
-### 示例 3：覆盖全局样式
+The sheet reads both with fallbacks - `radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), ...)` - so an element renders correctly even when no host sets them.
+
+### Example 3: overriding a global rule
+
+`packages/theme/styles/base.scss` paints every `img` with `max-width: 100%; height: auto; display: block;`. The logo needs a pinned height, a wider ceiling and a fit mode, so it declares its own values for them (this is the real `Logo` component, `packages/components/src/basic/image.rs`):
 
 ```rust
-// 覆盖 img { height: auto; } 全局样式
-let img_style = StyleStringBuilder::new()
-    .add_px(CssProperty::Height, 36)
-    .add_px(CssProperty::MaxWidth, 140)
+let style = StyleStringBuilder::new()
+    .add_px(CssProperty::Height, height)
+    .add_px(CssProperty::MaxWidth, max_width)
     .add(CssProperty::Width, "auto")
     .add(CssProperty::ObjectFit, "contain")
     .build_clean();
 
 rsx! {
-    img { style: "{img_style}", src: "..." }
+    img { style: style, src: src, alt: alt }
 }
 ```
 
-### 示例 4：动态计算值
+### Example 4: runtime-computed values
+
+The viewport reading comes from `hikari_components::platform`, which returns an `i32` on all three backends (web, WIT, stub). `use_memo` returns a `Memo<T>`, and `Memo::read` hands back the value itself - there is no guard to dereference.
 
 ```rust
-let width = use_memo(move || {
-    let window_width = window().inner_width().unwrap();
-    (window_width.as_f64().unwrap() * 0.8) as i32
-});
+use hikari_components::platform;
+use hikari_components::style_builder::{CssProperty, StyleStringBuilder};
+use tairitsu_hooks::{use_memo, use_signal};
+
+let viewport = use_signal(platform::inner_width);
 
 let style = use_memo(move || {
+    let width = (viewport.read().max(0) as f64 * 0.8) as u32;
     StyleStringBuilder::new()
-        .add_px(CssProperty::Width, *width.read())
+        .add_px(CssProperty::Width, width)
         .build()
 });
 
-// 动态计算宽度
+// A Memo<String> binds straight to `style:` - `packages/components/src/navigation/menu.rs`
+// passes `use_memo` output this way.
 rsx! {
-    div { style: "{style}",
-        "自适应宽度"
+    div { style: style,
+        "Content"
     }
 }
 ```
 
-### 示例 5：组合使用 ClassesBuilder 和 StyleStringBuilder
+### Example 5: composing with ClassesBuilder
+
+ClassesBuilder carries the utilities, StyleStringBuilder carries the values that are not known until render time (the real `Logo` pairs `ImageClass::Logo` with the style above):
 
 ```rust
 use hikari_palette::classes::{ClassesBuilder, Display, FlexDirection, Gap};
-use hikari_animation::style::{StyleStringBuilder, CssProperty};
+use hikari_components::style_builder::{CssProperty, StyleStringBuilder};
 
-// ClassesBuilder 处理布局
+// ClassesBuilder handles the layout
 let classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add(FlexDirection::Row)
     .add(Gap::Gap4)
     .build();
 
-// StyleStringBuilder 处理动态值
+// StyleStringBuilder handles the computed values
 let style = StyleStringBuilder::new()
     .add_px(CssProperty::Width, computed_width)
     .add(CssProperty::Opacity, "0.8")
     .build_clean();
 
 rsx! {
-    div { class: "{classes}", style: "{style}",
-        "内容"
+    div { class: classes, style: style,
+        "Content"
     }
 }
 ```
 
-## 总结
+## Summary
 
-StyleStringBuilder 通过类型安全的样式构建系统，实现了：
+The type-safe style-string system delivers:
 
-1. **编译时安全** - 防止 CSS 属性名拼写错误
-2. **像素值优化** - 自动 `px` 单位转换
-3. **紧凑输出** - 减少字节传输
-4. **CSS 变量支持** - 完美集成主题系统
-5. **零运行时开销** - 纯字符串连接
+1. **Compile-time safety** - a misspelled CSS property cannot reach the DOM
+2. **Pixel shorthand** - `add_px` appends the `px` unit, `add_px_f64` keeps the fraction
+3. **Compact or fragmentary output** - `build_clean` for a whole attribute, `build` for a fragment
+4. **Custom properties** - CSS variables travel through `add_custom` / `add_var` beside standard properties
+5. **No runtime lookup** - every property name is a compiled-in `&'static str`
 
-这套系统完全替换了传统的 `style` 字符串拼接，是 Hikari 动态样式体系的核心组件。
+It replaces hand-written `style` string concatenation and is the string half of Hikari's styling stack; the class half is [02-ClassesBuilder](./02-classesbuilder-system.md).
 
-## Phase 2 迁移
+## Phase 2 migration
 
-### 迁移概述
+### Migration overview
 
-在 Hikari 到 Tairitsu 构建链迁移的 Phase 2 中，StyleStringBuilder 和 CssProperty 已从内部实现迁移到共享的 `tairitsu-style` 库。
+Phase 2 moved the CSS type surface out of this repository: `StyleStringBuilder`, `CssProperty` and `Property` are published by the shared `tairitsu-style` crate, and Hikari keeps only the DOM-side builders that need its own platform layer.
 
-### 迁移前后对比
+### Where each type is declared today
 
-**Before (Phase 2 前):**
+The crate declares these types once; the two Hikari-side files below only re-export them:
 
 ```rust
-// packages/animation/src/properties.rs
-pub enum CssProperty {
-    // Layout
-    Display,
-    Position,
-    Top,
-    Right,
-    Bottom,
-    Left,
-    ZIndex,
+// tairitsu-style 0.6.7 - the declaration site
+// src/builder.rs
+pub struct StyleStringBuilder(Vec<(Property, String)>);
 
-    // Box Model
-    Width,
-    MinWidth,
-    MaxWidth,
-    Height,
-    MinHeight,
-    MaxHeight,
-    Padding,
-    Margin,
-    Border,
-    BorderRadius,
-
-    // ... ~50 properties manually defined
-}
+// src/properties/generated.rs (build artifact, generated by build.rs)
+pub enum CssProperty { /* 403 variants */ }
+pub enum Property { Known(CssProperty), Custom(String) }
 ```
 
-**After (Phase 2 后):**
-
 ```rust
-// packages/animation/src/style/mod.rs
-// Re-export from tairitsu_style
-pub use tairitsu_style::{StyleStringBuilder, CssProperty, Property};
+// packages/animation/src/style/mod.rs - browser builds only (see lib.rs: wasm-only module)
+pub use tairitsu_style::{CssProperty, Property, StyleStringBuilder};
 
-// Now provides 403 W3C standard properties
+// DOM manipulation utilities (web-sys specific)
+pub use builder::{AttributeBuilder, StyleBuilder};
+pub use helpers::{get_style, remove_style, set_style, set_styles};
 ```
 
-### 属性数量对比
+```rust
+// packages/components/src/style_builder.rs - every target
+// Browser builds get the DOM builders...
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub use hikari_animation::style::{AttributeBuilder, StyleBuilder};
 
-| 指标 | Before | After | 提升 |
-|------|--------|-------|------|
-| CSS 属性数量 | ~50 | 403 | +706% |
-| 手动维护代码行数 | 635 | 0 | -100% |
-| W3C 标准覆盖率 | ~12% | 100% | +733% |
+pub use tairitsu_style::{CssProperty, Property, StyleStringBuilder};
 
-### 完整的 403 个 CSS 属性
+// ...and elsewhere StyleBuilder is just the string builder.
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+pub type StyleBuilder = StyleStringBuilder;
+```
 
-迁移后，`CssProperty` 枚举现在包含以下完整类别的属性：
+That last alias is the one subtlety worth knowing: on a non-browser build, `StyleBuilder` is `StyleStringBuilder`, so a component written against it compiles for SSR and the WIT backend as well. Two same-named items exist and are not interchangeable: `tairitsu_style::StyleBuilder` (the vdom-facing builder, which finishes with `to_vdom_style`) and `hikari_animation::style::StyleBuilder` (the web-sys one taking `&HtmlElement`, exported by that module only on browser builds).
 
-#### 布局属性 (Layout)
-- Display, Position, Top, Right, Bottom, Left, ZIndex
-- Float, Clear, Overflow, OverflowX, OverflowY
-- Visibility, Opacity, Visibility
+### Property count
 
-#### 盒模型属性 (Box Model)
-- Width, MinWidth, MaxWidth, Height, MinHeight, MaxHeight
-- Padding, PaddingTop, PaddingRight, PaddingBottom, PaddingLeft
-- Margin, MarginTop, MarginRight, MarginBottom, MarginLeft
-- Border, BorderTop, BorderRight, BorderBottom, BorderLeft
-- BorderWidth, BorderStyle, BorderColor
-- BorderRadius, BoxSizing
+| Metric | Value |
+|---|---|
+| Variants in `CssProperty` | 403 |
+| Categories (`CssCategory`) | 22 |
+| Property definitions inside Hikari | 0 (`grep 'pub enum CssProperty' packages/` finds nothing) |
+| Source of the enum | `css_data/css_properties.json`, compiled by `tairitsu-style`'s `build.rs` |
 
-#### 弹性布局属性 (Flexbox)
-- Flex, FlexBasis, FlexDirection, FlexFlow, FlexGrow, FlexShrink, FlexWrap
-- AlignContent, AlignItems, AlignSelf
-- JustifyContent, JustifyItems, JustifySelf
-- Gap, RowGap, ColumnGap
-- Order
+The generated file's own header states `Total properties: 403` and points at the MDN Web Docs and CSS Specifications as its source data.
 
-#### 网格布局属性 (Grid)
-- Grid, GridArea, GridAutoColumns, GridAutoFlow, GridAutoRows
-- GridColumn, GridColumnEnd, GridColumnStart, GridRow
-- GridRowEnd, GridRowStart, GridTemplate
-- GridTemplateAreas, GridTemplateColumns, GridTemplateRows
+### The full 403 properties
 
-#### 排版属性 (Typography)
-- Font, FontFamily, FontSize, FontSizeAdjust, FontStretch
-- FontStyle, FontVariant, FontWeight
-- LineHeight, LetterSpacing, WordSpacing
-- TextAlign, TextAlignLast, TextDecoration, TextIndent
-- TextOverflow, TextShadow, TextTransform
-- VerticalAlign, WhiteSpace, WordBreak, WordWrap
+Grouped by `CssCategory`, with each group's variants in the order and spelling the generated enum carries:
 
-#### 颜色与背景属性 (Color & Background)
-- Color, Background, BackgroundAttachment, BackgroundBlendMode
-- BackgroundClip, BackgroundColor, BackgroundImage
-- BackgroundOrigin, BackgroundPosition, BackgroundRepeat
-- BackgroundSize
+#### Layout
 
-#### 视觉效果属性 (Visual Effects)
-- BoxShadow, Filter, BackdropFilter
-- Transform, TransformOrigin, TransformStyle
-- Perspective, PerspectiveOrigin
-- MixBlendMode, Isolation
+- `AnchorName`, `Bottom`, `Clear`, `Display`, `Float`, `Inset`
+- `InsetBlock`, `InsetBlockEnd`, `InsetBlockStart`, `InsetInline`, `InsetInlineEnd`, `InsetInlineStart`
+- `Isolation`, `Left`, `Overflow`, `OverflowBlock`, `OverflowInline`, `OverflowX`
+- `OverflowY`, `Position`, `PositionAnchor`, `PositionArea`, `PositionTryOptions`, `Right`
+- `Top`, `Visibility`, `ZIndex`
 
-#### 过渡与动画属性 (Transition & Animation)
-- Transition, TransitionDelay, TransitionDuration
-- TransitionProperty, TransitionTimingFunction
-- Animation, AnimationDelay, AnimationDirection
-- AnimationDuration, AnimationFillMode
-- AnimationIterationCount, AnimationName
-- AnimationPlayState, AnimationTimingFunction
+#### BoxModel
 
-#### 列表属性 (Lists)
-- ListStyle, ListStyleImage, ListStylePosition
-- ListStyleType
+- `AspectRatio`, `BlockSize`, `Border`, `BorderBottom`, `BorderBottomLeftRadius`, `BorderBottomRightRadius`
+- `BorderColor`, `BorderEndEndRadius`, `BorderEndStartRadius`, `BorderImage`, `BorderImageOutset`, `BorderImageRepeat`
+- `BorderImageSlice`, `BorderImageSource`, `BorderImageWidth`, `BorderLeft`, `BorderRadius`, `BorderRight`
+- `BorderStartEndRadius`, `BorderStartStartRadius`, `BorderStyle`, `BorderTop`, `BorderTopLeftRadius`, `BorderTopRightRadius`
+- `BorderWidth`, `BoxShadow`, `BoxSizing`, `Height`, `InlineSize`, `Margin`
+- `MarginBlock`, `MarginBlockEnd`, `MarginBlockStart`, `MarginBottom`, `MarginInline`, `MarginInlineEnd`
+- `MarginInlineStart`, `MarginLeft`, `MarginRight`, `MarginTop`, `MaxBlockSize`, `MaxHeight`
+- `MaxInlineSize`, `MaxWidth`, `MinBlockSize`, `MinHeight`, `MinInlineSize`, `MinWidth`
+- `Padding`, `PaddingBlock`, `PaddingBlockEnd`, `PaddingBlockStart`, `PaddingBottom`, `PaddingInline`
+- `PaddingInlineEnd`, `PaddingInlineStart`, `PaddingLeft`, `PaddingRight`, `PaddingTop`, `Width`
 
-#### 表格属性 (Tables)
-- BorderCollapse, BorderSpacing
-- CaptionSide, EmptyCells
-- TableLayout
+#### Flexbox
 
-#### 用户界面属性 (User Interface)
-- Appearance, Cursor
-- Outline, OutlineColor, OutlineOffset
-- OutlineStyle, OutlineWidth
-- Resize, UserSelect
+- `AlignContent`, `AlignItems`, `AlignSelf`, `Flex`, `FlexBasis`, `FlexDirection`
+- `FlexFlow`, `FlexGrow`, `FlexShrink`, `FlexWrap`, `JustifyContent`, `JustifyItems`
+- `JustifySelf`, `Order`, `PlaceContent`, `PlaceItems`, `PlaceSelf`
 
-#### 多列布局属性 (Multi-column)
-- Columns, ColumnCount, ColumnFill
-- ColumnGap, ColumnRule, ColumnRuleColor
-- ColumnRuleStyle, ColumnRuleWidth
-- ColumnSpan, ColumnWidth
+#### Grid
 
-#### 其他属性 (Miscellaneous)
-- Content, CounterIncrement, CounterReset
-- Quotes, Orphans, Widows
+- `Grid`, `GridArea`, `GridAutoColumns`, `GridAutoFlow`, `GridAutoRows`, `GridColumn`
+- `GridColumnEnd`, `GridColumnStart`, `GridRow`, `GridRowEnd`, `GridRowStart`, `GridTemplate`
+- `GridTemplateAreas`, `GridTemplateColumns`, `GridTemplateRows`
 
-### 使用变化
+#### FlexGridGap
 
-迁移后，使用方式保持不变（通过 re-export）：
+- `ColumnGap`, `Gap`, `RowGap`
+
+#### Typography
+
+- `Font`, `FontFamily`, `FontFeatureSettings`, `FontLanguageOverride`, `FontPalette`, `FontSize`
+- `FontSizeAdjust`, `FontStretch`, `FontStyle`, `FontSynthesis`, `FontSynthesisSmallCaps`, `FontSynthesisStyle`
+- `FontSynthesisWeight`, `FontVariant`, `FontVariantAlternates`, `FontVariantCaps`, `FontVariantEastAsian`, `FontVariantLigatures`
+- `FontVariantNumeric`, `FontVariantPosition`, `FontWeight`, `GlyphOrientationVertical`, `HangingPunctuation`, `HyphenateCharacter`
+- `HyphenateLimitChars`, `Hyphens`, `LetterSpacing`, `LineBreak`, `LineHeight`, `LineHeightStep`
+- `OverflowWrap`, `TextAlign`, `TextAlignAll`, `TextAlignLast`, `TextCombineUpright`, `TextDecoration`
+- `TextDecorationColor`, `TextDecorationLine`, `TextDecorationSkip`, `TextDecorationSkipInk`, `TextDecorationStyle`, `TextDecorationThickness`
+- `TextEmphasis`, `TextEmphasisColor`, `TextEmphasisPosition`, `TextEmphasisStyle`, `TextIndent`, `TextJustify`
+- `TextOrientation`, `TextOverflow`, `TextShadow`, `TextSizeAdjust`, `TextTransform`, `TextUnderlineOffset`
+- `TextUnderlinePosition`, `TextWrap`, `TextWrapMode`, `TextWrapStyle`, `WhiteSpace`, `WhiteSpaceCollapse`
+- `WordBreak`, `WordSpacing`, `WordWrap`, `WritingMode`
+
+#### Color
+
+- `Background`, `BackgroundAttachment`, `BackgroundBlendMode`, `BackgroundClip`, `BackgroundColor`, `BackgroundImage`
+- `BackgroundOrigin`, `BackgroundPosition`, `BackgroundPositionX`, `BackgroundPositionY`, `BackgroundRepeat`, `BackgroundSize`
+- `Color`, `ColorAdjust`, `ColorScheme`, `ForcedColorAdjust`, `Opacity`, `PrintColorAdjust`
+
+#### Visual
+
+- `BackdropFilter`, `ClipPath`, `ClipRule`, `Filter`, `Mask`, `MaskBorder`
+- `MaskBorderOutset`, `MaskBorderRepeat`, `MaskBorderSlice`, `MaskBorderSource`, `MaskBorderWidth`, `MaskClip`
+- `MaskComposite`, `MaskImage`, `MaskMode`, `MaskOrigin`, `MaskPosition`, `MaskPositionX`
+- `MaskPositionY`, `MaskRepeat`, `MaskSize`, `MaskType`
+
+#### Transform
+
+- `BackfaceVisibility`, `Perspective`, `PerspectiveOrigin`, `Rotate`, `Scale`, `Transform`
+- `TransformBox`, `TransformOrigin`, `TransformStyle`, `Translate`
+
+#### Transition
+
+- `Transition`, `TransitionBehavior`, `TransitionDelay`, `TransitionDuration`, `TransitionProperty`, `TransitionTimingFunction`
+
+#### Animation
+
+- `Animation`, `AnimationComposition`, `AnimationDelay`, `AnimationDirection`, `AnimationDuration`, `AnimationFillMode`
+- `AnimationIterationCount`, `AnimationName`, `AnimationPlayState`, `AnimationRange`, `AnimationRangeEnd`, `AnimationRangeStart`
+- `AnimationTimeline`, `AnimationTimingFunction`
+
+#### Interaction
+
+- `AccentColor`, `CaretColor`, `Cursor`, `Outline`, `OutlineColor`, `OutlineOffset`
+- `OutlineStyle`, `OutlineWidth`, `OverscrollBehavior`, `OverscrollBehaviorBlock`, `OverscrollBehaviorInline`, `OverscrollBehaviorX`
+- `OverscrollBehaviorY`, `PointerEvents`, `Resize`, `ScrollBehavior`, `ScrollMargin`, `ScrollMarginBlock`
+- `ScrollMarginBlockEnd`, `ScrollMarginBlockStart`, `ScrollMarginBottom`, `ScrollMarginInline`, `ScrollMarginInlineEnd`, `ScrollMarginInlineStart`
+- `ScrollMarginLeft`, `ScrollMarginRight`, `ScrollMarginTop`, `ScrollPadding`, `ScrollPaddingBlock`, `ScrollPaddingBlockEnd`
+- `ScrollPaddingBlockStart`, `ScrollPaddingBottom`, `ScrollPaddingInline`, `ScrollPaddingInlineEnd`, `ScrollPaddingInlineStart`, `ScrollPaddingLeft`
+- `ScrollPaddingRight`, `ScrollPaddingTop`, `ScrollSnapAlign`, `ScrollSnapStop`, `ScrollSnapType`, `UserSelect`
+
+#### List
+
+- `CounterIncrement`, `CounterReset`, `CounterSet`, `ListStyle`, `ListStyleImage`, `ListStylePosition`
+- `ListStyleType`, `MarkerEnd`, `MarkerMid`, `MarkerStart`
+
+#### Table
+
+- `BorderCollapse`, `BorderSpacing`, `CaptionSide`, `EmptyCells`, `TableLayout`
+
+#### Paged
+
+- `Orphans`, `Page`, `PageBreakAfter`, `PageBreakBefore`, `PageBreakInside`, `PageOrientation`
+- `Widows`
+
+#### GeneratedContent
+
+- `Content`, `Quotes`, `SetContent`
+
+#### Miscellaneous
+
+- `BlockEllipsis`, `ColumnCount`, `ColumnFill`, `ColumnRule`, `ColumnRuleColor`, `ColumnRuleStyle`
+- `ColumnRuleWidth`, `ColumnSpan`, `ColumnWidth`, `Columns`, `Contain`, `Container`
+- `ContainerName`, `ContainerType`, `ContentVisibility`, `Continue`, `Direction`, `FieldSizing`
+- `FloatOffset`, `ImageOrientation`, `ImageRendering`, `MaxLines`, `MixBlendMode`, `ObjectFit`
+- `ObjectPosition`, `ObjectViewBox`, `RubyAlign`, `RubyMerge`, `RubyPosition`, `ShapeImageThreshold`
+- `ShapeMargin`, `ShapeOutside`, `TabSize`, `TextRendering`, `TextSpacingCollapse`, `TextSpacingTrim`
+- `UnicodeBidi`, `VerticalAlign`, `ViewTransitionName`, `Zoom`
+
+#### MotionPath
+
+- `Offset`, `OffsetAnchor`, `OffsetDistance`, `OffsetPath`, `OffsetPosition`, `OffsetRotate`
+
+#### ScrollDriven
+
+- `ScrollTimeline`, `ScrollTimelineAxis`, `ScrollTimelineName`, `ViewTimeline`, `ViewTimelineAxis`, `ViewTimelineInset`
+- `ViewTimelineName`
+
+#### Houdini
+
+- `ColorInterpolation`, `ColorInterpolationFilters`, `PaintOrder`, `ShapeRendering`, `VectorEffect`
+
+#### Svg
+
+- `AlignmentBaseline`, `BaselineShift`, `ColorRendering`, `DominantBaseline`, `Fill`, `FillOpacity`
+- `FillRule`, `InitialLetter`, `InitialLetterAlign`, `ShapeInside`, `ShapeSubtract`, `Stroke`
+- `StrokeDashCorner`, `StrokeDashJustified`, `StrokeDasharray`, `StrokeDashoffset`, `StrokeLinecap`, `StrokeLinejoin`
+- `StrokeMiterlimit`, `StrokeOpacity`, `StrokeWidth`
+
+#### Hardware
+
+- `WillChange`
+
+403 variants across 22 categories.
+
+### Usage today
+
+The import path is the only thing that changed shape; the call sites read the same:
 
 ```rust
-// Before and After (same usage)
-use hikari_animation::style::{StyleStringBuilder, CssProperty};
+use hikari_components::style_builder::{CssProperty, StyleStringBuilder};
 
 let style = StyleStringBuilder::new()
     .add_px(CssProperty::Width, 100)
@@ -625,10 +753,9 @@ let style = StyleStringBuilder::new()
     .build_clean();
 ```
 
-但你现在可以使用更多的 CSS 属性：
+and the wider enum reaches properties this repository never had a variant for (the pre-migration enum is not recoverable from this repository's history; [07-Migration Guide](./07-migration-guide.md) records the move):
 
 ```rust
-// 新增的属性示例
 let style = StyleStringBuilder::new()
     .add(CssProperty::GridTemplateColumns, "repeat(3, 1fr)")
     .add(CssProperty::Gap, "1rem")
@@ -638,78 +765,59 @@ let style = StyleStringBuilder::new()
     .build_clean();
 ```
 
-### 代码清理
+### Code in this repository
 
-迁移删除了以下文件：
-
-```
-packages/animation/src/properties.rs  (635 lines)
-```
-
-并简化了 `packages/animation/src/style/mod.rs`：
+Because the enum is generated upstream, Hikari carries no property table of its own and no manual property mapping:
 
 ```rust
-// Before
-mod properties;
-pub use properties::CssProperty;
+// packages/animation/src/style/mod.rs - the whole CSS half of the module
+pub use tairitsu_style::{CssProperty, Property, StyleStringBuilder};
 
-pub struct StyleStringBuilder {
-    styles: Vec<(CssProperty, String)>,
-}
-
-// ... manual property mapping
-
-// After
-pub use tairitsu_style::{StyleStringBuilder, CssProperty, Property};
+// what stays: the web-sys surface a string builder cannot provide
+pub use builder::{AttributeBuilder, StyleBuilder};
+pub use helpers::{get_style, remove_style, set_style, set_styles};
 ```
 
-### 兼容性
+Component code that needs a style string uses the builder; code that needs a `style` value for the vdom layer either passes the finished `String` or builds a `tairitsu_vdom::Style` directly (as `packages/components/src/display/transition_container.rs` does, with `Style::new().add(...).add_custom(...)`).
 
-所有现有代码继续工作，无需修改：
+### Compatibility
+
+Every existing use keeps working, since the three type names resolve through a re-export:
 
 ```rust
-// 所有现有的用法都继续工作
-use hikari_animation::style::CssProperty;
-
-// yes 仍然有效
+// still valid
 CssProperty::Width
 CssProperty::Height
 CssProperty::BackgroundColor
 
-// yes 新增属性也可用
+// also valid - the variants the wider enum added
 CssProperty::GridTemplateColumns
 CssProperty::BackdropFilter
 CssProperty::Filter
 CssProperty::MixBlendMode
 ```
 
-### 性能影响
+### Performance impact
 
-迁移后性能提升：
+The split changes no runtime shape: `CssProperty` is a fieldless `Copy` enum from a precompiled crate, `as_str` is a `match` returning `&'static str`, and `Property` adds one tag per declaration. What it does change is where the definition lives - a new property arrives by regenerating the upstream enum, not by editing a table here.
 
-- **编译时间**：减少 635 行代码编译
-- **二进制大小**：删除重复代码
-- **运行时**：无变化（纯 re-export，零开销）
-- **内存**：无变化
+### Tests
 
-### 测试覆盖
+The re-export is pinned by five unit tests in `packages/animation/src/style/mod.rs`. Note that `pub mod style` in `packages/animation/src/lib.rs` is gated on `feature = "wasm"` together with `target_arch = "wasm32"` / `target_os = "unknown"`, so this module - and its tests - belong to the browser build, not to a host `cargo test` run:
 
-所有现有测试继续通过：
+- `test_css_property_names` - `Display`, `FlexDirection`, `ZIndex`, `BackgroundColor` map to their kebab-case CSS names
+- `test_css_property_comprehensive` - a representative sample of sixteen variants all yield names made only of lowercase letters, digits and hyphens
+- `test_style_string_builder_basic` - `add` plus `add_px` produce `width:100px` and `height:50px`
+- `test_style_string_builder_add_custom` - custom properties round-trip as `--glow-x:100px`
+- `test_style_string_builder_mixed` - standard and custom properties coexist in one string
 
-```bash
-cargo test -p hikari-animation --lib
+### Using the newer properties
 
-test result: ok. 24 passed; 0 failed; 0 ignored
-```
-
-### 升级指南
-
-如果要在新组件中使用新增的 CSS 属性，只需正常导入和使用：
+A property added by the generated enum needs no registration; import and use it:
 
 ```rust
-use hikari_animation::style::{StyleStringBuilder, CssProperty};
+use hikari_components::style_builder::{CssProperty, StyleStringBuilder};
 
-// 使用任何 403 个 CSS 属性
 let style = StyleStringBuilder::new()
     .add(CssProperty::Display, "grid")
     .add(CssProperty::GridTemplateColumns, "repeat(auto-fit, minmax(200px, 1fr))")
@@ -718,9 +826,9 @@ let style = StyleStringBuilder::new()
     .build_clean();
 ```
 
-### 更多信息
+### More information
 
-- [完整属性列表](https://www.w3.org/Style/CSS/) - W3C CSS 规范
-- [tairitsu-style 文档](https://github.com/tairitsu-org/style) - 属性实现详情
-- [07-Migration Guide](./07-migration-guide.md) - 完整迁移文档
-- [02-ClassesBuilder 系统](./02-classesbuilder-system.md) - 类名构建系统
+- [W3C CSS](https://www.w3.org/Style/CSS/) - the specifications the property names come from
+- [tairitsu](https://github.com/celestia-island/tairitsu) - the repository that publishes the `tairitsu-style` crate which generates `CssProperty`
+- [07-Migration Guide](./07-migration-guide.md) - the wider Phase 2 record
+- [02-ClassesBuilder system](./02-classesbuilder-system.md) - the class-name half of the stack

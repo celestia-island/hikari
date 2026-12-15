@@ -19,6 +19,48 @@
  * chip's text truncation never arms: min-width:auto would keep the chip
  * at its nowrap min-content width forever. With no consumer width bound
  * the chip simply renders at its natural width. */
+/* Icon-anchor mode: the trigger is a ghost toolbar button (the family's
+   28px icon-button rung) instead of a text chip. The picked state rides
+   `--on` exactly like the text chip's. */
+.hk-filter-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgb(var(--color-muted));
+  cursor: pointer;
+  transition:
+    background var(--duration-short) var(--ease-standard),
+    color var(--duration-short) var(--ease-standard);
+
+  &:hover,
+  &:focus-visible {
+    color: rgb(var(--color-text));
+    background: rgb(var(--color-border) / 18%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary) / 70%);
+    outline-offset: 1px;
+  }
+
+  &.hk-filter-chip-icon--on {
+    color: rgb(var(--color-primary));
+    background: rgb(var(--color-primary) / 12%);
+  }
+}
+
+.hk-filter-chip-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .hk-filter-chip-anchor {
   position: relative;
   display: inline-flex;

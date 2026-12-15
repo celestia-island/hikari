@@ -123,6 +123,12 @@ let english_name = color.english_name();  // "Azurite"
 
 Type-safe utility class generator for Tailwind CSS-like classes.
 
+Every utility class implements the `UtilityClass` trait. `as_suffix()` returns the bare
+class name, `as_class()` prepends `hk-` (`format!("hk-{}", self.as_suffix())`), and
+`as_classes()` returns one or more full class names for compound utilities.
+`ClassesBuilder::add` collects `as_classes()`; `add_raw` and `add_if_raw` push a
+caller-supplied string unchanged (no `hk-` prefix is added).
+
 ### Basic Usage
 
 ```rust
@@ -134,7 +140,7 @@ let classes = ClassesBuilder::new()
     .add(Gap::Gap4)
     .build();
 
-// Output: "hi-flex hi-flex-row hi-gap-4"
+// Output: "hk-flex hk-flex-row hk-gap-4"
 ```
 
 ### Available Utility Classes
@@ -144,10 +150,10 @@ let classes = ClassesBuilder::new()
 ```rust
 use hikari_palette::classes::Display;
 
-Display::Block      // "hi-block"
-Display::Flex       // "hi-flex"
-Display::Grid       // "hi-grid"
-Display::Hidden     // "hi-hidden"
+Display::Block      // "hk-block"
+Display::Flex       // "hk-flex"
+Display::Grid       // "hk-grid"
+Display::Hidden     // "hk-hidden"
 ```
 
 #### Flexbox Classes
@@ -155,35 +161,35 @@ Display::Hidden     // "hi-hidden"
 ```rust
 use hikari_palette::classes::{FlexDirection, AlignItems, JustifyContent};
 
-FlexDirection::Row        // "hi-flex-row"
-FlexDirection::Column     // "hi-flex-column"
-AlignItems::Center        // "hi-items-center"
-AlignItems::Stretch       // "hi-items-stretch"
-JustifyContent::Center    // "hi-justify-center"
-JustifyContent::Between   // "hi-justify-between"
+FlexDirection::Row        // "hk-flex-row"
+FlexDirection::Column     // "hk-flex-col"
+AlignItems::Center        // "hk-items-center"
+AlignItems::Stretch       // "hk-items-stretch"
+JustifyContent::Center    // "hk-justify-center"
+JustifyContent::Between   // "hk-justify-between"
 ```
 
 #### Spacing Classes
 
 ```rust
-use hikari_palette::classes::{Padding, Margin, Gap};
+use hikari_palette::classes::{Padding, PaddingX, Margin, MarginY, Gap};
 
-Padding::P4        // "hi-p-4"
-Padding::Px8       // "hi-px-8"
-Margin::M4         // "hi-m-4"
-Margin::MyAuto     // "hi-my-auto"
-Gap::Gap4          // "hi-gap-4"
+Padding::P4        // "hk-p-4"
+PaddingX::Px4      // "hk-px-4"
+Margin::M4         // "hk-m-4"
+MarginY::MyAuto    // "hk-my-auto"
+Gap::Gap4          // "hk-gap-4"
 ```
 
 #### Color Classes
 
 ```rust
-use hikari_palette::classes::{TextColor, BackgroundColor};
+use hikari_palette::classes::{TextColor, BgColor};
 
-TextColor::Primary       // "hi-text-primary"
-TextColor::Secondary     // "hi-text-secondary"
-BackgroundColor::Primary // "hi-bg-primary"
-BackgroundColor::Surface // "hi-bg-surface"
+TextColor::Primary    // "hk-text-primary"
+TextColor::Secondary  // "hk-text-secondary"
+BgColor::Primary      // "hk-bg-primary"
+BgColor::Surface      // "hk-bg-surface"
 ```
 
 #### Typography Classes
@@ -191,22 +197,21 @@ BackgroundColor::Surface // "hi-bg-surface"
 ```rust
 use hikari_palette::classes::{FontSize, FontWeight};
 
-FontSize::Base       // "hi-text-base"
-FontSize::XL         // "hi-text-xl"
-FontSize::2XL        // "hi-text-2xl"
-FontWeight::Normal   // "hi-font-normal"
-FontWeight::Bold     // "hi-font-bold"
+FontSize::Base       // "hk-text-base"
+FontSize::Xl         // "hk-text-xl"
+FontSize::X2xl       // "hk-text-2xl"
+FontWeight::Normal   // "hk-font-normal"
+FontWeight::Bold     // "hk-font-bold"
 ```
 
 #### Border Classes
 
 ```rust
-use hikari_palette::classes::{Border, BorderRadius};
+use hikari_palette::classes::{BorderColor, BorderRadius};
 
-Border::B            // "hi-border"
-Border::B2           // "hi-border-2"
-BorderRadius::Md     // "hi-rounded-md"
-BorderRadius::Full   // "hi-rounded-full"
+BorderColor::Transparent // "hk-border-transparent"
+BorderRadius::Rounded    // "hk-rounded"
+BorderRadius::Full       // "hk-rounded-full"
 ```
 
 ### Combining Classes
@@ -219,14 +224,14 @@ let button_classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add(AlignItems::Center)
     .add(JustifyContent::Center)
-    .add(Padding::Px4)
-    .add(Padding::Py2)
-    .add(BorderRadius::Md)
-    .add(BackgroundColor::Primary)
+    .add(PaddingX::Px4)
+    .add(PaddingY::Py2)
+    .add(BorderRadius::Rounded)
+    .add(BgColor::Primary)
     .add(TextColor::White)
     .build();
 
-// Output: "hi-flex hi-items-center hi-justify-center hi-px-4 hi-py-2 hi-rounded-md hi-bg-primary hi-text-white"
+// Output: "hk-flex hk-items-center hk-justify-center hk-px-4 hk-py-2 hk-rounded hk-bg-primary hk-text-white"
 ```
 
 ### Type Safety Benefits
@@ -426,7 +431,7 @@ rsx! {
 use hikari_palette::{ClassesBuilder, classes::*};
 
 let card_classes = ClassesBuilder::new()
-    .add(BackgroundColor::Surface)
+    .add(BgColor::Surface)
     .add(BorderRadius::Lg)
     .add(Padding::P6)
     .add(Shadow::Lg)
@@ -485,13 +490,24 @@ impl Color {
 
 ```rust
 pub struct ClassesBuilder {
-    // internal
+    classes: Vec<String>,
 }
 
 impl ClassesBuilder {
     pub fn new() -> Self;
-    pub fn add(mut self, class: impl Class) -> Self;
+    pub fn add(mut self, class: impl UtilityClass) -> Self;
+    pub fn add_all(mut self, classes: &[impl UtilityClass]) -> Self;
+    pub fn add_raw(mut self, class: &str) -> Self;
+    pub fn add_if<T: UtilityClass>(mut self, class: T, condition: impl Fn() -> bool) -> Self;
+    pub fn add_if_raw(mut self, class: &str, condition: impl Fn() -> bool) -> Self;
     pub fn build(self) -> String;
+    pub fn as_slice(&self) -> &[String];
+}
+
+pub trait UtilityClass {
+    fn as_suffix(&self) -> &'static str;
+    fn as_class(&self) -> String;
+    fn as_classes(&self) -> Vec<String>;
 }
 ```
 
@@ -577,7 +593,7 @@ let classes = ClassesBuilder::new()
     .build();
 
 // Acceptable - String-based (less type-safe)
-let classes = "hi-flex hi-gap-4";
+let classes = "hk-flex hk-gap-4";
 ```
 
 ### 4. Semantic Color Naming

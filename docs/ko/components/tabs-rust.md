@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 둘 다 일반 함수입니다: `Tabs(TabsProps { … })`와 `TabPane(TabPaneProps { … })`. `TabsProps`와 `TabPaneProps`는 프렐류드에 있고 `TabPosition`은 없습니다. `rsx!` 안에서는 모든 prop을 생략할 수 있습니다. `default_active`는 `""`, `tab_position`은 `TabPosition::Top`, `animated`는 `true`, `class` / `children`은 빈 문자열 / 빈 vnode로 기본값이 잡힙니다. 두 엘리먼트 슬롯은 실제로는 필수입니다. `Tabs`는 `children`에 `#[default]`가 없으므로 `rsx!` 자식 블록을 주어야 하며, `Some(…)`으로 감싸지 말고 **그대로** 써야 합니다(`children: rsx! { … }`).
 
-**이 컴포넌트의 Rust 예제는 문서 게이트를 통과할 수 없습니다.** `Tabs`는 `props.children`을 **두 번** 렌더링하고(`.hk-tabs-nav-list` 안에 한 번, `.hk-tabs-content` 안에 한 번), 각 `TabPane`은 `Tabs`가 제공하는 컨텍스트에서 활성 플래그를 읽습니다. 펜스는 하나의 컴포넌트 본문과 그 뒤의 단일 `render_to_html()`로 감싸지는데, 같은 pane의 두 번째 순회가 패닉을 냅니다:
+**이 컴포넌트의 Rust 예제는 문서 게이트를 통과할 수 없습니다.** `Tabs`는 `props.children`을 **두 번** 렌더링하고(`.hk-tabs-nav-list` 안에 한 번, `.hk-tabs-content` 안에 한 번), 각 `TabPane`은 `Tabs`가 제공하는 컨텍스트에서 활성 플래그를 읽습니다. 펜스는 하나의 컴포넌트 본문과 그 뒤의 단일 `render_to_html()`로 감싸지는데, 펜스가 만드는 `TabPane`은 `Tabs`가 컨텍스트를 제공하기 전에 이미 생성됩니다(`#[component]`는 VNode를 만들 때 본문을 실행합니다). 그래서 거기서 패닉이 납니다:
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 그 보고에서 `:134:54`는 rustc 자체의 출력입니다. 열 번호는 메시지 문자열이 아니라 `expect(` 호출의 시작을 가리킵니다.
 
 
-이 패닉은 컨테이너를 펜스의 유일한 노드로 두어도, `<Signal<String>>` 컨텍스트를 손으로 시드해도, 손으로 쓴 `main`에서도 재현됩니다. 자식을 두 번의 순회로 나눠야만 피할 수 있는데, 펜스로는 그렇게 할 수 없습니다. 그래서 이 페이지에는 크레이트 고유 컴포넌트를 위한 **펜스가 없습니다**. 호출 모양과 생성되는 마크업은 아래의 산문과 인라인 코드로 설명합니다.
+두 반쪽은 각각 렌더링됩니다(`children`을 비운 `Tabs`, `provide_context(Signal::new(…))`를 준 `TabPane`). 하지만 펜스에서 둘을 중첩하려면 자식을 만들기 전에 signal을 손으로 시드해야 하고, 그것은 이 컴포넌트의 자연스러운 흐름이 결코 만들지 않는 형태입니다. 그래서 이 페이지에는 크레이트 고유 컴포넌트를 위한 **펜스가 없습니다**. 호출 모양과 생성되는 마크업은 아래의 산문과 인라인 코드로 설명합니다.
 
 ## 컨테이너가 렌더링하는 것
 

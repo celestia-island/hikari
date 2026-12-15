@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 どちらも通常の関数 `Tabs(TabsProps { … })` と `TabPane(TabPaneProps { … })` です。`TabsProps` と `TabPaneProps` は prelude にあり、`TabPosition` はありません。`rsx!` の中ではどのプロップも省略できます。`default_active` のデフォルトは `""`、`tab_position` は `TabPosition::Top`、`animated` は `true`、`class` / `children` は空文字列 / 空の vnode です。実際には 2 つの要素のスロットは必須です。`Tabs` は `children` に `#[default]` を持たないので、`rsx!` の子ブロックを **bare で**（`children: rsx! { … }`）、`Some(…)` で包まずに与えてください。
 
-**このコンポーネントの Rust の例は doc のゲートを通れません。** `Tabs` は `props.children` を**2 度**描画し（`.hk-tabs-nav-list` の中に 1 度、`.hk-tabs-content` の中に 1 度）、各 `TabPane` は `Tabs` が提供するコンテキストから自分のアクティブのフラグを読みます。フェンスは 1 つのコンポーネントの本体と、その後の単一の `render_to_html()` に包まれ、同じペインの 2 度目の走査で panic します。
+**このコンポーネントの Rust の例は doc のゲートを通れません。** `Tabs` は `props.children` を**2 度**描画し（`.hk-tabs-nav-list` の中に 1 度、`.hk-tabs-content` の中に 1 度）、各 `TabPane` は `Tabs` が提供するコンテキストから自分のアクティブのフラグを読みます。フェンスは 1 つのコンポーネントの本体と、その後の単一の `render_to_html()` に包まれます。フェンスが組み立てる `TabPane` は、`Tabs` がコンテキストを提供する前に構築され（`#[component]` は VNode を組み立てるときに本体を実行します）、そこで panic します。
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 その報告の中の `:134:54` は rustc 自身の出力です。列はメッセージの文字列ではなく `expect(` の呼び出しの開始を指しています。
 
 
-この panic は、コンテナをフェンスの唯一のノードにしても、`<Signal<String>>` のコンテキストを手で入れて seed しても、手書きの `main` でも再現し、2 度の走査のあいだで子を分割することだけがこれを避けられますが、フェンスはそれができません。したがってこのページはクレートネイティブのコンポーネントのフェンスを**持ちません**。呼び出しの形と生成されるマークアップは、下の散文とインラインのコードで説明します。
+両方の半分は単独で描画できます（子を空にした `Tabs`、`provide_context(Signal::new(…))` を渡した `TabPane`）。しかしフェンスで両者を入れ子にするには、子を構築する前に signal を手で seed する必要があり、それはこのコンポーネントの自然な流れが決して作らない形です。したがってこのページはクレートネイティブのコンポーネントのフェンスを**持ちません**。呼び出しの形と生成されるマークアップは、下の散文とインラインのコードで説明します。
 
 ## コンテナが描画するもの
 

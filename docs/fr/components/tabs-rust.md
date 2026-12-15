@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 Les deux sont des fonctions ordinaires, `Tabs(TabsProps { … })` et `TabPane(TabPaneProps { … })`. `TabsProps` et `TabPaneProps` sont dans le prelude ; `TabPosition` ne l'est pas. Dans `rsx!`, chaque prop peut être omise : `default_active` vaut `""` par défaut, `tab_position` `TabPosition::Top`, `animated` `true`, et `class` / `children` la chaîne vide / le vnode vide. Les deux slots d'élément sont obligatoires en pratique — `Tabs` n'a pas de `#[default]` sur `children`, donc donnez-lui un bloc enfant `rsx!`, écrit **nu** (`children: rsx! { … }`), non enveloppé dans `Some(…)`.
 
-**Les exemples Rust de ce composant ne peuvent pas passer la barrière de documentation.** `Tabs` rend `props.children` **deux fois** (une fois dans `.hk-tabs-nav-list`, une fois dans `.hk-tabs-content`), et chaque `TabPane` lit son drapeau actif dans un contexte que `Tabs` fournit. Une barrière est enveloppée dans un seul corps de composant suivi d'un seul `render_to_html()`, et la seconde traversée du même panneau panique :
+**Les exemples Rust de ce composant ne peuvent pas passer la barrière de documentation.** `Tabs` rend `props.children` **deux fois** (une fois dans `.hk-tabs-nav-list`, une fois dans `.hk-tabs-content`), et chaque `TabPane` lit son drapeau actif dans un contexte que `Tabs` fournit. Une barrière est enveloppée dans un seul corps de composant suivi d'un seul `render_to_html()`, et le `TabPane` que la barrière construit est construit avant que `Tabs` ne fournisse le contexte — `#[component]` exécute son corps quand le VNode est construit — d'où la panique :
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 Le `:134:54` de ce rapport est la sortie propre à rustc : la colonne pointe sur le début de l'appel `expect(`, pas sur la chaîne de message.
 
 
-La panique se reproduit avec le conteneur comme seul nœud de la barrière, avec le contexte `<Signal<String>>` amorcé à la main, et dans un `main` écrit à la main — seule la séparation des enfants entre les deux traversées l'évite, et une barrière ne peut pas le faire. Cette page ne porte donc **aucune barrière** pour le composant natif de la crate : la forme d'appel et le balisage produit sont décrits en prose et en code en ligne ci-dessous.
+Les deux moitiés se rendent séparément — `Tabs` avec un enfant vide, et un `TabPane` avec un `provide_context(Signal::new(…))` amorcé à la main — mais une barrière ne peut les imbriquer qu'en amorçant à la main le signal avant de construire l'enfant — une forme que le flux propre du composant ne produit jamais. Cette page ne porte donc **aucune barrière** pour le composant natif de la crate : la forme d'appel et le balisage produit sont décrits en prose et en code en ligne ci-dessous.
 
 ## Ce que le conteneur rend
 

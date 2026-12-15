@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 Both are plain functions, `Tabs(TabsProps { … })` and `TabPane(TabPaneProps { … })`. `TabsProps` and `TabPaneProps` are in the prelude; `TabPosition` is not. Inside `rsx!` every prop may be omitted: `default_active` defaults to `""`, `tab_position` to `TabPosition::Top`, `animated` to `true`, and `class` / `children` to the empty string / the empty vnode. The two element slots are required in practice — `Tabs` has no `#[default]` on `children`, so give it a `rsx!` child block, written **bare** (`children: rsx! { … }`), not wrapped in `Some(…)`.
 
-**Rust examples of this component cannot pass the docs gate.** `Tabs` renders `props.children` **twice** (once inside `.hk-tabs-nav-list`, once inside `.hk-tabs-content`), and each `TabPane` reads its active flag from a context that `Tabs` provides. A fence is wrapped in one component body followed by a single `render_to_html()`, and the second traversal of the same pane panics:
+**Rust examples of this component cannot pass the docs gate.** `Tabs` renders `props.children` **twice** (once inside `.hk-tabs-nav-list`, once inside `.hk-tabs-content`), and each `TabPane` reads its active flag from a context that `Tabs` provides. A fence is wrapped in one component body followed by a single `render_to_html()`, and the `TabPane` the fence builds is constructed — `#[component]` runs its body when the VNode is built — before `Tabs` ever provides the context, so it panics:
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 The `:134:54` in that report is rustc's own output: the column points at the start of the `expect(` call, not at the message string.
 
 
-The panic reproduces with the container as the only node in the fence, with the `<Signal<String>>` context seeded by hand, and in a hand-written `main` — only splitting the children between the two traversals avoids it, and a fence cannot do that. This page therefore carries **no fence** for the crate-native component: the call shape and the produced markup are described in prose and inline code below.
+Both halves render on their own — `Tabs` with an empty child, and a `TabPane` against a hand-seeded `provide_context(Signal::new(…))` — but a fence can nest them only by hand-seeding the signal before the child is built — a shape the component's own flow never produces. This page therefore carries **no fence** for the crate-native component: the call shape and the produced markup are described in prose and inline code below.
 
 ## What the container renders
 

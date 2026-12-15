@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 Ambos son funciones simples, `Tabs(TabsProps { … })` y `TabPane(TabPaneProps { … })`. `TabsProps` y `TabPaneProps` están en el prelude; `TabPosition` no. Dentro de `rsx!` toda prop puede omitirse: `default_active` vale `""` por defecto, `tab_position` `TabPosition::Top`, `animated` `true`, y `class` / `children` la cadena vacía / el vnode vacío. Los dos slots de elemento son obligatorios en la práctica: `Tabs` no tiene `#[default]` en `children`, así que dele un bloque de hijos `rsx!`, escrito **desnudo** (`children: rsx! { … }`), no envuelto en `Some(…)`.
 
-**Los ejemplos de Rust de este componente no pueden pasar el control de la documentación.** `Tabs` renderiza `props.children` **dos veces** (una dentro de `.hk-tabs-nav-list`, otra dentro de `.hk-tabs-content`), y cada `TabPane` lee su indicador de activo de un contexto que `Tabs` provee. Un fence se envuelve en un cuerpo de componente seguido de un único `render_to_html()`, y el segundo recorrido del mismo panel entra en pánico:
+**Los ejemplos de Rust de este componente no pueden pasar el control de la documentación.** `Tabs` renderiza `props.children` **dos veces** (una dentro de `.hk-tabs-nav-list`, otra dentro de `.hk-tabs-content`), y cada `TabPane` lee su indicador de activo de un contexto que `Tabs` provee. Un fence se envuelve en un cuerpo de componente seguido de un único `render_to_html()`; el `TabPane` que el fence construye se construye antes de que `Tabs` provea el contexto —`#[component]` ejecuta su cuerpo cuando se construye el VNode— y por eso entra en pánico:
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 El `:134:54` de ese informe es salida del propio rustc: la columna apunta al inicio de la llamada `expect(`, no a la cadena del mensaje.
 
 
-El pánico se reproduce con el contenedor como único nodo del fence, con el contexto `<Signal<String>>` sembrado a mano, y en un `main` escrito a mano: solo dividir los hijos entre los dos recorridos lo evita, y un fence no puede hacer eso. Por eso esta página **no incluye ningún fence** para el componente nativo del crate: la forma de llamada y el marcado producido se describen en prosa y en código en línea más abajo.
+Las dos mitades se renderizan por separado —`Tabs` con un hijo vacío y un `TabPane` con un `provide_context(Signal::new(…))` sembrado a mano—, pero un fence solo puede anidarlas sembrando a mano la señal antes de construir el hijo — una forma que el flujo propio del componente nunca produce. Por eso esta página **no incluye ningún fence** para el componente nativo del crate: la forma de llamada y el marcado producido se describen en prosa y en código en línea más abajo.
 
 ## Qué renderiza el contenedor
 

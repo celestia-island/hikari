@@ -28,7 +28,7 @@ use hikari_components::prelude::*; // TabsProps, TabPaneProps, rsx!, VNode
 
 两者都是普通函数：`Tabs(TabsProps { … })` 与 `TabPane(TabPaneProps { … })`。`TabsProps` 与 `TabPaneProps` 在 prelude 里；`TabPosition` 不在。在 `rsx!` 里每个 prop 都可以省略：`default_active` 默认 `""`，`tab_position` 默认 `TabPosition::Top`，`animated` 默认 `true`，`class` / `children` 默认空字符串 / 空 vnode。两个元素插槽实际是必填的——`Tabs` 的 `children` 没有 `#[default]`，所以要给它一个 `rsx!` 子块，**裸写**（`children: rsx! { … }`），不要套 `Some(…)`。
 
-**这个组件的 Rust 示例无法通过文档门禁。** `Tabs` 会把 `props.children` 渲染**两遍**（一次在 `.hk-tabs-nav-list` 里，一次在 `.hk-tabs-content` 里），而每个 `TabPane` 从 `Tabs` 提供的 context 里读自己的活动标志。一段围栏会被包进一个组件体，后面只跟一次 `render_to_html()`，而同一个面板的第二次遍历会 panic：
+**这个组件的 Rust 示例无法通过文档门禁。** `Tabs` 会把 `props.children` 渲染**两遍**（一次在 `.hk-tabs-nav-list` 里，一次在 `.hk-tabs-content` 里），而每个 `TabPane` 从 `Tabs` 提供的 context 里读自己的活动标志。一段围栏会被包进一个组件体，后面只跟一次 `render_to_html()`，而围栏里构造的那个 `TabPane` 在 `Tabs` 提供 context 之前就已经构造完成——`#[component]` 在 VNode 构造时就执行函数体——所以它会 panic：
 
 ```
 thread 'main' panicked at packages/components/src/navigation/tabs.rs:134:54:
@@ -37,7 +37,7 @@ TabsContext not found
 报告里的 `:134:54` 是 rustc 自己的输出：该列指向 `expect(` 调用的起点，而不是消息字符串。
 
 
-这个 panic 在容器作为围栏里唯一节点时能复现，在手工写 `main`、手工灌入 `<Signal<String>>` context 时也能复现——只有把子节点在两次遍历之间拆开才能避免，而围栏做不到这一点。因此本页**不带**这个 crate 原生组件的围栏：调用形态与产出的标记都在下面的正文与行内代码里描述。
+两半各自都能渲染——空的 child 的 `Tabs`，以及配着 `provide_context(Signal::new(…))` 的 `TabPane`——但围栏要把两者嵌套，只能在子节点构造之前手工先 seed 那个 signal——而组件自身的调用流程从不产生这种形态。因此本页**不带**这个 crate 原生组件的围栏：调用形态与产出的标记都在下面的正文与行内代码里描述。
 
 ## 容器渲染了什么
 

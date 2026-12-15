@@ -7,14 +7,19 @@
 // class names are literal and identical in both forms. DOM contract:
 //
 //   Tag [host class] [.hk-list-move-disabled]       (Vue `tag`, default `div`)
-//     div.hk-list-item                              (one per ACTIVE row, `items` order)
-//          data-list-key={key}
-//          [.hk-list-{name}-enter-active .hk-list-{name}-enter-from|enter-to]
+//     div[.hk-list-{name}-{side}-active .hk-list-{name}-{side}-{step}]
+//          data-list-key={key}                      (one per ACTIVE row, `items` order)
 //       {content}
-//     div.hk-list-item                              (one per RETAINED outgoing row)
-//          data-list-key={key}
-//          [.hk-list-{name}-leave-active .hk-list-{name}-leave-from|leave-to]
+//     div[.hk-list-{name}-{side}-active .hk-list-{name}-{side}-{step}]
+//          data-list-key={key}                      (one per RETAINED outgoing row)
 //       {content}
+//
+// The row's class list is exactly what [`list_transition_row_classes`] returns
+// and nothing else: `hk-list-{name}-{side}-active` plus
+// `hk-list-{name}-{side}-{step}` while a batch is in flight, the empty string at
+// `Idle` (a settled row renders with no `class` attribute at all). There is no
+// second, stable wrapper class — see the "Vue applies the transition classes"
+// delta below.
 //
 // `{name}` is `hk-list-{variant}` or `hk-list-none` when disabled — the same
 // string Vue feeds TransitionGroup's `name`, so both forms emit the identical
@@ -39,10 +44,12 @@
 //     leave rule lifts the row out of flow and therefore NEEDS a host pin.
 //   * Vue applies the transition classes to the child vnode itself.
 //     tairitsu cannot inject a class into a caller-supplied `Element`, so each
-//     row is wrapped in an unstyled `hk-list-item` box that carries the
-//     classes, the patch key and `data-list-key`. The box is not styled by the
-//     sheet: a host whose list layout is sensitive to the extra box (a flex
-//     ROW list) should style `.hk-list-item` itself.
+//     row is wrapped in a PLAIN `div` that carries them — the phase classes
+//     from [`list_transition_row_classes`], the patch key and
+//     `data-list-key`. The wrapper has no class of its own: `.hk-list-item`,
+//     the box the retired markdown sheet used to paint, has neither an emitter
+//     nor a rule left in this tree, so a host whose list layout is sensitive to
+//     the extra box (a flex ROW list) styles its own row content.
 //   * `move` / `moveClass`: tairitsu patches without a FLIP pass, so the move
 //     class cannot be applied to "the rows that moved". The mirror puts
 //     `hk-list-move-disabled` (Vue's `moveClass` value when `move` is false) on
@@ -575,6 +582,12 @@ mod tests {
         let active_at = html.find("data-list-key=\"b\"").expect("active row");
         let ghost_at = html.find("data-list-key=\"gone\"").expect("ghost row");
         assert!(active_at < ghost_at, "ghost must trail the batch: {html}");
+        // A row's class list is the phase table and nothing else. `.hk-list-item`
+        // was the markdown sheet's box (#1957 retired the sheet, no rule and no
+        // emitter are left in this tree): this pin is on the REAL row markup, so
+        // the day a wrapper class comes back, the docs and the sheet have to
+        // agree with it before this test goes green again.
+        assert!(!html.contains("hk-list-item"), "{html}");
     }
 
     #[test]
@@ -598,9 +611,11 @@ mod tests {
         assert!(disabled.contains("hk-list-none-enter-active"), "{disabled}");
         assert!(!disabled.contains("hk-list-move-disabled"), "{disabled}");
 
-        // An empty active list is legal: no rows, no panic.
+        // An empty active list is legal: no rows, no panic — and therefore no
+        // row markup to carry a class (the `.hk-list-item` pin lives on the
+        // rendered-row fixture above, where a wrapper class would actually land).
         let empty = ListTransition(ListTransitionProps::default()).render_to_html();
-        assert!(!empty.contains("hk-list-item"), "{empty}");
+        assert!(!empty.contains("data-list-key"), "{empty}");
     }
 
     #[test]

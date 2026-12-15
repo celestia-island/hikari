@@ -48,7 +48,7 @@ import { describe, expect, it } from "vitest";
  *     legacy Gen-1 component sheets are NOT dead code: packages/builder/
  *     build.rs compiles `styles/index.scss` into `public/styles/
  *     bundle.css` for the Rust/WASM consumers (`@import`s pull in
- *     layout/sidebar/container/…), so a leak there ships too --
+ *     sidebar/tabs/cascader/…), so a leak there ships too --
  *     `markdown_renderer.scss` left that list when its twelve atoms turned
  *     out to have no emitter anywhere, and `code_block.scss` /
  *     `demo_block.scss` followed with theirs. Those

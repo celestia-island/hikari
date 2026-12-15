@@ -819,11 +819,11 @@
 @import './components/demo_block.scss';
 // `markdown_renderer.scss` retired here: its twelve atoms
 // (`.hk-markdown-content`, `.hk-code-block`, `.hk-inline-code`,
-// `.hk-inner-hikari-*`, `.hk-list`, …) had no emitter anywhere -- today's
-// renderer emits the `hk-markdown*` / `hk-md-*` names and compiles the
+// `.hk-inner-hikari-*`, `.hk-list`, …) have no emitter in this tree today --
+// the renderer emits the `hk-markdown*` / `hk-md-*` names and compiles the
 // canonical vendor sheet `vue-mirror/components/HkMarkdownRenderer.scss`.
-// The sheet's whole point was the entrance it lost: it styled itself as
-// a child of `.hk-markdown-content`, a class nothing has ever written.
+// Every rule it carried was nested under `.hk-markdown-content`, and nothing
+// here emits that ancestor: the sheet could not match a rendered node.
 
 // ------
 // Additional Components

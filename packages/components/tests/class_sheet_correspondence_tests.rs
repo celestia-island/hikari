@@ -16,7 +16,12 @@
 //! enum, and component render→DOM classes.
 //!
 //! The render→DOM leg covers `menu`, `arrow`, `cascader`, `transfer`,
-//! `tabs` and `container`.
+//! `tabs` and `container`. A directory-level leg
+//! (`every_component_sheet_is_paired_or_recorded`) enumerates
+//! `src/styles/components/` itself: a sheet with no row and no recorded
+//! reason is dead weight, and before that leg nothing watched the directory at
+//! all -- deleting a whole unpaired sheet (twelve atoms, no emitter) left every
+//! gate green.
 //! `glow` (later) and `sidebar` (later, a stateful tree) have the two
 //! source-level legs only -- the ledger records that they have no DOM leg.
 //! The four filter rows have no DOM leg here either; their components carry
@@ -208,6 +213,9 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &[
     "hk-sidebar-compact",
     "hk-sidebar-minimal",
     "hk-container-xxl",
+    "hk-filter-chip-glyph",
+    "hk-filter-chip-icon",
+    "hk-filter-chip-icon--on",
 ];
 
 /// Names another component emits and NO sheet paints. Each is checked
@@ -245,13 +253,15 @@ const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
 /// a `GlowBlur::X => GlowClass::Y` shape. The evidence here is the class
 /// STRING sitting on a live `add_raw` line of the emitter, which is exactly as
 /// checkable and does not fit an enum-shaped table.
-/// The needle is the whole call (`add_raw("hk-container-rtl")`), so moving it
-/// into a comment or renaming the class reds the emitter half; it is one short
-/// line, so rustfmt cannot wrap it away (a wrapped call would be a false red --
-/// the limit of this shape, and the reason it stays one entry long).
+/// The needle is the whole call (`add_raw("hk-container-rtl")`), matched
+/// against text with comments BLANKED BY BLOCK STATE: moving the call into a
+/// `//` or a `/* ... */` comment (body lines without a leading `*` included)
+/// or renaming the class reds the emitter half. It is one short line, so
+/// rustfmt cannot wrap it away (a wrapped call would be a false red -- the
+/// limit of this shape, and the reason it stays one entry long).
 /// MUT: emitted-literal-unpainted -- dropping the `add_raw` call reds the
-/// emitter check, and a future rule in `container.scss` reds the
-/// nothing-paints half (measured on both).
+/// emitter check, and a future rule anywhere in the compiled tree reds the
+/// nothing-paints half (both measured).
 const EMITTED_LITERAL_UNPAINTED: &[(&str, &str)] = &[(
     "hk-container-rtl",
     include_str!("../src/layout/container.rs"),
@@ -437,6 +447,21 @@ fn pairs() -> Vec<Pair> {
                 (
                     "hk-pill-group-icon",
                     "cross-family emission, styled by the shared HkPillToggleGroup sheet",
+                ),
+                // #1920 gave the Vue sheet an icon-anchor mode; the vendored
+                // mirror now carries those three selectors and the Rust chip
+                // does not build them (own sheet, no emitter).
+                (
+                    "hk-filter-chip-glyph",
+                    "icon-anchor mode from the Vue sheet (#1920) -- own sheet only, the Rust chip does not render a glyph",
+                ),
+                (
+                    "hk-filter-chip-icon",
+                    "icon-anchor mode from the Vue sheet (#1920) -- own sheet only, the Rust chip does not render a glyph",
+                ),
+                (
+                    "hk-filter-chip-icon--on",
+                    "icon-anchor mode from the Vue sheet (#1920) -- own sheet only, the Rust chip does not render a glyph",
                 ),
             ],
         },
@@ -978,6 +1003,207 @@ fn pairs() -> Vec<Pair> {
     ]
 }
 
+/// Why a sheet under `src/styles/components/` carries no `pairs()` row.
+///
+/// The guard walks the WHOLE directory, so a retired sheet that comes back --
+/// with or without its `@import` -- cannot re-enter unseen: it reds until
+/// someone pairs it or records a reason here. That hole was real: deleting
+/// `markdown_renderer.scss` (twelve atoms, no emitter) left nothing watching the
+/// directory, so restoring the file and its import kept four gates green
+/// (rv-c S1-1).
+enum Unpaired {
+    /// A component compiles it through its own `scss!` site, so the sheet's
+    /// class set belongs to that component's guards. Checked: some
+    /// `src/**/*.rs` names the path on a live `scss!` call.
+    CompiledByScss,
+    /// The sheet publishes no `hk-` selector at all (tombstone or non-`hk-`
+    /// chrome). Checked with comments STRIPPED, so retired prose cannot fake
+    /// a selector.
+    NoHkSelector,
+    /// Pinned by `PALETTE_SHEET_PAIRS` instead, whose exact enum<->sheet
+    /// equality stops a rename or an added arm from drifting silently.
+    PinnedByPalette,
+    /// Nothing in this crate guards it: a bundle-only chrome sheet, a scoping
+    /// sheet painting other rows' atoms, or a one-atom sheet whose emitter has
+    /// no row here. The reason is prose; the kind's own asserts (no `scss!`
+    /// site, non-empty atom set) keep the entry honest.
+    Recorded,
+}
+
+/// (`file name`, how it is covered, why it has no `pairs()` row).
+const UNPAIRED_COMPONENT_SHEETS: &[(&str, Unpaired, &str)] = &[
+    (
+        "breadcrumb.scss",
+        Unpaired::PinnedByPalette,
+        "BreadcrumbClass <-> sheet equality is pinned by PALETTE_SHEET_PAIRS",
+    ),
+    (
+        "code_block.scss",
+        Unpaired::Recorded,
+        "website-era chrome: no component compiles it and no emitter in this crate carries its five names today -- bundle-only, next sweep candidate",
+    ),
+    (
+        "demo_block.scss",
+        Unpaired::Recorded,
+        "same family as code_block.scss: the header says no Rust emitter exists here and downstream emitters (static sites, markdown renderers) output the markup",
+    ),
+    (
+        "flex.scss",
+        Unpaired::CompiledByScss,
+        "layout/flex.rs compiles it and registers FlexBoxComponent (sheet_channel_coverage_tests pins the channel)",
+    ),
+    (
+        "icon.scss",
+        Unpaired::NoHkSelector,
+        "tombstone: the vocabulary moved to the HkIcon mirror; the file publishes no `hk-` selector",
+    ),
+    (
+        "image.scss",
+        Unpaired::Recorded,
+        "basic::image::Logo emits the one atom (`hk-logo`); the sheet has no `logo` row in this guard",
+    ),
+    (
+        "layout.scss",
+        Unpaired::NoHkSelector,
+        "portal dropdown chrome: the classes are `dropdown*` (outside the `hk-` vocabulary), emitted by portal/render.rs",
+    ),
+    (
+        "number_input.scss",
+        Unpaired::Recorded,
+        "legacy NumberInput sheet: `hk-number-input-wrapper` has no emitter left, and the nested `hk-input-wrapper` rule cross-paints the Input family",
+    ),
+    (
+        "scrollbar_container.scss",
+        Unpaired::Recorded,
+        "scoping sheet: it emits nothing. hk-sidebar / hk-tabs-nav are painted here and owned by other rows; hk-table-container / hk-tree-virtual are painted ONLY here and have no emitter (their family sheets retired in caf3b19b)",
+    ),
+    (
+        "section.scss",
+        Unpaired::PinnedByPalette,
+        "SectionClass <-> sheet equality is pinned by PALETTE_SHEET_PAIRS",
+    ),
+];
+
+/// Every `src/styles/components/*.scss` is either carried by a `pairs()` row or
+/// named in `UNPAIRED_COMPONENT_SHEETS` with the reason it is not.
+///
+/// MUT: unpaired-sheet -- restoring `markdown_renderer.scss` (or adding any new
+/// sheet) reds `has no pairs() row and no UNPAIRED_COMPONENT_SHEETS entry`;
+/// dropping a row from `pairs()` reds `is a pairs() sheet, drop the entry`; a
+/// `NoHkSelector` entry that gains a selector reds; a `CompiledByScss` entry
+/// whose `scss!` site disappears reds; a `PinnedByPalette` entry that leaves
+/// `PALETTE_SHEET_PAIRS` reds; a `Recorded` entry that gains a `scss!` site
+/// reds (it would then be `CompiledByScss`).
+#[test]
+fn every_component_sheet_is_paired_or_recorded() {
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let dir = crate_root.join("src/styles/components");
+    let mut files = walk_files(&dir, "scss");
+    files.sort();
+    assert!(!files.is_empty(), "no sheets found under {}", dir.display());
+
+    // Keyed by FILE, not by content: `Pair.sheet` is an `include_str!` body, so
+    // a byte-identical copy of a paired sheet would otherwise read as paired
+    // and slip past this walk (a copy + its `@import` measured green before).
+    // Two files may never carry the same paired body.
+    let paired_bodies: BTreeSet<&str> = pairs().iter().map(|p| p.sheet).collect();
+    let mut paired: BTreeSet<String> = BTreeSet::new();
+    let mut body_owner: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
+    for file in &files {
+        let name = file
+            .file_name()
+            .expect("sheet file name")
+            .to_string_lossy()
+            .to_string();
+        let source = std::fs::read_to_string(file).unwrap_or_else(|e| panic!("read {name}: {e}"));
+        if !paired_bodies.contains(source.as_str()) {
+            continue;
+        }
+        assert!(
+            body_owner.insert(source, name.clone()).is_none(),
+            "{name}: a second file carries a paired sheet's body byte for byte -- a copy would escape this walk"
+        );
+        paired.insert(name);
+    }
+    let recorded: BTreeSet<&str> = UNPAIRED_COMPONENT_SHEETS
+        .iter()
+        .map(|(n, _, _)| *n)
+        .collect();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for file in &files {
+        let name = file
+            .file_name()
+            .expect("sheet file name")
+            .to_string_lossy()
+            .to_string();
+        if paired.contains(name.as_str()) {
+            assert!(
+                !recorded.contains(name.as_str()),
+                "{name}: is a pairs() sheet, drop the UNPAIRED_COMPONENT_SHEETS entry"
+            );
+            continue;
+        }
+        assert!(
+            recorded.contains(name.as_str()),
+            "{name}: has no pairs() row and no UNPAIRED_COMPONENT_SHEETS entry -- pair it or record why not"
+        );
+        seen.insert(name);
+    }
+    let stale: Vec<&&str> = recorded.iter().filter(|n| !seen.contains(**n)).collect();
+    assert!(
+        stale.is_empty(),
+        "UNPAIRED_COMPONENT_SHEETS names sheets that are gone (deleted or now paired): {stale:?}"
+    );
+
+    // The `scss!` half: every live `file:` reference across `src/**/*.rs`,
+    // comment-stripped so a commented-out call site does not count.
+    let mut src_text = String::new();
+    for file in walk_rs(&crate_root.join("src")) {
+        let raw = std::fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
+        src_text.push_str(&strip_rust_comments(&raw));
+        src_text.push('\n');
+    }
+
+    for (name, kind, reason) in UNPAIRED_COMPONENT_SHEETS {
+        assert!(
+            !reason.is_empty(),
+            "{name}: an unpaired sheet needs a reason"
+        );
+        let source =
+            std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("read {name}: {e}"));
+        let site = format!("file: \"src/styles/components/{name}\"");
+        match kind {
+            Unpaired::CompiledByScss => assert!(
+                src_text.contains(&site),
+                "{name}: recorded as compiled by a `scss!` site, but no live call names `{site}`"
+            ),
+            Unpaired::NoHkSelector => assert!(
+                sheet_atoms_without_comments(&source).is_empty(),
+                "{name}: recorded as publishing no `hk-` selector, but one is there"
+            ),
+            Unpaired::PinnedByPalette => {
+                let path = format!("components/{name}");
+                assert!(
+                    PALETTE_SHEET_PAIRS.iter().any(|(_, p)| *p == path),
+                    "{name}: recorded as pinned by PALETTE_SHEET_PAIRS, but no row names `{path}`"
+                );
+            }
+            Unpaired::Recorded => {
+                assert!(
+                    !sheet_atoms_without_comments(&source).is_empty(),
+                    "{name}: recorded as unpaired, yet it publishes no `hk-` selector -- that is `NoHkSelector`"
+                );
+                assert!(
+                    !src_text.contains(&site),
+                    "{name}: a live `scss!` site compiles it, so it is not unpaired -- mark it `CompiledByScss`"
+                );
+            }
+        }
+    }
+}
+
 /// Extract every `.hk-<name>` atom from a stylesheet source.
 ///
 /// Nested SCSS (`&:hover` inside `.hk-sort-clear`) and descendant
@@ -1003,6 +1229,62 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
     );
     atoms
 }
+
+/// `sheet_atoms` with COMMENTS STRIPPED.
+///
+/// The main scanner reads comments on purpose (a commented-out class is a
+/// finding); the inventory below needs the opposite policy: a tombstone sheet's
+/// prose about the classes it RETIRED (`icon.scss` names `.hk-icon-transition`)
+/// must not look like a selector.
+fn sheet_atoms_without_comments(sheet: &str) -> BTreeSet<String> {
+    let mut atoms = BTreeSet::new();
+    scss_lex::walk_classes(
+        sheet,
+        scss_lex::LexPolicy::new(scss_lex::ClassVocab::HkOnly),
+        |name, _| {
+            atoms.insert(name);
+        },
+    );
+    atoms
+}
+
+/// Every stylesheet the compiled bundle can carry: the whole `src/styles` tree
+/// (the builder entry `src/styles/index.scss` pulls the mirrors in, and the
+/// crate-root theme partials) plus the sibling theme's sheets, which `index.scss`
+/// `@import`s.
+///
+/// Read from DISK, not from the `pairs()` rows: those only hand over the sheets
+/// a family owns, which is exactly how a rule in an unpaired sheet
+/// (`code_block.scss`, `theme/styles/base.scss`, a mirror) stayed invisible to
+/// the "nothing paints it" claims (rv-c S1-2).
+///
+/// The theme directory is read whole instead of following `base.scss`'s `@use`
+/// closure: answering "is it painted" over-inclusively errs toward a visible
+/// red, never toward a silently excused class.
+fn every_reachable_sheet() -> Vec<String> {
+    let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut paths = walk_files(&crate_root.join("src/styles"), "scss");
+    // In a packaged crate (`cargo package` / registry build) the sibling
+    // `theme/` directory is not there; same convention as
+    // `theme_stylesheets_compile_without_a_sibling.rs`: absent means skip, not red.
+    let theme = crate_root.join("../theme/styles");
+    if theme.is_dir() {
+        paths.extend(walk_files(&theme, "scss"));
+    }
+    paths.sort();
+    assert!(
+        paths.len() > 150,
+        "expected the whole styles tree, read {} sheets",
+        paths.len()
+    );
+    paths
+        .iter()
+        .map(|path| {
+            std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+        })
+        .collect()
+}
+
 /// Every whitelist row has to account for itself against a source the test
 /// can read. Nine rule groups:
 ///
@@ -1161,15 +1443,19 @@ fn whitelist_evidence_is_real() {
     let palette_arms = all_palette_arms();
 
     // (2c) emitted-elsewhere-unpainted: the emitter source named has to really
-    // produce the class (as a string it emits, not as prose), and no row's
-    // sheet may paint it -- otherwise it belongs in STYLED_ELSEWHERE. "No sheet" means
-    // every sheet the tables can name, not only the rows': the row sheets alone let a
-    // class that glow.scss paints through (whitelist-evidence).
-    let every_atom: BTreeSet<String> = pairs()
+    // produce the class (as a string it emits, not as prose), and no SHEET THE
+    // BUNDLE CAN REACH may paint it -- otherwise it belongs in
+    // `STYLED_ELSEWHERE`.
+    //
+    // "Reachable" is the whole `src/styles` tree plus the theme's sheets, not
+    // the rows' sheets: up to rv-c S1-2 this leg only read `pairs()` sheets and
+    // the sheets `STYLED_ELSEWHERE` names, so appending
+    // `.hk-container-rtl { direction: rtl; }` to `code_block.scss` (a sheet no
+    // row owns) left both legs green while the class WAS painted. `every_atom`
+    // now comes from `every_reachable_sheet()`.
+    let every_atom: BTreeSet<String> = every_reachable_sheet()
         .iter()
-        .map(|p| p.sheet)
-        .chain(STYLED_ELSEWHERE.iter().map(|(_, sh)| *sh))
-        .flat_map(sheet_atoms)
+        .flat_map(|sheet| sheet_atoms(sheet))
         .collect();
     for (class, variant, emitter) in EMITTED_ELSEWHERE_UNPAINTED {
         assert!(
@@ -1262,34 +1548,32 @@ fn whitelist_evidence_is_real() {
         );
         assert!(
             !every_atom.contains(*class),
-            "`{class}` is listed as unpainted but a row's sheet styles it"
+            "`{class}` is listed as unpainted but a sheet in the compiled tree styles it"
         );
     }
 
     // (2d) emitted-literal-unpainted: the emitter source has to carry the class
-    // on a LIVE `add_raw` line (a comment mention is not an emission), and no
-    // sheet may paint it -- a rule in the row's own sheet would make the
-    // whitelist a hiding place (rule 5), a rule in another sheet belongs in
+    // on a LIVE `add_raw` call (a comment mention is not an emission), and no
+    // reachable sheet may paint it -- a rule in the row's own sheet would make
+    // the whitelist a hiding place (rule 5), a rule in another sheet belongs in
     // `STYLED_ELSEWHERE`. Same shape as (2c), without the palette-arm premise
     // a raw literal cannot satisfy.
+    //
+    // The comment blanking is `strip_rust_comments`, i.e. BLOCK STATE: a
+    // line-prefix filter let a `/* ... */` body line without a leading `*`
+    // pass as live code and dropped a live call trailing a closed block
+    // comment (rv-c S2-1).
     // MUT: emitted-literal-unpainted -- see the table.
     for (class, emitter) in EMITTED_LITERAL_UNPAINTED {
         let needle = format!("add_raw(\"{class}\")");
-        let live: String = emitter
-            .lines()
-            .filter(|l| {
-                let t = l.trim_start();
-                !t.starts_with("//") && !t.starts_with('*') && !t.starts_with("/*")
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
+        let live = strip_rust_comments(emitter);
         assert!(
             live.contains(&needle),
             "`{class}` is said to be emitted elsewhere, but the emitter source has no live `{needle}`"
         );
         assert!(
             !every_atom.contains(*class),
-            "`{class}` is listed as unpainted but a row's sheet styles it"
+            "`{class}` is listed as unpainted but a sheet in the compiled tree styles it"
         );
     }
 
@@ -1429,37 +1713,14 @@ fn hk_is_sheet_is_read_from_the_comment_and_really_emitted() {
     let popover = include_str!("../src/feedback/popover.rs");
     // Match the EMITTING STATEMENT in live code, not any mention: a doc comment
     // already carries ` | .hk-is-sheet]`, and a `//` or `/* */` comment can
-    // quote the whole statement verbatim. So blank out both comment forms with
-    // a real state machine -- a byte-level scan, so a live statement that
-    // shares a line with a CLOSED block comment survives (a line-level stripper
-    // dropped it; rvlexa r4), while a statement inside a block comment does not.
+    // quote the whole statement verbatim. `strip_rust_comments` blanks both
+    // forms by block state, so a live statement that shares a line with a
+    // CLOSED block comment survives (a line-level stripper dropped it;
+    // rvlexa r4), while a statement inside a block comment does not.
     //
     // MUT: hk-is-sheet-emission -- deleting the `push_str` line reds this;
     // moving it into a `//` or `/* */` comment reds this too (rvlexa r2-r4).
-    let src = popover.as_bytes();
-    let mut live = String::with_capacity(popover.len());
-    let mut i = 0;
-    while i < src.len() {
-        match src[i] {
-            b'/' if i + 1 < src.len() && src[i + 1] == b'/' => {
-                while i < src.len() && src[i] != b'\n' {
-                    i += 1;
-                }
-            }
-            b'/' if i + 1 < src.len() && src[i + 1] == b'*' => {
-                i += 2;
-                while i + 1 < src.len() && !(src[i] == b'*' && src[i + 1] == b'/') {
-                    i += 1;
-                }
-                i = (i + 2).min(src.len());
-                live.push(' ');
-            }
-            c => {
-                live.push(c as char);
-                i += 1;
-            }
-        }
-    }
+    let live = strip_rust_comments(popover);
     assert!(
         live.contains("push_str(\" hk-is-sheet\")"),
         "feedback::popover stopped emitting hk-is-sheet in live code -- retire the whitelist row",
@@ -1919,10 +2180,12 @@ fn tabs_rows_render_the_classes_the_row_lists() {
 }
 
 /// The rendered leg for the container row: the same three-leg story the tabs
-/// and legacy rows get. `Container` builds its classes from `ContainerClass`
-/// arms through `ClassesBuilder`, so a dropped emission is caught by the enum
-/// half -- but the `rtl` literal and the size→arm mapping live in
-/// `container.rs` alone, which no enum comparison can see.
+/// and legacy rows get. It is the ONLY leg that sees `container.rs` itself:
+/// the enum half just reconciles the hand-written `emitted` list against the
+/// palette source, so a dropped emission slips through it, and the
+/// two-directional leg compares that same list against the sheet. The `rtl`
+/// literal and the size→arm mapping live in the component alone -- this leg
+/// renders them.
 ///
 /// MUT: container-render-leg -- dropping `add(ContainerClass::Container)`,
 /// changing a `ContainerSize` arm, or dropping the `hk-container-rtl`
@@ -1954,9 +2217,25 @@ fn container_rows_render_the_classes_the_row_lists() {
             &emitted,
             &allow,
         );
-        // The size arm is a split, not just a name: only one rung may render.
+        // The size arm is a split, not just a name: exactly one rung renders,
+        // and the centred arm never comes along for free (rv-c S2-2).
+        let classes = hk_classes(&html);
+        let rungs: Vec<&str> = [
+            "hk-container-sm",
+            "hk-container-md",
+            "hk-container-lg",
+            "hk-container-xl",
+        ]
+        .into_iter()
+        .filter(|rung| classes.contains(*rung))
+        .collect();
+        assert_eq!(
+            rungs,
+            vec![size_class],
+            "exactly one size rung may render for {size:?}: {html}"
+        );
         assert!(
-            !hk_classes(&html).contains("hk-container-centered"),
+            !classes.contains("hk-container-centered"),
             "Container without `center` must not carry the centred arm: {html}"
         );
     }
@@ -1982,6 +2261,55 @@ fn container_rows_render_the_classes_the_row_lists() {
         !hk_classes(&html).contains("hk-container-rtl"),
         "an LTR Container must not carry the rtl literal: {html}"
     );
+}
+
+/// The container row's two `DECLARED_NOT_PAINTED` reasons lean on one fact that
+/// is checkable, so it is checked instead of trusted: `ContainerComponent`'s
+/// inline `StyledComponent::styles()` string -- a SECOND `.hk-container*` set
+/// whose values DIFFER from the sheet's -- is registered by nobody, so it ships
+/// nowhere and those two arms really are unpainted.
+///
+/// MUT: container-inline-unregistered -- adding
+/// `ContainerComponent::register(self)` to `styled.rs` (or anywhere live) reds
+/// the first assert; those arms would then be painted and must leave
+/// `DECLARED_NOT_PAINTED`. Emptying the inline string reds the second (the
+/// reason would stop being true).
+#[test]
+fn container_inline_styles_are_registered_by_nobody() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    // Identifier-BOUNDARY match: `TransitionContainerComponent::register`
+    // contains this needle as a substring, and a bare `contains` reds on it
+    // (measured -- it did).
+    fn registers(text: &str, needle: &str) -> bool {
+        text.match_indices(needle).any(|(at, _)| {
+            !text[..at]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_alphanumeric() || c == '_')
+        })
+    }
+    let mut registrations: Vec<String> = Vec::new();
+    for file in walk_rs(&src) {
+        let raw = std::fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("read {}: {e}", file.display()));
+        if registers(&strip_rust_comments(&raw), "ContainerComponent::register") {
+            registrations.push(file.display().to_string());
+        }
+    }
+    assert!(
+        registrations.is_empty(),
+        "`ContainerComponent` is registered now ({registrations:?}): its inline `.hk-container*` sheet would ship, so `hk-container-md` / `hk-container-centered` must leave DECLARED_NOT_PAINTED"
+    );
+
+    let inline = std::fs::read_to_string(src.join("layout/container.rs"))
+        .unwrap_or_else(|e| panic!("read container.rs: {e}"));
+    let inline = strip_rust_comments(&inline);
+    for class in ["hk-container-md", "hk-container-centered"] {
+        assert!(
+            inline.contains(class),
+            "the container row's reason cites the inline `styles()` string, but `layout/container.rs` no longer names `{class}` -- drop the excuse"
+        );
+    }
 }
 
 #[test]
@@ -2380,15 +2708,60 @@ Self::Cafe => "café"
     );
 }
 
-fn walk_rs(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+/// Files under `dir` with extension `ext`, recursively.
+fn walk_files(dir: &std::path::Path, ext: &str) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();
     let rd = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("read_dir {}: {e}", dir.display()));
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
-            out.extend(walk_rs(&p));
-        } else if p.extension().is_some_and(|x| x == "rs") {
+            out.extend(walk_files(&p, ext));
+        } else if p.extension().is_some_and(|x| x == ext) {
             out.push(p);
+        }
+    }
+    out
+}
+
+fn walk_rs(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    walk_files(dir, "rs")
+}
+
+/// `source` with both comment forms blanked by BLOCK STATE, byte-level: a `//`
+/// runs to the newline, a `/* ... */` collapses to one space, and code that
+/// shares a line with a CLOSED block comment survives.
+///
+/// Why not a line-prefix filter: that shape lets a statement inside a
+/// `/* ... */` whose body lines do not start with `*` pass as live code, and it
+/// drops a live statement that only trails a closed block comment. Both were
+/// measured (rv-c S2-1, rvlexa r4).
+///
+/// Known limit (shared with the sibling scanner in
+/// `sheet_channel_coverage_tests`): a `//` INSIDE a string literal also opens a
+/// comment. Neither table's needle sits after such a string.
+fn strip_rust_comments(source: &str) -> String {
+    let src = source.as_bytes();
+    let mut out = String::with_capacity(source.len());
+    let mut i = 0;
+    while i < src.len() {
+        match src[i] {
+            b'/' if i + 1 < src.len() && src[i + 1] == b'/' => {
+                while i < src.len() && src[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < src.len() && src[i + 1] == b'*' => {
+                i += 2;
+                while i + 1 < src.len() && !(src[i] == b'*' && src[i + 1] == b'/') {
+                    i += 1;
+                }
+                i = (i + 2).min(src.len());
+                out.push(' ');
+            }
+            c => {
+                out.push(c as char);
+                i += 1;
+            }
         }
     }
     out

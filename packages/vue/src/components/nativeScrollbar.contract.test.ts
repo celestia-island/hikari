@@ -538,7 +538,9 @@ describe.skipIf(!legacyAvailable)(
       // (The 2026-12 no-caller sweep retired 13 legacy component sheets with
       // their components, and the dead-sheet pass retired
       // markdown_renderer.scss; 18 component sheets + index remain.)
-      expect(legacySheets.length).toBeGreaterThanOrEqual(19);
+      // Exact, not a lower bound: a retired sheet restored into this directory
+      // must be a deliberate edit here too (rv-c S1-1).
+      expect(legacySheets.length).toBe(19);
       expect(legacyDeclarations.length).toBeGreaterThanOrEqual(5);
       const index = readFileSync(join(legacyStylesRoot, "index.scss"), "utf8");
       for (const sheet of [

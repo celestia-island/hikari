@@ -595,6 +595,13 @@ mod tests {
         // Closed: the popup body does not render at all (Vue's HkPopover).
         assert!(!html.contains("hk-filter-chip-body"), "{html}");
         assert!(!html.contains("hk-pill-group"), "{html}");
+        // The three icon-anchor classes the Vue sheet carries (#1920) are
+        // whitelisted as sheet-side-only in the class guard; these pins keep
+        // that reason falsifiable -- the day the chip builds one, the whitelist
+        // reason is stale and this test says so.
+        assert!(!html.contains("hk-filter-chip-glyph"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon--on"), "{html}");
     }
 
     #[test]
@@ -624,6 +631,12 @@ mod tests {
         // option's suffix (renderPillTrailing(value)) seat after their
         // labels — exactly one option arrow (openai), one all arrow.
         assert_eq!(html.matches("lucide-arrow-down").count(), 1, "{html}");
+        // Same three pins on the all-slots-open fixture: an icon-anchor
+        // mode that arrived behind a trailing slot would slip past the
+        // closed-slots contract above (rv-c measured that shape green).
+        assert!(!html.contains("hk-filter-chip-glyph"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon--on"), "{html}");
     }
 
     #[test]

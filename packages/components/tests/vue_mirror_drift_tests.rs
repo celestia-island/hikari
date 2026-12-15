@@ -1002,7 +1002,7 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
     };
     // Known dual-source debt from earlier waves (each entry is retired with the
     // family that owns it). NEW overlaps must fail here.
-    const KNOWN_DUAL_SOURCES: [&str; 14] = [
+    const KNOWN_DUAL_SOURCES: [&str; 13] = [
         // "hk-icon" is a benign overlap: sidebar.scss still scopes the
         // wrapper's FLEX GEOMETRY under a sidebar ancestor, but its
         // width/height (and the -16/-24 overrides) are removed so HkIcon's
@@ -1034,18 +1034,14 @@ fn legacy_sheets_do_not_share_classes_with_the_mirrors() {
         // narrows under a pinning host, so the legacy base is intentional.
         // Retires when BOTH legacy sidebar.scss and scrollbar_container.scss do.
         "hk-sidebar",
-        // The docs demo shell (components/demo_block.scss:106) strips the code
-        // card's frame with `.hk-component-demo-source > .hk-code-highlight` — an
-        // ancestor-scoped narrowing over the card's own root, the same shape as
-        // the sidebar row above. The card's sheet (the HkCodeHighlight mirror)
-        // paints the base; the legacy rule only removes its frame inside a demo
-        // source pane. It became a MIRROR overlap with the sheet move, not before,
-        // and nothing else in the legacy tree paints `hk-code-highlight`
-        // (`grep -rn hk-code-highlight packages/components/src/styles/components`
-        // answers that one file).
-        // MUT:clash-whitelist-row — deleting this row reds the clash assert by
-        // name, which is what keeps the row honest.
-        "hk-code-highlight",
+        // `hk-code-highlight` LEFT this list with its only owner: the docs demo
+        // shell's sheet stripped the code card's frame through
+        // `.hk-component-demo-source > .hk-code-highlight`, and that sheet
+        // retired in the sheets-out wave (no emitter anywhere). The card's own
+        // sheet, the HkCodeHighlight mirror, now paints the class alone — so a
+        // legacy rule reintroducing it must FAIL this assert rather than ride a
+        // stale excuse. That is the retirement rule this list states: an entry
+        // goes when the family that owns it does.
     ];
     // MUT: sizing-pin-walker -- re-adding width/height/inline-size to any
     // `.hk-icon` or content-container-svg rule under a sidebar ancestor (flat,

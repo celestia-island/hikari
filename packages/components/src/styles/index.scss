@@ -815,8 +815,17 @@
 @import './components/container.scss';
 @import './components/section.scss';
 @import './components/scrollbar_container.scss';
-@import './components/code_block.scss';
-@import './components/demo_block.scss';
+// `code_block.scss` and `demo_block.scss` retired here: their fourteen atoms
+// (`.hk-code-block`, `.hk-code-block-header/-language/-content/-code`,
+// `.hk-component-demo`, `-header`, `-badge`, `-toggle`, `-toggle-btn`,
+// `-toggle-active`, `-preview`, `-source`, `-error`) -- these fourteen selectors -- have no emitter
+// in this tree. The code-block chrome the crate really renders is the
+// `hk-code-highlight*` vocabulary of `production/code_highlight.rs`, painted
+// by the canonical vendor sheet `vue-mirror/components/HkCodeHighlight.scss`;
+// the demo shell these two shipped for was the website's markup, and neither
+// file has a consumer left (no `scss!` site, no `@import` of either, no
+// markup naming an atom anywhere in this repo).
+//
 // `markdown_renderer.scss` retired here: its twelve atoms
 // (`.hk-markdown-content`, `.hk-code-block`, `.hk-inline-code`,
 // `.hk-inner-hikari-*`, `.hk-list`, …) have no emitter in this tree today --

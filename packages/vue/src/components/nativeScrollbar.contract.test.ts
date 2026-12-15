@@ -48,9 +48,10 @@ import { describe, expect, it } from "vitest";
  *     legacy Gen-1 component sheets are NOT dead code: packages/builder/
  *     build.rs compiles `styles/index.scss` into `public/styles/
  *     bundle.css` for the Rust/WASM consumers (`@import`s pull in
- *     layout/sidebar/code_block/demo_block/search/…), so a leak there
- *     ships too -- `markdown_renderer.scss` left that list when its
- *     twelve atoms turned out to have no emitter anywhere. Those
+ *     layout/sidebar/container/…), so a leak there ships too --
+ *     `markdown_renderer.scss` left that list when its twelve atoms turned
+ *     out to have no emitter anywhere, and `code_block.scss` /
+ *     `demo_block.scss` followed with theirs. Those
  *     sheets predate the direct pair and hide the native bar through the
  *     theme `scrollbar-hidden` mixin (`@include mix.scrollbar-hidden`),
  *     so the mixin include counts as suppression there — and the mixin's
@@ -537,18 +538,14 @@ describe.skipIf(!legacyAvailable)(
       // public/styles/bundle.css, and these sheets are @import'ed by it.
       // (The 2026-12 no-caller sweep retired 13 legacy component sheets with
       // their components, and the dead-sheet pass retired
-      // markdown_renderer.scss; 18 component sheets + index remain.)
+      // markdown_renderer.scss, code_block.scss and demo_block.scss; 16
+      // component sheets + index remain.)
       // Exact, not a lower bound: a retired sheet restored into this directory
       // must be a deliberate edit here too (rv-c S1-1).
-      expect(legacySheets.length).toBe(19);
+      expect(legacySheets.length).toBe(17);
       expect(legacyDeclarations.length).toBeGreaterThanOrEqual(5);
       const index = readFileSync(join(legacyStylesRoot, "index.scss"), "utf8");
-      for (const sheet of [
-        "layout.scss",
-        "sidebar.scss",
-        "code_block.scss",
-        "demo_block.scss",
-      ]) {
+      for (const sheet of ["layout.scss", "sidebar.scss", "container.scss"]) {
         expect(index, `${sheet} must still be imported into the compiled bundle`)
           .toContain(`./components/${sheet}`);
       }

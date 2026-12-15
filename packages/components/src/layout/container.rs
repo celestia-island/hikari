@@ -4,7 +4,6 @@
 use hikari_palette::classes::{ClassesBuilder, ContainerClass};
 
 use crate::prelude::*;
-use crate::theme::use_layout_direction;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ContainerSize {
@@ -30,9 +29,6 @@ pub struct ContainerProps {
     pub center: bool,
 
     #[default]
-    pub rtl: Option<bool>,
-
-    #[default]
     pub class: String,
 }
 
@@ -52,9 +48,6 @@ impl ContainerSize {
 ///
 #[component]
 pub fn Container(props: ContainerProps) -> Element {
-    let layout_direction = use_layout_direction();
-    let is_rtl = props.rtl.unwrap_or_else(|| layout_direction.is_rtl());
-
     let size_class = match props.size {
         ContainerSize::Small => ContainerClass::Sm,
         ContainerSize::Medium => ContainerClass::Md,
@@ -62,16 +55,20 @@ pub fn Container(props: ContainerProps) -> Element {
         ContainerSize::Xl => ContainerClass::Xl,
     };
 
-    let mut builder = ClassesBuilder::new()
+    // The retired `hk-container-rtl` literal used to be appended here when the
+    // layout was RTL. No sheet -- no rule anywhere in the tree -- ever painted
+    // it (the same shape the divider retired `hk-divider-rtl` for): the
+    // container's own paint is inline (`max-width` / `margin-inline`), and
+    // `container.scss` is direction-agnostic. Emitting a class nothing styles
+    // only widens the DOM contract, so the emitter is gone and the render leg
+    // below pins its absence instead. The `rtl` prop went with the literal (the
+    // divider precedent), and the dead direction resolution went with it.
+    let container_classes = ClassesBuilder::new()
         .add(ContainerClass::Container)
         .add(size_class)
-        .add_if(ContainerClass::Centered, || props.center);
-
-    if is_rtl {
-        builder = builder.add_raw("hk-container-rtl");
-    }
-
-    let container_classes = builder.add_raw(&props.class).build();
+        .add_if(ContainerClass::Centered, || props.center)
+        .add_raw(&props.class)
+        .build();
 
     let max_width = props
         .max_width
@@ -92,46 +89,13 @@ pub fn Container(props: ContainerProps) -> Element {
     }
 }
 
-pub struct ContainerComponent;
-
-impl crate::styled::StyledComponent for ContainerComponent {
-    fn styles() -> &'static str {
-        r#"
-.hk-container {
-  width: 80%;
-  margin-left: 10%;
-  margin-right: 10%;
-  box-sizing: border-box;
-}
-
-.hk-container-centered {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.hk-container-sm {
-  max-width: 640px;
-}
-
-.hk-container-md {
-  max-width: 960px;
-}
-
-.hk-container-lg {
-  max-width: 1200px;
-}
-
-.hk-container-xl {
-  max-width: 1400px;
-}
-
-[data-theme="dark"] .hk-container {
-  background: var(--hi-surface);
-}
-"#
-    }
-
-    fn name() -> &'static str {
-        "container"
-    }
-}
+// `ContainerComponent` and its `StyledComponent` impl retired here. The struct
+// was a marker with no `scss!` site and no `register` call anywhere (`styled.rs`
+// never named it), so the impl's second, DIFFERENT `.hk-container*` value set
+// shipped nowhere: `container.rs` carries no stylesheet, and the
+// container is painted by `src/styles/components/container.scss` (sizes
+// `sm/lg/xl/xxl`) plus the element's own inline `max-width` / `margin-inline`.
+// The `hk-container-md` / `hk-container-centered` arms therefore have no rule
+// anywhere -- not even a dead one -- and the correspondence guard's
+// `container_inline_styles_are_registered_by_nobody` now pins the impl's
+// ABSENCE instead of its unregisteredness.

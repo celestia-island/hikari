@@ -63,7 +63,7 @@ rsx! {
 }
 ```
 
-Ces trois captures ne diffèrent que par leurs listes de classes ; le projecteur lui-même est invisible dans les trois. L'enveloppe peint sa lueur par un pseudo-élément `::before` dont l'opacité vaut `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, et **aucune règle de la feuille ne donne à `--glow-intensity-scale` de valeur par défaut non nulle** — l'enveloppe déclare `0`, et seul le code d'interaction (ou une classe de preset avec ses propres images clés) le relève. Les classes de couleur, de flou et d'intensité sont bien dans l'image fixe, mais rien n'est éclairé tant que quelque chose n'anime pas : rendues dans un Chrome sans interface et sans interaction, les trois enveloppes ci-dessus montrent un simple bouton `Save` et aucun projecteur.
+Ces trois captures ne diffèrent que par leurs listes de classes ; le projecteur lui-même est invisible dans les trois. L'enveloppe peint sa lueur par un pseudo-élément `::before` dont l'opacité vaut `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, et **aucune règle de la feuille ne donne à `--glow-intensity-scale` de valeur par défaut non nulle** — l'enveloppe déclare `0`, et seul le code d'interaction (ou une classe de preset avec ses propres images clés) le relève. Les classes de couleur, de flou et d'intensité sont bien dans l'image fixe, mais rien n'est éclairé tant que quelque chose n'anime pas : rendues dans un Chrome sans interface et sans interaction, les trois enveloppes ci-dessus montrent chacune un simple bouton (`Save`, `Publish`, `Delete`) et aucun projecteur.
 
 ## La moitié réservée au navigateur : suivi du pointeur et presets
 

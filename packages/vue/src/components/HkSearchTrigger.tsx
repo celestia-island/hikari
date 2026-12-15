@@ -31,6 +31,15 @@ import "./HkSearchTrigger.scss";
  * What matches the keyword is the HOST's business (each page maps it
  * onto its own columns); this component owns only the interaction —
  * one trigger, one panel, one namespace.
+ *
+ * The optional `results` slot renders BELOW the field inside the same
+ * panel (the 2026-12-13 extension): hosts whose search surfaces live
+ * candidate rows (the ship fuzzy picker's ranked matches) get the whole
+ * chrome — trigger, dot, panel, sheet, focus, commit timing — without
+ * re-assembling it. The scope carries the live `draft` (re-render as
+ * the user types; it is NOT the committed keyword) and `close` (hosts
+ * call it after picking a result). Without the slot the component
+ * renders exactly as before.
  */
 const HkSearchTrigger = defineComponent({
   name: "HkSearchTrigger",
@@ -55,7 +64,7 @@ const HkSearchTrigger = defineComponent({
   emits: {
     "update:modelValue": (_keyword: string) => true,
   },
-  setup(props, { emit }) {
+  setup(props, { emit, slots }) {
     const { t } = useI18n();
     const chromeSize = useChromeActionSize();
     const { isMobile } = useBreakpoint();
@@ -139,6 +148,15 @@ const HkSearchTrigger = defineComponent({
                 }}
                 onSearch={(v: string) => commit(v)}
               />
+              {slots.results ? (
+                <div class="hk-search-trigger-results">
+                  {slots.results({
+                    draft: draft.value,
+                    commit,
+                    close: () => onPanelOpen(false),
+                  })}
+                </div>
+              ) : null}
               {isMobile.value && (
                 <div class="hk-search-trigger-footer">
                   {/* The sheet's ONE button: confirm = close (commits

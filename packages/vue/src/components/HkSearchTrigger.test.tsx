@@ -136,6 +136,67 @@ describe("HkSearchTrigger", () => {
     }
   });
 
+  it("renders the results slot under the field with the live draft", async () => {
+    const state = ref("");
+    const picked: string[] = [];
+    const Host = {
+      setup() {
+        return () =>
+          h(
+            HkSearchTrigger,
+            {
+              modelValue: state.value,
+              "onUpdate:modelValue": (v: string) => {
+                state.value = v;
+              },
+            },
+            {
+              results: (scope: { draft: string; close: () => void }) =>
+                h(
+                  "button",
+                  {
+                    class: "probe-result",
+                    onClick: () => {
+                      picked.push(scope.draft);
+                      scope.close();
+                    },
+                  },
+                  "match:" + scope.draft,
+                ),
+            },
+          );
+      },
+    };
+    const c = mount(h(Host as never));
+    triggerButton(c).click();
+    await new Promise((r) => setTimeout(r, 0));
+    // The panel mounted with the field and the host's results region.
+    const region = document.querySelector(".hk-search-trigger-results");
+    expect(region).not.toBeNull();
+    const field = searchField()!;
+    field.value = "yodo";
+    field.dispatchEvent(new Event("input"));
+    await new Promise((r) => setTimeout(r, 0));
+    // The slot re-renders from the LOCAL draft (not the committed prop).
+    const result = document.querySelector<HTMLButtonElement>(".probe-result")!;
+    expect(result.textContent).toContain("yodo");
+    // Picking routes the draft to the host and closes the panel.
+    result.click();
+    expect(picked).toEqual(["yodo"]);
+    // The close rides the surface machine's leave motion — settle it
+    // before asserting the panel (and its results region) is gone.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(document.querySelector(".hk-search-trigger-results")).toBeNull();
+  });
+
+  it("renders no results region without the slot (unchanged shape)", async () => {
+    const { c } = mountBound();
+    triggerButton(c).click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(searchField()).not.toBeNull();
+    expect(document.querySelector(".hk-search-trigger-results")).toBeNull();
+  });
+
   it("a pending debounced commit lands even after the panel closes", async () => {
     vi.useFakeTimers();
     try {

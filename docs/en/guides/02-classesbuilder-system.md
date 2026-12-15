@@ -1,44 +1,45 @@
-# 02-ClassesBuilder：类型安全的工具类系统
+# 02-ClassesBuilder: the type-safe utility-class system
 
-## 目录
+## Table of Contents
 
-- [概述](#概述)
-- [设计理念](#设计理念)
-- [核心架构](#核心架构)
-- [工作机制](#工作机制)
-- [扩展机制](#扩展机制)
-- [性能优化](#性能优化)
-- [使用示例](#使用示例)
-- [与 Tairitsu 的关系](#与-tairitsu-的关系)
+- [Overview](#overview)
+- [Design philosophy](#design-philosophy)
+- [Core architecture](#core-architecture)
+- [How it works](#how-it-works)
+- [Extension mechanism](#extension-mechanism)
+- [Performance](#performance)
+- [Usage examples](#usage-examples)
+- [Summary](#summary)
+- [Relationship to Tairitsu](#relationship-to-tairitsu)
 
-## 概述
+## Overview
 
-ClassesBuilder 是 Hikari 的工具类生成器，提供了类型安全的 CSS 类名构建方式。它通过枚举驱动的工具类系统，完全替换了传统的字符串拼接方式，实现了编译时类型检查和运行时零开销。
+`ClassesBuilder` is Hikari's utility-class generator: it builds type-safe CSS class names out of the `hk-` utility vocabulary. The enum-driven utility-class system replaces hand-written string concatenation, so a misspelled class is a compile error instead of a silently dead style rule, and no class name is resolved through a lookup table at runtime.
 
-**重要提示**：ClassesBuilder 和 UtilityClass trait 保留在 `hikari-palette` 包中，不迁移到 `tairitsu-style`。这是由于两者设计目标不同导致的架构决策（详见[与 Tairitsu 的关系](#与-tairitsu-的关系)）。
+**Note**: `ClassesBuilder` and the `UtilityClass` trait stay in the `hikari-palette` crate; they are not migrating to `tairitsu-style`. The two libraries have different design goals, which is the reason for that split (see [Relationship to Tairitsu](#relationship-to-tairitsu)).
 
-## 设计理念
+## Design philosophy
 
-### 核心原则
+### Core principles
 
-1. **类型安全** - 编译时检查类名拼写
-2. **零运行时开销** - 纯编译时生成
-3. **IDE 友好** - 自动补全和跳转
-4. **可扩展性** - 模块化组织
+1. **Type safety** - class-name spelling is checked at compile time
+2. **No runtime lookup** - every suffix is a compiled-in `&'static str`
+3. **IDE friendly** - auto-completion and jump-to-definition
+4. **Extensibility** - modular organisation
 
-### 架构层次
+### Architecture layers
 
 ```mermaid
 graph TB
-    subgraph "应用层"
-        A[组件代码]
+    subgraph "Application layer"
+        A[component code]
     end
 
-    subgraph "Builder 层"
+    subgraph "Builder layer"
         B[ClassesBuilder]
     end
 
-    subgraph "工具类层"
+    subgraph "Utility-class layer"
         C1[Display]
         C2[Flex]
         C3[Spacing]
@@ -47,8 +48,8 @@ graph TB
         C6[Components]
     end
 
-    subgraph "CSS 层"
-        D[SCSS 文件<br/>.hi-* 类]
+    subgraph "CSS layer"
+        D["SCSS files<br/>.hk-* classes"]
     end
 
     A --> B
@@ -67,35 +68,36 @@ graph TB
     C6 -.-> D
 ```
 
-## 核心架构
+## Core architecture
 
-### 1. UtilityClass Trait
+### 1. UtilityClass trait
 
-**定义位置**：`packages/palette/src/classes/mod.rs`
+**Location**: `packages/palette/src/classes/mod.rs`
 
 ```rust
 pub trait UtilityClass {
-    /// 获取 CSS 类名后缀（不含 hi- 前缀）
+    /// The CSS class suffix (without the `hk-` prefix)
     fn as_suffix(&self) -> &'static str;
 
-    /// 获取完整 CSS 类名（含 hi- 前缀）
+    /// The full CSS class name (with the `hk-` prefix)
     fn as_class(&self) -> String {
-        format!("hi-{}", self.as_suffix())
+        format!("hk-{}", self.as_suffix())
     }
 
-    /// 获取多个类名（用于复合工具类）
+    /// Several class names (for compound utilities)
     fn as_classes(&self) -> Vec<String> {
         vec![self.as_class()]
     }
 }
 ```
 
-**职责**：
-- 定义所有工具类的统一接口
-- 自动添加 `hi-` 前缀
-- 支持复合类名（返回多个类）
+**Responsibilities**:
 
-### 2. ClassesBuilder 结构
+- one interface for every utility class
+- prepends the `hk-` prefix automatically
+- supports compound class names (returning several classes)
+
+### 2. ClassesBuilder struct
 
 ```rust
 pub struct ClassesBuilder {
@@ -103,53 +105,52 @@ pub struct ClassesBuilder {
 }
 ```
 
-**核心方法**：
+**Core methods**:
 
-| 方法 | 职责 | 返回值 |
-|------|------|--------|
-| `new()` | 创建 builder | `ClassesBuilder` |
-| `add(class)` | 添加单个工具类 | `ClassesBuilder` |
-| `add_all(classes)` | 批量添加工具类 | `ClassesBuilder` |
-| `add_raw(class)` | 添加原始类名（无 hi- 前缀） | `ClassesBuilder` |
-| `add_if(class, condition)` | 条件添加 | `ClassesBuilder` |
-| `build()` | 构建最终类名字符串 | `String` |
-| `as_slice()` | 获取类名数组 | `&[String]` |
+| Method | Responsibility | Returns |
+|--------|----------------|---------|
+| `new()` | create a builder | `ClassesBuilder` |
+| `add(class)` | add one utility class | `ClassesBuilder` |
+| `add_all(classes)` | add several utility classes | `ClassesBuilder` |
+| `add_raw(class)` | add a raw class name (no `hk-` prefix) | `ClassesBuilder` |
+| `add_if(class, condition)` | add conditionally | `ClassesBuilder` |
+| `add_if_raw(class, condition)` | add a raw class name conditionally | `ClassesBuilder` |
+| `build()` | build the final class string | `String` |
+| `as_slice()` | get the class names as a slice | `&[String]` |
 
-### 3. 工具类分类
+### 3. Utility-class categories
 
-#### 布局工具类（Display）
+#### Layout utilities (Display)
 
 ```rust
 pub enum Display {
+    Hidden,
     Block,
-    Inline,
     InlineBlock,
     Flex,
     InlineFlex,
     Grid,
     InlineGrid,
-    None,
-    Hidden,
 }
 
-// 输出示例：
-// Display::Flex => "hi-flex"
-// Display::None => "hi-none"
+// Example output:
+// Display::Flex   => "hk-flex"
+// Display::Hidden => "hk-hidden"
 ```
 
-#### 弹性布局工具类（Flex）
+#### Flexbox utilities (Flex)
 
 ```rust
 pub enum FlexDirection {
     Row,
+    Column,
     RowReverse,
-    Col,
-    ColReverse,
+    ColumnReverse,
 }
 
 pub enum FlexWrap {
-    NoWrap,
     Wrap,
+    Nowrap,
     WrapReverse,
 }
 
@@ -161,132 +162,177 @@ pub enum AlignItems {
     Baseline,
 }
 
-// 输出示例：
-// FlexDirection::Col => "hi-flex-col"
-// AlignItems::Center => "hi-items-center"
+// Example output:
+// FlexDirection::Column => "hk-flex-col"
+// AlignItems::Center     => "hk-items-center"
 ```
 
-#### 间距工具类（Spacing）
+#### Spacing utilities (Spacing)
 
 ```rust
 pub enum Padding {
     P0,
     P1,
     P2,
+    P3,
     P4,
+    P5,
     P6,
     P8,
+    P10,
+    P12,
 }
 
 pub enum Margin {
     M0,
     M1,
     M2,
+    M3,
     M4,
+    M5,
     M6,
     M8,
+    Auto,
 }
 
-// 输出示例：
-// Padding::P4 => "hi-p-4"
-// Margin::M2 => "hi-m-2"
+// Example output:
+// Padding::P4 => "hk-p-4"
+// Margin::M2  => "hk-m-2"
 ```
 
-#### 尺寸工具类（Sizing）
+#### Sizing utilities (Sizing)
 
 ```rust
 pub enum Width {
     Full,
-    Half,
-    Auto,
     Screen,
+    Auto,
+    W6,
+    W8,
+    W12,
+    W16,
+    W24,
+    W64,
 }
 
 pub enum Height {
     Full,
-    Half,
-    Auto,
     Screen,
+    Auto,
+    H6,
+    H8,
+    H10,
+    H12,
 }
 
-// 输出示例：
-// Width::Full => "hi-w-full"
-// Height::Auto => "hi-h-auto"
+// Example output:
+// Width::Full  => "hk-w-full"
+// Height::Auto => "hk-h-auto"
 ```
 
-#### 组件工具类（Components）
+#### Overflow utilities (Overflow)
 
 ```rust
-pub enum Button {
-    Button,
-    ButtonPrimary,
-    ButtonSecondary,
-    ButtonDanger,
+pub enum Overflow {
+    Hidden,
+    Auto,
+    Scroll,
 }
 
-pub enum Card {
-    Card,
-    CardHoverable,
-}
-
-// 输出示例：
-// Button::ButtonPrimary => "hi-button-primary"
-// Card::Card => "hi-card"
+// Example output:
+// Overflow::Hidden => "hk-overflow-hidden"
+// Overflow::Auto   => "hk-overflow-auto"
+// Overflow::Scroll => "hk-overflow-scroll"
 ```
 
-## 工作机制
+`hk-overflow-hidden` and `hk-overflow-auto` have rules in `packages/components/src/styles/index.scss`; `hk-overflow-scroll` does not have one yet.
 
-### 构建流程
+#### Component utilities (Components)
+
+```rust
+pub enum SectionClass {
+    Section,
+    SectionSm,
+    SectionMd,
+    SectionLg,
+    SectionHeader,
+    SectionTitle,
+    SectionDescription,
+    SectionBody,
+    Spacer,
+}
+
+pub enum TagClass {
+    Tag,
+    Default,
+    Primary,
+    Success,
+    Warning,
+    Danger,
+    Info,
+    Close,
+}
+
+// Example output:
+// SectionClass::Section  => "hk-section"
+// TagClass::Primary      => "hk-tag-primary"
+```
+
+Not every `.hk-*` family has a palette enum: `hk-card` (in `HkCard.scss`, a Vue-mirror sheet) is styled but has no `CardClass` to build it with.
+
+## How it works
+
+### Build flow
 
 ```mermaid
 sequenceDiagram
-    participant A as 应用代码
+    participant A as Application code
     participant B as ClassesBuilder
-    participant C as UtilityClass 枚举
-    participant D as 输出字符串
+    participant C as UtilityClass enum
+    participant D as Output string
 
     A->>B: ClassesBuilder::new()
-    B->>B: 创建 Vec<String>
+    B->>B: create a Vec<String>
 
     A->>B: .add(Display::Flex)
-    B->>C: 调用 Display::Flex.as_classes()
+    B->>C: Display::Flex.as_classes()
     C->>C: as_suffix() => "flex"
-    C->>C: as_class() => "hi-flex"
-    C-->>B: vec!["hi-flex"]
-    B->>B: push 到 Vec
+    C->>C: as_class() => "hk-flex"
+    C-->>B: vec!["hk-flex"]
+    B->>B: push onto the Vec
 
-    A->>B: .add(FlexDirection::Col)
-    B->>C: 调用 FlexDirection::Col.as_classes()
-    C-->>B: vec!["hi-flex-col"]
-    B->>B: push 到 Vec
+    A->>B: .add(FlexDirection::Column)
+    B->>C: FlexDirection::Column.as_classes()
+    C-->>B: vec!["hk-flex-col"]
+    B->>B: push onto the Vec
 
     A->>B: .add(Gap::Gap4)
-    B->>C: 调用 Gap::Gap4.as_classes()
-    C-->>B: vec!["hi-gap-4"]
-    B->>B: push 到 Vec
+    B->>C: Gap::Gap4.as_classes()
+    C-->>B: vec!["hk-gap-4"]
+    B->>B: push onto the Vec
 
     A->>B: .build()
     B->>B: join(" ")
-    B-->>A: "hi-flex hi-flex-col hi-gap-4"
+    B-->>A: "hk-flex hk-flex-col hk-gap-4"
 ```
 
-### 类型检查机制
+### Type checking
 
-**编译时检查**：
+**At compile time**:
 
 ```rust
-// no 编译错误：拼写错误
+// fails to compile: typo
 let classes = ClassesBuilder::new()
-    .add(Display::Flx)  // Display 没有 Flx 变体
+    .add(Display::Flx)  // Display has no Flx variant
     .build();
 
-// yes 编译通过：IDE 自动补全
+// compiles: IDE auto-completion
 let classes = ClassesBuilder::new()
-    .add(Display::Flex)  // IDE 会提示 Flex 变体
+    .add(Display::Flex)  // the IDE offers the Flex variant
     .build();
 ```
 
-### 条件添加机制
+### Conditional addition
 
 ```rust
 let is_active = true;
@@ -295,145 +341,143 @@ let is_disabled = false;
 let classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add_if(FlexDirection::Row, || is_active)
-    .add_if(Button::ButtonDisabled, || is_disabled)
-    .add(Button::Button)
+    .add_if(TagClass::Danger, || is_disabled)
+    .add(TagClass::Tag)
     .build();
 
-// 输出: "hi-flex hi-flex-row hi-button"
-// (跳过 hi-flex-row 如果 is_active=false)
-// (跳过 hi-button-disabled 如果 is_disabled=false)
+// Output: "hk-flex hk-flex-row hk-tag"
+// (hk-flex-row is skipped when is_active is false)
+// (hk-tag-danger is skipped when is_disabled is false)
 ```
 
-## 扩展机制
+## Extension mechanism
 
-### 添加新工具类
+### Adding a new utility class
 
-#### 步骤 1：创建枚举
+#### Step 1: create the enum
 
-在 `packages/palette/src/classes/` 对应模块中添加：
+Add it to the matching module under `packages/palette/src/classes/`. The walkthrough below uses an `AspectRatio` utility that does not exist in the tree yet, so it shows the shape a real one takes:
 
 ```rust
 // packages/palette/src/classes/layout.rs
-pub enum Overflow {
-    Auto,
-    Hidden,
-    Visible,
-    Scroll,
+pub enum AspectRatio {
+    Square,
+    Video,
+    Wide,
 }
 
-impl UtilityClass for Overflow {
+impl UtilityClass for AspectRatio {
     fn as_suffix(&self) -> &'static str {
         match self {
-            Overflow::Auto => "overflow-auto",
-            Overflow::Hidden => "overflow-hidden",
-            Overflow::Visible => "overflow-visible",
-            Overflow::Scroll => "overflow-scroll",
+            AspectRatio::Square => "aspect-square",
+            AspectRatio::Video => "aspect-video",
+            AspectRatio::Wide => "aspect-wide",
         }
     }
 }
 ```
 
-#### 步骤 2：添加到 mod.rs
+#### Step 2: export it
+
+`classes/mod.rs` already declares `pub mod layout;` and `pub use layout::*;`, so an enum added to an existing module needs no export edit. A brand-new module needs both lines:
 
 ```rust
 // packages/palette/src/classes/mod.rs
-pub mod layout;
-
-pub use layout::{Overflow, /* ... */};
+pub mod layout;     // already present
+pub use layout::*;  // already present - glob re-exports every enum in the module
 ```
 
-#### 步骤 3：添加 SCSS 类
+#### Step 3: add the SCSS class
+
+Utility classes live in `packages/components/src/styles/index.scss`:
 
 ```scss
-// packages/components/src/styles/utilities/overflow.scss
-.hi-overflow-auto {
-  overflow: auto;
+// packages/components/src/styles/index.scss
+.hk-aspect-square {
+  aspect-ratio: 1 / 1;
 }
 
-.hi-overflow-hidden {
-  overflow: hidden;
+.hk-aspect-video {
+  aspect-ratio: 16 / 9;
 }
 
-.hi-overflow-visible {
-  overflow: visible;
-}
-
-.hi-overflow-scroll {
-  overflow: scroll;
+.hk-aspect-wide {
+  aspect-ratio: 21 / 9;
 }
 ```
 
-#### 步骤 4：使用新工具类
+#### Step 4: use the new utility class
 
 ```rust
-use hikari_palette::classes::{ClassesBuilder, Overflow};
+use hikari_palette::classes::{AspectRatio, ClassesBuilder};
 
 let classes = ClassesBuilder::new()
-    .add(Overflow::Hidden)
+    .add(AspectRatio::Video)
     .build();
-// 输出: "hi-overflow-hidden"
+// Output: "hk-aspect-video"
 ```
 
-### 复合工具类
+### Compound utilities
 
-某些工具类需要生成多个 CSS 类：
+Some utilities emit more than one CSS class. The `Responsive` enum below is illustrative as well:
 
 ```rust
 pub enum Responsive {
-    Sm,  // Small screens
-    Md,  // Medium screens
-    Lg,  // Large screens
+    Sm,  // small screens
+    Md,  // medium screens
+    Lg,  // large screens
 }
 
 impl UtilityClass for Responsive {
     fn as_suffix(&self) -> &'static str {
-        // as_suffix 不使用，返回默认值
+        // Unused by a compound utility; it only satisfies the trait
         "responsive"
     }
 
     fn as_classes(&self) -> Vec<String> {
         match self {
             Responsive::Sm => vec![
-                "hi-responsive-sm".to_string(),
-                "hi-sm-hidden".to_string(),
+                "hk-responsive-sm".to_string(),
+                "hk-sm-hidden".to_string(),
             ],
             Responsive::Md => vec![
-                "hi-responsive-md".to_string(),
-                "hi-md-block".to_string(),
+                "hk-responsive-md".to_string(),
+                "hk-md-block".to_string(),
             ],
             Responsive::Lg => vec![
-                "hi-responsive-lg".to_string(),
-                "hi-lg-block".to_string(),
+                "hk-responsive-lg".to_string(),
+                "hk-lg-block".to_string(),
             ],
         }
     }
 }
 
-// 使用：
+// Usage:
 // ClassesBuilder::new().add(Responsive::Md).build()
-// 输出: "hi-responsive-md hi-md-block"
+// Output: "hk-responsive-md hk-md-block"
 ```
 
-## 性能优化
+## Performance
 
-### 1. 编译时优化
+### 1. Compile-time work
 
-- **零运行时开销**：所有类名在编译时确定
-- **字符串预分配**：`Vec::with_capacity()` 预估大小
-- **避免克隆**：大部分操作使用引用和移动语义
+- **No runtime lookup**: each suffix is a `&'static str` selected by a `match` in `as_suffix`, so nothing is parsed or mapped once the class is built
+- **No defensive cloning**: `add` takes the builder by value and pushes the `String`s `as_classes()` returns; `add_raw` copies exactly one `&str`
 
-### 2. 内存优化
+### 2. Memory
 
 ```rust
 impl ClassesBuilder {
     pub fn build(self) -> String {
-        // 直接 join，避免中间分配
+        // join directly, with no intermediate buffer
         self.classes.join(" ")
     }
 }
 ```
 
-### 3. 批量添加优化
+The builder derives `Default`, so the `Vec` starts empty and grows as classes are added - there is no `Vec::with_capacity` estimate to tune.
+
+### 3. Bulk addition
 
 ```rust
 pub fn add_all(mut self, classes: &[impl UtilityClass]) -> Self {
@@ -445,12 +489,12 @@ pub fn add_all(mut self, classes: &[impl UtilityClass]) -> Self {
     self
 }
 
-// yes 推荐：批量添加
+// Same work, one call - the shorter form when the classes already live in a slice:
 let classes = ClassesBuilder::new()
-    .add_all(&[Display::Flex, FlexDirection::Row, Gap::Gap4])
+    .add_all(&[Display::Flex, Display::Block, Display::Hidden])
     .build();
 
-// no 避免：多次调用 add
+// Same work, three calls - not slower:
 let classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add(FlexDirection::Row)
@@ -458,9 +502,9 @@ let classes = ClassesBuilder::new()
     .build();
 ```
 
-## 使用示例
+## Usage examples
 
-### 示例 1：基础布局
+### Example 1: basic layout
 
 ```rust
 use hikari_palette::classes::{ClassesBuilder, Display, FlexDirection, Gap, Padding};
@@ -472,38 +516,40 @@ let classes = ClassesBuilder::new()
     .add(Padding::P4)
     .build();
 
-// 输出: "hi-flex hi-flex-row hi-gap-4 hi-p-4"
+// Output: "hk-flex hk-flex-row hk-gap-4 hk-p-4"
 
-// 在 rsx 中使用：
+// Inside rsx!:
 rsx! {
     div { class: "{classes}",
-        "内容"
+        "Content"
     }
 }
 ```
 
-### 示例 2：条件类名
+### Example 2: conditional class names
 
 ```rust
+use hikari_palette::classes::{ClassesBuilder, TagClass};
+
 let is_active = use_signal(|| false);
 let is_disabled = use_signal(|| false);
 
-let button_classes = use_memo(move || {
+let tag_classes = use_memo(move || {
     ClassesBuilder::new()
-        .add(Button::Button)
-        .add_if(Button::ButtonPrimary, || *is_active.read())
-        .add_if(Button::ButtonDisabled, || *is_disabled.read())
+        .add(TagClass::Tag)
+        .add_if(TagClass::Primary, || is_active.get())
+        .add_if(TagClass::Danger, || is_disabled.get())
         .build()
 });
 
 // is_active=true, is_disabled=false
-// 输出: "hi-button hi-button-primary"
+// Output: "hk-tag hk-tag-primary"
 
 // is_active=false, is_disabled=true
-// 输出: "hi-button hi-button-disabled"
+// Output: "hk-tag hk-tag-danger"
 ```
 
-### 示例 3：组合多个组件类
+### Example 3: composing component classes
 
 ```rust
 use hikari_palette::classes::{ClassesBuilder, Display, Padding};
@@ -526,52 +572,52 @@ rsx! {
 }
 ```
 
-### 示例 4：自定义类名
+### Example 4: custom class names
 
 ```rust
 let classes = ClassesBuilder::new()
     .add(Display::Flex)
-    .add_raw("my-custom-class")  // 不添加 hi- 前缀
+    .add_raw("my-custom-class")  // no hk- prefix added
     .add(Gap::Gap4)
     .build();
 
-// 输出: "hi-flex my-custom-class hi-gap-4"
+// Output: "hk-flex my-custom-class hk-gap-4"
 ```
 
-## 总结
+## Summary
 
-ClassesBuilder 通过类型安全的工具类系统，实现了：
+The enum-driven utility-class system delivers:
 
-1. **编译时安全** - 防止类名拼写错误
-2. **零运行时开销** - 纯编译时生成
-3. **IDE 友好** - 自动补全和类型提示
-4. **可扩展性** - 模块化组织，易于添加新工具类
-5. **与 SCSS 对应** - 枚举与 `.hi-*` 类一一对应
+1. **Compile-time safety** - misspelled class names cannot reach the DOM
+2. **No runtime lookup** - suffixes are compiled-in constants
+3. **IDE friendly** - auto-completion and type hints
+4. **Extensibility** - modular organisation that makes new utilities cheap to add
+5. **Mirrors the SCSS** - most variants name a `.hk-*` rule in the sheets (a few are still unstyled)
 
-这套系统完全替换了传统的字符串拼接方式，是 Hikari 样式体系的基础组件。
+This system replaces hand-written string concatenation and is a foundation of Hikari's styling stack.
 
-## 与 Tairitsu 的关系
+## Relationship to Tairitsu
 
-### 为什么 ClassesBuilder 不迁移到 tairitsu-style？
+### Why ClassesBuilder is not migrating to tairitsu-style
 
-在 Hikari 到 Tairitsu 构建链迁移（Phase 2）中，我们做出了**保留 ClassesBuilder 在 hikari-palette**的架构决策。原因如下：
+During the Hikari-to-Tairitsu build-chain migration (Phase 2) we made an architectural decision to **keep `ClassesBuilder` in `hikari-palette`**. The reasons:
 
-#### 1. 设计目标不同
+#### 1. Different design goals
 
-| 特性 | tairitsu-style | hikari-palette |
-|------|---------------|----------------|
-| **目标** | Tailwind 风格工具类 | Hikari 组件专用类 |
-| **命名** | 连字符 (e.g., `flex`, `items-center`) | 枚举 (e.g., `Display::Flex`) |
-| **前缀** | 无或可配置 | 固定 `hi-` 前缀 |
-| **API** | 字符串驱动 | 类型安全枚举 |
+| Feature | tairitsu-style | hikari-palette |
+|---------|---------------|----------------|
+| **Goal** | Tailwind-style utilities | Hikari component-specific classes |
+| **Naming** | hyphenated (e.g., `flex`, `items-center`) | enums (e.g., `Display::Flex`) |
+| **Prefix** | none, or configurable | fixed `hk-` prefix |
+| **API** | string-driven | type-safe enums |
 
-#### 2. API 不兼容
+#### 2. Incompatible APIs
 
 ```rust
-// tairitsu-style (Tailwind 风格)
+// tairitsu-style (Tailwind style)
 let classes = "flex items-center gap-4";
 
-// hikari-palette (类型安全枚举)
+// hikari-palette (type-safe enums)
 let classes = ClassesBuilder::new()
     .add(Display::Flex)
     .add(AlignItems::Center)
@@ -579,41 +625,42 @@ let classes = ClassesBuilder::new()
     .build();
 ```
 
-#### 3. 组件耦合
+#### 3. Component coupling
 
-Hikari 有 18 个组件类枚举文件（Button, Table, Card 等），这些枚举与 `hi-` 前缀样式系统紧密耦合，迁移成本高且收益低。
+Hikari has 32 component-class enums across the eight modules under `classes/components/` (Section, Space, Tag, Tabs, Menu and the rest). They are tightly coupled to the `hk-`-prefixed style system, so moving them would cost a lot and buy little.
 
-#### 4. 架构优势
+#### 4. Architectural advantages
 
-保留分离的架构提供了：
+Keeping the two apart provides:
 
-- **灵活性**：Hikari 可以独立演进其类系统
-- **类型安全**：枚举驱动的系统提供更强的编译时保证
-- **组件特化**：针对 Hikari 组件优化的类命名
-- **兼容性**：不破坏现有组件代码
+- **Flexibility**: Hikari can evolve its class system independently
+- **Type safety**: an enum-driven system gives stronger compile-time guarantees
+- **Component specialisation**: class names tuned to Hikari's own components
+- **Compatibility**: existing component code keeps working
 
-### 迁移内容
+### What migrated
 
-Phase 2 仅迁移了 **StyleStringBuilder 和 CssProperty** 到 tairitsu-style：
+Phase 2 moved only **StyleStringBuilder and CssProperty** to `tairitsu-style`:
 
 ```rust
-// hikari-animation/src/style/mod.rs
+// packages/animation/src/style/mod.rs
 pub use tairitsu_style::{StyleStringBuilder, CssProperty, Property};
 ```
 
-这提供了：
-- **403 个 W3C 标准 CSS 属性**
-- **统一的属性命名规范**
-- **减少 635 行重复代码**
+That provides:
 
-### 完整架构
+- **403 W3C standard CSS properties**
+- **one naming convention for properties**
+- **635 fewer lines of duplicated code**
+
+### Full architecture
 
 ```mermaid
 graph TB
   subgraph anim["hikari-animation"]
-    subgraph reexport["re-export from tairitsu_style"]
-      R1["StyleStringBuilder (内联样式构建器)"]
-      R2["CssProperty (403 W3C CSS 属性)"]
+    subgraph reexport["re-exported from tairitsu_style"]
+      R1["StyleStringBuilder (inline-style builder)"]
+      R2["CssProperty (403 W3C CSS properties)"]
       R3["Property"]
     end
     subgraph specific["hikari-specific (web-sys integration)"]
@@ -625,29 +672,34 @@ graph TB
   subgraph palette["hikari-palette"]
     subgraph classsys["hikari component class system (RETAINED)"]
       C1["ClassesBuilder (accepts impl UtilityClass)"]
-      C2["UtilityClass trait (hi- prefix)"]
-      C3["18 component class enums (Button, Table, etc.)"]
+      C2["UtilityClass trait (hk- prefix)"]
+      C3["32 component class enums (Section, Tag, Tabs, ...)"]
     end
   end
 ```
 
-### 最佳实践
+### Best practices
 
-**使用 ClassesBuilder:**
-- 静态布局和组件类
-- 编译时已知的类名
-- 需要类型安全的场景
+**Use ClassesBuilder:**
 
-**使用 StyleStringBuilder:**
-- 动态计算的内联样式
-- 需要精确像素值控制的场景
-- 覆盖全局样式的场景
+- static layout and component classes
+- class names known at compile time
+- anywhere type safety matters
+
+**Use StyleStringBuilder:**
+
+- inline styles computed at runtime
+- places that need exact pixel values
+- overriding global styles
 
 ```rust
-// 最佳实践：组合使用
+// Best practice: use both together
+use hikari_palette::classes::{BorderRadius, ClassesBuilder, Cursor, PaddingX};
+
 let classes = ClassesBuilder::new()
-    .add(Button::Button)
-    .add(Button::ButtonPrimary)
+    .add(Cursor::Pointer)
+    .add(PaddingX::Px4)
+    .add(BorderRadius::Rounded)
     .build();
 
 let style = StyleStringBuilder::new()
@@ -662,6 +714,6 @@ rsx! {
 }
 ```
 
-### 更多信息
+### More information
 
-有关完整迁移详情，请参阅 [07-Migration Guide](./07-migration-guide.md)。
+For the full migration details, see [07-Migration Guide](./07-migration-guide.md).

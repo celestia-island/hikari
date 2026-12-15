@@ -15,7 +15,8 @@
 //! touched: sheet↔hand-written emission list, emission list↔palette
 //! enum, and component render→DOM classes.
 //!
-//! The render→DOM leg covers `menu`, `arrow`, `cascader` and `transfer`.
+//! The render→DOM leg covers `menu`, `arrow`, `cascader`, `transfer`,
+//! `tabs` and `container`.
 //! `glow` (later) and `sidebar` (later, a stateful tree) have the two
 //! source-level legs only -- the ledger records that they have no DOM leg.
 //! The four filter rows have no DOM leg here either; their components carry
@@ -61,6 +62,7 @@ use hikari_components::basic::{Arrow, ArrowDirection, ArrowProps};
 use hikari_components::entry::{
     Cascader, CascaderOption, CascaderProps, CascaderSize, Transfer, TransferItem, TransferProps,
 };
+use hikari_components::layout::{Container, ContainerProps, ContainerSize};
 use hikari_components::navigation::{
     Menu, MenuItem, MenuItemProps, MenuMode, MenuProps, SubMenu, SubMenuProps,
 };
@@ -92,6 +94,12 @@ const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scs
 // The tabs sheet: a different shape -- 33 atoms against an 18-arm enum, with
 // its own row and nineteen exemptions below.
 const TABS_SHEET: &str = include_str!("../src/styles/components/tabs.scss");
+// The container sheet: five atoms against a seven-arm enum. The component
+// emits six arms plus one literal, and the two arms this sheet does NOT
+// style are painted by the element's own inline `style` attribute, not by
+// any selector (the component's inline `StyledComponent::styles()` string
+// carries them too, but no registry ever registers it).
+const CONTAINER_SHEET: &str = include_str!("../src/styles/components/container.scss");
 // ── Evidence for whitelisted names ──────────────────────────────────────────
 //
 // A whitelist row excuses a name from one of the two directions. Until now
@@ -199,6 +207,7 @@ const OWN_SHEET_NOT_EMITTED: &[&str] = &[
     "hk-tabs-zoom",
     "hk-sidebar-compact",
     "hk-sidebar-minimal",
+    "hk-container-xxl",
 ];
 
 /// Names another component emits and NO sheet paints. Each is checked
@@ -229,6 +238,24 @@ const EMITTED_ELSEWHERE_UNPAINTED: &[(&str, &str, &str)] = &[
         include_str!("../src/feedback/glow.rs"),
     ),
 ];
+
+/// Names a component emits as a RAW LITERAL (`ClassesBuilder::add_raw`) that
+/// no palette enum arm spells and no sheet -- the row's own included -- paints.
+/// The glow table above cannot carry one of these: it demands a palette arm and
+/// a `GlowBlur::X => GlowClass::Y` shape. The evidence here is the class
+/// STRING sitting on a live `add_raw` line of the emitter, which is exactly as
+/// checkable and does not fit an enum-shaped table.
+/// The needle is the whole call (`add_raw("hk-container-rtl")`), so moving it
+/// into a comment or renaming the class reds the emitter half; it is one short
+/// line, so rustfmt cannot wrap it away (a wrapped call would be a false red --
+/// the limit of this shape, and the reason it stays one entry long).
+/// MUT: emitted-literal-unpainted -- dropping the `add_raw` call reds the
+/// emitter check, and a future rule in `container.scss` reds the
+/// nothing-paints half (measured on both).
+const EMITTED_LITERAL_UNPAINTED: &[(&str, &str)] = &[(
+    "hk-container-rtl",
+    include_str!("../src/layout/container.rs"),
+)];
 
 /// The names no other sheet explains. Each carries the reason it is excused
 /// and none of them may also be claimed by `STYLED_ELSEWHERE`. This list is
@@ -267,6 +294,14 @@ const DECLARED_NOT_PAINTED: &[(&str, &str)] = &[
     (
         "hk-menu-submenu-list-open",
         "no rule; the open state is painted by an inline style on the sibling `ul`",
+    ),
+    (
+        "hk-container-md",
+        "`ContainerClass::Md` arm the row emits for `ContainerSize::Medium`; `container.scss` has no `md` rule -- the only `.hk-container-md` in the tree sits in the component's own unregistered `StyledComponent::styles()` string (a sheet constant, not a stylesheet)",
+    ),
+    (
+        "hk-container-centered",
+        "`ContainerClass::Centered` arm the row emits for `center: true`; `container.scss` has no rule -- the paint is the `margin-inline` inline style `Container` sets on the element itself, plus the same unregistered inline sheet's `.hk-container-centered`",
     ),
 ];
 
@@ -896,6 +931,50 @@ fn pairs() -> Vec<Pair> {
                 ),
             ],
         },
+        // The container row. `ContainerClass` has seven arms against this
+        // sheet's five atoms, and the component emits six of them plus the
+        // literal `hk-container-rtl`. `md` (the default `Medium` size) and
+        // `centered` have no rule here: the element's own inline `style`
+        // carries both (`max-width` / `margin-inline`), and the component's
+        // inline `StyledComponent::styles()` string -- a SECOND `.hk-container*`
+        // set with DIFFERENT values, registered by nobody -- is not a sheet.
+        // `xxl` is the arm no `ContainerSize` value reaches.
+        // MUT: container-row -- deleting the row reds `pilot family container
+        // vanished`; dropping an arm from `emitted` reds the sheet drift (for a
+        // class this sheet carries) or the declared-not-painted assert (for
+        // `md` / `centered`); a new `ContainerClass` arm reds
+        // `enum arms the row neither emits nor whitelists`.
+        Pair {
+            component: "container",
+            sheet: CONTAINER_SHEET,
+            emitted: vec![
+                "hk-container",
+                "hk-container-centered",
+                "hk-container-lg",
+                "hk-container-md",
+                "hk-container-sm",
+                "hk-container-xl",
+                "hk-container-rtl",
+            ],
+            whitelist: &[
+                (
+                    "hk-container-md",
+                    "`ContainerClass::Md` arm the row emits; no rule -- only the component's unregistered inline `styles()` string carries `.hk-container-md` (see DECLARED_NOT_PAINTED)",
+                ),
+                (
+                    "hk-container-centered",
+                    "`ContainerClass::Centered` arm the row emits; no rule -- the centring is the inline `margin-inline` style on the element (see DECLARED_NOT_PAINTED)",
+                ),
+                (
+                    "hk-container-xxl",
+                    "sheet selector with no emitter of its own: `ContainerClass::Xxl` exists but no `ContainerSize` value maps to it, and `ContainerProps.class` is the only way in (see OWN_SHEET_NOT_EMITTED)",
+                ),
+                (
+                    "hk-container-rtl",
+                    "literal the component appends through `add_raw` when the layout is RTL; no sheet -- no rule anywhere -- paints it (see EMITTED_LITERAL_UNPAINTED)",
+                ),
+            ],
+        },
     ]
 }
 
@@ -933,7 +1012,8 @@ fn sheet_atoms(sheet: &str) -> BTreeSet<String> {
 ///    really in the sheet it names (`STYLED_ELSEWHERE`), really carried by a
 ///    row's sheet and not emitted by that row (`OWN_SHEET_NOT_EMITTED`), and
 ///    really produced by the named emitter under the matching variant
-///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it);
+///    (`EMITTED_ELSEWHERE_UNPAINTED`, and no sheet paints it), or really
+///    produced as a live `add_raw` literal (`EMITTED_LITERAL_UNPAINTED`);
 /// 3. no name sits in two tables;
 /// 4. the tables have no stale entry (a name dropped from every whitelist must
 ///    be dropped here too);
@@ -966,6 +1046,7 @@ fn whitelist_evidence_is_real() {
         .map(|(c, _)| *c)
         .chain(OWN_SHEET_NOT_EMITTED.iter().copied())
         .chain(EMITTED_ELSEWHERE_UNPAINTED.iter().map(|(c, _, _)| *c))
+        .chain(EMITTED_LITERAL_UNPAINTED.iter().map(|(c, _)| *c))
         .chain(DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c))
         .collect();
 
@@ -976,9 +1057,13 @@ fn whitelist_evidence_is_real() {
     let styled: BTreeSet<&str> = STYLED_ELSEWHERE.iter().map(|(c, _)| *c).collect();
     let declared: BTreeSet<&str> = DECLARED_NOT_PAINTED.iter().map(|(c, _)| *c).collect();
     let own_not_emitted: BTreeSet<&str> = OWN_SHEET_NOT_EMITTED.iter().copied().collect();
+    // The literal table shares the "emitted, painted nowhere" side, so it joins
+    // this set: the disjointness legs below then cover it against every other
+    // table too (a literal that IS painted, or IS declared, must move).
     let emitted_unpainted: BTreeSet<&str> = EMITTED_ELSEWHERE_UNPAINTED
         .iter()
         .map(|(c, _, _)| *c)
+        .chain(EMITTED_LITERAL_UNPAINTED.iter().map(|(c, _)| *c))
         .collect();
     for (a, b, what) in [
         (
@@ -1174,6 +1259,33 @@ fn whitelist_evidence_is_real() {
         assert_eq!(
             kebab, suffix,
             "`{class}` is backed by `{variant}` -- the pair does not agree"
+        );
+        assert!(
+            !every_atom.contains(*class),
+            "`{class}` is listed as unpainted but a row's sheet styles it"
+        );
+    }
+
+    // (2d) emitted-literal-unpainted: the emitter source has to carry the class
+    // on a LIVE `add_raw` line (a comment mention is not an emission), and no
+    // sheet may paint it -- a rule in the row's own sheet would make the
+    // whitelist a hiding place (rule 5), a rule in another sheet belongs in
+    // `STYLED_ELSEWHERE`. Same shape as (2c), without the palette-arm premise
+    // a raw literal cannot satisfy.
+    // MUT: emitted-literal-unpainted -- see the table.
+    for (class, emitter) in EMITTED_LITERAL_UNPAINTED {
+        let needle = format!("add_raw(\"{class}\")");
+        let live: String = emitter
+            .lines()
+            .filter(|l| {
+                let t = l.trim_start();
+                !t.starts_with("//") && !t.starts_with('*') && !t.starts_with("/*")
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            live.contains(&needle),
+            "`{class}` is said to be emitted elsewhere, but the emitter source has no live `{needle}`"
         );
         assert!(
             !every_atom.contains(*class),
@@ -1806,6 +1918,72 @@ fn tabs_rows_render_the_classes_the_row_lists() {
     assert!(!hk_classes(&html).contains("hk-tab-panel-active"));
 }
 
+/// The rendered leg for the container row: the same three-leg story the tabs
+/// and legacy rows get. `Container` builds its classes from `ContainerClass`
+/// arms through `ClassesBuilder`, so a dropped emission is caught by the enum
+/// half -- but the `rtl` literal and the size→arm mapping live in
+/// `container.rs` alone, which no enum comparison can see.
+///
+/// MUT: container-render-leg -- dropping `add(ContainerClass::Container)`,
+/// changing a `ContainerSize` arm, or dropping the `hk-container-rtl`
+/// literal reds here naming the surface.
+#[test]
+fn container_rows_render_the_classes_the_row_lists() {
+    let row = pairs()
+        .into_iter()
+        .find(|p| p.component == "container")
+        .expect("container row");
+    let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
+    let allow: BTreeSet<&str> = row.whitelist.iter().map(|(n, _)| *n).collect();
+
+    for (size, size_class) in [
+        (ContainerSize::Small, "hk-container-sm"),
+        (ContainerSize::Medium, "hk-container-md"),
+        (ContainerSize::Large, "hk-container-lg"),
+        (ContainerSize::Xl, "hk-container-xl"),
+    ] {
+        let html = Container(ContainerProps {
+            size,
+            ..Default::default()
+        })
+        .render_to_html();
+        check(
+            &html,
+            &format!("Container ({size:?})"),
+            &["hk-container", size_class],
+            &emitted,
+            &allow,
+        );
+        // The size arm is a split, not just a name: only one rung may render.
+        assert!(
+            !hk_classes(&html).contains("hk-container-centered"),
+            "Container without `center` must not carry the centred arm: {html}"
+        );
+    }
+
+    // Both optional arms: `Centered` (the enum arm with no rule of its own)
+    // and the `rtl` literal the component appends instead of an enum arm.
+    let html = Container(ContainerProps {
+        center: true,
+        rtl: Some(true),
+        ..Default::default()
+    })
+    .render_to_html();
+    check(
+        &html,
+        "Container (centered, rtl)",
+        &["hk-container", "hk-container-centered", "hk-container-rtl"],
+        &emitted,
+        &allow,
+    );
+    // The default layout is LTR: the literal must not be unconditional.
+    let html = Container(ContainerProps::default()).render_to_html();
+    assert!(
+        !hk_classes(&html).contains("hk-container-rtl"),
+        "an LTR Container must not carry the rtl literal: {html}"
+    );
+}
+
 #[test]
 fn sheet_atom_scanner_handles_nesting_and_descendants() {
     // Positive control: the scanner must see atoms through SCSS nesting,
@@ -1902,6 +2080,7 @@ fn assert_pilot_families_present() {
         "glow",
         "sidebar",
         "tabs",
+        "container",
     ] {
         assert!(
             families.contains(expected),
@@ -1960,6 +2139,10 @@ fn generated_enums_see_every_emitted_class() {
                 .map(|s| format!("hk-{s}"))
                 .collect(),
             "tabs" => palette_enum_suffixes("TabsClass")
+                .into_iter()
+                .map(|s| format!("hk-{s}"))
+                .collect(),
+            "container" => palette_enum_suffixes("ContainerClass")
                 .into_iter()
                 .map(|s| format!("hk-{s}"))
                 .collect(),

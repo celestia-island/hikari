@@ -216,8 +216,9 @@
 // ------
 
 // The Rust Tabs renders its sliding element as `.hk-tabs-ink-bar`. The
-// original neon-slider styling below was authored for a class name that no
-// Rust markup ever emitted (`.hk-tabs-indicator`) — a naming mismatch that
+// original neon-slider styling below was authored for a class name the Rust
+// Tabs component never emitted (`.hk-tabs-indicator` — the Vue strip's name, which
+// other Rust components also use) — a naming mismatch that
 // left the Rust-side slider unstyled while the dead rules leaked into Vue
 // consumers and squashed the HkTabs pill (fixed in #214). The rules now
 // target the element the component actually renders, restoring the slider

@@ -63,7 +63,7 @@ rsx! {
 }
 ```
 
-Those three snapshots differ in their class lists only; the spotlight itself is invisible in all of them. The wrapper paints its glow through a `::before` pseudo-element whose opacity is `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, and **no rule in the sheet gives `--glow-intensity-scale` a non-zero default** — the wrapper declares `0`, and only the interaction code (or a preset class with its own keyframes) raises it. Colour, blur and intensity classes are all in the still, but nothing is lit until something animates: rendered in a headless Chrome with no interaction, all three of the wrappers above show a bare `Save` button and no spotlight at all.
+Those three snapshots differ in their class lists only; the spotlight itself is invisible in all of them. The wrapper paints its glow through a `::before` pseudo-element whose opacity is `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, and **no rule in the sheet gives `--glow-intensity-scale` a non-zero default** — the wrapper declares `0`, and only the interaction code (or a preset class with its own keyframes) raises it. Colour, blur and intensity classes are all in the still, but nothing is lit until something animates: rendered in a headless Chrome with no interaction, all three of the wrappers above show one bare button each — `Save`, `Publish`, `Delete` — and no spotlight at all.
 
 ## The browser-only half: pointer tracking and presets
 

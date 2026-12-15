@@ -63,7 +63,7 @@ rsx! {
 }
 ```
 
-Esas tres instantáneas solo difieren en sus listas de clases; el foco en sí es invisible en las tres. El envoltorio pinta su resplandor mediante un pseudo-elemento `::before` cuya opacidad es `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, y **ninguna regla de la hoja da a `--glow-intensity-scale` un valor predeterminado distinto de cero**: el envoltorio declara `0`, y solo el código de interacción (o una clase de preset con sus propios keyframes) lo eleva. Las clases de color, desenfoque e intensidad están todas en el fotograma fijo, pero nada está encendido hasta que algo se anima: renderizados en un Chrome sin interfaz y sin interacción, los tres envoltorios de arriba muestran un botón `Save` desnudo y ningún foco.
+Esas tres instantáneas solo difieren en sus listas de clases; el foco en sí es invisible en las tres. El envoltorio pinta su resplandor mediante un pseudo-elemento `::before` cuya opacidad es `calc(var(--glow-base-opacity, 1) * var(--glow-intensity-scale))`, y **ninguna regla de la hoja da a `--glow-intensity-scale` un valor predeterminado distinto de cero**: el envoltorio declara `0`, y solo el código de interacción (o una clase de preset con sus propios keyframes) lo eleva. Las clases de color, desenfoque e intensidad están todas en el fotograma fijo, pero nada está encendido hasta que algo se anima: renderizados en un Chrome sin interfaz y sin interacción, los tres envoltorios de arriba muestran cada uno un botón desnudo (`Save`, `Publish`, `Delete`) y ningún foco.
 
 ## La mitad solo del navegador: seguimiento del puntero y presets
 

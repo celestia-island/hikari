@@ -79,6 +79,16 @@ sortable: boolean,
 selectable: boolean, 
 /**
  * Render the leading drag-grip column.
+ *
+ * NOT covered by the page-body parity fixture. The drag grip is a
+ * component-mirror gap: Vue renders `GripVertical` (lucide own six-dot
+ * geometry at 14px) while the Rust mirror draws a hand-made
+ * `viewBox="0 0 12 14"` glyph — a different picture, and the icon set
+ * carries no `GripVertical` variant to resolve it through. A surface that
+ * sets this flag therefore gets two different grips (measured: 70 node
+ * differences once the shipped fixture is flipped to `draggable: true`).
+ * Recorded here rather than in `known-divergences.json`, because that
+ * table excuses one path at a time and this is a whole column.
  */
 draggable: boolean, 
 /**
@@ -101,6 +111,14 @@ draggable: boolean,
 copyCells?: boolean | null, 
 /**
  * Render the trailing row-actions column.
+ *
+ * NOT covered by the page-body parity fixture, for the same class of
+ * component-mirror gap as `draggable`: Vue draws the trigger glyph as a
+ * bare lucide `<svg>` inside `span.hk-icon-button-icon`, while the Rust
+ * `IconButton` keeps its own `span.hk-icon` box (the Shape C site its own
+ * docs describe). Same picture source, different wrapper — measured as 45
+ * node differences once the shipped fixture is flipped to
+ * `manageable: true`.
  */
 manageable: boolean, 
 /**

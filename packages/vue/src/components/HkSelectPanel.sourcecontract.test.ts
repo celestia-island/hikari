@@ -21,7 +21,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "HkSelectPanel.tsx"), "utf8");
 
 describe("HkSelectPanel popout host sync write (source contract)", () => {
-  it("lands pass-2 coords on the host synchronously, popout branch only", () => {
+  it("writes the assigned coords onto the host synchronously, popout branch only", () => {
     const fn = src.slice(src.indexOf("function positionPanel()"), src.indexOf("function onResize()"));
     // The write sits AFTER the coords assignment and is gated to the
     // popout branch — sheet panels are CSS-docked and must never take

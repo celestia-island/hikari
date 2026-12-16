@@ -1004,9 +1004,16 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
       expect(p.className).toContain("hk-tooltip-visible");
       expect(p.className).not.toContain("hk-tooltip-unplaced");
       // The re-entrant show: the ring stays up through every flush, and
-      // the guard never appears.
+      // the guard never appears. The timer advance is deliberately
+      // SYNCHRONOUS: the async variant drains the microtask queue —
+      // including the placement pass — before the next assertion could
+      // look, and the unplaced window this pin exists for would be
+      // skipped (the structural pin above still catches the revert, but
+      // this behavioral half must bite on its own: MUT:tooltip-active-
+      // show-no-reguard verified red with the async form, green-vs-red
+      // with this one).
       enter(container);
-      await vi.advanceTimersByTimeAsync(0);
+      vi.advanceTimersByTime(0);
       await nextTick();
       expect(p.className).not.toContain("hk-tooltip-unplaced");
       expect(p.className).toContain("hk-tooltip-visible");

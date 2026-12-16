@@ -116,6 +116,7 @@ const HkSearchTrigger = defineComponent({
       resultsScrollbar?.detach();
       resultsScrollbar = null;
       attachedResultsEl = null;
+      stopResultsContentSensing();
     }
 
     /** One sync point for the results chrome: attach when the viewport
@@ -141,6 +142,7 @@ const HkSearchTrigger = defineComponent({
           host: resultsHostRef.value ?? undefined,
           scope: scrollScope,
         });
+        startResultsContentSensing(viewport);
       });
     }
 
@@ -149,8 +151,70 @@ const HkSearchTrigger = defineComponent({
     // animation). The ref watch is the node-identity half: the panel can
     // mount a tick after the open edge, and the host may put the slot
     // behind its own v-if (rows land later, content grows).
+    // MUT:M-OPEN-WATCH -- a DEFENSIVE arm, not the main path: measured
+    // during this pass, deleting it leaves every behavioural case green,
+    // because `watch(resultsRef)` fires on mount AND on unmount (Vue
+    // nulls a ref when its element goes), so both edges reach the sync
+    // through it. It stays for a future timing change that breaks that
+    // coincidence (the same bargain the `open.value ?` guard keeps, which
+    // the #1971 review graded S3 rather than a defect). Pinned as SOURCE
+    // SHAPE in the suite, not as behaviour — see the shape-pin block
+    // there, which says so in as many words.
     watch(open, () => { syncResultsScrollbar(); });
+    // MUT:M-SLOT-WATCH -- dropping the ref watch reds the "slot appears
+    // after the panel opened" case: the identity swap is the ONLY signal
+    // that arm has.
     watch(resultsRef, () => { syncResultsScrollbar(); });
+
+    // The CONTENT half — and the third signal, because neither of the
+    // two above can see it. `results` is an opaque parent slot: rows
+    // landing in it (the async candidate-list response, the slot's main
+    // purpose) keep the viewport ELEMENT (so `resultsRef` never changes)
+    // and leave `open` alone, which silences both watchers. The ENGINE
+    // cannot rescue it either: its ResizeObserver watches the viewport's
+    // BOX, and content growth moves scrollHeight inside a fixed-height
+    // box (HkNotificationBell records the same hole verbatim and patches
+    // it with a rowSignature watch — a comparable signature does not
+    // exist here: the rows are a parent's opaque VNode tree).
+    //
+    // onUpdated is NOT the answer, and that was measured, not assumed
+    // (2026-12-16 probe): the slot rows land through the compiler's
+    // cached child block, so this component's render and its updated
+    // hook both stay put (renders 2 → 2) while the viewport gains 40
+    // rows. The DOM mutation is the only signal that actually fires, so
+    // the sensor is a MutationObserver on the viewport — the same
+    // childList+subtree+characterData recipe useApproachEnd and
+    // HkScrollContainer's content sensor already use for exactly this
+    // "the delivered page rendered but nothing re-measured" case.
+    //
+    // Without this arm the panel that opens on an EMPTY result list
+    // measures scrollSize <= clientSize, hides the track, and stays
+    // hidden for every later row until the user closes and reopens —
+    // the rail silently dead for the whole flight.
+    // MUT:M-CONTENT-RESYNC -- dropping this observer leaves the "content
+    // grows under an open panel" case red: no update() ever follows the
+    // attach, and the engine keeps the track hidden (display:none) that
+    // the empty open measured.
+    let resultsContentObserver: MutationObserver | null = null;
+
+    function stopResultsContentSensing(): void {
+      resultsContentObserver?.disconnect();
+      resultsContentObserver = null;
+    }
+
+    /** Sense content landing INSIDE the attached viewport. Mutation
+     *  callbacks coalesce per microtask, so a batch of rows costs one
+     *  resync; the sync's own update() branch absorbs it (no re-attach,
+     *  no second listener set). */
+    function startResultsContentSensing(viewport: HTMLElement): void {
+      if (resultsContentObserver) return;
+      resultsContentObserver = new MutationObserver(() => { syncResultsScrollbar(); });
+      resultsContentObserver.observe(viewport, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    }
 
     onBeforeUnmount(detachResultsScrollbar);
 

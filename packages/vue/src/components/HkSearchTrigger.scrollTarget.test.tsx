@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref } from "vue";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * The results region's overlay-scrollbar ATTACH TARGET and LIFECYCLE
@@ -16,13 +19,28 @@ import { createApp, h, nextTick, ref } from "vue";
  *
  * MUT:M-ATTACH-TARGET -- handing the engine the wrapper (or any other node)
  * reds the target case below; MUT:M-UNMOUNT-DETACH and MUT:M-SLOT-WATCH
- * red the two lifecycle cases.
+ * red their lifecycle cases; MUT:M-CONTENT-RESYNC reds the content-growth
+ * case. MUT:M-SLOT-WATCH is a behavioural pin (the slot landing must arm
+ * the rail). MUT:M-OPEN-WATCH and MUT:M-NODE-IDENTITY are pinned as SOURCE
+ * SHAPE, not behaviour: the node-identity guard runs on the plain open
+ * path too, but no reachable shape today defeats the sibling watchers
+ * (rv measured that breaking the guard's assignment reds the three
+ * behavioural cases while the shape pin stays green) -- so the shape-pin
+ * block says so instead of pretending a behavioural case proves them.
  *
  *  1. the engine must be handed the SCROLLER, not the wrapper that
  *     wraps it — a thumb bound to a non-scrolling box is the "scrolls
  *     invisibly" regression in another disguise;
  *  2. one handle per open: attach on open, detach on close, and no
- *     second listener set per re-render.
+ *     second listener set per re-render;
+ *  3. the rail must RESYNC when the results CONTENT grows. `results` is
+ *     an opaque parent slot: rows landing in it keep the viewport
+ *     ELEMENT and leave `open` alone, so neither watcher fires, and the
+ *     engine's ResizeObserver watches the BOX — content growth moves
+ *     scrollHeight inside it (HkNotificationBell's hole, verbatim). The
+ *     panel that opens on an empty list measures a fitting box, hides
+ *     the track, and stays hidden for every later row — the rail
+ *     silently dead for the whole flight (#1971 review, S1).
 
  *
  * (Repo test convention: raw createApp + document queries, no
@@ -31,6 +49,10 @@ import { createApp, h, nextTick, ref } from "vue";
 
 const attachSpy = vi.fn();
 const detachSpy = vi.fn();
+// Counts the re-syncs the COMPONENT drives on a live handle. The engine's
+// own scheduled passes call its internal `update`, not this wrapper, so
+// this spy is a clean "the component asked for a re-measure" signal.
+const updateSpy = vi.fn();
 
 vi.mock("../composables/useOverlayScrollbar", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../composables/useOverlayScrollbar")>();
@@ -41,6 +63,10 @@ vi.mock("../composables/useOverlayScrollbar", async (importOriginal) => {
       const handle = actual.attachOverlayScrollbars(el, opts as never);
       return {
         ...handle,
+        update: () => {
+          updateSpy();
+          handle.update();
+        },
         detach: () => {
           detachSpy();
           handle.detach();
@@ -51,6 +77,8 @@ vi.mock("../composables/useOverlayScrollbar", async (importOriginal) => {
 });
 
 const { default: HkSearchTrigger } = await import("./HkSearchTrigger");
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
 
@@ -99,7 +127,39 @@ afterEach(() => {
     .forEach((el) => el.remove());
   attachSpy.mockClear();
   detachSpy.mockClear();
+  updateSpy.mockClear();
 });
+
+/** Rows land while the panel is already open: the parent's `results` slot
+ *  re-renders, the viewport ELEMENT stays the same (same ref value), and
+ *  nothing about `open` changes. */
+function mountWithGrowingResults() {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const keyword = ref("");
+  const rows = ref<string[]>([]);
+  const Host = {
+    setup() {
+      return () =>
+        h(
+          HkSearchTrigger,
+          {
+            modelValue: keyword.value,
+            "onUpdate:modelValue": (v: string) => {
+              keyword.value = v;
+            },
+          },
+          {
+            results: () => rows.value.map((r) => h("button", { class: "probe-result" }, r)),
+          },
+        );
+    },
+  };
+  const app = createApp({ render: () => h(Host as never) });
+  mounts.push({ app, container });
+  app.mount(container);
+  return { container, rows };
+}
 
 describe("search results overlay scrollbar wiring", () => {
   it("attaches to the scrolling results region, with the host as track host", async () => {
@@ -196,5 +256,159 @@ describe("search results overlay scrollbar wiring", () => {
       attachSpy,
       "the slot arriving later must still arm the rail",
     ).toHaveBeenCalled();
+  });
+
+  // MUT:M-NODE-IDENTITY -- the guard a same-flush close|open needs. A
+  // close and a reopen in the SAME tick keep the popover's Teleport (and
+  // therefore the results viewport ELEMENT) alive: the panel never
+  // leaves the DOM, so the viewport the old handle measures is still the
+  // live one. Without the `attachedResultsEl === viewport` guard the sync
+  // would detach and re-attach on every such flap — a second listener
+  // set per flap instead of one handle per open.
+  it("keeps the SAME handle across a same-tick close and reopen", async () => {
+    const c = mountWithResults();
+    const triggerEl = trigger(c);
+    triggerEl.click();
+    await settle();
+    const viewport = document.querySelector(".hk-search-trigger-results");
+    viewport!.setAttribute("data-probe-born", "1");
+    expect(attachSpy).toHaveBeenCalledTimes(1);
+    detachSpy.mockClear();
+
+    // Both edges land before the leave animation can tear the panel
+    // down, so the viewport is not re-created.
+    triggerEl.click();
+    triggerEl.click();
+    await settle();
+
+    const after = document.querySelector(".hk-search-trigger-results");
+    expect(
+      after?.getAttribute("data-probe-born"),
+      "the flap must not re-create the viewport (otherwise this case pins nothing)",
+    ).toBe("1");
+    expect(detachSpy, "the live handle stays armed across the flap").not.toHaveBeenCalled();
+    expect(attachSpy, "no second listener set for a viewport we never left").toHaveBeenCalledTimes(1);
+  });
+
+  // ── the shape pin for the two DEFENSIVE arms ────────────────────────
+  //
+  // #1971 review (M9 / M10) reported both mutations surviving and read
+  // that as "no pin on the main path". One half of that holds, one does
+  // not, and this pass measured both:
+  //
+  //   M10 `watch(open)`          a genuine defensive arm: with it deleted
+  //                              every behavioural case above stays green,
+  //                              because `watch(resultsRef)` fires on
+  //                              mount AND on unmount (Vue nulls a ref
+  //                              when its element goes), so both edges
+  //                              reach the sync through it.
+  //   M9  `attachedResultsEl`    NOT unreachable: the guard is consulted
+  //       === viewport guard     on the plain open path too (the attach
+  //                              branch's second sync hits it), and rv
+  //                              measured that breaking its assignment
+  //                              reds three behavioural cases above
+  //                              while this shape pin stays green. What
+  //                              keeps it from being behaviourally pinned
+  //                              is that no reachable shape today makes
+  //                              the guard's *false* answer differ from
+  //                              the detach branch's.
+  //
+  // So this block is a SHAPE pin: it reds when the arms are deleted as
+  // dead code, not on a behaviour difference. Do not read it as
+  // coverage of either branch.
+  describe("defensive arms stay in the source (shape pin)", () => {
+    const source = readFileSync(join(here, "HkSearchTrigger.tsx"), "utf8");
+
+    // MUT:M-NODE-IDENTITY -- deleting the `attachedResultsEl === viewport`
+    // conjunct reds this line. (No behavioural case can: see above.)
+    it("keeps the attach-identity guard on the update branch", () => {
+      expect(
+        source,
+        "the update branch must compare the LIVE attachment, not merely the handle's existence",
+      ).toMatch(/resultsScrollbar\s*&&\s*attachedResultsEl === viewport/);
+    });
+
+    // MUT:M-OPEN-WATCH -- deleting the open watch (or folding it into the
+    // ref watch) reds this line.
+    it("keeps the open-edge sync alongside the ref watch", () => {
+      expect(source, "the open edge keeps its own sync arm").toMatch(
+        /watch\(open,\s*\(\)\s*=>\s*\{\s*syncResultsScrollbar\(\);\s*\}\)/,
+      );
+      expect(source, "and so does the node-identity one").toMatch(
+        /watch\(resultsRef,\s*\(\)\s*=>\s*\{\s*syncResultsScrollbar\(\);\s*\}\)/,
+      );
+    });
+  });
+
+  // MUT:M-CONTENT-RESYNC -- #1971 review S1. The results slot GROWS while
+  // the panel stays open: same viewport ELEMENT (`resultsRef` silent), no
+  // `open` edge, and the engine's ResizeObserver watches the BOX, not the
+  // content. Only the DOM mutation sensor sees it. Without the arm the
+  // component never asks for a re-measure again, and the engine keeps the
+  // `display:none` the EMPTY open measured — the rail dead for the whole
+  // flight (which is what the empty-open state exported: an async
+  // candidate list answers rows after the panel is already up).
+  it("re-measures when the results content grows under an open panel", async () => {
+    const { container, rows } = mountWithGrowingResults();
+    trigger(container).click();
+    await settle();
+    expect(attachSpy, "the empty panel arms the rail once").toHaveBeenCalledTimes(1);
+    const viewport = document.querySelector(".hk-search-trigger-results");
+    expect(viewport, "the results viewport exists (possibly empty)").not.toBeNull();
+
+    // Settle the open path first, then watch ONLY the content signal.
+    updateSpy.mockClear();
+    await settle();
+    expect(updateSpy, "an idle open panel must not re-measure in a loop").not.toHaveBeenCalled();
+
+    rows.value = Array.from({ length: 40 }, (_, i) => `row ${i}`);
+    await settle();
+
+    expect(
+      document.querySelectorAll(".probe-result").length,
+      "the rows really landed in the slot",
+    ).toBe(40);
+    expect(
+      document.querySelector(".hk-search-trigger-results"),
+      "the viewport ELEMENT is stable — this is the whole point of the arm",
+    ).toBe(viewport);
+    expect(
+      updateSpy,
+      "content growth under an open panel must re-measure the live handle",
+    ).toHaveBeenCalled();
+    expect(attachSpy, "re-measuring must not re-attach").toHaveBeenCalledTimes(1);
+  });
+  // MUT:M-ORPHAN-OBSERVER -- the viewport's MutationObserver must be
+  // disconnected when the handle detaches. The assertion is on the
+  // disconnect CALL, not on updates: measured, an orphaned observer's
+  // callback still runs (callbacks 0 -> 1) but its sync takes the detach
+  // branch (the ref is null), so an update-spy assertion stays green with
+  // or without the disconnect.
+  it("disconnects the content observer when the handle detaches", async () => {
+    const spied: MutationObserver[] = [];
+    const realDisconnect = MutationObserver.prototype.disconnect;
+    const spy = vi
+      .spyOn(MutationObserver.prototype, "disconnect")
+      .mockImplementation(function (this: MutationObserver) {
+        spied.push(this);
+        return realDisconnect.call(this);
+      });
+    try {
+      const c = mountWithResults();
+      trigger(c).click();
+      await settle();
+      expect(document.querySelector(".hk-search-trigger-results")).not.toBeNull();
+      const hosted = mounts.pop();
+      hosted?.app.unmount();
+      hosted?.container.remove();
+      await settle();
+      expect(
+        spied.length,
+        "tearing the handle down must disconnect the content observer",
+      ).toBeGreaterThan(0);
+      void c;
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

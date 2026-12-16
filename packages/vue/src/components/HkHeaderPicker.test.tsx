@@ -600,9 +600,8 @@ describe("HkHeaderPicker", () => {
     );
     expect(alarm, "the blank key is named in DEV").toBeTruthy();
     expect(String(alarm![1])).toContain("blank");
-    // The blank key does not reach the OTHER alarms either: unlabeledGroups
-    // is derived from groupOf, so it cannot name a key that is no section.
-    // Covered by the same mutation as the caption count above.
+    // Both alarms derive their keys from groupOf, so a key that is no
+    // section stays out of the groupLabel alarm (same mutation as above).
     expect(
       warn.mock.calls.filter((call) =>
         String(call[0]).includes("[HkHeaderPicker] groupLabel"),

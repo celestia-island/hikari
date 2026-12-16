@@ -657,6 +657,11 @@ export default defineComponent({
       let best: EdgeHit | null = null;
       for (const [radius, edges] of byRadius) {
         const hit = nearestEdge(edges, at, radius, hiddenKinds);
+        // Strict `<`: on a tie across two buckets the EARLIER BUCKET keeps the
+        // answer (within one bucket, nearestEdge gives the earlier edge). A
+        // roster order that interleaves buckets can therefore answer a later
+        // edge over an earlier one at the same distance — the rule is bucket
+        // order, and it is stable.
         if (hit !== null && (best === null || hit.dist < best.dist)) best = hit;
       }
       if (best === null) return null;

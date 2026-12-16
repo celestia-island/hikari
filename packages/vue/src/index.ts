@@ -271,9 +271,10 @@ export {
   nearestTerminus,
   type EdgeHit,
   type EdgePolyline,
-  type Point2,
   type TerminusHit,
 } from "./graph/edgeHit";
+// `Point2` is the root's via orthogonalRoute below (same `readonly [number,
+// number]`); a second export of the name would be TS2300 at this head.
 // The graph layer's exporter: model + frame + resolved theme → ONE standalone
 // SVG document (no stylesheet, no script, no external reference), so an
 // exported view survives leaving the page as a file, a `data:` URL payload or

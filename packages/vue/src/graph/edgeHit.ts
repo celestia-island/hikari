@@ -120,8 +120,10 @@ export interface EdgeHit {
  * decides whether faded lines should be interactive; the default here is yes
  * (a switched-off layer is a viewing filter, not a different drawing). The
  * tolerance is inclusive, and the nearest candidate wins outright: two edges
- * the same distance away resolve to the earlier one in the roster, so the
- * answer is a function of the list too.
+ * in THIS list the same distance away resolve to the earlier one in the
+ * roster, so the answer is a function of the list too. A caller that buckets
+ * edges by radius and keeps the first bucket's winner on a strict `<` keeps
+ * the earlier BUCKET on a tie, not the earlier edge — say so where it does.
  */
 export function nearestEdge(
   edges: readonly EdgePolyline[],

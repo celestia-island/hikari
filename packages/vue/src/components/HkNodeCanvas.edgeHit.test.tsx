@@ -219,7 +219,9 @@ describe("HkNodeCanvas edge hit-testing", () => {
     // …and the other side of the fat wire reverses the answer, which is what
     // makes this distance rather than roster order.
     expect(api.edgeAt({ x: 50, y: 2.5 })?.id).toBe("fat");
-    // Ties go to the earlier edge in the roster, so the answer is stable.
+    // Ties within one bucket go to the earlier edge in the roster, so the
+    // answer is stable (across buckets it is the earlier bucket — see the
+    // strict `<` in edgeHitAt).
     const a = wire("a", 0);
     const b = wire("b", 0);
     const ties = mountCanvas([a, b], { edgeRouting: "direct" });

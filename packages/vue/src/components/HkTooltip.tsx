@@ -169,6 +169,16 @@ export default defineComponent({
     let popupHandle: PopupHandle | null = null;
     const zIndex = ref<number | null>(null);
     const everShown = ref(false);
+    /** Placed-before-paint guard (2026-12-16 user video): the popup mounts
+     *  before its geometry exists, and a fixed element with no coordinates
+     *  paints at its STATIC position — the end of <body>, wherever the
+     *  overlay root sits in flow — for one fully-visible frame before the
+     *  placement pass teleports it to the trigger. The bubble therefore
+     *  stays hidden (visibility, not display: the placement pass must
+     *  still measure it) until updatePosition lands, and the visible
+     *  class only joins after that, so every show — first or repeat —
+     *  fades in at its anchor instead of flashing in from the page end. */
+    const placed = ref(false);
 
     function ensureEngaged() {
       if (!everShown.value) {
@@ -184,6 +194,7 @@ export default defineComponent({
       const trigger = wrapperRef.value;
       const popup = popupRef.value;
       if (!trigger || !popup) return;
+      placed.value = true;
       const rect = trigger.getBoundingClientRect();
       lastTriggerRect = rectSnapshot(rect);
       quietSince = nowMs();
@@ -347,7 +358,15 @@ export default defineComponent({
           ? marker.getAttribute("data-hk-tooltip-band-overlap") !== "false"
           : false;
         hostInTopRoot.value = host?.closest?.(TOP_ROOT_SELECTOR) != null;
+        placed.value = false;
         visible.value = true;
+        // Geometry BEFORE the first paint: nextTick resolves once the
+        // teleported popup exists in the DOM but still inside this task,
+        // ahead of any paint — the rAF sampler would only place on the
+        // NEXT frame, leaving the unplaced flash visible for one paint.
+        void nextTick(() => {
+          if (visible.value) updatePosition();
+        });
         beginPositionTracking();
         attachPointerYield();
       }, props.delay);
@@ -460,6 +479,7 @@ export default defineComponent({
       }
       clearShowTimer();
       ensureEngaged();
+      placed.value = false;
       visible.value = true;
       beginPositionTracking();
       // A keyboard activation must land on the actions rather than staying
@@ -467,7 +487,17 @@ export default defineComponent({
       const active = document.activeElement;
       restoreFocusEl = active instanceof HTMLElement ? active : null;
       attachDismissal();
-      nextTick(() => popupRef.value?.focus());
+      // Placement precedes the focus hand-back in the SAME pre-paint task:
+      // an unplaced bubble is visibility:hidden and a hidden element
+      // silently refuses focus, which would strand keyboard users.
+      void nextTick(() => {
+        updatePosition();
+        // One more flush: updatePosition only flipped the placed ref —
+        // the class patch (which clears visibility:hidden) lands in the
+        // flush AFTER this callback, and a hidden element silently
+        // refuses focus.
+        void nextTick(() => popupRef.value?.focus());
+      });
     }
 
     /** The confirm slot's `close`: dismiss and hand focus back. */
@@ -555,7 +585,13 @@ export default defineComponent({
       "hk-tooltip-popup",
       `hk-tooltip-${props.placement}`,
       clickMode.value ? "hk-tooltip-popup--click" : "",
-      visible.value ? "hk-tooltip-visible" : "",
+      visible.value && placed.value ? "hk-tooltip-visible" : "",
+      // The guard rides only an ACTIVE bubble: hiding must keep the node
+      // visible so the 0.2s opacity fade-out can play (an unconditional
+      // unplaced class would cut it to an instant vanish — the
+      // 2026-12-16 adversarial review probe caught exactly that). Both
+      // open paths re-arm the guard, so hide() never needs to.
+      visible.value && !placed.value ? "hk-tooltip-unplaced" : "",
     ]);
 
     /** The explicit prop OR the host band's declaration (2026-11-17). */

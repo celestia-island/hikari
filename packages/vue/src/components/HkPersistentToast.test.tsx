@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick } from "vue";
 
@@ -90,6 +94,21 @@ afterEach(() => {
     manager.unregister(entry.id);
   }
   document.querySelectorAll(".hk-persistent-toast-card").forEach((el) => el.remove());
+});
+
+// MUT:toast-pre-paint-place — the card is a fixed element with no
+// stylesheet offsets; its placement must run in the pre-paint task, NOT
+// one frame later via requestAnimationFrame (the unplaced body-end
+// flash, visible under prefers-reduced-motion where the entrance
+// animation is off). Behavioral pins cannot tell the two orders apart in
+// happy-dom, so the order is pinned structurally.
+describe("HkPersistentToast card placement order (source contract)", () => {
+  it("positions the card in the open task, without a frame hop", () => {
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkPersistentToast.tsx"), "utf8");
+    const openBody = src.slice(src.indexOf("function openCard("), src.indexOf("function closeCard("));
+    expect(openBody).toMatch(/nextTick\(positionCard\);/);
+    expect(openBody).not.toMatch(/requestAnimationFrame/);
+  });
 });
 
 describe("HkPersistentToast inert default", () => {

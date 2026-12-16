@@ -369,6 +369,10 @@ describe("HkCalendarHeatmap", () => {
       );
       expect(early, "no visible popup before the delay elapses").toBeNull();
       await vi.advanceTimersByTimeAsync(1);
+      // Two flushes: the show path places the popup pre-paint (unplaced ->
+      // placed -> visible classes), so the visible ring lands one flush
+      // after the mount one.
+      await nextTick();
       await nextTick();
       const popup = document.querySelector(
         ".hk-calendar-heatmap-tip",
@@ -376,6 +380,14 @@ describe("HkCalendarHeatmap", () => {
       expect(popup, "the shared popup is up after the delay").not.toBeNull();
       expect(popup!.getAttribute("role")).toBe("tooltip");
       expect(popup!.textContent).toBe("tip:day");
+      // The placement pass has written inline coordinates by the time
+      // the ring arms. NOTE: this asserts PLACEMENT HAPPENED, not the
+      // gate itself — happy-dom's proxy styles make any written value
+      // pass it, so it carries no MUT id (an assertion a mutation
+      // cannot fail must not anchor one); the gate is pinned
+      // structurally in the source-contract test below.
+      expect(popup!.style.top).not.toBe("");
+      expect(popup!.style.transform).not.toBe("");
       expect(popup!.querySelector('[data-tip-for="2025-12-01"]')).not.toBeNull();
       expect(popup!.classList.contains("hk-tooltip-visible")).toBe(true);
 
@@ -445,9 +457,16 @@ describe("HkCalendarHeatmap", () => {
       const cell = c.querySelector('[data-level]:not([data-level="0"])') as HTMLElement;
       const grid = c.querySelector('[data-testid="hk-calendar-heatmap"]') as HTMLElement;
 
-      // A touch tap arms + shows at once.
+      // A touch tap arms + shows at once. The show path places the popup
+      // pre-paint (unplaced -> placed -> visible), so the visible ring
+      // lands one flush after the mount one — the same contract the
+      // hover test above settles for.
+      const settleTip = async () => {
+        await nextTick();
+        await nextTick();
+      };
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       const popup = () => document.querySelector(".hk-calendar-heatmap-tip") as HTMLElement | null;
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
 
@@ -464,7 +483,7 @@ describe("HkCalendarHeatmap", () => {
       // The tap-toggle owns touch dismissal, so BOTH directions stay
       // pinned: a second tap on the SAME cell closes it…
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       await nextTick();
@@ -472,7 +491,7 @@ describe("HkCalendarHeatmap", () => {
 
       // …and a tap OUTSIDE the grid dismisses a re-opened tooltip.
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
       document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       await nextTick();
@@ -724,5 +743,42 @@ describe("HkCalendarHeatmap overlay scroll strip", () => {
     await nextTick();
     await nextTick();
     expect(viewport.scrollLeft).toBe(200);
+  });
+});
+
+// ── Source contract: the shared popup's placement guard (2026-12-16) ──
+// The unplaced WINDOW spans only microtasks (the pre-paint nextTick
+// places before any flush could paint), so the gate's load-bearing facts
+// are pinned structurally — happy-dom cannot observe them behaviorally
+// (MUT-L/N/S/T all survived behavioral pins for exactly that reason):
+//   1. only a TRUE reopen re-arms the guard — the cell→cell swap (the
+//      popup already visible) must NOT reset it, or an on-screen bubble
+//      would be hidden for a frame on every cell boundary;
+//   2. the visible ring requires placed, and the unplaced class rides
+//      only an active bubble;
+//   3. placement runs in a pre-paint nextTick, not the frame loop.
+describe("HkCalendarHeatmap tooltip placement guard (source contract)", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const src = readFileSync(join(here, "HkCalendarHeatmap.tsx"), "utf8");
+
+  it("re-arms the guard on reopen only, never on the content swap", () => {
+    const showBody = src.slice(src.indexOf("function tipShowNow()"), src.indexOf("function tipHide()"));
+    // The reset sits INSIDE the !tipVisible branch (true reopen), before
+    // the visible flip.
+    expect(showBody).toMatch(
+      /if \(!tipVisible\.value\) tipPlaced\.value = false;[\s\S]*?tipVisible\.value = true;/,
+    );
+  });
+
+  it("gates the ring on placement and the guard on an active bubble", () => {
+    expect(src).toMatch(/tipVisible\.value && tipPlaced\.value \? "hk-tooltip-visible"/);
+    expect(src).toMatch(/tipVisible\.value && !tipPlaced\.value \? "hk-tooltip-unplaced"/);
+  });
+
+  it("places in a pre-paint nextTick, ahead of the frame loop", () => {
+    const showBody = src.slice(src.indexOf("function tipShowNow()"), src.indexOf("function tipHide()"));
+    expect(showBody).toMatch(
+      /void nextTick\(\(\) => \{[\s\S]*?if \(tipVisible\.value\) tipUpdatePosition\(\);[\s\S]*?\}\);[\s\S]*?tipTrackWhileVisible\(\);/,
+    );
   });
 });

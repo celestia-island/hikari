@@ -1,7 +1,7 @@
 {
   "type": "openSurface",
   "surfaceId": "surface-batch1",
-  "catalogRevision": "hikari-surface@0.6.6",
+  "catalogRevision": "hikari-surface@0.6.7",
   "components": [
     {
       "kind": "column",
@@ -10,6 +10,9 @@
       "align": "stretch",
       "children": [
         "head",
+        "roster",
+        "filters",
+        "tail",
         "empty",
         "rule",
         "foot"
@@ -47,6 +50,71 @@
           "name": "/draft/name"
         }
       },
+      "children": []
+    },
+    {
+      "kind": "table",
+      "id": "roster",
+      "caption": "Channels",
+      "size": "medium",
+      "bordered": false,
+      "striped": true,
+      "hover": true,
+      "sortable": true,
+      "selectable": true,
+      "draggable": false,
+      "manageable": false,
+      "columns": [
+        {
+          "key": "name",
+          "title": "Name",
+          "width": "160px",
+          "sortable": true,
+          "singleLine": false
+        },
+        {
+          "key": "value",
+          "title": "Value",
+          "sortable": false,
+          "align": "right",
+          "singleLine": false
+        }
+      ],
+      "rows": [
+        { "key": "c-1", "cells": ["Inlet", "12.5"], "actions": "on" },
+        { "key": "c-2", "cells": ["Outlet", "8.1"], "actions": "disabled" }
+      ],
+      "action": {
+        "event": "sort_roster",
+        "context": { "column": "/roster/sortColumn" }
+      },
+      "children": []
+    },
+    {
+      "kind": "filterBar",
+      "id": "filters",
+      "mode": "inline",
+      "activeCount": 1,
+      "label": "Channel filters",
+      "disabled": false,
+      "action": { "event": "reset_filters", "context": {} },
+      "children": ["field"]
+    },
+    {
+      "kind": "button",
+      "id": "field",
+      "label": "Channel",
+      "variant": "secondary",
+      "disabled": false,
+      "children": []
+    },
+    {
+      "kind": "loadMore",
+      "id": "tail",
+      "state": "idle",
+      "shown": 2,
+      "total": 19,
+      "action": { "event": "load_more", "context": {} },
       "children": []
     },
     {

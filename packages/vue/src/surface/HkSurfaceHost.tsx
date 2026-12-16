@@ -65,7 +65,10 @@ import HkButton from "../components/HkButton";
 import HkCard from "../components/HkCard";
 import HkDivider from "../components/HkDivider";
 import HkEmptyState from "../components/HkEmptyState";
+import HkFilterBar from "../components/HkFilterBar";
 import HkIcon from "../components/HkIcon";
+import HkLoadMore from "../components/HkLoadMore";
+import HkTable from "../components/HkTable";
 import { HkStatCard } from "../components/HkStatCard";
 import HkTag from "../components/HkTag";
 import HkTrendChart from "../components/HkTrendChart";
@@ -109,6 +112,18 @@ export function applyComponentPatch(
   for (const node of upserts ?? []) next.set(node.id, node);
   for (const id of removals ?? []) next.delete(id);
   return next;
+}
+
+/** `TableSize` → the component's own `size` vocabulary. */
+function sizeProp(size: string): "sm" | "md" | "lg" {
+  switch (size) {
+    case "small":
+      return "sm";
+    case "large":
+      return "lg";
+    default:
+      return "md";
+  }
 }
 
 /** FlexGap → the class hikari's own FlexBox translation emits (`flex.rs`). */
@@ -404,6 +419,72 @@ export const HkSurfaceHost = defineComponent({
 
         case "divider":
           return h("div", { "data-surface-node": id }, [h(HkDivider)]);
+
+        case "table": {
+          // The wire keeps cells POSITIONAL (index-aligned with `columns`),
+          // because that is the shape the Rust component consumes. Vue's
+          // `HkTable` reads `row[column.key]` instead, so the two spellings are
+          // bridged here — the ONE place the difference exists, rather than in
+          // the contract, which cannot hold both.
+          const rows = node.rows.map((row) => {
+            const mapped: Record<string, unknown> = {};
+            node.columns.forEach((column, index) => {
+              mapped[column.key] = row.cells[index] ?? "";
+            });
+            return mapped;
+          });
+          return h(HkTable, {
+            columns: node.columns,
+            rows,
+            caption: node.caption,
+            size: sizeProp(node.size),
+            bordered: node.bordered,
+            striped: node.striped,
+            hover: node.hover,
+            sortable: node.sortable,
+            selectable: node.selectable,
+            draggable: node.draggable,
+            copyCells: node.copyCells ?? true,
+            // The row-actions column is a per-row GATE in this component and a
+            // per-row verdict on the wire; the gate resolves the row's own
+            // verdict, so the function form is the one that maps.
+            // `HkRowManageGate` speaks `true | false | "disabled"`; the wire
+            // speaks `on | disabled | off`. `off` is the gate's `false`, so the
+            // mapping is total and stays inside the component's own vocabulary.
+            manageable: node.manageable
+              ? (row: Record<string, unknown>) => {
+                  const verdict = node.rows[rows.indexOf(row)]?.actions ?? "on";
+                  return verdict === "disabled" ? ("disabled" as const) : verdict === "off" ? false : true;
+                }
+              : false,
+            emptyText: node.emptyText ?? "",
+            "data-surface-node": id,
+            ...actionable,
+          });
+        }
+
+        case "filterBar":
+          return h(
+            HkFilterBar,
+            {
+              mode: "inline",
+              activeCount: node.activeCount,
+              label: node.label,
+              disabled: node.disabled,
+              "data-surface-node": id,
+              ...actionable,
+            },
+            { default: () => kids() },
+          );
+
+        case "loadMore":
+          return h(HkLoadMore, {
+            state: node.state,
+            shown: node.shown,
+            total: node.total,
+            "data-surface-node": id,
+            ...(node.action ? { onLoadMore: () => void runAction(node) } : {}),
+          });
 
         case "emptyState":
           return h(

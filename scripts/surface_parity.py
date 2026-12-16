@@ -87,6 +87,32 @@ DIVERGENCES = REPO_ROOT / "packages" / "surface" / "fixtures" / "known-divergenc
 # one-name set rather than a rule about emptiness.
 _NON_RENDERING_EMPTY = frozenset({"style"})
 
+
+def _style_declarations(value):
+    """A `style` value as a canonical, order-insensitive declaration SET.
+
+    The two renderers write the same declarations through different
+    serializers: Vue passes a style OBJECT and its SSR writer joins the
+    entries with a trailing semicolon (`width:40px;`), while the vdom joins
+    them without one (`width:40px`). Both paint identically — a trailing
+    semicolon starts an empty declaration, which CSS ignores — so comparing
+    the raw string reported a styling difference where there is none.
+
+    This is deliberately NOT a blanket `style` exemption: every declaration
+    still takes part (name AND value), so a changed width, a dropped
+    declaration or an added one still fails. Only the SEPARATOR convention is
+    forgiven, and the control `style declaration order and trailing semicolon`
+    below pins that a different value on the same name still fails.
+    """
+    declarations = set()
+    for part in value.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        name, _, raw = part.partition(":")
+        declarations.add((name.strip(), raw.strip()))
+    return declarations
+
 VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -406,6 +432,17 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
         left = a.attrs.get(name)
         right = b.attrs.get(name)
         if left == right:
+            continue
+        # `style` is compared as a declaration SET: the two serializers differ
+        # only in the SEPARATOR convention (Vue's SSR joins object entries with a
+        # trailing semicolon, the vdom without one), which paints the same. Every
+        # declaration still has to match on name AND value.
+        if (
+            name == "style"
+            and left is not None
+            and right is not None
+            and _style_declarations(left) == _style_declarations(right)
+        ):
             continue
         if excused({"kind": "attr", "name": name, "rust": left, "vue": right}):
             continue
@@ -1083,6 +1120,37 @@ def selftest() -> int:
         plain_button,
         plain_button.replace('<button class="hk-btn">', '<button class="hk-btn" style="">'),
         True,
+    )
+    # --- the style SEPARATOR convention is not a page-body difference ---
+    # Vue's SSR joins a style OBJECT's entries and leaves the trailing
+    # semicolon; the vdom joins them without one. Same declarations, same
+    # paint. Measured on the shipped fixture's `table` kind, where every
+    # width-bearing th/td differed by exactly that character.
+    expect(
+        "a trailing semicolon in style is not a difference",
+        '<div class="w"><p style="width:40px">x</p></div>',
+        '<div class="w"><p style="width:40px;">x</p></div>',
+        True,
+    )
+    expect(
+        "a style declaration ORDER swap is not a difference",
+        '<div class="w"><p style="width:40px;color:red">x</p></div>',
+        '<div class="w"><p style="color:red;width:40px;">x</p></div>',
+        True,
+    )
+    # ...but a different VALUE on the same declaration still fails, so the
+    # normalization cannot become a blanket style exemption.
+    expect(
+        "but a changed style VALUE is still a difference",
+        '<div class="w"><p style="width:40px">x</p></div>',
+        '<div class="w"><p style="width:41px">x</p></div>',
+        False,
+    )
+    expect(
+        "and a dropped style declaration is still a difference",
+        '<div class="w"><p style="width:40px;color:red">x</p></div>',
+        '<div class="w"><p style="width:40px;">x</p></div>',
+        False,
     )
 
     # --- S1-1: a tag exemption does NOT stop the subtree ---

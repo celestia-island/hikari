@@ -26,7 +26,7 @@ fn demo_screen() -> Value {
                 "id": "root",
                 "gap": "gap4",
                 "align": "stretch",
-                "children": ["header", "kpis", "chart", "tags", "empty", "actions"]
+                "children": ["header", "kpis", "chart", "tags", "roster", "filters", "tail", "empty", "actions"]
             },
             {
                 "kind": "card",
@@ -83,6 +83,63 @@ fn demo_screen() -> Value {
                 "children": []
             },
             {
+                "kind": "table",
+                "id": "roster",
+                "caption": "Channels",
+                "size": "medium",
+                "bordered": false,
+                "striped": true,
+                "hover": true,
+                "sortable": true,
+                "selectable": true,
+                "draggable": false,
+                "manageable": false,
+                "columns": [
+                    {
+                        "key": "name",
+                        "title": "Name",
+                        "width": "160px",
+                        "sortable": true,
+                        "singleLine": false
+                    },
+                    {
+                        "key": "value",
+                        "title": "Value",
+                        "sortable": false,
+                        "align": "right",
+                        "singleLine": false
+                    }
+                ],
+                "rows": [
+                    {"key": "c-1", "cells": ["Inlet", "12.5"], "actions": "on"},
+                    {"key": "c-2", "cells": ["Outlet", "8.1"], "actions": "disabled"}
+                ],
+                "action": {
+                    "event": "sort_roster",
+                    "context": {"column": "/roster/sortColumn"}
+                },
+                "children": []
+            },
+            {
+                "kind": "filterBar",
+                "id": "filters",
+                "mode": "inline",
+                "activeCount": 1,
+                "label": "Channel filters",
+                "disabled": false,
+                "action": {"event": "reset_filters", "context": {}},
+                "children": ["filter"]
+            },
+            {
+                "kind": "loadMore",
+                "id": "tail",
+                "state": "idle",
+                "shown": 2,
+                "total": 19,
+                "action": {"event": "load_more", "context": {}},
+                "children": []
+            },
+            {
                 "kind": "divider",
                 "id": "rule",
                 "children": []
@@ -122,7 +179,8 @@ fn demo_screen() -> Value {
         ],
         "data": {
             "selected": {"channel": "inlet"},
-            "temps": {"inlet": [12.5, 12.9], "outlet": [8.1, 8.0]}
+            "temps": {"inlet": [12.5, 12.9], "outlet": [8.1, 8.0]},
+            "roster": {"sortColumn": "name"}
         }
     })
 }
@@ -446,14 +504,49 @@ fn one_node_per_kind() -> Vec<ComponentNode> {
         }),
         ComponentNode::EmptyState(EmptyStateNode {
             id: "e".into(),
-            children,
-            action,
+            children: children.clone(),
+            action: action.clone(),
             title: None,
             description: None,
             icon: None,
             loading: false,
             fit: EmptyStateFit::Page,
             boxed: false,
+        }),
+        ComponentNode::Table(TableNode {
+            id: "tbl".into(),
+            children,
+            action,
+            columns: Vec::new(),
+            rows: Vec::new(),
+            caption: None,
+            size: TableSize::Medium,
+            bordered: false,
+            striped: false,
+            hover: false,
+            sortable: false,
+            selectable: false,
+            draggable: false,
+            copy_cells: None,
+            manageable: false,
+            empty_text: None,
+        }),
+        ComponentNode::FilterBar(FilterBarNode {
+            id: "filters".into(),
+            children: Vec::new(),
+            action: None,
+            mode: FilterBarMode::Inline,
+            active_count: 0,
+            label: None,
+            disabled: false,
+        }),
+        ComponentNode::LoadMore(LoadMoreNode {
+            id: "tail".into(),
+            children: Vec::new(),
+            action: None,
+            state: LoadMoreState::Idle,
+            shown: None,
+            total: None,
         }),
     ]
 }
@@ -771,6 +864,34 @@ enum Generated {
     EmptyStateFit,
     /// `SurfaceIcon.ts`.
     SurfaceIcon,
+    /// `TableNode.ts`.
+    TableNode,
+    /// `TableNodeView.ts`.
+    TableNodeView,
+    /// `TableColumn.ts`.
+    TableColumn,
+    /// `TableRow.ts`.
+    TableRow,
+    /// `TableSize.ts`.
+    TableSize,
+    /// `TableRowActions.ts`.
+    TableRowActions,
+    /// `SortDirection.ts`.
+    SortDirection,
+    /// `ColumnAlign.ts`.
+    ColumnAlign,
+    /// `FilterBarNode.ts`.
+    FilterBarNode,
+    /// `FilterBarNodeView.ts`.
+    FilterBarNodeView,
+    /// `FilterBarMode.ts`.
+    FilterBarMode,
+    /// `LoadMoreNode.ts`.
+    LoadMoreNode,
+    /// `LoadMoreNodeView.ts`.
+    LoadMoreNodeView,
+    /// `LoadMoreState.ts`.
+    LoadMoreState,
 }
 
 #[cfg(feature = "ts")]
@@ -816,6 +937,20 @@ impl Generated {
             Self::EmptyStateNodeView => "EmptyStateNodeView.ts",
             Self::EmptyStateFit => "EmptyStateFit.ts",
             Self::SurfaceIcon => "SurfaceIcon.ts",
+            Self::TableNode => "TableNode.ts",
+            Self::TableNodeView => "TableNodeView.ts",
+            Self::TableColumn => "TableColumn.ts",
+            Self::TableRow => "TableRow.ts",
+            Self::TableSize => "TableSize.ts",
+            Self::TableRowActions => "TableRowActions.ts",
+            Self::SortDirection => "SortDirection.ts",
+            Self::ColumnAlign => "ColumnAlign.ts",
+            Self::FilterBarNode => "FilterBarNode.ts",
+            Self::FilterBarNodeView => "FilterBarNodeView.ts",
+            Self::FilterBarMode => "FilterBarMode.ts",
+            Self::LoadMoreNode => "LoadMoreNode.ts",
+            Self::LoadMoreNodeView => "LoadMoreNodeView.ts",
+            Self::LoadMoreState => "LoadMoreState.ts",
         }
     }
 
@@ -860,6 +995,20 @@ impl Generated {
             Self::TrendThresholds => "TrendThresholds",
             Self::TypedAction => "TypedAction",
             Self::Wrap => "Wrap",
+            Self::TableNode => "TableNode",
+            Self::TableNodeView => "TableNodeView",
+            Self::TableColumn => "TableColumn",
+            Self::TableRow => "TableRow",
+            Self::TableSize => "TableSize",
+            Self::TableRowActions => "TableRowActions",
+            Self::SortDirection => "SortDirection",
+            Self::ColumnAlign => "ColumnAlign",
+            Self::FilterBarNode => "FilterBarNode",
+            Self::FilterBarNodeView => "FilterBarNodeView",
+            Self::FilterBarMode => "FilterBarMode",
+            Self::LoadMoreNode => "LoadMoreNode",
+            Self::LoadMoreNodeView => "LoadMoreNodeView",
+            Self::LoadMoreState => "LoadMoreState",
         }
     }
 
@@ -913,6 +1062,20 @@ impl Generated {
             Self::TrendChartNodeView => {
                 include_str!("../../vue/src/generated/TrendChartNodeView.ts")
             }
+            Self::TableNode => include_str!("../../vue/src/generated/TableNode.ts"),
+            Self::TableNodeView => include_str!("../../vue/src/generated/TableNodeView.ts"),
+            Self::TableColumn => include_str!("../../vue/src/generated/TableColumn.ts"),
+            Self::TableRow => include_str!("../../vue/src/generated/TableRow.ts"),
+            Self::TableSize => include_str!("../../vue/src/generated/TableSize.ts"),
+            Self::TableRowActions => include_str!("../../vue/src/generated/TableRowActions.ts"),
+            Self::SortDirection => include_str!("../../vue/src/generated/SortDirection.ts"),
+            Self::ColumnAlign => include_str!("../../vue/src/generated/ColumnAlign.ts"),
+            Self::FilterBarNode => include_str!("../../vue/src/generated/FilterBarNode.ts"),
+            Self::FilterBarNodeView => include_str!("../../vue/src/generated/FilterBarNodeView.ts"),
+            Self::FilterBarMode => include_str!("../../vue/src/generated/FilterBarMode.ts"),
+            Self::LoadMoreNode => include_str!("../../vue/src/generated/LoadMoreNode.ts"),
+            Self::LoadMoreNodeView => include_str!("../../vue/src/generated/LoadMoreNodeView.ts"),
+            Self::LoadMoreState => include_str!("../../vue/src/generated/LoadMoreState.ts"),
         }
     }
 }
@@ -933,7 +1096,7 @@ impl Generated {
 /// routing this array's length through the same comparison means a deletion
 /// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 38] = [
+const ALL_GENERATED: [Generated; 52] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -972,6 +1135,20 @@ const ALL_GENERATED: [Generated; 38] = [
     Generated::TrendThresholds,
     Generated::TypedAction,
     Generated::Wrap,
+    Generated::TableNode,
+    Generated::TableNodeView,
+    Generated::TableColumn,
+    Generated::TableRow,
+    Generated::TableSize,
+    Generated::TableRowActions,
+    Generated::SortDirection,
+    Generated::ColumnAlign,
+    Generated::FilterBarNode,
+    Generated::FilterBarNodeView,
+    Generated::FilterBarMode,
+    Generated::LoadMoreNode,
+    Generated::LoadMoreNodeView,
+    Generated::LoadMoreState,
 ];
 
 #[cfg(feature = "ts")]
@@ -1016,6 +1193,20 @@ fn rendered(name: Generated) -> String {
         Generated::TrendThresholds => TrendThresholds::export_to_string(cfg),
         Generated::TypedAction => TypedAction::export_to_string(cfg),
         Generated::Wrap => Wrap::export_to_string(cfg),
+        Generated::TableNode => TableNode::export_to_string(cfg),
+        Generated::TableNodeView => view::TableNodeView::export_to_string(cfg),
+        Generated::TableColumn => TableColumn::export_to_string(cfg),
+        Generated::TableRow => TableRow::export_to_string(cfg),
+        Generated::TableSize => TableSize::export_to_string(cfg),
+        Generated::TableRowActions => TableRowActions::export_to_string(cfg),
+        Generated::SortDirection => SortDirection::export_to_string(cfg),
+        Generated::ColumnAlign => ColumnAlign::export_to_string(cfg),
+        Generated::FilterBarNode => FilterBarNode::export_to_string(cfg),
+        Generated::FilterBarNodeView => view::FilterBarNodeView::export_to_string(cfg),
+        Generated::FilterBarMode => FilterBarMode::export_to_string(cfg),
+        Generated::LoadMoreNode => LoadMoreNode::export_to_string(cfg),
+        Generated::LoadMoreNodeView => view::LoadMoreNodeView::export_to_string(cfg),
+        Generated::LoadMoreState => LoadMoreState::export_to_string(cfg),
     })
 }
 
@@ -1272,6 +1463,35 @@ fn generated_node_props_match_the_wire_fields() {
                 "boxed",
             ][..],
         ),
+        (
+            Generated::TableNode,
+            &[
+                "id",
+                "children",
+                "action",
+                "columns",
+                "rows",
+                "caption",
+                "size",
+                "bordered",
+                "striped",
+                "hover",
+                "sortable",
+                "selectable",
+                "draggable",
+                "copyCells",
+                "manageable",
+                "emptyText",
+            ][..],
+        ),
+        (
+            Generated::FilterBarNode,
+            &["id", "children", "mode", "activeCount", "label", "disabled"][..],
+        ),
+        (
+            Generated::LoadMoreNode,
+            &["id", "children", "action", "state", "shown", "total"][..],
+        ),
     ] {
         covered.push(file.file());
         let text = file.text();
@@ -1358,6 +1578,12 @@ fn generated_vocabularies_match_the_rust_enums() {
         Generated::Align,
         Generated::EmptyStateFit,
         Generated::SurfaceIcon,
+        Generated::TableSize,
+        Generated::TableRowActions,
+        Generated::SortDirection,
+        Generated::ColumnAlign,
+        Generated::FilterBarMode,
+        Generated::LoadMoreState,
     ];
     let mut walked: Vec<&str> = Vec::new();
     for (file, variants) in [
@@ -1386,6 +1612,15 @@ fn generated_vocabularies_match_the_rust_enums() {
             Generated::Align,
             &["start", "center", "end", "stretch", "baseline"][..],
         ),
+        (Generated::TableSize, &["small", "medium", "large"][..]),
+        (Generated::TableRowActions, &["on", "disabled", "off"][..]),
+        (
+            Generated::SortDirection,
+            &["none", "ascending", "descending"][..],
+        ),
+        (Generated::ColumnAlign, &["left", "center", "right"][..]),
+        (Generated::FilterBarMode, &["inline", "popover"][..]),
+        (Generated::LoadMoreState, &["idle", "loading", "end"][..]),
     ] {
         walked.push(file.file());
         let text = file.text();
@@ -1707,6 +1942,20 @@ fn barrel_reexports_every_generated_binding() {
         "TrendThresholds",
         "TypedAction",
         "Wrap",
+        "TableNode",
+        "TableNodeView",
+        "TableColumn",
+        "TableRow",
+        "TableSize",
+        "TableRowActions",
+        "SortDirection",
+        "ColumnAlign",
+        "FilterBarNode",
+        "FilterBarNodeView",
+        "FilterBarMode",
+        "LoadMoreNode",
+        "LoadMoreNodeView",
+        "LoadMoreState",
     ];
     let targets = barrel_targets(BARREL);
     let value_targets: Vec<&str> = targets
@@ -1959,6 +2208,9 @@ fn generated_content_matches_the_serde_shape() {
         Generated::TagNode,
         Generated::DividerNode,
         Generated::EmptyStateNode,
+        Generated::TableNode,
+        Generated::FilterBarNode,
+        Generated::LoadMoreNode,
     ];
     // S2-5: `zip` stops at the SHORTER side, so deleting a row here silently
     // dropped that kind from the content pins while every test stayed green.
@@ -2004,6 +2256,9 @@ fn generated_content_matches_the_serde_shape() {
             Generated::ButtonNode => Generated::ButtonNodeView,
             Generated::TagNode => Generated::TagNodeView,
             Generated::EmptyStateNode => Generated::EmptyStateNodeView,
+            Generated::TableNode => Generated::TableNodeView,
+            Generated::FilterBarNode => Generated::FilterBarNodeView,
+            Generated::LoadMoreNode => Generated::LoadMoreNodeView,
             _ => Generated::DividerNodeView,
         };
         let view = ComponentNodeView::of(node);
@@ -2251,6 +2506,75 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
             &[r#"export type Align = "start" | "center" | "end" | "stretch" | "baseline";"#]
         }
         Generated::FlexGap => &[r#""gap1""#, r#""gap8""#, r#""none""#],
+        Generated::TableNode => &[
+            r#"columns: Array<TableColumn>,"#,
+            r#"rows: Array<TableRow>,"#,
+            r#"caption?: string | null,"#,
+            r#"size: TableSize,"#,
+            r#"bordered: boolean,"#,
+            r#"striped: boolean,"#,
+            r#"hover: boolean,"#,
+            r#"sortable: boolean,"#,
+            r#"selectable: boolean,"#,
+            r#"draggable: boolean,"#,
+            r#"copyCells?: boolean | null,"#,
+            r#"manageable: boolean,"#,
+            r#"emptyText?: string | null,"#,
+        ],
+        Generated::TableNodeView => &[
+            r#"columns: Array<TableColumn>,"#,
+            r#"rows: Array<TableRow>,"#,
+            r#"caption?: string,"#,
+            r#"copyCells?: boolean,"#,
+            r#"emptyText?: string,"#,
+        ],
+        Generated::TableColumn => &[
+            r#"key: string,"#,
+            r#"title: string,"#,
+            r#"width?: string,"#,
+            r#"sortable: boolean,"#,
+            r#"align?: ColumnAlign,"#,
+            r#"copyable?: boolean,"#,
+            r#"singleLine: boolean,"#,
+            r#"minWidth?: string,"#,
+        ],
+        Generated::TableRow => &[
+            r#"key?: string,"#,
+            r#"cells: Array<string>,"#,
+            r#"actions: TableRowActions,"#,
+        ],
+        Generated::TableSize => &[r#"export type TableSize = "small" | "medium" | "large";"#],
+        Generated::TableRowActions => {
+            &[r#"export type TableRowActions = "on" | "disabled" | "off";"#]
+        }
+        Generated::SortDirection => {
+            &[r#"export type SortDirection = "none" | "ascending" | "descending";"#]
+        }
+        Generated::ColumnAlign => &[r#"export type ColumnAlign = "left" | "center" | "right";"#],
+        Generated::FilterBarNode => &[
+            r#"mode: FilterBarMode,"#,
+            r#"activeCount: number,"#,
+            r#"label?: string | null,"#,
+            r#"disabled: boolean,"#,
+        ],
+        Generated::FilterBarNodeView => &[
+            r#"mode: FilterBarMode,"#,
+            r#"activeCount: number,"#,
+            r#"label?: string,"#,
+            r#"disabled: boolean,"#,
+        ],
+        Generated::FilterBarMode => &[r#"export type FilterBarMode = "inline" | "popover";"#],
+        Generated::LoadMoreNode => &[
+            r#"state: LoadMoreState,"#,
+            r#"shown?: number | null,"#,
+            r#"total?: number | null,"#,
+        ],
+        Generated::LoadMoreNodeView => &[
+            r#"state: LoadMoreState,"#,
+            r#"shown?: number,"#,
+            r#"total?: number,"#,
+        ],
+        Generated::LoadMoreState => &[r#"export type LoadMoreState = "idle" | "loading" | "end";"#],
     }
 }
 

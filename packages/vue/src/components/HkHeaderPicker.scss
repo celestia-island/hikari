@@ -99,3 +99,48 @@
   gap: var(--space-2);
   flex: none;
 }
+
+/* ── Section headings (option.group) ──────────────────────────────────
+ * Each group RUN is a `role="group"` wrapper carrying the section name in
+ * `aria-label`; the visible caption inside it is `aria-hidden` (the
+ * HkTemplateField / HkMenuSection precedent — the wrapper announces the
+ * name, so a visible band left in the tree would double-announce it, and
+ * a bare presentational band was announced by nobody). Sizes ride the
+ * menu grammar's caption tokens where they exist, so a picker opened
+ * inside a themed menu band inherits the host's caption scale; the
+ * fallbacks are this file's own small-muted default. */
+.hk-picker-group-run {
+  /* Flex like the sibling rows list, so the list's row rhythm keeps
+   * applying INSIDE the wrapper (a bare block would drop it to 0). */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 2px);
+  min-width: 0;
+}
+
+.hk-picker-group-heading {
+  padding-block: var(--hk-menu-section-label-pad-top, var(--space-4, 4px))
+    var(--space-2, 2px);
+  padding-inline: var(--hk-menu-section-label-pad-x, var(--space-6, 6px));
+  font-size: var(--hk-menu-section-label-font, var(--text-2xs, 0.625rem));
+  font-weight: var(--hk-menu-section-label-weight, 600);
+  letter-spacing: var(--hk-menu-section-label-tracking, 0.02em);
+  line-height: 1.4;
+  /* Muted by default; the menu grammar's caption colour wins when a host
+   * themes captions family-wide. No text-transform: the label arrives
+   * from the host (usually an i18n string) and the translator owns the
+   * casing. */
+  color: var(--hk-menu-section-label-color, rgb(var(--color-muted, 108 108 108)));
+  /* No user-select on purpose: this sheet is SELF-CONTAINED (batch 1 of the
+   * Rust scss-enum rollout — no foreign partial), and a caption that can be
+   * selected costs nothing. Pulling in the polyfill mixin would move the
+   * sheet into batch 2 and red the rollout driver. */
+}
+
+/* Only a run that OPENS the list drops its stacked top inset: its caption's
+ * top padding would otherwise read as a stray gap under the panel's own
+ * inset. A run that follows an ungrouped row is not `:first-child` and
+ * correctly keeps the larger inset. */
+.hk-picker-group-run:first-child > .hk-picker-group-heading {
+  padding-block-start: var(--space-2, 2px);
+}

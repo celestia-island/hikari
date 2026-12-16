@@ -58,6 +58,7 @@ afterEach(() => {
     container.remove();
   }
   mounts.length = 0;
+  vi.restoreAllMocks();
 });
 
 describe("HkHeaderPicker", () => {
@@ -264,5 +265,213 @@ describe("HkHeaderPicker", () => {
     expect(
       (c.querySelector("button.hk-select-trigger") as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  // ── Section groups (option.group + groupLabel) ─────────────────────
+  // The chest kg-starmap knowledge-database picker groups its rows by
+  // scope type; the section captions are host strings (the same
+  // *groupLabel* precedent HkTemplateField set), headings are SIBLINGS
+  // of the rows, and the component never reorders.
+
+  it("renders a heading before each group run and none for ungrouped rows", async () => {
+    // MUT:picker-group-headings
+    // Mutation: drop the heading element from the non-reorderable walk
+    // (render rows only) → this test reds on the heading count below.
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "personal" },
+      { value: "loose", label: "Loose Row" },
+      { value: "k3", label: "Knowledge Three", group: "shared" },
+    ];
+    const c = mountPicker(
+      { modelValue: "k1", options: opts, groupLabel: (g: string) => (g === "personal" ? "Personal" : "Shared") },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(4);
+    });
+    const headings = Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-heading"));
+    expect(headings.length, "one heading per group run, none for the ungrouped row").toBe(2);
+    expect(headings.map((hd) => hd.textContent?.trim())).toEqual(["Personal", "Shared"]);
+    expect(headings.map((hd) => hd.dataset.group)).toEqual(["personal", "shared"]);
+    // The heading is DECORATION between rows, not a row: it must not
+    // shift the row indices the highlight/keyboard model scans.
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option")).map(
+        (row) => row.dataset.selectIndex,
+      ),
+    ).toEqual(["0", "1", "2", "3"]);
+    expect(headings[0].getAttribute("role"), "a caption, not a control").toBe("presentation");
+  });
+
+  it("repeats the heading for a non-contiguous group and keeps the row order", async () => {
+    // MUT:picker-group-repeat
+    // Mutation: remember every group already seen (merge the runs)
+    // instead of only the previous one → the second "personal" heading
+    // disappears and this test reds on the heading sequence below.
+    const opts: HkPickerOption[] = [
+      { value: "p1", label: "Personal One", group: "personal" },
+      { value: "s1", label: "Shared One", group: "shared" },
+      { value: "p2", label: "Personal Two", group: "personal" },
+    ];
+    const c = mountPicker(
+      { modelValue: "p1", options: opts, groupLabel: (g: string) => g.toUpperCase() },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(3);
+    });
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-heading")).map(
+        (hd) => hd.dataset.group,
+      ),
+      "a run that starts again gets its own heading — the picker never reorders",
+    ).toEqual(["personal", "shared", "personal"]);
+    // Row order is the array order, untouched by the grouping.
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option")).map((row) =>
+        row.dataset.selectIndex,
+      ),
+    ).toEqual(["0", "1", "2"]);
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option .hk-header-picker-option-label")).map(
+        (el) => el.textContent?.trim(),
+      ),
+    ).toEqual(["Personal One", "Shared One", "Personal Two"]);
+  });
+
+  it("falls back to the raw group key and alarms in DEV when groupLabel is missing", async () => {
+    // MUT:picker-group-fallback
+    // Mutation: return "" (or drop the raw-key fallback) instead of the
+    // key → the heading text assertion reds; dropping the console.warn
+    // reds the spy assertion.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "kg-scope" },
+      { value: "k2", label: "Knowledge Two", group: "kg-scope" },
+    ];
+    const c = mountPicker({ modelValue: "k1", options: opts }, {});
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+    });
+    const heading = document.querySelector<HTMLElement>(".hk-picker-group-heading")!;
+    expect(heading.textContent?.trim(), "the raw key beats a nameless band").toBe("kg-scope");
+    const alarm = warn.mock.calls.find((call) =>
+      String(call[0]).includes("[HkHeaderPicker] groupLabel"),
+    );
+    expect(alarm, "a DEV alarm names the key the host forgot to resolve").toBeTruthy();
+    expect(String(alarm![1])).toBe("kg-scope");
+  });
+
+  it("renders no headings and alarms in DEV when reorderable meets grouped rows", async () => {
+    // MUT:picker-group-reorderable
+    // Mutation: render the headings on the reorderable path too → the
+    // zero-heading assertion reds; dropping the alarm reds the spy.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "shared" },
+    ];
+    const c = mountPicker(
+      { modelValue: "k1", options: opts, reorderable: true, groupLabel: (g: string) => g },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelector(".hk-draggable-list")).not.toBeNull();
+    });
+    expect(
+      document.querySelectorAll(".hk-picker-group-heading").length,
+      "the flattened drag order cannot keep sections apart",
+    ).toBe(0);
+    expect(
+      warn.mock.calls.some((call) => String(call[0]).includes("[HkHeaderPicker] reorderable ignores option.group")),
+      "the dropped sections are said out loud in DEV",
+    ).toBe(true);
+  });
+
+  it("selects a grouped row and mirrors it on the trigger", async () => {
+    // MUT:picker-group-select
+    // Mutation: swallow the click when the row carries a group (make the
+    // row handler return early) → the emitted value assertion reds and
+    // the trigger keeps the old label.
+    const selected: string[] = [];
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "shared" },
+    ];
+    // No static modelValue override here: the host's ref IS the model, so
+    // the trigger can only mirror the choice if the emit really landed.
+    const c = mountPicker(
+      { options: opts, groupLabel: (g: string) => g.toUpperCase() },
+      { onUpdateModelValue: (v: string) => selected.push(v) },
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+    });
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option"));
+    rows[1].click();
+    await vi.waitFor(() => {
+      expect(selected).toEqual(["k2"]);
+    });
+    await vi.waitFor(() => {
+      expect(c.querySelector(".hk-header-picker-trigger")!.textContent).toContain("Knowledge Two");
+    });
+    expect(rows[1].dataset.selectIndex, "the row keeps its flat option index").toBe("1");
+  });
+
+  it("moves the highlight between grouped rows without landing on a heading", async () => {
+    // MUT:picker-group-keyboard
+    // Mutation: give the heading a data-select-index (or count headings
+    // as rows in the walk) → the highlight would land on the caption and
+    // the assertions below red.
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "personal" },
+    ];
+    const c = mountPicker(
+      { modelValue: "k1", options: opts, groupLabel: (g: string) => g.toUpperCase() },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+    });
+    const surface = document.querySelector<HTMLElement>(".hk-select-popout");
+    expect(surface, "the desktop popout is the keyboard surface").toBeTruthy();
+    // A caption is DECORATION: it carries no option index, so the
+    // highlight and the scrollIntoView scan can never land on it.
+    expect(
+      document.querySelectorAll(".hk-picker-group-heading[data-select-index]").length,
+      "the caption must not wear a row index",
+    ).toBe(0);
+    // Opening puts the highlight on the selected row (index 0) — and on
+    // exactly ONE element, which is a row.
+    expect(
+      document.querySelector(".hk-header-picker-option[data-highlighted]")?.getAttribute("data-select-index"),
+    ).toBe("0");
+    expect(
+      Array.from(document.querySelectorAll("[data-highlighted]")).map((el) =>
+        el.classList.contains("hk-header-picker-option"),
+      ),
+      "only rows ever wear data-highlighted",
+    ).toEqual([true]);
+    surface!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector(".hk-header-picker-option[data-highlighted]")
+          ?.getAttribute("data-select-index"),
+        "ArrowDown steps to the SECOND ROW, skipping the caption",
+      ).toBe("1");
+    });
+    expect(
+      document.querySelectorAll("[data-highlighted]").length,
+      "the caption beside the highlighted row stays unhighlighted",
+    ).toBe(1);
   });
 });

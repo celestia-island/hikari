@@ -45,6 +45,13 @@ export interface HkPickerOption {
   badge?: string;
   /** Badge tone (defaults to `default`). */
   badgeVariant?: TagVariant;
+  /** Section key: options sharing a `group` render under ONE
+   *  non-interactive heading (the label comes from the picker's
+   *  `groupLabel` resolver). Headings follow the ARRAY order — the
+   *  picker never reorders rows — so a group whose rows are not
+   *  contiguous gets a heading per run; sort the array on the host side
+   *  when the sections must be airtight. Ignored while `reorderable`. */
+  group?: string;
 }
 
 /**
@@ -97,6 +104,21 @@ export default defineComponent({
     },
     /** Accessible name of the trigger itself. */
     ariaLabel: { type: String, default: undefined },
+    /** Heading text for a section: `(group) => label`. `option.group`
+     *  is a consumer-defined technical key, so the library has no opinion
+     *  on its wording. Omitted — or returning "" — renders the RAW key
+     *  and fires a DEV-only alarm (a host that ships untranslated section
+     *  captions should hear about it).
+     *
+     *  A heading is emitted before the FIRST row of every group RUN,
+     *  while walking the array in order: rows without a `group` get no
+     *  heading, and a group that reappears non-contiguously gets a second
+     *  heading. The component never reorders rows (hosts sort), so the
+     *  heading marks where a run STARTS, not where it ends.
+     *
+     *  IGNORED when `reorderable` is set: the drag order crosses
+     *  sections, so the rows render flat (a DEV-only alarm says so). */
+    groupLabel: { type: Function as PropType<(group: string) => string>, default: undefined },
   },
   emits: {
     "update:modelValue": (_value: string) => true,
@@ -218,6 +240,44 @@ export default defineComponent({
       el?.scrollIntoView({ block: "nearest" });
     }
 
+    /** Heading text for one section key: the host's resolver, else the raw
+     *  key (a consumer-defined technical key still reads better than a
+     *  nameless band). The DEV alarm names the key so a host can wire its
+     *  i18n table; production renders the key silently. */
+    function resolveGroupLabel(group: string): string {
+      const label = props.groupLabel?.(group);
+      if (label) return label;
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console -- dev-only i18n alarm
+        console.warn(
+          "[HkHeaderPicker] groupLabel is missing or returned an empty string — the raw group key is rendered as the section heading:",
+          group,
+        );
+      }
+      return group;
+    }
+
+    /** Reorderable + grouped is a contradiction the component cannot
+     *  resolve on its own: the drag order crosses sections, so the rows
+     *  render FLAT and the sections vanish. Said out loud in DEV rather
+     *  than silently dropping the host's captions. */
+    const groupsIgnored = computed(
+      () => props.reorderable && options.value.some((o) => o.group !== undefined),
+    );
+    if (import.meta.env.DEV) {
+      watch(
+        groupsIgnored,
+        (ignored) => {
+          if (!ignored) return;
+          // eslint-disable-next-line no-console -- dev-only groups alarm
+          console.warn(
+            "[HkHeaderPicker] reorderable ignores option.group — the flattened drag order cannot keep sections apart; drop one of the two.",
+          );
+        },
+        { immediate: true },
+      );
+    }
+
     watch(isOpen, (open) => {
       if (open) {
         const idx = options.value.findIndex((o) => o.value === props.modelValue);
@@ -305,7 +365,33 @@ export default defineComponent({
           </HkDraggableList>
         );
       }
-      return options.value.map((opt, i) => renderRow(opt, i));
+      // Grouped rows: a SIBLING heading before the first row of every
+      // group RUN. Walking the array in order is what keeps
+      // `data-select-index` (= the row's option index), the highlight
+      // and the keyboard model untouched — the headings are decoration
+      // between rows, never rows and never wrappers (a wrapper would
+      // reindex nothing but WOULD break the row list the panel scrolls
+      // as one box). A run that starts again further down gets a second
+      // heading: the picker never reorders rows, hosts sort.
+      const out: unknown[] = [];
+      let previousGroup: string | undefined;
+      options.value.forEach((opt, i) => {
+        if (opt.group !== undefined && opt.group !== previousGroup) {
+          out.push(
+            <div
+              key={`group-${i}-${opt.group}`}
+              class="hk-picker-group-heading"
+              role="presentation"
+              data-group={opt.group}
+            >
+              {resolveGroupLabel(opt.group)}
+            </div>,
+          );
+        }
+        previousGroup = opt.group;
+        out.push(renderRow(opt, i));
+      });
+      return out;
     };
 
     return () => (

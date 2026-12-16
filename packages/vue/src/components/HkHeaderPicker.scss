@@ -99,3 +99,35 @@
   gap: var(--space-2);
   flex: none;
 }
+
+/* ── Section headings (option.group) ──────────────────────────────────
+ * A non-interactive caption between runs of rows — a SIBLING of the
+ * rows, never a wrapper: the panel keeps scanning one flat list
+ * (`data-select-index`, keyboard highlight, scrollIntoView). Sizes ride
+ * the menu grammar's caption tokens where they exist, so a picker
+ * opened inside a themed menu band inherits the host's caption scale;
+ * the fallbacks are this file's own small-muted default. */
+.hk-picker-group-heading {
+  padding-block: var(--hk-menu-section-label-pad-top, var(--space-4, 4px))
+    var(--space-2, 2px);
+  padding-inline: var(--hk-menu-section-label-pad-x, var(--space-6, 6px));
+  font-size: var(--hk-menu-section-label-font, var(--text-2xs, 0.625rem));
+  font-weight: var(--hk-menu-section-label-weight, 600);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  /* Muted by default; the menu grammar's caption colour wins when a host
+   * themes captions family-wide. No text-transform: the label arrives
+   * from the host (usually an i18n string) and the translator owns the
+   * casing. */
+  color: var(--hk-menu-section-label-color, rgb(var(--color-muted, 108 108 108)));
+  /* No user-select on purpose: this sheet is SELF-CONTAINED (batch 1 of the
+   * Rust scss-enum rollout — no foreign partial), and a caption that can be
+   * selected costs nothing. Pulling in the polyfill mixin would move the
+   * sheet into batch 2 and red the rollout driver. */
+}
+
+/* The FIRST heading opens the list: its top padding would otherwise read
+ * as a stray gap between the panel's own inset and the first section. */
+.hk-picker-group-heading:first-child {
+  padding-block-start: var(--space-1, 2px);
+}

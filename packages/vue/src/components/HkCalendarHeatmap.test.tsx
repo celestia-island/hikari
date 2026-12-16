@@ -407,9 +407,9 @@ describe("HkCalendarHeatmap", () => {
   it("cell-to-cell travel swaps content in place — the ring never drops", async () => {
     // The swap contract (the pointerover handler's own comment): with
     // the popup already up, moving to the next cell swaps the content
-    // and re-places WITHOUT a hide/show cycle. MUT:heatmap-swap-no-reguard —
-    // the reopen-only re-arm must not fire on this path (a reset would
-    // stamp visibility:hidden onto the on-screen bubble for a flush).
+    // and re-places WITHOUT a hide/show cycle. The reopen-only re-arm
+    // must not fire on this path — a reset would stamp
+    // visibility:hidden onto the on-screen bubble for a flush.
     // Stub per-cell rects so the placement pass writes DISTINCT coords
     // per cell (happy-dom rects are all zero).
     vi.useFakeTimers();
@@ -450,6 +450,9 @@ describe("HkCalendarHeatmap", () => {
 
       // Travel to cell B: content and coords swap in place; the ring
       // stays up through every flush and the guard never appears.
+      // MUT:heatmap-swap-no-reguard — the two assertion pairs below bite
+      // it: under the reverted re-arm the ring drops and the guard
+      // stamps on the on-screen bubble at the first flush.
       cellB.dispatchEvent(new Event("pointerover", { bubbles: true }));
       await nextTick();
       expect(popup().classList.contains("hk-tooltip-visible")).toBe(true);

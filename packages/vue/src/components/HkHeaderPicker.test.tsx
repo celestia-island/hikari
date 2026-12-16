@@ -59,6 +59,9 @@ afterEach(() => {
   }
   mounts.length = 0;
   vi.restoreAllMocks();
+  // A mid-test failure must not leak the stubbed production flag into the
+  // next test (the DEV-guard case calls unstubAllEnvs itself as well).
+  vi.unstubAllEnvs();
 });
 
 describe("HkHeaderPicker", () => {
@@ -342,17 +345,57 @@ describe("HkHeaderPicker", () => {
     ).toEqual(["Personal One", "Shared One", "Personal Two"]);
   });
 
-  it("keys each caption by its row index so two runs cannot collide", async () => {
-    // MUT:picker-group-repeat
-    // Vue 3.5 neither warns on duplicate keys nor mispatches them, so the
-    // clash is unobservable at runtime — the KEY SHAPE is what this pin
-    // reads. Dropping the index (key={groupName}) reds the source
-    // assertion below; the runtime repeat/order pins cover the behaviour.
-    const tsx = readFileSync(join(here, "HkHeaderPicker.tsx"), "utf-8");
+  it("reorders between two runs of one group without a duplicate-key warning", async () => {
+    // MUT:picker-group-repeat-key
+    // Vue warns "Duplicate keys found during update" when two vnodes in one
+    // patch carry the SAME key, so dropping the row index from the heading
+    // key (key={`group-${group}`}) reds the no-Duplicate-keys assertion
+    // below. The update MUST reorder the runs: an identity update re-uses
+    // the same vnodes and never reaches the key comparison.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const runOf = (first: string, second: string): HkPickerOption[] => [
+      { value: "a", label: "Alpha", group: first },
+      { value: "b", label: "Beta", group: second },
+      { value: "c", label: "Gamma", group: first },
+    ];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const options = ref<HkPickerOption[]>(runOf("personal", "shared"));
+    const Host = defineComponent({
+      setup: () => () =>
+        h(HkHeaderPicker, {
+          modelValue: "a",
+          options: options.value,
+          panelTitle: "Pick a hub",
+          groupLabel: (g: string) => g.toUpperCase(),
+        }),
+    });
+    const app = createApp({ render: () => h(Host) });
+    app.mount(container);
+    mounts.push({ app, container });
+    (container.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(3);
+    });
+    const groupsNow = () =>
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-heading")).map(
+        (hd) => hd.dataset.group,
+      );
+    expect(groupsNow()).toEqual(["personal", "shared", "personal"]);
+    // Reorder the runs: shared now opens the list, personal runs at the end.
+    options.value = runOf("shared", "personal");
+    // Flush the patch on a signal that holds either way, so the warning —
+    // emitted DURING the patch — is already recorded when it is checked.
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(3);
+    });
     expect(
-      tsx,
-      "a heading key carries its row index: two runs of one group must not collide",
-    ).toContain("key={`group-${i}-${group}`}");
+      warn.mock.calls.filter((call) => /Duplicate keys/.test(String(call[0]))),
+      "two runs of one group must not collide on a heading key",
+    ).toEqual([]);
+    await vi.waitFor(() => {
+      expect(groupsNow()).toEqual(["shared", "personal", "shared"]);
+    });
   });
 
   it("falls back to the raw group key and alarms in DEV when groupLabel is missing", async () => {
@@ -406,16 +449,18 @@ describe("HkHeaderPicker", () => {
     ).toBe(true);
   });
 
-it("keeps the groups alarm quiet when a reorderable picker has no groups", async () => {
+  it("keeps the groups alarm quiet when a reorderable picker has no groups", async () => {
     // MUT:picker-group-reorderable-negative
-    // Mutation: drop the "has a group" half of the condition
-    // (groupsIgnored = computed(() => props.reorderable)) → the spy
-    // assertion below reds: a totally flat reorderable list has nothing
-    // to warn about.
+    // Two mutations red the assertion below: dropping the "has a group"
+    // half of the condition (groupsIgnored = computed(() => props
+    // .reorderable)), and counting a BLANK key as a group instead of
+    // deriving the set from groupOf — the "  " option would then trip the
+    // alarm on a list that has no real sections at all.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const opts: HkPickerOption[] = [
       { value: "k1", label: "Knowledge One" },
       { value: "k2", label: "Knowledge Two" },
+      { value: "k3", label: "Knowledge Three", group: "  " },
     ];
     const c = mountPicker({ modelValue: "k1", options: opts, reorderable: true }, {});
     (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
@@ -428,6 +473,25 @@ it("keeps the groups alarm quiet when a reorderable picker has no groups", async
       ),
       "an ungrouped drag list is not a conflict",
     ).toEqual([]);
+  });
+
+  it("says nothing at all about a picker that has no groups", async () => {
+    // MUT:picker-group-no-alarm-ungrouped
+    // Mutation: drop either empty-list early return in the two hoisted
+    // alarms → an ungrouped picker starts shouting at mount, and the
+    // zero-warn assertion below reds.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One" },
+      { value: "k2", label: "Knowledge Two" },
+    ];
+    mountPicker({ modelValue: "k1", options: opts }, {});
+    await vi.waitFor(() => {
+      expect(
+        warn.mock.calls.filter((call) => String(call[0]).includes("[HkHeaderPicker]")),
+        "a picker with no group keys has nothing to report",
+      ).toEqual([]);
+    });
   });
 
   it("places each heading before its run as a sibling, never a wrapper", async () => {
@@ -536,6 +600,127 @@ it("keeps the groups alarm quiet when a reorderable picker has no groups", async
     );
     expect(alarm, "the blank key is named in DEV").toBeTruthy();
     expect(String(alarm![1])).toContain("blank");
+    // The blank key does not reach the OTHER alarms either: unlabeledGroups
+    // is derived from groupOf, so it cannot name a key that is no section.
+    // MUT:picker-group-empty-key
+    expect(
+      warn.mock.calls.filter((call) =>
+        String(call[0]).includes("[HkHeaderPicker] groupLabel"),
+      ),
+      "a blank key is not an unlabeled section",
+    ).toEqual([]);
+  });
+
+  it("alarms once for a blank key even when options churn to equal content", async () => {
+    // MUT:picker-group-blank-alarm-once
+    // Mutation: watch the blank-grouped ARRAY instead of its joined keys →
+    // each equal-content options replacement hands the watcher a fresh
+    // array, and the second/third alarm reds the count below.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const withBlank = (): HkPickerOption[] => [
+      { value: "p1", label: "Personal One", group: "personal" },
+      { value: "blank", label: "Blank Group", group: "   " },
+    ];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const options = ref<HkPickerOption[]>(withBlank());
+    const Host = defineComponent({
+      setup: () => () =>
+        h(HkHeaderPicker, { modelValue: "p1", options: options.value, panelTitle: "Pick a hub" }),
+    });
+    const app = createApp({ render: () => h(Host) });
+    app.mount(container);
+    mounts.push({ app, container });
+    const blankAlarms = () =>
+      warn.mock.calls.filter((call) =>
+        String(call[0]).includes("[HkHeaderPicker] option.group is blank"),
+      );
+    await vi.waitFor(() => {
+      expect(blankAlarms().length, "one alarm for the blank key at mount").toBe(1);
+    });
+    // Two replacements with EQUAL content: a new array each time, so only a
+    // content-keyed watcher stays quiet.
+    options.value = withBlank();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(0);
+    });
+    (container.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+    });
+    expect(blankAlarms().length, "equal-content churn must not re-alarm").toBe(1);
+  });
+
+  it("keeps the raw key and alarms when the resolver returns only whitespace", async () => {
+    // MUT:picker-group-blank-label
+    // Mutation: drop the trim predicate from the label check
+    // (props.groupLabel?.(group) || group) → a "   " label renders as a
+    // blank band AND drops out of the alarm list, reding both assertions.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "shared" },
+    ];
+    const c = mountPicker(
+      {
+        modelValue: "k1",
+        options: opts,
+        groupLabel: (g: string) => (g === "personal" ? "Personal" : "   "),
+      },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+    });
+    expect(
+      Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-heading")).map(
+        (hd) => hd.textContent?.trim(),
+      ),
+      "a whitespace label is no label — the raw key wins",
+    ).toEqual(["Personal", "shared"]);
+    const alarm = warn.mock.calls.find((call) =>
+      String(call[0]).includes("[HkHeaderPicker] groupLabel"),
+    );
+    expect(alarm, "the whitespace label is reported like an empty one").toBeTruthy();
+    expect(String(alarm![1])).toBe("shared");
+  });
+
+  it("gives the resolver the trimmed key for a padded group", async () => {
+    // MUT:picker-group-trimmed-key
+    // Mutation: pass the RAW opt.group to the resolver instead of the
+    // trimmed groupOf result → the resolver receives " personal " and the
+    // recorded argument assertion below reds.
+    const seen: string[] = [];
+    const opts: HkPickerOption[] = [
+      { value: "k1", label: "Knowledge One", group: " personal " },
+    ];
+    const c = mountPicker(
+      {
+        modelValue: "k1",
+        options: opts,
+        groupLabel: (g: string) => {
+          seen.push(g);
+          return g.toUpperCase();
+        },
+      },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(1);
+    });
+    // The resolver is called from the alarm computeds AND the walk, so the
+    // count is not the contract — the ARGUMENT is: every call is trimmed.
+    expect(seen.length, "the resolver ran at least once").toBeGreaterThan(0);
+    expect(
+      Array.from(new Set(seen)),
+      "the resolver only ever sees the trimmed key",
+    ).toEqual(["personal"]);
+    expect(
+      document.querySelector<HTMLElement>(".hk-picker-group-heading")?.dataset.group,
+      "the caption carries the trimmed key too",
+    ).toBe("personal");
   });
 
   it("alarms once for an unlabeled group no matter how often it re-renders", async () => {
@@ -576,18 +761,21 @@ it("keeps the groups alarm quiet when a reorderable picker has no groups", async
 
   it("stays silent outside DEV, where the alarms are stripped", async () => {
     // MUT:picker-group-dev-guard
-    // Mutation: drop the import.meta.env.DEV guard around the two alarms →
-    // the production spy below catches a warn and reds.
+    // Mutations: replace ANY of the three import.meta.env.DEV guards with
+    // (true) — the groupLabel watch, the blank-key watch, or the
+    // reorderable watch — and the production spy below catches a warn.
     vi.stubEnv("DEV", false);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const opts: HkPickerOption[] = [
       { value: "k1", label: "Knowledge One", group: "personal" },
       { value: "k2", label: "Knowledge Two", group: "  " },
     ];
-    const c = mountPicker({ modelValue: "k1", options: opts }, {});
+    // reorderable + a real group covers the THIRD guard (groupsIgnored);
+    // the blank key covers the second; the unlabeled key the first.
+    const c = mountPicker({ modelValue: "k1", options: opts, reorderable: true }, {});
     (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
     await vi.waitFor(() => {
-      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(2);
+      expect(document.querySelector(".hk-draggable-list")).not.toBeNull();
     });
     expect(
       warn.mock.calls.filter((call) => String(call[0]).includes("[HkHeaderPicker]")),
@@ -662,6 +850,54 @@ it("keeps the groups alarm quiet when a reorderable picker has no groups", async
     expect(rows[1].dataset.selectIndex, "the row keeps its flat option index").toBe("1");
   });
 
+  it("lets the mobile sheet hide a caption that repeats the sheet title", async () => {
+    // MUT:picker-group-sheet-dup-title
+    // HkSelectPanel's duplicate-title filter marks the FIRST element whose
+    // text equals the sheet title, so a caption naming the surface is
+    // hidden on the phone. Mutation: render the caption outside the
+    // sheet's list (or skip the class hook the filter sets) → the
+    // hk-sheet-dup-title assertion reds.
+    const previous = window.innerWidth;
+    window.innerWidth = 480;
+    window.dispatchEvent(new Event("resize"));
+    const c = mountPicker(
+      {
+        modelValue: "k1",
+        panelTitle: "Personal",
+        options: [
+          { value: "k1", label: "Knowledge One", group: "personal" },
+          { value: "k2", label: "Knowledge Two", group: "shared" },
+        ],
+        // The filter compares TEXT exactly, so the caption has to match the
+        // panel title's casing (the host owns both strings).
+        groupLabel: (g: string) => (g === "personal" ? "Personal" : "Shared"),
+      },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelector(".hk-select-sheet-panel")).not.toBeNull();
+    });
+    await vi.waitFor(() => {
+      const headings = Array.from(
+        document.querySelectorAll<HTMLElement>(".hk-picker-group-heading"),
+      );
+      expect(headings.length, "both captions render into the sheet list").toBe(2);
+      // The "Personal" caption duplicates the sheet title: hidden there,
+      // still present in the DOM (the filter only marks it).
+      expect(
+        headings[0].classList.contains("hk-sheet-dup-title"),
+        "the caption repeating the sheet title is hidden on the phone",
+      ).toBe(true);
+      expect(
+        headings[1].classList.contains("hk-sheet-dup-title"),
+        "a distinct caption stays visible",
+      ).toBe(false);
+    });
+    window.innerWidth = previous;
+    window.dispatchEvent(new Event("resize"));
+  });
+
   it("moves the highlight between grouped rows without landing on a heading", async () => {
     // MUT:picker-group-keyboard
     // Mutation: give the heading a data-select-index (or count headings
@@ -682,9 +918,9 @@ it("keeps the groups alarm quiet when a reorderable picker has no groups", async
     const surface = document.querySelector<HTMLElement>(".hk-select-popout");
     expect(surface, "the desktop popout is the keyboard surface").toBeTruthy();
     // A caption is DECORATION and carries no option index, so neither the
-    // highlight nor the scrollIntoView scan can land on it — the mutation
-    // that gives the caption a data-select-index reds the count below.
-    // MUT:picker-group-keyboard
+    // highlight nor the scrollIntoView scan can land on it. The mutation
+    // noted at the top of this test (caption wears a data-select-index)
+    // turns this count non-zero.
     expect(
       document.querySelectorAll(".hk-picker-group-heading[data-select-index]").length,
       "the caption must not wear a row index",

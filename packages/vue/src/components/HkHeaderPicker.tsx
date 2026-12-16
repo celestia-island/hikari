@@ -121,10 +121,15 @@ export default defineComponent({
      *
      *  On the MOBILE SHEET a caption whose text equals `panelTitle` is
      *  hidden by HkSelectPanel's duplicate-title filter (the sheet header
-     *  already names the surface); the desktop popout draws no header and
-     *  keeps both. Keep a resolver PURE and non-throwing: it runs inside
-     *  the render walk, so an exception escapes the render exactly as it
-     *  does from HkTemplateField's `groupLabel`. */
+     *  already names the surface). That filter marks ONE element — the
+     *  first match — so a second run with the same caption stays visible;
+     *  the desktop popout draws no header and keeps every caption. Give
+     *  the runs distinct captions if the repetition matters.
+     *
+     *  Keep a resolver PURE and non-throwing. It runs while the render walk
+     *  computes the headings AND from the DEV alarm's computed during
+     *  setup, so an exception escapes setup or render exactly as it does
+     *  from HkTemplateField's `groupLabel`. */
     groupLabel: { type: Function as PropType<(group: string) => string>, default: undefined },
   },
   emits: {
@@ -250,10 +255,14 @@ export default defineComponent({
     /** The section key a row actually belongs to, or `undefined` when the
      *  row is ungrouped. A BLANK key (`""` / whitespace) is ungrouped:
      *  it would otherwise paint a padding-only caption with no text, and
-     *  a blank key is a host bug rather than a section. */
+     *  a blank key is a host bug rather than a section. A padded key is
+     *  TRIMMED here (and only here), so `" personal "` and `"personal"`
+     *  are one section and the resolver sees the trimmed form. */
     function groupOf(opt: HkPickerOption): string | undefined {
       const key = opt.group;
-      return typeof key === "string" && key.trim() !== "" ? key : undefined;
+      if (typeof key !== "string") return undefined;
+      const trimmed = key.trim();
+      return trimmed === "" ? undefined : trimmed;
     }
 
     /** Heading text for one section key. PURE on purpose: the walk calls
@@ -261,9 +270,11 @@ export default defineComponent({
      *  watcher below instead of in here (an in-resolver warn fired once
      *  per heading per render — a storm on every hover). The raw key is
      *  still the fallback text: a consumer-defined technical key reads
-     *  better than a nameless band, and production stays silent. */
+     *  better than a nameless band, and production stays silent. A label
+     *  that is only WHITESPACE is no label — it falls back like "". */
     function resolveGroupLabel(group: string): string {
-      return props.groupLabel?.(group) || group;
+      const label = props.groupLabel?.(group)?.trim();
+      return label ? label : group;
     }
 
     /** Group keys the resolver leaves UNLABELED, deduped in first-seen
@@ -283,16 +294,24 @@ export default defineComponent({
       return keys;
     });
 
-    /** Keys the heading falls back for (no resolver, or it returned ""). */
+    /** Keys the heading falls back for (no resolver, or it returned "" or
+     *  only whitespace). Same predicate as `resolveGroupLabel`, so the
+     *  alarm and the rendered caption cannot disagree. */
     const unlabeledGroups = computed(() =>
-      groupKeys.value.filter((key) => !props.groupLabel?.(key)),
+      groupKeys.value.filter((key) => !props.groupLabel?.(key)?.trim()),
     );
 
-    /** Options whose `group` is blank — ungrouped by `groupOf`, but the
-     *  host clearly meant to group them, so say so instead of silently
-     *  dropping the caption. */
-    const blankGrouped = computed(() =>
-      options.value.filter((opt) => opt.group !== undefined && groupOf(opt) === undefined),
+    /** `value`s of options whose `group` is blank — ungrouped by
+     *  `groupOf`, but the host clearly meant to group them, so say so
+     *  instead of silently dropping the caption. Joined to ONE string so
+     *  the watcher fires on content, not on array identity: `options`
+     *  recomputes to a fresh array on identical content, and watching the
+     *  array itself re-alarmed on every parent re-render. */
+    const blankGroupedKeys = computed(() =>
+      options.value
+        .filter((opt) => opt.group !== undefined && groupOf(opt) === undefined)
+        .map((opt) => opt.value)
+        .join("\u0000"),
     );
 
     if (import.meta.env.DEV) {
@@ -310,13 +329,14 @@ export default defineComponent({
         { immediate: true },
       );
       watch(
-        blankGrouped,
-        (opts) => {
-          if (opts.length === 0) return;
+        () => blankGroupedKeys.value,
+        () => {
+          const values = blankGroupedKeys.value;
+          if (values === "") return;
           // eslint-disable-next-line no-console -- dev-only blank-key alarm
           console.warn(
             "[HkHeaderPicker] option.group is blank — those rows render WITHOUT a section heading; drop the key or give it a name:",
-            opts.map((opt) => opt.value).join(", "),
+            values.split("\u0000").join(", "),
           );
         },
         { immediate: true },

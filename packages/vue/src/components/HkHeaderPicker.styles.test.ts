@@ -27,10 +27,13 @@ describe("HkHeaderPicker section-caption stylesheet contract", () => {
   it("ships the caption band and its first-child top inset", () => {
     const css = compiled();
     expect(css, "the caption rule survives compilation").toContain(".hk-picker-group-heading {");
+    // Match the DECLARATION BLOCK, not the selector name: Sass keeps
+    // comment text, so a bare toContain() stays green on a commented-out
+    // rule. The block must carry the actual spill above.
     expect(
       css,
       "the first caption in a list drops its stacked top inset",
-    ).toContain(".hk-picker-group-heading:first-child {");
+    ).toMatch(/\.hk-picker-group-heading:first-child\s*\{[^}]*padding-block-start:\s*var\(--space-2,\s*2px\)/s);
   });
 
   it("lets a host retune the caption through the menu grammar's tokens", () => {
@@ -50,5 +53,12 @@ describe("HkHeaderPicker section-caption stylesheet contract", () => {
     ]) {
       expect(rule, `the caption reads ${hook})`).toContain(hook);
     }
+    // The tracking hook must keep its literal fallback: a host that sets
+    // nothing still gets the family's 0.02em, and a token with no
+    // fallback would collapse to the browser default on an old theme.
+    expect(
+      rule,
+      "the tracking token keeps its 0.02em fallback",
+    ).toContain("var(--hk-menu-section-label-tracking, 0.02em)");
   });
 });

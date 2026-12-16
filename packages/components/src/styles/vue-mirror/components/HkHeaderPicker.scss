@@ -139,5 +139,5 @@
 /* The FIRST heading opens the list: its top padding would otherwise read
  * as a stray gap between the panel's own inset and the first section. */
 .hk-picker-group-heading:first-child {
-  padding-block-start: var(--space-1, 2px);
+  padding-block-start: var(--space-2, 2px);
 }

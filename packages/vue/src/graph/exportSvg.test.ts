@@ -84,6 +84,15 @@ describe("the frame", () => {
     expect(() => graphSvgViewBox({ x: 0, y: 0, k: 1 }, { w: 0, h: 600 })).toThrow(/viewport\.w/);
   });
 
+  it("refuses a zoom that is not finite", () => {
+    // An infinite zoom passes the `k > 0` test, and its quotients are all
+    // zero: without this guard the frame inverts to a silent 0 x 0 rect.
+    // MUT:viewbox-k-finite-dropped (the camera.k finite check removed)
+    expect(() => graphSvgViewBox({ x: 0, y: 0, k: Number.POSITIVE_INFINITY }, viewport)).toThrow(
+      /camera\.k must be a finite number, got Infinity/,
+    );
+  });
+
   // The zero-dimension guard is four conjuncts, and each of these arms makes
   // exactly ONE of them fire — deletion of any single conjunct leaves the
   // other three arms green, so a guard that lost one dimension shows up as
@@ -407,6 +416,34 @@ describe("escaping", () => {
     );
     // MUT:escape-quote (a quote in an attribute value closes the attribute)
     expect(svg).toContain('font-family="Inter &quot;Display&quot;, sans-serif"');
+  });
+
+  it("escapes an edge id at both places it is written", () => {
+    // The edge group's id and the caption's own id are two separate call
+    // sites; a caption hangs outside its edge group, so each must escape.
+    // MUT:edge-id-unescaped (either data-edge-id written raw)
+    const svg = exportGraphSvg(
+      model([boxA, boxB], [{ id: 'e&"1', from: "a", to: "b", label: "L" }]),
+    );
+    expect(svg).toContain('<g data-edge-id="e&amp;&quot;1">');
+    expect(svg).toContain('<text data-edge-id="e&amp;&quot;1"');
+    expect(svg).not.toContain('data-edge-id="e&"1"');
+  });
+
+  it("escapes every colour the theme supplies", () => {
+    // Each colour lands in an attribute; an unescaped one could close it.
+    // MUT:theme-colour-unescaped (any colour written without the escape)
+    const hostile = '#fff" onmouseover="x';
+    const svg = exportGraphSvg(
+      model([boxA, boxB], [{ id: "e", from: "a", to: "b", label: "L" }], {
+        theme: { ...THEME, nodeFill: hostile, nodeStroke: hostile, nodeInk: hostile, edgeStroke: hostile, edgeInk: hostile },
+      }),
+    );
+    expect(svg).not.toContain(hostile);
+    const escaped = '#fff&quot; onmouseover=&quot;x';
+    for (const attribute of ["fill", "stroke"]) {
+      expect(svg).toContain(`${attribute}="${escaped}"`);
+    }
   });
 });
 

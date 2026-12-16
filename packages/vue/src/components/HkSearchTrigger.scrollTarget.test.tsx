@@ -322,29 +322,58 @@ describe("search results overlay scrollbar wiring", () => {
   // coverage of either branch.
   describe("defensive arms stay in the source (shape pin)", () => {
     const source = readFileSync(join(here, "HkSearchTrigger.tsx"), "utf8");
+    // Comments are stripped before matching: a statement that was merely
+    // commented out used to satisfy these pins while the arm was dead.
+    const live = source
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .map((line) => line.replace(/\s*\/\/.*$/, ""))
+      .join("\n");
 
     // MUT:M-NODE-IDENTITY -- deleting the `attachedResultsEl === viewport`
-    // conjunct reds this line. (No behavioural case can: see above.)
+    // conjunct (or making it vacuous) reds this line: the WHOLE condition is
+    // matched as one fixed shape, so `(a && b) || a` no longer passes.
+    // (No behavioural case can: see above.)
     it("keeps the attach-identity guard on the update branch", () => {
       expect(
-        source,
+        live,
         "the update branch must compare the LIVE attachment, not merely the handle's existence",
-      ).toMatch(/resultsScrollbar\s*&&\s*attachedResultsEl === viewport/);
+      ).toContain("if (resultsScrollbar && attachedResultsEl === viewport) {");
     });
 
-    // MUT:M-OPEN-WATCH -- deleting the open watch (or folding it into the
-    // ref watch) reds this line.
+    // MUT:M-OPEN-WATCH -- deleting the open watch, commenting it out, or
+    // folding it into the ref watch reds this line.
     it("keeps the open-edge sync alongside the ref watch", () => {
-      expect(source, "the open edge keeps its own sync arm").toMatch(
-        /watch\(open,\s*\(\)\s*=>\s*\{\s*syncResultsScrollbar\(\);\s*\}\)/,
+      expect(live, "the open edge keeps its own sync arm").toContain(
+        "watch(open, () => { syncResultsScrollbar(); });",
       );
-      expect(source, "and so does the node-identity one").toMatch(
-        /watch\(resultsRef,\s*\(\)\s*=>\s*\{\s*syncResultsScrollbar\(\);\s*\}\)/,
+      expect(live, "and so does the node-identity one").toContain(
+        "watch(resultsRef, () => { syncResultsScrollbar(); });",
       );
     });
   });
 
-  // MUT:M-CONTENT-RESYNC -- #1971 review S1. The results slot GROWS while
+
+  // MUT:M-OBSERVE-TARGET -- the content sensor must watch the VIEWPORT, not
+  // its wrapper: the engine appends its own track to the host, and a sensor
+  // on the wrapper would count the rail itself as content growth.
+  it("aims the content sensor at the results viewport itself", async () => {
+    const observeSpy = vi.spyOn(MutationObserver.prototype, "observe");
+    try {
+      const c = mountWithResults();
+      trigger(c).click();
+      await settle();
+      const viewport = document.querySelector(".hk-search-trigger-results");
+      expect(viewport).not.toBeNull();
+      expect(observeSpy).toHaveBeenCalledWith(viewport, expect.anything());
+    } finally {
+      observeSpy.mockRestore();
+    }
+  });
+
+  // MUT:M-CONTENT-RESYNC -- making the content sensor stop syncing (or
+  // removing the sensor outright, which also reds the orphan case below).
+  // #1971 review S1. The results slot GROWS while
   // the panel stays open: same viewport ELEMENT (`resultsRef` silent), no
   // `open` edge, and the engine's ResizeObserver watches the BOX, not the
   // content. Only the DOM mutation sensor sees it. Without the arm the

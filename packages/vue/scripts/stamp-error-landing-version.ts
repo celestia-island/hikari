@@ -19,7 +19,7 @@
 //   0.55.539 — 6d8d2697 (#1730) finally carried both files in one commit.
 //
 // `package.json` now carries npm's `version` lifecycle hook
-// (`node scripts/stamp-error-landing-version.mjs`), which `npm version`
+// (`node scripts/stamp-error-landing-version.ts`), which `npm version`
 // runs exactly once between writing the new version and creating the
 // version commit. Confirmed against npm 11 (`libnpmversion`): `preversion`
 // → package.json is written → this `version` hook → `postversion`. A
@@ -52,6 +52,9 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// `build-error-landing.mjs` is the one driver still in JavaScript (its
+// conversion is its own follow-up claim); a .ts module may import a .mjs one under
+// type stripping, the reverse direction is the one that does not resolve.
 import { ERROR_LANDING_OUTPUT, buildErrorLandingHtml } from "./build-error-landing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -77,17 +80,17 @@ const MARKER_NAME_RE = /<meta\s[^>]*name="hk-error-landing"[^>]*>/g;
 const PROVENANCE_RE = /<meta name="hk-error-landing" content="v(\d+) ([^" ]+) ([^"]+)">/g;
 
 /** `<version>` field of the provenance marker, or `null` when absent. */
-export function provenanceVersion(html) {
+export function provenanceVersion(html: string): string | null {
   return [...html.matchAll(PROVENANCE_RE)][0]?.[2] ?? null;
 }
 
 /** The marker matches of `html` — the artifact carries exactly one. */
-function provenanceMatches(html) {
+function provenanceMatches(html: string): RegExpMatchArray[] {
   return [...html.matchAll(PROVENANCE_RE)];
 }
 
 /** `content="v1 0.55.539 <dev>"` → `content="v1 0.55.540 <dev>"`. */
-export function restampProvenance(html, version) {
+export function restampProvenance(html: string, version: string): string {
   const markers = [...html.matchAll(MARKER_NAME_RE)];
   if (markers.length !== 1) {
     throw new Error(
@@ -112,11 +115,11 @@ export function restampProvenance(html, version) {
 }
 
 /** `packages/vue` path as it reads from the repo root, for messages. */
-function relVue(path) {
+function relVue(path: string): string {
   return path.replace(VUE_DIR + "/", "packages/vue/");
 }
 
-async function main() {
+async function main(): Promise<void> {
   // The committed artifact always carries `<dev>` as its sha, so its bytes
   // never depend on HEAD (see the generator's determinism contract).
   const version = JSON.parse(readFileSync(PKG_PATH, "utf8")).version;
@@ -147,7 +150,7 @@ async function main() {
         "hk-error-landing marker — regenerate it with `npm run gen:error-landing`",
     );
   }
-  const versionNeutral = (html) => html.replace(PROVENANCE_RE, "__MARKER__");
+  const versionNeutral = (html: string): string => html.replace(PROVENANCE_RE, "__MARKER__");
   if (versionNeutral(fresh) !== versionNeutral(committed)) {
     throw new Error(
       "error-landing stamp: the committed artifact is NOT the current version of a fresh " +

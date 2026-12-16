@@ -45,7 +45,7 @@ import {
 import {
   provenanceVersion,
   restampProvenance,
-} from "../../scripts/stamp-error-landing-version.mjs";
+} from "../../scripts/stamp-error-landing-version.ts";
 
 import { bootErrorLandingPage } from "../errorLandingStandalone/boot";
 
@@ -55,7 +55,7 @@ const VUE_DIR = resolve(HERE, "../..");
 const ENTRY_DIR = resolve(VUE_DIR, "src/errorLandingStandalone");
 const ARTIFACT_PATH = resolve(ENTRY_DIR, "error-landing.html");
 const BUILDER_PATH = resolve(VUE_DIR, "scripts/build-error-landing.mjs");
-const CHECK_SCRIPT = resolve(VUE_DIR, "scripts/check-error-landing-version.mjs");
+const CHECK_SCRIPT = resolve(VUE_DIR, "scripts/check-error-landing-version.ts");
 const WORKFLOW_PATH = resolve(VUE_DIR, "../../.github/workflows/npm-release.yml");
 const PKG_VERSION = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).version;
 
@@ -238,8 +238,8 @@ describe("release lane hooks: the names the workflow and npm call are declared",
     const scripts = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).scripts;
     // `version` is npm's own lifecycle name: `npm version` runs it, and no
     // other spelling would ever fire.
-    expect(scripts.version).toContain("stamp-error-landing-version.mjs");
-    expect(scripts["check:error-landing"]).toContain("check-error-landing-version.mjs");
+    expect(scripts.version).toContain("stamp-error-landing-version.ts");
+    expect(scripts["check:error-landing"]).toContain("check-error-landing-version.ts");
     expect(scripts["gen:error-landing"]).toContain("build-error-landing.mjs");
     // The retired name of the check — a stale reference would be a no-op.
     expect(scripts, "the check is not left under its retired name").not.toHaveProperty(
@@ -249,7 +249,7 @@ describe("release lane hooks: the names the workflow and npm call are declared",
 });
 
 // The mechanical half of the bump: `npm version` runs
-// `scripts/stamp-error-landing-version.mjs` through package.json's `version`
+// `scripts/stamp-error-landing-version.ts` through package.json's `version`
 // hook, which swaps the marker's version field — twice (npm 0.55.534 and
 // 0.55.538) a bump skipped that, and the release lane went red on the
 // provenance test after ~10 minutes. These pins drive the swap on the

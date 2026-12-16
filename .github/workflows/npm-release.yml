@@ -189,7 +189,7 @@ jobs:
 
       # The bump above is the one place a release version moves, and it drags
       # a committed artifact with it: `npm version` runs the `version` hook
-      # (scripts/stamp-error-landing-version.mjs), which restamps the
+      # (scripts/stamp-error-landing-version.ts), which restamps the
       # artifact by itself. This second check fails closed on the cases the
       # hook cannot see — the version reaching the tree some other way (`npm
       # version --ignore-scripts`, a hand edit, another tool) — naming the

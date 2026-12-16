@@ -10,7 +10,7 @@ Three layers:
   including the ones they must REFUSE by name;
 * the real repository — the TypeScript compiler's own view of every
   component's `props` / `emits` held against the hand-written reader
-  (`vue_props_oracle.mjs`; skipped where node / typescript are absent), and
+  (`vue_props_oracle.ts`; skipped where node / typescript are absent), and
   every `#[component]` fn of the Rust crate read without a problem.
 
 Mutation anchors: MUT:pipe (a `|` in a cell never splits a column),
@@ -489,7 +489,7 @@ class RealSources(unittest.TestCase):
             if export.source_path(ROOT) is not None
         ]
         proc = subprocess.run(
-            [node, str(SCRIPTS / "tests/vue_props_oracle.mjs"), str(ROOT)],
+            [node, str(SCRIPTS / "tests/vue_props_oracle.ts"), str(ROOT)],
             input=json.dumps(entries),
             capture_output=True,
             text=True,

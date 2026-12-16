@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick } from "vue";
+import { createApp, defineComponent, h, nextTick } from "vue";
 
 import HkEmergencyAlert from "./HkEmergencyAlert";
+import { registerStandardThemeDecor } from "../theme/standardDecor";
+import { registerThemeDecor } from "../theme/themeDecor";
+import { useTheme } from "../theme/useTheme";
 import {
   clearEmergencyAlert,
   raiseEmergencyAlert,
@@ -250,5 +253,69 @@ describe("single-band policy", () => {
     const el = layer()!;
     expect(el.textContent).toContain("a");
     expect(el.textContent).not.toContain("+1");
+  });
+});
+
+/**
+ * The badge GLYPH is a decor slot (user direction 2026-12-16): the band
+ * draws its 72px disc and asks `emergency.icon` for the drawing inside
+ * it. hikari's floor is the lucide triangle; a theme registers its own
+ * glyph under its theme id and receives the active severity as a prop.
+ * Registrations persist for the module graph, so each case registers
+ * under its own theme id and switches the ambient theme to it.
+ */
+describe("HkEmergencyAlert icon decor slot", () => {
+  it("paints hikari's floor glyph once the standard decor is registered", async () => {
+    registerStandardThemeDecor();
+    mountHost();
+    raiseEmergencyAlert({ id: "floor", severity: "warning", title: "额度耗尽" });
+    await settle();
+    const icon = layer()!.querySelector(".hk-emergency-icon")!;
+    expect(icon.querySelector("svg.lucide-triangle-alert"), "the floor triangle").not.toBeNull();
+  });
+
+  it("renders nothing in the badge box before the floor exists", async () => {
+    // A host that never ran initTheme() gets an empty slot — the
+    // documented "no decor" state, not a throw (fresh module graph so
+    // the floor registered by the case above is out of the picture).
+    vi.resetModules();
+    const fresh = await import("./HkEmergencyAlert");
+    const runtime = await import("../runtime/useEmergencyAlert");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(fresh.default) });
+    app.mount(container);
+    runtime.raiseEmergencyAlert({ id: "bare", severity: "danger", title: "bare" });
+    await settle();
+    const icon = document.querySelector(".hk-emergency-icon")!;
+    expect(icon, "the disc is component geometry").not.toBeNull();
+    expect(icon.children.length, "no glyph without a registration").toBe(0);
+    app.unmount();
+    container.remove();
+    runtime.resetEmergencyAlerts();
+  });
+
+  it("a theme's glyph replaces the floor and receives the severity", async () => {
+    registerStandardThemeDecor();
+    const probe = defineComponent({
+      name: "ProbeGlyph",
+      props: { severity: { type: String, default: undefined } },
+      setup: (props) => () => <i data-probe data-severity={props.severity} />,
+    });
+    registerThemeDecor({ themeId: "probe-theme", slot: "emergency.icon", component: probe });
+    const theme = useTheme();
+    const before = theme.currentTheme.value;
+    theme.setTheme("probe-theme");
+    try {
+      mountHost();
+      raiseEmergencyAlert({ id: "probe", severity: "danger", title: "探针" });
+      await settle();
+      const icon = layer()!.querySelector(".hk-emergency-icon")!;
+      expect(icon.querySelector("[data-probe]"), "the theme's glyph").not.toBeNull();
+      expect(icon.querySelector("[data-probe]")!.getAttribute("data-severity")).toBe("danger");
+      expect(icon.querySelector("svg.lucide-triangle-alert"), "the floor steps aside").toBeNull();
+    } finally {
+      theme.setTheme(before);
+    }
   });
 });

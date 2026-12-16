@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 
 import HkDivider from "../components/HkDivider";
+import HkEmergencyIcon from "../components/HkEmergencyIcon";
 import HkEmptyState from "../components/HkEmptyState";
 import HkSkeleton from "../components/HkSkeleton";
 import HkSplash from "../components/HkSplash";
@@ -23,7 +24,7 @@ import {
  */
 
 describe("registerStandardThemeDecor", () => {
-  it("registers nothing at import, then fills the four in-tree standard slots", async () => {
+  it("registers nothing at import, then fills the five in-tree standard slots", async () => {
     // A fresh module graph, so this proves the registration happens in the
     // call and not in an earlier case of this file. The component is
     // imported from the SAME fresh graph: module identity is per graph, so
@@ -50,10 +51,11 @@ describe("registerStandardThemeDecor", () => {
     registerStandardThemeDecor();
 
     const expected: [string, unknown][] = [
-            ["placeholder.screen", HkSplash],
+      ["placeholder.screen", HkSplash],
       ["placeholder.section", HkSkeleton],
       ["empty", HkEmptyState],
       ["divider", HkDivider],
+      ["emergency.icon", HkEmergencyIcon],
     ];
     // The exported slot list and the registrations cannot drift apart.
     expect([...STANDARD_THEME_DECOR_SLOTS].sort()).toEqual(expected.map(([slot]) => slot).sort());

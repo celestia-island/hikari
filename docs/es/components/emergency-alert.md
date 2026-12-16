@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 El punto de la lista es la banda; la línea «+1 · more alert(s) pending» es el aviso de cuota esperando detrás, y la llamada de limpieza a nivel de módulo es lo que deja una sola banda de peligro en la instantánea.
 
+## Tematizar la banda
+
+La banda es una de las superficies que un paquete de tema debe repintar **por completo** —fondo, icono de aviso, movimiento— y ofrece dos tipos de gancho para que un tema nunca tenga que vencer las reglas del componente por especificidad de selector. Las variables de material y movimiento de abajo se leen en su punto de uso como `var(--…, fallback)` y no se declaran en ninguna parte: un tema las fija una vez en `:root[data-theme="…"]` y heredan hasta la capa montada en body:
+
+| Gancho | Qué pinta | Por defecto |
+| --- | --- | --- |
+| `emergency.icon` (ranura decorativa) | el glifo dentro de la insignia | `HkEmergencyIcon` —el triángulo de lucide; la banda reenvía la `severity` activa al decor |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | el disco de la insignia bajo el glifo | un círculo con degradado de tono, anillo fino y halo |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | capa(s) de pintura sobre el velo de tono y el color de banda | ninguna |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | los bordes de señal y la elevación | líneas de tono de 2px, sombra profunda y suave |
+| `--hk-emergency-hairline` / `-hairline-glow` | la doble línea FUI dentro de cada borde (`transparent` la retira) | la línea suave y su resplandor |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | el chip de acción de la banda de aviso | relleno velo, borde línea, tinta de texto del tema |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | tipografía del titular y del microrrótulo | el sans de la página, el kicker mono |
+| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | el velo tras la banda | tinta negra al 55 %, desenfoque de 2px |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | la coreografía de entrada / salida | un `scaleY(0.72)` de 320ms, fundido de capa de 240ms |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | los bucles en régimen permanente (atajo `animation`; `none` los detiene) | la respiración de la insignia y el pulso de señal, 2.8s |
+
+La familia de severidad (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) conserva su forma anterior: declarada en `.hk-emergency` y reapuntada por estado de banda (`.hk-emergency.is-warning`), un tema la reapunta **ahí**. La geometría (la banda a todo el ancho, la caja de insignia de 72px, el inset, la banda z), la transparencia del puntero y los dos interruptores de movimiento reducido siguen siendo del componente: las reglas de corte ponen las propiedades a `none` después de cada gancho, así que un bucle reapuntado no sobrevive a `prefers-reduced-motion` ni a `.reduce-motion`.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+Un tema que registra su propio decor `emergency.icon` dibuja el glifo dentro de la caja de 72px sin cambios; un glifo que trae su propia insignia retira el disco con `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`. `HkEmergencyAlert.theme.contract.test.ts` fija la forma de los ganchos.
+
 ## Silencio, foco y el contrato de teclado
 
 El botón de silencio incorporado («Hide for now») solo se renderiza cuando el elemento es descartable, y silenciar oculta la banda hasta que **la condición se limpia**, no por un tiempo fijo. Ese es el contrato del episodio: el silencio se recuerda por id, la siguiente ocurrencia de la alerta tras una limpieza alerta de nuevo, y `onSnooze` es el gancho del host (analítica, un recuento de banda) en lugar de parte de la máquina de estados.

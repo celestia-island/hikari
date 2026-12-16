@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 النقطة هي الشريط؛ وسطر "+1 · تنبيه/تنبيهات أخرى معلّقة" هو تحذير الحصة المنتظر خلفه، والنداء على مستوى الوحدة هو ما يترك شريط خطورة واحداً في اللقطة.
 
+## تخصيص الشريط
+
+الشريط هو أحد الأسطح التي يُفترض أن يعيد حزمة السمة رسمها **بالكامل** — الخلفية وأيقونة التحذير والحركة — وهو يوفّر نوعين من الخطافات كي لا تضطر السمة أبدًا إلى التغلّب على قواعد المكوّن عبر خصوصية المحدِّد. متغيرات المادة والحركة أدناه تُقرأ في موضع استخدامها كـ `var(--…, fallback)` ولا تُصرَّح في أي مكان، فتضعها السمة مرة واحدة على `:root[data-theme="…"]` وترث إلى الطبقة المثبَّتة على body:
+
+| الخطاف | ما يرسمه | الافتراضي |
+| --- | --- | --- |
+| `emergency.icon` (فتحة زخرفية) | الرسمة داخل الشارة | `HkEmergencyIcon` — مثلث lucide؛ يمرّر الشريط `severity` النشطة إلى الزخرف |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | قرص الشارة تحت الرسمة | دائرة بتدرّج النبرة وحلقة دقيقة وهالة |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | طبقة (طبقات) طلاء فوق غشاوة النبرة ولون الشريط | لا شيء |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | حافتا الإشارة والارتفاع | خطّا نبرة بسمك 2px، وظل عميق ناعم |
+| `--hk-emergency-hairline` / `-hairline-glow` | الخط المزدوج FUI داخل كل حافة (`transparent` يُقاعده) | الخط الناعم وتوهّجه |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | شريط الإجراء الرئيسي في شريط التحذير | تعبئة غشاوة، إطار خطي، حبر نص السمة |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | طباعة العنوان والعلامة الدقيقة | خط الصفحة بلا ذيول، وشريط mono |
+| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | الستار خلف الشريط | حبر أسود 55 %، ضبابية 2px |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | تنسيق الدخول / الخروج | انتفاخ `scaleY(0.72)` خلال 320ms، وتلاشي الطبقة 240ms |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | حلقتا الحالة المستقرة (صيغة `animation` المختصرة؛ `none` توقفهما) | تنفّس الشارة ونبض إشارة الحافة، 2.8s |
+
+تحتفظ عائلة الخطورة (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) بشكلها القديم: تُصرَّح على `.hk-emergency` ويُعاد توجيهها بحسب حالة الشريط (`.hk-emergency.is-warning`)، فتعيد السمة توجيهها **هناك**. أما الهندسة (الشريط بعرض كامل، صندوق الشارة 72px، الإزاحة، نطاق z) وشفافية المؤشّر ومفتاحا تقليل الحركة فتبقى للمكوّن: قواعد الإيقاف تضع الخصائص على `none` بعد كل خطاف، فلا تعيش حلقة مُعاد توجيهها بعد `prefers-reduced-motion` أو `.reduce-motion`.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+السمة التي تسجّل زخرف `emergency.icon` خاصتها ترسم الرسمة داخل صندوق 72px دون تغيير؛ والرسمة التي تحمل شارتها تُقعد القرص بـ `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`. `HkEmergencyAlert.theme.contract.test.ts` يثبّت شكل الخطافات.
+
 ## التأجيل والتركيز وتعاقد لوحة المفاتيح
 
 لا يُصيَّر زر التأجيل المدمج ("إخفاء الآن") إلا حين يكون العنصر قابلاً للإخفاء، والتأجيل يخفي الشريط إلى أن **تزول الحالة** — لا لمدة ثابتة. وهذا هو تعاقد الواقعة: يُحفظ التأجيل لكل معرّف، وتنبّه أحداث العنصر التالية بعد الزوال مرة أخرى، و`onSnooze` هو خطّاف المضيف (تحليلات، عدّاد شريط) لا جزء من آلة الحالة.

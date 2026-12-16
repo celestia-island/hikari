@@ -31,8 +31,24 @@
  * Mount once at the shell level, next to `<HToast />`. When several
  * alerts are active only the most severe takes the band (danger >
  * warning, then raise order) and a "+N more" line counts the rest.
+ *
+ * Theming the band (user direction 2026-12-16 — a theme package must
+ * re-point values, never out-specify component rules):
+ *   - the GLYPH is the `emergency.icon` decor slot (HkThemeDecor): the
+ *     band forwards the active severity through `decorProps`; hikari's
+ *     floor is HkEmergencyIcon (the lucide triangle) and a theme
+ *     registers its own glyph under its theme id;
+ *   - the badge disc, the band's paint stack, its edge lines, the
+ *     warning action chip, the title/kicker type and the enter + idle
+ *     motion read the `--hk-emergency-*` family, each declared as a
+ *     `var()` fallback AT ITS USE SITE in HkEmergencyAlert.scss — so a
+ *     theme sets them on `:root[data-theme="…"]` (inheriting down to
+ *     the body-mounted layer) or on `.hk-emergency`, and never needs a
+ *     `.hk-emergency-*` selector to win;
+ *   - geometry (the full-width band, the 72px badge box, the inset, the
+ *     z band), the pointer transparency and the reduced-motion kill
+ *     switches stay component-owned.
  */
-import { TriangleAlert } from "lucide-vue-next";
 import {
   computed,
   defineComponent,
@@ -54,6 +70,7 @@ import {
 } from "../runtime/useEmergencyAlert";
 import HkBadge from "./HkBadge";
 import HkButton from "./HkButton";
+import HkThemeDecor from "./HkThemeDecor";
 
 import "./HkEmergencyAlert.scss";
 
@@ -183,7 +200,7 @@ export default defineComponent({
               <div class="hk-emergency-band">
                 <div class="hk-emergency-inner">
                   <div class="hk-emergency-icon" aria-hidden="true">
-                    <TriangleAlert size={32} />
+                    <HkThemeDecor slot="emergency.icon" decorProps={{ severity: item.severity }} />
                   </div>
 
                   {item.code && (

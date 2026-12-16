@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 The bullet is the band; the "+1 · more alert(s) pending" line is the quota warning waiting behind it, and the clear call at module scope is what leaves a single danger band in the snapshot.
 
+## Theming the band
+
+The band is one of the surfaces a theme package is expected to restyle **wholesale** — background, warning icon, motion — and it offers two kinds of hook so a theme never has to out-specify component rules. The material and motion variables below are read at their use sites as `var(--…, fallback)` and declared nowhere, so a theme sets them once on `:root[data-theme="…"]` and they inherit down to the body-mounted layer:
+
+| Hook | Paints | Default |
+| --- | --- | --- |
+| `emergency.icon` (decor slot) | the glyph inside the badge | `HkEmergencyIcon` — the lucide triangle; the band forwards the active `severity` to the decor |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | the badge disc under the glyph | a circle with the tone gradient, hairline ring and halo |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | extra paint layer(s) above the tone wash and the band colour | none |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | the signal edges and the elevation | 2px tone lines, the deep soft drop shadow |
+| `--hk-emergency-hairline` / `-hairline-glow` | the FUI double line inside each edge (`transparent` retires it) | the soft line and its glow |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | the warning band's caution chip | wash fill, line border, theme text ink |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | headline and micro-label type | the page sans, the mono kicker |
+| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | the veil behind the band | 55% black ink, a 2px blur |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | the enter / leave choreography | a `scaleY(0.72)` lift over 320ms, a 240ms layer fade |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | the steady-state loops (an `animation` shorthand; `none` rests them) | the badge breathe and the edge signal pulse, 2.8s |
+
+The severity family (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) keeps its older shape: those are declared on `.hk-emergency` and re-pointed per band state (`.hk-emergency.is-warning`), so a theme re-points them **there**. Geometry (the full-width band, the 72px badge box, the inset, the z band), the pointer transparency and both reduced-motion kill switches stay component-owned: the kill rules set the properties to `none` after every hook, so a re-pointed loop cannot outlive `prefers-reduced-motion` or `.reduce-motion`.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+A theme that registers its own `emergency.icon` decor draws the glyph inside the unchanged 72px box; a glyph that carries its own badge retires the disc with `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`. `HkEmergencyAlert.theme.contract.test.ts` pins the hook shape.
+
 ## Snooze, focus and the keyboard contract
 
 The built-in snooze button ("Hide for now") renders only when the item is dismissible, and snoozing hides the band until the **condition clears** — not for a fixed time. That is the episode contract: the snooze is remembered per id, the alert's own next occurrence after a clear alerts again, and `onSnooze` is the host's hook (analytics, a banner count) rather than part of the state machine.

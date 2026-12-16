@@ -1,4 +1,5 @@
 import HkDivider from "../components/HkDivider";
+import HkEmergencyIcon from "../components/HkEmergencyIcon";
 import HkEmptyState from "../components/HkEmptyState";
 import HkSkeleton from "../components/HkSkeleton";
 import HkSplash from "../components/HkSplash";
@@ -46,6 +47,7 @@ export const STANDARD_THEME_DECOR_SLOTS: readonly ThemeDecorSlot[] = [
   "placeholder.section",
   "empty",
   "divider",
+  "emergency.icon",
 ];
 
 // Idempotence latch. Registration is keyed by (themeId, slot) — and the
@@ -65,4 +67,9 @@ export function registerStandardThemeDecor(): void {
   registerThemeDecorBuiltin({ slot: "placeholder.section", component: HkSkeleton });
   registerThemeDecorBuiltin({ slot: "empty", component: HkEmptyState });
   registerThemeDecorBuiltin({ slot: "divider", component: HkDivider });
+  // The emergency band's glyph (user direction 2026-12-16): the lucide
+  // triangle is hikari's floor, so a theme replaces the WARNING ICON —
+  // not just its color — by registering this slot under its theme id.
+  // The band forwards the active severity as a prop (HkEmergencyIcon).
+  registerThemeDecorBuiltin({ slot: "emergency.icon", component: HkEmergencyIcon });
 }

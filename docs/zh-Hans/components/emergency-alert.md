@@ -95,6 +95,41 @@ clearEmergencyAlert("demo:links-down");
 export default () => <HEmergencyAlert />;
 ```
 
+## 主题化带子
+
+带子是主题包应当**整体**重绘的那类表面——背景、警告图标、动效——它提供两类钩子，主题永远不必在选择器优先级上压过组件规则。下表的材质 / 动效变量都在使用处以 `var(--…, fallback)` 读取、不在任何规则里声明，所以主题只需在 `:root[data-theme="…"]` 上设一次，就会继承到挂在 body 上的层：
+
+| 钩子 | 绘制什么 | 默认值 |
+| --- | --- | --- |
+| `emergency.icon`（装饰槽） | 徽章里的字形 | `HkEmergencyIcon`——lucide 三角形；带子把当前 `severity` 转发给装饰件 |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | 字形下面的徽章圆盘 | 圆形：色调渐变、细线环与光晕 |
+| `--hk-emergency-band-texture`（+ `-texture-size` / `-position` / `-repeat`） | 叠在色调薄雾与带子底色之上的额外绘制层 | 无 |
+| `--hk-emergency-band-border-top` / `-border-bottom`、`--hk-emergency-band-shadow` | 信号边线与立体投影 | 2px 色调线、深而柔的投影 |
+| `--hk-emergency-hairline` / `-hairline-glow` | 每条边内侧的 FUI 双线（`transparent` 即退役） | 柔线及其辉光 |
+| `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告带的主操作芯片 | 薄雾填充、线边框、主题文字墨色 |
+| `--hk-emergency-title-*` / `-kicker-*`（font / tracking / weight） | 标题与微标签字体 | 页面无衬线、mono 微标签 |
+| `--hk-emergency-scrim`、`--hk-emergency-scrim-filter` | 带子背后的遮罩 | 55% 黑墨、2px 模糊 |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 进场 / 退场编排 | 320ms 的 `scaleY(0.72)` 升起、240ms 层淡入 |
+| `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 稳态循环（`animation` 简写；`none` 即静止） | 徽章呼吸与边线信号脉冲，2.8s |
+
+严重度家族（`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`）保留旧形态：它们声明在 `.hk-emergency` 上并按带子状态重指（`.hk-emergency.is-warning`），主题在**那里**重指。几何（通栏带子、72px 徽章盒、内缩、z 层级）、指针穿透与两个减弱动效开关仍归组件所有：开关规则在每个钩子之后把属性设为 `none`，任何重指的循环都活不过 `prefers-reduced-motion` 或 `.reduce-motion`。
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+注册了自己的 `emergency.icon` 装饰件的主题，在不变的 72px 盒子里画字形；自带徽章的字形用 `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;` 退役圆盘。`HkEmergencyAlert.theme.contract.test.ts` 钉住这套钩子形态。
+
 ## 稍后处理、焦点与键盘契约
 
 内置的稍后处理按钮（"Hide for now"）只在条目可关闭时渲染，而稍后处理会把带子隐藏到**该状况清除**为止——不是固定时长。这就是事件契约：稍后处理按 id 记住，清除之后该告警的下一次发生会再次告警，而 `onSnooze` 是宿主的钩子（埋点、横幅计数），不属于状态机的一部分。

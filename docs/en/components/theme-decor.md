@@ -15,7 +15,7 @@ component:
 
 - Reach for it when a page has a hole whose contents are a theme decision — a status tray in a footer, a section placeholder, a backdrop — so the theme can fill it without the host importing each theme's widgets.
 - `size` is forwarded **only** to a decor that declares a `size` prop; the ladder is the contract's (`xs` / `sm` / `md` / `lg`), and the default theme's tray implements `sm` / `md` / `lg` only.
-- An unregistered slot renders nothing at all — no placeholder, no throw. "This theme has no tray" is a legitimate state, and a silent one.
+- An unregistered slot renders nothing at all — no placeholder, no throw. hikari's own floor fills `placeholder.screen`, `placeholder.section`, `empty`, `divider` and `emergency.icon` (the emergency band's glyph — see [EmergencyAlert](./emergency-alert.md)); any other slot is the host's or a theme's to register. "This theme has no tray" is a legitimate state, and a silent one.
 - A page-covering wallpaper is [WallpaperBackdrop](./wallpaper-backdrop.md), which is itself the component hosts register on the `backdrop` slot.
 
 ## Import

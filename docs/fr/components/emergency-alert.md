@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 La puce est la bande ; la ligne « +1 · more alert(s) pending » est l'avertissement de quota qui attend derrière elle, et l'appel d'effacement au niveau du module est ce qui laisse une seule bande de danger dans la capture.
 
+## Thématiser la bande
+
+La bande est l'une des surfaces qu'un paquet de thème est censé repeindre **en entier** — fond, icône d'avertissement, mouvement — et elle offre deux sortes de crochets pour qu'un thème n'ait jamais à surpasser les règles du composant en spécificité de sélecteur. Les variables de matière et de mouvement ci-dessous sont lues à leur point d'emploi comme `var(--…, fallback)` et ne sont déclarées nulle part : un thème les pose une fois sur `:root[data-theme="…"]` et elles héritent jusqu'à la couche montée sur body :
+
+| Crochet | Ce qu'il peint | Par défaut |
+| --- | --- | --- |
+| `emergency.icon` (slot décor) | le glyphe dans le badge | `HkEmergencyIcon` — le triangle lucide ; la bande transmet la `severity` active au décor |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | le disque du badge sous le glyphe | un cercle au dégradé de ton, anneau fin et halo |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | couche(s) de peinture au-dessus du voile de ton et de la couleur de bande | aucune |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | les bords signal et l'élévation | lignes de ton 2px, ombre portée profonde et douce |
+| `--hk-emergency-hairline` / `-hairline-glow` | la double ligne FUI à l'intérieur de chaque bord (`transparent` la retire) | la ligne douce et son halo |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | la puce d'action de la bande d'avertissement | remplissage voile, bord ligne, encre de texte du thème |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | la typographie du titre et du micro-libellé | le sans de la page, le kicker mono |
+| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | le voile derrière la bande | encre noire à 55 %, flou de 2px |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | la chorégraphie d'entrée / sortie | un `scaleY(0.72)` sur 320ms, un fondu de couche de 240ms |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | les boucles en régime établi (raccourci `animation` ; `none` les repose) | la respiration du badge et la pulsation du signal, 2.8s |
+
+La famille de sévérité (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) garde sa forme d'origine : déclarée sur `.hk-emergency` et re-pointée par état de bande (`.hk-emergency.is-warning`), un thème la re-pointe **là**. La géométrie (la bande pleine largeur, la boîte de badge 72px, l'inset, la bande z), la transparence du pointeur et les deux interrupteurs de mouvement réduit restent au composant : les règles d'arrêt posent les propriétés à `none` après chaque crochet, donc une boucle re-pointée ne survit ni à `prefers-reduced-motion` ni à `.reduce-motion`.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+Un thème qui enregistre son propre décor `emergency.icon` dessine le glyphe dans la boîte 72px inchangée ; un glyphe qui porte son propre badge retire le disque avec `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`. `HkEmergencyAlert.theme.contract.test.ts` épingle la forme de ces crochets.
+
 ## Report, focus et contrat clavier
 
 Le bouton de report intégré (« Hide for now ») ne se rend que quand l'élément est écartable, et reporter masque la bande jusqu'à ce que **la condition soit effacée** — pas pour une durée fixe. C'est le contrat d'épisode : le report est mémorisé par id, l'occurrence suivante de l'alerte après un effacement alerte de nouveau, et `onSnooze` est le hook de l'hôte (télémétrie, compteur de bandeau) plutôt qu'une partie de la machine à états.

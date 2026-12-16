@@ -380,11 +380,11 @@ describe("HkCalendarHeatmap", () => {
       expect(popup, "the shared popup is up after the delay").not.toBeNull();
       expect(popup!.getAttribute("role")).toBe("tooltip");
       expect(popup!.textContent).toBe("tip:day");
-      // MUT:tooltip-placed-has-coords — "visible" may only ride on a
-      // placed bubble: the placement pass writes inline coordinates
-      // BEFORE the ring arms (the shared `placed` gate), so a visible
-      // popup with empty coords is the unplaced body-end flash this
-      // contract exists to prevent.
+      // MUT:tooltip-placed-has-coords — the placement pass has written
+      // inline coordinates by the time the ring arms (this asserts
+      // PLACEMENT HAPPENED, not the gate itself; the gate is pinned
+      // structurally in the source-contract test below — happy-dom's
+      // proxy styles make any written value pass this assertion).
       expect(popup!.style.top).not.toBe("");
       expect(popup!.style.transform).not.toBe("");
       expect(popup!.querySelector('[data-tip-for="2025-12-01"]')).not.toBeNull();
@@ -742,5 +742,42 @@ describe("HkCalendarHeatmap overlay scroll strip", () => {
     await nextTick();
     await nextTick();
     expect(viewport.scrollLeft).toBe(200);
+  });
+});
+
+// ── Source contract: the shared popup's placement guard (2026-12-16) ──
+// The unplaced WINDOW spans only microtasks (the pre-paint nextTick
+// places before any flush could paint), so the gate's load-bearing facts
+// are pinned structurally — happy-dom cannot observe them behaviorally
+// (MUT-L/N/S/T all survived behavioral pins for exactly that reason):
+//   1. only a TRUE reopen re-arms the guard — the cell→cell swap (the
+//      popup already visible) must NOT reset it, or an on-screen bubble
+//      would be hidden for a frame on every cell boundary;
+//   2. the visible ring requires placed, and the unplaced class rides
+//      only an active bubble;
+//   3. placement runs in a pre-paint nextTick, not the frame loop.
+describe("HkCalendarHeatmap tooltip placement guard (source contract)", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const src = readFileSync(join(here, "HkCalendarHeatmap.tsx"), "utf8");
+
+  it("re-arms the guard on reopen only, never on the content swap", () => {
+    const showBody = src.slice(src.indexOf("function tipShowNow()"), src.indexOf("function tipHide()"));
+    // The reset sits INSIDE the !tipVisible branch (true reopen), before
+    // the visible flip.
+    expect(showBody).toMatch(
+      /if \(!tipVisible\.value\) tipPlaced\.value = false;[\s\S]*?tipVisible\.value = true;/,
+    );
+  });
+
+  it("gates the ring on placement and the guard on an active bubble", () => {
+    expect(src).toMatch(/tipVisible\.value && tipPlaced\.value \? "hk-tooltip-visible"/);
+    expect(src).toMatch(/tipVisible\.value && !tipPlaced\.value \? "hk-tooltip-unplaced"/);
+  });
+
+  it("places in a pre-paint nextTick, ahead of the frame loop", () => {
+    const showBody = src.slice(src.indexOf("function tipShowNow()"), src.indexOf("function tipHide()"));
+    expect(showBody).toMatch(
+      /void nextTick\(\(\) => \{[\s\S]*?if \(tipVisible\.value\) tipUpdatePosition\(\);[\s\S]*?\}\);[\s\S]*?tipTrackWhileVisible\(\);/,
+    );
   });
 });

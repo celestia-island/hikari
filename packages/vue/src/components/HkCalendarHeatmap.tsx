@@ -266,7 +266,14 @@ export default defineComponent({
         clearTimeout(tipShowTimer);
         tipShowTimer = null;
       }
-      tipPlaced.value = false;
+      // Only a TRUE reopen re-arms the guard. The cell→cell travel calls
+      // this with the popup already up (the no-hide/show-flicker swap,
+      // see the pointerover handler): resetting there would drop the
+      // visible ring and stamp visibility:hidden on an ON-SCREEN bubble
+      // for a frame — a real flicker on every cell boundary. The frame
+      // loop keeps re-placing while visible, so the swap needs no
+      // re-guard, just fresh coordinates (the nextTick below).
+      if (!tipVisible.value) tipPlaced.value = false;
       tipVisible.value = true;
       // Pre-paint placement (same task as the mount flush; the frame
       // loop would only place on the NEXT frame, leaving the unplaced

@@ -68,9 +68,10 @@
 //   HIKARI_ERROR_LANDING_SHELL_CRLF    load the shell with CRLF newlines
 //
 // Determinism also covers line endings: the shell HTML's newlines are
-// normalized to LF before Vite parses it (and again after extraction),
-// because a Windows checkout materializes index.html as CRLF and the
-// committed artifact would then differ from an LF build byte-for-byte.
+// normalized to LF by one pre-parse plugin, and that plugin is the only layer
+// doing it (the CRLF test pins its reach), because a Windows checkout
+// materializes index.html as CRLF and the committed artifact would then
+// differ from an LF build byte-for-byte.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -243,8 +244,9 @@ const ICON_REGISTRY_TS = resolve(VUE_DIR, "src/composables/iconRegistry.ts");
  * Determinism for the HTML shell: Vite's HTML pipeline rewrites index.html
  * and preserves its newline style, so a Windows checkout (core.autocrlf)
  * changes the number of blank lines around <body> even when the finished
- * string is normalized afterwards. Normalize the shell BEFORE Vite parses
- * it (the post-extraction replace below is the last line of defense).
+ * string would be normalized afterwards. Normalizing the shell BEFORE Vite
+ * parses it is therefore the only layer that can: this plugin, pinned by the
+ * CRLF test through the seam's reported reach.
  */
 function shellLineEndingsPlugin() {
   return {
@@ -268,6 +270,15 @@ function shellLineEndingsPlugin() {
 let shellCrlfInjected = 0;
 
 /**
+ * Record how many CRLF pairs `value` carries and hand the SAME value back, so
+ * the seam's reported reach and the string it delivers cannot drift apart.
+ */
+function countedCrlf(value) {
+  shellCrlfInjected += (value.match(/\r\n/g) ?? []).length;
+  return value;
+}
+
+/**
  * HIKARI_ERROR_LANDING_SHELL_CRLF=1 rewrites the shell newlines into CRLF
  * pairs — the shape a Windows checkout with core.autocrlf hands Vite. It is the
  * red-proof channel for the LF normalization: without the plugin above the
@@ -283,9 +294,11 @@ function crlfShellProbePlugin() {
       order: "pre",
       handler(html) {
         if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
-        const lf = html.replace(/\r\n?/g, "\n");
-        shellCrlfInjected += lf.split("\n").length - 1;
-        return lf.replace(/\n/g, "\r\n");
+        // The count rides the RETURN VALUE, not a local: a counter fed from a
+        // variable would keep reporting the rewrite after the return stopped
+        // performing it, and the drift test would then call a broken seam
+        // reachable. Any change to what is delivered changes what is counted.
+        return countedCrlf(html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n"));
       },
     },
   };
@@ -592,7 +605,10 @@ function assertSelfContained(html) {
  *   FAILS on an out-of-subset namespace without touching tracked files.
  *   The probe module passes through the same namespace scan as every
  *   real bundled source; production callers pass nothing.
- * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[] }>}
+ * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], shellCrlfInjected: number }>}
+ *   `shellCrlfInjected` is the number of CRLF pairs the test seam actually
+ *   delivered (0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1),
+ *   so the drift test can prove the seam ran instead of assuming it did.
  */
 export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an

@@ -26,8 +26,12 @@ export interface ErrorLandingBuildResult {
   gzipBytes: number;
   /** Sorted `importer -> resolved` edges of the build's module graph. */
   recorded: string[];
-  /** Newlines the CRLF test seam rewrote; 0 for every build without the switch. */
-  shellCrlfInjected: number;
+  /**
+   * CRLF pairs PRESENT in the delivered html, read back from the test seam's
+   * own marker — a measurement of the artifact, not of an event. 0 for every
+   * build without the switch (and for a seam that rewrote nothing).
+   */
+  deliveredCrlf: number;
 }
 
 /**
@@ -82,3 +86,6 @@ export declare function resolveIconModuleName(name: string): string;
 
 /** CRLF pairs the DELIVERED artifact says the test seam injected (0 when absent). */
 export declare function deliveredCrlfCount(html: string): number;
+
+/** True when `name` is a lucide export backed by a file in `dist/esm/icons`. */
+export declare function isIconModule(name: string): boolean;

@@ -73,7 +73,8 @@
 // materializes index.html as CRLF and the committed artifact would then
 // differ from an LF build byte-for-byte.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -406,6 +407,28 @@ export function resolveIconModuleName(name) {
   return iconModuleName(name);
 }
 
+/**
+ * The lucide `dist/esm/icons` directory the after-build scan matches. A probe
+ * may only name a component that has a file HERE: the after-build check reads
+ * icon MODULE paths, so a lucide export that is not an icon (`Icon`,
+ * `createLucideIcon`) would slip past it and produce the third outcome —
+ * rc=0 with different bytes and every guard green.
+ */
+const LUCIDE_ICONS_DIR = resolve(
+  dirname(createRequire(import.meta.url).resolve("lucide-vue-next/package.json")),
+  "dist/esm/icons",
+);
+
+/**
+ * True when `name` is a lucide export backed by a file in the icons directory
+ * — i.e. a glyph the after-build scan can actually see. Names lucide does not
+ * export, and exports that are machinery rather than glyphs, are both false.
+ */
+export function isIconModule(name) {
+  if (lucideIcons[name] === undefined) return false;
+  return existsSync(resolve(LUCIDE_ICONS_DIR, `${iconModuleName(name)}.js`));
+}
+
 // The probe must be unable to do anything but red the build or leave the
 // artifact untouched. A name that RESOLVES to a component the page already
 // ships would rewrite the registry literals into a different (but still
@@ -413,7 +436,10 @@ export function resolveIconModuleName(name) {
 // working one, so it is refused here at module scope, before any build runs.
 // The test is resolution, not spelling: every alias lucide exports for a
 // shipped component collides, whether or not its letters look like the
-// module name.
+// module name. This check runs FIRST so an alias reports the collision it
+// is; the icon-module proof below then covers everything that is not a
+// shipped component, including lucide exports that are not glyphs at all.
+
 if (ICON_PROBE !== undefined && probeCollision(ICON_PROBE)) {
   throw new Error(
     "error-landing test seam: HIKARI_ERROR_LANDING_ICON_PROBE=" +
@@ -423,10 +449,28 @@ if (ICON_PROBE !== undefined && probeCollision(ICON_PROBE)) {
   );
 }
 
+if (ICON_PROBE !== undefined && !isIconModule(ICON_PROBE)) {
+  throw new Error(
+    "error-landing test seam: HIKARI_ERROR_LANDING_ICON_PROBE=" +
+      ICON_PROBE +
+      " names a lucide export that is not an icon module — the probe must name a " +
+      "glyph, so that either the shipped-set refusal or the after-build icon scan " +
+      "judges it; anything else would ship different bytes with every guard green",
+  );
+}
 const PROBED_REGISTRY_ICONS =
   ICON_PROBE === undefined ? REGISTRY_ICON_NAMES : [...REGISTRY_ICON_NAMES, ICON_PROBE].sort();
 
 /** The icons the page must ship — the measured set plus any expected probe. */
+if (ICON_EXPECT !== undefined && !isIconModule(ICON_EXPECT) && !MEASURED_BUNDLED_ICONS.has(resolveIconModuleName(ICON_EXPECT))) {
+  throw new Error(
+    "error-landing test seam: HIKARI_ERROR_LANDING_ICON_EXPECT=" +
+      ICON_EXPECT +
+      " names a lucide export that is not an icon module — an expectation must name " +
+      "a glyph, or it could be silently satisfied by something that is not one",
+  );
+}
+
 const REQUIRED_BUNDLED_ICONS = new Set(
   ICON_EXPECT === undefined
     ? [...MEASURED_BUNDLED_ICONS]
@@ -659,10 +703,12 @@ function assertSelfContained(html) {
  *   FAILS on an out-of-subset namespace without touching tracked files.
  *   The probe module passes through the same namespace scan as every
  *   real bundled source; production callers pass nothing.
- * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], shellCrlfInjected: number }>}
- *   `shellCrlfInjected` is the number of CRLF pairs the test seam actually
- *   delivered (0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1),
- *   so the drift test can prove the seam ran instead of assuming it did.
+ * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], deliveredCrlf: number }>}
+ *   `deliveredCrlf` is how many CRLF pairs the DELIVERED html carries, read
+ *   back out of the seam's own marker — a property of the artifact, not of an
+ *   event. It is 0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1,
+ *   and equally 0 for a seam that stopped rewriting, so the drift test cannot
+ *   be satisfied by a report detached from what was shipped.
  */
 export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an
@@ -902,8 +948,8 @@ export async function buildErrorLandingHtml(options = {}) {
     html,
     gzipBytes: gzipSync(Buffer.from(html, "utf8"), { level: 9 }).length,
     recorded: [...recorded].sort(),
-    /** CRLF pairs the DELIVERED artifact says the seam injected (0 without the switch). */
-    shellCrlfInjected: deliveredCrlfCount(html),
+    /** CRLF pairs PRESENT in the delivered html, read back from the seam marker. */
+    deliveredCrlf: deliveredCrlfCount(html),
   };
 }
 

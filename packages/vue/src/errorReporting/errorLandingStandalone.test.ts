@@ -36,6 +36,7 @@ import {
   probeCollision,
   resolveIconModuleName,
   deliveredCrlfCount,
+  isIconModule,
 } from "../../scripts/build-error-landing.mjs";
 
 import {
@@ -59,8 +60,8 @@ interface BuildResult {
   html: string;
   gzipBytes: number;
   recorded: string[];
-  /** Newlines the CRLF test seam rewrote; 0 for every build without the switch. */
-  shellCrlfInjected: number;
+  /** CRLF pairs present in the delivered html (0 without the switch). */
+  deliveredCrlf: number;
 }
 
 /**
@@ -440,6 +441,29 @@ describe("standalone error-landing artifact: import identity", () => {
       expect(aliased.status, `the alias ${alias} of a shipped icon fails the build`).not.toBe(0);
       expect(aliased.stderr ?? "", `the alias ${alias} is refused by resolution`).toMatch(/already ships/);
     }
+    // MUT:hk-error-landing-icon-module-shape — a probe must be PROVEN to be an
+    // icon module before it is spliced into the registry. `Icon` and
+    // `createLucideIcon` are real lucide exports, but they are machinery, not
+    // glyphs: splicing one ships different bytes (60189 / 193678 / 847f9250 and
+    // 60193 / 193689 / 8e21ac2c) while the after-build scan, which matches
+    // icons/<name>.js paths, sees nothing to refuse.
+    for (const nonIcon of ["Icon", "createLucideIcon"]) {
+      const machinery = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+        env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: nonIcon },
+      });
+      expect(machinery.status, `${nonIcon} is not an icon module and fails the build`).not.toBe(0);
+      expect(machinery.stderr ?? "", `${nonIcon} is refused as machinery`).toMatch(/not an icon module/);
+    }
+    // An unknown name is refused for the same reason, not spliced.
+    const unknown = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "NotARealIconName" },
+    });
+    expect(unknown.status, "an unknown probe name fails the build").not.toBe(0);
+    expect(unknown.stderr ?? "").toMatch(/not an icon module/);
   }, 240_000);
 
   it("round-trips every shipped icon name through the lucide module mapping", () => {
@@ -453,6 +477,20 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(iconModuleName("Trash2")).toBe("trash-2");
     expect(iconModuleName("ChevronLeft")).toBe("chevron-left");
     expect(iconExportName("trash-2")).toBe("Trash2");
+  });
+
+  it("only accepts lucide exports backed by an icon module file", () => {
+    // MUT:hk-error-landing-icon-module-shape (module half) — the proof the
+    // refusal leans on: a name is a usable probe only when lucide ships
+    // icons/<module>.js for it, which is exactly what the after-build scan
+    // matches. Everything else would be spliced in and never judged.
+    for (const module of SHIPPED_ICON_MODULES) {
+      expect(isIconModule(iconExportName(module)), `${module} is an icon module`).toBe(true);
+    }
+    expect(isIconModule("Camera"), "an unshipped lucide glyph is still an icon module").toBe(true);
+    expect(isIconModule("Icon"), "Icon is machinery, not a glyph").toBe(false);
+    expect(isIconModule("createLucideIcon"), "createLucideIcon is machinery, not a glyph").toBe(false);
+    expect(isIconModule("NotARealIconName"), "an unknown name is not an icon module").toBe(false);
   });
 
   it("resolves every lucide alias of a shipped component to that component", () => {

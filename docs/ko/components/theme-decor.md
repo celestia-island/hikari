@@ -15,7 +15,7 @@ component:
 
 - 페이지에 테마가 결정할 구멍이 있을 때 사용하십시오. 바닥 영역의 상태 트레이, 섹션 플레이스홀더, 배경 등이 그렇습니다. 테마가 각 테마의 위젯을 호스트가 임포트하지 않고도 그 구멍을 채울 수 있습니다.
 - `size`는 `size` prop을 선언한 데코에만 전달됩니다. 사다리는 계약의 것(`xs` / `sm` / `md` / `lg`)이고, 기본 테마의 트레이는 `sm` / `md` / `lg`만 구현합니다.
-- 등록되지 않은 슬롯은 아무것도 렌더링하지 않습니다. 플레이스홀더도 없고 예외도 없습니다. "이 테마에는 트레이가 없다"는 정당한 상태이며 조용한 상태입니다.
+- 등록되지 않은 슬롯은 아무것도 렌더링하지 않습니다. 플레이스홀더도 없고 예외도 없습니다. "이 테마에는 트레이가 없다"는 정당한 상태이며 조용한 상태입니다. 다만 hikari의 내장 바닥은 `placeholder.screen`, `placeholder.section`, `empty`, `divider`, `emergency.icon`(긴급 배너의 글리프 — [EmergencyAlert](./emergency-alert.md))을 등록합니다. 또한 배너는 이 글리프를 폴백으로 그리므로 `initTheme()` 없이도 나타납니다.
 - 페이지를 덮는 배경화면은 [WallpaperBackdrop](./wallpaper-backdrop.md)이며, 호스트가 `backdrop` 슬롯에 등록하는 컴포넌트가 바로 그것입니다.
 
 ## 임포트
@@ -190,6 +190,7 @@ rsx! {
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ rsx! {
 ## 접근성
 
 - 컴포넌트는 자체 요소를 렌더링하지 않으므로 역할, 이름, 랜드마크를 기여하지 않습니다. 해석된 데코가 무엇이든 보조 기술이 보는 것은 그것입니다. 접근 가능한 이름이 필요한 데코는 스스로 이름을 지녀야 합니다.
-- 등록되지 않은 슬롯은 아무것도 렌더링하지 않습니다. 알릴 "빈 트레이" 플레이스홀더도, 잡을 오류도 없습니다. "상태 없음"을 반드시 보여 줘야 하는 호스트는 슬롯 바깥에 자체 대체물을 렌더링해야 합니다.
+- 등록되지 않은 슬롯은 아무것도 렌더링하지 않습니다. 알릴 "빈 트레이" 플레이스홀더도, 잡을 오류도 없습니다. 다른 것을 보여 줘야 하는 호스트는 `fallback` 컴포넌트를 HkThemeDecor에 넘깁니다. 아무것도 등록되지 않았을 때 슬롯 안에 그것이 렌더링됩니다(긴급 배너는 바닥 글리프로 이렇게 합니다).
 - `size`는 그 prop을 선언한 데코에만 전달되므로, 잘못 크기가 지정된 데코가 DOM 노드에 엉뚱한 `size="md"` 속성을 남기지 않습니다. 전달 규칙이 사 가는 접근성 관련 이득이 바로 이것입니다.
 - `backdrop` 슬롯은 [WallpaperBackdrop](./wallpaper-backdrop.md)이 등록하는 자리이며, 그 컴포넌트는 자기 루트를 `aria-hidden="true"`로 표시합니다. 다른 슬롯에 등록된 데코를 숨길지 이름을 줄지는 호스트의 책임입니다.
 - `backdrop` 슬롯에 등록되는 데코는 뷰포트 고정 레이어이므로 변형되거나 필터가 걸린 조상 안에 마운트하면 안 됩니다.

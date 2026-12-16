@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 Пункт — это полоса; строка "+1 · more alert(s) pending" — предупреждение о квоте, ждущее за ней, а вызов очистки на уровне модуля — то, что оставляет в снимке одну полосу danger.
 
+## Тематизация полосы
+
+Полоса — одна из поверхностей, которую пакет темы должен перекрасить **целиком** — фон, значок предупреждения, движение — и для неё есть два рода крючков, чтобы теме никогда не приходилось перебивать правила компонента специфичностью селектора. Переменные материала и движения ниже читаются в месте применения как `var(--…, fallback)` и нигде не объявляются: тема задаёт их один раз на `:root[data-theme="…"]`, и они наследуются вниз до слоя, смонтированного в body:
+
+| Крючок | Что рисует | По умолчанию |
+| --- | --- | --- |
+| `emergency.icon` (слот декора) | глиф внутри значка | `HkEmergencyIcon` — треугольник lucide; полоса передаёт декору активную `severity` |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | диск значка под глифом | круг с тональным градиентом, тонким кольцом и ореолом |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | дополнительные слои краски поверх тональной дымки и цвета полосы | нет |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | сигнальные кромки и подъём | тональные линии 2px, глубокая мягкая тень |
+| `--hk-emergency-hairline` / `-hairline-glow` | двойная линия FUI внутри каждой кромки (`transparent` убирает её) | мягкая линия и её свечение |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | кнопка действия полосы предупреждения | заливка дымкой, линейная рамка, цвет текста темы |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` — только заголовок) | типографика заголовка и микрометки | страничный sans, mono-кикер |
+| `--hk-emergency-scrim-filter` | размытие завесы за полосой | размытие 2px |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | хореография входа / выхода | подъём `scaleY(0.72)` за 320ms, послойный фейд 240ms |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | циклы установившегося режима (сокращение `animation`; `none` останавливает) | дыхание значка и пульс сигнала кромки, 2.8s |
+
+Семейство серьёзности (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) сохраняет прежнюю форму: оно объявлено на `.hk-emergency` и перенаправляется по состоянию полосы (`.hk-emergency.is-warning`), тема перенаправляет его **там**. Геометрия (полоса во всю ширину, коробка значка 72px, inset, z-диапазон), прозрачность указателя и оба выключателя уменьшенного движения остаются за компонентом: правила отключения ставят свойства в `none` после каждого крючка, поэтому перенаправленный цикл не переживёт ни `prefers-reduced-motion`, ни `.reduce-motion`.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+Тема, зарегистрировавшая собственный декор `emergency.icon`, рисует глиф внутри неизменной коробки 72px; глиф со своим значком убирает диск через `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`. `HkEmergencyAlert.theme.contract.test.ts` закрепляет форму крючков.
+
 ## Откладывание, фокус и клавиатурный контракт
 
 Встроенная кнопка откладывания ("Hide for now") отрисовывается, только когда элемент закрываем, а откладывание скрывает полосу до **снятия условия** — не на фиксированное время. Это контракт эпизода: откладывание запоминается по id, следующий случай того же предупреждения после снятия снова предупреждает, а `onSnooze` — это хук хоста (аналитика, счётчик на баннере), а не часть конечного автомата.

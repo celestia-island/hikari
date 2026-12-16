@@ -163,9 +163,13 @@ describe("emergency alert layering contract", () => {
       /\.is-warning \.hk-emergency-actions \.hk-btn-primary\s*{([^}]*)}/,
     );
     expect(chip, "the warning chip rule must exist").not.toBeNull();
-    expect(chip![1]).toContain("background: var(--hk-emergency-wash);");
-    expect(chip![1]).toContain("border-color: var(--hk-emergency-line);");
-    expect(chip![1]).toContain("color: rgb(var(--color-text");
+    // The defaults ride use-site fallbacks (a theme re-points the
+    // --hk-emergency-action-* family instead of out-specifying this
+    // rule); the fallback VALUES are the doctrine: wash fill, line
+    // border, theme text ink.
+    expect(chip![1]).toContain("background: var(--hk-emergency-action-bg, var(--hk-emergency-wash));");
+    expect(chip![1]).toContain("border-color: var(--hk-emergency-action-border, var(--hk-emergency-line));");
+    expect(chip![1]).toContain("color: var(--hk-emergency-action-color, rgb(var(--color-text");
     expect(chip![1]).not.toContain("--color-on-warning");
   });
 

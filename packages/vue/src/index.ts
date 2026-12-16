@@ -503,6 +503,10 @@ export { type HkTreemapNode, type HkTreemapValueFormatter } from "./components/H
 
 // ── Theme decor (theme-provided decorative widgets, host-placed) ──────────
 export { default as HkThemeDecor, type HkThemeDecorSize } from "./components/HkThemeDecor";
+// The built-in floor of the `emergency.icon` slot — the reference a theme's
+// glyph is measured against, and the thing the band falls back to when a host
+// never ran initTheme (rv1974-adv S3: its four sibling floors are exported).
+export { default as HkEmergencyIcon } from "./components/HkEmergencyIcon";
 
 // Theme system
 export {

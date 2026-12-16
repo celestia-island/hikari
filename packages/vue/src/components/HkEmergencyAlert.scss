@@ -3,10 +3,33 @@
 // Token strategy: severity colors read the host's RGB-triplet theme
 // channels (--color-error / --color-warning) with neutral fallbacks,
 // mirroring HkErrorLanding so the band renders correctly standalone
-// and adapts to host themes. Themes customize through the exposed
-// --hk-emergency-* variable family (line / wash / band / scrim) —
-// geometry (full-width band, circle badge, inset, z) is component
-// owned and never theme-overridable.
+// and adapts to host themes. Geometry (full-width band, the 72px badge
+// box, inset, z) and the pointer / reduced-motion contracts are
+// component-owned.
+//
+// Theme surface (user direction 2026-12-16). Two kinds of hook, and a
+// theme package should need nothing else:
+//
+//   1. THE EXISTING SEVERITY FAMILY — `--hk-emergency-tone / line /
+//      line-soft / edge-glow / wash / band-bg / scrim` — is DECLARED on
+//      `.hk-emergency` (and re-pointed per severity). A theme re-points
+//      these on `.hk-emergency` / `.hk-emergency.is-warning` (endfield's
+//      hazard yellow does exactly that); the derived members follow.
+//
+//   2. THE MATERIAL + MOTION FAMILY — every `--hk-emergency-*` below
+//      that is NOT declared on a rule but read as a `var(--…, fallback)`
+//      AT ITS USE SITE: icon disc, band paint stack, edge lines, the
+//      warning action chip, title/kicker type, enter and idle motion.
+//      Because no rule declares them, a theme sets them once on
+//      `:root[data-theme="…"]` and they INHERIT down to the body-mounted
+//      layer — the footgun the other shape has (a default declared on
+//      `.hk-emergency` silently beats an inherited root value, so a
+//      theme's root-level re-point does nothing) cannot happen here.
+//      HkEmergencyAlert.theme.contract.test.ts pins that shape.
+//
+// The glyph itself is not CSS: it is the `emergency.icon` decor slot
+// (HkThemeDecor), so a theme may swap the triangle for a drawing of its
+// own while this sheet keeps painting the disc under it.
 
 @use "../styles/polyfill" as *;
 
@@ -74,7 +97,8 @@
   position: absolute;
   inset: 0;
   background: var(--hk-emergency-scrim);
-  @include backdrop-filter(blur(2px));
+  // The veil's blur is material, not geometry: a glass theme may lift it.
+  @include backdrop-filter(var(--hk-emergency-scrim-filter, blur(2px)));
 }
 
 .hk-emergency-band {
@@ -89,16 +113,37 @@
   // column constrains reading width.
   width: 100%;
   padding: clamp(1.75rem, 4vh, 2.75rem) var(--space-20, 1.25rem);
-  background:
-    linear-gradient(to bottom, var(--hk-emergency-wash), transparent 34%, transparent 66%, var(--hk-emergency-wash)),
-    var(--hk-emergency-band-bg);
-  border-top: 2px solid var(--hk-emergency-line);
-  border-bottom: 2px solid var(--hk-emergency-line);
+  // Paint stack, top to bottom: the theme's TEXTURE layer(s) (a
+  // drafting grid, a hazard tape strip, a marble vein — as many
+  // comma-separated layers as the theme lists, each with its own
+  // entry in the size / position / repeat vars), the tone wash fading
+  // out of the band's centre, and the band colour under it all. The
+  // colour is a background-color so a semi-transparent --hk-emergency-
+  // band-bg keeps letting the scrim through, as it did when the same
+  // value was the shorthand's last layer.
+  background-image:
+    var(--hk-emergency-band-texture, none),
+    linear-gradient(to bottom, var(--hk-emergency-wash), transparent 34%, transparent 66%, var(--hk-emergency-wash));
+  background-size:
+    var(--hk-emergency-band-texture-size, auto),
+    100% 100%;
+  background-position:
+    var(--hk-emergency-band-texture-position, 0 0),
+    0 0;
+  background-repeat:
+    var(--hk-emergency-band-texture-repeat, no-repeat),
+    no-repeat;
+  background-color: var(--hk-emergency-band-bg);
+  // The signal edges. A theme may re-point each edge separately (a
+  // double rule, a heavier rail) or zero it and paint the edge as a
+  // texture layer instead.
+  border-top: var(--hk-emergency-band-border-top, 2px solid var(--hk-emergency-line));
+  border-bottom: var(--hk-emergency-band-border-bottom, 2px solid var(--hk-emergency-line));
   // Elevation: the band is the one LIT surface over a darkened page —
   // a deep soft shadow lifts it off the scrim so the takeover reads
   // as layered, not pasted (0.55.370 field note: without this the
   // light band floated flat on the light page).
-  box-shadow: 0 24px 72px rgb(0 0 0 / 45%);
+  box-shadow: var(--hk-emergency-band-shadow, 0 24px 72px rgb(0 0 0 / 45%));
   text-align: center;
   color: rgb(var(--color-text, 30 32 36));
   font-family: var(--font-sans, system-ui, sans-serif);
@@ -107,7 +152,10 @@
   // just inside the solid one — reads as instrument chrome, not a
   // decorative frame. The hairline carries a soft tone glow so the
   // edges read as EMISSIVE signal lines (the restrained FUI note):
-  // light emitted by the alert, not decoration painted on.
+  // light emitted by the alert, not decoration painted on. A theme
+  // restyles both through --hk-emergency-hairline / -glow (a
+  // transparent hairline retires the double line without touching
+  // geometry).
   &::before,
   &::after {
     content: "";
@@ -115,8 +163,8 @@
     left: 0;
     right: 0;
     height: 1px;
-    background: var(--hk-emergency-line-soft);
-    box-shadow: 0 0 14px var(--hk-emergency-edge-glow);
+    background: var(--hk-emergency-hairline, var(--hk-emergency-line-soft));
+    box-shadow: 0 0 14px var(--hk-emergency-hairline-glow, var(--hk-emergency-edge-glow));
     pointer-events: none;
   }
   &::before {
@@ -134,9 +182,15 @@
 
 // The tone circular badge — the HkErrorLanding __icon recipe scaled
 // up for the band: gradient disc, hairline ring, layered halo plus a
-// long soft drop shadow. A circle is the one badge shape legal across
-// every shipped theme language (instrument dial / circles-stay-
-// circles / measure-circle), so no rounded-square variant exists.
+// long soft drop shadow. The 72px box and the centring are the band's;
+// the DISC (radius, paint, ring, halo) and the GLYPH (the emergency.icon
+// decor slot) are theme decisions. The default disc is a circle; a
+// theme squares it into a plate or a diamond by re-pointing
+// --hk-emergency-icon-radius and the paint vars — one set serves both
+// severities, the severity variant only changes the FALLBACK ink, so a
+// theme's re-point wins on danger and warning bands alike. A theme
+// whose glyph draws its own badge retires the disc with
+// `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;`.
 .hk-emergency-icon {
   width: 72px;
   height: 72px;
@@ -144,21 +198,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--hk-emergency-icon-radius, 50%);
   color: var(--hk-emergency-tone);
-  background: linear-gradient(145deg, rgb(var(--color-error, 226 84 84) / 18%), rgb(var(--color-error, 226 84 84) / 6%));
-  border: 1px solid rgb(var(--color-error, 226 84 84) / 26%);
-  box-shadow:
-    0 0 0 8px rgb(var(--color-error, 226 84 84) / 5%),
-    0 10px 28px -12px rgb(var(--color-error, 226 84 84) / 45%);
+  background: var(--hk-emergency-icon-bg, linear-gradient(145deg, rgb(var(--color-error, 226 84 84) / 18%), rgb(var(--color-error, 226 84 84) / 6%)));
+  border: var(--hk-emergency-icon-border, 1px solid rgb(var(--color-error, 226 84 84) / 26%));
+  box-shadow: var(--hk-emergency-icon-shadow, 0 0 0 8px rgb(var(--color-error, 226 84 84) / 5%), 0 10px 28px -12px rgb(var(--color-error, 226 84 84) / 45%));
+  animation: var(--hk-emergency-icon-idle, hk-emergency-breathe 2.8s ease-in-out infinite);
 }
 
 .is-warning .hk-emergency-icon {
-  background: linear-gradient(145deg, rgb(var(--color-warning, 222 168 62) / 20%), rgb(var(--color-warning, 222 168 62) / 7%));
-  border-color: rgb(var(--color-warning, 222 168 62) / 28%);
-  box-shadow:
-    0 0 0 8px rgb(var(--color-warning, 222 168 62) / 6%),
-    0 10px 28px -12px rgb(var(--color-warning, 222 168 62) / 45%);
+  background: var(--hk-emergency-icon-bg, linear-gradient(145deg, rgb(var(--color-warning, 222 168 62) / 20%), rgb(var(--color-warning, 222 168 62) / 7%)));
+  border: var(--hk-emergency-icon-border, 1px solid rgb(var(--color-warning, 222 168 62) / 28%));
+  box-shadow: var(--hk-emergency-icon-shadow, 0 0 0 8px rgb(var(--color-warning, 222 168 62) / 6%), 0 10px 28px -12px rgb(var(--color-warning, 222 168 62) / 45%));
 }
 
 .hk-emergency-meta {
@@ -171,10 +222,10 @@
 // LOST // 01" line above the headline. Decorative duplicate of the
 // severity, hence aria-hidden in the tsx.
 .hk-emergency-kicker {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--hk-emergency-kicker-font, var(--font-mono, ui-monospace, monospace));
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.28em;
+  letter-spacing: var(--hk-emergency-kicker-tracking, 0.28em);
   text-transform: uppercase;
   color: var(--hk-emergency-tone);
   margin-bottom: var(--space-6, 0.375rem);
@@ -182,10 +233,11 @@
 
 .hk-emergency-title {
   margin: 0 0 var(--space-8, 0.5rem);
+  font-family: var(--hk-emergency-title-font, var(--font-sans, system-ui, sans-serif));
   font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 700;
+  font-weight: var(--hk-emergency-title-weight, 700);
   line-height: 1.2;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--hk-emergency-title-tracking, 0.01em);
   color: rgb(var(--color-text, 30 32 36));
 }
 
@@ -222,27 +274,38 @@
 // respects every shipped theme doctrine by construction: it is a line
 // and a wash, never a solid fill (endfield's "yellow never fills",
 // amphoreus's "gold ≤10%", arcaea's tracks-not-fills). DANGER bands
-// keep the solid hk-btn-danger (red on red). Theme packages may still
-// re-point tone/line to retune the chip's color wholesale.
+// keep the solid hk-btn-danger (red on red). A theme that wants a
+// different chip re-points the --hk-emergency-action-* family (on
+// :root — these are use-site fallbacks too) instead of writing a
+// `.hk-emergency-actions .hk-btn-primary` rule of its own; the
+// chip's hover glow and the theme's hover filter ride the same vars.
 .is-warning .hk-emergency-actions .hk-btn-primary {
-  background: var(--hk-emergency-wash);
-  border-color: var(--hk-emergency-line);
-  color: rgb(var(--color-text, 30 32 36));
+  background: var(--hk-emergency-action-bg, var(--hk-emergency-wash));
+  border-color: var(--hk-emergency-action-border, var(--hk-emergency-line));
+  color: var(--hk-emergency-action-color, rgb(var(--color-text, 30 32 36)));
 }
 
 .is-warning .hk-emergency-actions .hk-btn-primary:hover:not(:disabled):not(:focus-visible) {
-  filter: none;
-  background: color-mix(in srgb, var(--hk-emergency-line) 22%, transparent);
-  box-shadow: 0 0 14px var(--hk-emergency-edge-glow);
+  filter: var(--hk-emergency-action-hover-filter, none);
+  background: var(--hk-emergency-action-hover-bg, color-mix(in srgb, var(--hk-emergency-line) 22%, transparent));
+  box-shadow: var(--hk-emergency-action-hover-shadow, 0 0 14px var(--hk-emergency-edge-glow));
 }
 
 // ── Motion ────────────────────────────────────────────────────────────
 // Enter/leave: the band draws its signal edges and lifts into place;
 // leave mirrors it. Steady state stays ALIVE but quiet — the badge
 // breathes ±2% and the hairline edges pulse — the cinematic klaxon
-// turned down to instrument level. All motion dies under
-// reduced-motion (OS level and the .reduce-motion class), matching
-// the theme packages' dual kill-switch convention.
+// turned down to instrument level.
+//
+// The choreography is a theme decision (user direction 2026-12-16): the
+// band's from-state (transform / filter / opacity), the property list
+// and curve it transitions on, the layer fade, and both idle loops are
+// use-site fallbacks. A theme sets them on :root[data-theme] and may
+// name keyframes of its own (theme CSS owns their declaration; the
+// global `html[data-css-animations="0"]` switch pauses those too).
+// All motion dies under reduced-motion (OS level and the .reduce-motion
+// class) — those rules set the PROPERTIES to none at the end of this
+// sheet, so no re-pointed value can outlive them.
 
 @keyframes hk-emergency-breathe {
   0%,
@@ -264,21 +327,18 @@
   }
 }
 
-.hk-emergency-icon {
-  animation: hk-emergency-breathe 2.8s ease-in-out infinite;
-}
-
 .hk-emergency-band::before,
 .hk-emergency-band::after {
-  animation: hk-emergency-signal 2.8s ease-in-out infinite;
+  animation: var(--hk-emergency-edge-idle, hk-emergency-signal 2.8s ease-in-out infinite);
 }
 
 .hk-emergency-enter-active,
 .hk-emergency-leave-active {
-  transition: opacity 240ms var(--ease-out, cubic-bezier(0.4, 0, 0.2, 1));
+  transition: opacity var(--hk-emergency-fade-duration, 240ms) var(--hk-emergency-fade-ease, var(--ease-out, cubic-bezier(0.4, 0, 0.2, 1)));
 
   .hk-emergency-band {
-    transition: transform 320ms var(--ease-out-expo, cubic-bezier(0.19, 1, 0.22, 1));
+    transform-origin: var(--hk-emergency-enter-origin, 50% 50%);
+    transition: var(--hk-emergency-band-transition, transform 320ms var(--ease-out-expo, cubic-bezier(0.19, 1, 0.22, 1)));
   }
 }
 
@@ -287,7 +347,9 @@
   opacity: 0;
 
   .hk-emergency-band {
-    transform: scaleY(0.72);
+    transform: var(--hk-emergency-enter-transform, scaleY(0.72));
+    filter: var(--hk-emergency-enter-filter, none);
+    opacity: var(--hk-emergency-enter-opacity, 1);
   }
 }
 
@@ -320,4 +382,3 @@ html.reduce-motion {
     animation: none;
   }
 }
-

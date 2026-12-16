@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 불릿은 밴드이고, "+1 · more alert(s) pending" 줄은 그 뒤에서 기다리는 할당량 경고이며, 모듈 범위의 clear 호출이 스냅샷에 danger 밴드 하나만 남기는 원인입니다.
 
+## 밴드 테마 입히기
+
+밴드는 테마 패키지가 **통째로** 다시 그려야 하는 표면 중 하나입니다 — 배경, 경고 아이콘, 모션. 테마가 선택자 명도로 컴포넌트 규칙을 이길 필요가 없도록 두 종류의 훅을 둡니다. 아래 표의 재질 / 모션 변수는 모두 사용 지점에서 `var(--…, fallback)` 로 읽히고 어디에도 선언되지 않으므로, 테마는 `:root[data-theme="…"]` 에 한 번만 설정하면 body 에 마운트된 레이어까지 상속됩니다:
+
+| 훅 | 그리는 것 | 기본값 |
+| --- | --- | --- |
+| `emergency.icon` (데코 슬롯) | 배지 안의 글리프 | `HkEmergencyIcon` — lucide 삼각형. 밴드는 현재 `severity` 를 데코러에 전달합니다 |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | 글리프 아래의 배지 원반 | 원형: 톤 그래디언트, 헤어라인 링, 헤일로 |
+| `--hk-emergency-band-texture` (+ `-texture-size` / `-position` / `-repeat`) | 톤 워시와 밴드 색 위에 겹쳐지는 추가 칠하기 층 | 없음 |
+| `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | 신호 가장자리와 입체 그림자 | 2px 톤 선, 깊고 부드러운 드롭 섀도 |
+| `--hk-emergency-hairline` / `-hairline-glow` | 각 가장자리 안쪽의 FUI 이중 선 (`transparent` 는 퇴역) | 부드러운 선과 그 글로우 |
+| `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | 경고 밴드의 주 액션 칩 | 워시 채움, 선 테두리, 테마 글자색 |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` is title-only) | 제목과 마이크로 라벨 서체 | 페이지 산세리프, mono 킥커 |
+| `--hk-emergency-scrim-filter` | 밴드 뒤 베일의 블러 | 2px 블러 |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | 입장 / 퇴장 안무 | 320ms 의 `scaleY(0.72)` 리프트, 240ms 레이어 페이드 |
+| `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | 정상 상태 루프 (`animation` 약자. `none` 은 정지) | 배지 숨쉬기와 가장자리 신호 펄스, 2.8s |
+
+심각도 패밀리(`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`)는 기존 형태를 유지합니다. 이들은 `.hk-emergency` 에 선언되고 밴드 상태별로 (`.hk-emergency.is-warning`) 다시 가리키므로 테마는 **거기서** 바꿉니다. 기하(전체 폭 밴드, 72px 배지 상자, 인셋, z 밴드), 포인터 투명성, 두 reduced-motion 킬 스위치는 컴포넌트 소유로 남습니다. 킬 규칙은 모든 훅 뒤에 속성을 `none` 으로 설정하므로, 다시 가리킨 루프는 `prefers-reduced-motion` 이나 `.reduce-motion` 을 넘겨 살아남지 못합니다.
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+자체 `emergency.icon` 데코러를 등록한 테마는 바뀌지 않는 72px 상자 안에 글리프를 그립니다. 배지를 내장한 글리프는 `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;` 로 원반을 퇴역시킵니다. `HkEmergencyAlert.theme.contract.test.ts` 가 이 훅 형태를 고정합니다.
+
 ## 스누즈, 포커스, 키보드 계약
 
 내장 스누즈 버튼("Hide for now")은 항목이 닫을 수 있을 때만 렌더링되고, 스누즈는 **조건이 해제될 때까지** 밴드를 숨깁니다 — 고정된 시간 동안이 아닙니다. 이것이 사건 계약입니다: 스누즈는 id별로 기억되고, 해제된 뒤 그 경보의 다음 발생은 다시 경보하며, `onSnooze`는 상태 기계의 일부가 아니라 호스트의 훅(분석, 배너 개수)입니다.

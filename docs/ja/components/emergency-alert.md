@@ -101,6 +101,41 @@ export default () => <HEmergencyAlert />;
 
 箇条書きの点が帯です。「+1 · more alert(s) pending」の行がその後ろで待っているクォータ警告で、モジュールスコープでのクリア呼び出しがスナップショットに danger の帯を 1 つだけ残している理由です。
 
+## 帯のテーマ化
+
+帯はテーマパッケージが**丸ごと**描き直すべき表面のひとつ——背景・警告アイコン・動効——であり、テーマがコンポーネント規則に選択子の詳細度で勝つ必要がないよう、2 種類のフックを用意しています。下表の質感 / 動効変数はすべて使用箇所で `var(--…, fallback)` として読まれ、どこにも宣言されていません。テーマは `:root[data-theme="…"]` に一度設定するだけで、body にマウントされた層まで継承されます：
+
+| フック | 描画するもの | 既定値 |
+| --- | --- | --- |
+| `emergency.icon`（デコラスロット） | バッジ内のグリフ | `HkEmergencyIcon`——lucide の三角形。帯は現在の `severity` をデコラに転送する |
+| `--hk-emergency-icon-radius` / `-icon-bg` / `-icon-border` / `-icon-shadow` | グリフの下のバッジ円盤 | 円：トーンのグラデーション、ヘアライン環、ハロー |
+| `--hk-emergency-band-texture`（+ `-texture-size` / `-position` / `-repeat`） | トーンのウォッシュと帯の地色の上に重なる追加の塗り層 | なし |
+| `--hk-emergency-band-border-top` / `-border-bottom`、`--hk-emergency-band-shadow` | シグナルの縁と立体影 | 2px のトーン線、深く柔らかなドロップシャドウ |
+| `--hk-emergency-hairline` / `-hairline-glow` | 各縁の内側の FUI 二重線（`transparent` で退役） | 柔らかな線とそのグロー |
+| `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告帯の主アクションチップ | ウォッシュ塗り、線の縁、テーマの文字色 |
+| `--hk-emergency-title-*` / `-kicker-*`（font / tracking。`weight` は見出しのみ） | 見出しとマイクロラベルの書体 | ページのサンセリフ、mono のキッカー |
+| `--hk-emergency-scrim-filter` | 帯の背後のベールのぼかし | 2px のぼかし |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 出入りの振付 | 320ms の `scaleY(0.72)` リフト、240ms の層フェード |
+| `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 定常ループ（`animation` 簡略形。`none` で静止） | バッジの呼吸と縁のシグナル脈、2.8s |
+
+重大度ファミリー（`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`）は旧来の形を保ちます：これらは `.hk-emergency` 上で宣言され、帯の状態ごとに（`.hk-emergency.is-warning`）指し替えるので、テーマは**そこ**で差し替えます。幾何（全幅の帯、72px のバッジ箱、インセット、z バンド）、ポインタ透過、2 つの reduced-motion 停止スイッチはコンポーネント所有のままです。停止規則はすべてのフックの後にプロパティを `none` にするので、差し替えたループが `prefers-reduced-motion` や `.reduce-motion` を超えて生き延びることはありません。
+
+```css
+:root[data-theme="hazard-paper"] {
+  --hk-emergency-icon-radius: 4px;
+  --hk-emergency-icon-bg: linear-gradient(135deg, #e8e8e2, #f6f6f0);
+  --hk-emergency-icon-border: 1px solid #4a4d49;
+  --hk-emergency-band-texture: repeating-linear-gradient(135deg, rgb(255 245 0 / 18%) 0 8px, transparent 8px 16px);
+  --hk-emergency-band-texture-size: 100% 6px;
+  --hk-emergency-band-texture-position: 0 0;
+  --hk-emergency-band-border-top: 0;
+  --hk-emergency-enter-transform: translateY(-14px);
+  --hk-emergency-icon-idle: none;
+}
+```
+
+独自の `emergency.icon` デコラを登録したテーマは、変わらない 72px の箱の中にグリフを描きます。バッジを内蔵したグリフは `--hk-emergency-icon-bg: none; --hk-emergency-icon-border: 0;` で円盤を退役させます。`HkEmergencyAlert.theme.contract.test.ts` がこのフックの形を固定します。
+
 ## スヌーズ、フォーカス、キーボードの契約
 
 組み込みのスヌーズボタン（「今は隠す」）は項目が閉じられるときだけ描画され、スヌーズは **条件がクリアされるまで** 帯を隠します。一定時間ではありません。これがエピソードの契約です。スヌーズは id ごとに記憶され、クリア後の次回の発生ではアラートが再び発せられ、`onSnooze` は状態機械の一部ではなくホストのフック（アナリティクス、バナーの件数）です。

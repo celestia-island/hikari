@@ -299,7 +299,8 @@
     "enableImages"
   ],
   "theme-decor": [
-    "decorProps"
+    "decorProps",
+    "fallback"
   ],
   "theme-toggle": [
     "itemActions"

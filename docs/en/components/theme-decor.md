@@ -15,7 +15,7 @@ component:
 
 - Reach for it when a page has a hole whose contents are a theme decision — a status tray in a footer, a section placeholder, a backdrop — so the theme can fill it without the host importing each theme's widgets.
 - `size` is forwarded **only** to a decor that declares a `size` prop; the ladder is the contract's (`xs` / `sm` / `md` / `lg`), and the default theme's tray implements `sm` / `md` / `lg` only.
-- An unregistered slot renders nothing at all — no placeholder, no throw. "This theme has no tray" is a legitimate state, and a silent one.
+- An unregistered slot renders nothing at all — no placeholder, no throw. hikari's built-in floor registers `placeholder.screen`, `placeholder.section`, `empty`, `divider` and `emergency.icon` (the emergency band's glyph — see [EmergencyAlert](./emergency-alert.md)) when `initTheme()` runs; the band also paints that glyph as a fallback, so it is there even without `initTheme()`. Any other slot is the host's or a theme's to register. "This theme has no tray" is a legitimate state, and a silent one.
 - A page-covering wallpaper is [WallpaperBackdrop](./wallpaper-backdrop.md), which is itself the component hosts register on the `backdrop` slot.
 
 ## Import
@@ -190,6 +190,7 @@ The second card is the empty-slot contract in one line: the slot resolves to not
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ The second card is the empty-slot contract in one line: the slot resolves to not
 ## Accessibility
 
 - The component renders no element of its own, so it contributes no role, no name and no landmark — whatever the resolved decor is, is what assistive technology sees. A decor that needs an accessible name must carry it itself.
-- An unregistered slot renders nothing: there is no "empty tray" placeholder to announce, and no error to catch. A host that must show "no status" has to render its own fallback outside the slot.
+- An unregistered slot renders nothing: there is no "empty tray" placeholder to announce, and no error to catch. A host that must show something else passes a `fallback` component to HkThemeDecor, rendered in the slot when nothing is registered (the emergency band does this with its floor glyph).
 - `size` is forwarded only to a decor that declares the prop, so a mistakenly sized decor does not get a stray `size="md"` attribute on a DOM node — the one accessibility-adjacent thing the forwarding rule buys.
 - The `backdrop` slot is where [WallpaperBackdrop](./wallpaper-backdrop.md) registers, and that component marks its root `aria-hidden="true"`; a decor registered on any other slot is the host's own responsibility to hide or name.
 - Decor registered on the `backdrop` slot must not be mounted inside a transformed or filtered ancestor, because it is a viewport-fixed layer.

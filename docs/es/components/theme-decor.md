@@ -15,7 +15,7 @@ component:
 
 - Recurra a él cuando una página tenga un hueco cuyo contenido sea una decisión de tema —una bandeja de estado en un pie, un marcador de sección, un fondo— para que el tema pueda llenarlo sin que el host importe los widgets de cada tema.
 - `size` se reenvía **solo** a una decoración que declare una prop `size`; la escalera es la del contrato (`xs` / `sm` / `md` / `lg`), y la bandeja del tema predeterminado solo implementa `sm` / `md` / `lg`.
-- Un slot no registrado no renderiza nada en absoluto: ni marcador de posición, ni lanzamiento. «Este tema no tiene bandeja» es un estado legítimo, y uno silencioso.
+- Un slot no registrado no renderiza nada en absoluto: ni marcador de posición, ni lanzamiento. «Este tema no tiene bandeja» es un estado legítimo, y uno silencioso. No obstante, el piso integrado de hikari registra `placeholder.screen`, `placeholder.section`, `empty`, `divider` y `emergency.icon` (el glifo de la banda de emergencia — véase [EmergencyAlert](./emergency-alert.md)). La banda además pinta ese glifo como respaldo, así que está ahí incluso sin `initTheme()`.
 - Un fondo de pantalla que cubre la página es [WallpaperBackdrop](./wallpaper-backdrop.md), que es él mismo el componente que los hosts registran en el slot `backdrop`.
 
 ## Importación
@@ -190,6 +190,7 @@ La segunda tarjeta es el contrato de slot vacío en una línea: el slot resuelve
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ La segunda tarjeta es el contrato de slot vacío en una línea: el slot resuelve
 ## Accesibilidad
 
 - El componente no renderiza ningún elemento propio, así que no aporta rol, nombre ni referente: lo que sea la decoración resuelta es lo que ve la tecnología de asistencia. Una decoración que necesite un nombre accesible debe llevarlo ella misma.
-- Un slot no registrado no renderiza nada: no hay marcador de posición de «bandeja vacía» que anunciar, ni error que capturar. Un host que deba mostrar «sin estado» tiene que renderizar su propia reserva fuera del slot.
+- Un slot no registrado no renderiza nada: no hay marcador de posición de «bandeja vacía» que anunciar, ni error que capturar. Un host que deba mostrar otra cosa pasa un componente `fallback` a HkThemeDecor, que se renderiza en el slot cuando no hay nada registrado (la banda de emergencia hace esto con su glifo piso).
 - `size` solo se reenvía a una decoración que declare la prop, así que una decoración dimensionada por error no recibe un atributo `size="md"` perdido en un nodo del DOM: es lo único adyacente a la accesibilidad que compra la regla de reenvío.
 - El slot `backdrop` es donde se registra [WallpaperBackdrop](./wallpaper-backdrop.md), y ese componente marca su raíz `aria-hidden="true"`; una decoración registrada en cualquier otro slot es responsabilidad del host ocultarla o nombrarla.
 - Una decoración registrada en el slot `backdrop` no debe montarse dentro de un ancestro transformado o filtrado, porque es una capa fija a la ventana.

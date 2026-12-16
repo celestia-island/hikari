@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 
 import HkDivider from "../components/HkDivider";
+import HkEmergencyIcon from "../components/HkEmergencyIcon";
 import HkEmptyState from "../components/HkEmptyState";
 import HkSkeleton from "../components/HkSkeleton";
 import HkSplash from "../components/HkSplash";
@@ -23,7 +27,7 @@ import {
  */
 
 describe("registerStandardThemeDecor", () => {
-  it("registers nothing at import, then fills the four in-tree standard slots", async () => {
+  it("registers nothing at import, then fills the five in-tree standard slots", async () => {
     // A fresh module graph, so this proves the registration happens in the
     // call and not in an earlier case of this file. The component is
     // imported from the SAME fresh graph: module identity is per graph, so
@@ -50,10 +54,11 @@ describe("registerStandardThemeDecor", () => {
     registerStandardThemeDecor();
 
     const expected: [string, unknown][] = [
-            ["placeholder.screen", HkSplash],
+      ["placeholder.screen", HkSplash],
       ["placeholder.section", HkSkeleton],
       ["empty", HkEmptyState],
       ["divider", HkDivider],
+      ["emergency.icon", HkEmergencyIcon],
     ];
     // The exported slot list and the registrations cannot drift apart.
     expect([...STANDARD_THEME_DECOR_SLOTS].sort()).toEqual(expected.map(([slot]) => slot).sort());
@@ -63,6 +68,17 @@ describe("registerStandardThemeDecor", () => {
         expect(getThemeDecor(slot, themeId)?.component, `${slot} under ${themeId}`).toBe(component);
       }
     }
+  });
+
+  it("ships the emergency floor on the public barrel like its siblings", () => {
+    // Read as text, not through the barrel: the barrel import pulls the wasm
+    // engines, which are build artifacts this tree may not carry. The row is
+    // what a consumer needs — rv1974-fin-mut showed it could vanish with the
+    // suite still green.
+    const source = readFileSync(resolve(__dirname, "..", "index.ts"), "utf8");
+    expect(source, "HkEmergencyIcon is re-exported").toMatch(
+      /export \{ default as HkEmergencyIcon \} from "\.\/components\/HkEmergencyIcon";/,
+    );
   });
 
   it("leaves `backdrop` unregistered on purpose (deliberate gap, not an oversight)", () => {

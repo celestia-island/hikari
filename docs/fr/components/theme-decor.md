@@ -15,7 +15,7 @@ component:
 
 - Recourez-y quand une page a un trou dont le contenu est une décision de thème — un bandeau d'état dans un pied de page, un emplacement de section, un arrière-plan — pour que le thème puisse le remplir sans que l'hôte importe les widgets de chaque thème.
 - `size` n'est transmis **qu'**à un décor qui déclare un prop `size` ; l'échelle est celle du contrat (`xs` / `sm` / `md` / `lg`), et le bandeau du thème par défaut n'implémente que `sm` / `md` / `lg`.
-- Un slot non enregistré ne rend rien du tout — pas de substitut, pas de levée. « Ce thème n'a pas de bandeau » est un état légitime, et silencieux.
+- Un slot non enregistré ne rend rien du tout — pas de substitut, pas de levée. « Ce thème n'a pas de bandeau » est un état légitime, et silencieux. Le plancher intégré de hikari enregistre quant à lui `placeholder.screen`, `placeholder.section`, `empty`, `divider` et `emergency.icon` (le glyphe de la bande d’urgence — voir [EmergencyAlert](./emergency-alert.md)). La bande peint aussi ce glyphe comme repli, donc il est là même sans `initTheme()`.
 - Un fond d'écran couvrant la page est [WallpaperBackdrop](./wallpaper-backdrop.md), qui est lui-même le composant que les hôtes enregistrent sur le slot `backdrop`.
 
 ## Importation
@@ -190,6 +190,7 @@ La seconde carte est le contrat de slot vide en une ligne : le slot se résout e
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ La seconde carte est le contrat de slot vide en une ligne : le slot se résout e
 ## Accessibilité
 
 - Le composant ne rend aucun élément propre, donc il n'apporte ni rôle, ni nom, ni repère — quel que soit le décor résolu, c'est lui que voient les technologies d'assistance. Un décor qui a besoin d'un nom accessible doit le porter lui-même.
-- Un slot non enregistré ne rend rien : il n'y a aucun substitut de « bandeau vide » à annoncer, et aucune erreur à attraper. Un hôte qui doit montrer « pas d'état » doit rendre son propre repli hors du slot.
+- Un slot non enregistré ne rend rien : il n'y a aucun substitut de « bandeau vide » à annoncer, et aucune erreur à attraper. Un hôte qui doit montrer autre chose passe un composant `fallback` à HkThemeDecor, rendu dans le slot quand rien n'est enregistré (la bande d'urgence fait ainsi avec son glyphe plancher).
 - `size` n'est transmis qu'à un décor qui déclare le prop, si bien qu'un décor dimensionné par erreur n'obtient pas d'attribut `size="md"` égaré sur un nœud DOM — la seule chose proche de l'accessibilité que la règle de transmission achète.
 - Le slot `backdrop` est celui où s'enregistre [WallpaperBackdrop](./wallpaper-backdrop.md), et ce composant marque sa racine `aria-hidden="true"` ; un décor enregistré sur tout autre slot relève de l'hôte pour le cacher ou le nommer.
 - Un décor enregistré sur le slot `backdrop` ne doit pas être monté dans un ancêtre transformé ou filtré, parce que c'est une couche fixée à la fenêtre.

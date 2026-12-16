@@ -238,6 +238,14 @@ function injectedLocaleKeys() {
   return injectedLocaleKeyCache;
 }
 
+/**
+ * CRLF pairs the pre-parse normalizer actually SAW in its input this build.
+ * It is the second, independent half of the CRLF observation: the seam
+ * reports what it stamped, and the normalizer reports what reached it, so the
+ * test can require the two to agree instead of trusting either alone.
+ */
+let normalizedCrlf = 0;
+
 const ICON_REGISTRY_TS = resolve(VUE_DIR, "src/composables/iconRegistry.ts");
 
 /**
@@ -254,6 +262,11 @@ function shellLineEndingsPlugin() {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
+        // Independent observation: whatever CRLF the handler is handed is
+        // what Vite was handed, so this count cannot be reported by the seam
+        // that produced the payload — the two are read by different plugins
+        // on the same bytes.
+        normalizedCrlf += (html.match(/\r\n/g) ?? []).length;
         return html.replace(/\r\n?/g, "\n");
       },
     },
@@ -276,10 +289,10 @@ export function deliveredCrlfCount(html) {
 
 /**
  * Stamp `payload` with how many CRLF pairs IT carries and return the stamped
- * string. The count is computed from the very value that is returned, so no
- * caller can report one payload's rewrite while delivering another's — there
- * is no second variable to keep in step, and a payload that was never
- * rewritten stamps 0.
+ * string. The count is computed from the very value returned, so the marker
+ * cannot describe a payload other than its own; the pre-parse normalizer then
+ * independently reports how many pairs actually reached it, and the drift test
+ * requires the two to be equal. Neither half alone is trusted.
  */
 function markCrlfPayload(payload) {
   const pairs = (payload.match(/\r\n/g) ?? []).length;
@@ -714,6 +727,7 @@ export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an
   // earlier build in this process would describe a different subset.
   injectedLocaleKeyCache = null;
+  normalizedCrlf = 0;
   const version = options.version ?? readPackageVersion();
   const rawSha =
     options.sha ?? process.env.HIKARI_ERROR_LANDING_SHA8 ?? DEV_SHA_PLACEHOLDER;
@@ -950,6 +964,8 @@ export async function buildErrorLandingHtml(options = {}) {
     recorded: [...recorded].sort(),
     /** CRLF pairs PRESENT in the delivered html, read back from the seam marker. */
     deliveredCrlf: deliveredCrlfCount(html),
+    /** CRLF pairs the PRE-PARSE NORMALIZER saw in its input (0 without the switch). */
+    normalizedCrlf,
   };
 }
 

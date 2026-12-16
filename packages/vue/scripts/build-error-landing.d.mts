@@ -32,6 +32,11 @@ export interface ErrorLandingBuildResult {
    * build without the switch (and for a seam that rewrote nothing).
    */
   deliveredCrlf: number;
+  /**
+   * CRLF pairs the PRE-PARSE NORMALIZER saw in its input — an observation
+   * independent of the seam that produced the payload. 0 without the switch.
+   */
+  normalizedCrlf: number;
 }
 
 /**

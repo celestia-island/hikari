@@ -62,6 +62,8 @@ interface BuildResult {
   recorded: string[];
   /** CRLF pairs present in the delivered html (0 without the switch). */
   deliveredCrlf: number;
+  /** CRLF pairs the pre-parse normalizer saw in its input (independent of the seam). */
+  normalizedCrlf: number;
 }
 
 /**
@@ -479,6 +481,30 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(iconExportName("trash-2")).toBe("Trash2");
   });
 
+  it("resolves an ICON_EXPECT alias through the same mapping the refusal uses", async () => {
+    // MUT:hk-error-landing-icon-expect-resolution — the expectation side must
+    // normalise exactly like the refusal, or the body's "XIcon means X" claim
+    // is untested: with a spelling mapping, ICON_EXPECT=XIcon becomes
+    // `x-icon`, which the bundle does not ship, and the build reds naming a
+    // glyph that is in fact present.
+    const plain = await getBuild();
+    const aliasRun = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "XIcon" },
+    });
+    expect(aliasRun.status, "an alias of a shipped icon satisfies the expectation").toBe(0);
+    expect((JSON.parse(aliasRun.stdout) as BuildResult).html, "the expectation changes no bytes").toBe(plain.html);
+    const machinery = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "Icon" },
+    });
+    expect(machinery.status, "a non-icon export cannot satisfy an expectation").not.toBe(0);
+    expect(machinery.stderr ?? "").toMatch(/not an icon module/);
+  }, 240_000);
+
   it("only accepts lucide exports backed by an icon module file", () => {
     // MUT:hk-error-landing-icon-module-shape (module half) — the proof the
     // refusal leans on: a name is a usable probe only when lucide ships
@@ -553,6 +579,7 @@ describe("standalone error-landing artifact: import identity", () => {
     // plain build must carry no seam marker at all, or a seam that fired in
     // every build would corrupt the shipped page behind a green comparison.
     expect(deliveredCrlfCount(lf.html), "the seam is inert without its switch").toBe(0);
+    expect(lf.normalizedCrlf, "no CRLF reaches the normalizer without the switch").toBe(0);
     expect(lf.html, "no seam marker in the shipped artifact").not.toMatch(/hk-crlf-probe/);
     const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
       cwd: VUE_DIR,
@@ -565,10 +592,16 @@ describe("standalone error-landing artifact: import identity", () => {
     // Reachability read out of the delivered bytes: the seam stamps how many
     // CRLF pairs it injected, so a seam that stops delivering a rewrite cannot
     // keep reporting one — counting and delivering are the same value.
-    expect(
-      deliveredCrlfCount(crlf.html),
-      "the CRLF seam actually delivered CRLF pairs",
-    ).toBeGreaterThan(0);
+    const marked = deliveredCrlfCount(crlf.html);
+    // MUT:hk-error-landing-crlf-observed — the two halves must AGREE. The seam
+    // reports what it stamped into the payload it delivered; the pre-parse
+    // normalizer independently reports what actually reached it. A seam that
+    // stamps a count it did not deliver, or a constant, or a reader that
+    // returns any marker value, makes the two disagree here.
+    expect(marked, "the seam actually delivered CRLF pairs").toBeGreaterThan(0);
+    expect(marked, "the seam's count matches what the normalizer saw").toBe(crlf.normalizedCrlf);
+    expect(crlf.normalizedCrlf, "CRLF really reached the normalizer").toBeGreaterThan(0);
+    expect(marked, "the delivered count is the shell's real CRLF count").toBe(22);
     expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is

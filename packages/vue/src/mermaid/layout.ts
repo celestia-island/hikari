@@ -25,6 +25,19 @@ import type {
   MermaidNodeShape,
 } from "./types";
 
+/**
+ * The opt-in port wiring this layout can answer. The port/anchor algebra
+ * itself lives in `../graph/portAnchors` — one mechanism shared with the
+ * other graph surfaces — and arrives here as a field on the input, so the
+ * portless layout pays nothing for it (see `GraphLayoutInput.ports`).
+ */
+import {
+  planAnchors,
+  type PortAnchor,
+  type AnchorRequest,
+  type PortDeclaration,
+} from "../graph/portAnchors";
+
 // ── Model ────────────────────────────────────────────────────────────
 
 export type MermaidNodeKind =
@@ -355,10 +368,7 @@ function rankNodes(ids: string[], edges: Array<{ from: string; to: string }>): M
 export interface GraphLayoutInput {
   /** World-rect size per node id (already includes card chrome). */
   items: GraphItem[];
-  /** `labelW` = the edge caption's CAPPED width (the caller measures and
-   *  clamps to `EDGE_LABEL_MAX_W`). Bands the edge crosses reserve room
-   *  for it — see `EDGE_LABEL_GAP_PAD` below. */
-  edges: Array<{ from: string; to: string; labelW?: number }>;
+  edges: GraphLayoutEdge[];
   direction: MermaidDirection;
   /** Cross-axis gap between same-rank siblings, world px. Cluster frames pad
    *  their members on both sides (and reserve a caption band on the stacked
@@ -366,6 +376,29 @@ export interface GraphLayoutInput {
    *  TD/BT, `GROUP_CROSS_GAP_V` for LR/RL — or neighbouring frames would
    *  touch and overlap. */
   crossGap?: number;
+  /** OPT-IN port wiring: declared ports per node id. A node with no entry
+   *  still gets auto anchors for the ends that land on it; a node WITH ports
+   *  hands every edge that names one (see `GraphLayoutEdge.fromPort`) its own
+   *  slot, so a tee shares one point and a bare wire cannot move it. Absent —
+   *  the default — the layout computes no plan at all and every field of the
+   *  output is exactly what the portless layout has always returned. */
+  ports?: ReadonlyMap<string, ReadonlyArray<PortDeclaration>>;
+}
+
+/** One edge as the layered layout reads it. */
+export interface GraphLayoutEdge {
+  from: string;
+  to: string;
+  /** `labelW` = the edge caption's CAPPED width (the caller measures and
+   *  clamps to `EDGE_LABEL_MAX_W`). Bands the edge crosses reserve room
+   *  for it — see `EDGE_LABEL_GAP_PAD` below. */
+  labelW?: number;
+  /** OPT-IN name of the port this end leaves from (read only when
+   *  `GraphLayoutInput.ports` is given). An UNDECLARED name falls back to the
+   *  facing side, so a stale wiring still draws. */
+  fromPort?: string;
+  /** OPT-IN name of the port this end arrives on. */
+  toPort?: string;
 }
 
 export interface GraphLane {
@@ -393,11 +426,81 @@ export interface GraphLayoutOutput {
    *  so its source always lands in a HIGHER flow rank than its target —
    *  which is what makes it a back edge for docking. */
   backEdges: number[];
+  /** OPT-IN: the anchor plan, one entry per edge the layout actually routed
+   *  (the same set `ranked` speaks about), keyed by that edge's index in the
+   *  `edges` input. Present only when `GraphLayoutInput.ports` was given — the
+   *  portless layout computes no plan and this object keeps its old shape
+   *  exactly.
+   *
+   *  GEOMETRIC ONLY: each end takes its declared port's side, otherwise the side
+   *  facing the other end's CENTRE. The two ends usually land on two opposite
+   *  faces; a single centred member per rank is the usual case, not the rule; a
+   *  declared port can even put both ends on the SAME face. None of this is the
+   *  side the board loops a back edge around (`layoutGraphDoc`'s `backEdgeSide`,
+   *  which also reads same-rank siblings). A consumer that draws back edges as
+   *  side loops has to override those two anchors, exactly as the board layer
+   *  does today.
+   *
+   *  LANE EDGES: a NON-BACK edge that skips a rank has an entry here as well, but
+   *  the layout routes it down `lanes[].points` (the board turns those into `via`
+   *  junctions), so drawing it from these two anchors would cut across the ranks.
+   *  Read `lanes` first for those. A back edge that skips ranks is the leftover
+   *  case and it has NO lane: its anchors are a geometric pair like any other,
+   *  they are not a route, and a consumer loops it around the side
+   *  (`backEdgeSide`) exactly as it does for a one-rank back edge. */
+  anchors?: ReadonlyMap<number, GraphEdgeAnchors>;
+}
+
+/** The two anchors of one routed edge: where it leaves its source's border
+ *  and where it arrives on its target's. */
+export interface GraphEdgeAnchors {
+  from: PortAnchor;
+  to: PortAnchor;
+}
+
+/** The opt-in port plan over laid-out rects: both ends of every edge the
+ *  ranker routed, each read against the OTHER end's centre. The layout owns
+ *  the geometry, so no world point has to come in from the caller — which is
+ *  why port assignment can be a field on the input instead of a second pass a
+ *  consumer must remember to run after the fact. */
+function planGraphAnchors(
+  ranked: ReadonlyArray<RankedEdge>,
+  edges: ReadonlyArray<GraphLayoutEdge>,
+  ports: ReadonlyMap<string, ReadonlyArray<PortDeclaration>>,
+  items: ReadonlyArray<GraphItem>,
+  positions: ReadonlyMap<string, { x: number; y: number }>,
+): Map<number, GraphEdgeAnchors> {
+  const rects = new Map<string, { x: number; y: number; w: number; h: number }>();
+  for (const item of items) {
+    const at = positions.get(item.id);
+    if (at) rects.set(item.id, { x: at.x, y: at.y, w: item.w, h: item.h });
+  }
+  const centreOf = (id: string): { x: number; y: number } | undefined => {
+    const rect = rects.get(id);
+    return rect ? { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 } : undefined;
+  };
+  const requests: AnchorRequest[] = [];
+  for (const edge of ranked) {
+    const source = centreOf(edge.from);
+    const target = centreOf(edge.to);
+    if (!source || !target) continue;
+    const wiring = edges[edge.index];
+    requests.push({ key: `e${edge.index}:from`, nodeId: edge.from, port: wiring.fromPort, towards: target });
+    requests.push({ key: `e${edge.index}:to`, nodeId: edge.to, port: wiring.toPort, towards: source });
+  }
+  const plan = planAnchors(rects, ports, requests);
+  const anchors = new Map<number, GraphEdgeAnchors>();
+  for (const edge of ranked) {
+    const from = plan.get(`e${edge.index}:from`);
+    const to = plan.get(`e${edge.index}:to`);
+    if (from && to) anchors.set(edge.index, { from, to });
+  }
+  return anchors;
 }
 
 /** Rank + barycenter-order + pixel-place a node-edge graph. */
 export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
-  const { items, edges, direction, crossGap = GAP_SAME_RANK } = input;
+  const { items, edges, direction, crossGap = GAP_SAME_RANK, ports } = input;
   const horizontal = direction === "LR" || direction === "RL";
   const reversed = direction === "BT" || direction === "RL";
 
@@ -583,6 +686,9 @@ export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
 
   const ranks = new Map<string, number>();
   for (const item of items) ranks.set(item.id, rank.get(item.id) ?? 0);
+  // Opt-in only: with no `ports` this block never runs, so the portless call
+  // returns exactly the object it always has (spread, not `anchors: undefined`).
+  const anchors = ports === undefined ? undefined : planGraphAnchors(ranked, edges, ports, items, positions);
   return {
     positions,
     ranks,
@@ -590,6 +696,7 @@ export function layoutGraph(input: GraphLayoutInput): GraphLayoutOutput {
     backEdges: ranked.filter((e) => back.has(e.index)).map((e) => e.index),
     width: width + MARGIN,
     height: height + MARGIN,
+    ...(anchors === undefined ? {} : { anchors }),
   };
 }
 

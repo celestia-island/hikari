@@ -795,7 +795,13 @@ describe("HkTooltip click-trigger confirm mode", () => {
     //      wall behind the CSS visibility rule).
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
     const showBody = src.slice(src.indexOf("function show() {"), src.indexOf("function attachPointerYield"));
-    expect(showBody).toMatch(/placed\.value = false;[\s\S]*?visible\.value = true;/);
+    // MUT:tooltip-active-show-no-reguard — the re-arm is conditional on
+    // a TRUE open (visible still false): a show() landing while the
+    // bubble is already up must not stamp the guard onto an on-screen
+    // bubble. The click path keeps its own reset (MUT:tooltip-open-reset).
+    expect(showBody).toMatch(
+      /if \(!visible\.value\) placed\.value = false;[\s\S]*?visible\.value = true;/,
+    );
     const clickBody = src.slice(src.indexOf("function onTriggerClick()"), src.indexOf("function closeFromPopup"));
     expect(clickBody).toMatch(/placed\.value = false;[\s\S]*?visible\.value = true;/);
     expect(src).toMatch(/visible\.value && placed\.value \? "hk-tooltip-visible"/);
@@ -979,6 +985,47 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
     await settle();
     expect(popup().className).not.toContain("hk-tooltip-unplaced");
     expect(popup().className).toContain("hk-tooltip-visible");
+  });
+
+  it("keeps the ring up when a show lands while the bubble is already visible", async () => {
+    // A re-entrant show (e.g. a keyboard focusin during the hover
+    // display — dispatched here as a second mouseenter for
+    // determinism) must NOT re-arm the guard on an on-screen bubble:
+    // resetting would stamp visibility:hidden onto the visible ring for
+    // a flush (MUT:tooltip-active-show-no-reguard).
+    vi.useFakeTimers();
+    try {
+      const { container } = mount({ text: "hover tip", delay: 0 });
+      enter(container);
+      // First open settles: guard cleared, ring armed.
+      await vi.advanceTimersByTimeAsync(0);
+      await nextTick();
+      await nextTick();
+      const p = popup();
+      expect(p.className).toContain("hk-tooltip-visible");
+      expect(p.className).not.toContain("hk-tooltip-unplaced");
+      // The re-entrant show: the ring stays up through every flush, and
+      // the guard never appears. The timer advance is deliberately
+      // SYNCHRONOUS: the async variant drains the microtask queue —
+      // including the placement pass — before the next assertion could
+      // look, and the unplaced window this pin exists for would be
+      // skipped (the structural pin above still catches the revert, but
+      // this behavioral half must bite on its own: the async form let
+      // the mutation survive (the window was drained before any
+      // assertion looked), and the synchronous advance is what makes it
+      // red - MUT:tooltip-active-show-no-reguard.
+      enter(container);
+      vi.advanceTimersByTime(0);
+      await nextTick();
+      expect(p.className).not.toContain("hk-tooltip-unplaced");
+      expect(p.className).toContain("hk-tooltip-visible");
+      await nextTick();
+      await nextTick();
+      expect(p.className).not.toContain("hk-tooltip-unplaced");
+      expect(p.className).toContain("hk-tooltip-visible");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stays silent for a text-less hover trigger (no empty bubble)", async () => {

@@ -81,6 +81,8 @@ rsx! {
 
 `[D]` **可見性載體依設計不同。** Vue 切換類別；Rust 鏡像寫彈出層的行內 `opacity`（0 ↔ 1）——正是 `.hk-tooltip-visible` 規則所帶的宣告——因為 tairitsu 0.5.22 裡元件內容體鉤子是渲染作用域的，而只活一次渲染的 `visible` 旗標會被任何父層重新渲染重設。類別留在樣式表裡給 Vue 形態與自己設定它的宿主。
 
+`[D]` **可見環只有在落位之後才亮起（2026-12-16）。** Vue 的 `hk-tooltip-visible` 類別掛在 `visible && placed` 上：新掛載的氣泡在落位步驟寫入座標之前帶有 `hk-tooltip-unplaced`（樣式表的 `visibility: hidden`），因此固定定位的氣泡絕不會先畫在自己的靜態位置——即 `body` 末尾——再落到觸發器旁。Rust 鏡像不受影響：它沒有 teleport（彈出層就地渲染在錨點處），首幀本就在錨點上，`reveal()` 仍直接寫 `opacity`。
+
 `[D]` **惰性掛載沒有重現。** Vue 的彈出層只在首次接合之後存在（從未被懸停的密集標籤清單不花任何 teleport 節點、帶註冊或指標接線）。Rust 鏡像從首繪就渲染彈出層，且永不向 popup manager 註冊。
 
 ## Rust 鏡像不做什麼

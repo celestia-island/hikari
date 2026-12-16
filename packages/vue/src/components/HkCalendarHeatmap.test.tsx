@@ -404,6 +404,71 @@ describe("HkCalendarHeatmap", () => {
     }
   });
 
+  it("cell-to-cell travel swaps content in place — the ring never drops", async () => {
+    // The swap contract (the pointerover handler's own comment): with
+    // the popup already up, moving to the next cell swaps the content
+    // and re-places WITHOUT a hide/show cycle. The reopen-only re-arm
+    // must not fire on this path — a reset would stamp
+    // visibility:hidden onto the on-screen bubble for a flush.
+    // Stub per-cell rects so the placement pass writes DISTINCT coords
+    // per cell (happy-dom rects are all zero).
+    vi.useFakeTimers();
+    const realGBCR = HTMLElement.prototype.getBoundingClientRect;
+    try {
+      const c = mount(
+        h(HkCalendarHeatmap, {
+          days: daysFrom(CLEAN_HEAD_MON, 1, 5),
+          first: null,
+        }, {
+          tooltip: ({ cell }: { cell: CalendarCell }) =>
+            h("div", { "data-tip-for": cell.date }, `tip:${cell.date}`),
+        }),
+      );
+      // Any two cells work: with a tooltip slot every cell (gaps
+      // included) is a live hover target.
+      const cells = c.querySelectorAll<HTMLElement>('[data-date]');
+      const cellA = cells[0]!;
+      const cellB = cells[1]!;
+      const rectFor = (el: HTMLElement) => ({
+        left: Number(el.getAttribute('data-date') === cellA.getAttribute('data-date') ? 40 : 240),
+        top: 200, right: 0, bottom: 0, width: 20, height: 20, x: 0, y: 0,
+      });
+      HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+        const key = this.getAttribute?.('data-date');
+        return (key && (key === cellA.getAttribute('data-date') || key === cellB.getAttribute('data-date')))
+          ? rectFor(this) as DOMRect
+          : realGBCR.call(this);
+      };
+
+      // Cold open on cell A.
+      cellA.dispatchEvent(new Event("pointerover", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS);
+      await nextTick();
+      await nextTick();
+      const popup = () => document.querySelector(".hk-calendar-heatmap-tip") as HTMLElement;
+      expect(popup().classList.contains("hk-tooltip-visible")).toBe(true);
+
+      // Travel to cell B: content and coords swap in place; the ring
+      // stays up through every flush and the guard never appears.
+      // MUT:heatmap-swap-no-reguard — the two assertion pairs below bite
+      // it: under the reverted re-arm the ring drops and the guard
+      // stamps on the on-screen bubble at the first flush.
+      cellB.dispatchEvent(new Event("pointerover", { bubbles: true }));
+      await nextTick();
+      expect(popup().classList.contains("hk-tooltip-visible")).toBe(true);
+      expect(popup().classList.contains("hk-tooltip-unplaced")).toBe(false);
+      await nextTick();
+      await nextTick();
+      expect(popup().classList.contains("hk-tooltip-visible")).toBe(true);
+      expect(popup().classList.contains("hk-tooltip-unplaced")).toBe(false);
+      expect(popup().textContent).toBe("tip:2025-12-02");
+      expect(popup().style.left).toBe("250px");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = realGBCR;
+      vi.useRealTimers();
+    }
+  });
+
   it("the tooltip slot also fires for gap cells — the caller explains 'no data'", async () => {
     vi.useFakeTimers();
     try {

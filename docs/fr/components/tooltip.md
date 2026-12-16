@@ -81,6 +81,8 @@ Les deux cartes rendent le même contrat DOM : `span.hk-tooltip-wrapper[data-pos
 
 `[D]` **Le porteur de visibilité diffère par dessein.** Vue bascule une classe ; le miroir Rust écrit l'`opacity` en ligne du panneau (0 ↔ 1) — exactement la déclaration que porte la règle `.hk-tooltip-visible` — parce que les hooks de corps de composant sont limités au rendu dans tairitsu 0.5.22 et qu'un drapeau `visible` ne vivant qu'un rendu serait réinitialisé par n'importe quel re-rendu parent. La classe reste dans la feuille pour la forme Vue et pour les hôtes qui la posent eux-mêmes.
 
+`[D]` **L'anneau visible ne s'allume qu'après le placement (2026-12-16).** La classe `hk-tooltip-visible` de Vue dépend de `visible && placed` : une bulle nouvellement montée porte `hk-tooltip-unplaced` (le `visibility: hidden` de la feuille) jusqu'à ce que la passe de placement ait écrit ses coordonnées — une bulle en position fixe ne peut donc jamais se peindre à sa position statique, la fin de `body`, avant d'atteindre son déclencheur. Le miroir Rust n'est pas concerné : il n'a pas de téléportation (le popup se dessine sur place, à l'ancre), sa première image est déjà sur l'ancre et `reveal()` écrit toujours `opacity` directement.
+
 `[D]` **Le montage paresseux n'est pas reproduit.** Le panneau de Vue n'existe qu'après le premier engagement (une liste dense d'étiquettes dont les infobulles n'ont jamais été survolées ne coûte ni nœud téléporté, ni enregistrement de bande, ni câblage de pointeur). Le miroir Rust rend le panneau dès la première peinture et ne s'enregistre jamais auprès d'un gestionnaire de popups.
 
 ## Ce que le miroir Rust ne fait pas

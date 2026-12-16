@@ -751,6 +751,35 @@ export default defineComponent({
         left: `${Math.round(clampedLeft / z)}px`,
         ...(props.matchAnchorWidth ? { minWidth: `${Math.round(r.width / z)}px` } : {}),
       };
+      // ── Synchronous host write (the open-settle direct write, the
+      // HkPopover #1778 parity this panel was missing) ──
+      // The reactive patch that carries these coords lands in a LATER
+      // flush. Between the mounting patch (which positions the host at
+      // the pass-1 fallback — for an end-aligned placement that is the
+      // ANCHOR'S EDGE minus the 180px floor, because the unmounted panel
+      // measures 0 wide) and that patch, any HkListTransition(move) row
+      // inside the slot caches its position across the host's move:
+      // TransitionGroup's onUpdated reads the pair as a FLIP move and
+      // the rows fly in sideways from the anchor's edge on every open
+      // (2026-12-16 user video: the workspace-name locale menu's rows
+      // opened at translateX(+30.9px) and glided left for 0.3s —
+      // dx = anchor.right - final.left). Writing the same values into
+      // the host NOW, synchronously in this same task (microtasks drain
+      // before the browser paints or any later render can measure),
+      // makes every later measurement and the confirming reactive patch
+      // agree — the provisional position never survives past this
+      // statement, the FLIP delta is zero and rows fade in where they
+      // belong. Values must byte-match the reactive binding or the
+      // confirming patch would move the host again. Sheet panels ignore
+      // coords reactively; never write over their flush-docked layout.
+      if (!sheetMode.value) {
+        const host = popoutHostRef.value;
+        if (host) {
+          for (const [key, value] of Object.entries(coords.value)) {
+            (host.style as unknown as Record<string, string>)[key] = String(value);
+          }
+        }
+      }
     }
 
     function onResize(): void {

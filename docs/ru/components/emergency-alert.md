@@ -115,7 +115,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | кнопка действия полосы предупреждения | заливка дымкой, линейная рамка, цвет текста темы |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | типографика заголовка и микрометки | страничный sans, mono-кикер |
 | `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | завеса за полосой | чёрные чернила 55 %, размытие 2px |
-| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | хореография входа / выхода | подъём `scaleY(0.72)` за 320ms, послойный фейд 240ms |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | хореография входа / выхода | подъём `scaleY(0.72)` за 320ms, послойный фейд 240ms |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | циклы установившегося режима (сокращение `animation`; `none` останавливает) | дыхание значка и пульс сигнала кромки, 2.8s |
 
 Семейство серьёзности (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) сохраняет прежнюю форму: оно объявлено на `.hk-emergency` и перенаправляется по состоянию полосы (`.hk-emergency.is-warning`), тема перенаправляет его **там**. Геометрия (полоса во всю ширину, коробка значка 72px, inset, z-диапазон), прозрачность указателя и оба выключателя уменьшенного движения остаются за компонентом: правила отключения ставят свойства в `none` после каждого крючка, поэтому перенаправленный цикл не переживёт ни `prefers-reduced-motion`, ни `.reduce-motion`.

@@ -115,7 +115,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告帯の主アクションチップ | ウォッシュ塗り、線の縁、テーマの文字色 |
 | `--hk-emergency-title-*` / `-kicker-*`（font / tracking / weight） | 見出しとマイクロラベルの書体 | ページのサンセリフ、mono のキッカー |
 | `--hk-emergency-scrim`、`--hk-emergency-scrim-filter` | 帯の背後のベール | 55% の黒インク、2px のぼかし |
-| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 出入りの振付 | 320ms の `scaleY(0.72)` リフト、240ms の層フェード |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 出入りの振付 | 320ms の `scaleY(0.72)` リフト、240ms の層フェード |
 | `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 定常ループ（`animation` 簡略形。`none` で静止） | バッジの呼吸と縁のシグナル脈、2.8s |
 
 重大度ファミリー（`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`）は旧来の形を保ちます：これらは `.hk-emergency` 上で宣言され、帯の状態ごとに（`.hk-emergency.is-warning`）指し替えるので、テーマは**そこ**で差し替えます。幾何（全幅の帯、72px のバッジ箱、インセット、z バンド）、ポインタ透過、2 つの reduced-motion 停止スイッチはコンポーネント所有のままです。停止規則はすべてのフックの後にプロパティを `none` にするので、差し替えたループが `prefers-reduced-motion` や `.reduce-motion` を超えて生き延びることはありません。

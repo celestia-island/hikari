@@ -115,7 +115,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告帶的主操作晶片 | 薄霧填充、線邊框、主題文字墨色 |
 | `--hk-emergency-title-*` / `-kicker-*`（font / tracking / weight） | 標題與微標籤字體 | 頁面無襯線、mono 微標籤 |
 | `--hk-emergency-scrim`、`--hk-emergency-scrim-filter` | 帶子背後的遮罩 | 55% 黑墨、2px 模糊 |
-| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 進場 / 退場編排 | 320ms 的 `scaleY(0.72)` 升起、240ms 層淡入 |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 進場 / 退場編排 | 320ms 的 `scaleY(0.72)` 升起、240ms 層淡入 |
 | `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 穩態循環（`animation` 簡寫；`none` 即靜止） | 徽章呼吸與邊線訊號脈衝，2.8s |
 
 嚴重度家族（`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`）保留舊形態：它們宣告在 `.hk-emergency` 上並按帶子狀態重指（`.hk-emergency.is-warning`），主題在**那裡**重指。幾何（通欄帶子、72px 徽章盒、內縮、z 層級）、指標穿透與兩個減弱動效開關仍歸元件所有：開關規則在每個鉤子之後把屬性設為 `none`，任何重指的循環都活不過 `prefers-reduced-motion` 或 `.reduce-motion`。

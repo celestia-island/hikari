@@ -337,6 +337,7 @@
   transition: opacity var(--hk-emergency-fade-duration, 240ms) var(--hk-emergency-fade-ease, var(--ease-out, cubic-bezier(0.4, 0, 0.2, 1)));
 
   .hk-emergency-band {
+    transform-origin: var(--hk-emergency-enter-origin, 50% 50%);
     transition: var(--hk-emergency-band-transition, transform 320ms var(--ease-out-expo, cubic-bezier(0.19, 1, 0.22, 1)));
   }
 }

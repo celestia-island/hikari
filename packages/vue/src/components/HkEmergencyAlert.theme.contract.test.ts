@@ -79,6 +79,7 @@ const USE_SITE_VARS = [
   "enter-transform",
   "enter-filter",
   "enter-opacity",
+  "enter-origin",
 ];
 
 /** The severity family: declared on the layer, re-pointed per state. */

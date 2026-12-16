@@ -115,7 +115,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | 경고 밴드의 주 액션 칩 | 워시 채움, 선 테두리, 테마 글자색 |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | 제목과 마이크로 라벨 서체 | 페이지 산세리프, mono 킥커 |
 | `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | 밴드 뒤의 베일 | 55% 검은 잉크, 2px 블러 |
-| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | 입장 / 퇴장 안무 | 320ms 의 `scaleY(0.72)` 리프트, 240ms 레이어 페이드 |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | 입장 / 퇴장 안무 | 320ms 의 `scaleY(0.72)` 리프트, 240ms 레이어 페이드 |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | 정상 상태 루프 (`animation` 약자. `none` 은 정지) | 배지 숨쉬기와 가장자리 신호 펄스, 2.8s |
 
 심각도 패밀리(`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`)는 기존 형태를 유지합니다. 이들은 `.hk-emergency` 에 선언되고 밴드 상태별로 (`.hk-emergency.is-warning`) 다시 가리키므로 테마는 **거기서** 바꿉니다. 기하(전체 폭 밴드, 72px 배지 상자, 인셋, z 밴드), 포인터 투명성, 두 reduced-motion 킬 스위치는 컴포넌트 소유로 남습니다. 킬 규칙은 모든 훅 뒤에 속성을 `none` 으로 설정하므로, 다시 가리킨 루프는 `prefers-reduced-motion` 이나 `.reduce-motion` 을 넘겨 살아남지 못합니다.

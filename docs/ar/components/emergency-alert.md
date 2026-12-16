@@ -115,7 +115,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | شريط الإجراء الرئيسي في شريط التحذير | تعبئة غشاوة، إطار خطي، حبر نص السمة |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | طباعة العنوان والعلامة الدقيقة | خط الصفحة بلا ذيول، وشريط mono |
 | `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | الستار خلف الشريط | حبر أسود 55 %، ضبابية 2px |
-| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | تنسيق الدخول / الخروج | انتفاخ `scaleY(0.72)` خلال 320ms، وتلاشي الطبقة 240ms |
+| `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | تنسيق الدخول / الخروج | انتفاخ `scaleY(0.72)` خلال 320ms، وتلاشي الطبقة 240ms |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | حلقتا الحالة المستقرة (صيغة `animation` المختصرة؛ `none` توقفهما) | تنفّس الشارة ونبض إشارة الحافة، 2.8s |
 
 تحتفظ عائلة الخطورة (`--hk-emergency-tone` / `line` / `line-soft` / `edge-glow` / `wash` / `band-bg` / `scrim`) بشكلها القديم: تُصرَّح على `.hk-emergency` ويُعاد توجيهها بحسب حالة الشريط (`.hk-emergency.is-warning`)، فتعيد السمة توجيهها **هناك**. أما الهندسة (الشريط بعرض كامل، صندوق الشارة 72px، الإزاحة، نطاق z) وشفافية المؤشّر ومفتاحا تقليل الحركة فتبقى للمكوّن: قواعد الإيقاف تضع الخصائص على `none` بعد كل خطاف، فلا تعيش حلقة مُعاد توجيهها بعد `prefers-reduced-motion` أو `.reduce-motion`.

@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | プロパティ | 型 | デフォルト | 説明 |
 |------------|-----|------------|------|
-| `palette` | `String` | `"hikari"` | テーマ識別子 |
-| `children` | `Element` | - | 子要素 |
+| `initial_palette` | `String` | `"hikari"` | テーマ識別子 |
+| `language` | `String` | `"en-US"` | 言語コード（`data-language`） |
+| `direction` | `String` | `"ltr"` | レイアウト方向（`"ltr"` または `"rtl"`） |
+| `children` | `Vec<VNode>` | - | 子要素 |
 
 ### サポートテーマ
 
@@ -95,6 +97,8 @@ fn App() -> Element {
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - テーマ識別子文字列
 - **colors** - テーマパレット設定（`hikari-palette`から）
+- **direction** - レイアウト方向（`LayoutDirection::Ltr` または `Rtl`）
+- **set_theme** - 別のテーマへ切り替えるコールバック
 
 ### デフォルト値
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ impl Default for ThemeContext {
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // 生成されたTailwind CSSクラスにアクセス
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### 生成コンテンツ
 
-`generated/mod.rs`モジュールには以下が含まれます:
+`assets/mod.rs`モジュールには以下が含まれます:
 
-- `tailwind` - Tailwind CSS生成クラス名と変数
-- `components` - コンポーネントスタイル定数（builderによって生成）
+- `tailwind` - `TAILWIND_CSS`：Tailwind の `base` / `components` / `utilities` ディレクティブを文字列定数として保持
+- `components` - このモジュールにはない：コンポーネントクラス名の列挙型は `hikari_palette::classes::components` にある
 
 ### ファイルの場所
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## CSS変数システム
@@ -155,23 +162,25 @@ graph LR
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ rsx! {
 --hi-color-success          /* 成功カラー */
 --hi-color-warning          /* 警告カラー */
 --hi-color-danger           /* 危険カラー */
+--hi-color-info             /* 情報色 */
 --hi-color-background       /* 背景色 */
 --hi-color-surface          /* サーフェス色 */
 --hi-color-border           /* ボーダー色 */
@@ -219,15 +229,17 @@ rsx! {
 #### タイポグラフィ変数
 
 ```css
---hi-font-family-sans       /* サンセリフフォント */
---hi-font-family-mono       /* モノスペースフォント */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* 本文用フォントスタック（Apple 風 + CJK テール） */
+--font-mono                 /* 等幅フォントスタック（バージョン / 数値） */
+--font-reading              /* リーディング用フォントスタック */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### スペーシング変数
@@ -251,7 +263,7 @@ rsx! {
 --hi-radius-full           /* 9999px */
 ```
 
-**細かい角丸の教義:** `$hikari-radius-fine-*` SCSS 定数（4/6/8px）はマイクロ装飾（目盛り・インライングリフ容器など）専用です。教義上、実行時の角丸ティアには**従いません**：`data-radius` の再マッピングは構造面（カード・モーダル・コントロール、チップを含む）を規律し、微細な角丸はすべての角丸モードで一定を保ちます。fine 定数の既存の構造的用法は 2026-11 の移行負債波でティアへ再分類済みで、画像アイコンプレースホルダーとミラー管理の HkTerminal 面が現存する教義内の消費者です。
+**細かい角丸の教義:** `$hikari-radius-fine-*` SCSS 定数（4/6/8px）はマイクロ装飾（目盛り・インライングリフ容器など）専用です。教義上、実行時の角丸ティアには**従いません**：`data-radius` の再マッピングは構造面（カード・モーダル・コントロール、チップを含む）を規律し、微細な角丸はすべての角丸モードで一定を保ちます。fine 定数の既存の構造的用法は 2026-11 の移行負債波でティアへ再分類済みで、ミラー管理の HkTerminal 面が現存する唯一の教義内消費者です。
 
 #### シャドウ変数
 
@@ -265,9 +277,12 @@ rsx! {
 #### トランジション変数
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## テーマ切り替え
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* CSS変数をサポートしないブラウザ用のフォールバックを提供 */
 .my-component {
-    background-color: #FFB3A7; /* フォールバック値 */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* フォールバック値 */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### フラットデザイン
 
 - **ライトテーマ (hikari)**:
-  - プライマリ: ピンク (#FFB3A7)
+  - プライマリ: 牡丹ピンク (#EEA2A4)
   - 背景: 白
   - テキスト: 暗色
 

@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | Свойство | Тип | По умолчанию | Описание |
 |----------|-----|--------------|----------|
-| `palette` | `String` | `"hikari"` | Идентификатор темы |
-| `children` | `Element` | - | Дочерние элементы |
+| `initial_palette` | `String` | `"hikari"` | Идентификатор темы |
+| `language` | `String` | `"en-US"` | Код языка (`data-language`) |
+| `direction` | `String` | `"ltr"` | Направление макета, `"ltr"` или `"rtl"` |
+| `children` | `Vec<VNode>` | - | Дочерние элементы |
 
 ### Поддерживаемые темы
 
@@ -95,6 +97,8 @@ fn App() -> Element {
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - Строковый идентификатор темы
 - **colors** - Конфигурация палитры темы (из `hikari-palette`)
+- **direction** - Направление макета (`LayoutDirection::Ltr` или `Rtl`)
+- **set_theme** - Колбэк переключения на другую тему
 
 ### Значения по умолчанию
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ impl Default for ThemeContext {
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // Доступ к сгенерированным классам Tailwind CSS
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### Сгенерированное содержимое
 
-Модуль `generated/mod.rs` содержит:
+Модуль `assets/mod.rs` содержит:
 
-- `tailwind` - Сгенерированные имена классов и переменные Tailwind CSS
-- `components` - Константы стилей компонентов (сгенерированные builder'ом)
+- `tailwind` - `TAILWIND_CSS`: директивы Tailwind `base` / `components` / `utilities` в виде строковой константы
+- `components` - не входит в этот модуль: enum-ы классов компонентов находятся в `hikari_palette::classes::components`
 
 ### Расположение файлов
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## Система CSS-переменных
@@ -155,23 +162,25 @@ graph LR
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ rsx! {
 --hi-color-success          /* Цвет успеха */
 --hi-color-warning          /* Цвет предупреждения */
 --hi-color-danger           /* Цвет опасности */
+--hi-color-info             /* Цвет информации */
 --hi-color-background       /* Цвет фона */
 --hi-color-surface          /* Цвет поверхности */
 --hi-color-border           /* Цвет границы */
@@ -219,15 +229,17 @@ rsx! {
 #### Типографические переменные
 
 ```css
---hi-font-family-sans       /* Шрифт без засечек */
---hi-font-family-mono       /* Моноширинный шрифт */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* Стек основного шрифта (стиль Apple + CJK-хвост) */
+--font-mono                 /* Моноширинный стек (версии / числа) */
+--font-reading              /* Стек шрифта для чтения */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### Переменные отступов
@@ -251,7 +263,7 @@ rsx! {
 --hi-radius-full           /* 9999px */
 ```
 
-**Доктрина мелких скруглений:** SCSS-константы `$hikari-radius-fine-*` (4/6/8px) стилизуют только микро-декор — деления, контейнеры встроенных глифов и подобные украшения. По доктрине они **не** следуют рантайм-ступеням радиусов: ремаппинг `data-radius` управляет структурными поверхностями (карточки, модальные окна, контролы, включая чипы), а мелкие скругления остаются постоянными во всех режимах. Существующие структурные использования fine-констант переклассифицированы на ступени в волне миграционного долга 2026-11; плейсхолдер иконки изображения и управляемое зеркалом лицо HkTerminal — оставшиеся санкционированные потребители.
+**Доктрина мелких скруглений:** SCSS-константы `$hikari-radius-fine-*` (4/6/8px) стилизуют только микро-декор — деления, контейнеры встроенных глифов и подобные украшения. По доктрине они **не** следуют рантайм-ступеням радиусов: ремаппинг `data-radius` управляет структурными поверхностями (карточки, модальные окна, контролы, включая чипы), а мелкие скругления остаются постоянными во всех режимах. Существующие структурные использования fine-констант переклассифицированы на ступени в волне миграционного долга 2026-11; управляемое зеркалом лицо HkTerminal — единственный оставшийся санкционированный потребитель.
 
 #### Переменные теней
 
@@ -265,9 +277,12 @@ rsx! {
 #### Переменные переходов
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## Переключение тем
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* Предоставьте резервное значение для браузеров, не поддерживающих CSS-переменные */
 .my-component {
-    background-color: #FFB3A7; /* Резервное значение */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* Резервное значение */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### Стиль
 
 - **Светлая тема (hikari)**:
-  - Основной: Розовый (#FFB3A7)
+  - Основной: Пионово-розовый (#EEA2A4)
   - Фон: Белый
   - Текст: Тёмный
 

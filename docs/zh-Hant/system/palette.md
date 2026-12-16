@@ -24,7 +24,7 @@
 所有顏色定義都具備：
 
 - **命名顏色** - 歷史與現代名稱並附元資料
-- **型別安全** - 基於枚舉的顏色定義
+- **型別安全** - 生成的 `pub const` 顏色定義，由編譯期 `color!` 巨集解析
 - **十六進位值** - 標準的十六進位顏色代碼
 - **分類** - 按顏色家族組織
 
@@ -33,16 +33,16 @@
 ### 基礎用法
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// 使用枚舉變體訪問顏色
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::薑黃;
+// 集合顏色是生成的 `pub const` 值；需在 [workspace.metadata.hikari.palette].collections 啟用該集合
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("Red: {}", red.hex());  // #519A73
-println!("Blue: {}", blue.hex()); // #FFB3A7
-println!("Yellow: {}", yellow.hex()); // #FFC773
+println!("綠 (苍翠): {}", green.hex());  // #519A73
+println!("粉紅 (粉红): {}", pink.hex()); // #FFB3A7
+println!("黃 (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### 可用顏色分類
@@ -51,52 +51,52 @@ println!("Yellow: {}", yellow.hex()); // #FFC773
 
 ```rust
 // 傳統紅色
-Color::苍翠      // #519A73 - 蒼翠
-Color::朱紅      // #FF4C00 - 鮮紅橙
-Color::緋紅      // #FF3030 - 深緋紅
-Color::桃紅      // #F6BEC8 - 桃花粉紅
-Color::玫瑰紅    // #C21F30 - 玫瑰紅
+牡丹粉红                // 牡丹粉红 #EEA2A4 - 牡丹粉紅
+朱红                    // 朱红 #FF4C00 - 鮮紅橙
+绯红                    // 绯红 #C83C23 - 深緋紅
+桃红                    // 桃红 #F47983 - 桃花粉紅
+玫瑰红                  // 玫瑰红 #D2357D - 玫瑰紅
 ```
 
 #### 藍色系（藍色系）
 
 ```rust
 // 傳統藍色
-Color::粉红      // #FFB3A7 - 粉紅
-Color::鷃藍      // #144A74 - 鷃藍
-Color::青色      // #00CED1 - 青色
-Color::天藍      // #87CEEB - 天藍
-Color::綠松石    // #40E0D0 - 綠松石
+靛蓝                    // 靛蓝 #065279 - 靛藍
+鷃蓝                    // 鷃蓝 #144A74 - 鷃藍
+青色                    // 青色 #00E09E - 青色
+天蓝                    // 天蓝 #1677B3 - 天藍
+群青                    // 群青 #4C8DAE - 群青
 ```
 
 #### 黃色系（黃色系）
 
 ```rust
 // 傳統黃色
-Color::薑黃      // #FFC773 - 薑黃
-Color::薑黃      // #FFC773 - 薑黃
-Color::金色      // #FFD700 - 金色
-Color::琥珀      // #FFBF00 - 琥珀
+姜黄                    // 姜黄 #FFC773 - 薑黃
+鹅黄                    // 鹅黄 #FFF143 - 薑黃
+金色                    // 金色 #EACD76 - 金色
+琥珀                    // 琥珀 #CA6924 - 琥珀
 ```
 
 #### 綠色系（綠色系）
 
 ```rust
 // 傳統綠色
-Color::葱倩      // #4CAF50 - 葱倩綠
-Color::竹青      // #789262 - 竹青
-Color::玉色      // #A0E6DA - 玉色
-Color::翡翠      // #50C878 - 翡翠綠
+葱倩                    // 葱倩 #0EB840 - 葱倩綠
+竹青                    // 竹青 #789262 - 竹青
+玉色                    // 玉色 #2EDFA3 - 玉色
+翠绿                    // 翠绿 #20A162 - 翡翠綠
 ```
 
 #### 中性色系（中性色系）
 
 ```rust
 // 傳統中性色
-Color::墨色      // #1A1A2E - 墨黑
-Color::精白      // #F5F5F5 - 月白
-Color::縞色      // #E0E0E0 - 縞色
-Color::灰色      // #808080 - 灰色
+墨色                    // 墨色 #50616D - 墨黑
+月白                    // 月白 #D6ECF0 - 月白
+缟                      // 缟 #F2ECDE - 縞色
+灰色                    // 灰色 #808080 - 灰色
 ```
 
 ### 顏色屬性
@@ -104,19 +104,19 @@ Color::灰色      // #808080 - 灰色
 每個顏色都提供：
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // 獲取十六進位值
 let hex = color.hex();  // "#FFB3A7"
 
 // 獲取 RGB 值
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // 獲取顏色名稱
-let name = color.name();  // "石青"
+let name = color.name();  // Some("粉红")
 
-// 獲取英文名稱
-let english_name = color.english_name();  // "Azurite"
+// 取得推斷的色系
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder 工具類生成器
@@ -254,19 +254,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("Primary: {}", hikari.primary.hex());   // #FFB3A7
+println!("Primary: {}", hikari.primary.hex());   // #EEA2A4
 println!("Secondary: {}", hikari.secondary.hex()); // #519A73
 println!("Accent: {}", hikari.accent.hex());     // #FFC773
-println!("Background: {}", hikari.background.hex()); // #FFFFFF
-println!("Surface: {}", hikari.surface.hex());   // #F5F5F5
+println!("Background: {}", hikari.background.hex()); // #D6ECF0
+println!("Surface: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **色彩方案**:
-- Primary: 石青 (Azurite) - 清新青藍
-- Secondary: 朱砂 (Cinnabar) - 充滿活力的紅橙
-- Accent: 藤黃 (Vine Yellow) - 溫暖的金黃
-- Background: 月白 (Moon White) - 潔白的白色
-- Surface: 帶有淡色調的淺灰
+- Primary: 牡丹粉紅 (Peony Pink) - 柔和的粉紅
+- Secondary: 苍翠 (Verdant Green) - 柔和的綠
+- Accent: 薑黃 (Gamboge Yellow) - 溫暖的黃
+- Background: 月白 (Moon White) - 淡藍白
+- Surface: 素 (Plain) - 淡綠白
 
 ### Tairitsu 主題（深色）
 
@@ -276,18 +276,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("Primary: {}", tairitsu.primary.hex());   // #144A74
-println!("Secondary: {}", tairitsu.secondary.hex()); // #519A73
+println!("Secondary: {}", tairitsu.secondary.hex()); // #FFC773
 println!("Accent: {}", tairitsu.accent.hex());     // #FFC773
-println!("Background: {}", tairitsu.background.hex()); // #161823
-println!("Surface: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("Background: {}", tairitsu.background.hex()); // #50616D
+println!("Surface: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **色彩方案**:
-- Primary: 靛藍 (Indigo) - 深靛藍
-- Secondary: 朱砂 (Cinnabar) - 充滿活力的紅橙
-- Accent: 鵝黃 (Goose Yellow) - 明亮的淡黃
-- Background: 深灰
-- Surface: 稍淺的深灰
+- Primary: 鷃藍 (Duck Blue) - 深鴨藍
+- Secondary: 薑黃 (Gamboge Yellow) - 溫暖的黃
+- Accent: 薑黃 (Gamboge Yellow) - 溫暖的黃
+- Background: 墨色 (Ink) - 板岩灰藍
+- Surface: 黛 (Dark Indigo) - 深紫灰
 
 ### 自訂主題
 
@@ -298,7 +298,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +339,22 @@ pub struct Palette {
 ### Opacity 函數
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// 輸出: "rgba(0, 160, 233, 0.5)"
+// 輸出: "rgba(255, 179, 167, 0.5)"
 ```
 
 ### Blend 混合函數
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // 混合 50% 的每個顏色
 ```
@@ -362,10 +362,10 @@ let blended = blend(color1, color2, 0.5);
 ### Lighten 提亮
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::墨色;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // 提亮 20%
 ```
@@ -373,10 +373,10 @@ let lighter = lighten(color, 0.2);
 ### Darken 變暗
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::精白;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // 變暗 30%
 ```
@@ -408,12 +408,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "自訂按鈕"
     }
 }
@@ -444,39 +444,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // Red series
-    朱砂,      // Cinnabar
-    朱紅,     // Vermilion
-    緋紅,      // Crimson
-
-    // Blue series
-    石青,      // Azurite
-    靛藍,       // Indigo
-    青色,       // Cyan
-
-    // Yellow series
-    藤黃,     // Vine Yellow
-    鵝黃,     // Goose Yellow
-
-    // Green series
-    葱倩,     // Scallion Green
-    竹青,       // Bamboo Green
-    玉色,        // Jade
-
-    // Neutral series
-    墨色,       // Ink Black
-    月白,       // Moon White
-    縞色,        // Light Gray
-
-    // ... 660+ more colors
+pub struct Color {
+    pub name: Option<&'static str>, // 由集合設定；臨時建立的顏色為 None
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // 由 RGB 值推斷
 }
+
+// 集合是生成的 `pub const` 值，例如 `collections::chinese::粉红`（661 色）；
+// `color!("粉红")` 在編譯期解析名稱。
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +510,11 @@ pub struct Palette {
 ### Color Utilities
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## 設計理念
@@ -560,7 +543,7 @@ pub fn darken(color: Color, amount: f64) -> String;
 
 ```rust
 // yes 好 - 型別安全
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no 避免 - 基於字串
 let color = "#FFB3A7";
@@ -594,12 +577,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // yes 好 - 語義化使用
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no 避免 - 直接引用顏色
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## 相關系統

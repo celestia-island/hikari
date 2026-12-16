@@ -24,7 +24,7 @@
 تتميز جميع تعريفات الألوان بـ:
 
 - **ألوان مسماة** - أسماء تاريخية وحديثة مع بيانات وصفية
-- **أمان النوع** - تعريفات الألوان القائمة على التعداد
+- **أمان النوع** - تعريفات ألوان `pub const` مولّدة يحلّها ماكرو `color!` وقت الترجمة
 - **قيم Hex** - رموز ألوان Hex القياسية
 - **الفئات** - منظمة حسب عائلات الألوان
 
@@ -33,16 +33,16 @@
 ### الاستخدام الأساسي
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// الوصول إلى الألوان باستخدام متغيرات التعداد
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::姜黄;
+// ألوان المجموعة قيم `pub const` مولّدة؛ فعّل المجموعة في [workspace.metadata.hikari.palette].collections
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("الأحمر: {}", red.hex());  // #519A73
-println!("الأزرق: {}", blue.hex()); // #FFB3A7
-println!("الأصفر: {}", yellow.hex()); // #FFC773
+println!("الأخضر (苍翠): {}", green.hex());  // #519A73
+println!("الوردي (粉红): {}", pink.hex()); // #FFB3A7
+println!("الأصفر (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### فئات الألوان المتاحة
@@ -51,52 +51,52 @@ println!("الأصفر: {}", yellow.hex()); // #FFC773
 
 ```rust
 // الألوان الحمراء التقليدية
-Color::苍翠      // 苍翠 #519A73 - الزنجفر
-Color::Vermilion     // 朱红 #FF4C00 - أحمر برتقالي ساطع
-Color::Crimson       // 绯红 #FF3030 - قرمزي داكن
-Color::PeachBlossom  // 桃红 #F6BEC8 - وردي الخوخ
-Color::RoseRed       // 玫瑰红 #C21F30 - أحمر وردي
+牡丹粉红                // 牡丹粉红 #EEA2A4 - وردي الفاوانيا
+朱红                    // 朱红 #FF4C00 - أحمر برتقالي ساطع
+绯红                    // 绯红 #C83C23 - قرمزي داكن
+桃红                    // 桃红 #F47983 - وردي الخوخ
+玫瑰红                  // 玫瑰红 #D2357D - أحمر وردي
 ```
 
 #### سلسلة الأزرق (蓝色系)
 
 ```rust
 // الألوان الزرقاء التقليدية
-Color::粉红       // 鷃蓝 #144A74 - أزرق اللازورد
-Color::鷃蓝        // 鷃蓝 #144A74 - أزرق نيلي
-Color::Cyan          // 青色 #00CED1 - سماوي
-Color::SkyBlue       // 天蓝 #87CEEB - أزرق سماوي
-Color::Turquoise     // 绿松石 #40E0D0 - فيروزي
+靛蓝                    // 靛蓝 #065279 - أزرق اللازورد
+鷃蓝                    // 鷃蓝 #144A74 - أزرق نيلي
+青色                    // 青色 #00E09E - سماوي
+天蓝                    // 天蓝 #1677B3 - أزرق سماوي
+群青                    // 群青 #4C8DAE - Ultramarine
 ```
 
 #### سلسلة الأصفر (黄色系)
 
 ```rust
 // الألوان الصفراء التقليدية
-Color::姜黄    // 姜黄 #FFC773 - أصفر الكامبوج
-Color::姜黄   // 姜黄 #FFC773 - أصفر فاتح
-Color::Golden        // 金色 #FFD700 - ذهبي
-Color::Amber         // 琥珀 #FFBF00 - عنبري
+姜黄                    // 姜黄 #FFC773 - أصفر الكامبوج
+鹅黄                    // 鹅黄 #FFF143 - أصفر فاتح
+金色                    // 金色 #EACD76 - ذهبي
+琥珀                    // 琥珀 #CA6924 - عنبري
 ```
 
 #### سلسلة الأخضر (绿色系)
 
 ```rust
 // الألوان الخضراء التقليدية
-Color::ScallionGreen // 葱倩 #4CAF50 - أخضر البصل
-Color::BambooGreen  // 竹青 #789262 - أخضر الخيزران
-Color::Jade          // 玉色 #A0E6DA - أخضر اليشم
-Color::Emerald       // 翡翠 #50C878 - أخضر زمرد
+葱倩                    // 葱倩 #0EB840 - أخضر البصل
+竹青                    // 竹青 #789262 - أخضر الخيزران
+玉色                    // 玉色 #2EDFA3 - أخضر اليشم
+翠绿                    // 翠绿 #20A162 - أخضر زمرد
 ```
 
 #### سلسلة المحايد (中性色系)
 
 ```rust
 // الألوان المحايدة التقليدية
-Color::InkBlack      // 墨色 #1A1A2E - أسود الحبر
-Color::MoonWhite     // 月白 #F5F5F5 - أبيض قمري
-Color::LightGray     // 缟色 #E0E0E0 - رمادي فاتح
-Color::AshGray       // 灰色 #808080 - رمادي رماد
+墨色                    // 墨色 #50616D - أسود الحبر
+月白                    // 月白 #D6ECF0 - أبيض قمري
+缟                      // 缟 #F2ECDE - رمادي فاتح
+灰色                    // 灰色 #808080 - رمادي رماد
 ```
 
 ### خصائص اللون
@@ -104,19 +104,19 @@ Color::AshGray       // 灰色 #808080 - رمادي رماد
 يوفر كل لون:
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // الحصول على قيمة hex
 let hex = color.hex();  // "#FFB3A7"
 
 // الحصول على قيم RGB
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // الحصول على اسم اللون
-let name = color.name();  // "石青"
+let name = color.name();  // Some("粉红")
 
-// الحصول على الاسم الإنجليزي
-let english_name = color.english_name();  // "Azurite"
+// الحصول على الفئة المستنتجة
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder
@@ -254,19 +254,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("الأساسي: {}", hikari.primary.hex());   // #FFB3A7
+println!("الأساسي: {}", hikari.primary.hex());   // #EEA2A4
 println!("الثانوي: {}", hikari.secondary.hex()); // #519A73
 println!("المميز: {}", hikari.accent.hex());     // #FFC773
-println!("الخلفية: {}", hikari.background.hex()); // #FFFFFF
-println!("السطح: {}", hikari.surface.hex());   // #F5F5F5
+println!("الخلفية: {}", hikari.background.hex()); // #D6ECF0
+println!("السطح: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **مخطط الألوان**:
-- الأساسي: اللازورد (石青) - أزرق سماوي منعش
-- الثانوي: الزنجفر (朱砂) - أحمر برتقالي نشط
-- المميز: أصفر الكروم (藤黄) - أصفر ذهبي دافئ
-- الخلفية: أبيض قمري (月白) - أبيض نظيف
-- السطح: رمادي فاتح مع صبغة خفيفة
+- الأساسي: وردي الفاوانيا (牡丹粉红) - وردي ناعم
+- الثانوي: الأخضر اليانع (苍翠) - أخضر هادئ
+- المميز: أصفر الكروم (姜黄) - أصفر دافئ
+- الخلفية: أبيض قمري (月白) - أبيض مزرق فاتح
+- السطح: سو (素) - أبيض مخضر فاتح
 
 ### سمة Tairitsu (داكن)
 
@@ -276,18 +276,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("الأساسي: {}", tairitsu.primary.hex());   // #144A74
-println!("الثانوي: {}", tairitsu.secondary.hex()); // #519A73
+println!("الثانوي: {}", tairitsu.secondary.hex()); // #FFC773
 println!("المميز: {}", tairitsu.accent.hex());     // #FFC773
-println!("الخلفية: {}", tairitsu.background.hex()); // #161823
-println!("السطح: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("الخلفية: {}", tairitsu.background.hex()); // #50616D
+println!("السطح: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **مخطط الألوان**:
-- الأساسي: النيلي (靛蓝) - أزرق نيلي داكن
-- الثانوي: الزنجفر (朱砂) - أحمر برتقالي نشط
-- المميز: أصفر الإوز (鹅黄) - أصفر باهت ساطع
-- الخلفية: رمادي داكن عميق
-- السطح: رمادي داكن أفتح قليلاً
+- الأساسي: أزرق البط (鷃蓝) - أزرق بط عميق
+- الثانوي: أصفر الكروم (姜黄) - أصفر دافئ
+- المميز: أصفر الكروم (姜黄) - أصفر دافئ
+- الخلفية: الحبر (墨色) - رمادي أزرق أردوازي
+- السطح: النيلي الداكن (黛) - رمادي بنفسجي داكن
 
 ### سمة مخصصة
 
@@ -298,7 +298,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +339,22 @@ pub struct Palette {
 ### دالة الشفافية
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// الناتج: "rgba(0, 160, 233, 0.5)"
+// الناتج: "rgba(255, 179, 167, 0.5)"
 ```
 
 ### دالة المزج
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // يمزج 50% من كل لون
 ```
@@ -362,10 +362,10 @@ let blended = blend(color1, color2, 0.5);
 ### تفتيح اللون
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::InkBlack;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // يفتح بنسبة 20%
 ```
@@ -373,10 +373,10 @@ let lighter = lighten(color, 0.2);
 ### تغميق اللون
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::MoonWhite;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // يغمق بنسبة 30%
 ```
@@ -408,12 +408,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "زر مخصص"
     }
 }
@@ -444,39 +444,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // سلسلة الأحمر
-    Cinnabar,      // 朱砂
-    Vermilion,     // 朱红
-    Crimson,       // 绯红
-
-    // سلسلة الأزرق
-    Azurite,       // 石青
-    Indigo,        // 靛蓝
-    Cyan,          // 青色
-
-    // سلسلة الأصفر
-    VineYellow,    // 藤黄
-    GooseYellow,   // 鹅黄
-
-    // سلسلة الأخضر
-    ScallionGreen, // 葱倩
-    BambooGreen,   // 竹青
-    Jade,          // 玉色
-
-    // سلسلة المحايد
-    InkBlack,      // 墨色
-    MoonWhite,     // 月白
-    LightGray,     // 缟色
-
-    // ... أكثر من 660 لون
+pub struct Color {
+    pub name: Option<&'static str>, // تضبطها المجموعات؛ None للألوان المؤقتة
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // تُستنتج من قيمة RGB
 }
+
+// المجموعات قيم `pub const` مولّدة، مثل `collections::chinese::粉红`
+// (661 لونًا)؛ `color!("粉红")` يحلّ الاسم وقت الترجمة.
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +510,11 @@ pub struct Palette {
 ### أدوات الألوان
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## فلسفة التصميم
@@ -552,7 +535,7 @@ pub fn darken(color: Color, amount: f64) -> String;
 
 ```rust
 // yes جيد - آمن للنوع
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no تجنب - قائم على السلسلة
 let color = "#FFB3A7";
@@ -586,12 +569,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // yes جيد - استخدام دلالي
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no تجنب - مراجع ألوان مباشرة
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## الأنظمة ذات الصلة

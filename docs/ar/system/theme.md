@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | الخاصية | النوع | الافتراضي | الوصف |
 |---------|-------|-----------|-------|
-| `palette` | `String` | `"hikari"` | معرف السمة |
-| `children` | `Element` | - | العناصر الفرعية |
+| `initial_palette` | `String` | `"hikari"` | معرف السمة |
+| `language` | `String` | `"en-US"` | رمز اللغة (`data-language`) |
+| `direction` | `String` | `"ltr"` | اتجاه التخطيط، `"ltr"` أو `"rtl"` |
+| `children` | `Vec<VNode>` | - | العناصر الفرعية |
 
 ### السمات المدعومة
 
@@ -95,6 +97,8 @@ fn App() -> Element {
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - سلسلة معرف السمة
 - **colors** - تكوين لوحة السمة (من `hikari-palette`)
+- **direction** - اتجاه التخطيط (`LayoutDirection::Ltr` أو `Rtl`)
+- **set_theme** - دالة استدعاء للتبديل إلى سمة أخرى
 
 ### القيم الافتراضية
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ impl Default for ThemeContext {
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // الوصول إلى فئات Tailwind CSS المولدة
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### المحتوى المولد
 
-تحتوي وحدة `generated/mod.rs` على:
+تحتوي وحدة `assets/mod.rs` على:
 
-- `tailwind` - أسماء الفئات والمتغيرات المولدة لـ Tailwind CSS
-- `components` - ثوابت أنماط المكونات (مولدة بواسطة الباني)
+- `tailwind` - `TAILWIND_CSS`: توجيهات Tailwind `base` / `components` / `utilities` كثابت نصي
+- `components` - ليست في هذا الموديول: تعدادات فئات المكونات موجودة في `hikari_palette::classes::components`
 
 ### مواقع الملفات
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## نظام متغيرات CSS
@@ -155,23 +162,25 @@ graph LR
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ rsx! {
 --hi-color-success          /* لون النجاح */
 --hi-color-warning          /* لون التحذير */
 --hi-color-danger           /* لون الخطر */
+--hi-color-info             /* لون المعلومات */
 --hi-color-background       /* لون الخلفية */
 --hi-color-surface          /* لون السطح */
 --hi-color-border           /* لون الحدود */
@@ -219,15 +229,17 @@ rsx! {
 #### متغيرات الخطوط
 
 ```css
---hi-font-family-sans       /* خط sans-serif */
---hi-font-family-mono       /* خط monospace */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* مكدس خط النص (نمط Apple + ذيل CJK) */
+--font-mono                 /* مكدس أحادي المسافة (الإصدارات / الأرقام) */
+--font-reading              /* مكدس خط القراءة */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### متغيرات التباعد
@@ -251,7 +263,7 @@ rsx! {
 --hi-radius-full           /* 9999px */
 ```
 
-**مبدأ أنصاف الأقطار الدقيقة:** ثوابت `$hikari-radius-fine-*` في SCSS (4/6/8px) مخصصة للزخرفة الدقيقة فقط — التدريجات، حاويات الرموز المضمنة وما شابه. بحسب المبدأ فهي لا تتبع مستويات نصف القطر وقت التشغيل: إعادة تعيين `data-radius` تحكم الأسطح الهيكلية (البطاقات، النوافذ المنبثقة، عناصر التحكم، بما فيها الشرائح)، بينما يبقى نصف القطر الدقيق ثابتًا في كل الأوضاع. أعيد تصنيف الاستخدامات الهيكلية للثوابت الدقيقة على المستويات في موجة دين الترحيل 2026-11؛ وعنصر نائب أيقونة الصورة ووجه HkTerminal المُدار بالمرآة هما المستهلكان المتبقيان المعتمدان.
+**مبدأ أنصاف الأقطار الدقيقة:** ثوابت `$hikari-radius-fine-*` في SCSS (4/6/8px) مخصصة للزخرفة الدقيقة فقط — التدريجات، حاويات الرموز المضمنة وما شابه. بحسب المبدأ فهي لا تتبع مستويات نصف القطر وقت التشغيل: إعادة تعيين `data-radius` تحكم الأسطح الهيكلية (البطاقات، النوافذ المنبثقة، عناصر التحكم، بما فيها الشرائح)، بينما يبقى نصف القطر الدقيق ثابتًا في كل الأوضاع. أعيد تصنيف الاستخدامات الهيكلية للثوابت الدقيقة على المستويات في موجة دين الترحيل 2026-11؛ ووجه HkTerminal المُدار بالمرآة هو المستهلك المعتمد المتبقي الوحيد.
 
 #### متغيرات الظلال
 
@@ -265,9 +277,12 @@ rsx! {
 #### متغيرات الانتقال
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## تبديل السمات
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* توفير قيمة احتياطية للمتصفحات التي لا تدعم متغيرات CSS */
 .my-component {
-    background-color: #FFB3A7; /* قيمة احتياطية */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* قيمة احتياطية */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### طراز
 
 - **السمة الفاتحة (hikari)**:
-  - الأساسي: الوردي (#FFB3A7)
+  - الأساسي: وردي الفاوانيا (#EEA2A4)
   - الخلفية: أبيض
   - النص: داكن
 

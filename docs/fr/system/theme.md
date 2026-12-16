@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | Propriété | Type | Défaut | Description |
 |-----------|------|--------|-------------|
-| `palette` | `String` | `"hikari"` | Identifiant du thème |
-| `children` | `Element` | - | Éléments enfants |
+| `initial_palette` | `String` | `"hikari"` | Identifiant du thème |
+| `language` | `String` | `"en-US"` | Code de langue (`data-language`) |
+| `direction` | `String` | `"ltr"` | Direction de mise en page, `"ltr"` ou `"rtl"` |
+| `children` | `Vec<VNode>` | - | Éléments enfants |
 
 ### Thèmes Supportés
 
@@ -95,6 +97,8 @@ Structure de données contenant la configuration du thème et les définitions d
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - Chaîne identifiant le thème
 - **colors** - Configuration de la palette de thème (de `hikari-palette`)
+- **direction** - Direction de mise en page (`LayoutDirection::Ltr` ou `Rtl`)
+- **set_theme** - Callback pour changer de thème
 
 ### Valeurs par Défaut
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ Ressources statiques et variables CSS auto-générées.
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // Accéder aux classes Tailwind CSS générées
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### Contenu Généré
 
-Le module `generated/mod.rs` contient:
+Le module `assets/mod.rs` contient:
 
-- `tailwind` - Classes et variables Tailwind CSS générées
-- `components` - Constantes de style de composants (générées par builder)
+- `tailwind` - `TAILWIND_CSS` : les directives `base` / `components` / `utilities` de Tailwind sous forme de constante chaîne
+- `components` - absent de ce module : les enums de classes de composants vivent dans `hikari_palette::classes::components`
 
 ### Emplacements des Fichiers
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## Système de Variables CSS
@@ -155,23 +162,25 @@ Définies sous `:root` ou `[data-theme]`:
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ Ou en SCSS:
 --hi-color-success          /* Couleur de succès */
 --hi-color-warning          /* Couleur d'avertissement */
 --hi-color-danger           /* Couleur de danger */
+--hi-color-info             /* Couleur d'information */
 --hi-color-background       /* Couleur de fond */
 --hi-color-surface          /* Couleur de surface */
 --hi-color-border           /* Couleur de bordure */
@@ -219,15 +229,17 @@ Ou en SCSS:
 #### Variables de Typographie
 
 ```css
---hi-font-family-sans       /* Police sans-serif */
---hi-font-family-mono       /* Police monospace */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* Pile de polices de corps (style Apple + queue CJK) */
+--font-mono                 /* Pile monospace (versions / chiffres) */
+--font-reading              /* Pile de polices de lecture */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### Variables d'Espacement
@@ -251,7 +263,7 @@ Ou en SCSS:
 --hi-radius-full           /* 9999px */
 ```
 
-**Doctrine des fins de rayon :** les constantes SCSS `$hikari-radius-fine-*` (4/6/8px) stylisent uniquement le micro-décor — graduations, conteneurs de glyphes en ligne et ornements similaires. Par doctrine, elles ne suivent **pas** les paliers de rayon d'exécution : le remappage `data-radius` régit les surfaces structurelles (cartes, modales, contrôles, puces comprises), tandis que le micro-rayon fin reste constant dans tous les modes. Les usages structurels existants des constantes fines ont été reclassés sur les paliers lors de la vague de dette de migration 2026-11 ; le placeholder d'icône d'image et la face HkTerminal gérée par miroir demeurent les consommateurs autorisés restants.
+**Doctrine des fins de rayon :** les constantes SCSS `$hikari-radius-fine-*` (4/6/8px) stylisent uniquement le micro-décor — graduations, conteneurs de glyphes en ligne et ornements similaires. Par doctrine, elles ne suivent **pas** les paliers de rayon d'exécution : le remappage `data-radius` régit les surfaces structurelles (cartes, modales, contrôles, puces comprises), tandis que le micro-rayon fin reste constant dans tous les modes. Les usages structurels existants des constantes fines ont été reclassés sur les paliers lors de la vague de dette de migration 2026-11 ; la face HkTerminal gérée par miroir demeure le seul consommateur autorisé restant.
 
 #### Variables d'Ombre
 
@@ -265,9 +277,12 @@ Ou en SCSS:
 #### Variables de Transition
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## Changement de Thème
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* Fournir un fallback pour les navigateurs ne supportant pas les variables CSS */
 .my-component {
-    background-color: #FFB3A7; /* Valeur de fallback */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* Valeur de fallback */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### Style
 
 - **Thème clair (hikari)**:
-  - Primaire: Pink (#FFB3A7)
+  - Primaire: Rose pivoine (#EEA2A4)
   - Fond: Blanc
   - Texte: Sombre
 

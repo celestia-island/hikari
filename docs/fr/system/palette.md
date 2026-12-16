@@ -24,7 +24,7 @@ Catalogue de couleurs et système de palettes de thèmes avec plus de 660 couleu
 Toutes les définitions de couleurs comportent :
 
 - **Couleurs nommées** - Noms historiques et modernes accompagnés de métadonnées
-- **Sécurité de type** - Définitions de couleurs basées sur des énumérations
+- **Sécurité de type** - Définitions de couleurs `pub const` générées, résolues à la compilation par la macro `color!`
 - **Valeurs Hex** - Codes de couleurs hexadécimaux standard
 - **Catégories** - Organisées par familles de couleurs
 
@@ -33,16 +33,17 @@ Toutes les définitions de couleurs comportent :
 ### Utilisation de base
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// Accéder aux couleurs en utilisant des variantes d'énumération
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::姜黄;
+// Les couleurs de collection sont des valeurs `pub const` générées ; activez la collection
+// dans [workspace.metadata.hikari.palette].collections.
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("Rouge: {}", red.hex());  // #519A73
-println!("Bleu: {}", blue.hex()); // #FFB3A7
-println!("Jaune: {}", yellow.hex()); // #FFC773
+println!("Vert (苍翠): {}", green.hex());  // #519A73
+println!("Rose (粉红): {}", pink.hex()); // #FFB3A7
+println!("Jaune (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### Catégories de couleurs disponibles
@@ -51,52 +52,52 @@ println!("Jaune: {}", yellow.hex()); // #FFC773
 
 ```rust
 // Couleurs rouges traditionnelles
-Color::苍翠      // 苍翠 #519A73 - Vermillon
-Color::Vermilion     // 朱红 #FF4C00 - Rouge-orange vif
-Color::Crimson       // 绯红 #FF3030 - Cramoisi profond
-Color::PeachBlossom  // 桃红 #F6BEC8 - Rose pêche
-Color::RoseRed       // 玫瑰红 #C21F30 - Rouge rose
+牡丹粉红                // 牡丹粉红 #EEA2A4 - Rose pivoine
+朱红                    // 朱红 #FF4C00 - Rouge-orange vif
+绯红                    // 绯红 #C83C23 - Cramoisi profond
+桃红                    // 桃红 #F47983 - Rose pêche
+玫瑰红                  // 玫瑰红 #D2357D - Rouge rose
 ```
 
 #### Série bleue (蓝色系)
 
 ```rust
 // Couleurs bleues traditionnelles
-Color::粉红       // 鷃蓝 #144A74 - Bleu azurite
-Color::鷃蓝        // 鷃蓝 #144A74 - Bleu indigo
-Color::Cyan          // 青色 #00CED1 - Cyan
-Color::SkyBlue       // 天蓝 #87CEEB - Bleu ciel
-Color::Turquoise     // 绿松石 #40E0D0 - Turquoise
+靛蓝                    // 靛蓝 #065279 - Bleu azurite
+鷃蓝                    // 鷃蓝 #144A74 - Bleu indigo
+青色                    // 青色 #00E09E - Cyan
+天蓝                    // 天蓝 #1677B3 - Bleu ciel
+群青                    // 群青 #4C8DAE - Outremer
 ```
 
 #### Série jaune (黄色系)
 
 ```rust
 // Couleurs jaunes traditionnelles
-Color::姜黄    // 姜黄 #FFC773 - Jaune gommenthe
-Color::姜黄   // 姜黄 #FFC773 - Jaune clair
-Color::Golden        // 金色 #FFD700 - Or
-Color::Amber         // 琥珀 #FFBF00 - Ambre
+姜黄                    // 姜黄 #FFC773 - Jaune gommenthe
+鹅黄                    // 鹅黄 #FFF143 - Jaune clair
+金色                    // 金色 #EACD76 - Or
+琥珀                    // 琥珀 #CA6924 - Ambre
 ```
 
 #### Série verte (绿色系)
 
 ```rust
 // Couleurs vertes traditionnelles
-Color::ScallionGreen // 葱倩 #4CAF50 - Vert ciboulette
-Color::BambooGreen  // 竹青 #789262 - Vert bambou
-Color::Jade          // 玉色 #A0E6DA - Vert jade
-Color::Emerald       // 翡翠 #50C878 - Vert émeraude
+葱倩                    // 葱倩 #0EB840 - Vert ciboulette
+竹青                    // 竹青 #789262 - Vert bambou
+玉色                    // 玉色 #2EDFA3 - Vert jade
+翠绿                    // 翠绿 #20A162 - Vert émeraude
 ```
 
 #### Série neutre (中性色系)
 
 ```rust
 // Couleurs neutres traditionnelles
-Color::InkBlack      // 墨色 #1A1A2E - Noir d'encre
-Color::MoonWhite     // 月白 #F5F5F5 - Blanc lune
-Color::LightGray     // 缟色 #E0E0E0 - Gris clair
-Color::AshGray       // 灰色 #808080 - Gris cendre
+墨色                    // 墨色 #50616D - Noir d'encre
+月白                    // 月白 #D6ECF0 - Blanc lune
+缟                      // 缟 #F2ECDE - Gris clair
+灰色                    // 灰色 #808080 - Gris cendre
 ```
 
 ### Propriétés des couleurs
@@ -104,19 +105,19 @@ Color::AshGray       // 灰色 #808080 - Gris cendre
 Chaque couleur fournit :
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // Obtenir la valeur hexadécimale
 let hex = color.hex();  // "#FFB3A7"
 
 // Obtenir les valeurs RGB
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // Obtenir le nom de la couleur
-let name = color.name();  // "石青"
+let name = color.name();  // Some("粉红")
 
-// Obtenir le nom anglais
-let english_name = color.english_name();  // "Azurite"
+// Obtenir la catégorie déduite
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder
@@ -254,19 +255,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("Primaire: {}", hikari.primary.hex());   // #FFB3A7
+println!("Primaire: {}", hikari.primary.hex());   // #EEA2A4
 println!("Secondaire: {}", hikari.secondary.hex()); // #519A73
 println!("Accent: {}", hikari.accent.hex());     // #FFC773
-println!("Arrière-plan: {}", hikari.background.hex()); // #FFFFFF
-println!("Surface: {}", hikari.surface.hex());   // #F5F5F5
+println!("Arrière-plan: {}", hikari.background.hex()); // #D6ECF0
+println!("Surface: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **Schéma de couleurs** :
-- Primaire : Azurite (石青) - Cyan-bleu frais
-- Secondaire : Cinnabar (朱砂) - Rouge-orange énergique
-- Accent : Jaune gommenthe (藤黄) - Jaune doré chaud
-- Arrière-plan : Blanc lune (月白) - Blanc pur
-- Surface : Gris clair avec teinte subtile
+- Primaire : Rose pivoine (牡丹粉红) - Rose doux
+- Secondaire : Vert verdoyant (苍翠) - Vert atténué
+- Accent : Jaune gomme-gutte (姜黄) - Jaune chaud
+- Arrière-plan : Blanc lune (月白) - Blanc bleuté pâle
+- Surface : Uni (素) - Blanc verdâtre pâle
 
 ### Thème Tairitsu (Sombre)
 
@@ -276,18 +277,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("Primaire: {}", tairitsu.primary.hex());   // #144A74
-println!("Secondaire: {}", tairitsu.secondary.hex()); // #519A73
+println!("Secondaire: {}", tairitsu.secondary.hex()); // #FFC773
 println!("Accent: {}", tairitsu.accent.hex());     // #FFC773
-println!("Arrière-plan: {}", tairitsu.background.hex()); // #161823
-println!("Surface: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("Arrière-plan: {}", tairitsu.background.hex()); // #50616D
+println!("Surface: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **Schéma de couleurs** :
-- Primaire : Indigo (靛蓝) - Bleu indigo profond
-- Secondaire : Cinnabar (朱砂) - Rouge-orange énergique
-- Accent : Jaune oison (鹅黄) - Jaune pâle vif
-- Arrière-plan : Gris foncé profond
-- Surface : Gris foncé légèrement plus clair
+- Primaire : Bleu canard (鷃蓝) - Bleu canard profond
+- Secondaire : Jaune gomme-gutte (姜黄) - Jaune chaud
+- Accent : Jaune gomme-gutte (姜黄) - Jaune chaud
+- Arrière-plan : Encre (墨色) - Gris-bleu ardoise
+- Surface : Indigo foncé (黛) - Gris-violet foncé
 
 ### Thème personnalisé
 
@@ -298,7 +299,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +340,22 @@ Utilitaires de transparence et de fusion des couleurs.
 ### Fonction d'opacité
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// Sortie : "rgba(0, 160, 233, 0.5)"
+// Sortie : "rgba(255, 179, 167, 0.5)"
 ```
 
 ### Fonction de fusion
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // Fusionne 50% de chaque couleur
 ```
@@ -362,10 +363,10 @@ let blended = blend(color1, color2, 0.5);
 ### Éclaircissement des couleurs
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::InkBlack;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // Éclaircit de 20%
 ```
@@ -373,10 +374,10 @@ let lighter = lighten(color, 0.2);
 ### Assombrissement des couleurs
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::MoonWhite;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // Assombrit de 30%
 ```
@@ -408,12 +409,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "Bouton personnalisé"
     }
 }
@@ -444,39 +445,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // Série rouge
-    Cinnabar,      // 朱砂
-    Vermilion,     // 朱红
-    Crimson,       // 绯红
-
-    // Série bleue
-    Azurite,       // 石青
-    Indigo,        // 靛蓝
-    Cyan,          // 青色
-
-    // Série jaune
-    VineYellow,    // 藤黄
-    GooseYellow,   // 鹅黄
-
-    // Série verte
-    ScallionGreen, // 葱倩
-    BambooGreen,   // 竹青
-    Jade,          // 玉色
-
-    // Série neutre
-    InkBlack,      // 墨色
-    MoonWhite,     // 月白
-    LightGray,     // 缟色
-
-    // ... 660+ couleurs supplémentaires
+pub struct Color {
+    pub name: Option<&'static str>, // renseigné par les collections ; None pour les couleurs ad hoc
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // déduit de la valeur RGB
 }
+
+// Les collections sont des valeurs `pub const` générées, p. ex. `collections::chinese::粉红`
+// (661 couleurs) ; `color!("粉红")` résout un nom à la compilation.
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +511,11 @@ pub struct Palette {
 ### Utilitaires de couleur
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## Philosophie de design
@@ -560,7 +544,7 @@ Les combinaisons de couleurs classiques suivent des règles d'harmonie spécifiq
 
 ```rust
 // Bon - Sécurité de type
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no À éviter - Basé sur une chaîne
 let color = "#FFB3A7";
@@ -594,12 +578,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // Bon - Usage sémantique
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no À éviter - Références directes aux couleurs
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## Systèmes liés

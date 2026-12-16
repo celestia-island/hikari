@@ -24,7 +24,7 @@
 모든 색상 정의의 특징:
 
 - **명명된 색상** - 역사적·현대적 이름과 메타데이터
-- **타입 안전** - Enum 기반 색상 정의
+- **타입 안전** - 생성된 `pub const` 색상 정의, 컴파일 타임 `color!` 매크로로 해석
 - **Hex 값** - 표준 hex 색상 코드
 - **카테고리** - 색상 계열별로 구성
 
@@ -33,16 +33,16 @@
 ### 기본 사용법
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// Enum 변형을 사용하여 색상 접근
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::姜黄;
+// 컬렉션 색상은 생성된 `pub const` 값입니다. [workspace.metadata.hikari.palette].collections에서 컬렉션을 활성화하세요
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("빨강: {}", red.hex());  // #519A73
-println!("파랑: {}", blue.hex()); // #FFB3A7
-println!("노랑: {}", yellow.hex()); // #FFC773
+println!("초록 (苍翠): {}", green.hex());  // #519A73
+println!("분홍 (粉红): {}", pink.hex()); // #FFB3A7
+println!("노랑 (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### 사용 가능한 색상 카테고리
@@ -51,52 +51,52 @@ println!("노랑: {}", yellow.hex()); // #FFC773
 
 ```rust
 // 전통 빨간색
-Color::苍翠      // 苍翠 #519A73
-Color::Vermilion     // 주홍 #FF4C00 - 밝은 빨강-주황
-Color::Crimson       // 비홍 #FF3030 - 진홍색
-Color::PeachBlossom  // 도홍 #F6BEC8 - 복숭아 분홍
-Color::RoseRed       // 매홍 #C21F30 - 장미 빨강
+牡丹粉红                // 牡丹粉红 #EEA2A4 - 모란 분홍
+朱红                    // 朱红 #FF4C00 - 밝은 빨강-주황
+绯红                    // 绯红 #C83C23 - 진홍색
+桃红                    // 桃红 #F47983 - 복숭아 분홍
+玫瑰红                  // 玫瑰红 #D2357D - 장미 빨강
 ```
 
 #### 파란색 계열 (蓝色系)
 
 ```rust
 // 전통 파란색
-Color::粉红       // 粉红 #FFB3A7
-Color::鷃蓝        // 鷃蓝 #144A74
-Color::Cyan          // 청색 #00CED1 - 시안
-Color::SkyBlue       // 청록 #87CEEB - 하늘색
-Color::Turquoise     // 녹송석 #40E0D0 - 터콰이즈
+粉红                    // 粉红 #FFB3A7 - 
+鷃蓝                    // 鷃蓝 #144A74 - 
+青色                    // 青色 #00E09E - 시안
+天蓝                    // 天蓝 #1677B3 - 하늘색
+群青                    // 群青 #4C8DAE - 군청 (Ultramarine)
 ```
 
 #### 노란색 계열 (黄色系)
 
 ```rust
 // 전통 노란색
-Color::姜黄    // 姜黄 #FFC773
-Color::姜黄   // 姜黄 #FFC773
-Color::Golden        // 금색 #FFD700 - 금색
-Color::Amber         // 호박 #FFBF00 - 호박색
+姜黄                    // 姜黄 #FFC773 - 
+鹅黄                    // 鹅黄 #FFF143 - 
+金色                    // 金色 #EACD76 - 금색
+琥珀                    // 琥珀 #CA6924 - 호박색
 ```
 
 #### 녹색 계열 (绿色系)
 
 ```rust
 // 전통 녹색
-Color::ScallionGreen // 총천 #4CAF50 - 파 녹색
-Color::BambooGreen  // 죽청 #789262 - 대나무 녹색
-Color::Jade          // 옥색 #A0E6DA - 비취 녹색
-Color::Emerald       // 비취 #50C878 - 에메랄드 녹색
+葱倩                    // 葱倩 #0EB840 - 파 녹색
+竹青                    // 竹青 #789262 - 대나무 녹색
+玉色                    // 玉色 #2EDFA3 - 비취 녹색
+翠绿                    // 翠绿 #20A162 - 에메랄드 녹색
 ```
 
 #### 중성색 계열 (中性色系)
 
 ```rust
 // 전통 중성색
-Color::InkBlack      // 묵색 #1A1A2E - 먹 검정
-Color::MoonWhite     // 월백 #F5F5F5 - 달 흰색
-Color::LightGray     // 고색 #E0E0E0 - 밝은 회색
-Color::AshGray       // 회색 #808080 - 잿회색
+墨色                    // 墨色 #50616D - 먹 검정
+月白                    // 月白 #D6ECF0 - 달 흰색
+缟                      // 缟 #F2ECDE - 밝은 회색
+灰色                    // 灰色 #808080 - 잿회색
 ```
 
 ### 색상 속성
@@ -104,19 +104,19 @@ Color::AshGray       // 회색 #808080 - 잿회색
 각 색상이 제공하는 것:
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // Hex 값 얻기
 let hex = color.hex();  // "#FFB3A7"
 
 // RGB 값 얻기
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // 색상 이름 얻기
-let name = color.name();  // "석청"
+let name = color.name();  // Some("粉红")
 
-// 영어 이름 얻기
-let english_name = color.english_name();  // "Azurite"
+// 추론된 카테고리 가져오기
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder
@@ -254,19 +254,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("Primary: {}", hikari.primary.hex());   // #FFB3A7
+println!("Primary: {}", hikari.primary.hex());   // #EEA2A4
 println!("Secondary: {}", hikari.secondary.hex()); // #519A73
 println!("Accent: {}", hikari.accent.hex());     // #FFC773
-println!("Background: {}", hikari.background.hex()); // #FFFFFF
-println!("Surface: {}", hikari.surface.hex());   // #F5F5F5
+println!("Background: {}", hikari.background.hex()); // #D6ECF0
+println!("Surface: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **색상 스킴**:
-- Primary: Azurite (석청) - 신선한 청록색-파랑
-- Secondary: Cinnabar (주사) - 활기찬 빨강-주황
-- Accent: Vine Yellow (등황) - 따뜻한 금빛 노랑
-- Background: Moon White (월백) - 깨끗한 흰색
-- Surface: 미세한 색조가 있는 밝은 회색
+- Primary: 牡丹粉红 (모란 분홍) - 부드러운 분홍
+- Secondary: 苍翠 (창취) - 차분한 초록
+- Accent: 姜黄 (강황) - 따뜻한 노랑
+- Background: Moon White (월백) - 옅은 청백
+- Surface: 素 (소) - 옅은 녹백
 
 ### Tairitsu 테마 (다크)
 
@@ -276,18 +276,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("Primary: {}", tairitsu.primary.hex());   // #144A74
-println!("Secondary: {}", tairitsu.secondary.hex()); // #519A73
+println!("Secondary: {}", tairitsu.secondary.hex()); // #FFC773
 println!("Accent: {}", tairitsu.accent.hex());     // #FFC773
-println!("Background: {}", tairitsu.background.hex()); // #161823
-println!("Surface: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("Background: {}", tairitsu.background.hex()); // #50616D
+println!("Surface: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **색상 스킴**:
-- Primary: Indigo (남색) - 깊은 인디고 파랑
-- Secondary: Cinnabar (주사) - 활기찬 빨강-주황
-- Accent: Goose Yellow (아황) - 밝은 연노랑
-- Background: 깊은 짙은 회색
-- Surface: 약간 밝은 짙은 회색
+- Primary: 鷃蓝 (연합청) - 깊은 청록빛 파랑
+- Secondary: 姜黄 (강황) - 따뜻한 노랑
+- Accent: 姜黄 (강황) - 따뜻한 노랑
+- Background: 墨色 (먹색) - 슬레이트 그레이블루
+- Surface: 黛 (대) - 어두운 보라빛 회색
 
 ### 커스텀 테마
 
@@ -298,7 +298,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +339,22 @@ pub struct Palette {
 ### 불투명도 함수
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// 출력: "rgba(0, 160, 233, 0.5)"
+// 출력: "rgba(255, 179, 167, 0.5)"
 ```
 
 ### 혼합 함수
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // 각 색상의 50%를 혼합
 ```
@@ -362,10 +362,10 @@ let blended = blend(color1, color2, 0.5);
 ### 색상 밝게 하기
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::InkBlack;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // 20% 밝게 함
 ```
@@ -373,10 +373,10 @@ let lighter = lighten(color, 0.2);
 ### 색상 어둡게 하기
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::MoonWhite;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // 30% 어둡게 함
 ```
@@ -408,12 +408,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "커스텀 버튼"
     }
 }
@@ -444,39 +444,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // 빨간색 계열
-    Cinnabar,      // 주사
-    Vermilion,     // 주홍
-    Crimson,       // 비홍
-
-    // 파란색 계열
-    Azurite,       // 석청
-    Indigo,        // 남색
-    Cyan,          // 청색
-
-    // 노란색 계열
-    VineYellow,    // 등황
-    GooseYellow,   // 아황
-
-    // 녹색 계열
-    ScallionGreen, // 총천
-    BambooGreen,   // 죽청
-    Jade,          // 옥색
-
-    // 중성색 계열
-    InkBlack,      // 묵색
-    MoonWhite,     // 월백
-    LightGray,     // 고색
-
-    // ... 660개 이상의 색상
+pub struct Color {
+    pub name: Option<&'static str>, // 컬렉션이 설정하며 임시 색상은 None
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // RGB 값에서 추론
 }
+
+// 컬렉션은 생성된 `pub const` 값입니다（예: `collections::chinese::粉红`, 661색）.
+// `color!("粉红")`은 이름을 컴파일 타임에 해석합니다.
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +510,11 @@ pub struct Palette {
 ### 색상 유틸리티
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## 디자인 철학
@@ -560,7 +543,7 @@ pub fn darken(color: Color, amount: f64) -> String;
 
 ```rust
 // yes 좋음 - 타입 안전
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no 피하세요 - 문자열 기반
 let color = "#FFB3A7";
@@ -594,12 +577,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // yes 좋음 - 의미적 사용
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no 피하세요 - 직접 색상 참조
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## 관련 시스템

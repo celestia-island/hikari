@@ -24,7 +24,7 @@
 すべての色定義には以下の特徴があります：
 
 - **名前付きの色** - 歴史的・現代的な名前とメタデータ
-- **タイプセーフ** - 列挙型ベースの色定義
+- **タイプセーフ** - 生成された `pub const` 色定義（コンパイル時 `color!` マクロで解決）
 - **16進数値** - 標準的な16進数カラーコード
 - **カテゴリ** - 色ファミリー別に整理
 
@@ -33,16 +33,16 @@
 ### 基本的な使い方
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// 列挙型バリアントを使用して色にアクセス
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::姜黄;
+// コレクションの色は生成された `pub const` 値です。[workspace.metadata.hikari.palette].collections でコレクションを有効化してください
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("赤: {}", red.hex());  // #519A73
-println!("青: {}", blue.hex()); // #FFB3A7
-println!("黄: {}", yellow.hex()); // #FFC773
+println!("緑 (苍翠): {}", green.hex());  // #519A73
+println!("ピンク (粉红): {}", pink.hex()); // #FFB3A7
+println!("黄 (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### 利用可能な色カテゴリ
@@ -51,52 +51,52 @@ println!("黄: {}", yellow.hex()); // #FFC773
 
 ```rust
 // 中国传统の赤色
-Color::苍翠      // 苍翠 #519A73 - 朱
-Color::Vermilion     // 朱红 #FF4C00 - 明るい赤橙
-Color::Crimson       // 绯红 #FF3030 - 深い緋色
-Color::PeachBlossom  // 桃红 #F6BEC8 - 桃色
-Color::RoseRed       // 玫瑰红 #C21F30 - バラ色
+牡丹粉红                // 牡丹粉红 #EEA2A4 - 牡丹ピンク
+朱红                    // 朱红 #FF4C00 - 明るい赤橙
+绯红                    // 绯红 #C83C23 - 深い緋色
+桃红                    // 桃红 #F47983 - 桃色
+玫瑰红                  // 玫瑰红 #D2357D - バラ色
 ```
 
 #### 青色系（蓝色系）
 
 ```rust
 // 中国传统の青色
-Color::粉红       // 鷃蓝 #144A74 - 藍銅鉱色
-Color::鷃蓝        // 鷃蓝 #144A74 - インジゴ
-Color::Cyan          // 青色 #00CED1 - シアン
-Color::SkyBlue       // 天蓝 #87CEEB - 空色
-Color::Turquoise     // 绿松石 #40E0D0 - ターコイズ
+靛蓝                    // 靛蓝 #065279 - 藍銅鉱色
+鷃蓝                    // 鷃蓝 #144A74 - インジゴ
+青色                    // 青色 #00E09E - シアン
+天蓝                    // 天蓝 #1677B3 - 空色
+群青                    // 群青 #4C8DAE - 群青
 ```
 
 #### 黄色系（黄色系）
 
 ```rust
 // 中国传统の黄色
-Color::姜黄    // 姜黄 #FFC773 - 藤黄色
-Color::姜黄   // 姜黄 #FFC773 - 薄黄色
-Color::Golden        // 金色 #FFD700 - 金色
-Color::Amber         // 琥珀 #FFBF00 - 琥珀色
+姜黄                    // 姜黄 #FFC773 - 藤黄色
+鹅黄                    // 鹅黄 #FFF143 - 薄黄色
+金色                    // 金色 #EACD76 - 金色
+琥珀                    // 琥珀 #CA6924 - 琥珀色
 ```
 
 #### 緑色系（绿色系）
 
 ```rust
 // 中国传统の緑色
-Color::ScallionGreen // 葱倩 #4CAF50 - ネギ色
-Color::BambooGreen  // 竹青 #789262 - 竹青色
-Color::Jade          // 玉色 #A0E6DA - 玉色
-Color::Emerald       // 翡翠 #50C878 - エメラルド
+葱倩                    // 葱倩 #0EB840 - ネギ色
+竹青                    // 竹青 #789262 - 竹青色
+玉色                    // 玉色 #2EDFA3 - 玉色
+翠绿                    // 翠绿 #20A162 - エメラルド
 ```
 
 #### ニュートラル系（中性色系）
 
 ```rust
 // 中国传统のニュートラル色
-Color::InkBlack      // 墨色 #1A1A2E - 墨色
-Color::MoonWhite     // 月白 #F5F5F5 - 月白色
-Color::LightGray     // 缟色 #E0E0E0 - 薄灰色
-Color::AshGray       // 灰色 #808080 - 灰色
+墨色                    // 墨色 #50616D - 墨色
+月白                    // 月白 #D6ECF0 - 月白色
+缟                      // 缟 #F2ECDE - 薄灰色
+灰色                    // 灰色 #808080 - 灰色
 ```
 
 ### 色のプロパティ
@@ -104,19 +104,19 @@ Color::AshGray       // 灰色 #808080 - 灰色
 各色は以下を提供します：
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // 16進数値を取得
 let hex = color.hex();  // "#FFB3A7"
 
 // RGB値を取得
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // 色名を取得
-let name = color.name();  // "石青"
+let name = color.name();  // Some("粉红")
 
-// 英語名を取得
-let english_name = color.english_name();  // "Azurite"
+// 推論されたカテゴリを取得
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder
@@ -254,19 +254,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("プライマリ: {}", hikari.primary.hex());   // #FFB3A7
+println!("プライマリ: {}", hikari.primary.hex());   // #EEA2A4
 println!("セカンダリ: {}", hikari.secondary.hex()); // #519A73
 println!("アクセント: {}", hikari.accent.hex());     // #FFC773
-println!("背景: {}", hikari.background.hex()); // #FFFFFF
-println!("表面: {}", hikari.surface.hex());   // #F5F5F5
+println!("背景: {}", hikari.background.hex()); // #D6ECF0
+println!("表面: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **カラースキーム**：
-- プライマリ：石青 - 新鮮なシアンブルー
-- セカンダリ：朱砂 - 活力ある赤橙
-- アクセント：藤黄 - 温かみのある黄金色
-- 背景：月白 - クリーンな白
-- 表面：微妙な色合いの薄灰色
+- プライマリ：牡丹粉紅 - 柔らかなピンク
+- セカンダリ：苍翠 - 落ち着いた緑
+- アクセント：姜黄 - 温かみのある黄
+- 背景：月白 - 淡い青白
+- 表面：素 - 淡い緑白
 
 ### Tairitsuテーマ（ダーク）
 
@@ -276,18 +276,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("プライマリ: {}", tairitsu.primary.hex());   // #144A74
-println!("セカンダリ: {}", tairitsu.secondary.hex()); // #519A73
+println!("セカンダリ: {}", tairitsu.secondary.hex()); // #FFC773
 println!("アクセント: {}", tairitsu.accent.hex());     // #FFC773
-println!("背景: {}", tairitsu.background.hex()); // #161823
-println!("表面: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("背景: {}", tairitsu.background.hex()); // #50616D
+println!("表面: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **カラースキーム**：
-- プライマリ：靛蓝 - 深いインディゴブルー
-- セカンダリ：朱砂 - 活力ある赤橙
-- アクセント：鹅黄 - 明るい淡黄色
-- 背景：深いダークグレー
-- 表面：わずかに明るいダークグレー
+- プライマリ：鷃蓝 - 深いダックブルー
+- セカンダリ：姜黄 - 温かみのある黄
+- アクセント：姜黄 - 温かみのある黄
+- 背景：墨色 - スレートグレーブルー
+- 表面：黛 - 暗い紫灰
 
 ### カスタムテーマ
 
@@ -298,7 +298,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +339,22 @@ pub struct Palette {
 ### 不透明度関数
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// 出力: "rgba(0, 160, 233, 0.5)"
+// 出力: "rgba(255, 179, 167, 0.5)"
 ```
 
 ### ブレンド関数
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // 各色を50%ずつブレンド
 ```
@@ -362,10 +362,10 @@ let blended = blend(color1, color2, 0.5);
 ### 色の明るくする
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::InkBlack;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // 20%明るくする
 ```
@@ -373,10 +373,10 @@ let lighter = lighten(color, 0.2);
 ### 色の暗くする
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::MoonWhite;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // 30%暗くする
 ```
@@ -408,12 +408,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "カスタムボタン"
     }
 }
@@ -444,39 +444,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // 赤色系
-    Cinnabar,      // 朱砂
-    Vermilion,     // 朱红
-    Crimson,       // 绯红
-
-    // 青色系
-    Azurite,       // 石青
-    Indigo,        // 靛蓝
-    Cyan,          // 青色
-
-    // 黄色系
-    VineYellow,    // 藤黄
-    GooseYellow,   // 鹅黄
-
-    // 緑色系
-    ScallionGreen, // 葱倩
-    BambooGreen,   // 竹青
-    Jade,          // 玉色
-
-    // ニュートラル系
-    InkBlack,      // 墨色
-    MoonWhite,     // 月白
-    LightGray,     // 缟色
-
-    // ... 660以上の色
+pub struct Color {
+    pub name: Option<&'static str>, // コレクションが設定。アドホックな色では None
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // RGB 値から推論
 }
+
+// コレクションは生成された `pub const` 値（例: `collections::chinese::粉红`、661 色）。
+// `color!("粉红")` は名前をコンパイル時に解決します。
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +510,11 @@ pub struct Palette {
 ### 色ユーティリティ
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## デザイン哲学
@@ -560,7 +543,7 @@ pub fn darken(color: Color, amount: f64) -> String;
 
 ```rust
 // yes 良い - タイプセーフ
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no 避ける - 文字列ベース
 let color = "#FFB3A7";
@@ -594,12 +577,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // yes 良い - セマンティックな使用
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no 避ける - 直接的な色参照
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## 関連システム

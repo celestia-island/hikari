@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | 属性 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| `palette` | `String` | `"hikari"` | 主题标识符 |
-| `children` | `Element` | - | 子元素 |
+| `initial_palette` | `String` | `"hikari"` | 主题标识符 |
+| `language` | `String` | `"en-US"` | 语言代码（`data-language`） |
+| `direction` | `String` | `"ltr"` | 布局方向，`"ltr"` 或 `"rtl"` |
+| `children` | `Vec<VNode>` | - | 子元素 |
 
 ### 支持的主题
 
@@ -95,6 +97,8 @@ fn App() -> Element {
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - 主题标识符字符串
 - **colors** - 主题色板配置（来自 `hikari-palette`）
+- **direction** - 布局方向（`LayoutDirection::Ltr` 或 `Rtl`）
+- **set_theme** - 切换到其他主题的回调
 
 ### 默认值
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ impl Default for ThemeContext {
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // 访问生成的Tailwind CSS类
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### 生成内容
 
-`generated/mod.rs` 模块包含：
+`assets/mod.rs` 模块包含：
 
-- `tailwind` - Tailwind CSS生成的类名和变量
-- `components` - 组件样式常量（由builder生成）
+- `tailwind` - `TAILWIND_CSS`：Tailwind 的 `base` / `components` / `utilities` 指令字符串常量
+- `components` - 不在此模块：组件类名枚举位于 `hikari_palette::classes::components`
 
 ### 文件位置
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## CSS变量系统
@@ -155,23 +162,25 @@ graph LR
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ rsx! {
 --hi-color-success          /* 成功色 */
 --hi-color-warning          /* 警告色 */
 --hi-color-danger           /* 危险色 */
+--hi-color-info             /* 信息色 */
 --hi-color-background       /* 背景色 */
 --hi-color-surface          /* 表面色 */
 --hi-color-border           /* 边框色 */
@@ -219,15 +229,17 @@ rsx! {
 #### 排版变量
 
 ```css
---hi-font-family-sans       /* 无衬线字体 */
---hi-font-family-mono       /* 等宽字体 */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* 正文字体栈（Apple 风格 + CJK 尾部） */
+--font-mono                 /* 等宽字体栈（版本号 / 数字） */
+--font-reading              /* 阅读字体栈 */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### 间距变量
@@ -251,7 +263,7 @@ rsx! {
 --hi-radius-full           /* 9999px */
 ```
 
-**微圆角教义：**`$hikari-radius-fine-*` SCSS 常量（4/6/8px）只用于微型装饰——刻度、内联字形容器及类似小饰件。按教义它们**不**跟随运行期圆角档位：`data-radius` 重映射管辖结构面（卡片、弹窗、控件，含 chip 类），微圆角在所有圆角模式下保持恒定，使微小装饰不变形。fine 常量的既有结构性用法已于 2026-11 迁移债波重归类上阶梯；图片图标占位符与镜像管辖的 HkTerminal 面是现存的教义内消费者。
+**微圆角教义：**`$hikari-radius-fine-*` SCSS 常量（4/6/8px）只用于微型装饰——刻度、内联字形容器及类似小饰件。按教义它们**不**跟随运行期圆角档位：`data-radius` 重映射管辖结构面（卡片、弹窗、控件，含 chip 类），微圆角在所有圆角模式下保持恒定，使微小装饰不变形。fine 常量的既有结构性用法已于 2026-11 迁移债波重归类上阶梯；镜像管辖的 HkTerminal 面是现存唯一的教义内消费者。
 
 #### 阴影变量
 
@@ -265,9 +277,12 @@ rsx! {
 #### 过渡变量
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## 主题切换
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* 为不支持CSS变量的浏览器提供回退 */
 .my-component {
-    background-color: #FFB3A7; /* 回退值 */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* 回退值 */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### 扁平风格
 
 - **浅色主题 (hikari)**：
-  - 主色：粉红 (#FFB3A7)
+  - 主色：牡丹粉红 (#EEA2A4)
   - 背景：白色
   - 文本：深色
 

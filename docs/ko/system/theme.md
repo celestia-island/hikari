@@ -77,8 +77,10 @@ fn App() -> Element {
 
 | 속성 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
-| `palette` | `String` | `"hikari"` | 테마 식별자 |
-| `children` | `Element` | - | 자식 요소 |
+| `initial_palette` | `String` | `"hikari"` | 테마 식별자 |
+| `language` | `String` | `"en-US"` | 언어 코드 (`data-language`) |
+| `direction` | `String` | `"ltr"` | 레이아웃 방향 (`"ltr"` 또는 `"rtl"`) |
+| `children` | `Vec<VNode>` | - | 자식 요소 |
 
 ### 지원 테마
 
@@ -95,6 +97,8 @@ fn App() -> Element {
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 ```
 
@@ -102,6 +106,8 @@ pub struct ThemeContext {
 
 - **palette** - 테마 식별자 문자열
 - **colors** - 테마 팔레트 구성 (`hikari-palette`에서 가져옴)
+- **direction** - 레이아웃 방향 (`LayoutDirection::Ltr` 또는 `Rtl`)
+- **set_theme** - 다른 테마로 전환하는 콜백
 
 ### 기본값
 
@@ -109,8 +115,10 @@ pub struct ThemeContext {
 impl Default for ThemeContext {
     fn default() -> Self {
         ThemeContext {
-            initial_palette: "hikari".to_string(),
+            palette: "hikari".to_string(),
             colors: themes::Hikari::palette(),
+            direction: LayoutDirection::Ltr,
+            set_theme: Callback::new(|_| {}),
         }
     }
 }
@@ -123,26 +131,25 @@ impl Default for ThemeContext {
 ### Tailwind CSS
 
 ```rust
-use hikari_theme::generated::tailwind;
+use hikari_theme::assets::tailwind;
 
 // 생성된 Tailwind CSS 클래스 접근
-let tailwind_classes = tailwind::TAILWIND_CLASSES;
+let tailwind_css = tailwind::TAILWIND_CSS;
 ```
 
 ### 생성된 콘텐츠
 
-`generated/mod.rs` 모듈에 포함된 내용:
+`assets/mod.rs` 모듈에 포함된 내용:
 
-- `tailwind` - Tailwind CSS 생성 클래스 이름 및 변수
-- `components` - 컴포넌트 스타일 상수 (빌더에서 생성)
+- `tailwind` - `TAILWIND_CSS`: Tailwind의 `base` / `components` / `utilities` 지시어를 담은 문자열 상수
+- `components` - 이 모듈에는 없음: 컴포넌트 클래스 이름 열거형은 `hikari_palette::classes::components`에 있음
 
 ### 파일 위치
 
 ```mermaid
 graph LR
-  root["generated/"] --> mod["mod.rs"]
+  root["assets/"] --> mod["mod.rs"]
   root --> tw["tailwind.rs"]
-  root --> other["..."]
 ```
 
 ## CSS 변수 시스템
@@ -155,23 +162,25 @@ graph LR
 
 ```css
 [data-theme="hikari"] {
-    --hi-color-primary: #FFB3A7;
+    --hi-color-primary: #EEA2A4;
     --hi-color-secondary: #519A73;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #FFFFFF;
-    --hi-color-surface: #FFFFFF;
-    --hi-color-text-primary: #1A1A2E;
+    --hi-color-background: #D6ECF0;
+    --hi-color-surface: #E0F0E9;
+    --hi-color-border: #E0F0E9;
+    --hi-color-text-primary: #262626;
     --hi-color-text-secondary: #666666;
 }
 
 [data-theme="tairitsu"] {
     --hi-color-primary: #144A74;
-    --hi-color-secondary: #519A73;
+    --hi-color-secondary: #FFC773;
     --hi-color-accent: #FFC773;
-    --hi-color-background: #161823;
-    --hi-color-surface: rgb(32,35,54);
-    --hi-color-text-primary: #C9D1D9;
-    --hi-color-text-secondary: #8B949E;
+    --hi-color-background: #50616D;
+    --hi-color-surface: #4A4266;
+    --hi-color-border: #4A4266;
+    --hi-color-text-primary: #F2F2F2;
+    --hi-color-text-secondary: #D9D9D9;
 }
 ```
 
@@ -209,6 +218,7 @@ rsx! {
 --hi-color-success          /* 성공 색상 */
 --hi-color-warning          /* 경고 색상 */
 --hi-color-danger           /* 위험 색상 */
+--hi-color-info             /* 정보 색상 */
 --hi-color-background       /* 배경 색상 */
 --hi-color-surface          /* 표면 색상 */
 --hi-color-border           /* 테두리 색상 */
@@ -219,15 +229,17 @@ rsx! {
 #### 타이포그래피 변수
 
 ```css
---hi-font-family-sans       /* 산세리프 폰트 */
---hi-font-family-mono       /* 모노스페이스 폰트 */
---hi-font-size-xs           /* 12px */
---hi-font-size-sm           /* 14px */
---hi-font-size-base         /* 16px */
---hi-font-size-lg           /* 18px */
---hi-font-size-xl           /* 20px */
---hi-font-size-2xl          /* 24px */
---hi-font-size-3xl          /* 30px */
+--font-sans                 /* 본문 폰트 스택(Apple 스타일 + CJK 꼬리) */
+--font-mono                 /* 모노스페이스 스택(버전 / 숫자) */
+--font-reading              /* 읽기용 폰트 스택 */
+--text-2xs                  /* 10px */
+--text-xs                   /* 12px */
+--text-sm                   /* 13px */
+--text-base                 /* 14px */
+--text-md                   /* 16px */
+--text-lg                   /* 18px */
+--text-xl                   /* 20px */
+--text-2xl                  /* 24px */
 ```
 
 #### 간격 변수
@@ -251,7 +263,7 @@ rsx! {
 --hi-radius-full           /* 9999px */
 ```
 
-**fine radius 교리:** `$hikari-radius-fine-*` SCSS 상수(4/6/8px)는 마이크로 장식(눈금, 인라인 글리프 컨테이너 등) 전용입니다. 교리상 실행 시 반경 티어를 따르지 **않습니다**: `data-radius` 재매핑은 구조면(카드, 모달, 컨트롤, 칩 포함)을 규율하며, 미세 반경은 모든 모드에서 일정하게 유지됩니다. fine 상수의 기존 구조적 용도는 2026-11 마이그레이션 부채 웨이브에서 티어로 재분류되었으며, 이미지 아이콘 플레이스홀더와 미러 관할 HkTerminal 면이 현존하는 교리 내 소비자입니다.
+**fine radius 교리:** `$hikari-radius-fine-*` SCSS 상수(4/6/8px)는 마이크로 장식(눈금, 인라인 글리프 컨테이너 등) 전용입니다. 교리상 실행 시 반경 티어를 따르지 **않습니다**: `data-radius` 재매핑은 구조면(카드, 모달, 컨트롤, 칩 포함)을 규율하며, 미세 반경은 모든 모드에서 일정하게 유지됩니다. fine 상수의 기존 구조적 용도는 2026-11 마이그레이션 부채 웨이브에서 티어로 재분류되었으며, 미러 관할 HkTerminal 면이 현존하는 유일한 교리 내 소비자입니다.
 
 #### 그림자 변수
 
@@ -265,9 +277,12 @@ rsx! {
 #### 전환 변수
 
 ```css
---hi-transition-fast       /* 150ms */
---hi-transition-base       /* 200ms */
---hi-transition-slow       /* 300ms */
+--hi-duration-instant       /* 0ms */
+--hi-duration-fast          /* 150ms */
+--hi-duration-normal        /* 300ms */
+--hi-duration-slow          /* 500ms */
+--hi-ease-default           /* cubic-bezier(0.4, 0, 0.2, 1) */
+--hi-ease-in-out            /* cubic-bezier(0.4, 0, 0.2, 1) */
 ```
 
 ## 테마 전환
@@ -467,8 +482,8 @@ rsx! {
 ```css
 /* CSS 변수를 지원하지 않는 브라우저를 위한 폴백 */
 .my-component {
-    background-color: #FFB3A7; /* 폴백 값 */
-    background-color: var(--hi-color-primary, #FFB3A7);
+    background-color: #EEA2A4; /* 폴백 값 */
+    background-color: var(--hi-color-primary, #EEA2A4);
 }
 ```
 
@@ -477,11 +492,14 @@ rsx! {
 ### ThemeProvider
 
 ```rust
-#[component]
-pub fn ThemeProvider(
-    palette: String,
-    children: Element
-) -> Element
+pub struct ThemeProviderProps {
+    pub initial_palette: String,   // default "hikari"
+    pub language: String,          // default "en-US"
+    pub direction: String,         // default "ltr"
+    pub children: Vec<VNode>,
+}
+
+pub fn ThemeProvider(props: ThemeProviderProps) -> VNode;
 ```
 
 ### ThemeContext
@@ -490,6 +508,8 @@ pub fn ThemeProvider(
 pub struct ThemeContext {
     pub palette: String,
     pub colors: Palette,
+    pub direction: LayoutDirection,
+    pub set_theme: Callback<String>,
 }
 
 impl Default for ThemeContext {
@@ -540,7 +560,7 @@ rsx! {
 ### 플랫 디자인
 
 - **라이트 테마 (hikari)**:
-  - 주요: 분홍 (#FFB3A7)
+  - 주요: 모란 분홍 (#EEA2A4)
   - 배경: 흰색
   - 텍스트: 어두운색
 

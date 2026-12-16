@@ -601,7 +601,32 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(marked, "the seam actually delivered CRLF pairs").toBeGreaterThan(0);
     expect(marked, "the seam's count matches what the normalizer saw").toBe(crlf.normalizedCrlf);
     expect(crlf.normalizedCrlf, "CRLF really reached the normalizer").toBeGreaterThan(0);
-    expect(marked, "the delivered count is the shell's real CRLF count").toBe(22);
+    // The expected number is the SHELL's own newline count, not a literal: a
+    // hardcoded 22 would keep passing if the shell gained or lost a line, and
+    // would also make a seam that stamps a constant indistinguishable from one
+    // that measures.
+    const shellNewlines = (readFileSync(resolve(ENTRY_DIR, "index.html"), "utf8").match(/\n/g) ?? []).length;
+    expect(shellNewlines, "the shell has newlines to rewrite").toBeGreaterThan(0);
+    expect(marked, "the delivered count is the shell's real CRLF count").toBe(shellNewlines);
+    // MUT:hk-error-landing-crlf-observed (count-tracks-input half) — pad the
+    // shell by a number the test picks, and require the reported count to
+    // FOLLOW it. A seam that stamps a constant, or a reader that answers any
+    // marker with a fixed value, cannot track a number it cannot see.
+    const padded = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_SHELL_CRLF: "1",
+        HIKARI_ERROR_LANDING_SHELL_PAD: "7",
+      },
+    });
+    expect(padded.status, "the padded probe build succeeds").toBe(0);
+    const paddedBuild = JSON.parse(padded.stdout) as BuildResult;
+    expect(deliveredCrlfCount(paddedBuild.html), "the marker tracks the added lines").toBe(shellNewlines + 7);
+    expect(paddedBuild.normalizedCrlf, "the normalizer tracks them too").toBe(shellNewlines + 7);
+    expect(paddedBuild.html.replace(/<!--hk-crlf-probe:\d+-->/, ""), "padding changes only the newlines").toHaveLength(lf.html.length + 7);
     expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is

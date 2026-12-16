@@ -307,7 +307,12 @@ function crlfShellProbePlugin() {
       order: "pre",
       handler(html) {
         if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
-        return markCrlfPayload(html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n"));
+        // HIKARI_ERROR_LANDING_SHELL_PAD appends blank lines before the rewrite,
+        // so a test can require the reported count to TRACK a number it did not
+        // know in advance. A constant marker cannot follow it.
+        const pad = Number(process.env.HIKARI_ERROR_LANDING_SHELL_PAD ?? "0");
+        const shell = pad > 0 ? html.replace(/\r\n?/g, "\n") + "\n".repeat(pad) : html;
+        return markCrlfPayload(shell.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n"));
       },
     },
   };

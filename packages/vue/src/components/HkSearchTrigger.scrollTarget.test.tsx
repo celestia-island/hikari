@@ -317,7 +317,8 @@ describe("search results overlay scrollbar wiring", () => {
   //                              the guard's *false* answer differ from
   //                              the detach branch's.
   //
-  // So this block is a SHAPE pin: it reds when the arms are deleted as
+  // MUT:M-OPEN-WATCH / MUT:M-NODE-IDENTITY -- so this block is a SHAPE pin:
+  // it reds when the arms are deleted as
   // dead code, not on a behaviour difference. Do not read it as
   // coverage of either branch.
   describe("defensive arms stay in the source (shape pin)", () => {

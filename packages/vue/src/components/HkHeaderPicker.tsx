@@ -117,7 +117,14 @@ export default defineComponent({
      *  heading marks where a run STARTS, not where it ends.
      *
      *  IGNORED when `reorderable` is set: the drag order crosses
-     *  sections, so the rows render flat (a DEV-only alarm says so). */
+     *  sections, so the rows render flat (a DEV-only alarm says so).
+     *
+     *  On the MOBILE SHEET a caption whose text equals `panelTitle` is
+     *  hidden by HkSelectPanel's duplicate-title filter (the sheet header
+     *  already names the surface); the desktop popout draws no header and
+     *  keeps both. Keep a resolver PURE and non-throwing: it runs inside
+     *  the render walk, so an exception escapes the render exactly as it
+     *  does from HkTemplateField's `groupLabel`. */
     groupLabel: { type: Function as PropType<(group: string) => string>, default: undefined },
   },
   emits: {
@@ -240,21 +247,80 @@ export default defineComponent({
       el?.scrollIntoView({ block: "nearest" });
     }
 
-    /** Heading text for one section key: the host's resolver, else the raw
-     *  key (a consumer-defined technical key still reads better than a
-     *  nameless band). The DEV alarm names the key so a host can wire its
-     *  i18n table; production renders the key silently. */
+    /** The section key a row actually belongs to, or `undefined` when the
+     *  row is ungrouped. A BLANK key (`""` / whitespace) is ungrouped:
+     *  it would otherwise paint a padding-only caption with no text, and
+     *  a blank key is a host bug rather than a section. */
+    function groupOf(opt: HkPickerOption): string | undefined {
+      const key = opt.group;
+      return typeof key === "string" && key.trim() !== "" ? key : undefined;
+    }
+
+    /** Heading text for one section key. PURE on purpose: the walk calls
+     *  it per heading per re-render, so the DEV alarm lives in the hoisted
+     *  watcher below instead of in here (an in-resolver warn fired once
+     *  per heading per render — a storm on every hover). The raw key is
+     *  still the fallback text: a consumer-defined technical key reads
+     *  better than a nameless band, and production stays silent. */
     function resolveGroupLabel(group: string): string {
-      const label = props.groupLabel?.(group);
-      if (label) return label;
-      if (import.meta.env.DEV) {
-        // eslint-disable-next-line no-console -- dev-only i18n alarm
-        console.warn(
-          "[HkHeaderPicker] groupLabel is missing or returned an empty string — the raw group key is rendered as the section heading:",
-          group,
-        );
+      return props.groupLabel?.(group) || group;
+    }
+
+    /** Group keys the resolver leaves UNLABELED, deduped in first-seen
+     *  order — the input to the two hoisted DEV alarms. Kept as one
+     *  computed so the walk never warns and the alarms fire on CHANGE
+     *  rather than on render. */
+    const groupKeys = computed(() => {
+      const seen = new Set<string>();
+      const keys: string[] = [];
+      for (const opt of options.value) {
+        const key = groupOf(opt);
+        if (key !== undefined && !seen.has(key)) {
+          seen.add(key);
+          keys.push(key);
+        }
       }
-      return group;
+      return keys;
+    });
+
+    /** Keys the heading falls back for (no resolver, or it returned ""). */
+    const unlabeledGroups = computed(() =>
+      groupKeys.value.filter((key) => !props.groupLabel?.(key)),
+    );
+
+    /** Options whose `group` is blank — ungrouped by `groupOf`, but the
+     *  host clearly meant to group them, so say so instead of silently
+     *  dropping the caption. */
+    const blankGrouped = computed(() =>
+      options.value.filter((opt) => opt.group !== undefined && groupOf(opt) === undefined),
+    );
+
+    if (import.meta.env.DEV) {
+      watch(
+        () => unlabeledGroups.value.join("\u0000"),
+        () => {
+          const keys = unlabeledGroups.value;
+          if (keys.length === 0) return;
+          // eslint-disable-next-line no-console -- dev-only i18n alarm
+          console.warn(
+            "[HkHeaderPicker] groupLabel is missing or returned an empty string — the raw group key is rendered as the section heading:",
+            keys.join(", "),
+          );
+        },
+        { immediate: true },
+      );
+      watch(
+        blankGrouped,
+        (opts) => {
+          if (opts.length === 0) return;
+          // eslint-disable-next-line no-console -- dev-only blank-key alarm
+          console.warn(
+            "[HkHeaderPicker] option.group is blank — those rows render WITHOUT a section heading; drop the key or give it a name:",
+            opts.map((opt) => opt.value).join(", "),
+          );
+        },
+        { immediate: true },
+      );
     }
 
     /** Reorderable + grouped is a contradiction the component cannot
@@ -262,7 +328,7 @@ export default defineComponent({
      *  render FLAT and the sections vanish. Said out loud in DEV rather
      *  than silently dropping the host's captions. */
     const groupsIgnored = computed(
-      () => props.reorderable && options.value.some((o) => o.group !== undefined),
+      () => props.reorderable && groupKeys.value.length > 0,
     );
     if (import.meta.env.DEV) {
       watch(
@@ -373,22 +439,25 @@ export default defineComponent({
       // reindex nothing but WOULD break the row list the panel scrolls
       // as one box). A run that starts again further down gets a second
       // heading: the picker never reorders rows, hosts sort.
-      const out: unknown[] = [];
+      const out: ReturnType<typeof renderRow>[] = [];
       let previousGroup: string | undefined;
       options.value.forEach((opt, i) => {
-        if (opt.group !== undefined && opt.group !== previousGroup) {
+        const group = groupOf(opt);
+        if (group !== undefined && group !== previousGroup) {
           out.push(
             <div
-              key={`group-${i}-${opt.group}`}
+              key={`group-${i}-${group}`}
               class="hk-picker-group-heading"
               role="presentation"
-              data-group={opt.group}
+              data-group={group}
             >
-              {resolveGroupLabel(opt.group)}
+              {resolveGroupLabel(group)}
             </div>,
           );
         }
-        previousGroup = opt.group;
+        // Reset on an UNGROUPED row: a blank/absent key BREAKS the run, so
+        // [personal, loose, personal] draws two captions, not one.
+        previousGroup = group;
         out.push(renderRow(opt, i));
       });
       return out;

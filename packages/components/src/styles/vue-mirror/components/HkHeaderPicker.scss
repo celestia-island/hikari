@@ -123,7 +123,7 @@
   padding-inline: var(--hk-menu-section-label-pad-x, var(--space-6, 6px));
   font-size: var(--hk-menu-section-label-font, var(--text-2xs, 0.625rem));
   font-weight: var(--hk-menu-section-label-weight, 600);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--hk-menu-section-label-tracking, 0.02em);
   line-height: 1.4;
   /* Muted by default; the menu grammar's caption colour wins when a host
    * themes captions family-wide. No text-transform: the label arrives

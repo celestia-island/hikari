@@ -144,6 +144,47 @@ describe("HkNodeCanvas edge hit-testing", () => {
     expect(api.edgeAt({ x: 54, y: 54 })).toBeNull();
   });
 
+  it("lets an edge's own routing override the canvas default", () => {
+    // MUT:edge-at-ignores-edge-routing — reading `props.edgeRouting` for
+    // every edge reds this: the edge asks for the elbow under a bezier mount.
+    const elbow: NodeCanvasEdge = {
+      id: "own",
+      from: { x: 0, y: 0 },
+      to: { x: 200, y: 100 },
+      routing: "orthogonal",
+    };
+    const api = mountCanvas([elbow], { edgeRouting: "bezier" });
+    // The elbow run is (0,0) → (100,0) → (100,100) → (200,100); a bezier
+    // between the same ends bulges off both corner points, so a hit there
+    // can only come from the edge's own routing.
+    expect(api.edgeAt({ x: 100, y: 0 })?.id).toBe("own");
+    expect(api.edgeAt({ x: 100, y: 100 })?.id).toBe("own");
+  });
+
+  it("sizes the walk against the radius it will be judged by, not the world constant", () => {
+    // MUT:edge-at-budget-constant — passing ROUTE_CURVE_ERROR (0.25) instead of
+    // `radius / 4` reds this case. A 0.1-wide stroke at k=100 has a radius of
+    // 0.125 and so a budget of 0.03125; the constant-sized walk is ~0.22 off the
+    // cubic near this point, outside the radius that judges it. Only the wiring
+    // can be asked this: the polyline case passes its budget in explicitly, so
+    // it cannot see what the component passes. The point is near the endpoint
+    // (t = 0.045), where the two walks part; at the midpoint they agree within
+    // the radius and the cut survives (a first draft used t = 0.25 and was green
+    // under the mutation).
+    const span = 2000;
+    const curve: NodeCanvasEdge = { id: "hair", from: { x: 0, y: 0 }, to: { x: span, y: span }, width: 0.1 };
+    const k = 100;
+    const api = mountCanvas([curve], { camera: { k, x: 0, y: 0 } });
+    const t = 0.045;
+    const u = 1 - t;
+    const extent = Math.max(span * 0.4, 40);
+    const world = {
+      x: 3 * u * u * t * extent + 3 * u * t * t * (span - extent) + t * t * t * span,
+      y: 3 * u * t * t * span + t * t * t * span,
+    };
+    expect(api.edgeAt({ x: world.x * k, y: world.y * k })?.id).toBe("hair");
+  });
+
   it("leaves an edge with explicit subpaths to the surface that authored it", () => {
     // MUT:edge-at-includes-subpaths — hit-testing the anchor route anyway
     // reds the second assertion below: the bus resolves at a point its

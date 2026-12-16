@@ -310,20 +310,23 @@ const ROUTE_CURVE_STEPS = 16;
 /**
  * Hard ceiling on the chords one cubic may cost, caller's floor included.
  *
- * The adaptive count is `ceil(√(3·d₂))`, so 256 chords hold the 0.25-unit
- * bound while `d₂ ≤ 256²/3 ≈ 21845`, which the shipped routing reaches at a
- * span of about 21400 world units (a diagonal run; measured with the formula
- * in `ROUTE_CURVE_ERROR`). PAST THAT SPAN THE CEILING BINDS AND THE BOUND NO
- * LONGER HOLDS: the walk stays 256 chords and the deviation grows linearly
- * with the span again — 0.34 units at span 30000, 1.14 at 100000, 11.4 at
- * 1000000. What that costs, exactly:
+ * The adaptive count is `ceil(√((3/4)·d₂ / budget))` — the code below, with
+ * `budget` the caller's radius quarter — so at the 0.25 default 256 chords
+ * hold the bound while `d₂ ≤ 4·budget·256²/3 ≈ 21845`, which the shipped
+ * routing reaches at a span of about 21400 world units (a diagonal run;
+ * measured with the formula in `ROUTE_CURVE_ERROR`). PAST THAT SPAN THE
+ * CEILING BINDS AND THE BOUND NO LONGER HOLDS: the walk stays 256 chords and
+ * the deviation grows linearly with the span again — measured through the
+ * walk at 0.350 units at span 30000, 1.167 at 100000, 11.671 at 1000000.
+ * What that costs, exactly:
  *
  *  - the smallest hit radius `maxZoom` 4 can produce is 1.25 world units (the
  *    10-screen-pixel floor over `k` = 4, halved; any stroke 1.0 wide or less
  *    lands there), and the default 1.5 stroke's is 1.875;
- *  - so the clamped walk still lands inside the radius up to a span of about
- *    109500 (thinnest) / 164300 (default), and a pointer exactly on the drawn
- *    curve still resolves there;
+ *  - so the clamped walk still lands inside the radius for a long way past the
+ *    crossing — measured through `edgeAt`, radii 1.25 and 1.875 still resolve
+ *    a point on the curve at spans past 80000, while the thin-stroke radii
+ *    0.125 and 0.25 lose it at about 12000 and 40000;
  *  - past that span a pointer ON the curve can resolve to `null` at high zoom
  *    — degradation, not a hang: the walk is bounded, the answer is a miss.
  *

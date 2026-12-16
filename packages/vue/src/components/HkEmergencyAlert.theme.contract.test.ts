@@ -1,9 +1,7 @@
 /**
  * Source contract for the emergency band's THEME SURFACE (user direction
- * 2026-12-16: a theme package re-points values; it does not out-specify
+ * 2026-12-16: a theme package re-points values rather than out-specifying
  * component rules).
- * comment-gate-ok: the user's ruling itself, not a test behaviour; the
- * pins below are anchored with their own MUT ids.
  *
  * Two shapes of hook live in HkEmergencyAlert.scss and they must not
  * drift into each other:
@@ -48,11 +46,9 @@ function floor(): string {
 
 /** One rule body by its selector text, matched with whitespace
  *  normalized: nested blocks (`&::before, &::after`) and the sheet's
- *  indentation are both tolerated, and a selector does not match a longer
- *  one (`.hk-emergency-icon` does not hit `.is-warning .hk-emergency-icon`).
- *  Returns the declarations INSIDE the braces.
- *  comment-gate-ok: the helper's matching contract, consumed by every
- *  anchored pin below; it is not itself a test behaviour. */
+ *  indentation are both tolerated, and a selector matches only its own
+ *  text (`.hk-emergency-icon` leaves `.is-warning .hk-emergency-icon` alone).
+ *  Returns the declarations INSIDE the braces. */
 function rule(css: string, selector: string): string {
   const want = selector.replace(/\s+/g, " ").trim();
   for (const match of css.matchAll(/([^{}]+)\{/g)) {

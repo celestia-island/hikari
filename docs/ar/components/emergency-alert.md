@@ -113,7 +113,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-band-border-top` / `-border-bottom`, `--hk-emergency-band-shadow` | حافتا الإشارة والارتفاع | خطّا نبرة بسمك 2px، وظل عميق ناعم |
 | `--hk-emergency-hairline` / `-hairline-glow` | الخط المزدوج FUI داخل كل حافة (`transparent` يُقاعده) | الخط الناعم وتوهّجه |
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | شريط الإجراء الرئيسي في شريط التحذير | تعبئة غشاوة، إطار خطي، حبر نص السمة |
-| `--hk-emergency-title-*` / `-kicker-*` (font / tracking / weight) | طباعة العنوان والعلامة الدقيقة | خط الصفحة بلا ذيول، وشريط mono |
+| `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` للعنوان فقط) | طباعة العنوان والعلامة الدقيقة | خط الصفحة بلا ذيول، وشريط mono |
 | `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | الستار خلف الشريط | حبر أسود 55 %، ضبابية 2px |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | تنسيق الدخول / الخروج | انتفاخ `scaleY(0.72)` خلال 320ms، وتلاشي الطبقة 240ms |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | حلقتا الحالة المستقرة (صيغة `animation` المختصرة؛ `none` توقفهما) | تنفّس الشارة ونبض إشارة الحافة، 2.8s |

@@ -44,6 +44,33 @@ function floor(): string {
   return readFileSync(join(here, "HkEmergencyIcon.tsx"), "utf-8");
 }
 
+/** One rule body by its selector text, matched with whitespace
+ *  normalized: nested blocks (`&::before, &::after`) and the sheet's
+ *  indentation are both tolerated, and a selector never matches a longer
+ *  one (`.hk-emergency-icon` does not hit `.is-warning .hk-emergency-icon`).
+ *  Returns the declarations INSIDE the braces. */
+function rule(css: string, selector: string): string {
+  const want = selector.replace(/\s+/g, " ").trim();
+  for (const match of css.matchAll(/([^{}]+)\{/g)) {
+    const found = match[1].replace(/\s+/g, " ").trim();
+    // The captured text starts at the PREVIOUS closing brace, so a
+    // nested selector arrives with its parent's tail; compare on the
+    // trailing segment instead of the whole capture.
+    if (found !== want && !found.endsWith(" " + want) && !found.endsWith("}" + want)) continue;
+    const open = (match.index ?? 0) + match[0].length - 1;
+    let depth = 0;
+    for (let i = open; i < css.length; i++) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") {
+        depth--;
+        if (depth === 0) return css.slice(open + 1, i);
+      }
+    }
+    throw new Error(`unbalanced braces for: ${selector}`);
+  }
+  throw new Error(`rule not found: ${selector}`);
+}
+
 /** The material + motion family: use-site fallbacks, declared nowhere. */
 const USE_SITE_VARS = [
   "band-texture",
@@ -147,11 +174,78 @@ describe("emergency alert theme surface", () => {
     // Two kill switches (OS media query + .reduce-motion class), each
     // closing with one grouped `animation: none` and one grouped
     // `transition: none` — all after the hooks.
-   const kills = [...css.matchAll(/animation: none;/g)].map((m) => m.index ?? -1);
-   const transitionKills = [...css.matchAll(/transition: none;/g)].map((m) => m.index ?? -1);
+    const kills = [...css.matchAll(/animation: none;/g)].map((m) => m.index ?? -1);
+    const transitionKills = [...css.matchAll(/transition: none;/g)].map((m) => m.index ?? -1);
     expect(kills.length).toBeGreaterThanOrEqual(2);
     expect(transitionKills.length).toBeGreaterThanOrEqual(2);
     for (const k of kills) expect(k).toBeGreaterThan(Math.max(iconIdle, edgeIdle));
     for (const k of transitionKills) expect(k).toBeGreaterThan(bandTransition);
+  });
+
+  it("both kill switches name BOTH looping parts (offsets alone are not the promise)", () => {
+    // Counting `animation: none;` occurrences says nothing about WHICH
+    // selectors are listed: dropping `.hk-emergency-icon` from both groups
+    // (R2 S18) satisfies the count while a theme's -icon-idle loop then
+    // outlives prefers-reduced-motion — exactly what the sheet promises
+    // cannot happen. Bind the selector LISTS instead.
+    const css = sheet();
+    expect(css.match(/animation: none;/g)?.length, "one grouped kill per switch").toBe(2);
+    const groups = [...css.matchAll(/([^{}]+)\{[^{}]*animation: none;[^{}]*\}/g)].map((m) => m[1]);
+    expect(groups.length, "two grouped animation kills").toBe(2);
+    for (const group of groups) {
+      expect(group, "kill group keeps the icon loop").toContain(".hk-emergency-icon");
+      expect(group, "kill group keeps the band hairline loop").toContain(".hk-emergency-band::before");
+      expect(group, "kill group keeps the band hairline loop").toContain(".hk-emergency-band::after");
+    }
+    const transitionGroups = [...css.matchAll(/([^{}]+)\{[^{}]*transition: none;[^{}]*\}/g)].map((m) => m[1]);
+    expect(transitionGroups.length, "two grouped transition kills").toBe(2);
+    for (const group of transitionGroups) {
+      expect(group, "the leave/enter transitions are killed too").toMatch(/hk-emergency-(leave|enter)-active/);
+      expect(group, "the band transition is killed on both sides").toContain(".hk-emergency-band");
+    }
+  });
+
+  it("a warning band re-points the severity family to the warning channel", () => {
+    // The tone family is the one surface a theme re-points ON the layer,
+    // so the state that picks warning-vs-danger must exist in the sheet:
+    // deleting the block (R2 S8) left class/aria correct while every
+    // warning band painted the danger red.
+    const css = sheet();
+    const state = rule(css, ".hk-emergency.is-warning");
+    expect(state).toMatch(/--hk-emergency-tone:\s*rgb\(var\(--color-warning/);
+    expect(state).toMatch(/--hk-emergency-line:\s*var\(--hk-emergency-tone\)/);
+  });
+
+  it("the default look is the shipped one (hook fallbacks are not a free pass)", () => {
+    // R2 S1/S2/S9/S13/S14/S15: the hook NAMES were pinned while the
+    // FALLBACKS were not, so deleting the warning disc, zeroing the idle
+    // loops, dropping the scrim blur, thickening the hairline or losing
+    // its edge offsets all stayed green. The defaults ARE the shipped look
+    // for every theme that registers nothing, so pin them.
+    const css = sheet();
+    const disc = rule(css, ".hk-emergency-icon");
+    expect(disc).toContain("width: 72px;");
+    expect(disc).toContain("height: 72px;");
+    expect(disc).toMatch(/border-radius:\s*var\(--hk-emergency-icon-radius, 50%\)/);
+    expect(disc).toMatch(/animation:\s*var\(--hk-emergency-icon-idle, hk-emergency-breathe/);
+    const warningDisc = rule(css, ".is-warning .hk-emergency-icon");
+    expect(warningDisc, "the warning disc keeps its own gradient").toMatch(
+      /background: var\(--hk-emergency-icon-bg,[^;]*color-warning/,
+    );
+    expect(warningDisc, "the warning disc keeps its own ring").toMatch(
+      /border: var\(--hk-emergency-icon-border,[^;]*color-warning/,
+    );
+    expect(rule(css, ".hk-emergency-scrim")).toMatch(/var\(--hk-emergency-scrim-filter, blur\(2px\)\)/);
+    const hairline = rule(css, "&::before, &::after");
+    expect(hairline).toContain("height: 1px;");
+    expect(hairline).toContain("background: var(--hk-emergency-hairline,");
+    // The edge offsets live in the nested half-rules; losing them pins the
+    // hairlines to the band's outer edge instead of 4px inside it. Matched
+    // as the pairs themselves — the selector text alone is ambiguous with
+    // the grouped block above.
+    expect(css, "the top hairline keeps its 4px offset").toMatch(/&::before\s*\{\s*top: 4px;\s*\}/);
+    expect(css, "the bottom hairline keeps its 4px offset").toMatch(/&::after\s*\{\s*bottom: 4px;\s*\}/);
+    const edgeLoop = rule(css, ".hk-emergency-band::before, .hk-emergency-band::after");
+    expect(edgeLoop).toMatch(/animation:\s*var\(--hk-emergency-edge-idle, hk-emergency-signal/);
   });
 });

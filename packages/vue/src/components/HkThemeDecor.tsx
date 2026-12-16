@@ -92,6 +92,18 @@ export default defineComponent({
       type: Object as PropType<Record<string, unknown> | undefined>,
       default: undefined,
     },
+    /**
+     * Component to render when the slot resolves to NO registration. This is
+     * for a slot whose absence is not a legitimate state — the emergency
+     * band's glyph: a host that never ran `initTheme()` (so the built-in
+     * floor was never registered) would otherwise paint an empty 72px disc
+     * over a whole-screen danger takeover. A host that can live without the
+     * slot leaves this undefined and still gets the empty render.
+     */
+    fallback: {
+      type: Object as PropType<Component | undefined>,
+      default: undefined,
+    },
   },
   setup(props) {
     const { currentTheme } = useTheme();
@@ -105,7 +117,12 @@ export default defineComponent({
 
     return () => {
       const registration = resolved.value;
-      if (!registration) return null;
+      if (!registration) {
+        if (!props.fallback) return null;
+        // The fallback gets the host's decorProps and nothing else: there is
+        // no registration to merge, and it is a floor, not a themed decor.
+        return h(props.fallback, { ...props.decorProps });
+      }
 
       const forwarded: Record<string, unknown> = {
         ...registration.props,

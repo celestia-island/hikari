@@ -158,7 +158,13 @@ describe("emergency alert theme surface", () => {
   it("the glyph is a decor slot fed the severity; the triangle lives only in the floor", () => {
     const component = tsx();
     expect(component).not.toContain("TriangleAlert");
-    expect(component).toContain('<HkThemeDecor slot="emergency.icon" decorProps={{ severity: item.severity }} />');
+    // The floor is passed as the FALLBACK too, so a host that never ran
+    // initTheme() still paints the glyph (the built-in floor is registered
+    // only from initTheme) — rv1974-adv's S1: without it the 72px disc is
+    // empty over a whole-screen takeover.
+    expect(component).toContain('slot="emergency.icon"');
+    expect(component).toContain("fallback={HkEmergencyIcon}");
+    expect(component).toContain("decorProps={{ severity: item.severity }}");
     expect(component).toContain('class="hk-emergency-icon" aria-hidden="true"');
     const floorSource = floor();
     expect(floorSource).toContain("<TriangleAlert size={32} />");

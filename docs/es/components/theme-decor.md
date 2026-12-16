@@ -15,7 +15,7 @@ component:
 
 - Recurra a él cuando una página tenga un hueco cuyo contenido sea una decisión de tema —una bandeja de estado en un pie, un marcador de sección, un fondo— para que el tema pueda llenarlo sin que el host importe los widgets de cada tema.
 - `size` se reenvía **solo** a una decoración que declare una prop `size`; la escalera es la del contrato (`xs` / `sm` / `md` / `lg`), y la bandeja del tema predeterminado solo implementa `sm` / `md` / `lg`.
-- Un slot no registrado no renderiza nada en absoluto: ni marcador de posición, ni lanzamiento. «Este tema no tiene bandeja» es un estado legítimo, y uno silencioso.
+- Un slot no registrado no renderiza nada en absoluto: ni marcador de posición, ni lanzamiento. «Este tema no tiene bandeja» es un estado legítimo, y uno silencioso. No obstante, el piso integrado de hikari registra `placeholder.screen`, `placeholder.section`, `empty`, `divider` y `emergency.icon` (el glifo de la banda de emergencia — véase [EmergencyAlert](./emergency-alert.md)).
 - Un fondo de pantalla que cubre la página es [WallpaperBackdrop](./wallpaper-backdrop.md), que es él mismo el componente que los hosts registran en el slot `backdrop`.
 
 ## Importación

@@ -274,10 +274,13 @@ describe("HkEmergencyAlert icon decor slot", () => {
     expect(icon.querySelector("svg.lucide-triangle-alert"), "the floor triangle").not.toBeNull();
   });
 
-  it("renders nothing in the badge box before the floor exists", async () => {
-    // A host that never ran initTheme() gets an empty slot — the
-    // documented "no decor" state, not a throw (fresh module graph so
-    // the floor registered by the case above is out of the picture).
+  it("paints the floor glyph even when initTheme never registered it", async () => {
+    // The built-in floor is registered only from initTheme(); a host that
+    // never ran it would otherwise paint an EMPTY 72px disc over a
+    // whole-screen danger takeover (rv1974-adv's S1). The band therefore
+    // passes the floor as the decor FALLBACK, so the glyph is there with
+    // and without a registration. Fresh module graph so the floor that the
+    // case above registered is out of the picture.
     vi.resetModules();
     const fresh = await import("./HkEmergencyAlert");
     const runtime = await import("../runtime/useEmergencyAlert");
@@ -289,7 +292,10 @@ describe("HkEmergencyAlert icon decor slot", () => {
     await settle();
     const icon = document.querySelector(".hk-emergency-icon")!;
     expect(icon, "the disc is component geometry").not.toBeNull();
-    expect(icon.children.length, "no glyph without a registration").toBe(0);
+    expect(
+      icon.querySelector("svg.lucide-triangle-alert"),
+      "the floor glyph without a registration",
+    ).not.toBeNull();
     app.unmount();
     container.remove();
     runtime.resetEmergencyAlerts();

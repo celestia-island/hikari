@@ -70,6 +70,7 @@ import {
 } from "../runtime/useEmergencyAlert";
 import HkBadge from "./HkBadge";
 import HkButton from "./HkButton";
+import HkEmergencyIcon from "./HkEmergencyIcon";
 import HkThemeDecor from "./HkThemeDecor";
 
 import "./HkEmergencyAlert.scss";
@@ -200,7 +201,11 @@ export default defineComponent({
               <div class="hk-emergency-band">
                 <div class="hk-emergency-inner">
                   <div class="hk-emergency-icon" aria-hidden="true">
-                    <HkThemeDecor slot="emergency.icon" decorProps={{ severity: item.severity }} />
+                    <HkThemeDecor
+                      slot="emergency.icon"
+                      decorProps={{ severity: item.severity }}
+                      fallback={HkEmergencyIcon}
+                    />
                   </div>
 
                   {item.code && (

@@ -356,7 +356,11 @@ impl<'a> AnimationBuilder<'a> {
             {
                 let ctx = AnimationContext::new(&element);
                 let mut state = self.initial_state.clone();
-                let builder = StyleBuilder::new(&element);
+                // `StyleBuilder::add` consumes the builder and returns the one
+                // carrying the property: the rebind is what accumulates. A
+                // dropped return (adding to a clone) leaves this empty, and
+                // `apply()` then lands no style at all.
+                let mut builder = StyleBuilder::new(&element);
                 let mut has_style = false;
 
                 for action in &actions {
@@ -364,7 +368,7 @@ impl<'a> AnimationBuilder<'a> {
                         AnimationAction::Style(prop, value) => {
                             has_style = true;
                             let value_str = value.evaluate(&ctx, &mut state);
-                            builder.clone().add(*prop, &value_str);
+                            builder = builder.add(*prop, &value_str);
                         }
                         AnimationAction::Class(class) => {
                             let _ = element.class_list().add_1(class);

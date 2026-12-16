@@ -721,6 +721,15 @@ mod tests {
             seat < bot && bot < close,
             "the glyph must ride inside the seat span: {html}"
         );
+        // The find above reads the FIRST seat and the FIRST glyph only, so a
+        // second seat rendered with an empty body kept it green (measured:
+        // the picked option's seat emptied, this test still passed). Both
+        // icon-bearing options in the fixture carry the same `lucide-bot`
+        // svg and nothing else in this render spells that class, so the
+        // count is both payloads: one seat losing its child drops it to 1.
+        // MUT:M-GLYPH-SEAT-2 -- empty the second seat's body (keep the span)
+        // and this count reds (1 vs 2) while every assert above stays green.
+        assert_eq!(html.matches("lucide-bot").count(), 2, "{html}");
         // OWNERSHIP and SIDE, not just order: the seat has to belong to an
         // option pill and sit BEFORE that pill's label (the header contract's
         // `button.hk-pill-group-pill ... [span.hk-pill-group-icon]` ordering).

@@ -274,12 +274,17 @@ export function deliveredCrlfCount(html) {
 }
 
 /**
- * HIKARI_ERROR_LANDING_SHELL_CRLF=1 delivers the shell with CRLF newlines and
- * a count marker — the shape a Windows checkout with core.autocrlf hands Vite.
- * It is the red-proof channel for the LF normalization: without the plugin
- * above the emitted bytes differ, with it the artifact is byte-identical to
- * an LF build once the marker is removed. Absent in every real run.
+ * Stamp `payload` with how many CRLF pairs IT carries and return the stamped
+ * string. The count is computed from the very value that is returned, so no
+ * caller can report one payload's rewrite while delivering another's — there
+ * is no second variable to keep in step, and a payload that was never
+ * rewritten stamps 0.
  */
+function markCrlfPayload(payload) {
+  const pairs = (payload.match(/\r\n/g) ?? []).length;
+  return `<!--hk-crlf-probe:` + pairs + `-->` + payload;
+}
+
 function crlfShellProbePlugin() {
   return {
     name: "hk-error-landing-shell-crlf-probe",
@@ -288,9 +293,7 @@ function crlfShellProbePlugin() {
       order: "pre",
       handler(html) {
         if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
-        const injected = html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n");
-        const pairs = (injected.match(/\r\n/g) ?? []).length;
-        return `<!--hk-crlf-probe:${pairs}-->` + injected;
+        return markCrlfPayload(html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n"));
       },
     },
   };

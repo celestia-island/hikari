@@ -411,6 +411,35 @@ mod tests {
         values.iter().map(|value| value.to_string()).collect()
     }
 
+    /// Offset of the `</span>` that closes the span opening at `open_at`,
+    /// counting nested spans (the glyph host wraps its svg in one).
+    fn span_close(html: &str, open_at: usize) -> usize {
+        let mut depth = 0usize;
+        let mut at = open_at;
+        loop {
+            let open = html[at..].find("<span").map(|offset| at + offset);
+            let close = html[at..].find("</span>").map(|offset| at + offset);
+            match (open, close) {
+                (Some(o), Some(c)) if o < c => {
+                    depth += 1;
+                    at = o + "<span".len();
+                }
+                (Some(o), None) => {
+                    depth += 1;
+                    at = o + "<span".len();
+                }
+                (_, Some(c)) => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return c;
+                    }
+                    at = c + "</span>".len();
+                }
+                (None, None) => panic!("the seat span never closes: {html}"),
+            }
+        }
+    }
+
     #[test]
     fn filter_chip_defaults_match_the_vue_props() {
         let props = FilterChipProps::default();
@@ -721,6 +750,32 @@ mod tests {
             seat < bot && bot < close,
             "the glyph must ride inside the seat span: {html}"
         );
+        // The find above reads the FIRST seat and the FIRST glyph only, so a
+        // second seat rendered with an empty body kept it green (measured:
+        // the picked option's seat emptied, this test still passed). Both
+        // icon-bearing options in the fixture carry the same `lucide-bot`
+        // svg and nothing else in this render spells that class, so the
+        // count holds TWO payloads in the render; where they sit is the
+        // next pin's job.
+        // MUT:M-GLYPH-SEAT-2 -- empty the second seat's body (keep the span)
+        // and this count reds (1 vs 2) while every assert above stays green.
+        assert_eq!(html.matches("lucide-bot").count(), 2, "{html}");
+        // EACH seat carries its own glyph: the count is satisfied by two
+        // payloads anywhere, so a seat emptied with its svg pushed past the
+        // seat's close kept it green (measured: the picked seat empty, the
+        // svg after its `</span>`, count still 2). The seat closes at its
+        // depth-balanced `</span>`, not the first one: the glyph host wraps
+        // the svg in a nested span.
+        // MUT:M-GLYPH-SEAT-2-IN-SEAT -- empty the picked seat and move its
+        // svg after the seat's close, and this reds while the count above
+        // stays green.
+        for (at, _) in html.match_indices(r#"<span class="hk-pill-group-icon">"#) {
+            let close = span_close(&html, at);
+            assert!(
+                html[at..close].contains("lucide-bot"),
+                "a seat without its glyph: {html}"
+            );
+        }
         // OWNERSHIP and SIDE, not just order: the seat has to belong to an
         // option pill and sit BEFORE that pill's label (the header contract's
         // `button.hk-pill-group-pill ... [span.hk-pill-group-icon]` ordering).

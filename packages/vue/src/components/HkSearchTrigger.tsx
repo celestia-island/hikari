@@ -1,4 +1,12 @@
-import { computed, defineComponent, nextTick, ref, type PropType } from "vue";
+import {
+  computed,
+  defineComponent,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  watch,
+  type PropType,
+} from "vue";
 import { Search } from "lucide-vue-next";
 
 import HkButton from "./HkButton";
@@ -9,6 +17,8 @@ import HkSearchInput from "./HkSearchInput";
 import { useBreakpoint } from "../runtime/useBreakpoint";
 import { useI18n } from "../i18n/context";
 import { useChromeActionSize } from "../composables/useChromeActionSize";
+import { attachOverlayScrollbars, type OverlayScrollbarHandle } from "../composables/useOverlayScrollbar";
+import { useScrollScope } from "../composables/useScrollScope";
 import "./HkSearchTrigger.scss";
 
 /**
@@ -65,6 +75,12 @@ const HkSearchTrigger = defineComponent({
     "update:modelValue": (_keyword: string) => true,
   },
   setup(props, { emit, slots }) {
+    // The scroll scope captured ONCE at setup (null without a scope):
+    // attaches re-fire from watcher callbacks, where inject has no
+    // component instance to read — the captured value carries the scope
+    // membership across every re-attach (useScrollScope 2026-12 slice).
+    const scrollScope = useScrollScope();
+
     const { t } = useI18n();
     const chromeSize = useChromeActionSize();
     const { isMobile } = useBreakpoint();
@@ -72,6 +88,71 @@ const HkSearchTrigger = defineComponent({
     const anchorRef = ref<HTMLElement | null>(null);
     const inputWrapRef = ref<HTMLElement | null>(null);
     const draft = ref(props.modelValue);
+
+    // ── overlay scrollbar (the results region) ─────────────────────
+    // The results slot is its OWN scroll box (HkSearchTrigger.scss caps
+    // it at min(40vh, 320px) and hides its native bar), so it needs its
+    // own engine: HkPopover attaches one only to the MOBILE sheet panel
+    // ("desktop popovers size to content"), and attachOverlayScrollbars
+    // discovers no descendant scroller on its own — until this attach the
+    // desktop panel scrolled with no indicator at all (#1960 review).
+    // Same shape as HkTemplateField's vocabulary rows and
+    // HkNotificationBell's list: a host wrapping EXACTLY the viewport
+    // carries the rails (the panel body also holds the field and the
+    // sheet's foot, so the rails must not span it), one handle per open,
+    // detach on close/unmount.
+    const resultsRef = ref<HTMLElement | null>(null);
+    /** The rail's host — the box wrapping the results viewport and
+     *  nothing else. It carries no stylesheet rule of its own: the
+     *  engine's positioning guard promotes it to `relative` while
+     *  attached and restores it on detach (useHostPromotion). */
+    const resultsHostRef = ref<HTMLElement | null>(null);
+    let resultsScrollbar: OverlayScrollbarHandle | null = null;
+    /** The node the live handle is attached to, so a node swap under an
+     *  open panel re-arms instead of updating a retired scroller. */
+    let attachedResultsEl: HTMLElement | null = null;
+
+    function detachResultsScrollbar(): void {
+      resultsScrollbar?.detach();
+      resultsScrollbar = null;
+      attachedResultsEl = null;
+    }
+
+    /** One sync point for the results chrome: attach when the viewport
+     *  exists under an open panel, detach when it does not, update when
+     *  only the content moved. Re-checks `open` INSIDE the nextTick so a
+     *  same-flush open→close cannot arm a panel that is already leaving
+     *  (HkNotificationBell's round-2 flap note). */
+    function syncResultsScrollbar(): void {
+      void nextTick(() => {
+        const viewport = open.value ? resultsRef.value : null;
+        if (!viewport) {
+          detachResultsScrollbar();
+          return;
+        }
+        if (resultsScrollbar && attachedResultsEl === viewport) {
+          resultsScrollbar.update();
+          return;
+        }
+        detachResultsScrollbar();
+        attachedResultsEl = viewport;
+        resultsScrollbar = attachOverlayScrollbars(viewport, {
+          axis: "vertical",
+          host: resultsHostRef.value ?? undefined,
+          scope: scrollScope,
+        });
+      });
+    }
+
+    // Opening mounts the results viewport on that very render; closing
+    // takes it down (HkPopover keeps its Teleport only through the leave
+    // animation). The ref watch is the node-identity half: the panel can
+    // mount a tick after the open edge, and the host may put the slot
+    // behind its own v-if (rows land later, content grows).
+    watch(open, () => { syncResultsScrollbar(); });
+    watch(resultsRef, () => { syncResultsScrollbar(); });
+
+    onBeforeUnmount(detachResultsScrollbar);
 
     const active = computed(() => props.modelValue !== "");
 
@@ -149,12 +230,14 @@ const HkSearchTrigger = defineComponent({
                 onSearch={(v: string) => commit(v)}
               />
               {slots.results ? (
-                <div class="hk-search-trigger-results">
-                  {slots.results({
-                    draft: draft.value,
-                    commit,
-                    close: () => onPanelOpen(false),
-                  })}
+                <div class="hk-search-trigger-results-host" ref={resultsHostRef}>
+                  <div class="hk-search-trigger-results" ref={resultsRef}>
+                    {slots.results({
+                      draft: draft.value,
+                      commit,
+                      close: () => onPanelOpen(false),
+                    })}
+                  </div>
                 </div>
               ) : null}
               {isMobile.value && (

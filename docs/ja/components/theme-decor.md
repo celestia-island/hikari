@@ -15,7 +15,7 @@ component:
 
 - ページの中の穴の内容がテーマ側の判断であるときに使います。フッターのステータストレイ、セクションのプレースホルダー、背景などです。そうすればホストが各テーマのウィジェットをインポートしなくても、テーマがそこを埋められます。
 - `size` は `size` プロップを宣言している装飾に**のみ**転送されます。段階は契約側のもの（`xs` / `sm` / `md` / `lg`）で、既定テーマのトレイが実装しているのは `sm` / `md` / `lg` だけです。
-- 未登録のスロットは何も描画しません。プレースホルダーもなく、例外も投げません。「このテーマにトレイはない」は正当な状態で、しかも静かな状態です。 ただし hikari の内蔵下限は `placeholder.screen`、`placeholder.section`、`empty`、`divider`、`emergency.icon`（緊急バンドのグリフ — [EmergencyAlert](./emergency-alert.md)）を登録します。
+- 未登録のスロットは何も描画しません。プレースホルダーもなく、例外も投げません。「このテーマにトレイはない」は正当な状態で、しかも静かな状態です。 ただし hikari の内蔵下限は `placeholder.screen`、`placeholder.section`、`empty`、`divider`、`emergency.icon`（緊急バンドのグリフ — [EmergencyAlert](./emergency-alert.md)）を登録します。 さらにバンドはこのグリフをフォールバックとして描くため、`initTheme()` なしでも表示されます。
 - ページ全体を覆う壁紙は [WallpaperBackdrop](./wallpaper-backdrop.md) で、これ自体がホストが `backdrop` スロットに登録するコンポーネントです。
 
 ## インポート

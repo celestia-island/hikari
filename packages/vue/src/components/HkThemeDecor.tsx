@@ -29,7 +29,8 @@ import { useTheme } from "../theme/useTheme";
  *    attribute leaking onto a DOM node of a component that has no such
  *    prop;
  *  - an unregistered slot renders nothing at all (empty, no placeholder
- *    node, no throw) — "this theme has no tray" is a legitimate state.
+ *    node, no throw) — "this theme has no tray" is a legitimate state —
+ *    UNLESS the host passed a `fallback`, which is rendered instead;
  *
  * Resolution is reactive on BOTH axes: `useTheme().currentTheme` (switching
  * themes re-resolves IN PLACE — the element is remounted only when the new
@@ -40,7 +41,9 @@ import { useTheme } from "../theme/useTheme";
  * Precondition: the built-in floor exists only once `initTheme()` has run,
  * since that is what calls `registerStandardThemeDecor()`. A host that reads
  * the theme without initializing it gets an empty slot and NO warning — the
- * slot renders nothing, which is a legitimate state but a silent one.
+ * slot renders nothing, which is a legitimate state but a silent one. A slot
+ * whose emptiness is NOT legitimate for the host (the emergency band's glyph)
+ * passes a `fallback` and is covered either way.
  */
 
 /**

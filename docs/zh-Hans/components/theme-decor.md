@@ -15,7 +15,7 @@ component:
 
 - 当页面里有一个洞、洞里装什么是主题的决定时用它——页脚里的状态托盘、一个区块占位、一层背景——这样主题就能把它填上，而不必由宿主去逐个导入每个主题的部件。
 - `size` 只会转发给**声明了** `size` prop 的装饰；阶梯是契约的（`xs` / `sm` / `md` / `lg`），而默认主题的托盘只实现了 `sm` / `md` / `lg`。
-- 未登记的槽位什么都不渲染——没有占位、也不抛错。「这个主题没有托盘」是一个合法状态，而且是一个安静的状态。 不过 hikari 的内置下限登记了 `placeholder.screen`、`placeholder.section`、`empty`、`divider` 和 `emergency.icon`（紧急横幅的图形——见 [EmergencyAlert](./emergency-alert.md)）。
+- 未登记的槽位什么都不渲染——没有占位、也不抛错。「这个主题没有托盘」是一个合法状态，而且是一个安静的状态。 不过 hikari 的内置下限登记了 `placeholder.screen`、`placeholder.section`、`empty`、`divider` 和 `emergency.icon`（紧急横幅的图形——见 [EmergencyAlert](./emergency-alert.md)）。 紧急横幅还会把这个图形作为回落绘制，所以即使没有 `initTheme()` 它也在。
 - 覆盖整页的壁纸是 [WallpaperBackdrop](./wallpaper-backdrop.md)，它本身就是宿主登记到 `backdrop` 槽位上的那个组件。
 
 ## 导入

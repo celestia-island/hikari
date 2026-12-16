@@ -15,7 +15,7 @@ component:
 
 - 當頁面有一個洞而它的內容是主題決定時用它——頁腳裡的狀態托盤、一個區段佔位、一個背景——好讓主題能填它而不必宿主匯入每個主題的小工具。
 - `size` **只**轉發給宣告 `size` prop 的裝飾；級距是契約的（`xs` / `sm` / `md` / `lg`），而預設主題的托盤只實作 `sm` / `md` / `lg`。
-- 未註冊的插槽完全不渲染——沒有佔位，沒有拋出。「這個主題沒有托盤」是合法狀態，而且是沉默的。 不過 hikari 的內建下限註冊了 `placeholder.screen`、`placeholder.section`、`empty`、`divider` 與 `emergency.icon`（緊急橫幅的圖形——見 [EmergencyAlert](./emergency-alert.md)）。
+- 未註冊的插槽完全不渲染——沒有佔位，沒有拋出。「這個主題沒有托盤」是合法狀態，而且是沉默的。 不過 hikari 的內建下限註冊了 `placeholder.screen`、`placeholder.section`、`empty`、`divider` 與 `emergency.icon`（緊急橫幅的圖形——見 [EmergencyAlert](./emergency-alert.md)）。 緊急橫幅還會把這個圖形作為回落繪製，所以即使沒有 `initTheme()` 它也在。
 - 覆滿頁面的壁紙是 [WallpaperBackdrop](./wallpaper-backdrop.md)，它本身就是宿主註冊在 `backdrop` 插槽上的元件。
 
 ## 匯入

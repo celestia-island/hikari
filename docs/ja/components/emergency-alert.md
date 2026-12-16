@@ -114,7 +114,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-hairline` / `-hairline-glow` | 各縁の内側の FUI 二重線（`transparent` で退役） | 柔らかな線とそのグロー |
 | `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告帯の主アクションチップ | ウォッシュ塗り、線の縁、テーマの文字色 |
 | `--hk-emergency-title-*` / `-kicker-*`（font / tracking。`weight` は見出しのみ） | 見出しとマイクロラベルの書体 | ページのサンセリフ、mono のキッカー |
-| `--hk-emergency-scrim`、`--hk-emergency-scrim-filter` | 帯の背後のベール | 55% の黒インク、2px のぼかし |
+| `--hk-emergency-scrim-filter` | 帯の背後のベールのぼかし | 2px のぼかし |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 出入りの振付 | 320ms の `scaleY(0.72)` リフト、240ms の層フェード |
 | `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 定常ループ（`animation` 簡略形。`none` で静止） | バッジの呼吸と縁のシグナル脈、2.8s |
 

@@ -301,6 +301,35 @@ describe("HkEmergencyAlert icon decor slot", () => {
     runtime.resetEmergencyAlerts();
   });
 
+  it("forwards the host's decorProps to the fallback too", async () => {
+    // The fallback gets the host's decorProps and nothing else: a registration
+    // that is absent leaves nothing to merge. Pinned with a probe fallback
+    // that records what it received (rv1974-fin-seam: the forwarding was
+    // otherwise untested on this path).
+    vi.resetModules();
+    const { default: FreshDecor } = await import("./HkThemeDecor");
+    const seen: Array<Record<string, unknown>> = [];
+    const probe = defineComponent({
+      name: "ProbeFallback",
+      props: { severity: { type: String, default: undefined } },
+      setup: (props) => {
+        seen.push({ ...props });
+        return () => <i data-probe-fallback />;
+      },
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () => h(FreshDecor, { slot: "emergency.icon", decorProps: { severity: "danger" }, fallback: probe }),
+    });
+    app.mount(container);
+    await settle();
+    expect(container.querySelector("[data-probe-fallback]"), "the fallback rendered").not.toBeNull();
+    expect(seen.at(-1)?.severity, "decorProps reached the fallback").toBe("danger");
+    app.unmount();
+    container.remove();
+  });
+
   it("a theme's glyph replaces the floor and receives the severity", async () => {
     registerStandardThemeDecor();
     const probe = defineComponent({

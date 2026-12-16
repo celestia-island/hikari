@@ -114,7 +114,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-hairline` / `-hairline-glow` | 각 가장자리 안쪽의 FUI 이중 선 (`transparent` 는 퇴역) | 부드러운 선과 그 글로우 |
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | 경고 밴드의 주 액션 칩 | 워시 채움, 선 테두리, 테마 글자색 |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` is title-only) | 제목과 마이크로 라벨 서체 | 페이지 산세리프, mono 킥커 |
-| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | 밴드 뒤의 베일 | 55% 검은 잉크, 2px 블러 |
+| `--hk-emergency-scrim-filter` | 밴드 뒤 베일의 블러 | 2px 블러 |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | 입장 / 퇴장 안무 | 320ms 의 `scaleY(0.72)` 리프트, 240ms 레이어 페이드 |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | 정상 상태 루프 (`animation` 약자. `none` 은 정지) | 배지 숨쉬기와 가장자리 신호 펄스, 2.8s |
 

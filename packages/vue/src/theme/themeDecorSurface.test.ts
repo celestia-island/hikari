@@ -63,6 +63,10 @@ describe("theme decor public surface", () => {
     // The components ride the root barrel, where every other component lives.
     expect((barrel.HkThemeDecor as { name?: string }).name).toBe("HkThemeDecor");
     expect((barrel.HkSplash as { name?: string }).name).toBe("HkSplash");
+    // Every built-in floor rides the root barrel — the emergency glyph too
+    // (rv1974-fin-mut: its export was otherwise unpinned, so the row could
+    // vanish with the suite still green).
+    expect((barrel.HkEmergencyIcon as { name?: string }).name).toBe("HkEmergencyIcon");
   });
 
   it("registers nothing just because the surface was imported", () => {

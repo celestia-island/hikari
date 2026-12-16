@@ -114,7 +114,7 @@ export default () => <HEmergencyAlert />;
 | `--hk-emergency-hairline` / `-hairline-glow` | 每條邊內側的 FUI 雙線（`transparent` 即退役） | 柔線及其輝光 |
 | `--hk-emergency-action-*`（bg / border / color / hover-bg / hover-shadow / hover-filter） | 警告帶的主操作晶片 | 薄霧填充、線邊框、主題文字墨色 |
 | `--hk-emergency-title-*` / `-kicker-*`（font / tracking；`weight` 僅標題） | 標題與微標籤字體 | 頁面無襯線、mono 微標籤 |
-| `--hk-emergency-scrim`、`--hk-emergency-scrim-filter` | 帶子背後的遮罩 | 55% 黑墨、2px 模糊 |
+| `--hk-emergency-scrim-filter` | 帶子背後遮罩的模糊 | 2px 模糊 |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`、`--hk-emergency-band-transition`、`--hk-emergency-fade-duration` / `-fade-ease` | 進場 / 退場編排 | 320ms 的 `scaleY(0.72)` 升起、240ms 層淡入 |
 | `--hk-emergency-icon-idle`、`--hk-emergency-edge-idle` | 穩態循環（`animation` 簡寫；`none` 即靜止） | 徽章呼吸與邊線訊號脈衝，2.8s |
 

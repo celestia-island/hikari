@@ -114,7 +114,7 @@ La banda es una de las superficies que un paquete de tema debe repintar **por co
 | `--hk-emergency-hairline` / `-hairline-glow` | la doble línea FUI dentro de cada borde (`transparent` la retira) | la línea suave y su resplandor |
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | el chip de acción de la banda de aviso | relleno velo, borde línea, tinta de texto del tema |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` solo para el título) | tipografía del titular y del microrrótulo | el sans de la página, el kicker mono |
-| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | el velo tras la banda | tinta negra al 55 %, desenfoque de 2px |
+| `--hk-emergency-scrim-filter` | el desenfoque del velo tras la banda | desenfoque de 2px |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | la coreografía de entrada / salida | un `scaleY(0.72)` de 320ms, fundido de capa de 240ms |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | los bucles en régimen permanente (atajo `animation`; `none` los detiene) | la respiración de la insignia y el pulso de señal, 2.8s |
 

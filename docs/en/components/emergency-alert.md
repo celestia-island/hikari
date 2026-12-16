@@ -114,7 +114,7 @@ The band is one of the surfaces a theme package is expected to restyle **wholesa
 | `--hk-emergency-hairline` / `-hairline-glow` | the FUI double line inside each edge (`transparent` retires it) | the soft line and its glow |
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | the warning band's caution chip | wash fill, line border, theme text ink |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking; `weight` is title-only) | headline and micro-label type | the page sans, the mono kicker |
-| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | the veil behind the band | 55% black ink, a 2px blur |
+| `--hk-emergency-scrim-filter` | the blur of the veil behind the band | a 2px blur |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | the enter / leave choreography | a `scaleY(0.72)` lift over 320ms, a 240ms layer fade |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | the steady-state loops (an `animation` shorthand; `none` rests them) | the badge breathe and the edge signal pulse, 2.8s |
 

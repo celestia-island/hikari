@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 
@@ -65,6 +68,17 @@ describe("registerStandardThemeDecor", () => {
         expect(getThemeDecor(slot, themeId)?.component, `${slot} under ${themeId}`).toBe(component);
       }
     }
+  });
+
+  it("ships the emergency floor on the public barrel like its siblings", () => {
+    // Read as text, not through the barrel: the barrel import pulls the wasm
+    // engines, which are build artifacts this tree may not carry. The row is
+    // what a consumer needs — rv1974-fin-mut showed it could vanish with the
+    // suite still green.
+    const source = readFileSync(resolve(__dirname, "..", "index.ts"), "utf8");
+    expect(source, "HkEmergencyIcon is re-exported").toMatch(
+      /export \{ default as HkEmergencyIcon \} from "\.\/components\/HkEmergencyIcon";/,
+    );
   });
 
   it("leaves `backdrop` unregistered on purpose (deliberate gap, not an oversight)", () => {

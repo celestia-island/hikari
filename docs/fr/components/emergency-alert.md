@@ -114,7 +114,7 @@ La bande est l'une des surfaces qu'un paquet de thème est censé repeindre **en
 | `--hk-emergency-hairline` / `-hairline-glow` | la double ligne FUI à l'intérieur de chaque bord (`transparent` la retire) | la ligne douce et son halo |
 | `--hk-emergency-action-*` (bg / border / color / hover-bg / hover-shadow / hover-filter) | la puce d'action de la bande d'avertissement | remplissage voile, bord ligne, encre de texte du thème |
 | `--hk-emergency-title-*` / `-kicker-*` (font / tracking ; `weight` ne vaut que pour le titre) | la typographie du titre et du micro-libellé | le sans de la page, le kicker mono |
-| `--hk-emergency-scrim`, `--hk-emergency-scrim-filter` | le voile derrière la bande | encre noire à 55 %, flou de 2px |
+| `--hk-emergency-scrim-filter` | le flou du voile derrière la bande | flou de 2px |
 | `--hk-emergency-enter-transform` / `-enter-filter` / `-enter-opacity` / `-enter-origin`, `--hk-emergency-band-transition`, `--hk-emergency-fade-duration` / `-fade-ease` | la chorégraphie d'entrée / sortie | un `scaleY(0.72)` sur 320ms, un fondu de couche de 240ms |
 | `--hk-emergency-icon-idle`, `--hk-emergency-edge-idle` | les boucles en régime établi (raccourci `animation` ; `none` les repose) | la respiration du badge et la pulsation du signal, 2.8s |
 

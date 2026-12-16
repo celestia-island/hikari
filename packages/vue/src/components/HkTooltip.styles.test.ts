@@ -46,6 +46,29 @@ describe("HkTooltip click-trigger sheet contract", () => {
     expect(rule).toMatch(/margin-block-end:\s*var\(--space-6\)/);
   });
 
+  /**
+   * The unplaced-flash guard (2026-12-16 user video). An engaged popup
+   * mounts into #hk-overlay-root BEFORE its placement pass, and a fixed
+   * element without coordinates paints at its static position — the end
+   * of <body>, wherever the root sits in flow — for one fully-visible
+   * frame. The class is carried by HkTooltip.tsx for the window between
+   * "popup mounted" and "updatePosition landed"; it must HIDE the box
+   * without leaving layout (the placement pass still measures it).
+   * MUT:tooltip-unplaced-flash — dropping this rule reproduces the flash
+   * the recording caught.
+   */
+  it("hides an unplaced bubble with visibility, keeping it measurable", () => {
+    const rule = ruleBlock(".hk-tooltip-popup.hk-tooltip-unplaced");
+    expect(rule).toMatch(/visibility:\s*hidden/);
+    // display:none would zero the box and make the clamp/flip pass a no-op.
+    expect(rule).not.toMatch(/display:\s*none/);
+    // The placed ring hinges on the unplaced one: opacity alone (the
+    // visible class) cannot cover the frame — the box would still paint
+    // at the body end with its opaque background.
+    const base = ruleBlock(".hk-tooltip-popup");
+    expect(base).toMatch(/position:\s*fixed/);
+  });
+
   it("rings the focused dialog surface", () => {
     const rule = ruleBlock(".hk-tooltip-popup--click:focus-visible");
     expect(rule).toMatch(/outline:\s*2px solid rgb\(var\(--color-primary\)\)/);

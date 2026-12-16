@@ -59,6 +59,15 @@
   opacity: 1;
 }
 
+/* Never paint an UNPLACED bubble (2026-12-16 user video): the popup mounts
+   before its geometry lands, and a fixed element without coordinates paints
+   at its static position — the end of <body> — for one fully-visible frame
+   before the placement pass teleports it to the trigger. visibility (not
+   display) keeps the box measurable for that placement pass. */
+.hk-tooltip-popup.hk-tooltip-unplaced {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hk-tooltip-popup {
     transition: none;

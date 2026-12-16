@@ -795,9 +795,10 @@ describe("HkTooltip click-trigger confirm mode", () => {
     //      wall behind the CSS visibility rule).
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
     const showBody = src.slice(src.indexOf("function show() {"), src.indexOf("function attachPointerYield"));
-    // The re-arm is conditional on a TRUE open (visible still false):
-    // a show() landing while the bubble is already up must not stamp
-    // the guard onto an on-screen bubble (MUT:tooltip-open-reset).
+    // MUT:tooltip-active-show-no-reguard — the re-arm is conditional on
+    // a TRUE open (visible still false): a show() landing while the
+    // bubble is already up must not stamp the guard onto an on-screen
+    // bubble. The click path keeps its own reset (MUT:tooltip-open-reset).
     expect(showBody).toMatch(
       /if \(!visible\.value\) placed\.value = false;[\s\S]*?visible\.value = true;/,
     );

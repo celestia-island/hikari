@@ -362,8 +362,11 @@ export default defineComponent({
         // the bubble is already up (a keyboard focusin during the hover
         // display) must not: resetting there would stamp
         // visibility:hidden onto an on-screen bubble for a microtask —
-        // the same shape the heatmap swap fix treats. Both real open
-        // paths reach this callback with visible still false.
+        // the same shape the heatmap swap fix treats. The true open
+        // path reaches this callback with visible still false (the
+        // click branch arms visibility in its own onTriggerClick); the
+        // re-entrant hover path reaches it with visible true and is
+        // exactly why this re-arm is conditional.
         if (!visible.value) placed.value = false;
         visible.value = true;
         // Geometry BEFORE the first paint: nextTick resolves once the

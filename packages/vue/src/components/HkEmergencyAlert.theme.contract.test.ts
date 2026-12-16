@@ -53,10 +53,12 @@ function rule(css: string, selector: string): string {
   const want = selector.replace(/\s+/g, " ").trim();
   for (const match of css.matchAll(/([^{}]+)\{/g)) {
     const found = match[1].replace(/\s+/g, " ").trim();
-    // The captured text starts at the PREVIOUS closing brace, so a
-    // nested selector arrives with its parent's tail; compare on the
-    // trailing segment instead of the whole capture.
-    if (found !== want && !found.endsWith(" " + want) && !found.endsWith("}" + want)) continue;
+    // The captured prelude starts right after the previous rule's closing
+    // brace, so a nested selector arrives with the parent's tail; compare
+    // on the trailing segment instead of the whole capture. (The capture
+    // class is [^{}]+, so a "}" can never appear inside it — no third
+    // branch is needed, and a dead one would only mislead the next reader.)
+    if (found !== want && !found.endsWith(" " + want) && !found.endsWith("\t" + want)) continue;
     const open = (match.index ?? 0) + match[0].length - 1;
     let depth = 0;
     for (let i = open; i < css.length; i++) {
@@ -192,16 +194,26 @@ describe("emergency alert theme surface", () => {
     expect(css.match(/animation: none;/g)?.length, "one grouped kill per switch").toBe(2);
     const groups = [...css.matchAll(/([^{}]+)\{[^{}]*animation: none;[^{}]*\}/g)].map((m) => m[1]);
     expect(groups.length, "two grouped animation kills").toBe(2);
+    // EXACT selector tokens, not substrings: ".hk-emergency-icon:hover" or a
+    // descendant form contains the name yet kills nothing (R2 N1).
     for (const group of groups) {
-      expect(group, "kill group keeps the icon loop").toContain(".hk-emergency-icon");
-      expect(group, "kill group keeps the band hairline loop").toContain(".hk-emergency-band::before");
-      expect(group, "kill group keeps the band hairline loop").toContain(".hk-emergency-band::after");
+      const tokens = group.split(",").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+      expect(tokens, `kill group lists the icon loop: ${tokens.join(" | ")}`).toContain(".hk-emergency-icon");
+      expect(tokens, "kill group lists the band's top hairline").toContain(".hk-emergency-band::before");
+      expect(tokens, "kill group lists the band's bottom hairline").toContain(".hk-emergency-band::after");
     }
     const transitionGroups = [...css.matchAll(/([^{}]+)\{[^{}]*transition: none;[^{}]*\}/g)].map((m) => m[1]);
     expect(transitionGroups.length, "two grouped transition kills").toBe(2);
     for (const group of transitionGroups) {
-      expect(group, "the leave/enter transitions are killed too").toMatch(/hk-emergency-(leave|enter)-active/);
-      expect(group, "the band transition is killed on both sides").toContain(".hk-emergency-band");
+      const tokens = group.split(",").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+      for (const want of [
+        ".hk-emergency-enter-active",
+        ".hk-emergency-leave-active",
+        ".hk-emergency-enter-active .hk-emergency-band",
+        ".hk-emergency-leave-active .hk-emergency-band",
+      ]) {
+        expect(tokens, `kill group lists ${want}`).toContain(want);
+      }
     }
   });
 
@@ -228,6 +240,9 @@ describe("emergency alert theme surface", () => {
     expect(disc).toContain("height: 72px;");
     expect(disc).toMatch(/border-radius:\s*var\(--hk-emergency-icon-radius, 50%\)/);
     expect(disc).toMatch(/animation:\s*var\(--hk-emergency-icon-idle, hk-emergency-breathe/);
+    // The glyph's ink IS the severity tone — dropping it hands the decor the
+    // page's inherited ink and the tone contract silently disappears (R2 N4).
+    expect(disc).toContain("color: var(--hk-emergency-tone);");
     const warningDisc = rule(css, ".is-warning .hk-emergency-icon");
     expect(warningDisc, "the warning disc keeps its own gradient").toMatch(
       /background: var\(--hk-emergency-icon-bg,[^;]*color-warning/,
@@ -235,10 +250,16 @@ describe("emergency alert theme surface", () => {
     expect(warningDisc, "the warning disc keeps its own ring").toMatch(
       /border: var\(--hk-emergency-icon-border,[^;]*color-warning/,
     );
+    expect(warningDisc, "the warning halo keeps the warning ink").toMatch(
+      /box-shadow: var\(--hk-emergency-icon-shadow,[^;]*color-warning/,
+    );
     expect(rule(css, ".hk-emergency-scrim")).toMatch(/var\(--hk-emergency-scrim-filter, blur\(2px\)\)/);
     const hairline = rule(css, "&::before, &::after");
     expect(hairline).toContain("height: 1px;");
-    expect(hairline).toContain("background: var(--hk-emergency-hairline,");
+    // The default ink is the derived soft line — a literal here would paint
+    // the FUI hairline in a colour no severity re-point can move (R2 S2b).
+    expect(hairline).toContain("background: var(--hk-emergency-hairline, var(--hk-emergency-line-soft));");
+    expect(hairline).toContain("box-shadow: 0 0 14px var(--hk-emergency-hairline-glow, var(--hk-emergency-edge-glow));");
     // The edge offsets live in the nested half-rules; losing them pins the
     // hairlines to the band's outer edge instead of 4px inside it. Matched
     // as the pairs themselves — the selector text alone is ambiguous with

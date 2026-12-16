@@ -13,8 +13,14 @@ export declare const DEV_SHA_PLACEHOLDER: "<dev>";
 /** The family modules the built page must be built from (import identity). */
 export declare const IDENTITY_MODULES: Readonly<Record<"islandReader" | "takeover" | "card", string>>;
 
-/** The i18n namespaces the page's bundled components read. */
+/**
+ * The i18n namespaces this build narrows to: the measured five, plus
+ * `HIKARI_ERROR_LANDING_PREFIX_PROBE` when a test channel sets one.
+ */
 export declare const LOCALE_KEY_PREFIXES: readonly string[];
+
+/** The measured prefix list — what the page ships without a test probe. */
+export declare const MEASURED_LOCALE_PREFIXES: readonly string[];
 
 export interface ErrorLandingBuildResult {
   /** The full artifact html (single file, inline style + module script). */

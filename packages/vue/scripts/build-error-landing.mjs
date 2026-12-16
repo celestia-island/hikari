@@ -54,8 +54,18 @@
 // The standalone icon subset: the page renders fixed glyphs, so a transform
 // narrows src/composables/iconRegistry.ts's ~100-icon dynamic REGISTRY map
 // (52 KB raw / 7.1 KiB gzip in the bundle) to the two functional aliases
-// and the Info fallback; an after-build pass refuses any lucide icon module
-// outside the set the page's components import directly.
+// and the Info fallback; an after-build pass checks the shipped lucide icon
+// modules against the expected set in BOTH directions — an icon the page no
+// longer ships and an icon it ships but does not render both fail the build.
+//
+// Test-only seams (absent in every real run; each is a red-proof channel for
+// one guard, so the guards are pinned instead of trusted):
+//   HIKARI_ERROR_LANDING_NS_PROBE      inject a virtual module (namespace)
+//   HIKARI_ERROR_LANDING_PREFIX_PROBE  list an extra, unread locale prefix
+//   HIKARI_ERROR_LANDING_CONTEXT_PROBE a literal read added to context.ts
+//   HIKARI_ERROR_LANDING_ICON_PROBE    ship an extra icon through the subset
+//   HIKARI_ERROR_LANDING_ICON_EXPECT   expect an icon that is not shipped
+//   HIKARI_ERROR_LANDING_SHELL_CRLF    load the shell with CRLF newlines
 //
 // Determinism also covers line endings: the shell HTML's newlines are
 // normalized to LF before Vite parses it (and again after extraction),
@@ -106,23 +116,54 @@ export const DEV_SHA_PLACEHOLDER = "<dev>";
  * fails the build (it would fall back to English on every non-English
  * locale), and a prefix that is listed but read by nothing fails it too (an
  * over-wide subset ships copy the page never uses — the regression #1959
- * introduced with 92 prefixes). Every catalog key of a listed namespace
- * ships whole, so a new key inside an allowed namespace cannot silently
- * miss the table; a namespace whose key is built dynamically must be listed
- * whole as well.
+ * introduced by listing every catalog namespace: 93 of them, 88 read by no
+ * bundled source).
+ *
+ * The subset is NAMESPACE-LEVEL: every catalog key of a listed namespace
+ * ships, so a new key inside an allowed namespace cannot silently miss the
+ * table, and a namespace whose key is built dynamically must be listed whole
+ * as well. The five namespaces ship 28 keys across the 11 locales; 26 of
+ * those keys are read statically by the retained closure —
+ * `hikari::errorBoundary.title` has no reader, and
+ * `hikari::clipboard.clickToCopy` is read only by HkCodeHighlight / HkTable /
+ * HkCopyBadge, none of which this page bundles.
  */
-export const LOCALE_KEY_PREFIXES = Object.freeze([
+const MEASURED_LOCALE_KEY_PREFIXES = [
   "hikari::errors.",
   "hikari::errorBoundary.",
   "hikari::toast.",
   "hikari::jsonTree.",
   "hikari::clipboard.",
-]);
+];
+
+/**
+ * `HIKARI_ERROR_LANDING_PREFIX_PROBE` appends one extra prefix to the list at
+ * build time — the red-proof channel for the listed-but-unread guard, which
+ * needs a prefix no bundled source reads without editing a tracked file.
+ * Absent in every real run.
+ */
+const PREFIX_PROBE = process.env.HIKARI_ERROR_LANDING_PREFIX_PROBE;
+
+/**
+ * The prefixes this build narrows to: the measured five, plus the probe
+ * prefix when the test channel sets one. A probe prefix that nothing reads is
+ * exactly what the guard below must refuse; it is not added to the measured
+ * set, so the ceiling check still judges the same five namespaces.
+ */
+export const LOCALE_KEY_PREFIXES = Object.freeze(
+  PREFIX_PROBE === undefined
+    ? [...MEASURED_LOCALE_KEY_PREFIXES]
+    : [...MEASURED_LOCALE_KEY_PREFIXES, PREFIX_PROBE].sort(),
+);
+
+/** The measured prefix list — what the page ships without a test probe. */
+export const MEASURED_LOCALE_PREFIXES = Object.freeze([...MEASURED_LOCALE_KEY_PREFIXES]);
 
 /** Namespaces covered by {@link LOCALE_KEY_PREFIXES} (`errors`, `toast`, …). */
 const ALLOWED_LOCALE_NAMESPACES = new Set(
   LOCALE_KEY_PREFIXES.map((prefix) => prefix.slice("hikari::".length, -1)),
 );
+
 
 /**
  * Quoted `hikari::<ns>.` literals — the shape every `t("hikari::…")`
@@ -165,6 +206,33 @@ export function findLocaleNamespaces(code, id = "") {
   return [...found];
 }
 
+/**
+ * Replace the locale-table string literals the subset transform injects into
+ * context.ts with empty strings before the namespace scan. The table is the
+ * page's own copy, not a consumer: counting it as a reader would make every
+ * listed namespace look "read" and hide an over-wide list from the guard.
+ * Only literals that ARE catalog keys are replaced, so a real `t("...")` call
+ * elsewhere in the file still reads as a consumer.
+ */
+function stripLocaleTableLiterals(code) {
+  const injected = injectedLocaleKeys();
+  return code.replace(/(["`])(hikari::[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]*)\1/g, (match, quote, key) =>
+    injected.has(key) ? quote + quote : match,
+  );
+}
+
+/** Every key the narrowed table carries, computed once per build. */
+let injectedLocaleKeyCache = null;
+function injectedLocaleKeys() {
+  if (injectedLocaleKeyCache === null) {
+    injectedLocaleKeyCache = new Set();
+    for (const module of Object.values(buildLocaleSubset().modules)) {
+      for (const key of Object.keys(module.default)) injectedLocaleKeyCache.add(key);
+    }
+  }
+  return injectedLocaleKeyCache;
+}
+
 const ICON_REGISTRY_TS = resolve(VUE_DIR, "src/composables/iconRegistry.ts");
 
 /**
@@ -187,6 +255,27 @@ function shellLineEndingsPlugin() {
 }
 
 /**
+ * HIKARI_ERROR_LANDING_SHELL_CRLF=1 loads the shell with CRLF newlines and one
+ * lone CR — the shape a Windows checkout with core.autocrlf hands Vite. It is
+ * the red-proof channel for the LF normalization: without the plugin above the
+ * emitted bytes differ, with it the artifact is byte-identical to an LF build.
+ * Absent in every real run.
+ */
+function crlfShellProbePlugin() {
+  return {
+    name: "hk-error-landing-shell-crlf-probe",
+    enforce: "pre",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
+        return html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n");
+      },
+    },
+  };
+}
+
+/**
  * The lucide icons the standalone page's graph references DIRECTLY
  * (HkErrorLanding, HkToast, HkJsonTree) plus the icons HkIcon's two
  * functional aliases resolve (close → X, back → ChevronLeft). The page
@@ -195,7 +284,7 @@ function shellLineEndingsPlugin() {
  * page. Any icon module outside this set in the chunk fails the build, so
  * the subset cannot silently widen or let the registry back in.
  */
-const ALLOWED_BUNDLED_ICONS = new Set([
+const MEASURED_BUNDLED_ICONS = new Set([
   "braces",
   "chevron-left",
   "chevron-right",
@@ -210,6 +299,48 @@ const ALLOWED_BUNDLED_ICONS = new Set([
   "triangle-alert",
   "x",
 ]);
+
+const ICON_PROBE = process.env.HIKARI_ERROR_LANDING_ICON_PROBE;
+const ICON_EXPECT = process.env.HIKARI_ERROR_LANDING_ICON_EXPECT;
+
+/**
+ * The two red-proof channels for the symmetric after-build icon check, both
+ * absent in every real run: HIKARI_ERROR_LANDING_ICON_PROBE=Camera pushes one
+ * extra icon through the narrowed registry (it reaches the REGISTRY map, and so
+ * the bundle, where the shipped-set check must refuse it), while
+ * HIKARI_ERROR_LANDING_ICON_EXPECT=<icon> requires one icon the build does not
+ * ship (where the presence check must refuse the absence).
+ */
+const REGISTRY_ICON_NAMES = [
+  "ChevronLeft",
+  "Info",
+  "X",
+];
+const PROBED_REGISTRY_ICONS =
+  ICON_PROBE === undefined ? REGISTRY_ICON_NAMES : [...REGISTRY_ICON_NAMES, ICON_PROBE].sort();
+
+/** `ChevronLeft` → `chevron-left`: the lucide module name for an export. */
+function iconModuleName(exportName) {
+  return exportName
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .toLowerCase();
+}
+
+/** The icons the page must ship — the measured set plus any expected probe. */
+const REQUIRED_BUNDLED_ICONS = new Set(
+  ICON_EXPECT === undefined
+    ? [...MEASURED_BUNDLED_ICONS]
+    : [...MEASURED_BUNDLED_ICONS, iconModuleName(ICON_EXPECT)],
+);
+
+/**
+ * The icons the page may ship. Deliberately NOT widened by the probe: the
+ * probe's whole purpose is to put an icon in the bundle that this set does not
+ * allow, which is the shape of a component that started resolving a glyph by
+ * dynamic name.
+ */
+const ALLOWED_BUNDLED_ICONS = new Set(MEASURED_BUNDLED_ICONS);
 
 /**
  * Narrow iconRegistry.ts's dynamic lucide map for this page. The module's
@@ -238,12 +369,19 @@ function iconRegistrySubsetPlugin() {
             "scripts/build-error-landing.mjs before this page can build",
         );
       }
-      return code
-        .replace(IMPORT_RE, 'import { ChevronLeft, Info, X } from "lucide-vue-next";')
-        .replace(
-          REGISTRY_RE,
-          "const REGISTRY: Record<string, Component> = { Info, X, ChevronLeft };",
-        );
+      // Without a probe the rewrite emits exactly the shipped literals, so a
+      // test build and a real build produce the same bytes.
+      const narrowedImport =
+        ICON_PROBE === undefined
+          ? 'import { ChevronLeft, Info, X } from "lucide-vue-next";'
+          : 'import { ' + PROBED_REGISTRY_ICONS.join(", ") + ' } from "lucide-vue-next";';
+      const narrowedRegistry =
+        ICON_PROBE === undefined
+          ? "const REGISTRY: Record<string, Component> = { Info, X, ChevronLeft };"
+          : "const REGISTRY: Record<string, Component> = { " +
+            PROBED_REGISTRY_ICONS.join(", ") +
+            " };";
+      return code.replace(IMPORT_RE, narrowedImport).replace(REGISTRY_RE, narrowedRegistry);
     },
   };
 }
@@ -359,11 +497,19 @@ function importIdentityPlugin(recorded, nsReads) {
     transform(code, id) {
       const plain = id.split("?")[0];
       if (plain.includes("node_modules") || /\.(scss|css)\b/.test(plain)) return null;
-      // context.ts holds the message table itself, not a consumer: after the
-      // locale transform its injected subset would otherwise "read" every
-      // listed namespace and hide an over-wide list from the guard.
-      if (plain === CONTEXT_TS) return null;
-      for (const ns of findLocaleNamespaces(code, plain)) {
+      // context.ts holds the message table itself: after the locale
+      // transform its injected subset would otherwise "read" every listed
+      // namespace and hide an over-wide list from the guard. Drop only those
+      // table keys — a real t("...") read anywhere else in the file still
+      // counts, so a component-style read added to context.ts is still caught.
+      const contextProbe = process.env.HIKARI_ERROR_LANDING_CONTEXT_PROBE;
+      const withProbe =
+        plain === CONTEXT_TS && contextProbe
+          ? code + '\nconst __hkLocaleContextProbe = "' + contextProbe + '";\n'
+          : code;
+      const scanned =
+        plain === CONTEXT_TS ? stripLocaleTableLiterals(withProbe) : withProbe;
+      for (const ns of findLocaleNamespaces(scanned, plain)) {
         (nsReads[ns] ??= new Set()).add(plain);
       }
       return null;
@@ -417,6 +563,9 @@ function assertSelfContained(html) {
  * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[] }>}
  */
 export async function buildErrorLandingHtml(options = {}) {
+  // The narrowed table is rebuilt per invocation; a cached key set from an
+  // earlier build in this process would describe a different subset.
+  injectedLocaleKeyCache = null;
   const version = options.version ?? readPackageVersion();
   const rawSha =
     options.sha ?? process.env.HIKARI_ERROR_LANDING_SHA8 ?? DEV_SHA_PLACEHOLDER;
@@ -425,6 +574,7 @@ export async function buildErrorLandingHtml(options = {}) {
   const nsReads = {};
 
   const plugins = [
+    crlfShellProbePlugin(),
     localeSubsetPlugin(),
     shellLineEndingsPlugin(),
     iconRegistrySubsetPlugin(),
@@ -584,6 +734,18 @@ export async function buildErrorLandingHtml(options = {}) {
         `${unexpectedIcons.join(", ")}. Its glyphs are literal children or direct imports; ` +
         "if a component now resolves an icon by dynamic name, extend the icon subset in " +
         "scripts/build-error-landing.mjs deliberately instead of shipping the whole registry",
+    );
+  }
+  const shippedIcons = new Set(iconModules);
+  const missingIcons = [...REQUIRED_BUNDLED_ICONS].filter((name) => !shippedIcons.has(name)).sort();
+  if (missingIcons.length > 0) {
+    throw new Error(
+      "error-landing build: the standalone page stopped shipping lucide icons its " +
+        "components render — " +
+        missingIcons.join(", ") +
+        ". Restore the import (or the icon subset entry) in " +
+        "scripts/build-error-landing.mjs; a glyph that silently disappears leaves the card " +
+        "with an empty box",
     );
   }
 

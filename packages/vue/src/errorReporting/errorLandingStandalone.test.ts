@@ -338,6 +338,95 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(run.stderr ?? "").toMatch(/probeNamespace/);
     expect(run.stderr ?? "").toMatch(/LOCALE_KEY_PREFIXES/);
   }, 240_000);
+
+  it("fails the build, naming the namespace, when a listed locale prefix no bundled source reads", async () => {
+    // MUT:hk-error-landing-unread-ns-guard — the guard reddens when the list
+    // carries a prefix nothing in the bundle reads: that copy ships for
+    // nothing, and the #1959 widening (93 prefixes, 88 with no reader) is
+    // exactly this shape. The probe rides the builder's env seam
+    // (HIKARI_ERROR_LANDING_PREFIX_PROBE), so no tracked file changes and the
+    // build runs the same code path a real over-wide list would. Negative
+    // control: without the probe the same tree builds green (the drift test).
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_PREFIX_PROBE: "hikari::about." },
+    });
+    expect(run.status, "a listed-but-unread prefix fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/no bundled source reads/);
+    expect(run.stderr ?? "").toMatch(/about/);
+  }, 240_000);
+
+  it("counts a real read inside context.ts even though the injected table is ignored", async () => {
+    // MUT:hk-error-landing-context-self-read — the locale transform injects the
+    // message table into context.ts, and a scan that accepted the whole file
+    // would read every listed namespace back and never see an over-wide list
+    // (that self-read is how #1959 harvested 93 prefixes). Only the injected
+    // catalog keys are dropped, so a genuine read in the same file still
+    // reddens the cross-check. The probe adds exactly such a read.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_CONTEXT_PROBE: "hikari::filePicker.title",
+      },
+    });
+    expect(run.status, "a read added to context.ts fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/filePicker/);
+    expect(run.stderr ?? "").toMatch(/context\.ts/);
+  }, 240_000);
+
+  it("fails the build when the bundle ships lucide icons the page does not render", async () => {
+    // MUT:hk-error-landing-icon-guard — the after-build icon check reddens in
+    // both directions. This half proves the shipped-set wall: the probe pushes
+    // one extra icon through the narrowed registry, and a build that shipped
+    // it would be the ~100-icon REGISTRY creeping back into a last-resort page.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Camera" },
+    });
+    expect(run.status, "an icon outside the shipped set fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/pulled lucide icons it does not render/);
+    expect(run.stderr ?? "").toMatch(/camera/);
+  }, 240_000);
+
+  it("fails the build when a rendered icon stops shipping", async () => {
+    // MUT:hk-error-landing-icon-presence — the other half of the same guard: an
+    // icon the page renders but the bundle no longer carries leaves an empty
+    // glyph box on the card, which no other test would notice because the
+    // component shell still renders. The probe requires one icon the build
+    // does not ship, and the build must refuse naming it.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "Camera" },
+    });
+    expect(run.status, "a required-but-absent icon fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/stopped shipping lucide icons/);
+    expect(run.stderr ?? "").toMatch(/camera/);
+  }, 240_000);
+
+  it("emits the same bytes for a CRLF shell checkout as for an LF one", async () => {
+    // MUT:hk-error-landing-crlf-guard — the artifact is compared byte-for-byte
+    // with a fresh rebuild, so a machine-dependent newline style reddens the
+    // drift test on somebody else's checkout with no local signal (the #1959
+    // artifact carried 16 CR bytes in its shell for exactly that reason). This
+    // pin builds with the shell reloaded as CRLF and requires the LF build's
+    // own bytes: the pre-parse normalization is what makes them equal.
+    const lf = await getBuild();
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_CRLF: "1" },
+    });
+    expect(run.status, "the CRLF-shell build must succeed").toBe(0);
+    const crlf = JSON.parse(run.stdout) as BuildResult;
+    expect(crlf.gzipBytes).toBe(lf.gzipBytes);
+    expect(crlf.html).toBe(lf.html);
+  }, 240_000);
 });
 
 describe("standalone boot logic (the behavior the artifact ships)", () => {

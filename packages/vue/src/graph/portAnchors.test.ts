@@ -238,6 +238,12 @@ describe("planAnchors", () => {
       { key: "p1", nodeId: "a", port: "feed" },
       { key: "p2", nodeId: "a", port: "feed" },
       { key: "a1", nodeId: "a", towards: { x: 0, y: 400 } },
+      // The same `along` as a1: only `key` separates the two, so this pair is
+      // the one that reaches bySlot's tie-break. Without it every request here
+      // has a distinct `along` and cutting the key clause leaves 29/29 green.
+      // MUT:auto-tie-break — drop the key clause and a0 / a1 swap slots
+      // forward but not backward, so the two plans disagree.
+      { key: "a0", nodeId: "a", towards: { x: 0, y: 400 } },
       { key: "a2", nodeId: "b", towards: { x: 0, y: 0 } },
     ];
     const forward = planAnchors(rects, ports, requests);

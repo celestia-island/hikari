@@ -190,6 +190,7 @@ La seconde carte est le contrat de slot vide en une ligne : le slot se résout e
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ La seconde carte est le contrat de slot vide en une ligne : le slot se résout e
 ## Accessibilité
 
 - Le composant ne rend aucun élément propre, donc il n'apporte ni rôle, ni nom, ni repère — quel que soit le décor résolu, c'est lui que voient les technologies d'assistance. Un décor qui a besoin d'un nom accessible doit le porter lui-même.
-- Un slot non enregistré ne rend rien : il n'y a aucun substitut de « bandeau vide » à annoncer, et aucune erreur à attraper. Un hôte qui doit montrer « pas d'état » doit rendre son propre repli hors du slot.
+- Un slot non enregistré ne rend rien : il n'y a aucun substitut de « bandeau vide » à annoncer, et aucune erreur à attraper. Un hôte qui doit montrer autre chose passe un composant `fallback` à HkThemeDecor, rendu dans le slot quand rien n'est enregistré (la bande d'urgence fait ainsi avec son glyphe plancher).
 - `size` n'est transmis qu'à un décor qui déclare le prop, si bien qu'un décor dimensionné par erreur n'obtient pas d'attribut `size="md"` égaré sur un nœud DOM — la seule chose proche de l'accessibilité que la règle de transmission achète.
 - Le slot `backdrop` est celui où s'enregistre [WallpaperBackdrop](./wallpaper-backdrop.md), et ce composant marque sa racine `aria-hidden="true"` ; un décor enregistré sur tout autre slot relève de l'hôte pour le cacher ou le nommer.
 - Un décor enregistré sur le slot `backdrop` ne doit pas être monté dans un ancêtre transformé ou filtré, parce que c'est une couche fixée à la fenêtre.

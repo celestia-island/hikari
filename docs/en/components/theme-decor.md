@@ -190,6 +190,7 @@ The second card is the empty-slot contract in one line: the slot resolves to not
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ The second card is the empty-slot contract in one line: the slot resolves to not
 ## Accessibility
 
 - The component renders no element of its own, so it contributes no role, no name and no landmark — whatever the resolved decor is, is what assistive technology sees. A decor that needs an accessible name must carry it itself.
-- An unregistered slot renders nothing: there is no "empty tray" placeholder to announce, and no error to catch. A host that must show "no status" has to render its own fallback outside the slot.
+- An unregistered slot renders nothing: there is no "empty tray" placeholder to announce, and no error to catch. A host that must show something else passes a `fallback` component to HkThemeDecor, rendered in the slot when nothing is registered (the emergency band does this with its floor glyph).
 - `size` is forwarded only to a decor that declares the prop, so a mistakenly sized decor does not get a stray `size="md"` attribute on a DOM node — the one accessibility-adjacent thing the forwarding rule buys.
 - The `backdrop` slot is where [WallpaperBackdrop](./wallpaper-backdrop.md) registers, and that component marks its root `aria-hidden="true"`; a decor registered on any other slot is the host's own responsibility to hide or name.
 - Decor registered on the `backdrop` slot must not be mounted inside a transformed or filtered ancestor, because it is a viewport-fixed layer.

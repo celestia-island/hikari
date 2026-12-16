@@ -190,6 +190,7 @@ rsx! {
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ rsx! {
 ## アクセシビリティ
 
 - コンポーネント自身の要素を描画しないので、role も名前もランドマークも提供しません。支援技術が見るのは、解決された装飾そのものです。アクセシブル名が必要な装飾は、自分でそれを備える必要があります。
-- 未登録のスロットは何も描画しません。「空のトレイ」のプレースホルダーを読み上げることも、捕まえるべきエラーもありません。「状態なし」を示す必要のあるホストは、スロットの外に自前のフォールバックを描画しなければなりません。
+- 未登録のスロットは何も描画しません。「空のトレイ」のプレースホルダーを読み上げることも、捕まえるべきエラーもありません。別のものを示す必要のあるホストは `fallback` コンポーネントを HkThemeDecor に渡します。何も登録されていないとき、スロット内にそれが描画されます（緊急バンドは床グリフでこうしています）。
 - `size` はそのプロップを宣言している装飾にだけ転送されるので、サイズを間違って渡した装飾が DOM ノードに余計な `size="md"` 属性を載せることはありません。転送規則がもたらすアクセシビリティ寄りの利点はこれだけです。
 - `backdrop` スロットは [WallpaperBackdrop](./wallpaper-backdrop.md) が登録する場所で、そのコンポーネントはルートに `aria-hidden="true"` を付けます。それ以外のスロットに登録された装飾を隠すか名付けるかは、ホスト自身の責任です。
 - `backdrop` スロットに登録された装飾は、ビューポート固定の層なので、transform や filter が掛かった祖先の中にマウントしてはいけません。

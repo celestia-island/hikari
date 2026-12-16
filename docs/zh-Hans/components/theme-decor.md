@@ -190,6 +190,7 @@ rsx! {
 | `slot` | `String as PropType<ThemeDecorSlot>` | — | ✓ |
 | `size` | <code>String as PropType&lt;HkThemeDecorSize &#124; undefined&gt;</code> | `undefined` | — |
 | `decorProps` | <code>Object as PropType&lt;Record&lt;string, unknown&gt; &#124; undefined&gt;</code> | `undefined` | — |
+| `fallback` | <code>Object as PropType&lt;Component &#124; undefined&gt;</code> | `undefined` | — |
 
 ### Rust
 
@@ -207,7 +208,7 @@ rsx! {
 ## 无障碍
 
 - 组件不渲染自己的任何元素，所以它不贡献角色、名字或地标——解析出的装饰是什么，辅助技术看到的就是什么。需要可访问名的装饰必须自己携带它。
-- 未登记的槽位什么都不渲染：没有「空托盘」占位可供播报，也没有错误可供捕获。必须显示「无状态」的宿主，得在槽位之外渲染自己的回落。
+- 未登记的槽位什么都不渲染：没有「空托盘」占位可供播报，也没有错误可供捕获。必须显示别的内容的宿主，给 HkThemeDecor 传一个 `fallback` 组件，未登记任何东西时它就在槽位里渲染（紧急横幅用它的地板图形这么做）。
 - `size` 只转发给声明了该 prop 的装饰，所以一个尺寸设错的装饰不会在 DOM 节点上多出一个 `size="md"` 属性——这是转发规则在无障碍方面顺带买到的唯一好处。
 - `backdrop` 槽位是 [WallpaperBackdrop](./wallpaper-backdrop.md) 登记的地方，而那个组件把它的根标成 `aria-hidden="true"`；登记在别的槽位上的装饰，藏起来或起名字是宿主自己的责任。
 - 登记在 `backdrop` 槽位上的装饰不得挂载在一个带 transform 或 filter 的祖先之内，因为它是一层视口固定的图层。

@@ -188,6 +188,8 @@ Le miroir Rust transmet les événements bruts à la place : `on_pointer_down` /
 - **La fin d'un geste est récupérée, pas observée.** Vue écoute le relâchement sur `window` ; un composant ici ne le peut pas. Le pointerup propre à la racine couvre tout relâchement dans le plateau, et le premier pointer-move rapportant qu'aucun bouton n'est tenu pendant que la pression est encore verrouillée est rapporté comme le relâchement qui a eu lieu ailleurs.
 - **Le pincement à deux doigts est hors de portée.** Le miroir suit une seule pression, donc le pincement ne peut pas être reconstruit à partir de ses propres événements ; `board_zoom_at` reste exporté pour un hôte qui suit de vrais ids de pointeur.
 
+**[D]** `snap` est réservé à Vue : la règle d'atterrissage est livrée comme la fonction pure `snapGridPoint` : c'est l'hôte qui décide si un nœud glissé atterrit sur le maillage et dans quelle unité ; `board_drag_position` reste l'atterrissage sans aimantation (unités de monde entières) et ne reçoit pas d'argument de grille. C'est le même partage que `on_wheel` ci-dessus : le geste appartient à l'hôte, et le miroir ne fournit que la GÉOMÉTRIE : il ne porte aucune règle d'aimantation, si bien qu'un hôte Rust qui veut le même atterrissage porte `snapGridPoint` et l'applique à l'atterrissage non arrondi (`start + delta`), pas au `board_drag_position` déjà arrondi. Il est indépendant de `grid` : celui-ci ne peint que les points, donc `grid: false` avec `snap: true` s'aimante encore à des frontières non tracées.
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ L'échantillon Vue est l'interactif : le plateau mute l'objet nœud **en place**
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

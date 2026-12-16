@@ -188,6 +188,8 @@ Rust 鏡像改為轉發原始事件：`on_pointer_down` / `on_pointer_move` / `o
 - **手勢的結束是被復原的，不是被觀察到的。** Vue 在 `window` 上聽放開；這裡的元件做不到。根自己的 pointerup 涵蓋畫板內的每個放開，而在按壓仍鎖存時、第一個回報沒有按鈕被按著的 pointer-move，會被當作在別處發生的放開上報。
 - **雙指捏合搆不到。** 鏡像只追蹤一個按壓，所以捏合無法從它自己的事件重建；`board_zoom_at` 仍匯出給追蹤真實指標 id 的宿主使用。
 
+**[D]** `snap` 只在 Vue 側：落點規則以純函式 `snapGridPoint` 交付，由宿主決定拖曳的節點是否吸附到格點、以什麼單位吸附；`board_drag_position` 仍是不吸附的落點（整世界單位），不增加格距參數。這與上面的 `on_wheel` 是同一種切分：手勢歸宿主，而鏡像只提供幾何——它沒有吸附規則，想要同樣落點的 Rust 宿主需要自行移植 `snapGridPoint` 並施加在未取整的落點（`start + delta`）上，而不是施加在已取整的 `board_drag_position` 上。它與 `grid` 相互獨立：後者只負責畫圓點，所以 `grid: false` 配 `snap: true` 仍會吸附到未繪製的格線上。
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ Vue 樣本是互動的那個：畫板在拖曳期間**就地**改動節點物件
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

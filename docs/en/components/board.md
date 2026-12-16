@@ -188,6 +188,8 @@ The Rust mirror forwards the raw events instead: `on_pointer_down` / `on_pointer
 - **The end of a gesture is recovered, not observed.** Vue listens on `window` for the release; a component here cannot. The root's own pointerup covers every release inside the board, and the first pointer-move reporting no buttons held while the press is still latched is reported as the release that happened elsewhere.
 - **Two-finger pinch is out of reach.** The mirror tracks one press, so the pinch cannot be reconstructed from its own events; `board_zoom_at` stays exported for a host that tracks real pointer ids.
 
+**[D]** `snap` is Vue-only: the landing rule ships as the pure function `snapGridPoint`, so a host decides whether a dragged node lands on the lattice and in which units; `board_drag_position` stays the unsnapped landing (whole world units) and is not taught a grid argument. This is the same split as `on_wheel` above: the gesture belongs to the host, and the mirror ships GEOMETRY ONLY — it carries no snapping rule, so a Rust host that wants the same landing ports `snapGridPoint` and applies it to the raw landing (`start + delta`), not to the already-rounded `board_drag_position`. It is independent of `grid`: that prop only paints the dots, so `grid: false` with `snap: true` still snaps to undrawn boundaries.
+
 ```hikari tsx
 import { HkBoard } from "@celestia-island/hikari";
 import type { BoardEdgeInput, BoardNodeInput } from "@celestia-island/hikari";
@@ -261,6 +263,7 @@ The Vue sample is the interactive one: the board mutates the node object **in pl
 | `interactive` | `Boolean` | `true` | — |
 | `grid` | `Boolean` | `true` | — |
 | `gridSize` | `Number` | `24` | — |
+| `snap` | `Boolean` | `false` | — |
 | `minimap` | `Boolean` | `true` | — |
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `zoomLadder` | `String as PropType<BoardZoomLadder>` | `"geometric"` | — |

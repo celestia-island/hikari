@@ -464,6 +464,21 @@ export const HkSurfaceHost = defineComponent({
         }
 
         case "filterBar":
+          // `popover` is DECLARED on the wire and REFUSED by both renderers.
+          // Vue's popover shape puts its panel in a `<Teleport>`, which is not
+          // part of an SSR document, so "the same fixture renders the same page
+          // body" cannot be executed for it. The Rust half refuses it BY NAME
+          // (`RenderError::UnsupportedKind`); returning the inline bar here
+          // instead would be worse than refusing — a producer that shipped
+          // `mode: "popover"` would get an ERROR CARD on one host and a
+          // silently DIFFERENT page on the other, which is exactly the
+          // one-sided-prop failure this contract exists to prevent.
+          if (node.mode !== "inline") {
+            return renderError(
+              "Unsupported component",
+              `kind=filterBar/${node.mode} node=${id}`,
+            );
+          }
           return h(
             HkFilterBar,
             {

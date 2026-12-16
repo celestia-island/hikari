@@ -1678,6 +1678,45 @@ mod tests {
         assert!(!off.contains("Click to copy"), "{off}");
     }
 
+    /// The header row must sit in a real `<thead>`.
+    ///
+    /// A bare `<tr>` directly under `<table>` is not a valid table: the
+    /// HTML parser folds such a row into an implied `<tbody>`, so the
+    /// document a browser builds differs from the one this crate emits. Vue
+    /// renders a `thead` and this file's own DOM contract says so. Nothing in
+    /// the suite pinned it until review round 1 (mutation M5a): reverting to
+    /// the bare row left 2232/2232 green, and only the external surface
+    /// parity script noticed.
+    ///
+    /// MUT: moving the header row back out of the `thead` wrapper.
+    #[test]
+    fn table_header_row_lives_in_a_thead() {
+        let html = Table(TableProps {
+            columns: columns(),
+            rows: rows(),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(
+            html.contains("<thead>"),
+            "the header needs a real thead: {html}"
+        );
+        assert!(
+            html.contains("<thead><tr class=\"hk-table-header-row\">")
+                || html.contains("<thead>\n<tr class=\"hk-table-header-row\">"),
+            "the header row must be the thead's child: {html}"
+        );
+        // ...and the body keeps its own tbody, so nothing was merged.
+        assert!(html.contains("<tbody class=\"hk-table-body\">"), "{html}");
+        // A bare row under the table is the shape this pins AGAINST.
+        let table_open = html.find("<table").expect("a table renders");
+        let thead_at = html.find("<thead>").expect("a thead renders");
+        assert!(
+            thead_at > table_open,
+            "the thead must follow the table's open tag: {html}"
+        );
+    }
     #[test]
     fn table_singleline_columns_clip_the_cell_and_carry_the_full_value_title() {
         // 2026-12-05 user ruling: identity/label columns render ONE line —

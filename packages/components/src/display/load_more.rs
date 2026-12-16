@@ -452,6 +452,54 @@ mod tests {
         );
     }
 
+    /// The button's DOM inside the list tail, exactly as Vue builds it.
+    ///
+    /// This is the pin the surface parity lane needed and could not supply:
+    /// the PARITY script catches a reversion of either half, but nothing in
+    /// this crate did — reverting BOTH the slot text and the rung-boxed glyph
+    /// left 2232/2232 green (measured, review round 1, mutation M5c).
+    ///
+    /// MUT: `children` -> `label` (adds a `span.hk-btn-label` wrapper Vue does
+    /// not have), or the icon back to the legacy `hikari_icons::Icon` (a
+    /// `div.hk-icon` with an inline px size instead of Vue's rung box).
+    #[test]
+    fn load_more_draws_vues_button_box_not_the_legacy_icon() {
+        let html = LoadMore(LoadMoreProps {
+            state: LoadMoreState::Idle,
+            shown: Some(2),
+            total: Some(19),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        // Vue passes the text through HButton's DEFAULT SLOT, so it is bare
+        // inside the button — no `span.hk-btn-label` wrapper.
+        assert!(
+            html.contains(">Load more</button>") || html.contains("Load more</button>"),
+            "the load-more verb must sit bare in the button (Vue's default slot): {html}"
+        );
+        assert!(
+            !html.contains("hk-btn-label"),
+            "a `label` prop would add a wrapper Vue does not have: {html}"
+        );
+
+        // The glyph is Vue's `HIcon slot` box: a rung-classed span whose child
+        // is lucide's svg. The legacy primitive drew `div.hk-icon` with an
+        // inline width/height — a different element AND a different sizing
+        // mechanism.
+        assert!(
+            html.contains("hk-icon hk-icon-16") && !html.contains("hk-icon \""),
+            "the glyph must carry Vue's 16 rung, not an inline size: {html}"
+        );
+        assert!(
+            !html.contains("style=\"width:16px;height:16px\""),
+            "an inline px box is the legacy primitive's shape, not Vue's: {html}"
+        );
+        assert!(
+            html.contains("lucide-chevron-down"),
+            "the glyph's svg must carry lucide's own class triple: {html}"
+        );
+    }
     #[test]
     fn load_more_styles_come_from_the_canonical_vue_sheet() {
         let css = LoadMoreComponent::styles();

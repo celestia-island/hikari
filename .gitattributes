@@ -31,3 +31,8 @@ docs/**/output/** linguist-generated
 *.ts text eol=lf
 *.tsx text eol=lf
 *.scss text eol=lf
+
+# The standalone error-landing artifact is compared byte-for-byte with an LF
+# rebuild by errorLandingStandalone.test.ts; the generator normalizes its
+# shell HTML, and this keeps the checked-out artifact LF on every platform.
+packages/vue/src/errorLandingStandalone/*.html text eol=lf

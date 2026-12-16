@@ -28,6 +28,7 @@ import {
   // `expect(recorded, …)` block, test.ts:278-287), which pin the edges
   // the build actually resolved against this table.
   IDENTITY_MODULES,
+  findLocaleNamespaces,
 } from "../../scripts/build-error-landing.mjs";
 
 import {
@@ -296,6 +297,20 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(boot).toContain('from "../components/HkErrorLanding"');
     expect(boot).toContain('from "../errorReporting/serverLanding"');
     expect(boot).toContain('readServerErrorLanding');
+  });
+
+  it("scans JSX attribute and child literals for locale namespaces", () => {
+    // MUT:hk-error-landing-jsx-ns-scan — parsing every file as plain TS
+    // skipped JSX subtrees, so boot.tsx's whole render and the overlay's
+    // Retry label went unseen and the cross-check could not fail on a new
+    // namespace introduced there. A .tsx path now parses as TSX.
+    const source =
+      'export const View = () => (\n' +
+      '  <HkButton title={t("hikari::errors.defaultTitle", "x")}>\n' +
+      '    {t("hikari::errorBoundary.retry", "Retry")}\n' +
+      '  </HkButton>\n' +
+      ');';
+    expect(findLocaleNamespaces(source, "probe.tsx").sort()).toEqual(["errorBoundary", "errors"]);
   });
 
   it("fails the build, naming the namespace, when a bundled source reads copy outside the subset", async () => {

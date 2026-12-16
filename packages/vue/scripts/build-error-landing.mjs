@@ -42,13 +42,25 @@
 // errors / errorBoundary / toast / jsonTree / clipboard namespaces, 28
 // keys), so a transform narrows `import.meta.glob` in context.ts to that
 // subset at build time — the module's own merge/fallback logic is untouched
-// and runs on the narrowed table. Two loud guards protect the narrowing,
-// because a silent miss would render English copy on every non-English
-// locale: (1) if the glob call moves or changes shape, the transform
-// throws instead of shipping an empty table; (2) after the build, every
-// `hikari::<ns>.` literal found in the bundled sources must belong to
-// LOCALE_KEY_PREFIXES — a component gaining a new namespace without
-// extending the subset fails the build, naming it.
+// and runs on the narrowed table. Loud guards protect the narrowing in both
+// directions, because a silent miss would render English copy on every
+// non-English locale and an over-wide list ships copy nothing reads: (1) if
+// the glob call moves or changes shape, the transform throws instead of
+// shipping an empty table; (2) after the build, every `hikari::<ns>.`
+// literal found in the bundled sources must belong to LOCALE_KEY_PREFIXES,
+// AND every prefix in that list must be read by a bundled source — a new
+// namespace, or a dead prefix, fails the build naming it.
+//
+// The standalone icon subset: the page renders fixed glyphs, so a transform
+// narrows src/composables/iconRegistry.ts's ~100-icon dynamic REGISTRY map
+// (52 KB raw / 7.1 KiB gzip in the bundle) to the two functional aliases
+// and the Info fallback; an after-build pass refuses any lucide icon module
+// outside the set the page's components import directly.
+//
+// Determinism also covers line endings: the shell HTML's newlines are
+// normalized to LF before Vite parses it (and again after extraction),
+// because a Windows checkout materializes index.html as CRLF and the
+// committed artifact would then differ from an LF build byte-for-byte.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -88,105 +100,23 @@ const ISLAND_CONTRACT_VERSION = 1;
 export const DEV_SHA_PLACEHOLDER = "<dev>";
 
 /**
- * The i18n namespaces the page's bundled components read. The drift test
- * cross-checks this list against the `hikari::<ns>.` literals found in the
- * bundled sources, so a newly added namespace cannot silently miss the
- * subset and fall back to English on every non-English locale.
+ * The i18n namespaces the page's bundled components read. The build
+ * cross-checks this list BOTH ways against the `hikari::<ns>.` literals
+ * found in the bundled sources: a namespace that is read but not listed
+ * fails the build (it would fall back to English on every non-English
+ * locale), and a prefix that is listed but read by nothing fails it too (an
+ * over-wide subset ships copy the page never uses — the regression #1959
+ * introduced with 92 prefixes). Every catalog key of a listed namespace
+ * ships whole, so a new key inside an allowed namespace cannot silently
+ * miss the table; a namespace whose key is built dynamically must be listed
+ * whole as well.
  */
 export const LOCALE_KEY_PREFIXES = Object.freeze([
-  "hikari::about.",
-  "hikari::adminHeader.",
-  "hikari::adminShell.",
-  "hikari::affixPicker.",
-  "hikari::alert.",
-  "hikari::attachment.",
-  "hikari::audioPlayer.",
-  "hikari::auth.",
-  "hikari::authHandoff.",
-  "hikari::avatar.",
-  "hikari::blockingToast.",
-  "hikari::board3d.",
-  "hikari::breadcrumb.",
-  "hikari::calendarHeatmap.",
-  "hikari::captcha.",
-  "hikari::carousel.",
-  "hikari::clipboard.",
-  "hikari::colorPicker.",
-  "hikari::confirmDialog.",
-  "hikari::contextmenu.",
-  "hikari::cookie.",
-  "hikari::currency.",
-  "hikari::datePicker.",
-  "hikari::dateTimePicker.",
-  "hikari::debugFloat.",
-  "hikari::diff.",
-  "hikari::dragLayer.",
-  "hikari::drawer.",
-  "hikari::editableTable.",
-  "hikari::emergencyAlert.",
-  "hikari::emptyState.",
-  "hikari::errorBoundary.",
   "hikari::errors.",
-  "hikari::filePicker.",
-  "hikari::filterBar.",
-  "hikari::filterPanel.",
-  "hikari::imageLightbox.",
-  "hikari::imagePreview.",
-  "hikari::input.",
-  "hikari::jsonTree.",
-  "hikari::keywordSearch.",
-  "hikari::loadMore.",
-  "hikari::localizedInput.",
-  "hikari::log.",
-  "hikari::loginFlow.",
-  "hikari::logo.",
-  "hikari::masterDetail.",
-  "hikari::mdEditor.",
-  "hikari::mediaPlayer.",
-  "hikari::messageBox.",
-  "hikari::mfaVerify.",
-  "hikari::minimap3d.",
-  "hikari::modal.",
-  "hikari::money.",
-  "hikari::notificationCenter.",
-  "hikari::oauthError.",
-  "hikari::pageActions.",
-  "hikari::passwordInput.",
-  "hikari::persistentToast.",
-  "hikari::phoneInput.",
-  "hikari::protocol.",
-  "hikari::qrCode.",
-  "hikari::remoteInput.",
-  "hikari::ribbon.",
-  "hikari::screenIdentify.",
-  "hikari::scrollContainer.",
-  "hikari::scrollProgress.",
-  "hikari::search.",
-  "hikari::searchInput.",
-  "hikari::secret.",
-  "hikari::secretRevealModal.",
-  "hikari::sidebar.",
-  "hikari::signIn.",
-  "hikari::slideConfirm.",
-  "hikari::statusBar.",
-  "hikari::statusPill.",
-  "hikari::table.",
-  "hikari::tablePage.",
-  "hikari::tabs.",
-  "hikari::tagInput.",
-  "hikari::templateField.",
-  "hikari::theme.",
-  "hikari::timePicker.",
-  "hikari::timeZonePicker.",
-  "hikari::titleBar.",
+  "hikari::errorBoundary.",
   "hikari::toast.",
-  "hikari::tokenField.",
-  "hikari::treemap.",
-  "hikari::userGuide.",
-  "hikari::userPicker.",
-  "hikari::weekdayPicker.",
-  "hikari::zoomControls.",
-  "hikari::zoomToolbar.",
+  "hikari::jsonTree.",
+  "hikari::clipboard.",
 ]);
 
 /** Namespaces covered by {@link LOCALE_KEY_PREFIXES} (`errors`, `toast`, …). */
@@ -208,11 +138,16 @@ const LOCALE_NS_RE = /hikari::([A-Za-z0-9_-]+)\./g;
  * TypeScript AST walk, so a doc comment quoting an example key
  * (`context.ts` carries one for the flat-key style) reads as nothing —
  * a raw regex over the file would false-positive on exactly that.
+ * The parser follows the file's syntax: a `.tsx` / `.jsx` path parses as
+ * TSX, so a `t()` in a JSX attribute or child is scanned like any other
+ * literal (under the TS parser those subtrees were skipped and the
+ * errorBoundary reads in boot.tsx and the overlay went unseen).
  * Pure, so the drift test can drive the same scan the build runs.
  */
-export function findLocaleNamespaces(code) {
+export function findLocaleNamespaces(code, id = "") {
   const found = new Set();
-  const source = ts.createSourceFile("ns-scan.ts", code, ts.ScriptTarget.ES2020, true, ts.ScriptKind.TS);
+  const scriptKind = /\.(tsx|jsx)$/i.test(id) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile("ns-scan.ts", code, ts.ScriptTarget.ES2020, true, scriptKind);
   const visit = (node) => {
     if (
       ts.isStringLiteral(node) ||
@@ -228,6 +163,89 @@ export function findLocaleNamespaces(code) {
   };
   visit(source);
   return [...found];
+}
+
+const ICON_REGISTRY_TS = resolve(VUE_DIR, "src/composables/iconRegistry.ts");
+
+/**
+ * Determinism for the HTML shell: Vite's HTML pipeline rewrites index.html
+ * and preserves its newline style, so a Windows checkout (core.autocrlf)
+ * changes the number of blank lines around <body> even when the finished
+ * string is normalized afterwards. Normalize the shell BEFORE Vite parses
+ * it (the post-extraction replace below is the last line of defense).
+ */
+function shellLineEndingsPlugin() {
+  return {
+    name: "hk-error-landing-shell-lf",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        return html.replace(/\r\n?/g, "\n");
+      },
+    },
+  };
+}
+
+/**
+ * The lucide icons the standalone page's graph references DIRECTLY
+ * (HkErrorLanding, HkToast, HkJsonTree) plus the icons HkIcon's two
+ * functional aliases resolve (close → X, back → ChevronLeft). The page
+ * never passes a dynamic `icon` / `suffix` name to a button, so every
+ * other entry of iconRegistry.ts's REGISTRY map is dead weight on this
+ * page. Any icon module outside this set in the chunk fails the build, so
+ * the subset cannot silently widen or let the registry back in.
+ */
+const ALLOWED_BUNDLED_ICONS = new Set([
+  "braces",
+  "chevron-left",
+  "chevron-right",
+  "circle-check-big",
+  "circle-x",
+  "copy",
+  "info",
+  "key-round",
+  "pencil",
+  "plus",
+  "trash-2",
+  "triangle-alert",
+  "x",
+]);
+
+/**
+ * Narrow iconRegistry.ts's dynamic lucide map for this page. The module's
+ * functional-icon logic (material packs, sanitizer, close/back aliases) is
+ * untouched — only the `lucide-vue-next` import list and the REGISTRY map
+ * that holds ~100 icons for runtime `byName` lookups are swapped for the
+ * three names this page can resolve. A shape change throws instead of
+ * quietly shipping the whole registry again.
+ */
+function iconRegistrySubsetPlugin() {
+  const IMPORT_RE = /^import \{[^\n]*\} from "lucide-vue-next";$/m;
+  const REGISTRY_RE = /^const REGISTRY: Record<string, Component> = \{[\s\S]*?^\};$/m;
+  return {
+    name: "hk-error-landing-icon-subset",
+    enforce: "pre",
+    transform(code, id) {
+      if (id.split("?")[0] !== ICON_REGISTRY_TS) return null;
+      const imports = code.match(new RegExp(IMPORT_RE.source, "gm")) ?? [];
+      const registries = code.match(new RegExp(REGISTRY_RE.source, "gm")) ?? [];
+      if (imports.length !== 1 || registries.length !== 1) {
+        throw new Error(
+          "error-landing build: src/composables/iconRegistry.ts no longer matches the " +
+            "shape the standalone icon subset rewrites (expected one " +
+            '`import { … } from "lucide-vue-next"` line and one ' +
+            "`const REGISTRY: Record<string, Component> = { … };` map) — update " +
+            "scripts/build-error-landing.mjs before this page can build",
+        );
+      }
+      return code
+        .replace(IMPORT_RE, 'import { ChevronLeft, Info, X } from "lucide-vue-next";')
+        .replace(
+          REGISTRY_RE,
+          "const REGISTRY: Record<string, Component> = { Info, X, ChevronLeft };",
+        );
+    },
+  };
 }
 
 /** The family modules the built page MUST be built from (import identity). */
@@ -341,7 +359,11 @@ function importIdentityPlugin(recorded, nsReads) {
     transform(code, id) {
       const plain = id.split("?")[0];
       if (plain.includes("node_modules") || /\.(scss|css)\b/.test(plain)) return null;
-      for (const ns of findLocaleNamespaces(code)) {
+      // context.ts holds the message table itself, not a consumer: after the
+      // locale transform its injected subset would otherwise "read" every
+      // listed namespace and hide an over-wide list from the guard.
+      if (plain === CONTEXT_TS) return null;
+      for (const ns of findLocaleNamespaces(code, plain)) {
         (nsReads[ns] ??= new Set()).add(plain);
       }
       return null;
@@ -402,7 +424,14 @@ export async function buildErrorLandingHtml(options = {}) {
   const recorded = new Set();
   const nsReads = {};
 
-  const plugins = [localeSubsetPlugin(), importIdentityPlugin(recorded, nsReads), vue(), vueJsx()];
+  const plugins = [
+    localeSubsetPlugin(),
+    shellLineEndingsPlugin(),
+    iconRegistrySubsetPlugin(),
+    importIdentityPlugin(recorded, nsReads),
+    vue(),
+    vueJsx(),
+  ];
   if (options.nsProbe) {
     const probe = options.nsProbe;
     plugins.push({
@@ -504,6 +533,21 @@ export async function buildErrorLandingHtml(options = {}) {
     );
   }
 
+  // The other half of the subset guard: a prefix in LOCALE_KEY_PREFIXES that
+  // no bundled source reads is copy the page ships for nothing. #1959 widened
+  // the list to 92 namespaces off a guard run that saw the narrowed table as
+  // a reader; this direction makes an over-wide list fail loudly instead.
+  const unreadNamespaces = [...ALLOWED_LOCALE_NAMESPACES]
+    .filter((ns) => !Object.hasOwn(nsReads, ns))
+    .sort();
+  if (unreadNamespaces.length > 0) {
+    throw new Error(
+      "error-landing build: LOCALE_KEY_PREFIXES carries locale namespaces no bundled " +
+        "source reads — drop them so the page ships only the copy it uses: " +
+        unreadNamespaces.join(", "),
+    );
+  }
+
   const chunks = output.filter((item) => item.type === "chunk");
   const styles = output.filter((item) => item.type === "asset" && item.fileName.endsWith(".css"));
   const htmlAsset = output.find((item) => item.type === "asset" && item.fileName.endsWith(".html"));
@@ -518,7 +562,37 @@ export async function buildErrorLandingHtml(options = {}) {
     );
   }
 
-  let html = htmlAsset.source;
+  // The icon subset must hold after tree-shaking: only the lucide icon
+  // modules the page imports directly (plus the functional aliases) may
+  // reach the chunk. An empty scan is refused rather than passed — it means
+  // the module graph shape moved and the guard would be vacuous.
+  const iconModules = Object.keys(chunks[0].modules ?? {})
+    .map((id) => /node_modules\/lucide-vue-next\/dist\/esm\/icons\/([^/]+)\.js$/.exec(id)?.[1])
+    .filter((name) => name !== undefined);
+  if (iconModules.length === 0) {
+    throw new Error(
+      "error-landing build: the lucide icon modules could not be read from the chunk — " +
+        "refusing a vacuous icon-subset cross-check",
+    );
+  }
+  const unexpectedIcons = iconModules
+    .filter((name) => !ALLOWED_BUNDLED_ICONS.has(name))
+    .sort();
+  if (unexpectedIcons.length > 0) {
+    throw new Error(
+      "error-landing build: the standalone page pulled lucide icons it does not render — " +
+        `${unexpectedIcons.join(", ")}. Its glyphs are literal children or direct imports; ` +
+        "if a component now resolves an icon by dynamic name, extend the icon subset in " +
+        "scripts/build-error-landing.mjs deliberately instead of shipping the whole registry",
+    );
+  }
+
+  // Determinism: the shell's newlines follow the builder's git checkout, and
+  // a Windows checkout with core.autocrlf=true materializes index.html as
+  // CRLF (the #1959 artifact carried 15 CRLF bytes in its shell for exactly
+  // that reason). Normalize BEFORE the bundles are inlined so the emitted
+  // bytes never depend on the machine that ran the build.
+  let html = String(htmlAsset.source).replace(/\r\n?/g, "\n");
   const js = chunks[0].code;
   const css = styles[0].source;
 

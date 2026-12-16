@@ -48,5 +48,9 @@ export declare function buildLocaleSubset(): {
   locales: string[];
 };
 
-/** Every locale namespace a bundled source reads (quoted `hikari::<ns>.`). */
-export declare function findLocaleNamespaces(source: string): string[];
+/**
+ * Every locale namespace a source reads (quoted `hikari::<ns>.`). `id` (the
+ * file path) picks the parser syntax — a `.tsx` / `.jsx` path parses as
+ * TSX so JSX attribute and child literals are scanned.
+ */
+export declare function findLocaleNamespaces(source: string, id?: string): string[];

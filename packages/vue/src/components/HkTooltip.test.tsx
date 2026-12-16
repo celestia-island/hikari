@@ -1010,9 +1010,10 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
       // including the placement pass — before the next assertion could
       // look, and the unplaced window this pin exists for would be
       // skipped (the structural pin above still catches the revert, but
-      // this behavioral half must bite on its own: MUT:tooltip-active-
-      // show-no-reguard verified red with the async form, green-vs-red
-      // with this one).
+      // this behavioral half must bite on its own: the async form let
+      // the mutation survive (the window was drained before any
+      // assertion looked), and the synchronous advance is what makes it
+      // red - MUT:tooltip-active-show-no-reguard.
       enter(container);
       vi.advanceTimersByTime(0);
       await nextTick();

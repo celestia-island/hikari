@@ -64,7 +64,7 @@ println!("Yellow (姜黄): {}", yellow.hex()); // #FFC773
 ```rust
 // Traditional blue colors
 靛蓝                    // 靛蓝 #065279 - Indigo blue
-鷃蓝                    // 鷃蓝 #144A74 - Indigo blue
+鷃蓝                    // 鷃蓝 #144A74 - Duck blue
 青色                    // 青色 #00E09E - Cyan
 天蓝                    // 天蓝 #1677B3 - Sky blue
 群青                    // 群青 #4C8DAE - Ultramarine

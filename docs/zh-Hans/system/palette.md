@@ -69,7 +69,7 @@ let yellow = 藤黄;
 
 // 获取颜色值
 println!("朱红: {}", red.hex());  // #FF4C00
-println!("RGB: {:?}", red.rgb); // (255, 75, 0)
+println!("RGB: {:?}", red.rgb); // (255, 76, 0)
 println!("名称: {:?}", red.name);  // Some("朱红")
 ```
 
@@ -95,11 +95,11 @@ use hikari_palette::collections::chinese::朱红;
 
 // 添加透明度
 let semi_red = 朱红.rgba(0.5);
-// 输出: "rgba(255, 75, 0, 0.5)"
+// 输出: "rgba(255, 76, 0, 0.5)"
 
 // 转换为 RGBA
 let rgba_str = 朱红.rgba(0.8);
-// 输出: "rgba(255, 75, 0, 0.8)"
+// 输出: "rgba(255, 76, 0, 0.8)"
 ```
 
 ### 颜色分类

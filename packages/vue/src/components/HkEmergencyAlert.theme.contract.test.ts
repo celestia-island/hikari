@@ -1,6 +1,6 @@
 /**
  * Source contract for the emergency band's THEME SURFACE (user direction
- * 2026-12-16: a theme package re-points values, it never out-specifies
+ * 2026-12-16: a theme package re-points values; it does not out-specify
  * component rules).
  *
  * Two shapes of hook live in HkEmergencyAlert.scss and they must not
@@ -46,7 +46,7 @@ function floor(): string {
 
 /** One rule body by its selector text, matched with whitespace
  *  normalized: nested blocks (`&::before, &::after`) and the sheet's
- *  indentation are both tolerated, and a selector never matches a longer
+ *  indentation are both tolerated, and a selector does not match a longer
  *  one (`.hk-emergency-icon` does not hit `.is-warning .hk-emergency-icon`).
  *  Returns the declarations INSIDE the braces. */
 function rule(css: string, selector: string): string {
@@ -56,7 +56,7 @@ function rule(css: string, selector: string): string {
     // The captured prelude starts right after the previous rule's closing
     // brace, so a nested selector arrives with the parent's tail; compare
     // on the trailing segment instead of the whole capture. (The capture
-    // class is [^{}]+, so a "}" can never appear inside it — no third
+    // class is [^{}]+, so a "}" cannot appear inside it — no third
     // branch is needed, and a dead one would only mislead the next reader.)
     if (found !== want && !found.endsWith(" " + want) && !found.endsWith("\t" + want)) continue;
     const open = (match.index ?? 0) + match[0].length - 1;
@@ -158,7 +158,9 @@ describe("emergency alert theme surface", () => {
   it("the glyph is a decor slot fed the severity; the triangle lives only in the floor", () => {
     const component = tsx();
     expect(component).not.toContain("TriangleAlert");
-    // The floor is passed as the FALLBACK too, so a host that never ran
+    // MUT:floor-as-fallback — dropping the fallback prop reds the mount case
+    // that paints the glyph without initTheme. The floor is passed as the
+    // FALLBACK too, so a host that did not run
     // initTheme() still paints the glyph (the built-in floor is registered
     // only from initTheme) — rv1974-adv's S1: without it the 72px disc is
     // empty over a whole-screen takeover.

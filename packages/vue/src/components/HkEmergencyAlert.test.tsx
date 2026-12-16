@@ -276,7 +276,7 @@ describe("HkEmergencyAlert icon decor slot", () => {
 
   it("paints the floor glyph even when initTheme never registered it", async () => {
     // The built-in floor is registered only from initTheme(); a host that
-    // never ran it would otherwise paint an EMPTY 72px disc over a
+    // did not run it would otherwise paint an EMPTY 72px disc over a
     // whole-screen danger takeover (rv1974-adv's S1). The band therefore
     // passes the floor as the decor FALLBACK, so the glyph is there with
     // and without a registration. Fresh module graph so the floor that the

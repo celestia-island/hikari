@@ -65,6 +65,17 @@
 //     re-render from inside a hover handler). The runtime handles below are
 //     therefore plain `Rc<Cell<_>>` writes into the DOM, and the class stays in
 //     the sheet for the Vue form and for hosts that set it themselves.
+//     PLACEMENT GATE (2026-12-16): in the Vue form that class now rides
+//     `visible && placed` — a freshly mounted bubble also carries
+//     `hk-tooltip-unplaced` (the sheet's `visibility: hidden`) until the
+//     placement pass has written its coordinates, so a fixed-position bubble
+//     can never paint at its static position before landing at its trigger.
+//     This mirror does NOT reproduce the gate, and deliberately so: it has no
+//     teleport — the popup renders IN PLACE as the wrapper's second child, so
+//     its static position is the anchor itself and a pre-placement frame
+//     cannot land off-anchor. If the mirror ever grows a teleport, it MUST
+//     reproduce the gate first (placed flag + unplaced class + a pre-paint
+//     placement pass), or it reintroduces the body-end flash the gate kills.
 //   * ARIA — `aria-describedby` is rendered STATICALLY on the wrapper (the
 //     popup node always exists here, so the link is always valid; Vue links it
 //     only while its lazily mounted popup exists). Same reading behaviour for
@@ -457,7 +468,10 @@ fn snap_to_pixel_grid(_popup_id: &str) -> bool {
 /// Show / hide the bubble by writing its inline `opacity` (see the header note
 /// on the visibility carrier: this is the declaration `.hk-tooltip-visible`
 /// carries, and it survives a re-render because the diff never re-writes the
-/// popup's `style` attribute).
+/// popup's `style` attribute). The Vue side additionally gates that class on
+/// placement (`visible && placed` + `hk-tooltip-unplaced`); this mirror skips
+/// the gate because without a teleport the popup's static position IS the
+/// anchor — see the header's PLACEMENT GATE paragraph.
 fn set_popup_visible(popup_id: &str, visible: bool) {
     let declarations: [(&'static str, String); 1] = [(
         "opacity",
@@ -547,6 +561,11 @@ impl TooltipRuntime {
     }
 
     /// Show the bubble now and start the per-frame tracker.
+    ///
+    /// Ordering note: the reveal writes `opacity` BEFORE the first position
+    /// tick. Safe here (unlike the Vue form's 2026-12-16 flash) because the
+    /// popup renders in place at the anchor — no teleport, no off-anchor
+    /// static position to flash. See the header's PLACEMENT GATE paragraph.
     fn reveal(&self) {
         set_popup_visible(&self.popup_id, true);
         self.tracking.set(true);

@@ -81,6 +81,8 @@ Both cards render the same DOM contract: `span.hk-tooltip-wrapper[data-position]
 
 `[D]` **The visibility carrier differs by design.** Vue toggles a class; the Rust mirror writes the popup's inline `opacity` (0 ↔ 1) — the exact declaration the `.hk-tooltip-visible` rule carries — because component-body hooks are render-scoped in tairitsu 0.5.22 and a `visible` flag living for one render would be reset by any parent re-render. The class stays in the sheet for the Vue form and for hosts that set it themselves.
 
+`[D]` **The visible ring arms only after placement (2026-12-16).** Vue's `hk-tooltip-visible` class rides `visible && placed`: a freshly mounted bubble carries `hk-tooltip-unplaced` (the sheet's `visibility: hidden`) until the placement pass has written its coordinates, so a fixed-position bubble can never paint at its static position — the end of `body` — before landing at its trigger. The Rust mirror is unaffected: it has no teleport (the popup renders in place, at the anchor), so its first frame is already on the anchor and `reveal()` still writes `opacity` directly.
+
 `[D]` **Lazy mount is not reproduced.** Vue's popup exists only after the first engage (a dense tag list of never-hovered tooltips costs no teleported node, no band registration, no pointer wiring). The Rust mirror renders the popup from the first paint and never registers with a popup manager.
 
 ## What the Rust mirror does not do

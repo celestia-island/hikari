@@ -233,13 +233,13 @@ export default defineComponent({
       tipPositionFrame = null;
     }
 
-/** Placed-before-paint guard — the same contract as HkTooltip's (the
- *  popup shares its sheet): a fixed element without coordinates paints
- *  at its static position (the body end) for one fully-visible frame
- *  before the first rAF placement lands. The bubble stays
- *  `visibility:hidden` (the shared `.hk-tooltip-unplaced` rule) until
- *  the placement pass runs, and placement is pulled into a pre-paint
- *  `nextTick` instead of waiting for the frame loop. */
+    /** Placed-before-paint guard — the same contract as HkTooltip's (the
+     *  popup shares its sheet): a fixed element without coordinates paints
+     *  at its static position (the body end) for one fully-visible frame
+     *  before the first rAF placement lands. The bubble stays
+     *  `visibility:hidden` (the shared `.hk-tooltip-unplaced` rule) until
+     *  the placement pass runs, and placement is pulled into a pre-paint
+     *  `nextTick` instead of waiting for the frame loop. */
     const tipPlaced = ref(false);
 
     function tipUpdatePosition() {

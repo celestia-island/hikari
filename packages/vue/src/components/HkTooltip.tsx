@@ -358,7 +358,13 @@ export default defineComponent({
           ? marker.getAttribute("data-hk-tooltip-band-overlap") !== "false"
           : false;
         hostInTopRoot.value = host?.closest?.(TOP_ROOT_SELECTOR) != null;
-        placed.value = false;
+        // Only a TRUE open re-arms the guard. A show() that lands while
+        // the bubble is already up (a keyboard focusin during the hover
+        // display) must not: resetting there would stamp
+        // visibility:hidden onto an on-screen bubble for a microtask —
+        // the same shape the heatmap swap fix treats. Both real open
+        // paths reach this callback with visible still false.
+        if (!visible.value) placed.value = false;
         visible.value = true;
         // Geometry BEFORE the first paint: nextTick resolves once the
         // teleported popup exists in the DOM but still inside this task,

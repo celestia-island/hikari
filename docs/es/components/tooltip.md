@@ -81,6 +81,8 @@ Ambas tarjetas renderizan el mismo contrato de DOM: `span.hk-tooltip-wrapper[dat
 
 `[D]` **El portador de la visibilidad difiere por diseño.** Vue alterna una clase; el espejo de Rust escribe el `opacity` en línea del popup (0 ↔ 1), la declaración exacta que lleva la regla `.hk-tooltip-visible`, porque los ganchos del cuerpo de componente tienen alcance de renderizado en tairitsu 0.5.22 y una marca `visible` que viva un solo renderizado la reiniciaría cualquier re-renderizado del padre. La clase se queda en la hoja para la forma de Vue y para los hosts que la definan ellos mismos.
 
+`[D]` **El anillo visible solo se enciende tras la colocación (2026-12-16).** La clase `hk-tooltip-visible` de Vue depende de `visible && placed`: una burbuja recién montada lleva `hk-tooltip-unplaced` (el `visibility: hidden` de la hoja) hasta que el pase de posicionamiento escribe sus coordenadas, así que una burbuja de posición fija jamás se pinta en su posición estática — el final de `body` — antes de llegar a su disparador. El espejo Rust no se ve afectado: no tiene teletransporte (el popup se dibuja en el sitio, en el ancla), su primer fotograma ya está sobre el ancla y `reveal()` sigue escribiendo `opacity` directamente.
+
 `[D]` **El montaje perezoso no se reproduce.** El popup de Vue existe solo tras el primer enganche (una lista densa de etiquetas con informaciones sobre herramientas nunca pasadas por encima no cuesta ningún nodo teletransportado, ni registro de banda, ni cableado de puntero). El espejo de Rust renderiza el popup desde el primer pintado y nunca se registra con un gestor de popups.
 
 ## Lo que el espejo de Rust no hace

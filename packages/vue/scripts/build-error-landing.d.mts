@@ -68,3 +68,17 @@ export declare function iconModuleName(exportName: string): string;
 
 /** `trash-2` → `Trash2`: the exported name of a lucide module. */
 export declare function iconExportName(moduleName: string): string;
+
+/**
+ * True when `name` is a lucide export that IS one of the shipped components.
+ * Compared by resolved component, not spelling, so every lucide alias
+ * (`LucideX`, `XIcon`, `CurlyBraces`, `Trash2Icon`, …) of a shipped glyph
+ * collides; a name lucide does not export never does.
+ */
+export declare function probeCollision(name: string): boolean;
+
+/** `XIcon` / `X` → `x`; a name resolving outside the shipped set maps by spelling. */
+export declare function resolveIconModuleName(name: string): string;
+
+/** CRLF pairs the DELIVERED artifact says the test seam injected (0 when absent). */
+export declare function deliveredCrlfCount(html: string): number;

@@ -345,8 +345,10 @@ describe("search results overlay scrollbar wiring", () => {
     // MUT:M-OPEN-WATCH -- deleting the open watch, commenting it out, or
     // folding it into the ref watch reds this line.
     it("keeps the open-edge sync alongside the ref watch", () => {
-      expect(live, "the open edge keeps its own sync arm").toContain(
-        "watch(open, () => { syncResultsScrollbar(); });",
+      // The call is pinned, not one spelling: `watch(open, sync)` is the
+      // same arm, so the pin accepts the function body or a bare reference.
+      expect(live, "the open edge keeps its own sync arm").toMatch(
+        /watch\(\s*open\s*,\s*(\(\)\s*=>\s*\{\s*syncResultsScrollbar\(\);\s*\}|syncResultsScrollbar)\s*,?\s*\)/,
       );
       expect(live, "and so does the node-identity one").toContain(
         "watch(resultsRef, () => { syncResultsScrollbar(); });",
@@ -354,6 +356,44 @@ describe("search results overlay scrollbar wiring", () => {
     });
   });
 
+
+
+  // MUT:M-CONTENT-RESYNC-SUBTREE -- the growth case above appends DIRECT
+  // children, so it exercises `childList` only; dropping `subtree` left the
+  // suite green. Rows nested one level deep (a list inside the viewport) and
+  // a text-only change both have to re-measure too.
+  it("re-measures when the growth is nested or text-only", async () => {
+    const { container } = mountWithGrowingResults();
+    trigger(container).click();
+    await settle();
+    const viewport = document.querySelector(".hk-search-trigger-results");
+    expect(viewport).not.toBeNull();
+
+    updateSpy.mockClear();
+    await settle();
+    expect(updateSpy, "an idle open panel must not re-measure").not.toHaveBeenCalled();
+
+    // Nested: a wrapper element lands under the viewport, rows inside it.
+    const wrapper = document.createElement("ul");
+    wrapper.append(
+      ...Array.from({ length: 3 }, (_, i) => {
+        const li = document.createElement("li");
+        li.textContent = `row ${i}`;
+        return li;
+      }),
+    );
+    viewport!.append(wrapper);
+    await settle();
+    expect(updateSpy, "nested content growth must re-measure").toHaveBeenCalled();
+
+    // Text-only: no childList change, a characterData mutation inside a row.
+    updateSpy.mockClear();
+    await settle();
+    wrapper.querySelector("li")!.firstChild!.textContent = "row 0 grown";
+    await settle();
+    expect(updateSpy, "a text-only change must re-measure").toHaveBeenCalled();
+    expect(attachSpy, "re-measuring must not re-attach").toHaveBeenCalledTimes(1);
+  });
 
   // MUT:M-OBSERVE-TARGET -- the content sensor must watch the VIEWPORT, not
   // its wrapper: the engine appends its own track to the host, and a sensor

@@ -641,10 +641,22 @@ mod tests {
 
     #[test]
     fn filter_chip_render_opens_the_pill_group_and_hint() {
+        let mut opts = options();
+        // ONE option carries a leading glyph, and it is deliberately an
+        // UNPICKED one (the fixture selects anthropic): `popup_body` emits
+        // `span.hk-pill-group-icon` behind `option.icon` alone, so hanging it
+        // on the picked option would leave a narrowed `icon && active` gate
+        // green. With an unpicked owner the count below is the gate itself.
+        // The other two options stay glyph-less.
+        opts[0].icon = Some(glyph_host(r#"<svg class="lucide lucide-bot"/>"#));
+        // A second icon on the PICKED option: with icons on both an active and
+        // an inactive option, a gate narrowed to `icon && active` (or `&& !active`)
+        // drops one of the two and reds the count.
+        opts[2].icon = Some(glyph_host(r#"<svg class="lucide lucide-bot"/>"#));
         let html = FilterChip(FilterChipProps {
             label: "Provider".to_string(),
             all_label: "All providers".to_string(),
-            options: options(),
+            options: opts,
             selected: selected(&["anthropic"]),
             open: true,
             hint: Some("Multi-select hint line".to_string()),
@@ -676,6 +688,62 @@ mod tests {
         assert_eq!(html.matches("hk-pill-group-pill").count(), 5, "{html}");
         // Exactly one pill is active (the picked one).
         assert_eq!(html.matches(r#"data-active="true""#).count(), 1, "{html}");
+        // The option-glyph gate, POSITIVELY: TWO icon-bearing options (one picked,
+        // one not) each emit one `hk-pill-group-icon` span, and the glyph rides
+        // inside its seat. The other two options carry no icon, so a gate that
+        // rendered the span unconditionally would print four. (Same shape as the
+        // closed-slot fixtures: a sparse icon fixture would pass even with the
+        // guard dropped, so the count is the pin, not the substring.)
+        // MUT:M-ICON -- drop the `option.icon` guard (one span per option) and
+        // the count below goes red (4 vs 2); narrowing it to `icon && active`
+        // or `icon && !active` drops one of the two and reds it as well; the
+        // chip's own icon-anchor mode staying
+        // sheet-side is pinned by the negative below plus the sibling fixtures.
+        assert_eq!(html.matches("hk-pill-group-icon").count(), 2, "{html}");
+        // The glyph itself rides INSIDE that span: the fixture puts an
+        // `lucide-bot` svg on the option, so requiring the whole
+        // span-open + svg + span-close sequence pins both the seat and the
+        // payload (a span that lost its child, or a glyph moved outside the
+        // span, both red here).
+        // MUT:M-GLYPH-SEAT -- empty the icon body, or move the glyph outside
+        // the span, and this assert reds.
+        let seat = html
+            .find(r#"<span class="hk-pill-group-icon">"#)
+            .unwrap_or_else(|| panic!("no icon seat: {html}"));
+        let bot = html
+            .find("lucide-bot")
+            .unwrap_or_else(|| panic!("the option glyph is missing: {html}"));
+        let close = html[seat..]
+            .find("</span>")
+            .map(|offset| seat + offset)
+            .unwrap_or_else(|| panic!("icon span never closes: {html}"));
+        assert!(
+            seat < bot && bot < close,
+            "the glyph must ride inside the seat span: {html}"
+        );
+        // OWNERSHIP and SIDE, not just order: the seat has to belong to an
+        // option pill and sit BEFORE that pill's label (the header contract's
+        // `button.hk-pill-group-pill ... [span.hk-pill-group-icon]` ordering).
+        // Two shapes the global find above cannot see: the glyph moved to the
+        // all-pill, and the glyph trailing its option's label instead of
+        // leading it.
+        // MUT:M-GLYPH-OWNER -- either shape reds the ordering assert below.
+        let all_end = html
+            .find(">All providers<")
+            .map(|at| {
+                at + html[at..]
+                    .find("</button>")
+                    .unwrap_or_else(|| panic!("the all-pill never closes: {html}"))
+            })
+            .unwrap_or_else(|| panic!("no all-pill label: {html}"));
+        let label = html
+            .find(">DeepSeek<")
+            .unwrap_or_else(|| panic!("no icon-bearing option label: {html}"));
+        assert!(
+            all_end < seat && seat < label,
+            "the glyph must lead its own option pill, not the all-pill and not the tail: {html}"
+        );
+        assert!(!html.contains("hk-filter-chip-icon"), "{html}");
     }
 
     #[test]
@@ -695,5 +763,15 @@ mod tests {
         // The all-pill carries the active tint, the options do not.
         assert_eq!(html.matches(r#"data-active="true""#).count(), 1, "{html}");
         assert_eq!(html.matches("aria-pressed=\"true\"").count(), 1, "{html}");
+        // The three icon-anchor classes the Vue sheet carries (#1920) are
+        // whitelisted as sheet-side-only, and this is the fixture that closes
+        // the EMPTY-SELECTION shape: open + nothing picked is the popup state
+        // no other fixture in this module renders (they all pick a value), so
+        // a glyph mode gated on "nothing picked" used to slip past every pin
+        // here (rli2 measured that green).
+        // MUT:M-EMPTY-ICON -- emit any of the three on this shape and it fails.
+        assert!(!html.contains("hk-filter-chip-glyph"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon"), "{html}");
+        assert!(!html.contains("hk-filter-chip-icon--on"), "{html}");
     }
 }

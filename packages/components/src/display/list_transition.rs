@@ -383,6 +383,59 @@ mod tests {
         }
     }
 
+    /// Every `<div` opening tag in the rendered HTML, as its (name, value)
+    /// attribute pairs in document order. Test-only.
+    ///
+    /// The row pins need "THIS row's class attribute is EXACTLY the phase
+    /// table", which a substring assertion cannot state: a wrapper class under
+    /// any other name, an extra class, or a missing one all keep a
+    /// `html.contains("hk-list-item")` pin green. Parsing the opening tag is
+    /// also what makes the pins order-insensitive — `render_to_html` sorts
+    /// attributes, so a literal `<div data-list-key=` needle silently turns
+    /// into an attribute-order pin (fail-closed, but a false red the day the
+    /// renderer sorts class first).
+    fn div_tag_attributes(html: &str) -> Vec<Vec<(String, String)>> {
+        html.split("<div")
+            .skip(1)
+            // Everything after the tag's `<` — the opening tag ends at the
+            // first `>` (no attribute value here carries a raw `>`).
+            .map(|chunk| {
+                let tag = chunk.split('>').next().unwrap_or_default();
+                // `render_to_html` emits `name="value"` pairs, so splitting on
+                // the quote leaves [`name=`, value, `name=`, value, ...].
+                let mut tokens = tag.split('"');
+                let mut attrs: Vec<(String, String)> = Vec::new();
+                while let Some(name_token) = tokens.next() {
+                    let name = name_token.trim().trim_end_matches('=').trim();
+                    let Some(value) = tokens.next() else { break };
+                    if !name.is_empty() {
+                        attrs.push((name.to_string(), value.to_string()));
+                    }
+                }
+                attrs
+            })
+            .collect()
+    }
+
+    /// The `class` attribute of the row wrapping `key`, verbatim. `""` means
+    /// the row emitted no class attribute at all (the renderer skips an empty
+    /// class list — the settled/Idle shape).
+    fn row_class(html: &str, key: &str) -> String {
+        let attrs = div_tag_attributes(html)
+            .into_iter()
+            .find(|attrs| {
+                attrs
+                    .iter()
+                    .any(|(name, value)| name == "data-list-key" && value == key)
+            })
+            .unwrap_or_else(|| panic!("no rendered row carries data-list-key={key:?}: {html}"));
+        attrs
+            .into_iter()
+            .find(|(name, _)| name == "class")
+            .map(|(_, value)| value)
+            .unwrap_or_default()
+    }
+
     #[test]
     fn list_transition_defaults_match_the_vue_props() {
         let props = ListTransitionProps::default();
@@ -582,27 +635,54 @@ mod tests {
         let active_at = html.find("data-list-key=\"b\"").expect("active row");
         let ghost_at = html.find("data-list-key=\"gone\"").expect("ghost row");
         assert!(active_at < ghost_at, "ghost must trail the batch: {html}");
-        // A row's class list is the phase table and nothing else. `.hk-list-item`
-        // was the markdown sheet's box (#1957 retired the sheet, no rule and no
-        // emitter are left in this tree): this pin is on the REAL row markup, so
-        // the day `.hk-list-item` comes back, the docs and the sheet have to
-        // agree with it before this test goes green again. (A wrapper class under
-        // a different name is a new decision, not this pin.)
+        // ── the STRUCTURAL pin: every row is a PLAIN `div` wrapper ──────────
+        // tairitsu cannot inject a class into a caller-supplied `Element`, so
+        // the row `div` carries the phase classes and `data-list-key`; the
+        // caller's content rides INSIDE it. The phase-class pins above are
+        // substring pins — they still pass with the classes merged onto the
+        // caller's own element, which silently drops the wrapper (a flex-row
+        // host then gets a different box model).
+        //
+        // Counts, not a `<div data-list-key=` needle: `render_to_html` SORTS
+        // attributes, so the literal needle pins the attribute ORDER as well
+        // (fail-closed, but a false red the day `class` sorts before
+        // `data-list-key`). Two active rows + one ghost = three wrappers, and
+        // the group HOST is the one further `div` (this fixture leaves `tag`
+        // at its `div` default, so `<div` == rows + 1). The two counts move
+        // independently on purpose: a row that keeps its `data-list-key` but
+        // loses its wrapper `div` shows up in the second one.
+        // MUT:M9 -- in `list_row`, merge the class list / `key` /
+        // `data-list-key` into the caller's element and drop the wrapping
+        // `div`: `<div` falls back to the host alone and the count goes red.
+        assert_eq!(html.matches("data-list-key=").count(), 3, "{html}");
+        assert_eq!(html.matches("<div").count(), 4, "{html}");
+        // A row's class attribute is the phase table and NOTHING else — stated
+        // as an equality against the pure table, so an extra wrapper class
+        // under ANY name (`.hk-list-item` or a rename) fails. The literal
+        // negative stays beside it because it is the one that says WHY:
+        // `.hk-list-item` was the markdown sheet's box (#1957 retired the
+        // sheet, no rule and no emitter are left in this tree), so the day it
+        // comes back the docs and the sheet have to agree with it before this
+        // test goes green again.
+        // MUT:M4/M8b -- add any wrapper class (e.g. `hk-list-item`) to a row
+        // and the equality fails even though no pin names that class.
         assert!(!html.contains("hk-list-item"), "{html}");
-        // Every row is a PLAIN `div` wrapper around the caller's content (the
-        // header's DOM contract: tairitsu cannot inject a class into a
-        // caller-supplied `Element`, so the row `div` carries the phase classes
-        // and `data-list-key`). The phase-class pins above are substring pins —
-        // they still pass with the classes merged onto the caller's own element,
-        // which silently drops the wrapper (a flex-row host then gets a
-        // different box model). This is the STRUCTURAL pin for the wrapper.
-        // MUT:M9 -- in `list_row`, render `content` with the class list / `key` /
-        // `data-list-key` merged into the caller's element and no wrapping
-        // `div` — rli2 measured that shape green before this pin.
-        assert!(
-            html.contains("<div data-list-key="),
-            "rows must stay wrapped divs: {html}"
-        );
+        for (key, role) in [
+            ("a", ListRowRole::Active),
+            ("b", ListRowRole::Active),
+            ("gone", ListRowRole::Leaving),
+        ] {
+            assert_eq!(
+                row_class(&html, key),
+                list_transition_row_classes(
+                    ListTransitionVariant::Slide,
+                    false,
+                    ListTransitionPhase::Entering,
+                    role,
+                ),
+                "row {key:?} must carry exactly the phase table: {html}"
+            );
+        }
     }
 
     #[test]
@@ -614,13 +694,32 @@ mod tests {
         .render_to_html();
         assert!(idle.contains("data-list-key=\"only\""), "{idle}");
         assert!(!idle.contains("hk-list-pop-"), "{idle}");
-        // The Idle row is a settled row: no phase classes, and no wrapper class
-        // either. The batch fixture already pins `.hk-list-item` against an
-        // EVERY-row wrapper (that shape fails there), so this is the pin for the
-        // shape that survives it: only the settled/Idle row gains the class.
-        // MUT:M8b -- a settled row emitting `.hk-list-item` (rli2 measured that
-        // shape green before this pin).
+        // The Idle row is a settled row: its class attribute is the phase
+        // table's Idle entry — the EMPTY string, i.e. no class attribute at
+        // all (the renderer skips an empty class list). Stated as an equality
+        // so a wrapper class under ANY name fails, not just `.hk-list-item`.
+        // The batch fixture already pins `.hk-list-item` against an
+        // EVERY-row wrapper (that shape fails there), so this is the pin for
+        // the shape that survives it: only the settled/Idle row gains the
+        // class.
+        // MUT:M8b -- a settled row emitting `.hk-list-item` (rli2 measured
+        // that shape green before this pin) is caught twice over: by the
+        // literal negative below and by the equality.
+        assert_eq!(
+            row_class(&idle, "only"),
+            list_transition_row_classes(
+                ListTransitionVariant::Pop,
+                false,
+                ListTransitionPhase::Idle,
+                ListRowRole::Active,
+            ),
+            "a settled row carries no class: {idle}"
+        );
         assert!(!idle.contains("hk-list-item"), "{idle}");
+        // One settled row + the group host (this fixture keeps the `div`
+        // default tag), so the two counts differ by exactly the host.
+        assert_eq!(idle.matches("data-list-key=").count(), 1, "{idle}");
+        assert_eq!(idle.matches("<div").count(), 2, "{idle}");
 
         let disabled = ListTransition(ListTransitionProps {
             disabled: true,

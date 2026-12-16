@@ -52,6 +52,8 @@ interface BuildResult {
   html: string;
   gzipBytes: number;
   recorded: string[];
+  /** Newlines the CRLF test seam rewrote; 0 for every build without the switch. */
+  shellCrlfInjected: number;
 }
 
 /**
@@ -392,6 +394,21 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(run.stderr ?? "").toMatch(/camera/);
   }, 240_000);
 
+  it("refuses an icon probe that names an icon the page already ships", async () => {
+    // MUT:hk-error-landing-icon-probe-inert — the probe seam may only red the
+    // build or leave it untouched. A name the page already ships is neither: it
+    // rewrites the registry literals into a DIFFERENT but still-allowed bundle,
+    // so a broken seam would look like a working one. Module scope refuses it
+    // before a build starts, which is what this pins.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Copy" },
+    });
+    expect(run.status, "a shipped icon in the probe fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/already ships/);
+  }, 240_000);
+
   it("fails the build when a rendered icon stops shipping", async () => {
     // MUT:hk-error-landing-icon-presence — the other half of the same guard: an
     // icon the page renders but the bundle no longer carries leaves an empty
@@ -416,6 +433,10 @@ describe("standalone error-landing artifact: import identity", () => {
     // pin builds with the shell reloaded as CRLF and requires the LF build's
     // own bytes: the pre-parse normalization is what makes them equal.
     const lf = await getBuild();
+    // The plain build proves the seam is OFF by default: a seam that fired in
+    // every build would corrupt the shipped artifact, and the byte comparison
+    // below cannot see it because both sides would carry the same text.
+    expect(lf.shellCrlfInjected, "the seam is inert without its switch").toBe(0);
     const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
       cwd: VUE_DIR,
       encoding: "utf8",
@@ -424,6 +445,9 @@ describe("standalone error-landing artifact: import identity", () => {
     });
     expect(run.status, "the CRLF-shell build must succeed").toBe(0);
     const crlf = JSON.parse(run.stdout) as BuildResult;
+    // Reachability: a seam that quietly became a no-op would leave this at 0
+    // and the byte comparison below green (both sides the same LF build).
+    expect(crlf.shellCrlfInjected, "the CRLF seam actually rewrote newlines").toBeGreaterThan(0);
     expect(crlf.gzipBytes).toBe(lf.gzipBytes);
     expect(crlf.html).toBe(lf.html);
   }, 240_000);

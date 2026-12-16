@@ -19,9 +19,6 @@ export declare const IDENTITY_MODULES: Readonly<Record<"islandReader" | "takeove
  */
 export declare const LOCALE_KEY_PREFIXES: readonly string[];
 
-/** The measured prefix list — what the page ships without a test probe. */
-export declare const MEASURED_LOCALE_PREFIXES: readonly string[];
-
 export interface ErrorLandingBuildResult {
   /** The full artifact html (single file, inline style + module script). */
   html: string;
@@ -29,6 +26,8 @@ export interface ErrorLandingBuildResult {
   gzipBytes: number;
   /** Sorted `importer -> resolved` edges of the build's module graph. */
   recorded: string[];
+  /** Newlines the CRLF test seam rewrote; 0 for every build without the switch. */
+  shellCrlfInjected: number;
 }
 
 /**

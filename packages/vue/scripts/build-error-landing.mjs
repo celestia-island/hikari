@@ -156,8 +156,6 @@ export const LOCALE_KEY_PREFIXES = Object.freeze(
     : [...MEASURED_LOCALE_KEY_PREFIXES, PREFIX_PROBE].sort(),
 );
 
-/** The measured prefix list — what the page ships without a test probe. */
-export const MEASURED_LOCALE_PREFIXES = Object.freeze([...MEASURED_LOCALE_KEY_PREFIXES]);
 
 /** Namespaces covered by {@link LOCALE_KEY_PREFIXES} (`errors`, `toast`, …). */
 const ALLOWED_LOCALE_NAMESPACES = new Set(
@@ -207,12 +205,18 @@ export function findLocaleNamespaces(code, id = "") {
 }
 
 /**
- * Replace the locale-table string literals the subset transform injects into
- * context.ts with empty strings before the namespace scan. The table is the
- * page's own copy, not a consumer: counting it as a reader would make every
- * listed namespace look "read" and hide an over-wide list from the guard.
- * Only literals that ARE catalog keys are replaced, so a real `t("...")` call
- * elsewhere in the file still reads as a consumer.
+ * Blank out the locale-table entries the subset transform injects into
+ * context.ts so the namespace scan does not count them as reads. The table is
+ * the page's own copy, not a consumer: counting it would make every listed
+ * namespace look read and hide an over-wide list from the guard.
+ *
+ * The rule is key-shaped, not call-shaped: a string literal counts as injected
+ * when it is one of the keys the narrowed table carries, wherever it sits in
+ * the file. A read of a SHIPPED key written inside context.ts is therefore
+ * blanked too, and only a read of a key outside the injected set survives to
+ * red the cross-check — which is precisely the case the guard must catch (a
+ * namespace the subset does not carry). A genuine read of a bundled key needs
+ * no reporting: it resolves from the table either way.
  */
 function stripLocaleTableLiterals(code) {
   const injected = injectedLocaleKeys();
@@ -255,11 +259,21 @@ function shellLineEndingsPlugin() {
 }
 
 /**
- * HIKARI_ERROR_LANDING_SHELL_CRLF=1 loads the shell with CRLF newlines and one
- * lone CR — the shape a Windows checkout with core.autocrlf hands Vite. It is
- * the red-proof channel for the LF normalization: without the plugin above the
+ * How many newlines the CRLF seam rewrote into CRLF pairs in this build, or 0
+ * when the seam did not run. Reported through the `--json` channel so the drift
+ * test can prove the seam is REACHABLE: a seam that quietly became a no-op (or
+ * one that fired in every real build) would leave the byte comparison green,
+ * because both sides of it would be the same build.
+ */
+let shellCrlfInjected = 0;
+
+/**
+ * HIKARI_ERROR_LANDING_SHELL_CRLF=1 rewrites the shell newlines into CRLF
+ * pairs — the shape a Windows checkout with core.autocrlf hands Vite. It is the
+ * red-proof channel for the LF normalization: without the plugin above the
  * emitted bytes differ, with it the artifact is byte-identical to an LF build.
- * Absent in every real run.
+ * Absent in every real run, and its reach is reported as shellCrlfInjected
+ * rather than assumed.
  */
 function crlfShellProbePlugin() {
   return {
@@ -269,7 +283,9 @@ function crlfShellProbePlugin() {
       order: "pre",
       handler(html) {
         if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
-        return html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n");
+        const lf = html.replace(/\r\n?/g, "\n");
+        shellCrlfInjected += lf.split("\n").length - 1;
+        return lf.replace(/\n/g, "\r\n");
       },
     },
   };
@@ -316,8 +332,6 @@ const REGISTRY_ICON_NAMES = [
   "Info",
   "X",
 ];
-const PROBED_REGISTRY_ICONS =
-  ICON_PROBE === undefined ? REGISTRY_ICON_NAMES : [...REGISTRY_ICON_NAMES, ICON_PROBE].sort();
 
 /** `ChevronLeft` → `chevron-left`: the lucide module name for an export. */
 function iconModuleName(exportName) {
@@ -326,6 +340,24 @@ function iconModuleName(exportName) {
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
     .toLowerCase();
 }
+
+// The probe must be unable to do anything but red the build or leave the
+// artifact untouched. A name the page ALREADY ships would rewrite the registry
+// literals into a different (but still allowed) bundle — a third outcome that
+// would let a broken seam pass for a working one, so it is refused here at
+// module scope, before any build runs.
+if (ICON_PROBE !== undefined && MEASURED_BUNDLED_ICONS.has(iconModuleName(ICON_PROBE))) {
+  throw new Error(
+    "error-landing test seam: HIKARI_ERROR_LANDING_ICON_PROBE=" +
+      ICON_PROBE +
+      " names an icon the page already ships — the probe may only name an icon the " +
+      "shipped set does NOT allow (which must red) or stay unset; pick a glyph the " +
+      "page does not render",
+  );
+}
+
+const PROBED_REGISTRY_ICONS =
+  ICON_PROBE === undefined ? REGISTRY_ICON_NAMES : [...REGISTRY_ICON_NAMES, ICON_PROBE].sort();
 
 /** The icons the page must ship — the measured set plus any expected probe. */
 const REQUIRED_BUNDLED_ICONS = new Set(
@@ -566,6 +598,7 @@ export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an
   // earlier build in this process would describe a different subset.
   injectedLocaleKeyCache = null;
+  shellCrlfInjected = 0;
   const version = options.version ?? readPackageVersion();
   const rawSha =
     options.sha ?? process.env.HIKARI_ERROR_LANDING_SHA8 ?? DEV_SHA_PLACEHOLDER;
@@ -685,8 +718,9 @@ export async function buildErrorLandingHtml(options = {}) {
 
   // The other half of the subset guard: a prefix in LOCALE_KEY_PREFIXES that
   // no bundled source reads is copy the page ships for nothing. #1959 widened
-  // the list to 92 namespaces off a guard run that saw the narrowed table as
-  // a reader; this direction makes an over-wide list fail loudly instead.
+  // the list to 93 namespaces off a guard run that saw the narrowed table as
+  // a reader (88 of those 93 then had no reader of their own); this direction
+  // makes an over-wide list fail loudly instead.
   const unreadNamespaces = [...ALLOWED_LOCALE_NAMESPACES]
     .filter((ns) => !Object.hasOwn(nsReads, ns))
     .sort();
@@ -751,10 +785,13 @@ export async function buildErrorLandingHtml(options = {}) {
 
   // Determinism: the shell's newlines follow the builder's git checkout, and
   // a Windows checkout with core.autocrlf=true materializes index.html as
-  // CRLF (the #1959 artifact carried 15 CRLF bytes in its shell for exactly
-  // that reason). Normalize BEFORE the bundles are inlined so the emitted
-  // bytes never depend on the machine that ran the build.
-  let html = String(htmlAsset.source).replace(/\r\n?/g, "\n");
+  // CRLF (the #1959 artifact carried 16 CR bytes in its shell — 15 CRLF pairs
+  // plus one lone CR, all outside the script/style bodies — for exactly that
+  // reason). The pre-parse plugin above is the single layer that normalizes
+  // them, and the CRLF test pins it by rebuilding through the probe seam;
+  // there is deliberately no second replace here, because an unpinned second
+  // layer only blurs which one is load-bearing.
+  let html = String(htmlAsset.source);
   const js = chunks[0].code;
   const css = styles[0].source;
 
@@ -796,6 +833,8 @@ export async function buildErrorLandingHtml(options = {}) {
     html,
     gzipBytes: gzipSync(Buffer.from(html, "utf8"), { level: 9 }).length,
     recorded: [...recorded].sort(),
+    /** Newlines the CRLF seam rewrote (0 unless HIKARI_ERROR_LANDING_SHELL_CRLF=1). */
+    shellCrlfInjected,
   };
 }
 

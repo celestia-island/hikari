@@ -589,8 +589,8 @@ describe("the check script itself is wired and honest", () => {
       // gutted comparison, proving this restore-and-assert pair has teeth.)
       writeFileSync(ARTIFACT_PATH, committed);
     }
-    // Same slot for the restore guard: the message CATCHES a stale
-    // artifact only if expect() carries it (MUT:error-landing-message).
+    // Same mutation, second slot: the restore-guard message CATCHES a stale
+    // artifact only if expect() carries it too (MUT:error-landing-restore-message).
     expect(committedArtifact(), "the artifact is restored").toBe(committed);
   });
 });

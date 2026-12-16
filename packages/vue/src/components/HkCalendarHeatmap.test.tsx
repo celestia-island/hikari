@@ -380,11 +380,12 @@ describe("HkCalendarHeatmap", () => {
       expect(popup, "the shared popup is up after the delay").not.toBeNull();
       expect(popup!.getAttribute("role")).toBe("tooltip");
       expect(popup!.textContent).toBe("tip:day");
-      // MUT:tooltip-placed-has-coords — the placement pass has written
-      // inline coordinates by the time the ring arms (this asserts
-      // PLACEMENT HAPPENED, not the gate itself; the gate is pinned
-      // structurally in the source-contract test below — happy-dom's
-      // proxy styles make any written value pass this assertion).
+      // The placement pass has written inline coordinates by the time
+      // the ring arms. NOTE: this asserts PLACEMENT HAPPENED, not the
+      // gate itself — happy-dom's proxy styles make any written value
+      // pass it, so it carries no MUT id (an assertion a mutation
+      // cannot fail must not anchor one); the gate is pinned
+      // structurally in the source-contract test below.
       expect(popup!.style.top).not.toBe("");
       expect(popup!.style.transform).not.toBe("");
       expect(popup!.querySelector('[data-tip-for="2025-12-01"]')).not.toBeNull();

@@ -89,7 +89,7 @@ _NON_RENDERING_EMPTY = frozenset({"style"})
 
 
 def _style_declarations(value):
-    """A `style` value as a canonical, order-insensitive declaration SET.
+    """The `style` declarations of an attribute, as an ORDERED sequence.
 
     The two renderers write the same declarations through different
     serializers: Vue passes a style OBJECT and its SSR writer joins the
@@ -98,20 +98,31 @@ def _style_declarations(value):
     semicolon starts an empty declaration, which CSS ignores — so comparing
     the raw string reported a styling difference where there is none.
 
-    This is deliberately NOT a blanket `style` exemption: every declaration
-    still takes part (name AND value), so a changed width, a dropped
-    declaration or an added one still fails. Only the SEPARATOR convention is
-    forgiven, and the control `style declaration order and trailing semicolon`
-    below pins that a different value on the same name still fails.
+    # Why ORDER IS KEPT
+
+    A set or a property map erases the order, and CSS order is meaning:
+    `margin:0;margin-top:8px` and `margin-top:8px;margin:0` are different
+    pages because `margin` is a SHORTHAND that the later declaration resets.
+    Measured: a set called that pair EQUAL. Reproducing the full cascade
+    would mean carrying a shorthand/longhand table, which is far beyond what
+    a comparator over two renderers' inline styles needs — so the sequence is
+    compared as written.
+
+    Only the SEPARATOR convention is forgiven: empty entries (the trailing
+    semicolon, and any `;;`) are dropped. Every declaration still has to match
+    on name AND value AND position.
+
+    This is deliberately NOT a blanket `style` exemption.
     """
-    declarations = set()
-    for part in value.split(";"):
+    declarations = []
+    for part in value.split(';'):
         part = part.strip()
         if not part:
             continue
-        name, _, raw = part.partition(":")
-        declarations.add((name.strip(), raw.strip()))
+        name, _, raw = part.partition(':')
+        declarations.append((name.strip(), raw.strip()))
     return declarations
+
 
 VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
@@ -1132,11 +1143,17 @@ def selftest() -> int:
         '<div class="w"><p style="width:40px;">x</p></div>',
         True,
     )
+    # An ORDER swap is REPORTED. Distinct properties in a different order do
+    # paint the same, so this over-reports -- deliberately: reproducing CSS's
+    # cascade would mean carrying a shorthand/longhand table (`margin` after
+    # `margin-top` resets it), and a comparator that guesses wrong there
+    # UNDER-reports, which is the direction that ships a broken page. A false
+    # positive is visible and fixable; a false green is not.
     expect(
-        "a style declaration ORDER swap is not a difference",
+        "a style declaration ORDER swap is reported (fail-safe)",
         '<div class="w"><p style="width:40px;color:red">x</p></div>',
         '<div class="w"><p style="color:red;width:40px;">x</p></div>',
-        True,
+        False,
     )
     # ...but a different VALUE on the same declaration still fails, so the
     # normalization cannot become a blanket style exemption.

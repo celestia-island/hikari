@@ -1077,12 +1077,20 @@ pub struct TableNodeView {
     /// Render the leading checkbox column.
     pub selectable: bool,
     /// Render the leading drag-grip column.
+    ///
+    /// NOT parity-covered — see [`TableNode::draggable`]. Repeated here
+    /// because THIS is the type a TypeScript producer reads: the generated
+    /// `SurfaceMessage.components` is `ComponentNodeView`, so a warning that
+    /// lives only on the wire twin would never reach the consumer.
     pub draggable: bool,
     /// The copy layer's switch; absent means `true` (see `TableNode`).
     #[cfg_attr(feature = "ts", ts(optional))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_cells: Option<bool>,
     /// Render the trailing row-actions column.
+    ///
+    /// NOT parity-covered — see [`TableNode::manageable`], and the note on
+    /// [`TableNodeView::draggable`] for why the warning is repeated here.
     pub manageable: bool,
     /// One-line empty text; absent keeps the component's own "No data".
     #[cfg_attr(feature = "ts", ts(optional))]

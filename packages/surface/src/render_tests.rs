@@ -11,11 +11,11 @@ use serde_json::json;
 use crate::SurfaceMessage;
 use crate::component::{
     Align, ButtonNode, ButtonVariant, ColumnNode, ComponentNode, EmptyStateFit, EmptyStateNode,
-    FlexGap, SurfaceIcon,
+    FilterBarMode, FilterBarNode, FlexGap, SurfaceIcon,
 };
 use crate::render::{
     NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_icon, render_node,
-    render_surface_frame,
+    render_surface, render_surface_frame,
 };
 use hikari_components::utils::icon::LUCIDE_SVG_ATTRIBUTES;
 use hikari_components::utils::icon::lucide_svg_attributes;
@@ -226,6 +226,47 @@ fn a_dangling_child_is_an_error() {
     );
 }
 
+/// The popover shape is DECLARED and REFUSED, on BOTH sides.
+///
+/// Review round 1 found this asymmetric in the worst way: the Rust
+/// renderer returned `RenderError::UnsupportedKind` while the TSX host
+/// hard-coded `mode: "inline"` and never read `node.mode`, so a producer
+/// shipping `popover` got an error card on one host and a silently
+/// DIFFERENT page on the other. Round 3 then found the fixed refusal
+/// pinned by nothing. Both halves are asserted here.
+///
+/// MUT: `if node.mode == FilterBarMode::Popover` -> `if false` leaves the
+/// popover node rendering the inline bar, so this test goes red.
+#[test]
+fn the_popover_filter_shape_is_refused_by_name() {
+    let table = NodeTable::new([ComponentNode::FilterBar(FilterBarNode {
+        id: "f".into(),
+        children: Vec::new(),
+        action: None,
+        mode: FilterBarMode::Popover,
+        active_count: 1,
+        label: None,
+        disabled: false,
+    })]);
+
+    let error = render_surface(&table).expect_err("popover must not render");
+    assert!(
+        matches!(&error, RenderError::UnsupportedKind { kind, .. } if *kind == "filterBar/popover"),
+        "the refusal must NAME the shape, got {error:?}"
+    );
+    // The inline shape still renders, so the refusal is not a blanket one.
+    let inline = NodeTable::new([ComponentNode::FilterBar(FilterBarNode {
+        id: "f".into(),
+        children: Vec::new(),
+        action: None,
+        mode: FilterBarMode::Inline,
+        active_count: 1,
+        label: None,
+        disabled: false,
+    })]);
+    let html = render_surface(&inline).expect("inline renders");
+    assert!(html.contains("hk-filter-bar"), "{html}");
+}
 #[test]
 fn the_two_unsupported_kinds_are_refused_by_name() {
     // statCard / trendChart are in the catalog but not in this renderer; a

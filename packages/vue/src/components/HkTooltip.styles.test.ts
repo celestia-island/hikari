@@ -69,6 +69,17 @@ describe("HkTooltip click-trigger sheet contract", () => {
     expect(base).toMatch(/position:\s*fixed/);
   });
 
+  it("silences the pop transition under reduced motion", () => {
+    // MUT:tooltip-reduced-motion — the house pattern (HkStepFlow /
+    // HkCrossfade / HkImageViewer / HkStatusBar all carry one): the
+    // opacity fade is non-trivial motion, so prefers-reduced-motion must
+    // strip the transition. Without this pin a retune that drops the
+    // media block ships unnoticed — the reduced-motion report surfaced it.
+    expect(scss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.hk-tooltip-popup \{[\s\S]*?transition: none;[\s\S]*?\}\n\}/,
+    );
+  });
+
   it("rings the focused dialog surface", () => {
     const rule = ruleBlock(".hk-tooltip-popup--click:focus-visible");
     expect(rule).toMatch(/outline:\s*2px solid rgb\(var\(--color-primary\)\)/);

@@ -80,6 +80,7 @@ import { gzipSync } from "node:zlib";
 
 import vue from "@vitejs/plugin-vue";
 import vueJsx from "@vitejs/plugin-vue-jsx";
+import * as lucideIcons from "lucide-vue-next";
 import ts from "typescript";
 import { build } from "vite";
 
@@ -259,30 +260,25 @@ function shellLineEndingsPlugin() {
 }
 
 /**
- * How many newlines the CRLF seam rewrote into CRLF pairs in this build, or 0
- * when the seam did not run. Reported through the `--json` channel so the drift
- * test can prove the seam is REACHABLE: a seam that quietly became a no-op (or
- * one that fired in every real build) would leave the byte comparison green,
- * because both sides of it would be the same build.
+ * The marker the CRLF seam stamps into the shell it delivers. It is the
+ * observation point: the drift test reads it out of the ARTIFACT, so a seam
+ * that stops delivering a rewrite cannot keep reporting one (the defect a
+ * module-level counter could not see, because counting and delivering could
+ * be separated). It never appears without HIKARI_ERROR_LANDING_SHELL_CRLF=1.
  */
-let shellCrlfInjected = 0;
+const CRLF_PROBE_MARKER_RE = /<!--hk-crlf-probe:(\d+)-->/;
 
-/**
- * Record how many CRLF pairs `value` carries and hand the SAME value back, so
- * the seam's reported reach and the string it delivers cannot drift apart.
- */
-function countedCrlf(value) {
-  shellCrlfInjected += (value.match(/\r\n/g) ?? []).length;
-  return value;
+/** CRLF pairs the DELIVERED artifact says the seam injected (0 when absent). */
+export function deliveredCrlfCount(html) {
+  return Number(CRLF_PROBE_MARKER_RE.exec(html)?.[1] ?? 0);
 }
 
 /**
- * HIKARI_ERROR_LANDING_SHELL_CRLF=1 rewrites the shell newlines into CRLF
- * pairs — the shape a Windows checkout with core.autocrlf hands Vite. It is the
- * red-proof channel for the LF normalization: without the plugin above the
- * emitted bytes differ, with it the artifact is byte-identical to an LF build.
- * Absent in every real run, and its reach is reported as shellCrlfInjected
- * rather than assumed.
+ * HIKARI_ERROR_LANDING_SHELL_CRLF=1 delivers the shell with CRLF newlines and
+ * a count marker — the shape a Windows checkout with core.autocrlf hands Vite.
+ * It is the red-proof channel for the LF normalization: without the plugin
+ * above the emitted bytes differ, with it the artifact is byte-identical to
+ * an LF build once the marker is removed. Absent in every real run.
  */
 function crlfShellProbePlugin() {
   return {
@@ -292,11 +288,9 @@ function crlfShellProbePlugin() {
       order: "pre",
       handler(html) {
         if (process.env.HIKARI_ERROR_LANDING_SHELL_CRLF !== "1") return html;
-        // The count rides the RETURN VALUE, not a local: a counter fed from a
-        // variable would keep reporting the rewrite after the return stopped
-        // performing it, and the drift test would then call a broken seam
-        // reachable. Any change to what is delivered changes what is counted.
-        return countedCrlf(html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n"));
+        const injected = html.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n");
+        const pairs = (injected.match(/\r\n/g) ?? []).length;
+        return `<!--hk-crlf-probe:${pairs}-->` + injected;
       },
     },
   };
@@ -366,30 +360,63 @@ export function iconExportName(moduleName) {
     .join("");
 }
 
-/** Case- and separator-insensitive key: every spelling of one icon collides. */
-function iconKey(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
 /** The icons this page ships, as lucide MODULE names, sorted. */
 export const SHIPPED_ICON_MODULES = Object.freeze([...MEASURED_BUNDLED_ICONS].sort());
 
-const SHIPPED_ICON_KEYS = new Set(SHIPPED_ICON_MODULES.map(iconKey));
+/**
+ * The shipped components themselves, resolved through lucide's REAL export
+ * table. Spelling is not the contract: lucide exports one component under
+ * many names (`X`, `LucideX`, `XIcon`; `Braces`, `CurlyBraces`; `Trash2`,
+ * `Trash2Icon`), and a refusal that compares strings catches only the
+ * spellings somebody remembered to list. Two names collide when they resolve
+ * to the SAME object.
+ */
+const SHIPPED_ICON_COMPONENTS = new Set(
+  SHIPPED_ICON_MODULES.map((module) => lucideIcons[iconExportName(module)]).filter(
+    (component) => component !== undefined,
+  ),
+);
+
+/**
+ * True when `name` is a lucide export that IS one of the shipped components.
+ * A name lucide does not export is never a collision (the build's own
+ * chained guard is what refuses it), and an alias of a shipped component
+ * always is.
+ */
+export function probeCollision(name) {
+  const component = lucideIcons[name];
+  return component !== undefined && SHIPPED_ICON_COMPONENTS.has(component);
+}
+
+/**
+ * `Trash2` / `Trash2Icon` / `trash-2` → `trash-2`: the shipped MODULE name when
+ * the name resolves to a shipped component, else the plain module spelling.
+ * Both seams normalise through this, so `ICON_EXPECT=XIcon` means `X`.
+ */
+export function resolveIconModuleName(name) {
+  const component = lucideIcons[name];
+  if (component !== undefined) {
+    for (const module of SHIPPED_ICON_MODULES) {
+      if (lucideIcons[iconExportName(module)] === component) return module;
+    }
+  }
+  return iconModuleName(name);
+}
 
 // The probe must be unable to do anything but red the build or leave the
-// artifact untouched. A name the page ALREADY ships would rewrite the registry
-// literals into a different (but still allowed) bundle — a third outcome that
-// would let a broken seam pass for a working one, so it is refused here at
-// module scope, before any build runs. The comparison is by canonical KEY, not
-// by one spelling: `Copy`, `copy` and `CopyIcon` all collide, and so does
-// `Trash2`, whose module is `trash-2`.
-if (ICON_PROBE !== undefined && SHIPPED_ICON_KEYS.has(iconKey(ICON_PROBE))) {
+// artifact untouched. A name that RESOLVES to a component the page already
+// ships would rewrite the registry literals into a different (but still
+// allowed) bundle — a third outcome that would let a broken seam pass for a
+// working one, so it is refused here at module scope, before any build runs.
+// The test is resolution, not spelling: every alias lucide exports for a
+// shipped component collides, whether or not its letters look like the
+// module name.
+if (ICON_PROBE !== undefined && probeCollision(ICON_PROBE)) {
   throw new Error(
     "error-landing test seam: HIKARI_ERROR_LANDING_ICON_PROBE=" +
       ICON_PROBE +
-      " names an icon the page already ships — the probe may only name an icon the " +
-      "shipped set does NOT allow (which must red) or stay unset; pick a glyph the " +
-      "page does not render",
+      " resolves to an icon the page already ships — the probe may only name a " +
+      "component the shipped set does NOT render (which must red) or stay unset",
   );
 }
 
@@ -400,7 +427,7 @@ const PROBED_REGISTRY_ICONS =
 const REQUIRED_BUNDLED_ICONS = new Set(
   ICON_EXPECT === undefined
     ? [...MEASURED_BUNDLED_ICONS]
-    : [...MEASURED_BUNDLED_ICONS, iconModuleName(ICON_EXPECT)],
+    : [...MEASURED_BUNDLED_ICONS, resolveIconModuleName(ICON_EXPECT)],
 );
 
 /**
@@ -638,7 +665,6 @@ export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an
   // earlier build in this process would describe a different subset.
   injectedLocaleKeyCache = null;
-  shellCrlfInjected = 0;
   const version = options.version ?? readPackageVersion();
   const rawSha =
     options.sha ?? process.env.HIKARI_ERROR_LANDING_SHA8 ?? DEV_SHA_PLACEHOLDER;
@@ -873,8 +899,8 @@ export async function buildErrorLandingHtml(options = {}) {
     html,
     gzipBytes: gzipSync(Buffer.from(html, "utf8"), { level: 9 }).length,
     recorded: [...recorded].sort(),
-    /** Newlines the CRLF seam rewrote (0 unless HIKARI_ERROR_LANDING_SHELL_CRLF=1). */
-    shellCrlfInjected,
+    /** CRLF pairs the DELIVERED artifact says the seam injected (0 without the switch). */
+    shellCrlfInjected: deliveredCrlfCount(html),
   };
 }
 

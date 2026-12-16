@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import * as lucideIcons from "lucide-vue-next";
 
 import { resetErrorReportingForTests } from "./index";
 import {
@@ -32,6 +33,9 @@ import {
   findLocaleNamespaces,
   iconExportName,
   iconModuleName,
+  probeCollision,
+  resolveIconModuleName,
+  deliveredCrlfCount,
 } from "../../scripts/build-error-landing.mjs";
 
 import {
@@ -422,6 +426,20 @@ describe("standalone error-landing artifact: import identity", () => {
     });
     expect(digit.status, "a digit-suffixed shipped icon in the probe fails the build").not.toBe(0);
     expect(digit.stderr ?? "").toMatch(/already ships/);
+    // MUT:hk-error-landing-icon-alias — and the refusal must be blind to
+    // ALIASES too, which is the same defect one level deeper: lucide exports
+    // one component under many names, so spelling-based comparison catches
+    // only the spellings somebody listed. Each of these resolves to a shipped
+    // component and would otherwise emit a different artifact, green.
+    for (const alias of ["LucideX", "XIcon", "CopyIcon", "CurlyBraces", "Trash2Icon"]) {
+      const aliased = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+        env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: alias },
+      });
+      expect(aliased.status, `the alias ${alias} of a shipped icon fails the build`).not.toBe(0);
+      expect(aliased.stderr ?? "", `the alias ${alias} is refused by resolution`).toMatch(/already ships/);
+    }
   }, 240_000);
 
   it("round-trips every shipped icon name through the lucide module mapping", () => {
@@ -435,6 +453,35 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(iconModuleName("Trash2")).toBe("trash-2");
     expect(iconModuleName("ChevronLeft")).toBe("chevron-left");
     expect(iconExportName("trash-2")).toBe("Trash2");
+  });
+
+  it("resolves every lucide alias of a shipped component to that component", () => {
+    // MUT:hk-error-landing-icon-alias (resolution half) — the refusal compares
+    // RESOLVED COMPONENTS, so its coverage is exactly "every export name that
+    // is one of the 13 shipped components". This pins the resolution map
+    // itself: all 13 must resolve, an unshipped glyph must not, and the
+    // aliases the reviewer measured must land on the shipped components.
+    const shippedComponents = SHIPPED_ICON_MODULES.map((module) =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (lucideIcons as any)[iconExportName(module)],
+    );
+    expect(shippedComponents.filter((c) => c === undefined), "every shipped module resolves in lucide").toEqual([]);
+    expect(shippedComponents.length).toBe(13);
+    for (const module of SHIPPED_ICON_MODULES) {
+      const exportName = iconExportName(module);
+      expect(probeCollision(exportName), `${exportName} collides with itself`).toBe(true);
+      expect(resolveIconModuleName(exportName), `${exportName} resolves to its module`).toBe(module);
+    }
+    for (const alias of ["LucideX", "XIcon", "CopyIcon", "CurlyBraces", "Trash2Icon", "CheckCircle"]) {
+      expect(probeCollision(alias), `${alias} collides through its component`).toBe(true);
+    }
+    // A name lucide does not export is not a collision: the build's chained
+    // guard is what refuses those, and this seam must stay out of its way.
+    expect(probeCollision("NotARealIconName"), "an unknown name is not a collision").toBe(false);
+    expect(probeCollision("Camera"), "an unshipped lucide glyph is not a collision").toBe(false);
+    // ICON_EXPECT normalises through the same resolution, so XIcon means X.
+    expect(resolveIconModuleName("XIcon")).toBe("x");
+    expect(resolveIconModuleName("Camera")).toBe("camera");
   });
 
   it("fails the build when a rendered icon stops shipping", async () => {
@@ -464,7 +511,11 @@ describe("standalone error-landing artifact: import identity", () => {
     // The plain build proves the seam is OFF by default: a seam that fired in
     // every build would corrupt the shipped artifact, and the byte comparison
     // below cannot see it because both sides would carry the same text.
-    expect(lf.shellCrlfInjected, "the seam is inert without its switch").toBe(0);
+    // The observation is the DELIVERED artifact, never a module counter: the
+    // plain build must carry no seam marker at all, or a seam that fired in
+    // every build would corrupt the shipped page behind a green comparison.
+    expect(deliveredCrlfCount(lf.html), "the seam is inert without its switch").toBe(0);
+    expect(lf.html, "no seam marker in the shipped artifact").not.toMatch(/hk-crlf-probe/);
     const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
       cwd: VUE_DIR,
       encoding: "utf8",
@@ -473,11 +524,20 @@ describe("standalone error-landing artifact: import identity", () => {
     });
     expect(run.status, "the CRLF-shell build must succeed").toBe(0);
     const crlf = JSON.parse(run.stdout) as BuildResult;
-    // Reachability: a seam that quietly became a no-op would leave this at 0
-    // and the byte comparison below green (both sides the same LF build).
-    expect(crlf.shellCrlfInjected, "the CRLF seam actually rewrote newlines").toBeGreaterThan(0);
-    expect(crlf.gzipBytes).toBe(lf.gzipBytes);
-    expect(crlf.html).toBe(lf.html);
+    // Reachability read out of the delivered bytes: the seam stamps how many
+    // CRLF pairs it injected, so a seam that stops delivering a rewrite cannot
+    // keep reporting one — counting and delivering are the same value.
+    expect(
+      deliveredCrlfCount(crlf.html),
+      "the CRLF seam actually delivered CRLF pairs",
+    ).toBeGreaterThan(0);
+    expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);
+    // Normalization must make the delivered page identical to the LF build once
+    // the seam's own marker is removed: that is what the pre-parse plugin is
+    // for, and the marker belongs to the seam, not to the page.
+    const stripped = crlf.html.replace(/<!--hk-crlf-probe:\d+-->/, "");
+    expect(stripped, "the CRLF shell normalizes to the LF build byte for byte").toBe(lf.html);
+    expect(Buffer.byteLength(stripped, "utf8")).toBe(Buffer.byteLength(lf.html, "utf8"));
   }, 240_000);
 });
 

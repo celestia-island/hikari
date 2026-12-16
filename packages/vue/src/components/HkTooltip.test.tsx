@@ -784,6 +784,60 @@ describe("HkTooltip click-trigger confirm mode", () => {
     expect(document.activeElement).toBe(btn);
   });
 
+  it("arms the guard from the open paths and gates the ring on placement", () => {
+    // MUT:tooltip-open-reset / MUT:tooltip-class-gate — happy-dom cannot
+    // catch the unplaced WINDOW (its timing never paints), so the three
+    // load-bearing facts are pinned structurally, the same way the file's
+    // other source contracts are:
+    //   1. the hover show path re-arms the guard before arming visibility;
+    //   2. the click open path re-arms it too;
+    //   3. the visible ring requires placed (the class gate is the second
+    //      wall behind the CSS visibility rule).
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
+    const showBody = src.slice(src.indexOf("function show() {"), src.indexOf("function attachPointerYield"));
+    expect(showBody).toMatch(/placed\.value = false;[\s\S]*?visible\.value = true;/);
+    const clickBody = src.slice(src.indexOf("function onTriggerClick()"), src.indexOf("function closeFromPopup"));
+    expect(clickBody).toMatch(/placed\.value = false;[\s\S]*?visible\.value = true;/);
+    expect(src).toMatch(/visible\.value && placed\.value \? "hk-tooltip-visible"/);
+    expect(src).toMatch(/visible\.value && !placed\.value \? "hk-tooltip-unplaced"/);
+  });
+
+  it("places the hover bubble in a pre-paint task, not the frame loop", () => {
+    // MUT:tooltip-pre-paint-place — show()'s placement must run inside
+    // the nextTick (pre-paint, same task as the mount flush) and BEFORE
+    // the rAF sampler arms: the sampler's first tick is a painted frame
+    // later, which is the unplaced body-end flash. Structural pin —
+    // happy-dom's rAF timing cannot distinguish the two orders.
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
+    const showAt = src.indexOf("placed.value = false;\n        visible.value = true;");
+    expect(showAt, "the show path resets the guard").toBeGreaterThan(-1);
+    const seg = src.slice(showAt, src.indexOf("beginPositionTracking();"));
+    expect(seg).toContain("void nextTick(() => {");
+    expect(seg).toContain("if (visible.value) updatePosition();");
+  });
+
+  it("places before handing focus back on the click path (hidden refuses focus)", () => {
+    // MUT:tooltip-focus-after-place — a hidden (unplaced) element silently
+    // refuses focus, and happy-dom does not model that refusal, so the
+    // causality is pinned structurally: the click path must run the
+    // placement pass FIRST and defer the focus hand-back by one flush
+    // (the class patch that clears visibility:hidden lands in the flush
+    // after updatePosition flips `placed`). Folding the two nextTicks
+    // into one would focus an invisible node in a real browser.
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTooltip.tsx"), "utf8");
+    const clickPath = src.slice(src.indexOf("function onTriggerClick()"));
+    const body = clickPath.slice(0, clickPath.indexOf("\n    }"));
+    const placeAt = body.indexOf("updatePosition();");
+    const focusAt = body.indexOf("popupRef.value?.focus()");
+    expect(placeAt, "the open path places the popup").toBeGreaterThan(-1);
+    expect(focusAt, "the open path hands focus back").toBeGreaterThan(-1);
+    expect(placeAt, "placement precedes the focus hand-back").toBeLessThan(focusAt);
+    // The focus sits one flush deeper than the placement: between them a
+    // nested nextTick opens, and the focus line is its own callback.
+    expect(body.slice(placeAt, focusAt)).toContain("void nextTick(");
+    expect(body).toMatch(/void nextTick\(\(\) => popupRef\.value\?\.focus\(\)\);/);
+  });
+
   it("drops its document listeners when unmounted while open", async () => {
     const entry = mountClick();
     triggerButton(entry.container).click();
@@ -865,6 +919,14 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
     // …and a closed confirm surface must leave both the tab order and the
     // a11y tree, or a keyboard user tabs into an invisible "继续".
     expect(p.hasAttribute("inert")).toBe(true);
+
+    // Closing must NOT stamp the unplaced guard on the fading node (the
+    // exit fade has to play), and the NEXT open must land clean.
+    expect(p.className).not.toContain("hk-tooltip-unplaced");
+    triggerButton(container).click();
+    await settleOpen();
+    expect(p.className).not.toContain("hk-tooltip-unplaced");
+    expect(p.className).toContain("hk-tooltip-visible");
   });
 
   it("leaves the hover tooltip non-inert (it has no actions to hide)", async () => {
@@ -884,30 +946,36 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
    * instant the node exists, and it clears once the placement pass has
    * run (so the visible ring can never be armed on an unplaced box).
    */
-  it("marks a freshly mounted popup unplaced, and clears it on placement", async () => {
+  it("clears the guard once placed, and never stamps it while fading", async () => {
+    // The unplaced WINDOW itself (between the show state flip and the
+    // pre-paint placement) spans only microtasks and is unobservable in
+    // happy-dom — the pre-paint placement and the two-condition gate are
+    // pinned structurally in the source-contract tests above. What IS
+    // observable here: the guard clears on placement, the exit keeps the
+    // node visible (fade-out plays), and a re-show lands clean again.
     const { container } = mount({ text: "hover tip", delay: 0 });
     enter(container);
-    // First flush: the node exists but updatePosition has not run yet.
-    await nextTick();
+    await settle();
     const p = popup();
-    expect(p).toBeTruthy();
-    expect(p.className).toContain("hk-tooltip-unplaced");
+    expect(p.className).not.toContain("hk-tooltip-unplaced");
+    expect(p.className).toContain("hk-tooltip-visible");
+
+    // The guard rides only an ACTIVE bubble (visible && !placed): hiding
+    // keeps the node visible so the 0.2s fade-out can play — the same
+    // flush that drops the ring must NOT stamp the guard (that would cut
+    // the exit to an instant vanish, the 2026-12-16 adversarial-review
+    // regression). Assert right after the hide flush: the ring drops and
+    // the guard must NOT appear in its place.
+    leave(container);
+    await nextTick();
+    expect(p.className).not.toContain("hk-tooltip-unplaced");
     expect(p.className).not.toContain("hk-tooltip-visible");
-    // The placement pass (nextTick inside show's timer) clears it.
+    // A RE-show re-arms (the open path owns the reset; hide() never
+    // touches `placed`) and lands clean again.
+    enter(container);
     await settle();
     expect(popup().className).not.toContain("hk-tooltip-unplaced");
     expect(popup().className).toContain("hk-tooltip-visible");
-
-    // MUT:tooltip-unplaced-stale — a RE-show must re-arm the guard, so
-    // hide() has to drop `placed`. Without it the second show fades in
-    // from wherever the stale placement left the box.
-    leave(container);
-    await nextTick();
-    enter(container);
-    await nextTick();
-    expect(popup().className).toContain("hk-tooltip-unplaced");
-    await settle();
-    expect(popup().className).not.toContain("hk-tooltip-unplaced");
   });
 
   it("stays silent for a text-less hover trigger (no empty bubble)", async () => {

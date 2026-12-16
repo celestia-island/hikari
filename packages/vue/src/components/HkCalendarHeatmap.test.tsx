@@ -369,6 +369,10 @@ describe("HkCalendarHeatmap", () => {
       );
       expect(early, "no visible popup before the delay elapses").toBeNull();
       await vi.advanceTimersByTimeAsync(1);
+      // Two flushes: the show path places the popup pre-paint (unplaced ->
+      // placed -> visible classes), so the visible ring lands one flush
+      // after the mount one.
+      await nextTick();
       await nextTick();
       const popup = document.querySelector(
         ".hk-calendar-heatmap-tip",
@@ -376,6 +380,13 @@ describe("HkCalendarHeatmap", () => {
       expect(popup, "the shared popup is up after the delay").not.toBeNull();
       expect(popup!.getAttribute("role")).toBe("tooltip");
       expect(popup!.textContent).toBe("tip:day");
+      // MUT:tooltip-placed-has-coords — "visible" may only ride on a
+      // placed bubble: the placement pass writes inline coordinates
+      // BEFORE the ring arms (the shared `placed` gate), so a visible
+      // popup with empty coords is the unplaced body-end flash this
+      // contract exists to prevent.
+      expect(popup!.style.top).not.toBe("");
+      expect(popup!.style.transform).not.toBe("");
       expect(popup!.querySelector('[data-tip-for="2025-12-01"]')).not.toBeNull();
       expect(popup!.classList.contains("hk-tooltip-visible")).toBe(true);
 
@@ -445,9 +456,16 @@ describe("HkCalendarHeatmap", () => {
       const cell = c.querySelector('[data-level]:not([data-level="0"])') as HTMLElement;
       const grid = c.querySelector('[data-testid="hk-calendar-heatmap"]') as HTMLElement;
 
-      // A touch tap arms + shows at once.
+      // A touch tap arms + shows at once. The show path places the popup
+      // pre-paint (unplaced -> placed -> visible), so the visible ring
+      // lands one flush after the mount one — the same contract the
+      // hover test above settles for.
+      const settleTip = async () => {
+        await nextTick();
+        await nextTick();
+      };
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       const popup = () => document.querySelector(".hk-calendar-heatmap-tip") as HTMLElement | null;
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
 
@@ -464,7 +482,7 @@ describe("HkCalendarHeatmap", () => {
       // The tap-toggle owns touch dismissal, so BOTH directions stay
       // pinned: a second tap on the SAME cell closes it…
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       await nextTick();
@@ -472,7 +490,7 @@ describe("HkCalendarHeatmap", () => {
 
       // …and a tap OUTSIDE the grid dismisses a re-opened tooltip.
       cell.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
-      await nextTick();
+      await settleTip();
       expect(popup()!.classList.contains("hk-tooltip-visible")).toBe(true);
       document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
       await nextTick();

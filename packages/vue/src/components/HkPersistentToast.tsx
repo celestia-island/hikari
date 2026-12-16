@@ -155,7 +155,15 @@ export default defineComponent({
       ensureHandle();
       if (pin) pinned.value = true;
       open.value = true;
-      nextTick(() => requestAnimationFrame(positionCard));
+      // Place in the pre-paint task (same contract as the HkTooltip
+      // family's placed guard, 2026-12-16 user video): the card is a
+      // fixed element with no stylesheet offsets, so a placement that
+      // waits for the frame loop paints one fully-visible frame at the
+      // static position (the body end) first — visible whenever the
+      // entrance animation is off (prefers-reduced-motion: reduce).
+      // nextTick guarantees the DOM; reading offsetWidth/Height here
+      // forces the layout synchronously, so the numbers are exact.
+      nextTick(positionCard);
     }
 
     function closeCard(force = false) {

@@ -451,7 +451,6 @@ export default defineComponent({
       clearShowTimer();
       const wasVisible = visible.value;
       visible.value = false;
-      placed.value = false;
       stopPositionTracking();
       detachPointerYield();
       // A hide means the hover/focus gesture is over — a touch hint
@@ -587,7 +586,12 @@ export default defineComponent({
       `hk-tooltip-${props.placement}`,
       clickMode.value ? "hk-tooltip-popup--click" : "",
       visible.value && placed.value ? "hk-tooltip-visible" : "",
-      !placed.value ? "hk-tooltip-unplaced" : "",
+      // The guard rides only an ACTIVE bubble: hiding must keep the node
+      // visible so the 0.2s opacity fade-out can play (an unconditional
+      // unplaced class would cut it to an instant vanish — the
+      // 2026-12-16 adversarial review probe caught exactly that). Both
+      // open paths re-arm the guard, so hide() never needs to.
+      visible.value && !placed.value ? "hk-tooltip-unplaced" : "",
     ]);
 
     /** The explicit prop OR the host band's declaration (2026-11-17). */

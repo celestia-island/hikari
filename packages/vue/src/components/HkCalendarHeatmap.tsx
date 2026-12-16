@@ -1,4 +1,4 @@
-import { computed, defineComponent, onBeforeUnmount, ref, Teleport, watch, type PropType, type SlotsType } from "vue";
+import { computed, defineComponent, nextTick, onBeforeUnmount, ref, Teleport, watch, type PropType, type SlotsType } from "vue";
 
 import { useI18n } from "../i18n/context";
 import { usePopupManager, type PopupHandle } from "../runtime/usePopupManager";
@@ -233,8 +233,18 @@ export default defineComponent({
       tipPositionFrame = null;
     }
 
+/** Placed-before-paint guard — the same contract as HkTooltip's (the
+ *  popup shares its sheet): a fixed element without coordinates paints
+ *  at its static position (the body end) for one fully-visible frame
+ *  before the first rAF placement lands. The bubble stays
+ *  `visibility:hidden` (the shared `.hk-tooltip-unplaced` rule) until
+ *  the placement pass runs, and placement is pulled into a pre-paint
+ *  `nextTick` instead of waiting for the frame loop. */
+    const tipPlaced = ref(false);
+
     function tipUpdatePosition() {
       if (!tip.value || !popupRef.value) return;
+      tipPlaced.value = true;
       applyTooltipPosition(popupRef.value, tip.value.el.getBoundingClientRect(), "top");
     }
 
@@ -256,7 +266,14 @@ export default defineComponent({
         clearTimeout(tipShowTimer);
         tipShowTimer = null;
       }
+      tipPlaced.value = false;
       tipVisible.value = true;
+      // Pre-paint placement (same task as the mount flush; the frame
+      // loop would only place on the NEXT frame, leaving the unplaced
+      // flash visible for one paint).
+      void nextTick(() => {
+        if (tipVisible.value) tipUpdatePosition();
+      });
       tipTrackWhileVisible();
     }
 
@@ -566,7 +583,8 @@ export default defineComponent({
               class={[
                 "hk-tooltip-popup",
                 "hk-tooltip-top",
-                tipVisible.value ? "hk-tooltip-visible" : "",
+                tipVisible.value && tipPlaced.value ? "hk-tooltip-visible" : "",
+                tipVisible.value && !tipPlaced.value ? "hk-tooltip-unplaced" : "",
                 "hk-calendar-heatmap-tip",
               ]}
               style={tipZIndex.value != null ? { zIndex: tipZIndex.value } : {}}

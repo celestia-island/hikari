@@ -59,3 +59,12 @@ export declare function buildLocaleSubset(): {
  * TSX so JSX attribute and child literals are scanned.
  */
 export declare function findLocaleNamespaces(source: string, id?: string): string[];
+
+/** The icons the standalone page ships, as lucide module names (`trash-2`). */
+export declare const SHIPPED_ICON_MODULES: readonly string[];
+
+/** `Trash2` → `trash-2`: the lucide module name of an exported icon. */
+export declare function iconModuleName(exportName: string): string;
+
+/** `trash-2` → `Trash2`: the exported name of a lucide module. */
+export declare function iconExportName(moduleName: string): string;

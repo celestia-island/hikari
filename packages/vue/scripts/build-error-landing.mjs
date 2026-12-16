@@ -157,12 +157,10 @@ export const LOCALE_KEY_PREFIXES = Object.freeze(
     : [...MEASURED_LOCALE_KEY_PREFIXES, PREFIX_PROBE].sort(),
 );
 
-
 /** Namespaces covered by {@link LOCALE_KEY_PREFIXES} (`errors`, `toast`, …). */
 const ALLOWED_LOCALE_NAMESPACES = new Set(
   LOCALE_KEY_PREFIXES.map((prefix) => prefix.slice("hikari::".length, -1)),
 );
-
 
 /**
  * Quoted `hikari::<ns>.` literals — the shape every `t("hikari::…")`
@@ -346,20 +344,46 @@ const REGISTRY_ICON_NAMES = [
   "X",
 ];
 
-/** `ChevronLeft` → `chevron-left`: the lucide module name for an export. */
-function iconModuleName(exportName) {
+/**
+ * `ChevronLeft` → `chevron-left`: the lucide MODULE name for an export.
+ * Letter→digit boundaries count too — lucide writes `Trash2` as `trash-2`,
+ * and a mapping that only split camelCase would claim `trash2`, miss the
+ * shipped entry and let a probe naming it through.
+ */
+export function iconModuleName(exportName) {
   return exportName
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .replace(/([a-zA-Z])(\d)/g, "$1-$2")
     .toLowerCase();
 }
+
+/** `trash-2` → `Trash2`: the inverse, for reading the shipped set back. */
+export function iconExportName(moduleName) {
+  return moduleName
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+}
+
+/** Case- and separator-insensitive key: every spelling of one icon collides. */
+function iconKey(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/** The icons this page ships, as lucide MODULE names, sorted. */
+export const SHIPPED_ICON_MODULES = Object.freeze([...MEASURED_BUNDLED_ICONS].sort());
+
+const SHIPPED_ICON_KEYS = new Set(SHIPPED_ICON_MODULES.map(iconKey));
 
 // The probe must be unable to do anything but red the build or leave the
 // artifact untouched. A name the page ALREADY ships would rewrite the registry
 // literals into a different (but still allowed) bundle — a third outcome that
 // would let a broken seam pass for a working one, so it is refused here at
-// module scope, before any build runs.
-if (ICON_PROBE !== undefined && MEASURED_BUNDLED_ICONS.has(iconModuleName(ICON_PROBE))) {
+// module scope, before any build runs. The comparison is by canonical KEY, not
+// by one spelling: `Copy`, `copy` and `CopyIcon` all collide, and so does
+// `Trash2`, whose module is `trash-2`.
+if (ICON_PROBE !== undefined && SHIPPED_ICON_KEYS.has(iconKey(ICON_PROBE))) {
   throw new Error(
     "error-landing test seam: HIKARI_ERROR_LANDING_ICON_PROBE=" +
       ICON_PROBE +

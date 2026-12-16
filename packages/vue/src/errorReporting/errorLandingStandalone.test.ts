@@ -28,7 +28,10 @@ import {
   // `expect(recorded, …)` block, test.ts:278-287), which pin the edges
   // the build actually resolved against this table.
   IDENTITY_MODULES,
+  SHIPPED_ICON_MODULES,
   findLocaleNamespaces,
+  iconExportName,
+  iconModuleName,
 } from "../../scripts/build-error-landing.mjs";
 
 import {
@@ -407,7 +410,32 @@ describe("standalone error-landing artifact: import identity", () => {
     });
     expect(run.status, "a shipped icon in the probe fails the build").not.toBe(0);
     expect(run.stderr ?? "").toMatch(/already ships/);
+    // MUT:hk-error-landing-icon-name-shape — the refusal must be name-shape
+    // blind. `Trash2` is a SHIPPED icon whose lucide module is `trash-2`; a
+    // mapping that only splits camelCase reads it as `trash2`, misses the
+    // shipped set and lets the probe through, emitting a different artifact
+    // (gzip 60190 / 193680 B / sha f97db5d2) with every guard green.
+    const digit = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Trash2" },
+    });
+    expect(digit.status, "a digit-suffixed shipped icon in the probe fails the build").not.toBe(0);
+    expect(digit.stderr ?? "").toMatch(/already ships/);
   }, 240_000);
+
+  it("round-trips every shipped icon name through the lucide module mapping", () => {
+    // MUT:hk-error-landing-icon-name-shape (module half) — the refusal above is
+    // only as good as this mapping: every shipped module name must come back
+    // from its export name unchanged, or the probe could name a shipped glyph
+    // the refusal does not recognise. Digit boundaries are the case that broke.
+    expect(SHIPPED_ICON_MODULES.length).toBe(13);
+    const mismatched = SHIPPED_ICON_MODULES.filter((name) => iconModuleName(iconExportName(name)) !== name);
+    expect(mismatched, "every shipped icon name round-trips").toEqual([]);
+    expect(iconModuleName("Trash2")).toBe("trash-2");
+    expect(iconModuleName("ChevronLeft")).toBe("chevron-left");
+    expect(iconExportName("trash-2")).toBe("Trash2");
+  });
 
   it("fails the build when a rendered icon stops shipping", async () => {
     // MUT:hk-error-landing-icon-presence — the other half of the same guard: an

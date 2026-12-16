@@ -971,7 +971,10 @@ describe("HkTooltip closed-popup reachability (R2 S2)", () => {
     expect(p.className).not.toContain("hk-tooltip-unplaced");
     expect(p.className).not.toContain("hk-tooltip-visible");
     // A RE-show re-arms (the open path owns the reset; hide() never
-    // touches `placed`) and lands clean again.
+    // touches `placed`) and lands clean again. comment-gate-ok: the
+    // re-arm itself is pinned structurally by MUT:tooltip-open-reset;
+    // this settle block is the gross-breakage canary (its end state is
+    // identical under a skipped reset, which happy-dom cannot observe).
     enter(container);
     await settle();
     expect(popup().className).not.toContain("hk-tooltip-unplaced");

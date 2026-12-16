@@ -17,8 +17,10 @@ import {
   edgeHitWidth,
   edgeMidpoint,
   edgePath,
+  edgeRoutePolyline,
   LOD_DEFAULTS,
   PAPER_SIZES,
+  type EdgeRouteInput,
   type EdgeRouting,
   type LodLevel,
   type LodThresholds,
@@ -27,9 +29,16 @@ import {
   type NodeCanvasPainter,
   type PrintPaper,
 } from "./nodeCanvasTypes";
+import {
+  nearestEdge,
+  type EdgeHit,
+  type EdgePolyline,
+  type Point2,
+} from "../graph/edgeHit";
 
 // Re-export shared types so consumers can import from the component.
 export type {
+  EdgeRouteInput,
   EdgeRouting,
   EdgeSide,
   EdgeSubpath,
@@ -40,7 +49,7 @@ export type {
   NodeCanvasPainter,
   PrintPaper,
 } from "./nodeCanvasTypes";
-export { computeLod, edgePath, edgeMidpoint, edgeHitWidth, sideOffset, oppositeSide, LOD_DEFAULTS, PAPER_SIZES, clampCameraToBounds, CANVAS_BOUNDS_MARGIN } from "./nodeCanvasTypes";
+export { computeLod, edgePath, edgeRoutePolyline, edgeMidpoint, edgeHitWidth, sideOffset, oppositeSide, LOD_DEFAULTS, PAPER_SIZES, ROUTE_CURVE_ERROR, ROUTE_CURVE_MAX_STEPS, clampCameraToBounds, CANVAS_BOUNDS_MARGIN } from "./nodeCanvasTypes";
 
 /** The pointer payload the edge events carry: a real MouseEvent for
  * hover/click/contextmenu, or a synthesized stand-in when a touch
@@ -139,7 +148,9 @@ interface PendingRequest {
  *     driven by the same camera in a single frame loop.
  *   - an **edge layer** (`edges` prop): routing (bezier / orthogonal /
  *     direct), labels, styles, and optional flow animation, rendered as
- *     SVG so CSS and accessibility work for free.
+ *     SVG so CSS and accessibility work for free — with geometric edge
+ *     hit-testing (`edgeAt`) available whether or not the DOM hit strokes
+ *     are switched on.
  *   - **LOD** (level of detail): a zoom-derived detail level hosts can
  *     read to simplify their nodes at low zoom.
  *   - a **print mode**: disables gestures, fixes the camera, and exposes
@@ -536,6 +547,138 @@ export default defineComponent({
         };
       });
     });
+
+    /**
+     * The flattening of the edge roster as hit geometry, rebuilt only when
+     * the walk would differ: the camera's zoom (the radius each edge asks for,
+     * and therefore the error budget its walk is sized against), the roster,
+     * and the default routing. A pointer move at a fixed camera reuses it
+     * instead of re-walking every curve.
+     */
+    const edgeHitGeometry = computed(() => {
+      const k = camera.value.k;
+      const geometry: {
+        edge: NodeCanvasEdge;
+        radius: number;
+        points: Point2[];
+      }[] = [];
+      for (const entry of edgeRenderList.value) {
+        const edge = entry.edge;
+        // An edge whose geometry is host-authored path data has no route
+        // polyline to walk; see `edgeAt`.
+        if (edge.subpaths && edge.subpaths.length > 0) continue;
+        const widths = entry.strokes.map((sp) => edgeHitWidth({ width: sp.width }, k));
+        const radius = Math.max(...widths) / 2;
+        // The walk is sized against a QUARTER of the radius it will be judged
+        // by, so the flattened line stays well inside the hit area even when
+        // the radius itself shrinks with the stroke width.
+        const points = edgeRoutePolyline(
+          edge,
+          edge.routing ?? props.edgeRouting,
+          undefined,
+          radius / 4,
+        ).map((p): Point2 => [p.x, p.y]);
+        geometry.push({ edge, radius, points });
+      }
+      return geometry;
+    });
+
+    /**
+     * The edge under a screen point, by GEOMETRY — no DOM, no hit stroke, so
+     * a surface can ask "what is under the pointer" while keeping
+     * `interactiveEdges` off, from a handler that already has the
+     * coordinates, or from a test. It composes the two primitives the base
+     * view already publishes: the edge traffic is flattened with
+     * `edgeRoutePolyline`, and the tolerance is the radius of the hit stroke
+     * this component would draw — half of `edgeHitWidth` for the edge's
+     * widest stroke — so the geometry answer and the stroke answer cover the
+     * same width around the same routed line, at any camera zoom, with the
+     * one deliberate exception below.
+     *
+     * `point` is a pointer position in CSS pixels relative to this
+     * component's root — exactly what `event.clientX - rect.left` gives, with
+     * no pre-conversion asked of the caller. Inside a CSS `zoom` or
+     * `transform: scale()` container those reported pixels are not the canvas's
+     * own, so this folds the `pointerScale` prop in before mapping to world
+     * coordinates — the same division the pinch handler performs on the
+     * coordinates it reads. The device-pixel-ratio conversion a host does in
+     * `screenToWorld` is therefore NOT required here; a caller that already
+     * divided is the one that would be off by the scale.
+     *
+     * `hiddenKinds` matches an edge's `type`, so a legend that switched a
+     * line kind off can switch it off for the pointer too.
+     *
+     * TWO deliberate differences from the DOM hit strokes, both by design:
+     *
+     *  - **Overlaps resolve by DISTANCE, not by paint order.** Where two edges
+     *    overlap, the SVG layer answers with whichever hit stroke is on top
+     *    (document order, so the later edge wins) while this answers with
+     *    whichever routed line is nearer, ties going to the earlier edge. The
+     *    two only disagree where the person is over more than one wire at
+     *    once, and there is no third answer available here: paint order is a
+     *    property of the SVG tree, and this call does not read one.
+     *  - **An edge with explicit `subpaths` is not in this answer at all.**
+     *    `edgePath` emits that host-authored path data verbatim and the route
+     *    polyline describes the anchor-to-anchor geometry instead of reading
+     *    it back, so such an edge resolves to `null` here whether or not
+     *    `interactiveEdges` is on. A host that authored those runs and wants
+     *    them pickable supplies their points itself; the DOM hit strokes
+     *    (with `interactiveEdges` on) remain the only built-in path for them.
+     */
+    function edgeHitAt(
+      point: { x: number; y: number },
+      hiddenKinds?: ReadonlySet<string>,
+    ): { edge: NodeCanvasEdge; dist: number } | null {
+      const k = camera.value.k;
+      // A pointer inside a CSS-zoomed or transform-scaled container reports
+      // page pixels, not this canvas's own; `pointerScale` is the factor the
+      // pinch handler divides by for the same reason. A degenerate scale is
+      // not a factor at all and is read as 1 rather than as a division by 0.
+      const scale = props.pointerScale?.() ?? { x: 1, y: 1 };
+      const sx = Number.isFinite(scale.x) && scale.x > 0 ? scale.x : 1;
+      const sy = Number.isFinite(scale.y) && scale.y > 0 ? scale.y : 1;
+      const world = screenToWorld({ x: point.x / sx, y: point.y / sy });
+      const at: Point2 = [world.x, world.y];
+      // One bucket per distinct radius: `nearestEdge` compares inside a
+      // shared tolerance, so edges are grouped by the radius each asks for
+      // and the buckets are then compared by distance — and a tie goes to the
+      // earlier edge, which is what makes this answer stable across calls.
+      const byRadius = new Map<number, EdgePolyline[]>();
+      for (const entry of edgeHitGeometry.value) {
+        const polyline: EdgePolyline = {
+          id: entry.edge.id,
+          kind: entry.edge.type,
+          points: entry.points,
+        };
+        const bucket = byRadius.get(entry.radius);
+        if (bucket) bucket.push(polyline);
+        else byRadius.set(entry.radius, [polyline]);
+      }
+      let best: EdgeHit | null = null;
+      for (const [radius, edges] of byRadius) {
+        const hit = nearestEdge(edges, at, radius, hiddenKinds);
+        // Strict `<`: on a tie across two buckets the EARLIER BUCKET keeps the
+        // answer (within one bucket, nearestEdge gives the earlier edge). A
+        // roster order that interleaves buckets can therefore answer a later
+        // edge over an earlier one at the same distance — the rule is bucket
+        // order, and it is stable.
+        if (hit !== null && (best === null || hit.dist < best.dist)) best = hit;
+      }
+      if (best === null) return null;
+      const edge = edgeById(best.id);
+      return edge === null ? null : { edge, dist: best.dist };
+    }
+
+    /** The edge under a screen point (`edgeAt`), with the distance that won —
+     *  a host arbitrating between candidates orders them by this rather than
+     *  by paint order.
+     */
+    function edgeAt(
+      point: { x: number; y: number },
+      hiddenKinds?: ReadonlySet<string>,
+    ): NodeCanvasEdge | null {
+      return edgeHitAt(point, hiddenKinds)?.edge ?? null;
+    }
 
     const camera = computed<NodeCanvasCamera>(() => props.camera ?? inner.value);
 
@@ -1249,6 +1392,13 @@ export default defineComponent({
       unregisterPainter,
       exportSVG,
       exportPNG,
+      // ── New: edge hit-testing ──
+      /** The edge under a viewport-local screen point, by geometry (see
+       *  `edgeAt`). Usable with `interactiveEdges` off — no DOM involved. */
+      edgeAt,
+      /** The same answer plus the winning distance, so a host can order
+       *  overlapping candidates itself. */
+      edgeHitAt,
       // ── New: interactive edges ──
       /** Live hovered edge id (null when none) — the same state the
        *  `edge-hover` events report. */

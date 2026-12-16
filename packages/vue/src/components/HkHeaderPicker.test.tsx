@@ -62,7 +62,25 @@ afterEach(() => {
   // A mid-test failure must not leak the stubbed production flag into the
   // next test (the DEV-guard case calls unstubAllEnvs itself as well).
   vi.unstubAllEnvs();
+  // Same for the mobile viewport the sheet case switches to: restore it
+  // here, not at the end of that test, so a mid-test throw cannot leave
+  // every later test running at phone width.
+  if (savedViewport !== null) {
+    window.innerWidth = savedViewport;
+    window.dispatchEvent(new Event("resize"));
+    savedViewport = null;
+  }
 });
+
+/** Width to put back after a test that changes the viewport; null = none. */
+let savedViewport: number | null = null;
+
+/** Switch the viewport and record the width the shared afterEach restores. */
+function setViewport(width: number) {
+  if (savedViewport === null) savedViewport = window.innerWidth;
+  window.innerWidth = width;
+  window.dispatchEvent(new Event("resize"));
+}
 
 describe("HkHeaderPicker", () => {
   it("renders the family dropdown trigger reading the current choice", () => {
@@ -298,14 +316,14 @@ describe("HkHeaderPicker", () => {
     expect(headings.length, "one heading per group run, none for the ungrouped row").toBe(2);
     expect(headings.map((hd) => hd.textContent?.trim())).toEqual(["Personal", "Shared"]);
     expect(headings.map((hd) => hd.dataset.group)).toEqual(["personal", "shared"]);
-    // The heading is DECORATION between rows, not a row: it must not
-    // shift the row indices the highlight/keyboard model scans.
+    // The caption is not a row: it must not shift the row indices the
+    // highlight and keyboard model scan.
     expect(
       Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option")).map(
         (row) => row.dataset.selectIndex,
       ),
     ).toEqual(["0", "1", "2", "3"]);
-    expect(headings[0].getAttribute("role"), "a caption, not a control").toBe("presentation");
+    expect(headings[0].getAttribute("role"), "a caption, not a control").toBeNull();
   });
 
   it("repeats the heading for a non-contiguous group and keeps the row order", async () => {
@@ -494,11 +512,62 @@ describe("HkHeaderPicker", () => {
     });
   });
 
-  it("places each heading before its run as a sibling, never a wrapper", async () => {
+  it("wraps each run in a labelled group with the caption inside", async () => {
     // MUT:picker-group-order
-    // Mutations that red this: emitting the heading AFTER the run's first
-    // row (order assertion), or wrapping heading+rows in a container (the
-    // parent-identity assertion).
+    // Mutations that red this: emitting the caption AFTER the run's first
+    // row, dropping the wrapper (rows become direct children), or labelling
+    // the wrong element.
+    const opts: HkPickerOption[] = [
+      { value: "p1", label: "Personal One", group: "personal" },
+      { value: "p2", label: "Personal Two", group: "personal" },
+      { value: "loose", label: "Loose Row" },
+      { value: "s1", label: "Shared One", group: "shared" },
+    ];
+    const c = mountPicker(
+      { modelValue: "p1", options: opts, groupLabel: (g: string) => g.toUpperCase() },
+      {},
+    );
+    (c.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(4);
+    });
+    // The panel list's OWN children: one wrapper per run, and the
+    // ungrouped row as a bare child between them.
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option"));
+    const list = rows[0].closest(".hk-select-popout")!;
+    const childShape = Array.from(list.children).map((el) =>
+      el.classList.contains("hk-picker-group-run")
+        ? `run(${el.querySelector(".hk-picker-group-heading")?.getAttribute("data-group")}){${
+            Array.from(el.querySelectorAll(".hk-header-picker-option"))
+              .map((r) => `row#${r.getAttribute("data-select-index")}`)
+              .join(",")
+          }}`
+        : `row#${el.getAttribute("data-select-index")}`,
+    );
+    expect(
+      childShape,
+      "one labelled wrapper per run, the ungrouped row bare between them",
+    ).toEqual(["run(personal){row#0,row#1}", "row#2", "run(shared){row#3}"]);
+    // Inside a wrapper the caption comes FIRST, then that run's rows.
+    const run = document.querySelector<HTMLElement>(".hk-picker-group-run")!;
+    expect(
+      Array.from(run.children).map((el) =>
+        el.classList.contains("hk-picker-group-heading")
+          ? "caption"
+          : `row#${el.getAttribute("data-select-index")}`,
+      ),
+      "the caption opens its wrapper, then the run's rows follow",
+    ).toEqual(["caption", "row#0", "row#1"]);
+  });
+
+
+  it("announces each run as a labelled group and hides the caption band", async () => {
+    // MUT:picker-group-a11y
+    // This is the family's a11y precedent (HkTemplateField / HkMenuSection):
+    // the WRAPPER carries the name in aria-label and the visible band inside
+    // is aria-hidden, so the name is announced once on entry. Mutations:
+    // dropping role/aria-label from the wrapper, or dropping aria-hidden
+    // from the caption (double announcement), red the assertions below.
     const opts: HkPickerOption[] = [
       { value: "p1", label: "Personal One", group: "personal" },
       { value: "p2", label: "Personal Two", group: "personal" },
@@ -512,28 +581,89 @@ describe("HkHeaderPicker", () => {
     await vi.waitFor(() => {
       expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(3);
     });
-    // Walk the content container's OWN children: no wrapper means the
-    // headings and the rows are direct siblings in one flat list.
-    const rows = Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option"));
-    const parent = rows[0].parentElement!;
+    const runs = Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-run"));
+    expect(runs.length, "one wrapper per run").toBe(2);
     expect(
-      Array.from(parent.children).map((el) =>
-        el.classList.contains("hk-picker-group-heading")
-          ? `heading(${el.getAttribute("data-group")})`
-          : `row#${el.getAttribute("data-select-index")}`,
+      runs.map((el) => el.getAttribute("role")),
+      "the wrapper is a group, which is what screen readers announce on entry",
+    ).toEqual(["group", "group"]);
+    expect(
+      runs.map((el) => el.getAttribute("aria-label")),
+      "the wrapper carries the resolved section name",
+    ).toEqual(["PERSONAL", "SHARED"]);
+    const captions = Array.from(
+      document.querySelectorAll<HTMLElement>(".hk-picker-group-run > .hk-picker-group-heading"),
+    );
+    expect(captions.length, "each caption sits inside its wrapper").toBe(2);
+    expect(
+      captions.map((el) => el.getAttribute("aria-hidden")),
+      "the visible band stays out of the a11y tree (the wrapper names the group)",
+    ).toEqual(["true", "true"]);
+    // The rows of a run live inside that same wrapper.
+    expect(
+      Array.from(runs[0].querySelectorAll<HTMLElement>(".hk-header-picker-option")).map(
+        (r) => r.dataset.selectIndex,
       ),
-      "caption, then its run — repeated per section",
-    ).toEqual(["heading(personal)", "row#0", "row#1", "heading(shared)", "row#2"]);
-    const headings = Array.from(document.querySelectorAll<HTMLElement>(".hk-picker-group-heading"));
-    expect(headings[0].parentElement, "the caption rides the row list itself").toBe(parent);
+      "the run's rows ride inside its wrapper",
+    ).toEqual(["0", "1"]);
+  });
+
+  it("never collides a run key with a host option value", async () => {
+    // MUT:picker-group-key-namespace
+    // The wrapper is keyed with a NUMBER (-(n)) precisely because rows are
+    // keyed by the host's STRING value: `string | number | symbol` keys
+    // never compare equal across types. Mutation: key the wrapper with a
+    // `group-<n>-<group>` STRING — an option whose value equals it makes
+    // Vue reuse one vnode for the row AND the run when a reorder crosses
+    // both group boundaries, so the row count goes 3 -> 4 with a repeated
+    // data-select-index (measured). That reorder is what forces the
+    // keyed-map branch; a same-order patch never reaches it.
+    const hostile = (): HkPickerOption[] => [
+      { value: "p1", label: "Personal One", group: "personal" },
+      { value: "group-0-personal", label: "Hostile Value" },
+      { value: "s1", label: "Shared One", group: "shared" },
+    ];
+    const reordered = (): HkPickerOption[] => [
+      { value: "s1", label: "Shared One", group: "shared" },
+      { value: "group-0-personal", label: "Hostile Value" },
+      { value: "p1", label: "Personal One", group: "personal" },
+    ];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const options = ref<HkPickerOption[]>(hostile());
+    const Host = defineComponent({
+      setup: () => () =>
+        h(HkHeaderPicker, {
+          modelValue: "p1",
+          options: options.value,
+          panelTitle: "Pick a hub",
+          groupLabel: (g: string) => g.toUpperCase(),
+        }),
+    });
+    const app = createApp({ render: () => h(Host) });
+    app.mount(container);
+    mounts.push({ app, container });
+    (container.querySelector("button.hk-select-trigger") as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.querySelectorAll(".hk-header-picker-option").length).toBe(3);
+    });
+    // Reorder across both group boundaries: the keyed-map branch runs here.
+    options.value = reordered();
+    await vi.waitFor(() => {
+      expect(
+        document.querySelectorAll(".hk-header-picker-option").length,
+        "every option renders exactly once after the reorder",
+      ).toBe(3);
+    });
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(".hk-header-picker-option"));
     expect(
-      headings[0].nextElementSibling?.getAttribute("data-select-index"),
-      "the caption's next sibling is its run's FIRST row",
-    ).toBe("0");
+      rows.map((r) => r.dataset.selectIndex),
+      "and keeps exactly one select index each",
+    ).toEqual(["0", "1", "2"]);
     expect(
-      headings[1].nextElementSibling?.getAttribute("data-select-index"),
-      "…and the second section opens on row 2",
-    ).toBe("2");
+      rows.map((r) => r.querySelector(".hk-header-picker-option-label")?.textContent?.trim()),
+      "no row is replaced by a merged wrapper vnode",
+    ).toEqual(["Shared One", "Hostile Value", "Personal One"]);
   });
 
   it("breaks a group run on an ungrouped row in between", async () => {
@@ -608,6 +738,28 @@ describe("HkHeaderPicker", () => {
       ),
       "a blank key is not an unlabeled section",
     ).toEqual([]);
+  });
+
+  it("still alarms when the blank-key option's own value is empty", async () => {
+    // MUT:picker-group-blank-empty-value
+    // The blank-key alarm's watcher is keyed by the joined option VALUES. An
+    // option whose value is "" joins to "", which a bare empty-string guard
+    // read as "no blank keys" — the sentinel prefix is what keeps the alarm.
+    // Mutation: drop the sentinel and compare the join to "" → the alarm
+    // never fires and the assertion below reds.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const opts: HkPickerOption[] = [
+      { value: "", label: "Empty Value", group: "  " },
+    ];
+    mountPicker({ modelValue: "", options: opts }, {});
+    await vi.waitFor(() => {
+      expect(
+        warn.mock.calls.filter((call) =>
+          String(call[0]).includes("[HkHeaderPicker] option.group is blank"),
+        ).length,
+        "an empty option value does not swallow the blank-key alarm",
+      ).toBe(1);
+    });
   });
 
   it("alarms once for a blank key even when options churn to equal content", async () => {
@@ -856,9 +1008,7 @@ describe("HkHeaderPicker", () => {
     // hidden on the phone. Mutation: render the caption outside the
     // sheet's list (or skip the class hook the filter sets) → the
     // hk-sheet-dup-title assertion reds.
-    const previous = window.innerWidth;
-    window.innerWidth = 480;
-    window.dispatchEvent(new Event("resize"));
+    setViewport(480);
     const c = mountPicker(
       {
         modelValue: "k1",
@@ -882,6 +1032,14 @@ describe("HkHeaderPicker", () => {
         document.querySelectorAll<HTMLElement>(".hk-picker-group-heading"),
       );
       expect(headings.length, "both captions render into the sheet list").toBe(2);
+      // The captions live INSIDE their run wrappers now — the sheet's
+      // duplicate-title filter still reaches them because it scans for any
+      // element whose text equals the title (the wrapper is disqualified
+      // for containing .hk-select-option, the caption itself matches).
+      expect(
+        headings[0].closest(".hk-picker-group-run"),
+        "the caption rides inside the run wrapper the filter must see through",
+      ).not.toBeNull();
       // The "Personal" caption duplicates the sheet title: hidden there,
       // still present in the DOM (the filter only marks it).
       expect(
@@ -893,8 +1051,6 @@ describe("HkHeaderPicker", () => {
         "a distinct caption stays visible",
       ).toBe(false);
     });
-    window.innerWidth = previous;
-    window.dispatchEvent(new Event("resize"));
   });
 
   it("moves the highlight between grouped rows without landing on a heading", async () => {
@@ -904,7 +1060,7 @@ describe("HkHeaderPicker", () => {
     // the assertions below red.
     const opts: HkPickerOption[] = [
       { value: "k1", label: "Knowledge One", group: "personal" },
-      { value: "k2", label: "Knowledge Two", group: "personal" },
+      { value: "k2", label: "Knowledge Two", group: "shared" },
     ];
     const c = mountPicker(
       { modelValue: "k1", options: opts, groupLabel: (g: string) => g.toUpperCase() },
@@ -948,5 +1104,25 @@ describe("HkHeaderPicker", () => {
       document.querySelectorAll("[data-highlighted]").length,
       "the caption beside the highlighted row stays unhighlighted",
     ).toBe(1);
+    // The two rows sit in DIFFERENT run wrappers: the highlight crossed
+    // one, which is what proves the scan descends through the wrapper
+    // (the querySelector keyed on data-select-index must still find the
+    // row inside .hk-picker-group-run).
+    const wrappers = Array.from(
+      document.querySelectorAll<HTMLElement>(".hk-picker-group-run"),
+    );
+    expect(wrappers.length, "one wrapper per run").toBe(2);
+    expect(
+      wrappers[0].contains(
+        document.querySelector<HTMLElement>('.hk-header-picker-option[data-select-index="0"]')!,
+      ),
+      "the first row rides inside the first wrapper",
+    ).toBe(true);
+    expect(
+      wrappers[1].contains(
+        document.querySelector<HTMLElement>('.hk-header-picker-option[data-select-index="1"]')!,
+      ),
+      "the highlighted second row rides inside the SECOND wrapper",
+    ).toBe(true);
   });
 });

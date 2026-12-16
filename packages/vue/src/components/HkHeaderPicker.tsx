@@ -110,11 +110,15 @@ export default defineComponent({
      *  and fires a DEV-only alarm (a host that ships untranslated section
      *  captions should hear about it).
      *
-     *  A heading is emitted before the FIRST row of every group RUN,
-     *  while walking the array in order: rows without a `group` get no
-     *  heading, and a group that reappears non-contiguously gets a second
-     *  heading. The component never reorders rows (hosts sort), so the
-     *  heading marks where a run STARTS, not where it ends.
+     *  Every group RUN renders as a `role="group"` WRAPPER carrying the
+     *  resolved label in `aria-label`, with the visible caption inside it
+     *  as `aria-hidden` — the HkTemplateField / HkMenuSection precedent,
+     *  so screen readers announce the section on entry instead of hearing
+     *  a presentational band. Rows without a `group` get no wrapper (they
+     *  stay direct children of the panel list) and BREAK the run, so a
+     *  group that reappears non-contiguously gets a SECOND wrapper. The
+     *  component never reorders rows (hosts sort), so the label marks
+     *  where a run STARTS, not where it ends.
      *
      *  IGNORED when `reorderable` is set: the drag order crosses
      *  sections, so the rows render flat (a DEV-only alarm says so).
@@ -303,16 +307,23 @@ export default defineComponent({
 
     /** `value`s of options whose `group` is blank — ungrouped by
      *  `groupOf`, but the host clearly meant to group them, so say so
-     *  instead of silently dropping the caption. Joined to ONE string so
-     *  the watcher fires on content, not on array identity: `options`
+     *  instead of silently dropping the caption. Collapsed to ONE string
+     *  so the watcher fires on CONTENT, not on array identity: `options`
      *  recomputes to a fresh array on identical content, and watching the
-     *  array itself re-alarmed on every parent re-render. */
-    const blankGroupedKeys = computed(() =>
+     *  array itself re-alarmed on every parent re-render.
+     *
+     *  The signature is <count>:<values joined by NUL> — the COUNT keeps
+     *  "no blanks" apart from "one blank whose value is ", which
+     *  joins to the empty string and which a bare == "" guard read as
+     *  "no blanks", silently swallowing the alarm. */
+    const blankGroupedValues = () =>
       options.value
         .filter((opt) => opt.group !== undefined && groupOf(opt) === undefined)
-        .map((opt) => opt.value)
-        .join("\u0000"),
-    );
+        .map((opt) => opt.value);
+    const blankGroupedSignature = computed(() => {
+      const values = blankGroupedValues();
+      return `${values.length}:${values.join("\u0000")}`;
+    });
 
     if (import.meta.env.DEV) {
       watch(
@@ -329,14 +340,14 @@ export default defineComponent({
         { immediate: true },
       );
       watch(
-        () => blankGroupedKeys.value,
+        () => blankGroupedSignature.value,
         () => {
-          const values = blankGroupedKeys.value;
-          if (values === "") return;
+          const values = blankGroupedValues();
+          if (values.length === 0) return;
           // eslint-disable-next-line no-console -- dev-only blank-key alarm
           console.warn(
             "[HkHeaderPicker] option.group is blank — those rows render WITHOUT a section heading; drop the key or give it a name:",
-            values.split("\u0000").join(", "),
+            values.join(", "),
           );
         },
         { immediate: true },
@@ -451,35 +462,65 @@ export default defineComponent({
           </HkDraggableList>
         );
       }
-      // Grouped rows: a SIBLING heading before the first row of every
-      // group RUN. Walking the array in order is what keeps
-      // `data-select-index` (= the row's option index), the highlight
-      // and the keyboard model untouched — the headings are decoration
-      // between rows, never rows and never wrappers (a wrapper would
-      // reindex nothing but WOULD break the row list the panel scrolls
-      // as one box). A run that starts again further down gets a second
-      // heading: the picker never reorders rows, hosts sort.
+      // Grouped rows: one `role="group"` WRAPPER per group RUN, carrying
+      // the section name in `aria-label`, with the visible caption inside
+      // it as `aria-hidden`. That is the family's a11y precedent
+      // (HkTemplateField / HkMenuSection): a bare presentational caption
+      // band is announced by nobody, while a labelled group is announced
+      // on entry. Ungrouped rows stay DIRECT children of the panel list.
+      //
+      // Row indexing is untouched by the wrapper: `data-select-index` is
+      // still the option's index in `options`, and the highlight scan,
+      // the keyboard model and `scrollIntoView` all query by DESCENDANT
+      // selector, so they see wrapped rows exactly as they saw them bare.
+      // A run that starts again further down gets its OWN wrapper: the
+      // picker never reorders rows (hosts sort).
       const out: ReturnType<typeof renderRow>[] = [];
-      let previousGroup: string | undefined;
+      // Monotonic run counter feeding the NUMERIC wrapper key. Numbers and
+      // strings can never be `===` in Vue's key diff, so no host option
+      // value can collide with a run — and the counter cannot repeat.
+      let runSeq = 0;
+      let run: { label: string; group: string; rows: ReturnType<typeof renderRow>[] } | null =
+        null;
+      const flushRun = () => {
+        if (!run) return;
+        out.push(
+          <div
+            // NUMERIC key on purpose: rows are keyed by `opt.value`, a
+            // STRING, and Vue's Key is `string | number | symbol` — a
+            // number can never `===` a host value, which a
+            // `group-<i>-<group>` string could (an option literally named
+            // "group-0-personal" merged with the caption vnode).
+            key={-(++runSeq)}
+            class="hk-picker-group-run"
+            role="group"
+            aria-label={run.label}
+          >
+            <div class="hk-picker-group-heading" aria-hidden="true" data-group={run.group}>
+              {run.label}
+            </div>
+            {run.rows}
+          </div>,
+        );
+        run = null;
+      };
       options.value.forEach((opt, i) => {
         const group = groupOf(opt);
-        if (group !== undefined && group !== previousGroup) {
-          out.push(
-            <div
-              key={`group-${i}-${group}`}
-              class="hk-picker-group-heading"
-              role="presentation"
-              data-group={group}
-            >
-              {resolveGroupLabel(group)}
-            </div>,
-          );
-        }
+        const row = renderRow(opt, i);
         // Reset on an UNGROUPED row: a blank/absent key BREAKS the run, so
-        // [personal, loose, personal] draws two captions, not one.
-        previousGroup = group;
-        out.push(renderRow(opt, i));
+        // [personal, loose, personal] draws two runs, not one.
+        if (group === undefined) {
+          flushRun();
+          out.push(row);
+          return;
+        }
+        if (!run || run.group !== group) {
+          flushRun();
+          run = { label: resolveGroupLabel(group), group, rows: [] };
+        }
+        run.rows.push(row);
       });
+      flushRun();
       return out;
     };
 

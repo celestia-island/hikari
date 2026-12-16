@@ -101,12 +101,23 @@
 }
 
 /* ── Section headings (option.group) ──────────────────────────────────
- * A non-interactive caption between runs of rows — a SIBLING of the
- * rows, never a wrapper: the panel keeps scanning one flat list
- * (`data-select-index`, keyboard highlight, scrollIntoView). Sizes ride
- * the menu grammar's caption tokens where they exist, so a picker
- * opened inside a themed menu band inherits the host's caption scale;
- * the fallbacks are this file's own small-muted default. */
+ * Each group RUN is a `role="group"` wrapper carrying the section name in
+ * `aria-label`; the visible caption inside it is `aria-hidden` (the
+ * HkTemplateField / HkMenuSection precedent — the wrapper announces the
+ * name, so a visible band left in the tree would double-announce it, and
+ * a bare presentational band was announced by nobody). Sizes ride the
+ * menu grammar's caption tokens where they exist, so a picker opened
+ * inside a themed menu band inherits the host's caption scale; the
+ * fallbacks are this file's own small-muted default. */
+.hk-picker-group-run {
+  /* Flex like the sibling rows list, so the list's row rhythm keeps
+   * applying INSIDE the wrapper (a bare block would drop it to 0). */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 2px);
+  min-width: 0;
+}
+
 .hk-picker-group-heading {
   padding-block: var(--hk-menu-section-label-pad-top, var(--space-4, 4px))
     var(--space-2, 2px);
@@ -126,8 +137,10 @@
    * sheet into batch 2 and red the rollout driver. */
 }
 
-/* The FIRST heading opens the list: its top padding would otherwise read
- * as a stray gap between the panel's own inset and the first section. */
-.hk-picker-group-heading:first-child {
+/* Only a run that OPENS the list drops its stacked top inset: its caption's
+ * top padding would otherwise read as a stray gap under the panel's own
+ * inset. A run that follows an ungrouped row is not `:first-child` and
+ * correctly keeps the larger inset. */
+.hk-picker-group-run:first-child > .hk-picker-group-heading {
   padding-block-start: var(--space-2, 2px);
 }

@@ -168,6 +168,13 @@
   .hk-menu-section-label {
     @include section-label-sheet-tokens;
   }
+
+  /* HkHeaderPicker's section captions (option.group) are a band of the
+   * same family: unregistered, they kept their desktop metrics beside
+   * rows that widened on the phone sheet (2026-12 round-3 review). */
+  .hk-picker-group-heading {
+    @include section-label-sheet-tokens;
+  }
 }
 
 /* Modal-hosted rows ride the sheet geometry too: unlike the three
@@ -208,6 +215,13 @@
     /* Same registration rule as the panel list above: the caption rides
      * the modal's sheet geometry without its own media query. */
     .hk-menu-section-label {
+      @include section-label-sheet-tokens;
+    }
+
+    /* The picker caption is registered in both lists for the same reason
+     * the rows are: the completeness guard requires the panel list to be
+     * a subset of this one. */
+    .hk-picker-group-heading {
       @include section-label-sheet-tokens;
     }
   }

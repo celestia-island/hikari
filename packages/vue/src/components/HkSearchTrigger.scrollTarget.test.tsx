@@ -292,6 +292,9 @@ describe("search results overlay scrollbar wiring", () => {
 
   // ── the shape pin for the two DEFENSIVE arms ────────────────────────
   //
+  // MUT:M-OPEN-WATCH / MUT:M-NODE-IDENTITY -- the two shape-pin anchors
+  // for the defensive arms discussed below.
+  //
   // #1971 review (M9 / M10) reported both mutations surviving and read
   // that as "no pin on the main path". One half of that holds, one does
   // not, and this pass measured both:
@@ -302,8 +305,9 @@ describe("search results overlay scrollbar wiring", () => {
   //                              mount AND on unmount (Vue nulls a ref
   //                              when its element goes), so both edges
   //                              reach the sync through it.
-  //   M9  `attachedResultsEl`    NOT unreachable: the guard is consulted
-  //       === viewport guard     on the plain open path too (the attach
+  //   M9  `attachedResultsEl`    NOT unreachable (MUT:M-NODE-IDENTITY):
+  //       === viewport guard     the guard is consulted on the plain open
+  //                              path too (the attach
   //                              branch's second sync hits it), and rv
   //                              measured that breaking its assignment
   //                              reds three behavioural cases above

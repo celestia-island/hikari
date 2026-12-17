@@ -6,7 +6,7 @@ Système de gestion et de rendu d'icônes, qui dessine le jeu de glyphes lucide 
 
 `hikari-icons` fournit :
 
-- **93 Glyphes** - Le jeu lucide empaqueté, un glyphe par chaîne Display de `MdiIcon`
+- **94 Glyphes** - Le jeu lucide empaqueté, un glyphe par chaîne Display de `MdiIcon`
 - **Sécurité de type** - Noms d'icônes basés sur des énumérations
 - **Rendu SVG** - Rendu côté client et côté serveur
 - **Chargement à l'exécution** - Chargement SVG d'icônes à la demande
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 93 glyphes
+    // ... 94 glyphes
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 93 variantes de glyphes
+    // 94 variantes de glyphes
 }
 ```
 

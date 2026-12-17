@@ -64,7 +64,7 @@ pub use mdi_selected::{IconData, PathData, SvgElem, get};
 /// icon language rather than an MDI fill path (which under `fill="none"`
 /// would draw nothing at all).
 ///
-/// Reachability: `get()` resolves all 95 `MdiIcon` variants in the packaged
+/// Reachability: `get()` resolves all 96 `MdiIcon` variants in the packaged
 /// build, so this is reached only when a consumer narrowed
 /// `[workspace.metadata.hikari.icons] set` and the selected member was left
 /// out of the embedded set.

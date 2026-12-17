@@ -1013,15 +1013,11 @@ pub struct TableNode {
     pub selectable: bool,
     /// Render the leading drag-grip column.
     ///
-    /// NOT covered by the page-body parity fixture. The drag grip is a
-    /// component-mirror gap: Vue renders `GripVertical` (lucide own six-dot
-    /// geometry at 14px) while the Rust mirror draws a hand-made
-    /// `viewBox="0 0 12 14"` glyph — a different picture, and the icon set
-    /// carries no `GripVertical` variant to resolve it through. A surface that
-    /// sets this flag therefore gets two different grips (measured: 70 node
-    /// differences once the shipped fixture is flipped to `draggable: true`).
-    /// Recorded here rather than in `known-divergences.json`, because that
-    /// table excuses one path at a time and this is a whole column.
+    /// Covered by the page-body parity fixture (which sets this flag): Vue
+    /// renders `GripVertical` (lucide's own six-dot geometry at 14px) as a
+    /// real `<svg>` child of `span.hk-table-drag-handle`, and the Rust mirror
+    /// draws the same glyph from its packed archive through
+    /// `MdiIcon::GripVertical` — no wrapper, same class pair, same circles.
     #[serde(default)]
     pub draggable: bool,
     /// The copy layer's switch.
@@ -1043,13 +1039,11 @@ pub struct TableNode {
     pub copy_cells: Option<bool>,
     /// Render the trailing row-actions column.
     ///
-    /// NOT covered by the page-body parity fixture, for the same class of
-    /// component-mirror gap as `draggable`: Vue draws the trigger glyph as a
-    /// bare lucide `<svg>` inside `span.hk-icon-button-icon`, while the Rust
-    /// `IconButton` keeps its own `span.hk-icon` box (the Shape C site its own
-    /// docs describe). Same picture source, different wrapper — measured as 45
-    /// node differences once the shipped fixture is flipped to
-    /// `manageable: true`.
+    /// Covered by the page-body parity fixture (which sets this flag): Vue
+    /// draws the trigger glyph as a bare lucide `<svg>` inside
+    /// `span.hk-icon-button-icon`, and the Rust mirror passes that same bare
+    /// svg as the `IconButton` default slot instead of going through its
+    /// `icon` prop's `span.hk-icon` box — same picture, same wrapper.
     #[serde(default)]
     pub manageable: bool,
     /// One-line empty text; absent keeps the component's own "No data".
@@ -1243,13 +1237,10 @@ pub enum LoadMoreState {
     /// The SAME button carrying its own spinner — the affordance morphs in
     /// place instead of swapping in a second indicator.
     ///
-    /// NOT covered by the page-body parity fixture, for a component-mirror
-    /// reason of the same class as `TableNode::draggable`: Vue's `HButton`
-    /// emits the loading ring's `svg.hk-btn-ring` as a DIRECT child of the
-    /// button, while the Rust `Button` wraps it in a `<span>` (its documented
-    /// shape — the wrapper carries the trusted static markup). A surface in
-    /// this state therefore draws one extra element (measured: 25 node
-    /// differences once the shipped fixture is flipped to `state: loading`).
+    /// Covered by the page-body parity fixture (which sets this state): Vue's
+    /// `HButton` emits the loading ring's `svg.hk-btn-ring` as a DIRECT child
+    /// of the button, and the Rust `Button` now does the same — no wrapping
+    /// `<span>`, same two circles, same SMIL rotation.
     Loading,
     /// The muted end note replacing the button.
     End,
@@ -1353,8 +1344,8 @@ macro_rules! surface_icon_catalog {
         /// The two sides resolve an icon name through wholly different
         /// machinery and agree only on an INTERSECTION:
         ///
-        /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants
-        ///   that collapses to 93 unique `Display` strings, keyed by
+        /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 96 variants
+        ///   that collapses to 94 unique `Display` strings, keyed by
         ///   Material-style kebab names. Its `From<&str>` FALLS BACK to
         ///   `MdiIcon::Alert` for anything unknown -- the silent-wrong-glyph
         ///   behaviour this contract must never inherit.

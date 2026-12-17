@@ -357,15 +357,15 @@ impl std::fmt::Display for MdiIcon {
     }
 
     /// `List` and `FormatListBulleted` share one Display string; the enum
-    /// parse must therefore yield 95 variants over 93 Display strings, and no
+    /// parse must therefore yield 96 variants over 94 Display strings, and no
     /// key may be a variant kebab (`format-list-bulleted` is the shared one,
     /// `list` never appears).
     #[test]
     fn enum_parses_to_the_display_set() {
         let displays = variant_displays();
-        assert_eq!(displays.len(), 95, "every variant maps to a Display string");
+        assert_eq!(displays.len(), 96, "every variant maps to a Display string");
         let distinct: HashSet<_> = displays.values().cloned().collect();
-        assert_eq!(distinct.len(), 93, "two Display strings are shared");
+        assert_eq!(distinct.len(), 94, "two Display strings are shared");
         assert_eq!(
             displays.get("List").map(String::as_str),
             Some("format-list-bulleted")

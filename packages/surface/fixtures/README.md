@@ -55,7 +55,11 @@ lying entry — all must still FAIL while the one recorded difference is
 excused); the RATCHET (a recorded difference that stops occurring fails, and a
 lying entry is reported stale rather than merely noticed as a diff); and the
 DIGEST (every field of the tail encoder is deleted for real and a NAMED control
-must go red, and two different trees must never collide).
+must go red, and two different trees must never collide). The GLYPH controls
+drop or re-wrap a real svg element (the drag grip's circles, the row-actions
+ellipsis, the loading ring): each must FAIL, because the comparator treats the
+svg and its geometry children as page body, while attribute order inside that
+svg stays normalized.
 
 ### `known-divergences.json` is a ratchet, not a skip list
 
@@ -135,20 +139,23 @@ then deleting its divergence entries at the same time.
 
 ### And what a KIND can carry that the fixture does not reach
 
-Covering a kind is not covering all its props. Four declared values render
-knowingly differently and are kept OFF this document, so the comparison stays
-honest about what it did and did not check:
+Covering a kind is not covering all its props. Three declared values that used
+to render knowingly differently are now ON this document, so the comparison
+exercises them every run:
 
-| declared value | measured difference when enabled | why |
+| declared value | old measured difference | what closed it |
 | --- | --- | --- |
-| `TableNode.draggable` | 70 node diffs | Vue draws lucide `GripVertical`; the Rust mirror's grip is hand-drawn, and the icon set has no `GripVertical` variant |
-| `TableNode.manageable` | 44 node diffs | same picture source, different wrapper: Vue's bare `<svg>` vs the Rust `IconButton`'s own `span.hk-icon` box |
-| `LoadMoreState.Loading` | 24 node diffs | Vue puts the ring `<svg>` directly under the button; the Rust `Button` wraps it |
-| ~~`FilterBarNode.activeCount` = 0 (the DEFAULT)~~ | ~~1 node diff~~ — **closed, 0 diffs** | at zero the reset verb renders disabled; the Button family now spells every boolean in Vue's presence form (`#1987`), so this value renders identically and is no longer a gap. Kept as a struck row so the history stays readable.
+| `TableNode.draggable` | 70 node diffs | the drag grip is now the real lucide `GripVertical` `<svg>` from the packed glyph archive (a `MdiIcon::GripVertical` variant), directly in `span.hk-table-drag-handle` |
+| `TableNode.manageable` | 45 node diffs | the row-actions glyph is the bare lucide `ellipsis` `<svg>` passed as the `IconButton` default slot, so `span.hk-icon-button-icon` holds it directly instead of the Rust `IconButton`'s own `span.hk-icon` box |
+| `LoadMoreState.Loading` | 25 node diffs | the loading ring is a real `svg.hk-btn-ring` element tree, a DIRECT child of the button like Vue's, with no wrapping `<span>` |
 
-The three open rows are closed by the stacked PR #1990 (glyph half of this slice: real lucide `GripVertical` / `ellipsis` svgs and the direct ring), which flips all three on in this fixture.
+A fourth value (`FilterBarNode.activeCount` = 0, the default) used to differ
+by one node because the reset verb rendered disabled: the Button family spelled
+that boolean `disabled="disabled"` while Vue's SSR emits a bare `disabled`. The
+boolean-attribute convention now uses presence form on both sides, so zero is
+covered too.
 
-
-Each is documented at its own declaration (the place a producer reads). Turning
-any of them on in this fixture fails the comparison by design — that is the
-signal to fix the component pair, not to add a divergence entry.
+Each is documented at its own declaration (the place a producer reads). Every
+declared value the fixture sets is now rendered by the comparison; a new one
+that renders differently fails it by design — that is the signal to fix the
+component pair, not to add a divergence entry.

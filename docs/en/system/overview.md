@@ -138,7 +138,7 @@ rsx! {
 ```
 
 **Icon Sources**:
-- Lucide glyphs (93 packed in the archive)
+- Lucide glyphs (94 packed in the archive)
 - Extensible custom icons
 - Multiple size support
 

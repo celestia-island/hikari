@@ -771,9 +771,9 @@ mod tests {
         let archive = workspace.join(PACKED_ARCHIVE_REL);
         let packed = read_packed_icons(&archive).expect("the committed archive reads");
 
-        // 93 distinct Display strings: Account/User and List/FormatListBulleted
+        // 94 distinct Display strings: Account/User and List/FormatListBulleted
         // each share one.
-        assert_eq!(packed.len(), 93, "distinct Display-string keys");
+        assert_eq!(packed.len(), 94, "distinct Display-string keys");
 
         // Every Display string of the enum is a key, and every record carries
         // at least one element (no path-only record survives).
@@ -808,7 +808,7 @@ mod tests {
                 "'{display}' has an empty element tag"
             );
         }
-        assert_eq!(seen.len(), 93, "distinct Display strings in the enum");
+        assert_eq!(seen.len(), 94, "distinct Display strings in the enum");
         let packed_keys: HashSet<&str> = packed.keys().map(String::as_str).collect();
         assert_eq!(
             seen.iter().map(String::as_str).collect::<HashSet<_>>(),

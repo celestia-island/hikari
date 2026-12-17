@@ -16,16 +16,15 @@ a row here, every row's target file exists, and the display set parsed out of
 `mdi_minimal.rs` equals this table's keys. The same script is run by
 `packages/icons/tests/lucide_data_tests.rs` under `cargo test`.
 
-Row provenance:
-
-* the 70 variants consumed under `packages/**` — eight of them carry a dated
-  inline `ruled 2026-12-08` comment below (A-8 is a Display-aliasing prose
-  note at the end of this header, and A-4's `panel` has no row of its own:
-  the map spells it `dock-window`); the full per-family table lives in
-  `_reports/mdi-lucide-20261208/REPORT.md` §2, a workspace-level path outside
-  this checkout;
-* the 23 unconsumed Display strings — the obvious library name-match, listed
-  in `UNCONSUMED_NAME_MATCH` below with the one-line reason.
+Row provenance: every row is consumed under `packages/**` today (the
+`MdiIcon::<Variant>` scan in `lucide_map_test.py` counts them). The rows
+first adjudicated per family carry dated inline `ruled 2026-12-08` comments
+below (A-8 is a Display-aliasing prose note at the end of this header, and
+A-4's `panel` has no row of its own: the map spells it `dock-window`); the
+names first adopted as the library's own obvious match are grouped in
+`UNCONSUMED_NAME_MATCH` below with the one-line reason, and `SAME_NAME` lists
+the rows whose Display string already IS the lucide name. `grip-vertical`
+was added for the table drag grip (`MdiIcon::GripVertical`).
 
 Two Display strings are shared by two variants each (`Account`/`User` →
 `account`, `List`/`FormatListBulleted` → `format-list-bulleted`): a
@@ -87,6 +86,7 @@ LUCIDE_MAP: dict[str, str] = {
     "fullscreen": "maximize",
     "fullscreen-exit": "minimize",
     "gesture-tap": "hand",
+    "grip-vertical": "grip-vertical",
     "graph": "chart-line",
     "heart": "heart",
     "help": "circle-question-mark",

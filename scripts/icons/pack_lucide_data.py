@@ -30,7 +30,7 @@ Archive format `LUC1` (gzip, little endian), built to stay a ~70-line reader:
 The record is keyed by the Display string because that is the only string
 `get()` is ever called with (`Icon` goes through `IconRef::name`). Two
 variants share a Display string with each other (`account`,
-`format-list-bulleted`), so 95 variants pack 93 records.
+`format-list-bulleted`), so 96 variants pack 94 records.
 
 Determinism: records are written in Display-string order, each record's
 elements in source order, each element's attributes sorted by key. Two runs
@@ -155,7 +155,7 @@ SVG_NS = "{http://www.w3.org/2000/svg}"
 
 
 def parse_display_names(mdi_minimal_path: Path) -> dict[str, str]:
-    """`variant -> Display string`, in source order (95 variants, 93 distinct)."""
+    """`variant -> Display string`, in source order (96 variants, 94 distinct)."""
     variants: dict[str, str] = {}
     in_display = False
     for line in mdi_minimal_path.read_text().splitlines():

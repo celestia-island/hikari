@@ -542,8 +542,8 @@ pub fn lucide_svg_markup_with_class(name: &str, size_px: u32, extra: &str, body:
 /// draw a solid dot (`palette`'s dots, `key-round`'s …), and the archive
 /// carries those as-is while leaving every other element fill-free.
 ///
-/// `None` when the icon has no data. Every one of the 95 `MdiIcon` variants
-/// resolves in the packaged build (the archive packs all 93 Display strings),
+/// `None` when the icon has no data. Every one of the 96 `MdiIcon` variants
+/// resolves in the packaged build (the archive packs all 94 Display strings),
 /// so the `None` arm is only reachable through a build whose
 /// `[workspace.metadata.hikari.icons] set` narrowed the icons away (it then
 /// emits the wrapper with no `<svg>`, Vue's own `get()`-miss shape).
@@ -1293,7 +1293,7 @@ mod tests {
     /// then emit NO `<svg` in its payload rather than an empty frame.
     ///
     /// MUT-pinned as a guard, not as a reachable path: the packaged set carries
-    /// data for every one of the 95 `MdiIcon` variants this build ships (see
+    /// data for every one of the 96 `MdiIcon` variants this build ships (see
     /// the note in [`icon_body`]), so flipping the `body.is_empty()` arm to
     /// `if false` leaves every other test green — the branch is unobservable
     /// until a consumer narrows `[workspace.metadata.hikari.icons] set` to an

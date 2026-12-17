@@ -6,7 +6,7 @@ Sistema de gestión y renderizado de iconos, que dibuja el conjunto de glifos lu
 
 `hikari-icons` proporciona:
 
-- **93 Glifos** - El conjunto lucide empaquetado, un glifo por cada cadena Display de `MdiIcon`
+- **94 Glifos** - El conjunto lucide empaquetado, un glifo por cada cadena Display de `MdiIcon`
 - **Seguridad de Tipos** - Nombres de iconos basados en enum
 - **Renderizado SVG** - Renderizado del lado del cliente y del servidor
 - **Carga en Tiempo de Ejecución** - Carga de SVG de iconos bajo demanda
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 93 glifos
+    // ... 94 glifos
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 93 variantes de glifos
+    // 94 variantes de glifos
 }
 ```
 

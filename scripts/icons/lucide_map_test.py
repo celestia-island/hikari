@@ -22,7 +22,7 @@ tests, so `cargo test -p hikari-icons` covers them on every gate.
 What is checked:
 
 * **exhaustive**: the Display strings parsed out of `mdi_minimal.rs` are
-  exactly the keys of `LUCIDE_MAP` (95 variants, 93 Display strings, no hole,
+  exactly the keys of `LUCIDE_MAP` (96 variants, 94 Display strings, no hole,
   no extra row);
 * **on disk**: every target has a module in the pinned lucide release
   (`packages/vue/package.json` → `lucide-vue-next`);

@@ -51,6 +51,8 @@ fn unknown_icons_still_return_none() {
 /// variants collapse two pairs onto one Display string each). A glyph that
 /// silently stops resolving is exactly the failure this archive format is
 /// meant to make impossible to miss.
+/// MUT:changing a Display string (e.g. `GripVertical` -> a misspelled name)
+/// reddens this test — verified by the round-2 mutation lane.
 #[test]
 fn every_mdi_display_string_resolves() {
     use hikari_icons::MdiIcon;

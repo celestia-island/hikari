@@ -7,7 +7,7 @@
 // with `packages/vue/package.json` — mechanically, on every version bump.
 //
 // WHY THIS EXISTS. The artifact is committed (see
-// `build-error-landing.mjs` for the contract) and `errorLandingStandalone
+// `build-error-landing.ts` for the contract) and `errorLandingStandalone
 // .test.ts` pins its provenance marker to the package version. A bump that
 // does not restamp it is therefore red by construction, and twice in a row
 // (npm 0.55.534 and 0.55.538) the release was discovered that way instead
@@ -52,13 +52,10 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// `build-error-landing.mjs` is the one driver still in JavaScript (its
-// conversion is its own follow-up claim); a .ts module may import a .mjs one under
-// type stripping, the reverse direction is the one that does not resolve.
-import { ERROR_LANDING_OUTPUT, buildErrorLandingHtml } from "./build-error-landing.mjs";
+import { ERROR_LANDING_OUTPUT, buildErrorLandingHtml } from "./build-error-landing.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-/** packages/vue — the same root `build-error-landing.mjs` reads from. */
+/** packages/vue — the same root `build-error-landing.ts` reads from. */
 const VUE_DIR = resolve(HERE, "..");
 const PKG_PATH = resolve(VUE_DIR, "package.json");
 

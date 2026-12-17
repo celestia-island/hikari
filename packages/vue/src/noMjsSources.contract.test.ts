@@ -1,21 +1,21 @@
 /**
  * Sourcing rule: no source file in this tree is `.mjs` / `.cjs`.
  *
- * The workspace rule (`AGENTS.md`, `工具脚本`, 2026-12-16) retired these
- * extensions outright: `.mjs` is never used, `.js` only as a build output,
- * and scripts are Python 3 or TypeScript. A tree's own lint cannot express
+* The workspace rule (`AGENTS.md`, `工具脚本`, 2026-12-16) retired these
+ * extensions outright: no `.mjs` source, `.js` only as a build output,
+* and scripts are Python 3 or TypeScript. A tree's own lint cannot express
  * "no file of this kind anywhere" — a new file is exactly the case no
  * existing assertion covers — so the list is pinned here, where `pnpm test`
  * runs it on every push.
  *
- * WHY AN ALLOWLIST AND NOT A BAN
- * One driver is still JavaScript while its conversion lands under its own
- * claim (`hikari/error-landing-closure`, which owns the generator file), so
- * the pin holds the exact committed set and fails on any OTHER file. The
- * allowlist is a debt ledger, not an exemption mechanism: an entry that stops
- * existing also goes red, so the list cannot rot into a list of names nobody
- * removed.
- *
+* WHY AN ALLOWLIST AND NOT A BAN
+ * The allowlist is a debt ledger, not an exemption mechanism: it held the
+ * exact committed set while each driver's conversion landed under its own
+ * claim, and it is now EMPTY — the last entry (`build-error-landing.mjs`)
+ * left with the `hikari mjs-retire` conversion. Add a name here only with
+ * the claim that will delete it; an entry that stops existing also goes red,
+ * so the list cannot rot into a list of names nobody removed.
+*
  * WHY `git` AND NOT `readdir`
  * A plain tree walk cannot tell a committed source from a build output that
  * happens to be on disk, and it walks `node_modules`, `dist` and the
@@ -32,11 +32,11 @@
  * ignore rules, so every committed `.mjs` is still reported, and a committed
  * file is the state this rule exists to forbid.
  *
- * MUT:no-mjs-sources — dropping a `.mjs` anywhere in the tree (tracked or
- * merely present) reddens ["tracks no .mjs / .cjs source outside the
- * allowlist"] naming the path; emptying `ALLOWED` while
- * `build-error-landing.mjs` is still tracked reddens the second direction.
- */
+* MUT:no-mjs-sources — dropping a `.mjs` anywhere in the tree (tracked or
+* merely present) reddens ["tracks no .mjs / .cjs source outside the
+ * allowlist"] naming the path — the retired builder included, since the list
+ * the scan is compared against is empty.
+*/
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
@@ -50,17 +50,15 @@ const VUE_DIR = resolve(HERE, "..");
 /** repository root */
 const REPO_ROOT = resolve(VUE_DIR, "../..");
 
-/** Extensions the sourcing rule retires: never a source file in this tree. */
+/** Extensions the sourcing rule retires: not a source file in this tree. */
 const RETIRED = [".mjs", ".cjs"] as const;
 
 /**
- * The exact committed set, with the follow-up that owns each entry. Empty is
- * the goal; add a name here only with the claim that will delete it.
+ * The exact committed set, with the follow-up that owns each entry. Empty
+ * since the last driver's conversion; add a name here only with the claim
+ * that will delete it.
  */
-const ALLOWED: readonly string[] = [
-  // Owned by claim `hikari/error-landing-closure` (conversion in flight).
-  "packages/vue/scripts/build-error-landing.mjs",
-];
+const ALLOWED: readonly string[] = [];
 
 /**
  * Extensions the same scanner must still SEE. They are the control, not part of
@@ -69,7 +67,7 @@ const ALLOWED: readonly string[] = [
  */
 const RETIRED_CONTROL_EXTENSIONS = [".ts"] as const;
 
-/** Directories a walk must never descend into (mirrors .gitignore's intent). */
+/** Directories the fallback walk prunes (mirrors .gitignore's intent). */
 const PRUNE = new Set(["node_modules", ".git", "dist", "target", "coverage", "build"]);
 
 /**
@@ -125,6 +123,9 @@ describe("sourcing rule: no .mjs / .cjs sources", () => {
     // whose scan came back empty for every extension (wrong root, broken
     // `git`, a pruned walk) fails here instead of passing the assertion above
     // by vacuity.
+    // MUT:no-mjs-sources-control — blinding the control (an extension list the
+    // tree carries none of) fails its own floor, while the measured scan's
+    // empty-equals-empty assertion below stays green.
     const control = retiredScriptFiles(RETIRED_CONTROL_EXTENSIONS);
     expect(control.files.length, "the scanner sees this tree's sources").toBeGreaterThan(100);
     // The control must take the SAME route as the measured scan: a `git`

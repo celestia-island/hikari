@@ -20,14 +20,14 @@
 // `typescript` is resolved from the web package's own install
 // (`packages/vue/node_modules`) — the version the library type-checks with.
 // It is loaded through `createRequire` anchored at that package.json, not by
-// a bare import, so the resolution does not depend on this file's own
-// location or on any `node_modules` above the repository root.
+// a bare import, so the resolution is independent of this file's own location
+// and of any `node_modules` above the repository root.
 //
 // SOURCING RULE. This oracle is TypeScript like the rest of the tree (AGENTS
 // `工具脚本`); Node 24 strips the types at load time and nothing here runs
-// through a bundler. It is the one file in this repo that never imports a
-// sibling module, so the type stripping rules have nothing to resolve — the
-// only import is the compiler itself, through `createRequire`.
+// through a bundler. It is the one file in this repo with no sibling-module
+// import, so the type stripping rules have nothing to resolve — the sole
+// import is the compiler itself, through `createRequire`.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -252,10 +252,10 @@ interface OracleResult {
  *
  * Bound to the interface rather than asserted into it: `JSON.parse` is `any`, and a
  * new file may carry no `as` (the tree's type-escape ratchet admits none). The
- * caller is this repository's own test, which builds the array it sends — the
- * original `.mjs` did not validate the shape either, and this conversion does not
- * start: same input, same output, same failure on a malformed request.
- */
+* caller is this repository's own test, which builds the array it sends — the
+ * original `.mjs` validated nothing either, and this conversion keeps that
+ * stance: same input, same output, same failure on a malformed request.
+*/
 const entries: OracleRequest[] = JSON.parse(readFileSync(0, "utf8"));
 const out: OracleResult[] = [];
 for (const entry of entries) {

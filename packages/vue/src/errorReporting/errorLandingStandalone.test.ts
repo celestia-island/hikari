@@ -40,7 +40,7 @@ import {
   resolveIconModuleName,
   stampedCrlfCount,
   isIconModule,
-} from "../../scripts/build-error-landing.mjs";
+} from "../../scripts/build-error-landing.ts";
 
 import {
   provenanceVersion,
@@ -54,7 +54,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const VUE_DIR = resolve(HERE, "../..");
 const ENTRY_DIR = resolve(VUE_DIR, "src/errorLandingStandalone");
 const ARTIFACT_PATH = resolve(ENTRY_DIR, "error-landing.html");
-const BUILDER_PATH = resolve(VUE_DIR, "scripts/build-error-landing.mjs");
+const BUILDER_PATH = resolve(VUE_DIR, "scripts/build-error-landing.ts");
 const CHECK_SCRIPT = resolve(VUE_DIR, "scripts/check-error-landing-version.ts");
 const WORKFLOW_PATH = resolve(VUE_DIR, "../../.github/workflows/npm-release.yml");
 const PKG_VERSION = JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).version;
@@ -240,7 +240,7 @@ describe("release lane hooks: the names the workflow and npm call are declared",
     // other spelling would ever fire.
     expect(scripts.version).toContain("stamp-error-landing-version.ts");
     expect(scripts["check:error-landing"]).toContain("check-error-landing-version.ts");
-    expect(scripts["gen:error-landing"]).toContain("build-error-landing.mjs");
+    expect(scripts["gen:error-landing"]).toContain("build-error-landing.ts");
     // The retired name of the check — a stale reference would be a no-op.
     expect(scripts, "the check is not left under its retired name").not.toHaveProperty(
       "ready:error-landing",

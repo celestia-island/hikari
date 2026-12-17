@@ -33,10 +33,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// `build-error-landing.mjs` is the one driver still in JavaScript (its conversion
-// is its own follow-up claim); a .ts module may import a .mjs one under type
-// stripping, the reverse direction is the one that does not resolve.
-import { ERROR_LANDING_OUTPUT } from "./build-error-landing.mjs";
+import { ERROR_LANDING_OUTPUT } from "./build-error-landing.ts";
 import { provenanceVersion } from "./stamp-error-landing-version.ts";
 
 /** packages/vue */

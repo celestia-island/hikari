@@ -23,6 +23,14 @@
 //
 //   pnpm run gen:error-landing
 //
+// SOURCING RULE. This driver is TypeScript, like every other script in the
+// tree (AGENTS `工具脚本`): Node 24 strips the types at load time, and a
+// `.ts` driver is its own declaration — the retired `build-error-landing.d.mts`
+// existed only because vue-tsc could not read a `.mjs` source. Its importers
+// name it with the `.ts` extension (`allowImportingTsExtensions`), the shape
+// every converted driver in this folder is loaded through; every import below
+// is a package or a node builtin, which type stripping resolves as-is.
+//
 // Determinism contract: same tree, same bytes. The provenance marker's
 // sha comes from the environment (`HIKARI_ERROR_LANDING_SHA8`, full hashes
 // are trimmed to 8 characters) and defaults to the `<dev>` placeholder —
@@ -87,6 +95,9 @@ import vueJsx from "@vitejs/plugin-vue-jsx";
 import * as lucideIcons from "lucide-vue-next";
 import ts from "typescript";
 import { build } from "vite";
+// Rolldown's own bundle shapes, re-exported by vite — the inliner reads them
+// by name. Type-only imports are erased at load, so no runtime path changes.
+import type { Plugin, Rolldown } from "vite";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** packages/vue */
@@ -105,7 +116,7 @@ const LOCALES_DIR = resolve(VUE_DIR, "src/i18n/locales");
 process.env.NODE_ENV = "production";
 
 /** The committed artifact (the vendoring source for hosts). */
-export const ERROR_LANDING_OUTPUT = OUTPUT_PATH;
+export const ERROR_LANDING_OUTPUT: string = OUTPUT_PATH;
 
 /** Island contract version carried by the provenance marker. Kept in step
  *  with `SERVER_ERROR_LANDING_VERSION` (serverLanding.ts) by a drift-test
@@ -134,7 +145,7 @@ export const DEV_SHA_PLACEHOLDER = "<dev>";
  * `hikari::clipboard.clickToCopy` is read only by HkCodeHighlight / HkTable /
  * HkCopyBadge, none of which this page bundles.
  */
-const MEASURED_LOCALE_KEY_PREFIXES = [
+const MEASURED_LOCALE_KEY_PREFIXES: readonly string[] = [
   "hikari::errors.",
   "hikari::errorBoundary.",
   "hikari::toast.",
@@ -156,14 +167,14 @@ const PREFIX_PROBE = process.env.HIKARI_ERROR_LANDING_PREFIX_PROBE;
  * exactly what the guard below must refuse; it is not added to the measured
  * set, so the ceiling check still judges the same five namespaces.
  */
-export const LOCALE_KEY_PREFIXES = Object.freeze(
+export const LOCALE_KEY_PREFIXES: readonly string[] = Object.freeze(
   PREFIX_PROBE === undefined
     ? [...MEASURED_LOCALE_KEY_PREFIXES]
     : [...MEASURED_LOCALE_KEY_PREFIXES, PREFIX_PROBE].sort(),
 );
 
 /** Namespaces covered by {@link LOCALE_KEY_PREFIXES} (`errors`, `toast`, …). */
-const ALLOWED_LOCALE_NAMESPACES = new Set(
+const ALLOWED_LOCALE_NAMESPACES = new Set<string>(
   LOCALE_KEY_PREFIXES.map((prefix) => prefix.slice("hikari::".length, -1)),
 );
 
@@ -187,11 +198,11 @@ const LOCALE_NS_RE = /hikari::([A-Za-z0-9_-]+)\./g;
  * errorBoundary reads in boot.tsx and the overlay went unseen).
  * Pure, so the drift test can drive the same scan the build runs.
  */
-export function findLocaleNamespaces(code, id = "") {
-  const found = new Set();
+export function findLocaleNamespaces(code: string, id = ""): string[] {
+  const found = new Set<string>();
   const scriptKind = /\.(tsx|jsx)$/i.test(id) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile("ns-scan.ts", code, ts.ScriptTarget.ES2020, true, scriptKind);
-  const visit = (node) => {
+  const visit = (node: ts.Node): void => {
     if (
       ts.isStringLiteral(node) ||
       ts.isNoSubstitutionTemplateLiteral(node)
@@ -222,18 +233,18 @@ export function findLocaleNamespaces(code, id = "") {
  * namespace the subset does not carry). A genuine read of a bundled key needs
  * no reporting: it resolves from the table either way.
  */
-function stripLocaleTableLiterals(code) {
+function stripLocaleTableLiterals(code: string): string {
   const injected = injectedLocaleKeys();
-  return code.replace(/(["`])(hikari::[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]*)\1/g, (match, quote, key) =>
+  return code.replace(/(["`])(hikari::[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]*)\1/g, (match, quote: string, key: string) =>
     injected.has(key) ? quote + quote : match,
   );
 }
 
 /** Every key the narrowed table carries, computed once per build. */
-let injectedLocaleKeyCache = null;
-function injectedLocaleKeys() {
+let injectedLocaleKeyCache: Set<string> | null = null;
+function injectedLocaleKeys(): Set<string> {
   if (injectedLocaleKeyCache === null) {
-    injectedLocaleKeyCache = new Set();
+    injectedLocaleKeyCache = new Set<string>();
     for (const module of Object.values(buildLocaleSubset().modules)) {
       for (const key of Object.keys(module.default)) injectedLocaleKeyCache.add(key);
     }
@@ -264,7 +275,7 @@ const ICON_REGISTRY_TS = resolve(VUE_DIR, "src/composables/iconRegistry.ts");
  * parses it is therefore the only layer that can: this plugin, pinned by the
  * CRLF test through the seam's reported reach.
  */
-function shellLineEndingsPlugin() {
+function shellLineEndingsPlugin(): Plugin {
   return {
     name: "hk-error-landing-shell-lf",
     transformIndexHtml: {
@@ -300,7 +311,7 @@ const CRLF_PROBE_MARKER_RE = /<!--hk-crlf-probe:(\d+)-->/;
  * in the finished artifact (0 when the seam did not run). The artifact itself
  * carries no CR bytes: the normalizer rewrites them before Vite parses.
  */
-export function stampedCrlfCount(html) {
+export function stampedCrlfCount(html: string): number {
   return Number(CRLF_PROBE_MARKER_RE.exec(html)?.[1] ?? 0);
 }
 
@@ -311,7 +322,7 @@ export function stampedCrlfCount(html) {
  * independently reports how many pairs actually reached it, and the drift test
  * requires the two to be equal. Neither half alone is trusted.
  */
-function markCrlfPayload(payload) {
+function markCrlfPayload(payload: string): string {
   const actual = (payload.match(/\r\n/g) ?? []).length;
   // HIKARI_ERROR_LANDING_SHELL_LIE makes the seam STAMP a number it did not
   // deliver. It exists so the test can prove the normalizer's reading is
@@ -321,7 +332,7 @@ function markCrlfPayload(payload) {
   return `<!--hk-crlf-probe:` + pairs + `-->` + payload;
 }
 
-function crlfShellProbePlugin() {
+function crlfShellProbePlugin(): Plugin {
   return {
     name: "hk-error-landing-shell-crlf-probe",
     enforce: "pre",
@@ -349,7 +360,7 @@ function crlfShellProbePlugin() {
  * page. Any icon module outside this set in the chunk fails the build, so
  * the subset cannot silently widen or let the registry back in.
  */
-const MEASURED_BUNDLED_ICONS = new Set([
+const MEASURED_BUNDLED_ICONS = new Set<string>([
   "braces",
   "chevron-left",
   "chevron-right",
@@ -376,7 +387,7 @@ const ICON_EXPECT = process.env.HIKARI_ERROR_LANDING_ICON_EXPECT;
  * HIKARI_ERROR_LANDING_ICON_EXPECT=<icon> requires one icon the build does not
  * ship (where the presence check must refuse the absence).
  */
-const REGISTRY_ICON_NAMES = [
+const REGISTRY_ICON_NAMES: readonly string[] = [
   "ChevronLeft",
   "Info",
   "X",
@@ -388,7 +399,7 @@ const REGISTRY_ICON_NAMES = [
  * and a mapping that only split camelCase would claim `trash2`, miss the
  * shipped entry and let a probe naming it through.
  */
-export function iconModuleName(exportName) {
+export function iconModuleName(exportName: string): string {
   return exportName
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
     .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
@@ -397,7 +408,7 @@ export function iconModuleName(exportName) {
 }
 
 /** `trash-2` → `Trash2`: the inverse, for reading the shipped set back. */
-export function iconExportName(moduleName) {
+export function iconExportName(moduleName: string): string {
   return moduleName
     .split("-")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -405,7 +416,17 @@ export function iconExportName(moduleName) {
 }
 
 /** The icons this page ships, as lucide MODULE names, sorted. */
-export const SHIPPED_ICON_MODULES = Object.freeze([...MEASURED_BUNDLED_ICONS].sort());
+export const SHIPPED_ICON_MODULES: readonly string[] = Object.freeze([...MEASURED_BUNDLED_ICONS].sort());
+
+/**
+ * The lucide namespace read by export NAME. The package's declaration lists
+ * its exports and carries no string index, while every lookup here is by a
+ * runtime name (a probe, a resolved module) — so the read goes through a
+ * record view of the same namespace object. An unknown name reads `undefined`.
+ */
+function lucideExport(name: string): unknown {
+  return (lucideIcons as Record<string, unknown>)[name];
+}
 
 /**
  * The shipped components themselves, resolved through lucide's REAL export
@@ -415,8 +436,8 @@ export const SHIPPED_ICON_MODULES = Object.freeze([...MEASURED_BUNDLED_ICONS].so
  * spellings somebody remembered to list. Two names collide when they resolve
  * to the SAME object.
  */
-const SHIPPED_ICON_COMPONENTS = new Set(
-  SHIPPED_ICON_MODULES.map((module) => lucideIcons[iconExportName(module)]).filter(
+const SHIPPED_ICON_COMPONENTS = new Set<unknown>(
+  SHIPPED_ICON_MODULES.map((module) => lucideExport(iconExportName(module))).filter(
     (component) => component !== undefined,
   ),
 );
@@ -427,8 +448,8 @@ const SHIPPED_ICON_COMPONENTS = new Set(
  * chained guard is what refuses it), and an alias of a shipped component
  * always is.
  */
-export function probeCollision(name) {
-  const component = lucideIcons[name];
+export function probeCollision(name: string): boolean {
+  const component = lucideExport(name);
   return component !== undefined && SHIPPED_ICON_COMPONENTS.has(component);
 }
 
@@ -437,11 +458,11 @@ export function probeCollision(name) {
  * the name resolves to a shipped component, else the plain module spelling.
  * Both seams normalise through this, so `ICON_EXPECT=XIcon` means `X`.
  */
-export function resolveIconModuleName(name) {
-  const component = lucideIcons[name];
+export function resolveIconModuleName(name: string): string {
+  const component = lucideExport(name);
   if (component !== undefined) {
     for (const module of SHIPPED_ICON_MODULES) {
-      if (lucideIcons[iconExportName(module)] === component) return module;
+      if (lucideExport(iconExportName(module)) === component) return module;
     }
   }
   return iconModuleName(name);
@@ -464,8 +485,8 @@ const LUCIDE_ICONS_DIR = resolve(
  * — i.e. a glyph the after-build scan can actually see. Names lucide does not
  * export, and exports that are machinery rather than glyphs, are both false.
  */
-export function isIconModule(name) {
-  if (lucideIcons[name] === undefined) return false;
+export function isIconModule(name: string): boolean {
+  if (lucideExport(name) === undefined) return false;
   return existsSync(resolve(LUCIDE_ICONS_DIR, `${iconModuleName(name)}.js`));
 }
 
@@ -498,7 +519,7 @@ if (ICON_PROBE !== undefined && !isIconModule(ICON_PROBE)) {
       "judges it; anything else would ship different bytes with every guard green",
   );
 }
-const PROBED_REGISTRY_ICONS =
+const PROBED_REGISTRY_ICONS: readonly string[] =
   ICON_PROBE === undefined ? REGISTRY_ICON_NAMES : [...REGISTRY_ICON_NAMES, ICON_PROBE].sort();
 
 /** The icons the page must ship — the measured set plus any expected probe. */
@@ -511,7 +532,7 @@ if (ICON_EXPECT !== undefined && !isIconModule(ICON_EXPECT) && !MEASURED_BUNDLED
   );
 }
 
-const REQUIRED_BUNDLED_ICONS = new Set(
+const REQUIRED_BUNDLED_ICONS = new Set<string>(
   ICON_EXPECT === undefined
     ? [...MEASURED_BUNDLED_ICONS]
     : [...MEASURED_BUNDLED_ICONS, resolveIconModuleName(ICON_EXPECT)],
@@ -523,7 +544,7 @@ const REQUIRED_BUNDLED_ICONS = new Set(
  * allow, which is the shape of a component that started resolving a glyph by
  * dynamic name.
  */
-const ALLOWED_BUNDLED_ICONS = new Set(MEASURED_BUNDLED_ICONS);
+const ALLOWED_BUNDLED_ICONS = new Set<string>(MEASURED_BUNDLED_ICONS);
 
 /**
  * Narrow iconRegistry.ts's dynamic lucide map for this page. The module's
@@ -533,7 +554,7 @@ const ALLOWED_BUNDLED_ICONS = new Set(MEASURED_BUNDLED_ICONS);
  * three names this page can resolve. A shape change throws instead of
  * quietly shipping the whole registry again.
  */
-function iconRegistrySubsetPlugin() {
+function iconRegistrySubsetPlugin(): Plugin {
   const IMPORT_RE = /^import \{[^\n]*\} from "lucide-vue-next";$/m;
   const REGISTRY_RE = /^const REGISTRY: Record<string, Component> = \{[\s\S]*?^\};$/m;
   return {
@@ -549,7 +570,7 @@ function iconRegistrySubsetPlugin() {
             "shape the standalone icon subset rewrites (expected one " +
             '`import { … } from "lucide-vue-next"` line and one ' +
             "`const REGISTRY: Record<string, Component> = { … };` map) — update " +
-            "scripts/build-error-landing.mjs before this page can build",
+            "scripts/build-error-landing.ts before this page can build",
         );
       }
       // Without a probe the rewrite emits exactly the shipped literals, so a
@@ -570,7 +591,7 @@ function iconRegistrySubsetPlugin() {
 }
 
 /** The family modules the built page MUST be built from (import identity). */
-export const IDENTITY_MODULES = Object.freeze({
+export const IDENTITY_MODULES: Readonly<Record<"islandReader" | "takeover" | "card", string>> = Object.freeze({
   islandReader: resolve(VUE_DIR, "src/errorReporting/serverLanding.ts"),
   takeover: resolve(VUE_DIR, "src/errorReporting/HkErrorReportingOverlay.tsx"),
   card: resolve(VUE_DIR, "src/components/HkErrorLanding.tsx"),
@@ -578,8 +599,8 @@ export const IDENTITY_MODULES = Object.freeze({
 
 /** Flatten one locale JSON the same way `buildLocaleMessages` does:
  *  string leaves at the top level, nested domains Object.assigned in. */
-function flattenDomain(domain) {
-  const flat = {};
+function flattenDomain(domain: Record<string, unknown>): Record<string, string> {
+  const flat: Record<string, string> = {};
   for (const [key, value] of Object.entries(domain)) {
     if (typeof value === "string") flat[key] = value;
     else if (value !== null && typeof value === "object") Object.assign(flat, value);
@@ -594,8 +615,11 @@ function flattenDomain(domain) {
  * components read. Sorted at every level — the emitted bytes must not
  * depend on readdir order.
  */
-export function buildLocaleSubset() {
-  const modules = {};
+export function buildLocaleSubset(): {
+  modules: Record<string, { default: Record<string, string> }>;
+  locales: string[];
+} {
+  const modules: Record<string, { default: Record<string, string> }> = {};
   const locales = readdirSync(LOCALES_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -606,7 +630,7 @@ export function buildLocaleSubset() {
       .sort();
     for (const file of files) {
       const flat = flattenDomain(JSON.parse(readFileSync(resolve(LOCALES_DIR, locale, file), "utf8")));
-      const subset = {};
+      const subset: Record<string, string> = {};
       for (const key of Object.keys(flat).sort()) {
         if (LOCALE_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
           subset[key] = flat[key];
@@ -625,7 +649,7 @@ export function buildLocaleSubset() {
  * back to the English literal), which is exactly the failure the 2026-09-08
  * flat-keys incident taught this package to refuse.
  */
-function localeSubsetPlugin() {
+function localeSubsetPlugin(): Plugin {
   const { modules } = buildLocaleSubset();
   const GLOB_RE =
     /import\.meta\.glob\s*<[^>]*>\s*\(\s*(['"])\.\/locales\/\*\*\/\*\.json\1\s*,\s*\{[^}]*\}\s*,?\s*\)/s;
@@ -664,7 +688,10 @@ function localeSubsetPlugin() {
  * subset honest: a component gaining a new namespace without extending
  * the subset would render English copy on every other locale, silently.
  */
-function importIdentityPlugin(recorded, nsReads) {
+function importIdentityPlugin(
+  recorded: Set<string>,
+  nsReads: Record<string, Set<string>>,
+): Plugin {
   return {
     name: "hk-error-landing-import-identity",
     enforce: "pre",
@@ -693,7 +720,7 @@ function importIdentityPlugin(recorded, nsReads) {
       const scanned =
         plain === CONTEXT_TS ? stripLocaleTableLiterals(withProbe) : withProbe;
       for (const ns of findLocaleNamespaces(scanned, plain)) {
-        (nsReads[ns] ??= new Set()).add(plain);
+        (nsReads[ns] ??= new Set<string>()).add(plain);
       }
       return null;
     },
@@ -701,15 +728,15 @@ function importIdentityPlugin(recorded, nsReads) {
 }
 
 /** `<meta name="hk-error-landing" content="v1 <version> <sha>">`. */
-export function provenanceMeta(version, sha) {
+export function provenanceMeta(version: string, sha: string): string {
   return `<meta name="hk-error-landing" content="v${ISLAND_CONTRACT_VERSION} ${version} ${sha}">`;
 }
 
-function readPackageVersion() {
+function readPackageVersion(): string {
   return JSON.parse(readFileSync(resolve(VUE_DIR, "package.json"), "utf8")).version;
 }
 
-function assertSelfContained(html) {
+function assertSelfContained(html: string): void {
   // Everything a browser fetches must be inside this one file: strip the
   // inline script/style bodies (bundled code may legitimately mention
   // URLs as DATA — the island serializer's escapes, error strings) and
@@ -717,7 +744,7 @@ function assertSelfContained(html) {
   const markup = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "<script></script>")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, "<style></style>");
-  const offenses = [];
+  const offenses: string[] = [];
   if (/\b(src|href)\s*=/i.test(markup)) offenses.push("a src/href attribute");
   if (/<link\b/i.test(markup)) offenses.push("a <link> element");
   if (/https?:\/\//.test(markup)) offenses.push("an absolute http(s) URL");
@@ -731,31 +758,70 @@ function assertSelfContained(html) {
   }
 }
 
+/** The options of {@link buildErrorLandingHtml}; every field is optional. */
+export interface ErrorLandingBuildOptions {
+  /** The provenance version; defaults to packages/vue/package.json's. */
+  version?: string;
+  /** The provenance sha; defaults to `HIKARI_ERROR_LANDING_SHA8`, then `<dev>`. */
+  sha?: string;
+  /**
+   * Injects one extra virtual module into the graph — the red-proof channel
+   * of the drift test, which needs to run a build that FAILS on an
+   * out-of-subset namespace without touching tracked files. The probe module
+   * passes through the same namespace scan as every real bundled source;
+   * production callers pass nothing.
+   */
+  nsProbe?: { name: string; source: string };
+}
+
+/**
+ * The in-memory build result: the artifact bytes and the measurements the
+ * drift test and the `--json` channel consume. Seven keys, exactly.
+ */
+export interface ErrorLandingBuildResult {
+  /** The full artifact html (single file, inline style + module script). */
+  html: string;
+  /** Gzipped size of `html` at level 9, in bytes. */
+  gzipBytes: number;
+  /** Sorted `importer -> resolved` edges of the build's module graph. */
+  recorded: string[];
+  /**
+   * CRLF pairs the test seam STAMPED into the shell input it handed Vite, read
+   * back from the seam's own marker. The DELIVERED artifact carries 0 CR bytes
+   * (the pre-parse normalizer rewrites every pair before delivery); what proves
+   * the shell arrived is the marker-stripped artifact equalling the LF build.
+   * 0 for every build without the switch, and equally 0 for a seam that
+   * stopped stamping.
+   */
+  stampedCrlf: number;
+  /**
+   * CR bytes in the DELIVERED html. 0 for every real build: the pre-parse
+   * normalizer rewrites them, so a non-zero value here means the pipeline
+   * changed shape.
+   */
+  crBytes: number;
+  /** sha256 of the marker-stripped html, first 16 hex chars — the artifact identity. */
+  stripSha: string;
+  /**
+   * CRLF pairs the PRE-PARSE NORMALIZER saw in its input — an observation
+   * independent of the seam that produced the payload. 0 without the switch.
+   */
+  normalizedCrlf: number;
+}
+
 /**
  * Build the artifact bytes in memory. Pure with respect to the repo tree
  * (nothing is written); the CLI entry below writes and the drift test
  * compares. Returns the html, its gzipped size and the recorded module
  * graph for import-identity assertions.
  *
- * @param {{ version?: string, sha?: string, nsProbe?: { name: string, source: string } }} [options]
- *   `nsProbe` injects one extra virtual module into the graph — the
- *   red-proof channel of the drift test, which needs to run a build that
- *   FAILS on an out-of-subset namespace without touching tracked files.
- *   The probe module passes through the same namespace scan as every
- *   real bundled source; production callers pass nothing.
- * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[],
- *   stampedCrlf: number, normalizedCrlf: number, crBytes: number, stripSha: string }>}
- *   The payload carries seven keys: `html`, `gzipBytes`, `recorded`,
- *   `stampedCrlf`, `normalizedCrlf`, `crBytes` and `stripSha`.
- *   `stampedCrlf` is how many CRLF pairs the test seam STAMPED into the shell
- *   input it handed Vite. The delivered artifact carries 0 CR bytes, because the
- *   pre-parse normalizer rewrites every pair before delivery — what proves the
- *   shell actually arrived is the marker-stripped artifact equalling the LF build.
- *   It is 0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1, and
- *   equally 0 for a seam that stopped stamping, so the drift test cannot be
- *   satisfied by a report detached from what the shell received.
+ * Deterministic for the same tree; the provenance sha comes from
+ * `options.sha`, then `HIKARI_ERROR_LANDING_SHA8`, then the `<dev>`
+ * placeholder.
  */
-export async function buildErrorLandingHtml(options = {}) {
+export async function buildErrorLandingHtml(
+  options: ErrorLandingBuildOptions = {},
+): Promise<ErrorLandingBuildResult> {
   // The narrowed table is rebuilt per invocation; a cached key set from an
   // earlier build in this process would describe a different subset.
   injectedLocaleKeyCache = null;
@@ -764,10 +830,10 @@ export async function buildErrorLandingHtml(options = {}) {
   const rawSha =
     options.sha ?? process.env.HIKARI_ERROR_LANDING_SHA8 ?? DEV_SHA_PLACEHOLDER;
   const sha = rawSha === DEV_SHA_PLACEHOLDER ? rawSha : rawSha.slice(0, 8);
-  const recorded = new Set();
-  const nsReads = {};
+  const recorded = new Set<string>();
+  const nsReads: Record<string, Set<string>> = {};
 
-  const plugins = [
+  const plugins: Plugin[] = [
     crlfShellProbePlugin(),
     localeSubsetPlugin(),
     shellLineEndingsPlugin(),
@@ -845,7 +911,10 @@ export async function buildErrorLandingHtml(options = {}) {
     },
   });
 
-  const output = (Array.isArray(result) ? result[0] : result).output;
+  // `build` without `build.watch` resolves a bundle; the watcher arm of its
+  // return union is unreachable here. The cast is type-only (erased at load).
+  const bundle = (Array.isArray(result) ? result[0] : result) as Rolldown.RolldownOutput;
+  const output = bundle.output;
 
   // The scan must have collected SOMETHING before the cross-check below
   // may judge it: the bundled graph genuinely reads hikari::<ns>.
@@ -872,7 +941,7 @@ export async function buildErrorLandingHtml(options = {}) {
       .join("; ");
     throw new Error(
       "error-landing build: bundled sources read locale namespaces outside the " +
-        `narrowed subset — extend LOCALE_KEY_PREFIXES in scripts/build-error-landing.mjs ` +
+        `narrowed subset — extend LOCALE_KEY_PREFIXES in scripts/build-error-landing.ts ` +
         `so their copy ships: ${detail}`,
     );
   }
@@ -893,9 +962,13 @@ export async function buildErrorLandingHtml(options = {}) {
     );
   }
 
-  const chunks = output.filter((item) => item.type === "chunk");
-  const styles = output.filter((item) => item.type === "asset" && item.fileName.endsWith(".css"));
-  const htmlAsset = output.find((item) => item.type === "asset" && item.fileName.endsWith(".html"));
+  const chunks = output.filter((item): item is Rolldown.OutputChunk => item.type === "chunk");
+  const styles = output.filter(
+    (item): item is Rolldown.OutputAsset => item.type === "asset" && item.fileName.endsWith(".css"),
+  );
+  const htmlAsset = output.find(
+    (item): item is Rolldown.OutputAsset => item.type === "asset" && item.fileName.endsWith(".html"),
+  );
   const otherAssets = output.filter(
     (item) => item.type === "asset" && item !== htmlAsset && !styles.includes(item),
   );
@@ -928,10 +1001,10 @@ export async function buildErrorLandingHtml(options = {}) {
       "error-landing build: the standalone page pulled lucide icons it does not render — " +
         `${unexpectedIcons.join(", ")}. Its glyphs are literal children or direct imports; ` +
         "if a component now resolves an icon by dynamic name, extend the icon subset in " +
-        "scripts/build-error-landing.mjs deliberately instead of shipping the whole registry",
+        "scripts/build-error-landing.ts deliberately instead of shipping the whole registry",
     );
   }
-  const shippedIcons = new Set(iconModules);
+  const shippedIcons = new Set<string>(iconModules);
   const missingIcons = [...REQUIRED_BUNDLED_ICONS].filter((name) => !shippedIcons.has(name)).sort();
   if (missingIcons.length > 0) {
     throw new Error(
@@ -939,7 +1012,7 @@ export async function buildErrorLandingHtml(options = {}) {
         "components render — " +
         missingIcons.join(", ") +
         ". Restore the import (or the icon subset entry) in " +
-        "scripts/build-error-landing.mjs; a glyph that silently disappears leaves the card " +
+        "scripts/build-error-landing.ts; a glyph that silently disappears leaves the card " +
         "with an empty box",
     );
   }
@@ -954,7 +1027,9 @@ export async function buildErrorLandingHtml(options = {}) {
   // layer only blurs which one is load-bearing.
   let html = String(htmlAsset.source);
   const js = chunks[0].code;
-  const css = styles[0].source;
+  // The stylesheet is emitted as text; the read goes through `String` the way
+  // the html above does, for the same reason (an asset source is typed `string | Uint8Array`).
+  const css = String(styles[0].source);
 
   // Inline payloads must not be able to terminate their host element: a
   // literal `</script` inside the bundle would cut the module short.
@@ -1015,7 +1090,7 @@ if (invokedDirectly) {
   // test's out-of-subset namespace case, which needs a build that fails
   // without touching tracked files. Absent in every real run.
   const probeEnv = process.env.HIKARI_ERROR_LANDING_NS_PROBE;
-  const nsProbe = probeEnv ? JSON.parse(probeEnv) : undefined;
+  const nsProbe = probeEnv ? (JSON.parse(probeEnv) as { name: string; source: string }) : undefined;
   // `--json`: print the build result (html + size + module graph) to
   // stdout without writing anything — the machine-readable channel the
   // drift test consumes. The build runs in this fresh process because
@@ -1028,7 +1103,7 @@ if (invokedDirectly) {
     const { html, gzipBytes } = await buildErrorLandingHtml({ nsProbe });
     const { writeFileSync } = await import("node:fs");
     writeFileSync(OUTPUT_PATH, html, "utf8");
-    const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
+    const kib = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
     process.stdout.write(
       `wrote ${OUTPUT_PATH} (${html.length} bytes, gzip ${kib(gzipBytes)})\n`,
     );

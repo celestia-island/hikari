@@ -1,10 +1,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import * as lucideIcons from "lucide-vue-next";
 
 import { resetErrorReportingForTests } from "./index";
 import {
@@ -25,9 +27,19 @@ import {
   // IDENTITY_MODULES is only the DEFINITION table (frozen module paths) —
   // importing it guards nothing by itself. The actual guard is the
   // recorded-edge assertions in the "import identity" test below (the
-  // `expect(recorded, …)` block, test.ts:278-287), which pin the edges
-  // the build actually resolved against this table.
+  // `expect(recorded, …)` block in the "builds from the real family modules"
+  // test below — cited by name, not by line, because every edit to this file
+  // shifts the numbers), which pin the edges the build actually resolved
+  // against this table.
   IDENTITY_MODULES,
+  SHIPPED_ICON_MODULES,
+  findLocaleNamespaces,
+  iconExportName,
+  iconModuleName,
+  probeCollision,
+  resolveIconModuleName,
+  stampedCrlfCount,
+  isIconModule,
 } from "../../scripts/build-error-landing.mjs";
 
 import {
@@ -51,6 +63,17 @@ interface BuildResult {
   html: string;
   gzipBytes: number;
   recorded: string[];
+  /**
+   * CRLF pairs the seam STAMPED into the shell input (the delivered artifact
+   * carries 0 CR — the normalizer rewrites them first).
+   */
+  stampedCrlf: number;
+  /** CR bytes in the delivered html (0 for every real build). */
+  crBytes: number;
+  /** sha256 of the marker-stripped html, first 16 hex chars. */
+  stripSha: string;
+  /** CRLF pairs the pre-parse normalizer saw in its input (independent of the seam). */
+  normalizedCrlf: number;
 }
 
 /**
@@ -298,6 +321,20 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(boot).toContain('readServerErrorLanding');
   });
 
+  it("scans JSX attribute and child literals for locale namespaces", () => {
+    // MUT:hk-error-landing-jsx-ns-scan — parsing every file as plain TS
+    // skipped JSX subtrees, so boot.tsx's whole render and the overlay's
+    // Retry label went unseen and the cross-check could not fail on a new
+    // namespace introduced there. A .tsx path now parses as TSX.
+    const source =
+      'export const View = () => (\n' +
+      '  <HkButton title={t("hikari::errors.defaultTitle", "x")}>\n' +
+      '    {t("hikari::errorBoundary.retry", "Retry")}\n' +
+      '  </HkButton>\n' +
+      ');';
+    expect(findLocaleNamespaces(source, "probe.tsx").sort()).toEqual(["errorBoundary", "errors"]);
+  });
+
   it("fails the build, naming the namespace, when a bundled source reads copy outside the subset", async () => {
     // MUT:hk-error-landing-ns-cross-check — the i18n subset is the page's
     // size-bearing wall: a component that starts reading a namespace the
@@ -322,6 +359,370 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(run.status, "the out-of-subset namespace fails the build").not.toBe(0);
     expect(run.stderr ?? "").toMatch(/probeNamespace/);
     expect(run.stderr ?? "").toMatch(/LOCALE_KEY_PREFIXES/);
+  }, 240_000);
+
+  it("fails the build, naming the namespace, when a listed locale prefix no bundled source reads", async () => {
+    // MUT:hk-error-landing-unread-ns-guard — the guard reddens when the list
+    // carries a prefix nothing in the bundle reads: that copy ships for
+    // nothing, and the #1959 widening (93 prefixes, 88 with no reader) is
+    // exactly this shape. The probe rides the builder's env seam
+    // (HIKARI_ERROR_LANDING_PREFIX_PROBE), so no tracked file changes and the
+    // build runs the same code path a real over-wide list would. Negative
+    // control: without the probe the same tree builds green (the drift test).
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_PREFIX_PROBE: "hikari::about." },
+    });
+    expect(run.status, "a listed-but-unread prefix fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/no bundled source reads/);
+    expect(run.stderr ?? "").toMatch(/about/);
+  }, 240_000);
+
+  it("counts a real read inside context.ts even though the injected table is ignored", async () => {
+    // MUT:hk-error-landing-context-self-read — the locale transform injects the
+    // message table into context.ts, and a scan that accepted the whole file
+    // would read every listed namespace back and never see an over-wide list
+    // (that self-read is how #1959 harvested 93 prefixes). Only the injected
+    // catalog keys are dropped, so a genuine read in the same file still
+    // reddens the cross-check. The probe adds exactly such a read.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_CONTEXT_PROBE: "hikari::filePicker.title",
+      },
+    });
+    expect(run.status, "a read added to context.ts fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/filePicker/);
+    expect(run.stderr ?? "").toMatch(/context\.ts/);
+  }, 240_000);
+
+  it("fails the build when the bundle ships lucide icons the page does not render", async () => {
+    // MUT:hk-error-landing-icon-guard — the after-build icon check reddens in
+    // both directions. This half proves the shipped-set wall: the probe pushes
+    // one extra icon through the narrowed registry, and a build that shipped
+    // it would be the ~100-icon REGISTRY creeping back into a last-resort page.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Camera" },
+    });
+    expect(run.status, "an icon outside the shipped set fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/pulled lucide icons it does not render/);
+    expect(run.stderr ?? "").toMatch(/camera/);
+  }, 240_000);
+
+  it("refuses an icon probe that names an icon the page already ships", async () => {
+    // MUT:hk-error-landing-icon-probe-inert — the probe seam may only red the
+    // build or leave it untouched. A name the page already ships is neither: it
+    // rewrites the registry literals into a DIFFERENT but still-allowed bundle,
+    // so a broken seam would look like a working one. Module scope refuses it
+    // before a build starts, which is what this pins.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Copy" },
+    });
+    expect(run.status, "a shipped icon in the probe fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/already ships/);
+    // MUT:hk-error-landing-icon-name-shape — the refusal must be name-shape
+    // blind. `Trash2` is a SHIPPED icon whose lucide module is `trash-2`; a
+    // mapping that only splits camelCase reads it as `trash2`, misses the
+    // shipped set and lets the probe through, emitting a different artifact
+    // (gzip 60190 / 193680 B / sha f97db5d2) with every guard green.
+    const digit = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "Trash2" },
+    });
+    expect(digit.status, "a digit-suffixed shipped icon in the probe fails the build").not.toBe(0);
+    expect(digit.stderr ?? "").toMatch(/already ships/);
+    // MUT:hk-error-landing-icon-alias — and the refusal must be blind to
+    // ALIASES too, which is the same defect one level deeper: lucide exports
+    // one component under many names, so spelling-based comparison catches
+    // only the spellings somebody listed. Each of these resolves to a shipped
+    // component and would otherwise emit a different artifact, green.
+    for (const alias of ["LucideX", "XIcon", "CopyIcon", "CurlyBraces", "Trash2Icon"]) {
+      const aliased = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+        env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: alias },
+      });
+      expect(aliased.status, `the alias ${alias} of a shipped icon fails the build`).not.toBe(0);
+      expect(aliased.stderr ?? "", `the alias ${alias} is refused by resolution`).toMatch(/already ships/);
+    }
+    // MUT:hk-error-landing-icon-module-shape — a probe must be PROVEN to be an
+    // icon module before it is spliced into the registry. `Icon` and
+    // `createLucideIcon` are real lucide exports, but they are machinery, not
+    // glyphs: splicing one ships different bytes (60189 / 193678 / 847f9250 and
+    // 60193 / 193689 / 8e21ac2c) while the after-build scan, which matches
+    // icons/<name>.js paths, sees nothing to refuse.
+    for (const nonIcon of ["Icon", "createLucideIcon"]) {
+      const machinery = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+        cwd: VUE_DIR,
+        encoding: "utf8",
+        env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: nonIcon },
+      });
+      expect(machinery.status, `${nonIcon} is not an icon module and fails the build`).not.toBe(0);
+      expect(machinery.stderr ?? "", `${nonIcon} is refused as machinery`).toMatch(/not an icon module/);
+    }
+    // An unknown name is refused for the same reason, not spliced.
+    const unknown = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_PROBE: "NotARealIconName" },
+    });
+    expect(unknown.status, "an unknown probe name fails the build").not.toBe(0);
+    expect(unknown.stderr ?? "").toMatch(/not an icon module/);
+  }, 240_000);
+
+  it("round-trips every shipped icon name through the lucide module mapping", () => {
+    // MUT:hk-error-landing-icon-name-shape (module half) — the refusal above is
+    // only as good as this mapping: every shipped module name must come back
+    // from its export name unchanged, or the probe could name a shipped glyph
+    // the refusal does not recognise. Digit boundaries are the case that broke.
+    expect(SHIPPED_ICON_MODULES.length).toBe(13);
+    const mismatched = SHIPPED_ICON_MODULES.filter((name) => iconModuleName(iconExportName(name)) !== name);
+    expect(mismatched, "every shipped icon name round-trips").toEqual([]);
+    expect(iconModuleName("Trash2")).toBe("trash-2");
+    expect(iconModuleName("ChevronLeft")).toBe("chevron-left");
+    expect(iconExportName("trash-2")).toBe("Trash2");
+  });
+
+  it("resolves an ICON_EXPECT alias through the same mapping the refusal uses", async () => {
+    // MUT:hk-error-landing-icon-expect-resolution — the expectation side must
+    // normalise exactly like the refusal, or the body's "XIcon means X" claim
+    // is untested: with a spelling mapping, ICON_EXPECT=XIcon becomes
+    // `x-icon`, which the bundle does not ship, and the build reds naming a
+    // glyph that is in fact present.
+    const plain = await getBuild();
+    const aliasRun = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "XIcon" },
+    });
+    expect(aliasRun.status, "an alias of a shipped icon satisfies the expectation").toBe(0);
+    expect((JSON.parse(aliasRun.stdout) as BuildResult).html, "the expectation changes no bytes").toBe(plain.html);
+    const machinery = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "Icon" },
+    });
+    expect(machinery.status, "a non-icon export cannot satisfy an expectation").not.toBe(0);
+    expect(machinery.stderr ?? "").toMatch(/not an icon module/);
+  }, 240_000);
+
+  it("only accepts lucide exports backed by an icon module file", () => {
+    // MUT:hk-error-landing-icon-module-shape (module half) — the proof the
+    // refusal leans on: a name is a usable probe only when lucide ships
+    // icons/<module>.js for it, which is exactly what the after-build scan
+    // matches. Everything else would be spliced in and never judged.
+    for (const module of SHIPPED_ICON_MODULES) {
+      expect(isIconModule(iconExportName(module)), `${module} is an icon module`).toBe(true);
+    }
+    expect(isIconModule("Camera"), "an unshipped lucide glyph is still an icon module").toBe(true);
+    expect(isIconModule("Icon"), "Icon is machinery, not a glyph").toBe(false);
+    expect(isIconModule("createLucideIcon"), "createLucideIcon is machinery, not a glyph").toBe(false);
+    expect(isIconModule("NotARealIconName"), "an unknown name is not an icon module").toBe(false);
+  });
+
+  it("resolves every lucide alias of a shipped component to that component", () => {
+    // MUT:hk-error-landing-icon-alias (resolution half) — the refusal compares
+    // RESOLVED COMPONENTS, so its coverage is exactly "every export name that
+    // is one of the 13 shipped components". This pins the resolution map
+    // itself: all 13 must resolve, an unshipped glyph must not, and the
+    // aliases the reviewer measured must land on the shipped components.
+    const shippedComponents = SHIPPED_ICON_MODULES.map((module) =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (lucideIcons as any)[iconExportName(module)],
+    );
+    expect(shippedComponents.filter((c) => c === undefined), "every shipped module resolves in lucide").toEqual([]);
+    expect(shippedComponents.length).toBe(13);
+    for (const module of SHIPPED_ICON_MODULES) {
+      const exportName = iconExportName(module);
+      expect(probeCollision(exportName), `${exportName} collides with itself`).toBe(true);
+      expect(resolveIconModuleName(exportName), `${exportName} resolves to its module`).toBe(module);
+    }
+    for (const alias of ["LucideX", "XIcon", "CopyIcon", "CurlyBraces", "Trash2Icon", "CheckCircle"]) {
+      expect(probeCollision(alias), `${alias} collides through its component`).toBe(true);
+    }
+    // A name lucide does not export is not a collision: the build's chained
+    // guard is what refuses those, and this seam must stay out of its way.
+    expect(probeCollision("NotARealIconName"), "an unknown name is not a collision").toBe(false);
+    expect(probeCollision("Camera"), "an unshipped lucide glyph is not a collision").toBe(false);
+    // ICON_EXPECT normalises through the same resolution, so XIcon means X.
+    expect(resolveIconModuleName("XIcon")).toBe("x");
+    expect(resolveIconModuleName("Camera")).toBe("camera");
+  });
+
+  it("fails the build when a rendered icon stops shipping", async () => {
+    // MUT:hk-error-landing-icon-presence — the other half of the same guard: an
+    // icon the page renders but the bundle no longer carries leaves an empty
+    // glyph box on the card, which no other test would notice because the
+    // component shell still renders. The probe requires one icon the build
+    // does not ship, and the build must refuse naming it.
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      env: { ...process.env, HIKARI_ERROR_LANDING_ICON_EXPECT: "Camera" },
+    });
+    expect(run.status, "a required-but-absent icon fails the build").not.toBe(0);
+    expect(run.stderr ?? "").toMatch(/stopped shipping lucide icons/);
+    expect(run.stderr ?? "").toMatch(/camera/);
+  }, 240_000);
+
+  it("emits the same bytes for a CRLF shell checkout as for an LF one", async () => {
+    // MUT:hk-error-landing-crlf-guard — the artifact is compared byte-for-byte
+    // with a fresh rebuild, so a machine-dependent newline style reddens the
+    // drift test on somebody else's checkout with no local signal (the #1959
+    // artifact carried 16 CR bytes in its shell for exactly that reason). This
+    // pin builds with the shell reloaded as CRLF and requires the LF build's
+    // own bytes: the pre-parse normalization is what makes them equal.
+    const lf = await getBuild();
+    // The plain build proves the seam is OFF by default: a seam that fired in
+    // every build would corrupt the shipped artifact, and the byte comparison
+    // below cannot see it because both sides would carry the same text.
+    // The observation is the DELIVERED artifact, never a module counter: the
+    // plain build must carry no seam marker at all, or a seam that fired in
+    // every build would corrupt the shipped page behind a green comparison.
+    expect(stampedCrlfCount(lf.html), "the seam is inert without its switch").toBe(0);
+    expect(lf.normalizedCrlf, "no CRLF reaches the normalizer without the switch").toBe(0);
+    expect(lf.html, "no seam marker in the shipped artifact").not.toMatch(/hk-crlf-probe/);
+    const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_CRLF: "1" },
+    });
+    expect(run.status, "the CRLF-shell build must succeed").toBe(0);
+    const crlf = JSON.parse(run.stdout) as BuildResult;
+    // Reachability read out of the delivered bytes: the seam stamps how many
+    // CRLF pairs it injected, so a seam that stops delivering a rewrite cannot
+    // keep reporting one — counting and delivering are the same value.
+    const marked = stampedCrlfCount(crlf.html);
+    // MUT:hk-error-landing-crlf-observed — the two halves must AGREE. The seam
+    // reports what it stamped into the payload it delivered; the pre-parse
+    // normalizer independently reports what actually reached it. A seam that
+    // stamps a count it did not deliver, or a constant, or a reader that
+    // returns any marker value, makes the two disagree here.
+    expect(marked, "the seam actually delivered CRLF pairs").toBeGreaterThan(0);
+    expect(marked, "the seam's count matches what the normalizer saw").toBe(crlf.normalizedCrlf);
+    expect(crlf.normalizedCrlf, "CRLF really reached the normalizer").toBeGreaterThan(0);
+    // The expected number is the SHELL's own newline count, not a literal: a
+    // hardcoded 22 would keep passing if the shell gained or lost a line, and
+    // would also make a seam that stamps a constant indistinguishable from one
+    // that measures.
+    const shellNewlines = (readFileSync(resolve(ENTRY_DIR, "index.html"), "utf8").match(/\n/g) ?? []).length;
+    expect(shellNewlines, "the shell has newlines to rewrite").toBeGreaterThan(0);
+    expect(marked, "the delivered count is the shell's real CRLF count").toBe(shellNewlines);
+    // MUT:hk-error-landing-crlf-observed (count-tracks-input half) — pad the
+    // shell by a number the test picks, and require the reported count to
+    // FOLLOW it. A seam that stamps a constant, or a reader that answers any
+    // marker with a fixed value, cannot track a number it cannot see.
+    const padded = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_SHELL_CRLF: "1",
+        HIKARI_ERROR_LANDING_SHELL_PAD: "7",
+      },
+    });
+    expect(padded.status, "the padded probe build succeeds").toBe(0);
+    const paddedBuild = JSON.parse(padded.stdout) as BuildResult;
+    expect(stampedCrlfCount(paddedBuild.html), "the marker tracks the added lines").toBe(shellNewlines + 7);
+    expect(paddedBuild.normalizedCrlf, "the normalizer tracks them too").toBe(shellNewlines + 7);
+    expect(paddedBuild.html.replace(/<!--hk-crlf-probe:\d+-->/, ""), "padding changes only the newlines").toHaveLength(lf.html.length + 7);
+    expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);
+    // MUT:hk-error-landing-crlf-independent — the JSON FIELDS are asserted
+    // directly, not just read back out of the html: a build that hardcodes
+    // either field (0, or the other field's value) would otherwise pass while
+    // the artifact said something else. And the normalizer's number must be one
+    // the seam could not have handed it: a seam that stamps 99 while delivering
+    // 22 splits the pair here, which is the whole point of taking the two
+    // readings from different plugins.
+    expect(crlf.stampedCrlf, "the stamped field matches the marker").toBe(marked);
+    expect(crlf.normalizedCrlf, "the normalized field matches the marker").toBe(marked);
+    expect(crlf.stampedCrlf, "the plain fields are not hardcoded away").toBe(shellNewlines);
+    expect(paddedBuild.stampedCrlf, "the stamped field follows the padding").toBe(shellNewlines + 7);
+    expect(paddedBuild.normalizedCrlf, "the normalized field follows the padding too").toBe(shellNewlines + 7);
+    expect((crlf.html.match(/\r\n/g) ?? []).length, "the delivered artifact carries no CRLF of its own").toBe(0);
+    // MUT:hk-error-landing-crlf-normalizer-independent — the reading that really
+    // matters: make the seam STAMP a number it did not deliver (99 while shipping
+    // 22 pairs). A normalizer that consults the marker repeats 99 and agrees with
+    // the lie; one whose number comes from performing the rewrite reports 22.
+    // The marker is still present in that plugin's input — this pins the
+    // mechanism, not a strip that does not happen.
+    const lied = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_SHELL_CRLF: "1",
+        HIKARI_ERROR_LANDING_SHELL_LIE: "99",
+      },
+    });
+    expect(lied.status, "the lying-seam build succeeds").toBe(0);
+    const liedBuild = JSON.parse(lied.stdout) as BuildResult;
+    expect(liedBuild.stampedCrlf, "the seam stamped its lie").toBe(99);
+    expect(liedBuild.normalizedCrlf, "the normalizer counted what it rewrote, not the stamp").toBe(shellNewlines);
+    expect(liedBuild.normalizedCrlf, "the two readings disagree when the stamp lies").not.toBe(liedBuild.stampedCrlf);
+    // MUT:hk-error-landing-crlf-fields — the other two payload keys are
+    // load-bearing facts, not decoration: the delivered html must never carry a
+    // CR byte (that is what the pre-parse normalization buys, and the reason the
+    // field above is named for the stamp), and the artifact identity must be the
+    // sha of the marker-stripped html. Both are computed here from the plain
+    // build rather than hardcoded, so a field that stops tracking the artifact
+    // disagrees with a value the test derived itself.
+    expect(crlf.crBytes, "the CRLF-shell build delivers no CR bytes").toBe(0);
+    expect(lf.crBytes, "the plain build delivers no CR bytes").toBe(0);
+    expect((crlf.html.match(/\r/g) ?? []).length, "the delivered bytes agree: no CR").toBe(crlf.crBytes);
+    const plainSha = createHash("sha256").update(lf.html, "utf8").digest("hex").slice(0, 16);
+    expect(crlf.stripSha, "the seam build's stripSha is the LF build's artifact identity").toBe(plainSha);
+    expect(lf.stripSha, "the plain build reports its own artifact identity").toBe(plainSha);
+    // MUT:hk-error-landing-lie-inert — the lie seam is INERT without the CRLF
+    // switch, exactly like PAD: it may not stamp, count, or move a byte on its
+    // own. Without this case a LIE that stamped unconditionally stayed green,
+    // because the only build that exercised it also had the switch on.
+    const lieAlone = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_LIE: "99" },
+    });
+    expect(lieAlone.status, "the LIE-alone build succeeds").toBe(0);
+    const lieAloneBuild = JSON.parse(lieAlone.stdout) as BuildResult;
+    expect(lieAloneBuild.stampedCrlf, "no stamp without the switch").toBe(0);
+    expect(lieAloneBuild.normalizedCrlf, "nothing rewritten without the switch").toBe(0);
+    expect(lieAloneBuild.crBytes, "no CR bytes without the switch").toBe(0);
+    expect(lieAloneBuild.html, "no seam marker without the switch").not.toMatch(/hk-crlf-probe/);
+    expect(lieAloneBuild.html, "the LIE-alone build is byte-identical to the plain build").toBe(lf.html);
+    // MUT:hk-error-landing-pad-inert — same shape for PAD alone: it is inert
+    // without the CRLF switch too, and
+    // the only PAD case so far was CRLF+PAD=7 — which cannot see a PAD that
+    // stamped or rewrote on its own.
+    const padAlone = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_PAD: "7" },
+    });
+    expect(padAlone.status, "the PAD-alone build succeeds").toBe(0);
+    const padAloneBuild = JSON.parse(padAlone.stdout) as BuildResult;
+    expect(padAloneBuild.stampedCrlf, "no stamp without the switch").toBe(0);
+    expect(padAloneBuild.normalizedCrlf, "nothing rewritten without the switch").toBe(0);
+    expect(padAloneBuild.html, "the PAD-alone build is byte-identical to the plain build").toBe(lf.html);
+    // Normalization must make the delivered page identical to the LF build once
+    // the seam's own marker is removed: that is what the pre-parse plugin is
+    // for, and the marker belongs to the seam, not to the page.
+    const stripped = crlf.html.replace(/<!--hk-crlf-probe:\d+-->/, "");
+    expect(stripped, "the CRLF shell normalizes to the LF build byte for byte").toBe(lf.html);
+    expect(Buffer.byteLength(stripped, "utf8")).toBe(Buffer.byteLength(lf.html, "utf8"));
   }, 240_000);
 });
 
@@ -485,8 +886,8 @@ describe("the check script itself is wired and honest", () => {
       // gutted comparison, proving this restore-and-assert pair has teeth.)
       writeFileSync(ARTIFACT_PATH, committed);
     }
-    // Same slot for the restore guard: the message CATCHES a stale
-    // artifact only if expect() carries it (MUT:error-landing-message).
+    // Same mutation, second slot: the restore-guard message CATCHES a stale
+    // artifact only if expect() carries it too (MUT:error-landing-restore-message).
     expect(committedArtifact(), "the artifact is restored").toBe(committed);
   });
 });

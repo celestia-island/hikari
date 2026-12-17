@@ -69,6 +69,26 @@ describe("HkPagination", () => {
       "1", "4", "5", "6", "20",
     ]);
     expect(c.querySelectorAll(".hk-pagination-ellipsis")).toHaveLength(2);
+    // The ellipsis is decorative: it must carry aria-hidden, and exactly one
+    // element in the bar may be the current page. The Rust mirror pins the
+    // same shape (`pagination_render_contract`); round-1's mutation lane found
+    // the Vue side unpinned — dropping aria-hidden here left vitest green.
+    // MUT:removing `aria-hidden="true"` from the ellipsis span reds this.
+    for (const ellipsis of c.querySelectorAll(".hk-pagination-ellipsis")) {
+      expect(ellipsis.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(c.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(c.querySelector('[aria-current="page"]')?.textContent).toBe("5");
+  });
+
+  it("the size rung lands as the component's sm/md/lg class, never the wire word", () => {
+    // The surface host maps the wire's `small | medium | large` through
+    // `sizeProp`; the component itself only knows `sm | md | lg`. A bare cast
+    // in the host rendered `hk-pagination-small`, which the sheet does not
+    // style (round 1). Pinned here at the component and at the parity fixture
+    // (which now ships a small and a large face).
+    expect(mount(h(HkPagination, { page: 1, pageCount: 3, size: "sm" })).querySelector("nav")?.className).toContain("hk-pagination-sm");
+    expect(mount(h(HkPagination, { page: 1, pageCount: 3, size: "lg" })).querySelector("nav")?.className).toContain("hk-pagination-lg");
   });
 
   it("page marks never fold the current page away (pure function pin)", () => {

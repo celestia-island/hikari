@@ -370,7 +370,10 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
   // dollies the main camera (user ruling: hide it). The wheel is NOT part of
   // this — it already dollies the main camera and is untouched.
   const barButtons = (container: HTMLElement) =>
-    [...container.querySelectorAll(".hk-mm-zoom-bar button")];
+    [...container.querySelectorAll<HTMLElement>(".hk-mm-zoom-bar button")];
+  /** The name a button answers to: its aria-label, else its title (the
+   *  percent / roll-angle label carries only a title). */
+  const nameOf = (b: HTMLElement): string | null => b.getAttribute("aria-label") ?? b.title;
 
   it("MUT:zoom-controls-default — the bar shows − / value / + and the reset by default", async () => {
     const { engine } = fakeEngine();
@@ -404,7 +407,7 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     // button's IDENTITY, not by a count: a count ≥ 3 stays green when any
     // ONE roll slot loses its `gizmo ||` exemption (two roll buttons plus
     // the mode button is still three), so the count never named the slot.
-    const labels = barButtons(container).map((b) => b.getAttribute("aria-label") ?? b.title);
+    const labels = barButtons(container).map(nameOf);
     expect(labels, "the roll triple, each by name").toEqual([
       "Roll counterclockwise",
       "Roll angle",

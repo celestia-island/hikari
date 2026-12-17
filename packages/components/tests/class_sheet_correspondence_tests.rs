@@ -2210,18 +2210,21 @@ fn hk_tokens_in_prose(text: &str) -> BTreeSet<String> {
 /// with `hk-tabpane-active` / `hk-tabpane-inactive`: the enum VARIANT names
 /// (`TabsTab`, `TabsTabpane`, `TabpaneActive`) read as classes, while the arms
 /// spell `tab` / `tab-panel` / `tab-panel-active` -- the spelling
-/// `tabs_rows_render_the_classes_the_row_lists` pins on the DOM. Measured:
-/// `git log -S'hk-tabs-tabpane' -- ':!docs'` is empty, so no component ever
-/// emitted the documented names.
+/// `tabs_rows_render_the_classes_the_row_lists` pins on the DOM. Measured on
+/// `origin/master`: `git log -S'hk-tabs-tabpane' -- ':!docs'` is empty, so no
+/// component ever emitted the documented names. On this branch the only hit
+/// of that command is this comment itself.
 ///
 /// Every `hk-` token on each page has to be a class the tabs row emits: a
 /// page may not present a sheet-only name (`hk-tabs-header`) as something the
 /// component renders. The four pane names are required on every page -- they
 /// are the component's contract and are not translated.
 ///
-/// MUT: tabs-docs-classes -- putting `hk-tabs-tabpane` back on any one page
-/// reds this naming that page; pointing the walk at a directory without the
-/// nine `components/tabs-rust.md` pages reds the page-count assert.
+/// MUT: tabs-docs-classes -- putting `hk-tabs-tabpane` back on any one PAGE
+/// reds this naming that page (the same token in this comment is prose: the
+/// leg reads only the nine pages, not the test source); pointing the walk at
+/// a directory without the nine `components/tabs-rust.md` pages reds the
+/// page-count assert.
 #[test]
 fn tabs_docs_pages_spell_classes_the_row_emits() {
     let row = pairs()

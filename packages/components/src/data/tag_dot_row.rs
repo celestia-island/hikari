@@ -159,7 +159,7 @@ fn tag_dot_button(tag: &HkTagDot, on_toggle: &Option<EventHandler<String>>) -> V
         button = button.attr("data-active", marker);
     }
     if tag.disabled {
-        button = button.attr("disabled", "disabled");
+        button = button.attr("disabled", "");
     }
     if let Some(label) = tag_dot_title(tag.label.as_deref()) {
         button = button.attr("title", label);
@@ -336,7 +336,9 @@ mod tests {
             r#"aria-label="Red""#,
             r#"aria-label="plain""#,
             r#"title="Red""#,
-            r#"disabled="disabled""#,
+            // A boolean attribute is presence-form (disabled=""), the same
+            // DOM attribute Vue's SSR writes bare (see HkTagDotRow.tsx).
+            r#" disabled="""#,
             "--hk-tag-color:#f00",
             "--hk-tag-color:var(--x)",
         ] {

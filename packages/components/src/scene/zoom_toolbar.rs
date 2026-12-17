@@ -584,10 +584,11 @@ mod tests {
             is_zoomed: false,
             ..Default::default()
         });
-        // `disabled: bool` in rsx renders the presence form `disabled="disabled"`.
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkZoomToolbar.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
         assert_eq!(
-            html.matches(r#"disabled="disabled""#).count(),
+            html.matches(r#" disabled="""#).count(),
             1,
             "only the zoom-in button is disabled: {html}"
         );

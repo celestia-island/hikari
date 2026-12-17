@@ -72,7 +72,7 @@ pub fn empty_vnode() -> VNode {
 // below, so `Icon` keeps meaning `hikari_icons::Icon` for the existing
 // consumers.
 pub use crate::utils::{
-    GlyphBox, GlyphMechanism, GlyphSize, HkIcon, HkIconProps, IconSize, IconTone,
+    GlyphBox, GlyphMechanism, GlyphSize, HkIcon, HkIconProps, IconSize, IconTone, boolean_attr,
 };
 // Legacy glyph component (int px + inline `width/height`, a `div.hk-icon`
 // wrapper). Kept under its own name until the remaining consumers move to

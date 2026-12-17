@@ -371,10 +371,10 @@ pub fn Button(props: ButtonProps) -> Element {
             button {
                 class: classes,
                 "type": button_type,
-                disabled: disabled || loading,
+                disabled: boolean_attr(disabled || loading),
                 "aria-label": aria_label,
                 "aria-busy": aria_busy,
-                autofocus: autofocus,
+                autofocus: boolean_attr(autofocus),
                 style: style_attr,
                 onclick: move |e: MouseEvent| {
                     if let Some(handler) = onclick.as_ref() {

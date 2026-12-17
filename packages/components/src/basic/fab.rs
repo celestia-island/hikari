@@ -239,7 +239,7 @@ pub fn Fab(props: FabProps) -> Element {
                 .class("hk-fab-mini")
                 .attr("tabindex", if open { "0" } else { "-1" })
                 .attr("aria-hidden", if open { "false" } else { "true" })
-                .attr("disabled", if disabled { "disabled" } else { "" })
+                .attr("disabled", boolean_attr(disabled))
                 .attr(
                     "aria-label",
                     action.label.clone().unwrap_or_else(|| action.key.clone()),
@@ -367,7 +367,7 @@ pub fn Fab(props: FabProps) -> Element {
         main = main.attr("aria-expanded", if open { "true" } else { "false" });
     }
     if props.disabled {
-        main = main.attr("disabled", "disabled");
+        main = main.attr("disabled", "");
     }
     main = main.on_click(main_click).child(glyph);
 

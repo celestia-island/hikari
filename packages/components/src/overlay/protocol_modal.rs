@@ -436,7 +436,9 @@ mod tests {
 
         // The title falls back to the bundle and Copy/Accept carry `disabled`.
         assert!(html.contains(r#"class="s-protocol-modal""#), "{html}");
-        assert_eq!(html.matches(r#"disabled="disabled""#).count(), 2, "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkProtocolModal.tsx; utils::boolean_attr).
+        assert_eq!(html.matches(r#" disabled="""#).count(), 2, "{html}");
     }
 
     #[test]

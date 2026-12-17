@@ -161,7 +161,7 @@ pub fn Transfer(props: TransferProps) -> Element {
             div { class: TransferClass::Operations.as_class(),
                 button {
                     class: TransferClass::Operation.as_class(),
-                    disabled: props.source_selected_keys.is_empty() || props.disabled,
+                    disabled: boolean_attr(props.source_selected_keys.is_empty() || props.disabled),
                     onclick: handle_to_target,
 
                     Icon { icon: MdiIcon::ChevronRight, size: 16 }
@@ -170,7 +170,7 @@ pub fn Transfer(props: TransferProps) -> Element {
                 if !props.one_way {
                     button {
                         class: TransferClass::Operation.as_class(),
-                        disabled: props.target_selected_keys.is_empty() || props.disabled,
+                        disabled: boolean_attr(props.target_selected_keys.is_empty() || props.disabled),
                         onclick: handle_to_source,
 
                         Icon { icon: MdiIcon::ChevronLeft, size: 16 }
@@ -294,8 +294,8 @@ fn TransferPanel(
                     input {
                         class: TransferClass::ItemCheckbox.as_class(),
                         r#type: "checkbox",
-                        checked: is_selected,
-                        disabled: item_disabled,
+                        checked: boolean_attr(is_selected),
+                        disabled: boolean_attr(item_disabled),
                     }
 
                     span { class: TransferClass::ItemLabel.as_class(), "{label}" }
@@ -342,7 +342,7 @@ fn TransferPanel(
                 input {
                     class: TransferClass::PanelCheckbox.as_class(),
                     r#type: "checkbox",
-                    checked: is_all_selected,
+                    checked: boolean_attr(is_all_selected),
                     onchange: handle_toggle_all,
                 }
                 span { class: TransferClass::PanelTitle.as_class(), "{title}" }

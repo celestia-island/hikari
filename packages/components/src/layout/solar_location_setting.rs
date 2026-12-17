@@ -1533,7 +1533,9 @@ mod tests {
         })
         .render_to_html();
         for needle in [
-            r#"disabled="disabled""#,
+            // A boolean attribute is presence-form (disabled=""), the same
+            // DOM attribute Vue's SSR writes bare (see HkSolarLocationSetting.tsx).
+            r#" disabled="""#,
             r#"aria-label="Edit""#,
             r#"class="hk-icon-button hk-icon-button-28 hk-icon-button-ghost hk-solar-edit""#,
             r#"title="Switch to Auto mode to change the daylight location""#,

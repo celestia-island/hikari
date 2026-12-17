@@ -581,12 +581,10 @@ pub fn OtpInput(props: OtpInputProps) -> Element {
             cell = cell.attr("id", id);
         }
         if disabled {
-            cell = cell
-                .attr("disabled", "disabled")
-                .attr("aria-disabled", "true");
+            cell = cell.attr("disabled", "").attr("aria-disabled", "true");
         }
         if readonly {
-            cell = cell.attr("readonly", "readonly");
+            cell = cell.attr("readonly", "");
         }
         if has_error {
             cell = cell.attr("aria-invalid", "true");
@@ -1009,7 +1007,7 @@ mod tests {
             "aria-invalid=\"true\"",
             "aria-disabled=\"true\"",
             "inputmode=\"text\"",
-            "disabled=\"disabled\"",
+            " disabled=\"\"",
             "aria-label=\"One-time code\"",
             "aria-hidden=\"true\"",
         ] {

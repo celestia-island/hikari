@@ -352,12 +352,6 @@ pub fn token_input_classes(disabled: bool) -> String {
     }
 }
 
-/// Vue's presence-only boolean attribute (`disabled` when on, absent when off):
-/// a serialized `disabled="false"` is still a TRUE HTML boolean.
-fn boolean_attr(flag: bool) -> Option<&'static str> {
-    if flag { Some("true") } else { None }
-}
-
 #[define_props]
 pub struct TokenInputProps {
     /// Vue: `modelValue` — the absolute token count; `None` = unset (`null`).
@@ -772,7 +766,7 @@ mod tests {
         })
         .render_to_html();
         assert!(html.contains("hk-token-input is-disabled"), "{html}");
-        assert!(html.contains(r#"disabled="true""#), "{html}");
+        assert!(html.contains(r#" disabled="""#), "{html}");
         assert!(html.contains("1500K"), "{html}");
         assert!(html.contains(r#"aria-label="Budget: 1500K""#), "{html}");
     }

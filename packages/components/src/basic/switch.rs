@@ -218,8 +218,8 @@ pub fn Switch(props: SwitchProps) -> Element {
             input {
                 class: "hk-switch-input",
                 type: "checkbox",
-                checked: checked,
-                disabled: disabled,
+                checked: boolean_attr(checked),
+                disabled: boolean_attr(disabled),
                 // Vue: ariaLabel wins, label is the fallback; empty
                 // strings never fabricate a name.
                 "aria-label": props

@@ -784,7 +784,7 @@ pub fn HeaderPicker(props: HeaderPickerProps) -> Element {
                 class: "hk-select-trigger hk-header-picker-trigger",
                 "data-state": trigger_state,
                 "data-disabled": marker_attr(disabled),
-                disabled: marker_attr(disabled),
+                disabled: boolean_attr(disabled),
                 "aria-haspopup": "listbox",
                 "aria-expanded": aria_expanded,
                 "aria-label": aria_label,

@@ -107,7 +107,7 @@ rsx! {
 
 ## Playback flags, `loop_` and the class/style escape hatches
 
-The four playback flags map onto the native attributes: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). Turning `controls` off leaves a player with **no user-reachable transport at all**: nothing in the component paints a play button, so only a host that drives the element from outside can start it. The two halves differ in one rendering detail: Vue drops the attribute when a flag is `false`, while the Rust render writes `r#loop: props.loop_` — the raw-identifier spelling the defects section below records — so a `loop_: true` there needs a snapshot check, and the Vue half is the one where the loop attribute is unproven no longer.
+The four playback flags map onto the native attributes: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). Turning `controls` off leaves a player with **no user-reachable transport at all**: nothing in the component paints a play button, so only a host that drives the element from outside can start it. Both halves render the flags the same way: present with an empty value when `true`, omitted when `false` — the Rust render goes through `boolean_attr` (under the plain key `loop` for `loop_`), the presence form Vue's SSR writes.
 
 `class` is appended after the size class and `style` is written onto the container, so a host can theme or size one instance without forking the sheet. The sheet — the same vendored mirror both halves compile — reads the `--hi-*` variable family, with `--hi-color-bg-container` / `--hi-surface` on the card and `--hi-text-primary` / `--hi-text-secondary` on the two text rows.
 
@@ -168,7 +168,7 @@ rsx! {
 
 Three things here are wrong in the component itself. They are listed so a migration can pin them down, not as behaviour to copy:
 
-- **The Rust `loop_` does not reach the attribute cleanly.** The Rust render writes `r#loop: props.loop_`, i.e. a raw identifier `r#loop` immediately followed by the props field `loop_`, and the sheet never reads either back. Treat `loop_: true` as unproven on the Rust half until a snapshot shows the attribute; a host that must loop there should own the audio element itself. The Vue half binds the same flag the way a host would, so the loop attribute is proven on that side only.
+- **[Resolved 2026-12-17] The Rust `loop_` used not to reach the attribute cleanly.** The render wrote `r#loop: props.loop_` — a raw identifier that serialized literally as `r#loop="r#loop"`. It now writes the attribute through `boolean_attr` under the plain key `loop`: present as `loop=""` when true, omitted when false, the same presence form as Vue. Pinned by `audio_boolean_attributes_use_the_presence_form`.
 - **`size` only changes the class list, and the sheet's size rules are scoped to the container's own class.** `small` / `medium` / `large` change `max-width` and the header metrics through descendant rules on `.hk-audio-player-sm` and friends, so a host that overrides `class` on the container keeps the size class and the override together — but a host that only changes `style` gets the size's metrics and none of the width.
 - **`style` is a container attribute only.** There is no per-part style hook; the cover box and the two text rows are sized by the sheet alone.
 

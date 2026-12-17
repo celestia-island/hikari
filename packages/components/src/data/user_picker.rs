@@ -1490,7 +1490,7 @@ mod tests {
         .render_to_html();
         assert!(html.contains("hk-user-picker-confirm"), "{html}");
         assert!(
-            html.contains("disabled=\"disabled\""),
+            html.contains(" disabled=\"\""),
             "the empty draft's Confirm is dead: {html}"
         );
         assert!(!html.contains("hk-user-picker-count"), "{html}");

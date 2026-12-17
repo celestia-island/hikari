@@ -403,7 +403,9 @@ mod tests {
         // `<nav>` has none of its own.
         assert!(!html.contains(r#"<nav class"#), "{html}");
         // The disabled row is a native disabled button.
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkNavSidebar.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
     }
 
     #[test]

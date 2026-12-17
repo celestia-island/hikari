@@ -1132,7 +1132,7 @@ pub fn AdminHeader(props: AdminHeaderProps) -> Element {
                 if props.show_emergency_stop {
                     button {
                         class: emergency_classes,
-                        disabled: props.emergency_stop_loading,
+                        disabled: boolean_attr(props.emergency_stop_loading),
                         title: emergency_title,
                         onclick: move |_event: MouseEvent| {
                             if let Some(handler) = emergency_stop.as_ref() {

@@ -170,7 +170,7 @@ pub fn Textarea(props: TextareaProps) -> Element {
                 class: field_classes,
                 value: props.model_value.clone(),
                 placeholder: props.placeholder.clone(),
-                disabled: props.disabled,
+                disabled: boolean_attr(props.disabled),
                 rows: props.rows,
                 maxlength: maxlength_attr,
                 oninput: oninput,

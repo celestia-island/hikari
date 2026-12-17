@@ -157,13 +157,6 @@ pub fn search_input_classes(size: SearchInputSize, disabled: bool) -> String {
     classes
 }
 
-/// Vue's presence-only boolean attribute (`disabled` when on, absent when off).
-/// A serialized `disabled="false"` is still a TRUE HTML boolean, so the mirror
-/// never emits one (the W2a mirrors pass the raw `bool`; this file does not).
-fn boolean_attr(flag: bool) -> Option<&'static str> {
-    if flag { Some("true") } else { None }
-}
-
 #[component]
 pub fn SearchInput(props: SearchInputProps) -> Element {
     let classes = search_input_classes(props.size, props.disabled);
@@ -381,7 +374,7 @@ mod tests {
         .render_to_html();
         assert!(html.contains("hk-search-input-lg"), "{html}");
         assert!(html.contains("hk-search-input-disabled"), "{html}");
-        assert!(html.contains(r#"disabled="true""#), "{html}");
+        assert!(html.contains(r#" disabled="""#), "{html}");
         assert!(!html.contains("hk-search-input-clear"), "{html}");
     }
 

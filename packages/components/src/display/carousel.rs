@@ -177,7 +177,7 @@ pub fn Carousel(props: CarouselProps) -> Element {
                         *idx_signal.write() = i;
                     },
                     aria_label: format!("Slide {}", i + 1),
-                    disabled: total <= 1,
+                    disabled: boolean_attr(total <= 1),
                 }
             }
         })
@@ -198,14 +198,14 @@ pub fn Carousel(props: CarouselProps) -> Element {
                 button {
                     class: prev_arrow_classes,
                     onclick: handle_prev,
-                    disabled: total <= 1,
+                    disabled: boolean_attr(total <= 1),
                     "‹"
                 }
 
                 button {
                     class: next_arrow_classes,
                     onclick: handle_next,
-                    disabled: total <= 1,
+                    disabled: boolean_attr(total <= 1),
                     "›"
                 }
             }

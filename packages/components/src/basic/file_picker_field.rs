@@ -208,7 +208,7 @@ pub fn FilePickerField(props: FilePickerFieldProps) -> Element {
                     value: value,
                     placeholder: placeholder,
                     "spellcheck": "false",
-                    disabled: disabled,
+                    disabled: boolean_attr(disabled),
                     oninput: on_input,
                 }
                 Button {
@@ -357,11 +357,10 @@ mod tests {
         // `mono: false` retires the marker; the box stays disabled.
         assert!(!html.contains("data-mono"), "{html}");
         assert!(html.contains("data-disabled"), "{html}");
-        // No request channel → the browse button is disabled.
-        assert!(
-            html.contains(r#"disabled="disabled""#) || html.contains(" disabled"),
-            "{html}"
-        );
+        // No request channel → the browse button is disabled. Boolean attributes
+        // are presence-form (disabled=""), the same DOM attribute Vue's SSR
+        // writes bare (see HkFilePickerField.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
     }
 
     #[test]

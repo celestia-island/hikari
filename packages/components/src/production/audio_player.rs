@@ -134,5 +134,19 @@ mod tests {
                 "raw-identifier form for {name}: {html}"
             );
         }
+        // The false leg: a raw `bool` would emit `autoplay="false"`, which HTML
+        // reads as present — the attribute must be omitted instead.
+        let html = AudioPlayer(AudioPlayerProps {
+            src: "a.mp3".to_string(),
+            controls: false,
+            ..AudioPlayerProps::default()
+        })
+        .render_to_html();
+        for name in ["autoplay", "controls", "loop", "muted"] {
+            assert!(
+                !html.contains(name),
+                "{name} must be omitted when false (a raw bool would write `{name}=\"false\"`, which HTML reads as present): {html}"
+            );
+        }
     }
 }

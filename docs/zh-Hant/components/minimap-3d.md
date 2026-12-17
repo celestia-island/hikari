@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` 取必填的 `engine`——[Board3D](./board-3d.md) 從 `ready` 發出的 `Board3DEngine`——別的都不是必填。那個要求是真的：setup 立刻讀 `engine.camera`、`engine.controls` 與 `engine.objects()`，所以佔位物件會在掛載時拋出。想要這張卡片的宿主掛一個畫板，並把發出的 engine 傳下去；Vue 元件沒有無引擎的形態。Rust 鏡像完全不取 engine：渲染器、場景圖、控制器與 GL 表面都是宿主狀態，所以地圖攝影機改以受控 props 到達。
 
-`collapsible` 在縮放條裡長出最小化按鈕；`defaultCollapsed` 直接掛進折好的地圖圖示狀態，那種情況下渲染器在第一次展開時惰性初始化——掛載時就折疊的地圖完全不建 GL 表面。`defaultMode` 選起始模式。
+`collapsible` 在縮放條裡長出最小化按鈕；`defaultCollapsed` 直接掛進折好的地圖圖示狀態，那種情況下渲染器在第一次展開時惰性初始化——掛載時就折疊的地圖完全不建 GL 表面。`defaultMode` 選起始模式。 `zoomControls`（預設 `true`）讓條上留著 − / 百分比 / + 三件與重設按鈕；主視圖是透視 3D 相機的消費者會把它關掉——百分比是小地圖相機自己的自動適配半徑，從不隨主相機的縮放而變。模式開關與折疊按鈕留下，視圖控制器的翻滾三件也留下。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## 地圖模式：縮放階梯、滑桿與重設
 
-縮放階梯從 50% 到 250%、每階 15%，100% 表示「全部放得下」、愈高愈近；`zoomPercent` 夾限進那個範圍，而非有限值讀作 100。條上有退一階按鈕、百分比標籤、進一階按鈕、重設按鈕與模式切換器。按百分比標籤開啟滑桿彈出，其兩端以階梯邊界標示，而它的滑桿是家族其餘部分所用的同一個 sm 滑桿。
+縮放階梯從 50% 到 250%、每階 15%，100% 表示「全部放得下」、愈高愈近；`zoomPercent` 夾限進那個範圍，而非有限值讀作 100。條上有退一階按鈕、百分比標籤、進一階按鈕、重設按鈕與模式切換器。按百分比標籤開啟滑桿彈出，其兩端以階梯邊界標示，而它的滑桿是家族其餘部分所用的同一個 sm 滑桿。 設了 `zoomControls={false}` 後，縮小、百分比、放大三個按鈕與重設按鈕離開條上；模式開關留下。
 
 地圖攝影機在主攝影機周圍的球面上環繞，種子選得好讓第一幀就已顯示有用的角度；拖曳掃過它，而重新貼合節流到 300 ms，所以移動中的場景不會每幀重新貼合。主攝影機的字形與視平面框搭在輔助層上，所以標記對著場景解析而字形在上方保持可讀。
 
@@ -161,6 +161,7 @@ rsx! {
 | `collapsible` | `Boolean` | `false` | — |
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
+| `zoomControls` | `Boolean` | `true` | — |
 
 ### Rust
 

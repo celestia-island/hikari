@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` prend un `engine` obligatoire — le `Board3DEngine` que [Board3D](./board-3d.md) émet depuis `ready` — et rien d'autre d'obligatoire. Cette exigence est réelle : la mise en place lit immédiatement `engine.camera`, `engine.controls` et `engine.objects()`, donc un objet factice lève au montage. Un hôte qui veut la carte monte un plateau et descend le moteur émis ; il n'y a aucune forme du composant Vue sans moteur. Le miroir Rust ne prend aucun moteur : le moteur de rendu, le graphe de scène, les contrôles et la surface GL sont de l'état d'hôte, donc la caméra de carte arrive comme props contrôlés à la place.
 
-`collapsible` agrandit le bouton de réduction dans la barre de zoom ; `defaultCollapsed` monte droit dans l'état replié en icône de carte, auquel cas le moteur de rendu s'initialise paresseusement à la première ouverture — une carte repliée au montage ne bâtit aucune surface GL du tout. `defaultMode` choisit le mode de départ.
+`collapsible` agrandit le bouton de réduction dans la barre de zoom ; `defaultCollapsed` monte droit dans l'état replié en icône de carte, auquel cas le moteur de rendu s'initialise paresseusement à la première ouverture — une carte repliée au montage ne bâtit aucune surface GL du tout. `defaultMode` choisit le mode de départ. `zoomControls` (par défaut `true`) garde dans la barre le trio − / pourcentage / + et le bouton de réinitialisation ; un consommateur dont la vue principale est une caméra 3D en perspective le désactive, car le pourcentage est le rayon d'ajustement automatique de la caméra de la carte elle-même et ne suit jamais le zoom de la caméra principale. Le sélecteur de mode et le bouton de repliement restent, ainsi que le trio d'inclinaison du contrôleur de vue.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## Le mode carte : échelle de zoom, curseur et réinitialisation
 
-L'échelle de zoom va de 50 % à 250 % par pas de 15 %, 100 % signifiant « tout tient » et plus haut signifiant plus près ; `zoomPercent` est borné dans cet intervalle, et une valeur non finie se lit comme 100. La barre a un bouton de pas arrière, le libellé de pourcentage, un bouton de pas avant, un bouton de réinitialisation et la bascule de mode. Presser le libellé de pourcentage ouvre le pop de curseur, dont les extrémités sont libellées avec les bornes de l'échelle et dont le curseur est le même curseur sm que le reste de la famille.
+L'échelle de zoom va de 50 % à 250 % par pas de 15 %, 100 % signifiant « tout tient » et plus haut signifiant plus près ; `zoomPercent` est borné dans cet intervalle, et une valeur non finie se lit comme 100. La barre a un bouton de pas arrière, le libellé de pourcentage, un bouton de pas avant, un bouton de réinitialisation et la bascule de mode. Presser le libellé de pourcentage ouvre le pop de curseur, dont les extrémités sont libellées avec les bornes de l'échelle et dont le curseur est le même curseur sm que le reste de la famille. Avec `zoomControls={false}`, les boutons dézoomer, pourcentage et zoomer ainsi que la réinitialisation quittent la barre ; le sélecteur de mode reste.
 
 La caméra de carte orbite sur une sphère autour de la caméra principale, amorcée pour que la première image montre déjà un angle utile ; un glisser la balaie, et un recadrage est limité à 300 ms pour qu'une scène en mouvement ne se recadre pas à chaque image. Le glyphe de la caméra principale et le cadre du plan de vue voyagent sur une couche d'aide, pour que les marqueurs se résolvent contre la scène pendant que les glyphes restent lisibles par-dessus.
 
@@ -161,6 +161,7 @@ rsx! {
 | `collapsible` | `Boolean` | `false` | — |
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
+| `zoomControls` | `Boolean` | `true` | — |
 
 ### Rust
 

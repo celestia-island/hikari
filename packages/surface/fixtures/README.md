@@ -122,8 +122,11 @@ so a component-level regression on either side moves this check.
 
 The fixture exercises `column` / `row` / `card` / `emptyState` / `button` / `tag` /
 `divider` / `table` / `filterBar` / `loadMore` / `pager` (the bar's three faces:
-first page with the read-out on, a mid-run page with both ellipses, and a
-disabled bar carrying the sizer).
+first page with the read-out on, a small-rung mid-run page with both ellipses,
+and a large-rung disabled bar carrying the sizer). The two non-default size
+rungs are in the fixture on purpose: round 1 found the TSX host casting the wire
+words (`small`/`large`) straight into the class list, which the sheet does not
+style; a default-only fixture could not see it.
 
 Two catalog kinds are deliberately absent, because their Rust and Vue forms carry
 geometry computed from different inputs, so comparing them would call a genuine

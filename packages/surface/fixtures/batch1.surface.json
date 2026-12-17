@@ -184,6 +184,7 @@
     {
       "kind": "pager",
       "id": "pager-mid",
+      "size": "small",
       "page": 5,
       "pageCount": 20,
       "disabled": false,
@@ -195,6 +196,7 @@
     {
       "kind": "pager",
       "id": "pager-disabled",
+      "size": "large",
       "page": 3,
       "pageCount": 5,
       "disabled": true,

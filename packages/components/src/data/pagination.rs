@@ -63,18 +63,6 @@ pub enum PageMark {
     EllipsisRight,
 }
 
-impl PageMark {
-    /// The page the mark represents (the ellipsis's anchor, per the Vue
-    /// contract's key spelling).
-    pub fn page(self) -> u32 {
-        match self {
-            PageMark::Page(page) => page,
-            PageMark::EllipsisLeft => 1,
-            PageMark::EllipsisRight => u32::MAX,
-        }
-    }
-}
-
 /// The collapsed page run — first page, the window around the current one
 /// (`siblings` pages on each side), the last page, and an ellipsis wherever
 /// a run of unlisted pages was folded. Page 1 is never folded away (the

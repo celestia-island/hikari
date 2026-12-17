@@ -546,10 +546,12 @@ export const HkSurfaceHost = defineComponent({
             total: node.total,
             pageSize: node.pageSize,
             disabled: node.disabled,
-            // The wire enum is closed (`"sm" | "md" | "lg"`, the generated
-            // binding's own values) and the component's prop is the same set;
-            // the cast keeps the mapping total instead of defaulting here.
-            size: node.size as "sm" | "md" | "lg",
+            // The wire speaks `small | medium | large`; the component's prop
+            // is `sm | md | lg`. Mapped through the same `sizeProp` every
+            // other sized kind uses — a bare cast here rendered the wire words
+            // straight into the class list (`hk-pagination-small`), which the
+            // sheet does not style (round-1 review).
+            size: sizeProp(node.size ?? "medium"),
             showTotal: node.showTotal,
             showSizer: node.showSizer,
             siblings: node.siblings,

@@ -39,16 +39,11 @@ mode: FilterBarMode,
 /**
  * How many filters are active (drives the count chip).
  *
- * NOT parity-covered when this is `0` — and `0` is the DEFAULT, so a
- * producer that omits the field hits it. At zero the reset verb renders
- * disabled, and the two sides spell that boolean differently: the Rust
- * `Button` emits `disabled="disabled"` while Vue's SSR emits a bare
- * `disabled`. One attribute value, two pages.
- *
- * The root cause is NOT in this crate's new code: it is the whole Button
- * family's boolean-attribute convention, pre-existing and pinned by a
- * dozen assertions across the component suite. Changing it here would
- * have re-opened a repo-wide question inside a surface PR.
+ * At `0` — the DEFAULT, so a producer that omits the field hits it — the
+ * reset verb renders disabled. Both sides now spell that boolean in
+ * Vue's presence form (`#1987` unified the Button family), so the value
+ * is parity-covered: it measured one attribute-value difference before
+ * that fix and zero after it.
  */
 activeCount: number, 
 /**

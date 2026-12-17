@@ -142,9 +142,12 @@ honest about what it did and did not check:
 | declared value | measured difference when enabled | why |
 | --- | --- | --- |
 | `TableNode.draggable` | 70 node diffs | Vue draws lucide `GripVertical`; the Rust mirror's grip is hand-drawn, and the icon set has no `GripVertical` variant |
-| `TableNode.manageable` | 45 node diffs | same picture source, different wrapper: Vue's bare `<svg>` vs the Rust `IconButton`'s own `span.hk-icon` box |
-| `LoadMoreState.Loading` | 25 node diffs | Vue puts the ring `<svg>` directly under the button; the Rust `Button` wraps it |
-| `FilterBarNode.activeCount` = 0 (the DEFAULT) | 1 node diff | at zero the reset verb renders disabled, and the Button family spells that boolean as `disabled="disabled"` (Rust) vs a bare `disabled` (Vue SSR). Root cause is the shared Button convention, not this kind |
+| `TableNode.manageable` | 44 node diffs | same picture source, different wrapper: Vue's bare `<svg>` vs the Rust `IconButton`'s own `span.hk-icon` box |
+| `LoadMoreState.Loading` | 24 node diffs | Vue puts the ring `<svg>` directly under the button; the Rust `Button` wraps it |
+| ~~`FilterBarNode.activeCount` = 0 (the DEFAULT)~~ | ~~1 node diff~~ — **closed, 0 diffs** | at zero the reset verb renders disabled; the Button family now spells every boolean in Vue's presence form (`#1987`), so this value renders identically and is no longer a gap. Kept as a struck row so the history stays readable.
+
+The three open rows are closed by the stacked PR #1990 (glyph half of this slice: real lucide `GripVertical` / `ellipsis` svgs and the direct ring), which flips all three on in this fixture.
+
 
 Each is documented at its own declaration (the place a producer reads). Turning
 any of them on in this fixture fails the comparison by design — that is the

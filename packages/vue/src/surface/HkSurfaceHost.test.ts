@@ -488,4 +488,40 @@ describe("HkSurfaceHost", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(events).toEqual(["reset_filters"]);
   });
+
+  it("refuses a filterBar/popover node by name, like the Rust renderer does", () => {
+    // The Rust side answers `RenderError::UnsupportedKind { kind:
+    // "filterBar/popover" }` (render_tests.rs pins it). Until round 6 the TSX
+    // refusal below was real but pinned by nothing on this side — a host that
+    // silently rendered the inline bar for a `popover` node would have passed
+    // every test. The popover panel goes through `<Teleport>`, which an SSR
+    // document cannot hold, so both halves refuse by name.
+    //
+    // MUT: `if (node.mode !== "inline")` -> `if (false)` renders the inline
+    // bar instead of the error card and fails both expectations.
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "filterBar",
+          id: "f",
+          mode: "popover",
+          activeCount: 0,
+          disabled: false,
+          children: [],
+        } as unknown as ComponentNodeView[],
+      ],
+      data: {},
+    };
+    const container = mountHost({ onAction: () => {} }, surface);
+    expect(container.querySelector(".hk-filter-bar-fields"), "no inline bar").toBeNull();
+    const title = container.querySelector(".hk-surface-error-title");
+    expect(title?.textContent, "refused with the generic title").toBe("Unsupported component");
+    expect(
+      container.querySelector(".hk-surface-error-detail")?.textContent,
+      "the detail names the refused kind by its wire value",
+    ).toBe("kind=filterBar/popover node=f");
+  });
 });

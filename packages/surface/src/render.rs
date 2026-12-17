@@ -40,8 +40,11 @@
 //! page-body equality cannot see behaviour: a node that declares one renders
 //! exactly the markup an action-less one does. So a green parity run says
 //! nothing about whether an action fires, and must not be read as if it did.
-//! The event half is `packages/vue/src/surface/HkSurfaceHost.tsx`, whose own
-//! vitest suite pins it — two lanes because they check two different things.
+//! The event half is `packages/vue/src/surface/HkSurfaceHost.tsx`; its vitest
+//! suite pins the `filterBar` reset verb and the `popover` refusal by name,
+//! while the `table` (`onManage` / `onReorder`) and `loadMore` (`onLoadMore`)
+//! event wiring is read from the TSX, not pinned — two lanes because they
+//! check two different things.
 //!
 //! # Kinds this build renders
 //!

@@ -246,7 +246,9 @@ fn a_dangling_child_is_an_error() {
 /// hard-coded `mode: "inline"` and never read `node.mode`, so a producer
 /// shipping `popover` got an error card on one host and a silently
 /// DIFFERENT page on the other. Round 3 then found the fixed refusal
-/// pinned by nothing. Both halves are asserted here.
+/// pinned by nothing. This test asserts the Rust half; the TSX half is
+/// pinned by `HkSurfaceHost.test.ts` "refuses a filterBar/popover node by
+/// name" (round 6).
 ///
 /// MUT: `if node.mode == FilterBarMode::Popover` -> `if false` leaves the
 /// popover node rendering the inline bar, so this test goes red.

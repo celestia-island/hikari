@@ -170,7 +170,7 @@ rsx! {
 
 ここにはコンポーネント自体が誤っている点が 3 つあります。移行のときに特定できるよう、またそのまま真似るべき挙動としてではなく、列挙しています。
 
-- **[RESOLVED 2026-12-17] Rust の `loop_` は属性にきれいに届きません。** Rust の描画は `r#loop: props.loop_` を書きます。つまり生の識別子 `r#loop` の直後に props のフィールド `loop_` が続き、シートもそのどちらも読み戻しません。スナップショットが属性を示すまで、Rust 半分では `loop_: true` を未検証として扱ってください。そこでループが必要なホストは audio 要素自体を所有すべきです。Vue 半分は同じフラグをホストと同じ方法で結ぶので、loop 属性が証明されるのはその側だけです。 **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
+- **[2026-12-17 解決済み] Rust の `loop_` は属性まで届いていなかった。** 以前のレンダーは `r#loop: props.loop_` を書き、生の識別子がそのまま `r#loop="r#loop"` として直列化されていた。現在は `boolean_attr` を通り、キーは通常の `loop` である: 真なら `loop=""`、偽なら省略 — Vue の presence 形式と同じ。`audio_boolean_attributes_use_the_presence_form` が固定する。
 
 <!-- api:start -->
 ## API

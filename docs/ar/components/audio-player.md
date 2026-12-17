@@ -170,7 +170,7 @@ rsx! {
 
 ثلاثة أشياء هنا خاطئة في المكوّن نفسه. وهي مسرودة كي يثبّتها الترحيل، لا كسلوك يُحتذى:
 
-- **[RESOLVED 2026-12-17] `loop_` في Rust لا يصل إلى الخاصية بشكل نظيف.** عرض Rust يكتب `r#loop: props.loop_`، أي معرّف خام `r#loop` يليه مباشرةً حقل الخاصيات `loop_`، والورقة لا تقرأ أيًّا منهما. عُدّ `loop_: true` غير مُتحقَّق منه في نصف Rust حتى تُظهر لقطة الخاصية؛ والمضيف الذي يحتاج التكرار هناك يملك عنصر الصوت بنفسه. أما نصف Vue فيربط العلم نفسه كما يفعل المضيف، لذا خاصية التكرار مثبتة في ذلك الجانب فقط. **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
+- **[تم الحل في 2026-12-17] لم يكن `loop_` في Rust يصل إلى السمة بشكل نظيف.** كان العرض السابق يكتب `r#loop: props.loop_` — معرّفًا خامًا يُسلسَل حرفيًا كـ `r#loop="r#loop"`. الآن يمر عبر `boolean_attr` تحت المفتاح العادي `loop`: يظهر كـ `loop=""` عند الصواب، ويُحذف عند الخطأ — نفس شكل الحضور الذي يكتبه Vue. يثبته `audio_boolean_attributes_use_the_presence_form`.
 
 <!-- api:start -->
 ## API

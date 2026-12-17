@@ -170,7 +170,7 @@ rsx! {
 
 这里有三个问题出在组件本身。列出来是为了让迁移能把它们钉死，而不是当成该照抄的行为：
 
-- **[RESOLVED 2026-12-17] Rust 侧的 `loop_` 到不了属性上。** Rust 渲染写的是 `r#loop: props.loop_`——裸标识符 `r#loop` 紧跟 prop 字段 `loop_`——而样式表两者都不回读。在快照真正显示该属性之前，把 Rust 半侧的 `loop_: true` 当作未证实；需要循环的宿主应当自己持有 audio 元素。Vue 半侧用宿主的方式绑定同一个开关，所以 loop 属性只在那一侧得到证实。 **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
+- **[已于 2026-12-17 解决] Rust 侧的 `loop_` 曾到不了属性上。** 旧渲染写的是 `r#loop: props.loop_`——裸标识符被原样序列化成 `r#loop="r#loop"`。现在改走 `boolean_attr`、键名为普通的 `loop`：为真时写成 `loop=""`，为假时省略，与 Vue 的 presence 形式一致；由 `audio_boolean_attributes_use_the_presence_form` 钉住。
 
 <!-- api:start -->
 ## API

@@ -170,7 +170,7 @@ rsx! {
 
 Три вещи здесь неверны в самом компоненте. Они перечислены, чтобы миграция могла их зафиксировать, а не как поведение, которое стоит копировать:
 
-- **[RESOLVED 2026-12-17] `loop_` в Rust не доходит до атрибута чисто.** Рендер Rust пишет `r#loop: props.loop_` — сырой идентификатор `r#loop`, сразу за которым следует поле пропсов `loop_`, — и лист не читает ни то ни другое. Считайте `loop_: true` недоказанным на половине Rust, пока снимок не покажет атрибут; хосту, которому там нужна цикличность, стоит владеть элементом audio самому. Половина Vue привязывает тот же флаг так, как это делал бы хост, поэтому атрибут цикла доказан только на той стороне. **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
+- **[Исправлено 2026-12-17] `loop_` в Rust не доходил до атрибута чисто.** Прежний рендер писал `r#loop: props.loop_` — сырой идентификатор сериализовался буквально как `r#loop="r#loop"`. Теперь запись идёт через `boolean_attr` под обычным ключом `loop`: присутствует как `loop=""` при истине, опускается при лжи — та же форма присутствия, что у Vue. Закреплено тестом `audio_boolean_attributes_use_the_presence_form`.
 
 <!-- api:start -->
 ## API

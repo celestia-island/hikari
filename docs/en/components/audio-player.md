@@ -107,7 +107,7 @@ rsx! {
 
 ## Playback flags, `loop_` and the class/style escape hatches
 
-The four playback flags map onto the native attributes: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). Turning `controls` off leaves a player with **no user-reachable transport at all**: nothing in the component paints a play button, so only a host that drives the element from outside can start it. The two halves differ in one rendering detail: Vue drops the attribute when a flag is `false`, while the Rust render writes `r#loop: props.loop_` — the raw-identifier spelling the defects section below records — so a `loop_: true` there needs a snapshot check, and the Vue half is the one where the loop attribute is unproven no longer.
+The four playback flags map onto the native attributes: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). Turning `controls` off leaves a player with **no user-reachable transport at all**: nothing in the component paints a play button, so only a host that drives the element from outside can start it. Both halves render the flags the same way: present with an empty value when `true`, omitted when `false` — the Rust render goes through `boolean_attr` (under the plain key `loop` for `loop_`), the presence form Vue's SSR writes.
 
 `class` is appended after the size class and `style` is written onto the container, so a host can theme or size one instance without forking the sheet. The sheet — the same vendored mirror both halves compile — reads the `--hi-*` variable family, with `--hi-color-bg-container` / `--hi-surface` on the card and `--hi-text-primary` / `--hi-text-secondary` on the two text rows.
 

@@ -154,6 +154,7 @@
 - [ウィンドウ項目](./components/windowed-item.md)
 - [フィルターバー](./components/filter-bar.md)
 - [フィルターパネル](./components/filter-panel.md)
+- [ページネーション](./components/pagination.md)
 - [フィルタートリガー](./components/filter-trigger.md)
 - [検索トリガー](./components/search-trigger.md)
 - [フィルターチップ](./components/filter-chip.md)

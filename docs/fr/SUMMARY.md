@@ -154,6 +154,7 @@
 - [Élément en fenêtre](./components/windowed-item.md)
 - [Barre de filtres](./components/filter-bar.md)
 - [Panneau de filtres](./components/filter-panel.md)
+- [Pagination](./components/pagination.md)
 - [Déclencheur de filtre](./components/filter-trigger.md)
 - [Déclencheur de recherche](./components/search-trigger.md)
 - [Puce de filtre](./components/filter-chip.md)

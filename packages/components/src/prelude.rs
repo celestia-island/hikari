@@ -103,10 +103,10 @@ pub use crate::basic::{
 pub use crate::data::{
     BarChartProps, CalendarHeatmapProps, CardListProps, CollapseProps, ColumnProps,
     DonutChartProps, DragDropTreeProps, FilterBarProps, FilterChipProps, FilterOperatorIconProps,
-    FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, RenderDragNodeProps,
-    SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps, TagDotRowProps,
-    TreeNodeArrowProps, TreeNodeContentProps, TreeNodeLabelProps, TreeNodeProps, TreeProps,
-    TreemapProps, TreemapStageProps, TrendChartProps, UserPickerProps, VirtualTreeProps,
+    FilterPanelProps, FilterTriggerProps, GaugeRingProps, ListRowProps, PaginationProps,
+    RenderDragNodeProps, SelectionGridProps, SelectionWaterfallProps, StatCardProps, TableProps,
+    TagDotRowProps, TreeNodeArrowProps, TreeNodeContentProps, TreeNodeLabelProps, TreeNodeProps,
+    TreeProps, TreemapProps, TreemapStageProps, TrendChartProps, UserPickerProps, VirtualTreeProps,
     WaterfallProps,
 };
 // Display component Props

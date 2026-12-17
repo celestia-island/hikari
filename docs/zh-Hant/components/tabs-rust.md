@@ -63,8 +63,8 @@ TabsContext not found
 
 面板把兩個節點渲染進一個片段：
 
-- 一個 `div.hk-tabs-tab[role="tab"]`，`data-key` = `item_key`、`aria-selected` = active、`aria-disabled` = `disabled`、適時加上 `hk-tab-active` / `hk-tab-disabled` 類別、包住 `icon` 的選填 `span.hk-tabs-tab-icon`，以及持 `tab` 的 `span.hk-tabs-tab-label`；
-- 一個 `div.hk-tabs-tabpane[role="tabpanel"]`，帶 `data-key`、非作用中時的 `aria-hidden` = `"true"`、`hk-tabpane-active` / `hk-tabpane-inactive` 類別，而其 `children` **只在作用中時**渲染（非作用中面板的內容體是元素內的空 vnode）。
+- 一個 `div.hk-tab[role="tab"]`，`data-key` = `item_key`、`aria-selected` = active、`aria-disabled` = `disabled`、適時加上 `hk-tab-active` / `hk-tab-disabled` 類別、包住 `icon` 的選填 `span.hk-tabs-tab-icon`，以及持 `tab` 的 `span.hk-tabs-tab-label`；
+- 一個 `div.hk-tab-panel[role="tabpanel"]`，帶 `data-key`、非作用中時的 `aria-hidden` = `"true"`、`hk-tab-panel-active` / `hk-tab-panel-inactive` 類別，而其 `children` **只在作用中時**渲染（非作用中面板的內容體是元素內的空 vnode）。
 
 `item_key` 以純字串與容器的 `default_active` 比較——它也是面板唯一的身分：共用 key 的兩個面板會同時作用中。
 

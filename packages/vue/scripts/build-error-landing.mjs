@@ -78,6 +78,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
 import vue from "@vitejs/plugin-vue";
@@ -240,10 +241,11 @@ function injectedLocaleKeys() {
 }
 
 /**
- * CRLF pairs the pre-parse normalizer actually SAW in its input this build.
- * It is the second, independent half of the CRLF observation: the seam
- * reports what it stamped, and the normalizer reports what reached it, so the
- * test can require the two to agree instead of trusting either alone.
+ * CRLF pairs the pre-parse normalizer actually REWROTE this build, counted
+ * inside its replace callback — one increment per replacement performed. It is
+ * derived from this plugin's own operation on its own input, never from
+ * anything the seam wrote: the marker is stripped before the rewrite, so a
+ * normalizer edit cannot echo the seam's claim back at the test.
  */
 let normalizedCrlf = 0;
 
@@ -263,12 +265,17 @@ function shellLineEndingsPlugin() {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        // Independent observation: whatever CRLF the handler is handed is
-        // what Vite was handed, so this count cannot be reported by the seam
-        // that produced the payload — the two are read by different plugins
-        // on the same bytes.
-        normalizedCrlf += (html.match(/\r\n/g) ?? []).length;
-        return html.replace(/\r\n?/g, "\n");
+        // The observation is this rewrite itself: one increment per replacement
+        // the callback actually performs. The number is what this plugin DID to
+        // its input — it cannot be produced by reading the seam's marker,
+        // which is why a normalizer that merely echoed that marker disagrees with
+        // the delivered bytes instead of agreeing with them.
+        const source = String(html);
+        const rewritten = source.replace(/\r\n/g, () => {
+          normalizedCrlf += 1;
+          return "\n";
+        });
+        return rewritten.replace(/\r/g, "\n");
       },
     },
   };
@@ -730,7 +737,7 @@ function assertSelfContained(html) {
  *   `stampedCrlf` is how many CRLF pairs the test seam STAMPED into the shell
  *   input it handed Vite. The delivered artifact carries 0 CR bytes, because the
  *   pre-parse normalizer rewrites every pair before delivery — what proves the
- *   shell actually arrived is the marker-stripped article equalling the LF build.
+ *   shell actually arrived is the marker-stripped artifact equalling the LF build.
  *   It is 0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1, and
  *   equally 0 for a seam that stopped stamping, so the drift test cannot be
  *   satisfied by a report detached from what the shell received.
@@ -974,6 +981,10 @@ export async function buildErrorLandingHtml(options = {}) {
     html,
     gzipBytes: gzipSync(Buffer.from(html, "utf8"), { level: 9 }).length,
     recorded: [...recorded].sort(),
+    /** CR bytes in the DELIVERED html — 0 for every real build (LF normalized). */
+    crBytes: (html.match(/\r/g) ?? []).length,
+    /** sha256 of the html with the test seam marker stripped, first 16 hex chars. */
+    stripSha: createHash("sha256").update(html.replace(CRLF_PROBE_MARKER_RE, ""), "utf8").digest("hex").slice(0, 16),
     /** CRLF pairs the test seam STAMPED into the shell input (the artifact carries 0 CR). */
     stampedCrlf: stampedCrlfCount(html),
     /** CRLF pairs the PRE-PARSE NORMALIZER saw in its input (0 without the switch). */

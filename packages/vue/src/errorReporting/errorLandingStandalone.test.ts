@@ -26,7 +26,7 @@ import {
   // IDENTITY_MODULES is only the DEFINITION table (frozen module paths) —
   // importing it guards nothing by itself. The actual guard is the
   // recorded-edge assertions in the "import identity" test below (the
-  // `expect(recorded, …)` block, test.ts:278-287), which pin the edges
+  // `expect(recorded, …)` block, ~299-307 in this file), which pin the edges
   // the build actually resolved against this table.
   IDENTITY_MODULES,
   SHIPPED_ICON_MODULES,
@@ -65,6 +65,10 @@ interface BuildResult {
    * carries 0 CR — the normalizer rewrites them first).
    */
   stampedCrlf: number;
+  /** CR bytes in the delivered html (0 for every real build). */
+  crBytes: number;
+  /** sha256 of the marker-stripped html, first 16 hex chars. */
+  stripSha: string;
   /** CRLF pairs the pre-parse normalizer saw in its input (independent of the seam). */
   normalizedCrlf: number;
 }
@@ -631,6 +635,19 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(paddedBuild.normalizedCrlf, "the normalizer tracks them too").toBe(shellNewlines + 7);
     expect(paddedBuild.html.replace(/<!--hk-crlf-probe:\d+-->/, ""), "padding changes only the newlines").toHaveLength(lf.html.length + 7);
     expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);
+    // MUT:hk-error-landing-crlf-independent — the JSON FIELDS are asserted
+    // directly, not just read back out of the html: a build that hardcodes
+    // either field (0, or the other field's value) would otherwise pass while
+    // the artifact said something else. And the normalizer's number must be one
+    // the seam could not have handed it: a seam that stamps 99 while delivering
+    // 22 splits the pair here, which is the whole point of taking the two
+    // readings from different plugins.
+    expect(crlf.stampedCrlf, "the stamped field matches the marker").toBe(marked);
+    expect(crlf.normalizedCrlf, "the normalized field matches the marker").toBe(marked);
+    expect(crlf.stampedCrlf, "the plain fields are not hardcoded away").toBe(shellNewlines);
+    expect(paddedBuild.stampedCrlf, "the stamped field follows the padding").toBe(shellNewlines + 7);
+    expect(paddedBuild.normalizedCrlf, "the normalized field follows the padding too").toBe(shellNewlines + 7);
+    expect((crlf.html.match(/\r\n/g) ?? []).length, "the delivered artifact carries no CRLF of its own").toBe(0);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is
     // for, and the marker belongs to the seam, not to the page.

@@ -36,6 +36,14 @@ export interface ErrorLandingBuildResult {
    */
   stampedCrlf: number;
   /**
+   * CR bytes in the DELIVERED html. 0 for every real build: the pre-parse
+   * normalizer rewrites them, so a non-zero value here means the pipeline
+   * changed shape.
+   */
+  crBytes: number;
+  /** sha256 of the marker-stripped html, first 16 hex chars — the artifact identity. */
+  stripSha: string;
+  /**
    * CRLF pairs the PRE-PARSE NORMALIZER saw in its input — an observation
    * independent of the seam that produced the payload. 0 without the switch.
    */
@@ -92,7 +100,11 @@ export declare function probeCollision(name: string): boolean;
 /** `XIcon` / `X` → `x`; a name resolving outside the shipped set maps by spelling. */
 export declare function resolveIconModuleName(name: string): string;
 
-/** CRLF pairs the DELIVERED artifact says the test seam injected (0 when absent). */
+/**
+ * CRLF pairs the test seam STAMPED into the shell input, read back out of the
+ * marker it wrote (0 when the seam did not run). The delivered artifact itself
+ * carries 0 CR bytes — the pre-parse normalizer rewrites them first.
+ */
 export declare function stampedCrlfCount(html: string): number;
 
 /** True when `name` is a lucide export backed by a file in `dist/esm/icons`. */

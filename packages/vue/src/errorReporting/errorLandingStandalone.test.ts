@@ -648,6 +648,26 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(paddedBuild.stampedCrlf, "the stamped field follows the padding").toBe(shellNewlines + 7);
     expect(paddedBuild.normalizedCrlf, "the normalized field follows the padding too").toBe(shellNewlines + 7);
     expect((crlf.html.match(/\r\n/g) ?? []).length, "the delivered artifact carries no CRLF of its own").toBe(0);
+    // MUT:hk-error-landing-crlf-normalizer-independent — the reading that really
+    // matters: make the seam STAMP a number it did not deliver (99 while shipping
+    // 22 pairs). A normalizer that consults the marker — the round-8 M25 shape —
+    // repeats 99 and agrees with the lie; one that counts its own replacements
+    // reports 22. This is the assertion that cannot be satisfied by echoing.
+    const lied = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env,
+        HIKARI_ERROR_LANDING_SHELL_CRLF: "1",
+        HIKARI_ERROR_LANDING_SHELL_LIE: "99",
+      },
+    });
+    expect(lied.status, "the lying-seam build succeeds").toBe(0);
+    const liedBuild = JSON.parse(lied.stdout) as BuildResult;
+    expect(liedBuild.stampedCrlf, "the seam stamped its lie").toBe(99);
+    expect(liedBuild.normalizedCrlf, "the normalizer counted what it rewrote, not the stamp").toBe(shellNewlines);
+    expect(liedBuild.normalizedCrlf, "the two readings disagree when the stamp lies").not.toBe(liedBuild.stampedCrlf);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is
     // for, and the marker belongs to the seam, not to the page.

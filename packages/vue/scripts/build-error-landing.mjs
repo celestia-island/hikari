@@ -67,6 +67,7 @@
 //   HIKARI_ERROR_LANDING_ICON_EXPECT   expect an icon that is not shipped
 //   HIKARI_ERROR_LANDING_SHELL_CRLF    load the shell with CRLF newlines
 //   HIKARI_ERROR_LANDING_SHELL_PAD     append N blank lines before the CRLF rewrite
+//   HIKARI_ERROR_LANDING_SHELL_LIE     stamp a CRLF count the seam did not deliver
 //
 // Determinism also covers line endings: the shell HTML's newlines are
 // normalized to LF by one pre-parse plugin, and that plugin is the only layer
@@ -307,7 +308,12 @@ export function stampedCrlfCount(html) {
  * requires the two to be equal. Neither half alone is trusted.
  */
 function markCrlfPayload(payload) {
-  const pairs = (payload.match(/\r\n/g) ?? []).length;
+  const actual = (payload.match(/\r\n/g) ?? []).length;
+  // HIKARI_ERROR_LANDING_SHELL_LIE makes the seam STAMP a number it did not
+  // deliver. It exists so the test can prove the normalizer' + chr(39) + 's reading is
+  // independent: echoing the marker would repeat the lie, counting would not.
+  const lie = Number(process.env.HIKARI_ERROR_LANDING_SHELL_LIE ?? "0");
+  const pairs = lie > 0 ? lie : actual;
   return `<!--hk-crlf-probe:` + pairs + `-->` + payload;
 }
 

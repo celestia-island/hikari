@@ -8,6 +8,7 @@
     "jsxImportSource": "vue",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "lib": [
       "ES2022",

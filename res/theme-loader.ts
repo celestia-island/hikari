@@ -72,7 +72,7 @@
   // layout, not just its values: the emitter's output for this block is pinned
   // line-for-line, so a whitespace-only reflow goes red even though the program
   // is unchanged. The generator's 2-space re-indent is what produces that
-  // layout (`scripts/emit-res-scripts.mjs`), and the table is deliberately
+  // layout (`scripts/emit-res-scripts.ts`), and the table is deliberately
   // written in the style the emitted file is expected to keep.
   var THEMES: Record<string, LoaderTheme> = {
     default: {

@@ -1257,6 +1257,8 @@ export { default as HkKbd } from "./components/HkKbd";
 export { default as HkLabel } from "./components/HkLabel";
 export { default as HkListTransition } from "./components/HkListTransition";
 export { default as HkLoadMore } from "./components/HkLoadMore";
+export { default as HkPagination } from "./components/HkPagination";
+export type { PageMark } from "./components/HkPagination";
 export { default as HkMarkdownRenderer } from "./components/HkMarkdownRenderer";
 export { default as HkMarkdownEditor, applyLinePrefix, applyWrap } from "./components/HkMarkdownEditor";
 export type { HkMarkdownEditorView, MarkdownTextEdit } from "./components/HkMarkdownEditor";

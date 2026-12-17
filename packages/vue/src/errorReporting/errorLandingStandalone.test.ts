@@ -683,6 +683,23 @@ describe("standalone error-landing artifact: import identity", () => {
     const plainSha = createHash("sha256").update(lf.html, "utf8").digest("hex").slice(0, 16);
     expect(crlf.stripSha, "the seam build's stripSha is the LF build's artifact identity").toBe(plainSha);
     expect(lf.stripSha, "the plain build reports its own artifact identity").toBe(plainSha);
+    // MUT:hk-error-landing-lie-inert — the lie seam is INERT without the CRLF
+    // switch, exactly like PAD: it may not stamp, count, or move a byte on its
+    // own. Without this case a LIE that stamped unconditionally stayed green,
+    // because the only build that exercised it also had the switch on.
+    const lieAlone = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_LIE: "99" },
+    });
+    expect(lieAlone.status, "the LIE-alone build succeeds").toBe(0);
+    const lieAloneBuild = JSON.parse(lieAlone.stdout) as BuildResult;
+    expect(lieAloneBuild.stampedCrlf, "no stamp without the switch").toBe(0);
+    expect(lieAloneBuild.normalizedCrlf, "nothing rewritten without the switch").toBe(0);
+    expect(lieAloneBuild.crBytes, "no CR bytes without the switch").toBe(0);
+    expect(lieAloneBuild.html, "no seam marker without the switch").not.toMatch(/hk-crlf-probe/);
+    expect(lieAloneBuild.html, "the LIE-alone build is byte-identical to the plain build").toBe(lf.html);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is
     // for, and the marker belongs to the seam, not to the page.

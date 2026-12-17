@@ -18,18 +18,21 @@ use super::{CssProperty, Property, StyleStringBuilder};
 ///     .add(CssProperty::Left, "0")
 ///     .apply();
 /// ```
+///
+/// # Not `Clone`, deliberately
+///
+/// Every `add*` method takes `self` by value and returns the builder
+/// carrying the property, so a fold accumulates by REBINDING
+/// (`builder = builder.add(..)`). A `Clone` impl would let the dropping
+/// form `builder.clone().add(..);` compile as well: the property lands on
+/// the copy and is dropped, the accumulator stays empty and `apply()` sets
+/// nothing -- the shape that lost every style of `AnimationBuilder::apply`
+/// (hikari #1980). Without `Clone` the compiler refuses that form, on the
+/// browser target this module compiles for; do not add it back for
+/// convenience.
 pub struct StyleBuilder<'a> {
     element: &'a HtmlElement,
     properties: Vec<(Property, String)>,
-}
-
-impl<'a> Clone for StyleBuilder<'a> {
-    fn clone(&self) -> Self {
-        Self {
-            element: self.element,
-            properties: self.properties.clone(),
-        }
-    }
 }
 
 impl<'a> StyleBuilder<'a> {

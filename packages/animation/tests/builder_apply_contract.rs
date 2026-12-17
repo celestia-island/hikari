@@ -7,6 +7,14 @@
 //! instead -- the pattern `hikari-components`' `test_code_highlight_copy_contract`
 //! uses for the same reason.
 //!
+//! The type system now shares one of these guards: `StyleBuilder` is not
+//! `Clone` any more (`src/style/builder.rs`), so the browser-target build
+//! reds the dropping form itself -- `builder.clone()` has no method to
+//! resolve to (MUT:clone-impl-restored: that build passes again once the
+//! impl is back). This host binary links none of that module, so the clone
+//! pin in `assert_fold` stays as the source-text shape of the same rule,
+//! the one shape readable from here.
+//!
 //! `StyleBuilder::add` consumes the builder and returns the one carrying the
 //! property. Before the fix, `AnimationBuilder::apply_internal` and the free
 //! `apply_actions` (the per-frame fold behind
@@ -115,7 +123,9 @@ fn assert_fold(apply: &str, fold: &str) {
     // the builder, so each style REBINDS it.
     // MUT:fold-revert -- restoring the dropping form
     // (`builder.clone().add(*prop, &value_str);`) reds the rebind assertion
-    // (the panic ends the test there).
+    // (the panic ends the test there; the same mutation reds the
+    // browser-target build instead -- MUT:fold-revert -- see the clone
+    // pin below).
     assert!(
         apply.contains("builder=builder.add(*prop,&value_str);"),
         "the accumulating rebind is missing from {fold}"
@@ -124,6 +134,14 @@ fn assert_fold(apply: &str, fold: &str) {
     // so a clone of the accumulator is itself the bug shape in this body.
     // MUT:fold-clone-path -- adding `builder.clone().add(..);` beside
     // the rebind reds this guard while the rebind assertion stays green.
+    // The browser-target build now reds that text outright: `StyleBuilder`
+    // is not `Clone`, so `.clone()` on it is E0599 there. Nothing in this
+    // host binary can see that, so the removal of the impl has no test
+    // pin -- the type system is its only guard.
+    // MUT:clone-impl-restored -- with `impl Clone for StyleBuilder` back in
+    // `style/builder.rs` this test stays green; only the browser-target
+    // `cargo check` of the dropping form tells the two apart (it reds
+    // without the impl and passes with it).
     assert!(
         !apply.contains("builder.clone()"),
         "a style is added to a dropped clone in {fold}"

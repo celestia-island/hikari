@@ -444,4 +444,145 @@ describe("HkSurfaceHost", () => {
     expect(box!.firstElementChild?.tagName.toLowerCase()).toBe("svg");
   });
 
+  it("fires the filterBar action from the reset verb, not from a field click", async () => {
+    // The `action` is the bar's RESET verb. Wiring it as a root `onClick`
+    // meant a click on any FIELD fired it, while the component's own Reset
+    // button was already wired correctly — the surface dispatched on the
+    // wrong gesture, and `disabled` did not gate it.
+    //
+    // MUT: reverting the filterBar case to `...actionable` makes the first
+    // expectation fail with ["reset_filters"].
+    const events: string[] = [];
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "filterBar",
+          id: "f",
+          mode: "inline",
+          activeCount: 1,
+          disabled: false,
+          children: [],
+          action: { event: "reset_filters", context: {} },
+        },
+      ] as ComponentNodeView[],
+      data: {},
+    };
+    const container = mountHost(
+      { onAction: (event: string) => { events.push(event); } },
+      surface,
+    );
+    const fields = container.querySelector(".hk-filter-bar-fields") as HTMLElement;
+    expect(fields, "the bar must render its fields slot").not.toBeNull();
+    fields.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual([]);
+
+    const reset = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Reset",
+    );
+    expect(reset, "the bar must render its Reset verb").toBeTruthy();
+    reset!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual(["reset_filters"]);
+  });
+
+  it("refuses a filterBar/popover node by name, like the Rust renderer does", () => {
+    // The Rust side answers `RenderError::UnsupportedKind { kind:
+    // "filterBar/popover" }` (render_tests.rs pins it). Until round 6 the TSX
+    // refusal below was real but pinned by nothing on this side — a host that
+    // silently rendered the inline bar for a `popover` node would have passed
+    // every test. The popover panel goes through `<Teleport>`, which an SSR
+    // document cannot hold, so both halves refuse by name.
+    //
+    // MUT: `if (node.mode !== "inline")` -> `if (false)` renders the inline
+    // bar instead of the error card and fails both expectations.
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "filterBar",
+          id: "f",
+          mode: "popover",
+          activeCount: 0,
+          disabled: false,
+          children: [],
+        } as unknown as ComponentNodeView,
+      ],
+      data: {},
+    };
+    const container = mountHost({ onAction: () => {} }, surface);
+    expect(container.querySelector(".hk-filter-bar-fields"), "no inline bar").toBeNull();
+    const title = container.querySelector(".hk-surface-error-title");
+    expect(title?.textContent, "refused with the generic title").toBe("Unsupported component");
+    expect(
+      container.querySelector(".hk-surface-error-detail")?.textContent,
+      "the detail names the refused kind by its wire value",
+    ).toBe("kind=filterBar/popover node=f");
+  });
+  it("fires the table action from the row's own ⋯ trigger and the loadMore action from its button", async () => {
+    // Round 4 moved the table action off the root `onClick` (where any click on
+    // a header or a checkbox fired it) and onto the component's `manage` /
+    // `reorder` emits; round 6 found that move pinned by nothing — reverting to
+    // `...actionable` left every test green. The loadMore emit was never pinned
+    // either. Both fire through the COMPONENT's own control here.
+    //
+    // MUT: restoring `...actionable` on the table case makes the first
+    // expectation fail (the header click fires); dropping `onLoadMore` makes
+    // the second fail.
+    const events: string[] = [];
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "table",
+          id: "t",
+          columns: [{ key: "name", title: "Name" }],
+          manageable: true,
+          rows: [{ key: "r1", cells: ["Inlet"], actions: "on" }],
+          action: { event: "open_row", context: {} },
+        },
+        {
+          kind: "loadMore",
+          id: "l",
+          state: "idle",
+          shown: 2,
+          total: 19,
+          action: { event: "load_more", context: {} },
+          children: [],
+        },
+      ] as ComponentNodeView[],
+      data: {},
+    };
+    const container = mountHost(
+      { onAction: (event: string) => { events.push(event); } },
+      surface,
+    );
+    // A header click is NOT the gesture: the action must stay silent.
+    const header = container.querySelector("th") as HTMLElement;
+    header.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual([]);
+    const trigger = container.querySelector(
+      "td.hk-table-manage-cell button[aria-label]",
+    ) as HTMLElement | null;
+    expect(trigger, "the manage cell must carry its ⋯ trigger").toBeTruthy();
+    trigger!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual(["open_row"]);
+
+    const more = [...container.querySelectorAll("button")].find(
+      (button) => /load more/i.test(button.textContent ?? ""),
+    );
+    expect(more, "the tail must render its load-more verb").toBeTruthy();
+    more!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual(["open_row", "load_more"]);
+  });
 });

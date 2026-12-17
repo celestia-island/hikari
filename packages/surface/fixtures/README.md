@@ -29,6 +29,7 @@ that have nothing to do with the page).
 | attributes compared as a SET | source order | attribute order carries no meaning |
 | `class` split, sorted as a set | class-word ORDER | `.a.b` and `.b.a` cascade identically |
 | text whitespace-collapsed, empty dropped | slot-boundary whitespace | Vue emits the indent between slot boundaries as text |
+| `style` split on `;`, empty entries dropped, compared as an ORDERED sequence of `(name, value)` | the SEPARATOR convention only — Vue's SSR joins a style OBJECT and leaves a trailing semicolon, the vdom does not | both declare the same properties in the same order; a trailing `;` starts an empty declaration, which CSS ignores. **Order is KEPT** on purpose: `margin:0;margin-top:8px` and the reverse are different pages, because `margin` is a shorthand the later declaration resets. Reproducing the full cascade would need a shorthand/longhand table, so this over-reports a pure reordering of DISTINCT properties — a deliberate fail-safe, since a false positive is visible and a false green ships the page |
 
 Nothing else is normalized — in particular tag and attribute NAMES keep their
 original SPELLING. `html.parser` lowercases both, so a comparator that stored
@@ -116,9 +117,11 @@ so a component-level regression on either side moves this check.
 ## What this fixture covers, and what it does not
 
 The fixture exercises `column` / `row` / `card` / `emptyState` / `button` / `tag` /
-`divider`. Two catalog kinds are deliberately absent, because their Rust and Vue
-forms carry geometry computed from different inputs, so comparing them would call
-a genuine difference a defect:
+`divider` / `table` / `filterBar` / `loadMore`.
+
+Two catalog kinds are deliberately absent, because their Rust and Vue forms carry
+geometry computed from different inputs, so comparing them would call a genuine
+difference a defect:
 
 * `statCard` — the Vue form draws a gauge ring from `pct`; the Rust mirror draws
   its own ring geometry.
@@ -129,3 +132,23 @@ The Rust renderer refuses both BY NAME (`RenderError::UnsupportedKind`) rather
 than skipping them silently, so a fixture that grows one fails loudly. Adding
 either kind to the fixture means first making the two component forms agree, and
 then deleting its divergence entries at the same time.
+
+### And what a KIND can carry that the fixture does not reach
+
+Covering a kind is not covering all its props. Four declared values render
+knowingly differently and are kept OFF this document, so the comparison stays
+honest about what it did and did not check:
+
+| declared value | measured difference when enabled | why |
+| --- | --- | --- |
+| `TableNode.draggable` | 70 node diffs | Vue draws lucide `GripVertical`; the Rust mirror's grip is hand-drawn, and the icon set has no `GripVertical` variant |
+| `TableNode.manageable` | 44 node diffs | same picture source, different wrapper: Vue's bare `<svg>` vs the Rust `IconButton`'s own `span.hk-icon` box |
+| `LoadMoreState.Loading` | 24 node diffs | Vue puts the ring `<svg>` directly under the button; the Rust `Button` wraps it |
+| ~~`FilterBarNode.activeCount` = 0 (the DEFAULT)~~ | ~~1 node diff~~ — **closed, 0 diffs** | at zero the reset verb renders disabled; the Button family now spells every boolean in Vue's presence form (`#1987`), so this value renders identically and is no longer a gap. Kept as a struck row so the history stays readable.
+
+The three open rows are closed by the stacked PR #1990 (glyph half of this slice: real lucide `GripVertical` / `ellipsis` svgs and the direct ring), which flips all three on in this fixture.
+
+
+Each is documented at its own declaration (the place a producer reads). Turning
+any of them on in this fixture fails the comparison by design — that is the
+signal to fix the component pair, not to add a divergence entry.

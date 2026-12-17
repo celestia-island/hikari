@@ -87,6 +87,43 @@ DIVERGENCES = REPO_ROOT / "packages" / "surface" / "fixtures" / "known-divergenc
 # one-name set rather than a rule about emptiness.
 _NON_RENDERING_EMPTY = frozenset({"style"})
 
+
+def _style_declarations(value):
+    """The `style` declarations of an attribute, as an ORDERED sequence.
+
+    The two renderers write the same declarations through different
+    serializers: Vue passes a style OBJECT and its SSR writer joins the
+    entries with a trailing semicolon (`width:40px;`), while the vdom joins
+    them without one (`width:40px`). Both paint identically — a trailing
+    semicolon starts an empty declaration, which CSS ignores — so comparing
+    the raw string reported a styling difference where there is none.
+
+    # Why ORDER IS KEPT
+
+    A set or a property map erases the order, and CSS order is meaning:
+    `margin:0;margin-top:8px` and `margin-top:8px;margin:0` are different
+    pages because `margin` is a SHORTHAND that the later declaration resets.
+    Measured: a set called that pair EQUAL. Reproducing the full cascade
+    would mean carrying a shorthand/longhand table, which is far beyond what
+    a comparator over two renderers' inline styles needs — so the sequence is
+    compared as written.
+
+    Only the SEPARATOR convention is forgiven: empty entries (the trailing
+    semicolon, and any `;;`) are dropped. Every declaration still has to match
+    on name AND value AND position.
+
+    This is deliberately NOT a blanket `style` exemption.
+    """
+    declarations = []
+    for part in value.split(';'):
+        part = part.strip()
+        if not part:
+            continue
+        name, _, raw = part.partition(':')
+        declarations.append((name.strip(), raw.strip()))
+    return declarations
+
+
 VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
 )
@@ -406,6 +443,19 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
         left = a.attrs.get(name)
         right = b.attrs.get(name)
         if left == right:
+            continue
+        # `style` is compared as an ORDERED declaration sequence. The two
+        # serializers differ only in the SEPARATOR convention (Vue's SSR joins
+        # object entries with a trailing semicolon, the vdom without one), which
+        # paints the same — so empty entries are dropped. Every declaration still
+        # has to match on name, value AND position: CSS order is meaning, and
+        # `margin:0;margin-top:8px` is not `margin-top:8px;margin:0`.
+        if (
+            name == "style"
+            and left is not None
+            and right is not None
+            and _style_declarations(left) == _style_declarations(right)
+        ):
             continue
         if excused({"kind": "attr", "name": name, "rust": left, "vue": right}):
             continue
@@ -1083,6 +1133,43 @@ def selftest() -> int:
         plain_button,
         plain_button.replace('<button class="hk-btn">', '<button class="hk-btn" style="">'),
         True,
+    )
+    # --- the style SEPARATOR convention is not a page-body difference ---
+    # Vue's SSR joins a style OBJECT's entries and leaves the trailing
+    # semicolon; the vdom joins them without one. Same declarations, same
+    # paint. Measured on the shipped fixture's `table` kind, where every
+    # width-bearing th/td differed by exactly that character.
+    expect(
+        "a trailing semicolon in style is not a difference",
+        '<div class="w"><p style="width:40px">x</p></div>',
+        '<div class="w"><p style="width:40px;">x</p></div>',
+        True,
+    )
+    # An ORDER swap is REPORTED. Distinct properties in a different order do
+    # paint the same, so this over-reports -- deliberately: reproducing CSS's
+    # cascade would mean carrying a shorthand/longhand table (`margin` after
+    # `margin-top` resets it), and a comparator that guesses wrong there
+    # UNDER-reports, which is the direction that ships a broken page. A false
+    # positive is visible and fixable; a false green is not.
+    expect(
+        "a style declaration ORDER swap is reported (fail-safe)",
+        '<div class="w"><p style="width:40px;color:red">x</p></div>',
+        '<div class="w"><p style="color:red;width:40px;">x</p></div>',
+        False,
+    )
+    # ...but a different VALUE on the same declaration still fails, so the
+    # normalization cannot become a blanket style exemption.
+    expect(
+        "but a changed style VALUE is still a difference",
+        '<div class="w"><p style="width:40px">x</p></div>',
+        '<div class="w"><p style="width:41px">x</p></div>',
+        False,
+    )
+    expect(
+        "and a dropped style declaration is still a difference",
+        '<div class="w"><p style="width:40px;color:red">x</p></div>',
+        '<div class="w"><p style="width:40px;">x</p></div>',
+        False,
     )
 
     # --- S1-1: a tag exemption does NOT stop the subtree ---

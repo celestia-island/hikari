@@ -65,7 +65,10 @@ import HkButton from "../components/HkButton";
 import HkCard from "../components/HkCard";
 import HkDivider from "../components/HkDivider";
 import HkEmptyState from "../components/HkEmptyState";
+import HkFilterBar from "../components/HkFilterBar";
 import HkIcon from "../components/HkIcon";
+import HkLoadMore from "../components/HkLoadMore";
+import HkTable from "../components/HkTable";
 import { HkStatCard } from "../components/HkStatCard";
 import HkTag from "../components/HkTag";
 import HkTrendChart from "../components/HkTrendChart";
@@ -109,6 +112,18 @@ export function applyComponentPatch(
   for (const node of upserts ?? []) next.set(node.id, node);
   for (const id of removals ?? []) next.delete(id);
   return next;
+}
+
+/** `TableSize` → the component's own `size` vocabulary. */
+function sizeProp(size: string): "sm" | "md" | "lg" {
+  switch (size) {
+    case "small":
+      return "sm";
+    case "large":
+      return "lg";
+    default:
+      return "md";
+  }
 }
 
 /** FlexGap → the class hikari's own FlexBox translation emits (`flex.rs`). */
@@ -404,6 +419,107 @@ export const HkSurfaceHost = defineComponent({
 
         case "divider":
           return h("div", { "data-surface-node": id }, [h(HkDivider)]);
+
+        case "table": {
+          // The wire keeps cells POSITIONAL (index-aligned with `columns`),
+          // because that is the shape the Rust component consumes. Vue's
+          // `HkTable` reads `row[column.key]` instead, so the two spellings are
+          // bridged here — the ONE place the difference exists, rather than in
+          // the contract, which cannot hold both.
+          const rows = node.rows.map((row) => {
+            const mapped: Record<string, unknown> = {};
+            node.columns.forEach((column, index) => {
+              mapped[column.key] = row.cells[index] ?? "";
+            });
+            return mapped;
+          });
+          return h(HkTable, {
+            columns: node.columns,
+            rows,
+            caption: node.caption,
+            size: sizeProp(node.size),
+            bordered: node.bordered,
+            striped: node.striped,
+            hover: node.hover,
+            sortable: node.sortable,
+            selectable: node.selectable,
+            draggable: node.draggable,
+            copyCells: node.copyCells ?? true,
+            // The row-actions column is a per-row GATE in this component and a
+            // per-row verdict on the wire; the gate resolves the row's own
+            // verdict, so the function form is the one that maps.
+            // `HkRowManageGate` speaks `true | false | "disabled"`; the wire
+            // speaks `on | disabled | off`. `off` is the gate's `false`, so the
+            // mapping is total and stays inside the component's own vocabulary.
+            manageable: node.manageable
+              ? (row: Record<string, unknown>) => {
+                  const verdict = node.rows[rows.indexOf(row)]?.actions ?? "on";
+                  return verdict === "disabled" ? ("disabled" as const) : verdict === "off" ? false : true;
+                }
+              : false,
+            emptyText: node.emptyText ?? "",
+            "data-surface-node": id,
+            // The `action` is the table's row-level event, so it rides the
+            // component's own emits — NOT a root `onClick`. The previous
+            // shape spread `...actionable` onto the root, so ANY click (a
+            // header cell, the select-all box, the drag grip, the empty row)
+            // dispatched it, while the ⋯ trigger — the very control the
+            // contract's own words name — stayed silent (HkRowActions stops
+            // propagation). Measured on the shipped fixture: 5 of 6 targets
+            // fired, the trigger did not.
+            ...(node.action
+              ? {
+                  onManage: () => void runAction(node),
+                  onReorder: () => void runAction(node),
+                }
+              : {}),
+          });
+        }
+
+        case "filterBar":
+          // `popover` is DECLARED on the wire and REFUSED by both renderers.
+          // Vue's popover shape puts its panel in a `<Teleport>`, which is not
+          // part of an SSR document, so "the same fixture renders the same page
+          // body" cannot be executed for it. The Rust half refuses it BY NAME
+          // (`RenderError::UnsupportedKind`); returning the inline bar here
+          // instead would be worse than refusing — a producer that shipped
+          // `mode: "popover"` would get an ERROR CARD on one host and a
+          // silently DIFFERENT page on the other, which is exactly the
+          // one-sided-prop failure this contract exists to prevent.
+          if (node.mode !== "inline") {
+            return renderError(
+              "Unsupported component",
+              `kind=filterBar/${node.mode} node=${id}`,
+            );
+          }
+          return h(
+            HkFilterBar,
+            {
+              mode: "inline",
+              activeCount: node.activeCount,
+              label: node.label,
+              disabled: node.disabled,
+              "data-surface-node": id,
+              // The `action` is the bar's RESET verb, so it rides the
+              // component's own `reset` emit — NOT a root `onClick`. The
+              // previous shape spread `...actionable` onto the root, so a
+              // click on any FIELD fired the reset (and `disabled` did not
+              // gate it), while the actual Reset button was wired correctly
+              // by the component itself. Measured: clicking `.hk-filter-bar-
+              // fields` dispatched the action.
+              ...(node.action ? { onReset: () => void runAction(node) } : {}),
+            },
+            { default: () => kids() },
+          );
+
+        case "loadMore":
+          return h(HkLoadMore, {
+            state: node.state,
+            shown: node.shown,
+            total: node.total,
+            "data-surface-node": id,
+            ...(node.action ? { onLoadMore: () => void runAction(node) } : {}),
+          });
 
         case "emptyState":
           return h(

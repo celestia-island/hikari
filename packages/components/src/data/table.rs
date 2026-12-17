@@ -461,7 +461,14 @@ fn singleline_style_value(raw: &str) -> &str {
 /// `min_width` appends `min-width`, and absent members drop out.
 fn table_singleline_header_style(column: &TableColumn) -> Option<String> {
     if !column.single_line {
-        return column.width.clone();
+        // The Vue contract spells `width` as a BARE value (`width: "160px"`,
+        // rendered as `style={{ width: col.width }}`), so it has to COMPOSE a
+        // declaration. Returning the raw string was measured to drop the prop
+        // entirely: the vdom's `Style::from` skips an entry with no colon, so a
+        // bare value rendered NO style attribute at all while Vue rendered
+        // `width:160px`. A full declaration (this crate's legacy
+        // `width:12rem`) passes through unchanged, so its bytes never move.
+        return non_empty(column.width.as_deref()).map(table_width_declaration);
     }
     let mut declarations: Vec<String> = Vec::new();
     if let Some(width) = non_empty(column.width.as_deref()) {
@@ -489,6 +496,13 @@ fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
     (!declarations.is_empty()).then(|| declarations.join(";"))
 }
 
+/// The `style` declaration for a column `width`, whatever spelling it
+/// arrived in: the Vue contract's bare value (`160px`) composes a
+/// `width:` declaration, and this crate's legacy full declaration
+/// (`width:12rem`) passes through so its bytes never move.
+fn table_width_declaration(raw: &str) -> String {
+    format!("width:{}", singleline_style_value(raw))
+}
 fn non_empty(value: Option<&str>) -> Option<&str> {
     value.filter(|candidate| !candidate.trim().is_empty())
 }
@@ -903,10 +917,19 @@ pub fn Table(props: TableProps) -> Element {
         });
     }
 
+    // The header row lives in a real `<thead>`. Vue's table has one, this
+    // crate's own DOM contract above says `thead`, and a bare `<tr>` directly
+    // under `<table>` is not a valid table at all: the HTML parser folds such
+    // a row into an implied `<tbody>`, so the two renderers' documents would
+    // differ STRUCTURALLY rather than in styling (measured: the surface parity
+    // comparator reported Rust `table > tr` against Vue `table > thead > tr`,
+    // and compared every header cell against the wrong node).
     let header_row = VNode::Element(Box::new(
-        VElement::new("tr")
-            .class("hk-table-header-row")
-            .children(header_cells),
+        VElement::new("thead").child(VNode::Element(Box::new(
+            VElement::new("tr")
+                .class("hk-table-header-row")
+                .children(header_cells),
+        ))),
     ));
 
     // ── body ──────────────────────────────────────────────────────────────
@@ -1570,7 +1593,12 @@ mod tests {
     /// header claim for free (the mutation-review masking shape). Header
     /// assertions go through this slice.
     fn ths(html: &str) -> Vec<&str> {
-        html.split("<th")
+        // Split on the LITERAL open tag, not on the prefix `<th`: the table's
+        // header row lives in a `<thead>`, whose own text also starts with
+        // `<th`, so a prefix split would yield an `ead>` segment first and
+        // silently shift every header index by one.
+        html.split("<th>")
+            .flat_map(|chunk| chunk.split("<th "))
             .skip(1)
             .map(|cell| cell.split("</th>").next().unwrap_or(""))
             .collect()
@@ -1650,6 +1678,45 @@ mod tests {
         assert!(!off.contains("Click to copy"), "{off}");
     }
 
+    /// The header row must sit in a real `<thead>`.
+    ///
+    /// A bare `<tr>` directly under `<table>` is not a valid table: the
+    /// HTML parser folds such a row into an implied `<tbody>`, so the
+    /// document a browser builds differs from the one this crate emits. Vue
+    /// renders a `thead` and this file's own DOM contract says so. Nothing in
+    /// the suite pinned it until review round 1 (mutation M5a): reverting to
+    /// the bare row left 2232/2232 green, and only the external surface
+    /// parity script noticed.
+    ///
+    /// MUT: moving the header row back out of the `thead` wrapper.
+    #[test]
+    fn table_header_row_lives_in_a_thead() {
+        let html = Table(TableProps {
+            columns: columns(),
+            rows: rows(),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(
+            html.contains("<thead>"),
+            "the header needs a real thead: {html}"
+        );
+        assert!(
+            html.contains("<thead><tr class=\"hk-table-header-row\">")
+                || html.contains("<thead>\n<tr class=\"hk-table-header-row\">"),
+            "the header row must be the thead's child: {html}"
+        );
+        // ...and the body keeps its own tbody, so nothing was merged.
+        assert!(html.contains("<tbody class=\"hk-table-body\">"), "{html}");
+        // A bare row under the table is the shape this pins AGAINST.
+        let table_open = html.find("<table").expect("a table renders");
+        let thead_at = html.find("<thead>").expect("a thead renders");
+        assert!(
+            thead_at > table_open,
+            "the thead must follow the table's open tag: {html}"
+        );
+    }
     #[test]
     fn table_singleline_columns_clip_the_cell_and_carry_the_full_value_title() {
         // 2026-12-05 user ruling: identity/label columns render ONE line —
@@ -1818,13 +1885,17 @@ mod tests {
             headers[0]
         );
         assert!(!headers[0].contains("min-width"), "{}", headers[0]);
-        // The bare-width passthrough renders NO style attribute at all —
-        // the renderer drops a colonless style string, so that is (and
-        // always was) the legacy behavior for a bare value. The
-        // sensitive direction still holds: the composed path WOULD emit
-        // `style="width:12rem"` here, so deleting the passthrough
-        // early-return turns this pin red.
-        assert!(!headers[1].contains("style="), "{}", headers[1]);
+        // A BARE width (the Vue contract's own spelling) composes the same
+        // declaration. It used to render NOTHING — a colonless style string is
+        // skipped by the vdom's `Style::from` — so a `width: "160px"` column
+        // lost its bound while Vue honoured it. Measured by the surface parity
+        // comparator, which reported Rust `None` against Vue
+        // `width:160px;` on the same column.
+        assert!(
+            headers[1].contains("style=\"width:12rem\""),
+            "{}",
+            headers[1]
+        );
         assert!(!tds(&html)[1].contains("style="), "{}", tds(&html)[1]);
     }
 

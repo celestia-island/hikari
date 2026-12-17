@@ -45,6 +45,7 @@
 use crate::basic::{Button, ButtonSize, ButtonVariant};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
+use crate::utils::icon::{IconSize, icon_body, icon_classes, lucide_svg_markup_with_class};
 
 pub struct LoadMoreComponent;
 
@@ -166,9 +167,35 @@ pub fn LoadMore(props: LoadMoreProps) -> Element {
             size: ButtonSize::Sm,
             loading: state.is_loading(),
             aria_label: Some(label.clone()),
-            label: Some(label.clone()),
+            // Vue passes the text through HButton's DEFAULT SLOT, not its
+            // `label` prop (HkLoadMore.tsx: `<HButton …>{loading ? … : …}</HButton>`),
+            // and the two render differently: a `label` wraps the text in
+            // `span.hk-btn-label` while a slot emits it bare. Measured by the
+            // surface parity comparator on the `loadMore` kind — same text,
+            // one extra element. The slot is what this mirror has to reproduce,
+            // and `aria_label` above still carries the accessible name.
+            children: VNode::Text(VText::new(&label)),
+            // Vue's Button renders `<HIcon name="ChevronDown" size={16}/>`,
+            // i.e. `span.hk-icon.hk-icon-16` whose child is lucide's own svg
+            // (24px viewBox attributes, the `lucide lucide-{name}-icon
+            // lucide-{name}` class triple, `aria-hidden`). The LEGACY
+            // `hikari_icons::Icon` used here rendered `div.hk-icon` with an inline
+            // `width/height`: a different element AND a different sizing
+            // mechanism, so the same document drew two different glyph boxes.
+            //
+            // It is built from the icon primitive's OWN public helpers rather
+            // than through `HkIcon`, for the reason `packages/surface/src/render.rs`
+            // records at length: the primitive mounts its markup through
+            // `dangerous_inner_html` on a paint-inert host span (tairitsu needs
+            // an element to carry raw markup, ledger L49), and that host is an
+            // element Vue does not have. The geometry, the class triple and the
+            // frame all still come from the primitive, so none of them is
+            // re-typed here.
             icon: Some(rsx! {
-                Icon { icon: MdiIcon::ChevronDown, size: 16 }
+                span {
+                    class: icon_classes(IconSize::S16, None),
+                    dangerous_inner_html: chevron_down_markup(),
+                }
             }),
             onclick: Some(EventHandler::new(move |_event: MouseEvent| {
                 if let Some(handler) = &on_load_more {
@@ -204,6 +231,14 @@ pub fn LoadMore(props: LoadMoreProps) -> Element {
     VNode::Element(Box::new(root))
 }
 
+/// The `chevron-down` glyph, in exactly the shape Vue's `HIcon` produces for
+/// `{ name: "ChevronDown", size: 16 }`: lucide's frame with its viewBox
+/// attributes (24, never the rung's number), the class triple and
+/// `aria-hidden` — all from the primitive's own public helpers.
+fn chevron_down_markup() -> String {
+    let body = icon_body(MdiIcon::ChevronDown).unwrap_or_default();
+    lucide_svg_markup_with_class(&MdiIcon::ChevronDown.to_string(), 24, "", &body)
+}
 impl StyledComponent for LoadMoreComponent {
     fn styles() -> &'static str {
         tairitsu_macros::scss! { file: "src/styles/vue-mirror/components/HkLoadMore.scss", no_hash }
@@ -417,6 +452,54 @@ mod tests {
         );
     }
 
+    /// The button's DOM inside the list tail, exactly as Vue builds it.
+    ///
+    /// This is the pin the surface parity lane needed and could not supply:
+    /// the PARITY script catches a reversion of either half, but nothing in
+    /// this crate did — reverting BOTH the slot text and the rung-boxed glyph
+    /// left 2232/2232 green (measured, review round 1, mutation M5c).
+    ///
+    /// MUT: `children` -> `label` (adds a `span.hk-btn-label` wrapper Vue does
+    /// not have), or the icon back to the legacy `hikari_icons::Icon` (a
+    /// `div.hk-icon` with an inline px size instead of Vue's rung box).
+    #[test]
+    fn load_more_draws_vues_button_box_not_the_legacy_icon() {
+        let html = LoadMore(LoadMoreProps {
+            state: LoadMoreState::Idle,
+            shown: Some(2),
+            total: Some(19),
+            ..Default::default()
+        })
+        .render_to_html();
+
+        // Vue passes the text through HButton's DEFAULT SLOT, so it is bare
+        // inside the button — no `span.hk-btn-label` wrapper.
+        assert!(
+            html.contains(">Load more</button>") || html.contains("Load more</button>"),
+            "the load-more verb must sit bare in the button (Vue's default slot): {html}"
+        );
+        assert!(
+            !html.contains("hk-btn-label"),
+            "a `label` prop would add a wrapper Vue does not have: {html}"
+        );
+
+        // The glyph is Vue's `HIcon slot` box: a rung-classed span whose child
+        // is lucide's svg. The legacy primitive drew `div.hk-icon` with an
+        // inline width/height — a different element AND a different sizing
+        // mechanism.
+        assert!(
+            html.contains("hk-icon hk-icon-16") && !html.contains("hk-icon \""),
+            "the glyph must carry Vue's 16 rung, not an inline size: {html}"
+        );
+        assert!(
+            !html.contains("style=\"width:16px;height:16px\""),
+            "an inline px box is the legacy primitive's shape, not Vue's: {html}"
+        );
+        assert!(
+            html.contains("lucide-chevron-down"),
+            "the glyph's svg must carry lucide's own class triple: {html}"
+        );
+    }
     #[test]
     fn load_more_styles_come_from_the_canonical_vue_sheet() {
         let css = LoadMoreComponent::styles();

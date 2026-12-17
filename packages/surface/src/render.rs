@@ -33,10 +33,27 @@
 //! the addition this module makes is the `data-surface-node` seat the
 //! comparator aligns on, plus the child flattening the wire keeps as ids.
 //!
+//! # No events, and what that means for `action`
+//!
+//! NOTHING here binds a node's `action` — see the `on_load_more: None` and the
+//! `..Default::default()` at every callback field. An action is BEHAVIOUR, and
+//! page-body equality cannot see behaviour: a node that declares one renders
+//! exactly the markup an action-less one does. So a green parity run says
+//! nothing about whether an action fires, and must not be read as if it did.
+//! The event half is `packages/vue/src/surface/HkSurfaceHost.tsx`; its vitest
+//! suite pins the `filterBar` reset verb and the `popover` refusal by name,
+//! while the `table` (`onManage` / `onReorder`) and `loadMore` (`onLoadMore`)
+//! event wiring is read from the TSX, not pinned — two lanes because they
+//! check two different things.
+//!
 //! # Kinds this build renders
 //!
 //! `card` / `row` / `column` / `button` / `tag` / `divider` /
-//! `emptyState`. `statCard` and `trendChart` are declared in the catalog but
+//! `emptyState` / `table` / `loadMore`, plus the `inline` shape of
+//! `filterBar` (its `popover` shape is refused by name: the panel is
+//! teleported, so it is not part of the document an SSR render produces and
+//! the two sides would not be comparing the same page).
+//! `statCard` and `trendChart` are declared in the catalog but
 //! **not** supported here: their Rust forms carry geometry the Vue form draws
 //! from different inputs (a gauge ring / a pen polyline over a time window),
 //! so rendering them would compare two different drawings and call the
@@ -58,8 +75,10 @@ use hikari_components::utils::icon::{
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
-    Align, ButtonNode, ButtonVariant, CardNode, ColumnNode, ComponentNode, EmptyStateFit,
-    EmptyStateNode, FlexGap, RowNode, SurfaceIcon, TagNode, TagVariant, Wrap,
+    Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ComponentNode,
+    EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode, FlexGap, LoadMoreNode,
+    LoadMoreState, RowNode, SurfaceIcon, TableNode, TableRowActions, TableSize, TagNode,
+    TagVariant, Wrap,
 };
 
 /// Why a tree could not be rendered.
@@ -252,6 +271,9 @@ fn render_element(
         ComponentNode::Tag(n) => render_tag(n),
         ComponentNode::Divider(n) => render_divider(&n.id),
         ComponentNode::EmptyState(n) => render_empty_state(n, children),
+        ComponentNode::Table(n) => render_table(n),
+        ComponentNode::FilterBar(n) => render_filter_bar(n, children)?,
+        ComponentNode::LoadMore(n) => render_load_more(n),
         ComponentNode::StatCard(n) => {
             return Err(RenderError::UnsupportedKind {
                 id: n.id.clone(),
@@ -400,6 +422,117 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
     seat(empty, &node.id)
 }
 
+fn render_table(node: &TableNode) -> Element {
+    use hikari_components::data::{
+        ColumnAlign as CompColumnAlign, Table, TableColumn, TableManageMode, TableProps, TableRow,
+        TableSize as CompTableSize,
+    };
+
+    let columns: Vec<TableColumn> = node
+        .columns
+        .iter()
+        .map(|column| TableColumn {
+            key: column.key.clone(),
+            title: column.title.clone(),
+            width: column.width.clone(),
+            sortable: column.sortable,
+            align: column.align.map(|align| match align {
+                ColumnAlign::Left => CompColumnAlign::Left,
+                ColumnAlign::Center => CompColumnAlign::Center,
+                ColumnAlign::Right => CompColumnAlign::Right,
+            }),
+            // An ABSENT wire value keeps the component default (true); the
+            // component spells that default itself, and `TableColumn::default()`
+            // is where it lives — so an absent field takes the default rather
+            // than this renderer inventing `false`.
+            copyable: column.copyable.unwrap_or(TableColumn::default().copyable),
+            single_line: column.single_line,
+            min_width: column.min_width.clone(),
+        })
+        .collect();
+
+    let rows: Vec<TableRow> = node
+        .rows
+        .iter()
+        .map(|row| TableRow {
+            key: row.key.clone(),
+            cells: row.cells.clone(),
+            manage: match row.actions {
+                TableRowActions::On => TableManageMode::On,
+                TableRowActions::Disabled => TableManageMode::Disabled,
+                TableRowActions::Off => TableManageMode::Off,
+            },
+        })
+        .collect();
+
+    let table = Table(TableProps {
+        columns,
+        rows,
+        caption: node.caption.clone(),
+        size: match node.size {
+            TableSize::Small => CompTableSize::Small,
+            TableSize::Medium => CompTableSize::Medium,
+            TableSize::Large => CompTableSize::Large,
+        },
+        bordered: node.bordered,
+        striped: node.striped,
+        hover: node.hover,
+        sortable: node.sortable,
+        selectable: node.selectable,
+        draggable: node.draggable,
+        // The CONTRACT's default (true) — not this component's own, which
+        // differs; see `TableNode::copy_cells`.
+        copy_cells: node.copy_cells.unwrap_or(true),
+        manageable: node.manageable,
+        empty_text: node.empty_text.clone().unwrap_or_default(),
+        // Sort and selection are the COMPONENT's local presentation state, not
+        // wire props (see `TableNode`'s docs): the two renderers disagree
+        // about who owns them, so the wire carries only the affordances and this
+        // half leaves the component on its unsorted, unselected defaults.
+        ..Default::default()
+    });
+    seat(table, &node.id)
+}
+
+fn render_filter_bar(node: &FilterBarNode, children: Vec<Element>) -> Result<Element, RenderError> {
+    use hikari_components::data::{FilterBar, FilterBarMode as CompFilterBarMode, FilterBarProps};
+
+    if node.mode == FilterBarMode::Popover {
+        // The panel is teleported, so it is not part of the document an SSR
+        // render produces — the two sides would not be comparing the same
+        // page. Refuse by NAME instead of drawing half of it.
+        return Err(RenderError::UnsupportedKind {
+            id: node.id.clone(),
+            kind: "filterBar/popover",
+        });
+    }
+
+    let bar = FilterBar(FilterBarProps {
+        mode: CompFilterBarMode::Inline,
+        active_count: node.active_count,
+        label: node.label.clone(),
+        disabled: node.disabled,
+        children: slot(children),
+        ..Default::default()
+    });
+    Ok(seat(bar, &node.id))
+}
+
+fn render_load_more(node: &LoadMoreNode) -> Element {
+    use hikari_components::display::{LoadMore, LoadMoreProps, LoadMoreState as CompLoadMoreState};
+
+    let tail = LoadMore(LoadMoreProps {
+        state: match node.state {
+            LoadMoreState::Idle => CompLoadMoreState::Idle,
+            LoadMoreState::Loading => CompLoadMoreState::Loading,
+            LoadMoreState::End => CompLoadMoreState::End,
+        },
+        shown: node.shown,
+        total: node.total,
+        on_load_more: None,
+    });
+    seat(tail, &node.id)
+}
 /// The layout props `row` and `column` share.
 trait LayoutNode {
     fn node_id(&self) -> &str;

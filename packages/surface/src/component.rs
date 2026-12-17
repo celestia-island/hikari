@@ -760,6 +760,561 @@ pub struct DividerNodeView {
 }
 
 // ---------------------------------------------------------------------------
+// List-page vocabulary: `table` / `filterBar` / `loadMore`
+// ---------------------------------------------------------------------------
+
+/// Sort direction — the values of `SortDirection` (`components/src/data/sort.rs`).
+///
+/// # Why the table's sort state is NOT on the wire
+///
+/// The two halves of this component disagree about who owns the arrangement:
+/// the Rust mirror takes it as CONTROLLED props (`TableProps::sort_column` /
+/// `sort_direction`, `selected_keys`) because it has no local state
+/// runtime, while Vue's `HkTable` keeps the same three values in its own
+/// local `ref`s and accepts no such props at all.
+///
+/// Putting them on the wire would therefore be a prop ONE renderer honours and
+/// the other silently drops: the Rust half would draw a sorted, selected table
+/// and the Vue half an unsorted, unselected one, from the same document. So the
+/// wire carries only what both render identically — `sortable` / `selectable`
+/// (the AFFORDANCES) — and the arrangement itself stays host-local presentation
+/// state, which is what this kind needs today.
+///
+/// This enum is declared because `SortDirection` is part of the component's
+/// vocabulary and a producer-side sort action will need it the moment the two
+/// state contracts are reconciled. Nothing on the wire consumes it yet.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum SortDirection {
+    /// No column owns the sort (the component default).
+    #[default]
+    None,
+    /// Ascending.
+    Ascending,
+    /// Descending.
+    Descending,
+}
+
+/// Cell/header alignment — the values of `ColumnAlign`
+/// (`components/src/data/column.rs`), emitted as the sheet's `hk-text-*` helper.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum ColumnAlign {
+    /// Left-aligned (the component default when no align is given).
+    #[default]
+    Left,
+    /// Centred.
+    Center,
+    /// Right-aligned.
+    Right,
+}
+
+/// Size step shared by the table (`TableSize`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum TableSize {
+    /// Compact rows.
+    Small,
+    /// The component default.
+    #[default]
+    Medium,
+    /// Roomy rows.
+    Large,
+}
+
+/// The per-row row-actions verdict (Vue: the `manageable` gate's return,
+/// mirrored as `TableManageMode`).
+///
+/// The gate itself cannot travel on a wire — it is a function of the row, and
+/// the producer already knows each row's verdict. So the VERDICT is a prop and
+/// the function stays where it can be evaluated: in Rust.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum TableRowActions {
+    /// Render the ⋯ trigger and let it activate (the default).
+    #[default]
+    On,
+    /// Render the trigger but refuse activation (a read-only row keeps the
+    /// affordance where the actions would live).
+    Disabled,
+    /// No trigger at all — an empty cell, never a dead button.
+    Off,
+}
+
+/// One column definition (`TableColumn` in the components crate; Vue's
+/// `Column` interface).
+///
+/// Every field is the component's own: this type is the wire spelling of a
+/// declaration that already exists, not a second opinion about it.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase", optional_fields))]
+#[serde(rename_all = "camelCase")]
+pub struct TableColumn {
+    /// The cell key, index-aligned with `TableRow::cells`.
+    pub key: String,
+    /// The header label.
+    pub title: String,
+    /// `width` on the header cell, verbatim (`"200px"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<String>,
+    /// Click-to-sort eligibility, OR'd with the table-level `sortable`.
+    #[serde(default)]
+    pub sortable: bool,
+    /// Cell/header alignment; absent means the sheet's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align: Option<ColumnAlign>,
+    /// Whether a text cell participates in the copy layer (Vue default true).
+    /// `Option` on purpose: absent keeps the component's own default instead of
+    /// flattening it to `false` here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copyable: Option<bool>,
+    /// One line, clipped to `width`, with the full value on the hover title.
+    #[serde(default)]
+    pub single_line: bool,
+    /// Floor for a `single_line` column (read only together with it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_width: Option<String>,
+}
+
+/// One data row (`TableRow` in the components crate).
+///
+/// `cells` stays POSITIONAL and index-aligned with `columns`, which is the
+/// shape the component already consumes.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase", optional_fields))]
+#[serde(rename_all = "camelCase")]
+pub struct TableRow {
+    /// The row identity; absent falls back to the DISPLAY index.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// Cell text, index-aligned with `columns` (a short row leaves the
+    /// trailing cells empty).
+    #[serde(default)]
+    pub cells: Vec<String>,
+    /// This row's row-actions verdict.
+    #[serde(default)]
+    pub actions: TableRowActions,
+}
+
+/// A `table` node — the list page's main face (`Table`).
+///
+/// # What is a prop and what is an action
+///
+/// The node reports a table-level event through its single `action`, and the
+/// host wires it to the component's OWN emits — never to a root click. On this
+/// kind that is `manage` (the ⋯ row-actions trigger was pressed) and `reorder`
+/// (the drag or keyboard move asked for one). The component has no row-CLICK
+/// emit, so a bare click on a cell raises nothing; saying otherwise was wrong
+/// in the first draft and is corrected here.
+///
+/// This precision is load-bearing: the first version spread the action onto
+/// the node's root element, so EVERY click inside it fired (header cell,
+/// select-all box, drag grip, empty row) while the ⋯ trigger stayed silent —
+/// it stops propagation. Measured on the shipped fixture: 5 of 6 targets
+/// fired, the one the docs named did not.
+///
+/// `context` points at the surface's data model — the contract's own
+/// mechanism — so the producer sees the values it defined without the host
+/// having to copy them. Note that a row-identity field is NOT injected: the
+/// host passes the producer's own pointer map through unchanged, so a producer
+/// that needs to know WHICH row was managed must put that pointer in the
+/// action's `context` itself (e.g. `{"key": "/roster/pressedKey"}`).
+///
+/// # Three things deliberately NOT on the wire
+///
+/// * the sort key / direction and the selected keys. `HkTable` keeps them
+///   in local `ref`s while the Rust mirror takes them as controlled props,
+///   so a wire field for them would be honoured by one renderer and dropped by
+///   the other. `SortDirection` is declared for the reconciliation that will
+///   need it; nothing consumes it yet.
+/// * `empty` (Vue's empty slot). The whole point of a surface is that the
+///   producer decides what an empty list looks like, and it has a first-class
+///   `emptyState` kind for it. `emptyText` stays for the one-line case.
+/// * `sections` (Vue's grouped mode): a second row container with its own
+///   band cells, and no first-batch list page needs it. Adding it later is a
+///   wire addition, not a redesign.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct TableNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order (a table is a leaf in practice).
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// Column definitions, in display order.
+    #[serde(default)]
+    pub columns: Vec<TableColumn>,
+    /// Row data, index-aligned with `columns`.
+    #[serde(default)]
+    pub rows: Vec<TableRow>,
+    /// Accessible caption, rendered screen-reader-only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    /// Size step.
+    #[serde(default)]
+    pub size: TableSize,
+    /// Draw the cell borders.
+    #[serde(default)]
+    pub bordered: bool,
+    /// Zebra-stripe the body.
+    #[serde(default)]
+    pub striped: bool,
+    /// Highlight the row under the pointer.
+    #[serde(default)]
+    pub hover: bool,
+    /// Every column is click-to-sort (a column's own `sortable` also arms it).
+    #[serde(default)]
+    pub sortable: bool,
+    /// Render the leading checkbox column.
+    #[serde(default)]
+    pub selectable: bool,
+    /// Render the leading drag-grip column.
+    ///
+    /// NOT covered by the page-body parity fixture. The drag grip is a
+    /// component-mirror gap: Vue renders `GripVertical` (lucide own six-dot
+    /// geometry at 14px) while the Rust mirror draws a hand-made
+    /// `viewBox="0 0 12 14"` glyph — a different picture, and the icon set
+    /// carries no `GripVertical` variant to resolve it through. A surface that
+    /// sets this flag therefore gets two different grips (measured: 70 node
+    /// differences once the shipped fixture is flipped to `draggable: true`).
+    /// Recorded here rather than in `known-divergences.json`, because that
+    /// table excuses one path at a time and this is a whole column.
+    #[serde(default)]
+    pub draggable: bool,
+    /// The copy layer's switch.
+    ///
+    /// # Why absent means `true`, stated by the CONTRACT
+    ///
+    /// The two component halves disagree about the default: Vue's `HkTable`
+    /// ships `copyCells: true` because it owns the clipboard-with-toast
+    /// runtime, while the Rust mirror defaults to `false` because it has
+    /// no clipboard handle (its own header records that delta). Delegating an
+    /// absent value to "the component's default" therefore renders two
+    /// different pages from one document — measured: the parity comparator
+    /// reported `data-copy-cell` and the cell `title` present on one side only.
+    ///
+    /// So absent resolves to `true` HERE, and each renderer passes that
+    /// resolved value down explicitly instead of falling back to its own
+    /// component's default. Both halves therefore read one rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_cells: Option<bool>,
+    /// Render the trailing row-actions column.
+    ///
+    /// NOT covered by the page-body parity fixture, for the same class of
+    /// component-mirror gap as `draggable`: Vue draws the trigger glyph as a
+    /// bare lucide `<svg>` inside `span.hk-icon-button-icon`, while the Rust
+    /// `IconButton` keeps its own `span.hk-icon` box (the Shape C site its own
+    /// docs describe). Same picture source, different wrapper — measured as 45
+    /// node differences once the shipped fixture is flipped to
+    /// `manageable: true`.
+    #[serde(default)]
+    pub manageable: bool,
+    /// One-line empty text; absent keeps the component's own "No data".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_text: Option<String>,
+}
+
+/// [`TableNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct TableNodeView {
+    /// `id` / `children` / `action` — the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// Column definitions, in display order.
+    pub columns: Vec<TableColumn>,
+    /// Row data, index-aligned with `columns`.
+    pub rows: Vec<TableRow>,
+    /// Accessible caption, rendered screen-reader-only.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    /// Size step.
+    pub size: TableSize,
+    /// Draw the cell borders.
+    pub bordered: bool,
+    /// Zebra-stripe the body.
+    pub striped: bool,
+    /// Highlight the row under the pointer.
+    pub hover: bool,
+    /// Every column is click-to-sort (a column's own `sortable` also arms it).
+    pub sortable: bool,
+    /// Render the leading checkbox column.
+    pub selectable: bool,
+    /// Render the leading drag-grip column.
+    ///
+    /// NOT parity-covered — see [`TableNode::draggable`]. Repeated here
+    /// because THIS is the type a TypeScript producer reads: the generated
+    /// `SurfaceMessage.components` is `ComponentNodeView`, so a warning that
+    /// lives only on the wire twin would never reach the consumer.
+    pub draggable: bool,
+    /// The copy layer's switch; absent means `true` (see `TableNode`).
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_cells: Option<bool>,
+    /// Render the trailing row-actions column.
+    ///
+    /// NOT parity-covered — see [`TableNode::manageable`], and the note on
+    /// [`TableNodeView::draggable`] for why the warning is repeated here.
+    pub manageable: bool,
+    /// One-line empty text; absent keeps the component's own "No data".
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_text: Option<String>,
+}
+
+/// Which standardized filter shape renders — the values of `FilterBarMode`
+/// (`components/src/data/filter_bar.rs`).
+///
+/// Only `inline` is renderable by the parity lane today: the `popover` shape
+/// puts its panel in a `<Teleport>`, and a teleported subtree is not part of the
+/// document an SSR render produces, so "the same fixture renders the same page
+/// body" cannot be executed for it. The value is DECLARED (the enum is the
+/// component's) and both renderers refuse it BY NAME rather than drawing
+/// something the other side does not.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum FilterBarMode {
+    /// The bare row: fields plus a trailing count/reset column (the default).
+    #[default]
+    Inline,
+    /// The collapsed trigger plus a teleported panel. DECLARED, not rendered
+    /// — see the type docs.
+    Popover,
+}
+
+/// A `filterBar` node — the list page's filter strip (`FilterBar`).
+///
+/// # The slot degrades to children
+///
+/// Vue's `HkFilterBar` owns only the chrome (the row, the active-count chip, the
+/// reset verb); the FIELDS are the consumer's own controls in the default slot.
+/// A wire carries data, not elements, so the fields travel as child nodes — the
+/// surface's own `row`, `button`, … — and the bar renders them where the slot
+/// would have gone.
+///
+/// # When the filter "applies" is the producer's business
+///
+/// `action` is the reset verb's event. The component fires `reset`, and in the
+/// popover shape also `apply`; the inline shape has no apply verb at all (its
+/// fields commit on their own), so one event name is the whole story.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct FilterBarNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order — the field controls (the slot).
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any — the reset verb.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// Which shape renders.
+    #[serde(default)]
+    pub mode: FilterBarMode,
+    /// How many filters are active (drives the count chip).
+    ///
+    /// At `0` — the DEFAULT, so a producer that omits the field hits it — the
+    /// reset verb renders disabled. Both sides now spell that boolean in
+    /// Vue's presence form (`#1987` unified the Button family), so the value
+    /// is parity-covered: it measured one attribute-value difference before
+    /// that fix and zero after it.
+    #[serde(default)]
+    pub active_count: u32,
+    /// Accessible name. Absent keeps the component's localized "Filters".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Whether the reset verb refuses activation.
+    #[serde(default)]
+    pub disabled: bool,
+}
+
+/// [`FilterBarNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct FilterBarNodeView {
+    /// `id` / `children` / `action` — the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// Which shape renders.
+    pub mode: FilterBarMode,
+    /// How many filters are active (drives the count chip).
+    pub active_count: u32,
+    /// Accessible name. Absent keeps the component's localized "Filters".
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Whether the reset verb refuses activation.
+    pub disabled: bool,
+}
+
+/// The three list-tail states — the values of `LoadMoreState`
+/// (`components/src/display/load_more.rs`).
+///
+/// # Why this is the list-tail kind, and where a pager would go
+///
+/// A paginated list has two documented shapes: a page-number pager and a
+/// "load more" tail. Only the tail has a component on BOTH sides — the pager
+/// was retired with the caller-free mirrors and never had a Vue form — so the
+/// surface catalog declares the tail. That is a slicing decision, not a verdict
+/// about pagers: a pager kind would be a NEW component on both sides plus its
+/// own stylesheet, which is a slice of its own.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum LoadMoreState {
+    /// A ghost load-more button (the component default).
+    #[default]
+    Idle,
+    /// The SAME button carrying its own spinner — the affordance morphs in
+    /// place instead of swapping in a second indicator.
+    ///
+    /// NOT covered by the page-body parity fixture, for a component-mirror
+    /// reason of the same class as `TableNode::draggable`: Vue's `HButton`
+    /// emits the loading ring's `svg.hk-btn-ring` as a DIRECT child of the
+    /// button, while the Rust `Button` wraps it in a `<span>` (its documented
+    /// shape — the wrapper carries the trusted static markup). A surface in
+    /// this state therefore draws one extra element (measured: 25 node
+    /// differences once the shipped fixture is flipped to `state: loading`).
+    Loading,
+    /// The muted end note replacing the button.
+    End,
+}
+
+/// A `loadMore` node — the bottom of a dynamically loaded list (`LoadMore`).
+///
+/// `shown` / `total` are optional as a PAIR: the counter renders only when both
+/// are present (the component's own rule), and the end note prefers `total` over
+/// `shown`.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct LoadMoreNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order (the tail is a leaf).
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any — "give me the next page".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// Which state the tail is in.
+    #[serde(default)]
+    pub state: LoadMoreState,
+    /// Delivered item count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown: Option<u32>,
+    /// Full item count behind the windowed list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<u32>,
+}
+
+/// [`LoadMoreNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct LoadMoreNodeView {
+    /// `id` / `children` / `action` — the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// Which state the tail is in.
+    pub state: LoadMoreState,
+    /// Delivered item count.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown: Option<u32>,
+    /// Full item count behind the windowed list.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<u32>,
+}
+
+// ---------------------------------------------------------------------------
 // The icon vocabulary
 // ---------------------------------------------------------------------------
 
@@ -1109,6 +1664,12 @@ pub enum ComponentNode {
     Divider(DividerNode),
     /// The shared "nothing here yet" panel.
     EmptyState(EmptyStateNode),
+    /// A list page's main face.
+    Table(TableNode),
+    /// The list page's filter strip (inline shape).
+    FilterBar(FilterBarNode),
+    /// The bottom of a dynamically loaded list.
+    LoadMore(LoadMoreNode),
 }
 
 /// The component node as the host reads it: the same tags as
@@ -1148,6 +1709,12 @@ pub enum ComponentNodeView {
     Divider(DividerNodeView),
     /// The shared "nothing here yet" panel.
     EmptyState(EmptyStateNodeView),
+    /// A list page's main face.
+    Table(TableNodeView),
+    /// The list page's filter strip (inline shape).
+    FilterBar(FilterBarNodeView),
+    /// The bottom of a dynamically loaded list.
+    LoadMore(LoadMoreNodeView),
 }
 
 impl ComponentNodeView {
@@ -1246,6 +1813,47 @@ impl ComponentNodeView {
                 fit: n.fit,
                 boxed: n.boxed,
             }),
+            ComponentNode::Table(n) => Self::Table(TableNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                columns: n.columns.clone(),
+                rows: n.rows.clone(),
+                caption: n.caption.clone(),
+                size: n.size,
+                bordered: n.bordered,
+                striped: n.striped,
+                hover: n.hover,
+                sortable: n.sortable,
+                selectable: n.selectable,
+                draggable: n.draggable,
+                copy_cells: n.copy_cells,
+                manageable: n.manageable,
+                empty_text: n.empty_text.clone(),
+            }),
+            ComponentNode::FilterBar(n) => Self::FilterBar(FilterBarNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                mode: n.mode,
+                active_count: n.active_count,
+                label: n.label.clone(),
+                disabled: n.disabled,
+            }),
+            ComponentNode::LoadMore(n) => Self::LoadMore(LoadMoreNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                state: n.state,
+                shown: n.shown,
+                total: n.total,
+            }),
         }
     }
 }
@@ -1263,6 +1871,9 @@ impl ComponentNode {
             Self::Tag(node) => &node.id,
             Self::Divider(node) => &node.id,
             Self::EmptyState(node) => &node.id,
+            Self::Table(node) => &node.id,
+            Self::FilterBar(node) => &node.id,
+            Self::LoadMore(node) => &node.id,
         }
     }
 
@@ -1278,6 +1889,9 @@ impl ComponentNode {
             Self::Tag(node) => &node.children,
             Self::Divider(node) => &node.children,
             Self::EmptyState(node) => &node.children,
+            Self::Table(node) => &node.children,
+            Self::FilterBar(node) => &node.children,
+            Self::LoadMore(node) => &node.children,
         }
     }
 
@@ -1293,6 +1907,9 @@ impl ComponentNode {
             Self::Tag(node) => node.action.as_ref(),
             Self::Divider(node) => node.action.as_ref(),
             Self::EmptyState(node) => node.action.as_ref(),
+            Self::Table(node) => node.action.as_ref(),
+            Self::FilterBar(node) => node.action.as_ref(),
+            Self::LoadMore(node) => node.action.as_ref(),
         }
     }
 
@@ -1308,6 +1925,9 @@ impl ComponentNode {
             Self::Tag(_) => "tag",
             Self::Divider(_) => "divider",
             Self::EmptyState(_) => "emptyState",
+            Self::Table(_) => "table",
+            Self::FilterBar(_) => "filterBar",
+            Self::LoadMore(_) => "loadMore",
         }
     }
 }
@@ -1326,6 +1946,9 @@ pub const COMPONENT_KINDS: &[&str] = &[
     "tag",
     "divider",
     "emptyState",
+    "table",
+    "filterBar",
+    "loadMore",
 ];
 
 /// The data model of a surface: an arbitrary JSON object addressed by

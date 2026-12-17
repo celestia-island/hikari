@@ -1723,6 +1723,23 @@ export type { DividerNodeView } from "./generated/DividerNodeView";
 export type { EmptyStateNode } from "./generated/EmptyStateNode";
 export type { EmptyStateNodeView } from "./generated/EmptyStateNodeView";
 export type { EmptyStateFit } from "./generated/EmptyStateFit";
+// The list-page batch: table / filterBar / loadMore and the vocabulary they
+// carry. Same generator, same directory — these are the props a list page
+// needs and nothing else, so the renderers cannot invent a fourth opinion.
+export type { TableNode } from "./generated/TableNode";
+export type { TableNodeView } from "./generated/TableNodeView";
+export type { TableColumn } from "./generated/TableColumn";
+export type { TableRow } from "./generated/TableRow";
+export type { TableSize } from "./generated/TableSize";
+export type { TableRowActions } from "./generated/TableRowActions";
+export type { SortDirection } from "./generated/SortDirection";
+export type { ColumnAlign } from "./generated/ColumnAlign";
+export type { FilterBarNode } from "./generated/FilterBarNode";
+export type { FilterBarNodeView } from "./generated/FilterBarNodeView";
+export type { FilterBarMode } from "./generated/FilterBarMode";
+export type { LoadMoreNode } from "./generated/LoadMoreNode";
+export type { LoadMoreNodeView } from "./generated/LoadMoreNodeView";
+export type { LoadMoreState } from "./generated/LoadMoreState";
 export type { TypedAction } from "./generated/TypedAction";
 export type { FlexGap } from "./generated/FlexGap";
 export type { Wrap } from "./generated/Wrap";

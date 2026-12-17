@@ -1468,6 +1468,19 @@ def selftest() -> int:
             print("selftest: " + failure)
         print("selftest: FAIL (%d)" % len(failures))
         return 1
+    # The count is a pin, not a caption: a control that is deleted entirely
+    # (its `expect` call removed) leaves every remaining control green, so the
+    # only thing that notices is the number. Round 1 of #1990's review dropped
+    # one GLYPH control and the selftest still said OK with one fewer. The
+    # expected total moves only when a control is added on purpose, and the
+    # commit that moves it says why.
+    expected_controls = 61
+    if controls != expected_controls:
+        print(
+            "selftest: FAIL (%d controls, expected %d — a control was added or"
+            " removed without updating the pin)" % (controls, expected_controls)
+        )
+        return 1
     print("selftest: OK (%d controls)" % controls)
     return 0
 

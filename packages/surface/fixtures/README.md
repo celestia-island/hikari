@@ -135,7 +135,7 @@ then deleting its divergence entries at the same time.
 
 ### And what a KIND can carry that the fixture does not reach
 
-Covering a kind is not covering all its props. Three declared values render
+Covering a kind is not covering all its props. Four declared values render
 knowingly differently and are kept OFF this document, so the comparison stays
 honest about what it did and did not check:
 
@@ -144,6 +144,7 @@ honest about what it did and did not check:
 | `TableNode.draggable` | 70 node diffs | Vue draws lucide `GripVertical`; the Rust mirror's grip is hand-drawn, and the icon set has no `GripVertical` variant |
 | `TableNode.manageable` | 45 node diffs | same picture source, different wrapper: Vue's bare `<svg>` vs the Rust `IconButton`'s own `span.hk-icon` box |
 | `LoadMoreState.Loading` | 25 node diffs | Vue puts the ring `<svg>` directly under the button; the Rust `Button` wraps it |
+| `FilterBarNode.activeCount` = 0 (the DEFAULT) | 1 node diff | at zero the reset verb renders disabled, and the Button family spells that boolean as `disabled="disabled"` (Rust) vs a bare `disabled` (Vue SSR). Root cause is the shared Button convention, not this kind |
 
 Each is documented at its own declaration (the place a producer reads). Turning
 any of them on in this fixture fails the comparison by design — that is the

@@ -1175,6 +1175,17 @@ pub struct FilterBarNode {
     #[serde(default)]
     pub mode: FilterBarMode,
     /// How many filters are active (drives the count chip).
+    ///
+    /// NOT parity-covered when this is `0` — and `0` is the DEFAULT, so a
+    /// producer that omits the field hits it. At zero the reset verb renders
+    /// disabled, and the two sides spell that boolean differently: the Rust
+    /// `Button` emits `disabled="disabled"` while Vue's SSR emits a bare
+    /// `disabled`. One attribute value, two pages.
+    ///
+    /// The root cause is NOT in this crate's new code: it is the whole Button
+    /// family's boolean-attribute convention, pre-existing and pinned by a
+    /// dozen assertions across the component suite. Changing it here would
+    /// have re-opened a repo-wide question inside a surface PR.
     #[serde(default)]
     pub active_count: u32,
     /// Accessible name. Absent keeps the component's localized "Filters".

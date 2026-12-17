@@ -33,6 +33,16 @@
 //! the addition this module makes is the `data-surface-node` seat the
 //! comparator aligns on, plus the child flattening the wire keeps as ids.
 //!
+//! # No events, and what that means for `action`
+//!
+//! NOTHING here binds a node's `action` — see the `on_load_more: None` and the
+//! `..Default::default()` at every callback field. An action is BEHAVIOUR, and
+//! page-body equality cannot see behaviour: a node that declares one renders
+//! exactly the markup an action-less one does. So a green parity run says
+//! nothing about whether an action fires, and must not be read as if it did.
+//! The event half is `packages/vue/src/surface/HkSurfaceHost.tsx`, whose own
+//! vitest suite pins it — two lanes because they check two different things.
+//!
 //! # Kinds this build renders
 //!
 //! `card` / `row` / `column` / `button` / `tag` / `divider` /

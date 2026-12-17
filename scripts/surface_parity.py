@@ -444,10 +444,12 @@ def compare(a: Node, b: Node, path: str, diffs, allowances) -> None:
         right = b.attrs.get(name)
         if left == right:
             continue
-        # `style` is compared as a declaration SET: the two serializers differ
-        # only in the SEPARATOR convention (Vue's SSR joins object entries with a
-        # trailing semicolon, the vdom without one), which paints the same. Every
-        # declaration still has to match on name AND value.
+        # `style` is compared as an ORDERED declaration sequence. The two
+        # serializers differ only in the SEPARATOR convention (Vue's SSR joins
+        # object entries with a trailing semicolon, the vdom without one), which
+        # paints the same — so empty entries are dropped. Every declaration still
+        # has to match on name, value AND position: CSS order is meaning, and
+        # `margin:0;margin-top:8px` is not `margin-top:8px;margin:0`.
         if (
             name == "style"
             and left is not None

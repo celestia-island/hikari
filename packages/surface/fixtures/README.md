@@ -128,6 +128,11 @@ difference a defect:
 * `trendChart` — a pen polyline over a rolling time window; the two sides do not
   plot the same sample set.
 
+The Rust renderer refuses both BY NAME (`RenderError::UnsupportedKind`) rather
+than skipping them silently, so a fixture that grows one fails loudly. Adding
+either kind to the fixture means first making the two component forms agree, and
+then deleting its divergence entries at the same time.
+
 ### And what a KIND can carry that the fixture does not reach
 
 Covering a kind is not covering all its props. Three declared values render
@@ -143,7 +148,3 @@ honest about what it did and did not check:
 Each is documented at its own declaration (the place a producer reads). Turning
 any of them on in this fixture fails the comparison by design — that is the
 signal to fix the component pair, not to add a divergence entry.
-The Rust renderer refuses both BY NAME (`RenderError::UnsupportedKind`) rather
-than skipping them silently, so a fixture that grows one fails loudly. Adding
-either kind to the fixture means first making the two component forms agree, and
-then deleting its divergence entries at the same time.

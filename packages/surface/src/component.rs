@@ -934,10 +934,25 @@ pub struct TableRow {
 ///
 /// # What is a prop and what is an action
 ///
-/// The node reports a row-level event through its single `action` (a row was
-/// clicked, a row-actions trigger was pressed). Its `context` points at the
-/// surface's data model — the contract's own mechanism — so the producer sees
-/// the values it defined without the host having to copy them.
+/// The node reports a table-level event through its single `action`, and the
+/// host wires it to the component's OWN emits — never to a root click. On this
+/// kind that is `manage` (the ⋯ row-actions trigger was pressed) and `reorder`
+/// (the drag or keyboard move asked for one). The component has no row-CLICK
+/// emit, so a bare click on a cell raises nothing; saying otherwise was wrong
+/// in the first draft and is corrected here.
+///
+/// This precision is load-bearing: the first version spread the action onto
+/// the node's root element, so EVERY click inside it fired (header cell,
+/// select-all box, drag grip, empty row) while the ⋯ trigger stayed silent —
+/// it stops propagation. Measured on the shipped fixture: 5 of 6 targets
+/// fired, the one the docs named did not.
+///
+/// `context` points at the surface's data model — the contract's own
+/// mechanism — so the producer sees the values it defined without the host
+/// having to copy them. Note that a row-identity field is NOT injected: the
+/// host passes the producer's own pointer map through unchanged, so a producer
+/// that needs to know WHICH row was managed must put that pointer in the
+/// action's `context` itself (e.g. `{"key": "/roster/pressedKey"}`).
 ///
 /// # Three things deliberately NOT on the wire
 ///

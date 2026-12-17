@@ -459,7 +459,20 @@ export const HkSurfaceHost = defineComponent({
               : false,
             emptyText: node.emptyText ?? "",
             "data-surface-node": id,
-            ...actionable,
+            // The `action` is the table's row-level event, so it rides the
+            // component's own emits — NOT a root `onClick`. The previous
+            // shape spread `...actionable` onto the root, so ANY click (a
+            // header cell, the select-all box, the drag grip, the empty row)
+            // dispatched it, while the ⋯ trigger — the very control the
+            // contract's own words name — stayed silent (HkRowActions stops
+            // propagation). Measured on the shipped fixture: 5 of 6 targets
+            // fired, the trigger did not.
+            ...(node.action
+              ? {
+                  onManage: () => void runAction(node),
+                  onReorder: () => void runAction(node),
+                }
+              : {}),
           });
         }
 
@@ -487,7 +500,14 @@ export const HkSurfaceHost = defineComponent({
               label: node.label,
               disabled: node.disabled,
               "data-surface-node": id,
-              ...actionable,
+              // The `action` is the bar's RESET verb, so it rides the
+              // component's own `reset` emit — NOT a root `onClick`. The
+              // previous shape spread `...actionable` onto the root, so a
+              // click on any FIELD fired the reset (and `disabled` did not
+              // gate it), while the actual Reset button was wired correctly
+              // by the component itself. Measured: clicking `.hk-filter-bar-
+              // fields` dispatched the action.
+              ...(node.action ? { onReset: () => void runAction(node) } : {}),
             },
             { default: () => kids() },
           );

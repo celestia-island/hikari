@@ -444,4 +444,48 @@ describe("HkSurfaceHost", () => {
     expect(box!.firstElementChild?.tagName.toLowerCase()).toBe("svg");
   });
 
+  it("fires the filterBar action from the reset verb, not from a field click", async () => {
+    // The `action` is the bar's RESET verb. Wiring it as a root `onClick`
+    // meant a click on any FIELD fired it, while the component's own Reset
+    // button was already wired correctly — the surface dispatched on the
+    // wrong gesture, and `disabled` did not gate it.
+    //
+    // MUT: reverting the filterBar case to `...actionable` makes the first
+    // expectation fail with ["reset_filters"].
+    const events: string[] = [];
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "filterBar",
+          id: "f",
+          mode: "inline",
+          activeCount: 1,
+          disabled: false,
+          children: [],
+          action: { event: "reset_filters", context: {} },
+        },
+      ] as ComponentNodeView[],
+      data: {},
+    };
+    const container = mountHost(
+      { onAction: (event: string) => { events.push(event); } },
+      surface,
+    );
+    const fields = container.querySelector(".hk-filter-bar-fields") as HTMLElement;
+    expect(fields, "the bar must render its fields slot").not.toBeNull();
+    fields.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual([]);
+
+    const reset = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Reset",
+    );
+    expect(reset, "the bar must render its Reset verb").toBeTruthy();
+    reset!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events).toEqual(["reset_filters"]);
+  });
 });

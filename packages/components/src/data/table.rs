@@ -114,8 +114,8 @@
 //     rides [`TableRow::manage`]: Vue's gate is `boolean | (row) => boolean |
 //     "disabled"`, and a function prop cannot be a `PartialEq` props field.
 //   * `HkRowActions` is not mirrored in this wave: the trigger is the
-//     mirrored `IconButton` (ghost / 28 / `DotsHorizontal`) — the same button
-//     `HkRowActions` renders.
+//     mirrored `IconButton` (ghost / 28) whose default slot carries the bare
+//     lucide `MoreHorizontal` `<svg>` — the same button `HkRowActions` renders.
 //   * `on_manage` emits the resolved row KEY and `on_selected_change` the
 //     selected KEYS (Vue emits row objects, plus the opener element for
 //     `manage`).
@@ -185,8 +185,9 @@ const SORT_ICON_DESC_SVG: &str = r#"<svg class="hk-table-sort-icon hk-table-sort
 ///
 /// The frame is lucide's 24-unit one and the body comes straight from the
 /// packed glyph archive, so the Rust picture and the Vue module cannot drift:
-/// `lucide_name` is the library's own module name (not always the `MdiIcon`
-/// Display string), and only the class pair derives from it.
+/// `lucide_name` is the library's own module name (which is NOT always the
+/// `MdiIcon` Display string — `DotsHorizontal` draws lucide `ellipsis`), and
+/// only the class pair derives from it.
 fn table_lucide_svg(icon: MdiIcon, lucide_name: &str, size: u32) -> Element {
     let mut svg = VElement::new("svg")
         .attr("xmlns", "http://www.w3.org/2000/svg")
@@ -218,6 +219,12 @@ fn table_lucide_svg(icon: MdiIcon, lucide_name: &str, size: u32) -> Element {
 /// own six-dot geometry directly inside `span.hk-table-drag-handle`.
 fn table_grip_vertical_icon() -> Element {
     table_lucide_svg(MdiIcon::GripVertical, "grip-vertical", 14)
+}
+
+/// Vue's row-actions glyph: `<MoreHorizontal size={14}/>` — the bare `svg`
+/// default-slot child of `span.hk-icon-button-icon`.
+fn table_row_actions_icon() -> Element {
+    table_lucide_svg(MdiIcon::DotsHorizontal, "ellipsis", 14)
 }
 
 /// The paint-inert host every SVG glyph hangs on (`dangerous_inner_html`
@@ -1127,7 +1134,7 @@ pub fn Table(props: TableProps) -> Element {
                     let manage_key = row_key.clone();
                     let label = t("components.hk.table.rowActions", "Row actions");
                     Some(IconButton(IconButtonProps {
-                        icon: Some(MdiIcon::DotsHorizontal),
+                        children: table_row_actions_icon(),
                         variant: IconButtonVariant::Ghost,
                         size: IconButtonSize::S28,
                         disabled: mode.is_disabled(),
@@ -1964,10 +1971,11 @@ mod tests {
         assert!(!cells[0].contains("title=\"Ada\""), "{}", cells[0]);
     }
 
-    /// The drag grip is a REAL lucide `svg`, the exact child shape Vue
-    /// renders: no `display:contents` host around it, the same class pair and
-    /// geometry (which is where the surface parity comparator caught the old
-    /// hand-drawn grip — 70 node differences).
+    /// The drag grip and the row-actions ellipsis are REAL lucide `svgs`, the
+    /// exact child shapes Vue renders: no `display:contents` host around the
+    /// grip, no `span.hk-icon` box around the ellipsis, the same class pairs
+    /// and geometry (which is where the surface parity comparator caught the
+    /// old hand-drawn grip 70 differences and the old icon-prop box 45).
     #[test]
     fn table_glyphs_are_bare_lucide_svgs() {
         let html = Table(TableProps {
@@ -1983,7 +1991,11 @@ mod tests {
             html.contains(r#"class="lucide lucide-grip-vertical-icon lucide-grip-vertical""#),
             "the grip must be the lucide grip-vertical svg: {html}"
         );
-        // The grip's six 1-unit dots.
+        assert!(
+            html.contains(r#"class="lucide lucide-ellipsis-icon lucide-ellipsis""#),
+            "the row-actions glyph must be lucide ellipsis: {html}"
+        );
+        // The grip's six 1-unit dots and the ellipsis's three.
         for needle in [
             r#"<circle cx="9" cy="12" r="1"></circle>"#,
             r#"<circle cx="9" cy="5" r="1"></circle>"#,
@@ -1991,10 +2003,14 @@ mod tests {
             r#"<circle cx="15" cy="12" r="1"></circle>"#,
             r#"<circle cx="15" cy="5" r="1"></circle>"#,
             r#"<circle cx="15" cy="19" r="1"></circle>"#,
+            r#"<circle cx="12" cy="12" r="1"></circle>"#,
+            r#"<circle cx="19" cy="12" r="1"></circle>"#,
+            r#"<circle cx="5" cy="12" r="1"></circle>"#,
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // The drag grip is NOT wrapped in the old paint-inert host.
+        // The drag grip is NOT wrapped in the old paint-inert host, and the
+        // row-actions glyph is NOT wrapped in the IconButton icon-prop box.
         let grip_at = html
             .find("hk-table-drag-handle")
             .expect("the drag handle reaches the page");
@@ -2003,6 +2019,21 @@ mod tests {
         assert!(
             !grip_slice[..grip_svg].contains("display:contents"),
             "the grip svg must sit directly in the handle: {html}"
+        );
+        let manage_at = html
+            .find("hk-table-manage-cell")
+            .expect("the manage cell reaches the page");
+        let manage_slice = &html[manage_at..];
+        let manage_svg = manage_slice
+            .find("<svg")
+            .expect("the ellipsis draws an svg");
+        assert!(
+            !manage_slice[..manage_svg].contains("hk-icon\""),
+            "the ellipsis must not sit in the icon-prop box: {html}"
+        );
+        assert!(
+            manage_slice[..manage_svg].contains("hk-icon-button-icon"),
+            "the ellipsis is the IconButton default slot's direct child: {html}"
         );
     }
 }

@@ -1039,13 +1039,11 @@ pub struct TableNode {
     pub copy_cells: Option<bool>,
     /// Render the trailing row-actions column.
     ///
-    /// NOT covered by the page-body parity fixture, for the same class of
-    /// component-mirror gap as `draggable`: Vue draws the trigger glyph as a
-    /// bare lucide `<svg>` inside `span.hk-icon-button-icon`, while the Rust
-    /// `IconButton` keeps its own `span.hk-icon` box (the Shape C site its own
-    /// docs describe). Same picture source, different wrapper — measured as 45
-    /// node differences once the shipped fixture is flipped to
-    /// `manageable: true`.
+    /// Covered by the page-body parity fixture (which sets this flag): Vue
+    /// draws the trigger glyph as a bare lucide `<svg>` inside
+    /// `span.hk-icon-button-icon`, and the Rust mirror passes that same bare
+    /// svg as the `IconButton` default slot instead of going through its
+    /// `icon` prop's `span.hk-icon` box — same picture, same wrapper.
     #[serde(default)]
     pub manageable: bool,
     /// One-line empty text; absent keeps the component's own "No data".

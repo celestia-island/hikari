@@ -61,8 +61,8 @@ TabsContext not found
 
 Панель рендерит два узла в один фрагмент:
 
-- `div.hk-tabs-tab[role="tab"]` с `data-key` = `item_key`, `aria-selected` = активна, `aria-disabled` = `disabled`, классами `hk-tab-active` / `hk-tab-disabled` по обстоятельствам, необязательным `span.hk-tabs-tab-icon` вокруг `icon` и `span.hk-tabs-tab-label`, держащим `tab`;
-- `div.hk-tabs-tabpane[role="tabpanel"]` с `data-key`, `aria-hidden` = `"true"`, когда она не активна, классом `hk-tabpane-active` / `hk-tabpane-inactive` и своими `children`, рендерящимися **только пока она активна** (тело неактивной панели — пустой vnode внутри элемента).
+- `div.hk-tab[role="tab"]` с `data-key` = `item_key`, `aria-selected` = активна, `aria-disabled` = `disabled`, классами `hk-tab-active` / `hk-tab-disabled` по обстоятельствам, необязательным `span.hk-tabs-tab-icon` вокруг `icon` и `span.hk-tabs-tab-label`, держащим `tab`;
+- `div.hk-tab-panel[role="tabpanel"]` с `data-key`, `aria-hidden` = `"true"`, когда она не активна, классом `hk-tab-panel-active` / `hk-tab-panel-inactive` и своими `children`, рендерящимися **только пока она активна** (тело неактивной панели — пустой vnode внутри элемента).
 
 `item_key` сравнивается с `default_active` контейнера как простая строка — он же и единственная идентичность панели: две панели с общим ключом обе активны одновременно.
 

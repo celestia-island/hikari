@@ -2177,6 +2177,108 @@ fn tabs_rows_render_the_classes_the_row_lists() {
     assert!(!hk_classes(&html).contains("hk-tab-panel-active"));
 }
 
+/// Every `hk-<name>` run in `text`, cut at the first byte outside
+/// `[a-z0-9-]` -- `div.hk-tab[role="tab"]` yields `hk-tab`, not `hk-tab[role`.
+fn hk_tokens_in_prose(text: &str) -> BTreeSet<String> {
+    let bytes = text.as_bytes();
+    let mut out = BTreeSet::new();
+    let mut i = 0;
+    while let Some(at) = text[i..].find("hk-") {
+        let start = i + at;
+        let mut end = start + 3;
+        while end < bytes.len()
+            && (bytes[end].is_ascii_lowercase()
+                || bytes[end].is_ascii_digit()
+                || bytes[end] == b'-')
+        {
+            end += 1;
+        }
+        if end > start + 3 {
+            out.insert(text[start..end].to_string());
+        }
+        i = end;
+    }
+    out
+}
+
+/// The fourth leg for the tabs pages: the class names the PROSE spells,
+/// against the row. `docs/<locale>/components/tabs-rust.md` carries no live
+/// fence -- a `TabPane` built outside a rendering `Tabs` panics at
+/// construction, so `docs_fences.py check-rust` has nothing to wrap -- and
+/// every class name the page spelled was unchecked against the component.
+/// The page described the pane as `div.hk-tabs-tab` / `div.hk-tabs-tabpane`
+/// with `hk-tabpane-active` / `hk-tabpane-inactive`: the enum VARIANT names
+/// (`TabsTab`, `TabsTabpane`, `TabpaneActive`) read as classes, while the arms
+/// spell `tab` / `tab-panel` / `tab-panel-active` -- the spelling
+/// `tabs_rows_render_the_classes_the_row_lists` pins on the DOM. Measured:
+/// `git log -S'hk-tabs-tabpane' -- ':!docs'` is empty, so no component ever
+/// emitted the documented names.
+///
+/// Every `hk-` token on each page has to be a class the tabs row emits: a
+/// page may not present a sheet-only name (`hk-tabs-header`) as something the
+/// component renders. The four pane names are required on every page -- they
+/// are the component's contract and are not translated.
+///
+/// MUT: tabs-docs-classes -- putting `hk-tabs-tabpane` back on any one page
+/// reds this naming that page; pointing the walk at a directory without the
+/// nine `components/tabs-rust.md` pages reds the page-count assert.
+#[test]
+fn tabs_docs_pages_spell_classes_the_row_emits() {
+    let row = pairs()
+        .into_iter()
+        .find(|p| p.component == "tabs")
+        .expect("tabs row");
+    let emitted: BTreeSet<&str> = row.emitted.iter().copied().collect();
+
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let mut pages: Vec<std::path::PathBuf> = std::fs::read_dir(&docs)
+        .unwrap_or_else(|e| panic!("read {}: {e}", docs.display()))
+        .flatten()
+        .map(|e| e.path().join("components/tabs-rust.md"))
+        .filter(|p| p.is_file())
+        .collect();
+    pages.sort();
+    assert!(
+        pages.len() >= 9,
+        "expected the nine locale pages under {}, found {}: {:?}",
+        docs.display(),
+        pages.len(),
+        pages
+    );
+
+    let pane_names = [
+        "hk-tab",
+        "hk-tab-panel",
+        "hk-tab-panel-active",
+        "hk-tab-panel-inactive",
+    ];
+    let mut pages_with_pane_names = 0;
+    for page in &pages {
+        let text = std::fs::read_to_string(page)
+            .unwrap_or_else(|e| panic!("read {}: {e}", page.display()));
+        let spelled = hk_tokens_in_prose(&text);
+        let unknown: Vec<&String> = spelled
+            .iter()
+            .filter(|c| !emitted.contains(c.as_str()))
+            .collect();
+        assert!(
+            unknown.is_empty(),
+            "{} spells classes the tabs row does not emit: {unknown:?} -- the page documents a DOM the component does not render (or the row lost an emission)",
+            page.display()
+        );
+        if pane_names.iter().all(|n| spelled.contains(*n)) {
+            pages_with_pane_names += 1;
+        }
+    }
+    assert_eq!(
+        pages_with_pane_names,
+        pages.len(),
+        "every locale page documents the four pane names; {} of {} do",
+        pages_with_pane_names,
+        pages.len()
+    );
+}
+
 /// The rendered leg for the container row: the same three-leg story the tabs
 /// and legacy rows get. It is the ONLY leg that sees `container.rs` itself:
 /// the enum half just reconciles the hand-written `emitted` list against the

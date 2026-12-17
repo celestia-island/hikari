@@ -63,8 +63,8 @@ Only `Tabs` provides that context, and only while `Tabs` itself is rendering —
 
 A pane renders two nodes into one fragment:
 
-- a `div.hk-tabs-tab[role="tab"]` with `data-key` = `item_key`, `aria-selected` = active, `aria-disabled` = `disabled`, the `hk-tab-active` / `hk-tab-disabled` classes as appropriate, an optional `span.hk-tabs-tab-icon` around `icon`, and a `span.hk-tabs-tab-label` holding `tab`;
-- a `div.hk-tabs-tabpane[role="tabpanel"]` with `data-key`, `aria-hidden` = `"true"` when it is not active, the `hk-tabpane-active` / `hk-tabpane-inactive` class, and its `children` rendered **only while active** (an inactive pane's body is the empty vnode inside the element).
+- a `div.hk-tab[role="tab"]` with `data-key` = `item_key`, `aria-selected` = active, `aria-disabled` = `disabled`, the `hk-tab-active` / `hk-tab-disabled` classes as appropriate, an optional `span.hk-tabs-tab-icon` around `icon`, and a `span.hk-tabs-tab-label` holding `tab`;
+- a `div.hk-tab-panel[role="tabpanel"]` with `data-key`, `aria-hidden` = `"true"` when it is not active, the `hk-tab-panel-active` / `hk-tab-panel-inactive` class, and its `children` rendered **only while active** (an inactive pane's body is the empty vnode inside the element).
 
 `item_key` is compared to the container's `default_active` as a plain string — it is also the pane's only identity: two panes sharing a key are both active at once.
 

@@ -63,8 +63,8 @@ TabsContext not found
 
 ペインは 1 つのフラグメントに 2 つのノードを描画します。
 
-- `div.hk-tabs-tab[role="tab"]` で、`data-key` が `item_key`、`aria-selected` がアクティブかどうか、`aria-disabled` が `disabled`、必要に応じて `hk-tab-active` / `hk-tab-disabled` のクラス、`icon` を包む任意の `span.hk-tabs-tab-icon`、`tab` を持つ `span.hk-tabs-tab-label` を備えます。
-- `div.hk-tabs-tabpane[role="tabpanel"]` で、`data-key`、アクティブでないときは `aria-hidden` が `"true"`、`hk-tabpane-active` / `hk-tabpane-inactive` のクラスを備え、`children` は**アクティブなあいだだけ**描画されます（非アクティブなペインの本体は要素の内側の空の vnode です）。
+- `div.hk-tab[role="tab"]` で、`data-key` が `item_key`、`aria-selected` がアクティブかどうか、`aria-disabled` が `disabled`、必要に応じて `hk-tab-active` / `hk-tab-disabled` のクラス、`icon` を包む任意の `span.hk-tabs-tab-icon`、`tab` を持つ `span.hk-tabs-tab-label` を備えます。
+- `div.hk-tab-panel[role="tabpanel"]` で、`data-key`、アクティブでないときは `aria-hidden` が `"true"`、`hk-tab-panel-active` / `hk-tab-panel-inactive` のクラスを備え、`children` は**アクティブなあいだだけ**描画されます（非アクティブなペインの本体は要素の内側の空の vnode です）。
 
 `item_key` はコンテナの `default_active` と素の文字列として比較されます。それは同時にペインの唯一の識別子でもあるので、キーを共有する 2 つのペインは同時にアクティブになります。
 

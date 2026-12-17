@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::SurfaceMessage;
 use crate::component::{
     Align, ButtonNode, ButtonVariant, ColumnNode, ComponentNode, EmptyStateFit, EmptyStateNode,
-    FilterBarMode, FilterBarNode, FlexGap, SurfaceIcon,
+    FilterBarMode, FilterBarNode, FlexGap, PagerNode, PaginationSize, SurfaceIcon,
 };
 use crate::render::{
     NODE_ATTRIBUTE, NodeTable, RenderError, SURFACE_FRAME_CLASS, render_icon, render_node,
@@ -192,18 +192,19 @@ fn the_shipped_fixture_renders_every_kind_it_names() {
         !html.contains("hk-surface-error"),
         "the fixture must render, not fail closed: {html}"
     );
-    // Three controls in the flipped fixture render disabled: the `frozen`
+    // Twelve controls in the flipped fixture render disabled: the `frozen`
     // button (the boolean convention's presence form), the `loading`
-    // loadMore's own button, and the table row whose `actions` is
-    // `"disabled"`. Each carries one empty-value presence attribute
+    // loadMore's own button, the table row whose `actions` is `"disabled"`,
+    // and the `pager-disabled` bar's seven squares and two arrows plus its
+    // sizer select. Each carries one empty-value presence attribute
     // (`disabled=""`), the same DOM value Vue's SSR writes bare; the old
     // `="disabled"` spelling is a parity diff. No other control is disabled.
     // MUT:reverting the Button family's `boolean_attr` to `="disabled"`
     // reddens the count (0 presence attributes) and the negative pin below.
     assert_eq!(
         html.matches(r#" disabled="""#).count(),
-        3,
-        "exactly the fixture's three disabled controls must carry the presence attribute: {html}"
+        12,
+        "exactly the fixture's twelve disabled controls must carry the presence attribute: {html}"
     );
     assert!(
         !html.contains(r#"disabled="disabled""#),
@@ -1121,4 +1122,109 @@ fn the_comparator_refuses_to_ignore_a_frame_attribute() {
     let inner = baseline.replace("<path d=\"M1 2\"/>", "<path d=\"M3 4\"/>");
     assert_ne!(inner, baseline, "the inner-path substitution did not apply");
     assert_ne!(drawing(&inner), reduced, "drawing() IGNORES the glyph body");
+}
+
+#[test]
+fn the_pager_renders_its_bar_with_the_active_square() {
+    // MUT:pager-render-arm-dropped — deleting the `pager` arm makes
+    // render_node refuse the kind and this first expectation fails.
+    let table = NodeTable::new([ComponentNode::Pager(PagerNode {
+        id: "pages".into(),
+        children: Vec::new(),
+        action: None,
+        page: 5,
+        page_count: 20,
+        total: Some(97),
+        page_size: Some(5),
+        disabled: false,
+        size: PaginationSize::Medium,
+        show_total: true,
+        show_sizer: false,
+        siblings: 1,
+    })]);
+
+    let html = render_surface(&table).expect("the pager renders");
+    for needle in [
+        // The seat rides the bar's own root.
+        "data-surface-node=\"pages\"",
+        "class=\"hk-pagination hk-pagination-md\"",
+        "aria-label=\"Pagination\"",
+        // The active square is the current page, marked for AT.
+        "aria-current=\"page\"",
+        ">5<",
+        // A long run collapses: both ellipsis marks and the last anchor.
+        "hk-pagination-ellipsis",
+        ">20<",
+        // The read-out the fixture's flags asked for.
+        "hk-pagination-total",
+        "21–25 of 97",
+        // The lucide chevrons through the primitive's own helpers.
+        "lucide-chevron-left",
+        "lucide-chevron-right",
+    ] {
+        assert!(html.contains(needle), "missing {needle}: {html}");
+    }
+    // The sizer was not asked for.
+    assert!(!html.contains("hk-pagination-size-select"), "{html}");
+}
+
+#[test]
+fn the_pager_disabled_refuses_every_control() {
+    let table = NodeTable::new([ComponentNode::Pager(PagerNode {
+        id: "pages".into(),
+        children: Vec::new(),
+        action: None,
+        page: 3,
+        page_count: 5,
+        total: None,
+        page_size: None,
+        disabled: true,
+        size: PaginationSize::Medium,
+        show_total: false,
+        show_sizer: true,
+        siblings: 1,
+    })]);
+
+    let html = render_surface(&table).expect("the pager renders");
+    // Every button and the sizer carry the presence-form disabled.
+    assert!(
+        !html.contains("aria-label=\"Previous page\" type=\"button\""),
+        "{html}"
+    );
+    assert!(
+        !html.contains("aria-label=\"Next page\" type=\"button\""),
+        "{html}"
+    );
+    assert!(
+        !html.contains("aria-current=\"page\" type=\"button\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("<select disabled=\"\" class=\"hk-pagination-size-select\">"),
+        "{html}"
+    );
+}
+
+#[test]
+fn the_pager_size_rung_follows_the_wire_word() {
+    let table = NodeTable::new([ComponentNode::Pager(PagerNode {
+        id: "pages".into(),
+        children: Vec::new(),
+        action: None,
+        page: 1,
+        page_count: 3,
+        total: None,
+        page_size: None,
+        disabled: false,
+        size: PaginationSize::Small,
+        show_total: false,
+        show_sizer: false,
+        siblings: 1,
+    })]);
+
+    let html = render_surface(&table).expect("the pager renders");
+    assert!(
+        html.contains("class=\"hk-pagination hk-pagination-sm\""),
+        "{html}"
+    );
 }

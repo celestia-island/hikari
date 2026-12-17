@@ -6,6 +6,7 @@ import type { DividerNode } from "./DividerNode";
 import type { EmptyStateNode } from "./EmptyStateNode";
 import type { FilterBarNode } from "./FilterBarNode";
 import type { LoadMoreNode } from "./LoadMoreNode";
+import type { PagerNode } from "./PagerNode";
 import type { RowNode } from "./RowNode";
 import type { StatCardNode } from "./StatCardNode";
 import type { TableNode } from "./TableNode";
@@ -20,4 +21,4 @@ import type { TrendChartNode } from "./TrendChartNode";
  * `flatten` with an internal tag, and inlining keeps the whitelist readable
  * next to the shared `id` / `children` / `action` tail.
  */
-export type ComponentNode = { "kind": "card" } & CardNode | { "kind": "row" } & RowNode | { "kind": "column" } & ColumnNode | { "kind": "statCard" } & StatCardNode | { "kind": "trendChart" } & TrendChartNode | { "kind": "button" } & ButtonNode | { "kind": "tag" } & TagNode | { "kind": "divider" } & DividerNode | { "kind": "emptyState" } & EmptyStateNode | { "kind": "table" } & TableNode | { "kind": "filterBar" } & FilterBarNode | { "kind": "loadMore" } & LoadMoreNode;
+export type ComponentNode = { "kind": "card" } & CardNode | { "kind": "row" } & RowNode | { "kind": "column" } & ColumnNode | { "kind": "statCard" } & StatCardNode | { "kind": "trendChart" } & TrendChartNode | { "kind": "button" } & ButtonNode | { "kind": "tag" } & TagNode | { "kind": "divider" } & DividerNode | { "kind": "emptyState" } & EmptyStateNode | { "kind": "table" } & TableNode | { "kind": "filterBar" } & FilterBarNode | { "kind": "loadMore" } & LoadMoreNode | { "kind": "pager" } & PagerNode;

@@ -1246,6 +1246,133 @@ pub enum LoadMoreState {
     End,
 }
 
+/// A `pager` node — the numbered page bar under a windowed list (`Pagination`).
+///
+/// The surface has no local state runtime, so the bar is CONTROLLED like the
+/// component itself: the host owns `page`, a page button raises the node's
+/// `action` with the TARGET page as the payload, and the host re-derives
+/// everything a `pageCount` change implies. `total` / `pageSize` are optional
+/// as a pair of conveniences for the read-out; the wire never carries a
+/// division the producer did not already do.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct PagerNode {
+    /// Node id, unique within one surface. Patches address nodes by this id.
+    pub id: String,
+    /// Child node ids, in render order (the bar is a leaf).
+    #[serde(default)]
+    pub children: Vec<String>,
+    /// The event this node raises, if any — a page was asked for. The host
+    /// resolves it with the TARGET page added under `page`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<TypedAction>,
+    /// The current page (1-based). The host owns it; the bar stores nothing.
+    #[serde(default)]
+    pub page: u32,
+    /// How many pages exist (the host's own division; never derived here).
+    #[serde(default)]
+    pub page_count: u32,
+    /// Full item count behind the windowed list (with `page_size` + the
+    /// read-out on, renders "start–end of total").
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<u32>,
+    /// Items per page (sizes the read-out and the sizer options).
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_size: Option<u32>,
+    /// Refuses every control on the bar.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Size rung (`hk-pagination-{size}`); the component default is `md`.
+    #[serde(default)]
+    pub size: PaginationSize,
+    /// Render the "start–end of total" read-out. Defaults OFF.
+    #[serde(default)]
+    pub show_total: bool,
+    /// Render the size selector. Defaults OFF.
+    #[serde(default)]
+    pub show_sizer: bool,
+    /// Unlisted pages kept visible on each side of the current one.
+    #[serde(default = "default_pagination_siblings")]
+    pub siblings: u32,
+}
+
+/// The `pager` contract's default window — the component's own default.
+const fn default_pagination_siblings() -> u32 {
+    1
+}
+
+/// [`PagerNode`] as the generated binding sees it.
+#[derive(Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub struct PagerNodeView {
+    /// `id` / `children` / `action` — the shared tail.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
+    pub node: ActionableNode,
+    /// The current page (1-based). The host owns it; the bar stores nothing.
+    #[serde(default)]
+    pub page: u32,
+    /// How many pages exist (the host's own division; never derived here).
+    #[serde(default)]
+    pub page_count: u32,
+    /// Full item count behind the windowed list.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<u32>,
+    /// Items per page.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_size: Option<u32>,
+    /// Refuses every control on the bar.
+    #[serde(default)]
+    pub disabled: bool,
+    /// Size rung (`hk-pagination-{size}`).
+    #[serde(default)]
+    pub size: PaginationSize,
+    /// Render the "start–end of total" read-out.
+    #[serde(default)]
+    pub show_total: bool,
+    /// Render the size selector.
+    #[serde(default)]
+    pub show_sizer: bool,
+    /// Unlisted pages kept visible on each side of the current one.
+    #[serde(default = "default_pagination_siblings")]
+    pub siblings: u32,
+}
+
+/// The bar's size rung (Vue: `"sm" | "md" | "lg"`, default `"md"`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum PaginationSize {
+    /// Compact squares.
+    Small,
+    /// The component default.
+    #[default]
+    Medium,
+    /// Roomy squares.
+    Large,
+}
+
 /// A `loadMore` node — the bottom of a dynamically loaded list (`LoadMore`).
 ///
 /// `shown` / `total` are optional as a PAIR: the counter renders only when both
@@ -1661,6 +1788,8 @@ pub enum ComponentNode {
     FilterBar(FilterBarNode),
     /// The bottom of a dynamically loaded list.
     LoadMore(LoadMoreNode),
+    /// The numbered page bar under a windowed list.
+    Pager(PagerNode),
 }
 
 /// The component node as the host reads it: the same tags as
@@ -1706,6 +1835,8 @@ pub enum ComponentNodeView {
     FilterBar(FilterBarNodeView),
     /// The bottom of a dynamically loaded list.
     LoadMore(LoadMoreNodeView),
+    /// The numbered page bar under a windowed list.
+    Pager(PagerNodeView),
 }
 
 impl ComponentNodeView {
@@ -1845,6 +1976,22 @@ impl ComponentNodeView {
                 shown: n.shown,
                 total: n.total,
             }),
+            ComponentNode::Pager(n) => Self::Pager(PagerNodeView {
+                node: ActionableNode {
+                    id: n.id.clone(),
+                    children: n.children.clone(),
+                    action: n.action.clone(),
+                },
+                page: n.page,
+                page_count: n.page_count,
+                total: n.total,
+                page_size: n.page_size,
+                disabled: n.disabled,
+                size: n.size,
+                show_total: n.show_total,
+                show_sizer: n.show_sizer,
+                siblings: n.siblings,
+            }),
         }
     }
 }
@@ -1865,6 +2012,7 @@ impl ComponentNode {
             Self::Table(node) => &node.id,
             Self::FilterBar(node) => &node.id,
             Self::LoadMore(node) => &node.id,
+            Self::Pager(node) => &node.id,
         }
     }
 
@@ -1883,6 +2031,7 @@ impl ComponentNode {
             Self::Table(node) => &node.children,
             Self::FilterBar(node) => &node.children,
             Self::LoadMore(node) => &node.children,
+            Self::Pager(node) => &node.children,
         }
     }
 
@@ -1901,6 +2050,7 @@ impl ComponentNode {
             Self::Table(node) => node.action.as_ref(),
             Self::FilterBar(node) => node.action.as_ref(),
             Self::LoadMore(node) => node.action.as_ref(),
+            Self::Pager(node) => node.action.as_ref(),
         }
     }
 
@@ -1919,6 +2069,7 @@ impl ComponentNode {
             Self::Table(_) => "table",
             Self::FilterBar(_) => "filterBar",
             Self::LoadMore(_) => "loadMore",
+            Self::Pager(_) => "pager",
         }
     }
 }
@@ -1940,6 +2091,7 @@ pub const COMPONENT_KINDS: &[&str] = &[
     "table",
     "filterBar",
     "loadMore",
+    "pager",
 ];
 
 /// The data model of a surface: an arbitrary JSON object addressed by

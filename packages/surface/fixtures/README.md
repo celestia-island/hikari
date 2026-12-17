@@ -121,7 +121,9 @@ so a component-level regression on either side moves this check.
 ## What this fixture covers, and what it does not
 
 The fixture exercises `column` / `row` / `card` / `emptyState` / `button` / `tag` /
-`divider` / `table` / `filterBar` / `loadMore`.
+`divider` / `table` / `filterBar` / `loadMore` / `pager` (the bar's three faces:
+first page with the read-out on, a mid-run page with both ellipses, and a
+disabled bar carrying the sizer).
 
 Two catalog kinds are deliberately absent, because their Rust and Vue forms carry
 geometry computed from different inputs, so comparing them would call a genuine

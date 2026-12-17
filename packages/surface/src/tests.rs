@@ -26,7 +26,7 @@ fn demo_screen() -> Value {
                 "id": "root",
                 "gap": "gap4",
                 "align": "stretch",
-                "children": ["header", "kpis", "chart", "tags", "roster", "filters", "tail", "empty", "actions"]
+                "children": ["header", "kpis", "chart", "tags", "roster", "filters", "tail", "empty", "actions", "pages"]
             },
             {
                 "kind": "card",
@@ -137,6 +137,21 @@ fn demo_screen() -> Value {
                 "shown": 2,
                 "total": 19,
                 "action": {"event": "load_more", "context": {}},
+                "children": []
+            },
+            {
+                "kind": "pager",
+                "id": "pages",
+                "page": 5,
+                "pageCount": 20,
+                "total": 97,
+                "pageSize": 5,
+                "disabled": false,
+                "size": "medium",
+                "showTotal": true,
+                "showSizer": false,
+                "siblings": 1,
+                "action": {"event": "go_to_page", "context": {}},
                 "children": []
             },
             {
@@ -548,6 +563,20 @@ fn one_node_per_kind() -> Vec<ComponentNode> {
             shown: None,
             total: None,
         }),
+        ComponentNode::Pager(PagerNode {
+            id: "pager".into(),
+            children: Vec::new(),
+            action: None,
+            page: 5,
+            page_count: 20,
+            total: None,
+            page_size: None,
+            disabled: false,
+            size: PaginationSize::Medium,
+            show_total: false,
+            show_sizer: false,
+            siblings: 1,
+        }),
     ]
 }
 
@@ -892,6 +921,12 @@ enum Generated {
     LoadMoreNodeView,
     /// `LoadMoreState.ts`.
     LoadMoreState,
+    /// `PagerNode.ts`.
+    PagerNode,
+    /// `PagerNodeView.ts`.
+    PagerNodeView,
+    /// `PaginationSize.ts`.
+    PaginationSize,
 }
 
 #[cfg(feature = "ts")]
@@ -951,6 +986,9 @@ impl Generated {
             Self::LoadMoreNode => "LoadMoreNode.ts",
             Self::LoadMoreNodeView => "LoadMoreNodeView.ts",
             Self::LoadMoreState => "LoadMoreState.ts",
+            Self::PagerNode => "PagerNode.ts",
+            Self::PagerNodeView => "PagerNodeView.ts",
+            Self::PaginationSize => "PaginationSize.ts",
         }
     }
 
@@ -1009,6 +1047,9 @@ impl Generated {
             Self::LoadMoreNode => "LoadMoreNode",
             Self::LoadMoreNodeView => "LoadMoreNodeView",
             Self::LoadMoreState => "LoadMoreState",
+            Self::PagerNode => "PagerNode",
+            Self::PagerNodeView => "PagerNodeView",
+            Self::PaginationSize => "PaginationSize",
         }
     }
 
@@ -1076,6 +1117,9 @@ impl Generated {
             Self::LoadMoreNode => include_str!("../../vue/src/generated/LoadMoreNode.ts"),
             Self::LoadMoreNodeView => include_str!("../../vue/src/generated/LoadMoreNodeView.ts"),
             Self::LoadMoreState => include_str!("../../vue/src/generated/LoadMoreState.ts"),
+            Self::PagerNode => include_str!("../../vue/src/generated/PagerNode.ts"),
+            Self::PagerNodeView => include_str!("../../vue/src/generated/PagerNodeView.ts"),
+            Self::PaginationSize => include_str!("../../vue/src/generated/PaginationSize.ts"),
         }
     }
 }
@@ -1096,7 +1140,7 @@ impl Generated {
 /// routing this array's length through the same comparison means a deletion
 /// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 52] = [
+const ALL_GENERATED: [Generated; 55] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -1149,6 +1193,9 @@ const ALL_GENERATED: [Generated; 52] = [
     Generated::LoadMoreNode,
     Generated::LoadMoreNodeView,
     Generated::LoadMoreState,
+    Generated::PagerNode,
+    Generated::PagerNodeView,
+    Generated::PaginationSize,
 ];
 
 #[cfg(feature = "ts")]
@@ -1207,6 +1254,9 @@ fn rendered(name: Generated) -> String {
         Generated::LoadMoreNode => LoadMoreNode::export_to_string(cfg),
         Generated::LoadMoreNodeView => view::LoadMoreNodeView::export_to_string(cfg),
         Generated::LoadMoreState => LoadMoreState::export_to_string(cfg),
+        Generated::PagerNode => PagerNode::export_to_string(cfg),
+        Generated::PagerNodeView => view::PagerNodeView::export_to_string(cfg),
+        Generated::PaginationSize => PaginationSize::export_to_string(cfg),
     })
 }
 
@@ -1492,6 +1542,23 @@ fn generated_node_props_match_the_wire_fields() {
             Generated::LoadMoreNode,
             &["id", "children", "action", "state", "shown", "total"][..],
         ),
+        (
+            Generated::PagerNode,
+            &[
+                "id",
+                "children",
+                "action",
+                "page",
+                "pageCount",
+                "total",
+                "pageSize",
+                "disabled",
+                "size",
+                "showTotal",
+                "showSizer",
+                "siblings",
+            ][..],
+        ),
     ] {
         covered.push(file.file());
         let text = file.text();
@@ -1584,6 +1651,7 @@ fn generated_vocabularies_match_the_rust_enums() {
         Generated::ColumnAlign,
         Generated::FilterBarMode,
         Generated::LoadMoreState,
+        Generated::PaginationSize,
     ];
     let mut walked: Vec<&str> = Vec::new();
     for (file, variants) in [
@@ -1621,6 +1689,7 @@ fn generated_vocabularies_match_the_rust_enums() {
         (Generated::ColumnAlign, &["left", "center", "right"][..]),
         (Generated::FilterBarMode, &["inline", "popover"][..]),
         (Generated::LoadMoreState, &["idle", "loading", "end"][..]),
+        (Generated::PaginationSize, &["small", "medium", "large"][..]),
     ] {
         walked.push(file.file());
         let text = file.text();
@@ -1956,6 +2025,9 @@ fn barrel_reexports_every_generated_binding() {
         "LoadMoreNode",
         "LoadMoreNodeView",
         "LoadMoreState",
+        "PagerNode",
+        "PagerNodeView",
+        "PaginationSize",
     ];
     let targets = barrel_targets(BARREL);
     let value_targets: Vec<&str> = targets
@@ -2211,6 +2283,7 @@ fn generated_content_matches_the_serde_shape() {
         Generated::TableNode,
         Generated::FilterBarNode,
         Generated::LoadMoreNode,
+        Generated::PagerNode,
     ];
     // S2-5: `zip` stops at the SHORTER side, so deleting a row here silently
     // dropped that kind from the content pins while every test stayed green.
@@ -2259,6 +2332,7 @@ fn generated_content_matches_the_serde_shape() {
             Generated::TableNode => Generated::TableNodeView,
             Generated::FilterBarNode => Generated::FilterBarNodeView,
             Generated::LoadMoreNode => Generated::LoadMoreNodeView,
+            Generated::PagerNode => Generated::PagerNodeView,
             _ => Generated::DividerNodeView,
         };
         let view = ComponentNodeView::of(node);
@@ -2575,6 +2649,19 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
             r#"total?: number,"#,
         ],
         Generated::LoadMoreState => &[r#"export type LoadMoreState = "idle" | "loading" | "end";"#],
+        Generated::PaginationSize => {
+            &[r#"export type PaginationSize = "small" | "medium" | "large";"#]
+        }
+        Generated::PagerNode => &[
+            r#"page: number,"#,
+            r#"pageCount: number,"#,
+            r#"siblings: number,"#,
+        ],
+        Generated::PagerNodeView => &[
+            r#"page: number,"#,
+            r#"pageCount: number,"#,
+            r#"siblings: number,"#,
+        ],
     }
 }
 

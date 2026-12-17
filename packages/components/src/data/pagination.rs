@@ -211,19 +211,18 @@ pub struct PaginationProps {
 }
 
 /// The `chevron-left` glyph, in exactly the shape Vue's lucide import
-/// (`<ChevronLeft size={16}/>`) produces: lucide's frame with its viewBox
-/// attributes (24, never the rung's number), the class triple and
-/// `aria-hidden` — all from the primitive's own public helpers. The sheet's
-/// rung rule sizes the svg, so no inline width/height.
+/// (`<ChevronLeft size={16}/>`) produces: lucide's frame with the size pair
+/// as ATTRIBUTES at 16 (Vue renders the component's own size prop), the class
+/// triple and `aria-hidden` — all from the primitive's own public helpers.
 fn chevron_left_markup() -> String {
     let body = icon_body(MdiIcon::ChevronLeft).unwrap_or_default();
-    lucide_svg_markup_with_class(&MdiIcon::ChevronLeft.to_string(), 24, "", &body)
+    lucide_svg_markup_with_class(&MdiIcon::ChevronLeft.to_string(), 16, "", &body)
 }
 
 /// The `chevron-right` glyph, same shape.
 fn chevron_right_markup() -> String {
     let body = icon_body(MdiIcon::ChevronRight).unwrap_or_default();
-    lucide_svg_markup_with_class(&MdiIcon::ChevronRight.to_string(), 24, "", &body)
+    lucide_svg_markup_with_class(&MdiIcon::ChevronRight.to_string(), 16, "", &body)
 }
 
 /// The arrow button (prev/next share the shape): a 28px square carrying
@@ -302,7 +301,9 @@ fn page_mark_node(
 }
 
 /// The sizer select, carrying the option model with the chosen option
-/// marked `selected` (so serialized HTML is right).
+/// marked `selected` (so serialized HTML is right) — no live `value`
+/// attribute: Vue's `<select>` does not render one, and the platform's
+/// value-write that a native select carries is a behaviour, not page body.
 fn sizer_node(
     page_size: u32,
     disabled: bool,
@@ -313,7 +314,6 @@ fn sizer_node(
     if disabled {
         select = select.attr("disabled", "");
     }
-    select = select.attr("value", page_size.to_string());
     select = select.on_event("change", move |event: Box<dyn EventData>| {
         let Some(handler) = on_size_change.as_ref() else {
             return;
@@ -697,9 +697,7 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.contains(
-                "<select disabled=\"\" value=\"10\" class=\"hk-pagination-size-select\">"
-            ),
+            html.contains("<select disabled=\"\" class=\"hk-pagination-size-select\">"),
             "{html}"
         );
     }
@@ -735,10 +733,11 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("value=\"100\""), "{html}");
-        // The live write the platform applies to a `<select>` selects by
-        // value — the control carries it like the `native` select mirror.
+        // The chosen option is marked `selected` (serialized HTML is right);
+        // the control itself carries no `value` attribute, exactly what
+        // Vue's SSR writes for a plain `<select>`.
         assert!(
-            html.contains("<select value=\"10\" class=\"hk-pagination-size-select\">"),
+            html.contains("<select class=\"hk-pagination-size-select\">"),
             "{html}"
         );
     }

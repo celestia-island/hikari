@@ -524,6 +524,71 @@ describe("HkSurfaceHost", () => {
       "the detail names the refused kind by its wire value",
     ).toBe("kind=filterBar/popover node=f");
   });
+  it("fires the pager action from a page button, never from the bar itself, and carries the target page", async () => {
+    // The `action` is a PAGE REQUEST: it rides the component's own emits (the
+    // page button's `update:page`), NOT a root onClick on the bar. Wiring the
+    // old shape (`...actionable`) onto the nav root would dispatch on ANY
+    // click (a square, an arrow, the read-out) with NO page payload; the
+    // contract's `page` value is the control's own, resolved by the button
+    // that was pressed.
+    //
+    // MUT: reverting the pager case to `...actionable` makes the first two
+    // expectations fail (the bar click fires with an empty context) and the
+    // third fails with `context: {}` instead of `{ page: 4 }`.
+    const calls: Array<{ event: string; context: SurfaceActionContext }> = [];
+    const surface: OpenSurface = {
+      type: "openSurface",
+      surfaceId: "s",
+      catalogRevision: SURFACE_CATALOG_REVISION,
+      components: [
+        {
+          kind: "pager",
+          id: "pages",
+          page: 2,
+          pageCount: 5,
+          disabled: false,
+          size: "medium",
+          showTotal: false,
+          showSizer: false,
+          siblings: 1,
+          children: [],
+          action: { event: "go_to_page", context: {} },
+        },
+      ] as ComponentNodeView[],
+      data: {},
+    };
+    const container = mountHost(
+      {
+        onAction: (event: string, context: SurfaceActionContext) => {
+          calls.push({ event, context });
+        },
+      },
+      surface,
+    );
+    const bar = container.querySelector("nav.hk-pagination") as HTMLElement;
+    expect(bar, "the bar must render as a nav landmark").not.toBeNull();
+
+    // A click on the bar itself (the read-out area) is NOT the gesture.
+    (bar as HTMLElement).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toEqual([]);
+
+    // The page-3 request travels through its own square (the window on page
+    // 2 of 5 renders 1–3 plus the last-page anchor).
+    const three = [...container.querySelectorAll(".hk-pagination-pages button")].find(
+      (button) => button.textContent?.trim() === "3",
+    ) as HTMLButtonElement | undefined;
+    expect(three, "page 3 must be one of the rendered squares").toBeTruthy();
+    three!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toEqual([{ event: "go_to_page", context: { page: 3 } }]);
+
+    // The next arrow requests page + 1 with the same payload shape.
+    (container.querySelector(".hk-pagination-next") as HTMLButtonElement).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls[1]).toEqual({ event: "go_to_page", context: { page: 3 } });
+  });
+
   it("fires the table action from the row's own ⋯ trigger and the loadMore action from its button", async () => {
     // Round 4 moved the table action off the root `onClick` (where any click on
     // a header or a checkbox fired it) and onto the component's `manage` /

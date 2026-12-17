@@ -56,9 +56,10 @@ mod render_tests;
 pub use component::{
     Align, ButtonNode, ButtonVariant, COMPONENT_KINDS, CardNode, ColumnAlign, ColumnNode,
     ComponentNode, DividerNode, EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode,
-    FlexGap, LoadMoreNode, LoadMoreState, RowNode, SortDirection, StatCardNode, StatTone,
-    SurfaceData, SurfaceIcon, TableColumn, TableNode, TableRow, TableRowActions, TableSize,
-    TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint, TrendThresholds, TypedAction, Wrap,
+    FlexGap, LoadMoreNode, LoadMoreState, PagerNode, PaginationSize, RowNode, SortDirection,
+    StatCardNode, StatTone, SurfaceData, SurfaceIcon, TableColumn, TableNode, TableRow,
+    TableRowActions, TableSize, TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint,
+    TrendThresholds, TypedAction, Wrap,
 };
 pub use data_ref::{DataPointer, DataRef, DataRefError, PointerMismatch, Segment};
 pub use message::{PatchComponents, PatchData, SURFACE_MESSAGE_TYPES, SurfaceId, SurfaceMessage};
@@ -70,7 +71,8 @@ pub mod view {
     pub use crate::component::{
         ActionableNode, ButtonNodeView, CardNodeView, ColumnNodeView, ComponentNodeView,
         DividerNodeView, EmptyStateNodeView, FilterBarNodeView, LoadMoreNodeView, NodeFields,
-        RowNodeView, StatCardNodeView, TableNodeView, TagNodeView, TrendChartNodeView,
+        PagerNodeView, RowNodeView, StatCardNodeView, TableNodeView, TagNodeView,
+        TrendChartNodeView,
     };
     pub use crate::message::SurfaceMessageView;
 }

@@ -77,8 +77,8 @@ use hikari_components::utils::passthrough::onto_root;
 use crate::component::{
     Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ComponentNode,
     EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode, FlexGap, LoadMoreNode,
-    LoadMoreState, RowNode, SurfaceIcon, TableNode, TableRowActions, TableSize, TagNode,
-    TagVariant, Wrap,
+    LoadMoreState, PagerNode, PaginationSize as WirePaginationSize, RowNode, SurfaceIcon,
+    TableNode, TableRowActions, TableSize, TagNode, TagVariant, Wrap,
 };
 
 /// Why a tree could not be rendered.
@@ -274,6 +274,7 @@ fn render_element(
         ComponentNode::Table(n) => render_table(n),
         ComponentNode::FilterBar(n) => render_filter_bar(n, children)?,
         ComponentNode::LoadMore(n) => render_load_more(n),
+        ComponentNode::Pager(n) => render_pager(n),
         ComponentNode::StatCard(n) => {
             return Err(RenderError::UnsupportedKind {
                 id: n.id.clone(),
@@ -532,6 +533,34 @@ fn render_load_more(node: &LoadMoreNode) -> Element {
         on_load_more: None,
     });
     seat(tail, &node.id)
+}
+
+fn render_pager(node: &PagerNode) -> Element {
+    use hikari_components::data::{
+        Pagination, PaginationProps, PaginationSize as CompPaginationSize,
+    };
+
+    let bar = Pagination(PaginationProps {
+        page: node.page,
+        page_count: node.page_count,
+        total: node.total,
+        page_size: node.page_size,
+        disabled: node.disabled,
+        size: match node.size {
+            WirePaginationSize::Small => CompPaginationSize::Small,
+            WirePaginationSize::Medium => CompPaginationSize::Medium,
+            WirePaginationSize::Large => CompPaginationSize::Large,
+        },
+        show_total: node.show_total,
+        show_sizer: node.show_sizer,
+        siblings: node.siblings,
+        // NOTHING here binds a node's `action` — page-body equality cannot see
+        // behaviour (the module docs). The event half is the TSX host, which
+        // fires the action with the target page from the button's own handler.
+        on_page_change: None,
+        on_size_change: None,
+    });
+    seat(bar, &node.id)
 }
 /// The layout props `row` and `column` share.
 trait LayoutNode {

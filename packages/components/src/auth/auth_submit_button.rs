@@ -17,7 +17,7 @@
 //     button.hk-btn.hk-btn-{variant}.hk-btn-{size}
 //            [.hk-btn-block] [.hk-btn-loading]
 //            type="button" [disabled] [aria-busy="true"] [aria-label]
-//       span.hk-btn-ring            (busy only: the SMIL ring)
+//       svg.hk-btn-ring             (busy only: the SMIL ring)
 //       span.hk-btn-label           {caption}
 //     p.s-auth-submit-error         (only when `error` is non-empty)
 //

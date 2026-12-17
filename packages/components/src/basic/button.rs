@@ -13,7 +13,7 @@
 //          [.hk-btn-label-collapse-{bp}] [.hk-btn-icon-only] [host class]
 //          type="button" [disabled] [aria-label] [aria-busy=true] [autofocus]
 //          (style: host style attribute; omitted when unset)
-//     span > svg.hk-btn-ring            (loading only; 14px SMIL ring)
+//     svg.hk-btn-ring                    (loading only; 14px SMIL ring)
 //     span.hk-btn-icon                  (prefix glyph; hidden while loading)
 //     span.hk-btn-label | default slot  (`label` wins over the slot)
 //     span.hk-btn-suffix                (suffix glyph)
@@ -41,15 +41,12 @@
 //     keys are explicit props: `button_type` (Vue: `attrs.type || "button"`),
 //     `autofocus`, `style`, `class` (Vue merges `attrs.class` into the class
 //     list, so it is appended last here too).
-//   * The loading ring is emitted as trusted static markup through
-//     `dangerous_inner_html` — the path `hikari_icons::Icon` and
-//     `utils::icon_helper::icon_vnode` already use. Two reasons: tairitsu
-//     creates elements with a plain `createElement(localName)` (no SVG
-//     namespace), so an `svg {}` rsx child lands in the HTML namespace; and
-//     the SMIL `<animateTransform>` tag cannot be spelled in `rsx!` at all
-//     (capitalized tags are components), so the rotation has to travel as
-//     markup either way. The inner markup is byte-identical to Vue's; one
-//     wrapper `<span>` carries it.
+//   * The loading ring is a real `rsx!` element tree (`button_loading_ring`),
+//     the direct child Vue's `HkButton.tsx` emits: `svg.hk-btn-ring` with two
+//     `<circle>`s and the `<animateTransform>` SMIL rotation. tairitsu 0.6
+//     creates SVG-only tag names (`svg`, `circle`, `animateTransform` …) in the
+//     SVG namespace, so the old `dangerous_inner_html` + `<span>` wrapper
+//     workaround (ledger L49 was resolved upstream) is retired.
 //   * The crate's `hikari_icons::Icon` renders a `div.hk-icon` carrying inline
 //     px `width`/`height` (Vue's `HIcon` emits a `span.hk-icon` sized by CSS),
 //     so the sheet's `.hk-btn-xs .hk-btn-icon .hk-icon { inline-size: 100% }`
@@ -238,10 +235,51 @@ pub struct ButtonProps {
 }
 
 /// Vue's loading ring: the inline 16-unit SVG with a 0.7s SMIL rotation that
-/// renders identically where CSS animation contexts are suspended. Emitted as
-/// trusted static markup (see the file header delta) — the `<svg>` inside is
-/// byte-identical to `HkButton.tsx`.
-const BUTTON_RING_SVG: &str = r#"<svg class="hk-btn-ring" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.8"></circle><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="30 11"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="0.7s" repeatCount="indefinite"></animateTransform></circle></svg>"#;
+/// renders identically where CSS animation contexts are suspended.
+///
+/// Built as a real element tree (not `dangerous_inner_html`): tairitsu 0.6
+/// creates SVG-only tag names (`svg`, `circle`, `animateTransform` …) in the
+/// SVG namespace, so the ring serializes as the exact `HkButton.tsx` child list —
+/// `svg.hk-btn-ring` directly under the `<button>`, two `<circle>`s whose
+/// second carries the `<animateTransform>`.
+fn button_loading_ring() -> Element {
+    rsx! {
+        svg {
+            class: "hk-btn-ring",
+            "viewBox": "0 0 16 16",
+            width: "14",
+            height: "14",
+            "aria-hidden": "true",
+            circle {
+                cx: "8",
+                cy: "8",
+                r: "6.5",
+                fill: "none",
+                stroke: "currentColor",
+                "stroke-opacity": "0.3",
+                "stroke-width": "1.8",
+            }
+            circle {
+                cx: "8",
+                cy: "8",
+                r: "6.5",
+                fill: "none",
+                stroke: "currentColor",
+                "stroke-width": "1.8",
+                "stroke-linecap": "round",
+                "stroke-dasharray": "30 11",
+                animateTransform {
+                    "attributeName": "transform",
+                    "type": "rotate",
+                    "from": "0 8 8",
+                    "to": "360 8 8",
+                    "dur": "0.7s",
+                    "repeatCount": "indefinite",
+                }
+            }
+        }
+    }
+}
 
 /// Vue: `props.shortcut` is a truthy-string test, so an empty string is "no
 /// shortcut".
@@ -392,9 +430,7 @@ pub fn Button(props: ButtonProps) -> Element {
                     }
                 },
             if loading {
-                // Trusted static markup (see the file header): the ring must
-                // keep its SMIL rotation and its literal `.hk-btn-ring` class.
-                span { dangerous_inner_html: BUTTON_RING_SVG }
+                {button_loading_ring()}
             }
             if !loading {
                 if let Some(glyph) = icon.clone() {
@@ -697,12 +733,27 @@ mod tests {
 
     #[test]
     fn button_loading_ring_keeps_the_vue_dom_contract() {
-        // The ring ships from trusted static markup; it must carry the literal
-        // Vue class and the SMIL child the CSS-only fallback cannot express.
-        assert!(BUTTON_RING_SVG.contains("class=\"hk-btn-ring\""));
-        assert!(BUTTON_RING_SVG.contains("viewBox=\"0 0 16 16\""));
-        assert!(BUTTON_RING_SVG.contains("<animateTransform"));
-        assert!(BUTTON_RING_SVG.contains("aria-hidden=\"true\""));
+        // The ring is a DIRECT child of the button (Vue: `<svg class="hk-btn-ring">`
+        // in HkButton's template, no wrapper span) and keeps its SMIL rotation.
+        let html = Button(ButtonProps {
+            loading: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(html.contains("<svg "), "{html}");
+        assert!(html.contains("class=\"hk-btn-ring\""), "{html}");
+        // The serializer puts class after the attributes; what matters is the
+        // svg sits DIRECTLY under the button (no span wrapper).
+        assert!(html.contains("><svg "), "{html}");
+        assert!(html.contains("viewBox=\"0 0 16 16\""), "{html}");
+        assert!(html.contains("width=\"14\""), "{html}");
+        assert!(html.contains("height=\"14\""), "{html}");
+        assert!(html.contains("aria-hidden=\"true\""), "{html}");
+        assert!(html.contains("<animateTransform"), "{html}");
+        assert!(
+            !html.contains("<span><svg"),
+            "the ring must not be wrapped: {html}"
+        );
     }
 
     #[test]

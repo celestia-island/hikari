@@ -27,8 +27,10 @@ import {
   // IDENTITY_MODULES is only the DEFINITION table (frozen module paths) —
   // importing it guards nothing by itself. The actual guard is the
   // recorded-edge assertions in the "import identity" test below (the
-  // `expect(recorded, …)` block, 303-311 in this file), which pin the edges
-  // the build actually resolved against this table.
+  // `expect(recorded, …)` block in the "builds from the real family modules"
+  // test below — cited by name, not by line, because every edit to this file
+  // shifts the numbers), which pin the edges the build actually resolved
+  // against this table.
   IDENTITY_MODULES,
   SHIPPED_ICON_MODULES,
   findLocaleNamespaces,
@@ -700,6 +702,20 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(lieAloneBuild.crBytes, "no CR bytes without the switch").toBe(0);
     expect(lieAloneBuild.html, "no seam marker without the switch").not.toMatch(/hk-crlf-probe/);
     expect(lieAloneBuild.html, "the LIE-alone build is byte-identical to the plain build").toBe(lf.html);
+    // Same shape for PAD alone: it is inert without the CRLF switch too, and
+    // the only PAD case so far was CRLF+PAD=7 — which cannot see a PAD that
+    // stamped or rewrote on its own.
+    const padAlone = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
+      cwd: VUE_DIR,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, HIKARI_ERROR_LANDING_SHELL_PAD: "7" },
+    });
+    expect(padAlone.status, "the PAD-alone build succeeds").toBe(0);
+    const padAloneBuild = JSON.parse(padAlone.stdout) as BuildResult;
+    expect(padAloneBuild.stampedCrlf, "no stamp without the switch").toBe(0);
+    expect(padAloneBuild.normalizedCrlf, "nothing rewritten without the switch").toBe(0);
+    expect(padAloneBuild.html, "the PAD-alone build is byte-identical to the plain build").toBe(lf.html);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is
     // for, and the marker belongs to the seam, not to the page.

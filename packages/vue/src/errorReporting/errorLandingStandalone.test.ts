@@ -702,7 +702,8 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(lieAloneBuild.crBytes, "no CR bytes without the switch").toBe(0);
     expect(lieAloneBuild.html, "no seam marker without the switch").not.toMatch(/hk-crlf-probe/);
     expect(lieAloneBuild.html, "the LIE-alone build is byte-identical to the plain build").toBe(lf.html);
-    // Same shape for PAD alone: it is inert without the CRLF switch too, and
+    // MUT:hk-error-landing-pad-inert — same shape for PAD alone: it is inert
+    // without the CRLF switch too, and
     // the only PAD case so far was CRLF+PAD=7 — which cannot see a PAD that
     // stamped or rewrote on its own.
     const padAlone = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {

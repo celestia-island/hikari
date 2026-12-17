@@ -244,7 +244,7 @@ rsx! {
 
 `[D]` **sm 단계 아래에서는 트리거 마크업이 다릅니다.** Vue는 `md`에 `class={["hk-popup-select-trigger", ""]}`(빈 배열 항목)을 렌더링하고, Rust 미러는 빈 단계를 버려 클래스 목록이 두 칸 공백을 직렬화하지 않습니다. 미관상의 일이지만, 두 트리 사이의 엄격한 `class="…"` 문자열 비교는 모든 `md` 선택기에서 달라진다는 뜻입니다.
 
-`[D]` **disabled 속성이 다르게 직렬화됩니다.** Vue는 맨 불리언 `disabled`를 렌더링하고, Rust 미러는 `disabled="true"`를 씁니다. 둘 다 유효한 HTML이고 둘 다 `[disabled]`에 걸리지만, 정확한 속성 문자열로 조회하거나 단언하는 호스트는 불일치를 보게 됩니다. `[disabled="true"]`가 아니라 `[disabled]`로 시험하십시오.
+`[D]` **disabled 속성이 다르게 직렬화됩니다.** Vue는 맨 불리언 `disabled`를 렌더링하고, Rust 미러는 `disabled=""`를 씁니다. 둘 다 유효한 HTML이고 둘 다 `[disabled]`에 걸리지만, 정확한 속성 문자열로 조회하거나 단언하는 호스트는 불일치를 보게 됩니다. `[disabled="true"]`가 아니라 `[disabled]`로 시험하십시오.
 
 <!-- api:start -->
 ## API

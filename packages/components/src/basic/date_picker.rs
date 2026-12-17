@@ -1091,7 +1091,7 @@ pub fn DatePicker(props: DatePickerProps) -> Element {
                     value: native_value,
                     min: native_min,
                     max: native_max,
-                    disabled: disabled,
+                    disabled: boolean_attr(disabled),
                     "aria-label": native_label,
                     onchange: on_native_change,
                 }
@@ -1485,7 +1485,7 @@ fn build_content(
                     button {
                         class: class,
                         "type": "button",
-                        disabled: day_disabled,
+                        disabled: boolean_attr(day_disabled),
                         "aria-label": aria_label,
                         onclick: move |_event: MouseEvent| cell_wiring.commit_day(day),
                         {u32::from(day.day().unsigned_abs())}

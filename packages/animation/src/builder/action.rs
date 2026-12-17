@@ -73,7 +73,9 @@ pub fn apply_actions(
     ctx: &AnimationContext,
     state: &mut StructAnimationState,
 ) {
-    let builder = StyleBuilder::new(element);
+    // Same fold as `AnimationBuilder::apply_internal`: `add` consumes the
+    // builder, so the rebind is what accumulates (a clone drops its style).
+    let mut builder = StyleBuilder::new(element);
     let mut has_style = false;
 
     for action in actions {
@@ -81,7 +83,7 @@ pub fn apply_actions(
             AnimationAction::Style(prop, value) => {
                 has_style = true;
                 let value_str = value.evaluate(ctx, state);
-                builder.clone().add(*prop, &value_str);
+                builder = builder.add(*prop, &value_str);
             }
             AnimationAction::Class(class) => {
                 let _ = element.class_list().add_1(class);

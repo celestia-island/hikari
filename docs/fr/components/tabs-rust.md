@@ -63,8 +63,8 @@ Seul `Tabs` fournit ce contexte, et seulement pendant que `Tabs` lui-même rend 
 
 Un panneau rend deux nœuds dans un fragment :
 
-- un `div.hk-tabs-tab[role="tab"]` avec `data-key` = `item_key`, `aria-selected` = actif, `aria-disabled` = `disabled`, les classes `hk-tab-active` / `hk-tab-disabled` selon le cas, un `span.hk-tabs-tab-icon` facultatif autour d'`icon`, et un `span.hk-tabs-tab-label` tenant `tab` ;
-- un `div.hk-tabs-tabpane[role="tabpanel"]` avec `data-key`, `aria-hidden` = `"true"` quand il n'est pas actif, la classe `hk-tabpane-active` / `hk-tabpane-inactive`, et ses `children` rendus **seulement tant qu'il est actif** (le corps d'un panneau inactif est le vnode vide dans l'élément).
+- un `div.hk-tab[role="tab"]` avec `data-key` = `item_key`, `aria-selected` = actif, `aria-disabled` = `disabled`, les classes `hk-tab-active` / `hk-tab-disabled` selon le cas, un `span.hk-tabs-tab-icon` facultatif autour d'`icon`, et un `span.hk-tabs-tab-label` tenant `tab` ;
+- un `div.hk-tab-panel[role="tabpanel"]` avec `data-key`, `aria-hidden` = `"true"` quand il n'est pas actif, la classe `hk-tab-panel-active` / `hk-tab-panel-inactive`, et ses `children` rendus **seulement tant qu'il est actif** (le corps d'un panneau inactif est le vnode vide dans l'élément).
 
 `item_key` se compare au `default_active` du conteneur comme une simple chaîne — c'est aussi la seule identité du panneau : deux panneaux partageant une clé sont tous deux actifs à la fois.
 

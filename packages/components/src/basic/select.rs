@@ -372,7 +372,7 @@ pub fn native_select(props: &SelectProps) -> VNode {
         select = select.class(props.class.clone());
     }
     if props.disabled {
-        select = select.attr("disabled", "true");
+        select = select.attr("disabled", "");
     }
     select = select.attr("value", props.model_value.clone());
     let writer = props.on_value_change.clone();
@@ -387,10 +387,10 @@ pub fn native_select(props: &SelectProps) -> VNode {
     for option in &props.options {
         let mut element = VElement::new("option").attr("value", option.value.clone());
         if option.disabled {
-            element = element.attr("disabled", "true");
+            element = element.attr("disabled", "");
         }
         if option.value == props.model_value {
-            element = element.attr("selected", "selected");
+            element = element.attr("selected", "");
         }
         element
             .children
@@ -750,7 +750,7 @@ pub fn Select(props: SelectProps) -> Element {
                 "data-error": data_error,
                 "data-disabled": disabled,
                 "data-state": trigger_state,
-                disabled: disabled,
+                disabled: boolean_attr(disabled),
                 onclick: trigger_click,
                 onkeydown: trigger_keydown,
                 span { class: "hk-select-value",
@@ -1093,12 +1093,12 @@ mod tests {
         assert_eq!(text, "Oldest first");
         let (newest, text) = option("newest");
         assert!(
-            newest.contains(r#"selected="selected""#),
+            newest.contains(r#" selected="""#),
             "the chosen option is the selected one: {newest}"
         );
         assert_eq!(text, "Newest first");
         let (level, text) = option("level");
-        assert!(level.contains(r#"disabled="true""#), "{level}");
+        assert!(level.contains(r#" disabled="""#), "{level}");
         assert_eq!(text, "By level");
         assert!(
             !html.contains("hk-select"),

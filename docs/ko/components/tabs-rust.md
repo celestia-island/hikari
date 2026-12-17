@@ -63,8 +63,8 @@ TabsContext not found
 
 pane은 두 노드를 하나의 프래그먼트로 렌더링합니다:
 
-- `div.hk-tabs-tab[role="tab"]`로 `data-key` = `item_key`, `aria-selected` = active, `aria-disabled` = `disabled`, 상황에 맞는 `hk-tab-active` / `hk-tab-disabled` 클래스, 선택적인 `icon` 주위의 `span.hk-tabs-tab-icon`, 그리고 `tab`을 담는 `span.hk-tabs-tab-label`을 가집니다.
-- `div.hk-tabs-tabpane[role="tabpanel"]`로 `data-key`, 활성이 아닐 때 `aria-hidden` = `"true"`, `hk-tabpane-active` / `hk-tabpane-inactive` 클래스, 그리고 **활성인 동안에만** 렌더링되는 `children`을 가집니다(비활성 pane의 본문은 엘리먼트 안의 빈 vnode입니다).
+- `div.hk-tab[role="tab"]`로 `data-key` = `item_key`, `aria-selected` = active, `aria-disabled` = `disabled`, 상황에 맞는 `hk-tab-active` / `hk-tab-disabled` 클래스, 선택적인 `icon` 주위의 `span.hk-tabs-tab-icon`, 그리고 `tab`을 담는 `span.hk-tabs-tab-label`을 가집니다.
+- `div.hk-tab-panel[role="tabpanel"]`로 `data-key`, 활성이 아닐 때 `aria-hidden` = `"true"`, `hk-tab-panel-active` / `hk-tab-panel-inactive` 클래스, 그리고 **활성인 동안에만** 렌더링되는 `children`을 가집니다(비활성 pane의 본문은 엘리먼트 안의 빈 vnode입니다).
 
 `item_key`는 컨테이너의 `default_active`와 평범한 문자열로 비교되며, pane의 유일한 정체성이기도 합니다. 키를 공유하는 두 pane은 둘 다 동시에 활성입니다.
 

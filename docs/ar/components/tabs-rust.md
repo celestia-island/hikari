@@ -63,8 +63,8 @@ TabsContext not found
 
 واللوحة ترسم عقدتين في شظية واحدة:
 
-- `div.hk-tabs-tab[role="tab"]` بـ `data-key` = `item_key`، و`aria-selected` = نشط، و`aria-disabled` = `disabled`، وأصناف `hk-tab-active` / `hk-tab-disabled` حسب الحال، و`span.hk-tabs-tab-icon` اختيارية حول `icon`، و`span.hk-tabs-tab-label` تحمل `tab`؛
-- `div.hk-tabs-tabpane[role="tabpanel"]` بـ `data-key`، و`aria-hidden` = `"true"` وهي غير نشطة، وصنف `hk-tabpane-active` / `hk-tabpane-inactive`، وأبناؤها تُرسم **وهي نشطة فقط** (فمتن اللوحة الخاملة الـ vnode الفارغ داخل العنصر).
+- `div.hk-tab[role="tab"]` بـ `data-key` = `item_key`، و`aria-selected` = نشط، و`aria-disabled` = `disabled`، وأصناف `hk-tab-active` / `hk-tab-disabled` حسب الحال، و`span.hk-tabs-tab-icon` اختيارية حول `icon`، و`span.hk-tabs-tab-label` تحمل `tab`؛
+- `div.hk-tab-panel[role="tabpanel"]` بـ `data-key`، و`aria-hidden` = `"true"` وهي غير نشطة، وصنف `hk-tab-panel-active` / `hk-tab-panel-inactive`، وأبناؤها تُرسم **وهي نشطة فقط** (فمتن اللوحة الخاملة الـ vnode الفارغ داخل العنصر).
 
 وتُقارن `item_key` بـ `default_active` للحاوية كسلسلة عادية — وهي أيضاً هوية اللوحة الوحيدة: فلوحتان تتشاركان مفتاحاً تكونان نشطتين معاً.
 

@@ -158,7 +158,7 @@ pub fn FileUpload(props: FileUploadProps) -> Element {
                 // File input (positioned over div)
                 input {
                     r#type: "file",
-                    multiple: props.multiple,
+                    multiple: boolean_attr(props.multiple),
                     accept: props.accept,
                     style: "position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer;",
                     onchange: on_change,

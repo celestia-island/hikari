@@ -81,10 +81,12 @@ pub fn AudioPlayer(props: AudioPlayerProps) -> Element {
             audio {
                 class: AudioPlayerClass::Audio.as_class(),
                 src: props.src,
-                autoplay: props.autoplay,
-                controls: props.controls,
-                r#loop: props.loop_,
-                muted: props.muted,
+                // Native boolean attributes in Vue's presence form — see
+                // HkAudioPlayer.tsx, which binds the same flags as native attrs.
+                autoplay: boolean_attr(props.autoplay),
+                controls: boolean_attr(props.controls),
+                "loop": boolean_attr(props.loop_),
+                muted: boolean_attr(props.muted),
             }
         }
     }
@@ -101,5 +103,50 @@ impl StyledComponent for AudioPlayerComponent {
 
     fn name() -> &'static str {
         "audio-player"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Same presence-form contract as the video player; Vue reference
+    /// `HkAudioPlayer.tsx`, which binds `autoplay` / `controls` / `loop` /
+    /// `muted` as native attributes.
+    #[test]
+    fn audio_boolean_attributes_use_the_presence_form() {
+        let html = AudioPlayer(AudioPlayerProps {
+            src: "a.mp3".to_string(),
+            autoplay: true,
+            controls: true,
+            loop_: true,
+            muted: true,
+            ..AudioPlayerProps::default()
+        })
+        .render_to_html();
+        for name in ["autoplay", "controls", "loop", "muted"] {
+            assert!(
+                html.contains(&format!(" {name}=\"\"")),
+                "missing presence form for {name}: {html}"
+            );
+            assert!(
+                !html.contains(&format!("{name}=\"{name}\"")),
+                "raw-identifier form for {name}: {html}"
+            );
+        }
+        // The false leg: a raw `bool` would emit `autoplay="false"`, which HTML
+        // reads as present — the attribute must be omitted instead.
+        let html = AudioPlayer(AudioPlayerProps {
+            src: "a.mp3".to_string(),
+            controls: false,
+            ..AudioPlayerProps::default()
+        })
+        .render_to_html();
+        for name in ["autoplay", "controls", "loop", "muted"] {
+            assert!(
+                !html.contains(name),
+                "{name} must be omitted when false (a raw bool would write `{name}=\"false\"`, which HTML reads as present): {html}"
+            );
+        }
     }
 }

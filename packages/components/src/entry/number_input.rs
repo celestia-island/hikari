@@ -389,7 +389,7 @@ pub fn NumberInput(props: NumberInputProps) -> Element {
                     min: min_attr,
                     max: max_attr,
                     step: step_text,
-                    disabled: disabled,
+                    disabled: boolean_attr(disabled),
                     placeholder: props.placeholder.clone(),
                     oninput: on_field_input,
                     onchange: on_field_change,
@@ -663,7 +663,7 @@ mod tests {
         // and on both step buttons (Vue: `disabled` on all three).
         assert!(html.contains("hk-number-input-disabled"), "{html}");
         assert_eq!(
-            html.matches("disabled=\"disabled\"").count(),
+            html.matches(" disabled=\"\"").count(),
             3,
             "field + both step buttons: {html}"
         );
@@ -679,7 +679,7 @@ mod tests {
         })
         .render_to_html();
         assert_eq!(
-            html.matches("disabled=\"disabled\"").count(),
+            html.matches(" disabled=\"\"").count(),
             1,
             "only the increment dead end is disabled: {html}"
         );

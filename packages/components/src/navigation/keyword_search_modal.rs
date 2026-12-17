@@ -730,7 +730,7 @@ pub fn KeywordSearchModal(props: KeywordSearchModalProps) -> Element {
                         "type": "text",
                         value: query_text,
                         placeholder: placeholder,
-                        autofocus: true,
+                        autofocus: boolean_attr(true),
                         oninput: on_query_input,
                     }
                     if shows_clear {

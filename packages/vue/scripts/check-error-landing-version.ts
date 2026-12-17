@@ -8,7 +8,7 @@
 // tree is about to publish?
 //
 // WHY. `package.json` carries npm's `version` lifecycle hook
-// (`stamp-error-landing-version.mjs`), so a bump made THROUGH `npm version`
+// (`stamp-error-landing-version.ts`), so a bump made THROUGH `npm version`
 // restamps the artifact by itself — no memory, no red run. But `npm version`
 // is not the only way a version moves: a hand edit of package.json, a
 // direct `npm version` outside the hook (the lane's own "Bump version" step
@@ -33,8 +33,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ERROR_LANDING_OUTPUT } from "./build-error-landing.mjs";
-import { provenanceVersion } from "./stamp-error-landing-version.mjs";
+import { ERROR_LANDING_OUTPUT } from "./build-error-landing.ts";
+import { provenanceVersion } from "./stamp-error-landing-version.ts";
 
 /** packages/vue */
 const VUE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");

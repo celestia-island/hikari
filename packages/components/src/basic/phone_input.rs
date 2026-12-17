@@ -463,7 +463,7 @@ pub fn PhoneInput(props: PhoneInputProps) -> Element {
         .attr("title", choose_country.clone())
         .on_click(chip_click);
     if chip_disabled {
-        chip = chip.attr("disabled", "disabled");
+        chip = chip.attr("disabled", "");
     }
     chip = chip.child(VNode::Element(Box::new(
         VElement::new("span")

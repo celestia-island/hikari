@@ -549,7 +549,7 @@ pub fn IconButtonGroup(props: IconButtonGroupProps) -> Element {
                 "aria-pressed": aria_pressed,
                 "aria-disabled": aria_disabled,
                 "aria-label": option.label.clone(),
-                disabled: disabled,
+                disabled: boolean_attr(disabled),
                 onclick: on_click,
                 span {
                     class: "hk-icon-group-item-icon",
@@ -1089,7 +1089,9 @@ mod tests {
             ..Default::default()
         });
         for button in by_tag(&dead, "button") {
-            assert_eq!(attr(button, "disabled"), Some("disabled"));
+            // Boolean attributes are presence-form: the empty value is the
+            // same DOM attribute Vue's SSR writes bare (see HkIconButtonGroup.tsx).
+            assert_eq!(attr(button, "disabled"), Some(""));
             // Additive delta vs Vue: the dead state is mirrored in ARIA too.
             assert_eq!(attr(button, "aria-disabled"), Some("true"));
         }
@@ -1106,7 +1108,7 @@ mod tests {
             ..Default::default()
         });
         let buttons = by_tag(&mixed, "button");
-        assert_eq!(attr(buttons[0], "disabled"), Some("disabled"));
+        assert_eq!(attr(buttons[0], "disabled"), Some(""));
         assert_eq!(attr(buttons[0], "aria-disabled"), Some("true"));
         assert!(attr(buttons[1], "disabled").is_none());
         assert!(attr(buttons[1], "aria-disabled").is_none());

@@ -372,7 +372,7 @@ pub fn FileField(props: FileFieldProps) -> Element {
                     class: "hk-file-trigger",
                     "type": "button",
                     id: field_id,
-                    disabled: disabled,
+                    disabled: boolean_attr(disabled),
                     "aria-haspopup": mode.aria_haspopup(),
                     onclick: trigger_click,
                     // SVG on its own `display:contents` host (see the header).
@@ -410,10 +410,10 @@ pub fn FileField(props: FileFieldProps) -> Element {
                     input {
                         class: "hk-file-native",
                         "type": "file",
-                        multiple: multiple,
+                        multiple: boolean_attr(multiple),
                         accept: accept,
                         name: name,
-                        disabled: disabled,
+                        disabled: boolean_attr(disabled),
                         tabindex: -1,
                         "aria-hidden": "true",
                         onchange: on_change,

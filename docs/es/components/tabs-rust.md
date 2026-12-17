@@ -63,8 +63,8 @@ Solo `Tabs` provee ese contexto, y solo mientras `Tabs` mismo está renderizando
 
 Un panel renderiza dos nodos en un fragmento:
 
-- un `div.hk-tabs-tab[role="tab"]` con `data-key` = `item_key`, `aria-selected` = activo, `aria-disabled` = `disabled`, las clases `hk-tab-active` / `hk-tab-disabled` según corresponda, un `span.hk-tabs-tab-icon` opcional en torno a `icon`, y un `span.hk-tabs-tab-label` que contiene `tab`;
-- un `div.hk-tabs-tabpane[role="tabpanel"]` con `data-key`, `aria-hidden` = `"true"` cuando no está activo, la clase `hk-tabpane-active` / `hk-tabpane-inactive`, y sus `children` renderizados **solo mientras está activo** (el cuerpo de un panel inactivo es el vnode vacío dentro del elemento).
+- un `div.hk-tab[role="tab"]` con `data-key` = `item_key`, `aria-selected` = activo, `aria-disabled` = `disabled`, las clases `hk-tab-active` / `hk-tab-disabled` según corresponda, un `span.hk-tabs-tab-icon` opcional en torno a `icon`, y un `span.hk-tabs-tab-label` que contiene `tab`;
+- un `div.hk-tab-panel[role="tabpanel"]` con `data-key`, `aria-hidden` = `"true"` cuando no está activo, la clase `hk-tab-panel-active` / `hk-tab-panel-inactive`, y sus `children` renderizados **solo mientras está activo** (el cuerpo de un panel inactivo es el vnode vacío dentro del elemento).
 
 `item_key` se compara con el `default_active` del contenedor como una cadena simple: es también la única identidad del panel, de modo que dos paneles que comparten clave están activos a la vez.
 

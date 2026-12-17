@@ -24,7 +24,7 @@
 Все определения цветов включают:
 
 - **Именованные цвета** - Исторические и современные названия с метаданными
-- **Типобезопасность** - Определения цветов на основе перечислений
+- **Типобезопасность** - Сгенерированные `pub const` определения цветов, разрешаемые на этапе компиляции макросом `color!`
 - **Hex-значения** - Стандартные шестнадцатеричные коды цветов
 - **Категории** - Организация по семействам цветов
 
@@ -33,16 +33,17 @@
 ### Базовое использование
 
 ```rust
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::{苍翠, 粉红, 姜黄};
 
-// Доступ к цветам через варианты перечисления
-let red = Color::苍翠;
-let blue = Color::粉红;
-let yellow = Color::姜黄;
+// Цвета коллекций — сгенерированные значения `pub const`; включите коллекцию
+// в [workspace.metadata.hikari.palette].collections.
+let green = 苍翠;
+let pink = 粉红;
+let yellow = 姜黄;
 
-println!("Красный: {}", red.hex());  // #519A73
-println!("Синий: {}", blue.hex()); // #FFB3A7
-println!("Жёлтый: {}", yellow.hex()); // #FFC773
+println!("Зелёный (苍翠): {}", green.hex());  // #519A73
+println!("Розовый (粉红): {}", pink.hex()); // #FFB3A7
+println!("Жёлтый (姜黄): {}", yellow.hex()); // #FFC773
 ```
 
 ### Доступные категории цветов
@@ -51,52 +52,52 @@ println!("Жёлтый: {}", yellow.hex()); // #FFC773
 
 ```rust
 // Традиционные красные цвета
-Color::苍翠      // 苍翠 #519A73 - Киноварь
-Color::Vermilion     // 朱红 #FF4C00 - Яркий красно-оранжевый
-Color::Crimson       // 绯红 #FF3030 - Глубокий малиновый
-Color::PeachBlossom  // 桃红 #F6BEC8 - Персиковый розовый
-Color::RoseRed       // 玫瑰红 #C21F30 - Розово-красный
+牡丹粉红                // 牡丹粉红 #EEA2A4 - Пионово-розовый
+朱红                    // 朱红 #FF4C00 - Яркий красно-оранжевый
+绯红                    // 绯红 #C83C23 - Глубокий малиновый
+桃红                    // 桃红 #F47983 - Персиковый розовый
+玫瑰红                  // 玫瑰红 #D2357D - Розово-красный
 ```
 
 #### Серия синих (蓝色系)
 
 ```rust
 // Традиционные синие цвета
-Color::粉红       // 鷃蓝 #144A74 - Азуритовый синий
-Color::鷃蓝        // 鷃蓝 #144A74 - Индиго
-Color::Cyan          // 青色 #00CED1 - Циан
-Color::SkyBlue       // 天蓝 #87CEEB - Небесно-голубой
-Color::Turquoise     // 绿松石 #40E0D0 - Бирюзовый
+靛蓝                    // 靛蓝 #065279 - Азуритовый синий
+鷃蓝                    // 鷃蓝 #144A74 - Индиго
+青色                    // 青色 #00E09E - Циан
+天蓝                    // 天蓝 #1677B3 - Небесно-голубой
+群青                    // 群青 #4C8DAE - Ультрамарин
 ```
 
 #### Серия жёлтых (黄色系)
 
 ```rust
 // Традиционные жёлтые цвета
-Color::姜黄    // 姜黄 #FFC773 - Гамбожий жёлтый
-Color::姜黄   // 姜黄 #FFC773 - Светло-жёлтый
-Color::Golden        // 金色 #FFD700 - Золотой
-Color::Amber         // 琥珀 #FFBF00 - Янтарный
+姜黄                    // 姜黄 #FFC773 - Гамбожий жёлтый
+鹅黄                    // 鹅黄 #FFF143 - Светло-жёлтый
+金色                    // 金色 #EACD76 - Золотой
+琥珀                    // 琥珀 #CA6924 - Янтарный
 ```
 
 #### Серия зелёных (绿色系)
 
 ```rust
 // Традиционные зелёные цвета
-Color::ScallionGreen // 葱倩 #4CAF50 - Луковый зелёный
-Color::BambooGreen  // 竹青 #789262 - Бамбуковый зелёный
-Color::Jade          // 玉色 #A0E6DA - Нефритовый
-Color::Emerald       // 翡翠 #50C878 - Изумрудный
+葱倩                    // 葱倩 #0EB840 - Луковый зелёный
+竹青                    // 竹青 #789262 - Бамбуковый зелёный
+玉色                    // 玉色 #2EDFA3 - Нефритовый
+翠绿                    // 翠绿 #20A162 - Изумрудный
 ```
 
 #### Серия нейтральных (中性色系)
 
 ```rust
 // Традиционные нейтральные цвета
-Color::InkBlack      // 墨色 #1A1A2E - Чернила
-Color::MoonWhite     // 月白 #F5F5F5 - Лунно-белый
-Color::LightGray     // 缟色 #E0E0E0 - Светло-серый
-Color::AshGray       // 灰色 #808080 - Пепельно-серый
+墨色                    // 墨色 #50616D - Чернила
+月白                    // 月白 #D6ECF0 - Лунно-белый
+缟                      // 缟 #F2ECDE - Светло-серый
+灰色                    // 灰色 #808080 - Пепельно-серый
 ```
 
 ### Свойства цвета
@@ -104,19 +105,19 @@ Color::AshGray       // 灰色 #808080 - Пепельно-серый
 Каждый цвет предоставляет:
 
 ```rust
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // Получить hex-значение
 let hex = color.hex();  // "#FFB3A7"
 
 // Получить RGB-значения
-let rgb = color.rgb();  // (0, 160, 233)
+let rgb = color.rgb;  // (255, 179, 167)
 
 // Получить название цвета
-let name = color.name();  // "石青"
+let name = color.name();  // Some("粉红")
 
-// Получить английское название
-let english_name = color.english_name();  // "Azurite"
+// Получить выведенную категорию
+let category = color.category;  // ColorCategory::Red
 ```
 
 ## ClassesBuilder
@@ -254,19 +255,19 @@ use hikari_palette::themes;
 
 let hikari = themes::Hikari::palette();
 
-println!("Основной: {}", hikari.primary.hex());   // #FFB3A7
+println!("Основной: {}", hikari.primary.hex());   // #EEA2A4
 println!("Вторичный: {}", hikari.secondary.hex()); // #519A73
 println!("Акцентный: {}", hikari.accent.hex());     // #FFC773
-println!("Фон: {}", hikari.background.hex()); // #FFFFFF
-println!("Поверхность: {}", hikari.surface.hex());   // #F5F5F5
+println!("Фон: {}", hikari.background.hex()); // #D6ECF0
+println!("Поверхность: {}", hikari.surface.hex());   // #E0F0E9
 ```
 
 **Цветовая схема**:
-- Основной: Азурит (石青) - Свежий цианово-синий
-- Вторичный: Киноварь (朱砂) - Энергичный красно-оранжевый
-- Акцентный: Гамбожий жёлтый (藤黄) - Тёплый золотисто-жёлтый
-- Фон: Лунно-белый (月白) - Чистый белый
-- Поверхность: Светло-серый с лёгким оттенком
+- Основной: Пионово-розовый (牡丹粉红) - Мягкий розовый
+- Вторичный: Изумрудная зелень (苍翠) - Приглушённый зелёный
+- Акцентный: Гамбожий жёлтый (姜黄) - Тёплый жёлтый
+- Фон: Лунно-белый (月白) - Бледный голубовато-белый
+- Поверхность: Су (素) - Бледный зеленовато-белый
 
 ### Тема Tairitsu (Тёмная)
 
@@ -276,18 +277,18 @@ use hikari_palette::themes;
 let tairitsu = themes::Tairitsu::palette();
 
 println!("Основной: {}", tairitsu.primary.hex());   // #144A74
-println!("Вторичный: {}", tairitsu.secondary.hex()); // #519A73
+println!("Вторичный: {}", tairitsu.secondary.hex()); // #FFC773
 println!("Акцентный: {}", tairitsu.accent.hex());     // #FFC773
-println!("Фон: {}", tairitsu.background.hex()); // #161823
-println!("Поверхность: {}", tairitsu.surface.hex());   // rgb(32,35,54)
+println!("Фон: {}", tairitsu.background.hex()); // #50616D
+println!("Поверхность: {}", tairitsu.surface.hex());   // #4A4266
 ```
 
 **Цветовая схема**:
-- Основной: Индиго (靛蓝) - Глубокий индиго-синий
-- Вторичный: Киноварь (朱砂) - Энергичный красно-оранжевый
-- Акцентный: Гусиный жёлтый (鹅黄) - Яркий бледно-жёлтый
-- Фон: Глубокий тёмно-серый
-- Поверхность: Немного более светлый тёмно-серый
+- Основной: Утиный синий (鷃蓝) - Глубокий утиный синий
+- Вторичный: Гамбожий жёлтый (姜黄) - Тёплый жёлтый
+- Акцентный: Гамбожий жёлтый (姜黄) - Тёплый жёлтый
+- Фон: Тушь (墨色) - Серо-голубой сланец
+- Поверхность: Тёмный индиго (黛) - Тёмный серо-фиолетовый
 
 ### Пользовательская тема
 
@@ -298,7 +299,7 @@ let custom = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     // The semantic trio shares the canonical perceptual family.
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
@@ -339,22 +340,22 @@ pub struct Palette {
 ### Функция прозрачности
 
 ```rust
-use hikari_palette::{Color, opacity};
+use hikari_palette::collections::chinese::粉红;
 
-let color = Color::粉红;
-let semi_blue = opacity(color, 0.5);
+let color = 粉红;  // collections::chinese::粉红
+let semi_pink = color.rgba(0.5);
 
-// Результат: "rgba(0, 160, 233, 0.5)"
+// Результат: "rgba(255, 179, 167, 0.5)"
 ```
 
 ### Функция смешивания
 
 ```rust
-use hikari_palette::{Color, blend};
+use hikari_palette::{blend_colors, collections::chinese::{粉红, 苍翠}};
 
-let color1 = Color::粉红;
-let color2 = Color::苍翠;
-let blended = blend(color1, color2, 0.5);
+let color1 = 粉红;
+let color2 = 苍翠;
+let blended = blend_colors(color1, color2, 0.5);  // -> Color
 
 // Смешивает 50% каждого цвета
 ```
@@ -362,10 +363,10 @@ let blended = blend(color1, color2, 0.5);
 ### Осветление цвета
 
 ```rust
-use hikari_palette::{Color, lighten};
+use hikari_palette::collections::chinese::墨色;
 
-let color = Color::InkBlack;
-let lighter = lighten(color, 0.2);
+let color = 墨色;
+let lighter = color.adjust_lightness(1.2);  // HSL lightness x 1.2
 
 // Осветляет на 20%
 ```
@@ -373,10 +374,10 @@ let lighter = lighten(color, 0.2);
 ### Затемнение цвета
 
 ```rust
-use hikari_palette::{Color, darken};
+use hikari_palette::collections::chinese::月白;
 
-let color = Color::MoonWhite;
-let darker = darken(color, 0.3);
+let color = 月白;
+let darker = color.adjust_lightness(0.7);  // HSL lightness x 0.7
 
 // Затемняет на 30%
 ```
@@ -408,12 +409,12 @@ fn App() -> Element {
 
 ```rust
 use hikari_components::Button;
-use hikari_palette::Color;
+use hikari_palette::collections::chinese::粉红;
 
 rsx! {
     Button {
         variant: "primary",
-        style: format!("background: {}", Color::粉红.hex()),
+        style: format!("background: {}", 粉红.hex()),
         "Пользовательская кнопка"
     }
 }
@@ -444,39 +445,21 @@ rsx! {
 ### Color
 
 ```rust
-pub enum Color {
-    // Серия красных
-    Cinnabar,      // 朱砂
-    Vermilion,     // 朱红
-    Crimson,       // 绯红
-
-    // Серия синих
-    Azurite,       // 石青
-    Indigo,        // 靛蓝
-    Cyan,          // 青色
-
-    // Серия жёлтых
-    VineYellow,    // 藤黄
-    GooseYellow,   // 鹅黄
-
-    // Серия зелёных
-    ScallionGreen, // 葱倩
-    BambooGreen,   // 竹青
-    Jade,          // 玉色
-
-    // Серия нейтральных
-    InkBlack,      // 墨色
-    MoonWhite,     // 月白
-    LightGray,     // 缟色
-
-    // ... ещё 660+ цветов
+pub struct Color {
+    pub name: Option<&'static str>, // задаётся коллекциями; None для цветов на лету
+    pub rgb: (u8, u8, u8),
+    pub category: ColorCategory,    // выводится из RGB-значения
 }
+
+// Коллекции — сгенерированные `pub const` значения, напр. `collections::chinese::粉红`
+// (661 цвет); `color!("粉红")` разрешает имя на этапе компиляции.
 
 impl Color {
     pub fn hex(&self) -> String;
-    pub fn rgb(&self) -> (u8, u8, u8);
-    pub fn name(&self) -> &'static str;
-    pub fn english_name(&self) -> &'static str;
+    pub fn rgba(&self, alpha: f64) -> String;
+    pub const fn name(&self) -> Option<&'static str>;
+    pub const fn from_rgb_hex(r: u8, g: u8, b: u8) -> Self;
+    pub fn from_hex(value: &str) -> Option<Self>;
 }
 ```
 
@@ -528,10 +511,11 @@ pub struct Palette {
 ### Утилиты цвета
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String;
-pub fn blend(color1: Color, color2: Color, factor: f64) -> String;
-pub fn lighten(color: Color, amount: f64) -> String;
-pub fn darken(color: Color, amount: f64) -> String;
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color;
+pub fn average_colors(colors: &[(Color, f64)]) -> Color;
+// Opacity and lightness are methods on Color:
+//   Color::rgba(alpha) -> String
+//   Color::adjust_lightness(factor) -> Color
 ```
 
 ## Философия дизайна
@@ -560,7 +544,7 @@ pub fn darken(color: Color, amount: f64) -> String;
 
 ```rust
 // yes Хорошо - Типобезопасно
-let color = Color::粉红;
+let color = 粉红;  // collections::chinese::粉红
 
 // no Избегайте - На основе строк
 let color = "#FFB3A7";
@@ -594,12 +578,12 @@ let classes = "hk-flex hk-gap-4";
 
 ```rust
 // yes Хорошо - Семантическое использование
-let button_color = theme.palette.primary;
-let error_color = theme.palette.danger;
+let button_color = theme.colors.primary;
+let error_color = theme.colors.danger;
 
 // no Избегайте - Прямые ссылки на цвета
-let button_color = Color::粉红;
-let error_color = Color::苍翠;
+let button_color = 粉红;
+let error_color = 苍翠;
 ```
 
 ## Связанные системы

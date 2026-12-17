@@ -130,7 +130,8 @@
       "align": "center",
       "children": [
         "status",
-        "hint"
+        "hint",
+        "frozen"
       ]
     },
     {
@@ -148,6 +149,18 @@
       "disabled": false,
       "action": {
         "event": "refresh",
+        "context": {}
+      },
+      "children": []
+    },
+    {
+      "kind": "button",
+      "id": "frozen",
+      "label": "Frozen action",
+      "variant": "outline",
+      "disabled": true,
+      "action": {
+        "event": "frozen",
         "context": {}
       },
       "children": []

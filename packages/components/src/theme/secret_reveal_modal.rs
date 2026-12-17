@@ -270,7 +270,7 @@ pub fn SecretRevealModal(props: SecretRevealModalProps) -> Element {
                 button {
                     class: "s-secret-modal-copy",
                     "type": "button",
-                    disabled: !can_copy,
+                    disabled: boolean_attr(!can_copy),
                     onclick: move |_event: MouseEvent| {
                         // Belt-and-braces after `disabled`: an empty secret
                         // never fires (Vue's disabled button cannot).
@@ -438,7 +438,9 @@ mod tests {
             ..Default::default()
         })
         .render_to_html();
-        assert_eq!(html.matches(r#"disabled="disabled""#).count(), 1, "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkSecretRevealModal.tsx; utils::boolean_attr).
+        assert_eq!(html.matches(r#" disabled="""#).count(), 1, "{html}");
     }
 
     #[test]

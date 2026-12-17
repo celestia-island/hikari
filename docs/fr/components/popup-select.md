@@ -244,7 +244,7 @@ Les deux cartes rendent le contrôle sans légende et en erreur : pas de `label.
 
 `[D]` **Le balisage du déclencheur diffère sous le palier sm.** Vue rend `class={["hk-popup-select-trigger", ""]}` pour `md` (une entrée de tableau vide) ; le miroir Rust écarte le palier vide pour que la liste de classes ne sérialise jamais une double espace. C'est cosmétique, mais cela signifie qu'une comparaison stricte de la chaîne `class="…"` entre les deux arbres différera pour chaque sélecteur `md`.
 
-`[D]` **L'attribut disabled est sérialisé différemment.** Vue rend le booléen nu `disabled` ; le miroir Rust écrit `disabled="true"`. Les deux sont du HTML valide et les deux correspondent à `[disabled]`, mais un hôte qui interroge ou vérifie la chaîne exacte de l'attribut verra une divergence. Testez avec `[disabled]`, jamais avec `[disabled="true"]`.
+`[D]` **L'attribut disabled est sérialisé différemment.** Vue rend le booléen nu `disabled` ; le miroir Rust écrit `disabled=""`. Les deux sont du HTML valide et les deux correspondent à `[disabled]`, mais un hôte qui interroge ou vérifie la chaîne exacte de l'attribut verra une divergence. Testez avec `[disabled]`, jamais avec `[disabled="true"]`.
 
 <!-- api:start -->
 ## API

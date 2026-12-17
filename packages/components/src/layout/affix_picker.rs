@@ -1064,7 +1064,7 @@ pub fn AffixPicker(props: AffixPickerProps) -> Element {
         button {
             "type": "button",
             class: chip_classes,
-            disabled: marker_attr(disabled),
+            disabled: boolean_attr(disabled),
             "aria-haspopup": "menu",
             "aria-expanded": aria_expanded,
             "aria-label": chip_aria_label,

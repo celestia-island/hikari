@@ -311,7 +311,9 @@ mod tests {
         assert!(html.contains("hk-btn-loading"), "{html}");
         assert!(html.contains("hk-btn-block"), "{html}");
         assert!(html.contains(r#"aria-busy="true""#), "{html}");
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkAuthSubmitButton.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
         assert!(html.contains("hk-btn-ring"), "{html}");
 
         // `solving` is the mirror of Vue's local ref — same busy look, and the

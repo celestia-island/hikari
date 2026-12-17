@@ -642,7 +642,7 @@ pub fn PopupSelect(props: PopupSelectProps) -> Element {
                 "data-error": error_text.clone(),
                 "data-disabled": marker_attr(disabled),
                 "data-state": trigger_state,
-                disabled: marker_attr(disabled),
+                disabled: boolean_attr(disabled),
                 onclick: trigger_click,
                 onkeydown: trigger_keydown,
                 span { class: "hk-popup-select-value",
@@ -1054,7 +1054,7 @@ mod tests {
         })
         .render_to_html();
         assert!(html.contains(r#"data-disabled="true""#), "{html}");
-        assert!(html.contains(r#"disabled="true""#), "{html}");
+        assert!(html.contains(r#" disabled="""#), "{html}");
         // The placeholder shows through an empty model.
         assert!(html.contains(r#"class="hk-popup-select-value""#), "{html}");
         assert!(!html.contains("hk-popover-panel"), "{html}");

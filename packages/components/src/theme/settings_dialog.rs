@@ -182,7 +182,7 @@ fn settings_rail_button(
         // A presence-only boolean, like rsx's `disabled: true`.
         button
             .attributes
-            .insert("disabled".to_string(), "disabled".to_string());
+            .insert("disabled".to_string(), String::new());
     }
     if let Some(icon) = &section.icon {
         button = button.child(el(VElement::new("span")
@@ -600,7 +600,7 @@ mod tests {
             ">General<",
             ">Locked<",
             r#"aria-disabled="true""#,
-            "disabled=\"disabled\"",
+            " disabled=\"\"",
             // The active section is framed and marked current.
             "hk-settings__rail-item is-active",
             r#"aria-current="true""#,

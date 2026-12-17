@@ -63,8 +63,8 @@ TabsContext not found
 
 一个面板把两个节点渲染进一个片段：
 
-- 一个 `div.hk-tabs-tab[role="tab"]`，`data-key` = `item_key`，`aria-selected` = 活动状态，`aria-disabled` = `disabled`，按情况带 `hk-tab-active` / `hk-tab-disabled` 类，内部是一个包住 `icon` 的可选 `span.hk-tabs-tab-icon`，和一个装着 `tab` 的 `span.hk-tabs-tab-label`；
-- 一个 `div.hk-tabs-tabpane[role="tabpanel"]`，带 `data-key`、不活动时的 `aria-hidden` = `"true"`、`hk-tabpane-active` / `hk-tabpane-inactive` 类，而它的 `children` **只在活动时**渲染（不活动面板的正文是元素里的空 vnode）。
+- 一个 `div.hk-tab[role="tab"]`，`data-key` = `item_key`，`aria-selected` = 活动状态，`aria-disabled` = `disabled`，按情况带 `hk-tab-active` / `hk-tab-disabled` 类，内部是一个包住 `icon` 的可选 `span.hk-tabs-tab-icon`，和一个装着 `tab` 的 `span.hk-tabs-tab-label`；
+- 一个 `div.hk-tab-panel[role="tabpanel"]`，带 `data-key`、不活动时的 `aria-hidden` = `"true"`、`hk-tab-panel-active` / `hk-tab-panel-inactive` 类，而它的 `children` **只在活动时**渲染（不活动面板的正文是元素里的空 vnode）。
 
 `item_key` 与容器的 `default_active` 按普通字符串比较——它也是面板唯一的身份：两个面板共用同一个键，就会同时都处于活动状态。
 

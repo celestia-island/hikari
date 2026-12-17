@@ -622,7 +622,9 @@ mod tests {
         // The submit button: block, disabled while the fields are empty.
         assert!(html.contains("s-auth-submit"), "{html}");
         assert!(html.contains("hk-btn-block"), "{html}");
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkSignInCard.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
         assert!(html.contains("Sign in"), "{html}");
 
         // Account-first mode omits the password field ENTIRELY.

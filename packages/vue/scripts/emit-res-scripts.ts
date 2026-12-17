@@ -42,6 +42,15 @@
 // Also run by the drift test `src/res/authoredResScripts.test.ts`, which
 // re-emits into memory and fails when the committed `.js` no longer matches.
 
+// SOURCING RULE. This driver is TypeScript, like every other script in the
+// tree (AGENTS `工具脚本`): Node 24 strips the types at load time, and the
+// `devDependencies` `typescript` is a runtime IMPORT here (the emitter calls
+// the compiler, so the package it type-checks with must be the package it
+// emits with). The import is written with an explicit `.ts` extension because
+// type stripping does not resolve extensionless or `.js`-rewritten
+// specifiers — the same reason the sibling `gen-boot-landing-css.ts` runs
+// straight from its path.
+
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -61,15 +70,27 @@ export const GENERATED_BANNER =
   "Do not edit by hand. Regenerate with (from packages/vue): " +
   "pnpm run gen:res-scripts */";
 
+/** One `res/<name>.ts` source and the `res/<name>.js` it compiles to. */
+export interface ResScript {
+  /** `theme-loader.ts` */
+  readonly source: string;
+  /** `theme-loader` */
+  readonly stem: string;
+  /** absolute source path */
+  readonly sourcePath: string;
+  /** absolute destination path (`theme-loader.js`) */
+  readonly outputPath: string;
+}
+
 /**
  * Every `res/<name>.ts` is a compile target. Discovered from the directory
  * rather than listed, so adding an asset cannot silently skip the build.
  */
-export function authoredResScripts() {
+export function authoredResScripts(): ResScript[] {
   return readdirSync(RES_DIR)
     .filter((name) => name.endsWith(".ts"))
     .sort()
-    .map((name) => {
+    .map((name): ResScript => {
       const stem = name.slice(0, -".ts".length);
       return {
         /** `theme-loader.ts` */
@@ -90,10 +111,10 @@ export function authoredResScripts() {
  * authoredResScripts.test.ts` imports this exact list so the build and its
  * guard cannot disagree about the file set.
  */
-export const AUTHORED_RES_SCRIPTS = Object.freeze(authoredResScripts());
+export const AUTHORED_RES_SCRIPTS: readonly ResScript[] = Object.freeze(authoredResScripts());
 
 /** The compiler options that make the output a byte-stable classic script. */
-const COMPILER_OPTIONS = {
+const COMPILER_OPTIONS: ts.CompilerOptions = {
   // ES2020 is the floor the family's bundles target (vite target es2020).
   // Nothing newer may appear in a pre-paint asset: a parse error voids the
   // surrounding inline bootstrap and the page keeps an unthemed first frame.
@@ -136,14 +157,21 @@ const BUILD_DIRECTIVE = /@__PURE__|@__NO_SIDE_EFFECTS__/;
  * at all (measured: `getLeadingCommentRanges` returns `undefined` for exactly
  * this position). The scanner reports every comment regardless of grammar.
  */
-function scanBuildDirectives(text) {
+interface BuildDirective {
+  /** Offset of the comment itself. */
+  readonly offset: number;
+  /** The comment's verbatim text, e.g. `/* @__PURE__ *\/`. */
+  readonly comment: string;
+}
+
+function scanBuildDirectives(text: string): BuildDirective[] {
   const scanner = ts.createScanner(
     ts.ScriptTarget.ES2020,
     false,
     ts.LanguageVariant.Standard,
     text,
   );
-  const found = [];
+  const found: BuildDirective[] = [];
   let token = scanner.scan();
   while (token !== ts.SyntaxKind.EndOfFileToken) {
     if (
@@ -174,14 +202,14 @@ function scanBuildDirectives(text) {
  * attaching a directive to the wrong call — a dropped `@__PURE__` costs a
  * tree-shaking opportunity, a MISPLACED one can make a bundler delete real work.
  */
-function reattachBuildDirectives(sourceText, outputText) {
+function reattachBuildDirectives(sourceText: string, outputText: string): string {
   const directives = scanBuildDirectives(sourceText);
   if (directives.length === 0) return outputText;
 
   /** Offsets of the expressions a `@__PURE__` may annotate, in document order. */
-  const annotatable = (file) => {
-    const offsets = [];
-    const visit = (node) => {
+  const annotatable = (file: ts.SourceFile): number[] => {
+    const offsets: number[] = [];
+    const visit = (node: ts.Node): void => {
       if (ts.isNewExpression(node) || ts.isCallExpression(node)) {
         offsets.push(node.getStart(file));
       }
@@ -245,7 +273,7 @@ function reattachBuildDirectives(sourceText, outputText) {
  * Pure: no filesystem access, so the drift test and the build share exactly
  * one definition of "the emitted bytes".
  */
-export function transpile(sourceText, fileName = "res-script.ts") {
+export function transpile(sourceText: string, fileName = "res-script.ts"): string {
   const result = ts.transpileModule(sourceText, {
     compilerOptions: COMPILER_OPTIONS,
     fileName,
@@ -255,8 +283,8 @@ export function transpile(sourceText, fileName = "res-script.ts") {
     (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
   );
   if (errors.length > 0) {
-    const host = {
-      getCanonicalFileName: (name) => name,
+    const host: ts.FormatDiagnosticsHost = {
+      getCanonicalFileName: (name: string) => name,
       getCurrentDirectory: () => REPO_ROOT,
       getNewLine: () => "\n",
     };
@@ -323,7 +351,7 @@ export function transpile(sourceText, fileName = "res-script.ts") {
  * Reads the AST rather than grepping for backticks, so a single-line template
  * (`` `${BAR_HEIGHT}px` ``) does not disable the normaliser for a whole file.
  */
-function hasMultilineTemplateLiteral(code) {
+function hasMultilineTemplateLiteral(code: string): boolean {
   const sourceFile = ts.createSourceFile(
     "emit.ts",
     code,
@@ -332,7 +360,7 @@ function hasMultilineTemplateLiteral(code) {
     ts.ScriptKind.TS,
   );
   let found = false;
-  const visit = (node) => {
+  const visit = (node: ts.Node): void => {
     // A TemplateExpression or NoSubstitutionTemplateLiteral whose text spans a
     // newline: the head/middle/tail segments carry it.
     if (ts.isNoSubstitutionTemplateLiteral(node)) {
@@ -348,8 +376,8 @@ function hasMultilineTemplateLiteral(code) {
 }
 
 /** Compile every authored asset; returns the files written. */
-export function emitAll() {
-  const written = [];
+export function emitAll(): Array<ResScript & { readonly output: string }> {
+  const written: Array<ResScript & { readonly output: string }> = [];
   for (const entry of authoredResScripts()) {
     const output = transpile(
       readFileSync(entry.sourcePath, "utf8"),

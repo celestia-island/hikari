@@ -16,26 +16,28 @@
 
 `hikari-palette` 是 Hikari 设计系统的色彩基础，提供：
 
-- **660+ 精选颜色**：历史与现代色彩合集，包含 hex、RGB、CMYK 值
+- **660+ 精选颜色**：按来源分区的色彩合集常量，包含 hex 与 RGB 值
 - **类型安全的工具类**：编译时检查的 CSS 类名，避免拼写错误
 - **预定义主题色板**：Hikari（浅色）和 Tairitsu（深色）主题
 - **透明度支持**：颜色混合和透明度处理
-- **丰富元数据**：历史集合中的颜色带有历史典故和名称由来
+- **颜色元数据**：集合常量带来源名称与由 RGB 推断的色系（`ColorCategory`）
 
 ## 核心功能
 
 ### Colors 颜色定义
 
-提供 660+ 精选颜色的完整定义，按色系组织：
+提供 660+ 精选颜色的完整定义，按 `data/chinese.toml` 的 `# === 区名 (数量) ===` 分区组织（chinese 集合 661 色，另可启用 tailwind 集合 209 色）：
 
-- **红色系 (28色)**：朱砂、绯红、胭脂、丹等
-- **黄色系 (28色)**：藤黄、鹅黄、栀子、杏黄等
-- **绿色系 (30色)**：葱倩、竹青、碧色、翡翠等
-- **青色系 (30色)**：石青、靛蓝、天青、湖蓝等
-- **紫色系 (20色)**：紫罗兰、丁香、藕荷、紫藤等
-- **黑色系 (25色)**：墨色、玄色、皂色、乌黑等
-- **白色系 (20色)**：月白、缟色、霜色、雪白等
-- **灰色系 (20色)**：银色、苍色、烟色、灰等
+- **红色系 (176色)**：粉红、牡丹粉红、妃色、品红、桃红等
+- **橙色系 (125色)**：丁香棕、万寿菊黄、中灰驼、中红灰、介壳淡粉红等
+- **黄色系 (69色)**：鹅黄、鸭黄、樱草色、杏黄、杏红等
+- **绿色系 (74色)**：嫩绿、柳黄、柳绿、竹青、葱倩等
+- **青色系 (37色)**：苍色、苍翠、苍青、水色、水红等
+- **蓝色系 (73色)**：鷃蓝、靛青、靛蓝、碧蓝、蔚蓝等
+- **紫色系 (6色)**：乌梅紫、桔梗紫、深牵牛紫、芥花紫、蕈紫等
+- **白色系 (35色)**：精白、象牙白、雪白、月白、缟、素等
+- **灰色系 (48色)**：赤金、金色、银白、老银、乌金等
+- **黑色系 (18色)**：玄色、玄青、乌色、乌黑、墨色等
 
 ### ClassesBuilder 工具类系统
 
@@ -50,7 +52,7 @@
 
 预定义的主题配置：
 
-- **Hikari（光）**：浅色主题，主色粉红、次色苍翠、强调色姜黄
+- **Hikari（光）**：浅色主题，主色牡丹粉红、次色苍翠、强调色姜黄
 - **Tairitsu**：深色主题，主色鷃蓝、次色姜黄、强调色姜黄
 
 ## Colors 颜色定义
@@ -58,17 +60,17 @@
 ### 基础用法
 
 ```rust
-use hikari_palette::{朱砂, 石青, 藤黄};
+use hikari_palette::collections::chinese::{朱红, 石青, 藤黄};
 
-// 使用颜色常量
-let red = 朱砂;
+// 集合颜色是生成的 `pub const` 常量；需在 [workspace.metadata.hikari.palette].collections 启用
+let red = 朱红;
 let blue = 石青;
 let yellow = 藤黄;
 
 // 获取颜色值
-println!("朱砂: {}", red.hex());  // #519A73
-println!("RGB: {:?}", red.rgb); // (233, 75, 53)
-println!("名称: {}", red.name);  // 朱砂
+println!("朱红: {}", red.hex());  // #FF4C00
+println!("RGB: {:?}", red.rgb); // (255, 76, 0)
+println!("名称: {:?}", red.name);  // Some("朱红")
 ```
 
 ### 颜色结构
@@ -77,63 +79,40 @@ println!("名称: {}", red.name);  // 朱砂
 
 ```rust
 pub struct Color {
-    /// 颜色名称（中文）
-    pub name: &'static str,
-    /// 英文别名
-    pub english: &'static str,
-    /// HEX 颜色值
-    pub hex: &'static str,
+    /// 来源名称（集合常量由构建脚本写入；临时构造的颜色为 `None`）
+    pub name: Option<&'static str>,
     /// RGB 元组
     pub rgb: (u8, u8, u8),
-    /// CMYK 元组
-    pub cmyk: (u8, u8, u8, u8),
-    /// 历史典故
-    pub history: &'static str,
+    /// 由 RGB 推断的色系
+    pub category: ColorCategory,
 }
 ```
 
 ### 透明度处理
 
 ```rust
-use hikari_palette::{opacity, rgba, 朱砂};
+use hikari_palette::collections::chinese::朱红;
 
 // 添加透明度
-let semi_red = opacity(朱砂, 0.5);
-// 输出: "rgba(233, 75, 53, 0.5)"
+let semi_red = 朱红.rgba(0.5);
+// 输出: "rgba(255, 76, 0, 0.5)"
 
 // 转换为 RGBA
-let rgba_str = rgba(朱砂, 0.8);
-// 输出: "rgba(233, 75, 53, 0.8)"
+let rgba_str = 朱红.rgba(0.8);
+// 输出: "rgba(255, 76, 0, 0.8)"
 ```
 
 ### 颜色分类
 
-所有颜色按色系分类组织：
+色系由 `ColorCategory` 从 RGB 推断，不是手工标注：
 
 ```rust
-// 红色系
-use hikari_palette::colors::red::*;
+// 集合是单一模块（collections::chinese），没有按色系拆分的子模块
+use hikari_palette::{collections::chinese::{粉红, 竹青, 鷃蓝}, ColorCategory};
 
-// 黄色系
-use hikari_palette::colors::yellow::*;
-
-// 绿色系
-use hikari_palette::colors::green::*;
-
-// 青色系
-use hikari_palette::colors::cyan::*;
-
-// 紫色系
-use hikari_palette::colors::purple::*;
-
-// 黑色系
-use hikari_palette::colors::black::*;
-
-// 白色系
-use hikari_palette::colors::white::*;
-
-// 灰色系
-use hikari_palette::colors::gray::*;
+assert_eq!(粉红.category, ColorCategory::Red);
+assert_eq!(竹青.category, ColorCategory::Green);
+assert_eq!(鷃蓝.category, ColorCategory::Blue);
 ```
 
 ## ClassesBuilder 工具类系统
@@ -163,7 +142,7 @@ use hikari_palette::classes::Display;
 
 let classes = ClassesBuilder::new()
     .add(Display::Block)      // hk-block
-    .add(Display::Inline)     // hk-inline
+    .add(Display::InlineBlock)     // hk-inline-block
     .add(Display::Flex)       // hk-flex
     .add(Display::Grid)       // hk-grid
     .add(Display::Hidden)     // hk-hidden
@@ -180,7 +159,7 @@ use hikari_palette::classes::*;
 let classes = ClassesBuilder::new()
     // Flexbox
     .add(FlexDirection::Row)     // hk-flex-row
-    .add(FlexDirection::Col)     // hk-flex-col
+    .add(FlexDirection::Column)     // hk-flex-col
     .add(JustifyContent::Center) // hk-justify-center
     .add(AlignItems::Center)     // hk-items-center
     // Position
@@ -265,13 +244,12 @@ use hikari_palette::classes::*;
 
 let classes = ClassesBuilder::new()
     // Shadow
-    .add(Shadow::Sm)    // hk-shadow-sm
     .add(Shadow::Md)    // hk-shadow-md
     .add(Shadow::Lg)    // hk-shadow-lg
     // Border radius
-    .add(Radius::Sm)    // hk-radius-sm
-    .add(Radius::Md)    // hk-radius-md
-    .add(Radius::Lg)    // hk-radius-lg
+    .add(BorderRadius::Sm)    // hk-rounded-sm
+    .add(BorderRadius::Rounded)  // hk-rounded
+    .add(BorderRadius::Lg)    // hk-rounded-lg
     .build();
 ```
 
@@ -287,10 +265,10 @@ let classes = ClassesBuilder::new()
     .add(Transition::All)        // hk-transition-all
     .add(Transition::Colors)     // hk-transition-colors
     // Duration
-    .add(Duration::Duration150)  // hk-duration-150
-    .add(Duration::Duration300)  // hk-duration-300
+    .add(Duration::D150)  // hk-duration-150
+    .add(Duration::D300)  // hk-duration-300
     // Easing
-    .add(Easing::EaseInOut)      // hk-ease-in-out
+    .add(Ease::InOut)           // hk-ease-in-out
     .build();
 ```
 
@@ -340,7 +318,7 @@ use hikari_palette::themes::Hikari;
 
 let theme = Hikari::palette();
 
-// 主色：粉红 (#FFB3A7)
+// 主色：牡丹粉红 (#EEA2A4)
 println!("主色: {}", theme.primary.hex());
 
 // 次色：苍翠 (#519A73)
@@ -362,7 +340,7 @@ let theme = Tairitsu::palette();
 // 主色：鷃蓝 (#144A74)
 println!("主色: {}", theme.primary.hex());
 
-// 次色：苍翠 (#519A73)
+// 次色：姜黄 (#FFC773)
 println!("次色: {}", theme.secondary.hex());
 
 // 强调色：姜黄 (#FFC773)
@@ -380,7 +358,7 @@ let custom_theme = Palette {
     mode: ThemeMode::Light,
     primary: Color::from_rgb_hex(0xEE, 0xA2, 0xA4),   // 牡丹粉红
     secondary: Color::from_rgb_hex(0x51, 0x9A, 0x73), // 苍翠
-    accent: Color::from_rgb_hex(0xF5, 0x9E, 0x0B),    // 姜黄
+    accent: Color::from_rgb_hex(0xFF, 0xC7, 0x73),    // 姜黄
     success: Color::from_rgb_hex(0x1f, 0x65, 0x30),
     warning: Color::from_rgb_hex(0x89, 0x48, 0x00),
     danger: Color::from_rgb_hex(0xa6, 0x29, 0x37),
@@ -425,7 +403,7 @@ use hikari_palette::{ClassesBuilder, classes::*};
 
 let responsive_classes = ClassesBuilder::new()
     .add(Display::Flex)
-    .add(FlexDirection::Col)        // 移动端垂直
+    .add(FlexDirection::Column)        // 移动端垂直
     // 桌面端改为水平
     .build();
 ```
@@ -437,16 +415,16 @@ use hikari_palette::{ClassesBuilder, classes::*};
 
 fn get_button_classes(is_disabled: bool, is_loading: bool) -> String {
     let mut builder = ClassesBuilder::new()
-        .add(Display::Inline)
+        .add(Display::InlineBlock)
         .add(PaddingX::Px4)
         .add(PaddingY::Py2);
 
     if is_disabled {
-        builder = builder.add(Opacity::Opacity50);
+        builder = builder.add(Opacity::O50);  // hk-opacity-50
     }
 
     if is_loading {
-        builder = builder.add(Cursor::Wait);
+        builder = builder.add(Cursor::NotAllowed);  // hk-cursor-not-allowed
     }
 
     builder.build()
@@ -470,14 +448,14 @@ let card_classes = ClassesBuilder::new()
     .add(BgColor::Surface)
     .add(TextColor::Primary)
     // 效果
-    .add(Radius::Lg)
+    .add(BorderRadius::Lg)
     .add(Shadow::Md)
     // 过渡
     .add(Transition::All)
-    .add(Duration::Duration300)
+    .add(Duration::D300)
     .build();
 
-// 输出: "hk-flex hk-flex-col hk-p-6 hk-gap-4 hk-bg-surface hk-text-primary hk-radius-lg hk-shadow-md hk-transition-all hk-duration-300"
+// 输出: "hk-flex hk-flex-col hk-p-6 hk-gap-4 hk-bg-surface hk-text-primary hk-rounded-lg hk-shadow-md hk-transition-all hk-duration-300"
 ```
 
 ## API 参考
@@ -486,16 +464,16 @@ let card_classes = ClassesBuilder::new()
 
 #### `Color`
 
-单个中国传统颜色的定义。
+单个颜色：RGB 三元组、推断色系与可选的来源名称。
 
 ```rust
 pub struct Color {
-    pub name: &'static str,
-    pub english: &'static str,
-    pub hex: &'static str,
+    /// 来源名称（集合常量由构建脚本写入；临时构造的颜色为 `None`）
+    pub name: Option<&'static str>,
+    /// RGB 元组
     pub rgb: (u8, u8, u8),
-    pub cmyk: (u8, u8, u8, u8),
-    pub history: &'static str,
+    /// 由 RGB 推断的色系
+    pub category: ColorCategory,
 }
 ```
 
@@ -556,20 +534,20 @@ pub trait UtilityClass {
 
 ### 辅助函数
 
-#### `opacity`
+#### `Color::rgba`
 
-为颜色添加透明度。
+为颜色添加透明度（`Color` 的方法，不是自由函数）。
 
 ```rust
-pub fn opacity(color: Color, alpha: f64) -> String
+pub fn rgba(&self, alpha: f64) -> String
 ```
 
-#### `rgba`
+#### `blend_colors`
 
-转换颜色为 RGBA 字符串。
+按比例混合两个颜色（0.0 = color1，1.0 = color2），返回 `Color`。
 
 ```rust
-pub fn rgba(color: Color, alpha: f64) -> String
+pub fn blend_colors(color1: Color, color2: Color, ratio: f64) -> Color
 ```
 
 ### 主题实现
@@ -621,7 +599,7 @@ impl Tairitsu {
 
 - **零成本抽象**：编译时优化
 - **零运行时开销**：所有计算在编译时完成
-- **最小化代码体积**：只包含使用的颜色
+- **最小化代码体积**：未启用的集合不编译（零字节）
 
 ## 下一步
 

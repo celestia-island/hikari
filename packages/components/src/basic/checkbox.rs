@@ -214,8 +214,8 @@ pub fn Checkbox(props: CheckboxProps) -> Element {
                 input {
                     class: "hk-checkbox-input",
                     type: input_type.attr_value(),
-                    checked: checked,
-                    disabled: disabled,
+                    checked: boolean_attr(checked),
+                    disabled: boolean_attr(disabled),
                     onchange: handle_change,
                 },
                 if checked {

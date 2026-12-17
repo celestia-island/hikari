@@ -907,7 +907,7 @@ fn minimap_bar_button(
             "type": "button",
             "aria-label": label.clone(),
             title: label,
-            disabled: disabled,
+            disabled: boolean_attr(disabled),
             onclick: move |event: MouseEvent| onclick.call(event),
             {inner}
         }

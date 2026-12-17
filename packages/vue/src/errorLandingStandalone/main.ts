@@ -3,7 +3,7 @@
 // disclosure.
 //
 // Vite entry of the standalone error landing page. The build bundles this
-// module into `error-landing.html` (see scripts/build-error-landing.mjs);
+// module into `error-landing.html` (see scripts/build-error-landing.ts);
 // everything behavioral lives in ./boot so the tests drive the same code
 // the artifact ships.
 

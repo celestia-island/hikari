@@ -56,10 +56,13 @@ pub fn VideoPlayer(props: VideoPlayerProps) -> Element {
                 class: video_classes,
                 src: props.src,
                 poster: "{props.poster}",
-                autoplay: props.autoplay,
-                controls: props.controls,
-                r#loop: props.loop_,
-                muted: props.muted,
+                // Native boolean attributes: present with an empty value when
+                // true, omitted when false — the form Vue's SSR writes
+                // (HkVideoPlayer.tsx binds the same flags as native attrs).
+                autoplay: boolean_attr(props.autoplay),
+                controls: boolean_attr(props.controls),
+                "loop": boolean_attr(props.loop_),
+                muted: boolean_attr(props.muted),
 
             // Your browser does not support the video tag.
             }
@@ -78,5 +81,49 @@ impl StyledComponent for VideoPlayerComponent {
 
     fn name() -> &'static str {
         "video-player"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The media element's native boolean attributes follow Vue's presence
+    /// form (`autoplay=""`, omitted when false) — the form `HkVideoPlayer.tsx`
+    /// gets from Vue's SSR for the same flags. Raw `bool` props would render
+    /// `autoplay="autoplay"`, a value the parity comparator reports.
+    #[test]
+    fn video_boolean_attributes_use_the_presence_form() {
+        let html = VideoPlayer(VideoPlayerProps {
+            src: "a.mp4".to_string(),
+            autoplay: true,
+            controls: true,
+            loop_: true,
+            muted: true,
+            ..VideoPlayerProps::default()
+        })
+        .render_to_html();
+        for name in ["autoplay", "controls", "loop", "muted"] {
+            assert!(
+                html.contains(&format!(" {name}=\"\"")),
+                "missing presence form for {name}: {html}"
+            );
+            assert!(
+                !html.contains(&format!("{name}=\"{name}\"")),
+                "raw-identifier form for {name}: {html}"
+            );
+        }
+        let html = VideoPlayer(VideoPlayerProps {
+            src: "a.mp4".to_string(),
+            controls: false,
+            ..VideoPlayerProps::default()
+        })
+        .render_to_html();
+        for name in ["autoplay", "controls", "loop", "muted"] {
+            assert!(
+                !html.contains(name),
+                "{name} must be omitted when false: {html}"
+            );
+        }
     }
 }

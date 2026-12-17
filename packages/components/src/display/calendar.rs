@@ -173,7 +173,7 @@ pub fn Calendar(props: CalendarProps) -> Element {
     let prev_btn = VNode::Element(Box::new(
         VElement::new("button")
             .class(nav_btn_class.clone())
-            .attr("disabled", year <= min_yr && month == 1)
+            .attr("disabled", boolean_attr(year <= min_yr && month == 1))
             .on_event("click", move |_e: Box<dyn EventData>| {
                 let ny = if month == 1 { year - 1 } else { year };
                 let nm = if month == 1 { 12 } else { month - 1 };
@@ -241,7 +241,7 @@ pub fn Calendar(props: CalendarProps) -> Element {
     let next_btn2 = VNode::Element(Box::new(
         VElement::new("button")
             .class(nav_btn_class.clone())
-            .attr("disabled", year >= max_yr && month == 12)
+            .attr("disabled", boolean_attr(year >= max_yr && month == 12))
             .on_event("click", move |_e: Box<dyn EventData>| {
                 let ny = if month == 12 { year + 1 } else { year };
                 let nm = if month == 12 { 1 } else { month + 1 };

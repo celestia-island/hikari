@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 // MUT:hk-1565-res-drift-lock — re-deriving the bytes here instead of
 // importing them leaves the guard and the emitter free to drift, which is
 // exactly what the sync assertion below exists to catch.
-import { AUTHORED_RES_SCRIPTS, transpile } from "../../scripts/emit-res-scripts.mjs";
+import { AUTHORED_RES_SCRIPTS, transpile } from "../../scripts/emit-res-scripts.ts";
 
 /**
  * The two-sided lock for the pre-paint `res/` scripts.

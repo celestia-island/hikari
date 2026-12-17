@@ -826,7 +826,7 @@ pub fn Table(props: TableProps) -> Element {
                     input {
                         "type": "checkbox",
                         class: "hk-table-checkbox-input",
-                        checked: all_checked,
+                        checked: boolean_attr(all_checked),
                         "aria-checked": selection.aria_checked(),
                         onchange: move |_event: ChangeEvent| {
                             let next = table_toggle_all(&header_selected, &header_all_keys);
@@ -1018,7 +1018,7 @@ pub fn Table(props: TableProps) -> Element {
                             input {
                                 "type": "checkbox",
                                 class: "hk-table-checkbox-input",
-                                checked: row_checked,
+                                checked: boolean_attr(row_checked),
                                 onchange: move |_event: ChangeEvent| {
                                     let next = table_toggle_row(&toggle_selected, &toggle_key);
                                     if let Some(handler) = toggle_selection.as_ref() {
@@ -1545,7 +1545,7 @@ mod tests {
             "hk-table-drag-handle",
             "aria-keyshortcuts=\"ArrowUp ArrowDown\"",
             "hk-table-checkbox-input",
-            "checked=\"checked\"",
+            " checked=\"\"",
             "hk-table-checkbox-checked",
             // One of three rows selected → the mixed header state.
             "aria-checked=\"mixed\"",

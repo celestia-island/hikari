@@ -192,19 +192,35 @@ fn the_shipped_fixture_renders_every_kind_it_names() {
         !html.contains("hk-surface-error"),
         "the fixture must render, not fail closed: {html}"
     );
-    // The fixture's `frozen` button is the disabled state of the boolean
-    // convention: one empty-value presence attribute (`disabled=""`), the
-    // same DOM value Vue's SSR writes bare, and only that one (the two live
-    // buttons omit it). The old `="disabled"` spelling is a parity diff.
+    // Three controls in the flipped fixture render disabled: the `frozen`
+    // button (the boolean convention's presence form), the `loading`
+    // loadMore's own button, and the table row whose `actions` is
+    // `"disabled"`. Each carries one empty-value presence attribute
+    // (`disabled=""`), the same DOM value Vue's SSR writes bare; the old
+    // `="disabled"` spelling is a parity diff. No other control is disabled.
     assert_eq!(
         html.matches(r#" disabled="""#).count(),
-        1,
-        "exactly the fixture's disabled button must carry the presence attribute: {html}"
+        3,
+        "exactly the fixture's three disabled controls must carry the presence attribute: {html}"
     );
     assert!(
         !html.contains(r#"disabled="disabled""#),
         "boolean attributes are presence-form, never name=name: {html}"
     );
+    // The fixture now exercises the three glyph states the old gap table kept
+    // off: the drag grip, the row-actions ellipsis, and the loading ring.
+    for needle in [
+        "lucide-grip-vertical",
+        "lucide-ellipsis",
+        "hk-btn-ring",
+        "hk-table-drag-handle",
+        "hk-table-manage-cell",
+    ] {
+        assert!(html.contains(needle), "missing {needle}: {html}");
+    }
+    // The ring is the button's DIRECT child (no wrapper span); the grip is
+    // directly in its handle; the ellipsis directly in its icon box.
+    assert!(!html.contains("<span><svg"), "no wrapped glyph: {html}");
 }
 
 #[test]

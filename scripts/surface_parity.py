@@ -1134,6 +1134,95 @@ def selftest() -> int:
         plain_button.replace('<button class="hk-btn">', '<button class="hk-btn" style="">'),
         True,
     )
+
+    # --- GLYPH controls: the table / loadMore glyphs are real svg CHILDREN ---
+    #
+    # The three glyph classes this slice closes (table drag grip, table row
+    # actions ellipsis, loadMore loading ring) are all element trees in Vue.
+    # Each control below drops or re-wraps a glyph; a comparator that only
+    # compared the parent tag or the svg's own attributes would call them
+    # equal, so these pairs must FAIL. One positive control proves attribute
+    # order is still not page body once the children are real elements.
+    grip_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" '
+        'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" '
+        'class="lucide lucide-grip-vertical-icon lucide-grip-vertical">'
+        '<circle cx="9" cy="12" r="1"></circle>'
+        '<circle cx="9" cy="5" r="1"></circle>'
+        '<circle cx="9" cy="19" r="1"></circle>'
+        '<circle cx="15" cy="12" r="1"></circle>'
+        '<circle cx="15" cy="5" r="1"></circle>'
+        '<circle cx="15" cy="19" r="1"></circle>'
+        "</svg>"
+    )
+    drag = '<span class="hk-table-drag-handle">' + grip_svg + "</span>"
+    drag_reordered = '<span class="hk-table-drag-handle">' + grip_svg.replace(
+        'width="14" height="14"', 'height="14" width="14"'
+    ) + "</span>"
+    expect("a real glyph svg is page body (attribute order still normalized)", drag_reordered, drag, True)
+    expect(
+        "a dropped grip circle is a difference",
+        drag,
+        drag.replace('<circle cx="15" cy="19" r="1"></circle>', ""),
+        False,
+    )
+    expect(
+        "a hand-drawn grip picture is a difference",
+        drag,
+        drag.replace('<circle cx="9" cy="5" r="1"></circle>', '<circle cx="3.5" cy="3" r="1.2"></circle>'),
+        False,
+    )
+    expect(
+        "a dropped grip svg is a difference",
+        drag,
+        '<span class="hk-table-drag-handle"></span>',
+        False,
+    )
+    ellipsis_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" '
+        'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" '
+        'class="lucide lucide-ellipsis-icon lucide-ellipsis" aria-hidden="true">'
+        '<circle cx="12" cy="12" r="1"></circle>'
+        '<circle cx="19" cy="12" r="1"></circle>'
+        '<circle cx="5" cy="12" r="1"></circle>'
+        "</svg>"
+    )
+    manage = '<span class="hk-icon-button-icon">' + ellipsis_svg + "</span>"
+    expect(
+        "a boxed row-actions glyph is a difference",
+        manage,
+        '<span class="hk-icon-button-icon"><span class="hk-icon">' + ellipsis_svg + "</span></span>",
+        False,
+    )
+    expect(
+        "a dropped ellipsis svg is a difference",
+        manage,
+        '<span class="hk-icon-button-icon"></span>',
+        False,
+    )
+    ring_svg = (
+        '<svg class="hk-btn-ring" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
+        '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.8"></circle>'
+        '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" '
+        'stroke-linecap="round" stroke-dasharray="30 11">'
+        '<animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" '
+        'dur="0.7s" repeatCount="indefinite"></animateTransform></circle></svg>'
+    )
+    loading_button = '<button class="hk-btn hk-btn-ghost hk-btn-sm hk-btn-loading">' + ring_svg + "Loading…</button>"
+    expect(
+        "a wrapped loading ring is a difference",
+        loading_button,
+        loading_button.replace(ring_svg, "<span>" + ring_svg + "</span>"),
+        False,
+    )
+    expect(
+        "a dropped loading ring is a difference",
+        loading_button,
+        loading_button.replace(ring_svg, ""),
+        False,
+    )
     # --- the style SEPARATOR convention is not a page-body difference ---
     # Vue's SSR joins a style OBJECT's entries and leaves the trailing
     # semicolon; the vdom joins them without one. Same declarations, same

@@ -62,8 +62,8 @@
       "hover": true,
       "sortable": true,
       "selectable": true,
-      "draggable": false,
-      "manageable": false,
+      "draggable": true,
+      "manageable": true,
       "columns": [
         {
           "key": "name",
@@ -111,7 +111,7 @@
     {
       "kind": "loadMore",
       "id": "tail",
-      "state": "idle",
+      "state": "loading",
       "shown": 2,
       "total": 19,
       "action": { "event": "load_more", "context": {} },

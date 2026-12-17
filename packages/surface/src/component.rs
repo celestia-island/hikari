@@ -1237,13 +1237,10 @@ pub enum LoadMoreState {
     /// The SAME button carrying its own spinner — the affordance morphs in
     /// place instead of swapping in a second indicator.
     ///
-    /// NOT covered by the page-body parity fixture, for a component-mirror
-    /// reason of the same class as `TableNode::draggable`: Vue's `HButton`
-    /// emits the loading ring's `svg.hk-btn-ring` as a DIRECT child of the
-    /// button, while the Rust `Button` wraps it in a `<span>` (its documented
-    /// shape — the wrapper carries the trusted static markup). A surface in
-    /// this state therefore draws one extra element (measured: 25 node
-    /// differences once the shipped fixture is flipped to `state: loading`).
+    /// Covered by the page-body parity fixture (which sets this state): Vue's
+    /// `HButton` emits the loading ring's `svg.hk-btn-ring` as a DIRECT child
+    /// of the button, and the Rust `Button` now does the same — no wrapping
+    /// `<span>`, same two circles, same SMIL rotation.
     Loading,
     /// The muted end note replacing the button.
     End,

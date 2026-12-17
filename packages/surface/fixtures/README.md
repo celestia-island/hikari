@@ -55,7 +55,11 @@ lying entry — all must still FAIL while the one recorded difference is
 excused); the RATCHET (a recorded difference that stops occurring fails, and a
 lying entry is reported stale rather than merely noticed as a diff); and the
 DIGEST (every field of the tail encoder is deleted for real and a NAMED control
-must go red, and two different trees must never collide).
+must go red, and two different trees must never collide). The GLYPH controls
+drop or re-wrap a real svg element (the drag grip's circles, the row-actions
+ellipsis, the loading ring): each must FAIL, because the comparator treats the
+svg and its geometry children as page body, while attribute order inside that
+svg stays normalized.
 
 ### `known-divergences.json` is a ratchet, not a skip list
 

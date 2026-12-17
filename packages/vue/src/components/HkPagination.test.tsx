@@ -87,6 +87,7 @@ describe("HkPagination", () => {
     // in the host rendered `hk-pagination-small`, which the sheet does not
     // style (round 1). Pinned here at the component and at the parity fixture
     // (which now ships a small and a large face).
+    // MUT:emitting the wire word instead of the rung (`small` for `sm`) reds this.
     expect(mount(h(HkPagination, { page: 1, pageCount: 3, size: "sm" })).querySelector("nav")?.className).toContain("hk-pagination-sm");
     expect(mount(h(HkPagination, { page: 1, pageCount: 3, size: "lg" })).querySelector("nav")?.className).toContain("hk-pagination-lg");
   });
@@ -95,6 +96,7 @@ describe("HkPagination", () => {
     // The regression the pure function exists for: a window that slides
     // past the anchor edge used to duplicate page 1 and swallow the
     // current page (a collapsed range that never reaches the current one).
+    // MUT:starting the window at `page - siblings - 1` reds this (1 duplicated).
     const marks = paginationPageMarks(10, 30, 2);
     expect(marks.filter((m) => m.kind === "page").map((m) => m.page)).toEqual([
       1, 8, 9, 10, 11, 12, 30,
@@ -103,6 +105,7 @@ describe("HkPagination", () => {
     expect(marks.some((m) => m.kind === "ellipsis-right")).toBe(true);
     // Page 1 of 1: the degenerate run renders exactly one button, twice
     // keyed by the anchor collapse (the 1 is never duplicated).
+    // MUT:dropping the `page > 1` guard on the window loop reds this ([1, 1]).
     expect(paginationPageMarks(1, 1, 1).map((m) => m.page)).toEqual([1]);
   });
 
@@ -130,6 +133,7 @@ describe("HkPagination", () => {
     }));
     const pages = pageButtons(c);
     // The last-page anchor is always present (one run: 1, fold, 2–3, fold, 5).
+    // MUT:dropping the last-page anchor from the marks reds this (no "5").
     expect(pages.map((b) => b.textContent)).toEqual(["1", "2", "3", "5"]);
     (c.querySelector(".hk-pagination-next") as HTMLButtonElement).click();
     expect(updates).toEqual([3]);
@@ -178,6 +182,7 @@ describe("HkPagination", () => {
   it("size rungs and sizer options follow the pure helpers", () => {
     expect(paginationSizerOptions(10)).toEqual([10, 20, 50, 100]);
     // A host size the list does not carry joins its place in order.
+    // MUT:appending instead of inserting in order reds this ([10, 20, 50, 100, 25]).
     expect(paginationSizerOptions(25)).toEqual([10, 20, 25, 50, 100]);
     expect(paginationTotalStart(2, 47, 10)).toBe(11);
     expect(paginationTotalEnd(2, 47, 10)).toBe(20);

@@ -400,8 +400,17 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     const { container } = mountMap(engine, { zoomControls: false, defaultMode: "gizmo" });
     await nextTick();
     // In gizmo mode the same three slots are the ROLL controls; hiding the
-    // zoom percentage must not take the roll with it.
-    expect(barButtons(container).length, "roll − / angle / + still present").toBeGreaterThanOrEqual(3);
+    // zoom percentage must not take the roll with it. Asserted by each
+    // button's IDENTITY, not by a count: a count ≥ 3 stays green when any
+    // ONE roll slot loses its `gizmo ||` exemption (two roll buttons plus
+    // the mode button is still three), so the count never named the slot.
+    const labels = barButtons(container).map((b) => b.getAttribute("aria-label") ?? b.title);
+    expect(labels, "the roll triple, each by name").toEqual([
+      "Roll counterclockwise",
+      "Roll angle",
+      "Roll clockwise",
+      "Show minimap",
+    ]);
   });
 });
 

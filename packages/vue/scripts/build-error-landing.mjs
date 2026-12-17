@@ -66,6 +66,7 @@
 //   HIKARI_ERROR_LANDING_ICON_PROBE    ship an extra icon through the subset
 //   HIKARI_ERROR_LANDING_ICON_EXPECT   expect an icon that is not shipped
 //   HIKARI_ERROR_LANDING_SHELL_CRLF    load the shell with CRLF newlines
+//   HIKARI_ERROR_LANDING_SHELL_PAD     append N blank lines before the CRLF rewrite
 //
 // Determinism also covers line endings: the shell HTML's newlines are
 // normalized to LF by one pre-parse plugin, and that plugin is the only layer
@@ -282,8 +283,12 @@ function shellLineEndingsPlugin() {
  */
 const CRLF_PROBE_MARKER_RE = /<!--hk-crlf-probe:(\d+)-->/;
 
-/** CRLF pairs the DELIVERED artifact says the seam injected (0 when absent). */
-export function deliveredCrlfCount(html) {
+/**
+ * CRLF pairs the seam STAMPED into the shell input, read back from the marker
+ * in the finished artifact (0 when the seam did not run). The artifact itself
+ * carries no CR bytes: the normalizer rewrites them before Vite parses.
+ */
+export function stampedCrlfCount(html) {
   return Number(CRLF_PROBE_MARKER_RE.exec(html)?.[1] ?? 0);
 }
 
@@ -721,12 +726,14 @@ function assertSelfContained(html) {
  *   FAILS on an out-of-subset namespace without touching tracked files.
  *   The probe module passes through the same namespace scan as every
  *   real bundled source; production callers pass nothing.
- * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], deliveredCrlf: number }>}
- *   `deliveredCrlf` is how many CRLF pairs the DELIVERED html carries, read
- *   back out of the seam's own marker — a property of the artifact, not of an
- *   event. It is 0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1,
- *   and equally 0 for a seam that stopped rewriting, so the drift test cannot
- *   be satisfied by a report detached from what was shipped.
+ * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], stampedCrlf: number }>}
+ *   `stampedCrlf` is how many CRLF pairs the test seam STAMPED into the shell
+ *   input it handed Vite. The delivered artifact carries 0 CR bytes, because the
+ *   pre-parse normalizer rewrites every pair before delivery — what proves the
+ *   shell actually arrived is the marker-stripped article equalling the LF build.
+ *   It is 0 for every build without HIKARI_ERROR_LANDING_SHELL_CRLF=1, and
+ *   equally 0 for a seam that stopped stamping, so the drift test cannot be
+ *   satisfied by a report detached from what the shell received.
  */
 export async function buildErrorLandingHtml(options = {}) {
   // The narrowed table is rebuilt per invocation; a cached key set from an
@@ -967,8 +974,8 @@ export async function buildErrorLandingHtml(options = {}) {
     html,
     gzipBytes: gzipSync(Buffer.from(html, "utf8"), { level: 9 }).length,
     recorded: [...recorded].sort(),
-    /** CRLF pairs PRESENT in the delivered html, read back from the seam marker. */
-    deliveredCrlf: deliveredCrlfCount(html),
+    /** CRLF pairs the test seam STAMPED into the shell input (the artifact carries 0 CR). */
+    stampedCrlf: stampedCrlfCount(html),
     /** CRLF pairs the PRE-PARSE NORMALIZER saw in its input (0 without the switch). */
     normalizedCrlf,
   };

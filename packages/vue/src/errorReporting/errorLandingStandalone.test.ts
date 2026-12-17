@@ -35,7 +35,7 @@ import {
   iconModuleName,
   probeCollision,
   resolveIconModuleName,
-  deliveredCrlfCount,
+  stampedCrlfCount,
   isIconModule,
 } from "../../scripts/build-error-landing.mjs";
 
@@ -60,8 +60,11 @@ interface BuildResult {
   html: string;
   gzipBytes: number;
   recorded: string[];
-  /** CRLF pairs present in the delivered html (0 without the switch). */
-  deliveredCrlf: number;
+  /**
+   * CRLF pairs the seam STAMPED into the shell input (the delivered artifact
+   * carries 0 CR — the normalizer rewrites them first).
+   */
+  stampedCrlf: number;
   /** CRLF pairs the pre-parse normalizer saw in its input (independent of the seam). */
   normalizedCrlf: number;
 }
@@ -578,7 +581,7 @@ describe("standalone error-landing artifact: import identity", () => {
     // The observation is the DELIVERED artifact, never a module counter: the
     // plain build must carry no seam marker at all, or a seam that fired in
     // every build would corrupt the shipped page behind a green comparison.
-    expect(deliveredCrlfCount(lf.html), "the seam is inert without its switch").toBe(0);
+    expect(stampedCrlfCount(lf.html), "the seam is inert without its switch").toBe(0);
     expect(lf.normalizedCrlf, "no CRLF reaches the normalizer without the switch").toBe(0);
     expect(lf.html, "no seam marker in the shipped artifact").not.toMatch(/hk-crlf-probe/);
     const run = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
@@ -592,7 +595,7 @@ describe("standalone error-landing artifact: import identity", () => {
     // Reachability read out of the delivered bytes: the seam stamps how many
     // CRLF pairs it injected, so a seam that stops delivering a rewrite cannot
     // keep reporting one — counting and delivering are the same value.
-    const marked = deliveredCrlfCount(crlf.html);
+    const marked = stampedCrlfCount(crlf.html);
     // MUT:hk-error-landing-crlf-observed — the two halves must AGREE. The seam
     // reports what it stamped into the payload it delivered; the pre-parse
     // normalizer independently reports what actually reached it. A seam that
@@ -624,7 +627,7 @@ describe("standalone error-landing artifact: import identity", () => {
     });
     expect(padded.status, "the padded probe build succeeds").toBe(0);
     const paddedBuild = JSON.parse(padded.stdout) as BuildResult;
-    expect(deliveredCrlfCount(paddedBuild.html), "the marker tracks the added lines").toBe(shellNewlines + 7);
+    expect(stampedCrlfCount(paddedBuild.html), "the marker tracks the added lines").toBe(shellNewlines + 7);
     expect(paddedBuild.normalizedCrlf, "the normalizer tracks them too").toBe(shellNewlines + 7);
     expect(paddedBuild.html.replace(/<!--hk-crlf-probe:\d+-->/, ""), "padding changes only the newlines").toHaveLength(lf.html.length + 7);
     expect(crlf.html, "the seam marker names its own count").toMatch(/<!--hk-crlf-probe:\d+-->/);

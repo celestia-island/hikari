@@ -27,11 +27,14 @@ export interface ErrorLandingBuildResult {
   /** Sorted `importer -> resolved` edges of the build's module graph. */
   recorded: string[];
   /**
-   * CRLF pairs PRESENT in the delivered html, read back from the test seam's
-   * own marker — a measurement of the artifact, not of an event. 0 for every
-   * build without the switch (and for a seam that rewrote nothing).
+   * CRLF pairs the test seam STAMPED into the shell input it handed Vite, read
+   * back from the seam's own marker. The DELIVERED artifact carries 0 CR bytes
+   * (the pre-parse normalizer rewrites every pair before delivery); what proves
+   * the shell arrived is the marker-stripped artifact equalling the LF build.
+   * 0 for every build without the switch, and equally 0 for a seam that
+   * stopped stamping.
    */
-  deliveredCrlf: number;
+  stampedCrlf: number;
   /**
    * CRLF pairs the PRE-PARSE NORMALIZER saw in its input — an observation
    * independent of the seam that produced the payload. 0 without the switch.
@@ -90,7 +93,7 @@ export declare function probeCollision(name: string): boolean;
 export declare function resolveIconModuleName(name: string): string;
 
 /** CRLF pairs the DELIVERED artifact says the test seam injected (0 when absent). */
-export declare function deliveredCrlfCount(html: string): number;
+export declare function stampedCrlfCount(html: string): number;
 
 /** True when `name` is a lucide export backed by a file in `dist/esm/icons`. */
 export declare function isIconModule(name: string): boolean;

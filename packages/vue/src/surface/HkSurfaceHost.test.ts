@@ -511,7 +511,7 @@ describe("HkSurfaceHost", () => {
           activeCount: 0,
           disabled: false,
           children: [],
-        } as unknown as ComponentNodeView[],
+        } as unknown as ComponentNodeView,
       ],
       data: {},
     };

@@ -215,8 +215,8 @@ pub fn RadioGroup(props: RadioGroupProps) -> Element {
                                     class: "hk-radio-input",
                                     type: "radio",
                                     value: option.value.clone(),
-                                    checked: is_selected,
-                                    disabled: is_disabled,
+                                    checked: boolean_attr(is_selected),
+                                    disabled: boolean_attr(is_disabled),
                                     onchange: handle_change,
                                 }
                                 if is_selected {

@@ -381,12 +381,12 @@ pub fn IconButton(props: IconButtonProps) -> Element {
         button {
             class: classes,
             "type": button_type,
-            disabled: disabled,
+            disabled: boolean_attr(disabled),
             "aria-label": aria_label,
             title: title_attr,
             "aria-expanded": aria_expanded,
             "aria-describedby": aria_describedby,
-            autofocus: autofocus,
+            autofocus: boolean_attr(autofocus),
             style: style_attr,
             onclick: move |e: MouseEvent| {
                 if let Some(handler) = onclick.as_ref() {

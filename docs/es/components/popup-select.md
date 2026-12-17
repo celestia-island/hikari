@@ -244,7 +244,7 @@ Ambas tarjetas renderizan el control sin leyenda y con error: ningún `label.hk-
 
 `[D]` **El marcado del disparador difiere por debajo del paso sm.** Vue renderiza `class={["hk-popup-select-trigger", ""]}` para `md` (una entrada vacía del array); el espejo de Rust descarta el paso vacío para que la lista de clases nunca serialice un espacio doble. Cosmético, pero significa que una comparación estricta de cadenas `class="…"` entre los dos árboles diferirá para todo selector `md`.
 
-`[D]` **El atributo disabled se serializa distinto.** Vue renderiza el booleano desnudo `disabled`; el espejo de Rust escribe `disabled="true"`. Ambos son HTML válido y ambos coinciden con `[disabled]`, pero un host que consulte o afirme sobre la cadena exacta del atributo verá una discrepancia. Pruebe con `[disabled]`, nunca con `[disabled="true"]`.
+`[D]` **El atributo disabled se serializa distinto.** Vue renderiza el booleano desnudo `disabled`; el espejo de Rust escribe `disabled=""`. Ambos son HTML válido y ambos coinciden con `[disabled]`, pero un host que consulte o afirme sobre la cadena exacta del atributo verá una discrepancia. Pruebe con `[disabled]`, nunca con `[disabled="true"]`.
 
 <!-- api:start -->
 ## API

@@ -890,7 +890,9 @@ mod tests {
         assert!(html.contains(r#"tabindex="0""#), "{html}");
         assert!(html.contains(r#"data-variant="primary""#), "{html}");
         assert!(html.contains(r#"aria-label="Remove""#), "{html}");
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkSelectionGrid.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
         // The check glyph is mounted as SVG markup (innerHTML namespace path).
         assert!(
             html.contains("<svg") && html.contains(r#"stroke-width="2""#),

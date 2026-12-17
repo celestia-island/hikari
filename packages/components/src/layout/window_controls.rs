@@ -337,7 +337,7 @@ pub fn WindowControls(props: WindowControlsProps) -> Element {
                             class: classes,
                             "type": "button",
                             "aria-label": label,
-                            disabled: disabled,
+                            disabled: boolean_attr(disabled),
                             onclick: move |event: MouseEvent| {
                                 if let Some(handler) = handler.as_ref() {
                                     handler.call(event);

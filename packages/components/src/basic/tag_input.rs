@@ -1219,7 +1219,7 @@ pub fn TagInput(props: TagInputProps) -> Element {
                 "aria-haspopup": "listbox",
                 "aria-activedescendant": inline_active,
                 "aria-label": input_aria_label,
-                readonly: marker_attr(at_max),
+                readonly: boolean_attr(at_max),
                 placeholder: inline_placeholder,
                 autocomplete: "off",
                 spellcheck: "false",
@@ -1244,7 +1244,7 @@ pub fn TagInput(props: TagInputProps) -> Element {
         button {
             "type": "button",
             class: "hk-tag-input-chevron",
-            disabled: marker_attr(disabled),
+            disabled: boolean_attr(disabled),
             "aria-haspopup": "listbox",
             "aria-expanded": aria_expanded,
             "aria-label": title.clone(),

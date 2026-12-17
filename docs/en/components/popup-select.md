@@ -244,7 +244,7 @@ Both cards render the caption-less, erroring control: no `label.hk-popup-select-
 
 `[D]` **Trigger markup differs below the sm step.** Vue renders `class={["hk-popup-select-trigger", ""]}` for `md` (an empty array entry); the Rust mirror drops the empty step so the class list never serializes a doubled space. Cosmetic, but it means a strict `class="…"` string comparison between the two trees will differ for every `md` selector.
 
-`[D]` **The disabled attribute is serialized differently.** Vue renders the bare boolean `disabled`; the Rust mirror writes `disabled="true"`. Both are valid HTML and both match `[disabled]`, but a host that queries or asserts on the exact attribute string will see a mismatch. Test with `[disabled]`, never `[disabled="true"]`.
+`[D]` **The disabled attribute is serialized differently.** Vue renders the bare boolean `disabled`; the Rust mirror writes `disabled=""`. Both are valid HTML and both match `[disabled]`, but a host that queries or asserts on the exact attribute string will see a mismatch. Test with `[disabled]`, never `[disabled="true"]`.
 
 <!-- api:start -->
 ## API

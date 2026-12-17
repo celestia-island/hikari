@@ -240,7 +240,7 @@ rsx! {
 
 `[D]` **sm 档以下触发器标记不同。** 对 `md`，Vue 渲染的是 `class={["hk-popup-select-trigger", ""]}`（一个空数组项）；Rust 镜像丢掉那个空档，好让类名列表永远不会序列化出双空格。只是观感问题，但它意味着两棵树之间严格的 `class="…"` 字符串比较，对每个 `md` 选择器都会不同。
 
-`[D]` **disabled 属性的序列化方式不同。** Vue 渲染裸布尔 `disabled`；Rust 镜像写 `disabled="true"`。两者都是合法 HTML，都匹配 `[disabled]`，但对确切属性字符串做查询或断言的宿主会看到不一致。用 `[disabled]` 测，永远不要用 `[disabled="true"]`。
+`[D]` **disabled 属性的序列化方式不同。** Vue 渲染裸布尔 `disabled`；Rust 镜像写 `disabled=""`。两者都是合法 HTML，都匹配 `[disabled]`，但对确切属性字符串做查询或断言的宿主会看到不一致。用 `[disabled]` 测，永远不要用 `[disabled="true"]`。
 
 <!-- api:start -->
 ## API

@@ -409,9 +409,7 @@ pub fn NavItem(props: NavItemProps) -> Element {
                 button = button.attr("data-active", "");
             }
             if disabled {
-                button = button
-                    .attr("data-disabled", "")
-                    .attr("disabled", "disabled");
+                button = button.attr("data-disabled", "").attr("disabled", "");
             }
             // Vue lands a fallthrough class on the branch's single root — the
             // wrapper div here, not the button.
@@ -472,9 +470,7 @@ pub fn NavItem(props: NavItemProps) -> Element {
                 button = button.attr("data-active", "");
             }
             if disabled {
-                button = button
-                    .attr("data-disabled", "")
-                    .attr("disabled", "disabled");
+                button = button.attr("data-disabled", "").attr("disabled", "");
             }
             VNode::Element(Box::new(button))
         }
@@ -801,7 +797,9 @@ mod tests {
             r#"type="button""#,
             r#"class="hk-nav-item hk-nav-item-button hk-nav-item-disabled""#,
             r#"data-disabled="""#,
-            r#"disabled="disabled""#,
+            // A boolean attribute is presence-form (disabled=""), the same
+            // DOM attribute Vue's SSR writes bare (see HkNavItem.tsx).
+            r#" disabled="""#,
             r#"class="hk-nav-item-label""#,
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");

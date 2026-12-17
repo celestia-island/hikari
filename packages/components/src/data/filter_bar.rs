@@ -469,7 +469,11 @@ mod tests {
     #[test]
     fn filter_bar_inline_disables_the_reset_verb_at_zero() {
         let html = FilterBar(FilterBarProps::default()).render_to_html();
-        assert!(html.contains("disabled"), "{html}");
+        // Boolean attributes are presence-form (`disabled=""`), the same DOM
+        // attribute Vue's SSR writes bare. Vue reference: `HkFilterBar.tsx`
+        // `disabled={props.disabled || props.activeCount === 0}`.
+        assert!(html.contains(r#" disabled="""#), "{html}");
+        assert!(!html.contains("disabled=\"disabled\""), "{html}");
         // A zero count hides the chip but keeps the verb mounted.
         assert!(!html.contains("hk-filter-bar-count"), "{html}");
         assert!(html.contains("hk-btn-ghost"), "{html}");

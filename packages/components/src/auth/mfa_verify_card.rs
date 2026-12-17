@@ -1118,7 +1118,9 @@ mod tests {
         // One separated gap on a six-cell row.
         assert_eq!(html.matches("hk-otp-gap").count(), 1, "{html}");
         // The actions are dead while busy.
-        assert!(html.contains(r#"disabled="disabled""#), "{html}");
+        // A boolean attribute is presence-form (disabled=""), the same DOM
+        // attribute Vue's SSR writes bare (see HkMfaVerifyCard.tsx; utils::boolean_attr).
+        assert!(html.contains(r#" disabled="""#), "{html}");
     }
 
     #[test]

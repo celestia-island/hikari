@@ -244,7 +244,7 @@ rsx! {
 
 `[D]` **sm 級以下觸發器標記不同。** Vue 為 `md` 渲染 `class={["hk-popup-select-trigger", ""]}`（一個空陣列條目）；Rust 鏡像丟掉空級，所以類別清單永序列化出雙空格。外觀問題，但那意味著兩棵樹之間嚴格的 `class="…"` 字串比較，對每個 `md` 選擇器都會不同。
 
-`[D]` **停用屬性序列化不同。** Vue 渲染裸布林 `disabled`；Rust 鏡像寫 `disabled="true"`。兩者都是合法 HTML 且都配 `[disabled]`，但查詢或斷言確切屬性字串的宿主會看到不符。請用 `[disabled]` 測試，永不用 `[disabled="true"]`。
+`[D]` **停用屬性序列化不同。** Vue 渲染裸布林 `disabled`；Rust 鏡像寫 `disabled=""`。兩者都是合法 HTML 且都配 `[disabled]`，但查詢或斷言確切屬性字串的宿主會看到不符。請用 `[disabled]` 測試，永不用 `[disabled="true"]`。
 
 <!-- api:start -->
 ## API

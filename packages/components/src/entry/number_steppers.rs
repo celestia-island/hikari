@@ -401,7 +401,7 @@ pub fn NumberSteppers(props: NumberSteppersProps) -> Element {
             button {
                 "type": "button",
                 class: "hk-number-input-step hk-number-input-step-up",
-                disabled: up_disabled,
+                disabled: boolean_attr(up_disabled),
                 tabindex: -1_i32,
                 "aria-label": "Increase",
                 onmousedown: move |event: MouseEvent| {
@@ -432,7 +432,7 @@ pub fn NumberSteppers(props: NumberSteppersProps) -> Element {
             button {
                 "type": "button",
                 class: "hk-number-input-step hk-number-input-step-down",
-                disabled: down_disabled,
+                disabled: boolean_attr(down_disabled),
                 tabindex: -1_i32,
                 "aria-label": "Decrease",
                 onmousedown: move |event: MouseEvent| {
@@ -606,7 +606,7 @@ mod tests {
         })
         .render_to_html();
         assert_eq!(
-            html.matches("disabled=\"disabled\"").count(),
+            html.matches(" disabled=\"\"").count(),
             1,
             "exactly the dead end renders disabled: {html}"
         );
@@ -621,7 +621,7 @@ mod tests {
         })
         .render_to_html();
         assert_eq!(
-            html.matches("disabled=\"disabled\"").count(),
+            html.matches(" disabled=\"\"").count(),
             2,
             "a disabled column disables both: {html}"
         );

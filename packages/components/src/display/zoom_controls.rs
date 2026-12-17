@@ -93,7 +93,7 @@ pub fn ZoomControls(props: ZoomControlsProps) -> Element {
             // Zoom out button
             button {
                 class: if can_zoom_out { "{ZoomControlsClass::Button.as_class()}" } else { "{ZoomControlsClass::Button.as_class()} {ZoomControlsClass::ButtonDisabled.as_class()}" },
-                disabled: !can_zoom_out,
+                disabled: boolean_attr(!can_zoom_out),
                 onclick: handle_zoom_out,
                 Icon { icon: MdiIcon::Minus, size: 18 }
             }
@@ -106,7 +106,7 @@ pub fn ZoomControls(props: ZoomControlsProps) -> Element {
             // Zoom in button
             button {
                 class: if can_zoom_in { "{ZoomControlsClass::Button.as_class()}" } else { "{ZoomControlsClass::Button.as_class()} {ZoomControlsClass::ButtonDisabled.as_class()}" },
-                disabled: !can_zoom_in,
+                disabled: boolean_attr(!can_zoom_in),
                 onclick: handle_zoom_in,
                 Icon { icon: MdiIcon::MagnifyPlus, size: 18 }
             }

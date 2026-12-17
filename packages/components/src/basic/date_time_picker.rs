@@ -1160,7 +1160,7 @@ fn dtp_build_content(
                     button {
                         class: class,
                         "type": "button",
-                        disabled: day_disabled,
+                        disabled: boolean_attr(day_disabled),
                         onclick: move |_event: MouseEvent| cell_wiring.select_day(day),
                         span { class: "hk-dtp-cell-num", {dtp_field(day.day())} }
                         if show_dot {

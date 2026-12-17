@@ -154,6 +154,7 @@
 - [عنصر النافذة](./components/windowed-item.md)
 - [شريط تصفية](./components/filter-bar.md)
 - [لوحة تصفية](./components/filter-panel.md)
+- [ترقيم الصفحات](./components/pagination.md)
 - [مشغّل التصفية](./components/filter-trigger.md)
 - [مشغّل البحث](./components/search-trigger.md)
 - [حبّة تصفية](./components/filter-chip.md)

@@ -68,6 +68,7 @@ import HkEmptyState from "../components/HkEmptyState";
 import HkFilterBar from "../components/HkFilterBar";
 import HkIcon from "../components/HkIcon";
 import HkLoadMore from "../components/HkLoadMore";
+import HkPagination from "../components/HkPagination";
 import HkTable from "../components/HkTable";
 import { HkStatCard } from "../components/HkStatCard";
 import HkTag from "../components/HkTag";
@@ -282,7 +283,16 @@ export const HkSurfaceHost = defineComponent({
       return resolved;
     }
 
-    async function runAction(node: ComponentNodeView): Promise<void> {
+    /**
+     * Run a node's action. `extraPayload` carries values only a CONTROL
+     * knows (the pager's target page): they are merged into the resolved
+     * context under their own key, after the pointers — the producer's
+     * context never names a key a control would shadow.
+     */
+    async function runAction(
+      node: ComponentNodeView,
+      extraPayload: SurfaceActionContext = {},
+    ): Promise<void> {
       const action = node.action;
       if (!action || pendingId.value) return;
       pendingId.value = node.id;
@@ -292,7 +302,10 @@ export const HkSurfaceHost = defineComponent({
         confirmTimer = null;
       }
       try {
-        const patches = await props.onAction(action.event, resolveContext(action.context));
+        const patches = await props.onAction(action.event, {
+          ...resolveContext(action.context),
+          ...extraPayload,
+        });
         applyPatches(patches ?? undefined);
         // Success state: a brief confirmation on the button itself.
         confirmedId.value = node.id;
@@ -519,6 +532,40 @@ export const HkSurfaceHost = defineComponent({
             total: node.total,
             "data-surface-node": id,
             ...(node.action ? { onLoadMore: () => void runAction(node) } : {}),
+          });
+
+        case "pager":
+          // The `action` is a PAGE REQUEST, so it rides the component's own
+          // emits — NOT a root onClick on the bar. The payload carries the
+          // TARGET page (the wire contract's context holds the pointers; the
+          // page itself is the control's own value, resolved by the control
+          // that pressed it).
+          return h(HkPagination, {
+            page: node.page,
+            pageCount: node.pageCount,
+            total: node.total,
+            pageSize: node.pageSize,
+            disabled: node.disabled,
+            // The wire speaks `small | medium | large`; the component's prop
+            // is `sm | md | lg`. Mapped through the same `sizeProp` every
+            // other sized kind uses — a bare cast here rendered the wire words
+            // straight into the class list (`hk-pagination-small`), which the
+            // sheet does not style (round-1 review).
+            size: sizeProp(node.size ?? "medium"),
+            showTotal: node.showTotal,
+            showSizer: node.showSizer,
+            siblings: node.siblings,
+            "data-surface-node": id,
+            ...(node.action
+              ? {
+                  "onUpdate:page": (page: number) => {
+                    void runAction(node, { page });
+                  },
+                  onChange: (page: number) => {
+                    void runAction(node, { page });
+                  },
+                }
+              : {}),
           });
 
         case "emptyState":

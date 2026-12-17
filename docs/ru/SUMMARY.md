@@ -154,6 +154,7 @@
 - [Элемент оконного списка](./components/windowed-item.md)
 - [Полоса фильтров](./components/filter-bar.md)
 - [Панель фильтров](./components/filter-panel.md)
+- [Пагинация](./components/pagination.md)
 - [Триггер фильтра](./components/filter-trigger.md)
 - [Триггер поиска](./components/search-trigger.md)
 - [Чип фильтра](./components/filter-chip.md)

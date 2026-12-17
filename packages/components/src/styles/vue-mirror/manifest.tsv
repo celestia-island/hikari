@@ -81,6 +81,7 @@ components/HkWaterfall.scss	components/HkWaterfall.scss
 components/HkTable.scss	components/HkTable.scss
 components/HkTree.scss	components/HkTree.scss
 components/HkFilterBar.scss	components/HkFilterBar.scss
+components/HkPagination.scss	components/HkPagination.scss
 components/HkFilterChip.scss	components/HkFilterChip.scss
 components/HkFilterPanel.scss	components/HkFilterPanel.scss
 components/HkFilterTrigger.scss	components/HkFilterTrigger.scss

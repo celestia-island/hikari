@@ -1,7 +1,7 @@
 {
   "type": "openSurface",
   "surfaceId": "surface-batch1",
-  "catalogRevision": "hikari-surface@0.6.7",
+  "catalogRevision": "hikari-surface@0.6.8",
   "components": [
     {
       "kind": "column",
@@ -15,7 +15,10 @@
         "tail",
         "empty",
         "rule",
-        "foot"
+        "foot",
+        "pager-first",
+        "pager-mid",
+        "pager-disabled"
       ]
     },
     {
@@ -163,6 +166,42 @@
         "event": "frozen",
         "context": {}
       },
+      "children": []
+    },
+    {
+      "kind": "pager",
+      "id": "pager-first",
+      "page": 1,
+      "pageCount": 5,
+      "total": 47,
+      "pageSize": 10,
+      "disabled": false,
+      "showTotal": true,
+      "showSizer": false,
+      "action": { "event": "go_to_page", "context": {} },
+      "children": []
+    },
+    {
+      "kind": "pager",
+      "id": "pager-mid",
+      "size": "small",
+      "page": 5,
+      "pageCount": 20,
+      "disabled": false,
+      "showTotal": false,
+      "showSizer": false,
+      "action": { "event": "go_to_page", "context": {} },
+      "children": []
+    },
+    {
+      "kind": "pager",
+      "id": "pager-disabled",
+      "size": "large",
+      "page": 3,
+      "pageCount": 5,
+      "disabled": true,
+      "showTotal": false,
+      "showSizer": true,
       "children": []
     },
     {

@@ -154,6 +154,7 @@
 - [윈도 항목](./components/windowed-item.md)
 - [필터 모음](./components/filter-bar.md)
 - [필터 패널](./components/filter-panel.md)
+- [페이지네이션](./components/pagination.md)
 - [필터 트리거](./components/filter-trigger.md)
 - [검색 트리거](./components/search-trigger.md)
 - [필터 칩](./components/filter-chip.md)

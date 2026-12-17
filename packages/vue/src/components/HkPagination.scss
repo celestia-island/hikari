@@ -1,0 +1,183 @@
+/*
+ * HkPagination — the numbered page bar. Tokens only, no hardcoded
+ * colors, so themes restyle it for free. The controls are the Button
+ * family's size rung (28px squares at md), spelled through this sheet
+ * because the bar owns its own chrome — the buttons it renders are the
+ * bar's, not `HkButton`'s (the legacy crate bar did the same).
+ */
+
+.hk-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+  padding: var(--space-8) 0;
+  color: rgb(var(--color-text-secondary));
+}
+
+/* Size rungs: same footprints the Button family spells (sm 24, md 28,
+ * lg 32), so a bar beside a table keeps the controls' scale. */
+.hk-pagination-sm {
+  gap: var(--space-6);
+}
+
+.hk-pagination-lg {
+  gap: var(--space-16);
+}
+
+.hk-pagination-total {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.hk-pagination-size-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.hk-pagination-size-select {
+  padding: var(--space-2) var(--space-6);
+  background: rgb(var(--color-surface));
+  border: 1px solid rgb(var(--color-border));
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: rgb(var(--color-text-primary, var(--color-text, 20 20 20)));
+  cursor: pointer;
+}
+
+.hk-pagination-size-select:focus-visible {
+  outline: none;
+  border-color: rgb(var(--color-primary));
+  box-shadow: 0 0 0 4px rgb(var(--color-primary) / 25%);
+}
+
+.hk-pagination-size-select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* The run: 28px squares, the icon-button footprint the retired crate
+ * bar already used. The active square is the outlined one (primary ring,
+ * a two-pixel halo) — not a filled chip, so it reads as "you are here"
+ * rather than as another button to press. */
+.hk-pagination-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hk-pagination-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--color-text-primary, var(--color-text, 20 20 20)));
+  cursor: pointer;
+  user-select: none;
+}
+
+.hk-pagination-item:hover:not(:disabled) {
+  border-color: rgb(var(--color-muted) / 35%);
+}
+
+.hk-pagination-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgb(var(--color-primary) / 25%);
+}
+
+/* The arrows: the same square with their own hooks, so a theme can
+ * restyle a direction without touching every page square. */
+.hk-pagination-prev,
+.hk-pagination-next {
+  color: rgb(var(--color-text-primary, var(--color-text, 20 20 20)));
+}
+
+.hk-pagination-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hk-pagination-active {
+  border-color: rgb(var(--color-primary));
+  box-shadow:
+    0 0 0 2px rgb(var(--color-primary) / 25%),
+    0 0 12px rgb(var(--color-primary) / 12%);
+  font-weight: 600;
+}
+
+/* The arrows carry the same 16px glyph box the Button family spells,
+ * sized by the bar's own rung. */
+.hk-pagination-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentcolor;
+}
+
+.hk-pagination-sm .hk-pagination-item {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-2xs);
+}
+
+.hk-pagination-sm .hk-pagination-glyph svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hk-pagination-lg .hk-pagination-item {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-xs);
+}
+
+.hk-pagination-lg .hk-pagination-glyph svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hk-pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgb(var(--color-text-secondary));
+  user-select: none;
+}
+
+.hk-pagination-sm .hk-pagination-ellipsis {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-2xs);
+}
+
+.hk-pagination-lg .hk-pagination-ellipsis {
+  width: 32px;
+  height: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-pagination-item,
+  .hk-pagination-size-select {
+    transition: none;
+  }
+}

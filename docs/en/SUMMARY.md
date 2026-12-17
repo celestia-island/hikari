@@ -156,6 +156,7 @@
 - [WindowedItem](./components/windowed-item.md)
 - [FilterBar](./components/filter-bar.md)
 - [FilterPanel](./components/filter-panel.md)
+- [Pagination](./components/pagination.md)
 - [FilterTrigger](./components/filter-trigger.md)
 - [SearchTrigger](./components/search-trigger.md)
 - [FilterChip](./components/filter-chip.md)

@@ -154,6 +154,7 @@
 - [Elemento con ventana](./components/windowed-item.md)
 - [Barra de filtros](./components/filter-bar.md)
 - [Panel de filtros](./components/filter-panel.md)
+- [Paginación](./components/pagination.md)
 - [Disparador de filtros](./components/filter-trigger.md)
 - [Disparador de búsqueda](./components/search-trigger.md)
 - [Chip de filtro](./components/filter-chip.md)

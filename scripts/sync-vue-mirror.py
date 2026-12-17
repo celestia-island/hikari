@@ -170,6 +170,7 @@ DATA_SHEETS: list[str] = [
     "HkTable.scss",
     "HkTree.scss",
     "HkFilterBar.scss",
+    "HkPagination.scss",
     "HkFilterChip.scss",
     "HkFilterPanel.scss",
     "HkFilterTrigger.scss",

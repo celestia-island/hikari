@@ -1236,7 +1236,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hikari-animation"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "js-sys",
  "slotmap",
@@ -1250,7 +1250,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-builder"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "anyhow",
  "flate2",
@@ -1262,7 +1262,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-components"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "grass",
  "hikari-animation",
@@ -1283,7 +1283,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-host"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -1292,7 +1292,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-i18n"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "anyhow",
  "include_dir",
@@ -1302,7 +1302,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-icons"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "anyhow",
  "flate2",
@@ -1318,7 +1318,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-palette"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -1326,7 +1326,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-surface"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "hikari-components",
  "hikari-icons",
@@ -1338,7 +1338,7 @@ dependencies = [
 
 [[package]]
 name = "hikari-theme"
-version = "0.6.7"
+version = "0.6.8"
 dependencies = [
  "hikari-palette",
  "tairitsu-hooks",

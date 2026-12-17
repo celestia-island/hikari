@@ -155,6 +155,7 @@
 - [窗口化列表项](./components/windowed-item.md)
 - [筛选栏](./components/filter-bar.md)
 - [筛选面板](./components/filter-panel.md)
+- [分页](./components/pagination.md)
 - [筛选触发器](./components/filter-trigger.md)
 - [搜索触发器](./components/search-trigger.md)
 - [筛选芯片](./components/filter-chip.md)

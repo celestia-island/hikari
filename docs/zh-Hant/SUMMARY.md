@@ -154,6 +154,7 @@
 - [視窗化項目](./components/windowed-item.md)
 - [篩選列](./components/filter-bar.md)
 - [篩選面板](./components/filter-panel.md)
+- [分頁](./components/pagination.md)
 - [篩選觸發器](./components/filter-trigger.md)
 - [搜尋觸發器](./components/search-trigger.md)
 - [篩選晶片](./components/filter-chip.md)

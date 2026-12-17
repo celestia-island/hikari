@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +27,7 @@ import {
   // IDENTITY_MODULES is only the DEFINITION table (frozen module paths) —
   // importing it guards nothing by itself. The actual guard is the
   // recorded-edge assertions in the "import identity" test below (the
-  // `expect(recorded, …)` block, ~299-307 in this file), which pin the edges
+  // `expect(recorded, …)` block, 303-311 in this file), which pin the edges
   // the build actually resolved against this table.
   IDENTITY_MODULES,
   SHIPPED_ICON_MODULES,
@@ -668,6 +669,19 @@ describe("standalone error-landing artifact: import identity", () => {
     expect(liedBuild.stampedCrlf, "the seam stamped its lie").toBe(99);
     expect(liedBuild.normalizedCrlf, "the normalizer counted what it rewrote, not the stamp").toBe(shellNewlines);
     expect(liedBuild.normalizedCrlf, "the two readings disagree when the stamp lies").not.toBe(liedBuild.stampedCrlf);
+    // MUT:hk-error-landing-crlf-fields — the other two payload keys are
+    // load-bearing facts, not decoration: the delivered html must never carry a
+    // CR byte (that is what the pre-parse normalization buys, and the reason the
+    // field above is named for the stamp), and the artifact identity must be the
+    // sha of the marker-stripped html. Both are computed here from the plain
+    // build rather than hardcoded, so a field that stops tracking the artifact
+    // disagrees with a value the test derived itself.
+    expect(crlf.crBytes, "the CRLF-shell build delivers no CR bytes").toBe(0);
+    expect(lf.crBytes, "the plain build delivers no CR bytes").toBe(0);
+    expect((crlf.html.match(/\r/g) ?? []).length, "the delivered bytes agree: no CR").toBe(crlf.crBytes);
+    const plainSha = createHash("sha256").update(lf.html, "utf8").digest("hex").slice(0, 16);
+    expect(crlf.stripSha, "the seam build's stripSha is the LF build's artifact identity").toBe(plainSha);
+    expect(lf.stripSha, "the plain build reports its own artifact identity").toBe(plainSha);
     // Normalization must make the delivered page identical to the LF build once
     // the seam's own marker is removed: that is what the pre-parse plugin is
     // for, and the marker belongs to the seam, not to the page.

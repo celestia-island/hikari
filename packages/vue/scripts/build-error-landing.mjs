@@ -310,7 +310,7 @@ export function stampedCrlfCount(html) {
 function markCrlfPayload(payload) {
   const actual = (payload.match(/\r\n/g) ?? []).length;
   // HIKARI_ERROR_LANDING_SHELL_LIE makes the seam STAMP a number it did not
-  // deliver. It exists so the test can prove the normalizer' + chr(39) + 's reading is
+  // deliver. It exists so the test can prove the normalizer's reading is
   // independent: echoing the marker would repeat the lie, counting would not.
   const lie = Number(process.env.HIKARI_ERROR_LANDING_SHELL_LIE ?? "0");
   const pairs = lie > 0 ? lie : actual;
@@ -739,7 +739,10 @@ function assertSelfContained(html) {
  *   FAILS on an out-of-subset namespace without touching tracked files.
  *   The probe module passes through the same namespace scan as every
  *   real bundled source; production callers pass nothing.
- * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[], stampedCrlf: number }>}
+ * @returns {Promise<{ html: string, gzipBytes: number, recorded: string[],
+ *   stampedCrlf: number, normalizedCrlf: number, crBytes: number, stripSha: string }>}
+ *   The payload carries seven keys: `html`, `gzipBytes`, `recorded`,
+ *   `stampedCrlf`, `normalizedCrlf`, `crBytes` and `stripSha`.
  *   `stampedCrlf` is how many CRLF pairs the test seam STAMPED into the shell
  *   input it handed Vite. The delivered artifact carries 0 CR bytes, because the
  *   pre-parse normalizer rewrites every pair before delivery — what proves the

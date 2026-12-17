@@ -170,7 +170,7 @@ rsx! {
 
 Trois choses ici sont fausses dans le composant lui-même. Elles sont listées pour qu'une migration puisse les circonscrire, pas comme comportement à copier :
 
-- **Le `loop_` de Rust n'atteint pas l'attribut proprement.** Le rendu Rust écrit `r#loop: props.loop_`, c'est-à-dire un identifiant brut `r#loop` immédiatement suivi du champ de props `loop_`, et la feuille ne relit ni l'un ni l'autre. Traitez `loop_: true` comme non démontré côté Rust jusqu'à ce qu'un instantané montre l'attribut ; un hôte qui doit boucler là possède l'élément audio lui-même. La moitié Vue lie le même drapeau comme le ferait un hôte, donc l'attribut de boucle n'est démontré que de ce côté.
+- **[RESOLVED 2026-12-17] Le `loop_` de Rust n'atteint pas l'attribut proprement.** Le rendu Rust écrit `r#loop: props.loop_`, c'est-à-dire un identifiant brut `r#loop` immédiatement suivi du champ de props `loop_`, et la feuille ne relit ni l'un ni l'autre. Traitez `loop_: true` comme non démontré côté Rust jusqu'à ce qu'un instantané montre l'attribut ; un hôte qui doit boucler là possède l'élément audio lui-même. La moitié Vue lie le même drapeau comme le ferait un hôte, donc l'attribut de boucle n'est démontré que de ce côté. **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
 
 <!-- api:start -->
 ## API

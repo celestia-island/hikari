@@ -61,7 +61,7 @@ rsx! {
 
 ## Playback flags
 
-The four flags land on the native attributes unchanged: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). With `controls: false` the surface shows the poster or the first frame and nothing else: the component paints no play affordance of its own, so a poster-less file with controls off looks like a still image. On the rendering detail the halves differ: Vue drops the attribute when a flag is `false`, while the Rust render writes the raw-identifier spelling the defects section below records.
+The four flags land on the native attributes unchanged: `autoplay` (`false`), `controls` (`true`), `muted` (`false`) and `loop_` (`false`). With `controls: false` the surface shows the poster or the first frame and nothing else: the component paints no play affordance of its own, so a poster-less file with controls off looks like a still image. Both halves render the flags the same way: present with an empty value when `true`, omitted when `false` (the Rust render uses `boolean_attr`, the presence form Vue's SSR writes).
 
 `muted` matters more here than it does for audio: an `autoplay` video is only admitted by a browser when it is muted (or the user has granted playback), so the practical autoplay pair is `autoplay` with `muted`, and the user unmutes through the native controls.
 

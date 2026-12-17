@@ -170,7 +170,7 @@ rsx! {
 
 여기에는 컴포넌트 자체에서 잘못된 세 가지가 있습니다. 마이그레이션이 이를 못 박을 수 있도록 적어 두는 것이며, 따라야 할 동작이 아닙니다:
 
-- **Rust의 `loop_`는 속성에 깔끔하게 도달하지 않습니다.** Rust 렌더는 `r#loop: props.loop_`를 씁니다. 즉 날 식별자 `r#loop` 바로 뒤에 prop 필드 `loop_`가 이어지고, 시트는 둘 다 읽어 돌려보지 않습니다. 스냅샷이 속성을 보여 줄 때까지 Rust 쪽에서는 `loop_: true`를 미검증으로 취급하세요. 거기서 반복이 필요한 호스트는 오디오 요소 자체를 소유해야 합니다. Vue 쪽은 같은 플래그를 호스트와 같은 방식으로 바인딩하므로, loop 속성이 입증되는 쪽은 그쪽뿐입니다.
+- **[RESOLVED 2026-12-17] Rust의 `loop_`는 속성에 깔끔하게 도달하지 않습니다.** Rust 렌더는 `r#loop: props.loop_`를 씁니다. 즉 날 식별자 `r#loop` 바로 뒤에 prop 필드 `loop_`가 이어지고, 시트는 둘 다 읽어 돌려보지 않습니다. 스냅샷이 속성을 보여 줄 때까지 Rust 쪽에서는 `loop_: true`를 미검증으로 취급하세요. 거기서 반복이 필요한 호스트는 오디오 요소 자체를 소유해야 합니다. Vue 쪽은 같은 플래그를 호스트와 같은 방식으로 바인딩하므로, loop 속성이 입증되는 쪽은 그쪽뿐입니다. **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
 
 <!-- api:start -->
 ## API

@@ -170,7 +170,7 @@ rsx! {
 
 Tres cosas aquí están mal en el componente mismo. Se listan para que una migración pueda fijarlas, no como comportamiento que copiar:
 
-- **El `loop_` de Rust no llega limpio al atributo.** El renderizado de Rust escribe `r#loop: props.loop_`, es decir, un identificador raw `r#loop` seguido de inmediato por el campo de props `loop_`, y la hoja no lee ninguno de los dos. Trata `loop_: true` como no demostrado en la mitad Rust hasta que una instantánea muestre el atributo; un anfitrión que necesite repetir allí debe poseer el elemento de audio. La mitad Vue enlaza la misma bandera como lo haría el anfitrión, así que el atributo de bucle queda demostrado solo de ese lado.
+- **[RESOLVED 2026-12-17] El `loop_` de Rust no llega limpio al atributo.** El renderizado de Rust escribe `r#loop: props.loop_`, es decir, un identificador raw `r#loop` seguido de inmediato por el campo de props `loop_`, y la hoja no lee ninguno de los dos. Trata `loop_: true` como no demostrado en la mitad Rust hasta que una instantánea muestre el atributo; un anfitrión que necesite repetir allí debe poseer el elemento de audio. La mitad Vue enlaza la misma bandera como lo haría el anfitrión, así que el atributo de bucle queda demostrado solo de ese lado. **Resolved**: the Rust render now writes the attribute through `boolean_attr` under the plain key `loop`, so it lands as `loop=""` when true and is omitted when false — the same presence form as Vue; pinned by `audio_boolean_attributes_use_the_presence_form`.
 
 <!-- api:start -->
 ## API

@@ -198,6 +198,8 @@ fn the_shipped_fixture_renders_every_kind_it_names() {
     // `"disabled"`. Each carries one empty-value presence attribute
     // (`disabled=""`), the same DOM value Vue's SSR writes bare; the old
     // `="disabled"` spelling is a parity diff. No other control is disabled.
+    // MUT:reverting the Button family's `boolean_attr` to `="disabled"`
+    // reddens the count (0 presence attributes) and the negative pin below.
     assert_eq!(
         html.matches(r#" disabled="""#).count(),
         3,
@@ -209,6 +211,9 @@ fn the_shipped_fixture_renders_every_kind_it_names() {
     );
     // The fixture now exercises the three glyph states the old gap table kept
     // off: the drag grip, the row-actions ellipsis, and the loading ring.
+    // MUT:dropping any of the three glyph renderers reds its needle here
+    // (verified by the round-1 mutation lane: ring re-wrapped, grip emptied,
+    // ellipsis boxed each fail parity AND this assertion).
     for needle in [
         "lucide-grip-vertical",
         "lucide-ellipsis",

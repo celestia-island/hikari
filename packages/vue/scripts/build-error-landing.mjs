@@ -243,10 +243,14 @@ function injectedLocaleKeys() {
 
 /**
  * CRLF pairs the pre-parse normalizer actually REWROTE this build, counted
- * inside its replace callback — one increment per replacement performed. It is
- * derived from this plugin's own operation on its own input, never from
- * anything the seam wrote: the marker is stripped before the rewrite, so a
- * normalizer edit cannot echo the seam's claim back at the test.
+ * inside its replace callback — one increment per replacement performed.
+ *
+ * Independence does NOT rest on removing the seam's marker: the marker IS in
+ * this plugin's input (only the stripSha digest and the test strip it, both
+ * later), and a normalizer that read it would echo whatever number the seam
+ * claimed. What makes the two readings independent is that this one is
+ * produced by the rewrite itself — a replacement the callback performs is a
+ * CRLF that really was there — so the count cannot be stated without doing it.
  */
 let normalizedCrlf = 0;
 

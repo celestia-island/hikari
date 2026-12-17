@@ -651,9 +651,10 @@ describe("standalone error-landing artifact: import identity", () => {
     expect((crlf.html.match(/\r\n/g) ?? []).length, "the delivered artifact carries no CRLF of its own").toBe(0);
     // MUT:hk-error-landing-crlf-normalizer-independent — the reading that really
     // matters: make the seam STAMP a number it did not deliver (99 while shipping
-    // 22 pairs). A normalizer that consults the marker — the round-8 M25 shape —
-    // repeats 99 and agrees with the lie; one that counts its own replacements
-    // reports 22. This is the assertion that cannot be satisfied by echoing.
+    // 22 pairs). A normalizer that consults the marker repeats 99 and agrees with
+    // the lie; one whose number comes from performing the rewrite reports 22.
+    // The marker is still present in that plugin's input — this pins the
+    // mechanism, not a strip that does not happen.
     const lied = spawnSync(process.execPath, [BUILDER_PATH, "--json"], {
       cwd: VUE_DIR,
       encoding: "utf8",

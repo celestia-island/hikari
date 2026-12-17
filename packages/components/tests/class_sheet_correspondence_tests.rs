@@ -96,8 +96,8 @@ const MENU_SHEET: &str = include_str!("../src/styles/components/menu.scss");
 const ARROW_SHEET: &str = include_str!("../src/styles/components/arrow.scss");
 const CASCADER_SHEET: &str = include_str!("../src/styles/components/cascader.scss");
 const TRANSFER_SHEET: &str = include_str!("../src/styles/components/transfer.scss");
-// The tabs sheet: a different shape -- 33 atoms against an 18-arm enum, with
-// its own row and nineteen exemptions below.
+// The tabs sheet: a different shape -- 18 atoms against an 18-arm enum, with
+// its own row and four exemptions below.
 const TABS_SHEET: &str = include_str!("../src/styles/components/tabs.scss");
 // The container sheet: five atoms against a seven-arm enum. The component
 // emits six arms, and the two arms this sheet does NOT style are painted by
@@ -193,23 +193,8 @@ const STYLED_ELSEWHERE: &[(&str, &str)] = &[
 /// table for every pair.
 const OWN_SHEET_NOT_EMITTED: &[&str] = &[
     "hk-filter-add-viewport",
-    "hk-tab-close",
-    "hk-tab-icon",
-    "hk-tabs-add-button",
-    "hk-tabs-fade",
     "hk-tabs-header",
     "hk-tabs-indicator",
-    "hk-tabs-lg",
-    "hk-tabs-md",
-    "hk-tabs-nav-button",
-    "hk-tabs-scrollable",
-    "hk-tabs-scroll-left",
-    "hk-tabs-scroll-right",
-    "hk-tabs-sm",
-    "hk-tabs-type-border-card",
-    "hk-tabs-type-card",
-    "hk-tabs-type-segment",
-    "hk-tabs-zoom",
     "hk-sidebar-compact",
     "hk-sidebar-minimal",
     "hk-container-xxl",
@@ -866,6 +851,12 @@ fn pairs() -> Vec<Pair> {
         // chrome classes `tabs.rs` used to spell out as literals; the sheet's
         // other names are recorded as sheet-only (OWN_SHEET_NOT_EMITTED) or
         // unpainted arms (DECLARED_NOT_PAINTED).
+        // The fifteen ownerless rules this row used to excuse were retired:
+        // each had no emitter in any revision of the repository, so the
+        // exemptions came out with the selectors.
+        // MUT: tabs-retired-atoms -- re-adding any retired selector reds
+        // `emitted_classes_match_their_sheets_in_both_directions` naming it;
+        // re-adding a stale whitelist row reds `whitelist_evidence_is_real`.
         // MUT: tabs-row -- deleting the row reds `pilot family tabs vanished`;
         // dropping an arm from `emitted` reds the sheet drift (for a class the
         // sheet carries) or `declared not-painted but the row does not emit it`
@@ -901,19 +892,6 @@ fn pairs() -> Vec<Pair> {
             ],
             whitelist: &[
                 (
-                    "hk-tab-close",
-                    "sheet selector with no emitter anywhere: Tabs never renders a tab close button",
-                ),
-                (
-                    "hk-tab-icon",
-                    "sheet selector with no emitter anywhere: Tabs renders hk-tabs-tab-icon, not this legacy name",
-                ),
-                (
-                    "hk-tabs-add-button",
-                    "sheet selector with no emitter anywhere",
-                ),
-                ("hk-tabs-fade", "sheet selector with no emitter anywhere"),
-                (
                     "hk-tabs-header",
                     "sheet selector with no emitter in this repo: a downstream host emits it (tsdm-x5-pokemon-plugin/rust/admin/src/hk.rs; its styles/hikari.scss @use-s tabs.scss)",
                 ),
@@ -921,38 +899,6 @@ fn pairs() -> Vec<Pair> {
                     "hk-tabs-indicator",
                     "comment-only atom: `sheet_atoms` reads comments, and the tabs.scss naming note names it; the live class is `hk-tabs-ink-bar`, and this name is emitted by solar_location_setting, segmented_tabs, color_scheme_editor and theme_panel_content",
                 ),
-                ("hk-tabs-lg", "sheet selector with no emitter anywhere"),
-                ("hk-tabs-md", "sheet selector with no emitter anywhere"),
-                (
-                    "hk-tabs-nav-button",
-                    "sheet selector with no emitter anywhere",
-                ),
-                (
-                    "hk-tabs-scrollable",
-                    "sheet selector with no emitter anywhere",
-                ),
-                (
-                    "hk-tabs-scroll-left",
-                    "sheet selector with no emitter anywhere",
-                ),
-                (
-                    "hk-tabs-scroll-right",
-                    "sheet selector with no emitter anywhere",
-                ),
-                ("hk-tabs-sm", "sheet selector with no emitter anywhere"),
-                (
-                    "hk-tabs-type-border-card",
-                    "sheet selector with no emitter anywhere",
-                ),
-                (
-                    "hk-tabs-type-card",
-                    "sheet selector with no emitter anywhere",
-                ),
-                (
-                    "hk-tabs-type-segment",
-                    "sheet selector with no emitter anywhere",
-                ),
-                ("hk-tabs-zoom", "sheet selector with no emitter anywhere"),
                 (
                     "hk-tab-panel-inactive",
                     "TabsClass arm the row emits; no rule -- tabs.scss carries only .hk-tab-panel-active",
@@ -2934,6 +2880,14 @@ fn strip_rust_comments(source: &str) -> String {
 /// that nothing emits, so they are the other side of the coin. The dead
 /// atom is its own
 /// slice; adding the declaration here would be a visual change.
+///
+/// `tabs.scss` stays outside the table after the fifteen ownerless rules
+/// were retired: both sides are eighteen names now, but the sets still differ
+/// by four -- sheet-only `hk-tabs-header` (a downstream host emits it) and
+/// `hk-tabs-indicator` (comment-only; the Vue sheet paints it), enum-only
+/// `hk-tab-panel-inactive` and `hk-tabs-nav-list` (emitted arms with no
+/// rule). This table's contract admits no whitelist, so the tabs row's four
+/// exemptions stay in `pairs()` instead.
 #[test]
 fn palette_enums_match_their_sheets() {
     // The TABLE itself needs a tooth, or this guard is a vacuous pass: deleting

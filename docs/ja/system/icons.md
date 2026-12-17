@@ -6,7 +6,7 @@
 
 `hikari-icons`は以下を提供します：
 
-- **93 グリフ** - パック済み lucide 集合。`MdiIcon` の Display 文字列ごとに 1 グリフ
+- **94 グリフ** - パック済み lucide 集合。`MdiIcon` の Display 文字列ごとに 1 グリフ
 - **タイプセーフ** - 列挙型ベースのアイコン名
 - **SVGレンダリング** - クライアントサイドおよびサーバーサイドレンダリング
 - **ランタイム読み込み** - オンデマンドでのアイコンSVG読み込み
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 93 グリフ
+    // ... 94 グリフ
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 93 グリフのバリアント
+    // 94 グリフのバリアント
 }
 ```
 

@@ -64,6 +64,7 @@ pub enum MdiIcon {
     Chat,
     MessageSquare,
     DotsHorizontal,
+    GripVertical,
 
     // Feature Icons
     Palette,
@@ -183,6 +184,7 @@ impl std::fmt::Display for MdiIcon {
             MdiIcon::Chat => write!(f, "chat"),
             MdiIcon::MessageSquare => write!(f, "message-reply"),
             MdiIcon::DotsHorizontal => write!(f, "dots-horizontal"),
+            MdiIcon::GripVertical => write!(f, "grip-vertical"),
             MdiIcon::Palette => write!(f, "palette"),
             MdiIcon::AutoFix => write!(f, "auto-fix"),
             MdiIcon::LightningBolt => write!(f, "lightning-bolt"),
@@ -285,6 +287,7 @@ impl std::convert::From<&str> for MdiIcon {
             "chat" => MdiIcon::Chat,
             "message-reply" => MdiIcon::MessageSquare,
             "dots-horizontal" => MdiIcon::DotsHorizontal,
+            "grip-vertical" => MdiIcon::GripVertical,
             "palette" => MdiIcon::Palette,
             "auto-fix" => MdiIcon::AutoFix,
             "lightning-bolt" => MdiIcon::LightningBolt,

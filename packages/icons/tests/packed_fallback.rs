@@ -47,7 +47,7 @@ fn unknown_icons_still_return_none() {
     assert!(hikari_icons::get("definitely-not-an-icon").is_none());
 }
 
-/// Every `MdiIcon` Display string resolves: the archive packs all 93 (the 95
+/// Every `MdiIcon` Display string resolves: the archive packs all 94 (the 96
 /// variants collapse two pairs onto one Display string each). A glyph that
 /// silently stops resolving is exactly the failure this archive format is
 /// meant to make impossible to miss.
@@ -98,6 +98,7 @@ fn every_mdi_display_string_resolves() {
         MdiIcon::Chat,
         MdiIcon::MessageSquare,
         MdiIcon::DotsHorizontal,
+        MdiIcon::GripVertical,
         MdiIcon::Palette,
         MdiIcon::AutoFix,
         MdiIcon::LightningBolt,
@@ -152,7 +153,7 @@ fn every_mdi_display_string_resolves() {
         MdiIcon::MoonWaningCrescent,
         MdiIcon::WhiteBalanceSunny,
     ];
-    assert_eq!(variants.len(), 95, "the enum ships 95 variants");
+    assert_eq!(variants.len(), 96, "the enum ships 96 variants");
 
     let mut displays = std::collections::BTreeSet::new();
     for variant in variants {
@@ -165,7 +166,7 @@ fn every_mdi_display_string_resolves() {
             "MdiIcon::{variant:?} ('{display}') resolves to an empty glyph"
         );
     }
-    assert_eq!(displays.len(), 93, "two Display strings are shared");
+    assert_eq!(displays.len(), 94, "two Display strings are shared");
 }
 
 /// The archive carries lucide geometry, not MDI geometry: `cog` is 14 children

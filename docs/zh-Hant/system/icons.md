@@ -6,7 +6,7 @@
 
 `hikari-icons` 提供：
 
-- **93 個字形** - 打包的 lucide 集合，每個 `MdiIcon` 的 Display 字串對應一個字形
+- **94 個字形** - 打包的 lucide 集合，每個 `MdiIcon` 的 Display 字串對應一個字形
 - **型別安全** - 枚舉型別的圖示名稱
 - **SVG 渲染** - 客戶端和伺服器端渲染
 - **執行時期載入** - 按需載入圖示 SVG
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 93 個字形
+    // ... 94 個字形
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 93 個字形變體
+    // 94 個字形變體
 }
 ```
 

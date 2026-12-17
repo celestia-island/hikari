@@ -39,7 +39,7 @@
 //               span.hk-table-drag-handle role=button tabindex=0
 //                    [aria-label] [title] [aria-keyshortcuts]
 //                    [aria-disabled] [data-disabled]
-//                 span[style="display:contents"]           (grip svg markup)
+//                 svg.lucide.lucide-grip-vertical-icon.lucide-grip-vertical
 //             td.hk-table-cell                             (selectable; width 40px)
 //               label.hk-table-checkbox-label …            (same checkbox shape)
 //             td.hk-table-cell [.hk-text-{align}] [data-copy-cell] [title={copy hint}] {cell text}
@@ -167,15 +167,58 @@ use crate::styled::StyledComponent;
 
 pub struct TableComponent;
 
-// ── trusted static SVG markup ─────────────────────────────────────────────
-// `rsx!` has no SVG namespace path in this host stack, so every glyph rides
-// `dangerous_inner_html` on its own paint-inert `display:contents` host
-// (header delta [D]). The classes are byte-identical to the Vue markup so the
-// mirrored sheet styles them.
+// ── static SVG markup the sheet styles ────────────────────────────────────
+// The checkbox tick and the sort chevron still ride `dangerous_inner_html` on
+// a paint-inert `display:contents` host: their Vue markup carries no class
+// pair a real element tree would have to reproduce beyond the sheet class, and
+// the host is what puts them in the SVG namespace (ledger L49). The drag grip
+// and the row-actions ellipsis are real `svg` element trees below — tairitsu
+// 0.6 creates SVG-only tag names in the SVG namespace, so they serialize as
+// the exact Vue child list with no wrapper. The classes are byte-identical to
+// the Vue markup so the mirrored sheet styles them.
 const CHECK_SVG: &str = r#"<svg class="hk-table-checkbox-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>"#;
 const SORT_ICON_SVG: &str = r#"<svg class="hk-table-sort-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>"#;
 const SORT_ICON_DESC_SVG: &str = r#"<svg class="hk-table-sort-icon hk-table-sort-icon-desc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>"#;
-const DRAG_HANDLE_SVG: &str = r#"<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="3" r="1.2"></circle><circle cx="8.5" cy="3" r="1.2"></circle><circle cx="3.5" cy="7" r="1.2"></circle><circle cx="8.5" cy="7" r="1.2"></circle><circle cx="3.5" cy="11" r="1.2"></circle><circle cx="8.5" cy="11" r="1.2"></circle></svg>"#;
+
+/// A raw lucide glyph as a real `svg` element tree (Vue's bare
+/// `<GripVertical size={14}/>` / `<MoreHorizontal size={14}/>`).
+///
+/// The frame is lucide's 24-unit one and the body comes straight from the
+/// packed glyph archive, so the Rust picture and the Vue module cannot drift:
+/// `lucide_name` is the library's own module name (not always the `MdiIcon`
+/// Display string), and only the class pair derives from it.
+fn table_lucide_svg(icon: MdiIcon, lucide_name: &str, size: u32) -> Element {
+    let mut svg = VElement::new("svg")
+        .attr("xmlns", "http://www.w3.org/2000/svg")
+        .attr("width", size.to_string())
+        .attr("height", size.to_string())
+        .attr("viewBox", "0 0 24 24")
+        .attr("fill", "none")
+        .attr("stroke", "currentColor")
+        .attr("stroke-width", "2")
+        .attr("stroke-linecap", "round")
+        .attr("stroke-linejoin", "round")
+        .class(format!(
+            "lucide lucide-{lucide_name}-icon lucide-{lucide_name}"
+        ))
+        .attr("aria-hidden", "true");
+    if let Some(data) = hikari_icons::get(&icon.to_string()) {
+        for element in data.elements {
+            let mut child = VElement::new(element.tag);
+            for &(key, value) in element.attributes {
+                child = child.attr(key, value);
+            }
+            svg = svg.child(VNode::Element(Box::new(child)));
+        }
+    }
+    VNode::Element(Box::new(svg))
+}
+
+/// Vue's drag handle: `<GripVertical size={14} aria-hidden="true"/>` — lucide's
+/// own six-dot geometry directly inside `span.hk-table-drag-handle`.
+fn table_grip_vertical_icon() -> Element {
+    table_lucide_svg(MdiIcon::GripVertical, "grip-vertical", 14)
+}
 
 /// The paint-inert host every SVG glyph hangs on (`dangerous_inner_html`
 /// suppresses an element's own children, so the markup cannot sit beside a
@@ -994,7 +1037,7 @@ pub fn Table(props: TableProps) -> Element {
                                     handler.call(TableReorder { from, to });
                                 }
                             },
-                            {svg_host(DRAG_HANDLE_SVG)}
+                            {table_grip_vertical_icon()}
                         }
                     }
                 });
@@ -1919,5 +1962,47 @@ mod tests {
         assert!(cells[0].contains("data-copy-cell"), "{}", cells[0]);
         assert!(cells[0].contains("Click to copy"), "{}", cells[0]);
         assert!(!cells[0].contains("title=\"Ada\""), "{}", cells[0]);
+    }
+
+    /// The drag grip is a REAL lucide `svg`, the exact child shape Vue
+    /// renders: no `display:contents` host around it, the same class pair and
+    /// geometry (which is where the surface parity comparator caught the old
+    /// hand-drawn grip — 70 node differences).
+    #[test]
+    fn table_glyphs_are_bare_lucide_svgs() {
+        let html = Table(TableProps {
+            columns: columns(),
+            rows: rows(),
+            draggable: true,
+            manageable: true,
+            ..Default::default()
+        })
+        .render_to_html();
+
+        assert!(
+            html.contains(r#"class="lucide lucide-grip-vertical-icon lucide-grip-vertical""#),
+            "the grip must be the lucide grip-vertical svg: {html}"
+        );
+        // The grip's six 1-unit dots.
+        for needle in [
+            r#"<circle cx="9" cy="12" r="1"></circle>"#,
+            r#"<circle cx="9" cy="5" r="1"></circle>"#,
+            r#"<circle cx="9" cy="19" r="1"></circle>"#,
+            r#"<circle cx="15" cy="12" r="1"></circle>"#,
+            r#"<circle cx="15" cy="5" r="1"></circle>"#,
+            r#"<circle cx="15" cy="19" r="1"></circle>"#,
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+        // The drag grip is NOT wrapped in the old paint-inert host.
+        let grip_at = html
+            .find("hk-table-drag-handle")
+            .expect("the drag handle reaches the page");
+        let grip_slice = &html[grip_at..];
+        let grip_svg = grip_slice.find("<svg").expect("the grip draws an svg");
+        assert!(
+            !grip_slice[..grip_svg].contains("display:contents"),
+            "the grip svg must sit directly in the handle: {html}"
+        );
     }
 }

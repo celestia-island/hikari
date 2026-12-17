@@ -138,7 +138,7 @@ rsx! {
 ```
 
 **Sources d'Icônes**:
-- Glyphes lucide (93 empaquetés dans l'archive)
+- Glyphes lucide (94 empaquetés dans l'archive)
 - Icônes personnalisées extensibles
 - Support de multiples tailles
 

@@ -9,8 +9,8 @@
  * The two sides resolve an icon name through wholly different
  * machinery and agree only on an INTERSECTION:
  *
- * * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants
- *   that collapses to 93 unique `Display` strings, keyed by
+ * * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 96 variants
+ *   that collapses to 94 unique `Display` strings, keyed by
  *   Material-style kebab names. Its `From<&str>` FALLS BACK to
  *   `MdiIcon::Alert` for anything unknown -- the silent-wrong-glyph
  *   behaviour this contract must never inherit.

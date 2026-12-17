@@ -1013,15 +1013,11 @@ pub struct TableNode {
     pub selectable: bool,
     /// Render the leading drag-grip column.
     ///
-    /// NOT covered by the page-body parity fixture. The drag grip is a
-    /// component-mirror gap: Vue renders `GripVertical` (lucide own six-dot
-    /// geometry at 14px) while the Rust mirror draws a hand-made
-    /// `viewBox="0 0 12 14"` glyph — a different picture, and the icon set
-    /// carries no `GripVertical` variant to resolve it through. A surface that
-    /// sets this flag therefore gets two different grips (measured: 70 node
-    /// differences once the shipped fixture is flipped to `draggable: true`).
-    /// Recorded here rather than in `known-divergences.json`, because that
-    /// table excuses one path at a time and this is a whole column.
+    /// Covered by the page-body parity fixture (which sets this flag): Vue
+    /// renders `GripVertical` (lucide's own six-dot geometry at 14px) as a
+    /// real `<svg>` child of `span.hk-table-drag-handle`, and the Rust mirror
+    /// draws the same glyph from its packed archive through
+    /// `MdiIcon::GripVertical` — no wrapper, same class pair, same circles.
     #[serde(default)]
     pub draggable: bool,
     /// The copy layer's switch.
@@ -1353,8 +1349,8 @@ macro_rules! surface_icon_catalog {
         /// The two sides resolve an icon name through wholly different
         /// machinery and agree only on an INTERSECTION:
         ///
-        /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 95 variants
-        ///   that collapses to 93 unique `Display` strings, keyed by
+        /// * Rust (`hikari-icons`) has `MdiIcon`, a closed enum of 96 variants
+        ///   that collapses to 94 unique `Display` strings, keyed by
         ///   Material-style kebab names. Its `From<&str>` FALLS BACK to
         ///   `MdiIcon::Alert` for anything unknown -- the silent-wrong-glyph
         ///   behaviour this contract must never inherit.

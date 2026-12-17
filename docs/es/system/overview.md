@@ -8,7 +8,7 @@ El framework Hikari adopta un diseño modular, construido sobre el runtime Tairi
 |---|---|
 | hikari-palette | Catálogo de colores curados (660+, incluye colección histórica), gestión de paletas de tema |
 | hikari-animation | Sistema de animación declarativa, funciones de easing, interpolación, control de línea de tiempo |
-| hikari-icons | Integración de glifos lucide (93 empaquetados), generación SVG |
+| hikari-icons | Integración de glifos lucide (94 empaquetados), generación SVG |
 | hikari-theme | Contexto de tema, generación de variables CSS, cambio de tema |
 | hikari-components | Biblioteca de componentes UI principales (40+ componentes) |
 
@@ -182,7 +182,7 @@ rsx! {
 ```
 
 **Fuentes de Iconos**:
-- Glifos lucide (93 empaquetados en el archivo)
+- Glifos lucide (94 empaquetados en el archivo)
 - Iconos personalizados extensibles
 - Soporte de múltiples tamaños
 

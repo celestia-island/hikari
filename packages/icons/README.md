@@ -1,7 +1,7 @@
 # hikari-icons
 
 Type-safe lucide glyph data for the Tairitsu framework: one closed `MdiIcon` enum
-(95 variants, compile-time keys) over 93 packed lucide outlines.
+(96 variants, compile-time keys) over 94 packed lucide outlines.
 
 ## Installation
 

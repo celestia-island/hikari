@@ -6,7 +6,7 @@ Icon management and rendering system, drawing the packed lucide glyph set.
 
 `hikari-icons` provides:
 
-- **93 Glyphs** - The packed lucide set, one glyph per `MdiIcon` Display string
+- **94 Glyphs** - The packed lucide set, one glyph per `MdiIcon` Display string
 - **Type Safe** - Enum-based icon names
 - **SVG Rendering** - Client-side and server-side rendering
 - **Runtime Loading** - On-demand icon SVG loading
@@ -54,7 +54,7 @@ pub enum MdiIcon {
     InformationOutline,
     AlertOutline,
 
-    // ... 93 glyphs
+    // ... 94 glyphs
 }
 ```
 
@@ -109,7 +109,7 @@ pub fn Icon(
 
 ```rust
 pub enum MdiIcon {
-    // 93 icon variants
+    // 94 icon variants
 }
 ```
 

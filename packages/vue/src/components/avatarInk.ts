@@ -64,12 +64,23 @@ function parsePx(value: string | undefined): number {
  * Measure the ink box at MEASURE_SCALE x the target font size and divide
  * back down, cancelling the whole-pixel quantization of actualBoundingBox*.
  * Returns values in TARGET-size CSS px (not yet ratio-scaled).
+ *
+ * actualBoundingBoxLeft/Right are ANCHOR-RELATIVE — they change meaning with
+ * ctx.textAlign. The paint draws with textAlign "center", so the measurement
+ * MUST run under the same alignment: measured under the canvas default
+ * "start", (right − left) is the whole ink width (asymmetric), and feeding
+ * it to the centre-anchored correction shoves every glyph roughly half an
+ * ink-width LEFT of the disc centre — the 2026-12-19 device regression
+ * (initial ~4.7 css px left on a 28 px disc, measured on the deployed
+ * demo face). Alignment first, then measure, then divide.
  */
 function measureInkBox(
   ctx: CanvasRenderingContext2D,
   spec: AvatarInkSpec,
 ): { asc: number; desc: number; left: number; right: number } {
   const fontPx = parsePx(spec.fontSize);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.font = [spec.fontStyle, spec.fontWeight, `${fontPx * MEASURE_SCALE}px`, spec.fontFamily]
     .filter((part) => Boolean(part))
     .join(" ");

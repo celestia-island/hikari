@@ -500,5 +500,7 @@
   "hikari::carousel.slideLabel": "الشريحة {n}",
   "hikari::carousel.play": "تشغيل",
   "hikari::carousel.pause": "إيقاف مؤقت",
-  "hikari::zoomControls.reset": "إعادة الضبط إلى 100%"
+  "hikari::zoomControls.reset": "إعادة الضبط إلى 100%",
+  "hikari::codeEditor.format": "تنسيق الكود",
+  "hikari::codeEditor.formatInvalid": "تعذّر تحليل JSON"
 }

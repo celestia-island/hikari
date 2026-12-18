@@ -284,6 +284,7 @@
 - [Терминал](./components/terminal.md)
 - [Просмотрщик диффов](./components/diff-viewer.md)
 - [Подсветка кода](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## Редактор Markdown {icon=file-pen}
 - [Редактор Markdown](./components/markdown-editor.md)

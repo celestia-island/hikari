@@ -1,0 +1,234 @@
+// AI-generated: developed with the DeepSeek Harness agent (model DeepSeek V4.1 Flash); human-directed.
+
+/* HkCodeEditor — the editable code surface: a line-number gutter beside a
+   plain textarea, plus a bottom-right format dock (icon button + transient
+   invalid chip).
+
+   This sheet is the CANONICAL one. It is vendored into the Rust crate as
+   packages/components/src/styles/vue-mirror/components/HkCodeEditor.scss
+   (refreshed by python3 scripts/sync-vue-mirror.py) so both forms ship the
+   same CSS — edit this file, never the mirror.
+
+   Theming: every rule is scoped under .hk-code-editor and every color
+   rides the family token triplets with the same fallback literals
+   HkCodeHighlight.scss publishes — no bare-class selector and no new
+   color literal, because this sheet ships in every register_all() host's
+   bundle and must not paint a host that never renders an editor. */
+
+@use "../styles/polyfill" as *;
+
+.hk-code-editor {
+    /* The frame floor: `rows` text lines at the code metrics below
+       (0.875rem × 1.6 = 1.4rem) plus the textarea's 1rem/1rem vertical
+       padding. The component writes the value inline; this default keeps
+       a bare mount honest. Content scrolls INSIDE the frame either way. */
+    --hk-code-editor-rows: 12;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(var(--hk-code-editor-rows) * 1.4rem + 2rem);
+    background-color: var(--hi-color-bg-container, #ffffff);
+    border: 1px solid var(--hi-color-border, #646464);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition:
+        border-color var(--hi-transition-base, 200ms cubic-bezier(0.4, 0, 0.2, 1)),
+        box-shadow var(--hi-transition-base, 200ms cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+/* The HkCodeHighlight escape, rule for rule: an embedded pane passes
+   framed=false so the outer card owns the only frame. */
+.hk-code-editor[data-framed="false"] {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* The focus affordance lives on the FRAME (the textarea is borderless, so
+   a ring on it would paint inside the code). Framed editors only: a
+   frameless pane would double-ring whatever card already owns the frame. */
+.hk-code-editor[data-framed="true"]:focus-within {
+    border-color: var(--hi-color-primary, #7aa2f7);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 12%, transparent);
+}
+
+/* The HkTextarea wrapper's disabled treatment, on the whole frame — the
+   dock is hidden when disabled, so the muted frame carries the state. */
+.hk-code-editor[data-disabled="true"] {
+    opacity: 0.5;
+}
+
+.hk-code-editor-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+/* The gutter: chrome, not content — aria-hidden in the TSX, and the house
+   user-select suppression keeps a selection spanning the code from
+   picking up the numbers. The column CLIPS its cells (the textarea owns
+   the scroll); the cells wrapper inside carries the scroll transform. */
+.hk-code-editor-gutter {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-color: var(--hi-color-bg-elevated, #f6f8fa);
+    border-right: 1px solid var(--hi-color-border, #646464);
+    @include user-select(none);
+}
+
+/* The cells wrapper: absolutely positioned over the gutter's whole inner
+   box so the SAME geometry serves both modes — flow mode cells start
+   after the wrapper's 1rem padding (lining up with the textarea's first
+   text row), wrapped mode cells carry their measured offsets as `top`,
+   which an absolutely positioned child reads against this box, not
+   against the padding. The inline translateY(-scrollTop) lands here. */
+.hk-code-editor-gutter-cells {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem 0.5rem;
+    will-change: transform;
+}
+
+/* Pinned metrics, the HkCodeHighlight pair: the textarea and the gutter
+   MUST agree on font/size/line-height or the numbers drift off their
+   rows. One mono stack, spelled once here and once on the input. */
+.hk-code-editor-line {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--hi-color-text-tertiary, #94a3b8);
+    text-align: right;
+    white-space: pre;
+}
+
+/* Wrapped mode: one logical line may span visual rows, so flow layout
+   would desynchronize the numbers on the first long line. The cells go
+   absolute at their measured offsets (the mirror's per-line offsetTop,
+   mirror padding included — the same 1rem this wrapper starts with), and
+   the horizontal inset moves onto the cell: an absolutely positioned
+   child ignores the wrapper's inline padding. */
+.hk-code-editor[data-wrap="true"] .hk-code-editor-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-inline: 0.5rem;
+}
+
+/* The pane anchors the textarea and (wrapped mode) the hidden mirror,
+   which must sit EXACTLY over the textarea's border box to inherit its
+   text metrics. */
+.hk-code-editor-pane {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* The editor proper. Native scroll mechanics with the house suppression
+   pair (scrollbar-width + ::-webkit-scrollbar beside overflow) — the
+   frame is the visible chrome, the bar would paint inside it. The frame
+   bounds the box (flex: 1 under the column root), so the textarea's
+   intrinsic rows-height never grows the frame: content scrolls inside. */
+.hk-code-editor-input {
+    flex: 1;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1rem;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--hi-color-text-primary, #1e1e1e);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    tab-size: 4;
+    overflow: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &::placeholder {
+        color: var(--hi-color-muted, #6c6c6c);
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+/* The wrap mirror: the textarea's text metrics in a hidden, inert,
+   absolutely positioned copy — one div per logical line, measured by the
+   component to place wrapped-mode gutter numbers. visibility (not
+   display: none) keeps the layout real; no bottom inset, the mirror grows
+   downward with the text. `overflow-wrap: anywhere` is the wrap modifier
+   spelling HkCodeHighlight already ships; a textarea's soft wrap breaks
+   long words at the box edge the same way. */
+.hk-code-editor-mirror {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem;
+    visibility: hidden;
+    pointer-events: none;
+    color: var(--hi-color-text-primary, #1e1e1e);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* An empty logical line has no line box and would measure 0 tall,
+   collapsing every number after it; the floor keeps it one row. */
+.hk-code-editor-mirror-line {
+    min-height: 1.4rem;
+}
+
+/* The format dock, INSIDE the frame's bottom-right corner. The dock
+   itself ignores pointer events so code under it stays editable; its
+   controls re-enable them. A quiet backdrop pill keeps the ghost button
+   readable over the code text it floats on. */
+.hk-code-editor-dock {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    bottom: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: calc(100% - 1rem);
+    padding: 0.125rem;
+    background-color: color-mix(in srgb, var(--hi-color-bg-elevated, #f6f8fa) 85%, transparent);
+    border: 1px solid var(--hi-color-border, #646464);
+    border-radius: var(--radius-sm, 4px);
+    pointer-events: none;
+}
+
+.hk-code-editor-dock > * {
+    pointer-events: auto;
+}
+
+/* The transient invalid chip: a `role=status` live region the TSX mounts
+   for ~2.5s on a failed format. The danger pair, spelled with the same
+   fallback literal the family's danger surfaces use. */
+.hk-code-editor-chip {
+    max-width: 16rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--hi-color-danger-fg, #a62937);
+    background-color: color-mix(in srgb, var(--hi-color-danger, #a62937) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hi-color-danger, #a62937) 35%, transparent);
+    border-radius: var(--radius-sm, 4px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

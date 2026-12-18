@@ -500,5 +500,7 @@
   "hikari::carousel.slideLabel": "슬라이드 {n}",
   "hikari::carousel.play": "재생",
   "hikari::carousel.pause": "일시정지",
-  "hikari::zoomControls.reset": "100%로 초기화"
+  "hikari::zoomControls.reset": "100%로 초기화",
+  "hikari::codeEditor.format": "코드 포맷",
+  "hikari::codeEditor.formatInvalid": "JSON을 구문 분석할 수 없습니다"
 }

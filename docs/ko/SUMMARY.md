@@ -284,6 +284,7 @@
 - [터미널](./components/terminal.md)
 - [차이 보기](./components/diff-viewer.md)
 - [코드 하이라이트](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## 마크다운 편집기 {icon=file-pen}
 - [마크다운 편집기](./components/markdown-editor.md)

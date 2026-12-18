@@ -500,5 +500,7 @@
   "hikari::carousel.slideLabel": "スライド{n}",
   "hikari::carousel.play": "再生",
   "hikari::carousel.pause": "一時停止",
-  "hikari::zoomControls.reset": "100% にリセット"
+  "hikari::zoomControls.reset": "100% にリセット",
+  "hikari::codeEditor.format": "コードをフォーマット",
+  "hikari::codeEditor.formatInvalid": "JSON を解析できません"
 }

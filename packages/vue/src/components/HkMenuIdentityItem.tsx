@@ -1,5 +1,6 @@
 import { defineComponent } from "vue";
 import { useAvatarImage } from "./avatarImage";
+import HkAvatarGlyph from "./HkAvatarGlyph";
 import "./HkMenuIdentityItem.scss";
 
 /**
@@ -33,9 +34,7 @@ export default defineComponent({
               onError={avatar.onError}
             />
           ) : (
-            <span class="hk-menu-identity-item__fallback">
-              {(props.name || "?").charAt(0).toUpperCase()}
-            </span>
+            <HkAvatarGlyph class="hk-menu-identity-item__fallback" text={(props.name || "?").charAt(0).toUpperCase()} />
           )}
         </div>
         <div class="hk-menu-identity-item__text">

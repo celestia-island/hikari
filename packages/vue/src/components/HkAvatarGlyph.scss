@@ -1,0 +1,47 @@
+// ------
+// HkAvatarGlyph - the canvas-drawn avatar initial.
+//
+// The glyph ROOT span also carries the disc grammar's own fallback class
+// (hk-avatar-fallback / s-user-avatar / hk-menu-identity-item__fallback)
+// via attr fallthrough, so font-size, weight, colour and letter-spacing
+// keep flowing from the grammar exactly as they did for the text span.
+// This sheet owns only the glyph's own classes.
+
+/* Anchors the absolutely-positioned canvas and the visually-hidden
+   letter. Display block + full size: the canvas needs a real box to
+   measure and fill, independent of the grammar's own display value. */
+.hk-avatar-ink {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Screen-reader-only letter (no global utility exists in hikari - the
+   local twin of HkNotificationBell's .hk-notification-row__sr-only and
+   HkTable's .hk-table-sr-only): keeps the initial in the accessibility
+   tree and in textContent while the visible glyph lives on the canvas. */
+.hk-avatar-ink-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The glyph itself: a transparent canvas laid over the disc's own CSS
+   background (the disc keeps painting theme/tint from the grammar),
+   sized to the host and backed at a supersampled ratio set in
+   avatarInk.ts. pointer-events off: the letter is not interactive and
+   the host (trigger button / menu row) owns the pointer. */
+.hk-avatar-ink-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

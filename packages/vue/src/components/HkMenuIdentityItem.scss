@@ -18,6 +18,9 @@
 
 .hk-menu-identity-item__avatar {
   position: relative; /* anchors the HkAvatarGlyph canvas over the full 36px disc */
+  /* The ring width feeds HkAvatarGlyph's host inset: the canvas must
+     cover the FULL visible disc including this border (rv2004-adv S1-A). */
+  --hk-avatar-border: 2px;
   width: 36px;
   height: 36px;
   border-radius: var(--radius-full, 9999px);

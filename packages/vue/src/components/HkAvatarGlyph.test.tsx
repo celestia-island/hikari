@@ -111,7 +111,7 @@ describe("avatarInk ink-box centring math", () => {
       letterSpacing: "0.24px",
     });
     // 4x measure 80 -> 20 target; desc 16 -> 4; baseline = 14 + (20 - 4) / 2 = 22.
-    // (Without the /MEASURE_SCALE division the baseline would run to 54:
+    // (Without the /MEASURE_SCALE division the baseline would run to 46:
     //  the division IS pinned - rv1995-mut quantization cancellation.)
     const fill = ops.find((o) => o.op === "fillText");
     expect(fill).toBeTruthy();
@@ -177,10 +177,12 @@ describe("HkAvatarGlyph runtime wiring", () => {
   function stubRuntime() {
     const rect = { width: 28, height: 28, x: 0, y: 0, top: 0, left: 0, right: 28, bottom: 28, toJSON() { return {}; } } as DOMRect;
     const rectSpy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
-    const mqAdded: string[] = [];
-    const mqRemoved: string[] = [];
-    const mq = { addEventListener(_t: string, l: () => void) { mqAdded.push("l"); },
-                 removeEventListener(_t: string, l: () => void) { mqRemoved.push("l"); } };
+    const mqAdded: Array<[string, () => void]> = [];
+    const mqRemoved: Array<[string, () => void]> = [];
+    const mq = {
+      addEventListener(q: string, l: () => void) { mqAdded.push([q, l]); },
+      removeEventListener(q: string, l: () => void) { mqRemoved.push([q, l]); },
+    };
     vi.stubGlobal("matchMedia", () => mq);
     const roObserved: unknown[] = [];
     const roDisconnected: number[] = [];
@@ -231,7 +233,10 @@ describe("HkAvatarGlyph runtime wiring", () => {
     spy.mockRestore();
   });
 
-  it("repaints on a theme flip (rv2004-adv S0) and on a text change", async () => {
+  it("repaints on a theme flip (rv2004-adv S0), a host class change, a text change, and rebuilds the dpr mq", async () => {
+    // rv1995-mut S3-3: the mq stub records {query, listener} pairs, so the
+    // dprMq REBUILD (listenDpr inside paint) is observable as a new
+    // (resolution: ...) registration after the stubbed dpr changes.
     const rt = stubRuntime();
     const { fills, spy } = spyCanvas2d();
     const text = ref("D");
@@ -243,10 +248,25 @@ describe("HkAvatarGlyph runtime wiring", () => {
     await nextTick();
     const afterTheme = fills.length;
     expect(afterTheme).toBeGreaterThan(beforeTheme);   // rv2004-adv S0
+    // rv1995-mut S3-2: the HOST class/style observer must repaint too.
+    const beforeHost = fills.length;
+    const inkHost = container.querySelector(".hk-avatar-ink") as HTMLElement;
+    inkHost.classList.add("s-user-avatar-lg");
+    await new Promise((r3) => setTimeout(r3, 0));
+    await nextTick();
+    expect(fills.length).toBeGreaterThan(beforeHost);
     text.value = "M";
     await nextTick();
     await nextTick();
     expect(fills.length).toBeGreaterThan(afterTheme);  // watch repaint
+    // rv1995-mut S3-3: after the text-change repaint the component
+    // re-registered its dpr mq for the CURRENT devicePixelRatio (1 in
+    // happy-dom) - assert the rebuilt query string is present.
+    // happy-dom's devicePixelRatio is opaque to this assertion; what is
+    // pinned is the REBUILD itself: every paint re-registers the mq
+    // (remove old + add new), so two paints must have produced two
+    // registrations.
+    expect(rt.mqAdded.length).toBeGreaterThanOrEqual(2);
     app.unmount();
     spy.mockRestore();
     void rt;
@@ -256,12 +276,24 @@ describe("HkAvatarGlyph runtime wiring", () => {
     const rt = stubRuntime();
     const { app } = mount(h(HkAvatarGlyph, { class: "s-user-avatar", text: "D" }));
     await nextTick();
-    const before = rt.mqRemoved.length + rt.roDisconnected.length;
+    // rv1995-mut S3-1: the SUM hides a single-sided drop - assert each.
+    const mqBefore = rt.mqRemoved.length;
+    const roBefore = rt.roDisconnected.length;
     app.unmount();
-    const after = rt.mqRemoved.length + rt.roDisconnected.length;
-    expect(after).toBeGreaterThan(before);
+    expect(rt.mqRemoved.length, "dpr listener must be removed").toBeGreaterThan(mqBefore);
+    expect(rt.roDisconnected.length, "ResizeObserver must be disconnected").toBeGreaterThan(roBefore);
   });
-});describe("HkAvatarGlyph structure", () => {
+});  it("falls back to null-context tolerance (getContext null -> no throw)", () => {
+    const canvas = {
+      getContext: () => null,
+      width: 0,
+      height: 0,
+    } as unknown as HTMLCanvasElement;
+    expect(() =>
+      drawAvatarInk(canvas, { text: "D", cssWidth: 28, cssHeight: 28, ratio: 2 }),
+    ).not.toThrow();
+  });
+describe("HkAvatarGlyph structure", () => {
   it("keeps the initial as accessible text and the canvas aria-hidden", () => {
     const { container } = mount(h(HkAvatarGlyph, { class: "s-user-avatar", text: "D" }));
     const sr = container.querySelector(".hk-avatar-ink-sr-only");

@@ -20,13 +20,18 @@ import "./HkAvatarGlyph.scss";
  * s-user-avatar / hk-menu-identity-item__fallback) via normal attr
  * fallthrough, so the disc grammar keeps owning font, colour and size.
  *
- * REPAINT TRIGGERS (rv2004-adv S0/S2-2: the ink is BAKED into the canvas
- * bitmap, so every input that changes what should be drawn must repaint):
- * text prop, disc geometry (ResizeObserver), theme/mode flips
- * (MutationObserver on the root element's data-theme/data-mode/class),
- * the host's own class/style (same observer), webfont loads, and device
- * pixel-ratio changes (the matchMedia is REBUILT after each dpr flip - a
- * snapshot mq goes deaf to the next value, rv2004-adv S3-3).
+ * REPAINT TRIGGERS (rv2004-adv S0/S1-B/S2-2: the ink is BAKED into the
+ * canvas bitmap, so every input that changes what should be drawn must
+ * repaint): text prop, disc geometry (ResizeObserver), theme/mode flips
+ * (MutationObserver on the root element - attribute writes fire no
+ * resize/mq event), the host's own class/style, webfont loads, device
+ * pixel-ratio changes (the matchMedia is REBUILT after each dpr flip -
+ * a snapshot mq goes deaf to the next value), AND transitionend:
+ * .hk-avatar carries `transition: all .2s ease`, so a theme flip also
+ * starts a COLOR transition - the MutationObserver fires at the
+ * transition START, capturing a mid-flight colour (which parses opaque
+ * even when the end state is translucent - rv2004-adv S1-B). The
+ * capture-phase transitionend listener repaints at the true end state.
  */
 export default defineComponent({
   name: "HkAvatarGlyph",
@@ -101,9 +106,21 @@ export default defineComponent({
       });
       const hostObserver = new MutationObserver(() => paint());
       if (host.value) hostObserver.observe(host.value, { attributes: true, attributeFilter: ["class", "style"] });
+      // rv2004-adv S1-B: the theme flip ALSO starts a 0.2s colour
+      // transition on .hk-avatar; the MutationObserver fires at the
+      // transition START and bakes a mid-flight colour (which then parses
+        // opaque even when the end state is translucent). The capture-phase
+      // transitionend repaint lands the TRUE end state.
+      const onTransitionEnd = (e: TransitionEvent) => {
+        if (e.propertyName !== "color") return;
+        const t = e.target as Element | null;
+        if (t && (t === host.value || t.contains(host.value))) paint();
+      };
+      document.addEventListener("transitionend", onTransitionEnd, true);
       teardown = () => {
         dprMq?.removeEventListener("change", paint);
         document.fonts?.removeEventListener?.("loadingdone", paint);
+        document.removeEventListener("transitionend", onTransitionEnd, true);
         ro?.disconnect();
         themeObserver.disconnect();
         hostObserver.disconnect();

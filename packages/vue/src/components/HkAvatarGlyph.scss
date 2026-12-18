@@ -8,16 +8,17 @@
 // This sheet owns only the glyph's own classes.
 
 /* The glyph host is absolutely positioned over the FULL disc box of its
-   parent (the disc element carries position: relative in its own sheet:
-   .s-admin-header-avatar already has it; the chip / hk-avatar /
-   menu-avatar boxes gained it in the same PR). inset:0 reaches the
-   padding box - symmetric borders keep the centre identical, and the
-   supersampled canvas covers the whole visible disc
-   (rv2004-adv S1-2: a width:100% host inside a bordered flex box sized
-   itself to the content box instead of the visual disc). */
+   parent. Each disc grammar declares its border width through
+   --hk-avatar-border (the menu identity disc carries a 2px ring), and
+   the host insets by that amount: position:absolute; inset:0 resolves
+   against the parent's PADDING box, which for a bordered disc is
+   SMALLER than the visible disc - without the negative inset the canvas
+   would leave the ring unpainted (rv2004-adv S1-A). The four disc
+   containers carry position: relative in their own sheets to become
+   the containing block. */
 .hk-avatar-ink {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--hk-avatar-border, 0px));
 }
 
 /* Screen-reader-only letter (no global utility exists in hikari - the

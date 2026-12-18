@@ -17,6 +17,13 @@
 // measures at MEASURE_SCALE x the target size and divides the integers
 // back down, shrinking the quantization step by the same factor.
 //
+// The ctx.font assignment inside measureInkBox silently KEEPS ITS
+// PREVIOUS VALUE when the shorthand fails to parse - the composition
+// built below (optional style/weight, px size, family) parses on every
+// engine, so the failure mode is unreachable here; there is no runtime
+// assert because none is needed for a constant composition
+// (rv2004-adv S3-1, comment-only resolution).
+//
 // The backing store is supersampled: ratio = max(devicePixelRatio, 2) -
 // native device resolution on hi-dpi phones, a 2x floor on dpr-1 desktops
 // so hinting/AA stay smooth after the CSS downscale.
@@ -80,6 +87,9 @@ function measureInkBox(
  * spec.ratio device px per CSS px first (assigning canvas.width resets
  * all context state, so sizing happens before any state is set).
  * Zero-size discs (hidden hosts, happy-dom 0x0 rects) bail untouched.
+ * (rv2004-adv S3-2: this library-level guard defends the LIBRARY contract
+ *  for direct callers; the COMPONENT separately guards its disc rect -
+ *  two objects, two guards, on purpose.)
  */
 export function drawAvatarInk(canvas: HTMLCanvasElement, spec: AvatarInkSpec): void {
   if (spec.cssWidth < 2 || spec.cssHeight < 2) return;
@@ -91,9 +101,9 @@ export function drawAvatarInk(canvas: HTMLCanvasElement, spec: AvatarInkSpec): v
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, spec.cssWidth, spec.cssHeight);
   const ink = measureInkBox(ctx, spec);
-  // measureInkBox set a MEASURE_SCALE x font for the quantization pass;
-  // RESTORE the paint font or fillText paints at 4x size inside the
-  // css-sized disc (a real overflow bug the math test caught).
+  // measureInkBox left a MEASURE_SCALE x font on the context; RESTORE the
+  // paint font or fillText paints at 4x size inside the css-sized disc
+  // (an overflow bug the math test caught - rv2004-mut round).
   ctx.font = [spec.fontStyle, spec.fontWeight, spec.fontSize, spec.fontFamily]
     .filter((part) => Boolean(part))
     .join(" ");
@@ -114,3 +124,4 @@ export function drawAvatarInk(canvas: HTMLCanvasElement, spec: AvatarInkSpec): v
   const x = spec.cssWidth / 2 - (ink.right - ink.left) / 2;
   ctx.fillText(spec.text, x, baseline);
 }
+

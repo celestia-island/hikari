@@ -194,6 +194,41 @@ describe("HkCodeEditor stylesheet contract (compiled)", () => {
     expect(declaration(chip, "text-overflow")).toBe("ellipsis");
   });
 
+  it("the minimap column is clipped chrome with token-derived tint hooks", () => {
+    const column = ruleBody(".hk-code-editor-minimap");
+    expect(declaration(column, "position")).toBe("relative");
+    expect(declaration(column, "flex-shrink")).toBe("0");
+    expect(declaration(column, "width")).toBe("4rem");
+    expect(declaration(column, "overflow")).toBe("hidden");
+    expect(declaration(column, "background-color")).toBe("var(--hi-color-bg-elevated, #f6f8fa)");
+    expect(declaration(column, "border-left")).toBe("1px solid var(--hi-color-border, #646464)");
+    expect(declaration(column, "touch-action")).toBe("none");
+    expect(declaration(column, "user-select")).toBe("none");
+    // the tint hooks are color-mix over the family token pairs — the same
+    // canonical fallback literals the rest of the sheet publishes
+    expect(declaration(column, "--hk-code-editor-minimap-word"))
+      .toContain("color-mix(in srgb, var(--hi-color-text-tertiary, #94a3b8)");
+    expect(declaration(column, "--hk-code-editor-minimap-punct"))
+      .toContain("color-mix(in srgb, var(--hi-color-text-tertiary, #94a3b8)");
+    expect(declaration(column, "--hk-code-editor-minimap-literal"))
+      .toContain("color-mix(in srgb, var(--hi-color-primary, #7aa2f7)");
+    expect(declaration(column, "--hk-code-editor-minimap-cursor-fill"))
+      .toContain("color-mix(in srgb, var(--hi-color-primary, #7aa2f7)");
+    expect(declaration(column, "--hk-code-editor-minimap-cursor-edge"))
+      .toContain("color-mix(in srgb, var(--hi-color-primary, #7aa2f7)");
+
+    const canvas = ruleBody(".hk-code-editor-minimap > canvas");
+    expect(declaration(canvas, "position")).toBe("absolute");
+    expect(declaration(canvas, "pointer-events")).toBe("none");
+    expect(declaration(canvas, "width")).toBe("100%");
+    expect(declaration(canvas, "height")).toBe("100%");
+
+    // with the map on, the dock shifts left by the column's width
+    const dock = ruleBody(".hk-code-editor[data-minimap=true] .hk-code-editor-dock");
+    // the source spells calc(4rem + 0.5rem); sass folds the constant calc
+    expect(declaration(dock, "inset-inline-end")).toBe("4.5rem");
+  });
+
   it("every rule is scoped under the editor, and no :root block exists", () => {
     // This sheet is vendored into a register_all() host's bundle: an
     // unscoped selector would paint the host's own document.

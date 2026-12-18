@@ -11,6 +11,7 @@ import {
   formatJsonSource,
   type HkCodeEditorLineGeometry,
 } from "./HkCodeEditor";
+import { fakeAs } from "../test-utils/fakes";
 
 /**
  * HkCodeEditor contract: the controlled textarea, the gutter numbered 1..N
@@ -418,5 +419,182 @@ describe("HkCodeEditor", () => {
     // test); the cells themselves must NOT carry inline tops — that is the
     // wrapped-mode placement leaking into the mode that needs none.
     expect(cells.map((cell) => cell.style.top)).toEqual(["", "", ""]);
+  });
+});
+
+// ── the minimap ───────────────────────────────────────────────────────────
+
+/** A recording 2d-context factory: one fake per canvas element (keyed by
+ *  identity), every fillRect recorded. Installed on the prototype for the
+ *  duration of one test — happy-dom has no canvas engine (getContext is
+ *  null), so the drawing path otherwise never runs. The same stub shape
+ *  HkInput's reveal tests use. */
+function installCanvasRecorder(): {
+  rectsOf: (canvas: HTMLCanvasElement) => Array<[number, number, number, number]>;
+  restore: () => void;
+} {
+  const rects = new Map<HTMLCanvasElement, Array<[number, number, number, number]>>();
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = fakeAs<typeof HTMLCanvasElement.prototype.getContext>(
+    function (this: HTMLCanvasElement) {
+      const rows = rects.get(this) ?? [];
+      rects.set(this, rows);
+      return fakeAs<CanvasRenderingContext2D>({
+        scale: () => {},
+        clearRect: () => {},
+        fillStyle: "",
+        fillRect: (x: number, y: number, w: number, h: number) => rows.push([x, y, w, h]),
+      });
+    },
+  );
+  return {
+    rectsOf: (canvas) => rects.get(canvas) ?? [],
+    restore: () => {
+      HTMLCanvasElement.prototype.getContext = original;
+    },
+  };
+}
+
+/** Mount in flow mode with the minimap's layout stubs: `lines` gutter
+ *  rows of 22.4px each (the pinned 0.875rem × 1.6 metrics) inside a
+ *  frame `frameH` tall, then the two-tick remeasure plus the one extra
+ *  tick the minimap's first draw runs behind. */
+async function mountMinimap(lines: number, frameH: number, props: Record<string, unknown> = {}): Promise<{
+  container: HTMLElement;
+  state: Record<string, unknown>;
+  ta: HTMLTextAreaElement;
+}> {
+  const source = Array.from({ length: lines }, (_v, i) => `val ${i}`).join("\n");
+  const { container, state } = mountReactive({ modelValue: source, ...props });
+  const ta = textareaOf(container);
+  Object.defineProperty(ta, "clientHeight", { value: frameH });
+  const cells = els(container, ".hk-code-editor-line");
+  stubOffsets(
+    cells,
+    cells.map((_cell, i) => i * 22.4),
+    cells.map(() => 22.4),
+  );
+  await remeasureSameShape(state);
+  await nextTick();
+  return { container, state, ta };
+}
+
+describe("HkCodeEditor minimap", () => {
+  it("renders the decorative column by default when content overflows", async () => {
+    const { container: c } = await mountMinimap(10, 100);
+    // extent 224px > frame 100px → shown, with no prop passed (default true)
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("true");
+    const column = el(c, ".hk-code-editor-minimap");
+    expect(column.getAttribute("aria-hidden")).toBe("true");
+    expect(column.hasAttribute("tabindex")).toBe(false);
+    // the localized title is the column's only text affordance
+    expect(column.getAttribute("title")).toBe("Content minimap");
+    // (f)+(g): two canvas layers, both aria-hidden decorative
+    const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+    const cursor = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-cursor");
+    expect(map.tagName).toBe("CANVAS");
+    expect(cursor.tagName).toBe("CANVAS");
+    expect(map.getAttribute("aria-hidden")).toBe("true");
+    expect(cursor.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("hides with minimap=false even when content overflows", async () => {
+    const { container: c } = await mountMinimap(10, 100, { minimap: false });
+    expect(c.querySelector(".hk-code-editor-minimap")).toBeNull();
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("false");
+  });
+
+  it("stays hidden while the content fits the frame (no overflow, no map)", async () => {
+    // extent 3 × 22.4 = 67.2px ≤ frame 100px — VS Code's rule
+    const { container: c } = await mountMinimap(3, 100);
+    expect(c.querySelector(".hk-code-editor-minimap")).toBeNull();
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("false");
+  });
+
+  it("still shows the column on a disabled editor, but it steers nothing", async () => {
+    const { container: c } = await mountMinimap(10, 100, { disabled: true });
+    const column = el(c, ".hk-code-editor-minimap");
+    Object.defineProperty(column, "getBoundingClientRect", {
+      value: () => ({ left: 0, top: 0, width: 64, height: 100 }),
+    });
+    const ev = new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: "mouse", clientY: 100,
+    });
+    column.dispatchEvent(ev);
+    // the inert map never wrote a scroll position
+    expect(textareaOf(c).scrollTop).toBe(0);
+  });
+
+  it("consumes the component's geometry table: one bar slot per line", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      const { container: c } = await mountMinimap(10, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      const rects = recorder.rectsOf(map);
+      expect(rects.length).toBeGreaterThan(0);
+      // scale = 100 / 224: the ten stubbed rows land in ten distinct
+      // pixel slots (one per line) — a lost row, a constant-zero table or
+      // an unconsumed table each red this by name.
+      // MUT:code-editor-minimap-geometry
+      const slots = new Set(rects.map((r) => Math.round(r[1])));
+      expect(slots.size).toBe(10);
+      // the expected slot of row i is the mapping formula itself, computed
+      // from the same stubs (float-exact — no hand-pinned rounding)
+      const extent = 10 * 22.4;
+      const expected = Array.from({ length: 10 }, (_v, i) =>
+        Math.floor(i * 22.4 * (100 / extent)),
+      );
+      expect([...slots].sort((a, b) => a - b)).toEqual(expected);
+    } finally {
+      recorder.restore();
+    }
+  });
+
+  it("redraws only the cursor layer on scroll, at the scrollTop fraction", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      const { container: c, ta } = await mountMinimap(10, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      const cursor = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-cursor");
+      const mapRects = recorder.rectsOf(map).length;
+      ta.scrollTop = 50;
+      ta.dispatchEvent(new Event("scroll", { bubbles: true }));
+      // scale = 100 / 224: top = 50 × scale ≈ 22.32, height ≈ 44.64 —
+      // the scrollTop fraction, not a copy of the gutter translate.
+      const rects = recorder.rectsOf(cursor);
+      expect(rects.length).toBeGreaterThan(0);
+      const box = rects[rects.length - 3]; // fill, then the two 1px edges
+      expect(box[0]).toBe(0);
+      expect(box[1]).toBeCloseTo(22.32, 1);
+      expect(box[2]).toBe(64);
+      expect(box[3]).toBeCloseTo(44.64, 1);
+      // (b): scroll repainted ONLY the cursor — the map layer is untouched
+      expect(recorder.rectsOf(map).length).toBe(mapRects);
+    } finally {
+      recorder.restore();
+    }
+  });
+
+  it("jumps on pointerdown (clicked point becomes the center) and steers on drag", async () => {
+    const { container: c, ta } = await mountMinimap(10, 100);
+    const column = el(c, ".hk-code-editor-minimap");
+    Object.defineProperty(column, "getBoundingClientRect", {
+      value: () => ({ left: 0, top: 0, width: 64, height: 200 }),
+    });
+    // extent 224, view 100: fraction 0.5 → center 112 → scroll 62
+    const down = new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: "mouse", clientY: 100,
+    });
+    column.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    expect(ta.scrollTop).toBe(62);
+    // drag: the window bindings steer while the pointer is down
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 150, pointerId: 1 }));
+    expect(ta.scrollTop).toBe(118); // fraction 0.75 → center 168 → 118
+    window.dispatchEvent(new PointerEvent("pointerup", { clientY: 150, pointerId: 1 }));
+    // after the drag ends the steering is detached: a stray move is inert
+    ta.scrollTop = 62;
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 200, pointerId: 1 }));
+    expect(ta.scrollTop).toBe(62);
   });
 });

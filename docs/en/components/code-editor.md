@@ -12,7 +12,7 @@ component:
 
 `HkCodeEditor` is the family's editable code surface: a line-number gutter on the left and a plain textarea beside it, framed like [CodeHighlight](./code-highlight.md) but *editable*. It exists for the raw-text lanes where a host today parks a bare `<textarea>` — a JSON-options modal, a config snippet field — and needs line numbers, controlled `v-model`, and one-button pretty-printing instead.
 
-It is a Vue-only component (no Rust twin yet): the lanes it serves have no SSR renderer. A **minimap on the right edge arrives in a follow-up PR** — the editor already fills the per-line geometry table (`HkCodeEditorLineGeometry`: one `{line, top, height}` row per logical line) that the minimap will render from, so that PR adds a surface, not a measuring pass.
+It is a Vue-only component (no Rust twin yet): the lanes it serves have no SSR renderer. The inline-end edge carries a **content minimap** (see [Minimap](#minimap)), drawn straight from the per-line geometry table (`HkCodeEditorLineGeometry`: one `{line, top, height}` row per logical line). That table is still the component's only exposed member (`ref.lineGeometry`), so a host can render its own overview from the same rows.
 
 - A read-only card for the same text is [CodeHighlight](./code-highlight.md); this component is the editing half.
 - An interactive JSON *tree* is [JsonTree](./json-tree.md) — structured editing of a parsed payload, not text editing of its source.
@@ -32,6 +32,16 @@ The gutter numbers the lines `1..N` under the same rule [CodeHighlight](./code-h
 The gutter tracks the textarea's scroll: with `wrap` off, one logical line **is** one visual row, so the whole column translates by `-scrollTop` — exact by construction. With `wrap` on, a logical line may span several visual rows, so the editor measures a hidden mirror (a `visibility: hidden` div with the textarea's exact text metrics, one div per logical line) through `nextTick` + `ResizeObserver` and positions every number at its line's measured offset.
 
 That mirror is the wrap mode's ceiling: it is an **O(lines) DOM**. Documents in the tens of thousands of lines should keep `wrap` off — the flow-mode gutter costs N number cells and no mirror.
+
+## Minimap
+
+The editor carries a **content minimap** on its inline-end edge: a scaled-down overview of the source, drawn on a `<canvas>` from the same per-line geometry table the gutter consumes (`HkCodeEditorLineGeometry` — no re-measuring). It is on by default and renders **only when the content overflows the frame vertically** — content that fits needs no map (the same rule VS Code uses). `lineNumbers=false` empties the geometry table and hides the column with it; `:minimap="false"` opts out explicitly.
+
+The map draws one proportional bar per geometry row — 2 px tall in the sparse regime, floored at 1 px once the table outgrows the canvas rows, where rows are **sampled** (a pixel slot already painted is skipped). Bars are tinted per character class — whitespace skipped, word chars one tone, punctuation another, strings/numbers a third — with colors derived from the family's CSS custom properties, so the scheme follows the host theme and ships no fixed palette. Past 4,000 lines the per-character walk is dropped and each row paints as one block: that is the redraw ceiling, and the map stays proportional.
+
+Interaction mirrors the overview-ruler primitive's jump + drag contract (`composables/useOverviewRuler.ts`): pointer down **jumps** so the clicked point becomes the viewport's center, then dragging steers (pointer capture during the drag; a click without drag is just the jump). The column is decorative — `aria-hidden`, no tabindex, the textarea remains the accessible surface — and a `disabled` editor still shows it, inert.
+
+Redraw cost is split across two stacked canvases: the **map layer** repaints only on the geometry cadence (the same `nextTick` queue that re-measures the table — never per keystroke), the **cursor layer** only on scroll and resize. With the minimap on, the format dock shifts left by the column's width so the two never overlap.
 
 ## Formatting
 
@@ -71,35 +81,38 @@ export default () => (
 ## API
 
 <!-- api:start -->
+## API
 
 ### Vue
 
 **Props**
 
-| Name | Type | Default | Description |
+| Name | Type | Default | Required |
 | --- | --- | --- | --- |
-| `modelValue` | `String` | `""` | The controlled source; every input emits `update:modelValue`. |
-| `language` | `String` | `""` | Formatter selector. Only `"json"` has a built-in formatter; unknown/empty hides the format affordance. |
-| `lineNumbers` | `Boolean` | `true` | Render the gutter. |
-| `wrap` | `Boolean` | `false` | Soft-wrap (`wrap=soft`) instead of horizontal scrolling (`wrap=off`). Wrapped mode pays the O(lines) mirror. |
-| `disabled` | `Boolean` | `false` | Disables the textarea and hides the dock. |
-| `placeholder` | `String` | `""` | Placeholder on the textarea. |
-| `rows` | `Number` | `12` | Frame height in text lines (a CSS-var min-height); content scrolls inside the frame. |
-| `framed` | `Boolean` | `true` | Standalone editors keep border/radius/shadow; an embedded pane passes `false` so the outer card owns the only frame. |
-| `ariaLabel` | `String` | `""` | The textarea's accessible name, written through when non-empty. |
+| `modelValue` | `String` | `""` | — |
+| `language` | `String` | `""` | — |
+| `lineNumbers` | `Boolean` | `true` | — |
+| `wrap` | `Boolean` | `false` | — |
+| `disabled` | `Boolean` | `false` | — |
+| `placeholder` | `String` | `""` | — |
+| `rows` | `Number` | `12` | — |
+| `framed` | `Boolean` | `true` | — |
+| `minimap` | `Boolean` | `true` | — |
+| `ariaLabel` | `String` | `""` | — |
 
 **Emits**
 
 | Event | Payload |
 | --- | --- |
-| `update:modelValue` | `string` — the new source. |
-| `formatError` | `{ message: string }` — the user triggered format on unparseable JSON. |
+| `update:modelValue` | `string` |
+| `formatError` | `{ message: string }` |
 
 <!-- api:end -->
 
 ## Accessibility
 
 - The gutter is `aria-hidden` chrome; the textarea is the only editable stop.
+- The minimap column is decorative too (`aria-hidden`, no tabindex): the textarea stays the only accessible surface, and map steering is pointer-only.
 - The textarea's accessible name comes from `ariaLabel` — hosts that render a visible label pass it here.
 - The invalid chip is a live region (`role="status"`, `aria-live="polite"`): a failed format is announced without moving focus.
 - There is no focus trap: the tab order is the textarea, then the dock's button.

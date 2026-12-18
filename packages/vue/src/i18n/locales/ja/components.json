@@ -502,5 +502,6 @@
   "hikari::carousel.pause": "一時停止",
   "hikari::zoomControls.reset": "100% にリセット",
   "hikari::codeEditor.format": "コードをフォーマット",
-  "hikari::codeEditor.formatInvalid": "JSON を解析できません"
+  "hikari::codeEditor.formatInvalid": "JSON を解析できません",
+  "hikari::codeEditor.minimap": "コンテンツミニマップ"
 }

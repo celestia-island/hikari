@@ -195,7 +195,7 @@ Une confirmation sans message autre que lui-même et avec la paire de libellés 
 
 ## Accessibilité
 
-- La surface est celle du dialogue modal : `role="dialog"`, `aria-modal="true"`, un cycle de tabulation piégé et le focus restauré sur l'ouvreur à la fermeture. Le cadre de confirmation fait `24rem` de large ; aux largeurs tactiles, les deux boutons passent à une cible minimale de 44 px et partagent la rangée à parts égales.
+- La surface est celle du dialogue modal : `role="dialog"`, `aria-modal="true"`, un cycle de tabulation piégé et le focus restauré sur l'ouvreur à la fermeture. Le cadre de confirmation fait `24rem` de large ; aux largeurs tactiles, les deux boutons passent à une cible minimale de 44 px, et chacun se dimensionne d'après son propre libellé — un libellé de confirmation long conserve son retrait intérieur au lieu d'être collé aux bords.
 - Le **nom** accessible vient de l'`aria-label` du dialogue modal, qui est `title`. Une confirmation sans titre est un dialogue sans nom, et le texte du message est du *contenu*, pas un nom — passez toujours `title`.
 - Le verbe principal vient en premier dans le DOM, comme dans la famille des boîtes de message. `confirmVariant="danger"` est le seul signal que le composant porte de lui-même — et il n'est que de couleur ; la formulation (« Delete » plutôt que « OK ») est le travail de l'appelant, et c'est ce qu'un lecteur d'écran dit réellement.
 - Les libellés par défaut sont localisés par `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel`, si bien qu'une confirmation qui ne passe aucun libellé est encore annoncée dans la langue de la page ; un libellé personnalisé remplace ce repli en silence, donc traduisez-le de votre côté.

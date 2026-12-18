@@ -195,7 +195,7 @@ A message-only confirmation with the default label pair: "Confirm" and "Cancel" 
 
 ## Accessibility
 
-- The surface is the modal's: `role="dialog"`, `aria-modal="true"`, a trapped Tab cycle and focus restored to the opener on close. The confirm frame is `24rem` wide; at touch widths the two buttons grow to a 44px minimum target and share the row equally.
+- The surface is the modal's: `role="dialog"`, `aria-modal="true"`, a trapped Tab cycle and focus restored to the opener on close. The confirm frame is `24rem` wide; at touch widths the two buttons grow to a 44px minimum target, and each is sized to its own label — a long confirm label keeps its padding instead of being pressed against the button's edges.
 - The accessible **name** comes from the modal's `aria-label`, which is `title`. A confirmation without a title is an unnamed dialog, and the message text is *content*, not a name — always pass `title`.
 - The primary verb comes first in the DOM, matching the message-box family. `confirmVariant="danger"` is the only signal the component carries on its own — and it is colour only; the wording ("Delete" rather than "OK") is the caller's job, and it is what a screen reader actually says.
 - The default labels are localized through `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel`, so a confirmation that passes no labels is still announced in the page's language; a custom label replaces that fallback silently, so translate it on your side.

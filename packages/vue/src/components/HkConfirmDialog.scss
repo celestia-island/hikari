@@ -44,9 +44,13 @@
    label is shorter than the cancel's the SAME asymmetry runs the other way).
    `flex: 0 1 auto` + the button's own horizontal padding keeps the interior
    constant whatever the copy says; `max-width: 100%` keeps a very long label
-   from pushing the dismiss button out of the band, `min-width: 0` lets it
-   ellipsis instead of overflowing. The pair still right-aligns, which is the
-   modal-footer convention every other HkModal action row uses. */
+   from pushing the dismiss button out of the band, and `min-width: 0` lets
+   the button shrink below its content width so the band's own width wins.
+   The label itself stays on ONE line (`.hk-btn` is nowrap family-wide) and
+   this sheet declares no overflow clipping, so a label longer than the whole
+   band spills rather than ellipsising — a caller with copy that long should
+   shorten it; right-aligning the pair is the modal-footer convention every
+   other HkModal action row uses. */
 .hk-confirm-dialog-btn {
   flex: 0 1 auto;
   min-width: 0;

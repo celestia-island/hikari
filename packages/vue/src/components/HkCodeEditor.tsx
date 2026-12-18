@@ -112,7 +112,11 @@ export function codeEditorOutdent(
 ): CodeEditorTextEdit {
   const start = clampIndex(selectionStart, 0, source.length);
   const end = clampIndex(selectionEnd, start, source.length);
-  const lineStart = source.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  // start === 0 has NO preceding newline to search for - lastIndexOf on a
+  // leading-newline source then finds index 0 and lands lineStart PAST it
+  // while lineEnd clamps to 0, and the reassembly grows the text
+  // (measured: outdent("\nfoo", 0, 0) once returned "\n\nfoo").
+  const lineStart = start === 0 ? 0 : source.lastIndexOf("\n", start - 1) + 1;
   const newlineAfter = source.indexOf("\n", end);
   const lineEnd = newlineAfter === -1 ? source.length : newlineAfter;
 
@@ -374,7 +378,13 @@ export default defineComponent({
     function onKeydown(e: KeyboardEvent): void {
       if (props.disabled) return; // a refused format must not be bound either way
       if (e.isComposing) return;
-      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "f" || e.key === "F")) {
+      // e.code, not e.key: macOS delivers Option+Shift+F as a COMPOSED glyph in
+      // key (U+0192), so a key match misses the binding and the composed
+      // character types into the code. The physical code is the same key on
+      // every layout. The combo is only swallowed when we actually serve
+      // it - an unknown language (or a disabled editor) falls through.
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === "KeyF") {
+        if (!formatter.value || props.disabled) return;
         e.preventDefault();
         format();
         return;

@@ -148,6 +148,7 @@ describe("HkCodeEditor stylesheet contract (compiled)", () => {
     expect(declaration(input, "font-size")).toBe("0.875rem");
     expect(declaration(input, "line-height")).toBe("1.6");
     expect(declaration(input, "color")).toBe("var(--hi-color-text-primary, #1e1e1e)");
+    expect(declaration(input, "tab-size")).toBe("4");
     expect(declaration(input, "resize")).toBe("none");
     expect(declaration(input, "outline")).toBe("none");
     expect(declaration(input, "overflow")).toBe("auto");
@@ -167,6 +168,9 @@ describe("HkCodeEditor stylesheet contract (compiled)", () => {
     expect(declaration(mirror, "line-height")).toBe("1.6");
     expect(declaration(mirror, "white-space")).toBe("pre-wrap");
     expect(declaration(mirror, "overflow-wrap")).toBe("anywhere");
+    // the mirror must wrap tabs EXACTLY like the textarea: one missing
+    // tab-size drifts every wrapped gutter number after a source tab
+    expect(declaration(mirror, "tab-size")).toBe("4");
     // empty logical lines stay one row tall
     expect(declaration(ruleBody(".hk-code-editor-mirror-line"), "min-height")).toBe("1.4rem");
   });

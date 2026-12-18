@@ -185,6 +185,10 @@
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    /* The textarea pins tab-size: 4 — a source tab would otherwise wrap at
+       a different column in the mirror than on screen and drift every
+       gutter number after it. */
+    tab-size: 4;
 }
 
 /* An empty logical line has no line box and would measure 0 tall,

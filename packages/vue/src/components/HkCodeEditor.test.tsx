@@ -179,6 +179,11 @@ describe("pure text transforms", () => {
     expect(codeEditorOutdent(" d", 0, 2).text).toBe("d");
     // nothing to remove: text unchanged, selection pinned to the line
     expect(codeEditorOutdent("c", 0, 1)).toEqual({ text: "c", selectionStart: 0, selectionEnd: 1 });
+    // S1 regression: caret at index 0 of a leading-newline source — the
+    // line range must clamp to the empty first line, never grow the text
+    expect(codeEditorOutdent("\nfoo", 0, 0)).toEqual({ text: "\nfoo", selectionStart: 0, selectionEnd: 0 });
+    // start === 0 still OUTDENTS the first line of an ordinary source
+    expect(codeEditorOutdent("  foo", 0, 0)).toEqual({ text: "foo", selectionStart: 2, selectionEnd: 3 });
   });
 });
 
@@ -265,16 +270,38 @@ describe("HkCodeEditor", () => {
   it("formats on Alt+Shift+F and preventDefaults the key", async () => {
     const { container: c, events } = mountEditor({ modelValue: '{"a":1,"b":[true,null]}', language: "json" });
     const ta = textareaOf(c);
-    const ev = keydown(ta, { altKey: true, shiftKey: true, key: "F" });
+    const ev = keydown(ta, { altKey: true, shiftKey: true, key: "F", code: "KeyF" });
     await nextTick();
     expect(ev.defaultPrevented).toBe(true);
     expect(events.values).toEqual([PRETTY]);
+  });
+  it("formats on the macOS composed glyph: Option+Shift+F is code KeyF, key ƒ", async () => {
+    // macOS lays the composed character IN key; matching key would miss
+    // the binding and type the glyph into the code. Match code, prevent
+    // default, format.
+    const { container: c, events } = mountEditor({ modelValue: '{"a":1,"b":[true,null]}', language: "json" });
+    const ta = textareaOf(c);
+    const ev = keydown(ta, { altKey: true, shiftKey: true, code: "KeyF", key: "ƒ" });
+    await nextTick();
+    // preventDefault is what stops the composed glyph from being typed
+    expect(ev.defaultPrevented).toBe(true);
+    expect(events.values).toEqual([PRETTY]);
+  });
+
+  it("does not swallow Alt+Shift+F when no formatter exists", () => {
+    // The combo is only ever consumed when we can serve it: an unknown
+    // language (or a disabled editor) must not hide a host keybinding.
+    const { container: c, events } = mountEditor({ modelValue: "rust code", language: "rust" });
+    const ta = textareaOf(c);
+    const ev = keydown(ta, { altKey: true, shiftKey: true, code: "KeyF", key: "F" });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(events.values).toEqual([]);
   });
 
   it("never hijacks IME composition", () => {
     const { container: c, events } = mountEditor({ modelValue: '{"a":1}', language: "json" });
     const ta = textareaOf(c);
-    const ev = keydown(ta, { altKey: true, shiftKey: true, key: "F" }, true);
+    const ev = keydown(ta, { altKey: true, shiftKey: true, key: "F", code: "KeyF" }, true);
     expect(ev.defaultPrevented).toBe(false);
     expect(events.values).toEqual([]);
   });
@@ -304,7 +331,7 @@ describe("HkCodeEditor", () => {
   it("does not bind format or Tab while disabled", () => {
     const { container: c, events } = mountEditor({ modelValue: '{"a":1}', language: "json", disabled: true });
     const ta = textareaOf(c);
-    keydown(ta, { altKey: true, shiftKey: true, key: "F" });
+    keydown(ta, { altKey: true, shiftKey: true, key: "F", code: "KeyF" });
     keydown(ta, { key: "Tab" });
     expect(events.values).toEqual([]);
   });

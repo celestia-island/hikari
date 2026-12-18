@@ -61,7 +61,7 @@ const GROUP_LANE = {
 
 /** Mount a popup menu (desktop popout or mobile sheet per `mobile`) or a
  *  sidebar menu, with or without the slot; selections land in `picked`. */
-function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean; expand?: boolean; groupLane?: boolean; collapsed?: boolean } = {}) {
+function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean; expand?: boolean; groupLane?: boolean; collapsed?: boolean; active?: string } = {}) {
   if (opts.mobile) window.innerWidth = 390;
   const picked: string[] = [];
   const el = document.createElement("div");
@@ -82,6 +82,7 @@ function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boole
           placement: "bottom-start",
           title: "Menu",
           ...(opts.expand ? { defaultExpandGroups: true } : {}),
+          ...(opts.active ? { activeKey: opts.active } : {}),
           ...(opts.collapsed ? { collapsed: true } : {}),
         } as never,
         opts.groupLane ? GROUP_LANE : opts.trailing ? TRAILING : {},
@@ -472,6 +473,10 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     expect(toggle.tagName).toBe("BUTTON");
     expect(toggle.getAttribute("aria-expanded")).not.toBeNull();
     expect(toggle.hasAttribute("role")).toBe(false);
+    // MUT:lane-toggle-haspopup — the lane group toggle keeps aria-haspopup
+    // (the docs promise it on every group toggle); drop it and this
+    // reddens.
+    expect(toggle.getAttribute("aria-haspopup")).toBe("true");
     const wrap = toggle.parentElement!;
     expect(wrap.classList.contains("hk-menu-sidebar-lane")).toBe(true);
     expect(wrap.lastElementChild).toBe(laneOf(wrap));
@@ -525,6 +530,18 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     expect(picked).toEqual([]);
   });
 
+  it("marks the ACTIVE sidebar lane row through the button's data-active hook", async () => {
+    // MUT:lane-row-active-hook — the lane row's <button> keeps the
+    // data-active hook every sidebar row has (the shared highlight rule
+    // reads it off the row, not off the wrapper); drop it from the button
+    // and the active lane row stops highlighting.
+    const { el } = mountMenu({ trailing: true, sidebar: true, active: "rich" });
+    await settle();
+    expect(row(el, "Rich").hasAttribute("data-active")).toBe(true);
+    expect(row(el, "Plain").hasAttribute("data-active")).toBe(false);
+    expect(laneRow(el, "Rich")!.hasAttribute("data-active"), "the wrapper mirrors it for host selectors").toBe(true);
+  });
+
   it("styles the lane as a non-shrinking inline box at the row's end", async () => {
     // MUT:lane-scss-rule — the compiled sheet must carry the lane rule
     // (the Rust mirror pins byte equality with this sheet; this pin is the
@@ -539,5 +556,19 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
       "utf-8",
     );
     expect(mirror).toContain(".hk-menu-row-trailing {");
+  });
+
+  it("styles the sidebar lane wrapper as a row-width flex box with the button flexing", async () => {
+    // MUT:lane-wrapper-scss MUT:lane-wrapper-button-flex — the wrapper is a
+    // row-wide flex box and the row button takes the free width (the
+    // lane never shrinks); drop either rule on BOTH sheets and the
+    // assertions below go red (the mirror check alone only catches a
+    // one-sided drop).
+    const { compile } = await import("sass");
+    const sheet = compile("src/components/HkMenu.scss").css;
+    expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*\{[^}]*display:\s*flex/);
+    expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*\{[^}]*width:\s*100%/);
+    expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*>\s*\.hk-menu-sidebar-row\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*>\s*\.hk-menu-sidebar-row\s*\{[^}]*min-width:\s*0/);
   });
 });

@@ -86,17 +86,19 @@ import "./HkMenu.scss";
  *     wherever the menu renders it. The collapsed icon-rail mode reads
  *     no lane (an icon-only row has no room for a control). Empty output
  *     — `[]`, `undefined`, or a comment vnode a template `v-if` left
- *     behind — leaves the row untouched. A row that receives nodes
+ *     behind — leaves the row untouched. A popup row that receives nodes
  *     cannot stay a `<button>` (an interactive element must not nest
- *     inside one): it renders as `div[role=menuitem]` (`div[role=listitem]`
- *     in the sidebar variant — HkListRow's grammar; `role=button` would
- *     mark the lane's own control presentational and flatten it out of
- *     the accessibility tree) with tabindex and the Enter/Space
- *     activation contract re-declared for the row's OWN keys — keys
- *     bubbling from a focused child are left alone. The lane stops
- *     clicks and the two activation keys at its own wrapper (a control
- *     inside the row never also fires the row); other keys keep bubbling
- *     to the panel.
+ *     inside one): it renders as `div[role=menuitem]` with tabindex and
+ *     the Enter/Space activation contract re-declared for the row's OWN
+ *     keys — keys bubbling from a focused child are left alone. A sidebar
+ *     row that receives nodes STAYS a native `<button>` and the lane is
+ *     its SIBLING inside a layout-only wrapper (`.hk-menu-sidebar-lane`) —
+ *     no ARIA role is borrowed (a listitem needs a list ancestor, and a
+ *     `role=button` marks its children presentational), so a group
+ *     toggle's `aria-expanded` keeps meaning. The lane stops clicks and
+ *     the two activation keys at its own wrapper (a control inside the
+ *     row never also fires the row); other keys keep bubbling to the
+ *     panel.
  *     Menus without the slot render the byte-identical DOM they always
  *     did — every `<button>` row stays a `<button>`.
  */

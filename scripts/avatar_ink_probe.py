@@ -587,6 +587,10 @@ def selftest() -> int:
         'class="calib" data-k="calib-0"',
     ):
         assert needle in page, f'fixture lost {needle}'
+    # rv1995-mut S2-A': presence of the shared s-user-avatar needle cannot
+    # tell which of the trigger/chip cells lost the class; the count is
+    # the oracle (one glyph-bearing inner span in each).
+    assert page.count('<span class="s-user-avatar">') == 2 * len(GLYPHS),         'trigger and chip must each carry one glyph-bearing inner span'
     assert page.count('data-c="D"') == 4, 'each grammar must render D once'
     twice = build_page('/*css*/')
     assert twice == page, 'fixture generation is not deterministic'

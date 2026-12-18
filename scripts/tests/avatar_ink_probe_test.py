@@ -83,6 +83,10 @@ class Fixture(unittest.TestCase):
         page = probe.build_page('/*css*/')
         for needle in self.GRAMMARS:
             self.assertIn(needle, page)
+        # rv1995-mut S2-A': the s-user-avatar needle is shared by the
+        # trigger and the chip cells - presence alone cannot tell which
+        # side lost the class, so the COUNT is the real oracle.
+        self.assertEqual(page.count('<span class="s-user-avatar">'), 2 * len(probe.GLYPHS))
         self.assertEqual(page, probe.build_page('/*css*/'))
 
     def test_font_override_is_a_rule_not_a_bare_value(self):

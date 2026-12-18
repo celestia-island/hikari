@@ -51,7 +51,10 @@ Every fixture page carries CALIBRATION DISCS in the same screenshot: a
 dot placed at a KNOWN offset (-6/-3/0/+3/+6 px) inside an identical
 disc. The measurer must reproduce those known offsets within +/-0.05px
 before any avatar number is trusted — a run that cannot calibrate fails
-rather than reports. The ink centroid is a darkness-weighted centroid
+rather than reports. Avatar cells sit at arbitrary subpixel phases and
+the same glyph can read up to ~0.14px apart across phases, which is why
+every grammar reports the MEAN over its glyph set (the spread prints
+whenever it exceeds 0.3px). The ink centroid is a darkness-weighted centroid
 over the inscribed circle (inset 0.92r so the antialiased rim and the
 page background cannot leak into the fill estimate — the fill is the
 median INSIDE the circle, never outside it).
@@ -79,6 +82,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import re
 import socket
@@ -92,7 +96,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 VUE_SRC = REPO_ROOT / 'packages' / 'vue' / 'src'
-SASS_BIN = REPO_ROOT / 'packages' / 'vue' / 'node_modules' / '.bin' / 'sass'
+# The repo-local shim is the first choice; a host with several checkouts can
+# point SASS_BIN at any sass-capable shim (the shim only `require`s its own
+# node_modules, so a pruned tree makes the repo-local shim fail with a node
+# module error that says nothing about sass).
+SASS_BIN = Path(os.environ.get(
+    'SASS_BIN',
+    str(REPO_ROOT / 'packages' / 'vue' / 'node_modules' / '.bin' / 'sass'),
+))
 
 CHROME_PORT = 9333  # fixed port + fixed profile: the sanctioned headless pattern
 CHROME_PROFILE = Path(tempfile.gettempdir()) / 'hikari-ink-probe-profile'
@@ -128,10 +139,16 @@ def strip_supports(css: str) -> str:
     `text-box` shorthand (Chromium <133 / Safari <18.2 / Firefox <154):
     with the guard stripped, every fallback keeps the base flex anatomy.
 
-    Only at-rules are removed. Prose may SAY `@supports` (the sheets'
-    comments do), so the match is anchored to the parenthesised
-    condition a real at-rule carries — a comment never has one.
+    Comments are removed wholesale first (they render nothing), so prose
+    that quotes `@supports` — with or without a parenthesised condition —
+    can never steer the at-rule scan.
     """
+    # CSS comments are removed FIRST. A comment may quote `@supports (...)`
+    # with the parenthesised condition of a real at-rule, and the scan below
+    # cannot tell quoted prose from code (rv1995-adv S2-4: such a comment
+    # made the stripper eat the rules that followed it). Comments render
+    # nothing, so removing them cannot change what the stripped sheet does.
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     out: list[str] = []
     i = 0
     while True:
@@ -265,7 +282,9 @@ def compile_sheets() -> str:
     finally:
         Path(entry.name).unlink(missing_ok=True)  # rv1995-seam: tmp scss leaked every run
     if res.returncode != 0:
-        raise RuntimeError('sass failed: ' + res.stderr[:600])
+        raise RuntimeError(
+            f'sass failed ({SASS_BIN}): ' + res.stderr[:400].replace(chr(10), ' | ')
+            + ' | hint: set SASS_BIN=/path/to/.bin/sass to any working shim')
     return res.stdout
 
 
@@ -284,9 +303,10 @@ def ink_offsets(pixels, width, height, cells, dpr):
       device-space circle, and the mask is tested against the CONTINUOUS
       centre — rounding the crop origin would shift the mask against the
       true centre and bias every reading by up to half a device pixel;
-    * the ink threshold is 5% of peak, so partially covered antialiasing
-      rows count on BOTH edges symmetrically (a 25% threshold clipped
-      whichever edge was more fractional and dragged the centroid).
+    * every above-zero darkness pixel contributes its row weight - no
+      peak threshold, so partially covered antialiasing rows count on
+      BOTH edges symmetrically (a threshold clips whichever edge is
+      more fractional and drags the centroid);
     """
     out = []
     for (x, y, w, h) in cells:
@@ -356,7 +376,14 @@ def ink_offsets(pixels, width, height, cells, dpr):
 
 
 def calibration_ok(offsets, verbose=lambda s: None) -> bool:
-    """Every known-offset disc must come back within tolerance."""
+    """Every known-offset disc must come back within tolerance.
+
+    Short and empty lists fail the gate: zip() would silently stop at the
+    shorter side and turn a partial calibration into a pass (rv1995-adv
+    S1-3, fail-open)."""
+    if len(offsets) != len(CALIB_OFFSETS):
+        verbose(f'calibration needs {len(CALIB_OFFSETS)} discs, got {len(offsets)}')
+        return False
     for off, got in zip(CALIB_OFFSETS, offsets):
         if got is None:
             verbose(f'calibration disc {off:+.0f}: not measurable')
@@ -383,7 +410,7 @@ def _chrome_running(port: int) -> bool:
         return False
 
 
-def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float):
+def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float, evals: dict[str, str] | None = None):
     """Screenshot + element rects in one CDP pass over a reused/fixed-port chrome."""
     import base64
 
@@ -404,11 +431,13 @@ def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float):
             time.sleep(0.2)
         if not _chrome_running(CHROME_PORT):
             raise RuntimeError('headless chrome did not come up on port %d' % CHROME_PORT)
-    data = json.load(urllib.request.urlopen(f'http://127.0.0.1:{CHROME_PORT}/json/list', timeout=5))
-    pages = [t for t in data if t.get('type') == 'page']
-    if not pages:
-        raise RuntimeError('no page target')
-    ws = websocket.create_connection(pages[0]['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
+    # A fresh tab per capture (rv1995-adv S3-1 / rv1995-seam S2): pages[0]
+    # may be someone else's leftover page, and two probes sharing one tab
+    # navigate each other mid-screenshot. The tab is closed in finally.
+    req = urllib.request.Request(
+        f'http://127.0.0.1:{CHROME_PORT}/json/new?about:blank', method='PUT')
+    target = json.load(urllib.request.urlopen(req, timeout=5))
+    ws = websocket.create_connection(target['webSocketDebuggerUrl'], timeout=60, suppress_origin=True)
     seq = [0]
 
     def call(method, params=None):
@@ -437,12 +466,21 @@ def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float):
         )
         rects = json.loads(call('Runtime.evaluate',
                                 {'expression': sel, 'returnByValue': True})['result']['value'])
+        evaled = {}
+        for name, expr in (evals or {}).items():
+            res = call('Runtime.evaluate', {'expression': expr, 'returnByValue': True})
+            evaled[name] = res['result']['value']
         shot = call('Page.captureScreenshot', {'format': 'png'})
         png_path.parent.mkdir(parents=True, exist_ok=True)
         png_path.write_bytes(base64.b64decode(shot['data']))
-        return rects
+        return rects, evaled
     finally:
         ws.close()
+        try:
+            urllib.request.urlopen(
+                f'http://127.0.0.1:{CHROME_PORT}/json/close/{target["id"]}', timeout=5)
+        except Exception:
+            pass
 
 
 class _DirServer:
@@ -477,12 +515,8 @@ def run_probe(dpr: float) -> int:
     # simulation if the stripper really removed every live text-box
     # declaration; this check used to live in --selftest, where it
     # silently vanished on hosts without the repo sass.
-    live = [
-        ln for ln in stripped.splitlines()
-        if 'text-box' in ln and not ln.lstrip().startswith(('*', '/*'))
-    ]
-    if live:
-        print('strip_supports left live text-box declarations:', live[:3], file=sys.stderr)
+    if 'text-box' in stripped:
+        print('strip_supports left live text-box declarations:', file=sys.stderr)
         return 1
     workdir = Path(tempfile.mkdtemp(prefix='ink-probe-run-'))
     pages = {}
@@ -494,10 +528,16 @@ def run_probe(dpr: float) -> int:
     with _DirServer(workdir) as srv:
         print(f'%-22s %10s %10s %10s %10s' % ('page', 'trigger', 'chip', 'hkavatar', 'menu'))
         failures = 0
+        font_availability = None
         for name in pages:
             png = workdir / f'{name}.png'
-            rects = capture_page(
-                f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 200, dpr)
+            fams = ('Noto Sans CJK SC', 'DejaVu Sans', 'Liberation Sans', 'Roboto')
+            font_check = 'JSON.stringify({' + ', '.join(
+                f"\"{fam}\": document.fonts.check(\"700 12px '{fam}'\")" for fam in fams
+            ) + '})'
+            rects, evaled = capture_page(
+                f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 200, dpr,
+                evals={'fonts': font_check})
             im = Image.open(png).convert('L')
             w, h = im.size
             pixels = list(im.getdata())
@@ -507,6 +547,8 @@ def run_probe(dpr: float) -> int:
                  by_key[f'calib-{n}']['w'], by_key[f'calib-{n}']['h'])
                 for n in range(len(CALIB_OFFSETS))
             ]
+            if font_availability is None and evaled.get('fonts'):
+                font_availability = json.loads(evaled['fonts'])
             calib = ink_offsets(pixels, w, h, calib_cells, dpr)
             if not calibration_ok(calib, verbose=lambda s: print('  ' + s)):
                 print(f'{name:22}  CALIBRATION FAILED - numbers not trustworthy')
@@ -524,6 +566,9 @@ def run_probe(dpr: float) -> int:
                 got = [g for g in got if g is not None]
                 if missing or not got:
                     row.append("            n/a       ".rjust(14))
+                    # rv1995-adv S2-2: an unmeasurable grammar is a
+                    # measurement failure (rc=1), not a quieter row.
+                    failures += 1
                     if missing:
                         print(f'  {name}/{kind}: missing cells {missing}')
                     continue
@@ -539,7 +584,13 @@ def run_probe(dpr: float) -> int:
             print(f'probe: {failures} page(s) failed calibration', file=sys.stderr)
             return 1
     shutil.rmtree(workdir, ignore_errors=True)
-    print('probe: OK (calibrated; see table above — negative = ink above centre)')
+    if font_availability is not None:
+        absent = [k for k, v in font_availability.items() if not v]
+        if absent:
+            print(f'font availability: {absent} absent on this host - their rows resolve to the generic fallback')
+        else:
+            print('font availability: every named family resolved')
+    print('probe: OK (calibrated; see table above - negative = ink above centre)')
     return 0
 
 
@@ -600,11 +651,16 @@ def selftest() -> int:
     checks = 0
 
     # 1. the stripper removes real at-rules but not prose that says @supports.
-    sample = 'a{x:y}\n/* @supports and keep the flex anatomy */\n@supports (x: y){b{c:d}}e{f:g}'
+    # a prose comment QUOTING a parenthesised @supports must not steer the
+    # at-rule scan (rv1995-adv S2-4); comments are removed wholesale first.
+    sample = ('a{x:y}\n'
+              '/* @supports (text-box: trim-both cap alphabetic) prose */\n'
+              '@supports (x: y){b{c:d}}\n'
+              'e{f:g}')
     stripped = strip_supports(sample)
     assert 'b{c:d}' not in stripped, 'real @supports block survived'
     assert 'a{x:y}' in stripped and 'e{f:g}' in stripped, 'stripper ate non-block rules'
-    assert '@supports and keep' in stripped, 'prose mentioning @supports was removed'
+    assert '@supports' not in stripped, 'comment prose survived the strip'
     checks += 1
 
     # 2. fixture anatomy: the four grammars, mirrored markup, calibration present.

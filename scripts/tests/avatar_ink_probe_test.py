@@ -38,10 +38,14 @@ import avatar_ink_probe as probe
 class Stripper(unittest.TestCase):
     """MUT:strip — the old-engine arm depends on a faithful strip."""
 
-    def test_removes_real_blocks_keeps_prose_and_neighbours(self):
+    def test_removes_real_blocks_and_comment_prose(self):
+        # rv1995-adv S2-4: a comment quoting a PARENTHESISED @supports used
+        # to steer the at-rule scan and eat the rules after it. Comments are
+        # stripped wholesale first - they render nothing, so removing them
+        # cannot change what the sheet does - and then the real blocks go.
         sample = (
             'a{x:y}\n'
-            '/* @supports and keep the flex anatomy */\n'
+            '/* @supports (text-box: trim-both cap alphabetic) prose */\n'
             '@supports (x: y) {b{c:d}}\n'
             'e{f:g}'
         )
@@ -49,7 +53,7 @@ class Stripper(unittest.TestCase):
         self.assertNotIn('b{c:d}', out)
         self.assertIn('a{x:y}', out)
         self.assertIn('e{f:g}', out)
-        self.assertIn('@supports and keep', out)
+        self.assertNotIn('@supports', out)
 
     def test_compiled_sheet_left_without_live_text_box(self):
         if not probe.SASS_BIN.exists():
@@ -157,6 +161,12 @@ class CalibrationGate(unittest.TestCase):
 
     def test_unmeasurable_fails(self):
         self.assertFalse(probe.calibration_ok([None] * len(probe.CALIB_OFFSETS)))
+
+    def test_short_and_empty_lists_fail(self):
+        # rv1995-adv S1-3: zip() truncation turned a partial calibration
+        # into a pass; the gate must demand every disc it calibrates.
+        self.assertFalse(probe.calibration_ok([]))
+        self.assertFalse(probe.calibration_ok(list(probe.CALIB_OFFSETS)[:2]))
 
 
 class Cli(unittest.TestCase):

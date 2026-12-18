@@ -105,6 +105,8 @@ class Fixture(unittest.TestCase):
         # The regression this pins: a bare font list was injected as a
         # stylesheet, dropped silently, and every page measured the default
         # stack — the matrix looked font-invariant (all rows equal).
+        # MUT:anatomy-font-override (member of the MUT:anatomy family in the
+        # module docstring)
         name, rule = probe.FONT_STACKS[0]
         self.assertTrue(rule.lstrip().startswith('.'), 'override must be a selector rule')
         self.assertIn('font-family', rule)

@@ -395,7 +395,12 @@ export const HkAdminHeader = defineComponent({
     /** Leaf selection IS the action; HkMenu closes the menu around the
      *  emit, so each branch only fires its own side effect. */
     function onUserMenuSelect(key: string, item?: HkMenuItem) {
-      if (props.items) {
+      // The pending-identity escape row is the ONE built-in key that still
+      // dispatches while the host owns the rows: the menu renders it over
+      // host rows (see userMenuItems), so a press must reach the same
+      // force-sign-out the no-items menu fires — otherwise the escape
+      // hatch is a row that does nothing in the very race it exists for.
+      if (props.items && key !== "force-signout") {
         // Host-owned rows: the header adds no meaning to the keys — the
         // row HkMenu selected is handed back as it was supplied.
         emit("select", key, item ?? { key, label: key });

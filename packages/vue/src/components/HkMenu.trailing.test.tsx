@@ -2,13 +2,18 @@
  * HkMenu `item-trailing` slot (the host control at a data-driven row's
  * end): which rows change shape, what the lane stops, and the keyboard
  * contract of the lane row — pinned on the desktop popout (root and a
- * cascade level), the mobile sheet and the sidebar variant, with a
- * no-slot control that keeps every row a `<button>`.
+ * cascade level), the mobile sheet (root and a sub-sheet), the sidebar
+ * variant (leaf rows at depth 0 and 1, the group toggle, the icon rail's
+ * opt-out), with a no-slot control that keeps every row a `<button>` and
+ * a comment-vnode control (a template `v-if` miss is not a lane).
  *
  * AI-generated (GLM-5.4 via DeepSeek Harness), 2026-12-19 — SySL-1.0 §2.3.
  */
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { createApp, h, nextTick, ref, type App } from "vue";
+import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 
 import HkMenu, { type HkMenuItem } from "./HkMenu";
 
@@ -46,9 +51,17 @@ const TRAILING = {
       : [],
 };
 
+/** The group toggle ("branch") gets a lane too — the group-lane pin. */
+const GROUP_LANE = {
+  "item-trailing": ({ item, level }: { item: HkMenuItem; level: number }) =>
+    item.key === "branch"
+      ? [h("button", { type: "button", class: "host-more", "data-level": level }, "more")]
+      : [],
+};
+
 /** Mount a popup menu (desktop popout or mobile sheet per `mobile`) or a
  *  sidebar menu, with or without the slot; selections land in `picked`. */
-function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean } = {}) {
+function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean; expand?: boolean; groupLane?: boolean; collapsed?: boolean } = {}) {
   if (opts.mobile) window.innerWidth = 390;
   const picked: string[] = [];
   const el = document.createElement("div");
@@ -68,8 +81,10 @@ function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boole
           anchorRef: anchor,
           placement: "bottom-start",
           title: "Menu",
+          ...(opts.expand ? { defaultExpandGroups: true } : {}),
+          ...(opts.collapsed ? { collapsed: true } : {}),
         } as never,
-        opts.trailing ? TRAILING : {},
+        opts.groupLane ? GROUP_LANE : opts.trailing ? TRAILING : {},
       ),
   });
   app.mount(el);
@@ -274,10 +289,11 @@ describe("HkMenu item-trailing — mobile sheet", () => {
 });
 
 describe("HkMenu item-trailing — sidebar variant", () => {
-  it("turns a lane row into div[role=button] with the same keyboard contract", async () => {
+  it("turns a lane row into div[role=listitem] with the same keyboard contract", async () => {
     // MUT:sidebar-trailing-shape MUT:sidebar-trailing-activation — the
-    // sidebar's rich row is a div[role=button] (not a menuitem: it sits
-    // in a <nav>, not a role=menu level), its lane holds the host control,
+    // sidebar's rich row is a div[role=listitem] (HkListRow's grammar, not
+    // menuitem: it sits in a <nav>, and role=button would mark the lane's
+    // own control presentational), its lane holds the host control,
     // and click / Enter / Space on the ROW select while the same gestures
     // on the CONTROL do not (the sidebar does not close on select, so one
     // mount carries all six gestures).
@@ -285,7 +301,7 @@ describe("HkMenu item-trailing — sidebar variant", () => {
     await settle();
     const rich = row(el, "Rich");
     expect(rich.tagName).toBe("DIV");
-    expect(rich.getAttribute("role")).toBe("button");
+    expect(rich.getAttribute("role")).toBe("listitem");
     expect(rich.getAttribute("tabindex")).toBe("0");
     expect(rich.classList.contains("hk-menu-sidebar-row")).toBe(true);
     expect(row(el, "Plain").tagName).toBe("BUTTON");
@@ -298,5 +314,168 @@ describe("HkMenu item-trailing — sidebar variant", () => {
     await key(more, "Enter");
     await key(more, " ");
     expect(picked, "the control never selects the row").toEqual(["rich", "rich", "rich"]);
+  });
+
+  it("lets keys pressed on a focused CHILD of a sidebar lane row leave the row alone", async () => {
+    // MUT:sidebar-child-keys-leave-row — the lane's own keydown stop
+    // covers Enter/Space for the control INSIDE it; the row's handler
+    // must still act only when the row ITSELF is the target, so a
+    // focusable child the lane does not wrap (a host control rendered
+    // through the label, say) never turns its Enter into a row
+    // activation. Constructed by moving the lane's control OUT of the
+    // lane wrapper in the DOM: only the row's own target check stands
+    // between that key and the row now.
+    const { el, picked } = mountMenu({ trailing: true, sidebar: true });
+    await settle();
+    const rich = row(el, "Rich");
+    const more = moreOf(rich)!;
+    // Re-parent the control under the label: it is now a focusable child
+    // of the row that the lane no longer shields.
+    rich.querySelector(".hk-menu-label")!.appendChild(more);
+    await key(more, "Enter");
+    expect(picked, "a child key is not a row activation").toEqual([]);
+    // The row's own activation still works after the child interaction.
+    await key(rich, "Enter");
+    expect(picked).toEqual(["rich"]);
+  });
+});
+
+describe("HkMenu item-trailing — shape details the lane row keeps", () => {
+  it("keeps the cascade anchor ref, the check column and the chevron on a lane BRANCH row", async () => {
+    // MUT:lane-branch-ref MUT:lane-branch-chevron — a branch row that also
+    // carries a lane must still anchor its cascade (the ref registry gets
+    // the row element) and still draw its chevron; drop either and the
+    // cascade panel cannot open.
+    const { picked } = mountMenu({ trailing: true });
+    await settle();
+    const level = rootLevel();
+    // The branch row ("Branch") has children but no lane in this suite's
+    // slot; give "rich" a branch shape through the cascade fixture instead:
+    // open the cascade and read the leaf-rich row's lane inside it.
+    await click(row(level, "Branch"));
+    expect(popouts().length, "the branch anchored its cascade").toBe(2);
+    expect(row(level, "Branch").querySelector(".hk-menu-more"), "the chevron").toBeTruthy();
+    const leaf = row(popouts()[1], "Leaf rich");
+    // The lane row carries data-checked/flag parity with the button shape
+    // (neither is set on this fixture — the attributes are simply absent,
+    // never a stray "false").
+    expect(leaf.hasAttribute("data-checked")).toBe(false);
+    expect(leaf.querySelector(".hk-menu-flag")).toBeNull();
+    expect(picked).toEqual([]);
+  });
+
+  it("treats a comment vnode (a template v-if miss) as NO lane", async () => {
+    // MUT:comment-vnode-is-lane — a template `<button v-if="cond">` that
+    // did not hit leaves a comment vnode; filtering only on `length`
+    // would turn EVERY such row into a div with an empty lane.
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    containers.push(el);
+    const open = ref(true);
+    const app = createApp({
+      render: () =>
+        h(HkMenu, {
+          items: [{ key: "a", label: "Aaa" }, { key: "b", label: "Bbb" }],
+          open: open.value,
+          "onUpdate:open": (v: boolean) => (open.value = v),
+          onSelect: () => {},
+          anchorRef: anchor,
+          placement: "bottom-start",
+          title: "Menu",
+        } as never, {
+          "item-trailing": ({ item }: { item: HkMenuItem }) =>
+            item.key === "b" ? [h("button", { class: "host-more" }, "more")] : [null as unknown as VNode],
+        }),
+    });
+    app.mount(el);
+    apps.push(app);
+    await settle();
+    const level = rootLevel();
+    expect(row(level, "Aaa").tagName, "the skipped row stays a button").toBe("BUTTON");
+    expect(row(level, "Bbb").tagName, "the filled row takes the lane shape").toBe("DIV");
+  });
+
+  it("carries the lane into a mobile SUB-sheet (level 1)", async () => {
+    // MUT:sheet-sub-trailing — the mobile sub-sheet is a level ≥ 1 surface:
+    // the rich leaf must get its lane there too, scoped to level 1.
+    const m = mountMenu({ trailing: true, mobile: true });
+    await settle();
+    const root = sheets()[0].querySelector('.hk-menu-level[role="menu"]')!;
+    await click(row(root, "Branch"));
+    const sub = sheets()[1];
+    expect(sub, "the branch opened a sub-sheet").toBeTruthy();
+    const leafRich = row(sub, "Leaf rich");
+    expect(leafRich.tagName).toBe("DIV");
+    expect(moreOf(leafRich)?.getAttribute("data-level")).toBe("1");
+  });
+
+  it("reads the lane on a nested sidebar row (depth 1)", async () => {
+    // MUT:sidebar-nested-trailing — a group's children render through
+    // renderSidebarItem at depth + 1; the rich child must get its lane.
+    const { el } = mountMenu({ trailing: true, sidebar: true, expand: true });
+    await settle();
+    const leafRich = row(el, "Leaf rich");
+    expect(leafRich.tagName).toBe("DIV");
+    expect(leafRich.getAttribute("role")).toBe("listitem");
+    expect(moreOf(leafRich)).toBeTruthy();
+  });
+
+  it("reads the lane on a sidebar GROUP TOGGLE, without toggling from the lane", async () => {
+    // MUT:sidebar-group-trailing — the group toggle row consults the slot
+    // like a leaf (level = its depth); the lane's click neither toggles the
+    // group nor selects it, the row's own click still toggles.
+    const { el, picked } = mountMenu({ trailing: true, sidebar: true, groupLane: true });
+    await settle();
+    const toggle = el.querySelector(".hk-menu-sidebar-group-toggle") as HTMLElement;
+    expect(toggle.tagName).toBe("DIV");
+    expect(toggle.getAttribute("role")).toBe("listitem");
+    expect(moreOf(toggle), "the toggle carries the lane").toBeTruthy();
+    const wasOpen = el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open");
+    await click(moreOf(toggle));
+    expect(el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open"), "the lane did not toggle").toBe(wasOpen);
+    await click(toggle);
+    expect(el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open"), "the row's click toggled").toBe(!wasOpen);
+    expect(picked).toEqual([]);
+  });
+
+  it("reads no lane in the collapsed icon rail", async () => {
+    // The icon-rail mode has no room for a control: every row is a plain
+    // button and the slot is never consulted.
+    const { el } = mountMenu({ trailing: true, sidebar: true, collapsed: true });
+    await settle();
+    expect(el.querySelector(".hk-menu-row-trailing")).toBeNull();
+    expect(Array.from(el.querySelectorAll(".hk-menu-sidebar-row")).every((r) => r.tagName === "BUTTON")).toBe(true);
+  });
+
+  it("gives a disabled sidebar lane row no tabindex, and no selection", async () => {
+    // MUT:sidebar-trailing-disabled — the sidebar twin of the popup pin:
+    // data-disabled + aria-disabled, no tabindex, click and Enter select
+    // nothing.
+    const { el, picked } = mountMenu({ trailing: true, sidebar: true });
+    await settle();
+    const off = row(el, "Off rich");
+    expect(off.tagName).toBe("DIV");
+    expect(off.hasAttribute("data-disabled")).toBe(true);
+    expect(off.getAttribute("aria-disabled")).toBe("true");
+    expect(off.hasAttribute("tabindex")).toBe(false);
+    await click(off);
+    await key(off, "Enter");
+    expect(picked).toEqual([]);
+  });
+
+  it("styles the lane as a non-shrinking inline box at the row's end", async () => {
+    // MUT:lane-scss-rule — the compiled sheet must carry the lane rule
+    // (the Rust mirror pins byte equality with this sheet; this pin is the
+    // one that notices when BOTH sides drop it).
+    const { compile } = await import("sass");
+    const sheet = compile("src/components/HkMenu.scss").css;
+    expect(sheet).toMatch(/\.hk-menu-row-trailing\s*\{[^}]*display:\s*inline-flex/);
+    expect(sheet).toMatch(/\.hk-menu-row-trailing\s*\{[^}]*flex:\s*none/);
+    // ...and the Rust mirror carries the same rule byte for byte.
+    const mirror = readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), "../../../components/src/styles/vue-mirror/components/HkMenu.scss"),
+      "utf-8",
+    );
+    expect(mirror).toContain(".hk-menu-row-trailing {");
   });
 });

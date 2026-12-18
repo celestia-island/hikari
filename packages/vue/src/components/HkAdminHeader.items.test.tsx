@@ -162,11 +162,43 @@ describe("HkAdminHeader items (real menu, end to end)", () => {
     expect(popouts()[0].querySelector(".hk-menu-row-trailing"), "no lane without items").toBeNull();
   });
 
-  it("keeps the pending-identity force-sign-out row above host rows", async () => {
-    // MUT:pending-wins — no username and no email: the single escape row
-    // is all the menu shows, host items included.
-    const { container } = mountHostItems({ identity: false });
+ it("keeps the pending-identity force-sign-out row above host rows", async () => {
+   // MUT:pending-wins — no username and no email: the single escape row
+   // is all the menu shows, host items included.
+   const { container } = mountHostItems({ identity: false });
+   await click(avatarButton(container));
+   expect(labels(rootLevel())).toEqual(["band:head", "row:Sign out"]);
+ });
+
+  it("dispatches the pending-identity escape row while items is supplied", async () => {
+    // MUT:pending-escape-dispatches — the escape row is a BUILT-IN key the
+    // menu shows over host rows; its press must reach onForceSignOut (the
+    // no-items menu's behaviour), not the host `select` emit. A host-owned
+    // rows branch that swallows it leaves a row that does nothing in the
+    // fetchUser race it exists for (mut lane S1, PR #2011).
+    let forced = 0;
+    const selected: string[] = [];
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({
+      render: () =>
+        h(
+          HkAdminHeader,
+          {
+            signingInLabel: "Signing in…",
+            forceSignOutLabel: "Sign out",
+            items: HOST_ITEMS,
+            onForceSignOut: () => { forced += 1; },
+            onSelect: (key: string) => selected.push(key),
+          } as never,
+        ),
+    });
+    app.mount(container);
+    mounts.push({ app, container });
     await click(avatarButton(container));
-    expect(labels(rootLevel())).toEqual(["band:head", "row:Sign out"]);
+    const escape = Array.from(rootLevel().children).find((el) => el.textContent?.includes("Sign out"))!;
+    await click(escape);
+    expect(forced, "the escape row reaches the force-sign-out handler").toBe(1);
+    expect(selected, "and never reports as a host selection").toEqual([]);
   });
 });

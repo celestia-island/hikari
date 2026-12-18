@@ -24,9 +24,14 @@
  *   - danger rows tint red; disabled rows dim to 45%.
  *   - focus-visible: 2px inset primary ring (keyboard parity for every
  *     row family — previously only HkNavItem had one).
- *   - label carries the optical shift: small CJK rasterization biases
- *     glyph ink high against box-centered icons; a half-pixel down
- *     nudge re-centers the perceived mass (tunable per host).
+ *   - label carries the optical shift: box-centered icons read optically
+ *     high against the label's ink on web text stacks — font-metric
+ *     baseline placement leaves compact CJK/Latin ink hanging LOW in its
+ *     line box (measured on Chromium/DirectWrite with Microsoft YaHei:
+ *     +0.44px below the glyph's ink center at the row font, and the
+ *     former +0.5px DOWN default doubled the hang to +0.90px), so the
+ *     label shifts UP half a pixel. Renderers whose rasterizer biases
+ *     ink the other way retune --hk-menu-item-optical per host.
  *
  * Section caption (a captioned run of rows):
  *   The caption band ABOVE a run of rows is its own band, never a row.
@@ -90,8 +95,8 @@
   --hk-menu-item-lh: 1.3;
   --hk-menu-item-radius: var(--radius-md, 8px);
   --hk-menu-item-icon-box: 16px;
-  /* Label optical shift — see header comment. */
-  --hk-menu-item-optical: 0.5px;
+  /* Label optical shift — see header comment (negative = label up). */
+  --hk-menu-item-optical: -0.5px;
   /* Italic overhang cushion — the inline-end clipping room the label
    * spends (see @mixin label). em-based, so it scales with the sheet's
    * larger item font without a sheet-token override. */

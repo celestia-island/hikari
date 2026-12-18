@@ -10,13 +10,28 @@
   white-space: nowrap;
   border: 1px solid transparent;
   border-radius: var(--radius-sm, 4px);
-  padding: var(--space-2, 2px) var(--space-8, 8px);
+  /* 10px inline (up from 8px): one notch of breathing room for CJK chip
+     labels, mirroring the button ladder's ratio smoothing; sm widens one
+     notch below. */
+  padding: var(--space-2, 2px) var(--space-10, 10px);
+  /* Glyph-label optical alignment knob — the tag scale of the button
+     family's --hk-btn-glyph-optical (see HkButton.scss). The 10-12px tag
+     labels hang +0.29px below the box-centered glyph ink on the measured
+     web stack, so the tag nudge is a quarter pixel. */
+  --hk-tag-glyph-optical: 0.25px;
   @include user-select(none);
+}
+
+/* The icon seat and a raw slot svg ride the optical knob; the close
+   button is its own square icon control and stays box-centered. */
+.hk-tag .hk-tag-icon,
+.hk-tag > svg {
+  translate: 0 var(--hk-tag-glyph-optical);
 }
 
 .hk-tag-sm {
   font-size: var(--text-2xs, 0.625rem);
-  padding: 1px var(--space-6, 6px);
+  padding: 1px var(--space-8, 8px);
 }
 
 /* md is the default size: HkTag always co-applies `.hk-tag` (tsx class

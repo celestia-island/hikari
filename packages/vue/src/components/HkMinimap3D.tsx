@@ -193,6 +193,15 @@ export default defineComponent({
       default: "map",
       validator: (value: unknown): boolean => value === "map" || value === "gizmo",
     },
+    /** Show the − / value / + triple in the bar (and the reset button).
+     *  Default `true` — the historical bar. A consumer whose main view is
+     *  a perspective 3D camera turns it off: the percentage is the MAP
+     *  camera's own auto-fit radius, not the main view's zoom, so on a 3D
+     *  scene it reads as a number that never moves however much the user
+     *  dollies (user ruling 2026-12-18, SCADA 3D). The wheel is untouched —
+     *  it already dollies the MAIN camera and has nothing to do with the
+     *  percentage. The mode toggle and the collapse button stay. */
+    zoomControls: { type: Boolean, default: true },
   },
   setup(props) {
     const { t } = useI18n();
@@ -1130,6 +1139,7 @@ export default defineComponent({
             <canvas ref={canvasRef} class="hk-minimap3d-canvas" width={MAP_W} height={MAP_H} />
           )}
           <div class="hk-mm-zoom-bar">
+            {(gizmo || props.zoomControls) && (
             <button
               class="hk-mm-zoom-btn"
               type="button"
@@ -1148,6 +1158,8 @@ export default defineComponent({
             >
               {gizmo ? <RotateCcw size={12} /> : <ZoomOut size={12} />}
             </button>
+            )}
+            {(gizmo || props.zoomControls) && (
             <button
               class="hk-mm-zoom-label"
               type="button"
@@ -1164,6 +1176,8 @@ export default defineComponent({
             >
               {gizmo ? rollText : `${zoomPercent.value}%`}
             </button>
+            )}
+            {(gizmo || props.zoomControls) && (
             <button
               class="hk-mm-zoom-btn"
               type="button"
@@ -1182,9 +1196,10 @@ export default defineComponent({
             >
               {gizmo ? <RotateCw size={12} /> : <ZoomIn size={12} />}
             </button>
+            )}
             {gizmo ? (
               <span class="hk-mm-zoom-btn hk-mm-zoom-reset-btn hk-mm-slot-placeholder" aria-hidden="true" />
-            ) : (
+            ) : (props.zoomControls ? (
               <button
                 class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
                 type="button"
@@ -1194,7 +1209,7 @@ export default defineComponent({
               >
                 <RotateCcw size={11} />
               </button>
-            )}
+            ) : null)}
             <button
               class="hk-mm-zoom-btn hk-mm-mode-btn"
               type="button"

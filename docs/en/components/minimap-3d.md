@@ -35,7 +35,7 @@ use hikari_components::prelude::*; // Minimap3DProps, rsx!, VNode, Element, Even
 
 `HkMinimap3D` takes a required `engine` — the `Board3DEngine` that [Board3D](./board-3d.md) emits from `ready` — and nothing else mandatory. That requirement is real: the setup reads `engine.camera`, `engine.controls` and `engine.objects()` immediately, so a placeholder object throws at mount. A host that wants the card mounts a board and hands the emitted engine down; there is no engine-free form of the Vue component. The Rust mirror takes no engine at all: the renderer, the scene graph, the controls and the GL surface are host state, so the map camera arrives as controlled props instead.
 
-`collapsible` grows the minimize button in the zoom bar; `defaultCollapsed` mounts straight into the folded map-icon state, in which case the renderer initializes lazily on first expand — a folded-at-mount map never builds a GL surface at all. `defaultMode` picks the starting mode.
+`collapsible` grows the minimize button in the zoom bar; `defaultCollapsed` mounts straight into the folded map-icon state, in which case the renderer initializes lazily on first expand — a folded-at-mount map never builds a GL surface at all. `defaultMode` picks the starting mode. `zoomControls` (default `true`) keeps the − / percent / + triple and the reset button in the bar; a consumer whose main view is a perspective 3D camera turns it off, because the percentage is the map camera's own auto-fit radius and never moves with the main camera's zoom. The mode toggle and the collapse button stay, and so does the view controller's roll triple.
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -58,7 +58,7 @@ export default () => (
 
 ## The map mode: zoom ladder, slider and reset
 
-The zoom ladder runs from 50% to 250% in 15% steps, with 100% meaning "everything fits" and higher meaning closer; `zoomPercent` is clamped into that range, and a non-finite value reads as 100. The bar has a step-out button, the percent label, a step-in button, a reset button and the mode toggle. Pressing the percent label opens the slider pop, whose ends are labelled with the ladder bounds and whose slider is the same sm slider the rest of the family uses.
+The zoom ladder runs from 50% to 250% in 15% steps, with 100% meaning "everything fits" and higher meaning closer; `zoomPercent` is clamped into that range, and a non-finite value reads as 100. The bar has a step-out button, the percent label, a step-in button, a reset button and the mode toggle. Pressing the percent label opens the slider pop, whose ends are labelled with the ladder bounds and whose slider is the same sm slider the rest of the family uses. With `zoomControls={false}` the step-out, percent and step-in buttons and the reset leave the bar; the mode toggle stays.
 
 The map camera orbits on a sphere around the main camera, seeded so the first frame already shows a useful angle; a drag sweeps it, and a refit is throttled to 300 ms so a moving scene does not re-fit on every frame. The main camera's glyph and the view-plane frame ride a helper layer, so markers resolve against the scene while the glyphs stay legible on top.
 
@@ -161,6 +161,7 @@ rsx! {
 | `collapsible` | `Boolean` | `false` | — |
 | `defaultCollapsed` | `Boolean` | `false` | — |
 | `defaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
+| `zoomControls` | `Boolean` | `true` | — |
 
 ### Rust
 

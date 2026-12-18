@@ -217,7 +217,8 @@
   "minimap-3d": [
     "defaultCollapsed",
     "defaultMode",
-    "engine"
+    "engine",
+    "zoomControls"
   ],
   "modal-breadcrumb": [
     "appRootId",

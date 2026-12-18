@@ -364,6 +364,59 @@ describe("HkMinimap3D", () => {
   });
 });
 
+describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", () => {
+  // The percentage is the MAP camera's auto-fit radius, not the main view's
+  // zoom, so on a perspective 3D scene it never moves however much the user
+  // dollies the main camera (user ruling: hide it). The wheel is NOT part of
+  // this — it already dollies the main camera and is untouched.
+  const barButtons = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>(".hk-mm-zoom-bar button")];
+  /** The name a button answers to: its aria-label, else its title (the
+   *  percent / roll-angle label carries only a title). */
+  const nameOf = (b: HTMLElement): string | null => b.getAttribute("aria-label") ?? b.title;
+
+  it("MUT:zoom-controls-default — the bar shows − / value / + and the reset by default", async () => {
+    const { engine } = fakeEngine();
+    const { container } = mountMap(engine);
+    await nextTick();
+    expect(container.querySelector(".hk-mm-zoom-label"), "the percentage label").toBeTruthy();
+    expect(container.querySelector(".hk-mm-zoom-reset-btn"), "the reset button").toBeTruthy();
+    expect(barButtons(container).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("MUT:zoom-controls-off — zoomControls=false hides the − / value / + triple and the reset, keeps mode + collapse", async () => {
+    const { engine } = fakeEngine();
+    const { container } = mountMap(engine, { zoomControls: false, collapsible: true });
+    await nextTick();
+    expect(container.querySelector(".hk-mm-zoom-label"), "no percentage label").toBeNull();
+    expect(container.querySelector(".hk-mm-zoom-reset-btn"), "no reset button").toBeNull();
+    // No ZoomOut / ZoomIn icon buttons either: the only buttons left in the
+    // bar are the mode toggle and the collapse button.
+    const classes = barButtons(container).map((b) => b.className);
+    expect(classes.some((c) => c.includes("hk-mm-mode-btn")), "mode toggle stays").toBe(true);
+    expect(classes.some((c) => c.includes("hk-mm-collapse-btn")), "collapse button stays").toBe(true);
+    expect(classes.length, "only mode + collapse remain").toBe(2);
+  });
+
+  it("MUT:zoom-controls-gizmo — the view controller's roll triple is a different control and stays", async () => {
+    const { engine } = fakeEngine();
+    const { container } = mountMap(engine, { zoomControls: false, defaultMode: "gizmo" });
+    await nextTick();
+    // In gizmo mode the same three slots are the ROLL controls; hiding the
+    // zoom percentage must not take the roll with it. Asserted by each
+    // button's IDENTITY, not by a count: a count ≥ 3 stays green when any
+    // ONE roll slot loses its `gizmo ||` exemption (two roll buttons plus
+    // the mode button is still three), so the count never named the slot.
+    const labels = barButtons(container).map(nameOf);
+    expect(labels, "the roll triple, each by name").toEqual([
+      "Roll counterclockwise",
+      "Roll angle",
+      "Roll clockwise",
+      "Show minimap",
+    ]);
+  });
+});
+
 describe("HkMinimap3D collapse affordance (ported from the 2D minimap)", () => {
   it("mounts folded with defaultCollapsed: map-icon button, no GL surface", async () => {
     const { engine, firePostRender } = fakeEngine();

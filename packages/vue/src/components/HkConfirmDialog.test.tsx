@@ -148,11 +148,14 @@ describe("HkConfirmDialog", () => {
   // same asymmetry.
   describe("SCSS action sizing", () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    // BOTH comment forms are stripped: this repo's sheets lean on line
-    // comments (see the header of this very sheet), so stripping only the
-    // block form left a commented-out declaration satisfying the guard —
-    // measured: a `.hk-confirm-dialog-btn { // flex: 0 1 auto; flex: 1 1 0 }`
-    // body passed. That measured shape is why the stripper is two passes.
+    // BOTH comment forms are stripped. This repo's sheets lean on line
+    // comments (see the header of this very sheet), so a block-only stripper
+    // left a COMMENTED-OUT RULE in the scan: `// .hk-confirm-dialog-btn { … }`
+    // was read as a real later rule and could fail a pin for a rule that
+    // never renders (measured). The per-declaration reads are already safe
+    // against a commented-out declaration (their `(?:^|;)` anchor rejects a
+    // `//` prefix) — the second pass is load-bearing for `rulesFor`, which is
+    // why it stays.
     const scss = readFileSync(join(here, "HkConfirmDialog.scss"), "utf-8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -198,8 +201,8 @@ describe("HkConfirmDialog", () => {
       const grow = finalDeclaration(".hk-confirm-dialog-btn", "flex-grow");
       const shrink = finalDeclaration(".hk-confirm-dialog-btn", "flex-shrink");
       const basis = finalDeclaration(".hk-confirm-dialog-btn", "flex-basis");
-      // MUT:confirm-btn-equal-share — restoring flex: 1 1 0 or its longhand
-      // twin (flex-grow/shrink/basis) reddens this.
+      // MUT:confirm-btn-equal-share — restoring flex: 1 1 0 reddens this; a
+      // longhand twin AFTER the shorthand is caught by the longhand test below.
       if (shorthand) {
         expect(shorthand.replace(/\s+/g, " ")).toBe("0 1 auto");
       } else {
@@ -216,6 +219,21 @@ describe("HkConfirmDialog", () => {
         const shorthand = declarations(body, "flex").join(" ");
         expect(shorthand).not.toMatch(/1\s+1\s+0/);
       }
+    });
+
+    it("lets no longhand override the shorthand's share", () => {
+      // A longhand AFTER the shorthand wins the cascade over it (CSS resolves
+      // `flex: 0 1 auto; flex-grow: 1;` as grow=1). The shorthand-only read
+      // above cannot see that, so every longhand is read on its own and must
+      // spell the same content-sized share: grow 0, shrink 1, basis auto.
+      // MUT:confirm-btn-longhand-share — appending `flex-grow: 1;` (or
+      // `flex-basis: 0`) to the rule reddens this.
+      const grow = finalDeclaration(".hk-confirm-dialog-btn", "flex-grow");
+      const shrink = finalDeclaration(".hk-confirm-dialog-btn", "flex-shrink");
+      const basis = finalDeclaration(".hk-confirm-dialog-btn", "flex-basis");
+      if (grow) expect(grow).toBe("0");
+      if (shrink) expect(shrink).toBe("1");
+      if (basis) expect(basis).toBe("auto");
     });
 
     it("keeps the shrink ceiling that keeps the label inside the band", () => {

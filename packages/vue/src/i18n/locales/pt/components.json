@@ -358,6 +358,7 @@
   "hikari::minimap3d.viewNegY": "Vista a partir de -Y",
   "hikari::minimap3d.viewPosZ": "Vista a partir de +Z",
   "hikari::minimap3d.viewNegZ": "Vista a partir de -Z",
+  "hikari::minimap3d.roll": "Rolagem",
   "hikari::minimap3d.fov": "Campo de visão",
   "hikari::minimap3d.fovShort": "FOV",
   "hikari::userPicker.title": "Selecionar usuários",

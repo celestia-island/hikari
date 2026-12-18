@@ -398,22 +398,20 @@ describe("HkMinimap3D zoomControls (2026-12-18: a 3D consumer hides the bar)", (
     expect(classes.length, "only mode + collapse remain").toBe(2);
   });
 
-  it("MUT:zoom-controls-gizmo — the view controller's roll triple is a different control and stays", async () => {
+  it("MUT:zoom-controls-gizmo — the controller's bar is mode + collapse, the roll lives on its arc", async () => {
     const { engine } = fakeEngine();
-    const { container } = mountMap(engine, { zoomControls: false, defaultMode: "gizmo" });
+    const { container } = mountMap(engine, { zoomControls: false, defaultMode: "gizmo", collapsible: true });
     await nextTick();
-    // In gizmo mode the same three slots are the ROLL controls; hiding the
-    // zoom percentage must not take the roll with it. Asserted by each
-    // button's IDENTITY, not by a count: a count ≥ 3 stays green when any
-    // ONE roll slot loses its `gizmo ||` exemption (two roll buttons plus
-    // the mode button is still three), so the count never named the slot.
+    // The roll triple retired with the roll arc (user ruling 2026-12-20):
+    // the controller's bar is now the SAME shape as the map's with
+    // zoomControls=false — mode toggle then collapse — so the two modes'
+    // bars (and card heights) match. The roll read-out is the arc.
     const labels = barButtons(container).map(nameOf);
-    expect(labels, "the roll triple, each by name").toEqual([
-      "Roll counterclockwise",
-      "Roll angle",
-      "Roll clockwise",
-      "Show minimap",
-    ]);
+    expect(labels, "mode + collapse, each by name").toEqual(["Show minimap", "Hide minimap"]);
+    const roll = container.querySelector<HTMLElement>(".hk-mm3d-roll")!;
+    expect(roll.getAttribute("role")).toBe("slider");
+    expect(roll.getAttribute("aria-label")).toBe("Roll");
+    expect(container.querySelector(".hk-mm3d-roll-value")!.textContent).toBe("0°");
   });
 });
 

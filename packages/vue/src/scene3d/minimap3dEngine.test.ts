@@ -44,6 +44,7 @@ function customEngine(): Minimap3DEngine {
     rotateUp: () => {},
     dollyIn: () => {},
     dollyOut: () => {},
+    update: () => {},
   };
   return {
     scene,

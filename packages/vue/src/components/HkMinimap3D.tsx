@@ -57,7 +57,7 @@
  * switch.
  */
 
-import { Axis3D, Map as MapIcon, Minimize2, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-vue-next";
+import { Axis3D, Map as MapIcon, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-vue-next";
 import {
   computed,
   defineComponent,
@@ -92,8 +92,11 @@ import {
   GIZMO_FOV_VALUE_Y,
   GIZMO_OUTER_RADIUS,
   GIZMO_RECEDE_DEPTH,
+  GIZMO_ROLL_CAPTION_Y,
   GIZMO_ROLL_MAX_DEG,
   GIZMO_ROLL_MIN_DEG,
+  GIZMO_ROLL_TEXT_X,
+  GIZMO_ROLL_VALUE_Y,
   GIZMO_VIEWBOX_HEIGHT,
   GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
@@ -109,12 +112,17 @@ import {
   gizmoHandles,
   gizmoHitTest,
   gizmoOrbitAngles,
+  gizmoRollArcHitPath,
+  gizmoRollArcPath,
+  gizmoRollArcPoint,
   gizmoRollDeg,
   gizmoRollDelta,
+  gizmoRollFraction,
+  gizmoRollFromPoint,
+  gizmoRollKeyValue,
   gizmoRolledUp,
   gizmoSeamRoll,
   gizmoSvgPoint,
-  gizmoStepRoll,
   MINIMAP_MAX_POLAR,
   MINIMAP_MAX_ZOOM_PERCENT,
   MINIMAP_MIN_POLAR,
@@ -135,7 +143,7 @@ import "./HkMinimap3D.scss";
 
 export type Minimap3DMode = "map" | "gizmo";
 
-const MAP_W = 160;
+const MAP_W = 200;
 const MAP_H = 110;
 /** Re-fit the auto radius at ~3 Hz — content orbits move objects every
  *  frame, but the fit only needs to track the envelope. */
@@ -210,6 +218,7 @@ export default defineComponent({
     const ballRef = ref<SVGSVGElement | null>(null);
     const dragging = ref(false);
     const fovDragging = ref(false);
+    const rollDragging = ref(false);
     const sliderOpen = ref(false);
     const zoomPercent = ref(100);
     const collapsed = ref(props.defaultCollapsed);
@@ -228,6 +237,8 @@ export default defineComponent({
     let gestureEl: HTMLElement | null = null;
     let fovPointer: number | null = null;
     let fovCapture: HTMLElement | null = null;
+    let rollPointer: number | null = null;
+    let rollCapture: HTMLElement | null = null;
 
     // Helper layer objects (main-camera glyph + view-plane frame).
     let glyph: THREE.Group | null = null;
@@ -252,8 +263,8 @@ export default defineComponent({
      *  seam, and is the base a stepper rung continues from. */
     let rollShown = 0;
     const steerable = computed(() => gizmoView.value.steerable);
-    const canRollOut = computed(() => gizmoStepRoll(rollDeg.value, -1) !== null);
-    const canRollIn = computed(() => gizmoStepRoll(rollDeg.value, 1) !== null);
+    /** The roll rail's thumb position, as a fraction of its −180…+180 span. */
+    const rollFraction = computed(() => gizmoRollFraction(rollDeg.value));
     /** The lens the controller resets to: the board's fov as first seen,
      *  re-armed whenever the PAGE moves it (anything that is not our own
      *  last write). */
@@ -580,8 +591,14 @@ export default defineComponent({
     }
 
     /** Roll the horizon by `deltaDeg` CLOCKWISE — the marker follows the
-     *  pointer, so the world turns with it. Takes effect on the very next
-     *  `lookAt`, which OrbitControls runs every frame. */
+     *  pointer, so the world turns with it. The roll lives in `camera.up`,
+     *  which only reaches the projection on the next lookAt; a host that
+     *  renders on demand (an on-change frame loop, not a standing rAF) would
+     *  not paint until something else asked it to — the reason a drag used
+     *  to LOOK like it only applied once you clicked elsewhere. That is what
+     *  the engine contract's `controls.update()` is for: it runs the lookAt
+     *  and emits the controls' change event, so the very frame the pointer
+     *  moved shows the rolled horizon. */
     function rollBy(deltaDeg: number): void {
       if (!Number.isFinite(deltaDeg) || deltaDeg === 0) return;
       const { camera } = props.engine;
@@ -594,10 +611,17 @@ export default defineComponent({
       camera.up.set(up[0], up[1], up[2]);
       rollShown = clampRollDeg(rollShown + deltaDeg);
       rollPending.value = rollShown;
+      // `camera.up` only reaches the projection on the next lookAt, which
+      // OrbitControls' update() runs — and that emits its `change` event,
+      // the seam a demand-rendered host paints from (the SCADA runtime
+      // schedules its frame on change; the board's standing loop would pick
+      // the roll up on its own). Without this the horizon stayed put until
+      // something else asked the host for a frame (user report 2026-12-20).
+      props.engine.controls.update();
     }
 
-    /** The pop's slider names an angle outright — including which side of
-     *  the seam — so the bar shows exactly what was picked. */
+    /** The roll arc names an angle outright — including which side of the
+     *  seam — so the rail shows exactly what was picked. */
     function pickRoll(targetDeg: number): void {
       rollTo(targetDeg);
       rollShown = clampRollDeg(targetDeg);
@@ -606,11 +630,6 @@ export default defineComponent({
 
     function rollTo(targetDeg: number): void {
       rollBy(gizmoRollDelta(rollDeg.value, targetDeg));
-    }
-
-    function stepRoll(direction: number): void {
-      const next = gizmoStepRoll(rollDeg.value, direction);
-      if (next !== null) rollTo(next);
     }
 
     /** Fly to the axis view behind an axis end, arriving level. A view the
@@ -703,8 +722,72 @@ export default defineComponent({
       endFovDrag(e.pointerId);
     }
 
+    /** The roll rail's pointer → ladder write: absolute, like the FOV arc. */
+    function rollFromPointer(e: PointerEvent): void {
+      const p = ballPoint(e);
+      pickRoll(gizmoRollFromPoint(p.x, p.y, rollDeg.value));
+    }
+
+    /** End only the roll gesture, releasing the capture it owns. */
+    function endRollDrag(pointerId?: number): void {
+      if (rollPointer === null || (pointerId !== undefined && pointerId !== rollPointer)) return;
+      const el = rollCapture;
+      const id = rollPointer;
+      rollPointer = null;
+      rollCapture = null;
+      rollDragging.value = false;
+      try {
+        if (el?.hasPointerCapture?.(id)) el.releasePointerCapture(id);
+      } catch {
+        // Capture can already be gone after a browser-side cancel.
+      }
+    }
+
+    function onRollDown(e: PointerEvent): void {
+      if (!steerable.value || e.button !== 0 || rollPointer !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancelFlight();
+      rollPointer = e.pointerId;
+      rollCapture = e.currentTarget as HTMLElement;
+      rollDragging.value = true;
+      try {
+        rollCapture.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Window listeners are the fallback for synthetic / older events.
+      }
+      rollFromPointer(e);
+    }
+
+    function onRollMove(e: PointerEvent): void {
+      if (e.pointerId !== rollPointer) return;
+      if (e.buttons === 0) {
+        endRollDrag(e.pointerId);
+        return;
+      }
+      rollFromPointer(e);
+    }
+
+    function onRollUp(e: PointerEvent): void {
+      endRollDrag(e.pointerId);
+    }
+
+    function onRollLostCapture(e: PointerEvent): void {
+      endRollDrag(e.pointerId);
+    }
+
+    function onRollKey(e: KeyboardEvent): void {
+      if (!steerable.value) return;
+      const next = gizmoRollKeyValue(rollDeg.value, e.key);
+      if (next === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pickRoll(next);
+    }
+
     function onWindowBlur(): void {
       endFovDrag();
+      endRollDrag();
     }
 
     function onFovKey(e: KeyboardEvent): void {
@@ -721,7 +804,8 @@ export default defineComponent({
       if (
         target.closest(".hk-mm-zoom-bar") ||
         target.closest(".hk-mm-zoom-pop") ||
-        target.closest(".hk-mm3d-fov")
+        target.closest(".hk-mm3d-fov") ||
+        target.closest(".hk-mm3d-roll")
       )
         return;
       sliderOpen.value = false;
@@ -845,19 +929,19 @@ export default defineComponent({
     }
     function resetView(): void {
       sliderOpen.value = false;
-      // The controller's fourth slot is an inert placeholder, not a reset.
-      if (isGizmo.value) return;
       seeded = false;
       zoomPercent.value = 100;
     }
     function toggleCollapsed(next: boolean): void {
       endFovDrag();
+      endRollDrag();
       collapsed.value = next;
       if (next) sliderOpen.value = false;
     }
     function toggleMode(): void {
       // An open pop or a mid-gesture belongs to the mode being left.
       endFovDrag();
+      endRollDrag();
       drag = null;
       dragging.value = false;
       sliderOpen.value = false;
@@ -926,8 +1010,11 @@ export default defineComponent({
       removePostRender = props.engine.addPostRender(onFrame);
       bindGestures();
       window.addEventListener("pointermove", onFovMove);
+      window.addEventListener("pointermove", onRollMove);
       window.addEventListener("pointerup", onFovUp);
+      window.addEventListener("pointerup", onRollUp);
       window.addEventListener("pointercancel", onFovUp);
+      window.addEventListener("pointercancel", onRollUp);
       window.addEventListener("blur", onWindowBlur);
       if (!collapsed.value) initRenderer();
     });
@@ -946,11 +1033,15 @@ export default defineComponent({
 
     onBeforeUnmount(() => {
       endFovDrag();
+      endRollDrag();
       removePostRender?.();
       unbindGestures();
       window.removeEventListener("pointermove", onFovMove);
+      window.removeEventListener("pointermove", onRollMove);
       window.removeEventListener("pointerup", onFovUp);
+      window.removeEventListener("pointerup", onRollUp);
       window.removeEventListener("pointercancel", onFovUp);
+      window.removeEventListener("pointercancel", onRollUp);
       window.removeEventListener("blur", onWindowBlur);
       document.removeEventListener("pointerdown", onDocPointerDown, true);
       document.removeEventListener("keydown", onDocKeydown, true);
@@ -1001,6 +1092,10 @@ export default defineComponent({
       const fovFill = gizmoFovArcPath(fovFraction);
       const [fovThumbX, fovThumbY] = gizmoFovArcPoint(fovFraction);
       const fovShown = Math.round(fovDeg.value);
+      const rollTrack = gizmoRollArcPath(1);
+      const rollHit = gizmoRollArcHitPath();
+      const rollFill = gizmoRollArcPath(rollFraction.value);
+      const [rollThumbX, rollThumbY] = gizmoRollArcPoint(rollFraction.value);
       return (
         <div class="hk-mm3d-gizmo">
           <svg
@@ -1102,6 +1197,41 @@ export default defineComponent({
               </text>
             </svg>
           </div>
+          <div
+            class="hk-mm3d-roll"
+            role="slider"
+            tabindex={canSteer ? 0 : -1}
+            aria-orientation="vertical"
+            aria-label={t("hikari::minimap3d.roll", "Roll")}
+            aria-valuemin={GIZMO_ROLL_MIN_DEG}
+            aria-valuemax={GIZMO_ROLL_MAX_DEG}
+            aria-valuenow={Math.round(rollDeg.value)}
+            aria-valuetext={formatRollDeg(rollDeg.value)}
+            aria-disabled={!canSteer || undefined}
+            data-dragging={rollDragging.value ? "" : undefined}
+            onPointerdown={onRollDown}
+            onLostpointercapture={onRollLostCapture}
+            onKeydown={onRollKey}
+          >
+            <svg class="hk-mm3d-roll-arc" viewBox={viewBox} aria-hidden="true">
+              <g transform={centre}>
+                <path class="hk-mm3d-roll-track" d={rollTrack} />
+                {rollFill && <path class="hk-mm3d-roll-fill" d={rollFill} />}
+                {canSteer && (
+                  <path class="hk-mm3d-roll-hit" d={rollHit}>
+                    <title>{t("hikari::minimap3d.roll", "Roll")}</title>
+                  </path>
+                )}
+                <circle class="hk-mm3d-roll-thumb" cx={rollThumbX} cy={rollThumbY} r={4.5} />
+              </g>
+              <text class="hk-mm3d-roll-caption" x={GIZMO_ROLL_TEXT_X} y={GIZMO_ROLL_CAPTION_Y}>
+                {t("hikari::minimap3d.roll", "Roll")}
+              </text>
+              <text class="hk-mm3d-roll-value" x={GIZMO_ROLL_TEXT_X} y={GIZMO_ROLL_VALUE_Y}>
+                {formatRollDeg(rollDeg.value)}
+              </text>
+            </svg>
+          </div>
         </div>
       );
     }
@@ -1124,8 +1254,6 @@ export default defineComponent({
         );
       }
       const gizmo = isGizmo.value;
-      const canSteer = steerable.value;
-      const rollText = formatRollDeg(rollDeg.value);
       return (
         <div
           ref={rootRef}
@@ -1138,78 +1266,59 @@ export default defineComponent({
           ) : (
             <canvas ref={canvasRef} class="hk-minimap3d-canvas" width={MAP_W} height={MAP_H} />
           )}
+          {/* Both modes carry the SAME bar shape: the map's
+              − / value / + / reset quadruple when zoomControls is on, then
+              the mode toggle and (when collapsible) the fold button. The
+              controller's roll triple retired with the roll arc (2026-12-20,
+              user ruling) — the controller now reads its roll off the arc
+              alone, so the two bars are identical and the card height can
+              match across modes. */}
           <div class="hk-mm-zoom-bar">
-            {(gizmo || props.zoomControls) && (
-            <button
-              class="hk-mm-zoom-btn"
-              type="button"
-              onClick={() => (gizmo ? stepRoll(-1) : stepZoom(-1))}
-              disabled={gizmo ? !canSteer || !canRollOut.value : !canStepOut.value}
-              aria-label={
-                gizmo
-                  ? t("hikari::minimap3d.rollOut", "Roll counterclockwise")
-                  : t("hikari::zoomToolbar.zoomOut", "Zoom out")
-              }
-              title={
-                gizmo
-                  ? t("hikari::minimap3d.rollOut", "Roll counterclockwise")
-                  : t("hikari::zoomToolbar.zoomOut", "Zoom out")
-              }
-            >
-              {gizmo ? <RotateCcw size={12} /> : <ZoomOut size={12} />}
-            </button>
+            {!gizmo && props.zoomControls && (
+              <>
+                <button
+                  class="hk-mm-zoom-btn"
+                  type="button"
+                  onClick={() => stepZoom(-1)}
+                  disabled={!canStepOut.value}
+                  aria-label={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
+                  title={t("hikari::zoomToolbar.zoomOut", "Zoom out")}
+                >
+                  <ZoomOut size={12} />
+                </button>
+                <button
+                  class="hk-mm-zoom-label"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={sliderOpen.value ? "true" : "false"}
+                  onClick={() => {
+                    sliderOpen.value = !sliderOpen.value;
+                  }}
+                  title={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
+                >
+                  {`${zoomPercent.value}%`}
+                </button>
+                <button
+                  class="hk-mm-zoom-btn"
+                  type="button"
+                  onClick={() => stepZoom(1)}
+                  disabled={!canStepIn.value}
+                  aria-label={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
+                  title={t("hikari::zoomToolbar.zoomIn", "Zoom in")}
+                >
+                  <ZoomIn size={12} />
+                </button>
+                <button
+                  class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
+                  type="button"
+                  onClick={resetView}
+                  aria-label={t("hikari::board3d.resetView", "Reset view")}
+                  title={t("hikari::board3d.resetView", "Reset view")}
+                >
+                  <RotateCcw size={11} />
+                </button>
+              </>
             )}
-            {(gizmo || props.zoomControls) && (
-            <button
-              class="hk-mm-zoom-label"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={sliderOpen.value ? "true" : "false"}
-              onClick={() => {
-                sliderOpen.value = !sliderOpen.value;
-              }}
-              title={
-                gizmo
-                  ? t("hikari::minimap3d.rollSlider", "Roll angle")
-                  : t("hikari::zoomToolbar.zoomSlider", "Zoom level")
-              }
-            >
-              {gizmo ? rollText : `${zoomPercent.value}%`}
-            </button>
-            )}
-            {(gizmo || props.zoomControls) && (
-            <button
-              class="hk-mm-zoom-btn"
-              type="button"
-              onClick={() => (gizmo ? stepRoll(1) : stepZoom(1))}
-              disabled={gizmo ? !canSteer || !canRollIn.value : !canStepIn.value}
-              aria-label={
-                gizmo
-                  ? t("hikari::minimap3d.rollIn", "Roll clockwise")
-                  : t("hikari::zoomToolbar.zoomIn", "Zoom in")
-              }
-              title={
-                gizmo
-                  ? t("hikari::minimap3d.rollIn", "Roll clockwise")
-                  : t("hikari::zoomToolbar.zoomIn", "Zoom in")
-              }
-            >
-              {gizmo ? <RotateCw size={12} /> : <ZoomIn size={12} />}
-            </button>
-            )}
-            {gizmo ? (
-              <span class="hk-mm-zoom-btn hk-mm-zoom-reset-btn hk-mm-slot-placeholder" aria-hidden="true" />
-            ) : (props.zoomControls ? (
-              <button
-                class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"
-                type="button"
-                onClick={resetView}
-                aria-label={t("hikari::board3d.resetView", "Reset view")}
-                title={t("hikari::board3d.resetView", "Reset view")}
-              >
-                <RotateCcw size={11} />
-              </button>
-            ) : null)}
             <button
               class="hk-mm-zoom-btn hk-mm-mode-btn"
               type="button"
@@ -1239,36 +1348,23 @@ export default defineComponent({
               </button>
             )}
           </div>
-          {sliderOpen.value && (
+          {sliderOpen.value && !gizmo && (
             <div class="hk-mm-zoom-pop">
-              {gizmo ? (
-                <HSlider
-                  modelValue={clampRollDeg(rollDeg.value)}
-                  min={GIZMO_ROLL_MIN_DEG}
-                  max={GIZMO_ROLL_MAX_DEG}
-                  step={1}
-                  size="sm"
-                  ariaLabel={t("hikari::minimap3d.rollSlider", "Roll angle")}
-                  formatValue={(v: number) => formatRollDeg(v)}
-                  onUpdate:modelValue={(v: number) => pickRoll(v)}
-                />
-              ) : (
-                <HSlider
-                  modelValue={zoomPercent.value}
-                  min={MINIMAP_MIN_ZOOM_PERCENT}
-                  max={MINIMAP_MAX_ZOOM_PERCENT}
-                  step={MINIMAP_ZOOM_STEP_PERCENT}
-                  size="sm"
-                  ariaLabel={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
-                  formatValue={(v: number) => `${v}%`}
-                  onUpdate:modelValue={(v: number) => {
-                    zoomPercent.value = clampMinimapZoom(v);
-                  }}
-                />
-              )}
+              <HSlider
+                modelValue={zoomPercent.value}
+                min={MINIMAP_MIN_ZOOM_PERCENT}
+                max={MINIMAP_MAX_ZOOM_PERCENT}
+                step={MINIMAP_ZOOM_STEP_PERCENT}
+                size="sm"
+                ariaLabel={t("hikari::zoomToolbar.zoomSlider", "Zoom level")}
+                formatValue={(v: number) => `${v}%`}
+                onUpdate:modelValue={(v: number) => {
+                  zoomPercent.value = clampMinimapZoom(v);
+                }}
+              />
               <div class="hk-mm-zoom-pop-scale" aria-hidden="true">
-                <span>{gizmo ? `${GIZMO_ROLL_MIN_DEG}°` : `${MINIMAP_MIN_ZOOM_PERCENT}%`}</span>
-                <span>{gizmo ? `${GIZMO_ROLL_MAX_DEG}°` : `${MINIMAP_MAX_ZOOM_PERCENT}%`}</span>
+                <span>{`${MINIMAP_MIN_ZOOM_PERCENT}%`}</span>
+                <span>{`${MINIMAP_MAX_ZOOM_PERCENT}%`}</span>
               </div>
             </div>
           )}

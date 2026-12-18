@@ -358,6 +358,7 @@
   "hikari::minimap3d.viewNegY": "عرض من -Y",
   "hikari::minimap3d.viewPosZ": "عرض من +Z",
   "hikari::minimap3d.viewNegZ": "عرض من -Z",
+  "hikari::minimap3d.roll": "اللفّ",
   "hikari::minimap3d.fov": "مجال الرؤية",
   "hikari::minimap3d.fovShort": "مجال الرؤية",
   "hikari::userPicker.title": "اختيار المستخدمين",

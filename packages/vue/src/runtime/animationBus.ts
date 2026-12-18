@@ -136,13 +136,29 @@ function tick(now: number) {
   };
   prev = now;
 
-  for (const e of syncEntries.values()) {
+  // Every tier below is delivered from a BATCH taken before the first
+  // callback runs — the shape the one-shot pump uses (snapshot, then run).
+  // Iterating the live Map lets a callback that (re)subscribes on the tier it
+  // is running on inject an entry the `for...of` then visits in the SAME
+  // tick: a callback that re-arms itself (disconnect + onFrame, or a bare
+  // onFrame) then free-runs for as many turns as the frame can fit instead of
+  // waiting for the next one. The batch closes exactly that door.
+  //
+  // Deletion keeps its own semantics: the batch is re-checked against the
+  // live registry before each call, the way the one-shot pump re-checks
+  // `cancelled`, so an entry an earlier callback disconnected in this same
+  // tick still does not run. Only ADDITION is held back to the next frame.
+  const syncBatch = Array.from(syncEntries);
+  for (const [id, e] of syncBatch) {
+    if (syncEntries.get(id) !== e) continue;
     e.cb(ctx);
   }
 
   const skipNormal = scrolling;
   if (!skipNormal) {
-    for (const e of normalEntries.values()) {
+    const normalBatch = Array.from(normalEntries);
+    for (const [id, e] of normalBatch) {
+      if (normalEntries.get(id) !== e) continue;
       if (now - e.lastRun >= NORMAL_FRAME_BUDGET) {
         // Per-entry real-time delta, clamped so a hiccup spike stalls the
         // animation instead of teleporting it. Compute BEFORE lastRun moves
@@ -154,7 +170,9 @@ function tick(now: number) {
     }
   }
 
-  for (const e of idleEntries.values()) {
+  const idleBatch = Array.from(idleEntries);
+  for (const [id, e] of idleBatch) {
+    if (idleEntries.get(id) !== e) continue;
     if (now - e.lastRun >= IDLE_FRAME_BUDGET) {
       const dt = Math.min((now - e.lastRun) / 1000, MAX_DELTA);
       e.lastRun = now;
@@ -162,6 +180,11 @@ function tick(now: number) {
     }
   }
 
+  // The interval tier is deliberately NOT batched: its callbacks run on their
+  // own millisecond cadence, and a same-tick first fire is a pinned product
+  // behaviour (HkNumberSteppers: the 300ms press threshold arms a 50ms repeat
+  // that fires in that same tick). Deferring it to the next frame would move
+  // the repeat cadence off the clock it is defined against.
   const disconnected: string[] = [];
   for (const [id, e] of intervalEntries) {
     if (now - e.lastRun >= e.interval) {
@@ -175,6 +198,9 @@ function tick(now: number) {
   if (raf !== 0 || idleTimer !== null) return;
 
   if (!framesAvailable()) return;
+  // Entries added DURING this tick (the re-subscription cases above) are
+  // already in the Map again, so the re-arm question is answered from the
+  // live registries — the snapshot only governs who runs in THIS tick.
   if (syncEntries.size > 0 || normalEntries.size > 0 || intervalEntries.size > 0 || activeTransitions.size > 0) {
     raf = requestAnimationFrame(tick);
   } else if (idleEntries.size > 0) {

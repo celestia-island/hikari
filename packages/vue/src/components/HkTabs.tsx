@@ -124,8 +124,17 @@ export interface TabsTriggerAction {
   label: string;
   /** Disable just this action (the trigger stays live). */
   disabled?: boolean;
-  /** Pressed. The action never toggles/selects the option itself. */
-  onSelect: () => void;
+  /**
+   * Pressed. The action never toggles/selects the option itself.
+   *
+   * The arguments are ADDITIVE (2026-12-18, the file-picker's grid-size
+   * popover is the first anchor consumer): the pressed button's own
+   * element and the native event ride along, so a host can anchor a
+   * popup to the real action button instead of hand-rolling a
+   * global-positioned surface. Existing zero-argument callbacks keep
+   * working untouched — the extra args are trailing.
+   */
+  onSelect: (anchor?: HTMLElement | null, event?: MouseEvent) => void;
 }
 
 /** A protruding icon button at one inline end of the strip (the former
@@ -903,8 +912,10 @@ export default defineComponent({
                       aria-label={action.label}
                       data-test={`hk-tabs-action-${tab.key}-${action.key}`}
                       disabled={props.disabled || disabled || action.disabled || undefined}
-                      onClick={() => {
-                        if (!props.disabled && !disabled && !action.disabled) action.onSelect();
+                      onClick={(event: MouseEvent) => {
+                        if (!props.disabled && !disabled && !action.disabled) {
+                          action.onSelect(event.currentTarget as HTMLElement, event);
+                        }
                       }}
                     >
                       {(action.icon != null ? action.icon : <Ellipsis size={14} />) as VNodeChild}

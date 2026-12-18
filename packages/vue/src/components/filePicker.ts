@@ -82,3 +82,58 @@ export type FilePickerBackend = "auto" | "hook" | "remote" | "native";
  * dialog can stand in for it.
  */
 export type FilePickerHook = () => Promise<string | null>;
+
+// ── View mode & grid size (HkFilePicker, the canonical picker surface) ──
+
+/**
+ * How the picker renders its entries: the classic one-row-per-entry
+ * list, or a tile grid. The choice rides the standard segmented
+ * grammar (HkTabs variant="segmented"); hosts may control it or just
+ * listen for changes to persist the preference.
+ */
+export type FilePickerViewMode = "list" | "grid";
+
+/**
+ * The DISCRETE grid-size ladder. Grid sizing is not a free pixel value:
+ * a host (and the popover slider) only ever names one of these four
+ * named stops, and the tile geometry consumes them through design-token
+ * CSS variables. Four stops is the whole ladder — the slider maps
+ * min=0 / max=3 / step=1 onto exactly these.
+ */
+export type FilePickerGridSize = "small" | "medium" | "large" | "xlarge";
+
+/** The grid-size ladder in display order (small → xlarge). The ORDER is
+ *  load-bearing: the slider index maps onto this array, the tile CSS
+ *  variables are published per entry, and tests pin it. */
+export const FILE_PICKER_GRID_SIZES = [
+  "small",
+  "medium",
+  "large",
+  "xlarge",
+] as const satisfies readonly FilePickerGridSize[];
+
+/** Default grid size: a sensible medium between density and preview. */
+export const FILE_PICKER_DEFAULT_GRID_SIZE: FilePickerGridSize = "medium";
+
+/** Index of a grid-size name on the ladder, clamped defensively (an
+ *  out-of-ladder value falls back to the default stop, never throws). */
+export function filePickerGridSizeIndex(
+  size: FilePickerGridSize,
+): number {
+  const idx = (FILE_PICKER_GRID_SIZES as readonly string[]).indexOf(size);
+  return idx >= 0
+    ? idx
+    : (FILE_PICKER_GRID_SIZES as readonly FilePickerGridSize[]).indexOf(
+        FILE_PICKER_DEFAULT_GRID_SIZE,
+      );
+}
+
+/** The ladder name for a slider stop (0-based). Off-ladder indices
+ *  clamp into the ladder, so an emitted value is ALWAYS a valid stop. */
+export function filePickerGridSizeAt(index: number): FilePickerGridSize {
+  const i = Math.min(
+    FILE_PICKER_GRID_SIZES.length - 1,
+    Math.max(0, Math.round(index)),
+  );
+  return FILE_PICKER_GRID_SIZES[i];
+}

@@ -18,6 +18,7 @@
 - [通知中心：關閉語法](./design/notification-center.md)
 - [剪貼板:全家族唯一上下文](./design/clipboard-context.md)
 - [軟導覽:全家族唯一路由上下文](./design/soft-navigation.md)
+- [檔案選擇器:全家族唯一瀏覽面](./design/file-picker.md)
 
 # 系統
 - [總覽](./system/overview.md)

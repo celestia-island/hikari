@@ -184,6 +184,8 @@ const EXEMPTIONS: Record<string, string> = {
     "edge band — modal family lane (PR2): renders inside HkDrawer's footer band, inherits its geometry",
   "components/HkFileBrowserDialog.scss::.hk-file-browser-footer":
     "edge band — modal family lane (PR2): footer form/actions stack of the file dialog",
+  "components/HkFilePicker.scss::.hk-file-picker-footer":
+    "edge band — modal family lane: footer form/actions stack of the canonical file picker (the compat dialog shares this component)",
   "components/HkUserPicker.scss::.hk-user-picker-footer":
     "edge band — popup family lane (PR2): draft count + confirm row at the picker pop's floor",
   "components/HkTimePicker.scss::.hk-tp-footer":

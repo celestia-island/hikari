@@ -18,6 +18,7 @@
 - [Центр уведомлений: грамматика исчезновения](./design/notification-center.md)
 - [Буфер обмена: один контекст на всю семью](./design/clipboard-context.md)
 - [Мягкая навигация: один контекст роутера на всю семью](./design/soft-navigation.md)
+- [Селектор файлов: одна поверхность для всего семейства](./design/file-picker.md)
 
 # Система
 - [Обзор](./system/overview.md)

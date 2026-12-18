@@ -5,13 +5,15 @@ component:
   layer: layer2
   group: fields
   order: 90
-  vue: HkFileBrowserDialog
+  vue: HkFilePicker
   rust: FileBrowserDialog
 ---
 
 # File Browser Dialog
 
-`HkFileBrowserDialog` is the remote half of the file-picker family: a wide dialog that browses a filesystem behind a `RemoteFsAdapter` — a breadcrumb path bar with a copy-path button, quick-link chips, a toolbar with file-management ops, a list/grid layout toggle, an extension type filter, and a Cancel / Confirm footer. The adapter is the only data source; nothing is faked inside.
+`HkFileBrowserDialog` is the COMPATIBILITY export of the canonical [HkFilePicker](../design/file-picker.md) — the same component under the family's historical name (every prop, event and slot below is the canonical surface's).
+
+It is the remote half of the file-picker family: a wide dialog that browses a filesystem behind a `RemoteFsAdapter` — a breadcrumb path bar with a copy-path button, quick-link chips, a toolbar with file-management ops, a list/grid layout toggle, an extension type filter, and a Cancel / Confirm footer. The adapter is the only data source; nothing is faked inside.
 
 - Reach for it when the value is a **remote** path — a server-side directory tree, an object store listing, another machine's share — and the operator must navigate to it rather than type it.
 - It is usually not mounted by hand: [HkFileField](./file-field.md) mounts it in remote mode, and [HkFilePickerField](./file-picker-field.md) mounts it as its `remote` backend. Mount it directly when the trigger lives somewhere else or when you want the dialog's `confirm` payload without a field around it.
@@ -188,6 +190,10 @@ The Rust side of that loop is the props it was handed: `current_path`, `entries`
 | `pickDirectory` | `Boolean` | `false` | — |
 | `confirmLabel` | `String` | `undefined` | — |
 | `cancelLabel` | `String` | `undefined` | — |
+| `viewMode` | `String as PropType<FilePickerViewMode>` | `undefined` | — |
+| `defaultViewMode` | `String as PropType<FilePickerViewMode>` | `"list"` | — |
+| `gridSize` | `String as PropType<FilePickerGridSize>` | `undefined` | — |
+| `defaultGridSize` | `String as PropType<FilePickerGridSize>` | `FILE_PICKER_DEFAULT_GRID_SIZE` | — |
 
 **Emits**
 
@@ -195,6 +201,8 @@ The Rust side of that loop is the props it was handed: `current_path`, `entries`
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `confirm` | `ConfirmedFile[]` |
+| `update:viewMode` | `FilePickerViewMode` |
+| `update:gridSize` | `FilePickerGridSize` |
 
 ### Rust
 

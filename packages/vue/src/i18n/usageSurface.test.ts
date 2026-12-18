@@ -372,7 +372,9 @@ describe("t() usage surface vs locale bundles", () => {
       statics.find((s) => s.key === key)?.where ?? "NOT FOUND";
     expect(firstSiteOf("hikari::theme.modeTabHint")).toMatch(/HkColorSchemeEditor\.tsx/);
     expect(firstSiteOf("hikari::emptyState.loading")).toMatch(/HkEmptyState\.tsx/);
-    expect(firstSiteOf("hikari::filePicker.currentPath")).toMatch(/HkFileBrowserDialog\.tsx/);
+    // The canonical file-picker surface (HkFileBrowserDialog is its
+    // compatibility re-export, so either family file is a true positive).
+    expect(firstSiteOf("hikari::filePicker.currentPath")).toMatch(/HkFilePicker\.tsx/);
     // Split-across-lines call form (t( and the key on different lines):
     expect(firstSiteOf("hikari::phoneInput.searchCountries")).toMatch(/HkPhoneInput\.tsx/);
     // Constructed-key scan positive (F1): the tier template is built into a

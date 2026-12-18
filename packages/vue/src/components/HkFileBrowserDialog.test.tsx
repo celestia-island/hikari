@@ -120,18 +120,20 @@ function qa<T extends Element = Element>(selector: string): T[] {
 }
 
 function rowNames(): string[] {
-  return qa(".hk-file-browser-row .hk-file-browser-col-name").map(
+  return qa(".hk-file-picker-row .hk-file-picker-col-name").map(
     (el) => el.textContent ?? "",
   );
 }
 
 function tool(op: string): HTMLButtonElement {
-  return q<HTMLButtonElement>(`.hk-file-browser-tool[data-op="${op}"]`);
+  // The ops strip rides the standard HkIconButtonGroup toolbar grammar;
+  // items key by their option key.
+  return q<HTMLButtonElement>(`.hk-icon-group-item[data-key="${op}"]`);
 }
 
 async function clickRow(name: string): Promise<void> {
-  const row = qa<HTMLButtonElement>(".hk-file-browser-row").find(
-    (r) => r.querySelector(".hk-file-browser-col-name")?.textContent === name,
+  const row = qa<HTMLButtonElement>(".hk-file-picker-row").find(
+    (r) => r.querySelector(".hk-file-picker-col-name")?.textContent === name,
   );
   expect(row, `row ${name} renders`).toBeTruthy();
   row!.click();
@@ -160,11 +162,11 @@ describe("HkFileBrowserDialog listing", () => {
     // Dirs first (name asc), then files (name asc).
     expect(rowNames()).toEqual(["alpha", "reports", "data.csv", "notes.txt"]);
     // Human-readable size cell for the 2048-byte file.
-    const csvRow = qa<HTMLButtonElement>(".hk-file-browser-row").find(
-      (r) => r.querySelector(".hk-file-browser-col-name")?.textContent === "data.csv",
+    const csvRow = qa<HTMLButtonElement>(".hk-file-picker-row").find(
+      (r) => r.querySelector(".hk-file-picker-col-name")?.textContent === "data.csv",
     );
     expect(
-      csvRow?.querySelector(".hk-file-browser-col-size")?.textContent,
+      csvRow?.querySelector(".hk-file-picker-col-size")?.textContent,
     ).toContain("2.0 KB");
   });
 });
@@ -181,7 +183,7 @@ describe("HkFileBrowserDialog path bar", () => {
 
     // Clicking the root segment jumps back and re-lists "/".
     const rootCrumb = qa<HTMLButtonElement>(
-      ".hk-file-browser-crumbs button.hk-file-browser-crumb",
+      ".hk-file-picker-crumbs button.hk-file-picker-crumb",
     ).find((el) => el.textContent?.trim() === "/");
     expect(rootCrumb, "root breadcrumb renders").toBeTruthy();
     rootCrumb!.click();
@@ -190,7 +192,7 @@ describe("HkFileBrowserDialog path bar", () => {
 
     // Copy-path pushes the CURRENT path through navigator.clipboard.
     await clickRow("reports");
-    q<HTMLButtonElement>(".hk-file-browser-copy-path").click();
+    q<HTMLButtonElement>(".hk-file-picker-copy-path").click();
     await flush();
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith("/reports");
   });
@@ -202,7 +204,7 @@ describe("HkFileBrowserDialog selection and confirm", () => {
     const state = mountDialog(adapter);
     await flush();
 
-    const confirmBtn = q<HTMLButtonElement>(".hk-file-browser-confirm");
+    const confirmBtn = q<HTMLButtonElement>(".hk-file-picker-confirm");
     expect(confirmBtn.disabled).toBe(true);
 
     // Dir clicks navigate (never select)…
@@ -212,8 +214,8 @@ describe("HkFileBrowserDialog selection and confirm", () => {
 
     // …file clicks select.
     await clickRow("inner.csv");
-    const row = qa<HTMLButtonElement>(".hk-file-browser-row").find(
-      (r) => r.querySelector(".hk-file-browser-col-name")?.textContent === "inner.csv",
+    const row = qa<HTMLButtonElement>(".hk-file-picker-row").find(
+      (r) => r.querySelector(".hk-file-picker-col-name")?.textContent === "inner.csv",
     );
     expect(row?.hasAttribute("data-selected")).toBe(true);
     expect(confirmBtn.disabled).toBe(false);
@@ -238,7 +240,7 @@ describe("HkFileBrowserDialog selection and confirm", () => {
     await flush();
 
     await clickRow("data.csv");
-    const confirmBtn = q<HTMLButtonElement>(".hk-file-browser-confirm");
+    const confirmBtn = q<HTMLButtonElement>(".hk-file-picker-confirm");
     expect(confirmBtn.disabled).toBe(false);
 
     // The file vanishes server-side; the next refresh must drop the dead
@@ -259,7 +261,7 @@ describe("HkFileBrowserDialog selection and confirm", () => {
     await clickRow("notes.txt");
     await chooseFilter(".csv");
     // notes.txt is hidden by the filter and must not ride along invisibly.
-    const confirmBtn = q<HTMLButtonElement>(".hk-file-browser-confirm");
+    const confirmBtn = q<HTMLButtonElement>(".hk-file-picker-confirm");
     confirmBtn.click();
     await flush();
     expect(state.confirmed).toEqual([
@@ -272,8 +274,8 @@ describe("HkFileBrowserDialog selection and confirm", () => {
     const state = mountDialog(adapter);
     await flush();
 
-    const row = qa<HTMLButtonElement>(".hk-file-browser-row").find(
-      (r) => r.querySelector(".hk-file-browser-col-name")?.textContent === "data.csv",
+    const row = qa<HTMLButtonElement>(".hk-file-picker-row").find(
+      (r) => r.querySelector(".hk-file-picker-col-name")?.textContent === "data.csv",
     );
     row!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await flush();
@@ -356,25 +358,29 @@ describe("HkFileBrowserDialog toolbar", () => {
     tool("rename").click();
     await flush();
 
-    const input = q<HTMLInputElement>(".hk-file-browser-rename-input");
+    // The prompt rides the standard HkInput (hidden caption; the error
+    // lives on the field's own message line).
+    const input = q<HTMLInputElement>(
+      ".hk-file-picker-rename-input .hk-input-element",
+    );
     expect(input.value).toBe("inner.csv");
 
     // Empty name is rejected inline, adapter untouched.
     input.value = "   ";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await flush();
-    q<HTMLButtonElement>(".hk-file-browser-rename-confirm").click();
+    q<HTMLButtonElement>(".hk-file-picker-rename-confirm").click();
     await flush();
     expect(rename).not.toHaveBeenCalled();
     expect(
-      document.body.querySelector(".hk-file-browser-rename-error"),
+      document.body.querySelector(".hk-input-box-error"),
     ).toBeTruthy();
 
     // A real name calls rename(path, fullPath, toName) and re-lists.
     input.value = "renamed.csv";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await flush();
-    q<HTMLButtonElement>(".hk-file-browser-rename-confirm").click();
+    q<HTMLButtonElement>(".hk-file-picker-rename-confirm").click();
     await flush();
     expect(rename).toHaveBeenCalledTimes(1);
     expect(rename).toHaveBeenCalledWith(
@@ -384,7 +390,7 @@ describe("HkFileBrowserDialog toolbar", () => {
     );
     expect(adapter.list).toHaveBeenLastCalledWith("/reports");
     expect(
-      document.body.querySelector(".hk-file-browser-rename-input"),
+      document.body.querySelector(".hk-file-picker-rename-input"),
     ).toBeNull();
   });
 });
@@ -395,19 +401,29 @@ describe("HkFileBrowserDialog layout toggle", () => {
     mountDialog(adapter);
     await flush();
 
-    const entries = q<HTMLElement>(".hk-file-browser-entries");
+    const entries = q<HTMLElement>(".hk-file-picker-entries");
     expect(entries.dataset.layout).toBe("list");
 
-    q<HTMLButtonElement>('.hk-file-browser-layout-btn[data-layout="grid"]').click();
+    // The hand-rolled button pair retired for the standard segmented
+    // grammar (HkTabs variant="segmented"): drive the radio triggers.
+    const gridTrigger = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
+      (b) => b.textContent?.includes("Grid"),
+    );
+    expect(gridTrigger, "grid trigger renders").toBeTruthy();
+    gridTrigger!.click();
     await flush();
-    expect(q<HTMLElement>(".hk-file-browser-entries").dataset.layout).toBe("grid");
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
     expect(
-      document.body.querySelector(".hk-file-browser-grid"),
+      document.body.querySelector(".hk-file-picker-grid"),
     ).toBeTruthy();
 
-    q<HTMLButtonElement>('.hk-file-browser-layout-btn[data-layout="list"]').click();
+    const listTrigger = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
+      (b) => b.textContent?.includes("List"),
+    );
+    expect(listTrigger, "list trigger renders").toBeTruthy();
+    listTrigger!.click();
     await flush();
-    expect(q<HTMLElement>(".hk-file-browser-entries").dataset.layout).toBe("list");
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
   });
 });
 
@@ -418,8 +434,8 @@ describe("HkFileBrowserDialog load states", () => {
     };
     mountDialog(adapter, { initialPath: "/empty" });
     await flush();
-    expect(document.body.querySelector(".hk-file-browser-empty")).toBeTruthy();
-    expect(qa(".hk-file-browser-row")).toEqual([]);
+    expect(document.body.querySelector(".hk-file-picker-empty")).toBeTruthy();
+    expect(qa(".hk-file-picker-row")).toEqual([]);
   });
 
   it("surfaces lister errors as an inline band and retries", async () => {
@@ -434,14 +450,14 @@ describe("HkFileBrowserDialog load states", () => {
     mountDialog(adapter);
     await flush();
 
-    const band = document.body.querySelector(".hk-file-browser-error");
+    const band = document.body.querySelector(".hk-file-picker-error");
     expect(band).toBeTruthy();
     expect(band?.textContent).toContain("boom");
-    expect(document.body.querySelector(".hk-file-browser-empty")).toBeNull();
+    expect(document.body.querySelector(".hk-file-picker-empty")).toBeNull();
 
-    q<HTMLButtonElement>(".hk-file-browser-retry").click();
+    q<HTMLButtonElement>(".hk-file-picker-retry").click();
     await flush();
-    expect(document.body.querySelector(".hk-file-browser-error")).toBeNull();
+    expect(document.body.querySelector(".hk-file-picker-error")).toBeNull();
     expect(rowNames()).toEqual(["ok.txt"]);
   });
 });
@@ -454,7 +470,7 @@ describe("HkFileBrowserDialog directory mode", () => {
 
     // Nothing is selected, yet confirm is live: the current folder IS
     // the choice.
-    const confirmBtn = q<HTMLButtonElement>(".hk-file-browser-confirm");
+    const confirmBtn = q<HTMLButtonElement>(".hk-file-picker-confirm");
     expect(confirmBtn.disabled).toBe(false);
     expect(confirmBtn.textContent).toContain("Choose this folder");
     confirmBtn.click();
@@ -470,7 +486,7 @@ describe("HkFileBrowserDialog directory mode", () => {
 
     await clickRow("reports");
     expect(adapter.list).toHaveBeenLastCalledWith("/reports");
-    const confirmBtn = q<HTMLButtonElement>(".hk-file-browser-confirm");
+    const confirmBtn = q<HTMLButtonElement>(".hk-file-picker-confirm");
     confirmBtn.click();
     await flush();
     expect(confirmed).toEqual([[{ name: "reports", path: "/reports" }]]);
@@ -482,7 +498,7 @@ describe("HkFileBrowserDialog directory mode", () => {
     await flush();
 
     await clickRow("data.csv");
-    const rows = qa<HTMLButtonElement>(".hk-file-browser-row");
+    const rows = qa<HTMLButtonElement>(".hk-file-picker-row");
     expect(rows.every((r) => r.dataset.selected === undefined)).toBe(true);
   });
 });

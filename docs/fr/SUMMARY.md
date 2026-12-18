@@ -18,6 +18,7 @@
 - [Centre de notifications : la grammaire du rejet](./design/notification-center.md)
 - [Le presse-papiers : un seul contexte pour la famille](./design/clipboard-context.md)
 - [Navigation douce : un seul contexte de routeur pour la famille](./design/soft-navigation.md)
+- [Le sélecteur de fichiers : une seule surface pour la famille](./design/file-picker.md)
 
 # Système
 - [Vue d'ensemble](./system/overview.md)

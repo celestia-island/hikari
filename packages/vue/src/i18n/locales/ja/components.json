@@ -358,6 +358,7 @@
   "hikari::minimap3d.viewNegY": "-Y 方向から表示",
   "hikari::minimap3d.viewPosZ": "+Z 方向から表示",
   "hikari::minimap3d.viewNegZ": "-Z 方向から表示",
+  "hikari::minimap3d.roll": "ロール",
   "hikari::minimap3d.fov": "視野角",
   "hikari::minimap3d.fovShort": "視野角",
   "hikari::userPicker.title": "ユーザーを選択",

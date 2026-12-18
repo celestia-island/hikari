@@ -274,14 +274,6 @@ pub enum MinimapGlyph {
     RotateCcw,
     /// The minimize button (`size={11}`).
     Minimize2,
-    /// The view controller's roll-in rung, clockwise (`<RotateCw size={12} />`).
-    RotateCw,
-    /// The view controller's roll-out rung, counterclockwise — the map
-    /// reset's icon at the bar rung's own size (`<RotateCcw size={12} />`;
-    /// the reset above is 11).
-    RotateCcwStep,
-    /// The view controller's reset glyph (`<Focus size={12} />`).
-    Focus,
     /// The view controller's mode toggle, map → controller
     /// (`<Axis3D size={12} />`).
     Axis3D,
@@ -299,9 +291,6 @@ impl MinimapGlyph {
             MinimapGlyph::ZoomIn => "zoom-in",
             MinimapGlyph::RotateCcw => "rotate-ccw",
             MinimapGlyph::Minimize2 => "minimize-2",
-            MinimapGlyph::RotateCw => "rotate-cw",
-            MinimapGlyph::RotateCcwStep => "rotate-ccw",
-            MinimapGlyph::Focus => "focus",
             MinimapGlyph::Axis3D => "axis-3d",
             MinimapGlyph::MapBar => "map",
         }
@@ -315,9 +304,6 @@ impl MinimapGlyph {
             MinimapGlyph::ZoomIn => ZOOM_IN_BODY,
             MinimapGlyph::RotateCcw => ROTATE_CCW_BODY,
             MinimapGlyph::Minimize2 => MINIMIZE_2_BODY,
-            MinimapGlyph::RotateCw => ROTATE_CW_BODY,
-            MinimapGlyph::RotateCcwStep => ROTATE_CCW_BODY,
-            MinimapGlyph::Focus => FOCUS_BODY,
             MinimapGlyph::Axis3D => AXIS_3D_BODY,
             MinimapGlyph::MapBar => MAP_BODY,
         }
@@ -329,13 +315,10 @@ impl MinimapGlyph {
             MinimapGlyph::Map => 16,
             MinimapGlyph::ZoomOut | MinimapGlyph::ZoomIn => 12,
             MinimapGlyph::RotateCcw | MinimapGlyph::Minimize2 => 11,
-            // The view controller's bar: every rung is `<… size={12} />`
-            // except the map-mode reset, which stays at Vue's 11.
-            MinimapGlyph::RotateCw
-            | MinimapGlyph::RotateCcwStep
-            | MinimapGlyph::Focus
-            | MinimapGlyph::Axis3D
-            | MinimapGlyph::MapBar => 12,
+            // The view controller's bar is mode (+collapse) only since the
+            // roll triple retired (user ruling 2026-12-20): 12px, like the
+            // map's zoom rungs.
+            MinimapGlyph::Axis3D | MinimapGlyph::MapBar => 12,
         }
     }
 }
@@ -368,9 +351,6 @@ const ROTATE_CCW_BODY: &str =
 const MINIMIZE_2_BODY: &str =
     r#"<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>"#;
 const MAP_BODY: &str = r#"<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>"#;
-const ROTATE_CW_BODY: &str =
-    r#"<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>"#;
-const FOCUS_BODY: &str = r#"<circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>"#;
 const AXIS_3D_BODY: &str = r#"<path d="M13.5 10.5 15 9"/><path d="M4 4v15a1 1 0 0 0 1 1h15"/><path d="M4.293 19.707 6 18"/><path d="m9 15 1.5-1.5"/>"#;
 
 // ── the projection (pure) ──────────────────────────────────────────────

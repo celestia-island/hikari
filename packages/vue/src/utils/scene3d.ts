@@ -274,11 +274,13 @@ export const GIZMO_AXES: readonly Vec3[] = [
 ];
 
 /** The ball's geometry in SVG user units. The whole controller keeps the
- *  map canvas' 160×110 footprint; the ball itself is inset at (52, 55), so
- *  its roll ring has breathing room on every side. */
-export const GIZMO_VIEWBOX_WIDTH = 160;
+ *  map surface's 200×110 footprint; the ball sits at the CENTRE (100, 55)
+ *  so the two ride-along arcs — field of view on the inline-end side, roll
+ *  on the inline-start side — can mirror each other across it, each with
+ *  its own caption column between the arc and the card's edge. */
+export const GIZMO_VIEWBOX_WIDTH = 200;
 export const GIZMO_VIEWBOX_HEIGHT = 110;
-export const GIZMO_CENTER_X = 52;
+export const GIZMO_CENTER_X = 100;
 export const GIZMO_CENTER_Y = 55;
 export const GIZMO_OUTER_RADIUS = 44;
 export const GIZMO_BALL_RADIUS = 33;
@@ -294,24 +296,65 @@ export const GIZMO_RING_HALF_WIDTH = 5;
  *  its twitchiness on a tiny surface. */
 export const GIZMO_ORBIT_PX = 240;
 
-/** The roll ladder: the bar's ± rungs and the slider pop's bounds. */
-export const GIZMO_ROLL_STEP_DEG = 15;
+/** The roll ladder: the arc's absolute bounds. */
 export const GIZMO_ROLL_MIN_DEG = -180;
 export const GIZMO_ROLL_MAX_DEG = 180;
 
-/** The field-of-view ladder and the right-hand arc it rides. Angles are
- *  clockwise from twelve o'clock: 30° is the upper (wide-lens) end, 150°
- *  the lower (narrow-lens) end. */
+/** The field-of-view ladder. */
 export const GIZMO_FOV_MIN_DEG = 10;
 export const GIZMO_FOV_MAX_DEG = 120;
-export const GIZMO_FOV_ARC_RADIUS = 52;
-export const GIZMO_FOV_HIT_INNER_RADIUS = 50;
-export const GIZMO_FOV_HIT_OUTER_RADIUS = 60;
-export const GIZMO_FOV_ARC_START_DEG = 30;
-export const GIZMO_FOV_ARC_END_DEG = 150;
-export const GIZMO_FOV_TEXT_X = 132;
+
+/** One of the ball's two ride-along arcs. Angles are clockwise from twelve
+ *  o'clock; `endDeg` is the fraction-0 end (the bottom of the visible
+ *  rail) and `startDeg` the fraction-1 end (its top). `sweep` is the SVG
+ *  arc flag that walks from the 0 end to the 1 end without crossing the
+ *  ball. */
+export interface GizmoArc {
+  startDeg: number;
+  endDeg: number;
+  radius: number;
+  hitInner: number;
+  hitOuter: number;
+  sweep: 0 | 1;
+}
+
+/** The field-of-view arc, on the card's inline-end side: 30° (top, wide
+ *  lens) to 150° (bottom, narrow lens). */
+export const GIZMO_FOV_ARC: GizmoArc = {
+  startDeg: 30,
+  endDeg: 150,
+  radius: 52,
+  hitInner: 50,
+  hitOuter: 60,
+  sweep: 0,
+};
+
+/** The roll arc, mirrored to the field of view's on the card's
+ *  inline-start side: 330° (top, +180°) to 210° (bottom, −180°). */
+export const GIZMO_ROLL_ARC: GizmoArc = {
+  startDeg: 330,
+  endDeg: 210,
+  radius: 52,
+  hitInner: 50,
+  hitOuter: 60,
+  sweep: 1,
+};
+
+export const GIZMO_FOV_ARC_RADIUS = GIZMO_FOV_ARC.radius;
+export const GIZMO_FOV_HIT_INNER_RADIUS = GIZMO_FOV_ARC.hitInner;
+export const GIZMO_FOV_HIT_OUTER_RADIUS = GIZMO_FOV_ARC.hitOuter;
+export const GIZMO_FOV_ARC_START_DEG = GIZMO_FOV_ARC.startDeg;
+export const GIZMO_FOV_ARC_END_DEG = GIZMO_FOV_ARC.endDeg;
+/** The two caption columns. Both sit the same distance from the centre,
+ *  beyond the ball's arcs and inside the card's edge, so the left
+ *  (roll) and right (FOV) columns mirror each other exactly. */
+export const GIZMO_ARC_TEXT_OFFSET = 80;
+export const GIZMO_ROLL_TEXT_X = GIZMO_CENTER_X - GIZMO_ARC_TEXT_OFFSET;
+export const GIZMO_FOV_TEXT_X = GIZMO_CENTER_X + GIZMO_ARC_TEXT_OFFSET;
 export const GIZMO_FOV_CAPTION_Y = 30;
 export const GIZMO_FOV_VALUE_Y = 84;
+export const GIZMO_ROLL_CAPTION_Y = GIZMO_FOV_CAPTION_Y;
+export const GIZMO_ROLL_VALUE_Y = GIZMO_FOV_VALUE_Y;
 
 /** The hair that keeps a pole view off OrbitControls' exact pole — the
  *  same trick as the board's topdown preset (`ct.z + 0.001`). */
@@ -451,15 +494,6 @@ export function wrapRollDeg(deg: number): number {
 export function clampRollDeg(deg: number): number {
   if (!Number.isFinite(deg)) return 0;
   return Math.min(GIZMO_ROLL_MAX_DEG, Math.max(GIZMO_ROLL_MIN_DEG, deg));
-}
-
-/** One bar rung: `direction` is +1 (clockwise) or −1. `null` when the
- *  clamped target does not move (the ladder is already at that end). A
- *  junk current roll counts as level, so the rung still lands on the grid. */
-export function gizmoStepRoll(rollDeg: number, direction: number): number | null {
-  const current = clampRollDeg(rollDeg);
-  const next = clampRollDeg(current + direction * GIZMO_ROLL_STEP_DEG);
-  return next === current ? null : next;
 }
 
 /** The shortest signed change from one roll to another, in (−180, 180]. */
@@ -605,11 +639,18 @@ export function clampGizmoFov(deg: number, fallback: number): number {
   return Math.min(GIZMO_FOV_MAX_DEG, Math.max(GIZMO_FOV_MIN_DEG, deg));
 }
 
-/** A point on the FOV arc relative to the ball's centre. Fraction 0 is the
- *  lower, narrow-lens end; fraction 1 is the upper, wide-lens end. */
-export function gizmoFovArcPoint(fraction: number, radius = GIZMO_FOV_ARC_RADIUS): [number, number] {
+/** A point on one of the ball's ride-along arcs, relative to the ball's
+ *  centre. Fraction 0 is the arc's `endDeg` (its lower end), fraction 1 its
+ *  `startDeg` (its upper end) — the two ends meet at the card's vertical
+ *  midline, so the FOV arc (right, 30°→150°) and the roll arc (left,
+ *  330°→210°) mirror each other across the ball. */
+export function gizmoArcPoint(
+  arc: GizmoArc,
+  fraction: number,
+  radius = arc.radius,
+): [number, number] {
   const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
-  const deg = GIZMO_FOV_ARC_END_DEG - (GIZMO_FOV_ARC_END_DEG - GIZMO_FOV_ARC_START_DEG) * f;
+  const deg = arc.endDeg - (arc.endDeg - arc.startDeg) * f;
   const angle = (deg * Math.PI) / 180;
   return [radius * Math.sin(angle), -radius * Math.cos(angle)];
 }
@@ -619,51 +660,107 @@ function gizmoArcNumber(value: number): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-/** SVG path from the narrow-lens end to `fraction`. An empty path at zero
- *  keeps the fill from painting a round dot at the ladder's floor. */
-export function gizmoFovArcPath(fraction: number): string {
+/** SVG path along `arc` from its fraction-0 end up to `fraction`. An empty
+ *  path at zero keeps the fill from painting a round dot at the floor. */
+export function gizmoArcPath(arc: GizmoArc, fraction: number): string {
   const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
   if (f <= 0) return "";
-  const [x0, y0] = gizmoFovArcPoint(0);
-  const [x1, y1] = gizmoFovArcPoint(f);
-  const r = GIZMO_FOV_ARC_RADIUS;
-  return `M ${gizmoArcNumber(x0)} ${gizmoArcNumber(y0)} A ${r} ${r} 0 0 0 ${gizmoArcNumber(x1)} ${gizmoArcNumber(y1)}`;
+  const [x0, y0] = gizmoArcPoint(arc, 0);
+  const [x1, y1] = gizmoArcPoint(arc, f);
+  const r = arc.radius;
+  return `M ${gizmoArcNumber(x0)} ${gizmoArcNumber(y0)} A ${r} ${r} 0 0 ${arc.sweep} ${gizmoArcNumber(x1)} ${gizmoArcNumber(y1)}`;
 }
 
-/** A filled annular sector for the arc's pointer target. Its inner edge is
- *  outside the roll ring's grab band; only the visible rail is concentric. */
-export function gizmoFovArcHitPath(): string {
-  const inner = GIZMO_FOV_HIT_INNER_RADIUS;
-  const outer = GIZMO_FOV_HIT_OUTER_RADIUS;
-  const [ox0, oy0] = gizmoFovArcPoint(0, outer);
-  const [ox1, oy1] = gizmoFovArcPoint(1, outer);
-  const [ix0, iy0] = gizmoFovArcPoint(0, inner);
-  const [ix1, iy1] = gizmoFovArcPoint(1, inner);
+/** A filled annular sector for `arc`'s pointer target. Its inner edge sits
+ *  outside the ball's ring grab band; only the visible rail is concentric. */
+export function gizmoArcHitPath(arc: GizmoArc): string {
+  const inner = arc.hitInner;
+  const outer = arc.hitOuter;
+  const [ox0, oy0] = gizmoArcPoint(arc, 0, outer);
+  const [ox1, oy1] = gizmoArcPoint(arc, 1, outer);
+  const [ix0, iy0] = gizmoArcPoint(arc, 0, inner);
+  const [ix1, iy1] = gizmoArcPoint(arc, 1, inner);
+  const back = arc.sweep === 0 ? 1 : 0;
   return [
     `M ${gizmoArcNumber(ox0)} ${gizmoArcNumber(oy0)}`,
-    `A ${outer} ${outer} 0 0 0 ${gizmoArcNumber(ox1)} ${gizmoArcNumber(oy1)}`,
+    `A ${outer} ${outer} 0 0 ${arc.sweep} ${gizmoArcNumber(ox1)} ${gizmoArcNumber(oy1)}`,
     `L ${gizmoArcNumber(ix1)} ${gizmoArcNumber(iy1)}`,
-    `A ${inner} ${inner} 0 0 1 ${gizmoArcNumber(ix0)} ${gizmoArcNumber(iy0)}`,
+    `A ${inner} ${inner} 0 0 ${back} ${gizmoArcNumber(ix0)} ${gizmoArcNumber(iy0)}`,
     "Z",
   ].join(" ");
 }
 
-/** Resolve a pointer in ball-centred units to a whole-degree lens. Outside
- *  the arc the nearest endpoint wins; the centre itself is undefined and
- *  leaves the current value alone. */
+/** Resolve a pointer in ball-centred units onto `arc`'s rail, as a fraction
+ *  in [0, 1]. A pointer on the far half of the circle (outside the swept
+ *  sector) clamps to the nearer of the two ends — the same rule the FOV arc
+ *  has always used. */
+export function gizmoArcFraction(arc: GizmoArc, x: number, y: number): number {
+  const measured = (Math.atan2(x, -y) * 180) / Math.PI; // clockwise from 12
+  const span = Math.abs(arc.startDeg - arc.endDeg);
+  // Distance from the fraction-0 end (endDeg), walked along the arc's own
+  // direction: FOV runs counter-clockwise through 90°, the roll arc
+  // clockwise through 270°.
+  const clockwise = arc.sweep === 1;
+  let offset = clockwise
+    ? (((measured - arc.endDeg) % 360) + 360) % 360
+    : (((arc.endDeg - measured) % 360) + 360) % 360;
+  if (offset > span) offset = offset - span > (360 - span) / 2 ? 0 : span;
+  return offset / span;
+}
+
+/** A point on the FOV arc relative to the ball's centre. Fraction 0 is the
+ *  lower, narrow-lens end; fraction 1 is the upper, wide-lens end. */
+export function gizmoFovArcPoint(fraction: number, radius = GIZMO_FOV_ARC_RADIUS): [number, number] {
+  return gizmoArcPoint(GIZMO_FOV_ARC, fraction, radius);
+}
+
+/** SVG path from the narrow-lens end to `fraction`. */
+export function gizmoFovArcPath(fraction: number): string {
+  return gizmoArcPath(GIZMO_FOV_ARC, fraction);
+}
+
+/** The FOV arc's annular-sector pointer target. */
+export function gizmoFovArcHitPath(): string {
+  return gizmoArcHitPath(GIZMO_FOV_ARC);
+}
+
+/** Resolve a pointer in ball-centred units to a whole-degree lens. */
 export function gizmoFovFromPoint(x: number, y: number, current: number): number {
   const fallback = clampGizmoFov(current, GIZMO_FOV_MIN_DEG);
   if (!Number.isFinite(x) || !Number.isFinite(y) || Math.hypot(x, y) < 1e-6) return fallback;
-  const measured = (Math.atan2(x, -y) * 180) / Math.PI;
-  const angle =
-    measured < GIZMO_FOV_ARC_START_DEG
-      ? measured < -90
-        ? GIZMO_FOV_ARC_END_DEG
-        : GIZMO_FOV_ARC_START_DEG
-      : Math.min(GIZMO_FOV_ARC_END_DEG, measured);
-  const fraction =
-    (GIZMO_FOV_ARC_END_DEG - angle) / (GIZMO_FOV_ARC_END_DEG - GIZMO_FOV_ARC_START_DEG);
+  const fraction = gizmoArcFraction(GIZMO_FOV_ARC, x, y);
   return Math.round(GIZMO_FOV_MIN_DEG + fraction * (GIZMO_FOV_MAX_DEG - GIZMO_FOV_MIN_DEG));
+}
+
+/** A point on the roll arc: fraction 0 is −180° at its foot, fraction 1
+ *  +180° at its head. */
+export function gizmoRollArcPoint(fraction: number, radius = GIZMO_ROLL_ARC.radius): [number, number] {
+  return gizmoArcPoint(GIZMO_ROLL_ARC, fraction, radius);
+}
+
+/** SVG path from the −180° foot up to `fraction` of the roll rail. */
+export function gizmoRollArcPath(fraction: number): string {
+  return gizmoArcPath(GIZMO_ROLL_ARC, fraction);
+}
+
+/** The roll arc's annular-sector pointer target. */
+export function gizmoRollArcHitPath(): string {
+  return gizmoArcHitPath(GIZMO_ROLL_ARC);
+}
+
+/** The roll ladder as a fraction of its span: 0 at −180°, 1 at +180°. */
+export function gizmoRollFraction(rollDeg: number): number {
+  const clamped = clampRollDeg(rollDeg);
+  return (clamped - GIZMO_ROLL_MIN_DEG) / (GIZMO_ROLL_MAX_DEG - GIZMO_ROLL_MIN_DEG);
+}
+
+/** Resolve a pointer in ball-centred units to a whole-degree roll. Outside
+ *  the arc the nearest end wins; the centre itself leaves it alone. */
+export function gizmoRollFromPoint(x: number, y: number, current: number): number {
+  const fallback = clampRollDeg(current);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.hypot(x, y) < 1e-6) return fallback;
+  const fraction = gizmoArcFraction(GIZMO_ROLL_ARC, x, y);
+  return Math.round(GIZMO_ROLL_MIN_DEG + fraction * (GIZMO_ROLL_MAX_DEG - GIZMO_ROLL_MIN_DEG));
 }
 
 /** The linear slider's keyboard contract, unchanged on the arc. */
@@ -684,6 +781,30 @@ export function gizmoFovKeyValue(current: number, key: string): number | null {
       return GIZMO_FOV_MIN_DEG;
     case "End":
       return GIZMO_FOV_MAX_DEG;
+    default:
+      return null;
+  }
+}
+
+/** The slider keyboard contract on the roll arc: 1° arrows, 4° page
+ *  rungs, Home / End at the ladder's ends. */
+export function gizmoRollKeyValue(current: number, key: string): number | null {
+  const value = clampRollDeg(current);
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowUp":
+      return clampRollDeg(value + 1);
+    case "ArrowLeft":
+    case "ArrowDown":
+      return clampRollDeg(value - 1);
+    case "PageUp":
+      return clampRollDeg(value + 4);
+    case "PageDown":
+      return clampRollDeg(value - 4);
+    case "Home":
+      return GIZMO_ROLL_MIN_DEG;
+    case "End":
+      return GIZMO_ROLL_MAX_DEG;
     default:
       return null;
   }

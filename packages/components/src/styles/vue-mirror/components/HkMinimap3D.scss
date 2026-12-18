@@ -12,10 +12,21 @@
 // chrome (`.hk-minimap`), zoom bar and slider pop are shared verbatim with
 // the 2D minimap (this component imports HkMinimap.scss; the module graph
 // dedupes it) — only the surface above the bar is styled here: the 3D
-// canvas in map mode, the inset SVG navigation ball and its concentric
-// field-of-view arc in controller mode.
+// canvas in map mode, the inset SVG navigation ball with its two mirrored
+// ride-along arcs (roll on the left, field of view on the right) in
+// controller mode.
 
 @use "../styles/polyfill" as *;
+
+// The 3D card is one 200×110 surface so the ball sits at (100, 55) with a
+// 20px caption column either side: the roll arc mirrored against the FOV
+// arc. Both modes draw the SAME 200×110 surface and carry the SAME bar, so
+// the card's height matches across modes (user ruling 2026-12-20). Scoped
+// on the expanded card's own attribute — the folded 30×30 button carries
+// no data-minimap-mode and must keep the 2D minimap's collapsed size.
+.hk-minimap3d[data-minimap-mode] {
+  width: 200px;
+}
 
 .hk-minimap3d-canvas {
   display: block;
@@ -27,15 +38,16 @@
 }
 
 // ── View controller (the ball replaces the GL canvas) ──────────────────
-// One 160×110 drawing surface: the ball is centred at (52, 55) with its
-// outer ring at r=44, leaving real padding instead of filling the card.
-// The FOV layer is an accessible HTML slider above a pointer-transparent
-// SVG; only its annular-sector hit path accepts pointer input.
+// One 200×110 drawing surface: the ball is centred at (100, 55) with its
+// outer ring at r=44 and the two arcs at r=52, leaving real padding
+// instead of filling the card. Each arc is an accessible HTML slider above
+// a pointer-transparent SVG; only its annular-sector hit path accepts
+// pointer input.
 .hk-mm3d-gizmo {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1.4545;
+  aspect-ratio: 200 / 110;
   background: rgb(var(--color-background) / 0.55);
 }
 
@@ -168,8 +180,11 @@
   @include user-select(none);
 }
 
-// ── Concentric field-of-view arc ───────────────────────────────────────
-.hk-mm3d-fov {
+// ── The two ride-along arcs (roll left, field of view right) ───────────
+// Both are absolute overlays above the ball's pointer-transparent SVG and
+// share every rule; only their geometry (and the mirrored grading) differs.
+.hk-mm3d-fov,
+.hk-mm3d-roll {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -178,7 +193,8 @@
   touch-action: none;
 }
 
-.hk-mm3d-fov-arc {
+.hk-mm3d-fov-arc,
+.hk-mm3d-roll-arc {
   display: block;
   width: 100%;
   height: 100%;
@@ -187,37 +203,45 @@
 
 .hk-mm3d-fov-track,
 .hk-mm3d-fov-fill,
-.hk-mm3d-fov-hit {
+.hk-mm3d-fov-hit,
+.hk-mm3d-roll-track,
+.hk-mm3d-roll-fill,
+.hk-mm3d-roll-hit {
   fill: none;
   stroke-linecap: round;
 }
 
-.hk-mm3d-fov-track {
+.hk-mm3d-fov-track,
+.hk-mm3d-roll-track {
   stroke: rgb(var(--color-text) / 20%);
   stroke-width: 4.5;
   pointer-events: none;
 }
 
-.hk-mm3d-fov-fill {
+.hk-mm3d-fov-fill,
+.hk-mm3d-roll-fill {
   stroke: rgb(var(--color-primary));
   stroke-width: 4.5;
   pointer-events: none;
 }
 
 // The visible rail stays slim; this filled annular sector owns the grab
-// target without covering the roll ring's inner band.
-.hk-mm3d-fov-hit {
+// target without covering the ball's ring grip band.
+.hk-mm3d-fov-hit,
+.hk-mm3d-roll-hit {
   fill: transparent;
   stroke: none;
   pointer-events: fill;
   cursor: grab;
 }
 
-.hk-mm3d-fov[data-dragging] .hk-mm3d-fov-hit {
+.hk-mm3d-fov[data-dragging] .hk-mm3d-fov-hit,
+.hk-mm3d-roll[data-dragging] .hk-mm3d-roll-hit {
   cursor: grabbing;
 }
 
-.hk-mm3d-fov-thumb {
+.hk-mm3d-fov-thumb,
+.hk-mm3d-roll-thumb {
   fill: rgb(var(--color-primary));
   stroke: rgb(var(--color-surface) / 95%);
   stroke-width: 1.5;
@@ -226,17 +250,23 @@
 
 .hk-mm3d-fov:hover .hk-mm3d-fov-thumb,
 .hk-mm3d-fov:focus-visible .hk-mm3d-fov-thumb,
-.hk-mm3d-fov[data-dragging] .hk-mm3d-fov-thumb {
+.hk-mm3d-fov[data-dragging] .hk-mm3d-fov-thumb,
+.hk-mm3d-roll:hover .hk-mm3d-roll-thumb,
+.hk-mm3d-roll:focus-visible .hk-mm3d-roll-thumb,
+.hk-mm3d-roll[data-dragging] .hk-mm3d-roll-thumb {
   stroke: rgb(var(--color-text) / 85%);
   stroke-width: 2;
 }
 
-.hk-mm3d-fov[aria-disabled="true"] {
+.hk-mm3d-fov[aria-disabled="true"],
+.hk-mm3d-roll[aria-disabled="true"] {
   opacity: 0.5;
 }
 
 .hk-mm3d-fov-caption,
-.hk-mm3d-fov-value {
+.hk-mm3d-fov-value,
+.hk-mm3d-roll-caption,
+.hk-mm3d-roll-value {
   font-size: var(--text-2xs);
   font-family: inherit;
   text-anchor: middle;
@@ -244,22 +274,16 @@
   @include user-select(none);
 }
 
-.hk-mm3d-fov-caption {
+.hk-mm3d-fov-caption,
+.hk-mm3d-roll-caption {
   fill: rgb(var(--color-muted));
 }
 
-.hk-mm3d-fov-value {
+.hk-mm3d-fov-value,
+.hk-mm3d-roll-value {
   fill: rgb(var(--color-text));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-// The controller drops the map-only align/reset action, not its slot:
-// mode, collapse and the roll stepper keep exactly their map-mode positions.
-.hk-minimap3d .hk-mm-slot-placeholder {
-  flex: 0 0 22px;
-  visibility: hidden;
-  pointer-events: none;
 }
 
 // Reduced motion: the hover outline snaps instead of animating (house

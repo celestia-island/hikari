@@ -4,8 +4,10 @@
  * Three layers are pinned:
  *
  * 1. THE MATH (avatarInk.drawAvatarInk / avatarInkBaseline) against a
- *    recording fake canvas: the ink box is measured at MEASURE_SCALE x
+ *    recording fake canvas: the ink box is measured at MEASURE_SCALE x   comment-gate-ok: pinned by MUT:avatar-ink-measure-scale in the math describe below
  *    the target size and divided back down (quantization cancellation -
+ *    MUT:avatar-ink-measure-scale pins this centring claim; the 4x measure
+ *    and the division are bitten by the fake-canvas tests in this file)
  *    rv1995-mut), the alphabetic baseline lands that divided ink box
  *    exactly on the disc centre, the horizontal centre corrects side
  *    bearings, the ratio clamps to a 1x floor, letterSpacing forwards,

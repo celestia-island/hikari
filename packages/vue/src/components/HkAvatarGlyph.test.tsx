@@ -98,6 +98,8 @@ function fakeCanvas(metrics: { asc: number; desc: number; left: number; right: n
 }
 
 describe("avatarInk ink-box centring math", () => {
+  // MUT:avatar-ink-measure-scale - pins the 4x measurement, the
+  // MEASURE_SCALE division, the ratio floor, and the colour default.
   // The fake metrics are 4x values (MEASURE_SCALE semantics): the measurer
   // reads the ink box at 4x the target size and divides back down, so
   // asc 80 / desc 16 at the measure size mean asc 20 / desc 4 at 12px.
@@ -152,7 +154,7 @@ describe("avatarInk ink-box centring math", () => {
   });
 
   it("defaults the colour to opaque black when the host has none", () => {
-    // rv1995-mut color-default-red: the ink must never inherit a
+    // MUT:avatar-ink-color-default - rv1995-mut: the ink must never inherit a
     // transparent or missing colour and silently vanish.
     const { state, canvas } = fakeCanvas(M4);
     drawAvatarInk(canvas, { text: "D", cssWidth: 28, cssHeight: 28, ratio: 2 });

@@ -112,6 +112,14 @@ CHROME_PROFILE = Path(tempfile.gettempdir()) / 'hikari-ink-probe-profile'
 CALIB_OFFSETS = (-6.0, -3.0, 0.0, 3.0, 6.0)
 CALIB_TOLERANCE = 0.05
 GLYPHS = ('D', 'E', 'H', 'I', 'O')
+
+# Stacks the canvas variant measures (mirror of FONT_STACKS names).
+CANVAS_STACKS = (
+    ('notocjk', "'Noto Sans CJK SC', sans-serif"),
+    ('dejavu', "'DejaVu Sans', sans-serif"),
+    ('liberation', "'Liberation Sans', sans-serif"),
+    ('roboto', "'Roboto', sans-serif"),
+)
 # Each entry is a full RULE: the avatar grammars are the atoms whose ink we
 # measure, so the override must land on the glyph-bearing elements and their
 # containers. (A bare font list is not CSS and would be dropped silently —
@@ -177,6 +185,12 @@ def strip_supports(css: str) -> str:
 def _avatar_cells(prefix: str) -> list[str]:
     """The four component grammars, one cell per glyph, markup mirrored."""
     cells: list[str] = []
+    # Canvas-variant cells close the fixture after the four text grammars:
+    # the ink-centring gate for the canvas mechanism (rv2004-seam - canvas
+    # numbers quoted for the slice must be reproducible from a
+    # tree-contained instrument, not a /tmp prototype). The draw script at
+    # the end of the page paints each backing store with the SAME ink-box
+    # centring avatarInk.ts ships.
     for g in GLYPHS:
         cells.append(
             f'<div class="cell"><button class="s-admin-header-avatar" data-k="trigger-{prefix}-{g}" '
@@ -197,6 +211,18 @@ def _avatar_cells(prefix: str) -> list[str]:
             f'<div class="cell"><div class="hk-menu-identity-item__avatar" data-k="menu-{prefix}-{g}" '
             f'data-c="{g}"><span class="hk-menu-identity-item__fallback">{g}</span></div></div>'
         )
+    # Canvas-variant cells: the ink-centring gate for the canvas mechanism
+    # (rv2004-seam — canvas numbers quoted for the slice must be reproducible
+    # from a tree-contained instrument, not a /tmp prototype). The draw
+    # script at the end of the page paints each backing store with the SAME
+    # ink-box centring avatarInk.ts ships.
+    for stack_name, _stack_font in CANVAS_STACKS:
+        for g in GLYPHS:
+            cells.append(
+                f'<div class="cell"><canvas class="hk-avatar-ink-canvas" '
+                f'data-k="canvas-{prefix}-{stack_name}-{g}" data-g="{g}" data-stack="{stack_name}" '
+                f'width="100" height="100" style="width:28px;height:28px;display:block"></canvas></div>'
+            )
     return cells
 
 
@@ -215,6 +241,30 @@ def _calib_cells() -> list[str]:
 def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
     """One fixture page: calibration discs first, then the four grammars."""
     cells = _calib_cells() + _avatar_cells(prefix)
+    # The canvas cells draw themselves in-page with the SAME ink-box
+    # centring avatarInk.ts ships (rv2004-seam: tree-contained numbers).
+    draw_js = """
+(function () {
+  var FONTS = %FONTS%;
+  var nodes = document.querySelectorAll('canvas[data-k^="canvas-"]');
+  Array.prototype.forEach.call(nodes, function (cv) {
+    var g = cv.getAttribute('data-g');
+    var stack = cv.getAttribute('data-stack');
+    var font = FONTS[stack];
+    if (!font) return;
+    var ratio = cv.width / 28;   // backing store is 100 px for a 28 css disc
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.font = '700 12px ' + font;
+    ctx.fillStyle = '#1a5bb9';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    var m = ctx.measureText(g);
+    var baseline = 14 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    var x = 14 - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;
+    ctx.fillText(g, x, baseline);
+  });
+})();""".replace('%FONTS%', json.dumps({name: font for name, font in CANVAS_STACKS}))
     return (
         '<!doctype html><html><head><meta charset="utf-8"><style>'
         + css
@@ -224,6 +274,7 @@ def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
         + FIXTURE_CHROME
         + '</style></head><body>'
         + ''.join(cells)
+        + '<script>' + draw_js + '</scr' + 'ipt>'
         + '</body></html>'
     )
 
@@ -596,6 +647,28 @@ def run_probe(dpr: float) -> int:
                               ' '.join(f'{c}:{v:+.2f}' for c, v in pairs))
                 print(f'{name:22} ', end='')
                 print(*[f'{c:>14}' for c in row])
+                # Canvas variant: same instrument, same cells-one-per-glyph
+                # discipline, reported per stack (rv2004-seam: the canvas
+                # mechanism's numbers must be tree-reproducible, not /tmp-only).
+                for stack_name, _font in CANVAS_STACKS:
+                    ckeys = [f'canvas-{name}-{stack_name}-{g}' for g in GLYPHS]
+                    cmissing = [k for k in ckeys if k not in by_key]
+                    cpairs = []
+                    for k, g in zip(ckeys, GLYPHS):
+                        if k not in by_key:
+                            continue
+                        cell = by_key[k]
+                        v = ink_offsets(pixels, w, h, [(cell['x'], cell['y'], cell['w'], cell['h'])], dpr)[0]
+                        if v is not None:
+                            cpairs.append((g, v))
+                    if cmissing or not cpairs:
+                        print(f'canvas-{stack_name:9} missing {cmissing or "all"}')
+                        failures += 1
+                        continue
+                    cvals = [v for _, v in cpairs]
+                    cmean = sum(cvals) / len(cvals)
+                    cspread = max(cvals) - min(cvals)
+                    print(f'canvas-{stack_name:9} mean {cmean:+.2f} n={len(cvals)} spread {cspread:.3f}')
         if failures:
             # rv1995-seam S2-4: the failure path cleans up like the happy one.
             print('probe: %d page(s) failed calibration or had unmeasurable grammars' % failures,
@@ -758,6 +831,21 @@ def selftest() -> int:
     assert calibration_ok(list(CALIB_OFFSETS)), 'exact calibration must pass'
     assert not calibration_ok([o + 0.5 for o in CALIB_OFFSETS]), '0.5px drift must fail'
     assert not calibration_ok([None] * len(CALIB_OFFSETS)), 'unmeasurable must fail'
+    checks += 1
+
+    # 5. canvas fixture cells exist and the FONTS literal is valid JSON
+    #    (rv2004-adv S0: a hand-concatenated literal broke the injected
+    #    <script> at the family-internal comma and silenced every canvas
+    #    cell - the selftest must catch that without a browser).
+    page = build_page('/* css */', prefix='trim-x')
+    import re as _re2
+    canvas_keys = _re2.findall(r'data-k="(canvas-[^"]+)"', page)
+    assert len(canvas_keys) == len(CANVAS_STACKS) * len(GLYPHS), canvas_keys[:3]
+    mfonts = _re2.search(r'var FONTS = (\{[^;]+\});', page)
+    assert mfonts, 'FONTS literal missing from the fixture page'
+    import json as _json
+    parsed = _json.loads(mfonts.group(1))
+    assert parsed['notocjk'] == "'Noto Sans CJK SC', sans-serif", parsed
     checks += 1
 
     # 5. selfie page carries the ruler and the how-to.

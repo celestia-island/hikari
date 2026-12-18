@@ -6,6 +6,7 @@ import { CHROME_BAND_DRAG_REGION } from "../runtime/windowChrome";
 import HkMenu, { type HkMenuItem } from "./HkMenu";
 import { HkAvatarButton } from "./HkAvatarButton";
 import { useAvatarImage } from "./avatarImage";
+import HkAvatarGlyph from "./HkAvatarGlyph";
 import HkLogo from "./HkLogo";
 
 export interface LocaleOption {
@@ -549,9 +550,7 @@ export const HkAdminHeader = defineComponent({
                         onError={menuAvatar.onError}
                       />
                     ) : (
-                      <span class="s-user-avatar">
-                        {props.username?.charAt(0).toUpperCase() || "?"}
-                      </span>
+                      <HkAvatarGlyph class="s-user-avatar" text={props.username?.charAt(0).toUpperCase() || "?"} />
                     )}
                   </span>
                   <div class="s-user-header-body">

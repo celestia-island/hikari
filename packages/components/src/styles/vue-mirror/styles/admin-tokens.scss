@@ -1081,6 +1081,7 @@
 
 .s-user-avatar-chip {
   flex-shrink: 0;
+  position: relative; /* anchors the HkAvatarGlyph canvas over the full 32px disc */
   width: 32px;
   height: 32px;
   border-radius: 50%;

@@ -1113,6 +1113,7 @@ export { default as HkAmbientLayer } from "./components/HkAmbientLayer";
 export { default as HkAudioPlayer } from "./components/HkAudioPlayer";
 export { type HkAudioPlayerSize } from "./components/HkAudioPlayer";
 export { default as HkAvatar } from "./components/HkAvatar";
+export { default as HkAvatarGlyph } from "./components/HkAvatarGlyph";
 export { default as HkBadge } from "./components/HkBadge";
 export { default as HkBoard } from "./components/HkBoard";
 export { default as HkBlockingToast } from "./components/HkBlockingToast";

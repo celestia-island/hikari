@@ -1,5 +1,6 @@
 import { defineComponent, type PropType } from "vue";
 import { useAvatarImage } from "./avatarImage";
+import HkAvatarGlyph from "./HkAvatarGlyph";
 
 /**
  * HkAvatarButton — the avatar trigger button, ONE component for every
@@ -64,9 +65,7 @@ export const HkAvatarButton = defineComponent({
           // Letter fallback on the shared avatar primitive — the same
           // filled-circle grammar on every face (user report 2026-09-12:
           // 前后台头像不一致).
-          <span class="s-user-avatar">
-            {props.username?.charAt(0).toUpperCase() || "?"}
-          </span>
+          <HkAvatarGlyph class="s-user-avatar" text={props.username?.charAt(0).toUpperCase() || "?"} />
         )}
       </button>
     );

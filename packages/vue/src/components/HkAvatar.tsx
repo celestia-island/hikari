@@ -1,6 +1,7 @@
 import { computed, defineComponent, type PropType } from "vue";
 import { useI18n } from "../i18n/context";
 import { useAvatarImage } from "./avatarImage";
+import HkAvatarGlyph from "./HkAvatarGlyph";
 import "./HkAvatar.scss";
 
 export default defineComponent({
@@ -27,7 +28,7 @@ export default defineComponent({
         {avatar.src.value ? (
           <img src={avatar.src.value} alt={props.name} onError={avatar.onError} />
         ) : (
-          <span class="hk-avatar-fallback">{props.name?.charAt(0)?.toUpperCase() ?? t("hikari::avatar.fallback", "?")}</span>
+          <HkAvatarGlyph class="hk-avatar-fallback" text={props.name?.charAt(0)?.toUpperCase() ?? t("hikari::avatar.fallback", "?")} />
         )}
       </div>
     );

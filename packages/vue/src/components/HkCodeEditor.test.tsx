@@ -427,7 +427,7 @@ describe("HkCodeEditor", () => {
 /** A recording 2d-context factory: one fake per canvas element (keyed by
  *  identity), every fillRect recorded. Installed on the prototype for the
  *  duration of one test — happy-dom has no canvas engine (getContext is
- *  null), so the drawing path otherwise never runs. The same stub shape
+ *  null), so the drawing path otherwise never runs. The same stub shape MUT:code-editor-minimap-recorder
  *  HkInput's reveal tests use. */
 function installCanvasRecorder(): {
   rectsOf: (canvas: HTMLCanvasElement) => Array<[number, number, number, number]>;
@@ -552,7 +552,7 @@ describe("HkCodeEditor minimap", () => {
       bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: "mouse", clientY: 100,
     });
     column.dispatchEvent(ev);
-    // the inert map never wrote a scroll position
+    // the inert map never wrote a scroll position MUT:code-editor-minimap-inert
     expect(textareaOf(c).scrollTop).toBe(0);
   });
 
@@ -680,7 +680,7 @@ describe("HkCodeEditor minimap", () => {
       expect(ys.length).toBeGreaterThan(0);
       const slots = new Set(ys);
       // the pin: painted count EQUALS the distinct-slot set — a removed
-      // dedupe paints all 300 rows into roughly 100 slots and reds this
+      // dedupe paints all 300 rows into roughly 100 slots and reds this MUT:code-editor-minimap-dense
       expect(slots.size).toBe(ys.length);
       expect(slots.size).toBeLessThanOrEqual(100); // bounded by column rows
       expect(slots.size).toBeGreaterThan(50); // a real map, not a collapse

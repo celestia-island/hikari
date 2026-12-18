@@ -724,6 +724,7 @@ export default defineComponent({
             onClick={() => onItem(item, level)}
             onMouseenter={() => onRowEnter(item, level)}
             onKeydown={(e: KeyboardEvent) => {
+              if (e.target !== e.currentTarget) return;
               if (e.key !== "Enter" && e.key !== " ") return;
               e.preventDefault();
               onItem(item, level);
@@ -1265,8 +1266,8 @@ export default defineComponent({
       // Accordion mode: auto-expanded when containing the active row
       // (fresh mount shows where you are). defaultExpandGroups mode:
       // everything starts open instead. Either way the user's first
-     // toggle on a group takes over and sticks.
-     const expanded = isGroupExpanded(item.key);
+      // toggle on a group takes over and sticks.
+      const expanded = isGroupExpanded(item.key);
       // A group toggle that carries a lane takes the same listitem shape
       // as a leaf row (HkListRow grammar): the toggle is the row's own
       // click/keys, the lane's control is a sibling inside the lane and
@@ -1293,8 +1294,8 @@ export default defineComponent({
         item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>,
         <ChevronRight size={14} class="hk-menu-more" />,
       ];
-     return (
-       <div key={item.key} class="hk-menu-sidebar-group" data-open={expanded || undefined}>
+      return (
+        <div key={item.key} class="hk-menu-sidebar-group" data-open={expanded || undefined}>
           {trailing.length > 0 ? (
             <div
               role="listitem"

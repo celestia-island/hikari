@@ -1,15 +1,15 @@
 /**
- * END-TO-END pin for HkAdminHeader's host-owned `items` prop over the REAL
- * HkMenu (HkAdminHeader.test.tsx stubs the menu): the host rows REPLACE
- * every built-in row (avatar, language, frontend link, logout — even with
- * all of their props and slots supplied), a selection re-emits as
- * `select(key, item)` with the very row object the host passed (cascade
- * leaves included), the `item-trailing` slot is forwarded only while
- * `items` is supplied, and the pending-identity force-sign-out row still
- * wins over host rows.
- *
- * AI-generated (GLM-5.4 via DeepSeek Harness), 2026-12-19 — SySL-1.0 §2.3.
- */
+  * END-TO-END pin for HkAdminHeader's host-owned `items` prop over the REAL
+  * HkMenu (HkAdminHeader.test.tsx stubs the menu): the host rows REPLACE
+  * every built-in row (avatar, language, frontend link, logout — even with
+  * all of their props and slots supplied), a selection re-emits as
+  * `select(key, item)` with the very row object the host passed (cascade
+  * leaves included), the `item-trailing` slot is forwarded only while
+  * `items` is supplied, and the pending-identity force-sign-out row still
+  * wins over host rows.
+  *
+  * AI-generated (GLM-5.4 via DeepSeek Harness), 2026-12-19 — SySL-1.0 §2.3.
+  */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick } from "vue";
@@ -51,8 +51,8 @@ async function click(el: Element | null) {
 const avatarButton = (c: HTMLElement) => c.querySelector('button[aria-haspopup]') as HTMLButtonElement | null;
 
 /** A signed-in header with EVERY built-in prop and slot supplied plus the
- *  host `items` — the replacement pin needs all the stand-down triggers
- *  present. */
+  *  host `items` — the replacement pin needs all the stand-down triggers
+  *  present. */
 function mountHostItems(opts: { identity?: boolean; trailing?: boolean; trailingAll?: boolean; items?: boolean } = {}) {
   const selected: Array<{ key: string; item: HkMenuItem }> = [];
   const container = document.createElement("div");
@@ -162,13 +162,13 @@ describe("HkAdminHeader items (real menu, end to end)", () => {
     expect(popouts()[0].querySelector(".hk-menu-row-trailing"), "no lane without items").toBeNull();
   });
 
- it("keeps the pending-identity force-sign-out row above host rows", async () => {
+  it("keeps the pending-identity force-sign-out row above host rows", async () => {
    // MUT:pending-wins — no username and no email: the single escape row
    // is all the menu shows, host items included.
    const { container } = mountHostItems({ identity: false });
    await click(avatarButton(container));
    expect(labels(rootLevel())).toEqual(["band:head", "row:Sign out"]);
- });
+  });
 
   it("dispatches the pending-identity escape row while items is supplied", async () => {
     // MUT:pending-escape-dispatches — the escape row is a BUILT-IN key the

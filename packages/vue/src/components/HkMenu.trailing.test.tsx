@@ -205,6 +205,22 @@ describe("HkMenu item-trailing — desktop popout", () => {
     expect(popouts()).toHaveLength(1);
   });
 
+  it("lets keys pressed on a focused CHILD of a POPUP lane row leave the row alone", async () => {
+    // MUT:popup-child-keys-leave-row — the popup lane row answers only
+    // keys whose target is the row itself (the same guard as the sidebar
+    // rows): a focusable child the lane does not wrap must not turn its
+    // Enter into a selection.
+    const { picked } = mountMenu({ trailing: true });
+    await settle();
+    const rich = row(rootLevel(), "Rich");
+    const more = moreOf(rich)!;
+    rich.querySelector(".hk-menu-label")!.appendChild(more);
+    await key(more, "Enter");
+    expect(picked, "a child key is not a row activation").toEqual([]);
+    await key(rich, "Enter");
+    expect(picked).toEqual(["rich"]);
+  });
+
   it("lets other keys bubble out of the lane (the panel keeps its Escape)", async () => {
     // MUT:lane-stops-all-keys — stopping every key at the lane would
     // swallow these before the level sees them.
@@ -436,6 +452,23 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     await click(toggle);
     expect(el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open"), "the row's click toggled").toBe(!wasOpen);
     expect(picked).toEqual([]);
+  });
+
+  it("lets keys pressed on a focused CHILD of a sidebar GROUP TOGGLE leave the toggle alone", async () => {
+    // MUT:sidebar-group-child-keys-leave-toggle — the leaf-row pin's twin
+    // for the group toggle: a focusable child the lane does not wrap
+    // must not turn its Enter into a toggle; only a key whose target is
+    // the toggle itself folds/unfolds the group.
+    const { el } = mountMenu({ trailing: true, sidebar: true, groupLane: true });
+    await settle();
+    const toggle = el.querySelector(".hk-menu-sidebar-group-toggle") as HTMLElement;
+    const wasOpen = el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open");
+    const more = moreOf(toggle)!;
+    toggle.querySelector(".hk-menu-label")!.appendChild(more);
+    await key(more, "Enter");
+    expect(el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open"), "a child key does not toggle").toBe(wasOpen);
+    await key(toggle, "Enter");
+    expect(el.querySelector(".hk-menu-sidebar-group")!.hasAttribute("data-open"), "the toggle's own key toggles").toBe(!wasOpen);
   });
 
   it("reads no lane in the collapsed icon rail", async () => {

@@ -1,7 +1,7 @@
 // AI-generated: developed with the DeepSeek Harness agent (model DeepSeek V4.1 Flash); human-directed.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick } from "vue";
+import { createApp, h, nextTick, reactive, ref } from "vue";
 
 import {
   codeEditorIndent,
@@ -60,6 +60,56 @@ function els<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: st
 
 function textareaOf(c: HTMLElement): HTMLTextAreaElement {
   return el<HTMLTextAreaElement>(c, ".hk-code-editor-input");
+}
+
+/** Mount with a REACTIVE props source and a template ref onto the
+ *  component's exposed state. The geometry tests need both: the offsets
+ *  can only be stubbed once the mirror/gutter elements exist, and reading
+ *  `lineGeometry` back requires a re-measure pass after the stubs land. */
+function mountReactive(propsInit: Record<string, unknown>): {
+  container: HTMLElement;
+  state: Record<string, unknown>;
+  exposed: ReturnType<typeof ref<{ lineGeometry: HkCodeEditorLineGeometry[] } | null>>;
+} {
+  const state = reactive({ ...propsInit });
+  const exposed = ref<{ lineGeometry: HkCodeEditorLineGeometry[] } | null>(null);
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const app = createApp({
+    render: () =>
+      h(HkCodeEditor, {
+        ...state,
+        ref: exposed,
+        "onUpdate:modelValue": () => {},
+        onFormatError: () => {},
+      }),
+  });
+  app.mount(container);
+  mounts.push({ app, container });
+  return { container, state, exposed };
+}
+
+/** happy-dom has no layout engine: every offsetTop/offsetHeight reads 0.
+ *  A real layout produces per-element values, so the tests shadow the
+ *  prototype getters with per-instance stubs (Object.defineProperty) —
+ *  the same data the component's measurement reads in a browser. */
+function stubOffsets(elements: HTMLElement[], tops: number[], heights: number[]): void {
+  elements.forEach((element, index) => {
+    Object.defineProperty(element, "offsetTop", { value: tops[index] });
+    Object.defineProperty(element, "offsetHeight", { value: heights[index] });
+  });
+}
+
+/** The measure pass runs one tick behind the render flush (the value
+ *  watcher schedules `nextTick(syncGeometry)`), so geometry assertions
+ *  settle after two ticks. The trigger rewrites the LAST character of the
+ *  source: the same row count keeps the keyed mirror/gutter elements —
+ *  Vue patches them in place, so the per-instance stubs survive the patch. */
+async function remeasureSameShape(state: Record<string, unknown>): Promise<void> {
+  const current = state.modelValue as string;
+  state.modelValue = current.slice(0, -1) + (current.endsWith("a") ? "Z" : "a");
+  await nextTick();
+  await nextTick();
 }
 
 /** The dock's format control, reachable by its accessible name. */
@@ -291,15 +341,55 @@ describe("HkCodeEditor", () => {
     expect(textareaOf(c).getAttribute("placeholder")).toBe("Paste JSON here");
   });
 
-  it("carries per-line geometry rows for the follow-up minimap", () => {
-    // A type-level pin: the exported seam must stay consumable as plain
-    // rows. happy-dom has no layout engine (every offset reads 0), so this
-    // guards the SHAPE the minimap PR will render from, not px values.
-    const geometry: HkCodeEditorLineGeometry[] = [
+  it("wrap mode: gutter cells sit at the measured offsets and the exposed table carries them", async () => {
+    const { container: c, state, exposed } = mountReactive({ modelValue: "a\nb\nc", wrap: true });
+    const rows = els(c, ".hk-code-editor-mirror-line");
+    expect(rows.map((r) => r.textContent)).toEqual(["a", "b", "c"]);
+    // Distinct tops AND heights, so a constant-zero table, a lost row and a
+    // swapped row each fail the deep equal below by name.
+    stubOffsets(rows, [0, 40, 80], [22.4, 18, 30]);
+    await remeasureSameShape(state);
+    // The trigger flips the last line's text: same keys, so Vue patched the
+    // SAME elements — which is exactly why the stubs below still hold.
+    expect(rows.map((r) => r.textContent)).toEqual(["a", "b", "a"]);
+
+    // (a) consumption: every wrapped gutter number is absolutely placed at
+    // its line's measured top — the render must carry the table into the DOM.
+    const cells = els(c, ".hk-code-editor-line");
+    expect(cells).toHaveLength(3);
+    expect(cells.map((cell) => cell.style.top)).toEqual(["0px", "40px", "80px"]);
+
+    // (b) the seam itself: the exposed table rows are line 1..N, monotonic,
+    // with the stubbed tops/heights verbatim — what the follow-up minimap
+    // renders from.
+    const table = exposed.value?.lineGeometry;
+    expect(table).toEqual([
       { line: 1, top: 0, height: 22.4 },
-      { line: 2, top: 22.4, height: 44.8 },
-    ];
-    expect(geometry[0].line).toBe(1);
-    expect(geometry[1].height).toBeGreaterThan(geometry[0].height);
+      { line: 2, top: 40, height: 18 },
+      { line: 3, top: 80, height: 30 },
+    ]);
+    expect(table!.map((row) => row.line)).toEqual([1, 2, 3]);
+    for (let i = 1; i < table!.length; i += 1) {
+      expect(table![i].top).toBeGreaterThan(table![i - 1].top);
+    }
+  });
+
+  it("flow mode: the same table comes from the gutter cells, without per-cell positioning", async () => {
+    const { container: c, state, exposed } = mountReactive({ modelValue: "x\ny\nz", wrap: false });
+    const cells = els(c, ".hk-code-editor-line");
+    expect(cells).toHaveLength(3);
+    stubOffsets(cells, [16, 38.4, 60.8], [22.4, 22.4, 22.4]);
+    await remeasureSameShape(state);
+
+    // The table is filled in flow mode too — the seam holds without wrap.
+    expect(exposed.value?.lineGeometry).toEqual([
+      { line: 1, top: 16, height: 22.4 },
+      { line: 2, top: 38.4, height: 22.4 },
+      { line: 3, top: 60.8, height: 22.4 },
+    ]);
+    // Flow consumption is the wrapper translate (pinned by the scrollTop
+    // test); the cells themselves must NOT carry inline tops — that is the
+    // wrapped-mode placement leaking into the mode that needs none.
+    expect(cells.map((cell) => cell.style.top)).toEqual(["", "", ""]);
   });
 });

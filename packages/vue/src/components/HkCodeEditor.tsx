@@ -25,7 +25,9 @@ export interface CodeEditorTextEdit {
  *  from the content top and `height` the line's total pixel height — one
  *  row when the line is unwrapped, the sum of its wrapped rows when
  *  `wrap` is on. The minimap maps this table straight onto its own
- *  surface; nothing else about the editor's internals leaks.
+ *  surface; nothing else about the editor's internals leaks. The table is
+ *  the component's ONLY exposed member (`ref.lineGeometry`), so a host —
+ *  and the follow-up minimap — read it without re-deriving anything.
  */
 export interface HkCodeEditorLineGeometry {
   line: number;
@@ -204,7 +206,7 @@ export default defineComponent({
     "update:modelValue": (_source: string) => true,
     formatError: (_detail: { message: string }) => true,
   },
-  setup(props, { emit }) {
+  setup(props, { emit, expose }) {
     const { t } = useI18n();
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
     const mirrorRef = ref<HTMLDivElement | null>(null);
@@ -217,8 +219,13 @@ export default defineComponent({
 
     /** Per-line geometry — the gutter's positioning data and the
      *  minimap's future input (see {@link HkCodeEditorLineGeometry}).
-     *  Re-measured after every value/wrap change and on textarea resize. */
+     *  Re-measured after every value/wrap change and on textarea resize.
+     *  Exposed below: the follow-up minimap reads the table straight off
+     *  its template ref instead of re-deriving the measurements. */
     const lineGeometry = ref<HkCodeEditorLineGeometry[]>([]);
+    // The SEAM, literally: the only public member. A minimap host mounts
+    // the editor with a ref and renders from `ref.lineGeometry`.
+    expose({ lineGeometry });
 
     /** The transient invalid chip. `formatError`'s visual half: shown on
      *  a failed format, auto-hidden after {@link INVALID_CHIP_MS}. */
@@ -252,7 +259,11 @@ export default defineComponent({
      *  per-line divs (offsetTop/offsetHeight of each logical line), flow
      *  mode measures the gutter's own cells. Both fill the same table.
      *  happy-dom has no layout engine — every offset reads 0 there — so
-     *  the TESTS pin the data path, not px values. */
+     *  the geometry tests stub per-element offsets (Object.defineProperty)
+     *  and pin BOTH ends of this data path: the exposed table must equal
+     *  the stubbed rows, and the wrapped gutter must place its cells at
+     *  the stubbed tops. A constant-zero table, a lost row or an
+     *  unconsumed table each red a named assertion. */
     function syncGeometry(): void {
       if (!props.lineNumbers) {
         lineGeometry.value = [];

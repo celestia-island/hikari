@@ -121,7 +121,7 @@ function keydown(target: EventTarget, init: KeyboardEventInit, composing = false
   const ev = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
   if (composing) {
     // happy-dom does not surface `isComposing` through the init dict
-    // reliably — pin it directly, the way an IME-embedded event actually arrives.
+    // reliably — pin it directly, the way an IME-embedded event actually arrives. MUT:code-editor-ime-dispatch
     Object.defineProperty(ev, "isComposing", { value: true });
   }
   target.dispatchEvent(ev);
@@ -161,7 +161,7 @@ describe("pure text transforms", () => {
   it("indents: two spaces at the selection, replacing a non-empty one", () => {
     expect(codeEditorIndent("ab", 1, 1)).toEqual({ text: "a  b", selectionStart: 3, selectionEnd: 3 });
     expect(codeEditorIndent("abcd", 1, 3)).toEqual({ text: "a  d", selectionStart: 3, selectionEnd: 3 });
-    // clamped out-of-range selection never corrupts the text
+    // clamped out-of-range selection never corrupts the text MUT:code-editor-clamped-selection
     expect(codeEditorIndent("ab", 5, 9).text).toBe("ab  ");
   });
 
@@ -180,7 +180,7 @@ describe("pure text transforms", () => {
     // nothing to remove: text unchanged, selection pinned to the line
     expect(codeEditorOutdent("c", 0, 1)).toEqual({ text: "c", selectionStart: 0, selectionEnd: 1 });
     // S1 regression: caret at index 0 of a leading-newline source — the
-    // line range must clamp to the empty first line, never grow the text
+    // line range must clamp to the empty first line, never grow the text MUT:code-editor-outdent-clamp
     expect(codeEditorOutdent("\nfoo", 0, 0)).toEqual({ text: "\nfoo", selectionStart: 0, selectionEnd: 0 });
     // start === 0 still OUTDENTS the first line of an ordinary source
     expect(codeEditorOutdent("  foo", 0, 0)).toEqual({ text: "foo", selectionStart: 2, selectionEnd: 3 });
@@ -381,7 +381,7 @@ describe("HkCodeEditor", () => {
     expect(rows.map((r) => r.textContent)).toEqual(["a", "b", "a"]);
 
     // (a) consumption: every wrapped gutter number is absolutely placed at
-    // its line's measured top — the render must carry the table into the DOM.
+    // its line's measured top — the render must carry the table into the DOM. MUT:code-editor-geometry-dom
     const cells = els(c, ".hk-code-editor-line");
     expect(cells).toHaveLength(3);
     expect(cells.map((cell) => cell.style.top)).toEqual(["0px", "40px", "80px"]);

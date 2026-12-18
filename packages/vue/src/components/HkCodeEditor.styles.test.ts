@@ -100,7 +100,7 @@ describe("HkCodeEditor stylesheet contract (compiled)", () => {
     expect(declaration(body, "border-color")).toBe("var(--hi-color-primary, #7aa2f7)");
     expect(declaration(body, "box-shadow")).toContain("color-mix(");
     // ...and the ring never fires on an embedded pane: no unconditioned
-    // ":focus-within" rule exists on the root.
+    // ":focus-within" rule exists on the root. MUT:code-editor-embedded-ring
     expect(ruleBodies(".hk-code-editor:focus-within")).toEqual([]);
   });
 

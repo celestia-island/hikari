@@ -20,31 +20,33 @@ MEASURED FACTS (2026-12-18, Chrome 155 desktop, real compiled sheets)
 ---------------------------------------------------------------------
 * On the two height:100%-anatomy grammars (the 28px trigger, the 32px
   chip) the `text-box` guard is a PIXEL NO-OP: with the @supports blocks
-  stripped the ink centroid is identical on every stack measured. The
-  trim moves line-box EDGES, not the glyph, and the surrounding anatomy
-  re-centers around the stationary glyph — computed style changes,
-  pixels do not.
+  stripped the ink centroid is identical on every stack measured (the
+  adv seat cross-checked with ImageChops: seven trim/notrim pairs, zero
+  differing pixels). The trim moves line-box EDGES, not the glyph, and
+  the surrounding anatomy re-centers around the stationary glyph —
+  computed style changes, pixels do not.
 * On the two auto-height grammars (HkAvatar, menu identity) the arms can
-  DIVERGE per stack (e.g. notrim-dejavu menu ~1px above trim-dejavu),
-  and the menu fallback is LOW-CONTRAST ink (70%-alpha primary on a 10%-
-  alpha disc), so its absolute numbers carry the widest bars. Treat
-  per-glyph menu numbers as indicative until the instrument grows a
-  contrast knob.
+  DIVERGE per stack (notrim-dejavu menu reads 1.5px BELOW trim-dejavu
+  menu), and the menu fallback is LOW-CONTRAST ink (70%-alpha primary
+  on a 10%-alpha disc), so its absolute numbers carry the widest bars.
+  Treat per-glyph menu numbers as indicative until the instrument grows
+  a contrast knob.
 * What DOES move the ink is the RESOLVED FONT: the stack falls through
   -apple-system/Segoe UI/... to whatever the OS actually has, and the
-  per-font ink offsets differ by ~0.3px (Liberation -0.21, DejaVu -0.45,
-  Noto Sans CJK -0.53 on the 28px trigger at dpr 3.625; negative = ink
+  per-font ink offsets differ by ~0.3px (Liberation -0.07, DejaVu -0.32,
+  Noto Sans CJK -0.39 on the 28px trigger at dpr 3.625; negative = ink
   ABOVE centre). A host without a named family silently resolves to its
-  generic fallback — the roboto row on a fontless CI box IS the generic
-  row, so a stack whose named family is absent carries no independent
-  information. Five stacks, three distinct metric classes on the
-  reference host.
-* NO desktop combination measured reproduces the screenshot's +0.82px
-  DOWN. Every desktop cell lands at -0.2..-0.6 (slightly high). The
-  remaining variable lives in the phone environment itself — that is
-  what `--selfie` / `--measure-phone` are for: the same instrument,
-  pointed at the device that showed the symptom.
-
+  generic fallback — the roboto row on a Roboto-less CI box IS the
+  generic row, so a stack whose named family is absent carries no
+  independent information. Five stacks, three distinct metric classes
+  on the reference host.
+* NO desktop combination measured reproduces the screenshot’s +0.82px
+  DOWN: the full matrix (four grammars x five stacks x five glyphs)
+  spans -1.28..+0.22, with the trigger and chip rows inside -0.4..0 and
+  the auto-height grammars reaching the tails. The remaining variable
+  lives in the phone environment itself — that is what `--selfie` /
+  `--measure-phone` are for: the same instrument, pointed at the device
+  that showed the symptom.
 HOW IT MEASURES
 ===============
 Every fixture page carries CALIBRATION DISCS in the same screenshot: a
@@ -52,9 +54,9 @@ dot placed at a KNOWN offset (-6/-3/0/+3/+6 px) inside an identical
 disc. The measurer must reproduce those known offsets within +/-0.05px
 before any avatar number is trusted — a run that cannot calibrate fails
 rather than reports. Avatar cells sit at arbitrary subpixel phases and
-the same glyph can read up to ~0.14px apart across phases, which is why
-every grammar reports the MEAN over its glyph set (the spread prints
-whenever it exceeds 0.3px). The ink centroid is a darkness-weighted centroid
+cells share whatever subpixel phase their page row lands on, and the
+same grammar re-measured on shifted phases moved its MEAN by up to
+~0.2px - so the MEAN averages glyph shape, NOT phase, and table values
 over the inscribed circle (inset 0.92r so the antialiased rim and the
 page background cannot leak into the fill estimate — the fill is the
 median INSIDE the circle, never outside it).
@@ -525,71 +527,92 @@ def run_probe(dpr: float) -> int:
         pages[f'notrim-{name}'] = build_page(stripped, font_css, f'notrim-{name}')
     for name, html in pages.items():
         (workdir / f'{name}.html').write_text(html)
-    with _DirServer(workdir) as srv:
-        print(f'%-22s %10s %10s %10s %10s' % ('page', 'trigger', 'chip', 'hkavatar', 'menu'))
-        failures = 0
-        font_availability = None
-        for name in pages:
-            png = workdir / f'{name}.png'
-            fams = ('Noto Sans CJK SC', 'DejaVu Sans', 'Liberation Sans', 'Roboto')
-            font_check = 'JSON.stringify({' + ', '.join(
-                f"\"{fam}\": document.fonts.check(\"700 12px '{fam}'\")" for fam in fams
-            ) + '})'
-            rects, evaled = capture_page(
-                f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 200, dpr,
-                evals={'fonts': font_check})
-            im = Image.open(png).convert('L')
-            w, h = im.size
-            pixels = list(im.getdata())
-            by_key = {r['k']: r for r in rects}
-            calib_cells = [
-                (by_key[f'calib-{n}']['x'], by_key[f'calib-{n}']['y'],
-                 by_key[f'calib-{n}']['w'], by_key[f'calib-{n}']['h'])
-                for n in range(len(CALIB_OFFSETS))
-            ]
-            if font_availability is None and evaled.get('fonts'):
-                font_availability = json.loads(evaled['fonts'])
-            calib = ink_offsets(pixels, w, h, calib_cells, dpr)
-            if not calibration_ok(calib, verbose=lambda s: print('  ' + s)):
-                print(f'{name:22}  CALIBRATION FAILED - numbers not trustworthy')
-                failures += 1
-                continue
-            row = []
-            for kind in ('trigger', 'chip', 'hkavatar', 'menu'):
-                keys = [f'{kind}-{name}-{g}' for g in GLYPHS]
-                missing = [k for k in keys if k not in by_key]
-                got = [
-                    ink_offsets(pixels, w, h, [(by_key[k]['x'], by_key[k]['y'],
-                                                by_key[k]['w'], by_key[k]['h'])], dpr)[0]
-                    for k in keys if k in by_key
+    failures = 0
+    font_availability = None
+    try:
+        with _DirServer(workdir) as srv:
+            print('%-22s %14s %14s %14s %14s' % ('page', 'trigger', 'chip', 'hkavatar', 'menu'))
+            for name in pages:
+                png = workdir / f'{name}.png'
+                # rv1995-seam/adv S2-1: document.fonts.check asks the FontFaceSet,
+                # not the system catalogue, and answers TRUE for any unregistered
+                # family (a bogus name measures the same as Roboto on a host
+                # without it). Resolution is therefore proven by advance-width
+                # difference: ten capital Ms through the named family vs the
+                # generic monospace fallback differ by whole pixels when - and
+                # only when - a real face substituted.
+                fams = ('Noto Sans CJK SC', 'DejaVu Sans', 'Liberation Sans', 'Roboto')
+                font_check = ('(function(){var c=document.createElement("canvas").getContext("2d");'
+                              'function w(f){c.font="700 12px "+f;return c.measureText("MMMMMMMMMM").width;}'
+                              'return {' + ', '.join(f'"{fam}": Math.abs(w("{fam}")-w("monospace"))>0.5' for fam in fams) + '};})()')
+                rects, evaled = capture_page(
+                    f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 200, dpr,
+                    evals={'fonts': font_check})
+                im = Image.open(png).convert('L')
+                w, h = im.size
+                pixels = list(im.getdata())
+                by_key = {r['k']: r for r in rects}
+                calib_cells = [
+                    (by_key[f'calib-{n}']['x'], by_key[f'calib-{n}']['y'],
+                     by_key[f'calib-{n}']['w'], by_key[f'calib-{n}']['h'])
+                    for n in range(len(CALIB_OFFSETS))
                 ]
-                got = [g for g in got if g is not None]
-                if missing or not got:
-                    row.append("            n/a       ".rjust(14))
-                    # rv1995-adv S2-2: an unmeasurable grammar is a
-                    # measurement failure (rc=1), not a quieter row.
+                if font_availability is None and evaled.get('fonts'):
+                    font_availability = evaled['fonts']
+                calib = ink_offsets(pixels, w, h, calib_cells, dpr)
+                if not calibration_ok(calib, verbose=lambda s: print('  ' + s)):
+                    print(f'{name:22}  CALIBRATION FAILED - numbers not trustworthy')
                     failures += 1
-                    if missing:
-                        print(f'  {name}/{kind}: missing cells {missing}')
                     continue
-                mean = sum(got) / len(got)
-                spread = max(got) - min(got)
-                row.append(f'{mean:+.3f} n={len(got)}'.rjust(14))
-                if spread > 0.3:
-                    print(f'  {name}/{kind}: glyph spread {spread:.3f}px',
-                          ' '.join(f'{c}:{v:+.3f}' for c, v in zip(GLYPHS, got)))
-            print(f'{name:22} ', end='')
-            print(*[f"{c:>14}" for c in row])
+                row = []
+                for kind in ('trigger', 'chip', 'hkavatar', 'menu'):
+                    keys = [f'{kind}-{name}-{g}' for g in GLYPHS]
+                    missing = [k for k in keys if k not in by_key]
+                    # rv1995-seam S2-6: pair glyphs with values before
+                    # filtering Nones, or the spread print labels later
+                    # glyphs with earlier names.
+                    pairs = []
+                    for k, g in zip(keys, GLYPHS):
+                        if k not in by_key:
+                            continue
+                        v = ink_offsets(pixels, w, h, [(by_key[k]['x'], by_key[k]['y'],
+                                                        by_key[k]['w'], by_key[k]['h'])], dpr)[0]
+                        if v is not None:
+                            pairs.append((g, v))
+                    if missing or not pairs:
+                        row.append('n/a'.rjust(14))
+                        # rv1995-adv S2-2: an unmeasurable grammar is a
+                        # measurement failure (rc=1), not a quieter row.
+                        failures += 1
+                        if missing:
+                            print(f'  {name}/{kind}: missing cells {missing}')
+                        continue
+                    got = [v for _, v in pairs]
+                    mean = sum(got) / len(got)
+                    spread = max(got) - min(got)
+                    row.append(f'{mean:+.2f} n={len(got)}'.rjust(14))
+                    if spread > 0.3:
+                        print(f'  {name}/{kind}: glyph spread {spread:.3f}px',
+                              ' '.join(f'{c}:{v:+.2f}' for c, v in pairs))
+                print(f'{name:22} ', end='')
+                print(*[f'{c:>14}' for c in row])
         if failures:
-            print(f'probe: {failures} page(s) failed calibration', file=sys.stderr)
+            # rv1995-seam S2-4: the failure path cleans up like the happy one.
+            print('probe: %d page(s) failed calibration or had unmeasurable grammars' % failures,
+                  file=sys.stderr)
             return 1
-    shutil.rmtree(workdir, ignore_errors=True)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
     if font_availability is not None:
         absent = [k for k, v in font_availability.items() if not v]
         if absent:
-            print(f'font availability: {absent} absent on this host - their rows resolve to the generic fallback')
+            # rv1995-adv S2-1: the advance-width probe is a resolution
+            # check, not a platform-face identification; which exact face
+            # answered needs CSS.getPlatformFontsForNode (a known TODO).
+            print('font resolution: %s did not substitute a real face -'
+                  ' their rows ride the generic fallback' % ', '.join(absent))
         else:
-            print('font availability: every named family resolved')
+            print('font resolution: every named family substituted a real face')
     print('probe: OK (calibrated; see table above - negative = ink above centre)')
     return 0
 

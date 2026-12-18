@@ -502,5 +502,6 @@
   "hikari::carousel.pause": "إيقاف مؤقت",
   "hikari::zoomControls.reset": "إعادة الضبط إلى 100%",
   "hikari::codeEditor.format": "تنسيق الكود",
-  "hikari::codeEditor.formatInvalid": "تعذّر تحليل JSON"
+  "hikari::codeEditor.formatInvalid": "تعذّر تحليل JSON",
+  "hikari::codeEditor.minimap": "خريطة مصغرة للمحتوى"
 }

@@ -502,5 +502,6 @@
   "hikari::carousel.pause": "일시정지",
   "hikari::zoomControls.reset": "100%로 초기화",
   "hikari::codeEditor.format": "코드 포맷",
-  "hikari::codeEditor.formatInvalid": "JSON을 구문 분석할 수 없습니다"
+  "hikari::codeEditor.formatInvalid": "JSON을 구문 분석할 수 없습니다",
+  "hikari::codeEditor.minimap": "콘텐츠 미니맵"
 }

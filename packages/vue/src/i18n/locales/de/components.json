@@ -502,5 +502,6 @@
   "hikari::carousel.pause": "Pause",
   "hikari::zoomControls.reset": "Auf 100 % zurücksetzen",
   "hikari::codeEditor.format": "Code formatieren",
-  "hikari::codeEditor.formatInvalid": "JSON kann nicht geparst werden"
+  "hikari::codeEditor.formatInvalid": "JSON kann nicht geparst werden",
+  "hikari::codeEditor.minimap": "Inhalts-Minimap"
 }

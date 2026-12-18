@@ -236,3 +236,46 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* The minimap column: a fixed-width chrome strip on the inline-end edge,
+   full height (flex-stretched inside the body row), so the textarea
+   shrinks instead of being overlaid. Decorative like the gutter
+   (aria-hidden in the TSX, no tabindex); pointer steering lives on the
+   column. The tint hooks are L3 component vars: color-mix over the
+   family token pairs, the same canonical fallback literals this sheet
+   already publishes — the map tints follow the host theme with no new
+   colors. Two canvases stack inside it (map + cursor); both are inert
+   to pointers, the column carries the steering. */
+.hk-code-editor-minimap {
+    --hk-code-editor-minimap-word: color-mix(in srgb, var(--hi-color-text-tertiary, #94a3b8) 55%, transparent);
+    --hk-code-editor-minimap-punct: color-mix(in srgb, var(--hi-color-text-tertiary, #94a3b8) 28%, transparent);
+    --hk-code-editor-minimap-literal: color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 40%, transparent);
+    --hk-code-editor-minimap-cursor-fill: color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 16%, transparent);
+    --hk-code-editor-minimap-cursor-edge: color-mix(in srgb, var(--hi-color-primary, #7aa2f7) 45%, transparent);
+    position: relative;
+    flex-shrink: 0;
+    width: 4rem;
+    overflow: hidden;
+    background-color: var(--hi-color-bg-elevated, #f6f8fa);
+    border-left: 1px solid var(--hi-color-border, #646464);
+    cursor: grab;
+    touch-action: none;
+    @include user-select(none);
+}
+
+/* The layered canvases fill the column; the component drives their
+   backing store (device-pixel aware) and paints everything. */
+.hk-code-editor-minimap > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+
+/* With the minimap on, the dock keeps clear of the column: the same
+   inset, shifted by the column's width. */
+.hk-code-editor[data-minimap="true"] .hk-code-editor-dock {
+    inset-inline-end: calc(4rem + 0.5rem);
+}

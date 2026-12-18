@@ -502,5 +502,6 @@
   "hikari::carousel.pause": "Пауза",
   "hikari::zoomControls.reset": "Сбросить до 100%",
   "hikari::codeEditor.format": "Форматировать код",
-  "hikari::codeEditor.formatInvalid": "Не удалось разобрать JSON"
+  "hikari::codeEditor.formatInvalid": "Не удалось разобрать JSON",
+  "hikari::codeEditor.minimap": "Мини-карта содержимого"
 }

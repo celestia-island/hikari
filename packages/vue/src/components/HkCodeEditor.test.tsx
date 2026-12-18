@@ -11,6 +11,7 @@ import {
   formatJsonSource,
   type HkCodeEditorLineGeometry,
 } from "./HkCodeEditor";
+import { fakeAs } from "../test-utils/fakes";
 
 /**
  * HkCodeEditor contract: the controlled textarea, the gutter numbered 1..N
@@ -418,5 +419,302 @@ describe("HkCodeEditor", () => {
     // test); the cells themselves must NOT carry inline tops — that is the
     // wrapped-mode placement leaking into the mode that needs none.
     expect(cells.map((cell) => cell.style.top)).toEqual(["", "", ""]);
+  });
+});
+
+// ── the minimap ───────────────────────────────────────────────────────────
+
+/** A recording 2d-context factory: one fake per canvas element (keyed by
+ *  identity), every fillRect recorded. Installed on the prototype for the
+ *  duration of one test — happy-dom has no canvas engine (getContext is
+ *  null), so the drawing path otherwise never runs. The same stub shape MUT:code-editor-minimap-recorder
+ *  HkInput's reveal tests use. */
+function installCanvasRecorder(): {
+  rectsOf: (canvas: HTMLCanvasElement) => Array<[number, number, number, number]>;
+  scalesOf: (canvas: HTMLCanvasElement) => Array<[number, number]>;
+  reset: (canvas: HTMLCanvasElement) => void;
+  restore: () => void;
+} {
+  const rects = new Map<HTMLCanvasElement, Array<[number, number, number, number]>>();
+  const scales = new Map<HTMLCanvasElement, Array<[number, number]>>();
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = fakeAs<typeof HTMLCanvasElement.prototype.getContext>(
+    function (this: HTMLCanvasElement) {
+      const rows = rects.get(this) ?? [];
+      rects.set(this, rows);
+      const scaled = scales.get(this) ?? [];
+      scales.set(this, scaled);
+      return fakeAs<CanvasRenderingContext2D>({
+        scale: (x: number, y: number) => scaled.push([x, y]),
+        clearRect: () => {},
+        fillStyle: "",
+        fillRect: (x: number, y: number, w: number, h: number) => rows.push([x, y, w, h]),
+      });
+    },
+  );
+  return {
+    rectsOf: (canvas) => rects.get(canvas) ?? [],
+    scalesOf: (canvas) => scales.get(canvas) ?? [],
+    // drop everything a canvas recorded so far — the mount settles two
+    // deferred draws (onMounted's sync pass + the watcher's), and a pin
+    // that counts per-draw ops wants exactly ONE fresh draw to read
+    reset: (canvas) => {
+      rects.get(canvas)?.splice(0);
+      scales.get(canvas)?.splice(0);
+    },
+    restore: () => {
+      HTMLCanvasElement.prototype.getContext = original;
+    },
+  };
+}
+
+/** Shadow `width`/`height` on one canvas with recording accessors — the
+ *  backing-store assignments a draw makes (the dpr pin reads them); the
+ *  draws BEFORE this stub are not recorded. */
+function recordCanvasSize(canvas: HTMLCanvasElement, into: Array<[string, number]>): void {
+  let w = canvas.width;
+  let h = canvas.height;
+  Object.defineProperty(canvas, "width", {
+    configurable: true,
+    get: () => w,
+    set: (v: number) => { w = v; into.push(["width", v]); },
+  });
+  Object.defineProperty(canvas, "height", {
+    configurable: true,
+    get: () => h,
+    set: (v: number) => { h = v; into.push(["height", v]); },
+  });
+}
+
+/** Mount in flow mode with the minimap's layout stubs: `lines` gutter
+ *  rows of 22.4px each (the pinned 0.875rem × 1.6 metrics) inside a
+ *  frame `frameH` tall, then the two-tick remeasure plus the one extra
+ *  tick the minimap's first draw runs behind. */
+async function mountMinimap(lines: number, frameH: number, props: Record<string, unknown> = {}): Promise<{
+  container: HTMLElement;
+  state: Record<string, unknown>;
+  ta: HTMLTextAreaElement;
+}> {
+  const source = Array.from({ length: lines }, (_v, i) => `val ${i}`).join("\n");
+  const { container, state } = mountReactive({ modelValue: source, ...props });
+  const ta = textareaOf(container);
+  Object.defineProperty(ta, "clientHeight", { value: frameH });
+  const cells = els(container, ".hk-code-editor-line");
+  stubOffsets(
+    cells,
+    cells.map((_cell, i) => i * 22.4),
+    cells.map(() => 22.4),
+  );
+  await remeasureSameShape(state);
+  await nextTick();
+  return { container, state, ta };
+}
+
+describe("HkCodeEditor minimap", () => {
+  it("renders the decorative column by default when content overflows", async () => {
+    const { container: c } = await mountMinimap(10, 100);
+    // extent 224px > frame 100px → shown, with no prop passed (default true)
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("true");
+    const column = el(c, ".hk-code-editor-minimap");
+    expect(column.getAttribute("aria-hidden")).toBe("true");
+    expect(column.hasAttribute("tabindex")).toBe(false);
+    // the localized title is the column's only text affordance
+    expect(column.getAttribute("title")).toBe("Content minimap");
+    // (f)+(g): two canvas layers, both aria-hidden decorative
+    const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+    const cursor = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-cursor");
+    expect(map.tagName).toBe("CANVAS");
+    expect(cursor.tagName).toBe("CANVAS");
+    expect(map.getAttribute("aria-hidden")).toBe("true");
+    expect(cursor.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("hides with minimap=false even when content overflows", async () => {
+    const { container: c } = await mountMinimap(10, 100, { minimap: false });
+    expect(c.querySelector(".hk-code-editor-minimap")).toBeNull();
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("false");
+  });
+
+  it("stays hidden while the content fits the frame (no overflow, no map)", async () => {
+    // extent 3 × 22.4 = 67.2px ≤ frame 100px — VS Code's rule
+    const { container: c } = await mountMinimap(3, 100);
+    expect(c.querySelector(".hk-code-editor-minimap")).toBeNull();
+    expect(el(c, ".hk-code-editor").getAttribute("data-minimap")).toBe("false");
+  });
+
+  it("still shows the column on a disabled editor, but it steers nothing", async () => {
+    const { container: c } = await mountMinimap(10, 100, { disabled: true });
+    const column = el(c, ".hk-code-editor-minimap");
+    Object.defineProperty(column, "getBoundingClientRect", {
+      value: () => ({ left: 0, top: 0, width: 64, height: 100 }),
+    });
+    const ev = new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: "mouse", clientY: 100,
+    });
+    column.dispatchEvent(ev);
+    // the inert map never wrote a scroll position MUT:code-editor-minimap-inert
+    expect(textareaOf(c).scrollTop).toBe(0);
+  });
+
+  it("consumes the component's geometry table: one bar slot per line", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      const { container: c } = await mountMinimap(10, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      const rects = recorder.rectsOf(map);
+      expect(rects.length).toBeGreaterThan(0);
+      // scale = 100 / 224: the ten stubbed rows land in ten distinct
+      // pixel slots (one per line) — a lost row, a constant-zero table or
+      // an unconsumed table each red this by name.
+      // MUT:code-editor-minimap-geometry
+      const slots = new Set(rects.map((r) => Math.round(r[1])));
+      expect(slots.size).toBe(10);
+      // the expected slot of row i is the mapping formula itself, computed
+      // from the same stubs (float-exact — no hand-pinned rounding)
+      const extent = 10 * 22.4;
+      const expected = Array.from({ length: 10 }, (_v, i) =>
+        Math.floor(i * 22.4 * (100 / extent)),
+      );
+      expect([...slots].sort((a, b) => a - b)).toEqual(expected);
+    } finally {
+      recorder.restore();
+    }
+  });
+
+  it("redraws only the cursor layer on scroll, at the scrollTop fraction", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      const { container: c, ta } = await mountMinimap(10, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      const cursor = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-cursor");
+      const mapRects = recorder.rectsOf(map).length;
+      ta.scrollTop = 50;
+      ta.dispatchEvent(new Event("scroll", { bubbles: true }));
+      // scale = 100 / 224: top = 50 × scale ≈ 22.32, height ≈ 44.64 —
+      // the scrollTop fraction, not a copy of the gutter translate.
+      const rects = recorder.rectsOf(cursor);
+      expect(rects.length).toBeGreaterThan(0);
+      const box = rects[rects.length - 3]; // fill, then the two 1px edges
+      expect(box[0]).toBe(0);
+      expect(box[1]).toBeCloseTo(22.32, 1);
+      expect(box[2]).toBe(64);
+      expect(box[3]).toBeCloseTo(44.64, 1);
+      // (b): scroll repainted ONLY the cursor — the map layer is untouched
+      expect(recorder.rectsOf(map).length).toBe(mapRects);
+    } finally {
+      recorder.restore();
+    }
+  });
+
+  it("jumps on pointerdown (clicked point becomes the center) and steers on drag", async () => {
+    const { container: c, ta } = await mountMinimap(10, 100);
+    const column = el(c, ".hk-code-editor-minimap");
+    Object.defineProperty(column, "getBoundingClientRect", {
+      value: () => ({ left: 0, top: 0, width: 64, height: 200 }),
+    });
+    // extent 224, view 100: fraction 0.5 → center 112 → scroll 62
+    const down = new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: "mouse", clientY: 100,
+    });
+    column.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    expect(ta.scrollTop).toBe(62);
+    // drag: the window bindings steer while the pointer is down
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 150, pointerId: 1 }));
+    expect(ta.scrollTop).toBe(118); // fraction 0.75 → center 168 → 118
+    window.dispatchEvent(new PointerEvent("pointerup", { clientY: 150, pointerId: 1 }));
+    // after the drag ends the steering is detached: a stray move is inert
+    ta.scrollTop = 62;
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 200, pointerId: 1 }));
+    expect(ta.scrollTop).toBe(62);
+  });
+
+  it("scales BOTH layers by devicePixelRatio exactly once per draw (S1 pin)", async () => {
+    const recorder = installCanvasRecorder();
+    const dpr = 2; // happy-dom reports 1 — stub the ratio the draws read
+    Object.defineProperty(window, "devicePixelRatio", { value: dpr, configurable: true });
+    try {
+      const { container: c, state } = await mountMinimap(10, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      const cursor = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-cursor");
+      const mapSizes: Array<[string, number]> = [];
+      const cursorSizes: Array<[string, number]> = [];
+      recordCanvasSize(map, mapSizes);
+      recordCanvasSize(cursor, cursorSizes);
+      // Forget the mount's draws and read ONE fresh pass: a remeasure
+      // with the canvases already mounted redraws each layer exactly
+      // once, synchronously. Assigning width/height resets the canvas
+      // transform, so per-draw scaling is load-bearing — the map once
+      // drew dpr-oversized into the top-left 1/dpr quadrant.
+      // MUT:code-editor-minimap-dpr
+      recorder.reset(map);
+      recorder.reset(cursor);
+      await remeasureSameShape(state);
+      await nextTick();
+      expect(recorder.scalesOf(map)).toEqual([[dpr, dpr]]);
+      expect(recorder.scalesOf(cursor)).toEqual([[dpr, dpr]]);
+      // backing stores are device-px: 64×2 wide, 100×2 tall, both layers
+      expect(mapSizes).toEqual([["width", 128], ["height", 200]]);
+      expect(cursorSizes).toEqual([["width", 128], ["height", 200]]);
+    } finally {
+      recorder.restore();
+      delete (window as unknown as { devicePixelRatio?: number }).devicePixelRatio;
+    }
+  });
+
+  it("dense regime: the pitch floor samples — one rect per painted slot", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      // 300 × 22.4 = 6720px extent in a 100px column: pitch is about 0.33px,
+      // under the 1px floor, so rows outnumber pixel slots roughly 3:1 and
+      // the painted-set dedupe is the only thing keeping one rect per slot.
+      // MUT:code-editor-minimap-dense
+      const { container: c, state } = await mountMinimap(300, 100);
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      // read ONE fresh draw: the mount settles two deferred draws and
+      // their rects would accumulate in the recorder
+      recorder.reset(map);
+      await remeasureSameShape(state);
+      await nextTick();
+      const ys = recorder.rectsOf(map).map((r) => r[1]);
+      expect(ys.length).toBeGreaterThan(0);
+      const slots = new Set(ys);
+      // the pin: painted count EQUALS the distinct-slot set — a removed
+      // dedupe paints all 300 rows into roughly 100 slots and reds this MUT:code-editor-minimap-dense
+      expect(slots.size).toBe(ys.length);
+      expect(slots.size).toBeLessThanOrEqual(100); // bounded by column rows
+      expect(slots.size).toBeGreaterThan(50); // a real map, not a collapse
+    } finally {
+      recorder.restore();
+    }
+  });
+
+  it("paints NOTHING on a blank line — no full-width stripe for empty rows", async () => {
+    const recorder = installCanvasRecorder();
+    try {
+      // middle line empty: extent 67.2 in a 60px frame → scale 60/67.2;
+      // rows aa/blank/bb land in three distinct slots. MUT:code-editor-minimap-blank
+      const { container: c, state } = mountReactive({ modelValue: "aa\n\nbb" });
+      const ta = textareaOf(c);
+      Object.defineProperty(ta, "clientHeight", { value: 60 });
+      const cells = els(c, ".hk-code-editor-line");
+      stubOffsets(cells, [0, 22.4, 44.8], [22.4, 22.4, 22.4]);
+      await remeasureSameShape(state);
+      await nextTick();
+      const map = el<HTMLCanvasElement>(c, ".hk-code-editor-minimap-map");
+      recorder.reset(map);
+      await remeasureSameShape(state);
+      await nextTick();
+      const extent = 3 * 22.4;
+      const yOf = (i: number) => Math.floor(i * 22.4 * (60 / extent));
+      const ys = recorder.rectsOf(map).map((r) => r[1]);
+      expect(ys.length).toBeGreaterThan(0);
+      // the two non-blank rows paint; the blank row's slot paints NOTHING —
+      // the old bug fell to the block branch and striped the whole column
+      expect(new Set(ys)).toEqual(new Set([yOf(0), yOf(2)]));
+      expect(ys).not.toContain(yOf(1));
+    } finally {
+      recorder.restore();
+    }
   });
 });

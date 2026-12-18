@@ -506,5 +506,6 @@
   "hikari::carousel.pause": "暫停",
   "hikari::zoomControls.reset": "重設為 100%",
   "hikari::codeEditor.format": "格式化程式碼",
-  "hikari::codeEditor.formatInvalid": "無法解析 JSON"
+  "hikari::codeEditor.formatInvalid": "無法解析 JSON",
+  "hikari::codeEditor.minimap": "內容小地圖"
 }

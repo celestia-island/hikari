@@ -149,6 +149,9 @@ describe("avatarInk ink-box centring math", () => {
     // every initial ~half an ink width LEFT of the disc (measured ~4.7 css
     // px on the deployed demo face). The measure pass must run under the
     // SAME centre alignment the paint uses.
+    // MUT:avatar-ink-measure-align - dropping the measure-time align set
+    // turns this exact assertion red (the fake reports start-anchored
+    // values and the anchor drifts back off the disc centre).
     expect(alignAtMeasure()).toBe("center");
     // The PAINT font is restored to the target size after the 4x measure
     // pass (the restore bug: fillText used to inherit the 48px measure

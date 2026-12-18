@@ -407,6 +407,7 @@ export {
 // Board3DEngine stays structurally assignable, so this is additive.
 export {
   isMinimap3DEngine,
+  type Minimap3DAxisViewHandler,
   type Minimap3DControls,
   type Minimap3DCameraConfig,
   type Minimap3DEngine,

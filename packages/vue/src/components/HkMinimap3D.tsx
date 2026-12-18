@@ -50,8 +50,9 @@
  *  - the host may own the snap itself (`engine.axisView`): a runtime that
  *    widens its own window for the flight can arrive where the polar
  *    angle says it cannot, so that hook takes all six ends over (the
- *    controller levels the horizon and issues no `flyTo`), and while it
- *    is present every end is marked reachable;
+ *    controller levels the horizon and skips its own snap `flyTo` — the
+ *    press's flight-cancel `flyTo(..., 0)` still runs, as it does for
+ *    every press), and while it is present every end is marked reachable;
  *  - WHEEL → `controls.dollyIn / dollyOut` with the canvas wheel's scale;
  *  - the RIGHT arc is concentric with the ball: field of view, 10°–120°,
  *    through `applyCameraConfig`, with its own pointer capture and keyboard

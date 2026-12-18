@@ -3511,6 +3511,15 @@ mod tests {
             "every end announces the read-out: {html}"
         );
         assert!(!html.contains(r#"tabindex="0""#), "{html}");
+        // The reach marker follows the same rule on this side: a board
+        // that does not steer reaches nothing (the Vue card says the same
+        // for a host that declares no axisView, and the mirror has no
+        // polar window to read - it reports, never performs).
+        assert!(
+            html.matches(r#"data-reachable="false""#).count() >= 6,
+            "every end states it is unreachable: {html}"
+        );
+        assert!(!html.contains(r#"data-reachable="true""#), "{html}");
         // The FOV arc is disabled too, with no pointer target.
         assert!(html.contains(r#"class="hk-mm3d-fov""#), "{html}");
         assert!(html.contains(r#"aria-disabled="true""#), "{html}");

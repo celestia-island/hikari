@@ -132,7 +132,9 @@ export interface Minimap3DEngine {
   /** Optional: the host's own axis-end snap (see
    *  {@link Minimap3DAxisViewHandler}). When present the controller hands
    *  the press over, marks every end reachable, and levels the horizon
-   *  first; its own `gizmoAxisView` + `flyTo` path is never used. */
+   *  first; its own `gizmoAxisView` + snap `flyTo` path is never used.
+   *  (Every press cancels a running flight first — `flyTo(..., 0)` — and
+   *  that cancel is not part of the snap.) */
   axisView?: Minimap3DAxisViewHandler;
 }
 

@@ -322,7 +322,8 @@ ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check pu
 # The avatar letter-fallback ink probe: renders the four avatar grammars with
 # the real compiled sheets and measures the glyph ink centroid against
 # calibration discs carried in the same screenshot. MANUAL lane — it needs
-# google-chrome + pillow + websocket-client on the host, so it is NOT wired
+# google-chrome + pillow + websocket-client + the repo sass shim (node via
+# packages/vue/node_modules) on the host, so it is NOT wired
 # into `ci` (workspace CI rules keep heavy lanes dispatch-only). Run it
 # before/after touching any avatar-centering CSS and record the table in the PR.
 avatar-ink-probe:

@@ -46,7 +46,7 @@ export default () => {
   const page = ref(5);
   return () => (
     <div style={frame}>
-      <HkPagination page={page.value} pageCount={20} onPageChange={(p) => (page.value = p)} />
+      <HkPagination page={page.value} pageCount={20} onChange={(p: number) => (page.value = p)} />
       <HkPagination page={2} pageCount={5} showTotal showSizer total={47} pageSize={10} />
       <p style={note}>A long run folds to anchors + window; a short one lists every page.</p>
     </div>

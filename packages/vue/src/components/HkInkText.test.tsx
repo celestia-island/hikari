@@ -110,6 +110,8 @@ describe("HkInkText", () => {
   it("repaints when the step row flips data-status (ancestor write)", async () => {
     // HkTimeline marks active/completed with data-status on the step row -
     // an ANCESTOR of the host. The disc observer must catch it.
+    // MUT:hk-ink-text-disc-observer - dropping the disc MutationObserver
+    // (or its data-status filter) turns this exact assertion red.
     const rt = stubEnvironment();
     const { container, disc } = mountInDisc("1");
     await nextTick();

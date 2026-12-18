@@ -1148,13 +1148,19 @@ export const HkJsonTree = defineComponent({
     /** The open-empty container's inline "New child" affordance — without
      *  it an empty `{}` could never grow its first child. Clicking opens
      *  the six-type picker anchored here; right-clicking the row falls
-     *  through to the container's row menu. */
+     *  through to the container's row menu. The toggle slot stays EMPTY
+     *  (a bare `.s-jt-toggle` keeps the column width, no glyph): this is
+     *  a CONTAINER row, so the leaf dot would read backwards, and the row
+     *  indents one step past its parent so the button sits in the same
+     *  column the first child would occupy. */
     function renderEmptyAdd(node: HJsonNode) {
       return (
-        <div class="s-jt-row s-jt-empty-row" data-jt-node={node.pathKey}>
-          <span class="s-jt-toggle">
-            <span class="s-jt-leaf" />
-          </span>
+        <div
+          class="s-jt-row s-jt-empty-row"
+          data-jt-node={node.pathKey}
+          style={{ paddingLeft: `${(node.depth + 1) * JT_INDENT}px` }}
+        >
+          <span class="s-jt-toggle" />
           <button
             type="button"
             class="s-jt-empty-add"

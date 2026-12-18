@@ -14,8 +14,9 @@
 // short messages do not float in a half-empty 32rem modal. The message
 // block centers vertically between the title and the actions; the action
 // pair lives in the modal's footer band (2026-11-05 move — the same slot
-// HkMessageBox hosts its pair in) and right-aligns there at its natural
-// width, the two buttons still sharing that row equally via flex; on
+// HkMessageBox hosts its pair in) and right-aligns there, each button sized
+// to its OWN label (2026-12-18) so a long confirm label never presses its
+// text against the edges while a short dismiss label keeps its padding; on
 // touch-width viewports they grow to the 44px thumb standard.
 
 @use "../styles/polyfill" as *;
@@ -41,13 +42,25 @@
 
 .hk-confirm-dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  justify-content: stretch;
+  justify-content: flex-end;
 }
 
+/* Buttons grow to their LABEL, never to each other (2026-12-18 user report:
+   the「重新生成凭据」confirm button was pinned to a fixed share of the row, so
+   a longer label pressed its text against the button's own edges while the
+   shorter dismiss button kept a comfortable interior — and on a confirm whose
+   label is shorter than the cancel's the SAME asymmetry runs the other way).
+   `flex: 0 1 auto` + the button's own horizontal padding keeps the interior
+   constant whatever the copy says; `max-width: 100%` keeps a very long label
+   from pushing the dismiss button out of the band, `min-width: 0` lets it
+   ellipsis instead of overflowing. The pair still right-aligns, which is the
+   modal-footer convention every other HkModal action row uses. */
 .hk-confirm-dialog-btn {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Touch-width viewports: keep the 44px thumb target on the pair. The

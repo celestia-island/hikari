@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
@@ -134,6 +138,40 @@ describe("HkConfirmDialog", () => {
     expect(events).toContain("cancel");
     expect(events).toContain("open:false");
     expect(events).not.toContain("confirm");
+  });
+
+  // SCSS sizing contract (house pattern, cf. HkAuthCard's spacing pins):
+  // the two action buttons are sized by their OWN labels, never stretched to
+  // equal shares of the row. A fixed share pressed a long confirm label
+  // (「重新生成凭据」 in the edge wizard) against the button's edges while a
+  // short dismiss kept its padding — and a longer CANCEL label inverted the
+  // same asymmetry. Block comments are stripped first so a commented-out
+  // declaration cannot satisfy the guard.
+  describe("SCSS action sizing", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const scss = readFileSync(join(here, "HkConfirmDialog.scss"), "utf-8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const btnRule = /\.hk-confirm-dialog-btn \{([^}]*)\}/.exec(scss)?.[1] ?? "";
+    const actionsRule = /\.hk-confirm-dialog-actions \{([^}]*)\}/.exec(scss)?.[1] ?? "";
+
+    it("sizes each button by its own label rather than an equal flex share", () => {
+      // MUT:confirm-btn-equal-share — restoring `flex: 1 1 0` reddens this.
+      expect(btnRule).toContain("flex: 0 1 auto");
+      expect(btnRule).not.toMatch(/flex:\s*1\s+1\s+0/);
+      // …and it may still shrink/ellipsis rather than overflow the band.
+      expect(btnRule).toContain("min-width: 0");
+      expect(btnRule).toContain("max-width: 100%");
+    });
+
+    it("keeps the pair right-aligned in the footer band and wraps on narrow sheets", () => {
+      // The house footer convention: a wrapped pair still reads from the
+      // inline end, never stretched edge-to-edge.
+      expect(actionsRule).toContain("justify-content: flex-end");
+      expect(actionsRule).toContain("flex-wrap: wrap");
+      expect(actionsRule).not.toContain("justify-content: stretch");
+    });
   });
 
   it("cannot be dismissed while the confirmation is loading", async () => {

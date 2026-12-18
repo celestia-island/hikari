@@ -2,7 +2,9 @@ import { computed, defineComponent, ref, useId, type PropType } from "vue";
 
 import { useI18n } from "../i18n/context";
 import HButton from "./HkButton";
-import HkFileBrowserDialog from "./HkFileBrowserDialog";
+// The remote backend rides the CANONICAL picker component (the old
+// dialog name is its compatibility export of the same surface).
+import HkFilePicker from "./HkFilePicker";
 import type {
   FilePickerBackend,
   FilePickerHook,
@@ -194,7 +196,7 @@ export default defineComponent({
           <p class="hk-file-picker-hint">{props.hint}</p>
         ) : null}
         {resolvedBackend.value === "remote" && props.adapter && (
-          <HkFileBrowserDialog
+          <HkFilePicker
             modelValue={dialogOpen.value}
             onUpdate:modelValue={(v: boolean) => {
               dialogOpen.value = v;

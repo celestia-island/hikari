@@ -3,7 +3,7 @@ import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
 import HkFilePickerField from "./HkFilePickerField";
 
-vi.mock("./HkFileBrowserDialog", () => {
+vi.mock("./HkFilePicker", () => {
   return {
     default: defineComponent({
       name: "HkFileBrowserDialogStub",

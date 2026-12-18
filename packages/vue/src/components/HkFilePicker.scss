@@ -1,0 +1,550 @@
+// HkFilePicker.scss
+// The canonical file-picker dialog body (rendered inside an HModal):
+// breadcrumb path bar, quick-link chips, clipboard/rename toolbar on the
+// standard strips, list/grid entries area and the footer form/actions
+// stack. Ported from the HkFileBrowserDialog sheet (the compatibility
+// export renders the SAME classes through this sheet now).
+//
+// Token-driven like the rest of the library — rgb(var(--color-*)) +
+// the --c-*/--border-*/--space-*/--text-* aliases from tokens.scss — so
+// the surface follows light/dark themes without literal colors
+// (same tone as HkSelect.scss).
+//
+// GRID SIZES (2026-12-18 user ruling): the tile geometry is NOT a free
+// pixel value. The component publishes the selected DISCRETE ladder stop
+// as data-grid-size on the root, and this sheet resolves it into three
+// design-token-backed custom properties — tile width, tile height and
+// the icon scale — which the grid consumes. Every stop's values are
+// spelled in rem against the token scale; there is no arbitrary runtime
+// pixel input anywhere in the chain.
+
+// ------
+// Root — the HModal body content
+// ------
+
+.hk-file-picker {
+  /* The grid preset the component selected (consumed below). Each stop
+     keeps the auto-fill columns of the responsive grammar — only the
+     tile's floor and the icon scale move. */
+  --hk-file-picker-tile-min: 9rem;
+  --hk-file-picker-tile-height: 6rem;
+  --hk-file-picker-tile-icon-scale: 1;
+
+  &[data-grid-size="small"] {
+    --hk-file-picker-tile-min: 6.5rem;
+    --hk-file-picker-tile-height: 4.5rem;
+    --hk-file-picker-tile-icon-scale: 0.85;
+  }
+
+  &[data-grid-size="medium"] {
+    --hk-file-picker-tile-min: 9rem;
+    --hk-file-picker-tile-height: 6rem;
+    --hk-file-picker-tile-icon-scale: 1;
+  }
+
+  &[data-grid-size="large"] {
+    --hk-file-picker-tile-min: 12rem;
+    --hk-file-picker-tile-height: 8rem;
+    --hk-file-picker-tile-icon-scale: 1.25;
+  }
+
+  &[data-grid-size="xlarge"] {
+    --hk-file-picker-tile-min: 16rem;
+    --hk-file-picker-tile-height: 10.5rem;
+    --hk-file-picker-tile-icon-scale: 1.6;
+  }
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  font-size: var(--text-base);
+  color: rgb(var(--color-text));
+}
+
+// ------
+// Breadcrumb path bar + copy-path
+// ------
+
+.hk-file-picker-pathbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--hi-color-bg-subtle);
+}
+
+.hk-file-picker-crumbs {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  /* Overlay-scrollbar convention: native chrome hidden. */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.hk-file-picker-crumb {
+  flex-shrink: 0;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--space-2) var(--space-6);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: rgb(var(--color-muted));
+  cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    color var(--duration-normal) var(--ease-standard);
+
+  /* "/" separators between segments (the root crumb renders its own). */
+  & + .hk-file-picker-crumb::before {
+    content: "/";
+    margin-inline-end: var(--space-4);
+    color: color-mix(in srgb, rgb(var(--color-muted)) 60%, transparent);
+  }
+
+  &:hover:not([data-current]) {
+    background: var(--c-primary-subtle);
+    color: rgb(var(--color-text));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-focused-border));
+    outline-offset: 1px;
+  }
+
+  &[data-current] {
+    color: rgb(var(--color-text));
+    font-weight: 600;
+    cursor: default;
+  }
+}
+
+.hk-file-picker-copy-path {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgb(var(--color-muted));
+  cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    color var(--duration-normal) var(--ease-standard);
+
+  &:hover {
+    background: var(--c-primary-subtle);
+    color: rgb(var(--color-text));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-focused-border));
+    outline-offset: 1px;
+  }
+}
+
+// ------
+// Quick-link chips
+// ------
+
+.hk-file-picker-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.hk-file-picker-chips-label {
+  flex-shrink: 0;
+  color: rgb(var(--color-muted));
+}
+
+.hk-file-picker-chip {
+  padding: var(--space-2) var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  color: rgb(var(--color-muted));
+  cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    border-color var(--duration-normal) var(--ease-standard),
+    color var(--duration-normal) var(--ease-standard);
+
+  &:hover {
+    border-color: var(--c-primary-medium);
+    color: rgb(var(--color-text));
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-focused-border));
+    outline-offset: 1px;
+  }
+
+  &[data-active] {
+    background: var(--c-primary-dim);
+    border-color: var(--c-primary-medium);
+    color: rgb(var(--color-text));
+  }
+}
+
+// ------
+// Toolbar — the standard strips: ops group + filter + layout switch
+// ------
+
+.hk-file-picker-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.hk-file-picker-toolbar-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-inline-start: auto;
+}
+
+/* Compact type-filter select (HkSelect trigger inside). */
+.hk-file-picker-filter {
+  width: 9rem;
+  min-width: 9rem;
+}
+
+/* The segmented list/grid switch rides the HkTabs chrome; nothing to
+   restyle here — the wrapper only hosts it. */
+.hk-file-picker-layout {
+  display: inline-flex;
+}
+
+// ------
+// Inline rename row (opens under the toolbar — never window.prompt)
+// ------
+
+.hk-file-picker-rename {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* The HkInput box grows with the row; the error message lives inside
+   the field component (its own hint line). */
+.hk-file-picker-rename-input {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.hk-file-picker-rename-confirm,
+.hk-file-picker-rename-cancel {
+  flex-shrink: 0;
+}
+
+// ------
+// List layout — the one-row-per-entry table
+// ------
+
+.hk-file-picker-list {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.hk-file-picker-list-head,
+.hk-file-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 10rem;
+  align-items: center;
+  padding: var(--space-8) var(--space-12);
+}
+
+.hk-file-picker-list-head {
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--hi-color-bg-subtle);
+  font-size: var(--text-xs);
+  color: rgb(var(--color-muted));
+}
+
+/* The list head rides the scroll-pin contract: positioning/z ride the
+   shared .hk-scroll-pin rules, and the doubled class keeps this explicit
+   surface above the pin's default tint regardless of stylesheet import
+   order. Pinned under a gutter-cover host (HkModal) it stops below the
+   body's top whitespace instead of jamming against the window chrome;
+   the cover masks rows while they pass under the gutter. */
+.hk-file-picker-list-head.hk-scroll-pin {
+  font-weight: 600;
+  background: rgb(var(--color-surface));
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.hk-file-picker-row {
+  border: none;
+  border-bottom: 1px solid var(--border-faint);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  color: rgb(var(--color-text));
+  cursor: pointer;
+  transition: background-color var(--duration-normal) var(--ease-standard);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--c-primary-faint);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: -2px;
+  }
+
+  &[data-selected] {
+    background: var(--c-primary-dim);
+    /* Physical-left selection bar, mirrored for RTL below (house
+       pattern: HkDraggableGrid.scss flips its markers the same way). */
+    box-shadow: inset 2px 0 0 rgb(var(--color-primary));
+  }
+
+  &[data-kind="dir"] .hk-file-picker-col-name {
+    font-weight: 600;
+  }
+}
+
+/* RTL mirrors the physical-left selection bar (house pattern:
+ * HkDraggableGrid.scss flips its inset insertion markers the same way). */
+[dir="rtl"] .hk-file-picker-row[data-selected] {
+  box-shadow: inset -2px 0 0 rgb(var(--color-primary));
+}
+
+.hk-file-picker-col-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hk-file-picker-col-size,
+.hk-file-picker-col-modified {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: end;
+  font-size: var(--text-xs);
+  color: rgb(var(--color-muted));
+}
+
+// ------
+// Grid layout — the tile cards. The column grammar stays RESPONSIVE
+// (auto-fill minmax), so no width ever overflows the smallest mobile
+// frame: the ladder stop only moves the tile's minimum. The tile is an
+// inline-flex box, so the icon scale rides a transform on the tile's
+// leading mark (hosts render their own icons; the scale applies to the
+// tile's content box via the custom properties).
+// ------
+
+.hk-file-picker-entries[data-layout="grid"] .hk-file-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--hk-file-picker-tile-min), 1fr)
+  );
+  gap: var(--space-8);
+  padding: var(--space-8);
+}
+
+.hk-file-picker-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--hk-file-picker-tile-height);
+  padding: var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-family: inherit;
+  font-size: calc(var(--text-sm) * var(--hk-file-picker-tile-icon-scale));
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-normal) var(--ease-standard),
+    border-color var(--duration-normal) var(--ease-standard);
+
+  &:hover {
+    border-color: var(--c-primary-medium);
+  }
+
+  // Same inside-the-border-box focus ring as the list rows: grid tiles
+  // also scroll beneath the sticky list head in the modal scroller.
+  &:focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: -2px;
+  }
+
+  &[data-selected] {
+    background: var(--c-primary-dim);
+    border-color: var(--c-primary-medium);
+  }
+
+  &[data-kind="dir"] .hk-file-picker-tile-name {
+    font-weight: 600;
+  }
+}
+
+.hk-file-picker-tile-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(var(--color-text));
+}
+
+.hk-file-picker-tile-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  color: rgb(var(--color-muted));
+}
+
+// ------
+// Loading / error / empty bands
+// ------
+
+.hk-file-picker-loading,
+.hk-file-picker-empty {
+  padding: var(--space-24);
+  color: rgb(var(--color-muted));
+  text-align: center;
+}
+
+.hk-file-picker-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid rgb(var(--color-error) / 30%);
+  border-radius: var(--radius-md);
+  background: rgb(var(--color-error) / 8%);
+  color: rgb(var(--color-error-fg));
+  font-size: var(--text-sm);
+}
+
+// ------
+// Grid-size popover body — the discrete ladder slider
+// ------
+
+.hk-file-picker-grid-size {
+  /* The popover is a menu-voice surface; give the slider field room to
+     breathe. Width drives the ladder rail's length on desktop. */
+  width: 15rem;
+  padding: var(--space-4);
+}
+
+// ------
+// Footer — footerForm slot content above the action buttons
+// ------
+
+.hk-file-picker-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+}
+
+.hk-file-picker-footer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.hk-file-picker-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+// ------
+// Mobile (≤767px) — let the desktop internals breathe in the docked sheet
+// ------
+// Same grammar as the HkFileBrowserDialog sheet's mobile block: pure
+// relaxation, no stacking, no JS. The GRID ladder also relaxes — the
+// "small" floor (6.5rem) stays the smallest tile and the auto-fill
+// grammar guarantees at least one column at any width, so the grid can
+// never overflow horizontally; the minmax floor is a preference, not a
+// fixed track.
+@media (max-width: 767px) {
+  // Type filter: 9rem + min-width 9rem is a third of a 412px sheet for a
+  // select whose longest label is an extension (".csv"). Let the flex item
+  // size to its HkSelect trigger content instead of holding a fixed box —
+  // no floor needed: the trigger carries its own padding/min-height and
+  // the wrapping toolbar stacks it onto its own line when truly cramped.
+  .hk-file-picker-filter {
+    width: auto;
+    min-width: 0;
+  }
+
+  // Rename input: the 8rem floor decided the row's wrap point before the
+  // label and the two buttons got their share. min-width: 0 lets the
+  // flex-wrap row hand the input whatever line width is left.
+  .hk-file-picker-rename-input {
+    min-width: 0;
+  }
+
+  // List rows: desktop reserves fixed 6rem + 10rem (256px) for the
+  // size/modified tracks — about three quarters of a 412px sheet's content
+  // width, leaving the name column a sliver. Both cells already ellipsize,
+  // so cap them as compressible maxima (they still take the full cap on
+  // roomier sheets and shrink only under real pressure) and reclaim one
+  // spacing step of horizontal row padding for the name column.
+  .hk-file-picker-list-head,
+  .hk-file-picker-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 4.5rem) minmax(0, 6.5rem);
+    padding-inline: var(--space-8);
+  }
+
+  // Grid tiles: cap the ladder floors so even "extra large" stays a
+  // single-column-safe preference on phones (the auto-fill grammar plus
+  // minmax would otherwise demand horizontal scroll on the 16rem stop).
+  // Spelled per stop — a min(var()) self-reference would be a custom-
+  // property cycle.
+  .hk-file-picker[data-grid-size="medium"] {
+    --hk-file-picker-tile-min: 8rem;
+  }
+
+  .hk-file-picker[data-grid-size="large"] {
+    --hk-file-picker-tile-min: 10rem;
+    --hk-file-picker-tile-height: 7rem;
+  }
+
+  .hk-file-picker[data-grid-size="xlarge"] {
+    --hk-file-picker-tile-min: 13rem;
+    --hk-file-picker-tile-height: 8rem;
+  }
+}

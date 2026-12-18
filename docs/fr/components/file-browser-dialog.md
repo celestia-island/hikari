@@ -5,7 +5,7 @@ component:
   layer: layer2
   group: fields
   order: 90
-  vue: HkFileBrowserDialog
+  vue: HkFilePicker
   rust: FileBrowserDialog
 ---
 
@@ -188,6 +188,10 @@ Le côté Rust de cette boucle, ce sont les props qu'on lui a remis : `current_p
 | `pickDirectory` | `Boolean` | `false` | — |
 | `confirmLabel` | `String` | `undefined` | — |
 | `cancelLabel` | `String` | `undefined` | — |
+| `viewMode` | `String as PropType<FilePickerViewMode>` | `undefined` | — |
+| `defaultViewMode` | `String as PropType<FilePickerViewMode>` | `"list"` | — |
+| `gridSize` | `String as PropType<FilePickerGridSize>` | `undefined` | — |
+| `defaultGridSize` | `String as PropType<FilePickerGridSize>` | `FILE_PICKER_DEFAULT_GRID_SIZE` | — |
 
 **Événements**
 
@@ -195,6 +199,8 @@ Le côté Rust de cette boucle, ce sont les props qu'on lui a remis : `current_p
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `confirm` | `ConfirmedFile[]` |
+| `update:viewMode` | `FilePickerViewMode` |
+| `update:gridSize` | `FilePickerGridSize` |
 
 ### Rust
 

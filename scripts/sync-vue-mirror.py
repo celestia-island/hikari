@@ -150,6 +150,7 @@ ADVANCED_SHEETS: list[str] = [
     "HkFileField.scss",
     "HkFilePickerField.scss",
     "HkFileBrowserDialog.scss",
+    "HkFilePicker.scss",
     "HkRollingNumber.scss",
     "HkFab.scss",
     "HkTimeZoneGlobe.scss",

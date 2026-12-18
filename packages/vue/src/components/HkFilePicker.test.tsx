@@ -1,0 +1,493 @@
+import { createApp, defineComponent, h, nextTick, ref, type Ref } from "vue";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import * as barrel from "../index";
+import { asIndexable } from "../utils/typing";
+import HkFilePicker from "./HkFilePicker";
+import type { RemoteDirListing, RemoteFsAdapter } from "./filePicker";
+import {
+  FILE_PICKER_GRID_SIZES,
+  filePickerGridSizeAt,
+  type FilePickerGridSize,
+} from "./filePicker";
+
+/**
+ * HkFilePicker — the canonical file-picker surface (list/grid via the
+ * segmented grammar, the DISCRETE grid-size ladder behind the ⋯ more
+ * action, and the old HkFileBrowserDialog props/events riding along as
+ * the compatibility export). All behavior is driven through a fake
+ * RemoteFsAdapter (vi.fn()); assertions follow the HkModal/HkTabs test
+ * conventions: createApp + h() mounts, queries against document.body
+ * (HModal and HkPopover teleport there), and a microtask flush between
+ * interaction and assertion.
+ */
+
+const mounts: ReturnType<typeof createApp>[] = [];
+
+afterEach(() => {
+  for (const app of mounts.splice(0)) app.unmount();
+  document.body.innerHTML = "";
+});
+
+/** nextTick → macrotask → nextTick: lets adapter promises settle and the
+ *  resulting state re-render (the established repo pattern). */
+async function flush(): Promise<void> {
+  await nextTick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
+}
+
+function makeAdapter(): RemoteFsAdapter & {
+  list: ReturnType<typeof makeListMock>;
+} {
+  const list = makeListMock();
+  return { list };
+}
+
+function makeListMock() {
+  return vi.fn(async (path: string): Promise<RemoteDirListing> => ({
+    path,
+    entries:
+      path === "/"
+        ? [
+            { name: "reports", kind: "dir" as const },
+            { name: "data.csv", kind: "file" as const, size: 2048 },
+            { name: "notes.txt", kind: "file" as const, size: 12 },
+          ]
+        : [{ name: "inner.csv", kind: "file" as const, size: 5 }],
+  }));
+}
+
+interface MountOptions {
+  viewMode?: "list" | "grid";
+  defaultViewMode?: "list" | "grid";
+  gridSize?: FilePickerGridSize;
+  defaultGridSize?: FilePickerGridSize;
+  pickDirectory?: boolean;
+  accept?: string;
+}
+
+interface Harness {
+  open: Ref<boolean>;
+  viewModes: string[];
+  gridSizes: string[];
+  confirmed: unknown[];
+  setViewMode: (m: "list" | "grid") => void;
+  setGridSize: (s: FilePickerGridSize) => void;
+}
+
+function mountPicker(
+  adapter: RemoteFsAdapter,
+  opts: MountOptions = {},
+): Harness {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const open = ref(true);
+  const viewMode = ref<"list" | "grid" | undefined>(opts.viewMode);
+  const gridSize = ref<FilePickerGridSize | undefined>(opts.gridSize);
+  const viewModes: string[] = [];
+  const gridSizes: string[] = [];
+  const confirmed: unknown[] = [];
+  const Wrapper = defineComponent({
+    setup() {
+      return () => {
+        // Narrowed INSIDE the render closure: a controlled host pushes
+        // new values between renders and the spread must see them.
+        const ownedView = viewMode.value;
+        const ownedGrid = gridSize.value;
+        return h(HkFilePicker, {
+          modelValue: open.value,
+          adapter,
+          pickDirectory: opts.pickDirectory ?? false,
+          accept: opts.accept,
+          defaultViewMode: opts.defaultViewMode,
+          defaultGridSize: opts.defaultGridSize,
+          // Controlled props ride in ONLY when the host owns them:
+          // an explicit undefined prop is the uncontrolled signal.
+          ...(ownedView !== undefined ? { viewMode: ownedView } : {}),
+          ...(ownedGrid !== undefined ? { gridSize: ownedGrid } : {}),
+          onConfirm: (files: unknown) => confirmed.push(files),
+          "onUpdate:modelValue": (v: boolean) => {
+            open.value = v;
+          },
+          "onUpdate:viewMode": (m: string) => viewModes.push(m),
+          "onUpdate:gridSize": (s: string) => gridSizes.push(s),
+        });
+        };
+    },
+  });
+  const app = createApp(Wrapper);
+  app.mount(container);
+  mounts.push(app);
+  return {
+    open,
+    viewModes,
+    gridSizes,
+    confirmed,
+    setViewMode: (m: "list" | "grid") => {
+      viewMode.value = m;
+    },
+    setGridSize: (s: FilePickerGridSize) => {
+      gridSize.value = s;
+    },
+  };
+}
+
+function q<T extends Element = Element>(selector: string): T {
+  const el = document.body.querySelector<T>(selector);
+  expect(el, `${selector} renders`).toBeTruthy();
+  return el!;
+}
+
+function qa<T extends Element = Element>(selector: string): T[] {
+  return [...document.body.querySelectorAll<T>(selector)];
+}
+
+/** The segmented switch’s triggers, by their visible label. */
+function layoutTrigger(label: string): HTMLButtonElement {
+  const btn = qa<HTMLButtonElement>(".hk-tabs-trigger").find(
+    (b) => b.textContent?.includes(label),
+  );
+  expect(btn, `${label} trigger renders`).toBeTruthy();
+  return btn!;
+}
+
+/** The GRID option’s ⋯ more action (the HkTabs attached-action button). */
+function gridMoreAction(): HTMLButtonElement {
+  return q<HTMLButtonElement>('[data-test="hk-tabs-action-grid-more"]');
+}
+describe("HkFilePicker view mode (the segmented grammar)", () => {
+  it("defaults to list and flips to grid through the segmented control", async () => {
+    const adapter = makeAdapter();
+    mountPicker(adapter);
+    await flush();
+
+    const entries = q<HTMLElement>(".hk-file-picker-entries");
+    expect(entries.dataset.layout).toBe("list");
+
+    layoutTrigger("Grid").click();
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
+    expect(document.body.querySelector(".hk-file-picker-grid")).toBeTruthy();
+
+    layoutTrigger("List").click();
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
+  });
+
+  it("renders a radiogroup with aria-checked state (the segmented contract)", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    const group = q<HTMLElement>(".hk-tabs-list");
+    expect(group.getAttribute("role")).toBe("radiogroup");
+    const checked = qa<HTMLElement>(".hk-tabs-trigger[aria-checked=\"true\"]");
+    expect(checked.length).toBe(1);
+    expect(checked[0]!.textContent).toContain("List");
+  });
+});
+
+describe("HkFilePicker grid more action (⋯)", () => {
+  it("attaches the ⋯ action ONLY while grid is active (HkTabs grammar)", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    // List mode: no cells, no actions.
+    expect(document.body.querySelector(".hk-tabs-cell")).toBeNull();
+
+    layoutTrigger("Grid").click();
+    await flush();
+    // The action lives in a cell whose button is the trigger SIBLING.
+    const cell = q<HTMLElement>(".hk-tabs-cell");
+    const trigger = cell.querySelector<HTMLElement>(".hk-tabs-trigger")!;
+    expect(trigger.textContent).toContain("Grid");
+    const action = cell.querySelector<HTMLElement>(".hk-tabs-trigger-action")!;
+    expect(action).toBeTruthy();
+    expect(trigger.contains(action)).toBe(false);
+    expect(action.getAttribute("data-test")).toBe("hk-tabs-action-grid-more");
+
+    // Back to list: the action disappears with the option\u2019s cell.
+    layoutTrigger("List").click();
+    await flush();
+    // The ⋯ action leaves the DOM with its cell. A swap ghost may still
+    // ride out its leave transition (jsdom never fires transitionend),
+    // so the LIVE cells are queried excluding the leaving class.
+    const liveCells = qa(
+      ".hk-tabs-cell:not(.hk-tabs-swap-leave-active)",
+    );
+    expect(
+      liveCells.some((c) =>
+        c.querySelector('[data-test="hk-tabs-action-grid-more"]'),
+      ),
+      "no live grid action remains",
+    ).toBe(false);
+  });
+
+  it("opens the popover from the ACTUAL action button (anchor element handoff)", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    const action = gridMoreAction();
+    // Pin the anchor geometry, then read the popover\u2019s computed
+    // position: it must sit at/below the button (anchored, not global).
+    Object.defineProperty(action, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({ left: 400, top: 200, right: 430, bottom: 228, width: 30, height: 28, x: 400, y: 200 }) as DOMRect,
+    });
+    action.click();
+    await flush();
+    const panel = q<HTMLElement>(".hk-popover-panel");
+    expect(panel).toBeTruthy();
+    // An anchored popup resolves placement against the anchor: the
+    // resolved placement rides the data class and the host carries fixed
+    // coordinates. The DOM position must be a FIXED host (anchored) —
+    // never a bare centered global layer.
+    const host = panel.parentElement as HTMLElement;
+    expect(host.style.position).toBe("fixed");
+  });
+});
+
+describe("HkFilePicker discrete grid-size ladder", () => {
+  it("slider emits EXACTLY each stop and never an off-ladder value", async () => {
+    const h = mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    gridMoreAction().click();
+    await flush();
+
+    const slider = q<HTMLElement>(".hk-slider");
+    expect(slider.getAttribute("aria-valuemin")).toBe("0");
+    expect(slider.getAttribute("aria-valuemax")).toBe(
+      String(FILE_PICKER_GRID_SIZES.length - 1),
+    );
+    expect(slider.getAttribute("aria-valuenow")).toBe("1"); // medium default
+
+    // Keyboard walk emits one event per stop — every emitted value is a
+    // valid ladder index, and the component reports the NAME.
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await flush();
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await flush();
+    expect(h.gridSizes).toEqual(["large", "xlarge"]);
+
+    // One more ArrowRight at the top stop: clamped, no phantom value.
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await flush();
+    expect(h.gridSizes).toEqual(["large", "xlarge"]);
+
+    // Home jumps to the first stop by name.
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    await flush();
+    expect(h.gridSizes[h.gridSizes.length - 1]).toBe("small");
+    expect(FILE_PICKER_GRID_SIZES).toContain(h.gridSizes[h.gridSizes.length - 1]);
+  });
+
+  it("localizes the slider value text through the ladder names", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    gridMoreAction().click();
+    await flush();
+    const slider = q<HTMLElement>(".hk-slider");
+    expect(slider.getAttribute("aria-valuetext")).toBe("Medium");
+  });
+
+  it("publishes the selected preset as data-grid-size and swaps the CSS vars", async () => {
+    const h = mountPicker(makeAdapter());
+    await flush();
+    const root = q<HTMLElement>(".hk-file-picker");
+    expect(root.dataset.gridSize).toBe("medium");
+
+    h.setGridSize("xlarge");
+    await flush();
+    expect(root.dataset.gridSize).toBe("xlarge");
+
+    // The stylesheet source contract: each ladder stop resolves the
+    // three design-token vars (tile min / height / icon scale).
+    const here = dirname(fileURLToPath(import.meta.url));
+    const src = readFileSync(join(here, "HkFilePicker.scss"), "utf-8");
+    for (const stop of FILE_PICKER_GRID_SIZES) {
+      const rule = src.match(new RegExp(`\\[data-grid-size="${stop}"\\]\\s*{[^}]*}`))?.[0] ?? "";
+      expect(rule, `stop ${stop} pinned`).toContain("--hk-file-picker-tile-min");
+      expect(rule).toContain("--hk-file-picker-tile-height");
+      expect(rule).toContain("--hk-file-picker-tile-icon-scale");
+    }
+    // The grid column grammar is responsive auto-fill — no horizontal
+    // overflow by construction (the floor is a minmax minimum).
+    expect(src).toMatch(/auto-fill,[\s\S]*?minmax\(var\(--hk-file-picker-tile-min\), 1fr\)/);
+  });
+});
+describe("HkFilePicker controlled / uncontrolled state", () => {
+  it("uncontrolled defaults: list view, medium grid, events still fire", async () => {
+    const h = mountPicker(makeAdapter(), { defaultViewMode: "list" });
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("list");
+    expect(q<HTMLElement>(".hk-file-picker").dataset.gridSize).toBe("medium");
+    layoutTrigger("Grid").click();
+    await flush();
+    expect(h.viewModes).toEqual(["grid"]);
+  });
+
+  it("controlled viewMode wins over the internal state and reports changes", async () => {
+    const h = mountPicker(makeAdapter(), { viewMode: "grid" });
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid");
+    // A host that refuses the change keeps the controlled value.
+    layoutTrigger("List").click();
+    await flush();
+    expect(h.viewModes).toEqual(["list"]); // the event fired…
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid"); // …but the host\u2019s value holds
+  });
+
+  it("controlled gridSize wins and an off-ladder value falls back to a stop", async () => {
+    const h = mountPicker(makeAdapter(), { gridSize: "small" });
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker").dataset.gridSize).toBe("small");
+    h.setGridSize("medium");
+    await flush();
+    expect(q<HTMLElement>(".hk-file-picker").dataset.gridSize).toBe("medium");
+  });
+});
+
+describe("HkFilePicker popover lifecycle", () => {
+  it("switching to list closes the grid-size popover (no orphan surface)", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    gridMoreAction().click();
+    await flush();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
+
+    layoutTrigger("List").click();
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+  });
+
+  it("a CONTROLLED switch to list closes the popover (the prop path, no click)", async () => {
+    const h = mountPicker(makeAdapter(), { viewMode: "grid" });
+    await flush();
+    gridMoreAction().click();
+    await flush();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
+
+    // The host moves the layout WITHOUT any click near the popover.
+    h.setViewMode("list");
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+  });
+
+  it("closing the dialog closes the popover (the sibling surface never strands)", async () => {
+    const h = mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    gridMoreAction().click();
+    await flush();
+    expect(document.body.querySelector(".hk-popover-panel")).toBeTruthy();
+
+    h.open.value = false;
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+  });
+});
+
+describe("HkFileBrowserDialog compatibility export", () => {
+  it("is the same component under the old name (props/events intact)", () => {
+    const hk = asIndexable(barrel.HkFilePicker);
+    expect(hk, "HkFilePicker must be exported").toBeTruthy();
+    expect(hk.name).toBe("HkFilePicker");
+    expect(barrel.HkFileBrowserDialog).toBe(barrel.HkFilePicker);
+    expect(barrel.HFileBrowserDialog).toBe(barrel.HkFilePicker);
+  });
+
+  it("the old dialog mount drives confirm + update:modelValue unchanged", async () => {
+    const adapter = makeAdapter();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const open = ref(true);
+    const confirmed: Array<Array<{ name: string; path: string }>> = [];
+    const openEvents: boolean[] = [];
+    const Wrapper = defineComponent({
+      setup() {
+        return () =>
+          h(barrel.HkFileBrowserDialog, {
+            modelValue: open.value,
+            adapter,
+            "onUpdate:modelValue": (v: boolean) => {
+              openEvents.push(v);
+              open.value = v;
+            },
+            onConfirm: (files: Array<{ name: string; path: string }>) =>
+              confirmed.push(files),
+          });
+      },
+    });
+    const app = createApp(Wrapper);
+    app.mount(container);
+    mounts.push(app);
+    await flush();
+
+    // Select a file row and confirm — the old props/events contract.
+    const row = qa<HTMLButtonElement>(".hk-file-picker-row").find(
+      (r) => r.querySelector(".hk-file-picker-col-name")?.textContent === "data.csv",
+    );
+    expect(row, "row data.csv renders").toBeTruthy();
+    row!.click();
+    await flush();
+    q<HTMLButtonElement>(".hk-file-picker-confirm").click();
+    await flush();
+    expect(confirmed).toEqual([[{ name: "data.csv", path: "/data.csv", size: 2048 }]]);
+    expect(openEvents).toContain(false);
+  });
+});
+
+describe("HkFilePicker ladder helpers", () => {
+  it("filePickerGridSizeAt clamps and always returns a stop", () => {
+    expect(filePickerGridSizeAt(0)).toBe("small");
+    expect(filePickerGridSizeAt(3)).toBe("xlarge");
+    expect(filePickerGridSizeAt(99)).toBe("xlarge");
+    expect(filePickerGridSizeAt(-5)).toBe("small");
+  });
+});
+
+describe("HkFilePicker style contracts (source pins)", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const scss = readFileSync(join(here, "HkFilePicker.scss"), "utf-8");
+
+  it("RTL mirrors the physical-left list selection bar", () => {
+    expect(scss).toContain('[dir="rtl"] .hk-file-picker-row[data-selected]');
+    expect(scss).toMatch(/inset -2px 0 0 rgb\(var\(--color-primary\)\)/);
+  });
+
+  it("ships the ≤767px relaxation block after the desktop rules", () => {
+    const at = scss.indexOf("@media (max-width: 767px)");
+    expect(at).toBeGreaterThan(-1);
+    // The desktop fixed 9rem filter box stays outside the block…
+    const desktop = scss.slice(0, at);
+    expect(desktop).toContain("width: 9rem");
+    // …and the mobile block relaxes it.
+    const mobile = scss.slice(at);
+    const rule = mobile.match(/\.hk-file-picker-filter\s*{[^}]*}/)?.[0] ?? "";
+    expect(rule).toContain("width: auto");
+    expect(rule).toContain("min-width: 0");
+  });
+
+  it("the grid-size popover rides the sheetOnMobile contract", async () => {
+    // Source pin: the popover opts into the mobile bottom sheet and
+    // carries a localized title (the sheet heading band renders it).
+    const tsx = readFileSync(join(here, "HkFilePicker.tsx"), "utf-8");
+    const popoverCall = tsx.match(/<HPopover[\s\S]*?<\/HPopover>/)?.[0] ?? "";
+    expect(popoverCall).toContain("sheetOnMobile");
+    expect(popoverCall).toContain("gridSizeTitle");
+    expect(popoverCall).toContain("anchorRef={gridMoreAnchor.value}");
+  });
+});

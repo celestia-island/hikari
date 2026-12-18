@@ -18,6 +18,7 @@
 - [Centro de notificaciones: la gramática del descarte](./design/notification-center.md)
 - [El portapapeles: un solo contexto para la familia](./design/clipboard-context.md)
 - [Navegación suave: un único contexto de router para la familia](./design/soft-navigation.md)
+- [El selector de archivos: una sola superficie para la familia](./design/file-picker.md)
 
 # Sistema
 - [Descripción general](./system/overview.md)

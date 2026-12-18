@@ -5,7 +5,7 @@ component:
   layer: layer2
   group: fields
   order: 90
-  vue: HkFileBrowserDialog
+  vue: HkFilePicker
   rust: FileBrowserDialog
 ---
 
@@ -188,6 +188,10 @@ export default () => (
 | `pickDirectory` | `Boolean` | `false` | — |
 | `confirmLabel` | `String` | `undefined` | — |
 | `cancelLabel` | `String` | `undefined` | — |
+| `viewMode` | `String as PropType<FilePickerViewMode>` | `undefined` | — |
+| `defaultViewMode` | `String as PropType<FilePickerViewMode>` | `"list"` | — |
+| `gridSize` | `String as PropType<FilePickerGridSize>` | `undefined` | — |
+| `defaultGridSize` | `String as PropType<FilePickerGridSize>` | `FILE_PICKER_DEFAULT_GRID_SIZE` | — |
 
 **事件**
 
@@ -195,6 +199,8 @@ export default () => (
 | --- | --- |
 | `update:modelValue` | `boolean` |
 | `confirm` | `ConfirmedFile[]` |
+| `update:viewMode` | `FilePickerViewMode` |
+| `update:gridSize` | `FilePickerGridSize` |
 
 ### Rust
 

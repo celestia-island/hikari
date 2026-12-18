@@ -67,6 +67,7 @@ components/HkSearchInput.scss	components/HkSearchInput.scss
 components/HkFileField.scss	components/HkFileField.scss
 components/HkFilePickerField.scss	components/HkFilePickerField.scss
 components/HkFileBrowserDialog.scss	components/HkFileBrowserDialog.scss
+components/HkFilePicker.scss	components/HkFilePicker.scss
 components/HkRollingNumber.scss	components/HkRollingNumber.scss
 components/HkFab.scss	components/HkFab.scss
 components/HkTimeZoneGlobe.scss	components/HkTimeZoneGlobe.scss

@@ -18,6 +18,7 @@
 - [通知センター：閉じる文法](./design/notification-center.md)
 - [クリップボード:ファミリー唯一のコンテキスト](./design/clipboard-context.md)
 - [ソフトナビゲーション:ファミリー唯一のルーターコンテキスト](./design/soft-navigation.md)
+- [ファイルピッカー:ファミリー唯一のブラウズサーフェス](./design/file-picker.md)
 
 # システム
 - [概要](./system/overview.md)

@@ -158,6 +158,8 @@ export {
   type PickedFile,
   type FilePickerBackend,
   type FilePickerHook,
+  type FilePickerViewMode,
+  type FilePickerGridSize,
   acceptExtensions,
 } from "./components/filePicker";
 export { default as HToast } from "./components/HkToast";
@@ -1339,6 +1341,9 @@ export { default as HkVirtualTree } from "./components/HkVirtualTree";
 export { default as HkFileField } from "./components/HkFileField";
 export { default as HkFileUpload } from "./components/HkFileUpload";
 export { default as HkFileBrowserDialog } from "./components/HkFileBrowserDialog";
+// The canonical file-picker surface (the dialog above is its
+// compatibility export) plus the view/grid-size contract types.
+export { default as HkFilePicker } from "./components/HkFilePicker";
 export { default as HkFilePickerField } from "./components/HkFilePickerField";
 export { default as HkToast } from "./components/HkToast";
 export { default as HkPersistentToast, type PersistentToastTone } from "./components/HkPersistentToast";

@@ -18,6 +18,7 @@
 - [مركز الإشعارات: قواعد الإخفاء](./design/notification-center.md)
 - [الحافظة: سياقٌ واحدٌ للعائلة](./design/clipboard-context.md)
 - [التنقّل اللطيف: سياقٌ واحدٌ للراوتر في العائلة](./design/soft-navigation.md)
+- [منتقي الملفات: سطح واحد لكل العائلة](./design/file-picker.md)
 
 # النظام
 - [نظرة عامة](./system/overview.md)

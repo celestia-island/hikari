@@ -32,8 +32,8 @@ const modalScss = read("HkModal.scss");
 const modalTsx = read("HkModal.tsx");
 const stepflowScss = read("HkStepFlow.scss");
 const stepflowTsx = read("HkStepFlow.tsx");
-const fileBrowserScss = read("HkFileBrowserDialog.scss");
-const fileBrowserTsx = read("HkFileBrowserDialog.tsx");
+const fileBrowserScss = read("HkFilePicker.scss");
+const fileBrowserTsx = read("HkFilePicker.tsx");
 const scrollContainerTsx = read("HkScrollContainer.tsx");
 
 /** Every stylesheet under packages/vue/src: any sheet may assign the pin
@@ -282,7 +282,7 @@ describe("scroll-pin whitespace contract", () => {
   });
 
   it("the file-browser list head is a pin and owns no sticky of its own", () => {
-    const head = cssBlock(fileBrowserScss, ".hk-file-browser-list-head.hk-scroll-pin {");
+    const head = cssBlock(fileBrowserScss, ".hk-file-picker-list-head.hk-scroll-pin {");
     expect(head).toBeTruthy();
     expect(head).not.toMatch(/position:\s*sticky/);
     expect(head).not.toMatch(/top:\s*0/);

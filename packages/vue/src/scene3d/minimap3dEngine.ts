@@ -77,7 +77,9 @@ export interface Minimap3DCameraConfig {
  * PRESENCE IS THE CONTRACT: an engine that defines `axisView` owns all six
  * ends — the controller marks every end reachable and hands over the press,
  * levelling `camera.up` first. The host moves the camera itself (its own
- * flight, its own window) and the controller issues no `flyTo`.
+ * flight, its own window) and the controller skips its own snap flight —
+ * the press's flight-cancel `flyTo(..., 0)` still runs, as it does for
+ * every press.
  *
  * Absent, the controller's historical rule stands: it computes the view
  * from `controls.minPolarAngle` / `maxPolarAngle` and flies through `flyTo`,

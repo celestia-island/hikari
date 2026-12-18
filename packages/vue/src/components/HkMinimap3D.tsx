@@ -655,8 +655,9 @@ export default defineComponent({
       const { camera, controls } = props.engine;
       // A host that defines `axisView` owns all six ends: it moves the
       // camera itself (its own flight, its own orbit window), so the
-      // controller issues no `flyTo`. The horizon is levelled either way —
-      // an axis view is never arrived at with a rolled horizon.
+      // controller skips its own SNAP flight — the press's flight-cancel
+      // `flyTo(..., 0)` still runs, as it does for every press. The horizon
+      // is levelled either way: an axis view is never arrived at rolled.
       const hostSnap = props.engine.axisView;
       if (typeof hostSnap === "function") {
         camera.up.set(0, 1, 0);

@@ -71,24 +71,40 @@ interface RecordedState {
   textBaseline?: string;
 }
 
-function fakeCanvas(metrics: { asc: number; desc: number; left: number; right: number }, opts: { throwingLetterSpacing?: boolean } = {}) {
+function fakeCanvas(metrics: { asc: number; desc: number; left?: number; right?: number }, opts: { throwingLetterSpacing?: boolean } = {}) {
   const ops: RecordedOp[] = [];
   const state: RecordedState = {};
+  let alignAtMeasure = "(unset)";
+  let align = "start";
   const ctx = {
     setTransform(...args: number[]) { ops.push({ op: "setTransform", args }); },
     clearRect(...args: number[]) { ops.push({ op: "clearRect", args }); },
     fillText(text: string, x: number, y: number) { ops.push({ op: "fillText", args: [text, x, y] }); },
+    set textAlign(v: string) { align = v; },
+    get textAlign() { return align; },
     measureText() {
+      // actualBoundingBoxLeft/Right are ANCHOR-RELATIVE (spec): they flip
+      // meaning with textAlign. The fixture models one glyph whose ink is
+      // 28 units wide inside a 32-unit advance, left side bearing 2:
+      // anchor-relative values for the three alignments that matter.
+      alignAtMeasure = align;
+      const table: Record<string, { left: number; right: number }> = {
+        start: { left: -2, right: 30 },
+        left: { left: -2, right: 30 },
+        center: { left: 14, right: 14 },
+        right: { left: 30, right: -2 },
+      };
+      const rel = table[align] ?? table.start;
       return { actualBoundingBoxAscent: metrics.asc, actualBoundingBoxDescent: metrics.desc,
-               actualBoundingBoxLeft: metrics.left, actualBoundingBoxRight: metrics.right };
+               actualBoundingBoxLeft: metrics.left ?? rel.left, actualBoundingBoxRight: metrics.right ?? rel.right };
     },
+    get alignAtMeasureValue() { return alignAtMeasure; },
     set letterSpacing(v: string) {
       if (opts.throwingLetterSpacing) throw new Error("no letterSpacing on this engine");
       state.letterSpacing = v;
     },
     set font(v: string) { state.font = v; },
     set fillStyle(v: string) { state.fillStyle = v; },
-    set textAlign(v: string) { state.textAlign = v; },
     set textBaseline(v: string) { state.textBaseline = v; },
   };
   const canvas = {
@@ -96,7 +112,7 @@ function fakeCanvas(metrics: { asc: number; desc: number; left: number; right: n
     width: 0,
     height: 0,
   };
-  return { ops, state, canvas: canvas as unknown as HTMLCanvasElement };
+  return { ops, state, canvas: canvas as unknown as HTMLCanvasElement, alignAtMeasure: () => alignAtMeasure };
 }
 
 describe("avatarInk ink-box centring math", () => {
@@ -105,10 +121,12 @@ describe("avatarInk ink-box centring math", () => {
   // The fake metrics are 4x values (MEASURE_SCALE semantics): the measurer
   // reads the ink box at 4x the target size and divides back down, so
   // asc 80 / desc 16 at the measure size mean asc 20 / desc 4 at 12px.
-  const M4 = { asc: 80, desc: 16, left: 4, right: 36 };
+  // Vertical ink only: the horizontal side comes from the fixture glyph
+  // model (28-unit ink in a 32-unit advance, anchor-relative in the fake).
+  const M4 = { asc: 80, desc: 16 };
 
   it("measures at MEASURE_SCALE and lands the divided ink box on the centre", () => {
-    const { ops, state, canvas } = fakeCanvas(M4);
+    const { ops, state, canvas, alignAtMeasure } = fakeCanvas(M4);
     drawAvatarInk(canvas, {
       text: "D", cssWidth: 28, cssHeight: 28, ratio: 2,
       fontWeight: "700", fontSize: "12px", fontFamily: "TestFace", color: "#123456",
@@ -121,9 +139,17 @@ describe("avatarInk ink-box centring math", () => {
     expect(fill).toBeTruthy();
     expect(fill!.args[0]).toBe("D");
     expect(fill!.args[2]).toBeCloseTo(22, 5);
-    // left 4 / right 36 at 4x -> 1 / 9 at 1x: ink centre (9 - 1) / 2 = 4
-    // right of the align point -> align point 4 LEFT of the disc centre.
-    expect(fill!.args[1]).toBeCloseTo(10, 5);
+    // The ink lands ON the disc centre: the fake models centre-relative
+    // metrics (abL 14 / abR 14 at 4x -> 3.5 / 3.5 at 1x), so the anchor is
+    // 14 - (3.5 - 3.5) / 2 = 14 and the ink centre rides back to 14.
+    expect(fill!.args[1]).toBeCloseTo(14, 5);
+    // 2026-12-19 device regression: the measurer once ran under the canvas
+    // default "start" alignment, whose anchor-relative (right - left) is the
+    // whole ink width; applied to the centre-anchored correction it shoved
+    // every initial ~half an ink width LEFT of the disc (measured ~4.7 css
+    // px on the deployed demo face). The measure pass must run under the
+    // SAME centre alignment the paint uses.
+    expect(alignAtMeasure()).toBe("center");
     // The PAINT font is restored to the target size after the 4x measure
     // pass (the restore bug: fillText used to inherit the 48px measure
     // font and overflow the 28px disc).

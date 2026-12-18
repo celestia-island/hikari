@@ -49,8 +49,9 @@
  *    host's, so the component reads it rather than guessing);
  *  - the host may own the snap itself (`engine.axisView`): a runtime that
  *    widens its own window for the flight can arrive where the polar
- *    angle says it cannot, so the controller asks first and only falls
- *    back to its own `gizmoAxisView` + `flyTo`;
+ *    angle says it cannot, so that hook takes all six ends over (the
+ *    controller levels the horizon and issues no `flyTo`), and while it
+ *    is present every end is marked reachable;
  *  - WHEEL → `controls.dollyIn / dollyOut` with the canvas wheel's scale;
  *  - the RIGHT arc is concentric with the ball: field of view, 10°–120°,
  *    through `applyCameraConfig`, with its own pointer capture and keyboard
@@ -515,56 +516,56 @@ export default defineComponent({
 
     const tmpForward = new THREE.Vector3();
 
-  /** Re-read the ball from the main camera's pose (once per frame). */
-  function syncGizmo(): void {
-    const { camera, controls } = props.engine;
-    // The frame's measurement is authoritative again.
-    rollPending.value = null;
-    if (Number.isFinite(camera.fov) && camera.fov !== fovWritten) {
-      defaultFov = camera.fov;
-      fovWritten = camera.fov;
-    }
-    fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
-    camera.getWorldDirection(tmpForward);
-    const frame = gizmoFrame(
-      [tmpForward.x, tmpForward.y, tmpForward.z],
-      [camera.up.x, camera.up.y, camera.up.z],
-    );
-    const all = gizmoHandles(frame);
-    const handles = gizmoDrawOrder(all).map((i) => all[i]);
-    // The host owns the reach question: an engine that snaps axis views
-    // itself (`axisView`) can reach a pose this window cannot, so asking
-    // the window would mark an end inert that the host would happily fly
-    // to. Without the hook the historical rule holds.
-    const hostSnap = typeof props.engine.axisView === "function";
-    const reachable = handles.map((handle) =>
-      hostSnap
-        ? true
-        : gizmoAxisReachable(
-            handle.axis,
-            handle.sign,
-            controls.minPolarAngle,
-            controls.maxPolarAngle,
-          ),
-    );
-    const roll = gizmoSeamRoll(gizmoRollDeg(frame), rollShown);
-    rollShown = roll;
-    const next = controls.enabled !== false;
-    const prev = gizmoView.value;
-    const moved =
-      Math.abs(prev.rollDeg - roll) > 0.05 ||
-      handles.some(
-        (handle, i) =>
-          Math.abs(handle.x - prev.handles[i].x) > 1e-4 ||
-          Math.abs(handle.y - prev.handles[i].y) > 1e-4,
+    /** Re-read the ball from the main camera's pose (once per frame). */
+    function syncGizmo(): void {
+      const { camera, controls } = props.engine;
+      // The frame's measurement is authoritative again.
+      rollPending.value = null;
+      if (Number.isFinite(camera.fov) && camera.fov !== fovWritten) {
+        defaultFov = camera.fov;
+        fovWritten = camera.fov;
+      }
+      fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
+      camera.getWorldDirection(tmpForward);
+      const frame = gizmoFrame(
+        [tmpForward.x, tmpForward.y, tmpForward.z],
+        [camera.up.x, camera.up.y, camera.up.z],
       );
-    const reachChanged = reachable.some((yes, i) => yes !== prev.reachable[i]);
-    // Depth alone is not re-rendered: it only flips the near/far tint,
-    // and a flip always comes with a screen move.
-    if (moved || reachChanged || prev.steerable !== next) {
-      gizmoView.value = { handles, rollDeg: roll, steerable: next, reachable };
+      const all = gizmoHandles(frame);
+      const handles = gizmoDrawOrder(all).map((i) => all[i]);
+      // The host owns the reach question: an engine that snaps axis views
+      // itself (`axisView`) can reach a pose this window cannot, so asking
+      // the window would mark an end inert that the host would happily fly
+      // to. Without the hook the historical rule holds.
+      const hostSnap = typeof props.engine.axisView === "function";
+      const reachable = handles.map((handle) =>
+        hostSnap
+          ? true
+          : gizmoAxisReachable(
+              handle.axis,
+              handle.sign,
+              controls.minPolarAngle,
+              controls.maxPolarAngle,
+            ),
+      );
+      const roll = gizmoSeamRoll(gizmoRollDeg(frame), rollShown);
+      rollShown = roll;
+      const next = controls.enabled !== false;
+      const prev = gizmoView.value;
+      const moved =
+        Math.abs(prev.rollDeg - roll) > 0.05 ||
+        handles.some(
+          (handle, i) =>
+            Math.abs(handle.x - prev.handles[i].x) > 1e-4 ||
+            Math.abs(handle.y - prev.handles[i].y) > 1e-4,
+        );
+      const reachChanged = reachable.some((yes, i) => yes !== prev.reachable[i]);
+      // Depth alone is not re-rendered: it only flips the near/far tint,
+      // and a flip always comes with a screen move.
+      if (moved || reachChanged || prev.steerable !== next) {
+        gizmoView.value = { handles, rollDeg: roll, steerable: next, reachable };
+      }
     }
-  }
 
     function onFrame(): void {
       if (collapsed.value) return; // folded away: no map frames at all
@@ -651,17 +652,17 @@ export default defineComponent({
      *  board's polar window cannot reach is not a button. */
     function snapToAxis(axis: GizmoAxis, sign: 1 | -1): void {
       const { camera, controls } = props.engine;
-      // The host gets first refusal: it owns its own orbit window and may
-      // widen it for the flight (a face-on handoff pose does exactly that),
-      // so a view this window cannot reach is still reachable for the host.
-      // A host that takes the snap has moved the camera itself; the horizon
-      // is levelled the same way either way.
+      // A host that defines `axisView` owns all six ends: it moves the
+      // camera itself (its own flight, its own orbit window), so the
+      // controller issues no `flyTo`. The horizon is levelled either way —
+      // an axis view is never arrived at with a rolled horizon.
       const hostSnap = props.engine.axisView;
       if (typeof hostSnap === "function") {
         camera.up.set(0, 1, 0);
         rollShown = 0;
         rollPending.value = 0;
-        if (hostSnap(axis, sign)) return;
+        hostSnap(axis, sign);
+        return;
       }
       const target = controls.target;
       const position = gizmoAxisView(

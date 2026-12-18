@@ -59,7 +59,6 @@ const liveControls: OrbitControls[] = [];
  *  engine plus the optional hook (the SCADA runtime's minimap engine). */
 type EngineWithAxisView = Board3DEngine & { axisView?: Minimap3DAxisViewHandler };
 
-
 interface EngineOpts {
   fov?: number;
   position?: [number, number, number];
@@ -859,9 +858,9 @@ describe("HkMinimap3D controller's axis ends", () => {
 });
 
 describe("HkMinimap3D controller with a host-owned axis snap (engine.axisView)", () => {
-  it("MUT:host-axis-view — the host is asked first and its 'true' skips flyTo", async () => {
+  it("MUT:host-axis-view — the host takes the press and no fallback flight runs", async () => {
     const { engine, flyTo, camera } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
-    const hostSnap = vi.fn(() => true);
+    const hostSnap = vi.fn();
     (engine as EngineWithAxisView).axisView = hostSnap;
     const c = await mountMap(engine, { defaultMode: "gizmo" });
     const svg = pinBall(c);
@@ -871,31 +870,29 @@ describe("HkMinimap3D controller with a host-owned axis snap (engine.axisView)",
     await nextTick();
     bp(svg, "pointerdown", 0, -33); // +Y — the window cannot reach it
     bp(svg, "pointerup", 0, -33);
-    // The press's flight cancel, then the host was asked; no fallback flight.
+    // The press's flight cancel, then the hand-over; no fallback `flyTo`.
     expect(flyTo).toHaveBeenCalledTimes(1);
     expect(hostSnap).toHaveBeenCalledWith(1, 1);
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
   });
 
-  it("MUT:host-axis-view — a host that declines leaves the window's rule", async () => {
+  it("MUT:host-axis-view — every end works, not only the window-reachable ones", async () => {
     const { engine, flyTo } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
-    (engine as EngineWithAxisView).axisView = vi.fn(() => false);
+    const hostSnap = vi.fn();
+    (engine as EngineWithAxisView).axisView = hostSnap;
     const c = await mountMap(engine, { defaultMode: "gizmo" });
     const svg = pinBall(c);
-    bp(svg, "pointerdown", 0, -33); // +Y — unreachable, host declined
-    bp(svg, "pointerup", 0, -33);
-    expect(flyTo).toHaveBeenCalledTimes(1); // cancel only
-    bp(svg, "pointerdown", 33, 0); // +X — reachable, host still declines
+    bp(svg, "pointerdown", 33, 0); // +X
     bp(svg, "pointerup", 33, 0);
-    expect(flyTo).toHaveBeenCalledTimes(3);
-    expect(flyTo.mock.calls[2][0]).toEqual([20, 0, 0]);
+    expect(hostSnap).toHaveBeenCalledWith(0, 1);
+    expect(flyTo).toHaveBeenCalledTimes(1); // the cancel only
   });
 
   it("MUT:axis-reachable — a host-owned snap marks every end reachable", async () => {
-    // The controller must not mark an end inert on the strength of a
-    // window the host itself overrides for the flight (SCADA widens it).
+    // The controller must not mark an end inert on the strength of a window
+    // the host itself overrides for the flight (SCADA widens it).
     const { engine, fire } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
-    (engine as EngineWithAxisView).axisView = vi.fn(() => true);
+    (engine as EngineWithAxisView).axisView = vi.fn();
     const c = await mountMap(engine, { defaultMode: "gizmo" });
     pinBall(c);
     fire();
@@ -905,6 +902,7 @@ describe("HkMinimap3D controller with a host-owned axis snap (engine.axisView)",
         const end = handle(c, axis, kind);
         expect(end.getAttribute("data-reachable"), `${kind} ${axis}`).toBe("true");
         expect(end.getAttribute("aria-disabled")).toBeNull();
+        expect(end.getAttribute("tabindex")).toBe("0");
       }
     }
   });

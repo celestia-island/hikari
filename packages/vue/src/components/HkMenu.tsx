@@ -1159,60 +1159,76 @@ export default defineComponent({
         : undefined;
     }
 
+    /** The sidebar row's content — check cell, icon, flag, label, badge —
+     *  shared verbatim by the plain button row and the lane wrapper's
+     *  button, so the two shapes cannot drift apart. */
+    function sidebarRowBody(item: HkMenuItem) {
+      return [
+        // Check column on opt-in rows (checked !== undefined): the
+        // same fixed cell grammar the popup rows use, so a sidebar
+        // locale/account picker shows its active entry in place.
+        // false renders the empty placeholder to keep labels aligned.
+        item.checked !== undefined && (
+          <span class="hk-menu-check" data-on={item.checked || undefined} aria-hidden="true">
+            {item.checked ? <Check size={12} /> : null}
+          </span>
+        ),
+        item.icon && (
+          // data-flip-icon: the row key opts this cell into the rail
+          // flip's icon flight (useRailIconFlight) — the flight pairs
+          // the leaving and entering copies of ONE destination by it.
+          <span
+            class="hk-menu-item-icon"
+            data-flip-icon={item.key}
+            data-flip-noscale={item.iconNoScale ? true : undefined}
+          >
+            {h(item.icon, { size: 16 })}
+          </span>
+        ),
+        item.flag && <span class="hk-menu-flag">{item.flag}</span>,
+        <span class="hk-menu-label">{item.label}</span>,
+        item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>,
+      ];
+    }
+
     function renderSidebarRow(item: HkMenuItem, depth: number) {
       const active = item.key === props.activeKey;
       const trailing = rowTrailing(item, depth);
+      const select = () => {
+        if (item.disabled) return;
+        emit("select", item.key, item);
+      };
       if (trailing.length > 0) {
-        // Same trailing-lane shape as the popup rows (see the
-        // `item-trailing` slot doc), in the HkListRow grammar: the nav
-        // row is a listitem (NOT role=button — ARIA marks `button`
-        // children presentational, which would flatten the lane's own
-        // control out of the accessibility tree), the host control
-        // never nests inside a <button>, and Enter/Space activation is
-        // the row's OWN keys only — keys bubbling from a focused child
-        // are left alone.
+        // The sidebar's trailing-lane shape (see the `item-trailing` slot
+        // doc): the row STAYS a native <button> — its semantics, its
+        // data-* state hooks and its keyboard contract are the ones every
+        // other sidebar row has — and the lane is its SIBLING inside a
+        // layout-only wrapper. Nothing nests inside the button (an
+        // interactive element must not), and no ARIA role has to be
+        // borrowed: a listitem without a list ancestor, or a role=button
+        // whose children ARIA marks presentational, would each cost more
+        // than this wrapper does.
         return (
           <div
             key={item.key}
-            role="listitem"
-            tabindex={item.disabled ? undefined : 0}
-            class="hk-menu-sidebar-row"
-            aria-disabled={item.disabled || undefined}
+            class="hk-menu-sidebar-lane"
             data-depth={depth || undefined}
             data-active={active || undefined}
-           data-checked={item.checked || undefined}
-           data-danger={item.danger || undefined}
-           data-disabled={item.disabled || undefined}
-           style={sidebarDepthStyle(depth)}
-           onClick={() => {
-             if (item.disabled) return;
-             emit("select", item.key, item);
-           }}
-            onKeydown={(e: KeyboardEvent) => {
-              if (e.target !== e.currentTarget) return;
-              if (e.key !== "Enter" && e.key !== " ") return;
-              e.preventDefault();
-              if (item.disabled) return;
-              emit("select", item.key, item);
-            }}
+            style={sidebarDepthStyle(depth)}
           >
-            {item.checked !== undefined && (
-              <span class="hk-menu-check" data-on={item.checked || undefined} aria-hidden="true">
-                {item.checked ? <Check size={12} /> : null}
-              </span>
-            )}
-            {item.icon && (
-              <span
-                class="hk-menu-item-icon"
-                data-flip-icon={item.key}
-                data-flip-noscale={item.iconNoScale ? true : undefined}
-              >
-                {h(item.icon, { size: 16 })}
-              </span>
-            )}
-            {item.flag && <span class="hk-menu-flag">{item.flag}</span>}
-            <span class="hk-menu-label">{item.label}</span>
-            {item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>}
+            <button
+              type="button"
+              class="hk-menu-sidebar-row"
+              data-depth={depth || undefined}
+              data-active={active || undefined}
+              data-checked={item.checked || undefined}
+              data-danger={item.danger || undefined}
+              data-disabled={item.disabled || undefined}
+              aria-disabled={item.disabled || undefined}
+              onClick={select}
+            >
+              {sidebarRowBody(item)}
+            </button>
             {trailingLane(trailing)}
           </div>
         );
@@ -1228,39 +1244,12 @@ export default defineComponent({
           data-danger={item.danger || undefined}
           data-disabled={item.disabled || undefined}
           style={sidebarDepthStyle(depth)}
-          onClick={() => {
-            if (item.disabled) return;
-            emit("select", item.key, item);
-          }}
+          onClick={select}
         >
-          {/* Check column on opt-in rows (checked !== undefined): the
-              same fixed cell grammar the popup rows use, so a sidebar
-              locale/account picker shows its active entry in place.
-              false renders the empty placeholder to keep labels aligned. */}
-          {item.checked !== undefined && (
-            <span class="hk-menu-check" data-on={item.checked || undefined} aria-hidden="true">
-              {item.checked ? <Check size={12} /> : null}
-            </span>
-          )}
-          {item.icon && (
-            // data-flip-icon: the row key opts this cell into the rail
-            // flip's icon flight (useRailIconFlight) — the flight pairs
-            // the leaving and entering copies of ONE destination by it.
-            <span
-              class="hk-menu-item-icon"
-              data-flip-icon={item.key}
-              data-flip-noscale={item.iconNoScale ? true : undefined}
-            >
-              {h(item.icon, { size: 16 })}
-            </span>
-          )}
-          {item.flag && <span class="hk-menu-flag">{item.flag}</span>}
-          <span class="hk-menu-label">{item.label}</span>
-          {item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>}
+          {sidebarRowBody(item)}
         </button>
       );
     }
-
     function renderSidebarItem(item: HkMenuItem, depth: number) {
       if (!isGroup(item)) return renderSidebarRow(item, depth);
       // Accordion mode: auto-expanded when containing the active row
@@ -1268,11 +1257,11 @@ export default defineComponent({
       // everything starts open instead. Either way the user's first
       // toggle on a group takes over and sticks.
       const expanded = isGroupExpanded(item.key);
-      // A group toggle that carries a lane takes the same listitem shape
-      // as a leaf row (HkListRow grammar): the toggle is the row's own
-      // click/keys, the lane's control is a sibling inside the lane and
-      // never toggles the group. No lane → the exact button the group
-      // toggle always was.
+      // A group toggle that carries a lane takes the same sibling shape
+      // as a leaf row (see renderSidebarRow): the toggle stays a native
+      // <button> — so its aria-expanded keeps meaning — and the lane sits
+      // beside it, never toggling the group. No lane → the exact button
+      // the group toggle always was.
       const trailing = rowTrailing(item, depth);
       const toggle = () => {
         if (item.disabled) return;
@@ -1294,43 +1283,33 @@ export default defineComponent({
         item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>,
         <ChevronRight size={14} class="hk-menu-more" />,
       ];
+      const toggleButton = (inLane: boolean) => (
+        <button
+          type="button"
+          class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
+          data-depth={depth || undefined}
+          data-disabled={item.disabled || undefined}
+          aria-expanded={expanded}
+          aria-haspopup="true"
+          {...(inLane ? {} : { style: sidebarDepthStyle(depth) })}
+          onClick={toggle}
+        >
+          {toggleBody()}
+        </button>
+      );
       return (
         <div key={item.key} class="hk-menu-sidebar-group" data-open={expanded || undefined}>
           {trailing.length > 0 ? (
             <div
-              role="listitem"
-              tabindex={item.disabled ? undefined : 0}
-              class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
+              class="hk-menu-sidebar-lane"
               data-depth={depth || undefined}
-              data-disabled={item.disabled || undefined}
-              aria-disabled={item.disabled || undefined}
-              aria-expanded={expanded}
-              aria-haspopup="true"
               style={sidebarDepthStyle(depth)}
-              onClick={toggle}
-              onKeydown={(e: KeyboardEvent) => {
-                if (e.target !== e.currentTarget) return;
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                toggle();
-              }}
             >
-              {toggleBody()}
+              {toggleButton(true)}
               {trailingLane(trailing)}
             </div>
           ) : (
-            <button
-              type="button"
-              class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
-              data-depth={depth || undefined}
-              data-disabled={item.disabled || undefined}
-              aria-expanded={expanded}
-              aria-haspopup="true"
-              style={sidebarDepthStyle(depth)}
-              onClick={toggle}
-            >
-              {toggleBody()}
-            </button>
+            toggleButton(false)
           )}
           <Transition name="hk-menu-fold" onEnter={foldEnter} onLeave={foldLeave}>
             {expanded && (
@@ -1343,11 +1322,6 @@ export default defineComponent({
       );
     }
 
-    /** Tooltip side for a rail row: the bubble opens toward the CONTENT
-     *  side — right of the rail in LTR, left in RTL (HkTooltip clamps at
-     *  the viewport, but the opening side should be authored, not
-     *  rescued). Render-time read: document dir changes re-render through
-     *  the host's locale flow; the fallback is LTR (the common docking). */
     function railTooltipSide(): "left" | "right" {
       return typeof document !== "undefined" && document.documentElement.dir === "rtl"
         ? "left"

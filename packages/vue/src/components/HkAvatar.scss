@@ -9,6 +9,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* position: relative anchors the HkAvatarGlyph canvas over the disc */
+  position: relative;
   /* Avatars are round — the letter fallback included (2026-11-20 user
      report: the workspace roster's fallback chip rendered SQUARE because
      this rule never rounded; every other avatar grammar in the two faces

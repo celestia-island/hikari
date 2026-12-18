@@ -27,6 +27,7 @@
 }
 
 .hk-menu-identity-item__avatar {
+  position: relative; /* anchors the HkAvatarGlyph canvas over the full 36px disc */
   width: 36px;
   height: 36px;
   border-radius: var(--radius-full, 9999px);

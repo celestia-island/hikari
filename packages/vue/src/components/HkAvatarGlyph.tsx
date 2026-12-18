@@ -10,15 +10,23 @@ import "./HkAvatarGlyph.scss";
  * centre only the LINE box, and engines resolving an asymmetric-metric
  * font (Noto Sans CJK on font-stripped Chinese ROMs) landed the initial
  * ~0.8 CSS px low - unfixable in CSS, because cap height is unreadable.
- * Canvas measureText exposes the glyph's ACTUAL ink box, so the initial
+ * Canvas measureText exposes the glyph's ink box, so the initial
  * is centred on its own measured ink on every engine and every resolved
  * font (2026-12-18 user direction). The initial stays in the DOM as a
- * visually-hidden span: textContent parity for hosts and tests, AT text,
+ * visually-hidden span: textContent parity for hosts and AT text,
  * and an SSR-safe no-canvas fallback (the canvas paints on mount).
  *
  * The root carries the GRAMMAR's fallback class (hk-avatar-fallback /
  * s-user-avatar / hk-menu-identity-item__fallback) via normal attr
  * fallthrough, so the disc grammar keeps owning font, colour and size.
+ *
+ * REPAINT TRIGGERS (rv2004-adv S0/S2-2: the ink is BAKED into the canvas
+ * bitmap, so every input that changes what should be drawn must repaint):
+ * text prop, disc geometry (ResizeObserver), theme/mode flips
+ * (MutationObserver on the root element's data-theme/data-mode/class),
+ * the host's own class/style (same observer), webfont loads, and device
+ * pixel-ratio changes (the matchMedia is REBUILT after each dpr flip - a
+ * snapshot mq goes deaf to the next value, rv2004-adv S3-3).
  */
 export default defineComponent({
   name: "HkAvatarGlyph",
@@ -29,15 +37,24 @@ export default defineComponent({
   setup(props) {
     const host = ref<HTMLElement | null>(null);
     let teardown: (() => void) | null = null;
+    let dprMq: MediaQueryList | null = null;
 
     const paint = () => {
       const el = host.value;
       if (!el) return;
       const canvas = el.querySelector("canvas");
       if (!canvas) return;
-      const rect = el.getBoundingClientRect();
+      // Geometry comes from the DISC (the host's parent element), not the
+      // host itself: grammars wrap the fallback in bordered/flexed boxes
+      // whose content box is smaller than the visual disc, and the canvas
+      // must centre on the disc the user sees (rv2004-adv S1-2). The glyph
+      // host is absolutely positioned over that same box by the sheet.
+      const disc = el.parentElement ?? el;
+      const rect = disc.getBoundingClientRect();
       // Hidden or not yet laid out (SSR hydration, display:none ancestors):
-      // painting a zero-size buffer is both useless and wrong - bail.
+      // painting a zero-size buffer is both useless and wrong - the bail is
+      // SILENT by design (a display:none disc has nothing to paint; there
+      // is no console noise from a library component - rv2004-adv S3-1).
       if (rect.width < 2 || rect.height < 2) return;
       const cs = getComputedStyle(el);
       // Supersample floor 2x: native device resolution on hi-dpi phones,
@@ -55,23 +72,41 @@ export default defineComponent({
         color: cs.color,
         letterSpacing: cs.letterSpacing,
       });
+      // rv2004-adv S3-3: rebuild the dpr media query around the CURRENT
+      // ratio, or the listener goes deaf after the first flip.
+      listenDpr(paint);
+    };
+
+    const listenDpr = (listener: () => void) => {
+      dprMq?.removeEventListener("change", listener);
+      dprMq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      dprMq.addEventListener("change", listener);
     };
 
     onMounted(() => {
       paint();
-      // A device pixel-ratio change (window moved across monitors, zoom)
-      // invalidates the backing store.
-      const dprMq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-      dprMq.addEventListener("change", paint);
+      listenDpr(paint);
       // A late-loading webfont changes the metrics AND the ink.
       document.fonts?.ready.then(paint).catch(() => {});
       document.fonts?.addEventListener?.("loadingdone", paint);
       const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => paint());
       if (ro && host.value) ro.observe(host.value);
+      // Theme flips set data-theme / data-mode ATTRIBUTES on the root -
+      // attribute writes fire neither ResizeObserver nor media queries, but
+      // the canvas colour is baked into the bitmap (rv2004-adv S0).
+      const themeObserver = new MutationObserver(() => paint());
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme", "data-mode", "class"],
+      });
+      const hostObserver = new MutationObserver(() => paint());
+      if (host.value) hostObserver.observe(host.value, { attributes: true, attributeFilter: ["class", "style"] });
       teardown = () => {
-        dprMq.removeEventListener("change", paint);
+        dprMq?.removeEventListener("change", paint);
         document.fonts?.removeEventListener?.("loadingdone", paint);
         ro?.disconnect();
+        themeObserver.disconnect();
+        hostObserver.disconnect();
       };
     });
     onBeforeUnmount(() => teardown?.());

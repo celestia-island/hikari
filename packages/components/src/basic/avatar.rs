@@ -18,6 +18,15 @@
 use crate::prelude::*;
 use crate::styled::StyledComponent;
 
+
+// DIVERGENCE NOTE (2026-12-18, avatar-ink-canvas): the Vue face renders the
+// avatar initial on a canvas (HkAvatarGlyph, ink-box centred for old-engine
+// / CJK-metric phones); THIS Rust face keeps the SSR text span - the two
+// faces differ in glyph rendering on engines without text-box support.
+// No surface-parity fixture covers the avatar, so nothing gates this
+// split today; if a Rust-hosted face ever needs the canvas, port
+// packages/vue/src/components/avatarInk.ts and HkAvatarGlyph.tsx.
+
 pub struct AvatarComponent;
 
 /// The three size steps (Vue default `md`).

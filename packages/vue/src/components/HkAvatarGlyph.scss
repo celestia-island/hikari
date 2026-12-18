@@ -7,14 +7,17 @@
 // keep flowing from the grammar exactly as they did for the text span.
 // This sheet owns only the glyph's own classes.
 
-/* Anchors the absolutely-positioned canvas and the visually-hidden
-   letter. Display block + full size: the canvas needs a real box to
-   measure and fill, independent of the grammar's own display value. */
+/* The glyph host is absolutely positioned over the FULL disc box of its
+   parent (the disc element carries position: relative in its own sheet:
+   .s-admin-header-avatar already has it; the chip / hk-avatar /
+   menu-avatar boxes gained it in the same PR). inset:0 reaches the
+   padding box - symmetric borders keep the centre identical, and the
+   supersampled canvas covers the whole visible disc
+   (rv2004-adv S1-2: a width:100% host inside a bordered flex box sized
+   itself to the content box instead of the visual disc). */
 .hk-avatar-ink {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
 
 /* Screen-reader-only letter (no global utility exists in hikari - the

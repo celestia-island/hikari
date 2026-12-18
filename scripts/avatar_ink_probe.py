@@ -264,7 +264,7 @@ def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
     var x = 14 - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;
     ctx.fillText(g, x, baseline);
   });
-})();""".replace('%FONTS%', '{'+ ', '.join(['"' + name + '": ' + font for name, font in CANVAS_STACKS]) + '}')
+})();""".replace('%FONTS%', json.dumps({name: font for name, font in CANVAS_STACKS}))
     return (
         '<!doctype html><html><head><meta charset="utf-8"><style>'
         + css
@@ -668,7 +668,7 @@ def run_probe(dpr: float) -> int:
                     cvals = [v for _, v in cpairs]
                     cmean = sum(cvals) / len(cvals)
                     cspread = max(cvals) - min(cvals)
-                print(f'canvas-{stack_name:9} mean {cmean:+.2f} n={len(cvals)} spread {cspread:.3f}')
+                    print(f'canvas-{stack_name:9} mean {cmean:+.2f} n={len(cvals)} spread {cspread:.3f}')
         if failures:
             # rv1995-seam S2-4: the failure path cleans up like the happy one.
             print('probe: %d page(s) failed calibration or had unmeasurable grammars' % failures,
@@ -831,6 +831,21 @@ def selftest() -> int:
     assert calibration_ok(list(CALIB_OFFSETS)), 'exact calibration must pass'
     assert not calibration_ok([o + 0.5 for o in CALIB_OFFSETS]), '0.5px drift must fail'
     assert not calibration_ok([None] * len(CALIB_OFFSETS)), 'unmeasurable must fail'
+    checks += 1
+
+    # 5. canvas fixture cells exist and the FONTS literal is valid JSON
+    #    (rv2004-adv S0: a hand-concatenated literal broke the injected
+    #    <script> at the family-internal comma and silenced every canvas
+    #    cell - the selftest must catch that without a browser).
+    page = build_page('/* css */', prefix='trim-x')
+    import re as _re2
+    canvas_keys = _re2.findall(r'data-k="(canvas-[^"]+)"', page)
+    assert len(canvas_keys) == len(CANVAS_STACKS) * len(GLYPHS), canvas_keys[:3]
+    mfonts = _re2.search(r'var FONTS = (\{[^;]+\});', page)
+    assert mfonts, 'FONTS literal missing from the fixture page'
+    import json as _json
+    parsed = _json.loads(mfonts.group(1))
+    assert parsed['notocjk'] == "'Noto Sans CJK SC', sans-serif", parsed
     checks += 1
 
     # 5. selfie page carries the ruler and the how-to.

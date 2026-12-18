@@ -319,6 +319,17 @@ generate-scss:
 ci: fmt-check clippy test-all-features icon-bodies-check surface-parity-check published-surface island-contract
     @echo "  ✓  Every aggregate gate passed."
 
+# The avatar letter-fallback ink probe: renders the four avatar grammars with
+# the real compiled sheets and measures the glyph ink centroid against
+# calibration discs carried in the same screenshot. MANUAL lane — it needs
+# google-chrome + pillow + websocket-client on the host, so it is NOT wired
+# into `ci` (workspace CI rules keep heavy lanes dispatch-only). Run it
+# before/after touching any avatar-centering CSS and record the table in the PR.
+avatar-ink-probe:
+    @echo "  →  Probing avatar ink centring (calibrated; negative = ink above centre)..."
+    {{py}} scripts/avatar_ink_probe.py --selftest
+    {{py}} scripts/avatar_ink_probe.py --probe
+
 # Formatting CHECK (the non-destructive twin of `just fmt`).
 fmt-check:
     @echo "  →  Checking formatting..."

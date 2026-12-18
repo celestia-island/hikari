@@ -46,6 +46,7 @@ class Stripper(unittest.TestCase):
         sample = (
             'a{x:y}\n'
             '/* @supports (text-box: trim-both cap alphabetic) prose */\n'
+            'victim{k:v}\n'
             '@supports (x: y) {b{c:d}}\n'
             'e{f:g}'
         )
@@ -54,6 +55,13 @@ class Stripper(unittest.TestCase):
         self.assertIn('a{x:y}', out)
         self.assertIn('e{f:g}', out)
         self.assertNotIn('@supports', out)
+        # rv1995-mut: without the prestrip, the old scanner consumed the
+        # comment, this victim rule AND the real block in one pseudo-region,
+        # which left a dangling /* fragment and kept every @supports
+        # assertion trivially true. The victim rule and the residue check
+        # make that scan shape visible.
+        self.assertIn('victim{k:v}', out)
+        self.assertNotIn('/*', out)
 
     def test_compiled_sheet_left_without_live_text_box(self):
         if not probe.SASS_BIN.exists():

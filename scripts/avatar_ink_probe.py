@@ -655,12 +655,16 @@ def selftest() -> int:
     # at-rule scan (rv1995-adv S2-4); comments are removed wholesale first.
     sample = ('a{x:y}\n'
               '/* @supports (text-box: trim-both cap alphabetic) prose */\n'
+              'victim{k:v}\n'
               '@supports (x: y){b{c:d}}\n'
               'e{f:g}')
     stripped = strip_supports(sample)
     assert 'b{c:d}' not in stripped, 'real @supports block survived'
     assert 'a{x:y}' in stripped and 'e{f:g}' in stripped, 'stripper ate non-block rules'
     assert '@supports' not in stripped, 'comment prose survived the strip'
+    assert 'victim{k:v}' in stripped and '/*' not in stripped, (
+        'scanner consumed the victim rule or left a dangling comment',
+        'fragment (rv1995-mut: prestrip-removal is otherwise a hollow pin)')
     checks += 1
 
     # 2. fixture anatomy: the four grammars, mirrored markup, calibration present.

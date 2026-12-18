@@ -62,6 +62,18 @@
   @include mi.label;
 }
 
+/* Trailing lane (the `item-trailing` slot): the host control's cell at
+ * the data-driven row's end. The label's flex:1 already pushes it to
+ * the edge, so the lane is only a non-shrinking inline box; it carries
+ * NO padding of its own — the row's padding stays the one inset (the
+ * width invariant in _menu-item.scss). Popout rows, sheet rows and the
+ * sidebar variant's rows all hang the same class. */
+.hk-menu-row-trailing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
 /* Leading icon cell — every row icon renders inside the spec's fixed
  * square, so mixed lucide sizes read as one column and the icon box
  * (not the raw svg) centers against the label. */

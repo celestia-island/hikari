@@ -76,6 +76,22 @@ import "./HkMenu.scss";
  *     the root, the sidebar variant draws its rows through its own
  *     renderers and never consults the hook, and in composition mode the
  *     default slot draws its own rows (no item row to precede).
+ *
+ * One scoped slot puts a host control at the END of a data-driven row:
+ *   - `item-trailing` — scoped, `({ item, level }) => VNode[]`, consulted
+ *     for EVERY data-driven row of EVERY level (root popout, cascade
+ *     panels, mobile sub-sheets and the sidebar variant alike), so a
+ *     row's trailing control follows it wherever the menu renders it.
+ *     Empty output leaves the row untouched. A row that receives nodes
+ *     cannot stay a `<button>` (an interactive element must not nest
+ *     inside one): it renders as `div[role=menuitem]` (`role=button` in
+ *     the sidebar variant) with tabindex and the Enter/Space activation
+ *     contract re-declared — the same row grammar HkListRow and the
+ *     roster rows use. The lane stops clicks and the two activation
+ *     keys at its own wrapper (a control inside the row never also
+ *     fires the row); other keys keep bubbling to the panel.
+ *     Menus without the slot render the byte-identical DOM they always
+ *     did — every `<button>` row stays a `<button>`.
  */
 
 export interface HkMenuItem {
@@ -633,26 +649,87 @@ export default defineComponent({
     }
 
     /** Leading check column reservation for one level's items. */
-    function checkReserved(list: HkMenuItem[]): boolean {
-      if (props.selectMode === true) return true;
-      if (props.selectMode === false) return false;
-      return list.some((it) => it.checked !== undefined);
+   function checkReserved(list: HkMenuItem[]): boolean {
+     if (props.selectMode === true) return true;
+     if (props.selectMode === false) return false;
+     return list.some((it) => it.checked !== undefined);
+   }
+
+    /** The row's trailing lane wrapper (see the `item-trailing` slot
+     *  doc). Clicks and the two activation keys stop HERE: a control
+     *  inside the row must never also fire the row (the HkListRow
+     *  contract). Other keys — Escape, Tab, arrows — keep bubbling so
+     *  the panel's own keyboard handling still sees them. */
+    function trailingLane(nodes: VNode[]): VNode {
+      return (
+        <span
+          class="hk-menu-row-trailing"
+          onClick={(e: Event) => e.stopPropagation()}
+          onKeydown={(e: KeyboardEvent) => {
+            if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+          }}
+        >
+          {nodes}
+        </span>
+      );
     }
 
-    function renderRow(item: HkMenuItem, level: number, reserved: boolean): VNode {
+   function renderRow(item: HkMenuItem, level: number, reserved: boolean): VNode {
       const hasKids = !!item.children?.length;
       const active = desktopPath.value[level] === item.key;
+      const trailing = slots["item-trailing"]?.({ item, level }) ?? [];
+      const rowRef = hasKids
+        ? (el: unknown) => {
+            rowRefs.value[`${level}:${item.key}`] = el as HTMLElement | null;
+          }
+        : undefined;
+      if (trailing.length > 0) {
+        // Trailing-lane shape: a host control rides the row's end, so
+        // the row is a div[role=menuitem] (never a <button> with a
+        // button inside). The activation contract of the button row is
+        // re-declared here so keyboard parity holds.
+        return (
+          <div
+            key={item.key}
+            role="menuitem"
+            tabindex={item.disabled ? undefined : 0}
+            class="hk-menu-row"
+            ref={rowRef}
+            data-active={active || undefined}
+            data-checked={item.checked || undefined}
+            data-danger={item.danger || undefined}
+            data-disabled={item.disabled || undefined}
+            aria-disabled={item.disabled || undefined}
+            onClick={() => onItem(item, level)}
+            onMouseenter={() => onRowEnter(item, level)}
+            onKeydown={(e: KeyboardEvent) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              onItem(item, level);
+            }}
+          >
+            {reserved && (
+              <span class="hk-menu-check" data-on={item.checked || undefined} aria-hidden="true">
+                {item.checked ? <Check size={12} /> : null}
+              </span>
+            )}
+            {item.flag && <span class="hk-menu-flag">{item.flag}</span>}
+            {item.icon && (
+              <span class="hk-menu-item-icon">{h(item.icon, { size: 16 })}</span>
+            )}
+            <span class="hk-menu-label">{item.label}</span>
+            {hasKids && <ChevronRight size={14} class="hk-menu-more" />}
+            {trailingLane(trailing)}
+          </div>
+        );
+      }
       return (
         <button
           key={item.key}
           type="button"
           class="hk-menu-row"
           ref={
-            hasKids
-              ? (el: unknown) => {
-                  rowRefs.value[`${level}:${item.key}`] = el as HTMLElement | null;
-                }
-              : undefined
+            rowRef
           }
           data-active={active || undefined}
           data-checked={item.checked || undefined}
@@ -1062,6 +1139,58 @@ export default defineComponent({
 
     function renderSidebarRow(item: HkMenuItem, depth: number) {
       const active = item.key === props.activeKey;
+      const trailing = slots["item-trailing"]?.({ item, level: depth }) ?? [];
+      if (trailing.length > 0) {
+        // Same trailing-lane shape as the popup rows (see the
+        // `item-trailing` slot doc): the nav row becomes a
+        // div[role=button] so the host control never nests inside a
+        // <button>; Enter/Space activation is re-declared to keep the
+        // button row's keyboard contract.
+        return (
+          <div
+            key={item.key}
+            role="button"
+            tabindex={item.disabled ? undefined : 0}
+            class="hk-menu-sidebar-row"
+            data-depth={depth || undefined}
+            data-active={active || undefined}
+            data-checked={item.checked || undefined}
+            data-danger={item.danger || undefined}
+            data-disabled={item.disabled || undefined}
+            aria-disabled={item.disabled || undefined}
+            style={sidebarDepthStyle(depth)}
+            onClick={() => {
+              if (item.disabled) return;
+              emit("select", item.key, item);
+            }}
+            onKeydown={(e: KeyboardEvent) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              if (item.disabled) return;
+              emit("select", item.key, item);
+            }}
+          >
+            {item.checked !== undefined && (
+              <span class="hk-menu-check" data-on={item.checked || undefined} aria-hidden="true">
+                {item.checked ? <Check size={12} /> : null}
+              </span>
+            )}
+            {item.icon && (
+              <span
+                class="hk-menu-item-icon"
+                data-flip-icon={item.key}
+                data-flip-noscale={item.iconNoScale ? true : undefined}
+              >
+                {h(item.icon, { size: 16 })}
+              </span>
+            )}
+            {item.flag && <span class="hk-menu-flag">{item.flag}</span>}
+            <span class="hk-menu-label">{item.label}</span>
+            {item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>}
+            {trailingLane(trailing)}
+          </div>
+        );
+      }
       return (
         <button
           key={item.key}

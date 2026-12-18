@@ -206,6 +206,7 @@ rsx! { div { {action_wing()} } }
 | `localeMenuLabel` | `String` | `undefined` | — |
 | `localeOptions` | `Array as PropType<LocaleOption[]>` | `() => []` | — |
 | `currentLocale` | `String` | `undefined` | — |
+| `items` | `Array as PropType<HkMenuItem[]>` | `undefined` | — |
 | `logoutLabel` | `String` | `undefined` | — |
 | `adminGroupLabel` | `String` | `undefined` | — |
 | `goToFrontendLabel` | `String` | `undefined` | — |
@@ -222,6 +223,7 @@ rsx! { div { {action_wing()} } }
 | `avatarClick` | — |
 | `emergencyStop` | — |
 | `localeSelect` | `string` |
+| `select` | `string, HkMenuItem` |
 
 ### Rust
 
@@ -269,6 +271,7 @@ rsx! { div { {action_wing()} } }
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |
+| `items` | `Option<Vec<AdminHeaderMenuItem>>` | `None` | Host-owned dropdown rows (Vue: the `items` prop). |
 | `on_hamburger` | `Option<EventHandler<()>>` | `None` | Hamburger pressed (Vue: the `hamburger` emit). |
 | `on_avatar_click` | `Option<EventHandler<()>>` | `None` | Avatar trigger pressed in DRAWER mode (Vue: the `avatarClick` emit). |
 | `on_user_menu_change` | `Option<EventHandler<bool>>` | `None` | Fires with the desired dropdown state (Vue: HkMenu's `update:open`). |

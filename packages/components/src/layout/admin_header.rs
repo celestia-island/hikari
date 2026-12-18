@@ -327,6 +327,14 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
         }];
     }
 
+    // Host-owned rows replace the whole built-in set (Vue: the `items`
+    // prop) — cascades included, since the host supplies the same
+    // `AdminHeaderMenuItem` rows the built-ins are built as. The
+    // pending-identity escape above still wins.
+    if let Some(items) = &props.items {
+        return items.clone();
+    }
+
     // The Avatar row is the EDITOR's trigger — it reaches the host's
     // `avatar_modal` through `on_menu_select` — so it follows the prop's
     // presence (Vue: the `slots["avatar-modal"]` guard): a host whose
@@ -764,6 +772,18 @@ pub struct AdminHeaderProps {
     /// (the host body replaces the built-in rows) and in the
     /// pending-identity shape, which has no logout row to precede.
     pub user_menu_items: Option<Element>,
+
+    /// Host-owned dropdown rows (Vue: the `items` prop). When set, the
+    /// dropdown renders EXACTLY these rows — cascades included — and every
+    /// built-in row stands down (avatar, language, frontend link, logout,
+    /// and the `user_menu_items` splice, which has no logout row to
+    /// precede). A selection reaches `on_menu_select` with the row's key
+    /// as written; the built-in dispatch ([`admin_header_menu_action`])
+    /// answers `Unknown` for it, so a host reads its own keys there. The
+    /// pending-identity shape (no username and no email) still shows its
+    /// single force-sign-out row. `None` (the default) renders the menu
+    /// this bar always rendered.
+    pub items: Option<Vec<AdminHeaderMenuItem>>,
 
     /// Hamburger pressed (Vue: the `hamburger` emit).
     pub on_hamburger: Option<EventHandler<()>>,
@@ -1355,6 +1375,49 @@ mod tests {
         assert_eq!(items[1].children[0].key, "locale:en");
         assert_eq!(items[1].children[0].checked, Some(false));
         assert_eq!(items[1].children[1].checked, Some(true));
+
+        // Host-owned rows REPLACE the built-in set, every stand-down trigger
+        // supplied: with `items` set, no avatar / language / frontend /
+        // logout row is built even though the editor, the locales and the
+        // labels are all there, and the cascade children ride along.
+        // MUT:host-items-replace-builtins-rs — drop the `items` branch and
+        // the four built-in keys come back here.
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            username: "ada".to_string(),
+            user_email: "ada@example.test".to_string(),
+            avatar_modal: editor(),
+            locale_options: vec![locale("en")],
+            go_to_frontend_label: Some("Go to frontend".to_string()),
+            logout_label: Some("Log out".to_string()),
+            items: Some(vec![AdminHeaderMenuItem {
+                key: "accounts".to_string(),
+                label: "Accounts".to_string(),
+                children: vec![AdminHeaderMenuItem {
+                    key: "acct:b".to_string(),
+                    label: "bee".to_string(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
+        assert_eq!(keys, vec!["accounts"]);
+        assert_eq!(items[0].children[0].key, "acct:b");
+
+        // …and the pending-identity escape still wins over host rows.
+        // MUT:pending-wins-rs — move the `items` branch above the pending
+        // guard and this reads `accounts` instead.
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            items: Some(vec![AdminHeaderMenuItem {
+                key: "accounts".to_string(),
+                label: "Accounts".to_string(),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].key, "force-signout");
 
         // The frontend row is opt-in: without a label it disappears.
         let items = admin_header_menu_items(&AdminHeaderProps {

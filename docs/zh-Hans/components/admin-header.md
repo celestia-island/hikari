@@ -77,6 +77,8 @@ rsx! { div { {top_bar()} } }
 
 `user_menu_open` 在**镜像里**是受控标志；Vue 里这条栏在内部拥有打开状态，没有 prop 可以播种或读取它。在 `avatarAction="menu"` 模式下按头像会切换它，在 `"drawer"` 模式下发出 `avatarClick`（随后外壳打开导航抽屉，后者在它的 `userPanel` 页脚里携带同样的用户内容）。行通过 `on_menu_select` 带键上报——`avatar`、`locale:<code>`、`go-to-frontend`、`logout`、`force-signout`——而条在按行、Escape 或宿主写回标志时关闭下拉；镜像把那次分发暴露为纯函数 `admin_header_menu_action`。
 
+`items` 把整组行交给宿主。提供它时，下拉**恰好**渲染这些行——级联也算在内——所有内建行全部退场：「头像」行（连同它的 `avatar-modal` 触发器）、语言级联（连同 `locale-picker` 触发器）、前端外链与退出，无论它们的 props 与插槽怎么说。按下一行会以 `select(key, item)` 重新发出，带的就是宿主传入的那个行对象（级联叶子带它自己的行）。这是「多个面必须显示同一个账户菜单」的产品的座位：数组只建一次，每个 header 都挂它。挂起身份的形态仍然优先——没有名字也没有邮箱时只剩那一行强制退出——而 `item-trailing` 插槽只在提供了 `items` 时才转发给菜单（内建行没有车道）。镜像以 `items: Option<Vec<AdminHeaderMenuItem>>` 接收同样的行，并原样经 `on_menu_select` 上报宿主键。
+
 表面锚定到一个矩形：`menu_anchor` 是一个可选 `PopoverAnchorRect`（镜像通过 `feedback::popover::anchor_rect_from_element_id` 从元素 id 量得），没有它时面板钉到最近的定位祖先上。`menu_offset` 是间隙，默认 6，与 `HkMenu` 一致。
 
 ```hikari tsx
@@ -206,6 +208,7 @@ rsx! { div { {action_wing()} } }
 | `localeMenuLabel` | `String` | `undefined` | — |
 | `localeOptions` | `Array as PropType<LocaleOption[]>` | `() => []` | — |
 | `currentLocale` | `String` | `undefined` | — |
+| `items` | `Array as PropType<HkMenuItem[]>` | `undefined` | — |
 | `logoutLabel` | `String` | `undefined` | — |
 | `adminGroupLabel` | `String` | `undefined` | — |
 | `goToFrontendLabel` | `String` | `undefined` | — |
@@ -222,6 +225,7 @@ rsx! { div { {action_wing()} } }
 | `avatarClick` | — |
 | `emergencyStop` | — |
 | `localeSelect` | `string` |
+| `select` | `string, HkMenuItem` |
 
 ### Rust
 
@@ -269,6 +273,7 @@ rsx! { div { {action_wing()} } }
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |
+| `items` | `Option<Vec<AdminHeaderMenuItem>>` | `None` | Host-owned dropdown rows (Vue: the `items` prop). |
 | `on_hamburger` | `Option<EventHandler<()>>` | `None` | Hamburger pressed (Vue: the `hamburger` emit). |
 | `on_avatar_click` | `Option<EventHandler<()>>` | `None` | Avatar trigger pressed in DRAWER mode (Vue: the `avatarClick` emit). |
 | `on_user_menu_change` | `Option<EventHandler<bool>>` | `None` | Fires with the desired dropdown state (Vue: HkMenu's `update:open`). |

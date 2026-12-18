@@ -434,8 +434,9 @@ export default defineComponent({
      *  the table outgrows the canvas rows the 1px pitch floor dedupes
      *  pixel slots (sampling), and past
      *  {@link MINIMAP_CLASS_WALK_MAX_LINES} the per-character walk drops
-     *  to one block per painted row. Redrawn on the geometry cadence
-     *  only — scrolling never repaints this layer. */
+     *  to one block per painted row. Blank lines paint nothing. Redrawn
+     *  on the geometry cadence only — scrolling never repaints this
+     *  layer. */
     function drawMinimapMap(): void {
       const canvas = minimapMapRef.value;
       if (!canvas) return;
@@ -452,6 +453,11 @@ export default defineComponent({
       canvas.height = Math.max(1, Math.round(cssH * dpr));
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
+      // devicePixelRatio: the backing store is dpr-sized, so CSS-px bar
+      // coordinates need the same transform the cursor layer applies —
+      // assigning width/height resets the transform every draw, so this
+      // is exactly once per draw.
+      ctx.scale(dpr, dpr);
       const scale = cssH / extent;
       const palette = minimapPalette();
       const walkClasses = lineGeometry.value.length <= MINIMAP_CLASS_WALK_MAX_LINES;
@@ -461,12 +467,15 @@ export default defineComponent({
         const y = Math.floor(row.top * scale);
         if (y >= cssH) break;
         if (painted.has(y)) continue; // sampled away at the 1px pitch floor
-        painted.add(y);
         const barH = Math.min(
           MINIMAP_BAR_MAX_PX,
           Math.max(MINIMAP_BAR_MIN_PX, Math.round(row.height * scale)),
         );
         const text = logicalLines.value[row.line - 1] ?? "";
+        if (text.length === 0) continue; // a blank line paints NOTHING — a
+        // full-width word bar would render an empty line as a solid stripe.
+        // Its slot stays unpainted: the row next in line can claim it.
+        painted.add(y);
         if (walkClasses && row.height * scale >= MINIMAP_BAR_MAX_PX && text.length > 0) {
           for (const [from, to, cls] of minimapRuns(text)) {
             ctx.fillStyle =
@@ -543,7 +552,9 @@ export default defineComponent({
     }
 
     // ── Minimap pointer steering — the useOverviewRuler jump contract: ──
-    // pointerdown jumps so the CLICKED POINT becomes the viewport CENTER,
+    // the jump-then-drag SHAPE with a center variant (the primitive itself
+    // is travel-proportional): pointerdown jumps so the CLICKED POINT
+    // becomes the viewport CENTER,
     // then dragging keeps steering (idempotent per fraction — the same
     // input yields the same scroll). Capture rides the column; the move/
     // up pair rides the window, the fallback everywhere capture is

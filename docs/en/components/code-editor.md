@@ -26,6 +26,10 @@ import { HkCodeEditor, formatJsonSource, codeEditorIndent, codeEditorOutdent, ty
 The pure helpers are exported for hosts that want the same semantics outside the component: `formatJsonSource` is the `json` formatter (`JSON.parse` → `JSON.stringify(value, null, 2)`, `null` on unparseable input), and `codeEditorIndent` / `codeEditorOutdent` are the Tab / Shift+Tab string transforms. Formatting and indenting are **pure string transforms** — the component holds no document model and mutates nothing the host does not see through `update:modelValue`.
 
 ## The gutter
+## The frame
+
+The frame is the component's only chrome: a `rows`-line floor (a CSS-var-driven `min-height`, `--hk-code-editor-rows`) that the content scrolls **inside** — the textarea's intrinsic height never grows the frame, so a taller document just scrolls within it. `framed=false` hands the frame away entirely: an embedded pane drops the border/radius/shadow so the outer card owns the only frame (the [CodeHighlight](./code-highlight.md) semantics). `placeholder` writes straight onto the textarea and shows while it is empty.
+
 
 The gutter numbers the lines `1..N` under the same rule [CodeHighlight](./code-highlight.md) documents: a trailing newline **ends** the last line rather than opening an empty one, so an editor and a highlight card agree line for line on the same text. The column's width is sized in `ch` to the widest number; it is chrome (`aria-hidden`), not content, and a selection spanning the code never picks the numbers up.
 
@@ -39,7 +43,7 @@ The editor carries a **content minimap** on its inline-end edge: a scaled-down o
 
 The map draws one proportional bar per geometry row — 2 px tall in the sparse regime, floored at 1 px once the table outgrows the canvas rows, where rows are **sampled** (a pixel slot already painted is skipped). Bars are tinted per character class — whitespace skipped, word chars one tone, punctuation another, strings/numbers a third — with colors derived from the family's CSS custom properties, so the scheme follows the host theme and ships no fixed palette. Past 4,000 lines the per-character walk is dropped and each row paints as one block: that is the redraw ceiling, and the map stays proportional.
 
-Interaction mirrors the overview-ruler primitive's jump + drag contract (`composables/useOverviewRuler.ts`): pointer down **jumps** so the clicked point becomes the viewport's center, then dragging steers (pointer capture during the drag; a click without drag is just the jump). The column is decorative — `aria-hidden`, no tabindex, the textarea remains the accessible surface — and a `disabled` editor still shows it, inert.
+Interaction follows the overview-ruler primitive's jump-then-drag shape (`composables/useOverviewRuler.ts`), with one editor-specific difference: pointer down **jumps** so the clicked point becomes the viewport's **center** (the primitive itself is travel-proportional), then dragging steers (pointer capture during the drag; a click without drag is just the jump). The column is decorative — `aria-hidden`, no tabindex, the textarea remains the accessible surface — and a `disabled` editor still shows it, inert.
 
 Redraw cost is split across two stacked canvases: the **map layer** repaints only on the geometry cadence (the same `nextTick` queue that re-measures the table — never per keystroke), the **cursor layer** only on scroll and resize. With the minimap on, the format dock shifts left by the column's width so the two never overlap.
 
@@ -77,8 +81,6 @@ export default () => (
   </div>
 );
 ```
-
-## API
 
 <!-- api:start -->
 ## API

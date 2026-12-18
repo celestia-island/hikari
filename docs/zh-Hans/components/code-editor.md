@@ -26,6 +26,10 @@ import { HkCodeEditor, formatJsonSource, codeEditorIndent, codeEditorOutdent, ty
 纯函数是导出给宿主在组件之外复用同一语义的：`formatJsonSource` 是 `json` 格式化器（`JSON.parse` → `JSON.stringify(value, null, 2)`，解析失败返回 `null`）；`codeEditorIndent` / `codeEditorOutdent` 是 Tab / Shift+Tab 的字符串变换。格式化与缩进都是**纯字符串变换**——组件不持有文档模型，也不改动宿主不经 `update:modelValue` 看到的任何东西。
 
 ## 行号槽
+## 框架
+
+框架是组件唯一的外壳：以 `rows` 行数作为高度下限（走 CSS 变量 `--hk-code-editor-rows` 的 `min-height`），内容在框架**内部**滚动——textarea 自身的行高永远不会撑大框架，更高的文档只是在框架内滚动。`framed=false` 把框架整个交出去：嵌入面板去掉边框/圆角/阴影，由外层卡片持有唯一的框架（[CodeHighlight](./code-highlight.md) 的语义）。`placeholder` 直接写到 textarea 上，为空时显示。
+
 
 行号槽按 [CodeHighlight](./code-highlight.md) 记载的同一规则给行编号 `1..N`：末尾换行**结束**最后一行，而不是新开一行——同一段文本，编辑器和高亮卡片逐行对得上。列宽按最大行号以 `ch` 单位定宽；它是装饰（`aria-hidden`），不是内容，横跨代码的选区不会把行号选进去。
 
@@ -39,7 +43,7 @@ import { HkCodeEditor, formatJsonSource, codeEditorIndent, codeEditorOutdent, ty
 
 地图按几何表逐行画等比条：稀疏区每条 2 px 高，表行数超出画布行数时下限 1 px 并**采样**（像素槽已被占用即跳过该行）。条按字符类别着色——空白跳过、单词字符一色、标点一色、字符串/数字一色——颜色全部来自家族的 CSS 自定义属性，配色跟随宿主主题，不携带固定色板。超过 4,000 行后放弃逐字符走查、每行只画一个色块：这就是重绘天花板，地图本身仍保持等比。
 
-交互沿用 overview-ruler 原语的 jump + drag 契约（`composables/useOverviewRuler.ts`）：按下**跳转**——点击点成为视口中心，随后拖动持续转向（拖动期间 pointer capture；只点不拖就是一次跳转）。整列是装饰——`aria-hidden`、无 tabindex，textarea 仍是唯一的可访问面；`disabled` 的编辑器仍显示它，只是惰性。
+交互沿用 overview-ruler 原语的「按下跳转、随后拖动」形态（`composables/useOverviewRuler.ts`），带一处编辑器自己的差异：按下**跳转**时点击点成为视口**中心**（原语本身是行程等比），随后拖动持续转向（拖动期间 pointer capture；只点不拖就是一次跳转）。整列是装饰——`aria-hidden`、无 tabindex，textarea 仍是唯一的可访问面；`disabled` 的编辑器仍显示它，只是惰性。
 
 重绘成本分摊在两块叠放的画布上：**地图层**只在几何节奏上重绘（与重新测量同一张表共用的 `nextTick` 队列——绝不逐键同步重绘），**光标层**只在滚动和 resize 时重绘。`minimap` 开启时，格式化停靠区左移一列宽，两者互不遮挡。
 
@@ -77,8 +81,6 @@ export default () => (
   </div>
 );
 ```
-
-## API
 
 <!-- api:start -->
 ## API

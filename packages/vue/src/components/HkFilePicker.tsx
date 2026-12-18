@@ -245,6 +245,18 @@ export default defineComponent({
      *  button element handed over by HkTabs). */
     const gridMoreOpen = ref(false);
     const gridMoreAnchor = ref<HTMLElement | null>(null);
+    const gridSizePanelRef = ref<HTMLElement>();
+
+    // HkModal traps Tab inside its own content while HkPopover is teleported
+    // outside it. Move focus INTO the slider explicitly on open, or a
+    // keyboard user can open the more surface but never reach its control.
+    watch(gridMoreOpen, async (open) => {
+      if (!open) return;
+      await nextTick();
+      gridSizePanelRef.value
+        ?.querySelector<HTMLElement>(".hk-slider")
+        ?.focus();
+    });
 
     function setViewMode(mode: FilePickerViewMode) {
       internalViewMode.value = mode;
@@ -790,7 +802,15 @@ export default defineComponent({
           // open-flag flip — dropping it early would unmount the popover
           // mid-leave (no fade, no `closed` emit, no focus return).
           onClosed={() => {
+            const anchor = gridMoreAnchor.value;
             gridMoreAnchor.value = null;
+            if (
+              props.modelValue &&
+              viewMode.value === "grid" &&
+              anchor?.isConnected
+            ) {
+              anchor.focus();
+            }
           }}
           anchorRef={gridMoreAnchor.value}
           placement="bottom-end"
@@ -798,7 +818,7 @@ export default defineComponent({
           sheetOnMobile
           title={t("hikari::filePicker.gridSizeTitle", "Grid size")}
         >
-          <div class="hk-file-picker-grid-size">
+          <div class="hk-file-picker-grid-size" ref={gridSizePanelRef}>
             <HSliderField
               modelValue={filePickerGridSizeIndex(gridSize.value)}
               min={0}

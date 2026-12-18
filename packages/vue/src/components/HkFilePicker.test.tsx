@@ -77,6 +77,7 @@ interface Harness {
   confirmed: unknown[];
   setViewMode: (m: "list" | "grid") => void;
   setGridSize: (s: FilePickerGridSize) => void;
+  setAdapter: (next: RemoteFsAdapter) => void;
 }
 
 function mountPicker(
@@ -86,6 +87,7 @@ function mountPicker(
   const container = document.createElement("div");
   document.body.appendChild(container);
   const open = ref(true);
+  const currentAdapter = ref(adapter);
   const viewMode = ref<"list" | "grid" | undefined>(opts.viewMode);
   const gridSize = ref<FilePickerGridSize | undefined>(opts.gridSize);
   const viewModes: string[] = [];
@@ -100,7 +102,7 @@ function mountPicker(
         const ownedGrid = gridSize.value;
         return h(HkFilePicker, {
           modelValue: open.value,
-          adapter,
+          adapter: currentAdapter.value,
           pickDirectory: opts.pickDirectory ?? false,
           accept: opts.accept,
           defaultViewMode: opts.defaultViewMode,
@@ -132,6 +134,9 @@ function mountPicker(
     },
     setGridSize: (s: FilePickerGridSize) => {
       gridSize.value = s;
+    },
+    setAdapter: (next: RemoteFsAdapter) => {
+      currentAdapter.value = next;
     },
   };
 }
@@ -247,6 +252,10 @@ describe("HkFilePicker grid more action (⋯)", () => {
     // never a bare centered global layer.
     const host = panel.parentElement as HTMLElement;
     expect(host.style.position).toBe("fixed");
+    // The unanchored fallback also says position:fixed, but has NO measured
+    // offsets. Only the real element handoff produces these coordinates.
+    expect(host.style.left).not.toBe("");
+    expect(host.style.top).not.toBe("");
   });
 });
 
@@ -355,6 +364,24 @@ describe("HkFilePicker controlled / uncontrolled state", () => {
 });
 
 describe("HkFilePicker popover lifecycle", () => {
+  it("moves keyboard focus into the slider and returns it to the more action", async () => {
+    mountPicker(makeAdapter());
+    await flush();
+    layoutTrigger("Grid").click();
+    await flush();
+    const action = gridMoreAction();
+    action.focus();
+    action.click();
+    await flush();
+    const slider = q<HTMLElement>(".hk-slider");
+    expect(document.activeElement).toBe(slider);
+
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.activeElement).toBe(action);
+  });
+
   it("switching to list closes the grid-size popover (no orphan surface)", async () => {
     mountPicker(makeAdapter());
     await flush();
@@ -397,6 +424,66 @@ describe("HkFilePicker popover lifecycle", () => {
     await flush();
     await new Promise((r) => setTimeout(r, 30));
     expect(document.body.querySelector(".hk-popover-panel")).toBeNull();
+  });
+});
+
+describe("HkFilePicker session and adapter safety", () => {
+  it("starts a fresh session without the previous selection", async () => {
+    const h = mountPicker(makeAdapter());
+    await flush();
+    const row = qa<HTMLElement>(".hk-file-picker-row").find((r) =>
+      r.textContent?.includes("data.csv"),
+    )!;
+    row.click();
+    await flush();
+    expect(qa(".hk-file-picker-row[data-selected]").length).toBe(1);
+
+    h.open.value = false;
+    await flush();
+    await new Promise((r) => setTimeout(r, 30));
+    h.open.value = true;
+    await flush();
+    expect(qa(".hk-file-picker-row[data-selected]").length).toBe(0);
+  });
+
+  it("re-lists when the host hot-swaps the adapter", async () => {
+    const h = mountPicker(makeAdapter());
+    await flush();
+    expect(document.body.textContent).toContain("data.csv");
+    const next = makeAdapter();
+    next.list.mockResolvedValue({
+      path: "/",
+      entries: [{ name: "from-new-adapter.txt", kind: "file" }],
+    });
+    h.setAdapter(next);
+    await flush();
+    expect(document.body.textContent).toContain("from-new-adapter.txt");
+    expect(document.body.textContent).not.toContain("data.csv");
+  });
+
+  it("refuses a rename traversal before calling the adapter", async () => {
+    const rename = vi.fn(async () => {});
+    const adapter = { ...makeAdapter(), rename };
+    mountPicker(adapter);
+    await flush();
+    const row = qa<HTMLElement>(".hk-file-picker-row").find((r) =>
+      r.textContent?.includes("data.csv"),
+    )!;
+    row.click();
+    await flush();
+    q<HTMLButtonElement>('button[aria-label="Rename"]').click();
+    await flush();
+    const input = q<HTMLInputElement>(".hk-file-picker-rename input");
+    input.value = "../escape";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    const confirm = qa<HTMLButtonElement>(".hk-file-picker-rename button").find(
+      (b) => b.textContent?.trim() === "Rename",
+    )!;
+    confirm.click();
+    await flush();
+    expect(rename).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("required");
   });
 });
 

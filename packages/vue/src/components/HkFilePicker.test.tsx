@@ -207,7 +207,7 @@ describe("HkFilePicker grid more action (⋯)", () => {
     expect(trigger.contains(action)).toBe(false);
     expect(action.getAttribute("data-test")).toBe("hk-tabs-action-grid-more");
 
-    // Back to list: the action disappears with the option\u2019s cell.
+    // Back to list: the action disappears with the option’s cell.
     layoutTrigger("List").click();
     await flush();
     // The ⋯ action leaves the DOM with its cell. A swap ghost may still
@@ -230,7 +230,7 @@ describe("HkFilePicker grid more action (⋯)", () => {
     layoutTrigger("Grid").click();
     await flush();
     const action = gridMoreAction();
-    // Pin the anchor geometry, then read the popover\u2019s computed
+    // Pin the anchor geometry, then read the popover’s computed
     // position: it must sit at/below the button (anchored, not global).
     Object.defineProperty(action, "getBoundingClientRect", {
       configurable: true,
@@ -341,7 +341,7 @@ describe("HkFilePicker controlled / uncontrolled state", () => {
     layoutTrigger("List").click();
     await flush();
     expect(h.viewModes).toEqual(["list"]); // the event fired…
-    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid"); // …but the host\u2019s value holds
+    expect(q<HTMLElement>(".hk-file-picker-entries").dataset.layout).toBe("grid"); // …but the host’s value holds
   });
 
   it("controlled gridSize wins and an off-ladder value falls back to a stop", async () => {

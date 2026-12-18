@@ -1,7 +1,7 @@
 # The File Picker: One Surface for the Family
 
 The file-picker family has ONE browsing surface: `HkFilePicker`. It renders an
-OS-file-manager-like browser entirely in hikari\u2019s own UI language — the host
+OS-file-manager-like browser entirely in hikari’s own UI language — the host
 supplies a `RemoteFsAdapter` and hikari owns every control the operator
 touches: the breadcrumb bar, the quick-link chips, the clipboard/rename
 toolbar on the standard icon-button strip, the segmented list/grid switch,
@@ -24,14 +24,14 @@ canonical component for its `remote` backend.
 ## List and grid: the segmented grammar
 
 The layout switch is the standard segmented control (HkTabs,
-`variant="segmented"`) — the same component family as the theme panel\u2019s
+`variant="segmented"`) — the same component family as the theme panel’s
 color-mode group. View mode is controlled-or-uncontrolled: hosts may own
 `viewMode` or just listen to `update:viewMode` and persist the preference.
 
 ## The discrete grid-size ladder
 
 When GRID is active, the grid option carries a hover-revealed ⋯ more
-action, exactly like the theme panel\u2019s AUTO option. The action opens a
+action, exactly like the theme panel’s AUTO option. The action opens a
 real popover (a bottom sheet on phones) hosting a slider that drives the
 grid size through a DISCRETE ladder — never an arbitrary pixel value:
 

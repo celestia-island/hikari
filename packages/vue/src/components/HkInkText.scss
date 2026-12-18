@@ -1,0 +1,44 @@
+// ------
+// HkInkText - the canvas-drawn short glyph (timeline step numbers).
+//
+// The ROOT span carries the grammar's own classes via attr fallthrough
+// (HkTimeline passes data-el="num"), so font-size, weight, colour and
+// letter-spacing keep flowing from the grammar exactly as they did for
+// the text span. This sheet owns only the glyph's own classes - the
+// local twin of HkAvatarGlyph.scss and the sr-only triplets already
+// local to HkNotificationBell / HkTable (repo rule: no global utility).
+
+/* The host covers the DISC (its parent box): position:absolute; inset:0
+   over the parent requires the parent to be the containing block, which
+   for HkTimeline is the 24px indicator circle (position:relative lives
+   in HkTimeline.scss next to the shared node-size token). */
+.hk-ink-text {
+  position: absolute;
+  inset: 0;
+}
+
+/* Screen-reader-only glyph (the local twin of HkAvatarGlyph's
+   .hk-avatar-ink-sr-only): keeps the number in the accessibility tree
+   and in textContent while the visible glyph lives on the canvas. */
+.hk-ink-text-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The glyph canvas: transparent over the disc's own CSS fill, sized to
+   the host, backed at the supersampled ratio set in avatarInk.ts.
+   pointer-events off - the step row owns the pointer. */
+.hk-ink-text-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

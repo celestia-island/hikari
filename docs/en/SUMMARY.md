@@ -286,6 +286,7 @@
 - [Terminal](./components/terminal.md)
 - [DiffViewer](./components/diff-viewer.md)
 - [CodeHighlight](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## MarkdownEditor {icon=file-pen}
 - [MarkdownEditor](./components/markdown-editor.md)

@@ -500,5 +500,7 @@
   "hikari::carousel.slideLabel": "Слайд {n}",
   "hikari::carousel.play": "Воспроизвести",
   "hikari::carousel.pause": "Пауза",
-  "hikari::zoomControls.reset": "Сбросить до 100%"
+  "hikari::zoomControls.reset": "Сбросить до 100%",
+  "hikari::codeEditor.format": "Форматировать код",
+  "hikari::codeEditor.formatInvalid": "Не удалось разобрать JSON"
 }

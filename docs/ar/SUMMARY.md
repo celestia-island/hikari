@@ -284,6 +284,7 @@
 - [طرفية](./components/terminal.md)
 - [عارض الاختلافات](./components/diff-viewer.md)
 - [تمييز الشيفرة](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## محرر markdown {icon=file-pen}
 - [محرر markdown](./components/markdown-editor.md)

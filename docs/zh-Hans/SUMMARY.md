@@ -285,6 +285,7 @@
 - [终端](./components/terminal.md)
 - [差异查看器](./components/diff-viewer.md)
 - [代码高亮](./components/code-highlight.md)
+- [代码编辑器](./components/code-editor.md)
 
 ## Markdown 编辑器 {icon=file-pen}
 - [Markdown 编辑器](./components/markdown-editor.md)

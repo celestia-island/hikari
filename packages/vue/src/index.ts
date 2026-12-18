@@ -1127,6 +1127,15 @@ export type {
   HkCarouselIndicatorType,
 } from "./components/HkCarousel";
 export { default as HkCheckbox } from "./components/HkCheckbox";
+// The editable code editor (2026-12): the code card's editing sibling — a
+// line-number gutter, a plain textarea and a JSON format dock. Vue-only
+// today; the per-line geometry type is the seam the follow-up minimap
+// renders from.
+export { default as HkCodeEditor } from "./components/HkCodeEditor";
+export type { HkCodeEditorLineGeometry } from "./components/HkCodeEditor";
+// The pure helpers the docs present as public API (code-editor.md): the json
+// formatter and the Tab / Shift+Tab string transforms.
+export { codeEditorIndent, codeEditorOutdent, formatJsonSource } from "./components/HkCodeEditor";
 // The legacy code card (CodeHighlight), mirrored from the Rust crate: the same
 // header clusters, gutter, `pre > code` body, copy control and six palettes.
 export { default as HkCodeHighlight } from "./components/HkCodeHighlight";

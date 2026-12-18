@@ -284,6 +284,7 @@
 - [終端機](./components/terminal.md)
 - [差異查看器](./components/diff-viewer.md)
 - [代碼高亮](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## Markdown 編輯器 {icon=file-pen}
 - [Markdown 編輯器](./components/markdown-editor.md)

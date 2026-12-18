@@ -284,6 +284,7 @@
 - [ターミナル](./components/terminal.md)
 - [差分ビューアー](./components/diff-viewer.md)
 - [コードハイライト](./components/code-highlight.md)
+- [CodeEditor](./components/code-editor.md)
 
 ## マークダウンエディター {icon=file-pen}
 - [マークダウンエディター](./components/markdown-editor.md)

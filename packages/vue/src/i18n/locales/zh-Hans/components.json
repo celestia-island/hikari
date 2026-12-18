@@ -504,5 +504,7 @@
   "hikari::carousel.slideLabel": "第 {n} 张",
   "hikari::carousel.play": "播放",
   "hikari::carousel.pause": "暂停",
-  "hikari::zoomControls.reset": "重置为 100%"
+  "hikari::zoomControls.reset": "重置为 100%",
+  "hikari::codeEditor.format": "格式化代码",
+  "hikari::codeEditor.formatInvalid": "无法解析 JSON"
 }

@@ -221,6 +221,10 @@ DISPLAY_SHEETS: list[str] = [
     # the mirror it was the crate's inline `StyledComponent::styles()` string —
     # one sheet either way, and no dual-sources debt.
     "HkCodeHighlight.scss",
+    # The editable code editor (2026-12): the code card's editing sibling —
+    # gutter + textarea + format dock. Vue-only (no Rust twin yet); mirrored
+    # like every family sheet so a future Rust half compiles the same CSS.
+    "HkCodeEditor.scss",
     # Legacy-parity mirrors of the pre-mirror crate media surfaces
     # (AudioPlayer / VideoPlayer), shipped from the same registry as every
     # other sheet. Neither has a crate-side static sheet (the inline

@@ -191,7 +191,7 @@ rsx! {
 
 ## 无障碍
 
-- 表面就是 modal 的：`role="dialog"`、`aria-modal="true"`、被困住的 Tab 循环，以及关闭时把焦点还给打开者。确认框架宽 `24rem`；在触摸宽度下两个按钮长到最小 44px 的点击目标并均分这一行。
+- 表面就是 modal 的：`role="dialog"`、`aria-modal="true"`、被困住的 Tab 循环，以及关闭时把焦点还给打开者。确认框架宽 `24rem`；在触摸宽度下两个按钮长到最小 44px 的点击目标，且各自按自己的文案定宽——长确认文案仍保有它的内边距，不会被压到贴边。
 - 无障碍**名称**来自 modal 的 `aria-label`，也就是 `title`。没有标题的确认是一个无名对话框，而消息文本是*内容*，不是名称——永远要传 `title`。
 - 主动词在 DOM 里排第一，与 message-box 一族一致。`confirmVariant="danger"` 是组件自己携带的唯一信号——而且它只是颜色；措辞（说「Delete」而不是「OK」）是调用方的事，而它才是屏幕阅读器真正念出来的东西。
 - 默认标签经 `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel` 本地化，所以不传标签的确认仍会以页面语言播报；自定义标签会悄悄替换掉那个回落，因此得自己翻译它。

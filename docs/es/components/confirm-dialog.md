@@ -195,7 +195,7 @@ Una confirmación de solo mensaje con el par de etiquetas predeterminado: «Conf
 
 ## Accesibilidad
 
-- La superficie es la del modal: `role="dialog"`, `aria-modal="true"`, un ciclo de Tab atrapado y el foco restaurado al abridor al cerrar. El marco de confirmación mide `24rem` de ancho; a anchos táctiles los dos botones crecen a un objetivo mínimo de 44px y comparten la fila por igual.
+- La superficie es la del modal: `role="dialog"`, `aria-modal="true"`, un ciclo de Tab atrapado y el foco restaurado al abridor al cerrar. El marco de confirmación mide `24rem` de ancho; a anchos táctiles los dos botones crecen a un objetivo mínimo de 44px, y cada uno se dimensiona por su propia etiqueta — una etiqueta de confirmación larga conserva su relleno en lugar de quedar pegada a los bordes.
 - El **nombre** accesible viene del `aria-label` del modal, que es `title`. Una confirmación sin título es un diálogo sin nombre, y el texto del mensaje es *contenido*, no un nombre: pase siempre `title`.
 - El verbo principal va primero en el DOM, coincidiendo con la familia message-box. `confirmVariant="danger"` es la única señal que el componente lleva por sí mismo, y es solo color; la redacción («Delete» en lugar de «OK») es tarea de quien llama, y es lo que un lector de pantalla dice de verdad.
 - Las etiquetas predeterminadas se localizan mediante `hikari::confirmDialog.confirm` / `hikari::confirmDialog.cancel`, así que una confirmación que no pasa etiquetas sigue anunciándose en el idioma de la página; una etiqueta propia sustituye esa reserva en silencio, así que tradúzcala en su lado.

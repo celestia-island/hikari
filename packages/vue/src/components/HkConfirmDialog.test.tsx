@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
 
@@ -134,6 +138,117 @@ describe("HkConfirmDialog", () => {
     expect(events).toContain("cancel");
     expect(events).toContain("open:false");
     expect(events).not.toContain("confirm");
+  });
+
+  // SCSS sizing contract (house pattern, cf. HkAuthCard's spacing pins):
+  // the two action buttons are sized by their OWN labels, never stretched to
+  // equal shares of the row. A fixed share pressed a long confirm label
+  // (「重新生成凭据」 in the edge wizard) against the button's edges while a
+  // short dismiss kept its padding — and a longer CANCEL label inverted the
+  // same asymmetry.
+  describe("SCSS action sizing", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    // BOTH comment forms are stripped. This repo's sheets lean on line
+    // comments (see the header of this very sheet), so a block-only stripper
+    // left a COMMENTED-OUT RULE in the scan: a SINGLE-LINE
+    // `// .hk-confirm-dialog-btn { … }` was read as a real later rule and
+    // could fail a pin for a rule that never renders (measured). The
+    // per-declaration reads are already safe
+    // against a commented-out declaration (their `(?:^|;)` anchor rejects a
+    // `//` prefix) — the second pass is load-bearing for `rulesFor`, which is
+    // why it stays.
+    const scss = readFileSync(join(here, "HkConfirmDialog.scss"), "utf-8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+    /** Every rule body for one selector, in source order — NOT just the
+     *  first. CSS resolves same-specificity collisions by source order, so a
+     *  later duplicate rule wins the cascade while a first-rule-only read
+     *  still sees the good declaration (measured: an appended duplicate
+     *  passed). */
+    const rulesFor = (selector: string): string[] =>
+      [
+        ...scss.matchAll(
+          new RegExp(
+            selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{([^}]*)\\}",
+            "g",
+          ),
+        ),
+      ].map((m) => m[1] ?? "");
+
+    /** One property's values inside a rule body (comments already stripped). */
+    const declarations = (body: string, property: string): string[] =>
+      [
+        ...body.matchAll(
+          new RegExp("(?:^|;)\\s*" + property + "\\s*:\\s*([^;]+)", "g"),
+        ),
+      ].map((m) => (m[1] ?? "").trim().toLowerCase());
+
+    /** The declaration that RENDERS — the LAST declaration of that property
+     *  across every rule for the selector (a media block that re-states a
+     *  later rule wins too, which is exactly the cascade rule being pinned).
+     *  Scanning all bodies — not only the last one — is deliberate: the
+     *  sheet carries an @media block for the 44px touch target that declares
+     *  no flex properties at all, so a last-body-only read would find none. */
+    const finalDeclaration = (selector: string, property: string): string => {
+      const values = rulesFor(selector).flatMap((body) => declarations(body, property));
+      return values.length > 0 ? values[values.length - 1]! : "";
+    };
+
+    it("sizes each button by its own label rather than an equal flex share", () => {
+      // The shorthand is what the sheet writes; the longhands are the
+      // equivalent spelling a later edit could swap in, so both are read.
+      const shorthand = finalDeclaration(".hk-confirm-dialog-btn", "flex");
+      const grow = finalDeclaration(".hk-confirm-dialog-btn", "flex-grow");
+      const shrink = finalDeclaration(".hk-confirm-dialog-btn", "flex-shrink");
+      const basis = finalDeclaration(".hk-confirm-dialog-btn", "flex-basis");
+      // MUT:confirm-btn-equal-share — restoring flex: 1 1 0 reddens this; a
+      // longhand twin AFTER the shorthand is caught by the longhand test below.
+      if (shorthand) {
+        expect(shorthand.replace(/\s+/g, " ")).toBe("0 1 auto");
+      } else {
+        expect([grow, shrink, basis].join(" ")).toBe("0 1 auto");
+      }
+    });
+
+    it("declares no LATER rule that re-takes the equal share", () => {
+      // The cascade's last word is what renders; a second rule re-declaring
+      // the old share is exactly how the measured mutation slipped through.
+      // MUT:confirm-btn-duplicate-rule — appending a later
+      // `.hk-confirm-dialog-btn { flex: 1 1 0; }` reddens this.
+      for (const body of rulesFor(".hk-confirm-dialog-btn")) {
+        const shorthand = declarations(body, "flex").join(" ");
+        expect(shorthand).not.toMatch(/1\s+1\s+0/);
+      }
+    });
+
+    it("lets no longhand override the shorthand's share", () => {
+      // A longhand AFTER the shorthand wins the cascade over it (CSS resolves
+      // `flex: 0 1 auto; flex-grow: 1;` as grow=1). The shorthand-only read
+      // above cannot see that, so every longhand is read on its own and must
+      // spell the same content-sized share: grow 0, shrink 1, basis auto.
+      // MUT:confirm-btn-longhand-share — appending `flex-grow: 1;` (or
+      // `flex-basis: 0`) to the rule reddens this.
+      const grow = finalDeclaration(".hk-confirm-dialog-btn", "flex-grow");
+      const shrink = finalDeclaration(".hk-confirm-dialog-btn", "flex-shrink");
+      const basis = finalDeclaration(".hk-confirm-dialog-btn", "flex-basis");
+      if (grow) expect(grow).toBe("0");
+      if (shrink) expect(shrink).toBe("1");
+      if (basis) expect(basis).toBe("auto");
+    });
+
+    it("keeps the shrink ceiling that keeps the label inside the band", () => {
+      expect(finalDeclaration(".hk-confirm-dialog-btn", "min-width")).toBe("0");
+      expect(finalDeclaration(".hk-confirm-dialog-btn", "max-width")).toBe("100%");
+    });
+
+    it("keeps the pair right-aligned in the footer band and wraps on narrow sheets", () => {
+      // The house footer convention: a wrapped pair still reads from the
+      // inline end, never stretched edge-to-edge.
+      expect(finalDeclaration(".hk-confirm-dialog-actions", "justify-content")).toBe("flex-end");
+      expect(finalDeclaration(".hk-confirm-dialog-actions", "flex-wrap")).toBe("wrap");
+      expect(finalDeclaration(".hk-confirm-dialog-actions", "justify-content")).not.toBe("stretch");
+    });
   });
 
   it("cannot be dismissed while the confirmation is loading", async () => {

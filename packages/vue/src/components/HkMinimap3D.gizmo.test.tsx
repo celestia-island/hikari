@@ -46,6 +46,7 @@ vi.mock("three", async (importOriginal) => {
 import HkMinimap3D from "./HkMinimap3D";
 import type { Board3DEngine } from "./HkBoard3D";
 import { BOARD3D_HELPERS_LAYER } from "../utils/scene3d";
+import type { Minimap3DAxisViewHandler } from "../scene3d/minimap3dEngine";
 import { fakeAs } from "../test-utils/fakes";
 
 const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement }> = [];
@@ -53,6 +54,11 @@ const mounts: Array<{ app: ReturnType<typeof createApp>; container: HTMLElement 
 /** Every real OrbitControls a test built: `afterEach` disposes them, or a
  *  document-level pointer listener from one test fires inside the next. */
 const liveControls: OrbitControls[] = [];
+
+/** The engine a host that owns its own axis snap hands down: the board
+ *  engine plus the optional hook (the SCADA runtime's minimap engine). */
+type EngineWithAxisView = Board3DEngine & { axisView?: Minimap3DAxisViewHandler };
+
 
 interface EngineOpts {
   fov?: number;
@@ -786,6 +792,53 @@ describe("HkMinimap3D controller's axis ends", () => {
     expect(flyTo.mock.calls[2][0]).toEqual([20, 0, 0]);
   });
 
+  it("MUT:axis-reachable — an unreachable end is drawn as one", async () => {
+    // The user's report (2026-12-19): the ends LOOKED live — pointer
+    // cursor, tab stop, no aria-disabled — and a tap did nothing, which
+    // reads as a broken card. The window is the host's, so the component
+    // reports it instead of guessing: data-reachable + aria-disabled.
+    const { engine, fire } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    fire();
+    await nextTick();
+    // The globe's polar window reaches the side views and neither pole.
+    for (const axis of ["x", "z"]) {
+      for (const kind of ["is-positive", "is-negative"] as const) {
+        const end = handle(c, axis, kind);
+        expect(end.getAttribute("data-reachable"), `${kind} ${axis}`).toBe("true");
+        expect(end.getAttribute("aria-disabled")).toBeNull();
+        expect(end.getAttribute("tabindex")).toBe("0");
+      }
+    }
+    for (const kind of ["is-positive", "is-negative"] as const) {
+      const end = handle(c, "y", kind);
+      expect(end.getAttribute("data-reachable"), `pole ${kind}`).toBe("false");
+      expect(end.getAttribute("aria-disabled")).toBe("true");
+      expect(end.getAttribute("tabindex")).toBe("-1");
+    }
+  });
+
+  it("MUT:axis-reachable — the SCADA window marks all six ends inert", async () => {
+    // The shipped SCADA gesture band is polar [2°, 78°] (elevation
+    // 12°–88°): it keeps the eye above the sheet and away from the pole,
+    // which excludes the two pole views AND the four side views. That is
+    // why the SCADA card's ends all looked live and did nothing.
+    const deg = Math.PI / 180;
+    const { engine, fire } = makeEngine({ polar: [2 * deg, 78 * deg] });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    fire();
+    await nextTick();
+    for (const axis of ["x", "y", "z"]) {
+      for (const kind of ["is-positive", "is-negative"] as const) {
+        const end = handle(c, axis, kind);
+        expect(end.getAttribute("data-reachable"), `${kind} ${axis}`).toBe("false");
+        expect(end.getAttribute("aria-disabled"), `${kind} ${axis}`).toBe("true");
+      }
+    }
+  });
+
   it("works from the keyboard", async () => {
     const { engine, flyTo } = makeEngine();
     const c = await mountMap(engine, { defaultMode: "gizmo" });
@@ -802,6 +855,58 @@ describe("HkMinimap3D controller's axis ends", () => {
     expect(flyTo.mock.calls[3][0][2]).toBeCloseTo(0.02, 4); // the topdown hair
     handle(c, "x", "is-positive").dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
     expect(flyTo).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("HkMinimap3D controller with a host-owned axis snap (engine.axisView)", () => {
+  it("MUT:host-axis-view — the host is asked first and its 'true' skips flyTo", async () => {
+    const { engine, flyTo, camera } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
+    const hostSnap = vi.fn(() => true);
+    (engine as EngineWithAxisView).axisView = hostSnap;
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    const svg = pinBall(c);
+    // A rolled horizon, so the snap has something to level.
+    camera.up.set(-1, 0, 0);
+    engine.controls.update();
+    await nextTick();
+    bp(svg, "pointerdown", 0, -33); // +Y — the window cannot reach it
+    bp(svg, "pointerup", 0, -33);
+    // The press's flight cancel, then the host was asked; no fallback flight.
+    expect(flyTo).toHaveBeenCalledTimes(1);
+    expect(hostSnap).toHaveBeenCalledWith(1, 1);
+    expect(camera.up.toArray()).toEqual([0, 1, 0]);
+  });
+
+  it("MUT:host-axis-view — a host that declines leaves the window's rule", async () => {
+    const { engine, flyTo } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
+    (engine as EngineWithAxisView).axisView = vi.fn(() => false);
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    const svg = pinBall(c);
+    bp(svg, "pointerdown", 0, -33); // +Y — unreachable, host declined
+    bp(svg, "pointerup", 0, -33);
+    expect(flyTo).toHaveBeenCalledTimes(1); // cancel only
+    bp(svg, "pointerdown", 33, 0); // +X — reachable, host still declines
+    bp(svg, "pointerup", 33, 0);
+    expect(flyTo).toHaveBeenCalledTimes(3);
+    expect(flyTo.mock.calls[2][0]).toEqual([20, 0, 0]);
+  });
+
+  it("MUT:axis-reachable — a host-owned snap marks every end reachable", async () => {
+    // The controller must not mark an end inert on the strength of a
+    // window the host itself overrides for the flight (SCADA widens it).
+    const { engine, fire } = makeEngine({ polar: [Math.PI / 2, Math.PI / 2] });
+    (engine as EngineWithAxisView).axisView = vi.fn(() => true);
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    fire();
+    await nextTick();
+    for (const axis of ["x", "y", "z"]) {
+      for (const kind of ["is-positive", "is-negative"] as const) {
+        const end = handle(c, axis, kind);
+        expect(end.getAttribute("data-reachable"), `${kind} ${axis}`).toBe("true");
+        expect(end.getAttribute("aria-disabled")).toBeNull();
+      }
+    }
   });
 });
 

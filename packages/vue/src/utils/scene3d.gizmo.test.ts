@@ -31,6 +31,7 @@ import {
   GIZMO_VIEWBOX_HEIGHT,
   GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
+  gizmoAxisReachable,
   gizmoBallPoint,
   gizmoDollyRequest,
   gizmoDrawOrder,
@@ -525,5 +526,43 @@ describe("gizmo geometry constants", () => {
     expect(GIZMO_RECEDE_DEPTH).toBeGreaterThan(-0.2);
     expect(gizmoSvgPoint(1, 1, 10)).toEqual([10, -10]);
     expect(gizmoSvgPoint(-0.5, 0.25, 38)).toEqual([-19, -9.5]);
+  });
+});
+
+describe("gizmoAxisReachable", () => {
+  const TARGET: [number, number, number] = [1, 2, 3];
+  it("MUT:axis-reachable — agrees with gizmoAxisView on every end and window", () => {
+    const windows: Array<[number, number]> = [
+      [0, Math.PI],
+      [Math.PI / 2, Math.PI / 2],
+      [Math.PI / 4, (3 * Math.PI) / 4],
+      [2 * (Math.PI / 180), 78 * (Math.PI / 180)],
+    ];
+    for (const [min, max] of windows) {
+      for (const axis of [0, 1, 2] as const) {
+        for (const sign of [1, -1] as const) {
+          const okay = gizmoAxisReachable(axis, sign, min, max);
+          expect(okay, `${axis}/${sign} [${min}, ${max}]`).toBe(
+            gizmoAxisView(axis, sign, TARGET, 10, min, max) !== null,
+          );
+        }
+      }
+    }
+  });
+
+  it("MUT:axis-reachable — the SCADA gesture band reaches none of the six ends", () => {
+    const deg = Math.PI / 180;
+    const min = 2 * deg;
+    const max = 78 * deg;
+    for (const axis of [0, 1, 2] as const) {
+      for (const sign of [1, -1] as const) {
+        expect(gizmoAxisReachable(axis, sign, min, max), `${axis}/${sign}`).toBe(false);
+      }
+    }
+  });
+
+  it("refuses junk axis and sign instead of guessing", () => {
+    expect(gizmoAxisReachable(3 as never, 1, 0, Math.PI)).toBe(false);
+    expect(gizmoAxisReachable(0, 0 as never, 0, Math.PI)).toBe(false);
   });
 });

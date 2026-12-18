@@ -473,7 +473,9 @@ pub fn minimap_3d_gizmo_axis_view(
     if !target.iter().all(|c| c.is_finite()) {
         return None;
     }
-    let window = gizmo_polar_window(min_polar, max_polar);
+    if !minimap_3d_gizmo_axis_reachable(axis, sign, min_polar, max_polar) {
+        return None;
+    }
     let world = MINIMAP_3D_GIZMO_AXES[usize::from(axis).min(2)];
     let s = f64::from(sign);
     let dir = [
@@ -485,20 +487,31 @@ pub fn minimap_3d_gizmo_axis_view(
             s * world[2]
         },
     ];
-    // The elevation the window is asked to reach: the ideal axis direction,
-    // poles included (0 / π/2 / π).
-    let reach = (s * world[1]).min(1.0).max(-1.0).acos();
-    let reached = window.1 >= reach - MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
-        && window.0 <= reach + MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD;
-    if !reached {
-        return None;
-    }
     let unit = gizmo_unit(dir, [0.0, 0.0, -1.0]);
     Some([
         target[0] + unit[0] * distance,
         target[1] + unit[1] * distance,
         target[2] + unit[2] * distance,
     ])
+}
+
+/// Vue's `gizmoAxisReachable`: whether a polar window reaches the axis view
+/// behind one handle — the question `minimap_3d_gizmo_axis_view` answers by
+/// returning `None`, split out so markup and tests can ask it without
+/// computing a position. The elevation in question is the ideal axis
+/// direction's, poles included (0 / pi/2 / pi), with
+/// [`MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD`] of slack.
+pub fn minimap_3d_gizmo_axis_reachable(
+    axis: GizmoAxis,
+    sign: GizmoSign,
+    min_polar: f64,
+    max_polar: f64,
+) -> bool {
+    let window = gizmo_polar_window(min_polar, max_polar);
+    let world = MINIMAP_3D_GIZMO_AXES[usize::from(axis).min(2)];
+    let reach = (f64::from(sign) * world[1]).min(1.0).max(-1.0).acos();
+    window.1 >= reach - MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
+        && window.0 <= reach + MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
 }
 
 // ── the hit test + the wheel (pure) ────────────────────────────────────

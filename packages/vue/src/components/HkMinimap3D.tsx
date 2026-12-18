@@ -42,9 +42,15 @@
  *    while orbit, clamps and flights carry on untouched (a turntable
  *    globe stays on its equator);
  *  - TAP an axis end (X / Y / Z; the ends are buttons, keyboard too) → a
- *    flight to that axis view with the horizon levelled. An end the
- *    polar window cannot reach is inert — a globe pinned to its equator
- *    never offers a pole view;
+ *    flight to that axis view with the horizon levelled. An end the host
+ *    cannot reach is inert — a globe pinned to its equator never offers a
+ *    pole view — and it SAYS so: every end carries `data-reachable`, and
+ *    the unreachable ones are dimmed and `aria-disabled` (the window is the
+ *    host's, so the component reads it rather than guessing);
+ *  - the host may own the snap itself (`engine.axisView`): a runtime that
+ *    widens its own window for the flight can arrive where the polar
+ *    angle says it cannot, so the controller asks first and only falls
+ *    back to its own `gizmoAxisView` + `flyTo`;
  *  - WHEEL → `controls.dollyIn / dollyOut` with the canvas wheel's scale;
  *  - the RIGHT arc is concentric with the ball: field of view, 10°–120°,
  *    through `applyCameraConfig`, with its own pointer capture and keyboard
@@ -97,6 +103,7 @@ import {
   GIZMO_VIEWBOX_HEIGHT,
   GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
+  gizmoAxisReachable,
   gizmoBallPoint,
   gizmoDollyRequest,
   gizmoDrawOrder,
@@ -151,11 +158,14 @@ const AXIS_CLASS = ["x", "y", "z"] as const;
 const AXIS_LETTER = ["X", "Y", "Z"] as const;
 
 /** What the ball draws: the six axis ends in PAINT order (back → front),
- *  the horizon roll in degrees, and whether the board accepts steering. */
+ *  the horizon roll in degrees, and whether the board accepts steering.
+ *  `reachable` is per handle, index-aligned with `handles`: an end whose
+ *  view the host cannot arrive at is inert, and has to LOOK inert. */
 interface GizmoView {
   handles: GizmoHandle[];
   rollDeg: number;
   steerable: boolean;
+  reachable: boolean[];
 }
 
 /** The ball before its first frame: the board's default pose. Steerability
@@ -163,7 +173,15 @@ interface GizmoView {
  *  mount (see `setup`). */
 const FRONT_VIEW: Omit<GizmoView, "steerable"> = (() => {
   const all = gizmoHandles(gizmoFrame([0, 0, -1], [0, 1, 0]));
-  return { handles: gizmoDrawOrder(all).map((i) => all[i]), rollDeg: 0 };
+  const ordered = gizmoDrawOrder(all).map((i) => all[i]);
+  // Before the first frame the reach set is unknown (the controls have not
+  // been read yet): every end starts steerable, and `syncGizmo` replaces
+  // this with the host's real window on the very first frame.
+  return {
+    handles: ordered,
+    rollDeg: 0,
+    reachable: ordered.map(() => true),
+  };
 })();
 
 /** The gesture in flight on the card. `map` / `orbit` both track the last
@@ -497,40 +515,56 @@ export default defineComponent({
 
     const tmpForward = new THREE.Vector3();
 
-    /** Re-read the ball from the main camera's pose (once per frame). */
-    function syncGizmo(): void {
-      const { camera, controls } = props.engine;
-      // The frame's measurement is authoritative again.
-      rollPending.value = null;
-      if (Number.isFinite(camera.fov) && camera.fov !== fovWritten) {
-        defaultFov = camera.fov;
-        fovWritten = camera.fov;
-      }
-      fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
-      camera.getWorldDirection(tmpForward);
-      const frame = gizmoFrame(
-        [tmpForward.x, tmpForward.y, tmpForward.z],
-        [camera.up.x, camera.up.y, camera.up.z],
-      );
-      const all = gizmoHandles(frame);
-      const handles = gizmoDrawOrder(all).map((i) => all[i]);
-      const roll = gizmoSeamRoll(gizmoRollDeg(frame), rollShown);
-      rollShown = roll;
-      const next = controls.enabled !== false;
-      const prev = gizmoView.value;
-      const moved =
-        Math.abs(prev.rollDeg - roll) > 0.05 ||
-        handles.some(
-          (handle, i) =>
-            Math.abs(handle.x - prev.handles[i].x) > 1e-4 ||
-            Math.abs(handle.y - prev.handles[i].y) > 1e-4,
-        );
-      // Depth alone is not re-rendered: it only flips the near/far tint,
-      // and a flip always comes with a screen move.
-      if (moved || prev.steerable !== next) {
-        gizmoView.value = { handles, rollDeg: roll, steerable: next };
-      }
+  /** Re-read the ball from the main camera's pose (once per frame). */
+  function syncGizmo(): void {
+    const { camera, controls } = props.engine;
+    // The frame's measurement is authoritative again.
+    rollPending.value = null;
+    if (Number.isFinite(camera.fov) && camera.fov !== fovWritten) {
+      defaultFov = camera.fov;
+      fovWritten = camera.fov;
     }
+    fovDeg.value = clampGizmoFov(camera.fov, defaultFov);
+    camera.getWorldDirection(tmpForward);
+    const frame = gizmoFrame(
+      [tmpForward.x, tmpForward.y, tmpForward.z],
+      [camera.up.x, camera.up.y, camera.up.z],
+    );
+    const all = gizmoHandles(frame);
+    const handles = gizmoDrawOrder(all).map((i) => all[i]);
+    // The host owns the reach question: an engine that snaps axis views
+    // itself (`axisView`) can reach a pose this window cannot, so asking
+    // the window would mark an end inert that the host would happily fly
+    // to. Without the hook the historical rule holds.
+    const hostSnap = typeof props.engine.axisView === "function";
+    const reachable = handles.map((handle) =>
+      hostSnap
+        ? true
+        : gizmoAxisReachable(
+            handle.axis,
+            handle.sign,
+            controls.minPolarAngle,
+            controls.maxPolarAngle,
+          ),
+    );
+    const roll = gizmoSeamRoll(gizmoRollDeg(frame), rollShown);
+    rollShown = roll;
+    const next = controls.enabled !== false;
+    const prev = gizmoView.value;
+    const moved =
+      Math.abs(prev.rollDeg - roll) > 0.05 ||
+      handles.some(
+        (handle, i) =>
+          Math.abs(handle.x - prev.handles[i].x) > 1e-4 ||
+          Math.abs(handle.y - prev.handles[i].y) > 1e-4,
+      );
+    const reachChanged = reachable.some((yes, i) => yes !== prev.reachable[i]);
+    // Depth alone is not re-rendered: it only flips the near/far tint,
+    // and a flip always comes with a screen move.
+    if (moved || reachChanged || prev.steerable !== next) {
+      gizmoView.value = { handles, rollDeg: roll, steerable: next, reachable };
+    }
+  }
 
     function onFrame(): void {
       if (collapsed.value) return; // folded away: no map frames at all
@@ -617,6 +651,18 @@ export default defineComponent({
      *  board's polar window cannot reach is not a button. */
     function snapToAxis(axis: GizmoAxis, sign: 1 | -1): void {
       const { camera, controls } = props.engine;
+      // The host gets first refusal: it owns its own orbit window and may
+      // widen it for the flight (a face-on handoff pose does exactly that),
+      // so a view this window cannot reach is still reachable for the host.
+      // A host that takes the snap has moved the camera itself; the horizon
+      // is levelled the same way either way.
+      const hostSnap = props.engine.axisView;
+      if (typeof hostSnap === "function") {
+        camera.up.set(0, 1, 0);
+        rollShown = 0;
+        rollPending.value = 0;
+        if (hostSnap(axis, sign)) return;
+      }
       const target = controls.target;
       const position = gizmoAxisView(
         axis,
@@ -1033,9 +1079,16 @@ export default defineComponent({
                 );
               })}
               <circle class="hk-mm3d-gizmo-pivot" r={2} />
-              {view.handles.map((handle) => {
+              {view.handles.map((handle, index) => {
                 const [cx, cy] = gizmoSvgPoint(handle.x, handle.y, radius);
                 const positive = handle.sign > 0;
+                // An end is live only when the board both accepts steering
+                // AND can arrive at that view. The second half used to be
+                // invisible: the end looked like a button (pointer cursor,
+                // tab stop, no aria-disabled) and a tap did nothing, which
+                // reads as a broken card rather than a view this scene does
+                // not have. It is stated now — see `data-reachable`.
+                const enabled = canSteer && view.reachable[index] !== false;
                 return (
                   <g
                     key={`end-${AXIS_CLASS[handle.axis]}-${handle.sign > 0 ? "p" : "n"}`}
@@ -1045,14 +1098,18 @@ export default defineComponent({
                       positive ? "is-positive" : "is-negative",
                     ].join(" ")}
                     role="button"
-                    tabindex={canSteer ? 0 : -1}
-                    aria-disabled={!canSteer || undefined}
+                    tabindex={enabled ? 0 : -1}
+                    aria-disabled={!enabled || undefined}
                     aria-label={axisViewLabel(handle.axis, handle.sign)}
                     data-axis={AXIS_CLASS[handle.axis]}
                     data-sign={handle.sign > 0 ? "1" : "-1"}
                     // Only an end pointing AWAY recedes; a side-on one is as
                     // bright as one facing the eye.
                     data-depth={handle.depth < GIZMO_RECEDE_DEPTH ? "far" : "near"}
+                    // MUT:axis-reachable — dropping this attribute (or
+                    // reporting every end reachable) reddens the
+                    // unreachable-end pins in HkMinimap3D.gizmo.test.tsx.
+                    data-reachable={enabled ? "true" : "false"}
                     onKeydown={(e: KeyboardEvent) => onHandleKey(e, handle)}
                   >
                     <circle class="hk-mm3d-gizmo-disc" cx={cx} cy={cy} r={positive ? 6 : 3.5} />

@@ -61,6 +61,7 @@
 //       circle.hk-mm3d-gizmo-pivot[r=2]
 //       g.hk-mm3d-gizmo-handle.is-{x|y|z}.is-positive|is-negative
 //           [role=button][tabindex=0|-1][aria-disabled=true?][aria-label]
+//           [data-reachable=true|false]
 //           [data-axis=x|y|z][data-sign=1|-1][data-depth=near|far]   (six, back→front)
 //         circle.hk-mm3d-gizmo-disc[cx cy r=6|3.5]
 //         text.hk-mm3d-gizmo-letter[x y] "X|Y|Z"                (positive only)
@@ -681,8 +682,15 @@ pub fn minimap_3d_gizmo_ball_markup(
         } else {
             r#" aria-disabled="true""#.to_string()
         };
+        // Vue asks its polar window whether the view is reachable; this
+        // mirror has no window to read and its contract is REPORTED, NEVER
+        // PERFORMED — the host's `on_axis_view` decides. So every end is
+        // reachable unless the board does not steer at all, which is the
+        // same answer the Vue side gives a host that owns the snap
+        // (`engine.axisView`).
+        let reachable = steerable;
         svg.push_str(&format!(
-            r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}">"#,
+            r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}" data-reachable="{}">"#,
             handle.axis_class(),
             if positive { "is-positive" } else { "is-negative" },
             if steerable { 0 } else { -1 },
@@ -690,6 +698,7 @@ pub fn minimap_3d_gizmo_ball_markup(
             handle.axis_class(),
             if positive { 1 } else { -1 },
             handle.depth_token(),
+            if reachable { "true" } else { "false" },
         ));
         svg.push_str(&format!(
             r#"<circle class="hk-mm3d-gizmo-disc" cx="{}" cy="{}" r="{}"></circle>"#,
@@ -3241,11 +3250,11 @@ mod tests {
         let html = Mounted::new(gizmo_props(&scene)).html();
         // +X now faces the eye (centre), screen-right is world −Z.
         assert!(
-            html.contains(r#"aria-label="View from +X" data-axis="x" data-sign="1" data-depth="near"><circle class="hk-mm3d-gizmo-disc" cx="0" cy="0" r="6""#),
+            html.contains(r#"aria-label="View from +X" data-axis="x" data-sign="1" data-depth="near" data-reachable="true"><circle class="hk-mm3d-gizmo-disc" cx="0" cy="0" r="6""#),
             "{html}"
         );
         assert!(
-            html.contains(r#"aria-label="View from +Z" data-axis="z" data-sign="1" data-depth="near"><circle class="hk-mm3d-gizmo-disc" cx="-33" cy="0" r="6""#),
+            html.contains(r#"aria-label="View from +Z" data-axis="z" data-sign="1" data-depth="near" data-reachable="true"><circle class="hk-mm3d-gizmo-disc" cx="-33" cy="0" r="6""#),
             "{html}"
         );
         // A 90° roll puts the marker at three o'clock and the value at 90°.

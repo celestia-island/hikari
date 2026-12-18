@@ -132,6 +132,10 @@
     opacity: 0.62;
   }
 
+  &[data-reachable="false"] {
+    opacity: 0.34;
+  }
+
   &[aria-disabled="true"] {
     cursor: default;
   }

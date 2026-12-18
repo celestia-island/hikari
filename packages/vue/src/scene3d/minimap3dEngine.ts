@@ -64,6 +64,31 @@ export interface Minimap3DCameraConfig {
 }
 
 /**
+ * The view controller's axis-end snap, as the host's OWN orbit.
+ *
+ * The controller draws the six axis ends of the main camera's frame; a tap
+ * on one asks to look at the target FROM that axis. Whether the host can
+ * actually arrive there belongs to the host: a board with a polar window
+ * that stops short of the pole has no such view, and a host that widens its
+ * own window for the duration of the flight (SCADA widens it to admit the
+ * pose, then re-tightens) CAN arrive where `controls` alone says it cannot.
+ *
+ * Returning `true` promises the snap was carried out — the host has
+ * already issued its own flight (or moved the camera), and the controller
+ * does NOT additionally call `flyTo`. Returning `false` (or omitting the
+ * member) leaves the controller's historical rule in force: it computes the
+ * view from `controls.minPolarAngle` / `maxPolarAngle` and flies through
+ * `flyTo`, which makes an end the window cannot reach inert.
+ *
+ * The camera's horizon is the caller's responsibility either way: an axis
+ * view is never arrived at with a rolled horizon.
+ */
+export type Minimap3DAxisViewHandler = (
+  axis: 0 | 1 | 2,
+  sign: 1 | -1,
+) => boolean;
+
+/**
  * Everything `HkMinimap3D` touches on its host runtime. Implement THIS to
  * put the minimap on a non-board scene:
  *
@@ -106,6 +131,11 @@ export interface Minimap3DEngine {
   /** Post-render hook — the minimap subscribes its frame here. Returns the
    *  disposer. */
   addPostRender(fn: () => void): () => void;
+  /** Optional: the host's own axis-end snap (see
+   *  {@link Minimap3DAxisViewHandler}). When present the controller asks the
+   *  host first and only falls back to its own `gizmoAxisView` + `flyTo`
+   *  when the host declines. */
+  axisView?: Minimap3DAxisViewHandler;
 }
 
 /**

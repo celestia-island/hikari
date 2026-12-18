@@ -487,7 +487,6 @@ describe("HkJsonTree empty-container affordance", () => {
     // Empty child containers start expanded (root + direct children).
     const add = container.querySelector(".s-jt-empty-add") as HTMLButtonElement;
     expect(add?.textContent).toContain("New child");
-    // A CONTAINER row carries no leaf dot — the dot marks leaf/value rows.
     const row = container.querySelector(".s-jt-empty-row") as HTMLElement;
     expect(row.querySelector(".s-jt-leaf")).toBeNull();
     add.click();
@@ -504,17 +503,15 @@ describe("HkJsonTree empty-container affordance", () => {
   });
 
   it("paints the affordance without a leaf dot, indented to the first child's column", async () => {
-    // Depth-0 empty root object: one indent step past the parent —
-    // (depth + 1) × JT_INDENT = 14px, the column its first child would
-    // occupy — and no leaf glyph in the toggle slot.
+    // Mutation pins (each verified red under vitest):
+    // - reintroduce the leaf dot span -> the no-leaf assertion always reddens. MUT:json-tree-empty-row-leaf-dot
+    // - alter the indent formula (no padding, depth, or depth+2) -> the 14px/28px pins catch it. MUT:json-tree-empty-row-indent
     const { container } = mountEditableHost({});
     await settle();
     const row = container.querySelector(".s-jt-empty-row") as HTMLElement;
     expect(row).not.toBeNull();
     expect(row.querySelector(".s-jt-leaf")).toBeNull();
     expect(row.style.paddingLeft).toBe("14px");
-    // A nested empty container (a direct child, depth 1, expanded by
-    // default) sits one step further: (1 + 1) × JT_INDENT = 28px.
     const nested = mountEditableHost({ obj: {} });
     await settle();
     const nestedRow = nested.container.querySelector(

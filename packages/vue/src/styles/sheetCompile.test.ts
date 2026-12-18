@@ -25,6 +25,7 @@ import { beforeAll, describe, expect, it } from "vitest";
  * sweep alone already takes 3.4-4.1s idle-adjacent and 5.7s under a
  * concurrent build, which is past the 5s per-test budget this file used
  * to time out against whenever anything else compiled on the machine.
+ * MUT:sheet-compile-load-timeout
  * The tests below only read memoized results. A failure names the file
  * and sass's own message.
  */

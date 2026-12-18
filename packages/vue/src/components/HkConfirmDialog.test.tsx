@@ -150,9 +150,10 @@ describe("HkConfirmDialog", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     // BOTH comment forms are stripped. This repo's sheets lean on line
     // comments (see the header of this very sheet), so a block-only stripper
-    // left a COMMENTED-OUT RULE in the scan: `// .hk-confirm-dialog-btn { … }`
-    // was read as a real later rule and could fail a pin for a rule that
-    // never renders (measured). The per-declaration reads are already safe
+    // left a COMMENTED-OUT RULE in the scan: a SINGLE-LINE
+    // `// .hk-confirm-dialog-btn { … }` was read as a real later rule and
+    // could fail a pin for a rule that never renders (measured). The
+    // per-declaration reads are already safe
     // against a commented-out declaration (their `(?:^|;)` anchor rejects a
     // `//` prefix) — the second pass is load-bearing for `rulesFor`, which is
     // why it stays.

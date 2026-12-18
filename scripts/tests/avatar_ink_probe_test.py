@@ -67,10 +67,10 @@ class Fixture(unittest.TestCase):
     """MUT:anatomy — the fixture must mirror the components, verbatim."""
 
     GRAMMARS = (
-        'button class="s-admin-header-avatar" data-k="trigger-a"',
-        'span class="s-user-avatar-chip" data-k="chip-a"',
-        'div class="hk-avatar hk-avatar-md" data-k="hkavatar-a"',
-        'class="hk-menu-identity-item__avatar" data-k="menu-a"',
+        'button class="s-admin-header-avatar" data-k="trigger-a-D"',
+        'span class="s-user-avatar-chip" data-k="chip-a-D"',
+        'div class="hk-avatar hk-avatar-md" data-k="hkavatar-a-D"',
+        'class="hk-menu-identity-item__avatar" data-k="menu-a-D"',
         # The glyph-bearing INNER spans: the CSS hits these classes, so a
         # renamed inner span would leave the fixture measuring unstyled text
         # while every outer-class needle still passes (rv1995-mut S2-A).

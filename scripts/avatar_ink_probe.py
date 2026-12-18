@@ -18,16 +18,27 @@ This probe is the measuring instrument the contract tests lack.
 
 MEASURED FACTS (2026-12-18, Chrome 155 desktop, real compiled sheets)
 ---------------------------------------------------------------------
-* The `text-box` guard is a PIXEL NO-OP for these grammars: pages with the
-  @supports blocks stripped render byte-identical ink positions (three
-  independent confirmations). The trim moves line-box EDGES, not the
-  glyph, and the surrounding anatomy re-centers around the stationary
-  glyph — so the guard changes computed style, not pixels.
+* On the two height:100%-anatomy grammars (the 28px trigger, the 32px
+  chip) the `text-box` guard is a PIXEL NO-OP: with the @supports blocks
+  stripped the ink centroid is identical on every stack measured. The
+  trim moves line-box EDGES, not the glyph, and the surrounding anatomy
+  re-centers around the stationary glyph — computed style changes,
+  pixels do not.
+* On the two auto-height grammars (HkAvatar, menu identity) the arms can
+  DIVERGE per stack (e.g. notrim-dejavu menu ~1px above trim-dejavu),
+  and the menu fallback is LOW-CONTRAST ink (70%-alpha primary on a 10%-
+  alpha disc), so its absolute numbers carry the widest bars. Treat
+  per-glyph menu numbers as indicative until the instrument grows a
+  contrast knob.
 * What DOES move the ink is the RESOLVED FONT: the stack falls through
   -apple-system/Segoe UI/... to whatever the OS actually has, and the
-  per-font ink offsets differ by ~0.3px (Liberation/Roboto -0.21,
-  DejaVu -0.45, Noto Sans CJK -0.53 on the 28px trigger; negative =
-  ink ABOVE centre here).
+  per-font ink offsets differ by ~0.3px (Liberation -0.21, DejaVu -0.45,
+  Noto Sans CJK -0.53 on the 28px trigger at dpr 3.625; negative = ink
+  ABOVE centre). A host without a named family silently resolves to its
+  generic fallback — the roboto row on a fontless CI box IS the generic
+  row, so a stack whose named family is absent carries no independent
+  information. Five stacks, three distinct metric classes on the
+  reference host.
 * NO desktop combination measured reproduces the screenshot's +0.82px
   DOWN. Every desktop cell lands at -0.2..-0.6 (slightly high). The
   remaining variable lives in the phone environment itself — that is
@@ -68,6 +79,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import re
 import socket
 import subprocess
@@ -148,22 +160,22 @@ def _avatar_cells(prefix: str) -> list[str]:
     cells: list[str] = []
     for g in GLYPHS:
         cells.append(
-            f'<div class="cell"><button class="s-admin-header-avatar" data-k="trigger-{prefix}" '
+            f'<div class="cell"><button class="s-admin-header-avatar" data-k="trigger-{prefix}-{g}" '
             f'data-c="{g}"><span class="s-user-avatar">{g}</span></button></div>'
         )
     for g in GLYPHS:
         cells.append(
-            f'<div class="cell"><span class="s-user-avatar-chip" data-k="chip-{prefix}" '
+            f'<div class="cell"><span class="s-user-avatar-chip" data-k="chip-{prefix}-{g}" '
             f'data-c="{g}"><span class="s-user-avatar">{g}</span></span></div>'
         )
     for g in GLYPHS:
         cells.append(
-            f'<div class="cell"><div class="hk-avatar hk-avatar-md" data-k="hkavatar-{prefix}" '
+            f'<div class="cell"><div class="hk-avatar hk-avatar-md" data-k="hkavatar-{prefix}-{g}" '
             f'data-c="{g}"><span class="hk-avatar-fallback">{g}</span></div></div>'
         )
     for g in GLYPHS:
         cells.append(
-            f'<div class="cell"><div class="hk-menu-identity-item__avatar" data-k="menu-{prefix}" '
+            f'<div class="cell"><div class="hk-menu-identity-item__avatar" data-k="menu-{prefix}-{g}" '
             f'data-c="{g}"><span class="hk-menu-identity-item__fallback">{g}</span></div></div>'
         )
     return cells
@@ -245,10 +257,13 @@ def compile_sheets() -> str:
     entry = tempfile.NamedTemporaryFile('w', suffix='.scss', delete=False)
     entry.write(uses)
     entry.close()
-    res = subprocess.run(
-        [str(SASS_BIN), '--no-source-map', '--load-path', str(VUE_SRC), entry.name],
-        capture_output=True, text=True, timeout=180,
-    )
+    try:
+        res = subprocess.run(
+            [str(SASS_BIN), '--no-source-map', '--load-path', str(VUE_SRC), entry.name],
+            capture_output=True, text=True, timeout=180,
+        )
+    finally:
+        Path(entry.name).unlink(missing_ok=True)  # rv1995-seam: tmp scss leaked every run
     if res.returncode != 0:
         raise RuntimeError('sass failed: ' + res.stderr[:600])
     return res.stdout
@@ -458,6 +473,17 @@ def run_probe(dpr: float) -> int:
         return 2
     css = compile_sheets()
     stripped = strip_supports(css)
+    # rv1995-seam S1-C: the no-trim arm is only a faithful old-engine
+    # simulation if the stripper really removed every live text-box
+    # declaration; this check used to live in --selftest, where it
+    # silently vanished on hosts without the repo sass.
+    live = [
+        ln for ln in stripped.splitlines()
+        if 'text-box' in ln and not ln.lstrip().startswith(('*', '/*'))
+    ]
+    if live:
+        print('strip_supports left live text-box declarations:', live[:3], file=sys.stderr)
+        return 1
     workdir = Path(tempfile.mkdtemp(prefix='ink-probe-run-'))
     pages = {}
     for name, font_css in FONT_STACKS:
@@ -466,7 +492,7 @@ def run_probe(dpr: float) -> int:
     for name, html in pages.items():
         (workdir / f'{name}.html').write_text(html)
     with _DirServer(workdir) as srv:
-        print(f'%-18s %10s %10s' % ('page', 'trigger', 'chip'))
+        print(f'%-22s %10s %10s %10s %10s' % ('page', 'trigger', 'chip', 'hkavatar', 'menu'))
         failures = 0
         for name in pages:
             png = workdir / f'{name}.png'
@@ -483,23 +509,36 @@ def run_probe(dpr: float) -> int:
             ]
             calib = ink_offsets(pixels, w, h, calib_cells, dpr)
             if not calibration_ok(calib, verbose=lambda s: print('  ' + s)):
-                print(f'{name:18}  CALIBRATION FAILED — numbers not trustworthy')
+                print(f'{name:22}  CALIBRATION FAILED - numbers not trustworthy')
                 failures += 1
                 continue
             row = []
-            for kind in ('trigger', 'chip'):
-                cell = by_key.get(kind + '-' + name)
-                if cell is None:
-                    row.append('  n/a  ')
+            for kind in ('trigger', 'chip', 'hkavatar', 'menu'):
+                keys = [f'{kind}-{name}-{g}' for g in GLYPHS]
+                missing = [k for k in keys if k not in by_key]
+                got = [
+                    ink_offsets(pixels, w, h, [(by_key[k]['x'], by_key[k]['y'],
+                                                by_key[k]['w'], by_key[k]['h'])], dpr)[0]
+                    for k in keys if k in by_key
+                ]
+                got = [g for g in got if g is not None]
+                if missing or not got:
+                    row.append("            n/a       ".rjust(14))
+                    if missing:
+                        print(f'  {name}/{kind}: missing cells {missing}')
                     continue
-                got = ink_offsets(
-                    pixels, w, h,
-                    [(cell['x'], cell['y'], cell['w'], cell['h'])], dpr)[0]
-                row.append(f'{"n/a" if got is None else f"{got:+.3f}":>10}')
-            print(f'{name:18} {row[0]} {row[1]}')
+                mean = sum(got) / len(got)
+                spread = max(got) - min(got)
+                row.append(f'{mean:+.3f} n={len(got)}'.rjust(14))
+                if spread > 0.3:
+                    print(f'  {name}/{kind}: glyph spread {spread:.3f}px',
+                          ' '.join(f'{c}:{v:+.3f}' for c, v in zip(GLYPHS, got)))
+            print(f'{name:22} ', end='')
+            print(*[f"{c:>14}" for c in row])
         if failures:
             print(f'probe: {failures} page(s) failed calibration', file=sys.stderr)
             return 1
+    shutil.rmtree(workdir, ignore_errors=True)
     print('probe: OK (calibrated; see table above — negative = ink above centre)')
     return 0
 
@@ -542,8 +581,15 @@ def measure_phone(png_path: Path) -> int:
         print('ruler too small to read', file=sys.stderr)
         return 1
     scale = best / 100.0  # device px per CSS px
+    # rv1995-seam: an unbounded longest-dark-run happily eats a status bar
+    # or a heading; sane phone scales sit between 1.0 and 6.0.
+    if not (1.0 <= scale <= 6.0):
+        print(f'ruler read {best}px -> scale {scale:.2f} is outside 1.0..6.0;',
+              'the screenshot probably does not start with the ruler', file=sys.stderr)
+        return 1
     print(f'ruler: {best} device px / 100 css px -> scale {scale:.4f}')
-    print('(cell measurement on phone screenshots: pass the rect list from --selfie layout)')
+    print('ruler calibration only: per-cell ink measurement lands with the',
+          'absolute-positioned selfie layout (follow-up slice)')
     return 0
 
 
@@ -561,24 +607,13 @@ def selftest() -> int:
     assert '@supports and keep' in stripped, 'prose mentioning @supports was removed'
     checks += 1
 
-    # 1b. real compiled sheet: nothing but comments may keep saying text-box.
-    css = compile_sheets() if SASS_BIN.exists() else None
-    if css is not None:
-        stripped_css = strip_supports(css)
-        live = [
-            ln for ln in stripped_css.splitlines()
-            if 'text-box' in ln and not ln.lstrip().startswith(('*', '/*'))
-        ]
-        assert not live, f'stripper left live text-box declarations: {live[:3]}'
-        checks += 1
-
     # 2. fixture anatomy: the four grammars, mirrored markup, calibration present.
     page = build_page('/*css*/')
     for needle in (
-        'button class="s-admin-header-avatar" data-k="trigger-a"',
-        'span class="s-user-avatar-chip" data-k="chip-a"',
-        'div class="hk-avatar hk-avatar-md" data-k="hkavatar-a"',
-        'class="hk-menu-identity-item__avatar" data-k="menu-a"',
+        'button class="s-admin-header-avatar" data-k="trigger-a-D"',
+        'span class="s-user-avatar-chip" data-k="chip-a-D"',
+        'div class="hk-avatar hk-avatar-md" data-k="hkavatar-a-D"',
+        'class="hk-menu-identity-item__avatar" data-k="menu-a-D"',
         # glyph-bearing inner spans (rv1995-mut S2-A): the CSS hits these
         # classes; a renamed inner span must not pass silently.
         '<span class="s-user-avatar">',
@@ -591,6 +626,13 @@ def selftest() -> int:
     # tell which of the trigger/chip cells lost the class; the count is
     # the oracle (one glyph-bearing inner span in each).
     assert page.count('<span class="s-user-avatar">') == 2 * len(GLYPHS),         'trigger and chip must each carry one glyph-bearing inner span'
+    # rv1995-seam S1-A: data-k once collided across glyphs and the
+    # reporter last-write-wins dict silently measured 2 of 20 cells;
+    # every rendered cell must carry a key of its own.
+    import re as _re
+    keys = _re.findall(r'data-k="([^"]+)"', page)
+    dup = sorted(set(k for k in keys if keys.count(k) > 1))
+    assert len(keys) == len(set(keys)), f'data-k collided: {dup}'
     assert page.count('data-c="D"') == 4, 'each grammar must render D once'
     twice = build_page('/*css*/')
     assert twice == page, 'fixture generation is not deterministic'
@@ -653,17 +695,24 @@ def main(argv: list[str]) -> int:
     ap.add_argument('--measure-phone', metavar='PNG', help='measure a selfie screenshot')
     ap.add_argument('--dpr', type=float, default=3.625, help='device pixel ratio for --probe')
     args = ap.parse_args(argv)
-    if args.selftest:
-        return selftest()
-    if args.probe:
-        return run_probe(args.dpr)
-    if args.selfie:
-        css = compile_sheets()
-        Path(args.selfie).write_text(build_selfie(css))
-        print(f'selfie page written: {args.selfie}')
-        return 0
-    if args.measure_phone:
-        return measure_phone(Path(args.measure_phone))
+    try:
+        if args.selftest:
+            return selftest()
+        if args.probe:
+            return run_probe(args.dpr)
+        if args.selfie:
+            css = compile_sheets()
+            Path(args.selfie).write_text(build_selfie(css))
+            print(f'selfie page written: {args.selfie}')
+            return 0
+        if args.measure_phone:
+            return measure_phone(Path(args.measure_phone))
+    except (RuntimeError, ImportError, OSError) as exc:
+        # rv1995-seam S1-B: a missing sass binary, an unusable chrome, a bad
+        # path - environment the mode cannot run in is rc=2 with one clean
+        # stderr line, not a raw traceback pretending to be a failure (rc=1).
+        print(f'{type(exc).__name__}: {exc}', file=sys.stderr)
+        return 2
     ap.print_help()
     return 2
 

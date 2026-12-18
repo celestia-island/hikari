@@ -71,6 +71,12 @@ class Fixture(unittest.TestCase):
         'span class="s-user-avatar-chip" data-k="chip-a"',
         'div class="hk-avatar hk-avatar-md" data-k="hkavatar-a"',
         'class="hk-menu-identity-item__avatar" data-k="menu-a"',
+        # The glyph-bearing INNER spans: the CSS hits these classes, so a
+        # renamed inner span would leave the fixture measuring unstyled text
+        # while every outer-class needle still passes (rv1995-mut S2-A).
+        '<span class="s-user-avatar">',
+        '<span class="hk-avatar-fallback">',
+        '<span class="hk-menu-identity-item__fallback">',
     )
 
     def test_mirrors_all_four_grammars_deterministically(self):
@@ -106,6 +112,18 @@ class Centroid(unittest.TestCase):
                 dy = jj + 0.5 - 27.0
                 if dx * dx + dy * dy <= 21.0 ** 2:
                     px[jj * size + ii] = 220.0
+        # An asymmetric rim arc (top half only) lives between the 0.92 mask
+        # and the drawn disc edge: a measurement mask inflated past 0.92
+        # swallows it, the extra darkness sits ABOVE centre, and the centroid
+        # leaves the tolerance - the offline guard for the rim-leak incident
+        # recorded in the docstring (rv1995-mut S2-B).
+        for jj in range(size):
+            for ii in range(size):
+                dx = ii + 0.5 - 27.0
+                dy = jj + 0.5 - 27.0
+                rr = (dx * dx + dy * dy) ** 0.5
+                if dy < 0 and 19.6 <= rr <= 20.4:
+                    px[jj * size + ii] = 60.0
         dot_top = int(round(27.0 + truth * dpr - 6.0))
         for jj in range(dot_top, dot_top + 12):
             for ii in range(23, 31):

@@ -25,11 +25,11 @@ import { HkCodeEditor, formatJsonSource, codeEditorIndent, codeEditorOutdent, ty
 
 The pure helpers are exported for hosts that want the same semantics outside the component: `formatJsonSource` is the `json` formatter (`JSON.parse` → `JSON.stringify(value, null, 2)`, `null` on unparseable input), and `codeEditorIndent` / `codeEditorOutdent` are the Tab / Shift+Tab string transforms. Formatting and indenting are **pure string transforms** — the component holds no document model and mutates nothing the host does not see through `update:modelValue`.
 
-## The gutter
 ## The frame
 
 The frame is the component's only chrome: a `rows`-line floor (a CSS-var-driven `min-height`, `--hk-code-editor-rows`) that the content scrolls **inside** — the textarea's intrinsic height never grows the frame, so a taller document just scrolls within it. `framed=false` hands the frame away entirely: an embedded pane drops the border/radius/shadow so the outer card owns the only frame (the [CodeHighlight](./code-highlight.md) semantics). `placeholder` writes straight onto the textarea and shows while it is empty.
 
+## The gutter
 
 The gutter numbers the lines `1..N` under the same rule [CodeHighlight](./code-highlight.md) documents: a trailing newline **ends** the last line rather than opening an empty one, so an editor and a highlight card agree line for line on the same text. The column's width is sized in `ch` to the widest number; it is chrome (`aria-hidden`), not content, and a selection spanning the code never picks the numbers up.
 

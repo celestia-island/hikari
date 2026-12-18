@@ -25,11 +25,11 @@ import { HkCodeEditor, formatJsonSource, codeEditorIndent, codeEditorOutdent, ty
 
 纯函数是导出给宿主在组件之外复用同一语义的：`formatJsonSource` 是 `json` 格式化器（`JSON.parse` → `JSON.stringify(value, null, 2)`，解析失败返回 `null`）；`codeEditorIndent` / `codeEditorOutdent` 是 Tab / Shift+Tab 的字符串变换。格式化与缩进都是**纯字符串变换**——组件不持有文档模型，也不改动宿主不经 `update:modelValue` 看到的任何东西。
 
-## 行号槽
 ## 框架
 
 框架是组件唯一的外壳：以 `rows` 行数作为高度下限（走 CSS 变量 `--hk-code-editor-rows` 的 `min-height`），内容在框架**内部**滚动——textarea 自身的行高永远不会撑大框架，更高的文档只是在框架内滚动。`framed=false` 把框架整个交出去：嵌入面板去掉边框/圆角/阴影，由外层卡片持有唯一的框架（[CodeHighlight](./code-highlight.md) 的语义）。`placeholder` 直接写到 textarea 上，为空时显示。
 
+## 行号槽
 
 行号槽按 [CodeHighlight](./code-highlight.md) 记载的同一规则给行编号 `1..N`：末尾换行**结束**最后一行，而不是新开一行——同一段文本，编辑器和高亮卡片逐行对得上。列宽按最大行号以 `ch` 单位定宽；它是装饰（`aria-hidden`），不是内容，横跨代码的选区不会把行号选进去。
 

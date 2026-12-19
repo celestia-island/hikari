@@ -175,3 +175,35 @@ describe("HkDraggableList horizontal-axis sheet", () => {
     expect(after).not.toContain("inset -2px 0 0 0");
   });
 });
+
+describe("HkDraggableList locked-row ink sheet", () => {
+  const css = listCss();
+
+  /** A locked row is a normal row, not a disabled control: the user circled
+   *  the greyed locked rows in chest's edit-workspace dialog (members and
+   *  sources) — "all cards like this should not be greyed out". The veil
+   *  came from an opacity: 0.65 declaration on the [data-locked] state; the
+   *  locked grip-lane contract above is untouched (the row still hides its
+   *  handle via [data-hidden] and the root still carries [data-all-locked]).
+   *
+   *  Why this cannot hold by itself: nothing else in the sheet forbids a
+   *  future edit from re-adding a dim declaration to the locked state, and
+   *  a renamed row class would drop the rule without failing the negative
+   *  check — so the base row rule is asserted as the positive control.
+   *  MUT:locked-row-dim-restored (opacity: 0.65 back under [data-locked]) */
+  it("never dims a locked row — and keeps the base row rule it hangs off", () => {
+    const base = ruleBody(css, ".hk-draggable-list-item");
+    expect(base, "the base row rule must exist").not.toBeNull();
+    expect(base).toContain("display: flex");
+
+    const locked = ruleBody(css, ".hk-draggable-list-item[data-locked]");
+    expect(locked ?? "").not.toContain("opacity");
+
+    // Every variant of the locked selector (suffixed states included) is
+    // checked too: a dim tucked into a sibling rule would otherwise pass.
+    const lockedRules = css.match(/\.hk-draggable-list-item\[data-locked\][^{]*\{[^}]*\}/g) ?? [];
+    for (const rule of lockedRules) {
+      expect(rule, "a locked row must never dim").not.toContain("opacity");
+    }
+  });
+});

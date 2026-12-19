@@ -289,12 +289,6 @@ rsx! {
 
 `sections` n'existe qu'en Vue. Le miroir l'omet, et la raison est consignée dans l'en-tête du fichier source : le rendu de bande n'est pas porté cette vague, et seule la bande *pointeur* bornée par section aurait eu besoin d'un état DOM par section — la moitié clavier émet déjà des index plats. Une page Rust qui a besoin de bandes rend plusieurs `Table` (ou du balisage d'hôte) à la place ; l'exemple plat ci-dessus est le miroir honnête des lignes, sans les deux bandes.
 
-### En-tête collant et colonnes fixes (décision utilisateur du 2026-12-19)
-
-Les deux épinglages vivent dans le **composant** au lieu d'être recopiés par chaque feuille de style hôte : `stickyHeader` garde la ligne d'en-tête en haut du conteneur défilant, et `sticky: "start" | "end"` d'une colonne l'épingle à un bord **logique** (`inset-inline-start` / `inset-inline-end`, donc un hôte RTL est reflété sans changement côté appelant). Les colonnes épinglées consécutives d'un même bord **cumulent** leur `width` (en `px` uniquement), de sorte qu'un bloc d'identité se fixe d'un seul tenant ; l'ordre du bord `end` est inversé (la première colonne touche le bord droit). Le fond d'une cellule épinglée est opaque et `border-box` — la conséquence assumée est qu'elle ne montre pas la teinte de survol / zébrures de sa ligne.
-
-Les deux épinglages ont besoin d'un conteneur défilant fourni par l'hôte et défilant dans **les deux** axes (un `HkScrollContainer axis="both"`, un panneau `overflow: auto`) : le wrapper propre au composant ne fait que défiler horizontalement et sa hauteur égale celle du tableau, un `top: 0` n'y voyagerait jamais. Donnez aussi à `sticky` un `width` en `px` au moins égal au contenu le plus large de la colonne.
-
 ## Actions de ligne, poignées de glisser et cellules copiables
 
 `manageable` ajoute une colonne de queue de 36 px contenant un déclencheur ⋯ par ligne (un `HkRowActions` dans son mode déclencheur), et une pression émet `manage(row, opener)` — l'élément ouvreur est là pour que le menu d'un hôte puisse restaurer le focus à la fermeture. Le prop prend aussi une **garde** : en fonction, elle renvoie `true` (le déclencheur se rend), `false` (cellule vide — la convention des registres : une ligne sans actions n'obtient pas de ⋯, pas un bouton mort) ou `"disabled"` (l'affordance reste visible mais refuse la pression, pour les lignes en lecture seule).
@@ -403,6 +397,12 @@ rsx! {
 ```
 
 Les deux cartes ne diffèrent que par les drapeaux de densité, et la longue première cellule est ce qui rend visible le défilement propre de l'enveloppe dans les deux — le cadre de 420 px ne s'élargit jamais. `total` sur le second tableau est une intégration réservée à Vue : il ne signifie quelque chose que sous un ancrage de progression de défilement englobant (voir ci-dessous).
+
+### En-tête collant et colonnes fixes (décision utilisateur du 2026-12-19)
+
+Les deux épinglages vivent dans le **composant** au lieu d'être recopiés par chaque feuille de style hôte : `stickyHeader` garde la ligne d'en-tête en haut du conteneur défilant, et `sticky: "start" | "end"` d'une colonne l'épingle à un bord **logique** (`inset-inline-start` / `inset-inline-end`, donc un hôte RTL est reflété sans changement côté appelant). Les colonnes épinglées consécutives d'un même bord **cumulent** leur `width` (en `px` uniquement), de sorte qu'un bloc d'identité se fixe d'un seul tenant ; l'ordre du bord `end` est inversé (la première colonne touche le bord droit). Le fond d'une cellule épinglée est opaque et `border-box` — la conséquence assumée est qu'elle ne montre pas la teinte de survol / zébrures de sa ligne.
+
+Les deux épinglages ont besoin d'un conteneur défilant fourni par l'hôte et défilant dans **les deux** axes (un `HkScrollContainer axis="both"`, un panneau `overflow: auto`) : le wrapper propre au composant ne fait que défiler horizontalement et sa hauteur égale celle du tableau, un `top: 0` n'y voyagerait jamais. Un tableau à en-tête collant cède le rôle de défilement du wrapper à cet ancêtre (`overflow-x: visible` quand `:has(> .hk-table-sticky-header)`). Sans un tel ancêtre, l'option est inerte (et le défilement horizontal disparaît avec elle). Donnez aussi à `sticky` un `width` en `px` au moins égal au contenu le plus large de la colonne, sinon l'épingle suivante du même bord la recouvre.
 
 <!-- api:start -->
 ## API

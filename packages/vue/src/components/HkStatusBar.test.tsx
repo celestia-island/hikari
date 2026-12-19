@@ -181,8 +181,10 @@ describe("HkStatusBar", () => {
     expect(value.style.textOverflow).toBe("ellipsis");
     // ONE detail-row geometry (2026-12-20): the row baseline-aligns
     // label and value, the icon centers itself, and the label carries
-    // the shared margin-right:auto label style — the retired
-    // space-between/min-width variant would widen the icon→label gap.
+    // the shared margin-right:auto label style. (The retired
+    // space-between/min-width variant measured identical visible
+    // geometry — its auto margin absorbed the free space first; what
+    // it leaked was a width-squeezed ellipsis box on long values.)
     expect((row as HTMLElement).style.alignItems).toBe("baseline");
     const icon = row!.querySelector("span:nth-child(1)") as HTMLElement;
     expect(icon.style.alignSelf).toBe("center");
@@ -251,6 +253,15 @@ describe("HkStatusBar", () => {
       (el) => el.style.minWidth === "72px",
     );
     expect(retiredLabels.length, "the retired min-width:72px label is gone").toBe(0);
+    // The stale-state right-edge pin (2026-12-20 adversarial render probe):
+    // the hint sentence is the card's max-content driver — uncapped it
+    // widened the card to 475-750px while the capped rows stopped at 400
+    // (a 47-318px empty right band). It now rides the same 400px column.
+    const hint = Array.from(card.querySelectorAll<HTMLElement>(":scope > div")).find(
+      (el) => el.style.fontStyle === "italic",
+    );
+    expect(hint, "the stale hint renders").toBeTruthy();
+    expect(hint!.style.maxWidth, "the hint caps at the shared 400px column").toBe("400px");
   });
 
   it("renders no extraDetails rows when the prop is absent", async () => {

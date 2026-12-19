@@ -468,9 +468,15 @@ const STATUS_BAR_NETWORK_ICON: MdiIcon = MdiIcon::Marker;
 /// inflate their line box while a Latin-only mono value stays flat), which
 /// under center became a per-row baseline drift (2026-12-20 user screenshot:
 /// labels evenly pitched, values wobbling -2..+1px row by row). Horizontal:
-/// the label's `margin-right: auto` right-aligns the value with a fixed 6px
-/// icon gap — the retired `space-between` + `min-width: 72px` variant split
-/// the free space across both gaps and made rows of one popover disagree.
+/// ONE geometry for every row family, and `max-width: 400px` binds the
+/// fact rows too — one right edge for every row in every state (the Vue
+/// twin also caps the stale hint's sentence at 400px; the Rust mirror
+/// has no hint row). The retired `space-between` + `min-width: 72px`
+/// variant was contract noise, not a second look: the label's auto margin
+/// already absorbed all positive free space before justify-content could
+/// split it, and the min-width only widened an invisible label box (its
+/// one measurable effect was squeezing a long value's ellipsis box at
+/// width pressure — dropped with the variant).
 pub const STATUS_BAR_DETAIL_ROW_STYLE: &str =
     "display:flex;align-items:baseline;gap:6px;max-width:400px";
 /// Built-in glyph wrapper in a detail row: centered against the line.
@@ -1472,20 +1478,26 @@ mod tests {
             STATUS_BAR_DETAIL_ROW_STYLE,
             "display:flex;align-items:baseline;gap:6px;max-width:400px",
         );
-        assert!(html.contains("display:flex;align-items:baseline;gap:6px;max-width:400px"),
-            "the rendered rows must carry the baseline contract literally: {html}");
+        assert!(
+            html.contains("display:flex;align-items:baseline;gap:6px;max-width:400px"),
+            "the rendered rows must carry the baseline contract literally: {html}"
+        );
         assert_eq!(
             STATUS_BAR_DETAIL_GLYPH_STYLE,
             "display:inline-flex;align-self:center;flex-shrink:0",
         );
-        assert!(html.contains("display:inline-flex;align-self:center;flex-shrink:0"),
-            "the glyph wrappers must carry align-self:center literally: {html}");
+        assert!(
+            html.contains("display:inline-flex;align-self:center;flex-shrink:0"),
+            "the glyph wrappers must carry align-self:center literally: {html}"
+        );
         assert_eq!(
             STATUS_BAR_DETAIL_LABEL_STYLE,
             "opacity:0.5;flex-shrink:0;margin-right:auto",
         );
-        assert!(html.contains("opacity:0.5;flex-shrink:0;margin-right:auto"),
-            "the labels must carry the shared label style literally: {html}");
+        assert!(
+            html.contains("opacity:0.5;flex-shrink:0;margin-right:auto"),
+            "the labels must carry the shared label style literally: {html}"
+        );
         let label_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_LABEL_STYLE);
         assert_eq!(html.matches(&label_needle).count(), 5, "{html}");
         let glyph_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_GLYPH_STYLE);

@@ -33,19 +33,23 @@ const MESSAGE_TEXT_MAX_PX = 260;
  *  height while the values wobbled -2..+1px row by row. Baselines are
  *  engine- and font-independent: exactly equal, always.
  *
- *  Horizontal: ONE geometry for every row family, and — the visible
- *  part — `max-width: 400px` now binds the fact rows too. Before this
- *  change the stale state's uncapped hint sentence drove the popover
- *  card to 475–750px while the fact rows (uncapped) stretched to the
- *  card edge; with stale-lane/extra rows already capped at 400px, the
- *  stale popover showed a 47–318px empty right band (adversarial
- *  render probe, five locales). With every row AND the hint on the
- *  same 400px column, every right edge in every state lands together.
- *  (The retired `space-between` + `min-width: 72px` variant was
+ *  Horizontal: ONE geometry for every row family, every row AND the
+ *  stale hint capped at one 400px column so every right edge lands
+ *  together in every state (render probe: right-edge spread 0.00 in
+ *  six locales). The cap is a CAP, not a fixed width — zh-Hans content
+ *  measures 308px and is untouched. Timeline the probe pinned down:
+ *  at master the stale hint's uncapped sentence drove the card to
+ *  475–750px with the fact rows uncapped (stretched to the card
+ *  edge, no band); capping the fact rows WITHOUT the hint (the first
+ *  cut of this change) exposed a 47–318px empty right band in the
+ *  stale state; the hint now shares the 400px column and the band is
+ *  0.00. (The retired `space-between` + `min-width: 72px` variant was
  *  contract noise, not a second look: the label's auto margin already
  *  absorbed all positive free space before justify-content could split
  *  it, and `min-width: 72px` only widened an invisible label box —
- *  measured byte-identical visible geometry on both variants.)
+ *  visible geometry measured identical on both variants; its one
+ *  measurable effect was squeezing a long value's ellipsis box under
+ *  width pressure, dropped with the variant.)
  *  MUT:statusbar-drift MUT:statusbar-cap
  *
  *  Icons opt OUT of the baseline group (`align-self: center` — an SVG's
@@ -824,8 +828,8 @@ export const HkStatusBar = defineComponent({
                   )}
                 </div>
               )}
-                  {stale && (
-                    <>
+              {stale && (
+                <>
                   <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7, maxWidth: "400px" }}>
                     {t(
                       "hikari::statusBar.staleDataHint",

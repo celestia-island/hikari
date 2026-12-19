@@ -2313,8 +2313,11 @@ describe("HkTagInput selected-row geometry", () => {
   // so 34 − 2×6 − 2×1 = 20px, not the 22px the old comment assumed).
   it("sizes the drag grip off the row grammar tokens, not a rem literal", () => {
     const grip = styleBlock(".hk-tag-input-grip {");
-    // The handle must never exceed the content box mi.item leaves inside
-    // its min-height — the arithmetic has to be the token one. Collapse
+    // The handle must stay within the content box mi.item leaves inside
+    // its min-height — the arithmetic has to be the token one.
+    // MUT:tag-input-grip-grammar — reverting the calc to the rem literal reds
+    // the toContain below; a 2px grammar border reds the border pin.
+    // Collapse
     // the rule's own line breaks so the pin is not tied to formatting.
     const gripFlat = grip.replace(/\s+/g, " ");
     expect(gripFlat).toContain(

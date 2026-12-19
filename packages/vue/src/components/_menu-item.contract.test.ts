@@ -871,5 +871,24 @@ describe("menu-item grammar contract", () => {
       item,
       "the grammar reserves the transparent border the 2px term accounts for",
     ).toContain("border: 1px solid transparent");
+    // The tokens the calc READS must exist in the grammar, or the var()
+    // resolves to nothing and BOTH grammars' handles collapse to auto
+    // (delta review S2-5: renaming the declaration kept every assertion
+    // green while the calc was already dead).
+    expect(grammar, "the row min-height token the calc reads is declared").toContain(
+      "--hk-menu-item-min-h:",
+    );
+    expect(grammar, "the row padding token the calc reads is declared").toContain(
+      "--hk-menu-item-pad-y:",
+    );
+    // ...and the SHEET grammar overrides both — that is the other half of
+    // the arithmetic (44px rows), so an override that silently vanished
+    // would leave the handle sized for the desktop box only.
+    expect(grammar, "the sheet grammar re-declares the row tokens").toContain(
+      "--hk-menu-item-min-h: 44px;",
+    );
+    expect(grammar, "the sheet grammar re-declares the padding token").toContain(
+      "--hk-menu-item-pad-y: 10px;",
+    );
   });
 });

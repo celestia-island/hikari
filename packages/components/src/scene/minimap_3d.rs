@@ -620,7 +620,23 @@ pub fn minimap_3d_bar_item_disabled(
 
 /// The ball's trusted markup (Vue: `renderGizmo`'s `<svg>` subtree), one
 /// string for a `dangerous_inner_html` host.
+///
+/// This is the three-argument form `hikari-components` 0.6.x ships. It
+/// assumes the board asking for markup also wires `on_axis_view`, which was
+/// true while every end was steering-only; a caller that knows the wiring
+/// should use [`minimap_3d_gizmo_ball_markup_with`], or a `data-reachable`
+/// end can swallow the press it announced.
 pub fn minimap_3d_gizmo_ball_markup(
+    handles: &[GizmoHandle],
+    roll_deg: f64,
+    steerable: bool,
+) -> String {
+    minimap_3d_gizmo_ball_markup_with(handles, roll_deg, steerable, true)
+}
+
+/// [`minimap_3d_gizmo_ball_markup`], told whether a press will reach an
+/// `on_axis_view` handler.
+pub fn minimap_3d_gizmo_ball_markup_with(
     handles: &[GizmoHandle],
     roll_deg: f64,
     steerable: bool,
@@ -680,26 +696,28 @@ pub fn minimap_3d_gizmo_ball_markup(
         } else {
             MINIMAP_3D_GIZMO_NEGATIVE_DISC_RADIUS
         };
-        // Vue: `aria-disabled={!canSteer || undefined}` — absent when the
-        // controller can steer, the literal "true" otherwise.
-        let disabled = if steerable {
+        // The mirror has no polar window to read and its contract is
+        // REPORTED, NEVER PERFORMED — the host's `on_axis_view` decides.
+        // So an end is live while the board steers AND a handler is wired:
+        // with no handler a press goes nowhere, and an end announced live
+        // there is the same lie the Vue card refuses to tell.
+        //
+        // ONE predicate drives all three markers, as it does in Vue
+        // (`enabled = canSteer && view.reachable[index]`): a reachable end
+        // is the only one that takes a tab stop or drops aria-disabled, so
+        // a read-out and an unwired board both announce the same thing to
+        // assistive tech that the paint says.
+        let reachable = steerable && axis_view_wired;
+        let disabled = if reachable {
             String::new()
         } else {
             r#" aria-disabled="true""#.to_string()
         };
-        // Vue asks its polar window whether the view is reachable; this
-        // The mirror has no window to read and its contract is REPORTED,
-        // NEVER PERFORMED — the host's `on_axis_view` decides. So an end
-        // is reachable while the board steers AND a handler is wired;
-        // without the handler a press goes nowhere, and an end announced
-        // live there is the same lie the Vue card refuses to tell. (Vue's
-        // equivalent is a host that omits `engine.axisView`.)
-        let reachable = steerable && axis_view_wired;
         svg.push_str(&format!(
             r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}" data-reachable="{}">"#,
             handle.axis_class(),
             if positive { "is-positive" } else { "is-negative" },
-            if steerable { 0 } else { -1 },
+            if reachable { 0 } else { -1 },
             minimap_escape_attr(&minimap_3d_axis_view_label(handle.axis, handle.sign)),
             handle.axis_class(),
             if positive { 1 } else { -1 },
@@ -1684,7 +1702,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         // Vue: `gizmoFrame(camera.getWorldDirection(), camera.up)`.
         let frame: GizmoFrame = minimap_3d_gizmo_frame(props.camera.forward, props.camera.up);
         let handles = minimap_3d_gizmo_painted_handles(&frame);
-        let ball_markup = minimap_3d_gizmo_ball_markup(
+        let ball_markup = minimap_3d_gizmo_ball_markup_with(
             &handles,
             roll_deg,
             steerable,
@@ -3579,10 +3597,19 @@ mod tests {
             "every end states it has no handler: {html}"
         );
         assert!(!html.contains(r#"data-reachable="true""#), "{html}");
-        // The ends are otherwise live (steerable board, tab stops intact):
-        // only the reach marker changes.
-        assert!(html.contains(r#"tabindex="0""#), "{html}");
-        assert!(!html.contains(r#"aria-disabled="true""#), "{html}");
+        // ONE predicate drives all three markers, as in Vue: an end that
+        // cannot be flown to is also out of the tab order and announced
+        // disabled, so a screen-reader user is told the same thing the
+        // paint says. (Scoped to the handles: the FOV slider keeps its own
+        // tab stop, which is the read-out's business, not this one's.)
+        assert!(
+            html.matches(r#"role="button" tabindex="-1""#).count() >= 6,
+            "every end leaves the tab order: {html}"
+        );
+        assert!(
+            html.matches(r#"aria-disabled="true""#).count() >= 6,
+            "every end announces it cannot be reached: {html}"
+        );
 
         // With the handler wired the same board reports them reachable.
         let wired = Mounted::new(gizmo_props(&scene)).html();

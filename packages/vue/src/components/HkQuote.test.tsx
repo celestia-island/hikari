@@ -136,8 +136,9 @@ describe("HkQuote styles contract", () => {
     expect(markBlock).not.toMatch(/background/);
     expect(markBlock).not.toMatch(/border-radius/);
     expect(markBlock).not.toMatch(/box-shadow/);
-    // The rounding lives on the BAR (the pseudo element), never on the
-    // mark box.
+    // MUT:quote-bar-rounding — the rounding lives on the BAR (the pseudo
+    // element), never on the mark box; a card-chrome radius on the mark
+    // must red here.
     expect(markBlock).not.toMatch(/::before/);
   });
 });

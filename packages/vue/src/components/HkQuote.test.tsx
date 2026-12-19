@@ -117,6 +117,10 @@ describe("HkQuote styles contract", () => {
     expect(scss).toMatch(/\.hk-quote-mark::before[\s\S]*?background:\s*var\(--hk-quote-bar\)/);
     expect(scss).toMatch(/--hk-quote-bar:\s*var\(--hi-color-primary/);
     expect(scss, "the border grammar is gone from the mark").not.toMatch(/border-inline-start:\s*3px solid/);
+    // Geometry parity with the old border: the prose starts where the
+    // border used to put it (padding + bar width). Dropping the +3px
+    // re-renders the prose 3px closer to the edge with every gate green.
+    expect(scss).toMatch(/padding-inline-start:\s*calc\(0\.875rem \+ 3px\)/);
   });
 
   it("maps every tone class onto a house color token", () => {

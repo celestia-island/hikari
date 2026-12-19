@@ -95,11 +95,11 @@ rsx! {
 
 ## ギズモモード：ナビゲーションの球と視野の列
 
-コントローラーは、リング、輪郭、3 つの軸、6 つのハンドル（軸の端ごとに 1 つで、奥から手前へ描かれます）を持つ球に、ロールの点を加えたものです。ハンドルは `role="button"` で `aria-disabled` とアクセシブル名を持ち、リングは地平線のロールのためのドラッグのサーフェスです。200×110 の同じ描画面に、球を挟んで 2 本の弧が互いを映します。視野の弧は行末側（その列はレンズを度で読みます）、ロールの弧は行頭側（その列は地平線のロールを読みます）です。どちらも `role="slider"` のレールで、値の列とキーボードの契約と絶対ドラッグを持ちます。バーの形は両モードで同じになりました。コントローラーの以前のロールの 3 点はなくなり、モードのボタンは「Show minimap」になります。
+コントローラーは、リング、輪郭、3 つの軸、6 つのハンドル（軸の端ごとに 1 つで、奥から手前へ描かれます）を持つ球に、ロールの点を加えたものです。ハンドルは `role="button"` で `aria-disabled` とアクセシブル名を持ち、リングは地平線のロールのためのドラッグのサーフェスです。ボードが実際には飛べない軸端 —— 極の窓がそのビューに届かない場合、たとえば回転式の地球儀に極のビューがないような場合です —— は `data-reachable="false"` を持ち、暗くなり、タブ順から外れ、無効として告知されます。生きているように見えて何もしないコントロールは壊れて見えるので、カードはそのシーンにどんなビューがあるかを明示します。200×110 の同じ描画面に、球を挟んで 2 本の弧が互いを映します。視野の弧は行末側（その列はレンズを度で読みます）、ロールの弧は行頭側（その列は地平線のロールを読みます）です。どちらも `role="slider"` のレールで、値の列とキーボードの契約と絶対ドラッグを持ちます。バーの形は両モードで同じになりました。コントローラーの以前のロールの 3 点はなくなり、モードのボタンは「Show minimap」になります。
 
 ロールの弧は −180° から +180° までの絶対の梯子で、角度をそのまま名指します。押すかドラッグすると、その起きたフレームで直接ロールを設定します（コントローラーは `applyCameraConfig` を通じてホスト自身のコントロールの更新を駆動するので、要求時に描画するホストも次の無関係な変更を待たずにすぐ再描画します）。キーボードは 1° / 4° 刻みで、両端は Home / End、そして ±180° の継ぎ目の読み取りはユーザーが歩いた符号を保ちます。それらは同じポーズだからです。`steerable` は球が反映するもので、ボードが操舵を受け付けないとき、コントローラーは読み取り専用に劣化します。ジェスチャーもリングのつかむ領域もなく、両方の弧が無効になります。
 
-`[D]` 操舵は**報告されるだけで、決して実行されません**。Vue はボード自身の `OrbitControls`、`camera.up`、エンジンの飛行をその場で変更しますが、ミラーはコントロールの呼び出しが取るのと同じ解決済みの数値を emit します。`rotateLeft` / `rotateUp` には `on_steer`、ホイールには `on_dolly`、`applyCameraConfig` には `on_fov`、軸の端のタップには `on_axis_view`、リングと段には `on_roll` / `on_roll_to` です。ホストは極の窓を保ち、軸のビューに到達できるかどうかを決めます。
+`[D]` 操舵は**報告されるだけで、決して実行されません**。Vue はボード自身の `OrbitControls`、`camera.up`、エンジンの飛行をその場で変更しますが、ミラーはコントロールの呼び出しが取るのと同じ解決済みの数値を emit します。`rotateLeft` / `rotateUp` には `on_steer`、ホイールには `on_dolly`、`applyCameraConfig` には `on_fov`、軸の端のタップには `on_axis_view`、リングと段には `on_roll` / `on_roll_to` です。ホストは極の窓を保ち、軸のビューに到達できるかどうかを決めます。ミラーには読める極の窓がないため、その問いは立てられません。操舵可能なボードで **`on_axis_view` ハンドラーが配線されている**とき、描く軸端すべてが `data-reachable="true"`、そうでなければ六つとも `false` です —— タップは `on_axis_view` で報告し、決めるのはホストです。同じブール値が `tabindex` / `aria-disabled` も駆動します。スナップを自前で持つ Vue ホストは `engine.axisView(axis, sign)` を定義します。このフックがあると六つの軸端すべてを引き継ぎます。コントローラーは地平線を水平にし、スナップの飛行は発行せずに押下を引き渡し（すべての押下が行う飛行キャンセルの `flyTo(..., 0)` だけは走ります）、すべての軸端を到達可能として印を付けます。問いはホストが引き受けたからです（飛行のために自前の極の窓を広げるランタイムは、窓だけが到達不能と言うビューへスナップできます）。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -189,7 +189,7 @@ rsx! {
 | `ball_rect` | `Option<Minimap3DBallRect>` | `None` | The navigation ball's client rect, so a press maps into ball units (Vue: `ballRef.getBoundingClientRect()`). |
 | `on_steer` | `Option<EventHandler<(f64, f64)>>` | `None` | A ball drag, in CSS px (Vue: `controls.rotateLeft` / `rotateUp` via `minimap_3d_gizmo_orbit_angles`). |
 | `on_roll` | `Option<EventHandler<f64>>` | `None` | A ring drag's swept angle in degrees, already wrapped (Vue: `rollBy`). |
-| `on_roll_to` | `Option<EventHandler<f64>>` | `None` | An absolute roll target, already clamped to the ladder (Vue: the bar rungs' `rollTo` and the pop slider's `pickRoll`). |
+| `on_roll_to` | `Option<EventHandler<f64>>` | `None` | An absolute roll target, already clamped to the ladder (Vue: the roll arc's `pickRoll`). |
 | `on_axis_view` | `Option<EventHandler<(u8, i8)>>` | `None` | An axis-end tap: <code>(axis 0&#124;1&#124;2, sign ±1)</code>. |
 | `on_fov` | `Option<EventHandler<f64>>` | `None` | A clamped field-of-view target (Vue: `applyCameraConfig({ fov })`). |
 | `on_dolly` | `Option<EventHandler<GizmoDollyRequest>>` | `None` | A wheel dolly request (Vue: `controls.dollyIn` / `dollyOut`). |

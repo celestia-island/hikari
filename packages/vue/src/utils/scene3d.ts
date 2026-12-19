@@ -561,24 +561,48 @@ export function gizmoAxisView(
 ): Vec3 | null {
   if (!(distance > 0)) return null;
   if (!target.every(Number.isFinite)) return null;
-  const window = gizmoPolarWindow(minPolar, maxPolar);
+  if (!gizmoAxisReachable(axis, sign, minPolar, maxPolar)) return null;
   const world = GIZMO_AXES[axis];
   const dir: Vec3 = [
     sign * world[0],
     sign * world[1],
     axis === 1 ? GIZMO_POLE_HAIR : sign * world[2],
   ];
-  // The elevation the window is asked to reach: the ideal axis direction,
-  // poles included (0 / π/2 / π).
-  const reach = Math.acos(Math.min(1, Math.max(-1, sign * world[1])));
-  const reached = window.max >= reach - GIZMO_AXIS_TOLERANCE_RAD && window.min <= reach + GIZMO_AXIS_TOLERANCE_RAD;
-  if (!reached) return null;
   const unit = gizmoUnit(dir, [0, 0, -1]);
   return [
     target[0] + unit[0] * distance,
     target[1] + unit[1] * distance,
     target[2] + unit[2] * distance,
   ];
+}
+
+/**
+ * Whether a polar window reaches the axis view behind one handle — the
+ * question `gizmoAxisView` answers by returning `null`, split out so a
+ * host or a test can ask it without computing a position.
+ *
+ * The elevation in question is the ideal axis direction's, poles included
+ * (0 / π/2 / π). A turntable globe pinned to its equator reaches the two
+ * side views and neither pole; a window that stops short of the pole
+ * reaches neither pole either. "Reaches" allows
+ * {@link GIZMO_AXIS_TOLERANCE_RAD} of slack, so a window that stops a
+ * hair short still counts.
+ */
+export function gizmoAxisReachable(
+  axis: GizmoAxis,
+  sign: GizmoSign,
+  minPolar: number,
+  maxPolar: number,
+): boolean {
+  if (axis !== 0 && axis !== 1 && axis !== 2) return false;
+  if (sign !== 1 && sign !== -1) return false;
+  const window = gizmoPolarWindow(minPolar, maxPolar);
+  const world = GIZMO_AXES[axis];
+  const reach = Math.acos(Math.min(1, Math.max(-1, sign * world[1])));
+  return (
+    window.max >= reach - GIZMO_AXIS_TOLERANCE_RAD &&
+    window.min <= reach + GIZMO_AXIS_TOLERANCE_RAD
+  );
 }
 
 /** What a press on the ball hit, in priority order: a handle (its index in

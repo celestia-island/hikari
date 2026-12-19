@@ -95,11 +95,11 @@ rsx! {
 
 ## 導覽球模式：導覽球與 FOV 欄
 
-控制器是一個帶外環、輪廓、三軸與六個手柄的球——每個軸端一個，由後往前繪——加上一個翻滾圓點。手柄是 `role="button"`，帶 `aria-disabled` 與無障礙名稱；外環是地平線翻滾的拖曳表面。同一塊 200×110 畫面上，外環兩側各有一條弧互為鏡像：視野角弧在行末側（它的欄以度數讀出鏡頭），滾轉弧在行首側（它的欄讀出地平線滾轉）。兩條弧都是 `role="slider"` 軌道，各帶一欄數值、一套鍵盤契約與絕對拖曳。兩種模式的條形狀現在一致：控制器原本的滾轉三件組已退役，模式按鈕變成「Show minimap」。
+控制器是一個帶外環、輪廓、三軸與六個手柄的球——每個軸端一個，由後往前繪——加上一個翻滾圓點。手柄是 `role="button"`，帶 `aria-disabled` 與無障礙名稱；外環是地平線翻滾的拖曳表面。畫板真的飛不過去的軸端 —— 比如極角窗夠不到那個視圖，就像轉台地球儀沒有極點視圖 —— 會帶 `data-reachable="false"`、變暗、退出 Tab 順序並被播報為停用：一個看起來能用卻按了沒反應的控件會被讀成壞了，所以卡片直接說明場景有哪些視圖。同一塊 200×110 畫面上，外環兩側各有一條弧互為鏡像：視野角弧在行末側（它的欄以度數讀出鏡頭），滾轉弧在行首側（它的欄讀出地平線滾轉）。兩條弧都是 `role="slider"` 軌道，各帶一欄數值、一套鍵盤契約與絕對拖曳。兩種模式的條形狀現在一致：控制器原本的滾轉三件組已退役，模式按鈕變成「Show minimap」。
 
 滾轉弧是一條 −180° 到 +180° 的絕對梯級，直接點名角度——按下或拖曳在發生的那一幀就設定滾轉（控制器透過 `applyCameraConfig` 驅動宿主自己的控制項更新，所以按需繪製的宿主也立刻重繪，而不是等下一次無關的變更），鍵盤以 1° / 4° 步進、兩端是 Home / End，而 ±180° 接縫的讀數保留使用者走到的符號，因為兩者是同一個姿態。`steerable` 是球所反映的東西——畫板不接受操控時，控制器退化為讀數：沒有手勢、沒有外環抓取區、兩條弧都停用。
 
-`[D]` 操控是**回報，永不執行**：Vue 就地改動畫板自己的 `OrbitControls`、`camera.up` 與引擎飛行；鏡像發出控制器呼叫會取的、已解析的數字（`on_steer` 對 `rotateLeft` / `rotateUp`，`on_dolly` 對滾輪，`on_fov` 對 `applyCameraConfig`，`on_axis_view` 對軸端輕觸，`on_roll` / `on_roll_to` 對外環與滾轉弧）。宿主保留極角窗並決定軸視圖是否可達。
+`[D]` 操控是**回報，永不執行**：Vue 就地改動畫板自己的 `OrbitControls`、`camera.up` 與引擎飛行；鏡像發出控制器呼叫會取的、已解析的數字（`on_steer` 對 `rotateLeft` / `rotateUp`，`on_dolly` 對滾輪，`on_fov` 對 `applyCameraConfig`，`on_axis_view` 對軸端輕觸，`on_roll` / `on_roll_to` 對外環與滾轉弧）。宿主保留極角窗並決定軸視圖是否可達。鏡像沒有極角窗可讀，所以問不了那個問題：只要畫板可操控**並且掛了 `on_axis_view` 處理器**，它畫的每個軸端都是 `data-reachable="true"`，否則六個全是 `false` —— 它透過 `on_axis_view` 回報輕觸，讓宿主來定；同一個布林值同時驅動它們的 `tabindex` / `aria-disabled`。自己接管吸附的 Vue 宿主定義 `engine.axisView(axis, sign)` —— 這個鉤子一在場就接管全部六個軸端：控制器擺平地平線、交出這次按下（不發吸附飛行；每次按下都會有的那次飛行取消 `flyTo(..., 0)` 仍會跑），並把每個軸端都標為可達，因為這個問題已經由宿主接手了（一個會為自己的飛行放寬極角窗的執行時，能飛到窗口單方面說不可達的視圖）。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";
@@ -189,7 +189,7 @@ rsx! {
 | `ball_rect` | `Option<Minimap3DBallRect>` | `None` | The navigation ball's client rect, so a press maps into ball units (Vue: `ballRef.getBoundingClientRect()`). |
 | `on_steer` | `Option<EventHandler<(f64, f64)>>` | `None` | A ball drag, in CSS px (Vue: `controls.rotateLeft` / `rotateUp` via `minimap_3d_gizmo_orbit_angles`). |
 | `on_roll` | `Option<EventHandler<f64>>` | `None` | A ring drag's swept angle in degrees, already wrapped (Vue: `rollBy`). |
-| `on_roll_to` | `Option<EventHandler<f64>>` | `None` | An absolute roll target, already clamped to the ladder (Vue: the bar rungs' `rollTo` and the pop slider's `pickRoll`). |
+| `on_roll_to` | `Option<EventHandler<f64>>` | `None` | An absolute roll target, already clamped to the ladder (Vue: the roll arc's `pickRoll`). |
 | `on_axis_view` | `Option<EventHandler<(u8, i8)>>` | `None` | An axis-end tap: <code>(axis 0&#124;1&#124;2, sign ±1)</code>. |
 | `on_fov` | `Option<EventHandler<f64>>` | `None` | A clamped field-of-view target (Vue: `applyCameraConfig({ fov })`). |
 | `on_dolly` | `Option<EventHandler<GizmoDollyRequest>>` | `None` | A wheel dolly request (Vue: `controls.dollyIn` / `dollyOut`). |

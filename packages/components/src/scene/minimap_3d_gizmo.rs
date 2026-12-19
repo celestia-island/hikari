@@ -480,7 +480,9 @@ pub fn minimap_3d_gizmo_axis_view(
     if !target.iter().all(|c| c.is_finite()) {
         return None;
     }
-    let window = gizmo_polar_window(min_polar, max_polar);
+    if !minimap_3d_gizmo_axis_reachable(axis, sign, min_polar, max_polar) {
+        return None;
+    }
     let world = MINIMAP_3D_GIZMO_AXES[usize::from(axis).min(2)];
     let s = f64::from(sign);
     let dir = [
@@ -492,20 +494,37 @@ pub fn minimap_3d_gizmo_axis_view(
             s * world[2]
         },
     ];
-    // The elevation the window is asked to reach: the ideal axis direction,
-    // poles included (0 / π/2 / π).
-    let reach = (s * world[1]).min(1.0).max(-1.0).acos();
-    let reached = window.1 >= reach - MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
-        && window.0 <= reach + MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD;
-    if !reached {
-        return None;
-    }
     let unit = gizmo_unit(dir, [0.0, 0.0, -1.0]);
     Some([
         target[0] + unit[0] * distance,
         target[1] + unit[1] * distance,
         target[2] + unit[2] * distance,
     ])
+}
+
+/// Vue's `gizmoAxisReachable`: whether a polar window reaches the axis view
+/// behind one handle — the question `minimap_3d_gizmo_axis_view` answers by
+/// returning `None`, split out so markup and tests can ask it without
+/// computing a position. The elevation in question is the ideal axis
+/// direction's, poles included (0 / pi/2 / pi), with
+/// [`MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD`] of slack.
+pub fn minimap_3d_gizmo_axis_reachable(
+    axis: GizmoAxis,
+    sign: GizmoSign,
+    min_polar: f64,
+    max_polar: f64,
+) -> bool {
+    // Same junk guard as Vue's `gizmoAxisReachable`: an out-of-range axis or
+    // sign is not a reachable view, it is not a view at all. Without it the
+    // two faces disagree on `(3, 0)` (Rust clamps the axis to Z, TS refuses).
+    if axis > 2 || (sign != 1 && sign != -1) {
+        return false;
+    }
+    let window = gizmo_polar_window(min_polar, max_polar);
+    let world = MINIMAP_3D_GIZMO_AXES[usize::from(axis).min(2)];
+    let reach = (f64::from(sign) * world[1]).min(1.0).max(-1.0).acos();
+    window.1 >= reach - MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
+        && window.0 <= reach + MINIMAP_3D_GIZMO_AXIS_TOLERANCE_RAD
 }
 
 // ── the hit test + the wheel (pure) ────────────────────────────────────
@@ -1303,6 +1322,23 @@ mod tests {
         assert!(minimap_3d_gizmo_axis_view(0, 1, TARGET, -4.0, 0.0, pi).is_none());
         assert!(minimap_3d_gizmo_axis_view(0, 1, TARGET, f64::NAN, 0.0, pi).is_none());
         assert!(minimap_3d_gizmo_axis_view(0, 1, [f64::NAN, 0.0, 0.0], 10.0, 0.0, pi).is_none());
+    }
+
+    #[test]
+    fn gizmo_axis_reachable_refuses_junk_like_its_vue_twin() {
+        let pi = std::f64::consts::PI;
+        // Same junk guard as Vue's `gizmoAxisReachable`: an out-of-range
+        // axis or sign is not a reachable view, it is not a view at all.
+        // Without this the two faces disagree — Rust clamped (3 → Z), TS
+        // refused — and `minimap_3d_gizmo_axis_view(3, …)` handed back a
+        // pose for an end that does not exist.
+        assert!(!minimap_3d_gizmo_axis_reachable(3, 1, 0.0, pi));
+        assert!(!minimap_3d_gizmo_axis_reachable(0, 0, 0.0, pi));
+        assert!(!minimap_3d_gizmo_axis_reachable(0, 2, 0.0, pi));
+        assert!(minimap_3d_gizmo_axis_view(3, 1, TARGET, 10.0, 0.0, pi).is_none());
+        // …and the real ends still answer normally.
+        assert!(minimap_3d_gizmo_axis_reachable(0, 1, HALF_PI, HALF_PI));
+        assert!(!minimap_3d_gizmo_axis_reachable(1, 1, HALF_PI, HALF_PI));
     }
 
     // ── gizmoHitTest ───────────────────────────────────────────────────

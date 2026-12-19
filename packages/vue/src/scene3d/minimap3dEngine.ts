@@ -73,6 +73,31 @@ export interface Minimap3DCameraConfig {
 }
 
 /**
+ * The view controller's axis-end snap, as the host's OWN orbit.
+ *
+ * The controller draws the six axis ends of the main camera's frame; a tap
+ * on one asks to look at the target FROM that axis. Whether the host can
+ * arrive there belongs to the host: a board whose polar window stops short
+ * of the pole has no such view, and a host that widens its own window for
+ * the duration of the flight CAN arrive where `controls` alone says it
+ * cannot (a runtime that admits a pose outside its gesture band already
+ * owns that machinery).
+ *
+ * PRESENCE IS THE CONTRACT: an engine that defines `axisView` owns all six
+ * ends — the controller marks every end reachable and hands over the press,
+ * levelling `camera.up` first. The host moves the camera itself (its own
+ * flight, its own window) and the controller skips its own snap flight —
+ * the press's flight-cancel `flyTo(..., 0)` still runs, as it does for
+ * every press.
+ *
+ * Absent, the controller's historical rule stands: it computes the view
+ * from `controls.minPolarAngle` / `maxPolarAngle` and flies through `flyTo`,
+ * which makes an end the window cannot reach inert (and visibly so — the
+ * end carries `data-reachable="false"`).
+ */
+export type Minimap3DAxisViewHandler = (axis: 0 | 1 | 2, sign: 1 | -1) => void;
+
+/**
  * Everything `HkMinimap3D` touches on its host runtime. Implement THIS to
  * put the minimap on a non-board scene:
  *
@@ -115,6 +140,13 @@ export interface Minimap3DEngine {
   /** Post-render hook — the minimap subscribes its frame here. Returns the
    *  disposer. */
   addPostRender(fn: () => void): () => void;
+  /** Optional: the host's own axis-end snap (see
+   *  {@link Minimap3DAxisViewHandler}). When present the controller hands
+   *  the press over, marks every end reachable, and levels the horizon
+   *  first; its own `gizmoAxisView` + snap `flyTo` path is never used.
+   *  (Every press cancels a running flight first — `flyTo(..., 0)` — and
+   *  that cancel is not part of the snap.) */
+  axisView?: Minimap3DAxisViewHandler;
 }
 
 /**

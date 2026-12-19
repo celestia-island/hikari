@@ -407,6 +407,7 @@ export {
 // Board3DEngine stays structurally assignable, so this is additive.
 export {
   isMinimap3DEngine,
+  type Minimap3DAxisViewHandler,
   type Minimap3DControls,
   type Minimap3DCameraConfig,
   type Minimap3DEngine,
@@ -453,6 +454,15 @@ export {
   MINIMAP_MIN_ZOOM_PERCENT,
   MINIMAP_MAX_ZOOM_PERCENT,
   type Vec3,
+  // The view-controller's axis-view kernel + its reachability question: a
+  // host that implements the narrow `Minimap3DEngine` and takes the snap
+  // over (`axisView`) needs the pose math without importing a path into the
+  // package (SCADA's runtime does exactly that), and a host that renders
+  // its own ends needs the same reachability the card reports.
+  gizmoAxisView,
+  gizmoAxisReachable,
+  type GizmoAxis,
+  type GizmoSign,
 } from "./utils/scene3d";
 export { ModelLayer, type Board3DModelOptions } from "./scene3d/modelLayer";
 export {

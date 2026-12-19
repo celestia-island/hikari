@@ -65,6 +65,7 @@
 //       circle.hk-mm3d-gizmo-pivot[r=2]
 //       g.hk-mm3d-gizmo-handle.is-{x|y|z}.is-positive|is-negative
 //           [role=button][tabindex=0|-1][aria-disabled=true?][aria-label]
+//           [data-reachable=true|false]
 //           [data-axis=x|y|z][data-sign=1|-1][data-depth=near|far]   (six, back→front)
 //         circle.hk-mm3d-gizmo-disc[cx cy r=6|3.5]
 //         text.hk-mm3d-gizmo-letter[x y] "X|Y|Z"                (positive only)
@@ -629,10 +630,31 @@ pub fn minimap_3d_bar_item_disabled(
 
 /// The ball's trusted markup (Vue: `renderGizmo`'s `<svg>` subtree), one
 /// string for a `dangerous_inner_html` host.
+///
+/// This is the three-argument form `hikari-components` 0.6.x ships. It
+/// assumes the board asking for markup also wires `on_axis_view`, which was
+/// true while every end was steering-only; a caller that knows the wiring
+/// should use [`minimap_3d_gizmo_ball_markup_with`], or a `data-reachable`
+/// end can swallow the press it announced.
 pub fn minimap_3d_gizmo_ball_markup(
     handles: &[GizmoHandle],
     roll_deg: f64,
     steerable: bool,
+) -> String {
+    minimap_3d_gizmo_ball_markup_with(handles, roll_deg, steerable, true)
+}
+
+/// [`minimap_3d_gizmo_ball_markup`], told whether a press will reach an
+/// `on_axis_view` handler.
+pub fn minimap_3d_gizmo_ball_markup_with(
+    handles: &[GizmoHandle],
+    roll_deg: f64,
+    steerable: bool,
+    // Whether a press will reach a handler at all. The mirror cannot know
+    // which views a host can fly to, but it CAN know that a board with no
+    // `on_axis_view` swallows every press — an end announced live on such
+    // a board is the same lie the Vue card refuses to tell.
+    axis_view_wired: bool,
 ) -> String {
     let mut svg = String::with_capacity(512);
     svg.push_str(&format!(
@@ -684,22 +706,33 @@ pub fn minimap_3d_gizmo_ball_markup(
         } else {
             MINIMAP_3D_GIZMO_NEGATIVE_DISC_RADIUS
         };
-        // Vue: `aria-disabled={!canSteer || undefined}` — absent when the
-        // controller can steer, the literal "true" otherwise.
-        let disabled = if steerable {
+        // The mirror has no polar window to read and its contract is
+        // REPORTED, NEVER PERFORMED — the host's `on_axis_view` decides.
+        // So an end is live while the board steers AND a handler is wired:
+        // with no handler a press goes nowhere, and an end announced live
+        // there is the same lie the Vue card refuses to tell.
+        //
+        // ONE predicate drives all three markers, as it does in Vue
+        // (`enabled = canSteer && view.reachable[index]`): a reachable end
+        // is the only one that takes a tab stop or drops aria-disabled, so
+        // a read-out and an unwired board both announce the same thing to
+        // assistive tech that the paint says.
+        let reachable = steerable && axis_view_wired;
+        let disabled = if reachable {
             String::new()
         } else {
             r#" aria-disabled="true""#.to_string()
         };
         svg.push_str(&format!(
-            r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}">"#,
+            r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}" data-reachable="{}">"#,
             handle.axis_class(),
             if positive { "is-positive" } else { "is-negative" },
-            if steerable { 0 } else { -1 },
+            if reachable { 0 } else { -1 },
             minimap_escape_attr(&minimap_3d_axis_view_label(handle.axis, handle.sign)),
             handle.axis_class(),
             if positive { 1 } else { -1 },
             handle.depth_token(),
+            if reachable { "true" } else { "false" },
         ));
         svg.push_str(&format!(
             r#"<circle class="hk-mm3d-gizmo-disc" cx="{}" cy="{}" r="{}"></circle>"#,
@@ -1754,7 +1787,12 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         // Vue: `gizmoFrame(camera.getWorldDirection(), camera.up)`.
         let frame: GizmoFrame = minimap_3d_gizmo_frame(props.camera.forward, props.camera.up);
         let handles = minimap_3d_gizmo_painted_handles(&frame);
-        let ball_markup = minimap_3d_gizmo_ball_markup(&handles, roll_deg, steerable);
+        let ball_markup = minimap_3d_gizmo_ball_markup_with(
+            &handles,
+            roll_deg,
+            steerable,
+            props.on_axis_view.is_some(),
+        );
         let fov = minimap_3d_fov_value(&props.camera);
         let fov_shown = minimap_3d_fov_readout(&props.camera);
         let fov_arc_markup = minimap_3d_fov_arc_markup(&props.camera, steerable);
@@ -3435,11 +3473,11 @@ mod tests {
         let html = Mounted::new(gizmo_props(&scene)).html();
         // +X now faces the eye (centre), screen-right is world −Z.
         assert!(
-            html.contains(r#"aria-label="View from +X" data-axis="x" data-sign="1" data-depth="near"><circle class="hk-mm3d-gizmo-disc" cx="0" cy="0" r="6""#),
+            html.contains(r#"aria-label="View from +X" data-axis="x" data-sign="1" data-depth="near" data-reachable="true"><circle class="hk-mm3d-gizmo-disc" cx="0" cy="0" r="6""#),
             "{html}"
         );
         assert!(
-            html.contains(r#"aria-label="View from +Z" data-axis="z" data-sign="1" data-depth="near"><circle class="hk-mm3d-gizmo-disc" cx="-33" cy="0" r="6""#),
+            html.contains(r#"aria-label="View from +Z" data-axis="z" data-sign="1" data-depth="near" data-reachable="true"><circle class="hk-mm3d-gizmo-disc" cx="-33" cy="0" r="6""#),
             "{html}"
         );
         // A 90° roll puts the marker at three o'clock and the ROLL ARC's
@@ -3817,6 +3855,15 @@ mod tests {
             "every end announces the read-out: {html}"
         );
         assert!(!html.contains(r#"tabindex="0""#), "{html}");
+        // The reach marker follows the same rule on this side: a board
+        // that does not steer reaches nothing (the Vue card says the same
+        // for a host that declares no axisView, and the mirror has no
+        // polar window to read - it reports, never performs).
+        assert!(
+            html.matches(r#"data-reachable="false""#).count() >= 6,
+            "every end states it is unreachable: {html}"
+        );
+        assert!(!html.contains(r#"data-reachable="true""#), "{html}");
         // BOTH arc sliders are disabled read-outs with no annular hit target.
         let roll_slider = mounted
             .element_with_class("hk-mm3d-roll")
@@ -3895,6 +3942,76 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("hk-mm-slot-placeholder"), "{html}");
+    }
+
+    #[test]
+    fn minimap_3d_gizmo_ends_are_unreachable_when_no_axis_handler_is_wired() {
+        // A steerable board with NO `on_axis_view` swallows every press:
+        // `pointer_up` looks the handler up and returns without doing
+        // anything. Announcement has to match — six ends claiming to be
+        // live would be the very "looks live, tap does nothing" defect the
+        // Vue card's `data-reachable` exists to report.
+        let scene = GizmoScene {
+            steerable: true,
+            ..Default::default()
+        };
+        let mut props = gizmo_props(&scene);
+        props.on_axis_view = None;
+        let html = Mounted::new(props).html();
+        assert!(
+            html.matches(r#"data-reachable="false""#).count() >= 6,
+            "every end states it has no handler: {html}"
+        );
+        assert!(!html.contains(r#"data-reachable="true""#), "{html}");
+        // ONE predicate drives all three markers, as in Vue: an end that
+        // cannot be flown to is also out of the tab order and announced
+        // disabled, so a screen-reader user is told the same thing the
+        // paint says. (Scoped to the handles: the FOV slider keeps its own
+        // tab stop, which is the read-out's business, not this one's.)
+        assert!(
+            html.matches(r#"role="button" tabindex="-1""#).count() >= 6,
+            "every end leaves the tab order: {html}"
+        );
+        assert!(
+            html.matches(r#"aria-disabled="true""#).count() >= 6,
+            "every end announces it cannot be reached: {html}"
+        );
+
+        // With the handler wired the same board reports them reachable.
+        let wired = Mounted::new(gizmo_props(&scene)).html();
+        assert!(
+            wired.matches(r#"data-reachable="true""#).count() >= 6,
+            "every end is reachable once a handler is wired: {wired}"
+        );
+        // …and the other two markers follow it back: a live end takes a tab
+        // stop and drops aria-disabled. Pinning all three keeps a constant
+        // "-1" or an unconditional aria-disabled from slipping through,
+        // which data-reachable alone would not catch.
+        assert!(
+            wired.matches(r#"role="button" tabindex="0""#).count() >= 6,
+            "every reachable end is back in the tab order: {wired}"
+        );
+        assert!(!wired.contains(r#"aria-disabled="true""#), "{wired}");
+    }
+
+    #[test]
+    fn minimap_3d_gizmo_ball_markup_three_arg_form_keeps_the_steering_only_rule() {
+        // `minimap_3d_gizmo_ball_markup` is the shape hikari-components
+        // 0.6.x published; a consumer that calls it must keep getting the
+        // steering-only answer. Flipping its delegation argument reddens
+        // this.
+        let frame = minimap_3d_gizmo_frame([0.0, 0.0, -1.0], [0.0, 1.0, 0.0]);
+        let handles = minimap_3d_gizmo_painted_handles(&frame);
+        let markup = minimap_3d_gizmo_ball_markup(&handles, 0.0, true);
+        assert!(
+            markup.matches(r#"data-reachable="true""#).count() >= 6,
+            "a steerable board through the old entry point is reachable: {markup}"
+        );
+        let read_only = minimap_3d_gizmo_ball_markup(&handles, 0.0, false);
+        assert!(
+            read_only.matches(r#"data-reachable="false""#).count() >= 6,
+            "a read-out board is not: {read_only}"
+        );
     }
 
     #[test]

@@ -3617,6 +3617,35 @@ mod tests {
             wired.matches(r#"data-reachable="true""#).count() >= 6,
             "every end is reachable once a handler is wired: {wired}"
         );
+        // …and the other two markers follow it back: a live end takes a tab
+        // stop and drops aria-disabled. Pinning all three keeps a constant
+        // "-1" or an unconditional aria-disabled from slipping through,
+        // which data-reachable alone would not catch.
+        assert!(
+            wired.matches(r#"role="button" tabindex="0""#).count() >= 6,
+            "every reachable end is back in the tab order: {wired}"
+        );
+        assert!(!wired.contains(r#"aria-disabled="true""#), "{wired}");
+    }
+
+    #[test]
+    fn minimap_3d_gizmo_ball_markup_three_arg_form_keeps_the_steering_only_rule() {
+        // `minimap_3d_gizmo_ball_markup` is the shape hikari-components
+        // 0.6.x published; a consumer that calls it must keep getting the
+        // steering-only answer. Flipping its delegation argument reddens
+        // this.
+        let frame = minimap_3d_gizmo_frame([0.0, 0.0, -1.0], [0.0, 1.0, 0.0]);
+        let handles = minimap_3d_gizmo_painted_handles(&frame);
+        let markup = minimap_3d_gizmo_ball_markup(&handles, 0.0, true);
+        assert!(
+            markup.matches(r#"data-reachable="true""#).count() >= 6,
+            "a steerable board through the old entry point is reachable: {markup}"
+        );
+        let read_only = minimap_3d_gizmo_ball_markup(&handles, 0.0, false);
+        assert!(
+            read_only.matches(r#"data-reachable="false""#).count() >= 6,
+            "a read-out board is not: {read_only}"
+        );
     }
 
     #[test]

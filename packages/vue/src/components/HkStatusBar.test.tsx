@@ -230,7 +230,9 @@ describe("HkStatusBar", () => {
     // and the status-message rows are dot+text rows center-aligned BY
     // INTENT (single font family per row — nothing to drift) — neither
     // is a detail row; exclude both so a future mount carrying message
-    // rows keeps this pin green.
+    // rows does not false-red this pin (mut lane V2'b: dropping the
+    // exclusion reds it while a message row is mounted).
+    // MUT:statusbar-msg-filter
     const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div"))
       .filter(
         (el) =>

@@ -407,9 +407,23 @@
      guidance cannot fit in a list row, the sheet scrolls through them
      instead. The grip was sized for the RETIRED 2.25rem/4px stock once:
      at 28px it overflowed the 22px box and every selected+reorderable
-     row grew 6px taller than its neighbours. */
+     row grew 6px taller than its neighbours.
+
+     The height is DERIVED from the row grammar, never a rem literal:
+     mi.item reserves a transparent 1px border (top AND bottom) beside
+     its block padding, so the real content box is
+     34 − 2×6 − 2×1 = 20px, NOT the 22px this comment used to claim. The
+     22px (1.375rem) literal therefore overran the content box by 2px and
+     every SELECTED (reorderable) row grew taller than its unselected
+     neighbours — the 2026-12-19 field report that reopened this file.
+     Spelling the arithmetic on the grammar tokens keeps the handle at
+     exactly the content box on the desktop grammar (20px) and on the
+     sheet grammar (44 − 2×10 − 2 = 22px), with no per-context override
+     to drift. */
   width: 1.5rem;
-  height: 1.375rem;
+  height: calc(
+    var(--hk-menu-item-min-h) - 2 * var(--hk-menu-item-pad-y) - 2px
+  );
   margin-inline-end: -6px;
   color: rgb(var(--color-muted));
   opacity: 0.6;

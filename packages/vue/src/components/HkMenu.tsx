@@ -670,8 +670,9 @@ export default defineComponent({
      *  a real node turns the row into the trailing-lane shape, so a host
      *  writing `<button v-if="…">` in a template gets the plain button
      *  row on every row the condition skips (the documented "empty output
-     *  leaves the row untouched"). Consulted for every leaf row and every
-     *  sidebar group toggle; the icon-rail mode never asks. */
+     *  leaves the row untouched"). Consulted for every row of the popup
+     *  levels (branch or leaf) and for every leaf row and group toggle of
+     *  the expanded sidebar; the icon-rail mode never asks. */
     function rowTrailing(item: HkMenuItem, level: number): VNode[] {
       const out = slots["item-trailing"]?.({ item, level }) ?? [];
       return out.filter(
@@ -1286,7 +1287,7 @@ export default defineComponent({
         item.badge && <span class="hk-menu-sidebar-badge">{item.badge}</span>,
         <ChevronRight size={14} class="hk-menu-more" />,
       ];
-      const toggleButton = (inLane: boolean) => (
+      const toggleButton = () => (
         <button
           type="button"
           class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
@@ -1308,11 +1309,11 @@ export default defineComponent({
               class="hk-menu-sidebar-lane"
               data-depth={depth || undefined}
             >
-              {toggleButton(true)}
+              {toggleButton()}
               {trailingLane(trailing)}
             </div>
           ) : (
-            toggleButton(false)
+            toggleButton()
           )}
           <Transition name="hk-menu-fold" onEnter={foldEnter} onLeave={foldLeave}>
             {expanded && (

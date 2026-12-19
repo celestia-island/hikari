@@ -586,7 +586,7 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*>\s*\.hk-menu-sidebar-row\s*\{[^}]*min-width:\s*0/);
   });
 
- it("indents a nested lane row through its BUTTON, like every lane-less row", async () => {
+  it("indents a nested lane row through its BUTTON, like every lane-less row", async () => {
     // MUT:lane-wrapper-no-double-indent — the depth indent is the row
     // button's own style (exactly the lane-less row's), and the wrapper
     // carries none: putting it on the wrapper too made a nested lane row

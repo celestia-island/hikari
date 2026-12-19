@@ -274,7 +274,10 @@ describe("HkBoard flyToNode / setCamera", () => {
   });
 
   it("a flight is the host's framing: a later recovery fit does not take it back", async () => {
-    const { board } = mountBoard();
+    // fitOnMount is what arms the recovery fit; without it the latch is
+    // never consulted and this pin passes with the latch deleted
+    // (MUT:fly-owns-camera-dropped).
+    const { board } = mountBoard({ fitOnMount: true });
     await nextTick();
     const b = handle(board);
     b.flyToNode("a", { padding: 80 });

@@ -609,7 +609,14 @@ fn registry_bundle_ships_the_shared_tokens_and_chrome() {
         ".hk-mm3d-fov-track",
         ".hk-mm3d-fov-hit",
         ".hk-mm3d-fov-value",
-        ".hk-mm-slot-placeholder",
+        // The roll arc + its value column (the controller's second slider,
+        // mirrored against the FOV arc; the retired `.hk-mm-slot-placeholder`
+        // left with the roll triple, user ruling 2026-12-20).
+        ".hk-mm3d-roll",
+        ".hk-mm3d-roll-arc",
+        ".hk-mm3d-roll-track",
+        ".hk-mm3d-roll-hit",
+        ".hk-mm3d-roll-value",
         ".hk-zoom-toolbar",
         ".hk-windowed-item",
         ".hk-star-system-chip",

@@ -362,6 +362,7 @@
   "hikari::minimap3d.viewNegY": "从 -Y 方向查看",
   "hikari::minimap3d.viewPosZ": "从 +Z 方向查看",
   "hikari::minimap3d.viewNegZ": "从 -Z 方向查看",
+  "hikari::minimap3d.roll": "滚转",
   "hikari::minimap3d.fov": "视场角",
   "hikari::minimap3d.fovShort": "视场角",
   "hikari::userPicker.title": "选择用户",

@@ -25,9 +25,10 @@ import {
   GIZMO_ORBIT_PX,
   GIZMO_OUTER_RADIUS,
   GIZMO_RECEDE_DEPTH,
+  GIZMO_ROLL_ARC,
   GIZMO_ROLL_MAX_DEG,
   GIZMO_ROLL_MIN_DEG,
-  GIZMO_ROLL_STEP_DEG,
+  GIZMO_ROLL_TEXT_X,
   GIZMO_VIEWBOX_HEIGHT,
   GIZMO_VIEWBOX_WIDTH,
   gizmoAxisView,
@@ -44,11 +45,16 @@ import {
   gizmoHandles,
   gizmoHitTest,
   gizmoOrbitAngles,
+  gizmoRollArcHitPath,
+  gizmoRollArcPath,
+  gizmoRollArcPoint,
   gizmoRollDeg,
   gizmoRollDelta,
+  gizmoRollFraction,
+  gizmoRollFromPoint,
+  gizmoRollKeyValue,
   gizmoRolledUp,
   gizmoSeamRoll,
-  gizmoStepRoll,
   gizmoSvgPoint,
   type GizmoAxis,
   type GizmoFrame,
@@ -208,18 +214,40 @@ describe("horizon roll", () => {
     expect(clampRollDeg(Number.POSITIVE_INFINITY)).toBe(0);
   });
 
-  it("steps 15° rungs and stops at the ladder's ends", () => {
-    expect(GIZMO_ROLL_STEP_DEG).toBe(15);
+  it("is a −180°…+180° ladder with whole-degree arithmetic", () => {
     expect(GIZMO_ROLL_MIN_DEG).toBe(-180);
     expect(GIZMO_ROLL_MAX_DEG).toBe(180);
-    expect(gizmoStepRoll(0, 1)).toBe(15);
-    expect(gizmoStepRoll(0, -1)).toBe(-15);
-    expect(gizmoStepRoll(172, 1)).toBe(180);
-    expect(gizmoStepRoll(175, -1)).toBe(160);
-    expect(gizmoStepRoll(180, 1)).toBeNull();
-    expect(gizmoStepRoll(-180, -1)).toBeNull();
-    // A junk roll restarts from level instead of NaN-ing the label.
-    expect(gizmoStepRoll(Number.NaN, 1)).toBe(15);
+    expect(gizmoRollFraction(0)).toBe(0.5);
+    expect(gizmoRollFraction(-180)).toBe(0);
+    expect(gizmoRollFraction(180)).toBe(1);
+    expect(gizmoRollFraction(Number.NaN)).toBe(0.5);
+  });
+
+  it("places the roll arc mirrored to the FOV arc on the card's left", () => {
+    // 330°→210°, walked clockwise through 270°: the foot is −180°, the
+    // head +180°, and the two ends mirror the FOV arc's across the ball.
+    expect(GIZMO_ROLL_ARC.startDeg).toBe(330);
+    expect(GIZMO_ROLL_ARC.endDeg).toBe(210);
+    expect(GIZMO_ROLL_ARC.radius).toBe(52);
+    expect(GIZMO_ROLL_ARC.sweep).toBe(1);
+    const half = 52 * Math.cos(Math.PI / 6);
+    nearVec(gizmoRollArcPoint(0), [-26, half]);
+    nearVec(gizmoRollArcPoint(0.5), [-52, 0]);
+    nearVec(gizmoRollArcPoint(1), [-26, -half]);
+    expect(gizmoRollArcPath(0)).toBe("");
+    expect(gizmoRollArcPath(1)).toBe("M -26 45.03 A 52 52 0 0 1 -26 -45.03");
+  });
+
+  it("maps a pointer on the roll arc to whole degrees, saturating at the ends", () => {
+    // MUT:roll-arc-pointer-direction — mid-arc is 0°, top +180°, bottom −180°.
+    expect(gizmoRollFromPoint(-52, 0, 0)).toBe(0);
+    expect(gizmoRollFromPoint(-26, -45.033, 0)).toBe(180);
+    expect(gizmoRollFromPoint(-26, 45.033, 0)).toBe(-180);
+    expect(gizmoRollFromPoint(52, -52, 0)).toBe(180);
+    expect(gizmoRollFromPoint(0, -52, 0)).toBe(180);
+    expect(gizmoRollFromPoint(0, 52, 0)).toBe(-180);
+    expect(gizmoRollFromPoint(0, 0, 25)).toBe(25);
+    expect(gizmoRollFromPoint(Number.NaN, 0, 25)).toBe(25);
   });
 
   it("takes the short way round between two rolls", () => {
@@ -464,6 +492,21 @@ describe("FOV ladder", () => {
     expect(gizmoFovFromPoint(Number.NaN, 0, 45)).toBe(45);
   });
 
+  it("keeps the linear keyboard contract on the roll arc", () => {
+    expect(gizmoRollKeyValue(0, "ArrowUp")).toBe(1);
+    expect(gizmoRollKeyValue(0, "ArrowRight")).toBe(1);
+    expect(gizmoRollKeyValue(0, "ArrowDown")).toBe(-1);
+    expect(gizmoRollKeyValue(0, "ArrowLeft")).toBe(-1);
+    expect(gizmoRollKeyValue(0, "PageUp")).toBe(4);
+    expect(gizmoRollKeyValue(0, "PageDown")).toBe(-4);
+    expect(gizmoRollKeyValue(0, "Home")).toBe(-180);
+    expect(gizmoRollKeyValue(0, "End")).toBe(180);
+    expect(gizmoRollKeyValue(180, "ArrowUp")).toBe(180);
+    expect(gizmoRollKeyValue(-180, "ArrowDown")).toBe(-180);
+    expect(gizmoRollKeyValue(0, "Enter")).toBeNull();
+    expect(GIZMO_ROLL_TEXT_X).toBe(20);
+  });
+
   it("keeps the linear keyboard contract on the arc", () => {
     expect(gizmoFovKeyValue(45, "ArrowUp")).toBe(46);
     expect(gizmoFovKeyValue(45, "ArrowRight")).toBe(46);
@@ -481,23 +524,25 @@ describe("FOV ladder", () => {
 
 describe("gizmo pointer mapping", () => {
   it("maps a pointer around the inset ball at any rendered size", () => {
-    const intrinsic = { left: 0, top: 0, width: 160, height: 110 };
-    expect(gizmoBallPoint(52, 55, intrinsic)).toEqual({ x: 0, y: 0 });
-    expect(gizmoBallPoint(52, 11, intrinsic)).toEqual({ x: 0, y: -44 });
-    expect(gizmoBallPoint(85, 55, intrinsic)).toEqual({ x: 33, y: 0 });
-    const doubled = { left: 0, top: 0, width: 320, height: 220 };
-    expect(gizmoBallPoint(170, 110, doubled)).toEqual({ x: 33, y: 0 });
-    expect(gizmoBallPoint(170, 100, doubled)).toEqual({ x: 33, y: -5 });
-    // MUT:arc-ball-letterbox — a wider host centres the 160×110 drawing.
-    const letterboxed = { left: 0, top: 0, width: 200, height: 110 };
-    expect(gizmoBallPoint(72, 55, letterboxed)).toEqual({ x: 0, y: 0 });
-    const offset = { left: 345, top: 245, width: 160, height: 110 };
-    expect(gizmoBallPoint(397, 300, offset)).toEqual({ x: 0, y: 0 });
-    const flat = gizmoBallPoint(52, 55, { left: 0, top: 0, width: 0, height: 0 });
+    const intrinsic = { left: 0, top: 0, width: 200, height: 110 };
+    expect(gizmoBallPoint(100, 55, intrinsic)).toEqual({ x: 0, y: 0 });
+    expect(gizmoBallPoint(100, 11, intrinsic)).toEqual({ x: 0, y: -44 });
+    expect(gizmoBallPoint(133, 55, intrinsic)).toEqual({ x: 33, y: 0 });
+    const doubled = { left: 0, top: 0, width: 400, height: 220 };
+    expect(gizmoBallPoint(266, 110, doubled)).toEqual({ x: 33, y: 0 });
+    expect(gizmoBallPoint(266, 100, doubled)).toEqual({ x: 33, y: -5 });
+    // MUT:arc-ball-letterbox — a TALLER host letterboxes the 200×110
+    // drawing on its vertical axis (the card is fixed-width 200px, so a
+    // wider host is the impossible case now).
+    const letterboxed = { left: 0, top: 0, width: 200, height: 220 };
+    expect(gizmoBallPoint(100, 110, letterboxed)).toEqual({ x: 0, y: 0 });
+    const offset = { left: 345, top: 245, width: 200, height: 110 };
+    expect(gizmoBallPoint(445, 300, offset)).toEqual({ x: 0, y: 0 });
+    const flat = gizmoBallPoint(100, 55, { left: 0, top: 0, width: 0, height: 0 });
     expect(Number.isFinite(flat.x) && Number.isFinite(flat.y)).toBe(true);
-    expect(GIZMO_VIEWBOX_WIDTH).toBe(160);
+    expect(GIZMO_VIEWBOX_WIDTH).toBe(200);
     expect(GIZMO_VIEWBOX_HEIGHT).toBe(110);
-    expect(GIZMO_CENTER_X).toBe(52);
+    expect(GIZMO_CENTER_X).toBe(100);
     expect(GIZMO_CENTER_Y).toBe(55);
   });
 

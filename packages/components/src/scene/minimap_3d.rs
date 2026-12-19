@@ -16,8 +16,10 @@
 // Vue ships the card in TWO modes (2026-12-02): `mode="map"` is the
 // stereoscopic renderer described above; `mode="gizmo"` is the VIEW
 // CONTROLLER — a navigation ball drawn in SVG from the main camera's pose
-// alone (so no second GL context is kept alive) plus a concentric
-// field-of-view arc, its kernels ported into `scene::minimap_3d_gizmo`.
+// alone (so no second GL context is kept alive) plus its two mirrored
+// ride-along arcs — the roll slider on the inline-start side and the
+// field-of-view slider on the inline-end side — its kernels ported into
+// `scene::minimap_3d_gizmo`.
 //
 // DOM contract (mirrors the Vue render output one-to-one; what the mirror
 // does NOT carry is listed delta by delta below — Vue's document-level pop
@@ -28,32 +30,34 @@
 //     span[style="display:contents"] > lucide map svg (16px)
 //
 //   div.hk-minimap.hk-minimap3d[data-minimap-mode="map"|"gizmo"][data-dragging]
-//     canvas.hk-minimap3d-canvas[width=160][height=110]        (map mode)
+//     canvas.hk-minimap3d-canvas[width=200][height=110]        (map mode)
 //         — or the HOST-INJECTED canvas slot (see the header deltas)
 //     div.hk-mm3d-gizmo                                        (gizmo mode)
 //       span[style="display:contents"] > the BALL markup (see below)
-//       div.hk-mm3d-fov[role=slider][tabindex][aria-*]
-//         span[style="display:contents"] > the ARC markup (see below)
+//       div.hk-mm3d-fov[role=slider][tabindex][aria-*]       (FOV slider)
+//         span[style="display:contents"] > the FOV ARC markup (see below)
+//       div.hk-mm3d-roll[role=slider][tabindex][aria-*]      (Roll slider)
+//         span[style="display:contents"] > the ROLL ARC markup (see below)
 //     div.hk-mm-zoom-bar
-//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom out"|"Roll counterclockwise"
-//       button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title] "100%"|"0°"
-//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom in"|"Roll clockwise"
-//       button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset view"] (map)
-//         — or span.hk-mm-slot-placeholder[aria-hidden=true]       (gizmo)
+//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom out"       (map)
+//       button.hk-mm-zoom-label[aria-haspopup=dialog][aria-expanded][title] "100%"  (map)
+//       button.hk-mm-zoom-btn[disabled] aria-label="Zoom in"        (map)
+//       button.hk-mm-zoom-btn.hk-mm-zoom-reset-btn[aria-label="Reset view"]      (map)
 //       button.hk-mm-zoom-btn.hk-mm-mode-btn[aria-label="Show view controller"|"Show minimap"]
 //       button.hk-mm-zoom-btn.hk-mm-collapse-btn[aria-label="Hide minimap"] (collapsible)
-//     div.hk-mm-zoom-pop                                  (sliderOpen only)
+//         — the controller's bar is mode (+ collapse) ONLY: its roll triple
+//           (⟲ / "0°" / ⟳) retired with the roll arc (user ruling 2026-12-20)
+//     div.hk-mm-zoom-pop                                  (sliderOpen, map mode only)
 //       div.hk-slider…                                    (the MIRRORED `Slider`, size sm)
 //       div.hk-mm-zoom-pop-scale[aria-hidden="true"] > span "50%" span "250%"
-//                                                       | span "-180°" span "180°"
 //
 // The ball is one trusted markup string mounted through
 // `dangerous_inner_html` on its own `style="display:contents"` host (the
 // crate-wide SVG rule — an `rsx!` `svg {}` child would be an HTML element).
 // Its subtree, in Vue's paint order:
 //
-//   svg.hk-mm3d-gizmo-ball[viewBox="0 0 160 110"][role=group][aria-label]
-//     g[transform="translate(52 55)"]
+//   svg.hk-mm3d-gizmo-ball[viewBox="0 0 200 110"][role=group][aria-label]
+//     g[transform="translate(100 55)"]
 //       circle.hk-mm3d-gizmo-ring[r=44]
 //       circle.hk-mm3d-gizmo-ring-hit[r=44] > title            (steerable only)
 //       circle.hk-mm3d-gizmo-outline[r=33]
@@ -67,13 +71,21 @@
 //         text.hk-mm3d-gizmo-letter[x y] "X|Y|Z"                (positive only)
 //       circle.hk-mm3d-gizmo-roll-dot[cx cy r=3.5]
 //
+//   div.hk-mm3d-roll > span > svg.hk-mm3d-roll-arc[aria-hidden=true]   (mirror)
+//     g[transform="translate(100 55)"]
+//       path.hk-mm3d-roll-track / .hk-mm3d-roll-fill
+//       path.hk-mm3d-roll-hit > title                        (steerable only)
+//       circle.hk-mm3d-roll-thumb[r=4.5]
+//     text.hk-mm3d-roll-caption[x=20][y=30] "Roll"
+//     text.hk-mm3d-roll-value[x=20][y=84] "0°"
+//
 //   div.hk-mm3d-fov > span > svg.hk-mm3d-fov-arc[aria-hidden=true]
-//     g[transform="translate(52 55)"]
+//     g[transform="translate(100 55)"]
 //       path.hk-mm3d-fov-track / .hk-mm3d-fov-fill
 //       path.hk-mm3d-fov-hit > title                         (steerable only)
 //       circle.hk-mm3d-fov-thumb[r=4.5]
-//     text.hk-mm3d-fov-caption[x=132][y=30]
-//     text.hk-mm3d-fov-value[x=132][y=84]
+//     text.hk-mm3d-fov-caption[x=180][y=30]
+//     text.hk-mm3d-fov-value[x=180][y=84]
 //
 // Vue prop mapping: `engine` has NO Rust counterpart — the renderer, the
 // scene graph, the `THREE.WebGLRenderer`, the helper layer, the marker meshes,
@@ -89,8 +101,9 @@
 //              (drag), `on_reset`;
 //   both       `on_collapsed_change`, `on_slider_open_change`, `on_mode_change`;
 //   gizmo mode `on_steer(dx, dy)` (ball drag, px), `on_roll(delta_deg)` (ring
-//              drag, already wrapped), `on_roll_to(target_deg)` (bar rungs +
-//              roll slider, already clamped), `on_axis_view(axis, sign)`
+//              drag or a roll-arc move, already wrapped),
+//              `on_roll_to(target_deg)` (the roll arc's absolute pick, already
+//              clamped), `on_axis_view(axis, sign)`
 //              (an axis-end tap), `on_fov(deg)` (the FOV arc, already
 //              clamped), `on_dolly(request)` (wheel) and
 //              `on_cancel_flight(())` (fired once per press).
@@ -207,16 +220,18 @@
 //     keeps the polar window and decides whether an axis view is reachable —
 //     it is the only side that owns `controls.minPolarAngle` /
 //     `maxPolarAngle` (`minimap_3d_gizmo_axis_view` implements the test).
-//   * [D] `roll_deg` IS CONTROLLED: it is the number the bar prints. Vue
-//     keeps `rollPending` / `rollShown` and computes it in `syncGizmo` from
-//     the live camera; the host does the same with
-//     [`minimap_3d_gizmo_roll_deg`] + [`minimap_3d_gizmo_seam_roll`] and
-//     feeds the result back. The mirror still keeps the ONE piece of Vue
-//     state the DOM needs between writes — a thread_local "pending roll"
-//     (`MINIMAP_3D_PENDING_ROLL`, the same house pattern as the orbit drag
-//     registry), so two bar rungs clicked inside one frame walk two steps
-//     instead of both landing on the same "current" value. It is cleared when
-//     a render sees the host-echoed `roll_deg` match it, and by both mode and
+//   * [D] `roll_deg` IS CONTROLLED: it is the number the roll arc prints and
+//     the angle its thumb and fill are drawn from. Vue keeps `rollPending` /
+//     `rollShown` and computes it in `syncGizmo` from the live camera; the
+//     host does the same with [`minimap_3d_gizmo_roll_deg`] +
+//     [`minimap_3d_gizmo_seam_roll`] and feeds the result back. The mirror
+//     still keeps the ONE piece of Vue state the DOM needs between writes —
+//     a thread_local "pending roll" (`MINIMAP_3D_PENDING_ROLL`, the same
+//     house pattern as the orbit drag registry), so two writes inside one
+//     frame compose (an absolute pick measures its delta against the LIVE
+//     roll, not the stale prop) instead of both landing on the same
+//     "current" value. It is cleared when a render sees the host-echoed
+//     `roll_deg` move off the base it was computed from, and by both mode and
 //     fold transitions (see below).
 //   * [D] THE AXIS ENDS ARE NOT KEYBOARD-ACTIVATABLE. Vue binds `keydown` on
 //     each `<g role="button" tabindex="0">`; the ball arrives as one
@@ -232,11 +247,11 @@
 //     `gizmo` mode — and only while `steerable` — the typed `deltaY` /
 //     `delta_mode` feed [`minimap_3d_gizmo_dolly_request`] and one
 //     `on_dolly` fires per wheel event whose request is not `None`.
-//   * [D] THE CONTROLLER'S FOURTH BAR SLOT IS INERT. Vue replaces the map's
-//     align/reset button with an equal-width `span.hk-mm-slot-placeholder`
-//     (`aria-hidden`, no listener, no tab stop), so the mode and collapse
-//     buttons keep their positions. The mirror emits the same span and never
-//     fires `on_reset` in gizmo mode. The map reset keeps Vue's three facts.
+//   * [D] THE CONTROLLER'S BAR IS MODE (+ COLLAPSE) ONLY. The roll triple
+//     (⟲ / "0°" label / ⟳ and its slider pop) retired with the roll arc
+//     (user ruling 2026-12-20), so `minimap_3d_bar_items` branches by mode and
+//     the controller never builds a pop; the map keeps out → label → in →
+//     reset → mode → collapse and Vue's reset fires its three facts.
 //   * [D] A MODE SWITCH DISMISSES WHAT BELONGS TO THE MODE IT LEAVES: the
 //     pop closes, any in-flight gesture ends (the controller's `drag = null`)
 //     and the pending roll is dropped, THEN `on_mode_change(target)` fires.
@@ -248,8 +263,10 @@
 //     a press on the card never arms a gesture and never fires
 //     `on_cancel_flight` (Vue's `preventDefault()` + early return); no ring
 //     grab zone is drawn (`hk-mm3d-gizmo-ring-hit`), every end carries
-//     `aria-disabled="true"` and `tabindex="-1"`, both roll rungs and the
-//     FOV arc are `disabled`, and the fourth slot is the usual inert span.
+//     `aria-disabled="true"` and `tabindex="-1"`, and both arc sliders
+//     (`.hk-mm3d-roll`, `.hk-mm3d-fov`) carry `aria-disabled="true"` +
+//     `tabindex="-1"` with no annular hit path, so neither a pointer nor a
+//     key changes the roll or the lens.
 //   * [D] THE BALL IS MEASURED BY THE HOST. Vue reads
 //     `ballRef.getBoundingClientRect()` at press time; a WASI mirror cannot
 //     measure an element it did not create, so the host passes
@@ -269,8 +286,8 @@
 //     machinery from `scene::minimap` — Vue's two cards share the sheet
 //     verbatim, so the only divergence is the label namespace and the reset
 //     wording ("Reset view", not "Reset zoom"). The controller's own rungs
-//     extend it minimally: `MinimapGlyph::RotateCw` / `RotateCcwStep` /
-//     `Axis3D` / `MapBar` (Vue's `size={12}`) and `MinimapBarItem::Mode`.
+//     extend it minimally: `MinimapGlyph::Axis3D` / `MapBar` (Vue's
+//     `size={12}`) and `MinimapBarItem::Mode`.
 //   * the object registry (`engine.objects()`) and the selection are HOST data.
 //     [`Minimap3DMarker`] carries the same fields Vue's registry does (kind,
 //     colour, radius, `content`) plus `selected`, and
@@ -308,19 +325,21 @@ use crate::scene::minimap::{
     minimap_step_zoom, minimap_take_chrome_press,
 };
 use crate::scene::minimap_3d_gizmo::{
-    GizmoDollyRequest, GizmoFrame, GizmoHandle, GizmoHit, MINIMAP_3D_GIZMO_BALL_RADIUS,
-    MINIMAP_3D_GIZMO_CENTER_X, MINIMAP_3D_GIZMO_CENTER_Y, MINIMAP_3D_GIZMO_FOV_ARC_RADIUS,
-    MINIMAP_3D_GIZMO_FOV_CAPTION_Y, MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS,
-    MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS, MINIMAP_3D_GIZMO_FOV_MAX_DEG,
+    GizmoArc, GizmoDollyRequest, GizmoFrame, GizmoHandle, GizmoHit, MINIMAP_3D_GIZMO_BALL_RADIUS,
+    MINIMAP_3D_GIZMO_CENTER_X, MINIMAP_3D_GIZMO_CENTER_Y, MINIMAP_3D_GIZMO_FOV_ARC,
+    MINIMAP_3D_GIZMO_FOV_ARC_RADIUS, MINIMAP_3D_GIZMO_FOV_CAPTION_Y, MINIMAP_3D_GIZMO_FOV_MAX_DEG,
     MINIMAP_3D_GIZMO_FOV_MIN_DEG, MINIMAP_3D_GIZMO_FOV_TEXT_X, MINIMAP_3D_GIZMO_FOV_VALUE_Y,
-    MINIMAP_3D_GIZMO_OUTER_RADIUS, MINIMAP_3D_GIZMO_ROLL_MAX_DEG, MINIMAP_3D_GIZMO_ROLL_MIN_DEG,
-    MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT, MINIMAP_3D_GIZMO_VIEWBOX_WIDTH, Minimap3DBallRect,
-    clamp_gizmo_fov, clamp_roll_deg, format_roll_deg, minimap_3d_gizmo_ball_point,
+    MINIMAP_3D_GIZMO_OUTER_RADIUS, MINIMAP_3D_GIZMO_ROLL_ARC, MINIMAP_3D_GIZMO_ROLL_ARC_RADIUS,
+    MINIMAP_3D_GIZMO_ROLL_CAPTION_Y, MINIMAP_3D_GIZMO_ROLL_MAX_DEG, MINIMAP_3D_GIZMO_ROLL_MIN_DEG,
+    MINIMAP_3D_GIZMO_ROLL_TEXT_X, MINIMAP_3D_GIZMO_ROLL_VALUE_Y, MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT,
+    MINIMAP_3D_GIZMO_VIEWBOX_WIDTH, Minimap3DBallRect, clamp_gizmo_fov, clamp_roll_deg,
+    format_roll_deg, minimap_3d_gizmo_arc_point_on, minimap_3d_gizmo_ball_point,
     minimap_3d_gizmo_dolly_request, minimap_3d_gizmo_fov_arc_point_on,
     minimap_3d_gizmo_fov_from_point, minimap_3d_gizmo_fov_key_value, minimap_3d_gizmo_frame,
     minimap_3d_gizmo_hit_test, minimap_3d_gizmo_js_round, minimap_3d_gizmo_painted_handles,
-    minimap_3d_gizmo_roll_delta, minimap_3d_gizmo_step_roll, minimap_3d_gizmo_svg_point,
-    wrap_roll_deg,
+    minimap_3d_gizmo_roll_arc_point_on, minimap_3d_gizmo_roll_delta,
+    minimap_3d_gizmo_roll_fraction, minimap_3d_gizmo_roll_from_point,
+    minimap_3d_gizmo_roll_key_value, minimap_3d_gizmo_svg_point, wrap_roll_deg,
 };
 use crate::styled::StyledComponent;
 
@@ -332,8 +351,9 @@ pub struct Minimap3DComponent;
 
 // ── canvas + frame constants (Vue: MAP_W / MAP_H / REFIT_MS) ────────────
 
-/// The map canvas' width in px (`const MAP_W = 160`).
-pub const MINIMAP_3D_MAP_W: u32 = 160;
+/// The map canvas' width in px (`const MAP_W = 200` — the card is a 200px
+/// surface and the cabinet's controller draws on the same 200×110 viewBox).
+pub const MINIMAP_3D_MAP_W: u32 = 200;
 
 /// The map canvas' height in px (`const MAP_H = 110`).
 pub const MINIMAP_3D_MAP_H: u32 = 110;
@@ -441,6 +461,10 @@ pub const MINIMAP_3D_GIZMO_BALL_CLASS: &str = "hk-mm3d-gizmo-ball";
 /// The accessible field-of-view arc slider (Vue: `<div class="hk-mm3d-fov">`).
 pub const MINIMAP_3D_FOV_CLASS: &str = "hk-mm3d-fov";
 
+/// The accessible roll arc slider, mirrored to the FOV arc on the card's
+/// inline-start side (Vue: `<div class="hk-mm3d-roll">`).
+pub const MINIMAP_3D_ROLL_CLASS: &str = "hk-mm3d-roll";
+
 /// The roll marker's radius (Vue: `<circle … r={3.5} />`).
 pub const MINIMAP_3D_GIZMO_ROLL_DOT_RADIUS: f64 = 3.5;
 
@@ -503,12 +527,6 @@ pub fn minimap_3d_fov_label() -> String {
     t("components.hk.minimap3d.fov", "Field of view")
 }
 
-/// The roll slider's `aria-label` (Vue: `t("hikari::minimap3d.rollSlider",
-/// …)`).
-pub fn minimap_3d_roll_slider_label() -> String {
-    t("components.hk.minimap3d.rollSlider", "Roll angle")
-}
-
 /// The mode toggle's label for the CURRENT mode: in the map it offers the
 /// controller, in the controller it offers the map back (Vue:
 /// `minimap3d.showController` / `zoomToolbar.expandMap`).
@@ -522,15 +540,6 @@ pub fn minimap_3d_mode_label(mode: Minimap3DMode) -> String {
     }
 }
 
-/// A roll rung's label (Vue: `minimap3d.rollOut` / `minimap3d.rollIn`).
-pub fn minimap_3d_roll_step_label(direction: i32) -> String {
-    if direction < 0 {
-        t("components.hk.minimap3d.rollOut", "Roll counterclockwise")
-    } else {
-        t("components.hk.minimap3d.rollIn", "Roll clockwise")
-    }
-}
-
 /// The bar rung glyphs per mode, in Vue's own call sites: the map's zoom
 /// icons, or the controller's rotation pair (`size={12}` each).
 pub fn minimap_3d_bar_item_glyph_mode(
@@ -539,11 +548,9 @@ pub fn minimap_3d_bar_item_glyph_mode(
 ) -> Option<MinimapGlyph> {
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_bar_item_glyph(item),
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepOut) => Some(MinimapGlyph::RotateCcwStep),
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepIn) => Some(MinimapGlyph::RotateCw),
-        // The controller's fourth slot is a placeholder, so it has no glyph.
-        (Minimap3DMode::Gizmo, MinimapBarItem::Reset) => None,
-        // `Show minimap` — the map icon at the bar's own 12px.
+        // `Show minimap` — the map icon at the bar's own 12px. The
+        // controller's bar is mode (+collapse) only since the roll triple
+        // retired (user ruling 2026-12-20).
         (Minimap3DMode::Gizmo, MinimapBarItem::Mode) => Some(MinimapGlyph::MapBar),
         (Minimap3DMode::Gizmo, _) => minimap_bar_item_glyph(item),
     }
@@ -553,33 +560,41 @@ pub fn minimap_3d_bar_item_glyph_mode(
 pub fn minimap_3d_bar_item_label_mode(item: MinimapBarItem, mode: Minimap3DMode) -> String {
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_3d_bar_item_label(item),
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepOut) => minimap_3d_roll_step_label(-1),
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepIn) => minimap_3d_roll_step_label(1),
-        (Minimap3DMode::Gizmo, MinimapBarItem::Label) => minimap_3d_roll_slider_label(),
-        // "Reset view" is the SAME wording in both modes.
-        (Minimap3DMode::Gizmo, MinimapBarItem::Reset) => {
-            minimap_3d_bar_item_label(MinimapBarItem::Reset)
-        }
         (Minimap3DMode::Gizmo, MinimapBarItem::Mode) => minimap_3d_mode_label(mode),
         // The collapse affordance is mode-independent (Vue: the shared
         // `zoomToolbar.collapseMap`).
         (Minimap3DMode::Gizmo, MinimapBarItem::Collapse) => {
             minimap_3d_bar_item_label(MinimapBarItem::Collapse)
         }
+        // The controller's bar never builds these (they retired with the
+        // roll triple); the arms exist to keep the match exhaustive.
+        (Minimap3DMode::Gizmo, _) => minimap_3d_bar_item_label(item),
     }
 }
 
-/// The bar's children in Vue's DOM order: out → label → in → reset → MODE →
-/// collapse, where the last one only appears with `collapsible`. The 2D
-/// card's [`minimap_bar_items`] has no mode rung.
-pub fn minimap_3d_bar_items(collapsible: bool) -> Vec<MinimapBarItem> {
-    let mut items = vec![
-        MinimapBarItem::StepOut,
-        MinimapBarItem::Label,
-        MinimapBarItem::StepIn,
-        MinimapBarItem::Reset,
-        MinimapBarItem::Mode,
-    ];
+/// The bar's children in Vue's DOM order. Both modes carry the SAME shape
+/// (2026-12-20, user ruling — the controller's roll triple retired with the
+/// roll arc, so the two modes' bars match and the card heights can):
+///
+/// - map: out → label → in → reset → MODE → collapse
+/// - gizmo: MODE → collapse
+///
+/// with the map quadruple only when `zoom_controls` is on (Vue's
+/// `zoomControls` prop — the mirror has always drawn it unconditionally;
+/// the map branch keeps that shape) and the last one only with
+/// `collapsible`. The 2D card's [`minimap_bar_items`] has no mode rung.
+pub fn minimap_3d_bar_items(mode: Minimap3DMode, collapsible: bool) -> Vec<MinimapBarItem> {
+    let mut items = if mode.is_gizmo() {
+        vec![MinimapBarItem::Mode]
+    } else {
+        vec![
+            MinimapBarItem::StepOut,
+            MinimapBarItem::Label,
+            MinimapBarItem::StepIn,
+            MinimapBarItem::Reset,
+            MinimapBarItem::Mode,
+        ]
+    };
     if collapsible {
         items.push(MinimapBarItem::Collapse);
     }
@@ -587,12 +602,15 @@ pub fn minimap_3d_bar_items(collapsible: bool) -> Vec<MinimapBarItem> {
 }
 
 /// Vue's disabled guard for ONE bar child in this card's two modes.
+/// `steerable` / `roll_deg` stay in the signature for the hosts that were
+/// written against the roll triple — the controller's bar has no disabled
+/// child since the triple retired (user ruling 2026-12-20).
 pub fn minimap_3d_bar_item_disabled(
     item: MinimapBarItem,
     mode: Minimap3DMode,
-    steerable: bool,
+    _steerable: bool,
     zoom_percent: f64,
-    roll_deg: f64,
+    _roll_deg: f64,
 ) -> bool {
     match (mode, item) {
         (Minimap3DMode::Map, _) => minimap_bar_item_disabled(
@@ -603,17 +621,9 @@ pub fn minimap_3d_bar_item_disabled(
             MINIMAP_3D_MIN_ZOOM_PERCENT,
             MINIMAP_3D_MAX_ZOOM_PERCENT,
         ),
-        // Vue: `!canSteer || !canRollOut` / `!canSteer || !canRollIn`.
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepOut) => {
-            !steerable || minimap_3d_gizmo_step_roll(roll_deg, -1).is_none()
-        }
-        (Minimap3DMode::Gizmo, MinimapBarItem::StepIn) => {
-            !steerable || minimap_3d_gizmo_step_roll(roll_deg, 1).is_none()
-        }
-        // The controller's reset moves the MAIN camera, so a read-only board
-        // must not offer it (Vue's `disabled={gizmo && !canSteer}`).
-        (Minimap3DMode::Gizmo, MinimapBarItem::Reset) => !steerable,
-        // The mode toggle and the fold affordance steer nothing.
+        // The controller's bar is mode (+collapse) only — neither steers.
+        // (The roll triple's `!canSteer || !canRollOut` guards retired with
+        // the roll arc, user ruling 2026-12-20.)
         (Minimap3DMode::Gizmo, _) => false,
     }
 }
@@ -760,8 +770,8 @@ pub fn minimap_3d_gizmo_ball_markup_with(
     svg
 }
 
-/// Vue's `gizmoFovArcPath`, formatted through the mirror's SVG number helper.
-pub fn minimap_3d_fov_arc_path(fraction: f64) -> String {
+/// Vue's `gizmoArcPath`, formatted through the mirror's SVG number helper.
+pub fn minimap_3d_gizmo_arc_path(arc: &GizmoArc, fraction: f64) -> String {
     let f = if fraction.is_finite() {
         fraction.min(1.0).max(0.0)
     } else {
@@ -770,42 +780,119 @@ pub fn minimap_3d_fov_arc_path(fraction: f64) -> String {
     if f <= 0.0 {
         return String::new();
     }
-    let (x0, y0) = minimap_3d_gizmo_fov_arc_point_on(0.0, MINIMAP_3D_GIZMO_FOV_ARC_RADIUS);
-    let (x1, y1) = minimap_3d_gizmo_fov_arc_point_on(f, MINIMAP_3D_GIZMO_FOV_ARC_RADIUS);
+    let (x0, y0) = minimap_3d_gizmo_arc_point_on(arc, 0.0, arc.radius);
+    let (x1, y1) = minimap_3d_gizmo_arc_point_on(arc, f, arc.radius);
     format!(
-        "M {} {} A {} {} 0 0 0 {} {}",
+        "M {} {} A {} {} 0 0 {} {} {}",
         minimap_number(x0),
         minimap_number(y0),
-        minimap_number(MINIMAP_3D_GIZMO_FOV_ARC_RADIUS),
-        minimap_number(MINIMAP_3D_GIZMO_FOV_ARC_RADIUS),
+        minimap_number(arc.radius),
+        minimap_number(arc.radius),
+        arc.sweep,
         minimap_number(x1),
         minimap_number(y1)
     )
 }
 
-/// Vue's `gizmoFovArcHitPath`: a filled annular sector outside the roll band.
-pub fn minimap_3d_fov_arc_hit_path() -> String {
-    let inner = MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS;
-    let outer = MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS;
-    let (ox0, oy0) = minimap_3d_gizmo_fov_arc_point_on(0.0, outer);
-    let (ox1, oy1) = minimap_3d_gizmo_fov_arc_point_on(1.0, outer);
-    let (ix0, iy0) = minimap_3d_gizmo_fov_arc_point_on(0.0, inner);
-    let (ix1, iy1) = minimap_3d_gizmo_fov_arc_point_on(1.0, inner);
+/// Vue's `gizmoArcHitPath`: a filled annular sector for the arc's target.
+pub fn minimap_3d_gizmo_arc_hit_path(arc: &GizmoArc) -> String {
+    let (inner, outer) = (arc.hit_inner, arc.hit_outer);
+    let (ox0, oy0) = minimap_3d_gizmo_arc_point_on(arc, 0.0, outer);
+    let (ox1, oy1) = minimap_3d_gizmo_arc_point_on(arc, 1.0, outer);
+    let (ix0, iy0) = minimap_3d_gizmo_arc_point_on(arc, 0.0, inner);
+    let (ix1, iy1) = minimap_3d_gizmo_arc_point_on(arc, 1.0, inner);
+    let back = if arc.sweep == 0 { 1 } else { 0 };
     format!(
-        "M {} {} A {} {} 0 0 0 {} {} L {} {} A {} {} 0 0 1 {} {} Z",
+        "M {} {} A {} {} 0 0 {} {} {} L {} {} A {} {} 0 0 {} {} {} Z",
         minimap_number(ox0),
         minimap_number(oy0),
         minimap_number(outer),
         minimap_number(outer),
+        arc.sweep,
         minimap_number(ox1),
         minimap_number(oy1),
         minimap_number(ix1),
         minimap_number(iy1),
         minimap_number(inner),
         minimap_number(inner),
+        back,
         minimap_number(ix0),
         minimap_number(iy0)
     )
+}
+
+/// Vue's `gizmoFovArcPath`, formatted through the mirror's SVG number helper.
+pub fn minimap_3d_fov_arc_path(fraction: f64) -> String {
+    minimap_3d_gizmo_arc_path(&MINIMAP_3D_GIZMO_FOV_ARC, fraction)
+}
+
+/// Vue's `gizmoFovArcHitPath`: a filled annular sector outside the roll band.
+pub fn minimap_3d_fov_arc_hit_path() -> String {
+    minimap_3d_gizmo_arc_hit_path(&MINIMAP_3D_GIZMO_FOV_ARC)
+}
+
+/// Vue's `gizmoRollArcPath`: from the −180° foot up to `fraction`.
+pub fn minimap_3d_roll_arc_path(fraction: f64) -> String {
+    minimap_3d_gizmo_arc_path(&MINIMAP_3D_GIZMO_ROLL_ARC, fraction)
+}
+
+/// The roll arc's annular-sector pointer target.
+pub fn minimap_3d_roll_arc_hit_path() -> String {
+    minimap_3d_gizmo_arc_hit_path(&MINIMAP_3D_GIZMO_ROLL_ARC)
+}
+
+/// The roll arc's caption (Vue: `t("hikari::minimap3d.roll", "Roll")`).
+pub fn minimap_3d_roll_label() -> String {
+    t("components.hk.minimap3d.roll", "Roll")
+}
+
+/// The decorative SVG inside the accessible `.hk-mm3d-roll` HTML slider —
+/// the field-of-view arc's mirror across the ball. Vue: `renderGizmo`'s
+/// second arc block.
+pub fn minimap_3d_roll_arc_markup(roll_deg: f64, steerable: bool) -> String {
+    let fraction = minimap_3d_gizmo_roll_fraction(roll_deg);
+    let track = minimap_3d_roll_arc_path(1.0);
+    let fill = minimap_3d_roll_arc_path(fraction);
+    let (thumb_x, thumb_y) =
+        minimap_3d_gizmo_roll_arc_point_on(fraction, MINIMAP_3D_GIZMO_ROLL_ARC_RADIUS);
+    let mut svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" class="hk-mm3d-roll-arc" viewBox="{}" aria-hidden="true"><g transform="{}">"#,
+        minimap_3d_gizmo_view_box(),
+        minimap_3d_gizmo_centre_transform()
+    );
+    svg.push_str(&format!(
+        r#"<path class="hk-mm3d-roll-track" d="{track}"></path>"#
+    ));
+    if !fill.is_empty() {
+        svg.push_str(&format!(
+            r#"<path class="hk-mm3d-roll-fill" d="{fill}"></path>"#
+        ));
+    }
+    if steerable {
+        svg.push_str(&format!(
+            r#"<path class="hk-mm3d-roll-hit" d="{}"><title>{}</title></path>"#,
+            minimap_3d_roll_arc_hit_path(),
+            minimap_escape_attr(&minimap_3d_roll_label())
+        ));
+    }
+    svg.push_str(&format!(
+        r#"<circle class="hk-mm3d-roll-thumb" cx="{}" cy="{}" r="4.5"></circle></g>"#,
+        minimap_number(thumb_x),
+        minimap_number(thumb_y)
+    ));
+    svg.push_str(&format!(
+        r#"<text class="hk-mm3d-roll-caption" x="{}" y="{}">{}</text>"#,
+        minimap_number(MINIMAP_3D_GIZMO_ROLL_TEXT_X),
+        minimap_number(MINIMAP_3D_GIZMO_ROLL_CAPTION_Y),
+        minimap_escape_attr(&minimap_3d_roll_label())
+    ));
+    svg.push_str(&format!(
+        r#"<text class="hk-mm3d-roll-value" x="{}" y="{}">{}</text></svg>"#,
+        minimap_number(MINIMAP_3D_GIZMO_ROLL_TEXT_X),
+        minimap_number(MINIMAP_3D_GIZMO_ROLL_VALUE_Y),
+        format_roll_deg(minimap_3d_effective_roll(roll_deg))
+    ));
+    svg
 }
 
 /// The decorative SVG inside the accessible `.hk-mm3d-fov` HTML slider.
@@ -857,11 +944,6 @@ pub fn minimap_3d_fov_arc_markup(camera: &Minimap3DCamera, steerable: bool) -> S
     svg
 }
 
-/// Vue's `clampRollDeg(rollDeg.value)` as the pop's slider reads it.
-pub fn minimap_3d_roll_slider_value(roll_deg: f64) -> f64 {
-    clamp_roll_deg(roll_deg)
-}
-
 /// The pop's scale captions per mode (`50%` … `250%`, or `-180°` … `180°`).
 pub fn minimap_3d_pop_scale_labels(mode: Minimap3DMode) -> (String, String) {
     match mode {
@@ -896,14 +978,15 @@ pub fn minimap_3d_fov_readout(camera: &Minimap3DCamera) -> f64 {
     minimap_3d_gizmo_js_round(minimap_3d_fov_value(camera))
 }
 
-/// The controller's bar rungs and pop, expressed as ONE "pending roll"
-/// (Vue: `rollPending`): a value written here wins over the props until the
-/// host echoes it back, so two rungs clicked inside one frame walk two steps.
+/// The controller's roll arc, expressed as ONE "pending roll" (Vue:
+/// `rollPending`): a value written here wins over the props until the host
+/// echoes it back, so two keyboard rungs or a press-and-move inside one
+/// frame each compose on the previous write.
 pub fn minimap_3d_pending_roll() -> Option<f64> {
     MINIMAP_3D_PENDING_ROLL.with(|pending| pending.get().map(|(shown, _)| shown))
 }
 
-/// Record the roll a rung / the slider just asked for.
+/// Record the roll the roll arc just asked for.
 pub fn minimap_3d_set_pending_roll(roll_deg: Option<f64>) {
     // No base: dropped at the next render (see `minimap_3d_confirm_roll`).
     MINIMAP_3D_PENDING_ROLL.with(|pending| {
@@ -950,7 +1033,7 @@ pub fn minimap_3d_commit_roll(roll_deg: f64, delta: f64) -> f64 {
     shown
 }
 
-/// The pop slider's absolute pick (Vue's `pickRoll`): the angle named
+/// The roll arc's absolute pick (Vue's `pickRoll`): the angle named
 /// outright, seam side included.
 pub fn minimap_3d_pick_roll(target_deg: f64, roll_deg: f64) -> f64 {
     let shown = clamp_roll_deg(target_deg);
@@ -1383,6 +1466,8 @@ pub enum Minimap3DGizmoDrag {
     Roll { last_angle: f64 },
     /// The concentric FOV arc's drag (the pointer maps from the ball rect).
     Fov,
+    /// The mirrored roll arc's drag (same pointer mapping).
+    RollArc,
     /// A tap on an axis end that has not yet become a drag.
     Press {
         axis: u8,
@@ -1588,7 +1673,7 @@ pub struct Minimap3DProps {
 
     /// Whether the board accepts steering (Vue: `controls.enabled !== false`).
     /// `false` makes the controller a read-out: no gestures, no ring grab
-    /// zone, every rung and the FOV arc disabled.
+    /// zone, and both the roll and the FOV arc disabled.
     #[default(true)]
     pub steerable: bool,
 
@@ -1611,8 +1696,8 @@ pub struct Minimap3DProps {
     /// A ring drag's swept angle in degrees, already wrapped (Vue: `rollBy`).
     pub on_roll: Option<EventHandler<f64>>,
 
-    /// An absolute roll target, already clamped to the ladder (Vue: the bar
-    /// rungs' `rollTo` and the pop slider's `pickRoll`).
+    /// An absolute roll target, already clamped to the ladder (Vue: the roll
+    /// arc's `pickRoll`).
     pub on_roll_to: Option<EventHandler<f64>>,
 
     /// An axis-end tap: `(axis 0|1|2, sign ±1)`. Whether the board can reach
@@ -1747,6 +1832,66 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
             }
         };
         let fov_dragging = matches!(minimap_3d_gizmo_drag(), Some(Minimap3DGizmoDrag::Fov));
+        // The roll arc mirrors the FOV arc on the card's inline-start side
+        // (user ruling 2026-12-20): the controller's roll is this absolute
+        // slider, and the bar's roll triple retired with it.
+        let roll_arc_markup = minimap_3d_roll_arc_markup(roll_deg, steerable);
+        let roll_shown = minimap_3d_gizmo_js_round(roll_deg);
+        let roll_pointer_down = {
+            let on_roll_to = props.on_roll_to.clone();
+            let on_roll = props.on_roll.clone();
+            move |event: PointerEvent| {
+                minimap_mark_chrome_press();
+                if !steerable {
+                    return;
+                }
+                let Some((x, y)) = minimap_3d_ball_point(ball_rect, event.client_x, event.client_y)
+                else {
+                    return;
+                };
+                minimap_3d_gizmo_drag_begin(Minimap3DGizmoDrag::RollArc);
+                // Vue's `pickRoll`: the rail names the angle outright.
+                let current = minimap_3d_effective_roll(roll_deg);
+                let target = minimap_3d_gizmo_roll_from_point(x, y, current);
+                if let Some(handler) = on_roll_to.as_ref() {
+                    handler.call(clamp_roll_deg(target));
+                }
+                let delta = minimap_3d_gizmo_roll_delta(current, target);
+                if delta != 0.0 {
+                    if let Some(handler) = on_roll.as_ref() {
+                        handler.call(delta);
+                    }
+                }
+                minimap_3d_pick_roll(target, roll_prop);
+            }
+        };
+        let roll_key_down = {
+            let on_roll_to = props.on_roll_to.clone();
+            let on_roll = props.on_roll.clone();
+            move |event: KeyboardEvent| {
+                if !steerable {
+                    return;
+                }
+                let current = minimap_3d_effective_roll(roll_deg);
+                let Some(next) = minimap_3d_gizmo_roll_key_value(current, event.key.as_str())
+                else {
+                    return;
+                };
+                event.prevent_default();
+                event.stop_propagation();
+                if let Some(handler) = on_roll_to.as_ref() {
+                    handler.call(clamp_roll_deg(next));
+                }
+                let delta = minimap_3d_gizmo_roll_delta(current, next);
+                if delta != 0.0 {
+                    if let Some(handler) = on_roll.as_ref() {
+                        handler.call(delta);
+                    }
+                }
+                minimap_3d_pick_roll(next, roll_prop);
+            }
+        };
+        let roll_dragging = matches!(minimap_3d_gizmo_drag(), Some(Minimap3DGizmoDrag::RollArc));
         rsx! {
             div {
                 class: MINIMAP_3D_GIZMO_ROOT_CLASS,
@@ -1775,6 +1920,25 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
                         dangerous_inner_html: fov_arc_markup,
                     }
                 }
+                div {
+                    class: MINIMAP_3D_ROLL_CLASS,
+                    role: "slider",
+                    tabindex: if steerable { 0 } else { -1 },
+                    "aria-orientation": "vertical",
+                    "aria-label": minimap_3d_roll_label(),
+                    "aria-valuemin": MINIMAP_3D_GIZMO_ROLL_MIN_DEG,
+                    "aria-valuemax": MINIMAP_3D_GIZMO_ROLL_MAX_DEG,
+                    "aria-valuenow": roll_shown,
+                    "aria-valuetext": format_roll_deg(roll_deg),
+                    "aria-disabled": if steerable { None } else { Some("true") },
+                    "data-dragging": minimap_3d_marker_attr(roll_dragging),
+                    onpointerdown: roll_pointer_down,
+                    onkeydown: roll_key_down,
+                    span {
+                        style: "display:contents",
+                        dangerous_inner_html: roll_arc_markup,
+                    }
+                }
             }
         }
     } else {
@@ -1790,68 +1954,27 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         }
     };
 
-    // ── the bar (Vue's out → label → in → reset → mode → collapse) ───────
+    // ── the bar (map: out → label → in → reset → mode → collapse;
+    //    controller: mode → collapse — the roll triple retired with the
+    //    roll arc, user ruling 2026-12-20) ─────────────────────────────
     let step_out_handler = {
         let on_zoom_to = props.on_zoom_to.clone();
-        let on_roll_to = props.on_roll_to.clone();
-        let on_roll = props.on_roll.clone();
         move |_event: MouseEvent| {
-            if !is_gizmo {
-                if let Some(percent) = minimap_3d_step_zoom(zoom_percent, -1) {
-                    if let Some(handler) = on_zoom_to.as_ref() {
-                        handler.call(minimap_3d_clamp_zoom(percent));
-                    }
-                }
-                return;
-            }
-            // Vue's `stepRoll(-1)` → `rollTo(next)` → `rollBy(delta)`. The
-            // base is the LIVE roll (pending included), so two presses on
-            // one rendered card still walk two rungs.
-            let current = minimap_3d_effective_roll(roll_deg);
-            let Some(next) = minimap_3d_gizmo_step_roll(current, -1) else {
-                return;
-            };
-            if let Some(handler) = on_roll_to.as_ref() {
-                handler.call(clamp_roll_deg(next));
-            }
-            let delta = minimap_3d_gizmo_roll_delta(current, next);
-            if delta != 0.0 {
-                if let Some(handler) = on_roll.as_ref() {
-                    handler.call(delta);
+            if let Some(percent) = minimap_3d_step_zoom(zoom_percent, -1) {
+                if let Some(handler) = on_zoom_to.as_ref() {
+                    handler.call(minimap_3d_clamp_zoom(percent));
                 }
             }
-            // `rollShown = clampRollDeg(rollShown + delta)` — the pending
-            // write the next rung continues from.
-            minimap_3d_commit_roll(roll_prop, delta);
         }
     };
     let step_in_handler = {
         let on_zoom_to = props.on_zoom_to.clone();
-        let on_roll_to = props.on_roll_to.clone();
-        let on_roll = props.on_roll.clone();
         move |_event: MouseEvent| {
-            if !is_gizmo {
-                if let Some(percent) = minimap_3d_step_zoom(zoom_percent, 1) {
-                    if let Some(handler) = on_zoom_to.as_ref() {
-                        handler.call(minimap_3d_clamp_zoom(percent));
-                    }
-                }
-                return;
-            }
-            let current = minimap_3d_effective_roll(roll_deg);
-            let Some(next) = minimap_3d_gizmo_step_roll(current, 1) else {
-                return;
-            };
-            if let Some(handler) = on_roll_to.as_ref() {
-                handler.call(clamp_roll_deg(next));
-            }
-            let delta = minimap_3d_gizmo_roll_delta(current, next);
-            if delta != 0.0 {
-                if let Some(handler) = on_roll.as_ref() {
-                    handler.call(delta);
+            if let Some(percent) = minimap_3d_step_zoom(zoom_percent, 1) {
+                if let Some(handler) = on_zoom_to.as_ref() {
+                    handler.call(minimap_3d_clamp_zoom(percent));
                 }
             }
-            minimap_3d_commit_roll(roll_prop, delta);
         }
     };
     let reset_handler = {
@@ -1931,7 +2054,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
     };
 
     let mut bar_nodes: Vec<VNode> = Vec::with_capacity(6);
-    for item in minimap_3d_bar_items(props.collapsible) {
+    for item in minimap_3d_bar_items(mode, props.collapsible) {
         let disabled = minimap_3d_bar_item_disabled(item, mode, steerable, zoom_percent, roll_deg);
         let node = match item {
             MinimapBarItem::Label => label_node.clone(),
@@ -1947,12 +2070,6 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
                 disabled,
                 EventHandler::new(step_in_handler.clone()),
             ),
-            MinimapBarItem::Reset if is_gizmo => rsx! {
-                span {
-                    class: "hk-mm-zoom-btn hk-mm-zoom-reset-btn hk-mm-slot-placeholder",
-                    "aria-hidden": "true",
-                }
-            },
             MinimapBarItem::Reset => minimap_3d_mode_bar_button(
                 item,
                 mode,
@@ -1983,42 +2100,12 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         }
     };
 
-    // ── the slider pop (the zoom ladder, or the roll ladder) ────────────
-    let pop_node = if slider_open {
+    // ── the slider pop (the map's zoom ladder) ──────────────────────────
+    // The controller's pop retired with its label button: the roll arc IS
+    // the roll's slider now (user ruling 2026-12-20).
+    let pop_node = if slider_open && !is_gizmo {
         let (min_label, max_label) = minimap_3d_pop_scale_labels(mode);
-        let slider_node = if is_gizmo {
-            let on_roll_to = props.on_roll_to.clone();
-            let on_roll = props.on_roll.clone();
-            let on_input = EventHandler::new(move |value: f64| {
-                // Vue's `pickRoll`: an absolute, already clamped target — the
-                // pop names the angle outright, seam side included.
-                let target = clamp_roll_deg(value);
-                if let Some(handler) = on_roll_to.as_ref() {
-                    handler.call(target);
-                }
-                let current = minimap_3d_effective_roll(roll_deg);
-                let delta = minimap_3d_gizmo_roll_delta(current, target);
-                if delta != 0.0 {
-                    if let Some(handler) = on_roll.as_ref() {
-                        handler.call(delta);
-                    }
-                }
-                minimap_3d_pick_roll(target, roll_prop);
-            });
-            let format_value = Callback::new(format_roll_deg);
-            rsx! {
-                Slider {
-                    value: minimap_3d_roll_slider_value(roll_deg),
-                    min: MINIMAP_3D_GIZMO_ROLL_MIN_DEG,
-                    max: MINIMAP_3D_GIZMO_ROLL_MAX_DEG,
-                    step: 1.0,
-                    size: SliderSize::Sm,
-                    aria_label: Some(minimap_3d_roll_slider_label()),
-                    format_value: Some(format_value),
-                    on_input: Some(on_input),
-                }
-            }
-        } else {
+        let slider_node = {
             let on_zoom_to = props.on_zoom_to.clone();
             let on_input = EventHandler::new(move |value: f64| {
                 if let Some(handler) = on_zoom_to.as_ref() {
@@ -2146,6 +2233,7 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         let on_orbit = props.on_orbit.clone();
         let on_steer = props.on_steer.clone();
         let on_roll = props.on_roll.clone();
+        let on_roll_to = props.on_roll_to.clone();
         let on_fov = props.on_fov.clone();
         move |event: PointerEvent| {
             // No implicit capture (no `setPointerCapture` in 0.6.x): a press
@@ -2213,6 +2301,28 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
                         let current = minimap_3d_fov_value(&props.camera);
                         handler.call(minimap_3d_gizmo_fov_from_point(x, y, current));
                     }
+                }
+                Minimap3DGizmoDrag::RollArc => {
+                    // The roll rail is an ABSOLUTE slider (Vue:
+                    // `pickRoll(gizmoRollFromPoint(…))`): every move names the
+                    // angle outright, seam side included.
+                    let Some((x, y)) =
+                        minimap_3d_ball_point(ball_rect, event.client_x, event.client_y)
+                    else {
+                        return;
+                    };
+                    let current = minimap_3d_effective_roll(roll_prop);
+                    let target = minimap_3d_gizmo_roll_from_point(x, y, current);
+                    if let Some(handler) = on_roll_to.as_ref() {
+                        handler.call(clamp_roll_deg(target));
+                    }
+                    let delta = minimap_3d_gizmo_roll_delta(current, target);
+                    if delta != 0.0 {
+                        if let Some(handler) = on_roll.as_ref() {
+                            handler.call(delta);
+                        }
+                    }
+                    minimap_3d_pick_roll(target, roll_prop);
                 }
                 Minimap3DGizmoDrag::Press {
                     start_x, start_y, ..
@@ -2370,8 +2480,10 @@ mod tests {
         assert!(props.on_reset.is_none());
         assert!(props.on_collapsed_change.is_none());
         assert!(props.on_slider_open_change.is_none());
-        // Vue's `const MAP_W / MAP_H / REFIT_MS`.
-        assert_eq!(MINIMAP_3D_MAP_W, 160);
+        // Vue's `const MAP_W / MAP_H / REFIT_MS` — the card is a 200×110
+        // surface in BOTH modes, so the canvas the mirror shells out is the
+        // same width the controller's viewBox uses.
+        assert_eq!(MINIMAP_3D_MAP_W, 200);
         assert_eq!(MINIMAP_3D_MAP_H, 110);
         assert_eq!(MINIMAP_3D_REFIT_MS, 300.0);
         // scene3d.ts's ladder.
@@ -2690,7 +2802,14 @@ mod tests {
             html.contains(r#"class="hk-minimap3d-canvas""#),
             "the canvas shell is Vue's own node: {html}"
         );
-        assert!(html.contains(r#"width="160""#), "{html}");
+        // The canvas' intrinsic bitmap is the map surface's own size (Vue:
+        // `width={MAP_W} height={MAP_H}` at 200×110; the CSS stretches it to
+        // the card).
+        assert!(
+            html.contains(&format!(r#"width="{}""#, MINIMAP_3D_MAP_W)),
+            "{html}"
+        );
+        assert!(html.contains(r#"width="200""#), "{html}");
         assert!(html.contains(r#"height="110""#), "{html}");
         assert!(!html.contains("data-dragging="), "{html}");
 
@@ -2715,7 +2834,7 @@ mod tests {
     #[test]
     fn minimap_3d_renders_the_host_canvas_slot_and_the_slider_pop() {
         let host_canvas = rsx! {
-            canvas { class: "host-gl", width: 160u32, height: 110u32 }
+            canvas { class: "host-gl", width: 200u32, height: 110u32 }
         };
         let html = Minimap3D(Minimap3DProps {
             canvas: Some(host_canvas),
@@ -2895,11 +3014,12 @@ mod tests {
                 },
                 roll_deg: 0.0,
                 // The pin Vue's `pinBall` writes: the controller's top-left
-                // corner at the client origin, 160×110 units.
+                // corner at the client origin, 200×110 units, so the ball's
+                // centre (100, 55) is the client point (100, 55).
                 ball_rect: Some(Minimap3DBallRect {
                     left: 0.0,
                     top: 0.0,
-                    width: 160.0,
+                    width: 200.0,
                     height: 110.0,
                 }),
                 steer: Log::default(),
@@ -2915,6 +3035,26 @@ mod tests {
                 slider_open: Log::default(),
                 mode_change: Log::default(),
             }
+        }
+    }
+
+    /// The first element carrying `class` in a rendered VNode tree.
+    fn find_class<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
+        match node {
+            VNode::Element(el) => {
+                let classes = el
+                    .attributes
+                    .get("class")
+                    .unwrap_or(&el.class.static_classes);
+                if classes.split_whitespace().any(|c| c == class) {
+                    return Some(el);
+                }
+                el.children
+                    .iter()
+                    .find_map(|child| find_class(child, class))
+            }
+            VNode::Fragment(children) => children.iter().find_map(|child| find_class(child, class)),
+            _ => None,
         }
     }
 
@@ -2962,27 +3102,16 @@ mod tests {
             self.fire_with(event, Box::new(data));
         }
 
-        /// Fire an event on the FOV slider wrapper (or another classed node).
+        /// The first element carrying `class`, in document order.
+        fn element_with_class(&self, class: &str) -> Option<&VElement> {
+            find_class(&self.node, class)
+        }
+
+        /// Fire an event on the FOV / roll slider wrapper (or another classed
+        /// node).
         fn fire_with_on_class(&self, class: &str, event: &str, data: Box<dyn EventData>) {
-            fn find<'a>(node: &'a VNode, class: &str) -> Option<&'a VElement> {
-                match node {
-                    VNode::Element(el) => {
-                        let classes = el
-                            .attributes
-                            .get("class")
-                            .unwrap_or(&el.class.static_classes);
-                        if classes.split_whitespace().any(|c| c == class) {
-                            return Some(el);
-                        }
-                        el.children.iter().find_map(|child| find(child, class))
-                    }
-                    VNode::Fragment(children) => {
-                        children.iter().find_map(|child| find(child, class))
-                    }
-                    _ => None,
-                }
-            }
-            let element = find(&self.node, class)
+            let element = self
+                .element_with_class(class)
                 .unwrap_or_else(|| panic!("an element with class {class:?}"));
             let handler = element
                 .event_handlers
@@ -3124,18 +3253,67 @@ mod tests {
         assert!(html.contains(r#"class="hk-mm3d-gizmo""#), "{html}");
         assert!(html.contains("hk-mm3d-gizmo-ball"), "{html}");
         assert!(html.contains(r#"class="hk-mm3d-fov""#), "{html}");
-        // The bar now speaks roll.
         assert!(html.contains(r#"data-minimap-mode="gizmo""#), "{html}");
+        // The 200×110 shared viewBox, the ball at its centre, the two
+        // mirrored caption columns (roll at x=20, FOV at x=180) — and the
+        // roll read-out lives on the LEFT arc now, not on the bar.
         assert!(
-            html.contains(">0°<"),
-            "the value button reads the roll: {html}"
+            html.contains(r#"viewBox="0 0 200 110""#),
+            "the controller shares the 200×110 surface: {html}"
         );
-        assert!(html.contains(r#"title="Roll angle""#), "{html}");
         assert!(
-            html.contains(r#"aria-label="Roll counterclockwise""#),
+            html.contains(r#"transform="translate(100 55)""#),
+            "the ball sits at (100, 55): {html}"
+        );
+        // The roll arc: an accessible HTML slider over its decorative SVG.
+        assert!(
+            html.contains(r#"class="hk-mm3d-roll""#),
+            "the roll arc is drawn: {html}"
+        );
+        assert!(
+            html.contains(r#"aria-label="Roll""#),
+            "the roll arc announces itself: {html}"
+        );
+        assert!(html.contains(r#"aria-valuemin="-180""#), "{html}");
+        assert!(html.contains(r#"aria-valuemax="180""#), "{html}");
+        assert!(html.contains(r#"aria-valuetext="0°""#), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-caption" x="20" y="30">Roll</text>"#),
+            "the roll caption sits in the left column: {html}"
+        );
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">0°</text>"#),
+            "the roll read-out sits in the left column: {html}"
+        );
+        assert!(
+            html.contains(r#"class="hk-mm3d-roll-track" d="M -26 45.03 A 52 52 0 0 1 -26 -45.03""#),
+            "the roll rail mirrors the FOV rail: {html}"
+        );
+        assert!(html.contains("hk-mm3d-roll-thumb"), "{html}");
+        assert!(html.contains("hk-mm3d-roll-hit"), "{html}");
+        // The FOV column mirrors it at x=180.
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-fov-caption" x="180" y="30">FOV</text>"#),
             "{html}"
         );
-        assert!(html.contains(r#"aria-label="Roll clockwise""#), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-fov-value" x="180" y="84">45°</text>"#),
+            "{html}"
+        );
+        // The bar is mode (+collapse) ONLY since the roll triple retired.
+        assert!(
+            !html.contains("hk-mm-slot-placeholder"),
+            "the roll triple's inert slot retired with it: {html}"
+        );
+        assert!(
+            !html.contains(r#"aria-label="Roll counterclockwise""#),
+            "the roll stepper retired: {html}"
+        );
+        assert!(!html.contains(r#"aria-label="Roll clockwise""#), "{html}");
+        assert!(
+            !html.contains(r#"title="Roll angle""#),
+            "the roll label pop retired: {html}"
+        );
         // The toggle now offers the map back, with the map glyph.
         assert!(html.contains(r#"aria-label="Show minimap""#), "{html}");
         assert!(
@@ -3148,9 +3326,27 @@ mod tests {
             html.contains(r#"class="hk-mm-zoom-btn hk-mm-collapse-btn""#),
             "{html}"
         );
-        // The rung glyphs are the controller's own rotation pair — and each
-        // rung points its own way: counter-clockwise rolls OUT, clockwise IN.
+        // Exactly two bar buttons: mode, then collapse. Nothing else.
         let buttons = mounted.bar_buttons();
+        let labels: Vec<String> = buttons
+            .iter()
+            .map(|button| {
+                button
+                    .attributes
+                    .get("aria-label")
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .collect();
+        assert_eq!(
+            labels,
+            vec!["Show minimap".to_string(), "Hide minimap".to_string()],
+            "the controller's bar is mode + collapse only"
+        );
+        assert!(
+            !mounted.html().contains(r#"class="hk-mm-zoom-label""#),
+            "no label pop button in the controller"
+        );
         let icon_of = |label: &str| -> String {
             let button = buttons
                 .iter()
@@ -3167,19 +3363,16 @@ mod tests {
                 })
                 .unwrap_or_else(|| panic!("{label:?} button carries no glyph"))
         };
-        let out = icon_of("Roll counterclockwise");
+        // The remaining bar glyphs: mode → map icon at the bar's own 12px,
+        // collapse → lucide minimize-2 at 11px.
+        let mode_glyph = icon_of("Show minimap");
+        assert!(mode_glyph.contains("lucide-map"), "{mode_glyph}");
+        assert!(mode_glyph.contains("width=\"12\""), "{mode_glyph}");
+        let fold_glyph = icon_of("Hide minimap");
         assert!(
-            out.contains(r#"class="lucide lucide-rotate-ccw-icon lucide-rotate-ccw""#),
-            "{out}"
+            !fold_glyph.is_empty(),
+            "the fold affordance keeps its glyph"
         );
-        assert!(out.contains("width=\"12\""), "{out}");
-        assert!(
-            icon_of("Roll clockwise").contains("lucide-rotate-cw"),
-            "{}",
-            html
-        );
-        assert!(html.contains("hk-mm-slot-placeholder"), "{html}");
-        assert!(icon_of("Show minimap").contains("lucide-map"), "{html}");
     }
 
     #[test]
@@ -3194,9 +3387,10 @@ mod tests {
         let html = Mounted::new(gizmo_props(&scene)).html();
         assert!(!html.contains("hk-minimap3d-canvas"), "{html}");
         assert!(html.contains("hk-mm3d-gizmo-ball"), "{html}");
-        // The FOV read-out follows the board's lens.
+        // The FOV read-out follows the board's lens, in the RIGHT column
+        // (x = 180, mirroring the roll column at x = 20).
         assert!(
-            html.contains(r#"<text class="hk-mm3d-fov-value" x="132" y="84">38°</text>"#),
+            html.contains(r#"<text class="hk-mm3d-fov-value" x="180" y="84">38°</text>"#),
             "{html}"
         );
     }
@@ -3286,7 +3480,8 @@ mod tests {
             html.contains(r#"aria-label="View from +Z" data-axis="z" data-sign="1" data-depth="near" data-reachable="true"><circle class="hk-mm3d-gizmo-disc" cx="-33" cy="0" r="6""#),
             "{html}"
         );
-        // A 90° roll puts the marker at three o'clock and the value at 90°.
+        // A 90° roll puts the marker at three o'clock and the ROLL ARC's
+        // read-out at 90° — the bar has no label button any more.
         let rolled = GizmoScene {
             roll_deg: 90.0,
             ..Default::default()
@@ -3296,60 +3491,58 @@ mod tests {
             html.contains(r#"class="hk-mm3d-gizmo-roll-dot" cx="44" cy="0" r="3.5""#),
             "{html}"
         );
-        assert!(html.contains(">90°<"), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">90°</text>"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"aria-valuetext="90°""#), "{html}");
+        assert!(html.contains(r#"aria-valuenow="90""#), "{html}");
+    }
+
+    /// The bar's buttons, in DOM order, as their `aria-label` (an unlabelled
+    /// button — the map's percent label — is reported by its class instead).
+    fn bar_labels(mounted: &Mounted) -> Vec<String> {
+        mounted
+            .bar_buttons()
+            .into_iter()
+            .map(|button| {
+                button
+                    .attributes
+                    .get("aria-label")
+                    .cloned()
+                    .unwrap_or_else(|| button.class.static_classes.clone())
+            })
+            .collect()
     }
 
     #[test]
-    fn minimap_3d_controller_bar_order_and_labels_match_the_vue_ternaries() {
+    fn minimap_3d_controller_bar_is_mode_and_collapse_only_while_the_map_shape_is_unchanged() {
+        // The controller's roll triple (⟲ / "0°" label / ⟳) retired with the
+        // roll arc (user ruling 2026-12-20): mode (+ collapse) only.
         let mounted = Mounted::new(gizmo_props(&GizmoScene {
             collapsible: true,
             ..Default::default()
         }));
-        let labels: Vec<String> = mounted
-            .bar_buttons()
-            .into_iter()
-            .map(|button| {
-                button
-                    .attributes
-                    .get("aria-label")
-                    .cloned()
-                    .unwrap_or_else(|| button.class.static_classes.clone())
-            })
-            .collect();
         assert_eq!(
-            labels,
-            vec![
-                "Roll counterclockwise".to_string(),
-                "hk-mm-zoom-label".to_string(),
-                "Roll clockwise".to_string(),
-                "Show minimap".to_string(),
-                "Hide minimap".to_string(),
-            ]
+            bar_labels(&mounted),
+            vec!["Show minimap".to_string(), "Hide minimap".to_string()]
         );
         let html = mounted.html();
-        // MUT:toolbar-stable-slots — only slot four becomes an inert span.
-        assert!(html.contains(
-            r#"<span aria-hidden="true" class="hk-mm-zoom-btn hk-mm-zoom-reset-btn hk-mm-slot-placeholder"></span>"#
-        ));
-        // The map's own order puts the SAME mode rung between reset and
-        // collapse — and nothing else changes.
+        assert!(
+            !html.contains("hk-mm-slot-placeholder"),
+            "the inert fourth slot retired with the roll triple: {html}"
+        );
+        assert!(!html.contains("hk-mm-zoom-label"), "{html}");
+        // Without `collapsible` the controller's bar is the mode toggle alone.
+        let bare = Mounted::new(gizmo_props(&GizmoScene::default()));
+        assert_eq!(bar_labels(&bare), vec!["Show minimap".to_string()]);
+        // The MAP keeps Vue's out → label → in → reset → mode → collapse.
         let mounted = Mounted::new(Minimap3DProps {
             collapsible: true,
             ..Default::default()
         });
-        let labels: Vec<String> = mounted
-            .bar_buttons()
-            .into_iter()
-            .map(|button| {
-                button
-                    .attributes
-                    .get("aria-label")
-                    .cloned()
-                    .unwrap_or_else(|| button.class.static_classes.clone())
-            })
-            .collect();
         assert_eq!(
-            labels,
+            bar_labels(&mounted),
             vec![
                 "Zoom out".to_string(),
                 "hk-mm-zoom-label".to_string(),
@@ -3359,34 +3552,66 @@ mod tests {
                 "Hide minimap".to_string(),
             ]
         );
+        // `minimap_3d_bar_items` is the single source of that shape.
+        assert_eq!(
+            minimap_3d_bar_items(Minimap3DMode::Gizmo, true),
+            vec![MinimapBarItem::Mode, MinimapBarItem::Collapse]
+        );
+        assert_eq!(
+            minimap_3d_bar_items(Minimap3DMode::Gizmo, false),
+            vec![MinimapBarItem::Mode]
+        );
+        assert_eq!(
+            minimap_3d_bar_items(Minimap3DMode::Map, true),
+            vec![
+                MinimapBarItem::StepOut,
+                MinimapBarItem::Label,
+                MinimapBarItem::StepIn,
+                MinimapBarItem::Reset,
+                MinimapBarItem::Mode,
+                MinimapBarItem::Collapse,
+            ]
+        );
+        // No controller bar child is ever disabled, whatever the roll / lens.
+        for (steerable, zoom, roll) in [
+            (true, 100.0, 0.0),
+            (false, 50.0, -180.0),
+            (true, 250.0, 180.0),
+        ] {
+            for item in minimap_3d_bar_items(Minimap3DMode::Gizmo, true) {
+                assert!(
+                    !minimap_3d_bar_item_disabled(
+                        item,
+                        Minimap3DMode::Gizmo,
+                        steerable,
+                        zoom,
+                        roll
+                    ),
+                    "the controller bar's {item:?} has no disabled guard"
+                );
+            }
+        }
     }
 
     #[test]
-    fn minimap_3d_controller_pop_is_the_roll_slider_bounded_to_the_ladder() {
+    fn minimap_3d_controller_roll_pop_retired_but_the_map_pop_is_still_the_zoom_ladder() {
+        // `slider_open` used to buy the controller a roll slider pop; the
+        // roll arc IS its slider now, so the flag changes nothing in gizmo
+        // mode (Vue: the pop is rendered inside the map branch only).
         let mut props = gizmo_props(&GizmoScene::default());
         props.slider_open = true;
         let mounted = Mounted::new(props);
         let html = mounted.html();
-        assert!(html.contains(r#"class="hk-mm-zoom-pop""#), "{html}");
-        assert!(html.contains(r#"aria-label="Roll angle""#), "{html}");
-        assert!(html.contains(r#"aria-valuemin="-180""#), "{html}");
-        assert!(html.contains(r#"aria-valuemax="180""#), "{html}");
-        assert!(html.contains(r#"aria-valuenow="0""#), "{html}");
-        // The pop's two captions, as sibling spans (the harness renders the
-        // `div`'s children without separators — no concatenated textContent
-        // the Vue vector could read as `-180°180°`).
-        assert!(html.contains(r#"class="hk-mm-zoom-pop-scale""#), "{html}");
+        assert!(!html.contains(r#"class="hk-mm-zoom-pop""#), "{html}");
+        assert!(!html.contains(r#"aria-label="Roll angle""#), "{html}");
         assert!(
-            html.contains("<span>-180\u{00b0}</span><span>180\u{00b0}</span>"),
+            !html.contains("<span>-180\u{00b0}</span><span>180\u{00b0}</span>"),
             "{html}"
         );
-        // The FOV control is an arc; the POP's slider stays flat.
-        let pop_at = html.find(r#"class="hk-mm-zoom-pop""#).unwrap_or(0);
-        let pop = &html[pop_at..];
-        assert!(
-            !pop[..pop.find("</div></div></div>").unwrap_or(pop.len())].contains("is-vertical"),
-            "the pop's slider stays horizontal: {pop}"
-        );
+        // The roll ladder lives on the arc's own aria range instead.
+        assert!(html.contains(r#"class="hk-mm3d-roll""#), "{html}");
+        assert!(html.contains(r#"aria-valuemin="-180""#), "{html}");
+        assert!(html.contains(r#"aria-valuemax="180""#), "{html}");
         // The map's pop is still the zoom ladder.
         let html = Minimap3D(Minimap3DProps {
             slider_open: true,
@@ -3397,100 +3622,190 @@ mod tests {
         assert!(html.contains(">50%<") && html.contains(">250%<"), "{html}");
     }
 
+    // ── the roll rail's pointer targets ───────────────────────────────
+    //
+    // The rail spans 210°→330° clockwise from twelve for −180°→+180°, so a
+    // RAIL angle maps to `-180 + (angle - 210) * 3` degrees of roll. Vue's
+    // `rollEvent` walks it with float client coordinates; this card's
+    // `PointerEvent` carries `i32`, so each target below is an INTEGER client
+    // point chosen to land on a whole degree (ball units = client − (100, 55)).
+    // The degree each one names is spelled out on the line.
+
+    /// The rail's foot, −180°: ball (−29, 50), rail angle ≈ 210.1°.
+    const RAIL_FLOOR: (i32, i32) = (71, 105);
+    /// A quarter up the rail, −90°: ball (−50, 29), rail angle ≈ 240°.
+    const RAIL_MINUS_90: (i32, i32) = (50, 84);
+    /// The rail's middle, 0°: ball (−60, 0), rail angle 270°.
+    const RAIL_MID: (i32, i32) = (40, 55);
+    /// 60°: ball (−55, −20), rail angle 290°.
+    const RAIL_PLUS_60: (i32, i32) = (45, 35);
+    /// +90°: ball (−50, −29), rail angle 300°.
+    const RAIL_PLUS_90: (i32, i32) = (50, 26);
+    /// The rail's head, +180°: ball (−29, −52), rail angle ≈ 329.9°.
+    const RAIL_CEILING: (i32, i32) = (71, 3);
+
+    /// A pointer event at a client point.
+    fn roll_pointer(at: (i32, i32)) -> PointerEvent {
+        pointer(at.0, at.1)
+    }
+
+    /// Press the roll arc at a client point (the arc marks the chrome press,
+    /// then the card arms `RollArc`).
+    fn press_roll_arc(mounted: &Mounted, at: (i32, i32)) {
+        mounted.fire_with_on_class("hk-mm3d-roll", "pointerdown", Box::new(roll_pointer(at)));
+        mounted.fire_pointer("pointerdown", roll_pointer(at));
+    }
+
     #[test]
-    fn minimap_3d_controller_steps_fifteen_degree_rungs_and_takes_two_per_frame() {
+    fn minimap_3d_controller_drags_the_roll_arc_as_an_absolute_slider() {
         minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
-        // Vue's `rollPending` is what lets two rungs clicked inside ONE frame
-        // walk two steps: the card re-renders with the host's stale
-        // `roll_deg`, and the pending write is the value the second click
-        // reads. The mirror's rung handler reads `minimap_3d_effective_roll`,
-        // so a re-render WITHOUT a host echo is exactly the case that matters.
-        let first = Mounted::new(gizmo_props(&scene));
-        first.click_bar("Roll clockwise");
-        assert_eq!(scene.roll_to.seen(), vec![15.0]);
-        assert_eq!(minimap_3d_pending_roll(), Some(15.0));
-        // Same props (the host has not echoed yet) — the pending write wins.
-        let second = Mounted::new(gizmo_props(&scene));
-        second.click_bar("Roll clockwise");
-        assert_eq!(scene.roll_to.seen(), vec![15.0, 30.0]);
-        assert_eq!(scene.roll.seen(), vec![15.0, 15.0]);
-        assert_eq!(minimap_3d_pending_roll(), Some(30.0));
-        // The card prints the pending value between a write and the frame
-        // that confirms it.
+        let mounted = Mounted::new(gizmo_props(&scene));
+        let html = mounted.html();
+        // The arc's own DOM contract: an accessible slider over a mirrored
+        // rail, its caption and read-out in the LEFT column (x = 20).
+        assert!(html.contains(r#"class="hk-mm3d-roll""#), "{html}");
+        assert!(html.contains(r#"aria-label="Roll""#), "{html}");
+        assert!(html.contains(r#"aria-orientation="vertical""#), "{html}");
+        assert!(html.contains(r#"aria-valuemin="-180""#), "{html}");
+        assert!(html.contains(r#"aria-valuemax="180""#), "{html}");
+        assert!(html.contains(r#"aria-valuenow="0""#), "{html}");
+        assert!(html.contains(r#"aria-valuetext="0°""#), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-caption" x="20" y="30">Roll</text>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"class="hk-mm3d-roll-track" d="M -26 45.03 A 52 52 0 0 1 -26 -45.03""#),
+            "MUT:roll-arc-mirror — the rail mirrors the FOV arc: {html}"
+        );
+        // Foot = −180°, then up the rail — absolute, not relative.
+        press_roll_arc(&mounted, RAIL_FLOOR);
+        assert_eq!(scene.roll_to.seen(), vec![-180.0]);
+        assert!(matches!(
+            minimap_3d_gizmo_drag(),
+            Some(Minimap3DGizmoDrag::RollArc)
+        ));
+        // The press names −180° absolutely. Its DELTA is the shortest way
+        // round from a level horizon — and +180° and −180° are one pose, so
+        // `wrap_roll_deg` reports +180 (the seam sign lives on the read-out,
+        // not on the delta).
+        assert_eq!(scene.roll.seen(), vec![180.0]);
+        mounted.fire_pointer("pointermove", roll_pointer(RAIL_MINUS_90));
+        // MUT:roll-realtime — every move is a direct absolute write.
+        assert_eq!(scene.roll_to.seen(), vec![-180.0, -90.0]);
+        mounted.fire_pointer("pointermove", roll_pointer(RAIL_PLUS_90));
+        assert_eq!(scene.roll_to.seen(), vec![-180.0, -90.0, 90.0]);
+        // The deltas the host applies to `camera.up`, in the shortest signed
+        // direction: level → −180 is the +180 seam, then −180 → −90 is +90,
+        // then −90 → +90 is +180.
+        let deltas = scene.roll.seen();
+        assert_eq!(deltas.len(), 3, "{deltas:?}");
+        assert!((deltas[0] - 180.0).abs() < 1e-9, "{deltas:?}");
+        assert!((deltas[1] - 90.0).abs() < 1e-9, "{deltas:?}");
+        assert!((deltas[2] - 180.0).abs() < 1e-9, "{deltas:?}");
+        // The card's own read-out is the pending write, before the host
+        // echoes it: a fresh render against the SAME (stale) props prints 90°.
+        assert_eq!(minimap_3d_pending_roll(), Some(90.0));
         let html = Mounted::new(gizmo_props(&scene)).html();
-        assert!(html.contains(">30°<"), "{html}");
-        // … and a host that echoes the prop back confirms it.
+        assert_eq!(
+            minimap_3d_pending_roll(),
+            Some(90.0),
+            "the echo has not moved"
+        );
+        assert!(html.contains(r#"aria-valuetext="90°""#), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">90°</text>"#),
+            "{html}"
+        );
+        mounted.fire_pointer("pointerup", roll_pointer(RAIL_PLUS_90));
+        assert!(minimap_3d_gizmo_drag().is_none());
+        // A frame that re-measures (the host echo moved) confirms and drops it.
         let echoed = GizmoScene {
-            roll_deg: 30.0,
+            roll_deg: 90.0,
             ..Default::default()
         };
         let _ = Mounted::new(gizmo_props(&echoed)).html();
         assert_eq!(minimap_3d_pending_roll(), None);
         minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
     }
 
     #[test]
-    fn minimap_3d_controller_stops_the_stepper_at_the_ends_and_disables_the_dead_rung() {
+    fn minimap_3d_controller_roll_arc_keyboard_is_the_linear_slider_contract_and_saturates() {
         minimap_3d_set_pending_roll(None);
-        // At the ceiling the "+" rung cannot move: it is disabled and fires
-        // nothing.
-        let scene = GizmoScene {
-            roll_deg: 180.0,
-            ..Default::default()
-        };
+        minimap_3d_gizmo_drag_end();
+        let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        let html = mounted.html();
-        assert!(html.contains(">180°<"), "{html}");
-        let in_button = mounted
-            .bar_buttons()
-            .into_iter()
-            .find(|button| {
-                button.attributes.get("aria-label").map(String::as_str) == Some("Roll clockwise")
-            })
-            .expect("the + rung");
-        assert!(
-            in_button.attributes.contains_key("disabled"),
-            "the + rung is dead at the ceiling"
-        );
-        let out_button = mounted
-            .bar_buttons()
-            .into_iter()
-            .find(|button| {
-                button.attributes.get("aria-label").map(String::as_str)
-                    == Some("Roll counterclockwise")
-            })
-            .expect("the − rung");
-        assert!(!out_button.attributes.contains_key("disabled"));
-        assert_eq!(minimap_3d_gizmo_step_roll(180.0, 1), None);
-        // At the floor it is the other way round.
+        // The roll arc is a real slider: 1° arrows, 4° PageUp/PageDown,
+        // Home/End to the ends, and the ladder STOPS at ±180° instead of
+        // wrapping.
+        let press_key = |key: &str| {
+            mounted.fire_with_on_class(
+                "hk-mm3d-roll",
+                "keydown",
+                Box::new(KeyboardEvent::default().key(key)),
+            );
+        };
+        for (key, expected) in [
+            ("ArrowUp", 1.0),
+            ("PageUp", 5.0),
+            ("ArrowDown", 4.0),
+            ("PageDown", 0.0),
+            ("End", 180.0),
+            ("Home", -180.0),
+            // The ladder stops at its floor: a further ArrowDown is a no-op.
+            ("ArrowDown", -180.0),
+        ] {
+            press_key(key);
+            assert_eq!(
+                *scene.roll_to.seen().last().unwrap_or(&0.0),
+                expected,
+                "key {key} on the roll arc"
+            );
+        }
+        // Home went to −180: the reported deltas walked the shortest way.
+        // At the floor an ArrowDown reports no delta at all.
+        let before = scene.roll.seen().len();
+        press_key("ArrowDown");
+        assert_eq!(scene.roll.seen().len(), before, "the floor fires no delta");
+        // Every keyboard step also re-deltaed the host back toward level.
+        press_key("End");
+        assert_eq!(*scene.roll_to.seen().last().unwrap(), 180.0);
+        // An unknown key changes nothing.
+        let count = scene.roll_to.seen().len();
+        press_key("Enter");
+        assert_eq!(scene.roll_to.seen().len(), count);
+        // The arc renders the seam sign it was told to show (a −180° pose).
         let low = GizmoScene {
             roll_deg: -180.0,
             ..Default::default()
         };
-        let mounted = Mounted::new(gizmo_props(&low));
-        let out_button = mounted
-            .bar_buttons()
-            .into_iter()
-            .find(|button| {
-                button.attributes.get("aria-label").map(String::as_str)
-                    == Some("Roll counterclockwise")
-            })
-            .expect("the − rung");
-        assert!(out_button.attributes.contains_key("disabled"));
-        // The next rung up from −180 is +15: the seam keeps the walked sign.
+        let html = Mounted::new(gizmo_props(&low)).html();
+        assert!(html.contains(r#"aria-valuetext="-180°""#), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">-180°</text>"#),
+            "{html}"
+        );
+        // +180 and −180 are one pose; the seam keeps whichever sign was shown.
         assert_eq!(minimap_3d_gizmo_seam_roll(-180.0, -172.0), -180.0);
         minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
     }
 
     #[test]
-    fn minimap_3d_controller_reset_slot_is_an_inert_placeholder() {
+    fn minimap_3d_controller_has_no_reset_slot_and_never_fires_map_reset() {
+        // The inert fourth slot retired with the roll triple: the controller
+        // bar is mode (+collapse), and there is no `Reset view` button to
+        // press — nor a placeholder standing in for one.
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         let html = mounted.html();
-        assert!(html.contains("hk-mm-slot-placeholder"), "{html}");
+        assert!(!html.contains("hk-mm-slot-placeholder"), "{html}");
         assert!(
-            html.contains(r#"<span aria-hidden="true" class="hk-mm-zoom-btn hk-mm-zoom-reset-btn"#)
+            !html.contains(r#"hk-mm-zoom-reset-btn"#),
+            "the map reset class only appears in the map: {html}"
         );
         assert!(!mounted.bar_buttons().iter().any(|button| {
             button.attributes.get("aria-label").map(String::as_str) == Some("Reset view")
@@ -3549,33 +3864,84 @@ mod tests {
             "every end states it is unreachable: {html}"
         );
         assert!(!html.contains(r#"data-reachable="true""#), "{html}");
-        // The FOV arc is disabled too, with no pointer target.
+        // BOTH arc sliders are disabled read-outs with no annular hit target.
+        let roll_slider = mounted
+            .element_with_class("hk-mm3d-roll")
+            .expect("the roll arc wrapper");
+        assert_eq!(
+            roll_slider
+                .attributes
+                .get("aria-disabled")
+                .map(String::as_str),
+            Some("true"),
+            "the roll arc announces the read-out"
+        );
+        assert_eq!(
+            roll_slider.attributes.get("tabindex").map(String::as_str),
+            Some("-1"),
+            "the roll arc is out of the tab order"
+        );
+        assert!(
+            !html.contains("hk-mm3d-roll-hit"),
+            "no roll arc pointer target: {html}"
+        );
         assert!(html.contains(r#"class="hk-mm3d-fov""#), "{html}");
-        assert!(html.contains(r#"aria-disabled="true""#), "{html}");
-        assert!(!html.contains("hk-mm3d-fov-hit"), "{html}");
-        assert!(html.contains("hk-mm-slot-placeholder"), "{html}");
-        // The roll rungs alone are disabled; the mode toggle stays active.
-        let buttons = mounted.bar_buttons();
-        for label in ["Roll counterclockwise", "Roll clockwise"] {
-            let button = buttons
-                .iter()
-                .find(|button| {
-                    button.attributes.get("aria-label").map(String::as_str) == Some(label)
-                })
-                .unwrap_or_else(|| panic!("no {label} rung"));
-            assert!(
-                button.attributes.contains_key("disabled"),
-                "{label} must be disabled on a read-only board"
+        assert!(
+            !html.contains("hk-mm3d-fov-hit"),
+            "no FOV arc pointer target: {html}"
+        );
+        let fov_slider = mounted
+            .element_with_class("hk-mm3d-fov")
+            .expect("the FOV arc wrapper");
+        assert_eq!(
+            fov_slider
+                .attributes
+                .get("aria-disabled")
+                .map(String::as_str),
+            Some("true")
+        );
+        assert_eq!(
+            fov_slider.attributes.get("tabindex").map(String::as_str),
+            Some("-1")
+        );
+        // Neither a pointer on the arc nor a keyboard rung changes the roll.
+        minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
+        press_roll_arc(&mounted, RAIL_FLOOR);
+        mounted.fire_pointer("pointermove", roll_pointer(RAIL_PLUS_90));
+        mounted.fire_pointer("pointerup", roll_pointer(RAIL_PLUS_90));
+        for key in ["ArrowUp", "PageDown", "Home", "End"] {
+            mounted.fire_with_on_class(
+                "hk-mm3d-roll",
+                "keydown",
+                Box::new(KeyboardEvent::default().key(key)),
             );
         }
-        // The mode toggle is not steering: it still works.
+        assert!(
+            scene.roll_to.seen().is_empty(),
+            "{:?}",
+            scene.roll_to.seen()
+        );
+        assert!(scene.roll.seen().is_empty(), "{:?}", scene.roll.seen());
+        assert!(scene.fov.seen().is_empty(), "{:?}", scene.fov.seen());
+        assert!(minimap_3d_gizmo_drag().is_none());
+        // The mode toggle is not steering: it stays active.
+        let buttons = mounted.bar_buttons();
         let toggle = buttons
             .iter()
             .find(|button| {
                 button.attributes.get("aria-label").map(String::as_str) == Some("Show minimap")
             })
             .expect("the mode rung");
-        assert!(!toggle.attributes.contains_key("disabled"));
+        assert!(
+            !toggle.attributes.contains_key("disabled"),
+            "the mode rung is not a steering control"
+        );
+        assert!(
+            !html.contains(r#"class="hk-mm-zoom-btn hk-mm-zoom-label""#),
+            "{html}"
+        );
+        assert!(!html.contains("hk-mm-slot-placeholder"), "{html}");
     }
 
     #[test]
@@ -3658,8 +4024,9 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         minimap_3d_drag_end();
         // A press on the ball, on the ring and on an axis end: none of them
-        // arms anything, and none cancels a flight.
-        for (x, y) in [(65, 65), (55, 5), (93, 55)] {
+        // arms anything, and none cancels a flight. Ball units (10, 10),
+        // (0, −44) and (33, 0) map to client (110, 65), (100, 11), (133, 55).
+        for (x, y) in [(110, 65), (100, 11), (133, 55)] {
             mounted.fire_pointer("pointerdown", pointer(x, y));
         }
         assert!(minimap_3d_gizmo_drag().is_none());
@@ -3668,9 +4035,12 @@ mod tests {
         // A wheel is not a dolly either.
         mounted.fire_with("wheel", Box::new(wheel(-100.0, 0)));
         assert!(scene.dolly.seen().is_empty());
-        // The bar label still reads the roll — a read-out, not a dead card.
+        // The roll arc still reads the roll — a read-out, not a dead card.
         let html = mounted.html();
-        assert!(html.contains(">0°<"), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">0°</text>"#),
+            "{html}"
+        );
     }
 
     #[test]
@@ -3678,16 +4048,18 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        // Ball units: the centre is (55, 55) in client space.
-        mounted.fire_pointer("pointerdown", pointer(65, 65));
+        // Ball units (10, 10) — clear of every end and off the ring — map to
+        // client (110, 65): the ball's centre is (100, 55) in the 200×110
+        // surface.
+        mounted.fire_pointer("pointerdown", pointer(110, 65));
         // The engine's tween cancel goes first, once.
         assert_eq!(scene.cancel_flight.len(), 1);
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Orbit { .. })
         ));
-        mounted.fire_pointer("pointermove", pointer(105, 90));
-        mounted.fire_pointer("pointerup", pointer(105, 90));
+        mounted.fire_pointer("pointermove", pointer(150, 90));
+        mounted.fire_pointer("pointerup", pointer(150, 90));
         // 40 px sideways, 25 px down — one segment, in that order.
         assert_eq!(scene.steer.seen(), vec![(40.0, 25.0)]);
         // The engine's own angles for that delta (2π per 240 px).
@@ -3705,12 +4077,12 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        // (15, 0) in ball units, clear of every end.
-        mounted.fire_pointer("pointerdown", pointer(70, 55));
+        // (15, 0) in ball units, clear of every end ⇒ client (115, 55).
+        mounted.fire_pointer("pointerdown", pointer(115, 55));
         for step in 1..=4 {
-            mounted.fire_pointer("pointermove", pointer(70 + step * 10, 55));
+            mounted.fire_pointer("pointermove", pointer(115 + step * 10, 55));
         }
-        mounted.fire_pointer("pointerup", pointer(110, 55));
+        mounted.fire_pointer("pointerup", pointer(155, 55));
         // 40 px in four moves is four 10 px deltas — the same total the
         // engine composes into one arc.
         assert_eq!(
@@ -3728,20 +4100,25 @@ mod tests {
             ..Default::default()
         };
         let mounted = Mounted::new(gizmo_props(&scene));
-        // Even a press straight on where +Z would be is an orbit: the mirror
-        // never invents a hit it cannot measure.
-        mounted.fire_pointer("pointerdown", pointer(55, 55));
+        // Even a press straight on where +Z would be (the ball centre, client
+        // (100, 55)) is an orbit: the mirror never invents a hit it cannot
+        // measure.
+        mounted.fire_pointer("pointerdown", pointer(100, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Orbit { .. })
         ));
-        mounted.fire_pointer("pointerup", pointer(55, 55));
+        mounted.fire_pointer("pointerup", pointer(100, 55));
         assert!(scene.axis_view.seen().is_empty());
-        // MUT:arc-unmeasured-no-drag — no fake FOV gesture without a rect.
-        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
-        mounted.fire_pointer("pointerdown", pointer(104, 55));
+        // MUT:arc-unmeasured-no-drag — no fake FOV / roll-arc gesture without
+        // a rect: the FOV arc sits at (152, 55) and the roll arc at (48, 55).
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(152, 55)));
+        mounted.fire_pointer("pointerdown", pointer(152, 55));
+        mounted.fire_with_on_class("hk-mm3d-roll", "pointerdown", Box::new(pointer(48, 55)));
+        mounted.fire_pointer("pointerdown", pointer(48, 55));
         assert!(scene.fov.seen().is_empty());
-        assert!(minimap_3d_gizmo_drag().is_none());
+        assert!(scene.roll_to.seen().is_empty());
+        assert!(scene.roll.seen().is_empty());
         minimap_3d_gizmo_drag_end();
     }
 
@@ -3750,19 +4127,19 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        // The marker at twelve o'clock is ball (0, −44) ⇒ client (52, 11).
-        mounted.fire_pointer("pointerdown", pointer(52, 11));
+        // The marker at twelve o'clock is ball (0, −44) ⇒ client (100, 11).
+        mounted.fire_pointer("pointerdown", pointer(100, 11));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Roll { .. })
         ));
         // The marker's angle is `atan2(y, x)` in BALL units (y down), so
         // twelve o'clock is −90° and three o'clock is 0°. Vue's vector makes
-        // that clockwise quarter in two +45° moves: `bp(…, 36, −36)` then
-        // `bp(…, 44, 0)`, i.e. client (88, 19) and (96, 55).
-        mounted.fire_pointer("pointermove", pointer(88, 19));
-        mounted.fire_pointer("pointermove", pointer(96, 55));
-        mounted.fire_pointer("pointerup", pointer(96, 55));
+        // that clockwise quarter in two +45° moves: ball (36, −36) and
+        // ball (44, 0), i.e. client (136, 19) and (144, 55).
+        mounted.fire_pointer("pointermove", pointer(136, 19));
+        mounted.fire_pointer("pointermove", pointer(144, 55));
+        mounted.fire_pointer("pointerup", pointer(144, 55));
         let rolled = scene.roll.seen();
         assert_eq!(rolled.len(), 2, "{rolled:?}");
         assert!((rolled[0] - 45.0).abs() < 1e-9, "{rolled:?}");
@@ -3784,8 +4161,8 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        // +X sits at ball (33, 0) ⇒ client (85, 55).
-        mounted.fire_pointer("pointerdown", pointer(85, 55));
+        // +X sits at ball (33, 0) ⇒ client (133, 55).
+        mounted.fire_pointer("pointerdown", pointer(133, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Press {
@@ -3794,7 +4171,7 @@ mod tests {
                 ..
             })
         ));
-        mounted.fire_pointer("pointerup", pointer(85, 55));
+        mounted.fire_pointer("pointerup", pointer(133, 55));
         assert_eq!(scene.axis_view.seen(), vec![(0, 1)]);
         // Only the press's flight cancel — the host decides whether the view
         // is reachable.
@@ -3814,10 +4191,10 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        // +X at client (85, 55); a 10 px travel is past the 4 px slop.
-        mounted.fire_pointer("pointerdown", pointer(85, 55));
-        mounted.fire_pointer("pointermove", pointer(95, 55));
-        mounted.fire_pointer("pointerup", pointer(95, 55));
+        // +X at client (133, 55); a 10 px travel is past the 4 px slop.
+        mounted.fire_pointer("pointerdown", pointer(133, 55));
+        mounted.fire_pointer("pointermove", pointer(143, 55));
+        mounted.fire_pointer("pointerup", pointer(143, 55));
         // Only the press's flight cancel — never an axis view.
         assert_eq!(scene.cancel_flight.len(), 1);
         assert!(scene.axis_view.seen().is_empty());
@@ -3852,7 +4229,11 @@ mod tests {
         // Each dolly cancels an in-flight camera flight first.
         assert_eq!(scene.cancel_flight.len(), 3);
         // The card still keeps the gesture off the board underneath.
-        assert!(mounted.html().contains(">0°<"));
+        assert!(
+            mounted
+                .html()
+                .contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">0°</text>"#)
+        );
         minimap_3d_gizmo_drag_end();
     }
 
@@ -3888,7 +4269,7 @@ mod tests {
         assert!(html.contains(r#"aria-valuenow="45""#), "{html}");
         assert!(html.contains(r#"aria-valuetext="45°""#), "{html}");
         assert!(
-            html.contains(r#"<text class="hk-mm3d-fov-caption" x="132" y="30">FOV</text>"#),
+            html.contains(r#"<text class="hk-mm3d-fov-caption" x="180" y="30">FOV</text>"#),
             "{html}"
         );
         // A lens outside the ladder is SHOWN clamped …
@@ -3912,19 +4293,21 @@ mod tests {
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
         // MUT:arc-mirror-release — mid-arc is 65°, the upper end is 120°.
-        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
-        mounted.fire_pointer("pointerdown", pointer(104, 55));
+        // Ball (52, 0) ⇒ client (152, 55); the upper end ball (26, −45) ⇒
+        // client (126, 10), and the lower side ⇒ client (126, 100).
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(152, 55)));
+        mounted.fire_pointer("pointerdown", pointer(152, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Fov)
         ));
         assert_eq!(scene.fov.seen(), vec![65.0]);
         assert!(scene.steer.seen().is_empty());
-        mounted.fire_pointer("pointermove", pointer(78, 10));
+        mounted.fire_pointer("pointermove", pointer(126, 10));
         assert_eq!(scene.fov.seen(), vec![65.0, 120.0]);
-        mounted.fire_pointer("pointerup", pointer(78, 10));
+        mounted.fire_pointer("pointerup", pointer(126, 10));
         assert!(minimap_3d_gizmo_drag().is_none());
-        mounted.fire_pointer("pointermove", pointer(78, 100));
+        mounted.fire_pointer("pointermove", pointer(126, 100));
         assert_eq!(scene.fov.seen(), vec![65.0, 120.0]);
         for (key, expected) in [("Home", 10.0), ("End", 120.0), ("PageDown", 41.0)] {
             mounted.fire_with_on_class(
@@ -3942,16 +4325,16 @@ mod tests {
         minimap_3d_gizmo_drag_end();
         let scene = GizmoScene::default();
         let mounted = Mounted::new(gizmo_props(&scene));
-        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(104, 55)));
-        mounted.fire_pointer("pointerdown", pointer(104, 55));
+        mounted.fire_with_on_class("hk-mm3d-fov", "pointerdown", Box::new(pointer(152, 55)));
+        mounted.fire_pointer("pointerdown", pointer(152, 55));
         assert!(matches!(
             minimap_3d_gizmo_drag(),
             Some(Minimap3DGizmoDrag::Fov)
         ));
         // MUT:arc-mirror-pointercancel — cancellation must end the armed Fov drag.
-        mounted.fire_with("pointercancel", Box::new(pointer(104, 55)));
+        mounted.fire_with("pointercancel", Box::new(pointer(152, 55)));
         assert!(minimap_3d_gizmo_drag().is_none());
-        mounted.fire_pointer("pointermove", pointer(78, 10));
+        mounted.fire_pointer("pointermove", pointer(126, 10));
         assert_eq!(scene.fov.seen(), vec![65.0]);
         minimap_3d_gizmo_drag_end();
     }
@@ -3994,7 +4377,11 @@ mod tests {
             ..Default::default()
         };
         let html = Mounted::new(gizmo_props(&echoed)).html();
-        assert!(html.contains(">30°<"), "{html}");
+        assert!(
+            html.contains(r#"<text class="hk-mm3d-roll-value" x="20" y="84">30°</text>"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"aria-valuetext="30°""#), "{html}");
         assert_eq!(minimap_3d_pending_roll(), None);
         assert_eq!(minimap_3d_effective_roll(30.0), 30.0);
         minimap_3d_set_pending_roll(None);
@@ -4033,20 +4420,41 @@ mod tests {
             ".hk-mm3d-gizmo",
             ".hk-mm3d-gizmo-ball",
             ".hk-mm3d-gizmo-ring",
+            ".hk-mm3d-gizmo-ring-hit",
             ".hk-mm3d-gizmo-outline",
             ".hk-mm3d-gizmo-axis",
             ".hk-mm3d-gizmo-handle",
             ".hk-mm3d-gizmo-disc",
             ".hk-mm3d-gizmo-letter",
             ".hk-mm3d-gizmo-roll-dot",
+            // The two mirrored arc sliders: the roll one is NEW with the
+            // 200×110 card, and every part of its rail has a rule.
             ".hk-mm3d-fov",
             ".hk-mm3d-fov-value",
+            ".hk-mm3d-roll",
+            ".hk-mm3d-roll-arc",
+            ".hk-mm3d-roll-track",
+            ".hk-mm3d-roll-fill",
+            ".hk-mm3d-roll-hit",
+            ".hk-mm3d-roll-thumb",
+            ".hk-mm3d-roll-caption",
+            ".hk-mm3d-roll-value",
+            // The card is a 200×110 surface in both modes (the SCSS compiler
+            // prints the ratio without spaces around the slash).
+            "aspect-ratio: 200/110",
+            "width: 200px",
         ] {
             assert!(
                 css.contains(needle),
                 "the controller's sheet must carry {needle}"
             );
         }
+        // The disabled read-out styling covers BOTH arcs (the SCSS compiler
+        // drops the quotes around the attribute value).
+        assert!(css.contains(".hk-mm3d-fov[aria-disabled=true]"), "{css}");
+        assert!(css.contains(".hk-mm3d-roll[aria-disabled=true]"), "{css}");
+        // The retired inert fourth slot left no rule behind.
+        assert!(!css.contains("hk-mm-slot-placeholder"), "{css}");
     }
 
     #[test]
@@ -4087,40 +4495,81 @@ mod tests {
     }
 
     #[test]
-    fn minimap_3d_controller_two_presses_on_one_rendered_card_walk_two_rungs() {
-        minimap_3d_set_pending_roll(None);
-        let scene = GizmoScene::default();
-        // The SAME rendered card (no re-render between the presses): the
-        // second rung continues from the pending write, as Vue's does.
-        let card = Mounted::new(gizmo_props(&scene));
-        card.click_bar("Roll clockwise");
-        card.click_bar("Roll clockwise");
-        assert_eq!(scene.roll_to.seen(), vec![15.0, 30.0]);
-        assert_eq!(scene.roll.seen(), vec![15.0, 15.0]);
-        assert_eq!(minimap_3d_pending_roll(), Some(30.0));
-        // A re-render whose echo has not moved keeps the pending write …
-        let html = Mounted::new(gizmo_props(&scene)).html();
-        assert!(html.contains(">30°<"), "{html}");
-        assert_eq!(minimap_3d_pending_roll(), Some(30.0));
-        // … the frame that re-measures (the echo moves) confirms it.
-        let scene = GizmoScene {
-            roll_deg: 30.0,
-            ..Default::default()
-        };
-        let _ = Mounted::new(gizmo_props(&scene)).html();
-        assert_eq!(minimap_3d_pending_roll(), None);
-        // A bare pending (no base to confirm against) lives one render.
-        minimap_3d_set_pending_roll(Some(90.0));
-        let _ = Mounted::new(gizmo_props(&scene)).html();
-        assert_eq!(minimap_3d_pending_roll(), None);
+    fn minimap_3d_controller_releases_every_roll_drag_edge_without_leaking_into_orbit() {
+        // Vue: `releases every roll drag edge without leaking into orbit`.
+        // Four ways a roll-arc drag can end — `pointerup`, `pointercancel`,
+        // the card's `mouseleave` with the button already up (the outside
+        // release), and an ordinary move on the arc — each leaves the card
+        // with no gesture armed and no orbit stolen from the ball.
+        for edge in ["up", "cancel", "leave"] {
+            minimap_3d_set_pending_roll(None);
+            minimap_3d_gizmo_drag_end();
+            let scene = GizmoScene::default();
+            let mounted = Mounted::new(gizmo_props(&scene));
+            press_roll_arc(&mounted, RAIL_MID);
+            assert_eq!(scene.roll_to.seen(), vec![0.0], "the press names 0°");
+            mounted.fire_pointer("pointermove", roll_pointer(RAIL_PLUS_90));
+            assert!(matches!(
+                minimap_3d_gizmo_drag(),
+                Some(Minimap3DGizmoDrag::RollArc)
+            ));
+            // The move wrote the absolute angle (and its delta) once.
+            assert_eq!(scene.roll_to.seen(), vec![0.0, 90.0]);
+            assert_eq!(scene.roll.seen(), vec![90.0]);
+            // A render taken WHILE the drag is armed carries the presence
+            // marker on the roll slider (Vue's `data-dragging` is reactive;
+            // the mirror snapshots it at render time, so this is a fresh
+            // mount of the same props).
+            let during = Mounted::new(gizmo_props(&scene));
+            let roll_node = during
+                .element_with_class("hk-mm3d-roll")
+                .expect("the roll slider");
+            assert!(
+                roll_node.attributes.contains_key("data-dragging"),
+                "the roll slider carries data-dragging while the drag is armed"
+            );
+            match edge {
+                "up" => mounted.fire_pointer("pointerup", roll_pointer(RAIL_PLUS_90)),
+                "cancel" => {
+                    mounted.fire_with("pointercancel", Box::new(roll_pointer(RAIL_PLUS_90)))
+                }
+                _ => {
+                    // A mouseleave with `buttons == 0` (the release happened
+                    // outside the card, where no pointerup reached it).
+                    let mut leave = mouse(300, 55);
+                    leave.buttons = 0;
+                    mounted.fire_with("mouseleave", Box::new(leave));
+                }
+            }
+            assert!(
+                minimap_3d_gizmo_drag().is_none(),
+                "{edge} must release the roll-arc drag"
+            );
+            // MUT:roll-release-edges — a post-release move must never change
+            // the roll (and never become an orbit).
+            mounted.fire_pointer("pointermove", roll_pointer(RAIL_FLOOR));
+            assert_eq!(
+                scene.roll_to.seen(),
+                vec![0.0, 90.0],
+                "{edge}: no write after the release"
+            );
+            assert_eq!(scene.roll.seen(), vec![90.0], "{edge}");
+            assert!(
+                scene.steer.seen().is_empty(),
+                "{edge} never became an orbit"
+            );
+            minimap_3d_set_pending_roll(None);
+            minimap_3d_gizmo_drag_end();
+        }
     }
 
     #[test]
-    fn minimap_3d_controller_pop_slider_picks_the_angle_outright() {
+    fn minimap_3d_controller_roll_arc_picks_the_angle_outright() {
         minimap_3d_set_pending_roll(None);
-        // Vue's `pickRoll(180)` from a −90° pose: the absolute target is
-        // reported, the shortest way round is the delta, and the bar shows
-        // the picked seam side before the host echoes it.
+        // Vue's `pickRoll(180)` from a −90° pose — now reached by pressing
+        // the arc's head: the absolute target is reported, the shortest way
+        // round is the delta, and the rail shows the picked seam side before
+        // the host echoes it.
         assert_eq!(minimap_3d_pick_roll(180.0, -90.0), 180.0);
         assert_eq!(minimap_3d_effective_roll(-90.0), 180.0);
         assert_eq!(minimap_3d_gizmo_roll_delta(-90.0, 180.0), -90.0);
@@ -4128,26 +4577,75 @@ mod tests {
         assert_eq!(minimap_3d_pick_roll(-180.0, -90.0), -180.0);
         assert_eq!(minimap_3d_pending_roll(), Some(-180.0));
         minimap_3d_set_pending_roll(None);
+        // … and the same pick through the real DOM: pressing the rail's head
+        // from a level pose names +180° outright (never a relative step).
+        minimap_3d_gizmo_drag_end();
+        let scene = GizmoScene::default();
+        let mounted = Mounted::new(gizmo_props(&scene));
+        press_roll_arc(&mounted, RAIL_CEILING);
+        assert_eq!(scene.roll_to.seen(), vec![180.0]);
+        assert_eq!(scene.roll.seen(), vec![180.0]);
+        assert_eq!(minimap_3d_pending_roll(), Some(180.0));
+        // The foot names the other seam side (pending cleared first: from the
+        // head's +180 the foot's −180 is the SAME pose, i.e. a zero delta).
+        minimap_3d_set_pending_roll(None);
+        let low = GizmoScene::default();
+        let mounted = Mounted::new(gizmo_props(&low));
+        press_roll_arc(&mounted, RAIL_FLOOR);
+        assert_eq!(low.roll_to.seen(), vec![-180.0]);
+        // The delta is the +180 seam again — the read-out keeps the picked side.
+        assert_eq!(low.roll.seen(), vec![180.0]);
+        assert_eq!(minimap_3d_pending_roll(), Some(-180.0));
+        minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
     }
 
     #[test]
-    fn minimap_3d_controller_composes_a_rung_and_a_pick_in_one_unconfirmed_frame() {
+    fn minimap_3d_controller_composes_a_key_rung_and_an_arc_pick_in_one_unconfirmed_frame() {
+        // MUT:C2-pick-base — Vue: "a keyboard rung with no frame after it,
+        // then a drag to 60°: the absolute write is measured against the LIVE
+        // roll, so the camera lands on 60 — not on 61".
         minimap_3d_set_pending_roll(None);
-        // A rung with no frame after it: the write is pending against the
-        // prop it was computed from (0), so the next write continues from 15.
-        assert_eq!(minimap_3d_commit_roll(0.0, 15.0), 15.0);
-        assert_eq!(minimap_3d_pending_roll(), Some(15.0));
+        minimap_3d_gizmo_drag_end();
+        let scene = GizmoScene::default();
+        let mounted = Mounted::new(gizmo_props(&scene));
+        // A keyboard rung with no frame after it: pending against the prop
+        // it was computed from (0), and the LIVE roll is already 1°.
+        mounted.fire_with_on_class(
+            "hk-mm3d-roll",
+            "keydown",
+            Box::new(KeyboardEvent::default().key("ArrowUp")),
+        );
+        assert_eq!(scene.roll_to.seen(), vec![1.0]);
+        assert_eq!(scene.roll.seen(), vec![1.0]);
+        assert_eq!(minimap_3d_pending_roll(), Some(1.0));
         let live = minimap_3d_effective_roll(0.0);
-        assert_eq!(live, 15.0);
-        // A pop pick names 60°: its delta is measured against the LIVE roll,
-        // so the camera lands on 60 — never on 75.
-        assert_eq!(minimap_3d_gizmo_roll_delta(live, 60.0), 45.0);
-        assert_eq!(minimap_3d_pick_roll(60.0, 0.0), 60.0);
+        assert_eq!(live, 1.0);
+        // Now press the arc at 60° (ball angle 60° clockwise from twelve): its
+        // delta is measured against the LIVE roll (1), so 59 — landing on 60,
+        // never on 61.
+        let before = scene.roll_to.seen().len();
+        press_roll_arc(&mounted, RAIL_PLUS_60);
+        assert_eq!(scene.roll_to.seen()[before], 60.0);
+        assert_eq!(scene.roll.seen()[before], 59.0);
+        assert_eq!(minimap_3d_pending_roll(), Some(60.0));
         assert_eq!(minimap_3d_effective_roll(0.0), 60.0);
         // The frame that re-measures (the echo moves) confirms and drops it.
         minimap_3d_confirm_roll(60.0);
         assert_eq!(minimap_3d_pending_roll(), None);
         assert_eq!(minimap_3d_effective_roll(60.0), 60.0);
+        // The same composition on the kernels alone (no DOM): a +15° delta
+        // then a pick at 60°.
+        minimap_3d_set_pending_roll(None);
+        assert_eq!(minimap_3d_commit_roll(0.0, 15.0), 15.0);
+        assert_eq!(minimap_3d_pending_roll(), Some(15.0));
+        let live = minimap_3d_effective_roll(0.0);
+        assert_eq!(live, 15.0);
+        assert_eq!(minimap_3d_gizmo_roll_delta(live, 60.0), 45.0);
+        assert_eq!(minimap_3d_pick_roll(60.0, 0.0), 60.0);
+        assert_eq!(minimap_3d_effective_roll(0.0), 60.0);
+        minimap_3d_set_pending_roll(None);
+        minimap_3d_gizmo_drag_end();
     }
 
     #[test]

@@ -358,6 +358,7 @@
   "hikari::minimap3d.viewNegY": "Вид со стороны -Y",
   "hikari::minimap3d.viewPosZ": "Вид со стороны +Z",
   "hikari::minimap3d.viewNegZ": "Вид со стороны -Z",
+  "hikari::minimap3d.roll": "Крен",
   "hikari::minimap3d.fov": "Поле зрения",
   "hikari::minimap3d.fovShort": "FOV",
   "hikari::userPicker.title": "Выбрать пользователей",

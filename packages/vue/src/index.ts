@@ -1386,6 +1386,7 @@ export { default as HkTimePicker } from "./components/HkTimePicker";
 export { default as HkWeekdayPicker } from "./components/HkWeekdayPicker";
 export { default as HkTimeZonePicker } from "./components/HkTimeZonePicker";
 export { default as HkTimeline } from "./components/HkTimeline";
+export { default as HkInkText } from "./components/HkInkText";
 export { default as HkTitleBar } from "./components/HkTitleBar";
 export { default as HkStepFlow } from "./components/HkStepFlow";
 export { STEPFLOW_SWAP_EVENT } from "./components/HkStepFlow";

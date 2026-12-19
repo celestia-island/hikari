@@ -113,6 +113,12 @@ CALIB_OFFSETS = (-6.0, -3.0, 0.0, 3.0, 6.0)
 CALIB_TOLERANCE = 0.05
 GLYPHS = ('D', 'E', 'H', 'I', 'O')
 
+# Timeline step numbers (HkTimeline data-el=num, 24px indicator): the
+# digits ride the same ink-centring canvas as the avatar initial
+# (hikari #2004 family), measured on their own row - digit ink metrics
+# differ from letters.
+TL_GLYPHS = ('1', '2', '3', '4')
+
 # Stacks the canvas variant measures (mirror of FONT_STACKS names).
 CANVAS_STACKS = (
     ('notocjk', "'Noto Sans CJK SC', sans-serif"),
@@ -185,6 +191,17 @@ def strip_supports(css: str) -> str:
 def _avatar_cells(prefix: str) -> list[str]:
     """The four component grammars, one cell per glyph, markup mirrored."""
     cells: list[str] = []
+    # Timeline step numbers: 24px indicator discs, the same ink-centring
+    # draw (HkInkText/HkTimeline, 12-19 device report - digits sat low in
+    # the flex circle on the affected phones).
+    for stack_name, _stack_font in CANVAS_STACKS:
+        for g in TL_GLYPHS:
+            cells.append(
+                f'<div class="cell"><canvas class="hk-avatar-ink-canvas" '
+                f'data-k="tlnum-{prefix}-{stack_name}-{g}" data-g="{g}" data-stack="{stack_name}" data-css="24" '
+                f'width="100" height="100" style="width:24px;height:24px;display:block"></canvas></div>'
+            )
+
     # Canvas-variant cells close the fixture after the four text grammars:
     # the ink-centring gate for the canvas mechanism (rv2004-seam - canvas
     # numbers quoted for the slice must be reproducible from a
@@ -246,13 +263,14 @@ def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
     draw_js = """
 (function () {
   var FONTS = %FONTS%;
-  var nodes = document.querySelectorAll('canvas[data-k^="canvas-"]');
+  var nodes = document.querySelectorAll('canvas[data-g]');
   Array.prototype.forEach.call(nodes, function (cv) {
     var g = cv.getAttribute('data-g');
     var stack = cv.getAttribute('data-stack');
     var font = FONTS[stack];
     if (!font) return;
-    var ratio = cv.width / 28;   // backing store is 100 px for a 28 css disc
+    var cssSize = parseFloat(cv.getAttribute('data-css')) || 28;
+    var ratio = cv.width / cssSize;   // backing store over the cell's css size
     var ctx = cv.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.font = '700 12px ' + font;
@@ -260,8 +278,9 @@ def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     var m = ctx.measureText(g);
-    var baseline = 14 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    var x = 14 - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;
+    var mid = cssSize / 2;
+    var baseline = mid + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    var x = mid - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;
     ctx.fillText(g, x, baseline);
   });
 })();""".replace('%FONTS%', json.dumps({name: font for name, font in CANVAS_STACKS}))
@@ -340,6 +359,63 @@ def compile_sheets() -> str:
             + ' | hint: set SASS_BIN=/path/to/.bin/sass to any working shim')
     return res.stdout
 
+
+
+
+def _ink_bbox(pixels, width, height, cells, dpr):
+    """Ink bounding-box centre per cell, in CSS px relative to the cell centre.
+
+    The canvas maths centres the ink BOX (baseline = mid + (asc - desc)/2),
+    so the box centre is the honest comparator; the darkness centroid that
+    ink_offsets returns carries glyph-shape bias (a digit 1 leans on its
+    long stem) and reads a centred digit as low.
+    """
+    out = []
+    for (x, y, w, h) in cells:
+        cx_css = x + w / 2.0
+        cy_css = y + h / 2.0
+        r_in = min(w, h) / 2.0 * 0.92
+        x0 = int((cx_css - r_in) * dpr) - 1
+        y0 = int((cy_css - r_in) * dpr) - 1
+        x1 = int((cx_css + r_in) * dpr) + 2
+        y1 = int((cy_css + r_in) * dpr) + 2
+        x0c, y0c = max(0, x0), max(0, y0)
+        x1c, y1c = min(width, x1), min(height, y1)
+        if x1c <= x0c or y1c <= y0c:
+            out.append(None)
+            continue
+        cx_dev = cx_css * dpr
+        cy_dev = cy_css * dpr
+        r2 = (r_in * dpr) ** 2
+        pts = []
+        for jj in range(y0c, y1c):
+            dy = jj + 0.5 - cy_dev
+            base = jj * width
+            for ii in range(x0c, x1c):
+                dx = ii + 0.5 - cx_dev
+                if dx * dx + dy * dy > r2:
+                    continue
+                pts.append((ii + 0.5, jj + 0.5, pixels[base + ii]))
+        if not pts:
+            out.append(None)
+            continue
+        inside = sorted(v for _, _, v in pts)
+        fill = inside[len(inside) // 2]
+        ink = [(px, py) for px, py, v in pts if fill - v > 12]
+        if not ink:
+            out.append(None)
+            continue
+        bx = sum(p[0] for p in ink) / len(ink) - cx_dev
+        by = sum(p[1] for p in ink) / len(ink) - cy_dev
+        # bbox centre in device px, back to css
+        bx_min = min(p[0] for p in ink)
+        bx_max = max(p[0] for p in ink)
+        by_min = min(p[1] for p in ink)
+        by_max = max(p[1] for p in ink)
+        bbox_cx_dev = (bx_min + bx_max) / 2.0
+        bbox_cy_dev = (by_min + by_max) / 2.0
+        out.append(((bbox_cx_dev - cx_dev) / dpr, (bbox_cy_dev - cy_dev) / dpr))
+    return out
 
 # ---------------------------------------------------------------- measuring
 
@@ -597,7 +673,7 @@ def run_probe(dpr: float) -> int:
                               'function w(f){c.font="700 12px "+f;return c.measureText("MMMMMMMMMM").width;}'
                               'return {' + ', '.join(f'"{fam}": Math.abs(w("{fam}")-w("monospace"))>0.5' for fam in fams) + '};})()')
                 rects, evaled = capture_page(
-                    f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 200, dpr,
+                    f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 420, dpr,
                     evals={'fonts': font_check})
                 im = Image.open(png).convert('L')
                 w, h = im.size
@@ -669,6 +745,33 @@ def run_probe(dpr: float) -> int:
                     cmean = sum(cvals) / len(cvals)
                     cspread = max(cvals) - min(cvals)
                     print(f'canvas-{stack_name:9} mean {cmean:+.2f} n={len(cvals)} spread {cspread:.3f}')
+                for stack_name, _font in CANVAS_STACKS:
+                    tlkeys = [f'tlnum-{name}-{stack_name}-{g}' for g in TL_GLYPHS]
+                    tlmissing = [k for k in tlkeys if k not in by_key]
+                    tlbbox = {}
+                    for k, g in zip(tlkeys, TL_GLYPHS):
+                        if k not in by_key:
+                            continue
+                        tcell = by_key[k]
+                        # BBox centre, not centroid: the canvas maths
+                        # centres the ink BOX; a digit's darkness centroid
+                        # carries shape bias (the 1's long stem pulls it
+                        # down) and would read a centred digit as low.
+                        tb = _ink_bbox(pixels, w, h, [(tcell['x'], tcell['y'], tcell['w'], tcell['h'])], dpr)[0]
+                        if tb is not None:
+                            tlbbox[g] = tb
+                    if tlmissing or not tlbbox:
+                        print(f'tlnum-{stack_name:8} missing {tlmissing or "all"}')
+                        failures += 1
+                        continue
+                    tvals = []
+                    for g, tb in tlbbox.items():
+                        if tb is None:
+                            continue
+                        tvals.append(tb[1])
+                    tmean = sum(tvals) / len(tvals)
+                    tspread = max(tvals) - min(tvals)
+                    print(f'tlnum-{stack_name:8} mean {tmean:+.2f} n={len(tvals)} spread {tspread:.3f}')
         if failures:
             # rv1995-seam S2-4: the failure path cleans up like the happy one.
             print('probe: %d page(s) failed calibration or had unmeasurable grammars' % failures,
@@ -841,6 +944,8 @@ def selftest() -> int:
     import re as _re2
     canvas_keys = _re2.findall(r'data-k="(canvas-[^"]+)"', page)
     assert len(canvas_keys) == len(CANVAS_STACKS) * len(GLYPHS), canvas_keys[:3]
+    tl_keys = [k for k in keys if k.startswith('tlnum-')]
+    assert len(tl_keys) == len(CANVAS_STACKS) * len(TL_GLYPHS), tl_keys[:3]
     mfonts = _re2.search(r'var FONTS = (\{[^;]+\});', page)
     assert mfonts, 'FONTS literal missing from the fixture page'
     import json as _json

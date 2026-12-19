@@ -293,6 +293,9 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    // Containing block for the HkInkText canvas host, which paints the step
+    // number ink-centred over this circle (HkInkText.scss inset: 0).
+    position: relative;
   }
 
   [data-el="num"] {

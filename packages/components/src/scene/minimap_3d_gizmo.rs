@@ -50,12 +50,14 @@ pub const MINIMAP_3D_GIZMO_AXES: [[f64; 3]; 3] =
     [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
 /// The controller's viewBox, matching the map canvas (Vue:
-/// `GIZMO_VIEWBOX_WIDTH` / `GIZMO_VIEWBOX_HEIGHT`).
-pub const MINIMAP_3D_GIZMO_VIEWBOX_WIDTH: f64 = 160.0;
+/// `GIZMO_VIEWBOX_WIDTH` / `GIZMO_VIEWBOX_HEIGHT`). 200 wide so the ball
+/// sits at the CENTRE with a caption column either side: the roll arc on
+/// the left mirrors the field-of-view arc on the right.
+pub const MINIMAP_3D_GIZMO_VIEWBOX_WIDTH: f64 = 200.0;
 pub const MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT: f64 = 110.0;
 
 /// The inset ball's centre inside that viewBox (Vue: `GIZMO_CENTER_X/Y`).
-pub const MINIMAP_3D_GIZMO_CENTER_X: f64 = 52.0;
+pub const MINIMAP_3D_GIZMO_CENTER_X: f64 = 100.0;
 pub const MINIMAP_3D_GIZMO_CENTER_Y: f64 = 55.0;
 
 /// The ball's outer ring radius — the roll track (Vue: `GIZMO_OUTER_RADIUS`).
@@ -75,9 +77,6 @@ pub const MINIMAP_3D_GIZMO_RING_HALF_WIDTH: f64 = 5.0;
 /// `GIZMO_ORBIT_PX`).
 pub const MINIMAP_3D_GIZMO_ORBIT_PX: f64 = 240.0;
 
-/// One bar rung of roll (Vue: `GIZMO_ROLL_STEP_DEG`).
-pub const MINIMAP_3D_GIZMO_ROLL_STEP_DEG: f64 = 15.0;
-
 /// The roll ladder's floor (Vue: `GIZMO_ROLL_MIN_DEG`).
 pub const MINIMAP_3D_GIZMO_ROLL_MIN_DEG: f64 = -180.0;
 
@@ -96,15 +95,33 @@ pub const MINIMAP_3D_GIZMO_FOV_ARC_RADIUS: f64 = 52.0;
 pub const MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS: f64 = 50.0;
 pub const MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS: f64 = 60.0;
 
-/// The arc's angular endpoints, clockwise from twelve (Vue:
-/// `GIZMO_FOV_ARC_START_DEG` / `GIZMO_FOV_ARC_END_DEG`).
+/// The two ride-along arcs' angular endpoints, clockwise from twelve (Vue:
+/// `GIZMO_FOV_ARC` / `GIZMO_ROLL_ARC`). The FOV arc is on the card's
+/// inline-end side (30°→150°); the roll arc mirrors it on the
+/// inline-start side (330°→210°).
 pub const MINIMAP_3D_GIZMO_FOV_ARC_START_DEG: f64 = 30.0;
 pub const MINIMAP_3D_GIZMO_FOV_ARC_END_DEG: f64 = 150.0;
+pub const MINIMAP_3D_GIZMO_ROLL_ARC_START_DEG: f64 = 330.0;
+pub const MINIMAP_3D_GIZMO_ROLL_ARC_END_DEG: f64 = 210.0;
 
-/// The FOV caption/read-out positions in the shared viewBox.
-pub const MINIMAP_3D_GIZMO_FOV_TEXT_X: f64 = 132.0;
+/// The roll arc's geometry: the same radii as the FOV arc, walked the other
+/// way (Vue: `GIZMO_ROLL_ARC`).
+pub const MINIMAP_3D_GIZMO_ROLL_ARC_RADIUS: f64 = 52.0;
+pub const MINIMAP_3D_GIZMO_ROLL_HIT_INNER_RADIUS: f64 = 50.0;
+pub const MINIMAP_3D_GIZMO_ROLL_HIT_OUTER_RADIUS: f64 = 60.0;
+
+/// The two caption columns, mirrored across the ball: both sit the same
+/// distance from the centre (`GIZMO_ARC_TEXT_OFFSET`), beyond the ball's
+/// arcs and inside the card's edge.
+pub const MINIMAP_3D_GIZMO_ARC_TEXT_OFFSET: f64 = 80.0;
+pub const MINIMAP_3D_GIZMO_ROLL_TEXT_X: f64 =
+    MINIMAP_3D_GIZMO_CENTER_X - MINIMAP_3D_GIZMO_ARC_TEXT_OFFSET;
+pub const MINIMAP_3D_GIZMO_FOV_TEXT_X: f64 =
+    MINIMAP_3D_GIZMO_CENTER_X + MINIMAP_3D_GIZMO_ARC_TEXT_OFFSET;
 pub const MINIMAP_3D_GIZMO_FOV_CAPTION_Y: f64 = 30.0;
 pub const MINIMAP_3D_GIZMO_FOV_VALUE_Y: f64 = 84.0;
+pub const MINIMAP_3D_GIZMO_ROLL_CAPTION_Y: f64 = MINIMAP_3D_GIZMO_FOV_CAPTION_Y;
+pub const MINIMAP_3D_GIZMO_ROLL_VALUE_Y: f64 = MINIMAP_3D_GIZMO_FOV_VALUE_Y;
 
 /// The hair that keeps a pole view off OrbitControls' exact pole (Vue:
 /// the private `GIZMO_POLE_HAIR`).
@@ -354,8 +371,8 @@ pub fn wrap_roll_deg(deg: f64) -> f64 {
     if wrapped == -180.0 { 180.0 } else { wrapped }
 }
 
-/// Vue's `clampRollDeg`: an angle held inside `[-180, 180]` (the stepper /
-/// slider ladder — it STOPS at the ends instead of wrapping); anything
+/// Vue's `clampRollDeg`: an angle held inside `[-180, 180]` (the roll
+/// arc's ladder — it STOPS at the ends instead of wrapping); anything
 /// non-finite is 0.
 pub fn clamp_roll_deg(deg: f64) -> f64 {
     if !deg.is_finite() {
@@ -363,16 +380,6 @@ pub fn clamp_roll_deg(deg: f64) -> f64 {
     }
     deg.min(MINIMAP_3D_GIZMO_ROLL_MAX_DEG)
         .max(MINIMAP_3D_GIZMO_ROLL_MIN_DEG)
-}
-
-/// Vue's `gizmoStepRoll`: one bar rung. `direction` is +1 (clockwise) or
-/// -1. `None` when the clamped target does not move (the ladder is already
-/// at that end). A junk current roll counts as level, so the rung still
-/// lands on the grid.
-pub fn minimap_3d_gizmo_step_roll(roll_deg: f64, direction: i32) -> Option<f64> {
-    let current = clamp_roll_deg(roll_deg);
-    let next = clamp_roll_deg(current + f64::from(direction) * MINIMAP_3D_GIZMO_ROLL_STEP_DEG);
-    if next == current { None } else { Some(next) }
 }
 
 /// Vue's `gizmoRollDelta`: the shortest signed change from one roll to
@@ -581,23 +588,91 @@ pub fn clamp_gizmo_fov(deg: f64, fallback: f64) -> f64 {
         .max(MINIMAP_3D_GIZMO_FOV_MIN_DEG)
 }
 
-/// Vue's `gizmoFovArcPoint` at an explicit radius. Fraction 0 is the lower,
-/// narrow-lens end; fraction 1 is the upper, wide-lens end.
-pub fn minimap_3d_gizmo_fov_arc_point_on(fraction: f64, radius: f64) -> (f64, f64) {
+/// One of the ball's two ride-along arcs (Vue: `interface GizmoArc`).
+/// Angles are clockwise from twelve o'clock; `end_deg` is the fraction-0
+/// end (the bottom of the visible rail) and `start_deg` the fraction-1 end
+/// (its top). `sweep` is the SVG arc flag that walks from the 0 end to the
+/// 1 end without crossing the ball.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct GizmoArc {
+    pub start_deg: f64,
+    pub end_deg: f64,
+    pub radius: f64,
+    pub hit_inner: f64,
+    pub hit_outer: f64,
+    pub sweep: u8,
+}
+
+/// The field-of-view arc on the card's inline-end side (Vue:
+/// `GIZMO_FOV_ARC`).
+pub const MINIMAP_3D_GIZMO_FOV_ARC: GizmoArc = GizmoArc {
+    start_deg: MINIMAP_3D_GIZMO_FOV_ARC_START_DEG,
+    end_deg: MINIMAP_3D_GIZMO_FOV_ARC_END_DEG,
+    radius: MINIMAP_3D_GIZMO_FOV_ARC_RADIUS,
+    hit_inner: MINIMAP_3D_GIZMO_FOV_HIT_INNER_RADIUS,
+    hit_outer: MINIMAP_3D_GIZMO_FOV_HIT_OUTER_RADIUS,
+    sweep: 0,
+};
+
+/// The roll arc mirrored on the card's inline-start side (Vue:
+/// `GIZMO_ROLL_ARC`): 330° (top, +180°) to 210° (bottom, −180°).
+pub const MINIMAP_3D_GIZMO_ROLL_ARC: GizmoArc = GizmoArc {
+    start_deg: MINIMAP_3D_GIZMO_ROLL_ARC_START_DEG,
+    end_deg: MINIMAP_3D_GIZMO_ROLL_ARC_END_DEG,
+    radius: MINIMAP_3D_GIZMO_ROLL_ARC_RADIUS,
+    hit_inner: MINIMAP_3D_GIZMO_ROLL_HIT_INNER_RADIUS,
+    hit_outer: MINIMAP_3D_GIZMO_ROLL_HIT_OUTER_RADIUS,
+    sweep: 1,
+};
+
+/// Vue's `gizmoArcPoint` at an explicit radius. Fraction 0 is the arc's
+/// `end_deg` (its lower end), fraction 1 its `start_deg` (its upper end).
+pub fn minimap_3d_gizmo_arc_point_on(arc: &GizmoArc, fraction: f64, radius: f64) -> (f64, f64) {
     let f = if fraction.is_finite() {
         fraction.min(1.0).max(0.0)
     } else {
         0.0
     };
-    let deg = MINIMAP_3D_GIZMO_FOV_ARC_END_DEG
-        - (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - MINIMAP_3D_GIZMO_FOV_ARC_START_DEG) * f;
+    let deg = arc.end_deg - (arc.end_deg - arc.start_deg) * f;
     let angle = deg * std::f64::consts::PI / 180.0;
     (radius * angle.sin(), -radius * angle.cos())
 }
 
+/// Vue's `gizmoArcPoint` on the arc's visible rail.
+pub fn minimap_3d_gizmo_arc_point(arc: &GizmoArc, fraction: f64) -> (f64, f64) {
+    minimap_3d_gizmo_arc_point_on(arc, fraction, arc.radius)
+}
+
+/// Vue's `gizmoArcFraction`: a pointer in ball-centred units to a fraction
+/// of the arc's span. A pointer on the far half of the circle (outside the
+/// swept sector) clamps to the nearer of the two ends.
+pub fn minimap_3d_gizmo_arc_fraction(arc: &GizmoArc, x: f64, y: f64) -> f64 {
+    let measured = x.atan2(-y) * 180.0 / std::f64::consts::PI;
+    let span = (arc.start_deg - arc.end_deg).abs();
+    let clockwise = arc.sweep == 1;
+    let mut offset = if clockwise {
+        ((measured - arc.end_deg) % 360.0 + 360.0) % 360.0
+    } else {
+        ((arc.end_deg - measured) % 360.0 + 360.0) % 360.0
+    };
+    if offset > span {
+        offset = if offset - span > (360.0 - span) / 2.0 {
+            0.0
+        } else {
+            span
+        };
+    }
+    offset / span
+}
+
+/// Vue's `gizmoFovArcPoint` at an explicit radius.
+pub fn minimap_3d_gizmo_fov_arc_point_on(fraction: f64, radius: f64) -> (f64, f64) {
+    minimap_3d_gizmo_arc_point_on(&MINIMAP_3D_GIZMO_FOV_ARC, fraction, radius)
+}
+
 /// Vue's `gizmoFovArcPoint` on the visible rail.
 pub fn minimap_3d_gizmo_fov_arc_point(fraction: f64) -> (f64, f64) {
-    minimap_3d_gizmo_fov_arc_point_on(fraction, MINIMAP_3D_GIZMO_FOV_ARC_RADIUS)
+    minimap_3d_gizmo_arc_point(&MINIMAP_3D_GIZMO_FOV_ARC, fraction)
 }
 
 /// Vue's `gizmoFovFromPoint`: a pointer in ball-centred units to a whole
@@ -608,22 +683,58 @@ pub fn minimap_3d_gizmo_fov_from_point(x: f64, y: f64, current: f64) -> f64 {
     if !x.is_finite() || !y.is_finite() || (x * x + y * y).sqrt() < 1e-6 {
         return fallback;
     }
-    let measured = x.atan2(-y) * 180.0 / std::f64::consts::PI;
-    let angle = if measured < MINIMAP_3D_GIZMO_FOV_ARC_START_DEG {
-        if measured < -90.0 {
-            MINIMAP_3D_GIZMO_FOV_ARC_END_DEG
-        } else {
-            MINIMAP_3D_GIZMO_FOV_ARC_START_DEG
-        }
-    } else {
-        measured.min(MINIMAP_3D_GIZMO_FOV_ARC_END_DEG)
-    };
-    let fraction = (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - angle)
-        / (MINIMAP_3D_GIZMO_FOV_ARC_END_DEG - MINIMAP_3D_GIZMO_FOV_ARC_START_DEG);
+    let fraction = minimap_3d_gizmo_arc_fraction(&MINIMAP_3D_GIZMO_FOV_ARC, x, y);
     minimap_3d_gizmo_js_round(
         MINIMAP_3D_GIZMO_FOV_MIN_DEG
             + fraction * (MINIMAP_3D_GIZMO_FOV_MAX_DEG - MINIMAP_3D_GIZMO_FOV_MIN_DEG),
     )
+}
+
+/// Vue's `gizmoRollArcPoint`: fraction 0 is −180° at the rail's foot,
+/// fraction 1 +180° at its head.
+pub fn minimap_3d_gizmo_roll_arc_point_on(fraction: f64, radius: f64) -> (f64, f64) {
+    minimap_3d_gizmo_arc_point_on(&MINIMAP_3D_GIZMO_ROLL_ARC, fraction, radius)
+}
+
+/// Vue's `gizmoRollArcPoint` on the visible rail.
+pub fn minimap_3d_gizmo_roll_arc_point(fraction: f64) -> (f64, f64) {
+    minimap_3d_gizmo_arc_point(&MINIMAP_3D_GIZMO_ROLL_ARC, fraction)
+}
+
+/// Vue's `gizmoRollFraction`: 0 at −180°, 1 at +180°.
+pub fn minimap_3d_gizmo_roll_fraction(roll_deg: f64) -> f64 {
+    let clamped = clamp_roll_deg(roll_deg);
+    (clamped - MINIMAP_3D_GIZMO_ROLL_MIN_DEG)
+        / (MINIMAP_3D_GIZMO_ROLL_MAX_DEG - MINIMAP_3D_GIZMO_ROLL_MIN_DEG)
+}
+
+/// Vue's `gizmoRollFromPoint`: a pointer in ball-centred units to a whole
+/// degree of roll, saturating at the ladder's ends.
+pub fn minimap_3d_gizmo_roll_from_point(x: f64, y: f64, current: f64) -> f64 {
+    let fallback = clamp_roll_deg(current);
+    if !x.is_finite() || !y.is_finite() || (x * x + y * y).sqrt() < 1e-6 {
+        return fallback;
+    }
+    let fraction = minimap_3d_gizmo_arc_fraction(&MINIMAP_3D_GIZMO_ROLL_ARC, x, y);
+    minimap_3d_gizmo_js_round(
+        MINIMAP_3D_GIZMO_ROLL_MIN_DEG
+            + fraction * (MINIMAP_3D_GIZMO_ROLL_MAX_DEG - MINIMAP_3D_GIZMO_ROLL_MIN_DEG),
+    )
+}
+
+/// Vue's `gizmoRollKeyValue`: the slider keyboard contract on the roll arc.
+pub fn minimap_3d_gizmo_roll_key_value(current: f64, key: &str) -> Option<f64> {
+    let value = clamp_roll_deg(current);
+    let next = match key {
+        "ArrowRight" | "ArrowUp" => value + 1.0,
+        "ArrowLeft" | "ArrowDown" => value - 1.0,
+        "PageUp" => value + 4.0,
+        "PageDown" => value - 4.0,
+        "Home" => return Some(MINIMAP_3D_GIZMO_ROLL_MIN_DEG),
+        "End" => return Some(MINIMAP_3D_GIZMO_ROLL_MAX_DEG),
+        _ => return None,
+    };
+    Some(clamp_roll_deg(next))
 }
 
 /// Vue's `gizmoFovKeyValue`: the linear slider's keyboard contract on the arc.
@@ -983,18 +1094,66 @@ mod tests {
     }
 
     #[test]
-    fn gizmo_step_roll_steps_fifteen_degree_rungs_and_stops_at_the_ends() {
-        assert_eq!(MINIMAP_3D_GIZMO_ROLL_STEP_DEG, 15.0);
+    fn gizmo_roll_fraction_and_arc_mirror_the_fov_arc_and_map_whole_degrees() {
         assert_eq!(MINIMAP_3D_GIZMO_ROLL_MIN_DEG, -180.0);
         assert_eq!(MINIMAP_3D_GIZMO_ROLL_MAX_DEG, 180.0);
-        assert_eq!(minimap_3d_gizmo_step_roll(0.0, 1), Some(15.0));
-        assert_eq!(minimap_3d_gizmo_step_roll(0.0, -1), Some(-15.0));
-        assert_eq!(minimap_3d_gizmo_step_roll(172.0, 1), Some(180.0));
-        assert_eq!(minimap_3d_gizmo_step_roll(175.0, -1), Some(160.0));
-        assert_eq!(minimap_3d_gizmo_step_roll(180.0, 1), None);
-        assert_eq!(minimap_3d_gizmo_step_roll(-180.0, -1), None);
-        // A junk roll restarts from level instead of NaN-ing the label.
-        assert_eq!(minimap_3d_gizmo_step_roll(f64::NAN, 1), Some(15.0));
+        assert_eq!(minimap_3d_gizmo_roll_fraction(0.0), 0.5);
+        assert_eq!(minimap_3d_gizmo_roll_fraction(-180.0), 0.0);
+        assert_eq!(minimap_3d_gizmo_roll_fraction(180.0), 1.0);
+        assert_eq!(minimap_3d_gizmo_roll_fraction(f64::NAN), 0.5);
+        // 330°→210°, walked clockwise through 270°: the foot is −180°, the
+        // head +180°, mirrored against the FOV arc across the ball.
+        assert_eq!(MINIMAP_3D_GIZMO_ROLL_ARC_START_DEG, 330.0);
+        assert_eq!(MINIMAP_3D_GIZMO_ROLL_ARC_END_DEG, 210.0);
+        assert_eq!(MINIMAP_3D_GIZMO_ROLL_ARC_RADIUS, 52.0);
+        assert_eq!(MINIMAP_3D_GIZMO_ROLL_ARC.sweep, 1);
+        let half = 52.0 * (std::f64::consts::PI / 6.0).cos();
+        let low = minimap_3d_gizmo_roll_arc_point(0.0);
+        near(low.0, -26.0);
+        near(low.1, half);
+        let mid = minimap_3d_gizmo_roll_arc_point(0.5);
+        near(mid.0, -52.0);
+        near(mid.1, 0.0);
+        let high = minimap_3d_gizmo_roll_arc_point(1.0);
+        near(high.0, -26.0);
+        near(high.1, -half);
+        // MUT:roll-arc-pointer-direction — mid-arc is 0°, top +180°, bottom −180°.
+        assert_eq!(minimap_3d_gizmo_roll_from_point(-52.0, 0.0, 0.0), 0.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(-26.0, -45.033, 0.0), 180.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(-26.0, 45.033, 0.0), -180.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(52.0, -52.0, 0.0), 180.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(0.0, -52.0, 0.0), 180.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(0.0, 52.0, 0.0), -180.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(0.0, 0.0, 25.0), 25.0);
+        assert_eq!(minimap_3d_gizmo_roll_from_point(f64::NAN, 0.0, 25.0), 25.0);
+        // The slider keyboard contract on the roll arc.
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "ArrowUp"), Some(1.0));
+        assert_eq!(
+            minimap_3d_gizmo_roll_key_value(0.0, "ArrowRight"),
+            Some(1.0)
+        );
+        assert_eq!(
+            minimap_3d_gizmo_roll_key_value(0.0, "ArrowDown"),
+            Some(-1.0)
+        );
+        assert_eq!(
+            minimap_3d_gizmo_roll_key_value(0.0, "ArrowLeft"),
+            Some(-1.0)
+        );
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "PageUp"), Some(4.0));
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "PageDown"), Some(-4.0));
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "Home"), Some(-180.0));
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "End"), Some(180.0));
+        assert_eq!(
+            minimap_3d_gizmo_roll_key_value(180.0, "ArrowUp"),
+            Some(180.0)
+        );
+        assert_eq!(
+            minimap_3d_gizmo_roll_key_value(-180.0, "ArrowDown"),
+            Some(-180.0)
+        );
+        assert_eq!(minimap_3d_gizmo_roll_key_value(0.0, "Enter"), None);
+        assert_eq!(MINIMAP_3D_GIZMO_ROLL_TEXT_X, 20.0);
     }
 
     #[test]
@@ -1368,54 +1527,55 @@ mod tests {
         let intrinsic = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
-            width: 160.0,
+            width: 200.0,
             height: 110.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(52.0, 55.0, &intrinsic),
+            minimap_3d_gizmo_ball_point(100.0, 55.0, &intrinsic),
             (0.0, 0.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(52.0, 11.0, &intrinsic),
+            minimap_3d_gizmo_ball_point(100.0, 11.0, &intrinsic),
             (0.0, -44.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(85.0, 55.0, &intrinsic),
+            minimap_3d_gizmo_ball_point(133.0, 55.0, &intrinsic),
             (33.0, 0.0)
         );
         let doubled = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
-            width: 320.0,
+            width: 400.0,
             height: 220.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(170.0, 110.0, &doubled),
+            minimap_3d_gizmo_ball_point(266.0, 110.0, &doubled),
             (33.0, 0.0)
         );
         assert_eq!(
-            minimap_3d_gizmo_ball_point(170.0, 100.0, &doubled),
+            minimap_3d_gizmo_ball_point(266.0, 100.0, &doubled),
             (33.0, -5.0)
         );
-        // MUT:arc-ball-letterbox — a wider host centres the 160×110 drawing.
+        // MUT:arc-ball-letterbox — a TALLER host letterboxes the 200×110
+        // drawing on its vertical axis (the card is fixed-width 200px).
         let letterboxed = Minimap3DBallRect {
             left: 0.0,
             top: 0.0,
             width: 200.0,
-            height: 110.0,
+            height: 220.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(72.0, 55.0, &letterboxed),
+            minimap_3d_gizmo_ball_point(100.0, 110.0, &letterboxed),
             (0.0, 0.0)
         );
         let offset = Minimap3DBallRect {
             left: 345.0,
             top: 245.0,
-            width: 160.0,
+            width: 200.0,
             height: 110.0,
         };
         assert_eq!(
-            minimap_3d_gizmo_ball_point(397.0, 300.0, &offset),
+            minimap_3d_gizmo_ball_point(445.0, 300.0, &offset),
             (0.0, 0.0)
         );
         let flat = Minimap3DBallRect {
@@ -1424,11 +1584,11 @@ mod tests {
             width: 0.0,
             height: 0.0,
         };
-        let (x, y) = minimap_3d_gizmo_ball_point(52.0, 55.0, &flat);
+        let (x, y) = minimap_3d_gizmo_ball_point(100.0, 55.0, &flat);
         assert!(x.is_finite() && y.is_finite());
-        assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX_WIDTH, 160.0);
+        assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX_WIDTH, 200.0);
         assert_eq!(MINIMAP_3D_GIZMO_VIEWBOX_HEIGHT, 110.0);
-        assert_eq!(MINIMAP_3D_GIZMO_CENTER_X, 52.0);
+        assert_eq!(MINIMAP_3D_GIZMO_CENTER_X, 100.0);
         assert_eq!(MINIMAP_3D_GIZMO_CENTER_Y, 55.0);
     }
 

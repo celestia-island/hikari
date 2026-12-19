@@ -152,25 +152,16 @@ async function mountMap(engine: Board3DEngine, extra: Record<string, unknown> = 
   return container;
 }
 
-/** Pin the controller's rect at the origin with its intrinsic 160×110
+/** Pin the controller's rect at the origin with its intrinsic 200×110
  *  units, so SVG user units ARE client pixels. */
 function pinBall(container: HTMLElement): SVGSVGElement {
   const svg = container.querySelector<SVGSVGElement>(".hk-mm3d-gizmo-ball")!;
   expect(svg, "the ball is mounted").toBeTruthy();
   Object.defineProperty(svg, "getBoundingClientRect", {
     configurable: true,
-    value: () => ({ left: 0, top: 0, width: 160, height: 110, right: 160, bottom: 110, x: 0, y: 0 }),
+    value: () => ({ left: 0, top: 0, width: 200, height: 110, right: 200, bottom: 110, x: 0, y: 0 }),
   });
   return svg;
-}
-
-/** Pin a slider track's rect at the origin, so a press at (x, y) lands on
- *  a known rail fraction (the sm inset is 6). */
-function pinTrack(track: HTMLElement, width: number, height: number) {
-  Object.defineProperty(track, "getBoundingClientRect", {
-    configurable: true,
-    value: () => ({ left: 0, top: 0, width, height, right: width, bottom: height, x: 0, y: 0 }),
-  });
 }
 
 function pointer(target: Element, type: string, x: number, y: number) {
@@ -180,23 +171,39 @@ function pointer(target: Element, type: string, x: number, y: number) {
 }
 
 /** A pointer event on the ball in BALL units — the origin at the ball's
- *  centre (52, 55) in the full 160×110 drawing, y down. */
+ *  centre (100, 55) in the full 200×110 drawing, y down. */
 function bp(svg: Element, type: string, x: number, y: number) {
-  pointer(svg, type, x + 52, y + 55);
+  pointer(svg, type, x + 100, y + 55);
+}
+
+function pinArc(el: HTMLElement): HTMLElement {
+  el.setPointerCapture = vi.fn();
+  el.releasePointerCapture = vi.fn();
+  el.hasPointerCapture = vi.fn(() => true);
+  return el;
 }
 
 function pinFov(container: HTMLElement): HTMLElement {
-  const slider = container.querySelector<HTMLElement>(".hk-mm3d-fov")!;
-  slider.setPointerCapture = vi.fn();
-  slider.releasePointerCapture = vi.fn();
-  slider.hasPointerCapture = vi.fn(() => true);
-  return slider;
+  return pinArc(container.querySelector<HTMLElement>(".hk-mm3d-fov")!);
+}
+
+function pinRoll(container: HTMLElement): HTMLElement {
+  return pinArc(container.querySelector<HTMLElement>(".hk-mm3d-roll")!);
 }
 
 /** Client coordinates for an angle on the FOV arc (clockwise from twelve). */
 function fovEvent(target: Element | Window, type: string, angleDeg: number, buttons: number) {
   const angle = (angleDeg * Math.PI) / 180;
-  const clientX = 52 + 52 * Math.sin(angle);
+  const clientX = 100 + 52 * Math.sin(angle);
+  const clientY = 55 - 52 * Math.cos(angle);
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 7, buttons }));
+}
+
+/** The mirrored event on the roll arc (its rail's angles, clockwise from
+ *  twelve: 270° is the rail's middle, 330° its top, 210° its foot). */
+function rollEvent(target: Element | Window, type: string, angleDeg: number, buttons: number) {
+  const angle = (angleDeg * Math.PI) / 180;
+  const clientX = 100 + 52 * Math.sin(angle);
   const clientY = 55 - 52 * Math.cos(angle);
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 7, buttons }));
 }
@@ -204,6 +211,8 @@ function fovEvent(target: Element | Window, type: string, angleDeg: number, butt
 const ball = (c: HTMLElement) => c.querySelector<SVGSVGElement>(".hk-mm3d-gizmo-ball");
 const toggle = (c: HTMLElement) => c.querySelector<HTMLButtonElement>(".hk-mm-mode-btn")!;
 const label = (c: HTMLElement) => c.querySelector(".hk-mm-zoom-label")!.textContent;
+/** The controller's roll read-out (the rail's value column). */
+const rollValue = (c: HTMLElement) => c.querySelector(".hk-mm3d-roll-value")!.textContent;
 const handle = (c: HTMLElement, axis: string, kind: "is-positive" | "is-negative") =>
   c.querySelector<SVGGElement>(`[data-axis="${axis}"].${kind}`)!;
 const discAttr = (g: SVGGElement, name: string) =>
@@ -267,19 +276,20 @@ describe("HkMinimap3D mode toggle", () => {
     expect(H.FakeWebGLRenderer.instances).toHaveLength(1);
     expect(mapRenderer.contextLost).toBe(true);
     expect(helpersOnLayer(scene), "the map's helpers left the scene").toBe(0);
-    // The bar now speaks roll.
+    // The controller's read-outs live on its two arcs now: the bar itself
+    // carries the SAME two buttons as the maps' zoomControls={false} bar.
     expect(c.querySelector(".hk-minimap")!.getAttribute("data-minimap-mode")).toBe("gizmo");
-    expect(label(c)).toBe("0°");
-    expect(c.querySelector(".hk-mm-zoom-label")!.getAttribute("title")).toBe("Roll angle");
+    expect(c.querySelector(".hk-mm3d-roll"), "the roll arc is drawn").toBeTruthy();
+    expect(rollValue(c)).toBe("0°");
+    expect(c.querySelector(".hk-mm3d-roll")!.getAttribute("aria-label")).toBe("Roll");
+    // The roll triple retired with the arc (user ruling 2026-12-20): the
+    // bar is mode + collapse, identical to the map bar's shape.
     const slots = Array.from(c.querySelector(".hk-mm-zoom-bar")!.children);
-    const [out, , , placeholder, mode] = slots;
-    expect(out!.getAttribute("aria-label")).toBe("Roll counterclockwise");
-    // MUT:toolbar-stable-slots — slot four is inert; slots five/six do not move.
-    expect(placeholder!.tagName).toBe("SPAN");
-    expect(placeholder!.getAttribute("aria-hidden")).toBe("true");
-    expect(placeholder!.classList.contains("hk-mm-slot-placeholder")).toBe(true);
+    expect(slots).toHaveLength(2);
+    const [mode, collapse] = slots;
     expect(mode!.getAttribute("aria-label")).toBe("Show minimap");
     expect(mode!.querySelector(".lucide-map")).toBeTruthy();
+    expect(collapse!.classList.contains("hk-mm-collapse-btn")).toBe(true);
     // The fold affordance survives the switch.
     expect(c.querySelector(".hk-mm-collapse-btn")).toBeTruthy();
     // Frames keep ticking (nothing throws) with the map's renderer gone —
@@ -310,9 +320,13 @@ describe("HkMinimap3D mode toggle", () => {
     expect(latest.renders).toBe(1);
     expect(label(c)).toBe("100%");
     const slots = Array.from(c.querySelector(".hk-mm-zoom-bar")!.children);
-    expect(slots[3]!.tagName).toBe("BUTTON");
-    expect(slots[3]!.classList.contains("hk-mm-slot-placeholder")).toBe(false);
-    expect(slots[4]!.classList.contains("hk-mm-mode-btn")).toBe(true);
+    expect(slots.map((el) => el.className)).toEqual([
+      "hk-mm-zoom-btn",
+      "hk-mm-zoom-label",
+      "hk-mm-zoom-btn",
+      "hk-mm-zoom-btn hk-mm-zoom-reset-btn",
+      "hk-mm-zoom-btn hk-mm-mode-btn",
+    ]);
   });
 
   it("mounts straight into the controller without ever building a GL surface", async () => {
@@ -339,14 +353,18 @@ describe("HkMinimap3D mode toggle", () => {
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeNull();
     expect(H.FakeWebGLRenderer.instances).toHaveLength(0);
   });
-  it("pins the inert toolbar slot to the same flex basis as a button", () => {
+  it("pins the controller's two-mode card: 200px wide, 200:110 surface", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const scss = readFileSync(join(here, "HkMinimap3D.scss"), "utf-8");
-    // MUT:toolbar-slot-flex — an empty span must not shrink and shift slots.
-    const block = scss.match(/\.hk-minimap3d \.hk-mm-slot-placeholder\s*{[^}]*}/s)?.[0] ?? "";
-    expect(block).toContain("flex: 0 0 22px");
-    expect(block).toContain("visibility: hidden");
-    expect(block).toContain("pointer-events: none");
+    // MUT:minimap3d-card-width — the ball (100, 55) needs 200px so the two
+    // arcs mirror across it with a caption column either side; the folded
+    // 30×30 button must NOT inherit the width.
+    const card = scss.match(/\.hk-minimap3d\[data-minimap-mode\]\s*{[^}]*}/s)?.[0] ?? "";
+    expect(card).toContain("width: 200px");
+    const gizmo = scss.match(/\.hk-mm3d-gizmo\s*{[^}]*}/s)?.[0] ?? "";
+    expect(gizmo).toContain("aspect-ratio: 200 / 110");
+    // The scrollbars' placeholder rule retired with the roll triple.
+    expect(scss).not.toContain("hk-mm-slot-placeholder");
   });
 });
 
@@ -543,14 +561,14 @@ describe("HkMinimap3D controller rolls the horizon", () => {
     // Grab the marker at twelve o'clock and sweep it a quarter turn
     // clockwise, to three o'clock.
     bp(svg, "pointerdown", 0, -44);
-    expect(label(c)).toBe("0°");
+    expect(rollValue(c)).toBe("0°");
     bp(svg, "pointermove", 36, -36);
     bp(svg, "pointermove", 44, 0);
     bp(svg, "pointerup", 44, 0);
     fire();
     await nextTick();
 
-    expect(label(c)).toBe("90°");
+    expect(rollValue(c)).toBe("90°");
     const marker = ball(c)!.querySelector(".hk-mm3d-gizmo-roll-dot")!;
     expect(Number(marker.getAttribute("cx"))).toBeCloseTo(44, 6);
     expect(Number(marker.getAttribute("cy"))).toBeCloseTo(0, 6);
@@ -590,7 +608,7 @@ describe("HkMinimap3D controller rolls the horizon", () => {
     bp(svg, "pointerup", -44, 0);
     fire();
     await nextTick();
-    const roll = Number(label(c)!.replace("°", ""));
+    const roll = Number(rollValue(c)!.replace("°", ""));
     expect(roll).toBe(-90);
 
     // A press and release without travel changes nothing.
@@ -599,127 +617,197 @@ describe("HkMinimap3D controller rolls the horizon", () => {
     fire();
     await nextTick();
     expect(camera.up.distanceTo(level)).toBeGreaterThan(0.01); // still the rolled pose
-    expect(label(c)).toBe(`${roll}°`);
+    expect(rollValue(c)).toBe(`${roll}°`);
   });
 
-  it("the bar steps 15° rungs, two at a time if clicked twice in one frame", async () => {
+  it("MUT:roll-realtime — a roll write lands on the very pointer move, no next frame needed", async () => {
+    // The two engines that host this controller render ON DEMAND: the SCADA
+    // runtime schedules a frame only from requestRender(), which its
+    // controls' "change" listener is the way to reach, and it does not repaint
+    // for a bare camera.up write. Writing camera.up alone therefore reached
+    // neither — the horizon stayed put until the next unrelated control
+    // change (the reported "drags, then only restores when you click
+    // elsewhere"). rollBy now drives controls.update(), which runs the
+    // lookAt AND emits the change event, so the same frame the pointer moved
+    // is repainted (the engine contract names that member).
+    const { engine, camera } = makeEngine();
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    const slider = pinRoll(c);
+    const update = vi.spyOn(engine.controls, "update");
+
+    rollEvent(slider, "pointerdown", 210, 1); // the rail's foot: −180°
+    expect(update).toHaveBeenCalled();
+    await nextTick();
+    expect(rollValue(c)).toBe("-180°");
+
+    // A move inside the rail re-writes and re-triggers on EVERY move.
+    update.mockClear();
+    rollEvent(window, "pointermove", 270, 1); // rail middle: 0°
+    await nextTick();
+    expect(rollValue(c)).toBe("0°");
+    rollEvent(window, "pointermove", 330, 1); // rail head: +180°
+    await nextTick();
+    expect(rollValue(c)).toBe("180°");
+    // Every move in the rail drove the controls again — two moves, two
+    // calls (MUT:roll-realtime — the camera.up write alone would have none).
+    expect(update).toHaveBeenCalledTimes(2);
+
+    // The camera's up really moved with the write, and no frame was fired.
+    const deg = Math.PI / 180;
+    expect(camera.up.x).toBeCloseTo(-Math.sin(180 * deg), 6);
+    expect(camera.up.y).toBeCloseTo(Math.cos(180 * deg), 6);
+    rollEvent(window, "pointerup", 330, 0);
+  });
+
+  it("drags the roll arc as an absolute slider: every angle is a direct write", async () => {
     const { engine, camera, fire } = makeEngine();
     const c = await mountMap(engine, { defaultMode: "gizmo" });
-    fire();
-    await nextTick();
-    const [out, , inBtn] = Array.from(c.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-bar button"));
-
-    inBtn!.click();
-    inBtn!.click();
-    await nextTick();
-    expect(label(c)).toBe("30°");
-    fire();
-    await nextTick();
-    expect(label(c), "the frame confirms the two rungs").toBe("30°");
-
-    await click(out!);
-    expect(label(c)).toBe("15°");
-    // The camera's up moved with it (a 15° roll from level).
-    fire();
-    expect(camera.up.x).toBeCloseTo(-Math.sin((15 * Math.PI) / 180), 6);
-    expect(camera.up.y).toBeCloseTo(Math.cos((15 * Math.PI) / 180), 6);
-  });
-
-  it("stops the stepper at ±180° and disables the rung that cannot move", async () => {
-    const { engine, fire } = makeEngine();
-    const c = await mountMap(engine, { defaultMode: "gizmo" });
-    fire();
-    await nextTick();
-    const buttons = () => Array.from(c.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-bar button"));
-    for (let i = 0; i < 12; i += 1) buttons()[2]!.click(); // +15° × 12
-    await nextTick();
-    expect(label(c)).toBe("180°");
-    expect(buttons()[2]!.disabled, "+ at the ceiling").toBe(true);
-    expect(buttons()[0]!.disabled).toBe(false);
-    buttons()[2]!.click();
-    await nextTick();
-    expect(label(c)).toBe("180°");
-    for (let i = 0; i < 24; i += 1) buttons()[0]!.click(); // −15° × 24
-    await nextTick();
-    expect(label(c)).toBe("-180°");
-    expect(buttons()[0]!.disabled, "− at the floor").toBe(true);
-    // +180° and −180° are one pose: a frame re-measures the seam as 180,
-    // and the readout keeps the sign the user walked to.
-    fire();
-    await nextTick();
-    expect(label(c)).toBe("-180°");
-    buttons()[2]!.click();
-    await nextTick();
-    expect(label(c)).toBe("-165°");
-  });
-
-  it("the value opens a roll slider bounded to the ladder", async () => {
-    const { engine, camera, fire } = makeEngine();
-    const c = await mountMap(engine, { defaultMode: "gizmo" });
-    fire();
-    await nextTick();
-    await click(c.querySelector(".hk-mm-zoom-label")!);
-    const slider = c.querySelector<HTMLElement>(".hk-mm-zoom-pop .hk-slider")!;
-    expect(slider.getAttribute("aria-label")).toBe("Roll angle");
+    pinBall(c);
+    const slider = pinRoll(c);
+    expect(slider.getAttribute("class")).toBe("hk-mm3d-roll");
+    expect(slider.getAttribute("role")).toBe("slider");
+    expect(slider.getAttribute("aria-orientation")).toBe("vertical");
+    expect(slider.getAttribute("aria-label")).toBe("Roll");
     expect(slider.getAttribute("aria-valuemin")).toBe("-180");
     expect(slider.getAttribute("aria-valuemax")).toBe("180");
     expect(slider.getAttribute("aria-valuenow")).toBe("0");
-    expect(c.querySelector(".hk-mm-zoom-pop-scale")!.textContent).toBe("-180°180°");
-    expect(slider.getAttribute("class"), "the pop's slider stays horizontal").not.toContain("is-vertical");
+    expect(slider.getAttribute("aria-valuetext")).toBe("0°");
+    expect(c.querySelector(".hk-mm3d-roll-caption")!.textContent).toBe("Roll");
+    expect(c.querySelector(".hk-mm3d-roll-track")!.getAttribute("d")).toBe(
+      "M -26 45.03 A 52 52 0 0 1 -26 -45.03",
+    );
+    // MUT:roll-arc-mirror — the rail is the FOV arc mirrored: its value
+    // grows upward on the card's LEFT, its column at x = 20.
+    const [tx, ty] = [26 * 0 + -26, 45.03];
+    void tx;
+    void ty;
+    expect(c.querySelector(".hk-mm3d-roll-caption")!.getAttribute("x")).toBe("20");
+    expect(c.querySelector(".hk-mm3d-roll-value")!.getAttribute("x")).toBe("20");
+    expect(c.querySelector(".hk-mm3d-roll-caption")!.getAttribute("text-anchor")).toBe(null);
+    expect(c.querySelector(".hk-mm3d-fov-caption")!.getAttribute("x")).toBe("180");
 
-    // A 200 px wide rail: its right end is the ceiling, its left the floor.
-    pinTrack(slider, 200, 14);
-    const setRoll = async (clientX: number) => {
-      slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX, clientY: 7 }));
+    // Drag: foot = −180°, middle = 0°, head = +180° (absolute, not relative).
+    rollEvent(slider, "pointerdown", 210, 1);
+    await nextTick();
+    expect(rollValue(c)).toBe("-180°");
+    rollEvent(window, "pointermove", 240, 1); // a quarter up the rail: −90°
+    await nextTick();
+    expect(rollValue(c)).toBe("-90°");
+    rollEvent(window, "pointermove", 300, 1); // three quarters up: +90°
+    await nextTick();
+    expect(rollValue(c)).toBe("90°");
+    // The camera follows each write without a frame.
+    const deg = Math.PI / 180;
+    expect(camera.up.x).toBeCloseTo(-Math.sin(90 * deg), 6);
+    expect(camera.up.y).toBeCloseTo(Math.cos(90 * deg), 6);
+    rollEvent(window, "pointerup", 300, 0);
+    // The frame confirms the same read-out.
+    fire();
+    await nextTick();
+    expect(rollValue(c)).toBe("90°");
+  });
+
+  it("keeps the linear keyboard contract on the roll arc and saturates at ±180°", async () => {
+    const { engine, camera, fire } = makeEngine();
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    const slider = pinRoll(c);
+    fire();
+    await nextTick();
+
+    const key = async (k: string) => {
+      slider.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
       await nextTick();
     };
-    await setRoll(200);
-    expect(label(c)).toBe("180°");
-    await setRoll(0);
-    expect(label(c)).toBe("-180°");
-    // A quarter of the way up from the floor: −90°, and the camera follows.
-    await setRoll(53);
-    expect(label(c)).toBe("-90°");
-    engine.controls.update();
-    expect(camera.up.x).toBeCloseTo(1, 6);
-    expect(camera.up.y).toBeCloseTo(0, 6);
-    // Opening the pop again is a no-op on the pose; a press outside closes it.
-    await click(c.querySelector(".hk-mm-zoom-label")!);
-    expect(c.querySelector(".hk-mm-zoom-pop")).toBeNull();
-    void fire;
+    await key("ArrowUp");
+    expect(rollValue(c)).toBe("1°");
+    await key("PageUp");
+    expect(rollValue(c)).toBe("5°");
+    await key("ArrowDown");
+    expect(rollValue(c)).toBe("4°");
+    await key("PageDown");
+    expect(rollValue(c)).toBe("0°");
+    await key("End");
+    expect(rollValue(c)).toBe("180°");
+    await key("Home");
+    expect(rollValue(c)).toBe("-180°");
+    // The ladder stops at its ends.
+    await key("ArrowDown");
+    expect(rollValue(c)).toBe("-180°");
+    fire();
+    await nextTick();
+    expect(rollValue(c), "the frame confirms the write").toBe("-180°");
+    // +180° and −180° are one pose; the keyboard path keeps the sign the
+    // user asked for across a frame (gizmoSeamRoll).
+    await key("End");
+    expect(rollValue(c)).toBe("180°");
+    expect(camera.up.x).toBeCloseTo(0, 6);
+    expect(camera.up.y).toBeCloseTo(-1, 6);
+    const deg = Math.PI / 180;
+    await key("PageDown");
+    expect(rollValue(c)).toBe("176°");
+    expect(camera.up.x).toBeCloseTo(-Math.sin(176 * deg), 6);
+    void engine;
+  });
+
+  it("releases every roll drag edge without leaking into orbit", async () => {
+    for (const edge of ["up", "cancel", "blur", "lost", "hover"] as const) {
+      const { engine, camera } = makeEngine();
+      const c = await mountMap(engine, { defaultMode: "gizmo" });
+      pinBall(c);
+      const slider = pinRoll(c);
+      const rotateLeft = vi.spyOn(engine.controls, "rotateLeft");
+      rollEvent(slider, "pointerdown", 270, 1);
+      rollEvent(window, "pointermove", 300, 1);
+      await nextTick();
+      expect(rollValue(c)).toBe("90°");
+      expect(slider.hasAttribute("data-dragging")).toBe(true);
+
+      if (edge === "up") rollEvent(window, "pointerup", 300, 0);
+      if (edge === "cancel") rollEvent(window, "pointercancel", 300, 0);
+      if (edge === "blur") window.dispatchEvent(new Event("blur"));
+      if (edge === "lost") rollEvent(slider, "lostpointercapture", 300, 0);
+      // MUT:roll-release-edges — a post-release move must never change roll.
+      if (edge === "hover") rollEvent(window, "pointermove", 210, 0);
+      rollEvent(window, "pointermove", 210, 1);
+      await nextTick();
+      expect(rollValue(c), edge).toBe("90°");
+      expect(slider.hasAttribute("data-dragging"), edge).toBe(false);
+      expect(rotateLeft, `${edge} never became an orbit`).not.toHaveBeenCalled();
+      void camera;
+    }
   });
 });
 
 describe("HkMinimap3D controller's axis ends", () => {
-  it("composes a rung and a pop pick inside one unconfirmed frame", async () => {
+  it("MUT:C2-pick-base — the roll arc's absolute write composes inside one unconfirmed frame", async () => {
     const { engine, camera, fire } = makeEngine();
     const c = await mountMap(engine, { defaultMode: "gizmo" });
+    pinBall(c);
+    const slider = pinRoll(c);
     fire();
     await nextTick();
-    const buttons = () => Array.from(c.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-bar button"));
 
-    // A rung with no frame after it: the write is pending, the camera has
-    // already moved 15°.
-    buttons()[2]!.click();
+    // A keyboard rung with no frame after it: the write is pending, the
+    // camera has already moved 1°.
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     await nextTick();
-    expect(label(c)).toBe("15°");
-    // Now pick 60° from the pop: the pick's delta is measured against the
-    // LIVE roll (MUT:C2-pick-base) —
-    // LIVE roll (15), so the camera lands on 60 — not on 75.
-    await click(c.querySelector(".hk-mm-zoom-label")!);
-    const slider = c.querySelector<HTMLElement>(".hk-mm-zoom-pop .hk-slider")!;
-    pinTrack(slider, 200, 14);
-    // 60° on the −180…180 rail (sm inset 6 ⇒ 188 px of travel).
-    slider.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 131.33, clientY: 7 }));
+    expect(rollValue(c)).toBe("1°");
+    // Now drag to 60°: the write is an ABSOLUTE delta measured against the
+    // LIVE roll (1), so the camera lands on 60 — not on 61 (the unconfirmed
+    // rung was already applied to camera.up).
+    rollEvent(slider, "pointerdown", 290, 1); // 60° on the −180…180 rail
     await nextTick();
-    expect(label(c)).toBe("60°");
+    expect(rollValue(c)).toBe("60°");
     fire();
     await nextTick();
     // The frame's measurement agrees: a 60° clockwise roll of the up axis.
-    expect(label(c)).toBe("60°");
+    expect(rollValue(c)).toBe("60°");
     const deg = Math.PI / 180;
     expect(camera.up.x).toBeCloseTo(-Math.sin(60 * deg), 6);
     expect(camera.up.y).toBeCloseTo(Math.cos(60 * deg), 6);
+    void engine;
   });
 
   it("a tap on +X flies to the side view with a level horizon", async () => {
@@ -730,7 +818,7 @@ describe("HkMinimap3D controller's axis ends", () => {
     camera.up.set(-1, 0, 0);
     fire();
     await nextTick();
-    expect(label(c)).toBe("90°");
+    expect(rollValue(c)).toBe("90°");
 
     // The ball turned with the horizon: +X now sits at the BOTTOM of the
     // outline (and +Y where +X used to be).
@@ -746,7 +834,7 @@ describe("HkMinimap3D controller's axis ends", () => {
     expect(duration).toBe(450);
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     await nextTick();
-    expect(label(c)).toBe("0°");
+    expect(rollValue(c)).toBe("0°");
   });
 
   it("a tap on a negative end flies to the opposite side", async () => {
@@ -1090,7 +1178,8 @@ describe("HkMinimap3D controller's lens and wheel", () => {
     expect(dollyOut).toHaveBeenCalledWith(0.95);
     wheel(-3, 1); // Firefox: three lines
     expect(dollyIn).toHaveBeenLastCalledWith(Math.pow(0.95, 0.48));
-    expect(label(c), "the bar is not a zoom bar here").toBe("0°");
+    expect(c.querySelector(".hk-mm-zoom-label"), "the bar is not a zoom bar here").toBeNull();
+    expect(rollValue(c)).toBe("0°");
   });
 
   it("the map's reset reseeds only the map eye — never the main camera", async () => {
@@ -1118,18 +1207,10 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     expect(c.querySelector(".hk-mm3d-gizmo-ring-hit"), "no roll grab zone").toBeNull();
     expect(handle(c, "x", "is-positive").getAttribute("aria-disabled")).toBe("true");
     expect(handle(c, "x", "is-positive").getAttribute("tabindex")).toBe("-1");
-    const [out, , inBtn] = Array.from(c.querySelectorAll<HTMLButtonElement>(".hk-mm-zoom-bar button"));
-    expect(out!.disabled).toBe(true);
-    expect(inBtn!.disabled).toBe(true);
-    const reset = c.querySelector<HTMLElement>(".hk-mm-zoom-reset-btn")!;
-    expect(reset.tagName).toBe("SPAN");
-    expect(reset.getAttribute("aria-hidden")).toBe("true");
-    const frameAll = vi.fn();
-    engine.frameAll = frameAll;
-    reset.click();
-    expect(frameAll).not.toHaveBeenCalled();
-    // A press is swallowed without steering (no drag state, no selection).
-    expect(c.querySelector(".hk-minimap")!.hasAttribute("data-dragging")).toBe(false);
+    // The controller's bar is the mode toggle alone on a host without
+    // collapse: there is no roll triple any more (the arc is the roll).
+    expect(c.querySelector(".hk-mm-zoom-bar button")!.hasAttribute("disabled")).toBe(false);
+    expect(c.querySelector(".hk-mm-zoom-reset-btn"), "no reset in the controller").toBeNull();
     const fov = c.querySelector<HTMLElement>(".hk-mm3d-fov")!;
     expect(fov.getAttribute("aria-disabled")).toBe("true");
     expect(fov.getAttribute("tabindex")).toBe("-1");
@@ -1137,6 +1218,14 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     fov.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     fovEvent(fov, "pointerdown", 30, 1);
     expect(camera.fov).toBe(45);
+    // …and the roll arc is the same read-out-only shape (MUT:roll-steer-guard).
+    const roll = c.querySelector<HTMLElement>(".hk-mm3d-roll")!;
+    expect(roll.getAttribute("aria-disabled")).toBe("true");
+    expect(roll.getAttribute("tabindex")).toBe("-1");
+    expect(c.querySelector(".hk-mm3d-roll-hit"), "no roll grab zone").toBeNull();
+    roll.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    rollEvent(roll, "pointerdown", 330, 1);
+    expect(rollValue(c)).toBe("0°");
 
     bp(svg, "pointerdown", 10, 10);
     bp(svg, "pointermove", 80, 10);
@@ -1155,7 +1244,7 @@ describe("HkMinimap3D controller on a non-interactive board", () => {
     expect(camera.position.toArray()).toEqual(eye.toArray());
     expect(camera.up.toArray()).toEqual([0, 1, 0]);
     expect(flyTo).not.toHaveBeenCalled();
-    expect(label(c)).toBe("0°");
+    expect(rollValue(c)).toBe("0°");
     // The mode toggle is not steering: it still works.
     await click(toggle(c));
     expect(c.querySelector(".hk-minimap3d-canvas")).toBeTruthy();

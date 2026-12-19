@@ -54,6 +54,15 @@ export interface Minimap3DControls {
   rotateUp(angle: number): void;
   dollyIn(scale: number): void;
   dollyOut(scale: number): void;
+  /** Apply the controls' pending state to the camera now. OrbitControls
+   *  does this by running `lookAt` and emitting its `change` event, which
+   *  is exactly what a demand-rendered host listens to — the view
+   *  controller writes `camera.up` and calls this so a roll shows on the
+   *  frame the pointer moved instead of waiting for the next unrelated
+   *  change. A host that renders continuously (the board) satisfies it with
+   *  OrbitControls' own method; a custom runtime must forward to whatever
+   *  re-applies its controls. */
+  update(): void;
 }
 
 /** The camera-config subset the view controller writes through. */

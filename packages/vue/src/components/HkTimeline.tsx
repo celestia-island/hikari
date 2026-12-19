@@ -11,6 +11,7 @@ import {
 } from "vue";
 
 
+import HkInkText from "./HkInkText";
 import { drawnScale } from "../composables/layoutGeometry";
 import "./HkTimeline.scss";
 
@@ -303,7 +304,7 @@ export default defineComponent({
               <Check size={12} data-el="check" strokeWidth={3} />
             )}
             {status !== "completed" && (
-              <span data-el="num">{idx + 1}</span>
+              <HkInkText data-el="num" text={String(idx + 1)} />
             )}
           </span>
           <span data-el="label">{step.label}</span>

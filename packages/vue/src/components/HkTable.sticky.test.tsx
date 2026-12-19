@@ -131,6 +131,23 @@ describe("HkTable sticky offsets and the header scroller", () => {
   });
 });
 
+describe("HkTable sticky body cells", () => {
+  it("writes the same logical inset on body cells as on the header", () => {
+    // The header's inset is pinned above; this is the BODY half. A body
+    // cell retargeted to a physical `left` / `right` (or stripped of the
+    // inset) would otherwise pass every test in the file. 
+    // MUT:table-sticky-body-inset reddens this.
+    const root = mountTable(() => h(HkTable, { columns: COLUMNS, rows: ROWS, rowKey: "id" }));
+    const cells = [...root.querySelector("tbody tr")!.querySelectorAll<HTMLElement>("td")];
+    expect(cells[0]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 0px)");
+    expect(cells[0]!.style.insetInlineEnd).toBe("");
+    expect(cells[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 44px)");
+    expect(cells[2]!.style.insetInlineStart).toBe("");
+    expect(cells[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 0px)");
+    expect(cells[3]!.style.insetInlineStart).toBe("");
+  });
+});
+
 describe("HkTable sticky header", () => {
   it("marks the table root only, never the cells", () => {
     const root = mountTable(() => h(HkTable, { columns: COLUMNS, rows: ROWS, rowKey: "id", stickyHeader: true }));

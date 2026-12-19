@@ -1713,7 +1713,7 @@ mod tests {
         ] {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
-        // No pager / no sticky chrome / no empty row on a populated table.
+        // No pager and no empty row on a populated default table (its sticky flags are off).
         assert!(!html.contains("hk-table-empty"), "{html}");
         assert!(!html.contains("sticky"), "{html}");
         // The sort indicator only rides the sorted column.
@@ -2180,6 +2180,155 @@ mod tests {
         assert!(
             manage_slice[..manage_svg].contains("hk-icon-button-icon"),
             "the ellipsis is the IconButton default slot's direct child: {html}"
+        );
+    }
+
+    // ── sticky pins (2026-12-19 user ruling) ──────────────────────
+    // A mutation round left the whole Rust sticky path unguarded (9 of 9
+    // mutations survived): these pin the two pure helpers by value and the
+    // rendered markup PER CELL, so a dropped class, a flattened offset or a
+    // physical inset cannot hide behind a whole-document `contains`.
+
+    #[test]
+    fn table_sticky_offsets_stack_per_edge_and_count_only_px() {
+        // MUT:rust-sticky-offsets — flattening the running total, sharing it
+        // across edges, or counting a non-px width reddens this.
+        let columns = vec![
+            TableColumn::new("a", "A")
+                .width("44px")
+                .sticky(ColumnSticky::Start),
+            TableColumn::new("b", "B")
+                .width("12rem")
+                .sticky(ColumnSticky::Start),
+            TableColumn::new("c", "C")
+                .width("16px")
+                .sticky(ColumnSticky::Start),
+            TableColumn::new("d", "D"),
+            TableColumn::new("e", "E")
+                .width("30px")
+                .sticky(ColumnSticky::End),
+        ];
+        assert_eq!(
+            table_sticky_offsets(&columns),
+            vec![Some(0.0), Some(44.0), Some(44.0), None, Some(0.0)]
+        );
+    }
+
+    #[test]
+    fn table_sticky_cell_style_is_a_calc_on_the_logical_edge() {
+        // MUT:rust-sticky-inset — dropping `calc()`, writing a physical
+        // `left`, or letting a body cell inherit the header's `width`
+        // reddens this. Header and body take DIFFERENT sizing declarations
+        // and the SAME inset.
+        let start = TableColumn::new("a", "A")
+            .width("44px")
+            .sticky(ColumnSticky::Start);
+        assert_eq!(
+            table_cell_style(&start, Some(0.0), true).as_deref(),
+            Some(
+                "width:44px;inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 0px)"
+            )
+        );
+        assert_eq!(
+            table_cell_style(&start, Some(44.0), false).as_deref(),
+            Some("inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 44px)")
+        );
+        let end = TableColumn::new("e", "E")
+            .width("30px")
+            .sticky(ColumnSticky::End);
+        assert!(
+            table_cell_style(&end, Some(30.0), false)
+                .unwrap()
+                .starts_with("inset-inline-end:calc(")
+        );
+        // A plain column writes neither.
+        assert_eq!(
+            table_cell_style(&TableColumn::new("p", "P"), None, false),
+            None
+        );
+    }
+
+    #[test]
+    fn table_sticky_renders_class_edge_and_inset_on_header_and_body() {
+        // MUT:rust-sticky-render — dropping the pinned class or the
+        // `data-sticky` edge on EITHER the header or the body cell reddens
+        // this; so does retargeting the inset to a physical `left`.
+        let html = Table(TableProps {
+            columns: vec![
+                TableColumn::new("a", "A")
+                    .width("44px")
+                    .sticky(ColumnSticky::Start),
+                TableColumn::new("b", "B")
+                    .width("16px")
+                    .sticky(ColumnSticky::Start),
+                TableColumn::new("c", "C"),
+                TableColumn::new("d", "D")
+                    .width("30px")
+                    .sticky(ColumnSticky::End),
+            ],
+            rows: vec![TableRow::new(vec!["1", "2", "3", "4"]).key("r1")],
+            ..Default::default()
+        })
+        .render_to_html();
+
+        let th = ths(&html);
+        assert!(
+            th[0].contains("hk-table-cell-pinned") && th[0].contains("data-sticky=\"start\""),
+            "{}",
+            th[0]
+        );
+        assert!(
+            th[0].contains("inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 0px)"),
+            "{}",
+            th[0]
+        );
+        // The second start pin begins where the first ends.
+        assert!(th[1].contains("+ 44px)"), "{}", th[1]);
+        // A plain column carries none of it.
+        assert!(
+            !th[2].contains("hk-table-cell-pinned") && !th[2].contains("data-sticky"),
+            "{}",
+            th[2]
+        );
+        assert!(
+            th[3].contains("data-sticky=\"end\"") && th[3].contains("inset-inline-end:calc("),
+            "{}",
+            th[3]
+        );
+
+        let td = tds(&html);
+        assert_eq!(td.len(), 4, "{html}");
+        assert!(
+            td[0].contains("hk-table-cell-pinned") && td[0].contains("data-sticky=\"start\""),
+            "{}",
+            td[0]
+        );
+        assert!(
+            td[0].contains("inset-inline-start:calc(var(--hk-table-sticky-inset-start,0px) + 0px)"),
+            "{}",
+            td[0]
+        );
+        assert!(td[1].contains("+ 44px)"), "{}", td[1]);
+        assert!(!td[2].contains("hk-table-cell-pinned"), "{}", td[2]);
+        assert!(td[3].contains("inset-inline-end:calc("), "{}", td[3]);
+        // The body never takes the header's width declaration.
+        assert!(!td[0].contains("width:"), "{}", td[0]);
+    }
+
+    #[test]
+    fn table_sticky_header_marks_the_root_only_when_asked() {
+        // MUT:rust-sticky-header-root — dropping the root class, or marking
+        // the table when the flag is off, reddens this.
+        let off = Table(TableProps::default()).render_to_html();
+        assert!(!off.contains("hk-table-sticky-header"), "{off}");
+        let on = Table(TableProps {
+            sticky_header: true,
+            ..Default::default()
+        })
+        .render_to_html();
+        assert!(
+            on.contains("class=\"hk-table hk-table-md hk-table-sticky-header\""),
+            "{on}"
         );
     }
 }

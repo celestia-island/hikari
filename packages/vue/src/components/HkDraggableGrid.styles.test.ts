@@ -64,9 +64,17 @@ function ruleBody(css: string, selector: string): string | null {
  *  and keeps only affirmative occurrences (review f22-adv).
  */
 function namesLocked(selector: string): boolean {
+  // Quoted attribute VALUES are text, not structure: a `:not(` or a marker
+  // inside quotes must not flip the negation parity or collect a rule, and
+  // the marker is matched in attribute-NAME position only (`[data-locked…`,
+  // with a name boundary so `data-locked-by` does not count). Sass drops the
+  // quotes of identifier-like values, so `[data-x="data-locked"]` arrives as
+  // `[data-x=data-locked]` — anchored matching keeps that a value, not a name
+  // (review i2022-adv S3).
+  const bare = selector.replace(/"[^"]*"|'[^']*'/g, "");
   const frames: boolean[] = [];
   let negated = 0;
-  for (const tok of selector.matchAll(/:not\(|[()]|data-(?:all-)?locked/gi)) {
+  for (const tok of bare.matchAll(/:not\(|[()]|\[\s*data-(?:all-)?locked(?![\w-])/gi)) {
     const text = tok[0].toLowerCase();
     if (text === ":not(") {
       frames.push(true);
@@ -100,8 +108,9 @@ function lockedRules(css: string): { selector: string; body: string }[] {
  *  `1.0`, or `100%`) is the most literal full-ink reset a sheet can write,
  *  and CSS clamps anything at or above full opacity to opaque, so only a
  *  value that does NOT provably render fully opaque counts as dim (a
- *  `var(...)`/`calc(...)` value included: unprovable is not safe).
- *  (review f22-adv) */
+ *  `var(...)` / `calc(...)` value included: unprovable is not safe; when the
+ *  compiler folds such an expression to a literal, the folded literal is the
+ *  value judged here). (review f22-adv, i2022-adv S3) */
 function dims(body: string): boolean {
   for (const m of body.matchAll(/(?:^|;)\s*opacity\s*:\s*([^;]*)/gi)) {
     const raw = (m[1] ?? "").replace(/!important\s*$/i, "").trim();
@@ -109,6 +118,20 @@ function dims(body: string): boolean {
     if (!full) return true;
   }
   return false;
+}
+
+/** Every value of `prop` declared in a compiled rule body, lowercased.
+ *
+ *  Declaration-shaped (`(?:^|;)` + property + `:`), so `border` here does not
+ *  match `border-color`, and a trailing `!important` is not part of the value.
+ *  Used for the cascade pins: matching the FIRST declaration alone leaves a
+ *  later same-specificity rule free to override it (review i2022-adv). */
+function propValues(body: string, prop: string): string[] {
+  const values: string[] = [];
+  for (const m of body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]*)`, "gi"))) {
+    values.push((m[1] ?? "").replace(/!important\s*$/i, "").trim().toLowerCase());
+  }
+  return values;
 }
 
 /** The cell's own locked state, in either compiled value spelling — and in
@@ -162,29 +185,60 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
 
   // The lock is a behaviour state, not just a colour: dropping `opacity`
   // must not be done by deleting the whole [data-locked] block, which would
-  // also hand locked cells the grab cursor of a draggable cell. This is an
-  // EXISTENCE pin (`some`), not a for-all: a legitimate supplemental rule on
+  // also hand locked cells the grab cursor of a draggable cell. The first
+  // check is an EXISTENCE pin (`some`), so a legitimate supplemental rule on
   // the same selector — e.g. a reduced-motion media rule setting only
-  // `transition: none` — must not have to repeat `cursor: default`.
+  // `transition: none` — need not repeat `cursor: default`. The loop closes
+  // the cascade hole existence alone leaves: a LATER same-specificity rule
+  // with `cursor: grab` wins while the first rule still holds the pinned
+  // declaration, so every `cursor` declaration on a matched rule must be
+  // `default` (review i2022-adv).
   // MUT:locked-cell-cursor-dropped (deleting `cursor: default`)
   it("keeps the locked cell non-draggable: cursor: default stays", () => {
     const locked = lockedRules(css).filter((rule) => LOCKED_CELL.test(rule.selector));
     expect(
-      locked.some((rule) => /(?:^|;)\s*cursor\s*:\s*default\b/i.test(rule.body)),
+      locked.some((rule) => propValues(rule.body, "cursor").includes("default")),
       "a cell [data-locked] rule must keep cursor: default",
     ).toBe(true);
+    for (const rule of locked) {
+      for (const value of propValues(rule.body, "cursor")) {
+        expect(
+          value,
+          `locked-state rule ${rule.selector} must not advertise a drag`,
+        ).toBe("default");
+      }
+    }
   });
 
   // ...and it must not get the hover border lift of a draggable cell either:
   // the locked block out-specifies the base `:hover`, so deleting that
   // override passes both checks above while quietly making a locked cell
-  // look hoverable again. Existence pin, same reason as the cursor one.
+  // look hoverable again. Existence alone is not enough for the same cascade
+  // reason as the cursor pin: a later `[data-locked]:hover` rule can re-open
+  // the lift with either the `border` shorthand or another `border-color`.
+  // So every matched hover rule must agree with the pinned border-color value
+  // and must not use the `border` shorthand (review i2022-adv).
   // MUT:locked-cell-hover-lift-dropped (deleting the [data-locked]:hover block)
   it("keeps the locked cell's hover border override", () => {
     const hover = lockedRules(css).filter((rule) => LOCKED_CELL_HOVER.test(rule.selector));
+    const colors = hover.flatMap((rule) => propValues(rule.body, "border-color"));
     expect(
-      hover.some((rule) => /(?:^|;)\s*border-color\s*:\s*[^;]/i.test(rule.body)),
+      colors.length,
       "a cell [data-locked]:hover rule must keep its border-color override",
-    ).toBe(true);
+    ).toBeGreaterThan(0);
+    const pinned = colors[0] ?? "";
+    expect(pinned.length, "the border-color override must have a value").toBeGreaterThan(0);
+    for (const rule of hover) {
+      expect(
+        propValues(rule.body, "border").length,
+        `locked-state rule ${rule.selector} must not reset the border with the border shorthand`,
+      ).toBe(0);
+      for (const value of propValues(rule.body, "border-color")) {
+        expect(
+          value,
+          `locked-state rule ${rule.selector} must keep the pinned border-color override`,
+        ).toBe(pinned);
+      }
+    }
   });
 });

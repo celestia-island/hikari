@@ -66,9 +66,17 @@ function ruleBody(css: string, selector: string): string | null {
  *  and keeps only affirmative occurrences (review f22-adv).
  */
 function namesLocked(selector: string): boolean {
+  // Quoted attribute VALUES are text, not structure: a `:not(` or a marker
+  // inside quotes must not flip the negation parity or collect a rule, and
+  // the marker is matched in attribute-NAME position only (`[data-locked…`,
+  // with a name boundary so `data-locked-by` does not count). Sass drops the
+  // quotes of identifier-like values, so `[data-x="data-locked"]` arrives as
+  // `[data-x=data-locked]` — anchored matching keeps that a value, not a name
+  // (review i2022-adv S3).
+  const bare = selector.replace(/"[^"]*"|'[^']*'/g, "");
   const frames: boolean[] = [];
   let negated = 0;
-  for (const tok of selector.matchAll(/:not\(|[()]|data-(?:all-)?locked/gi)) {
+  for (const tok of bare.matchAll(/:not\(|[()]|\[\s*data-(?:all-)?locked(?![\w-])/gi)) {
     const text = tok[0].toLowerCase();
     if (text === ":not(") {
       frames.push(true);
@@ -102,8 +110,9 @@ function lockedRules(css: string): { selector: string; body: string }[] {
  *  `1.0`, or `100%`) is the most literal full-ink reset a sheet can write,
  *  and CSS clamps anything at or above full opacity to opaque, so only a
  *  value that does NOT provably render fully opaque counts as dim (a
- *  `var(...)`/`calc(...)` value included: unprovable is not safe).
- *  (review f22-adv) */
+ *  `var(...)` / `calc(...)` value included: unprovable is not safe; when the
+ *  compiler folds such an expression to a literal, the folded literal is the
+ *  value judged here). (review f22-adv, i2022-adv S3) */
 function dims(body: string): boolean {
   for (const m of body.matchAll(/(?:^|;)\s*opacity\s*:\s*([^;]*)/gi)) {
     const raw = (m[1] ?? "").replace(/!important\s*$/i, "").trim();

@@ -236,6 +236,20 @@ pub fn admin_header_menu_action(key: &str) -> AdminHeaderMenuAction {
     }
 }
 
+/// Whether the bar runs its OWN dispatch for a selected row (Vue's
+/// `onUserMenuSelect` branches, as one decision both faces share).
+///
+/// With host-owned rows (`items` supplied) the bar adds no meaning to any
+/// key — a host row keyed `logout` must not ALSO fire the bar's
+/// `on_logout` — so the built-in dispatch stands down. The ONE exception is
+/// the pending-identity escape row: the bar still renders `force-signout`
+/// OVER host rows (see [`admin_header_menu_items`]), and a press must reach
+/// the same force-sign-out the no-items menu fires, or the escape hatch is
+/// a row that does nothing in the very fetchUser race it exists for.
+pub fn admin_header_dispatches_builtin(items_supplied: bool, key: &str) -> bool {
+    !items_supplied || key == "force-signout"
+}
+
 /// Vue's `identityMounted` computed: the cluster is INJECTED, not assumed — the
 /// trigger renders only when the host supplied an identity (username / email /
 /// avatar) or explicitly opted into the pending flow (`signingInLabel` /
@@ -325,6 +339,14 @@ pub fn admin_header_menu_items(props: &AdminHeaderProps) -> Vec<AdminHeaderMenuI
             checked: None,
             children: Vec::new(),
         }];
+    }
+
+    // Host-owned rows replace the whole built-in set (Vue: the `items`
+    // prop) — cascades included, since the host supplies the same
+    // `AdminHeaderMenuItem` rows the built-ins are built as. The
+    // pending-identity escape above still wins.
+    if let Some(items) = &props.items {
+        return items.clone();
     }
 
     // The Avatar row is the EDITOR's trigger — it reaches the host's
@@ -765,6 +787,21 @@ pub struct AdminHeaderProps {
     /// pending-identity shape, which has no logout row to precede.
     pub user_menu_items: Option<Element>,
 
+    /// Host-owned dropdown rows (Vue: the `items` prop). When set, the
+    /// dropdown renders EXACTLY these rows — cascades included — and every
+    /// built-in row stands down (avatar, language, frontend link, logout,
+    /// and the `user_menu_items` splice, which has no logout row to
+    /// precede). A selection reaches `on_menu_select` with the row's key
+    /// as written and the bar's OWN dispatch stands down for it — the
+    /// built-in side effects ([`admin_header_menu_action`]) fire for no
+    /// host row, whatever its key, so a host reads its keys through
+    /// `on_menu_select` alone ([`admin_header_dispatches_builtin`]). The
+    /// pending-identity shape (no username and no email) still shows its
+    /// single force-sign-out row OVER these rows, and that one row keeps
+    /// its built-in dispatch. `None` (the default) renders the menu this
+    /// bar always rendered.
+    pub items: Option<Vec<AdminHeaderMenuItem>>,
+
     /// Hamburger pressed (Vue: the `hamburger` emit).
     pub on_hamburger: Option<EventHandler<()>>,
 
@@ -906,9 +943,14 @@ pub fn AdminHeader(props: AdminHeaderProps) -> Element {
         let go_to_frontend = props.on_go_to_frontend.clone();
         let logout = props.on_logout.clone();
         let force_sign_out = props.on_force_sign_out.clone();
+        let host_rows = props.items.is_some();
         move |key: String| {
             if let Some(handler) = select.as_ref() {
                 handler.call(key.clone());
+            }
+            if !admin_header_dispatches_builtin(host_rows, &key) {
+                close();
+                return;
             }
             // Vue dispatches the row's own side effect alongside the HkMenu
             // `select` emit; the mirror keeps BOTH channels so a host can use
@@ -1356,6 +1398,49 @@ mod tests {
         assert_eq!(items[1].children[0].checked, Some(false));
         assert_eq!(items[1].children[1].checked, Some(true));
 
+        // Host-owned rows REPLACE the built-in set, every stand-down trigger
+        // supplied: with `items` set, no avatar / language / frontend /
+        // logout row is built even though the editor, the locales and the
+        // labels are all there, and the cascade children ride along.
+        // MUT:host-items-replace-builtins-rs — drop the `items` branch and
+        // the four built-in keys come back here.
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            username: "ada".to_string(),
+            user_email: "ada@example.test".to_string(),
+            avatar_modal: editor(),
+            locale_options: vec![locale("en")],
+            go_to_frontend_label: Some("Go to frontend".to_string()),
+            logout_label: Some("Log out".to_string()),
+            items: Some(vec![AdminHeaderMenuItem {
+                key: "accounts".to_string(),
+                label: "Accounts".to_string(),
+                children: vec![AdminHeaderMenuItem {
+                    key: "acct:b".to_string(),
+                    label: "bee".to_string(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        let keys: Vec<&str> = items.iter().map(|item| item.key.as_str()).collect();
+        assert_eq!(keys, vec!["accounts"]);
+        assert_eq!(items[0].children[0].key, "acct:b");
+
+        // …and the pending-identity escape still wins over host rows.
+        // MUT:pending-wins-rs — move the `items` branch above the pending
+        // guard and this reads `accounts` instead.
+        let items = admin_header_menu_items(&AdminHeaderProps {
+            items: Some(vec![AdminHeaderMenuItem {
+                key: "accounts".to_string(),
+                label: "Accounts".to_string(),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].key, "force-signout");
+
         // The frontend row is opt-in: without a label it disappears.
         let items = admin_header_menu_items(&AdminHeaderProps {
             username: "ada".to_string(),
@@ -1451,6 +1536,46 @@ mod tests {
             admin_header_menu_action("nonsense"),
             AdminHeaderMenuAction::Unknown
         );
+    }
+
+    #[test]
+    fn admin_header_builtin_dispatch_stands_down_under_host_items() {
+        // No host rows: every built-in key dispatches (the menu this bar
+        // always rendered).
+        for key in [
+            "avatar",
+            "locale:en",
+            "go-to-frontend",
+            "logout",
+            "force-signout",
+        ] {
+            assert!(
+                admin_header_dispatches_builtin(false, key),
+                "built-in menu dispatches {key}"
+            );
+        }
+        // Host rows: the bar adds no meaning to ANY key — a host row keyed
+        // `logout` reports through `on_menu_select` only, never ALSO firing
+        // the bar's own `on_logout`. MUT:host-items-builtin-silenced-rs —
+        // drop the `!items_supplied` arm and the `logout` line reddens.
+        for key in [
+            "avatar",
+            "locale:en",
+            "go-to-frontend",
+            "logout",
+            "accounts",
+            "acct:b",
+        ] {
+            assert!(
+                !admin_header_dispatches_builtin(true, key),
+                "host-items menu must not dispatch {key}"
+            );
+        }
+        // …except the pending-identity escape row, which the bar renders
+        // OVER host rows and must keep working in the race it exists for.
+        // MUT:pending-escape-dispatches-rs — drop the `force-signout` arm
+        // and this reddens (the Vue pin: `pending-escape-dispatches`).
+        assert!(admin_header_dispatches_builtin(true, "force-signout"));
     }
 
     #[test]

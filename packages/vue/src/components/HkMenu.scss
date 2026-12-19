@@ -52,6 +52,18 @@
   @include mi.label;
 }
 
+/* Trailing lane (the `item-trailing` slot): the host control's cell at
+ * the data-driven row's end. The label's flex:1 already pushes it to
+ * the edge, so the lane is only a non-shrinking inline box; it carries
+ * NO padding of its own — the row's padding stays the one inset (the
+ * width invariant in _menu-item.scss). Popout rows, sheet rows and the
+ * sidebar variant's rows all hang the same class. */
+.hk-menu-row-trailing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
 /* Leading icon cell — every row icon renders inside the spec's fixed
  * square, so mixed lucide sizes read as one column and the icon box
  * (not the raw svg) centers against the label. */
@@ -101,6 +113,28 @@
 
 .hk-menu-sidebar-row {
   @include mi.item;
+}
+
+/* A sidebar row that carries a trailing lane (the `item-trailing` slot):
+ * the row stays a native <button> (every sidebar-row rule below still
+ * hits it) and the lane is its SIBLING inside this layout-only wrapper.
+ * The wrapper takes the row's width/depth so the two read as one row;
+ * the lane is pinned to the row's end and shrinks never. */
+.hk-menu-sidebar-lane {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 2px);
+  width: 100%;
+  min-width: 0;
+}
+
+.hk-menu-sidebar-lane > .hk-menu-sidebar-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* The row carries the depth indent itself (sidebarDepthStyle on the
+     button, exactly as a lane-less row does); the wrapper only lays the
+     row and its lane out, so a nested lane row aligns with its lane-less
+     siblings at every depth (seam review, PR #2011). */
 }
 
 /* Label and icon grammar comes from the shared .hk-menu-label /

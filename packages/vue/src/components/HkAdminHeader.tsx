@@ -68,6 +68,15 @@ export interface HkAdminHeaderLocalePickerSlot {
   triggerRef: Ref<HTMLElement | null> | HTMLElement | null;
 }
 
+/** Scoped payload of the `item-trailing` slot — forwarded verbatim to
+ *  the dropdown's HkMenu (see that component's slot doc): the row the
+ *  lane is asked about and the level it sits on (0 = the root popout,
+ *  1+ = cascade panels / mobile sub-sheets). */
+export interface HkAdminHeaderItemTrailingSlot {
+  item: HkMenuItem;
+  level: number;
+}
+
 /**
  * The header's whole slot surface, in `SlotsType` form. `brand`,
  * `identity`, `center`, `emergency-stop-extra` and `theme-toggle` take
@@ -107,6 +116,9 @@ export type HkAdminHeaderSlots = SlotsType<{
   "user-menu-extra"?: (params: HkAdminHeaderUserMenuExtraSlot) => VNode[];
   "user-menu-items"?: (params: HkAdminHeaderUserMenuItemsSlot) => VNode[];
   "locale-picker"?: (params: HkAdminHeaderLocalePickerSlot) => VNode[];
+  /** Trailing control for a data-driven dropdown row — only consulted
+   *  while the host supplies `items` (the built-in rows are fixed). */
+  "item-trailing"?: (params: HkAdminHeaderItemTrailingSlot) => VNode[];
 }>;
 
 export const HkAdminHeader = defineComponent({
@@ -179,6 +191,20 @@ export const HkAdminHeader = defineComponent({
     localeOptions: { type: Array as PropType<LocaleOption[]>, default: () => [] },
     /** Currently active locale code (the Language cascade's check). */
     currentLocale: { type: String, default: undefined },
+    /** Host-owned dropdown rows. When supplied, the dropdown renders
+     *  EXACTLY these rows (cascades included — `children` work) and
+     *  every built-in row stands down: the Avatar row (and its
+     *  `avatar-modal` trigger), the Language cascade (and the
+     *  `locale-picker` trigger), the go-to-frontend row and the logout
+     *  row. Selections re-emit as `select(key, item)`. This is the
+     *  seat for a product whose two faces must show ONE account menu:
+     *  both faces build the same `HkMenuItem[]` and the console's header
+     *  renders it unchanged. The pending-identity shape (no username
+     *  and no email) still wins: its single force-sign-out row is the
+     *  escape hatch, host rows wait for an identity like the built-ins
+     *  do. Omit the prop and the header renders exactly the menu it
+     *  always did. */
+    items: { type: Array as PropType<HkMenuItem[]>, default: undefined },
     logoutLabel: { type: String, default: undefined },
     adminGroupLabel: { type: String, default: undefined },
     /** "Go to frontend" menu row (external-face link, rendered directly
@@ -234,6 +260,9 @@ export const HkAdminHeader = defineComponent({
     avatarClick: () => true,
     emergencyStop: () => true,
     localeSelect: (_code: string) => true,
+    /** A host-owned row (`items`) was selected — the key and the item,
+     *  exactly as HkMenu reports it. */
+    select: (_key: string, _item: HkMenuItem) => true,
   },
   setup(props, { emit, slots }) {
     const { t } = useI18n();
@@ -317,6 +346,10 @@ export const HkAdminHeader = defineComponent({
       // would open nothing), while a host that mounts one keeps the row
       // whatever its body renders.
       const items: HkMenuItem[] = [];
+      // Host-owned rows replace the whole built-in set (see the `items`
+      // prop): one account menu, built once by the host, rendered by
+      // every face that mounts this header.
+      if (props.items) return props.items;
       if (slots["avatar-modal"]) {
         items.push({
           key: "avatar",
@@ -361,7 +394,18 @@ export const HkAdminHeader = defineComponent({
 
     /** Leaf selection IS the action; HkMenu closes the menu around the
      *  emit, so each branch only fires its own side effect. */
-    function onUserMenuSelect(key: string) {
+    function onUserMenuSelect(key: string, item?: HkMenuItem) {
+      // The pending-identity escape row is the ONE built-in key that still
+      // dispatches while the host owns the rows: the menu renders it over
+      // host rows (see userMenuItems), so a press must reach the same
+      // force-sign-out the no-items menu fires — otherwise the escape
+      // hatch is a row that does nothing in the very race it exists for.
+      if (props.items && key !== "force-signout") {
+        // Host-owned rows: the header adds no meaning to the keys — the
+        // row HkMenu selected is handed back as it was supplied.
+        emit("select", key, item ?? { key, label: key });
+        return;
+      }
       if (key === "avatar") {
         avatarModalOpen.value = true;
       } else if (key === "locale" && slots["locale-picker"]) {
@@ -517,7 +561,7 @@ export const HkAdminHeader = defineComponent({
             title={props.avatarTriggerLabel ?? t("hikari::adminHeader.avatarTrigger", "Account menu")}
             items={userMenuItems.value}
             aboveChrome={props.chrome}
-            onSelect={(key: string) => onUserMenuSelect(key)}
+            onSelect={onUserMenuSelect}
           >
             {{
               header: () => (
@@ -602,6 +646,16 @@ export const HkAdminHeader = defineComponent({
                           close: () => { userMenuOpen.value = false; },
                         }) ?? []
                       : [],
+                }
+              : {}),
+            /* Host-owned trailing controls, forwarded only while the
+             * host supplies `items` (the built-in rows have no lane) —
+             * a header without it hands the menu the exact slot set it
+             * always did. */
+            ...(props.items && slots["item-trailing"]
+              ? {
+                  "item-trailing": (params: HkAdminHeaderItemTrailingSlot): VNode[] =>
+                    slots["item-trailing"]?.(params) ?? [],
                 }
               : {}),
           }}

@@ -77,6 +77,8 @@ The title sits beside the avatar and is the current view, not the user; the grou
 
 `user_menu_open` is a controlled flag **in the mirror**; in Vue the bar owns the open state internally and there is no prop to seed or read it. A press on the avatar toggles it in `avatarAction="menu"` mode and emits `avatarClick` in `"drawer"` mode (the shell then opens the nav drawer, which carries the same user content in its `userPanel` footer). Rows report through `on_menu_select` with a key — `avatar`, `locale:<code>`, `go-to-frontend`, `logout`, `force-signout` — and the bar closes the dropdown on a row press, Escape, or the host writing the flag back; the mirror exposes that dispatch as the pure `admin_header_menu_action`.
 
+`items` hands the whole row set to the host. When supplied, the dropdown renders EXACTLY those rows — cascades included — and every built-in row stands down: the Avatar row (and its `avatar-modal` trigger), the Language cascade (and its `locale-picker` trigger), the frontend link and logout, whatever their props and slots say. A row press re-emits as `select(key, item)` with the very row object the host passed (a cascade leaf carries its own row). This is the seat for a product whose faces must show ONE account menu: build the array once and mount it in every header. The pending-identity shape still wins — no name and no email leaves the single force-sign-out row, rendered OVER the host rows, and that one row keeps its built-in dispatch. The `item-trailing` slot is forwarded to the menu only while `items` is supplied; it is then consulted for every row the menu draws, that escape row included (return nothing for keys you do not own). The bar adds no meaning to any other host key: the built-in side effects stand down, so a host row keyed `logout` reports through `select` alone. The mirror takes the same rows as `items: Option<Vec<AdminHeaderMenuItem>>` and keeps the same two rules (host keys report through `on_menu_select` only; the escape row still dispatches).
+
 The surface is anchored to a rect: `menu_anchor` is an optional `PopoverAnchorRect` (the mirror measures one from an element id through `feedback::popover::anchor_rect_from_element_id`), and without one the panel pins to the nearest positioned ancestor. `menu_offset` is the gap, defaulting to 6 like `HkMenu`'s.
 
 ```hikari tsx
@@ -206,6 +208,7 @@ The first card is the engaged emergency stop with a page-owned centre group; the
 | `localeMenuLabel` | `String` | `undefined` | — |
 | `localeOptions` | `Array as PropType<LocaleOption[]>` | `() => []` | — |
 | `currentLocale` | `String` | `undefined` | — |
+| `items` | `Array as PropType<HkMenuItem[]>` | `undefined` | — |
 | `logoutLabel` | `String` | `undefined` | — |
 | `adminGroupLabel` | `String` | `undefined` | — |
 | `goToFrontendLabel` | `String` | `undefined` | — |
@@ -222,6 +225,7 @@ The first card is the engaged emergency stop with a page-owned centre group; the
 | `avatarClick` | — |
 | `emergencyStop` | — |
 | `localeSelect` | `string` |
+| `select` | `string, HkMenuItem` |
 
 ### Rust
 
@@ -269,6 +273,7 @@ The first card is the engaged emergency stop with a page-owned centre group; the
 | `menu_identity` | `Option<Element>` | `None` | Host-owned identity block for the dropdown (Vue: the `identity` slot). |
 | `user_menu` | `Option<Element>` | `None` | Host-owned dropdown body; wins over the built-in rows. |
 | `user_menu_items` | `Option<Element>` | `None` | Host-owned account rows seated directly above the logout row (Vue: the `user-menu-items` slot, carried by HkMenu's `before-item` splice). |
+| `items` | `Option<Vec<AdminHeaderMenuItem>>` | `None` | Host-owned dropdown rows (Vue: the `items` prop). |
 | `on_hamburger` | `Option<EventHandler<()>>` | `None` | Hamburger pressed (Vue: the `hamburger` emit). |
 | `on_avatar_click` | `Option<EventHandler<()>>` | `None` | Avatar trigger pressed in DRAWER mode (Vue: the `avatarClick` emit). |
 | `on_user_menu_change` | `Option<EventHandler<bool>>` | `None` | Fires with the desired dropdown state (Vue: HkMenu's `update:open`). |

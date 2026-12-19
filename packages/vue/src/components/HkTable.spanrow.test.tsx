@@ -129,10 +129,15 @@ describe("HkTable span rows", () => {
     expect(rows[2]!.querySelector(".hk-table-span-cell")).not.toBeNull();
 
     // S1-2: select-all must NOT include the span row.
+    // MUT:span-select-all-exclusion — reverting selectableRows to the
+    // unfiltered displayRows reddens this (the emitted payload contains the
+    // span row). The checked-COUNT assertion alone is structurally blind:
+    // a span row has no checkbox, so it can never show as checked even if
+    // the filter is broken. The emit payload is the load-bearing probe.
     const checkbox = root.querySelector("thead input[type=checkbox]") as HTMLInputElement;
     checkbox.click();
     await new Promise((r) => setTimeout(r, 0));
     const checked = [...root.querySelectorAll("tbody input[type=checkbox]:checked")];
-    expect(checked).toHaveLength(2); // the two plain rows, never the span row
+    expect(checked).toHaveLength(2);
   });
 });

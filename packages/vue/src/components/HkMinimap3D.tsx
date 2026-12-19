@@ -104,8 +104,8 @@ import {
   GIZMO_ROLL_MIN_DEG,
   GIZMO_VIEWBOX_HEIGHT,
   GIZMO_VIEWBOX_WIDTH,
-  gizmoAxisView,
   gizmoAxisReachable,
+  gizmoAxisView,
   gizmoBallPoint,
   gizmoDollyRequest,
   gizmoDrawOrder,
@@ -176,15 +176,35 @@ interface GizmoView {
 const FRONT_VIEW: Omit<GizmoView, "steerable"> = (() => {
   const all = gizmoHandles(gizmoFrame([0, 0, -1], [0, 1, 0]));
   const ordered = gizmoDrawOrder(all).map((i) => all[i]);
-  // Before the first frame the reach set is unknown (the controls have not
-  // been read yet): every end starts steerable, and `syncGizmo` replaces
-  // this with the host's real window on the very first frame.
+  // Before the first frame the reach set is NOT known: the controls carry
+  // it, and a board that does not render (paused) may never run a frame.
+  // Every end therefore starts INERT — the conservative direction, and the
+  // same one `steerable` takes when the board is a read-out. `syncGizmo`
+  // replaces this with the host's real window on the first frame it gets.
   return {
     handles: ordered,
     rollDeg: 0,
-    reachable: ordered.map(() => true),
+    reachable: ordered.map(() => false),
   };
 })();
+
+/** Whether one axis end can be flown to, given the host's engine. The
+ *  controller asks the HOST first: an engine that snaps axis views itself
+ *  (`axisView`) can reach a pose this window cannot. Without the hook the
+ *  polar window decides. Shared by the first paint and every frame, so a
+ *  board that never renders (paused) still states the truth at mount. */
+function axisEndReachable(
+  handle: GizmoHandle,
+  engine: Minimap3DEngine,
+): boolean {
+  if (typeof engine.axisView === "function") return true;
+  return gizmoAxisReachable(
+    handle.axis,
+    handle.sign,
+    engine.controls.minPolarAngle,
+    engine.controls.maxPolarAngle,
+  );
+}
 
 /** The gesture in flight on the card. `map` / `orbit` both track the last
  *  pointer position; `roll` tracks the pointer's angle around the ball;
@@ -260,6 +280,9 @@ export default defineComponent({
     const gizmoView = shallowRef<GizmoView>({
       ...FRONT_VIEW,
       steerable: props.engine.controls.enabled !== false,
+      reachable: FRONT_VIEW.handles.map((handle) =>
+        axisEndReachable(handle, props.engine),
+      ),
     });
     const fovDeg = ref(45);
     /** The roll as the bar reads it: the last frame's measurement, or —
@@ -534,20 +557,9 @@ export default defineComponent({
       );
       const all = gizmoHandles(frame);
       const handles = gizmoDrawOrder(all).map((i) => all[i]);
-      // The host owns the reach question: an engine that snaps axis views
-      // itself (`axisView`) can reach a pose this window cannot, so asking
-      // the window would mark an end inert that the host would happily fly
-      // to. Without the hook the historical rule holds.
-      const hostSnap = typeof props.engine.axisView === "function";
+      // The host owns the reach question (see axisEndReachable).
       const reachable = handles.map((handle) =>
-        hostSnap
-          ? true
-          : gizmoAxisReachable(
-              handle.axis,
-              handle.sign,
-              controls.minPolarAngle,
-              controls.maxPolarAngle,
-            ),
+        axisEndReachable(handle, props.engine),
       );
       const roll = gizmoSeamRoll(gizmoRollDeg(frame), rollShown);
       rollShown = roll;

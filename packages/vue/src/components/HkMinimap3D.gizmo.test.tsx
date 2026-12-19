@@ -818,6 +818,24 @@ describe("HkMinimap3D controller's axis ends", () => {
     }
   });
 
+  it("MUT:axis-reachable — the ends state the truth before any frame runs", async () => {
+    // The user's bug was a card that LOOKED live and did nothing; a board
+    // that never renders a frame (paused) must not ship that lie. The
+    // reachability is known at mount from the controls' window, so the
+    // first paint already carries it.
+    const deg = Math.PI / 180;
+    const { engine } = makeEngine({ polar: [2 * deg, 78 * deg] });
+    const c = await mountMap(engine, { defaultMode: "gizmo" });
+    // NOTE: no fire() — no frame has run.
+    for (const axis of ["x", "y", "z"]) {
+      for (const kind of ["is-positive", "is-negative"] as const) {
+        const end = handle(c, axis, kind);
+        expect(end.getAttribute("data-reachable"), `${kind} ${axis}`).toBe("false");
+        expect(end.getAttribute("aria-disabled"), `${kind} ${axis}`).toBe("true");
+      }
+    }
+  });
+
   it("MUT:axis-reachable — the SCADA window marks all six ends inert", async () => {
     // The shipped SCADA gesture band is polar [2°, 78°] (elevation
     // 12°–88°): it keeps the eye above the sheet and away from the pole,

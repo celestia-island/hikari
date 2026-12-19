@@ -99,7 +99,7 @@ rsx! {
 
 翻滾讀數保留使用者正在看的符號，因為 +180° 與 −180° 是同一姿態；同一幀內按下的兩個條階走兩步，而不是都落在同一個當前值。`steerable` 是球所反映的東西——畫板不接受操控時，控制器退化為讀數：沒有手勢、沒有外環抓取區、每個條階與 FOV 欄都停用。
 
-`[D]` 操控是**回報，永不執行**：Vue 就地改動畫板自己的 `OrbitControls`、`camera.up` 與引擎飛行；鏡像發出控制器呼叫會取的、已解析的數字（`on_steer` 對 `rotateLeft` / `rotateUp`，`on_dolly` 對滾輪，`on_fov` 對 `applyCameraConfig`，`on_axis_view` 對軸端輕觸，`on_roll` / `on_roll_to` 對外環與條階）。宿主保留極角窗並決定軸視圖是否可達。鏡像沒有極角窗可讀，所以問不了那個問題：只要畫板可操控，它畫的每個軸端都是 `data-reachable="true"`，不可操控時六個全是 `false` —— 它透過 `on_axis_view` 回報輕觸，讓宿主來定。自己接管吸附的 Vue 宿主定義 `engine.axisView(axis, sign)` —— 這個鉤子一在場就接管全部六個軸端：控制器擺平地平線、交出這次按下（不發吸附飛行；每次按下都會有的那次飛行取消 `flyTo(..., 0)` 仍會跑），並把每個軸端都標為可達，因為這個問題已經由宿主接手了（一個會為自己的飛行放寬極角窗的執行時，能飛到窗口單方面說不可達的視圖）。
+`[D]` 操控是**回報，永不執行**：Vue 就地改動畫板自己的 `OrbitControls`、`camera.up` 與引擎飛行；鏡像發出控制器呼叫會取的、已解析的數字（`on_steer` 對 `rotateLeft` / `rotateUp`，`on_dolly` 對滾輪，`on_fov` 對 `applyCameraConfig`，`on_axis_view` 對軸端輕觸，`on_roll` / `on_roll_to` 對外環與條階）。宿主保留極角窗並決定軸視圖是否可達。鏡像沒有極角窗可讀，所以問不了那個問題：只要畫板可操控**並且掛了 `on_axis_view` 處理器**，它畫的每個軸端都是 `data-reachable="true"`，否則六個全是 `false` —— 它透過 `on_axis_view` 回報輕觸，讓宿主來定。自己接管吸附的 Vue 宿主定義 `engine.axisView(axis, sign)` —— 這個鉤子一在場就接管全部六個軸端：控制器擺平地平線、交出這次按下（不發吸附飛行；每次按下都會有的那次飛行取消 `flyTo(..., 0)` 仍會跑），並把每個軸端都標為可達，因為這個問題已經由宿主接手了（一個會為自己的飛行放寬極角窗的執行時，能飛到窗口單方面說不可達的視圖）。
 
 ```hikari tsx
 import { HkBoard3D, type Board3DEngine } from "@celestia-island/hikari";

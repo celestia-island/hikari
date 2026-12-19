@@ -624,6 +624,11 @@ pub fn minimap_3d_gizmo_ball_markup(
     handles: &[GizmoHandle],
     roll_deg: f64,
     steerable: bool,
+    // Whether a press will reach a handler at all. The mirror cannot know
+    // which views a host can fly to, but it CAN know that a board with no
+    // `on_axis_view` swallows every press — an end announced live on such
+    // a board is the same lie the Vue card refuses to tell.
+    axis_view_wired: bool,
 ) -> String {
     let mut svg = String::with_capacity(512);
     svg.push_str(&format!(
@@ -683,12 +688,13 @@ pub fn minimap_3d_gizmo_ball_markup(
             r#" aria-disabled="true""#.to_string()
         };
         // Vue asks its polar window whether the view is reachable; this
-        // mirror has no window to read and its contract is REPORTED, NEVER
-        // PERFORMED — the host's `on_axis_view` decides. So every end is
-        // reachable unless the board does not steer at all, which is the
-        // same answer the Vue side gives a host that owns the snap
-        // (`engine.axisView`).
-        let reachable = steerable;
+        // The mirror has no window to read and its contract is REPORTED,
+        // NEVER PERFORMED — the host's `on_axis_view` decides. So an end
+        // is reachable while the board steers AND a handler is wired;
+        // without the handler a press goes nowhere, and an end announced
+        // live there is the same lie the Vue card refuses to tell. (Vue's
+        // equivalent is a host that omits `engine.axisView`.)
+        let reachable = steerable && axis_view_wired;
         svg.push_str(&format!(
             r#"<g class="hk-mm3d-gizmo-handle is-{} {}" role="button" tabindex="{}"{disabled} aria-label="{}" data-axis="{}" data-sign="{}" data-depth="{}" data-reachable="{}">"#,
             handle.axis_class(),
@@ -1678,7 +1684,12 @@ pub fn Minimap3D(props: Minimap3DProps) -> Element {
         // Vue: `gizmoFrame(camera.getWorldDirection(), camera.up)`.
         let frame: GizmoFrame = minimap_3d_gizmo_frame(props.camera.forward, props.camera.up);
         let handles = minimap_3d_gizmo_painted_handles(&frame);
-        let ball_markup = minimap_3d_gizmo_ball_markup(&handles, roll_deg, steerable);
+        let ball_markup = minimap_3d_gizmo_ball_markup(
+            &handles,
+            roll_deg,
+            steerable,
+            props.on_axis_view.is_some(),
+        );
         let fov = minimap_3d_fov_value(&props.camera);
         let fov_shown = minimap_3d_fov_readout(&props.camera);
         let fov_arc_markup = minimap_3d_fov_arc_markup(&props.camera, steerable);
@@ -3547,6 +3558,38 @@ mod tests {
             })
             .expect("the mode rung");
         assert!(!toggle.attributes.contains_key("disabled"));
+    }
+
+    #[test]
+    fn minimap_3d_gizmo_ends_are_unreachable_when_no_axis_handler_is_wired() {
+        // A steerable board with NO `on_axis_view` swallows every press:
+        // `pointer_up` looks the handler up and returns without doing
+        // anything. Announcement has to match — six ends claiming to be
+        // live would be the very "looks live, tap does nothing" defect the
+        // Vue card's `data-reachable` exists to report.
+        let scene = GizmoScene {
+            steerable: true,
+            ..Default::default()
+        };
+        let mut props = gizmo_props(&scene);
+        props.on_axis_view = None;
+        let html = Mounted::new(props).html();
+        assert!(
+            html.matches(r#"data-reachable="false""#).count() >= 6,
+            "every end states it has no handler: {html}"
+        );
+        assert!(!html.contains(r#"data-reachable="true""#), "{html}");
+        // The ends are otherwise live (steerable board, tab stops intact):
+        // only the reach marker changes.
+        assert!(html.contains(r#"tabindex="0""#), "{html}");
+        assert!(!html.contains(r#"aria-disabled="true""#), "{html}");
+
+        // With the handler wired the same board reports them reachable.
+        let wired = Mounted::new(gizmo_props(&scene)).html();
+        assert!(
+            wired.matches(r#"data-reachable="true""#).count() >= 6,
+            "every end is reachable once a handler is wired: {wired}"
+        );
     }
 
     #[test]

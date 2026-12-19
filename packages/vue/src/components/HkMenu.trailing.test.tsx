@@ -341,9 +341,7 @@ describe("HkMenu item-trailing — sidebar variant", () => {
     expect(wrap.lastElementChild, "the lane is the row's sibling").toBe(laneOf(wrap));
     expect(row(el, "Plain").tagName).toBe("BUTTON");
     expect(row(el, "Plain").parentElement?.classList.contains("hk-menu-sidebar-lane"), "a lane-less row has no wrapper").toBe(false);
-    // A native <button> turns Enter / Space into a click in the browser; the
-    // lane-less rows always relied on that, and so does this one.
-    // comment-gate-ok: happy-dom does not synthesize a click from raw keydown — runner fact, no mutation applies
+    // comment-gate-ok: happy-dom does not synthesize a click from raw keydown; a native button's Enter/Space-to-click mapping is the browser's, no mutation applies
     await click(rich);
     expect(picked).toEqual(["rich"]);
     const more = moreOf(wrap)!;

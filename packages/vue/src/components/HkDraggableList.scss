@@ -41,11 +41,6 @@
   &[data-placeholder="after"] {
     box-shadow: inset 0 -2px 0 0 var(--hi-color-primary, #7aa2f7);
   }
-
-  &[data-locked] {
-    opacity: 0.65;
-  }
-
   .hk-draggable-list[data-dragging] & {
     &:hover {
       border-color: var(--hi-color-border, #646464);

@@ -56,7 +56,6 @@
   }
 
   &[data-locked] {
-    opacity: 0.65;
     cursor: default;
 
     /* Locked cells never start a drag (tsx returns early) — no hover

@@ -157,7 +157,7 @@ Vue owns the camera in a composable: a 5% geometric zoom ladder with an animated
 - **Gestures** — `board_drag_position`, `board_drag_moved`, `board_press_is_click`.
 - **Edges** — `board_fan_ordinals`, `board_anchor`, `board_edge_path`, `board_via_path`, `board_edge_paths`.
 
-The same observer recovers a board that mounted without a box (a hidden tab, a collapsed panel, a card whose parent had not laid out yet): the first real size that follows an unplaced one is fitted again, so the diagram appears by itself instead of only after a reset. That recovery fit stands down once the host has driven the camera through the methods below — a host's framing is never taken back.
+The same observer recovers a board that mounted without a box (a hidden tab, a collapsed panel, a card whose parent had not laid out yet): with `fitOnMount` (the prop that fits the board on mount) the first real size that follows an unplaced one is fitted again, so the diagram appears by itself instead of only after a reset. With `fitOnMount: false` there is no recovery fit — the camera stays where it was, `{0, 0, 1}` after an unplaced mount. That recovery fit also stands down once the host has driven the camera through the methods below — a host's framing is never taken back.
 
 So a Rust host writes the camera it wants into `camera` and re-reads the gesture events to produce the next one. The defaults are Vue's: `min_k` 0.2, `max_k` 4, `grid_size` 24, a viewport of 800×600, and a fit cap of 1.25 unless `fit_cap` overrides it. **[D]** One prop is deliberately not forwarded: `on_wheel` is declared but the mirror binds its own wheel listener only to `preventDefault` (an interactive board must not let the page scroll under the gesture) and never calls it. That is a choice, not a platform limit — the camera is the host's, driven through `camera`.
 
@@ -253,7 +253,7 @@ The Vue sample is the interactive one: the board mutates the node object **in pl
 
 ## Methods
 
-Through a template ref the board hands the host its camera. Every **method** below is a host decision about the framing: its first call marks the camera as the host's, and a later re-layout of a board that mounted without a box (a hidden tab growing into a real one — the recovery fit described in the camera section) no longer re-fits over it. The two read-only rows, `camera` and `viewportSize`, are not calls and mark nothing. The board's own chrome — the minimap's reset — does not count as a host call either.
+Through a template ref the board hands the host its camera. Every **method** below is a host decision about the framing: its first call marks the camera as the host's, and a later re-layout of a board that mounted without a box (a hidden tab growing into a real one — the recovery fit described in the camera section) no longer re-fits over it. There is one exception at call time: a `flyToNode` taken against a viewport with no box yet marks nothing — the flight is held, and the replay marks the camera when the board has a real size (if the node is gone by then, the replay claims nothing and the recovery fit runs instead). The two read-only rows, `camera` and `viewportSize`, are not calls and mark nothing. The board's own chrome — the minimap's reset — does not count as a host call either.
 
 | Member | Signature | Behaviour |
 | --- | --- | --- |
@@ -264,8 +264,8 @@ Through a template ref the board hands the host its camera. Every **method** bel
 | `zoomToPercent` | `(percent, anchor?) => void` | Zoom to a percent, keeping the screen `anchor` fixed. |
 | `camera` | `BoardCamera` | The live camera `{ x, y, k }` — the `viewportChange` payload, readable at any time. |
 | `viewportSize` | `() => BoardViewport` | A fresh copy of the measured viewport box, `{ w, h }` in board pixels: what every framing is solved against. |
-| `setCamera` | `(cam, { animate?, durationMs? }) => void` | Move the camera to `cam`, clamped like every gesture. It snaps unless `animate` is set; `durationMs` is the tween's length and defaults to the board's own settle (about 170 ms). |
-| `flyToNode` | `(id, { durationMs?, padding? }) => boolean` | Fly to a node at the scale that fits it plus `padding` screen pixels (the fit's own padding when unset): its rect centred in the viewport — unless the whole content already fits at that scale, in which case the pan clamp centres the content instead and the node sits wherever the layout put it. Reduced motion snaps instead of flying. An unknown id, or one whose rect is not finite yet, reports `false` and leaves the camera where it was; against a viewport with no box yet the flight is held (it reports `true`) and flown on the board's first real size. |
+| `setCamera` | `(cam, { animate?, durationMs? }) => void` | Move the camera to `cam`, clamped like every gesture. It snaps unless `animate` is set; `durationMs` is the tween's length and defaults to the board's own settle (about 170 ms). A `durationMs` that is not a positive finite number snaps instead — there is no tween to run (an `Infinity` one would never advance). |
+| `flyToNode` | `(id, { durationMs?, padding? }) => boolean` | Fly to a node at the scale that fits it plus `padding` screen pixels (the fit's own padding when unset): its rect centred in the viewport, except on any axis where the content fits the viewport at that scale under `pan="clamp"` — that axis is content-centred instead; `pan="float"` never re-centres. Reduced motion snaps instead of flying, and a non-finite `durationMs` snaps like a non-positive one. An unknown id, or one whose rect is not finite yet, reports `false` and leaves the camera where it was; against a viewport with no box yet the flight is held (it reports `true`) and flown on the board's first real size. |
 
 `flyToNode` is the one a data-driven page wants — a search hit, a deep link, a "focus this cluster" button — because it solves the framing from the node the page already rendered:
 
@@ -330,7 +330,7 @@ A flight may zoom in as far as the board's `maxK` (the fit's cap does not apply 
 | `max_k` | `f64` | `BOARD_DEFAULT_MAX_K (BOARD_K_MAX)` | The ladder's ceiling (Vue `maxK`). |
 | `fit_cap` | `Option<f64>` | `None` | Ceiling for the fit zoom (Vue `fitCap`; `None` keeps `BOARD_FIT_CAP`). |
 | `animated` | `bool` | `true` | Animate camera settles (Vue `animated`; a reduced-motion host snaps instead, which is its call). |
-| `fit_on_mount` | `bool` | `true` | Fit the board on mount (Vue `fitOnMount`). |
+| `fit_on_mount` | `bool` | `true` | Fit the board on mount and after an unplaced start (Vue `fitOnMount`). |
 | `minimap_content` | `Option<Element>` | `None` | The rendered minimap (see the header note on the dock). |
 | `class` | `String` | `""` | Extra class appended to the board root (Vue's attribute fallthrough). |
 | `on_wheel` | `Option<EventHandler<WheelEvent>>` | `None` | Wheel gesture (Vue: the imperative non-passive listener). |

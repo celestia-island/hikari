@@ -533,7 +533,8 @@ export default defineComponent({
 
     /** One-way latch: set by the first call the HOST makes into the camera
      *  through `expose` (`fit`, `reset`, `zoomIn`, `zoomOut`,
-     *  `zoomToPercent`, `setCamera`, `flyToNode`).
+     *  `zoomToPercent`, `setCamera`, `flyToNode`) — a flight taken against
+     *  an unplaced viewport trips it when it is REPLAYED, not while held.
      *  Any such call — a single zoom included — means the framing is the
      *  host's, so the late recovery fit below must not take it back. The
      *  board's own chrome (the minimap reset) does not trip it: that is the
@@ -547,7 +548,10 @@ export default defineComponent({
 
     /** A host call into the camera: the framing is the host's from here
      *  on, and a flight it asked for while unplaced is stale. Every exposed
-     *  method but the read-only `camera` / `viewportSize` goes through it. */
+     *  method but the read-only `camera` / `viewportSize` goes through it —
+     *  except a flight taken against an unplaced viewport, which is HELD
+     *  before the claim: the replay is the call that claims (see
+     *  `flyToNode` / `refreshSize`). */
     const hostClaim = (): void => {
       heldFlight = null;
       hostOwnsCamera = true;
@@ -796,9 +800,10 @@ export default defineComponent({
         cam.setCamera(target, opts);
       },
       /** Fly to a node by id: its rect centred in the viewport, at the scale
-       *  scale that fits it plus `padding` (screen px) — centred unless the
-       *  whole content fits at that scale, in which case the pan clamp
-       *  centres the content. Reduced motion snaps. An unknown id — or one
+       *  that fits it plus `padding` (screen px) — except on any axis where
+       *  the content fits the viewport at that scale under `pan="clamp"`:
+       *  that axis is content-centred instead, and `pan="float"` never
+       *  re-centres. Reduced motion snaps. An unknown id — or one
        *  whose rect is not finite yet — leaves the camera alone and reports
        *  `false`: a host flying from data (a search hit, a deep link) must
        *  not throw on an id that has not rendered. Against a viewport with

@@ -318,6 +318,101 @@ describe("HkBoard flyToNode / setCamera", () => {
     expect(b.camera.k).toBeLessThanOrEqual(1.25 + 1e-6);
   });
 
+  it("a held flight followed by setCamera then a resize does not replay the stale flight", async () => {
+    // The host framed the board itself before it had a box: claiming the
+    // camera clears the held flight, so the resize that places the board
+    // does not fly the request the host superseded
+    // (MUT:held-flight-stale).
+    box.w = 0;
+    box.h = 0;
+    const { board } = mountBoard({ fitOnMount: true });
+    await nextTick();
+    const b = handle(board);
+    expect(b.flyToNode("a", { padding: 80 })).toBe(true);
+    const goal: BoardCamera = { x: -200, y: -100, k: 1.5 };
+    b.setCamera(goal);
+    // Still unplaced: clamped against the 0×0 box, this camera stays as given.
+    expect(b.camera).toEqual(goal);
+
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    // No replay and no recovery fit: the host's camera is the framing.
+    expect(b.camera).toEqual(goal);
+  });
+
+  it("a replayed flight is replayed once, not on every resize", async () => {
+    // The replay consumes the held request: the first placed resize flies it,
+    // and the next placed resize is an ordinary one that leaves the camera
+    // alone. With the hold never consumed a second resize reflies it
+    // (MUT:held-flight-never-consumed).
+    box.w = 0;
+    box.h = 0;
+    const { board } = mountBoard({ fitOnMount: true });
+    await nextTick();
+    const b = handle(board);
+    expect(b.flyToNode("a", { padding: 80 })).toBe(true);
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    const flown = { ...b.camera };
+    expect(flown.k).toBeCloseTo(440 / 300, 6);
+
+    // Another placed size: if the hold were not consumed, the replay would
+    // run again against this box and jump the camera to a new flight target.
+    box.w = 500;
+    box.h = 400;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    expect(b.camera).toEqual(flown);
+  });
+
+  it("a held flight whose node is gone when the board is placed is dropped, not replayed later", async () => {
+    // The data reload dropped the deep link's node while the board had no
+    // box: the replay finds nothing and CONSUMES the request, so a later
+    // resize must not fly it once the node is back (MUT:held-flight-consumed).
+    box.w = 0;
+    box.h = 0;
+    const live = ref<BoardNodeInput[]>(nodes);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const board = ref<BoardHandle | null>(null);
+    const app = createApp(defineComponent({
+      setup: () => () => h(HkBoard, { nodes: live.value, fitOnMount: true, ref: board }),
+    }));
+    app.mount(host);
+    mounts.push({ app });
+    await nextTick();
+    fly(400);
+    const b = handle(board);
+    expect(b.flyToNode("a", { padding: 80 })).toBe(true);
+    live.value = [];
+    await nextTick();
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    // No nodes: the recovery fit of boardBBox's default content.
+    const fittedK = b.camera.k;
+    expect(fittedK).toBeGreaterThan(0.5);
+    expect(fittedK).toBeLessThanOrEqual(1.25 + 1e-6);
+
+    // The node comes back (the nodes watch re-clamps; no fit) and the board
+    // is laid out again: the dropped request is not flown.
+    live.value = nodes;
+    await nextTick();
+    triggerResize();
+    await nextTick();
+    fly(400);
+    expect(b.camera.k).toBeCloseTo(fittedK, 6);
+  });
+
   it("setCamera snaps by default and with animate:false, and tweens on request", async () => {
     const { board } = mountBoard();
     await nextTick();

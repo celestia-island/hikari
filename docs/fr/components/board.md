@@ -302,7 +302,7 @@ L'échantillon Vue est l'interactif : le plateau mute l'objet nœud **en place**
 | `max_k` | `f64` | `BOARD_DEFAULT_MAX_K (BOARD_K_MAX)` | The ladder's ceiling (Vue `maxK`). |
 | `fit_cap` | `Option<f64>` | `None` | Ceiling for the fit zoom (Vue `fitCap`; `None` keeps `BOARD_FIT_CAP`). |
 | `animated` | `bool` | `true` | Animate camera settles (Vue `animated`; a reduced-motion host snaps instead, which is its call). |
-| `fit_on_mount` | `bool` | `true` | Fit the board on mount (Vue `fitOnMount`). |
+| `fit_on_mount` | `bool` | `true` | Fit the board on mount and after an unplaced start (Vue `fitOnMount`). |
 | `minimap_content` | `Option<Element>` | `None` | The rendered minimap (see the header note on the dock). |
 | `class` | `String` | `""` | Extra class appended to the board root (Vue's attribute fallthrough). |
 | `on_wheel` | `Option<EventHandler<WheelEvent>>` | `None` | Wheel gesture (Vue: the imperative non-passive listener). |

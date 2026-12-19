@@ -1355,8 +1355,9 @@ pub struct BoardProps {
     #[default(true)]
     pub animated: bool,
 
-    /// Fit the board on mount (Vue `fitOnMount`). The host runs the fit; the
-    /// flag records the Vue contract it must honour.
+    /// Fit the board on mount and after an unplaced start (Vue `fitOnMount`).
+    /// The host runs the fit; the flag records the Vue contract it must
+    /// honour.
     #[default(true)]
     pub fit_on_mount: bool,
 

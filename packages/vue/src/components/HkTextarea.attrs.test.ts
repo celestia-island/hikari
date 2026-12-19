@@ -2,8 +2,8 @@
  * HkTextarea attribute routing — a caller attribute is a FIELD attribute.
  *
  * The component has two elements (wrapper div + textarea). Without
- * .inheritAttrs: false. Vue pins every fallthrough attribute to the single
- * render root — the wrapper — so a call site that passes arialabel /
+ * `inheritAttrs: false`, Vue pins every fallthrough attribute to the single
+ * render root — the wrapper — so a call site that passes aria-label /
  * aria-describedby / aria-invalid (the notes editor does, one per row)
  * leaves the textarea itself with no accessible name and no link to the
  * error line. Pinned here so a future root-element change cannot silently
@@ -47,6 +47,21 @@ describe("HkTextarea attribute routing", () => {
     const ta = host.querySelector("textarea") as HTMLTextAreaElement;
     expect(ta.getAttribute("data-testid")).toBe("notes-field");
     expect((host.firstElementChild as HTMLElement).classList.contains("hk-textarea")).toBe(true);
+    cleanup();
+  });
+
+  it("MUT:textarea-box-attrs — caller class and style size the BOX, not the field", () => {
+    // Same split HkInput makes: a host that lays the component out with a
+    // class keeps sizing the wrapper; the inner field is named/described by
+    // the remaining attributes. Moving class/style onto the textarea would
+    // silently break every width-sized call site.
+    const { host, cleanup } = mountWith({ class: "host-box", style: "width: 20rem" });
+    const root = host.firstElementChild as HTMLElement;
+    const ta = host.querySelector("textarea") as HTMLTextAreaElement;
+    expect(root.classList.contains("host-box")).toBe(true);
+    expect(root.getAttribute("style")).toContain("width");
+    expect(ta.classList.contains("host-box")).toBe(false);
+    expect(ta.getAttribute("style")).toBeNull();
     cleanup();
   });
 });

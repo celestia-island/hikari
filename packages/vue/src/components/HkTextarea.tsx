@@ -35,7 +35,11 @@ export default defineComponent({
   },
   setup(props, { emit }) {
     const attrs = useAttrs();
-    const textareaRef = ref<HTMLTextAreaElement | null>(null);
+    // Same split HkInput makes: `class` / `style` size and colour the BOX
+    // (the wrapper), everything else names and describes the FIELD. A host
+    // that lays the component out with a class must keep sizing the box,
+    // not the inner textarea.
+    const { class: _callerClass, style: _callerStyle, ...fieldAttrs } = attrs;    const textareaRef = ref<HTMLTextAreaElement | null>(null);
     let ro: ResizeObserver | null = null;
     let pendingResize: ReturnType<typeof setTimeout> | null = null;
     let lastWidth = -1;
@@ -112,7 +116,7 @@ export default defineComponent({
     ]);
 
     return () => (
-      <div class={wrapperClass.value}>
+      <div class={[wrapperClass.value, _callerClass]} style={_callerStyle as never}>
         {/* Editable textarea: the NATIVE scrollbar is deliberately kept.
          *  It is the only overlay-scrollbar exemption — a live text
          *  caret, IME composition and drag-selection need the browser's
@@ -120,7 +124,7 @@ export default defineComponent({
          *  here to unify (see the 2026-09 overlay-scrollbar wave). */}
         <textarea
           ref={textareaRef}
-          {...attrs}
+          {...fieldAttrs}
           class={[
             "hk-textarea-field",
             props.autoGrow ? "hk-textarea-field-autogrow" : "",

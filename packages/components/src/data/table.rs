@@ -2192,7 +2192,8 @@ mod tests {
     #[test]
     fn table_sticky_offsets_stack_per_edge_and_count_only_px() {
         // MUT:rust-sticky-offsets — flattening the running total, sharing it
-        // across edges, or counting a non-px width reddens this.
+        // across edges, or counting a non-px width reddens this — on EITHER
+        // edge: the fixture carries two start pins AND two end pins.
         let columns = vec![
             TableColumn::new("a", "A")
                 .width("44px")
@@ -2207,10 +2208,23 @@ mod tests {
             TableColumn::new("e", "E")
                 .width("30px")
                 .sticky(ColumnSticky::End),
+            TableColumn::new("f", "F")
+                .width("20px")
+                .sticky(ColumnSticky::End),
         ];
+        // TWO end pins: the end edge keeps its OWN running total (a second
+        // end pin starts after the first width), so flattening either edge
+        // is a different bug - a single end column left that mutation alive.
         assert_eq!(
             table_sticky_offsets(&columns),
-            vec![Some(0.0), Some(44.0), Some(44.0), None, Some(0.0)]
+            vec![
+                Some(0.0),
+                Some(44.0),
+                Some(44.0),
+                None,
+                Some(0.0),
+                Some(30.0)
+            ]
         );
     }
 
@@ -2265,8 +2279,11 @@ mod tests {
                 TableColumn::new("d", "D")
                     .width("30px")
                     .sticky(ColumnSticky::End),
+                TableColumn::new("e", "E")
+                    .width("20px")
+                    .sticky(ColumnSticky::End),
             ],
-            rows: vec![TableRow::new(vec!["1", "2", "3", "4"]).key("r1")],
+            rows: vec![TableRow::new(vec!["1", "2", "3", "4", "5"]).key("r1")],
             ..Default::default()
         })
         .render_to_html();
@@ -2297,7 +2314,7 @@ mod tests {
         );
 
         let td = tds(&html);
-        assert_eq!(td.len(), 4, "{html}");
+        assert_eq!(td.len(), 5, "{html}");
         assert!(
             td[0].contains("hk-table-cell-pinned") && td[0].contains("data-sticky=\"start\""),
             "{}",
@@ -2311,6 +2328,14 @@ mod tests {
         assert!(td[1].contains("+ 44px)"), "{}", td[1]);
         assert!(!td[2].contains("hk-table-cell-pinned"), "{}", td[2]);
         assert!(td[3].contains("inset-inline-end:calc("), "{}", td[3]);
+        // The SECOND end pin starts after the first width (the end edge stacks
+        // in reverse: e sits to the left of d).
+        assert!(
+            td[4].contains("inset-inline-end:calc(var(--hk-table-sticky-inset-end,0px) + 30px)"),
+            "{}",
+            td[4]
+        );
+        assert!(th[4].contains("+ 30px)"), "{}", th[4]);
         // The body never takes the header's width declaration.
         assert!(!td[0].contains("width:"), "{}", td[0]);
     }

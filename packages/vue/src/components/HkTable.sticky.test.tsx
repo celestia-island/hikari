@@ -56,6 +56,9 @@ const COLUMNS = [
   { key: "tier", title: "Tier", width: "56px", sticky: "start" as const },
   { key: "name", title: "Name", width: "120px" },
   { key: "hp", title: "HP", width: "80px", sticky: "end" as const },
+  // A SECOND end pin: the end edge keeps its own running total, so a test
+  // with one end column cannot tell a stacked offset from a flat zero.
+  { key: "xp", title: "XP", width: "30px", sticky: "end" as const },
 ];
 
 describe("HkTable sticky columns", () => {
@@ -63,7 +66,7 @@ describe("HkTable sticky columns", () => {
     const root = mountTable(() => h(HkTable, { columns: COLUMNS, rows: ROWS, rowKey: "id" }));
 
     const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
-    expect(headers).toHaveLength(4);
+    expect(headers).toHaveLength(5);
     // The pinned header cells carry the class + edge; the plain one carries neither.
     expect(headers[0]!.classList.contains("hk-table-cell-pinned")).toBe(true);
     expect(headers[0]!.dataset.sticky).toBe("start");
@@ -86,6 +89,9 @@ describe("HkTable sticky columns", () => {
     expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 44px)");
     // The end pin keeps its own running total, independent of the start edge.
     expect(headers[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 0px)");
+    // The second end pin starts after the first's width.
+    expect(headers[4]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 80px)");
+    expect(headers[4]!.dataset.sticky).toBe("end");
     // A plain column writes no inset at all.
     expect(headers[2]!.style.insetInlineStart).toBe("");
     expect(headers[2]!.style.insetInlineEnd).toBe("");
@@ -145,6 +151,7 @@ describe("HkTable sticky body cells", () => {
     expect(cells[2]!.style.insetInlineStart).toBe("");
     expect(cells[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 0px)");
     expect(cells[3]!.style.insetInlineStart).toBe("");
+    expect(cells[4]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 80px)");
   });
 });
 

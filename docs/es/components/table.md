@@ -45,6 +45,7 @@ Una columna de Vue es `{ key, title }` más siete campos opcionales (la tabla de
 | `copyable` | `false` saca esta columna de la capa de clic para copiar (columnas solo de controles, vistas previas editables) |
 | `singleLine` | las columnas de identidad/nombre ocupan UNA línea: lo que excede `width` se recorta con puntos suspensivos en vez de partirse — el title al pasar el ratón lleva siempre el valor completo (inofensivo cuando nada se recorta); combínala con `width`, que acota el recorte. El espejo de Rust también acepta una `width` de columna escrita como declaración completa (`"width:12rem"` — la grafía legacy del passthrough) y la normaliza al valor desnudo. |
 | `minWidth` | suelo de una columna `singleLine` (`min-width` en su cabecera y sus celdas) para que los valores cortos mantengan la columna legible |
+| `sticky` | `"start"` / `"end"` fija esta columna a un borde **lógico** del puerto de desplazamiento horizontal (un anfitrión RTL lo refleja). Los anclajes consecutivos de un mismo borde acumulan su `width` (solo en `px`); da a `width` al menos la anchura del contenido más ancho de la columna. Necesita un contenedor del anfitrión que se desplace en **ambos** ejes (ver la sección de anclajes) |
 
 Las filas del espejo son **celdas de cadena posicionales**, no objetos: `TableRow::new(vec!["Ada", "36"])` se empareja por índice con la lista de columnas, y una fila corta simplemente deja vacías sus celdas finales. Hay dos constructores para los campos que Vue lleva en la fila: `.key("…")` es el valor de `rowKey` de Vue y `.manage(TableManageMode::Disabled)` es el veredicto por fila al que cambia la sección posterior de acciones de fila.
 
@@ -353,7 +354,13 @@ rsx! {
 
 `size` elige el paso de densidad (`sm` / `md` / `lg`, `md` por defecto) y es la única perilla métrica: escribe `hk-table-{size}` en la raíz `table.hk-table`, y la hoja posee la altura de fila, el relleno de celda y el paso de fuente de cada una. `bordered` dibuja las líneas de rejilla y la caja exterior, `striped` tiñe las filas alternas, y `hover` añade el lavado de fila: los tres son booleanos independientes, y el `HkTable.scss` incluido es la hoja que compilan ambas caras, así que una tabla de Vue y una de Rust con las mismas marcas se ven igual.
 
-El desplazador horizontal pertenece al componente, no al host: la raíz es `div.hk-table-host` y el único elemento con `overflow-x: auto` es `div.hk-table-wrapper` dentro, y por eso una tabla ancha se desplaza en su propio borde en lugar de estirar la página. **No** hay cabecera pegajosa, ni columna fija, ni paginación en el marcado: una cabecera fijada es decisión de la hoja de estilos del host, y la paginación es un componente aparte.
+El desplazador horizontal pertenece al componente, no al host: la raíz es `div.hk-table-host` y el único elemento con `overflow-x: auto` es `div.hk-table-wrapper` dentro, y por eso una tabla ancha se desplaza en su propio borde en lugar de estirar la página. La paginación es un componente aparte. Ambos anclajes viven en el componente: `stickyHeader` mantiene la fila de encabezado arriba del ancestro desplazable, y el `sticky: "start" | "end"` de una columna la fija a un borde lógico (ver la sección de anclajes más abajo).
+
+### Encabezado fijo y columnas ancladas (decisión del usuario 2026-12-19)
+
+Los dos anclajes viven en el **componente** en lugar de que cada hoja de estilos del anfitrión los copie: `stickyHeader` mantiene la fila de encabezado en la parte superior del ancestro desplazable, y el `sticky: "start" | "end"` de una columna la fija a un borde **lógico** (`inset-inline-start` / `inset-inline-end`, así que un anfitrión RTL se refleja sin cambios en el llamador). Los anclajes consecutivos de un mismo borde **acumulan** su `width` (solo en `px`), de modo que un bloque de identidad de varias columnas se fija como un bloque; el borde `end` se dispone en orden inverso (la primera columna fijada queda en el borde derecho). La celda fijada es opaca y `border-box` — el coste asumido es que no muestra el tinte hover / cebra de su fila.
+
+Ambos anclajes necesitan un contenedor de desplazamiento que aporte el ANFITRIÓN y que se desplace en **ambos** ejes (un `HkScrollContainer axis="both"`, un panel con `overflow: auto`): el wrapper propio del componente solo se desplaza en horizontal y su altura es la de la tabla, así que un `top: 0` nunca viaja ahí. Por eso una tabla con encabezado fijo cede el papel de desplazamiento del wrapper a ese ancestro (`overflow-x: visible` cuando `:has(> .hk-table-sticky-header)`), que pasa a ocuparse de ambos ejes; sin ese ancestro la opción es inerte y la tabla pierde también su propio desplazamiento horizontal. Da también a `sticky` un `width` en `px` al menos tan ancho como el contenido más ancho de la columna.
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +429,7 @@ Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda lar
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **Eventos**
 
@@ -448,6 +456,7 @@ Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda lar
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

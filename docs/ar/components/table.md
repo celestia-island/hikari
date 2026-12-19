@@ -45,6 +45,7 @@ use hikari_components::prelude::*; // TableProps, EventHandler, rsx!, VNode
 | `copyable` | `false` تُخرج هذا العمود من طبقة النسخ بالنقر (أعمدة عناصر التحكم وحدها، والمعاينات القابلة للتحرير) |
 | `singleLine` | أعمدة الهوية/الأسماء تشغل سطراً واحداً — ما يتجاوز `width` يُقتَطع بعلامة اختصار بدل الالتفاف — title عند التمرير يحمل القيمة الكاملة دائماً (بلا ضرر عندما لا يوجد قص)؛ استخدمها مع `width` التي تحدّ حدود القص. مرآة Rust تقبل أيضاً كتابة `width` العمود كإعلان كامل (`"width:12rem"` — صيغة التمرير القديمة) وتطبّعها إلى القيمة العارية. |
 | `minWidth` | الحد الأدنى لعمود `singleLine` (`min-width` على رأسه وخلاياه) ليظل العمود مقروءاً مع القيم القصيرة |
+| `sticky` | `"start"` / `"end"` تثبّت هذا العمود على حافة **منطقية** من منطقة التمرير الأفقي (ينعكس تلقائيًا في مضيف RTL). الأعمدة المثبّتة المتتالية على الحافة نفسها تتراكم بعرض `width` (بصيغة `px` فقط)؛ اجعل `width` لا يقل عن أعرض محتوى للعمود. يحتاج حاوية تمرير في المضيف تعمل في **المحورين** (انظر قسم الرأس المثبّت) |
 
 وصفوف النظير **خلايا نصية موضِعية** لا كائنات: فـ `TableRow::new(vec!["Ada", "36"])` تقترن بالفهرس مع قائمة الأعمدة، والصف القصير يترك خلاياه الختامية فارغة ببساطة. وتوجد بانيَتان للحقول التي تحملها Vue على الصف: فـ `.key("…")` قيمة `rowKey` في Vue، و`.manage(TableManageMode::Disabled)` حكم كل صف الذي يتحوّل إليه قسم إجراءات الصفوف لاحقاً.
 
@@ -351,7 +352,7 @@ rsx! {
 
 تختار `size` درجة الكثافة (`sm` / `md` / `lg`، والافتراضية `md`) وهي المِقود المتري الوحيد: فتكتب `hk-table-{size}` على جذر `table.hk-table`، وتملك الورقة ارتفاع الصف وتباعد الخلايا ودرجة الخط لكل واحدة. ويرسم `bordered` خطوط الشبكة والصندوق الخارجي، ويصبغ `striped` الصفوف المتناوبة، ويضيف `hover` غسيل الصف — والثلاثة منطقيات مستقلة، و`HkTable.scss` المرفقة هي الورقة التي يترجمها الوجهان، فجدول Vue وجدول Rust بالأعلام نفسها يبدوان متطابقين.
 
-والمنزلق الأفقي من المكوّن لا من المضيف: فالجذر `div.hk-table-host` والعنصر الوحيد بـ `overflow-x: auto` هو `div.hk-table-wrapper` داخله، ولهذا يتمرّر جدول عريض عند حافته بدل أن يمدّ الصفحة. ولا ترويسة لاصقة ولا عمود ثابت ولا تقليب في الترميز — فالترويسة المثبَّتة قرار ورقة أنماط من المضيف، والتقليب مكوّن منفصل.
+والمنزلق الأفقي من المكوّن لا من المضيف: فالجذر `div.hk-table-host` والعنصر الوحيد بـ `overflow-x: auto` هو `div.hk-table-wrapper` داخله، ولهذا يتمرّر جدول عريض عند حافته بدل أن يمدّ الصفحة. الترقيم صفحة مكوّن منفصل. كلا التثبيتين يعيش في المكوّن: `stickyHeader` يُبقي صف الرأس عند أعلى الجدّ القابل للتمرير، و`sticky: "start" | "end"` للعمود يثبّته على حافة منطقية (انظر قسم الرأس المثبّت أدناه).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -394,6 +395,12 @@ rsx! {
     }
 }
 ```
+### رأس مثبّت وأعمدة مثبّتة (قرار المستخدم 2026-12-19)
+
+التثبيتان يعيشان في **المكوّن** بدل أن تنسخهما ورقة أنماط المضيف: `stickyHeader` يُبقي صف الرأس عند أعلى الحاوية القابلة للتمرير، و`sticky: "start" | "end"` للعمود يثبّته على حافة **منطقية** (`inset-inline-start` / `inset-inline-end`، فينعكس تلقائيًا في مضيف RTL). الأعمدة المثبّتة المتتالية على الحافة نفسها **تتراكم** بعرض `width` (بصيغة `px` فقط)، فيُثبَّت بلوك الهوية ككتلة واحدة؛ ترتيب حافة `end` معكوس (العمود الأول عند الحافة اليمنى). خلفية الخلية المثبّتة معتمة و`border-box` — والمقابل المقبول أنها لا تُظهر تظليل الصف أو تخطيطه.
+
+يحتاج التثبيتان إلى حاوية تمرير يوفّرها المضيف وتتمرّر في **المحورين** (`HkScrollContainer axis="both"` أو لوحة `overflow: auto`): غلاف المكوّن نفسه يتمرّر أفقيًا فقط وارتفاعه يساوي الجدول، لذا لن يتحرك `top: 0` فيه أبدًا. الجدول ذو الرأس المثبّت يتنازل عن دور التمرير إلى ذلك السلف (`overflow-x: visible` عند `:has(> .hk-table-sticky-header)`). وبدون سلف كهذا يكون المفتاح بلا أثر (ويختفي التمرير الأفقي معه). وأعطِ `sticky` عرضًا بـ `px` لا يقل عن أعرض محتوى للعمود، وإلا فسيغطي العمود المثبّت التالي على الحافة نفسها العمود السابق.
+
 <!-- api:start -->
 ## API
 
@@ -419,6 +426,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **الأحداث**
 
@@ -445,6 +453,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

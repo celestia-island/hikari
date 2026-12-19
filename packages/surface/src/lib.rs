@@ -55,11 +55,11 @@ mod render_tests;
 
 pub use component::{
     Align, ButtonNode, ButtonVariant, COMPONENT_KINDS, CardNode, ColumnAlign, ColumnNode,
-    ComponentNode, DividerNode, EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode,
-    FlexGap, LoadMoreNode, LoadMoreState, PagerNode, PaginationSize, RowNode, SortDirection,
-    StatCardNode, StatTone, SurfaceData, SurfaceIcon, TableColumn, TableNode, TableRow,
-    TableRowActions, TableSize, TagNode, TagVariant, TrendChartNode, TrendPen, TrendPoint,
-    TrendThresholds, TypedAction, Wrap,
+    ColumnSticky, ComponentNode, DividerNode, EmptyStateFit, EmptyStateNode, FilterBarMode,
+    FilterBarNode, FlexGap, LoadMoreNode, LoadMoreState, PagerNode, PaginationSize, RowNode,
+    SortDirection, StatCardNode, StatTone, SurfaceData, SurfaceIcon, TableColumn, TableNode,
+    TableRow, TableRowActions, TableSize, TagNode, TagVariant, TrendChartNode, TrendPen,
+    TrendPoint, TrendThresholds, TypedAction, Wrap,
 };
 pub use data_ref::{DataPointer, DataRef, DataRefError, PointerMismatch, Segment};
 pub use message::{PatchComponents, PatchData, SURFACE_MESSAGE_TYPES, SurfaceId, SurfaceMessage};

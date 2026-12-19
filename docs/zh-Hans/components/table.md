@@ -32,7 +32,7 @@ Rust 形态是普通函数 `Table(TableProps { … })`，而且它是**同一个
 
 ## 列与行
 
-Vue 的一列是 `{ key, title }` 加上七个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
+Vue 的一列是 `{ key, title }` 加上八个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
 
 | 字段 | 作用 |
 | --- | --- |
@@ -45,6 +45,7 @@ Vue 的一列是 `{ key, title }` 加上七个可选字段（见下表），行�
 | `copyable` | 设为 `false` 让这一列退出点击复制层（纯控件列、可编辑预览列） |
 | `singleLine` | 标识/名称列只占一行——超出 `width` 的部分以省略号截断而不是换行——悬停 title 始终携带完整值（未截断时也无害）；请与 `width` 搭配给出截断边界。Rust 镜像还接受把列 `width` 写成完整声明（`"width:12rem"`——旧式直传拼法），并会归一化为裸值。 |
 | `minWidth` | `singleLine` 列的下限（表头与单元格的 `min-width`），短值也保住列的可读宽度 |
+| `sticky` | `"start"` / `"end"` 把这一列钉在横向滚动区的某个**逻辑**边（RTL 自动镜像）。相邻的同边固定列按各自 `width` 累加，所以多列身份块整块钉住；跨边各自重新起算。`width` 请写成 `px`（其它拼写不参与累加），并且必须 ≥ 该列最宽内容，否则同边后续列会压住前一列。需要宿主提供既横又纵的滚动容器（见「吸顶表头与固定列」） |
 
 镜像的行是**按位置排列的字符串单元格**，而不是对象：`TableRow::new(vec!["Ada", "36"])` 按下标与列清单配对，较短的一行只是让它尾部的单元格留空。对于 Vue 挂在行上的字段，有两个构建器：`.key("…")` 即 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 即后面「行操作」一节会切换到的逐行裁决。
 
@@ -353,7 +354,13 @@ rsx! {
 
 `size` 选择密度档（`sm` / `md` / `lg`，默认 `md`），也是唯一的度量旋钮：它把 `hk-table-{size}` 写到 `table.hk-table` 根节点上，行高、单元格内边距与字号档随之由样式表掌管。`bordered` 画出网格线与外框，`striped` 给交替行染色，`hover` 加上行的悬停底色——三者是彼此独立的布尔量，而随包附带的 `HkTable.scss` 是两种形态共用的同一份样式表，所以标志相同的 Vue 表格与 Rust 表格看起来一样。
 
-横向滚动器属于组件，而不属于宿主：根是 `div.hk-table-host`，里面唯一带 `overflow-x: auto` 的元素是 `div.hk-table-wrapper`，正因如此一张宽表会在自己的边界内滚动，而不是把页面撑宽。标记里**没有**吸顶表头、没有固定列、也没有分页——表头钉住是宿主样式表的决定，分页是另一个独立组件。
+横向滚动器属于组件，而不属于宿主：根是 `div.hk-table-host`，里面唯一带 `overflow-x: auto` 的元素是 `div.hk-table-wrapper`，正因如此一张宽表会在自己的边界内滚动，而不是把页面撑宽。标记里没有分页——分页是另一个独立组件。
+
+### 吸顶表头与固定列（2026-12-19 用户裁决）
+
+两枚钉住开关都在**组件里**，不再由宿主样式表各自复刻：`stickyHeader` 把表头行钉在滚动祖先的顶部，列的 `sticky: "start" | "end"` 把该列钉在横向滚动区的某个**逻辑**边（`inset-inline-start` / `inset-inline-end`，所以 RTL 宿主自动镜像）。相邻的同边固定列按各自 `width`（只认 `px` 拼写）**累加**，多列身份块整块钉住；`end` 边的排布是逆向的（第一列贴最右、第二列在其左侧）。固定格的底色不透明且为 `border-box`，代价是它不显示所在行的 hover / 条纹底色。
+
+**两枚钉住都需要宿主提供在两轴都能滚动的滚动容器**（`HkScrollContainer axis="both"`、`overflow: auto` 的面板或页面）：组件自己的包装器只在横向滚动、高度又恒等于表格，所以 `top: 0` 钉在它身上永远不动；带 sticky 表头的表会把包装器的滚动角色让给这个祖先（`:has(> .hk-table-sticky-header)` 时 `overflow-x: visible`），横向与纵向都由宿主容器承担。没有这样的祖先时该开关是 no-op（横向滚动也随之消失）。另外请给 `sticky` 一个不小于该列最宽内容的 `px` `width`，否则同边后续列会压住前一列。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +429,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -448,6 +456,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |
@@ -465,7 +474,7 @@ rsx! {
 上面生成的表格有三件事无法展示，因为它们不是 prop 声明：
 
 - **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
-- **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
+- **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`、`sticky`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
 - **没有 `selectedRows` prop。** 组件在 `emits` 里只声明了 `update:selectedRows`，所以受支持的绑定是 `v-model:selectedRows`；字面写一对 `selectedRows` / `onUpdate:selectedRows` 会以 `TS2322` 通不过类型检查（已针对本页自己的示例实测）。
 
 ## 无障碍

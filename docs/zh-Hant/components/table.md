@@ -45,6 +45,7 @@ Vue 的欄是 `{ key, title }` 加七個選填欄位（下表），而列那一�
 | `copyable` | `false` 讓這一欄退出點擊複製層（純控制項欄、可編輯預覽） |
 | `singleLine` | 標識/名稱欄只佔一行——超出 `width` 的部分以省略號截斷而不是換行——懸停 title 始終攜帶完整值（未截斷時也無害）；請與 `width` 搭配給出截斷邊界。Rust 鏡像還接受把欄 `width` 寫成完整宣告（`"width:12rem"`——舊式直傳拼法），並會歸一化為裸值。 |
 | `minWidth` | `singleLine` 欄的下限（表頭與儲存格的 `min-width`），短值也保住欄的可讀寬度 |
+| `sticky` | `"start"` / `"end"` 把這一欄釘在橫向捲動區的某個**邏輯**邊（RTL 宿主自動鏡像）。相鄰同邊的固定欄按各自 `width`（只認 `px`）累加；`width` 請不小於該欄最寬的內容。需要宿主提供**兩軸**都會捲動的容器（見「吸頂表頭與固定欄」） |
 
 鏡像的列是**位置式字串格**，不是物件：`TableRow::new(vec!["Ada", "36"])` 依索引與欄清單配對，而短的列就讓尾端格空著。Vue 在列上攜帶的欄位有兩個建構子：`.key("…")` 是 Vue 的 `rowKey` 值，`.manage(TableManageMode::Disabled)` 是後面列動作一節所切換的逐列判定。
 
@@ -353,7 +354,7 @@ rsx! {
 
 `size` 選密度級（`sm` / `md` / `lg`，預設 `md`）且是唯一的度量旋鈕：它在 `table.hk-table` 根上寫 `hk-table-{size}`，而樣式表為每一級擁有列高、格內距與字級。`bordered` 畫格線與外框、`striped` 為隔列淡染、`hover` 加上列淡染——三者是獨立布林，而內附的 `HkTable.scss` 是兩面共同編譯的樣式表，所以同樣旗標的 Vue 表格與 Rust 表格看起來一樣。
 
-水平捲動器屬於元件而不是宿主：根是 `div.hk-table-host`，而唯一有 `overflow-x: auto` 的元素是裡面 `div.hk-table-wrapper`，那就是為什麼寬表格在自己的邊緣捲動而不是撐大頁面。標記裡**沒有**黏性頁首、沒有固定欄、也沒有分頁——釘住的頁首是宿主樣式表的決定，而分頁是另一個元件。
+水平捲動器屬於元件而不是宿主：根是 `div.hk-table-host`，而唯一有 `overflow-x: auto` 的元素是裡面 `div.hk-table-wrapper`，那就是為什麼寬表格在自己的邊緣捲動而不是撐大頁面。分頁是另一個元件。兩個釘住都在元件裡：`stickyHeader` 把表頭列釘在捲動祖先的頂端，欄的 `sticky: "start" | "end"` 把該欄釘在邏輯邊（見上方釘住一節）。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -397,6 +398,12 @@ rsx! {
 
 兩張卡片只差密度旗標，而長的第一格是讓包裝自己的捲動在兩者都看得見的東西——420px 框架永不變寬。第二張表格的 `total` 是僅限 Vue 的整合：它只在包圍的捲動進度停靠下才有意義（見下）。
 
+### 吸頂表頭與固定欄（2026-12-19 使用者裁決）
+
+兩個釘住都在**元件裡**，不再由宿主樣式表各自複刻：`stickyHeader` 把表頭列釘在捲動祖先的頂端，欄的 `sticky: "start" | "end"` 把該欄釘在**邏輯**邊（`inset-inline-start` / `inset-inline-end`，RTL 宿主自動鏡像）。相鄰同邊的固定欄按各自 `width`（只認 `px` 拼寫）**累加**，多欄的身分區塊整塊釘住；`end` 邊的排布是逆向的（第一欄貼最右、第二欄在其左側）。固定格的底色不透明且為 `border-box`，代價是它不顯示所在列的 hover / 條紋底色。
+
+**兩個釘住都需要宿主提供在兩軸都能捲動的捲動容器**（`HkScrollContainer axis="both"`、`overflow: auto` 的面板或頁面）：元件自己的包裝器只在橫向捲動、高度又恆等於表格，所以 `top: 0` 釘在它身上永遠不動。帶 sticky 表頭的表會把包裝器的捲動角色讓給這個祖先（`:has(> .hk-table-sticky-header)` 時 `overflow-x: visible`），橫向與縱向都由宿主容器承擔。沒有這樣的祖先時該開關是 no-op（橫向捲動也隨之消失）。另外請給 `sticky` 一個不小於該欄最寬內容的 `px` `width`，否則同邊後續欄會壓住前一欄。
+
 <!-- api:start -->
 ## API
 
@@ -422,6 +429,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -448,6 +456,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

@@ -45,6 +45,7 @@ Vue 칼럼은 `{ key, title }`에 선택 필드 일곱 개를 더한 것(아래 
 | `copyable` | `false`면 이 열을 클릭 복사 레이어에서 제외합니다(컨트롤 전용 열, 편집 가능한 미리보기) |
 | `singleLine` | 식별·이름 열은 한 줄만 — `width`를 넘는 부분은 말줄임표로 잘리고 줄바꿈하지 않습니다 — hover title에는 항상 전체 값이 들어갑니다(잘림이 없어도 무해). `width`와 함께 지정해 잘림 경계를 주세요. Rust 미러는 열 `width`를 완전한 선언(`"width:12rem"` — 구식 패스스루 표기)으로 써도 받아들이며, 벗은 값으로 정규화합니다. |
 | `minWidth` | `singleLine` 열의 하한(헤더와 셀의 `min-width`)으로 짧은 값에서도 열의 가독 폭을 유지합니다 |
+| `sticky` | `"start"` / `"end"`는 이 열을 가로 스크롤 영역의 **논리** 가장자리에 고정합니다(RTL 호스트는 자동 미러). 같은 가장자리의 연속된 고정 열은 `width`(`px` 표기만)를 누적합니다. `width`는 열의 가장 넓은 내용 이상으로 주세요. **양축**으로 스크롤하는 호스트 컨테이너가 필요합니다(「고정 헤더와 고정 열」 참고) |
 
 미러의 행은 객체가 아니라 **위치 기반 문자열 셀**입니다. `TableRow::new(vec!["Ada", "36"])`은 칼럼 리스트와 인덱스대로 짝지어지고, 짧은 행은 후행 셀을 그냥 비웁니다. Vue가 행에 나르는 필드를 위한 빌더가 둘 있습니다. `.key("…")`은 Vue의 `rowKey` 값이고 `.manage(TableManageMode::Disabled)`는 뒤의 행 동작 절이 다루는 행별 판정입니다.
 
@@ -353,7 +354,7 @@ rsx! {
 
 `size`는 밀도 단계를 고르며(`sm` / `md` / `lg`, 기본값 `md`) 유일한 치수 노브입니다. `table.hk-table` 루트에 `hk-table-{size}`를 쓰고, 시트가 단계마다 행 높이, 셀 패딩, 글꼴 단계를 소유합니다. `bordered`는 격자선과 바깥 박스를 그리고, `striped`는 짝수 행을 엷게 칠하고, `hover`는 행 워시를 더합니다. 셋은 독립적인 불리언이고, 번들된 `HkTable.scss`는 두 면이 컴파일하는 같은 시트이므로 같은 플래그를 가진 Vue 테이블과 Rust 테이블은 똑같이 보입니다.
 
-가로 스크롤러는 호스트가 아니라 컴포넌트의 것입니다. 루트는 `div.hk-table-host`이고 `overflow-x: auto`를 가진 유일한 엘리먼트는 그 안의 `div.hk-table-wrapper`입니다. 그래서 넓은 테이블이 페이지를 늘리는 대신 자기 가장자리에서 스크롤됩니다. 마크업에는 고정 헤더도, 고정 칼럼도, 페이지네이션도 **없습니다**. 고정 헤더는 호스트 스타일시트의 결정이고, 페이지 나누기는 별도 컴포넌트입니다.
+가로 스크롤러는 호스트가 아니라 컴포넌트의 것입니다. 루트는 `div.hk-table-host`이고 `overflow-x: auto`를 가진 유일한 엘리먼트는 그 안의 `div.hk-table-wrapper`입니다. 그래서 넓은 테이블이 페이지를 늘리는 대신 자기 가장자리에서 스크롤됩니다. 페이지 나누기는 별도 컴포넌트입니다. 두 가지 고정은 컴포넌트 안에 있습니다. `stickyHeader`는 헤더 행을 스크롤 조상의 상단에 고정하고, 열의 `sticky: "start" | "end"`는 그 열을 논리적 가장자리에 고정합니다(위의 고정 절 참고).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -397,6 +398,12 @@ rsx! {
 
 두 카드는 밀도 플래그만 다르며, 긴 첫 셀이 두 곳 모두에서 래퍼 자체의 스크롤을 보이게 합니다. 420px 프레임은 결코 넓어지지 않습니다. 두 번째 테이블의 `total`은 Vue 전용 통합이며, 감싸는 스크롤 진행 독 아래에서만 의미가 있습니다(아래를 보십시오).
 
+### 고정 헤더와 고정 열 (2026-12-19 사용자 결정)
+
+두 가지 고정은 호스트 스타일시트가 각자 복제하는 대신 **컴포넌트 안**에 있습니다. `stickyHeader`는 헤더 행을 스크롤 조상의 상단에 유지하고, 열의 `sticky: "start" | "end"`는 그 열을 **논리** 가장자리(`inset-inline-start` / `inset-inline-end`)에 고정합니다(RTL 호스트는 자동으로 미러). 같은 가장자리에 연속된 고정 열은 `width`(`px` 표기만)를 **누적**하므로 여러 열의 식별 블록이 한 덩어리로 고정됩니다. `end` 가장자리의 순서는 반대이며(첫 열이 오른쪽 끝), 고정 셀의 배경은 불투명하고 `border-box`입니다 — 그 대가로 해당 행의 호버/줄무늬 색은 보이지 않습니다.
+
+두 고정 모두 **양축**으로 스크롤하는 호스트 측 컨테이너(`HkScrollContainer axis="both"` 또는 `overflow: auto` 패널)를 필요로 합니다. 컴포넌트 자체 래퍼는 가로로만 스크롤되고 높이가 표와 같아서 `top: 0`이 움직일 여지가 없습니다. sticky 헤더가 있는 표는 래퍼의 스크롤 역할을 그 조상에 넘깁니다(`:has(> .hk-table-sticky-header)`일 때 `overflow-x: visible`). 가로와 세로 모두 호스트 컨테이너가 맡습니다. 그런 조상이 없으면 이 스위치는 no-op입니다(가로 스크롤도 함께 사라집니다). 또한 `sticky`에는 열의 가장 넓은 내용 이상인 `px` 단위 `width`를 주세요. 그렇지 않으면 같은 가장자리의 다음 열이 앞 열을 덮습니다.
+
 <!-- api:start -->
 ## API
 
@@ -422,6 +429,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **이벤트**
 
@@ -448,6 +456,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

@@ -14,9 +14,9 @@ mod tests {
     use hikari_components::data::filter_panel::FilterOperator;
     use hikari_components::data::node::{TreeNodeData, TreeNodeProps};
     use hikari_components::data::{
-        ColumnAlign, ColumnDef, DragDropTreeProps, DragTreeNodeData, SortConfig, SortDirection,
-        TableColumn, TableManageMode, TableProps, TableRow, TableSize, TreeItem, TreeProps,
-        TreeSize,
+        ColumnAlign, ColumnDef, ColumnSticky, DragDropTreeProps, DragTreeNodeData, SortConfig,
+        SortDirection, TableColumn, TableManageMode, TableProps, TableRow, TableSize, TreeItem,
+        TreeProps, TreeSize,
     };
 
     // ── Table (Vue `HkTable` mirror) ─────────────────────────────────
@@ -45,6 +45,7 @@ mod tests {
             copyable: false,
             single_line: false,
             min_width: None,
+            sticky: None,
         };
         assert_eq!(column.key, "name");
         assert!(column.sortable);
@@ -68,6 +69,27 @@ mod tests {
         assert_eq!(TableSize::Small.class_name(), "hk-table-sm");
         assert_eq!(TableSize::Medium.class_name(), "hk-table-md");
         assert_eq!(TableSize::Large.class_name(), "hk-table-lg");
+    }
+
+    #[test]
+    fn table_column_sticky_is_logical_and_optional() {
+        // 2026-12-19 user ruling: sticky belongs UPSTREAM. The column's pin
+        // is a LOGICAL edge so the sheet mirrors it for RTL hosts, and an
+        // absent pin stays absent (no default pin sneaks into every table).
+        assert_eq!(TableColumn::new("a", "A").sticky, None);
+        assert_eq!(
+            TableColumn::new("a", "A")
+                .sticky(ColumnSticky::Start)
+                .sticky,
+            Some(ColumnSticky::Start)
+        );
+        assert_eq!(ColumnSticky::Start.as_data(), "start");
+        assert_eq!(ColumnSticky::End.as_data(), "end");
+    }
+
+    #[test]
+    fn table_sticky_header_defaults_off() {
+        assert!(!TableProps::default().sticky_header);
     }
 
     // ── Tree (Vue `HkTree` mirror) ───────────────────────────────────

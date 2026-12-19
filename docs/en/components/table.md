@@ -45,6 +45,7 @@ A Vue column is `{ key, title }` plus seven optional fields (the table below), a
 | `copyable` | `false` opts this column out of the click-to-copy layer (controls-only columns, editable previews) |
 | `singleLine` | identity/label columns render ONE line — past `width` the cell clips to an ellipsis instead of wrapping — the hover title always carries the full value (harmless when nothing clips); pair it with `width`, which bounds the clip. The Rust mirror also accepts a column `width` written as a full declaration (`"width:12rem"` — the legacy passthrough spelling) and normalizes it to the bare value. |
 | `minWidth` | floor for a `singleLine` column (`min-width` on its header and cells) so short values keep the column legible |
+| `sticky` | `"start"` / `"end"` pins this column to a **logical** edge of the horizontal scrollport (an RTL host mirrors it). Consecutive pins on one edge accumulate their `width` values so a multi-column identity block pins as a block; each edge keeps its own running total. Spell `width` in `px` (other units do not contribute) and make it at least the widest content of that column, or the next pin on the same edge overlaps it. Needs a host scroll container that pans in BOTH axes (see the sticky section) |
 
 The mirror's rows are **positional string cells**, not objects: `TableRow::new(vec!["Ada", "36"])` pairs index-wise with the column list, and a short row simply leaves its trailing cells empty. Two builders exist for the fields Vue carries on the row: `.key("…")` is Vue's `rowKey` value and `.manage(TableManageMode::Disabled)` is the per-row verdict the later row-actions section switches to.
 
@@ -353,7 +354,13 @@ rsx! {
 
 `size` picks the density step (`sm` / `md` / `lg`, default `md`) and is the only metric knob: it writes `hk-table-{size}` on the `table.hk-table` root, and the sheet owns the row height, the cell padding and the font step for each one. `bordered` draws the grid lines and the outer box, `striped` tints alternate rows, and `hover` adds the row wash — the three are independent booleans, and the bundled `HkTable.scss` is the sheet both faces compile, so a Vue table and a Rust table with the same flags look the same.
 
-The horizontal scroller belongs to the component, not the host: the root is `div.hk-table-host` and the only element with `overflow-x: auto` is `div.hk-table-wrapper` inside it, which is why a wide table scrolls at its own edge instead of stretching the page. There is **no** sticky header, no fixed column and no pagination in the markup — a pinned header is a host stylesheet decision, and paging is a separate component.
+The horizontal scroller belongs to the component, not the host: the root is `div.hk-table-host` and the only element with `overflow-x: auto` is `div.hk-table-wrapper` inside it, which is why a wide table scrolls at its own edge instead of stretching the page. Paging is a separate component. Both pins live in the component: `stickyHeader` keeps the header row at the top of the scrolling ancestor, and a column's `sticky: "start" | "end"` pins it to a logical edge (see the sticky section above).
+
+### Sticky header and pinned columns (2026-12-19 user ruling)
+
+The two pins live in the **component** instead of being recopied by every host stylesheet: `stickyHeader` keeps the header row at the top of the scrolling ancestor, and a column's `sticky: "start" | "end"` pins it to a **logical** edge (`inset-inline-start` / `inset-inline-end`, so an RTL host mirrors it with no call-site change). Consecutive pins on one edge **accumulate** their `width` (px spellings only), so a multi-column identity block pins as one block; the `end` edge lays out in reverse (the first pinned column sits at the right edge). A pinned cell is opaque and `border-box` — the accepted trade is that it does not show its row's hover / stripe tint.
+
+Both pins need a scroll container the HOST supplies and that pans in **both** axes (an `HkScrollContainer axis="both"`, an `overflow: auto` panel): the component's own wrapper only scrolls horizontally and its height equals the table, so a `top: 0` pin can never travel there. A table with a sticky header therefore hands the wrapper's scroller role to that ancestor (`overflow-x: visible` while `:has(> .hk-table-sticky-header)`), which then carries both axes; without such an ancestor the flag is a no-op and the table loses its own horizontal scroll with it. Also give `sticky` a `px` `width` at least as wide as the column's widest content.
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +429,7 @@ The two cards differ only in the density flags, and the long first cell is what 
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **Emits**
 
@@ -448,6 +456,7 @@ The two cards differ only in the density flags, and the long first cell is what 
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |
@@ -465,7 +474,7 @@ The two cards differ only in the density flags, and the long first cell is what 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
 - **Slots.** `cell-<key>` (payload `{ row, value, index }`), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
-- **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
+- **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`, `sticky`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 
 ## Accessibility

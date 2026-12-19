@@ -45,6 +45,7 @@ Vue の列は `{ key, title }` に 7 つの任意フィールドを加えたも�
 | `copyable` | `false` にするとこの列がクリックコピーのレイヤーから外れる（コントロールだけの列、編集可能なプレビュー） |
 | `singleLine` | 識別・名前列は 1 行のみ——`width` を超える部分は省略記号で切り詰められ、折り返しません——ホバー時の title には常に完全な値が入ります（切り詰めが不要なときも無害）。`width` と併せてクリップの境界を与えてください。Rust ミラーは列 `width` を完全な宣言（`"width:12rem"`——旧来のパススルー記法）で書いても受け付け、裸値に正規化します。 |
 | `minWidth` | `singleLine` 列の下限（ヘッダーとセルの `min-width`）。短い値でも列の可読幅を保ちます |
+| `sticky` | `"start"` / `"end"` はこの列を横スクロール領域の**論理**端に固定します（RTL ホストは自動で鏡像）。同じ端に連続する固定列は `width`（`px` 表記のみ）を累積します。`width` には列の最長内容以上の幅を指定してください。**両軸**でスクロールするホスト側のコンテナが必要です（「吸着ヘッダーと固定列」を参照） |
 
 ミラーの行はオブジェクトではなく**位置で対応する文字列セル**です。`TableRow::new(vec!["Ada", "36"])` は列のリストとインデックスで対応し、短い行は末尾のセルを空のまま残すだけです。Vue が行に持つフィールド向けのビルダーが 2 つあります。`.key("…")` が Vue の `rowKey` の値で、`.manage(TableManageMode::Disabled)` が、後述の行アクションの節で切り替える行ごとの判定です。
 
@@ -353,7 +354,7 @@ rsx! {
 
 `size` は密度の段（`sm` / `md` / `lg`、デフォルト `md`）を選び、唯一の寸法のノブです。`table.hk-table` のルートに `hk-table-{size}` を書き込み、行の高さ、セルの余白、フォントの段はシートが各段について所有します。`bordered` はグリッド線と外枠を描き、`striped` は交互の行を淡く塗り、`hover` は行のウォッシュを足します。3 つは独立した真偽値で、同梱の `HkTable.scss` は両方の形がコンパイルするシートなので、同じフラグを持つ Vue のテーブルと Rust のテーブルは同じ見た目になります。
 
-水平スクローラーはホストではなくコンポーネントに属します。ルートは `div.hk-table-host` で、`overflow-x: auto` を持つ唯一の要素はその中の `div.hk-table-wrapper` です。だからこそ幅の広いテーブルはページを引き伸ばさず、自分の端でスクロールします。マークアップには固定ヘッダーも固定列もページネーションも**ありません**。ヘッダーの固定はホストのスタイルシートの判断で、ページ送りは別のコンポーネントです。
+水平スクローラーはホストではなくコンポーネントに属します。ルートは `div.hk-table-host` で、`overflow-x: auto` を持つ唯一の要素はその中の `div.hk-table-wrapper` です。だからこそ幅の広いテーブルはページを引き伸ばさず、自分の端でスクロールします。ページ送りは別のコンポーネントです。2 つの固定はコンポーネント側にあります。`stickyHeader` は表頭行をスクロール祖先の上端に留め、列の `sticky: "start" | "end"` はその列を論理端に固定します（上の固定の節を参照）。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -397,6 +398,12 @@ rsx! {
 
 2 つのカードは密度のフラグだけが異なり、長い先頭セルによってどちらでもラッパー自身のスクロールが見えるようになります。420px の枠は決して広がりません。2 つ目のテーブルの `total` は Vue 専用の統合で、これを囲むスクロール進捗ドックの下でのみ意味を持ちます（後述）。
 
+### 吸着ヘッダーと固定列（2026-12-19 ユーザー裁定）
+
+2 つの固定は、ホストのスタイルシートが各自で写すのではなく**コンポーネント側**にあります。`stickyHeader` はヘッダー行をスクロール祖先の上端に留め、列の `sticky: "start" | "end"` はその列を**論理**端（`inset-inline-start` / `inset-inline-end`）に固定します（RTL ホストは自動で鏡像）。同じ端に連続する固定列は `width`（`px` 表記のみ）を**累積**するので、複数列の識別ブロックはまとめて固定されます。`end` 端の並びは逆順（最初の列が右端）。固定セルの背景は不透明かつ `border-box` で、その代償として行のホバー／縞模様は表示されません。
+
+**どちらの固定も、ホストが両軸でスクロールするコンテナを用意することが前提です**（`HkScrollContainer axis="both"`、`overflow: auto` のパネル、ページ）。コンポーネント自身のラッパーは横方向にしかスクロールせず、高さは常に表と同じなので、そこに `top: 0` で留めても決して動きません。sticky ヘッダー付きの表はラッパーのスクロール役をその祖先に譲ります（`:has(> .hk-table-sticky-header)` のとき `overflow-x: visible`）。横向きも縦向きもホストのコンテナが担います。そのような祖先がなければこのスイッチは no-op です（横向きスクロールも同時に失われます）。また `sticky` には、その列の最も広い内容以上の `px` の `width` を与えてください。そうしないと同じ端の後続列が前の列に重なります。
+
 <!-- api:start -->
 ## API
 
@@ -422,6 +429,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **イベント**
 
@@ -448,6 +456,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

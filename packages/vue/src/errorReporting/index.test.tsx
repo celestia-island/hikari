@@ -521,3 +521,70 @@ describe("server error landing handoff", () => {
     expect(statusChip()).toBeNull();
   });
 });
+
+describe("ResizeObserver loop notifications", () => {
+  // Chromium/WebKit deliver a late observation batch as a window error event
+  // whose message is a synthetic "ResizeObserver loop …" sentence and whose
+  // `error` carries no useful stack. That is the browser narrating a layout
+  // observation, not application code throwing — and taking the page over for
+  // it replaces a working surface with an error landing that names nothing the
+  // user can act on (chest demo 2026-12-19: opening the SCADA notes editor
+  // wiped the whole scene with this exact message).
+  const LOOP_MESSAGES = [
+    "ResizeObserver loop completed with undelivered notifications.",
+    "ResizeObserver loop limit exceeded",
+  ];
+
+  for (const message of LOOP_MESSAGES) {
+    it(`stays up for "${message}" and logs it instead`, async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      warn.mockClear();
+      error.mockClear();
+      installPlugin();
+
+      window.dispatchEvent(new ErrorEvent("error", { message, error: null }));
+      await nextTick();
+
+      expect(overlayHost()).toBeNull();
+      expect(warn).toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+
+      warn.mockRestore();
+      error.mockRestore();
+    });
+  }
+
+  it("MUT:ro-loop-filter — the filter reads the MESSAGE, not the absence of an error object", async () => {
+    // A detail-less window error whose message is NOT the loop signature stays
+    // reportable, so swallowing every `error == null` event instead of testing
+    // the message would hide real crashes.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    installPlugin();
+
+    window.dispatchEvent(
+      new ErrorEvent("error", { message: "Uncaught ReferenceError: x is not defined", error: null }),
+    );
+    await nextTick();
+    expect(overlayHost()).not.toBeNull();
+  });
+
+  it("MUT:ro-loop-anchored — a real error that merely MENTIONS the loop still reports", async () => {
+    // The signature is anchored to the start of the message: an application
+    // error whose text quotes the browser's sentence is still an application
+    // error. The MESSAGE carries the quote (that is the field the filter
+    // reads) — an ErrorEvent whose text only lives on `error` would pass
+    // this assertion for the wrong reason.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    installPlugin();
+
+    window.dispatchEvent(
+      new ErrorEvent("error", {
+        message: "Uncaught Error: while handling: ResizeObserver loop limit exceeded",
+        error: new Error("while handling: ResizeObserver loop limit exceeded"),
+      }),
+    );
+    await nextTick();
+    expect(overlayHost()).not.toBeNull();
+  });
+});

@@ -26,6 +26,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
     let ro: ResizeObserver | null = null;
+    let pendingResize: ReturnType<typeof setTimeout> | null = null;
     let lastWidth = -1;
 
     function autoResize() {
@@ -52,13 +53,37 @@ export default defineComponent({
         const w = el.clientWidth;
         if (w === lastWidth) return;
         lastWidth = w;
-        autoResize();
+        // The width change arrived INSIDE a ResizeObserver delivery. Writing
+        // the new height in the same task mutates a box the observer set is
+        // still settling, which is the exact shape Chromium reports as
+        // "ResizeObserver loop completed with undelivered notifications" —
+        // and that report reaches the window error channel, where hikari's
+        // global error reporting raises the crash takeover over a live page
+        // (chest demo 2026-12-19: opening the SCADA notes editor, whose
+        // autoGrow fields sit inside HkModal's size-morph ResizeObserver).
+        // Coalesce the width reaction into the NEXT task: every observation
+        // of the current delivery has drained, so the height write is an
+        // ordinary layout change. A plain macrotask (not the animation bus,
+        // which PARKS under reduced motion) keeps the growth working in
+        // every motion state. Latest field width wins, one timer is pending
+        // at a time, and unmount clears it.
+        if (pendingResize !== null) clearTimeout(pendingResize);
+        pendingResize = setTimeout(() => {
+          pendingResize = null;
+          autoResize();
+        }, 0);
       });
       ro.observe(ta);
       nextTick(autoResize);
     });
 
-    onBeforeUnmount(() => ro?.disconnect());
+    onBeforeUnmount(() => {
+      ro?.disconnect();
+      if (pendingResize !== null) {
+        clearTimeout(pendingResize);
+        pendingResize = null;
+      }
+    });
 
     function onInput(e: Event) {
       emit("update:modelValue", (e.target as HTMLTextAreaElement).value);

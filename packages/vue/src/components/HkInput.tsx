@@ -418,6 +418,7 @@ export default defineComponent({
 
     let lastWidth = -1;
     let ro: ResizeObserver | null = null;
+    let pendingResize: ReturnType<typeof setTimeout> | null = null;
 
     function resize() {
       if (!props.autoGrow || props.type !== "textarea") return;
@@ -455,13 +456,29 @@ export default defineComponent({
         const w = el.clientWidth;
         if (w === lastWidth) return;
         lastWidth = w;
-        resize();
+        // Same deferral as HkTextarea.tsx: a height write INSIDE a
+        // ResizeObserver delivery is what Chromium reports as
+        // "ResizeObserver loop completed with undelivered notifications",
+        // and hikari's global error reporting turns that notification into
+        // the crash takeover. Coalesce into the next macrotask (the
+        // animation bus parks under reduced motion; the growth must not).
+        if (pendingResize !== null) clearTimeout(pendingResize);
+        pendingResize = setTimeout(() => {
+          pendingResize = null;
+          resize();
+        }, 0);
       });
       ro.observe(ta);
       nextTick(resize);
     });
 
-    onBeforeUnmount(() => ro?.disconnect());
+    onBeforeUnmount(() => {
+      ro?.disconnect();
+      if (pendingResize !== null) {
+        clearTimeout(pendingResize);
+        pendingResize = null;
+      }
+    });
 
     const boxClass = computed(() => [
       "hk-input-box",

@@ -353,7 +353,7 @@ rsx! {
 
 `size` 選密度級（`sm` / `md` / `lg`，預設 `md`）且是唯一的度量旋鈕：它在 `table.hk-table` 根上寫 `hk-table-{size}`，而樣式表為每一級擁有列高、格內距與字級。`bordered` 畫格線與外框、`striped` 為隔列淡染、`hover` 加上列淡染——三者是獨立布林，而內附的 `HkTable.scss` 是兩面共同編譯的樣式表，所以同樣旗標的 Vue 表格與 Rust 表格看起來一樣。
 
-水平捲動器屬於元件而不是宿主：根是 `div.hk-table-host`，而唯一有 `overflow-x: auto` 的元素是裡面 `div.hk-table-wrapper`，那就是為什麼寬表格在自己的邊緣捲動而不是撐大頁面。標記裡**沒有**黏性頁首、沒有固定欄、也沒有分頁——釘住的頁首是宿主樣式表的決定，而分頁是另一個元件。
+水平捲動器屬於元件而不是宿主：根是 `div.hk-table-host`，而唯一有 `overflow-x: auto` 的元素是裡面 `div.hk-table-wrapper`，那就是為什麼寬表格在自己的邊緣捲動而不是撐大頁面。分頁是另一個元件。兩個釘住都在元件裡：`stickyHeader` 把表頭列釘在捲動祖先的頂端，欄的 `sticky: "start" | "end"` 把該欄釘在邏輯邊（見上方釘住一節）。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +422,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **事件**
 
@@ -448,6 +449,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

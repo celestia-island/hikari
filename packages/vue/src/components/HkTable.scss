@@ -16,6 +16,18 @@
      vertical axis must be attached alongside. */
   overflow-x: auto;
 
+  /* A sticky header needs a scroller it can pin AGAINST. `overflow-x: auto`
+     already makes this element a scroll container, so the header's `top: 0`
+     would pin against a box that never scrolls vertically — the band would
+     sit still while the page moved (measured: the header tracked the host
+     instead of pinning). With a sticky-header table inside, the wrapper
+     hands the scroller role to the ancestor (an HkScrollContainer or the
+     page the host already scrolls) and the table keeps its own boundary
+     everywhere else. */
+  &:has(> .hk-table-sticky-header) {
+    overflow-x: visible;
+  }
+
   /* Overlay scrollbar (useOverlayScrollbar) — the native chrome is
      hidden, never styled. */
   scrollbar-width: none;
@@ -560,9 +572,11 @@
  *
  * The cell background is mandatory, not decoration: a pinned cell scrolls
  * OVER its neighbours, and a transparent pin shows the content sliding
- * under it. It reads the same surface the row paints, so hover / striped
- * keep working on a pinned cell (their rules sit on the row and the cell
- * inherits the painted colour rather than being repainted over it).
+ * under it. It is OPAQUE by design, which also means a pinned cell does NOT
+ * show its row's hover / striped tint (measured: the cell paints over the
+ * row). That is the accepted trade — the alternative is content sliding
+ * visibly beneath the pin. A host that wants the tints back passes a
+ * --hk-table-sticky-bg it has already blended.
  *
  * LAYERING — header above body, pinned above plain:
  *   pinned body cell  → 2
@@ -592,6 +606,12 @@
   position: sticky;
   z-index: var(--hk-table-sticky-z-cell);
   background-color: var(--hk-table-sticky-bg);
+  /* The next pin's offset is the sum of the preceding columns' `width`
+     values, so the width a caller writes has to be the width the cell
+     occupies — border box, padding included. Without this the second pin
+     starts INSIDE the first one (measured: 54px of overlap with the md
+     cell paddings) and the two columns stack on each other. */
+  box-sizing: border-box;
 }
 
 /* A pinned column keeps its trailing rule visible while the table pans —

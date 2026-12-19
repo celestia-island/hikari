@@ -596,10 +596,18 @@ fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
 /// `offset` is the accumulated width of the preceding columns pinned to
 /// the SAME edge (see `table_sticky_offsets`): a pin STACKS, so the second
 /// column of a two-column identity block starts where the first ends.
-fn table_cell_style(column: &TableColumn, sticky_offset: Option<f64>) -> Option<String> {
+fn table_cell_style(column: &TableColumn, sticky_offset: Option<f64>, header: bool) -> Option<String> {
     let mut declarations: Vec<String> = Vec::new();
-    if let Some(singleline) = table_singleline_cell_style(column) {
-        declarations.push(singleline);
+    // The header keeps the column's `width` declaration (the body carries the
+    // singleLine clip bounds instead); the two are NOT interchangeable — see
+    // `table_singleline_header_style`.
+    let sizing = if header {
+        table_singleline_header_style(column)
+    } else {
+        table_singleline_cell_style(column)
+    };
+    if let Some(sizing) = sizing {
+        declarations.push(sizing);
     }
     if let Some(edge) = column.sticky {
         let property = match edge {
@@ -1040,7 +1048,7 @@ pub fn Table(props: TableProps) -> Element {
         // already sets white-space: nowrap for every column — the
         // emission would be inert decoration.) A pinned header also carries
         // its logical inset so the stack stays aligned with the body.
-        let header_style = table_cell_style(column, sticky_offsets[column_index]);
+        let header_style = table_cell_style(column, sticky_offsets[column_index], true);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {
@@ -1247,7 +1255,7 @@ pub fn Table(props: TableProps) -> Element {
                         } else {
                             cell_classes
                         },
-                        style: table_cell_style(column, sticky_offsets[column_index]),
+                        style: table_cell_style(column, sticky_offsets[column_index], false),
                         "data-sticky": column.sticky.map(|edge| edge.as_data()),
                         "data-copy-cell": cell_copies.then_some(""),
                         title: copy_hint.or(singleline_title),

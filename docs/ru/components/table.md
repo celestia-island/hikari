@@ -347,7 +347,7 @@ rsx! {
 
 `size` выбирает ступень плотности (`sm` / `md` / `lg`, по умолчанию `md`) и является единственной метрической ручкой: он пишет `hk-table-{size}` на корне `table.hk-table`, а высотой строки, отступом ячеек и ступенью шрифта для каждой владеет таблица стилей. `bordered` рисует линии сетки и внешнюю рамку, `striped` тонирует чередующиеся строки, а `hover` добавляет заливку строки — эти три независимые булевы, и обе формы компилируют `HkTable.scss`, поэтому таблица Vue и таблица Rust с теми же флагами выглядят одинаково.
 
-Горизонтальный прокрутчик принадлежит компоненту, а не хосту: корень — `div.hk-table-host`, и единственный элемент с `overflow-x: auto` — `div.hk-table-wrapper` внутри него, поэтому широкая таблица прокручивается на своём краю, а не растягивает страницу. В разметке **нет** ни липкой шапки, ни фиксированного столбца, ни постраничного вывода — закреплённая шапка это решение таблицы стилей хоста, а постраничный вывод — отдельный компонент.
+Горизонтальный прокрутчик принадлежит компоненту, а не хосту: корень — `div.hk-table-host`, и единственный элемент с `overflow-x: auto` — `div.hk-table-wrapper` внутри него, поэтому широкая таблица прокручивается на своём краю, а не растягивает страницу. Постраничный вывод — отдельный компонент. Оба закрепления живут в компоненте: `stickyHeader` удерживает строку заголовка у верха прокручивающего предка, а `sticky: "start" | "end"` столбца закрепляет его на логическом краю (см. раздел о закреплении выше).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -415,6 +415,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **События**
 
@@ -441,6 +442,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

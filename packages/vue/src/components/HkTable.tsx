@@ -1040,14 +1040,28 @@ export default defineComponent({
      *  Logical edges, not physical ones: the offset rides
      *  `inset-inline-start` / `inset-inline-end`, so an RTL host pins the
      *  same columns at the mirrored side with no call-site change. */
+    /** A column width as CSS px, or 0 when the spelling is not px
+     *  (mirrors the Rust `css_px_width`, so both renderers agree). */
+    const pxWidth = (raw: string | undefined): number => {
+      const match = /^\s*([0-9]+(?:\.[0-9]+)?)px\s*$/.exec(raw ?? "");
+      return match ? Number(match[1]) : 0;
+    };
+
     const stickyOffsets = computed<(string | undefined)[]>(() => {
       const running = { start: 0, end: 0 };
       return props.columns.map((col) => {
         const edge = col.sticky;
         if (!edge) return undefined;
         const offset = running[edge];
-        running[edge] += parseFloat(col.width ?? "") || 0;
-        return `var(--hk-table-sticky-inset-${edge}, 0px) + ${offset}px`;
+        // ONLY px widths feed the running total: the Rust mirror parses the
+        // same spelling and a non-px width (12rem, 10%) contributes zero on
+        // both sides. A bare parseFloat would read 12rem as 12px and split
+        // the two renderers layouts.
+        running[edge] += pxWidth(col.width);
+        // MUST be a calc(): a bare `var(...) + Npx` is not a valid length,
+        // so the declaration would be dropped (IACVT) and the pin would fall
+        // back to `auto` — the column would scroll away unpinned.
+        return `calc(var(--hk-table-sticky-inset-${edge}, 0px) + ${offset}px)`;
       });
     });
 

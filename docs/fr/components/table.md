@@ -353,7 +353,7 @@ rsx! {
 
 `size` choisit le palier de densité (`sm` / `md` / `lg`, `md` par défaut) et c'est le seul réglage métrique : il écrit `hk-table-{size}` sur la racine `table.hk-table`, et la feuille possède la hauteur de ligne, la marge de cellule et le palier de police de chacun. `bordered` dessine les lignes de grille et la boîte extérieure, `striped` teinte les lignes alternées, et `hover` ajoute le voile de ligne — les trois sont des booléens indépendants, et le `HkTable.scss` livré est la feuille que compilent les deux faces, si bien qu'un tableau Vue et un tableau Rust avec les mêmes drapeaux se ressemblent.
 
-Le défileur horizontal appartient au composant, pas à l'hôte : la racine est `div.hk-table-host` et le seul élément avec `overflow-x: auto` est `div.hk-table-wrapper` à l'intérieur, et c'est pourquoi un tableau large défile à son propre bord au lieu d'étirer la page. Il n'y a **aucun** en-tête collant, aucune colonne fixe et aucune pagination dans le balisage — un en-tête épinglé est une décision de feuille de style de l'hôte, et la pagination est un composant séparé.
+Le défileur horizontal appartient au composant, pas à l'hôte : la racine est `div.hk-table-host` et le seul élément avec `overflow-x: auto` est `div.hk-table-wrapper` à l'intérieur, et c'est pourquoi un tableau large défile à son propre bord au lieu d'étirer la page. La pagination est un composant séparé. Les deux épinglages vivent dans le composant : `stickyHeader` garde la ligne d'en-tête en haut de l'ancêtre défilant, et `sticky: "start" | "end"` d'une colonne l'épingle à un bord logique (voir la section sur l'épinglage ci-dessus).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +422,7 @@ Les deux cartes ne diffèrent que par les drapeaux de densité, et la longue pre
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **Événements**
 
@@ -448,6 +449,7 @@ Les deux cartes ne diffèrent que par les drapeaux de densité, et la longue pre
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

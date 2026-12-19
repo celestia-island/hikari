@@ -32,7 +32,7 @@ Rust 形态是普通函数 `Table(TableProps { … })`，而且它是**同一个
 
 ## 列与行
 
-Vue 的一列是 `{ key, title }` 加上七个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
+Vue 的一列是 `{ key, title }` 加上八个可选字段（见下表），行这一侧则是本库最朴素的一种形状：`rows` 可以是任意对象数组（`HkTableRow = object`，所以一个 interface 就行——怎么索引它是组件的事；只有向外的载荷（`update:selectedRows`、`manage`）会交给你 `Record<string, unknown>`）。单元格按 `row[column.key]` 读取，**值原样渲染**：字符串或数字直接打印，其余按 Vue 的常规子节点规则处理（单元格是 `false` / `null` / `undefined` 时什么都不打印）。要渲染结构化的内容——徽标、芯片、按钮——就用 `cell-<key>` 插槽接管那一列；它的载荷是 `{ row, value, index }`，其中 `index` 是当前表体内的**显示**序号（分组模式下则是组内序号）。
 
 | 字段 | 作用 |
 | --- | --- |
@@ -359,10 +359,10 @@ rsx! {
 
 两枚钉住开关在**组件里**，不再由宿主样式表各自复刻（此前的口径是「宿主自己 sticky」，结果每个对比表都手写一套 `position: sticky` 与 z 序）：
 
-- **`stickyHeader`** 把表头行钉在滚动祖先（`HkScrollContainer` / `HkMasterDetail` 区域 / 页面）的顶部。包装器本身只在**横向**滚动，所以纵向的钉住对着宿主真正的滚动容器生效；宿主从不纵向滚动时它就是一个恒等量，表头照常随流。
-- **列的 `sticky: "start" | "end"`** 把该列钉在横向滚动区的某一**逻辑**边（`inset-inline-start` / `inset-inline-end`，所以 RTL 宿主自动镜像，调用方不必翻）。相邻的同边固定列**累加**各自的 `width`，因此两列的身份块是整块钉住而不是互相叠在一起；跨边则各自重新起算。
+- **`stickyHeader`** 把表头行钉在滚动祖先（`HkScrollContainer` / `HkMasterDetail` 区域 / 页面）的顶部。包装器平时带 `overflow-x: auto`，那会让它自己成为纵向 sticky 的参照框、表头反而钉不住；所以带 sticky 表头的表会由包装器把滚动角色让给祖先（`:has(> .hk-table-sticky-header)` 时 `overflow-x: visible`）。宿主从不纵向滚动时它就是一个恒等量，表头照常随流。
+- **列的 `sticky: "start" | "end"`** 把该列钉在横向滚动区的某一**逻辑**边（`inset-inline-start` / `inset-inline-end`，所以 RTL 宿主自动镜像，调用方不必翻）。相邻的同边固定列**累加**各自的 `width`（只累加 `px` 拼写，`rem`/`%` 记 0，与 Rust 镜像一致），因此两列的身份块是整块钉住而不是互相叠在一起；跨边则各自重新起算。end 边的排布是逆向的：第一列贴最右、第二列在其左侧。
 
-层序由 `HkTable.scss` 的三档 z 令牌掌管：固定列体 < 表头行 < 固定列的表头格（一个「既固定又是表头」的角格。)**固定格自带不透明底色**（`--hk-table-sticky-bg`，宿主可传自己的表面色），否则对向内容会从它下面滑过去。把 `width` 配合 `sticky` 一起给：偏移量要读前一列的宽度才知道下一列钉在哪儿；长内容再配 `singleLine`。
+层序由 `HkTable.scss` 的三档 z 令牌掌管：固定列体 < 表头行 < 固定列的表头格（一个「既固定又是表头」的角格。)**固定格自带不透明底色**（`--hk-table-sticky-bg`，宿主可传自己的表面色）且是 `border-box`（否则下一列的偏移会按 content-box 算偏、两列叠压），否则对向内容会从它下面滑过去；代价是固定格上不显示所在行的 hover / 条纹底色。把 `width` 配合 `sticky` 一起给：偏移量要读前一列的宽度才知道下一列钉在哪儿；长内容再配 `singleLine`。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -458,6 +458,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

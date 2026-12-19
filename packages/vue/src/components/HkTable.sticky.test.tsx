@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, type VNode } from "vue";
 
@@ -80,10 +82,10 @@ describe("HkTable sticky columns", () => {
     const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
 
     // The first start pin sits flush; the second starts after the first's width.
-    expect(headers[0]!.style.insetInlineStart).toContain("var(--hk-table-sticky-inset-start, 0px) + 0px");
-    expect(headers[1]!.style.insetInlineStart).toContain("var(--hk-table-sticky-inset-start, 0px) + 44px");
+    expect(headers[0]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 0px)");
+    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 44px)");
     // The end pin keeps its own running total, independent of the start edge.
-    expect(headers[3]!.style.insetInlineEnd).toContain("var(--hk-table-sticky-inset-end, 0px) + 0px");
+    expect(headers[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end, 0px) + 0px)");
     // A plain column writes no inset at all.
     expect(headers[2]!.style.insetInlineStart).toBe("");
     expect(headers[2]!.style.insetInlineEnd).toBe("");
@@ -97,6 +99,35 @@ describe("HkTable sticky columns", () => {
     expect(headers[0]!.style.insetInlineEnd).toBe("");
     expect(headers[3]!.style.insetInlineEnd).not.toBe("");
     expect(headers[3]!.style.insetInlineStart).toBe("");
+  });
+});
+
+describe("HkTable sticky offsets and the header scroller", () => {
+  it("counts only px widths in the stacking sum", () => {
+    // MUT:table-sticky-px-only — a bare parseFloat would read 12rem as 12px
+    // and split this renderer from the Rust mirror (which reads only px).
+    const root = mountTable(() => h(HkTable, {
+      columns: [
+        { key: "id", title: "ID", width: "40px", sticky: "start" as const },
+        { key: "tier", title: "Tier", width: "12rem", sticky: "start" as const },
+        { key: "name", title: "Name", width: "50%", sticky: "start" as const },
+      ],
+      rows: ROWS,
+      rowKey: "id",
+    }));
+    const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
+    // 40px accumulates; 12rem and 50% contribute zero on both sides.
+    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 40px)");
+    expect(headers[2]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 40px)");
+  });
+
+  it("drops the wrapper's own scroll role so the header can pin to an ancestor", () => {
+    // MUT:table-sticky-wrapper-scroller — with `overflow-x: auto` on the
+    // wrapper, `position: sticky; top: 0` pins against THAT box, which never
+    // scrolls vertically (measured: the header tracked the host). The sheet
+    // hands the scroller role to the ancestor while a sticky header is on.
+    const sheet = readFileSync(join(import.meta.dirname, "HkTable.scss"), "utf8");
+    expect(sheet).toMatch(/&:has\(> \.hk-table-sticky-header\)\s*\{\s*overflow-x:\s*visible;/);
   });
 });
 

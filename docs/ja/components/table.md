@@ -353,7 +353,7 @@ rsx! {
 
 `size` は密度の段（`sm` / `md` / `lg`、デフォルト `md`）を選び、唯一の寸法のノブです。`table.hk-table` のルートに `hk-table-{size}` を書き込み、行の高さ、セルの余白、フォントの段はシートが各段について所有します。`bordered` はグリッド線と外枠を描き、`striped` は交互の行を淡く塗り、`hover` は行のウォッシュを足します。3 つは独立した真偽値で、同梱の `HkTable.scss` は両方の形がコンパイルするシートなので、同じフラグを持つ Vue のテーブルと Rust のテーブルは同じ見た目になります。
 
-水平スクローラーはホストではなくコンポーネントに属します。ルートは `div.hk-table-host` で、`overflow-x: auto` を持つ唯一の要素はその中の `div.hk-table-wrapper` です。だからこそ幅の広いテーブルはページを引き伸ばさず、自分の端でスクロールします。マークアップには固定ヘッダーも固定列もページネーションも**ありません**。ヘッダーの固定はホストのスタイルシートの判断で、ページ送りは別のコンポーネントです。
+水平スクローラーはホストではなくコンポーネントに属します。ルートは `div.hk-table-host` で、`overflow-x: auto` を持つ唯一の要素はその中の `div.hk-table-wrapper` です。だからこそ幅の広いテーブルはページを引き伸ばさず、自分の端でスクロールします。ページ送りは別のコンポーネントです。2 つの固定はコンポーネント側にあります。`stickyHeader` は表頭行をスクロール祖先の上端に留め、列の `sticky: "start" | "end"` はその列を論理端に固定します（上の固定の節を参照）。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +422,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **イベント**
 
@@ -448,6 +449,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

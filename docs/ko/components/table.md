@@ -353,7 +353,7 @@ rsx! {
 
 `size`는 밀도 단계를 고르며(`sm` / `md` / `lg`, 기본값 `md`) 유일한 치수 노브입니다. `table.hk-table` 루트에 `hk-table-{size}`를 쓰고, 시트가 단계마다 행 높이, 셀 패딩, 글꼴 단계를 소유합니다. `bordered`는 격자선과 바깥 박스를 그리고, `striped`는 짝수 행을 엷게 칠하고, `hover`는 행 워시를 더합니다. 셋은 독립적인 불리언이고, 번들된 `HkTable.scss`는 두 면이 컴파일하는 같은 시트이므로 같은 플래그를 가진 Vue 테이블과 Rust 테이블은 똑같이 보입니다.
 
-가로 스크롤러는 호스트가 아니라 컴포넌트의 것입니다. 루트는 `div.hk-table-host`이고 `overflow-x: auto`를 가진 유일한 엘리먼트는 그 안의 `div.hk-table-wrapper`입니다. 그래서 넓은 테이블이 페이지를 늘리는 대신 자기 가장자리에서 스크롤됩니다. 마크업에는 고정 헤더도, 고정 칼럼도, 페이지네이션도 **없습니다**. 고정 헤더는 호스트 스타일시트의 결정이고, 페이지 나누기는 별도 컴포넌트입니다.
+가로 스크롤러는 호스트가 아니라 컴포넌트의 것입니다. 루트는 `div.hk-table-host`이고 `overflow-x: auto`를 가진 유일한 엘리먼트는 그 안의 `div.hk-table-wrapper`입니다. 그래서 넓은 테이블이 페이지를 늘리는 대신 자기 가장자리에서 스크롤됩니다. 페이지 나누기는 별도 컴포넌트입니다. 두 가지 고정은 컴포넌트 안에 있습니다. `stickyHeader`는 헤더 행을 스크롤 조상의 상단에 고정하고, 열의 `sticky: "start" | "end"`는 그 열을 논리적 가장자리에 고정합니다(위의 고정 절 참고).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +422,7 @@ rsx! {
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **이벤트**
 
@@ -448,6 +449,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

@@ -91,6 +91,7 @@ fn demo_screen() -> Value {
                 "striped": true,
                 "hover": true,
                 "sortable": true,
+                "stickyHeader": true,
                 "selectable": true,
                 "draggable": false,
                 "manageable": false,
@@ -100,6 +101,7 @@ fn demo_screen() -> Value {
                         "title": "Name",
                         "width": "160px",
                         "sortable": true,
+                        "sticky": "start",
                         "singleLine": false
                     },
                     {
@@ -540,6 +542,7 @@ fn one_node_per_kind() -> Vec<ComponentNode> {
             striped: false,
             hover: false,
             sortable: false,
+            sticky_header: false,
             selectable: false,
             draggable: false,
             copy_cells: None,

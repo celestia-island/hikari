@@ -14,6 +14,9 @@ import { describe, expect, it } from "vitest";
  * should not be greyed out". The veil was an `opacity: 0.65` declaration on
  * the [data-locked] state; `cursor: default` and the hover override stay.
  *
+ * MUT: locked-row-dim-restored — re-adding an `opacity` declaration under
+ * [data-locked] reds the dim pin (the veil this sheet forbids).
+ *
  * Assertions run on the COMPILED sheet, not the source text, so a
  * declaration cannot hide behind SCSS nesting, and comments are stripped
  * first so a commented-out guard cannot keep a hollow test green.
@@ -71,6 +74,8 @@ function namesLocked(selector: string): boolean {
   // quotes of identifier-like values, so `[data-x="data-locked"]` arrives as
   // `[data-x=data-locked]` — anchored matching keeps that a value, not a name
   // (review i2022-adv S3).
+  // MUT: marker-name-boundary — `[data-locked-by]` is not collected (green)
+  // while a real marker still is (red).
   const bare = selector.replace(/"[^"]*"|'[^']*'/g, "");
   const frames: boolean[] = [];
   let negated = 0;
@@ -110,7 +115,9 @@ function lockedRules(css: string): { selector: string; body: string }[] {
  *  value that does NOT provably render fully opaque counts as dim (a
  *  `var(...)` / `calc(...)` value included: unprovable is not safe; when the
  *  compiler folds such an expression to a literal, the folded literal is the
- *  value judged here). (review f22-adv, i2022-adv S3) */
+ *  value judged here). (review f22-adv, i2022-adv S3)
+ *  MUT: opacity-value-unprovable — `opacity: 0.999` / `var(...)` reds the pin;
+ *  `opacity: 1` and a folded `calc(1)` stay green. */
 function dims(body: string): boolean {
   for (const m of body.matchAll(/(?:^|;)\s*opacity\s*:\s*([^;]*)/gi)) {
     const raw = (m[1] ?? "").replace(/!important\s*$/i, "").trim();
@@ -125,7 +132,9 @@ function dims(body: string): boolean {
  *  Declaration-shaped (`(?:^|;)` + property + `:`), so `border` here does not
  *  match `border-color`, and a trailing `!important` is not part of the value.
  *  Used for the cascade pins: matching the FIRST declaration alone leaves a
- *  later same-specificity rule free to override it (review i2022-adv). */
+ *  later same-specificity rule free to override it (review i2022-adv).
+ *  MUT: hover-border-shorthand — a later `[data-locked]:hover { border: … }`
+ *  reds the hover pin. */
 function propValues(body: string, prop: string): string[] {
   const values: string[] = [];
   for (const m of body.matchAll(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]*)`, "gi"))) {

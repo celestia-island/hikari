@@ -1459,6 +1459,33 @@ mod tests {
             5,
             "panel + engine + protocol + network + one extra row: {html}"
         );
+        // The needle counts above are DERIVED from the constants under
+        // test, so they pin UNIFORMITY (all five rows share one style),
+        // never the values themselves — a constant whose `baseline`
+        // flipped to `center` would move its needle with it and every
+        // count would still match (mut lane 2026-12-20: M4/M5 survived
+        // exactly so, on fresh compiles). The contract's content needs
+        // its own hardcoded literals, twice over: the constant must
+        // equal the literal (drift guard) and the rendered HTML must
+        // carry it (render truth). MUT:statusbar-m4m5
+        assert_eq!(
+            STATUS_BAR_DETAIL_ROW_STYLE,
+            "display:flex;align-items:baseline;gap:6px;max-width:400px",
+        );
+        assert!(html.contains("display:flex;align-items:baseline;gap:6px;max-width:400px"),
+            "the rendered rows must carry the baseline contract literally: {html}");
+        assert_eq!(
+            STATUS_BAR_DETAIL_GLYPH_STYLE,
+            "display:inline-flex;align-self:center;flex-shrink:0",
+        );
+        assert!(html.contains("display:inline-flex;align-self:center;flex-shrink:0"),
+            "the glyph wrappers must carry align-self:center literally: {html}");
+        assert_eq!(
+            STATUS_BAR_DETAIL_LABEL_STYLE,
+            "opacity:0.5;flex-shrink:0;margin-right:auto",
+        );
+        assert!(html.contains("opacity:0.5;flex-shrink:0;margin-right:auto"),
+            "the labels must carry the shared label style literally: {html}");
         let label_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_LABEL_STYLE);
         assert_eq!(html.matches(&label_needle).count(), 5, "{html}");
         let glyph_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_GLYPH_STYLE);

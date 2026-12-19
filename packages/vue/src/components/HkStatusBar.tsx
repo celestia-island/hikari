@@ -33,11 +33,20 @@ const MESSAGE_TEXT_MAX_PX = 260;
  *  height while the values wobbled -2..+1px row by row. Baselines are
  *  engine- and font-independent: exactly equal, always.
  *
- *  Horizontal: the label's `margin-right: auto` right-aligns the value
- *  with a fixed 6px icon→label gap. The retired `space-between` +
- *  `min-width: 72px` variant split the free space across BOTH gaps, so
- *  stale-lane/extra rows carried a visibly wider icon→label gap than the
- *  fact rows of the same popover (the other half of the same report).
+ *  Horizontal: ONE geometry for every row family, and — the visible
+ *  part — `max-width: 400px` now binds the fact rows too. Before this
+ *  change the stale state's uncapped hint sentence drove the popover
+ *  card to 475–750px while the fact rows (uncapped) stretched to the
+ *  card edge; with stale-lane/extra rows already capped at 400px, the
+ *  stale popover showed a 47–318px empty right band (adversarial
+ *  render probe, five locales). With every row AND the hint on the
+ *  same 400px column, every right edge in every state lands together.
+ *  (The retired `space-between` + `min-width: 72px` variant was
+ *  contract noise, not a second look: the label's auto margin already
+ *  absorbed all positive free space before justify-content could split
+ *  it, and `min-width: 72px` only widened an invisible label box —
+ *  measured byte-identical visible geometry on both variants.)
+ *  MUT:statusbar-drift MUT:statusbar-cap
  *
  *  Icons opt OUT of the baseline group (`align-self: center` — an SVG's
  *  baseline is its bottom margin edge, which would hang the glyph above
@@ -48,8 +57,12 @@ const DETAIL_ROW_STYLE = {
   gap: "6px",
   maxWidth: "400px",
 } as const;
-/** Detail-row icon/glyph wrapper: centered against the line, never
- *  shrinking (label and value absorb the width pressure). */
+/** Detail-row icon/glyph wrapper: centered against the line; the row's
+ *  width pressure goes to the value cell (min-width: 0) — this wrapper
+ *  and the label (flex-shrink: 0) never shrink. No overflow was
+ *  reachable at the 300px floor or the 400px cap across the longest
+ *  locale labels (probe: scrollWidth == clientWidth throughout).
+ *  MUT:statusbar-shrink */
 const DETAIL_ICON_STYLE = {
   opacity: 0.5,
   flexShrink: 0,
@@ -811,9 +824,9 @@ export const HkStatusBar = defineComponent({
                   )}
                 </div>
               )}
-              {stale && (
-                <>
-                  <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7 }}>
+                  {stale && (
+                    <>
+                  <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7, maxWidth: "400px" }}>
                     {t(
                       "hikari::statusBar.staleDataHint",
                       "This page could not follow the latest changes. It keeps retrying — click the light to retry now.",

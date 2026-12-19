@@ -224,12 +224,18 @@ describe("HkStatusBar", () => {
     // them, then pin the geometry on every row in the card.
     expect(rows.length).toBe(2);
     const card = panel!.querySelector<HTMLElement>("[data-status-bar-card]")!;
-    // The heading row is a title band (font-weight 600, center-aligned),
-    // not a detail row — exclude it by its weight.
+    // The heading row is a title band (font-weight 600, center-aligned)
+    // and the status-message rows are dot+text rows center-aligned BY
+    // INTENT (single font family per row — nothing to drift) — neither
+    // is a detail row; exclude both so a future mount carrying message
+    // rows does not false-red this pin.
     const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div"))
       .filter(
         (el) =>
-          el.style.display === "flex" && el.style.gap === "6px" && !el.style.fontWeight,
+          el.style.display === "flex" &&
+          el.style.gap === "6px" &&
+          !el.style.fontWeight &&
+          el.dataset.statusMessage === undefined,
       );
     expect(detailRows.length).toBeGreaterThanOrEqual(6);
     for (const row of detailRows) {

@@ -344,9 +344,7 @@ describe("HkMenu item-trailing — sidebar variant", () => {
     // A native <button> turns Enter / Space into a click in the browser
     // (happy-dom's raw keydown does not synthesize it); the lane-less
     // rows always relied on that, and so does this one.
-    // comment-gate-ok: environment fact about the test runner (happy-dom
-    // does not synthesize a click from a raw keydown), not a behaviour
-    // claim about this component — nothing to mutate.
+    // comment-gate-ok: test-runner fact (happy-dom does not synthesize a click from raw keydown), no mutation applies
     await click(rich);
     expect(picked).toEqual(["rich"]);
     const more = moreOf(wrap)!;

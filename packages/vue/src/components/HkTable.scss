@@ -557,7 +557,7 @@
 /* A span row's payload cell must stay text-selectable even under the copy
  * layer: it carries no click handler, so `user-select: none` would make its
  * content a dead zone. The section band already has the same exemption. */
-.hk-table-span-cell {
+.hk-table[data-copy-cells] .hk-table-cell.hk-table-span-cell {
   @include user-select(text);
 }
 

@@ -478,17 +478,26 @@ export default defineComponent({
       );
     }
 
+    // The filter must preserve FLAT indices: the checkbox key comes from
+    // `getRowKey(row, flatIndex)` where `flatIndex` is the pre-filter
+    // position. Filtering first and then mapping would re-index from 0,
+    // producing a different key space than the checkbox uses (measured:
+    // with a span row + unkeyed rows the header said allChecked but the
+    // body checked only 1 of 2).
     const selectableRows = computed(() =>
-      displayRows.value.filter((r) => !r[HkTableRowSpanField])
-);
+      displayRows.value
+        .map((r, i) => [r, i] as const)
+        .filter(([r]) => !r[HkTableRowSpanField])
+        .map(([r, i]) => ({ row: r, flatIndex: i })),
+    );
     function toggleAll() {
       if (selectedRowKeys.value.size === selectableRows.value.length) {
         selectedRowKeys.value = new Set();
         emit("update:selectedRows", []);
       } else {
-        const keys = new Set(selectableRows.value.map((r, i) => getRowKey(r, i)));
+        const keys = new Set(selectableRows.value.map(({ row, flatIndex }) => getRowKey(row, flatIndex)));
         selectedRowKeys.value = keys;
-        emit("update:selectedRows", [...selectableRows.value]);
+        emit("update:selectedRows", selectableRows.value.map(({ row }) => row));
       }
     }
 
@@ -1194,9 +1203,17 @@ export default defineComponent({
                   />
                 );
               })}
-              <td colspan={Math.max(1, totalCols.value - props.columns.filter((col) => col.sticky === "start").length - (props.draggable ? 1 : 0) - (props.selectable ? 1 : 0) - (props.manageable ? 1 : 0))} class="hk-table-cell hk-table-span-cell">
-                {slots["span-row"] ? slots["span-row"]({ row, index: localIndex }) : renderedText(row[HkTableRowSpanField])}
-              </td>
+              {(() => {
+                const remaining = totalCols.value - props.columns.filter((col) => col.sticky === "start").length - (props.draggable ? 1 : 0) - (props.selectable ? 1 : 0) - (props.manageable ? 1 : 0);
+                // All columns start-pinned: the span cell would have colspan 0,
+                // which is illegal HTML and a phantom column. Don't render it.
+                if (remaining <= 0) return null;
+                return (
+                  <td colspan={remaining} class="hk-table-cell hk-table-span-cell">
+                    {slots["span-row"] ? slots["span-row"]({ row, index: localIndex }) : renderedText(row[HkTableRowSpanField])}
+                  </td>
+                );
+              })()}
               {props.manageable && <td class="hk-table-cell hk-table-manage-cell" />}
             </>
           )}

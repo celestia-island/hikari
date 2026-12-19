@@ -355,9 +355,10 @@ describe("HkBoard flyToNode / setCamera", () => {
   it("flies to a node whose content sits far from the world origin", async () => {
     // A star map's shape: layout coordinates in the thousands. The pan
     // clamp solves its bounds in the content's own frame, so it does not
-    // undo the flight — measured before that fix: a node at (4000, 3000)
-    // landed at screen x 5375 after the board's own fit
-    // (MUT:clamp-origin-ignored).
+    // undo the flight — measured before that fix (MUT:clamp-origin-ignored):
+    // the flight's own target k 3.2 was kept but its pan clamped to the
+    // origin-0 answer {80, 140}, and the node's centre landed at screen
+    // (13200, 9900) instead of the viewport's middle.
     const far: BoardNodeInput[] = [
       { id: "far", x: 4000, y: 3000, w: 200, h: 100, label: "far" },
       { id: "far2", x: 4400, y: 3200, w: 160, h: 120, label: "far2" },

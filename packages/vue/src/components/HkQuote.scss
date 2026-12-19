@@ -4,10 +4,12 @@
  * (centered in its host for fit="fill", a capped centered column for
  * fit="page"); the INNER mark (`.hk-quote-mark`) is the blockquote
  * itself — the 3px accent bar on the inline-start edge plus quiet
- * prose, sized to its content like a real Markdown `>` quote. No
- * surface of its own (no background, no radius, no shadow): the bar IS
- * the visual. The tone class only selects the bar color; text colors
- * stay in the standard primary/secondary text slots for every tone. */
+ * prose, sized to its content like a real Markdown `>` quote. The bar
+ * is a pseudo element (not a border) so its caps take the theme's own
+ * rounding token; the mark stays a bare prose box (no background, no
+ * radius, no shadow of its own): the bar IS the visual. The tone class
+ * only selects the bar color; text colors stay in the standard
+ * primary/secondary text slots for every tone. */
 
 .hk-quote {
   --hk-quote-bar: var(--hi-color-primary, #7aa2f7);
@@ -57,14 +59,30 @@
 }
 
 .hk-quote-mark {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-8, 0.5rem);
   padding: 0.5rem 0.875rem;
-  border-inline-start: 3px solid var(--hk-quote-bar);
+  /* The bar rides in the inline-start padding: the +3px keeps the prose
+     exactly where the border used to put it. */
+  padding-inline-start: calc(0.875rem + 3px);
   text-align: start;
   max-width: 100%;
+}
+
+/* The bar as a pseudo element: logical insets keep it on the reading
+   edge in every writing direction, and the caps take the theme's own
+   rounding token (a 3px bar + --radius-full = a pill). */
+.hk-quote-mark::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--hk-quote-bar);
 }
 
 .hk-quote-body {

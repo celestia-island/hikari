@@ -133,7 +133,7 @@ export default () => (
 
 - La racine est une région `role="note"`, si bien que la citation est atteignable comme aparté plutôt que comme texte de corps ; `note` n'est pas une région live, donc un message qui doit interrompre a besoin de `role="alert"` passé au site d'appel (voir Teintes — l'attribut n'a pas de type TSX).
 - La barre d'accent est une décoration et chaque teinte garde les encres de texte standard, donc la couleur n'est jamais la seule chose à porter le message — dites le poids dans `title`.
-- La barre se lit dans le sens d'écriture (`border-inline-start`), si bien que la citation suit le `dir` environnant au lieu de s'épingler à gauche.
+- La barre se lit dans le sens d'écriture (`inset-inline-start`), si bien que la citation suit le `dir` environnant au lieu de s'épingler à gauche ; ses extrémités arrondies utilisent le token d'arrondi du thème `--radius-full`.
 - `fit` ne change que la mise en page : aucun élément focalisable n'est ajouté, et une citation sans slot `action` n'a aucune étape dans l'ordre de tabulation.
 - La rangée d'actions est le balisage propre à l'appelant, donc les noms, rôles et anneau de focus de ses boutons relèvent des boutons ; `HkQuote` ne fait que les espacer.
 

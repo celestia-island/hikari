@@ -10,7 +10,8 @@ export type HkQuoteTone = "primary" | "neutral" | "danger" | "warning" | "succes
  *
  * The house grammar for "this surface has something to SAY, not
  * something to show": a vertical accent bar in the tone color on the
- * inline-start edge, the message set as quoted prose beside it — the
+ * inline-start edge (its caps take the theme's rounding token), the
+ * message set as quoted prose beside it — the
  * same visual language a Markdown `>` blockquote renders with, promoted
  * to a first-class component with tone and centering. The bar hugs the
  * prose (the block sizes to its content, like a real blockquote); the

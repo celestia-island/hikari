@@ -2193,6 +2193,28 @@ describe("HkTagInput panel geometry and drag reordering", () => {
  * directory pin the scroll and panel-geometry contracts. */
 const scss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "HkTagInput.scss"), "utf-8");
 
+/** The shared row grammar the grip's height arithmetic reads its tokens
+ *  from (./_menu-item.scss) — read, not restated, so the pin breaks when
+ *  the grammar's box model moves. */
+function sassItemMixin(): string {
+  const source = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "_menu-item.scss"),
+    "utf-8",
+  );
+  const at = source.indexOf("@mixin item {");
+  expect(at, "the item mixin is declared").toBeGreaterThanOrEqual(0);
+  const open = source.indexOf("{", at);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === "{") depth += 1;
+    else if (source[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(open, i + 1);
+    }
+  }
+  return "";
+}
+
 /** The declaration block of the rule whose selector list starts at the
  *  FIRST `selector` occurrence — braces balanced, so a nested block cannot
  *  let properties appended after it evade the pin. */
@@ -2280,5 +2302,35 @@ describe("HkTagInput drag feedback and text selection", () => {
     expect(styleBlock(".hk-tag-input-grip {")).toContain("@include user-select(none)");
     const row = styleBlock(".hk-tag-input-row {");
     expect(row).not.toMatch(/user-select/);
+  });
+});
+
+describe("HkTagInput selected-row geometry", () => {
+  // 2026-12-19 field report: picking a tag in the picker made that row
+  // grow taller than its neighbours. The cause was the drag grip's
+  // hardcoded 1.375rem height overrunning the row's real content box
+  // (mi.item's reserved 1px border eats into the border-box min-height,
+  // so 34 − 2×6 − 2×1 = 20px, not the 22px the old comment assumed).
+  it("sizes the drag grip off the row grammar tokens, not a rem literal", () => {
+    const grip = styleBlock(".hk-tag-input-grip {");
+    // The handle must stay within the content box mi.item leaves inside
+    // its min-height — the arithmetic has to be the token one.
+    // MUT:tag-input-grip-grammar — reverting the calc to the rem literal reds
+    // the toContain below; a 2px grammar border reds the border pin.
+    // Collapse
+    // the rule's own line breaks so the pin is not tied to formatting.
+    const gripFlat = grip.replace(/\s+/g, " ");
+    expect(gripFlat).toContain(
+      "height: calc( var(--hk-menu-item-min-h) - 2 * var(--hk-menu-item-pad-y) - 2px );",
+    );
+    // The literal that caused the growth stays out of the rule: a
+    // per-context rem would have to be re-derived for the sheet grammar.
+    expect(grip, "no hardcoded rem height").not.toMatch(/height:\s*[\d.]+rem/);
+    // The reserved transparent border is what the 2px term pays for —
+    // pin the grammar declaration this arithmetic depends on.
+    const item = sassItemMixin();
+    expect(item).toContain("border: 1px solid transparent");
+    expect(item).toContain("min-height: var(--hk-menu-item-min-h)");
+    expect(item).toContain("padding: var(--hk-menu-item-pad-y) var(--hk-menu-item-pad-x)");
   });
 });

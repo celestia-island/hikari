@@ -844,8 +844,14 @@ describe("menu-item grammar contract", () => {
     // The grip is fixed-size inside a flex-auto row: taller than the
     // content box and every selected+reorderable row grows past the
     // grammar min-height while siblings stay on it (the 2026-10-31 R2
-    // S1 — 28px grip in a 22px box). Pinned at source level: the grip
-    // height must equal 34px − 2×6px.
+    // S1 — 28px grip in the RETIRED 22px box).
+    //
+    // 2026-12-19: the height derives from the grammar tokens instead of a
+    // rem literal. The old 1.375rem assumed a 22px content box but mi.item
+    // reserves a transparent 1px border top AND bottom beside its padding,
+    // so under border-box the real box is 34 − 2×6 − 2×1 = 20px (and
+    // 44 − 2×10 − 2 = 22px in sheets). The literal has no way to track
+    // either grammar; the calc does.
     const grip = flattenBlocks(parseScss(stripScssComments(tagInputScss))).find(
       (block) => block.prelude.trim() === ".hk-tag-input-grip",
     );
@@ -854,7 +860,35 @@ describe("menu-item grammar contract", () => {
     expect(height, "the grip declares a height").toBeTruthy();
     expect(
       height!.replace(/\s+/g, " ").trim(),
-      "grip height = 22px (the 34px row's content box: 34 − 2×6px)",
-    ).toBe("height: 1.375rem");
+      "grip height tracks the row grammar: min-height − 2×padding − 2×border",
+    ).toBe("height: calc( var(--hk-menu-item-min-h) - 2 * var(--hk-menu-item-pad-y) - 2px )");
+    // …and the arithmetic's ingredients must still exist, or the calc
+    // silently degrades. Read the shared `item` mixin the row includes.
+    const item = mixinBody("item");
+    expect(item, "the grammar declares the row min-height").toMatch(/min-height:/);
+    expect(item, "the grammar declares the row block padding").toMatch(/padding:/);
+    expect(
+      item,
+      "the grammar reserves the transparent border the 2px term accounts for",
+    ).toContain("border: 1px solid transparent");
+    // The tokens the calc READS must exist in the grammar, or the var()
+    // resolves to nothing and BOTH grammars' handles collapse to auto
+    // (delta review S2-5: renaming the declaration kept every assertion
+    // green while the calc was already dead).
+    expect(grammar, "the row min-height token the calc reads is declared").toContain(
+      "--hk-menu-item-min-h:",
+    );
+    expect(grammar, "the row padding token the calc reads is declared").toContain(
+      "--hk-menu-item-pad-y:",
+    );
+    // ...and the SHEET grammar overrides both — that is the other half of
+    // the arithmetic (44px rows), so an override that silently vanished
+    // would leave the handle sized for the desktop box only.
+    expect(grammar, "the sheet grammar re-declares the row tokens").toContain(
+      "--hk-menu-item-min-h: 44px;",
+    );
+    expect(grammar, "the sheet grammar re-declares the padding token").toContain(
+      "--hk-menu-item-pad-y: 10px;",
+    );
   });
 });

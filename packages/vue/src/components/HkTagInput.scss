@@ -390,16 +390,23 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  /* The largest target the row rhythm allows: the row's content box is
-     the grammar row's min-height minus its block padding (34px − 2×6px =
-     22px; 44px − 2×10px = 24px inside sheets), so the handle grows to
-     that without changing the option rows' height — the 44px touch
-     guidance cannot fit in a list row, the sheet scrolls through them
-     instead. The grip was sized for the RETIRED 2.25rem/4px stock once:
-     at 28px it overflowed the 22px box and every selected+reorderable
-     row grew 6px taller than its neighbours. */
+  /* The largest target the row rhythm allows: the row's content box, which
+     is the grammar row's min-height minus its block padding AND its
+     reserved transparent border (1px top + 1px bottom) — the 34px row
+     leaves 34 − 2×6 − 2×1 = 20px and the 44px sheet row
+     44 − 2×10 − 2×1 = 22px. The handle grows to exactly that, so it never
+     changes the option rows' height (the 44px touch guidance cannot fit
+     in a list row; the sheet scrolls through them instead).
+
+     Derived from the grammar tokens, never a rem literal: the old
+     1.375rem assumed a 22px content box and overran the real 20px by 2px,
+     so every SELECTED (reorderable) row grew taller than its unselected
+     neighbours (2026-12-19 field report). Tokens keep the handle exact on
+     both grammars with no per-context override to drift. */
   width: 1.5rem;
-  height: 1.375rem;
+  height: calc(
+    var(--hk-menu-item-min-h) - 2 * var(--hk-menu-item-pad-y) - 2px
+  );
   margin-inline-end: -6px;
   color: rgb(var(--color-muted));
   opacity: 0.6;

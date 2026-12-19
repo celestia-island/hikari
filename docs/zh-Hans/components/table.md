@@ -406,7 +406,7 @@ rsx! {
 
 ### 跨列行（span row，2026-12-19 用户裁决）
 
-有些行不属于列模型：对比表的「不适用」行、舰载机汇总行——整组列合为一格只放一个标签。给行对象带上导出常量 `HkTableRowSpanField`（值 `true`）即为**跨列行**：它渲染**所有 `sticky: "start"` 身份列**（冻结块照常对齐与钉住，空格子也一样），其余列折叠为**一个** `colspan` 格，内容来自 `span-row` 插槽（载荷 `{ row, index }`；不传插槽则渲染该字段的值）。
+有些行不属于列模型：对比表的「不适用」行、舰载机汇总行——整组列合为一格只放一个标签。给行对象带上导出常量 `HkTableRowSpanField`（值 `true`）即为**跨列行**：它渲染**所有 `sticky: "start"` 身份列**（冻结块照常对齐与钉住，空格子也一样），其余列折叠为**一个** `colspan` 格，内容来自 `span-row` 插槽（载荷 `{ row, index }`；不传插槽则该格为空（请用插槽或字符串值））。
 
 跨列行是**惰性**的：不参与选择、拖拽排序与点击复制；`selectable` / `draggable` / `manageable` 开启时它仍渲染这些前导格（**空**），保证列对齐而不承诺任何操作。Rust 镜像暂不携带跨列行（与 `sections` 同列 Vue-only delta）。
 
@@ -479,7 +479,7 @@ rsx! {
 
 上面生成的表格有三件事无法展示，因为它们不是 prop 声明：
 
-- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
+- **插槽。** `cell-<key>`（载荷 `{ row, value, index }`）、`span-row`（载荷 `{ row, index }`：section 内显示序号）、`section`（载荷 `{ section, index }`）与 `empty` 是本组件的 Vue 插槽：把它们作为子节点对象传入（`{{ "cell-state": … , empty: () => … }}`），绝不要作为 prop——它们没有一个出现在属性表里。
 - **列字段。** `Column` 接口（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`、`sticky`）是 `columns` 的元素类型；表格列出的是这个 prop，而不是它的元素形状——形状在「列与行」一节里。
 - **没有 `selectedRows` prop。** 组件在 `emits` 里只声明了 `update:selectedRows`，所以受支持的绑定是 `v-model:selectedRows`；字面写一对 `selectedRows` / `onUpdate:selectedRows` 会以 `TS2322` 通不过类型检查（已针对本页自己的示例实测）。
 

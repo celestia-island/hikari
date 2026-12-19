@@ -478,22 +478,25 @@ export default defineComponent({
       );
     }
 
+    const selectableRows = computed(() =>
+      displayRows.value.filter((r) => !r[HkTableRowSpanField])
+);
     function toggleAll() {
-      if (selectedRowKeys.value.size === displayRows.value.length) {
+      if (selectedRowKeys.value.size === selectableRows.value.length) {
         selectedRowKeys.value = new Set();
         emit("update:selectedRows", []);
       } else {
-        const keys = new Set(displayRows.value.map((r, i) => getRowKey(r, i)));
+        const keys = new Set(selectableRows.value.map((r, i) => getRowKey(r, i)));
         selectedRowKeys.value = keys;
-        emit("update:selectedRows", [...displayRows.value]);
+        emit("update:selectedRows", [...selectableRows.value]);
       }
     }
 
     const allChecked = computed(
       () =>
         props.selectable &&
-        displayRows.value.length > 0 &&
-        selectedRowKeys.value.size === displayRows.value.length
+        selectableRows.value.length > 0 &&
+        selectedRowKeys.value.size === selectableRows.value.length
     );
 
     // ── Drag-to-reorder (draggable) ─────────────────────────────────────
@@ -1180,7 +1183,8 @@ export default defineComponent({
                 if (col.sticky !== "start") return null;
                 return (
                   <td
-                    key={col.key}
+                   key={col.key}
+                    aria-hidden="true"
                     class={[
                       "hk-table-cell",
                       "hk-table-cell-pinned",
@@ -1190,7 +1194,7 @@ export default defineComponent({
                   />
                 );
               })}
-              <td colspan={totalCols.value - props.columns.filter((col) => col.sticky === "start").length - (props.draggable ? 1 : 0) - (props.selectable ? 1 : 0)} class="hk-table-cell hk-table-span-cell">
+              <td colspan={Math.max(1, totalCols.value - props.columns.filter((col) => col.sticky === "start").length - (props.draggable ? 1 : 0) - (props.selectable ? 1 : 0) - (props.manageable ? 1 : 0))} class="hk-table-cell hk-table-span-cell">
                 {slots["span-row"] ? slots["span-row"]({ row, index: localIndex }) : renderedText(row[HkTableRowSpanField])}
               </td>
               {props.manageable && <td class="hk-table-cell hk-table-manage-cell" />}

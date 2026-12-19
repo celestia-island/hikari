@@ -87,8 +87,8 @@ describe("HkTable span rows", () => {
         columns: COLUMNS,
         rows: [SPAN_ROW],
         rowKey: "id",
-        selectable: true,
         draggable: true,
+        selectable: true,
         manageable: true,
       }, {
         "span-row": ({ row }: { row: Record<string, unknown> }) => h("span", String(row.id)),
@@ -103,24 +103,36 @@ describe("HkTable span rows", () => {
     expect(spanTr.querySelector(".hk-table-drag-handle")).toBeNull();
     // The manage cell stays EMPTY too (no trigger promised).
     expect(cells[cells.length - 1]!.querySelector("button")).toBeNull();
+
+    // S1-1: the colspan must count the remaining columns EXACTLY (utility
+    // columns subtracted) so the row grid matches the header width.
+    const totalGridCols = cells.reduce((sum, td) => sum + (Number(td.getAttribute("colspan")) || 1), 0);
+    expect(totalGridCols).toBe(5 + 3); // 5 data columns + 3 utility columns
     // Selecting every other row never selects the span row: it carries no
     // checkbox, so it cannot join (the header's select-all walks rows with
     // keys, and a span row's payload is not a data row).
   });
 
-  it("leaves plain rows untouched in the same table", () => {
+  it("leaves plain rows untouched in the same table", async () => {
     // MUT:span-plain-rows — the span marker is per-ROW, never table-wide.
     const root = mount(() =>
-      h(HkTable, { columns: COLUMNS, rows: [...PLAIN_ROWS, SPAN_ROW], rowKey: "id" }, {
+      h(HkTable, { columns: COLUMNS, rows: [...PLAIN_ROWS, SPAN_ROW], rowKey: "id", selectable: true }, {
         "span-row": ({ row }: { row: Record<string, unknown> }) => h("span", String(row.id)),
       }),
     );
     const rows = [...root.querySelectorAll("tbody tr")];
     expect(rows).toHaveLength(3);
     const plain = rows[0]!;
-    expect(plain.querySelectorAll("td")).toHaveLength(5);
-    expect(plain.querySelectorAll("td")[2]!.textContent!.trim()).toBe("1");
+    expect(plain.querySelectorAll("td")).toHaveLength(6);
+    expect(plain.querySelectorAll("td")[3]!.textContent!.trim()).toBe("1");
     // The span row stays last, as fed.
     expect(rows[2]!.querySelector(".hk-table-span-cell")).not.toBeNull();
+
+    // S1-2: select-all must NOT include the span row.
+    const checkbox = root.querySelector("thead input[type=checkbox]") as HTMLInputElement;
+    checkbox.click();
+    await new Promise((r) => setTimeout(r, 0));
+    const checked = [...root.querySelectorAll("tbody input[type=checkbox]:checked")];
+    expect(checked).toHaveLength(2); // the two plain rows, never the span row
   });
 });

@@ -406,7 +406,7 @@ The two cards differ only in the density flags, and the long first cell is what 
 
 ### Span rows (2026-12-19 user ruling)
 
-Some rows are not columnar: a compare table's not-applicable row or an air-wing summary row collapses a whole column group into one label. Mark the row object with the exported constant `HkTableRowSpanField` (value `true`) to make it a **span row**: it renders **every `sticky: "start"` identity column** (the frozen block stays aligned and pinned, empty cells included) and folds the rest into ONE `colspan` cell fed by the `span-row` slot (payload `{ row, index }`; without the slot the field's value renders).
+Some rows are not columnar: a compare table's not-applicable row or an air-wing summary row collapses a whole column group into one label. Mark the row object with the exported constant `HkTableRowSpanField` (value `true`) to make it a **span row**: it renders **every `sticky: "start"` identity column** (the frozen block stays aligned and pinned, empty cells included) and folds the rest into ONE `colspan` cell fed by the `span-row` slot (payload `{ row, index }`; without the slot the cell is empty (use the slot or a string value)).
 
 A span row is **inert**: it joins no selection, no drag-reorder and no copy layer; with `selectable` / `draggable` / `manageable` on it still renders those leading cells **EMPTY** so the columns stay aligned without promising any affordance. The Rust mirror does not carry span rows yet (a Vue-only delta alongside `sections`).
 
@@ -479,7 +479,7 @@ A span row is **inert**: it joins no selection, no drag-reorder and no copy laye
 
 Three things the generated tables above cannot show, because they are not prop declarations:
 
-- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
+- **Slots.** `cell-<key>` (payload `{ row, value, index }`), `span-row` (payload `{ row, index }`: section-local display index), `section` (payload `{ section, index }`) and `empty` are this component's Vue slots: pass them as the children object (`{{ "cell-state": … , empty: () => … }}`), never as props — none of them appears in the props table.
 - **Column fields.** The `Column` interface (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`, `sticky`) is the element type of `columns`; the table lists the prop, not its element shape — the shape is the `Columns and rows` section above.
 - **No `selectedRows` prop.** The component declares only `update:selectedRows` in `emits`, so the supported binding is `v-model:selectedRows`; a literal `selectedRows` / `onUpdate:selectedRows` pair fails type-checking with `TS2322` (probed against this page's own example).
 

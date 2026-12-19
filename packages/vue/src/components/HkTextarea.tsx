@@ -5,12 +5,22 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  useAttrs,
   watch,
 } from "vue";
 import "./HkTextarea.scss";
 
 export default defineComponent({
   name: "HkTextarea",
+  /** Caller attributes are FIELD attributes, not box attributes: a
+   *  `aria-label` / `aria-describedby` / `aria-invalid` / `id` passed here
+   *  names and describes the editable field. The render root is the wrapper
+   *  `div`, so Vue's default fallthrough would pin all of them to the box
+   *  and leave the textarea with NO accessible name and no error link
+   *  (measured: root got aria-describedby, the textarea got null). Same
+   *  split HkInput already makes with `inheritAttrs: false` + a filtered
+   *  set spread on the field. */
+  inheritAttrs: false,
   props: {
     modelValue: { type: String, default: "" },
     placeholder: { type: String, default: undefined },
@@ -24,6 +34,7 @@ export default defineComponent({
     "update:modelValue": (_value: string) => true,
   },
   setup(props, { emit }) {
+    const attrs = useAttrs();
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
     let ro: ResizeObserver | null = null;
     let pendingResize: ReturnType<typeof setTimeout> | null = null;
@@ -109,6 +120,7 @@ export default defineComponent({
          *  here to unify (see the 2026-09 overlay-scrollbar wave). */}
         <textarea
           ref={textareaRef}
+          {...attrs}
           class={[
             "hk-textarea-field",
             props.autoGrow ? "hk-textarea-field-autogrow" : "",

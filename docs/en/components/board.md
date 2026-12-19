@@ -249,6 +249,32 @@ rsx! {
 
 The Vue sample is the interactive one: the board mutates the node object **in place** during a drag and emits the live reference, so the host must pass deep-reactive, mutable node objects and not frozen copies. The Rust sample is the same graph as a still frame — a snapshot never runs a gesture, so the "Drag me" box stays where the data puts it.
 
+## Methods
+
+Through a template ref the board hands the host its camera. Every member below is a **host** decision about the framing: the first call marks the camera as the host's, and a later re-layout of a board that mounted without a box (a hidden tab growing into a real one, see the camera section) no longer re-fits over it. The board's own chrome — the minimap's reset — does not count as a host call.
+
+| Member | Signature | Behaviour |
+| --- | --- | --- |
+| `fit` | `() => void` | Fit the whole content bbox into the viewport, animated. |
+| `reset` | `() => void` | The same as `fit`. |
+| `zoomIn` | `() => void` | One rung up the zoom ladder. |
+| `zoomOut` | `() => void` | One rung down the zoom ladder. |
+| `zoomToPercent` | `(percent, anchor?) => void` | Zoom to a percent, keeping the screen `anchor` fixed. |
+| `camera` | `BoardCamera` | The live camera `{ x, y, k }` — the `viewportChange` payload, readable at any time. |
+| `viewportSize` | `() => BoardViewport` | A fresh copy of the measured viewport box, `{ w, h }` in board pixels: what every framing is solved against. |
+| `setCamera` | `(cam, { animate?, durationMs? }) => void` | Move the camera to `cam`, clamped like every gesture. It snaps unless `animate` is set; `durationMs` is the tween's length and defaults to the board's own settle (about 170 ms). |
+| `flyToNode` | `(id, { durationMs?, padding? }) => boolean` | Fly to a node: its rect centred in the viewport, at the scale that fits it plus `padding` screen pixels (the fit's own padding when unset). Reduced motion snaps instead of flying. An unknown id reports `false` and leaves the camera where it was. |
+
+`flyToNode` is the one a data-driven page wants — a search hit, a deep link, a "focus this cluster" button — because it solves the framing from the node the page already rendered:
+
+```ts
+const board = ref<{ flyToNode: (id: string, opts?: { padding?: number; durationMs?: number }) => boolean } | null>(null);
+// <HkBoard ref={board} … />
+board.value?.flyToNode("node-42", { padding: 80, durationMs: 600 });
+```
+
+A flight may zoom in as far as the board's `maxK` (the fit's cap does not apply to it — flying to a small node is the point), honours `fitEndReserve` so the node centres in the area the minimap leaves free, and lands on a rung of a percent board's ladder. A node too large for the viewport is framed whole even below `minK`, exactly as a fit of a very wide board is.
+
 <!-- api:start -->
 ## API
 

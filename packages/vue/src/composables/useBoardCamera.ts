@@ -20,7 +20,9 @@ import {
   BOARD_K_MAX,
   BOARD_K_MIN,
   BOARD_ZOOM_FACTOR,
+  BOARD_FIT_PAD,
   type BoardCamera,
+  type BoardFitOptions,
   type BoardPoint,
   type BoardRect,
   type BoardSmallContentPan,
@@ -93,11 +95,29 @@ export interface UseBoardCameraReturn {
    *  the world point under `anchor` (the pinch midpoint) fixed. */
   settlePinch: (anchor?: BoardPoint) => void;
   panBy: (dx: number, dy: number) => void;
-  setCamera: (cam: BoardCamera, opts?: { animate?: boolean }) => void;
+  setCamera: (cam: BoardCamera, opts?: BoardSetCameraOptions) => void;
   fit: () => void;
   reset: () => void;
+  /** Fly to a world rect: centred in the (end-reserved) viewport at the
+   *  scale that fits it plus `padding` — the camera half of `flyToNode`. */
+  flyToRect: (rect: BoardRect, opts?: BoardFlyOptions) => void;
   /** Cancel any in-flight tween and its pending rAF (call on unmount). */
   stop: () => void;
+}
+
+/** `setCamera`'s options: `animate` tweens (default: snap); `durationMs`
+ *  is the tween's length and defaults to the board's own settle. */
+export interface BoardSetCameraOptions {
+  animate?: boolean;
+  durationMs?: number;
+}
+
+/** `flyToRect`'s options. `padding` is screen px around the rect (the
+ *  fit's own padding by default); the flight itself is animated unless
+ *  reduced motion (or `animated: false`) snaps it. */
+export interface BoardFlyOptions {
+  durationMs?: number;
+  padding?: number;
 }
 
 export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraReturn {
@@ -151,8 +171,10 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
     return boardClampPan({ ...cam, k }, contentRect(), viewport(), 0.5, smallContentPan);
   };
 
-  function animateTo(target: BoardCamera): void {
-    const doSnap = !animated || prefersReducedMotion();
+  function animateTo(target: BoardCamera, durationMs = BOARD_ANIM_MS): void {
+    // A non-positive duration has no tween to run (and would divide by
+    // zero below) — it snaps, like HkNodeCanvas's `tweenCamera`.
+    const doSnap = !animated || prefersReducedMotion() || !(durationMs > 0);
     if (doSnap) {
       stopTween();
       camera.value = clampCam(target);
@@ -164,7 +186,7 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
     isAnimating.value = true;
     if (raf) window.cancelAnimationFrame(raf);
     const step = (now: number): void => {
-      const t = Math.min(1, (now - tweenStart) / BOARD_ANIM_MS);
+      const t = Math.min(1, (now - tweenStart) / durationMs);
       camera.value = clampCam(boardTweenCam(tweenFrom, tweenTo, t));
       if (t < 1) {
         raf = window.requestAnimationFrame(step);
@@ -224,28 +246,26 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
     camera.value = clampCam({ ...camera.value, x: camera.value.x + dx, y: camera.value.y + dy });
   }
 
-  function setCamera(cam: BoardCamera, opts: { animate?: boolean } = {}): void {
-    if (opts.animate) animateTo(cam);
+  function setCamera(cam: BoardCamera, opts: BoardSetCameraOptions = {}): void {
+    if (opts.animate) animateTo(cam, opts.durationMs);
     else {
       stopTween();
       camera.value = clampCam(cam);
     }
   }
 
+  /** The camera that frames `rect` — centred, padded — on the board's own
+   *  zoom ladder (fit() and flyToRect() share it). */
+  const frameOf = (rect: BoardRect, opts: BoardFitOptions): BoardCamera => zoomLadder === "percent"
+    ? boardFitPercent(rect, viewport(), { ...opts, stepPercent: zoomStepPercent, minK, maxK })
+    : boardFit(rect, viewport(), opts);
+
   function fit(): void {
-    const fitOptions = {
+    const target = frameOf(contentRect(), {
       endReserve: fitEndReserve,
       writingDirection: toValue(fitWritingDirection),
       ...(fitCap !== undefined ? { cap: fitCap } : {}),
-    };
-    const target = zoomLadder === "percent"
-      ? boardFitPercent(contentRect(), viewport(), {
-          ...fitOptions,
-          stepPercent: zoomStepPercent,
-          minK,
-          maxK,
-        })
-      : boardFit(contentRect(), viewport(), fitOptions);
+    });
     // Percent mode has a real readability floor: a long diagram pans at 50%
     // rather than silently fitting at 37%. Geometric boards retain their old
     // dynamic floor, which lets an extreme aspect ratio fit below minK.
@@ -255,6 +275,25 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
 
   function reset(): void {
     fit();
+  }
+
+  function flyToRect(rect: BoardRect, opts: BoardFlyOptions = {}): void {
+    // Unlike fit(), a flight may zoom IN as far as the board's ceiling —
+    // that is the point of flying to a node — so the cap is maxK, not the
+    // fit cap. The end reserve (a minimap dock) still applies: the rect is
+    // centred in the area the reader can actually see, as a fit is.
+    const target = frameOf(rect, {
+      pad: opts.padding ?? BOARD_FIT_PAD,
+      cap: maxK,
+      endReserve: fitEndReserve,
+      writingDirection: toValue(fitWritingDirection),
+    });
+    // Show-the-whole-rect wins over the interaction floor, the same way
+    // fit() lets an extreme aspect ratio park below minK: without this the
+    // clamp would raise k and leave the rect's centre off the viewport's
+    // (k changed, the pan solved for the smaller k did not).
+    if (target.k > 0 && zoomLadder !== "percent") kFloor = Math.min(kFloor, target.k);
+    animateTo(target, opts.durationMs);
   }
 
   function screenToWorld(p: BoardPoint): BoardPoint {
@@ -283,6 +322,7 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
     setCamera,
     fit,
     reset,
+    flyToRect,
     stop: stopTween,
   };
 }

@@ -1,0 +1,331 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, defineComponent, h, nextTick, ref } from "vue";
+
+import HkBoard, { type BoardNodeInput } from "./HkBoard";
+import type { BoardCamera, BoardViewport } from "../utils/boardCamera";
+
+/**
+ * The imperative camera a host drives through a template ref. A template
+ * ref unwraps the exposed `camera` ref, so it reads as the live value.
+ */
+interface BoardHandle {
+  camera: BoardCamera;
+  viewportSize: () => BoardViewport;
+  setCamera: (cam: BoardCamera, opts?: { animate?: boolean; durationMs?: number }) => void;
+  flyToNode: (id: string, opts?: { durationMs?: number; padding?: number }) => boolean;
+}
+
+const nodes: BoardNodeInput[] = [
+  { id: "a", x: 0, y: 0, w: 400, h: 300, label: "A" },
+  { id: "b", x: 1000, y: 800, w: 160, h: 120, label: "B" },
+];
+
+const VIEW_W = 800;
+const VIEW_H = 600;
+
+/** happy-dom lays nothing out; the box is whatever these getters say. */
+const box = { w: VIEW_W, h: VIEW_H };
+
+let observers: Array<() => void> = [];
+
+class FakeResizeObserver {
+  constructor(private readonly cb: () => void) {}
+  observe(): void {
+    observers.push(this.cb);
+    this.cb();
+  }
+  disconnect(): void {
+    observers = observers.filter((cb) => cb !== this.cb);
+  }
+  unobserve(): void {}
+}
+
+function triggerResize(): void {
+  for (const cb of [...observers]) cb();
+}
+
+const START: BoardCamera = { x: 0, y: 0, k: 1 };
+
+/** How far the camera has travelled from `from` toward `to` (along x,
+ *  which the tween moves linearly in the eased step). */
+function progress(from: BoardCamera, now: BoardCamera, to: BoardCamera): number {
+  return to.x === from.x ? 1 : (now.x - from.x) / (to.x - from.x);
+}
+
+/** Where a world point lands on screen at the given camera. */
+function onScreen(cam: BoardCamera, wx: number, wy: number): { x: number; y: number } {
+  return { x: wx * cam.k + cam.x, y: wy * cam.k + cam.y };
+}
+
+/** Let a flight of `ms` run to its frames. */
+function fly(ms: number): void {
+  vi.advanceTimersByTime(ms);
+}
+
+const mounts: Array<{ app: ReturnType<typeof createApp> }> = [];
+
+function mountBoard(props: Record<string, unknown> = {}): { board: ReturnType<typeof ref<BoardHandle | null>> } {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const board = ref<BoardHandle | null>(null);
+  const app = createApp(defineComponent({
+    setup: () => () => h(HkBoard, { nodes, fitOnMount: false, ref: board, ...props }),
+  }));
+  app.mount(host);
+  mounts.push({ app });
+  return { board };
+}
+
+function handle(b: ReturnType<typeof ref<BoardHandle | null>>): BoardHandle {
+  const h = b.value;
+  if (!h) throw new Error("board not mounted");
+  return h;
+}
+
+describe("HkBoard flyToNode / setCamera", () => {
+  let savedWidth: PropertyDescriptor | undefined;
+  let savedHeight: PropertyDescriptor | undefined;
+
+  beforeEach(() => {
+    savedWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    savedHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get: () => box.w,
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => box.h,
+    });
+    observers = [];
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    // Both clocks the tween reads must be the SAME fake clock: `tweenStart`
+    // comes from performance.now() and each frame's `now` from rAF. Faking
+    // rAF alone leaves performance real and every frame lands before the
+    // flight began (measured: frame now=16 against perf≈987).
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout"],
+    });
+  });
+
+  afterEach(() => {
+    for (const m of mounts.splice(0)) m.app.unmount();
+    document.body.innerHTML = "";
+    observers = [];
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    if (savedWidth) Object.defineProperty(HTMLElement.prototype, "clientWidth", savedWidth);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    if (savedHeight) Object.defineProperty(HTMLElement.prototype, "clientHeight", savedHeight);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+  });
+
+  it("centres the node's rect in the viewport, fitted with its padding", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    expect(b.camera).toEqual(START);
+
+    expect(b.flyToNode("a", { padding: 80 })).toBe(true);
+    fly(400);
+    // Height is the limiting axis: 300 world px + 2×80 padding = 600.
+    expect(b.camera.k).toBeCloseTo(440 / 300, 6);
+    const a = onScreen(b.camera, 200, 150);
+    expect(a.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(a.y).toBeCloseTo(VIEW_H / 2, 6);
+
+    // A second flight moves to the OTHER node — the camera follows the id,
+    // not a fixed framing.
+    expect(b.flyToNode("b", { padding: 80 })).toBe(true);
+    fly(400);
+    const target = onScreen(b.camera, 1080, 860);
+    expect(target.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(target.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
+
+  it("padding is screen px around the node: more padding, less zoom", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    for (const padding of [20, 80]) {
+      b.flyToNode("a", { padding });
+      fly(400);
+      // The node fills the viewport minus exactly its padding on the
+      // limiting axis, and leaves at least that padding on the other.
+      expect(VIEW_H - 300 * b.camera.k).toBeCloseTo(2 * padding, 6);
+      expect(VIEW_W - 400 * b.camera.k).toBeGreaterThanOrEqual(2 * padding - 1e-6);
+    }
+  });
+
+  it("durationMs sets the flight's length", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    const goalK = 440 / 300;
+    b.flyToNode("a", { padding: 80, durationMs: 1000 });
+    // Nothing moves before the first frame.
+    expect(b.camera).toEqual(START);
+    fly(96);
+    // 96 ms into a 1000 ms ease-out flight is ~26% of the way; the board's
+    // own 170 ms settle is past 90% by now (the next test measures it).
+    const kAt96 = b.camera.k;
+    expect(kAt96).toBeGreaterThan(START.k);
+    expect(kAt96).toBeLessThan(START.k + (goalK - START.k) * 0.5);
+    fly(1000);
+    expect(b.camera.k).toBeCloseTo(goalK, 6);
+    const parked = { ...b.camera };
+    fly(1000);
+    expect(b.camera).toEqual(parked);
+  });
+
+  it("the default flight is the board's own ~170 ms settle", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    const goalK = 440 / 300;
+    b.flyToNode("a", { padding: 80 });
+    fly(96);
+    const short = b.camera.k;
+    expect(short).toBeGreaterThan(START.k);
+    fly(300);
+    const done = b.camera.k;
+    expect(done).toBeCloseTo(goalK, 6);
+    // Same 96 ms elapsed, a shorter flight has covered much more of it
+    // than the 1000 ms one above (~26%): a 1000 ms flight reading 170 ms
+    // lands at ~92% here and fails this bound.
+    expect(short).toBeGreaterThan(START.k + (done - START.k) * 0.8);
+  });
+
+  it("snaps instead of tweening under reduced motion", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    // Minimal MediaQueryList fake (the useRailIconFlight shape): a spread
+    // of a live list loses the `matches` accessor.
+    const reduced: Partial<MediaQueryList> = {
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    };
+    vi.spyOn(window, "matchMedia").mockReturnValue(reduced as MediaQueryList);
+    b.flyToNode("a", { padding: 80, durationMs: 1000 });
+    // Synchronously at the goal, frames or not.
+    expect(b.camera.k).toBeCloseTo(440 / 300, 6);
+    const snapped = { ...b.camera };
+    fly(1000);
+    expect(b.camera).toEqual(snapped);
+  });
+
+  it("an unknown id is a no-op, not a throw", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    let found: boolean | undefined;
+    expect(() => {
+      found = b.flyToNode("missing");
+    }).not.toThrow();
+    expect(found).toBe(false);
+    expect(b.camera).toEqual(START);
+    // No tween started either.
+    fly(400);
+    expect(b.camera).toEqual(START);
+  });
+
+  it("setCamera snaps by default and with animate:false, and tweens on request", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    const goal: BoardCamera = { x: -200, y: -100, k: 1.5 };
+    b.setCamera(goal);
+    expect(b.camera).toEqual(goal);
+
+    b.setCamera(START);
+    b.setCamera(goal, { animate: false });
+    expect(b.camera).toEqual(goal);
+
+    b.setCamera(START);
+    b.setCamera(goal, { animate: true, durationMs: 400 });
+    expect(b.camera).toEqual(START);
+    fly(96);
+    const p = progress(START, b.camera, goal);
+    expect(p).toBeGreaterThan(0);
+    expect(p).toBeLessThan(1);
+    fly(1000);
+    expect(b.camera).toEqual(goal);
+  });
+
+  it("a non-positive durationMs snaps (there is no zero-length tween)", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    b.setCamera({ x: -200, y: -100, k: 1.5 }, { animate: true, durationMs: 0 });
+    expect(b.camera).toEqual({ x: -200, y: -100, k: 1.5 });
+    b.flyToNode("a", { durationMs: 0 });
+    expect(b.camera.k).toBeCloseTo((VIEW_H - 80) / 300, 6);
+    expect(Number.isFinite(b.camera.x) && Number.isFinite(b.camera.y)).toBe(true);
+  });
+
+  it("a flight is the host's framing: a later recovery fit does not take it back", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    b.flyToNode("a", { padding: 80 });
+    fly(400);
+    const flown = { ...b.camera };
+    // Collapse to the docs-hub shape and come back: the degenerate→real
+    // path re-fits a board the HOST never framed; this one it did.
+    box.w = 2;
+    box.h = 304;
+    triggerResize();
+    await nextTick();
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    expect(b.camera).toEqual(flown);
+  });
+
+  it("centres the node in the safe area beside the minimap dock", async () => {
+    const { board } = mountBoard({ fitEndReserve: 200 });
+    await nextTick();
+    const b = handle(board);
+    b.flyToNode("a", { padding: 80 });
+    fly(400);
+    // LTR: the reserve sits on the right, so the node centres 100 px
+    // (half the reserve) left of the viewport's middle.
+    const a = onScreen(b.camera, 200, 150);
+    expect(a.x).toBeCloseTo(VIEW_W / 2 - 100, 6);
+    expect(a.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
+
+  it("on the percent ladder the flight lands on a rung that still fits the node", async () => {
+    const { board } = mountBoard({ zoomLadder: "percent" });
+    await nextTick();
+    const b = handle(board);
+    b.flyToNode("a", { padding: 80 });
+    fly(400);
+    // Raw fit 440/300 ≈ 1.4667, floored to the 5% rung below it.
+    expect(b.camera.k).toBe(1.45);
+    expect(VIEW_H - 300 * b.camera.k).toBeGreaterThanOrEqual(160 - 1e-6);
+    const a = onScreen(b.camera, 200, 150);
+    expect(a.x).toBeCloseTo(VIEW_W / 2, 6);
+  });
+
+  it("viewportSize reports the measured box as a fresh copy", async () => {
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    expect(b.viewportSize()).toEqual({ w: VIEW_W, h: VIEW_H });
+    const first = b.viewportSize();
+    first.w = 1;
+    expect(b.viewportSize()).toEqual({ w: VIEW_W, h: VIEW_H });
+  });
+});

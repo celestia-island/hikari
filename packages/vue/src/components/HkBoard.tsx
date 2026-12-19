@@ -47,7 +47,11 @@ import {
   type Ref,
 } from "vue";
 
-import { useBoardCamera } from "../composables/useBoardCamera";
+import {
+  useBoardCamera,
+  type BoardFlyOptions,
+  type BoardSetCameraOptions,
+} from "../composables/useBoardCamera";
 import HkMinimap, { type MinimapBox } from "./HkMinimap";
 import {
   BOARD_FIT_PAD,
@@ -516,7 +520,8 @@ export default defineComponent({
     }
 
     /** One-way latch: set by the first call the HOST makes into the camera
-     *  through `expose` (`fit`, `reset`, `zoomIn`, `zoomOut`, `zoomToPercent`).
+     *  through `expose` (`fit`, `reset`, `zoomIn`, `zoomOut`,
+     *  `zoomToPercent`, `setCamera`, `flyToNode`).
      *  Any such call — a single zoom included — means the framing is the
      *  host's, so the late recovery fit below must not take it back. The
      *  board's own chrome (the minimap reset) does not trip it: that is the
@@ -732,6 +737,28 @@ export default defineComponent({
       reset: () => {
         hostOwnsCamera = true;
         cam.fit();
+      },
+      /** A copy of the viewport's current box (board CSS px) — the box every
+       *  framing is solved against. */
+      viewportSize: (): BoardViewport => ({ ...viewportSize.value }),
+      /** Move the camera to `cam` (clamped like every gesture): snaps by
+       *  default, tweens with `animate` (`durationMs` defaults to the
+       *  board's own settle). */
+      setCamera: (target: BoardCamera, opts?: BoardSetCameraOptions) => {
+        hostOwnsCamera = true;
+        cam.setCamera(target, opts);
+      },
+      /** Fly to a node by id: its rect centred in the viewport, at the scale
+       *  that fits it plus `padding` (screen px). Reduced motion snaps. An
+       *  unknown id leaves the camera alone and reports `false` — a host
+       *  flying from data (a search hit, a deep link) must not throw on an
+       *  id that has not rendered yet. */
+      flyToNode: (id: string, opts?: BoardFlyOptions): boolean => {
+        const rect = rectOf.value.get(id);
+        if (!rect) return false;
+        hostOwnsCamera = true;
+        cam.flyToRect(rect, opts);
+        return true;
       },
       camera,
     });

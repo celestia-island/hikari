@@ -454,6 +454,10 @@ export {
   MINIMAP_MIN_ZOOM_PERCENT,
   MINIMAP_MAX_ZOOM_PERCENT,
   type Vec3,
+  // The 3D edge's curve (pure) and the tube drawn over it (three): the
+  // two halves of the one 3D edge primitive.
+  createBezierEdge3D,
+  type BezierEdge3DOptions,
   // The view-controller's axis-view kernel + its reachability question: a
   // host that implements the narrow `Minimap3DEngine` and takes the snap
   // over (`axisView`) needs the pose math without importing a path into the
@@ -471,6 +475,11 @@ export {
   type Board3DViewMode,
 } from "./components/HkBoard3D";
 export { createGround, type Board3DGroundConfig, type GroundHandle } from "./scene3d/ground";
+export {
+  createEdgeTube,
+  type EdgePoint,
+  type EdgeTubeOptions,
+} from "./scene3d/edgeTube";
 export {
   LightingRig,
   type Board3DLightingDescriptor,

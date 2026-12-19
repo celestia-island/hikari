@@ -13,7 +13,10 @@
  *  - the `gizmo*` / `GIZMO_*` family — the 3D minimap's view-controller
  *    mode: the world axes projected into the main camera's frame (every
  *    handle's screen position and depth), the horizon roll, the axis-view
- *    snap poses and the hit test.
+ *    snap poses and the hit test;
+ *  - `createBezierEdge3D` — the 3D edge's cubic bezier, sampled (it leaves
+ *    and arrives along unit tangents); the three tube drawn over it lives
+ *    in scene3d/edgeTube.ts.
  */
 
 export type Vec3 = [number, number, number];
@@ -871,4 +874,75 @@ export function gizmoOrbitAngles(dxPx: number, dyPx: number): { left: number; up
     left: Number.isFinite(dxPx) ? dxPx * radians : 0,
     up: Number.isFinite(dyPx) ? dyPx * radians : 0,
   };
+}
+
+// ── 3D edges ─────────────────────────────────────────────────────────
+
+/** Options of `createBezierEdge3D`. */
+export interface BezierEdge3DOptions {
+  /** Unit directions of travel at the two ends — what the edge LEAVES `a`
+   *  along and ARRIVES at `b` along, the same semantics as the 2D board's
+   *  `BoardTangents`. Unset or zero-length falls back to the chord `a → b`
+   *  (+x when the two ends coincide). */
+  tangents?: { from?: Vec3; to?: Vec3 };
+  /** 0..1, clamped: where each control point sits, as a fraction of the
+   *  `a → b` distance. 0 is the chord itself. */
+  tension?: number;
+  /** Samples along the curve, both ends included. Clamped to ≥ 2. */
+  samples?: number;
+}
+
+/** Half the chord: the 2D board's own handle length (`cubicLeg` in
+ *  utils/boardEdges.ts). That module bounds the handle in pixels because a
+ *  board is measured in them; a 3D scene has no such unit, so the fraction
+ *  is the whole rule. */
+export const BEZIER_EDGE3D_DEFAULT_TENSION = 0.5;
+export const BEZIER_EDGE3D_DEFAULT_SAMPLES = 32;
+
+/** `v` as a unit vector, or `fallback` when it has no length. */
+function unit3(v: Vec3 | undefined, fallback: Vec3): Vec3 {
+  if (!v) return fallback;
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return len > 1e-9 ? [v[0] / len, v[1] / len, v[2] / len] : fallback;
+}
+
+/**
+ * Sample the cubic bezier of a 3D edge from `a` to `b`: it leaves `a`
+ * along `tangents.from` and arrives at `b` along `tangents.to`, each
+ * control point `tension` × the chord away from its end. `samples`
+ * points, the two ends exact. Without tangents every control point sits on
+ * the chord, so the samples do too — a host that wants the flowing shape
+ * names the two directions (its cards' border normals, as the 2D board
+ * does). Both ends on the same spot sample to that spot.
+ *
+ * Pure on purpose (no three): the tube drawn over it is scene3d/edgeTube's.
+ */
+export function createBezierEdge3D(a: Vec3, b: Vec3, opts: BezierEdge3DOptions = {}): Vec3[] {
+  const count = opts.samples !== undefined && Number.isFinite(opts.samples)
+    ? Math.max(2, Math.floor(opts.samples))
+    : BEZIER_EDGE3D_DEFAULT_SAMPLES;
+  const tension = opts.tension !== undefined && Number.isFinite(opts.tension)
+    ? Math.min(1, Math.max(0, opts.tension))
+    : BEZIER_EDGE3D_DEFAULT_TENSION;
+  const chord = unit3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [1, 0, 0]);
+  const from = unit3(opts.tangents?.from, chord);
+  const to = unit3(opts.tangents?.to, chord);
+  const handle = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * tension;
+  const c1: Vec3 = [a[0] + from[0] * handle, a[1] + from[1] * handle, a[2] + from[2] * handle];
+  const c2: Vec3 = [b[0] - to[0] * handle, b[1] - to[1] * handle, b[2] - to[2] * handle];
+  const out: Vec3[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const u = 1 - t;
+    const w0 = u * u * u;
+    const w1 = 3 * u * u * t;
+    const w2 = 3 * u * t * t;
+    const w3 = t * t * t;
+    out.push([
+      w0 * a[0] + w1 * c1[0] + w2 * c2[0] + w3 * b[0],
+      w0 * a[1] + w1 * c1[1] + w2 * c2[1] + w3 * b[1],
+      w0 * a[2] + w1 * c1[2] + w2 * c2[2] + w3 * b[2],
+    ]);
+  }
+  return out;
 }

@@ -99,10 +99,17 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
     const locked = lockedRules(css);
     // Non-vacuity: the sheet DOES key rules on the locked marker, so an
     // empty sweep means the scan broke (renamed class, changed compiler
-    // output), not that the sheet is clean.
+    // output), not that the sheet is clean. The check reuses the SAME
+    // selector patterns the two positive pins below filter on, so it accepts
+    // every legal spelling — `[data-locked]`, the house `&[data-locked="true"]`
+    // (which compiles to `[data-locked=true]`), and any case. A literal
+    // `includes("[data-locked]")` here would red on a perfectly valid sheet
+    // while every other case stayed green (review rv2022d-seam, S2-1).
     expect(
-      locked.some((rule) => rule.selector.includes("[data-locked]")),
-      "the sweep must see the sheet's [data-locked] rule",
+      locked.some(
+        (rule) => LOCKED_CELL.test(rule.selector) || LOCKED_CELL_HOVER.test(rule.selector),
+      ),
+      "the sweep must see the cell's own locked-state rule",
     ).toBe(true);
 
     for (const rule of locked) {

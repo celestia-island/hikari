@@ -107,9 +107,14 @@ describe("createBezierEdge3D", () => {
   });
 
   it("both ends on one spot sample to that spot", () => {
+    // At the default 32 samples the weighted sum used to leave float noise
+    // (3.0000000000000004 beside 3) — enough for edgeTube to sweep a dot
+    // (MUT:bezier-spot-noise).
     const spot: Vec3 = [1, 2, 3];
-    expect(createBezierEdge3D(spot, spot, { samples: 5, tangents: { from: [0, 1, 0] } })).toEqual(
-      Array.from({ length: 5 }, () => spot),
-    );
+    for (const samples of [5, 32, undefined]) {
+      const pts = createBezierEdge3D(spot, spot, { samples, tangents: { from: [0, 1, 0] } });
+      expect(pts).toHaveLength(samples ?? BEZIER_EDGE3D_DEFAULT_SAMPLES);
+      for (const p of pts) expect(p).toEqual(spot);
+    }
   });
 });

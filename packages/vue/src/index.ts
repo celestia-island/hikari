@@ -455,7 +455,10 @@ export {
   MINIMAP_MAX_ZOOM_PERCENT,
   type Vec3,
   // The 3D edge's curve (pure) and the tube drawn over it (three): the
-  // two halves of the one 3D edge primitive.
+  // two halves of the one 3D edge primitive, defaults included so a host
+  // can name its overrides against them.
+  BEZIER_EDGE3D_DEFAULT_SAMPLES,
+  BEZIER_EDGE3D_DEFAULT_TENSION,
   createBezierEdge3D,
   type BezierEdge3DOptions,
   // The view-controller's axis-view kernel + its reachability question: a
@@ -477,6 +480,10 @@ export {
 export { createGround, type Board3DGroundConfig, type GroundHandle } from "./scene3d/ground";
 export {
   createEdgeTube,
+  EDGE_TUBE_DEFAULT_DASH,
+  EDGE_TUBE_DEFAULT_GAP,
+  EDGE_TUBE_DEFAULT_RADIUS,
+  EDGE_TUBE_DEFAULT_SEGMENTS,
   type EdgePoint,
   type EdgeTubeOptions,
 } from "./scene3d/edgeTube";

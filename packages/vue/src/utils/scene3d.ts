@@ -913,7 +913,10 @@ function unit3(v: Vec3 | undefined, fallback: Vec3): Vec3 {
  * points, the two ends exact. Without tangents every control point sits on
  * the chord, so the samples do too — a host that wants the flowing shape
  * names the two directions (its cards' border normals, as the 2D board
- * does). Both ends on the same spot sample to that spot.
+ * does). Both ends on the same spot sample to that spot — exactly, at
+ * every sample count: with no chord the handle is 0, and the weighted sum
+ * would leave float noise around the spot (3.0000000000000004 beside 3 at
+ * the default 32 samples), which reads as an edge downstream.
  *
  * Pure on purpose (no three): the tube drawn over it is scene3d/edgeTube's.
  */
@@ -927,7 +930,14 @@ export function createBezierEdge3D(a: Vec3, b: Vec3, opts: BezierEdge3DOptions =
   const chord = unit3([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [1, 0, 0]);
   const from = unit3(opts.tangents?.from, chord);
   const to = unit3(opts.tangents?.to, chord);
-  const handle = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * tension;
+  const chordLength = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  if (chordLength === 0) {
+    // Both ends on one spot: every control point is that spot (the handle
+    // is 0), so the curve IS it — returned exactly rather than as the float
+    // noise the weighted sum below leaves, which edgeTube would sweep.
+    return Array.from({ length: count }, (): Vec3 => [a[0], a[1], a[2]]);
+  }
+  const handle = chordLength * tension;
   const c1: Vec3 = [a[0] + from[0] * handle, a[1] + from[1] * handle, a[2] + from[2] * handle];
   const c2: Vec3 = [b[0] - to[0] * handle, b[1] - to[1] * handle, b[2] - to[2] * handle];
   const out: Vec3[] = [];

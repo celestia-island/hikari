@@ -1,15 +1,17 @@
 /* The edge primitive builds real three geometry — CPU work, no WebGL
  * context needed — so these pins read the very objects a scene would. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 
 import { createBezierEdge3D } from "../utils/scene3d";
+import { disposeCardSubtree } from "./extrudedCard";
 import {
   createEdgeTube,
   EDGE_TUBE_DEFAULT_DASH,
   EDGE_TUBE_DEFAULT_GAP,
   EDGE_TUBE_DEFAULT_RADIUS,
   EDGE_TUBE_DEFAULT_SEGMENTS,
+  type EdgeTubeOptions,
 } from "./edgeTube";
 
 type P = [number, number, number];
@@ -105,6 +107,61 @@ describe("createEdgeTube", () => {
     expect(createEdgeTube([A, A, A])).toBeNull();
     expect(createEdgeTube([A, [Number.NaN, 0, 0]])).toBeNull();
     expect(createEdgeTube([A, [Number.POSITIVE_INFINITY, 0, 0]], { dashed: true })).toBeNull();
+  });
+
+  it("a bezier whose ends coincide sweeps nothing, at every sample count", () => {
+    // createBezierEdge3D(spot, spot) used to leave float noise (a 4 in the
+    // 16th digit) at 32 samples; the exact-equality guard missed it and
+    // three swept a 585-vertex dot (MUT:spot-exact-equals).
+    const spot: P = [1, 2, 3];
+    expect(createEdgeTube(createBezierEdge3D(spot, spot))).toBeNull();
+    expect(createEdgeTube(createBezierEdge3D(spot, spot, { samples: 32 }))).toBeNull();
+    // Near-coincident points the sampler did not round: one spot all the same.
+    expect(createEdgeTube([spot, [1 + 1e-12, 2, 3]], { dashed: true })).toBeNull();
+  });
+
+  it("sanitizes its numeric options: a bad count or size is raised or defaulted, never built", () => {
+    // Probed before the guards (MUT:edge-options-unguarded): tubularSegments
+    // 0 threw a TypeError in both branches and NaN threw too;
+    // radialSegments 0 built all-NaN positions and a negative one an empty
+    // geometry.
+    const tubeOf = (opts?: EdgeTubeOptions) => createEdgeTube([A, B, C], opts) as THREE.Mesh;
+    const tubularOf = (tubularSegments: number): number =>
+      (tubeOf({ tubularSegments }).geometry as THREE.TubeGeometry).parameters.tubularSegments;
+    expect(tubularOf(0)).toBe(2);
+    expect(tubularOf(-5)).toBe(2);
+    expect(tubularOf(2.9)).toBe(2);
+    expect(tubularOf(Number.NaN)).toBe(EDGE_TUBE_DEFAULT_SEGMENTS);
+    expect(tubularOf(Number.POSITIVE_INFINITY)).toBe(EDGE_TUBE_DEFAULT_SEGMENTS);
+    const radialOf = (radialSegments: number): number =>
+      (tubeOf({ radialSegments }).geometry as THREE.TubeGeometry).parameters.radialSegments;
+    expect(radialOf(0)).toBe(3);
+    expect(radialOf(-1)).toBe(3);
+    expect(radialOf(Number.NaN)).toBe(8);
+    for (const opts of [{ tubularSegments: 0 }, { radialSegments: 0 }, { radius: Number.NaN }]) {
+      const positions = tubeOf(opts).geometry.getAttribute("position");
+      expect(positions.count).toBeGreaterThan(0);
+      for (let i = 0; i < positions.count * positions.itemSize; i++) {
+        expect(Number.isFinite(positions.array[i])).toBe(true);
+      }
+    }
+    expect((tubeOf({ radius: Number.NaN }).geometry as THREE.TubeGeometry).parameters.radius).toBe(EDGE_TUBE_DEFAULT_RADIUS);
+    // The dashed branch takes the same count: two segments → three samples → two pairs.
+    const dashed = createEdgeTube([A, B, C], { dashed: true, tubularSegments: 0, dashSize: Number.NaN }) as THREE.LineSegments;
+    expect(dashed.geometry.getAttribute("position").count).toBe(4);
+    expect((dashed.material as THREE.LineDashedMaterial).dashSize).toBe(EDGE_TUBE_DEFAULT_DASH);
+  });
+
+  it("hands ownership to the caller: disposeCardSubtree frees its geometry and material once", () => {
+    const edge = createEdgeTube([A, B]) as THREE.Mesh;
+    const geometryDisposed = vi.fn();
+    const materialDisposed = vi.fn();
+    edge.geometry.addEventListener("dispose", geometryDisposed);
+    (edge.material as THREE.Material).addEventListener("dispose", materialDisposed);
+    disposeCardSubtree(edge);
+    disposeCardSubtree(edge);
+    expect(geometryDisposed).toHaveBeenCalledTimes(1);
+    expect(materialDisposed).toHaveBeenCalledTimes(1);
   });
 
   it("takes a bezier's samples as tuples or Vector3 points alike", () => {

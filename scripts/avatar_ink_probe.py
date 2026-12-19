@@ -255,35 +255,41 @@ def _calib_cells() -> list[str]:
     return cells
 
 
+def _canvas_draw_js() -> str:
+    """The in-page paint for canvas/tlnum cells (shared by build_page and build_selfie)."""
+    fonts = json.dumps({name: font for name, font in CANVAS_STACKS})
+    body_lines = [
+        "  (function () {",
+        "    var FONTS = %FONTS%;",
+        "    var nodes = document.querySelectorAll('canvas[data-g]');",
+        "    Array.prototype.forEach.call(nodes, function (cv) {",
+        "      var g = cv.getAttribute('data-g');",
+        "      var stack = cv.getAttribute('data-stack');",
+        "      var font = FONTS[stack];",
+        "      if (!font) return;",
+        "      var cssSize = parseFloat(cv.getAttribute('data-css')) || 28;",
+        "      var ratio = cv.width / cssSize;   // backing store over the cell css size",
+        "      var ctx = cv.getContext('2d');",
+        "      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);",
+        "      ctx.font = '700 12px ' + font;",
+        "      ctx.fillStyle = '#1a5bb9';",
+        "      ctx.textAlign = 'center';",
+        "      ctx.textBaseline = 'alphabetic';",
+        "      var m = ctx.measureText(g);",
+        "      var mid = cssSize / 2;",
+        "      var baseline = mid + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;",
+        "      var x = mid - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;",
+        "      ctx.fillText(g, x, baseline);",
+        "    });",
+        "  })();",
+    ]
+    return "\n".join(body_lines).replace("%FONTS%", fonts)
 def build_page(css: str, font_css: str = '', prefix: str = 'a') -> str:
     """One fixture page: calibration discs first, then the four grammars."""
     cells = _calib_cells() + _avatar_cells(prefix)
     # The canvas cells draw themselves in-page with the SAME ink-box
     # centring avatarInk.ts ships (rv2004-seam: tree-contained numbers).
-    draw_js = """
-(function () {
-  var FONTS = %FONTS%;
-  var nodes = document.querySelectorAll('canvas[data-g]');
-  Array.prototype.forEach.call(nodes, function (cv) {
-    var g = cv.getAttribute('data-g');
-    var stack = cv.getAttribute('data-stack');
-    var font = FONTS[stack];
-    if (!font) return;
-    var cssSize = parseFloat(cv.getAttribute('data-css')) || 28;
-    var ratio = cv.width / cssSize;   // backing store over the cell's css size
-    var ctx = cv.getContext('2d');
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.font = '700 12px ' + font;
-    ctx.fillStyle = '#1a5bb9';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    var m = ctx.measureText(g);
-    var mid = cssSize / 2;
-    var baseline = mid + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    var x = mid - ((m.actualBoundingBoxRight || 0) - (m.actualBoundingBoxLeft || 0)) / 2;
-    ctx.fillText(g, x, baseline);
-  });
-})();""".replace('%FONTS%', json.dumps({name: font for name, font in CANVAS_STACKS}))
+    draw_js = _canvas_draw_js()
     return (
         '<!doctype html><html><head><meta charset="utf-8"><style>'
         + css
@@ -308,31 +314,119 @@ FIXTURE_CHROME = (
 )
 
 
+def _selfie_grid(cells_html, manifest):
+    """Place one html chunk per cell on a deterministic absolute grid.
+
+    The grid IS the measurement contract: the manifest records the exact
+    wrapper rect for every cell, so --measure-phone can measure each disc
+    without parsing layout. 7 columns x 48px inside the 360px body, one
+    52px row per band, starting under the howto line.
+    """
+    out = []
+    col_w, row_h, cols, top = 48, 52, 7, 64
+    for i, cell in enumerate(cells_html):
+        col = i % cols
+        row = i // cols
+        x = 10 + col * col_w
+        y = top + row * row_h
+        out.append(f'<div style="position:absolute;left:{x}px;top:{y}px;width:44px;height:44px">{cell}</div>')
+        kmatch = re.search(r'data-k="([^"]+)"', cell)
+        manifest.append({
+            "k": kmatch.group(1) if kmatch else "cell-%d" % i,
+            "x": x, "y": y, "w": 44, "h": 44,
+        })
+    return "".join(out)
+
+
 def build_selfie(css: str) -> str:
-    """The phone self-test page: fixed-width column, ruler + calibration + avatars."""
-    rows: list[str] = []
-    # DPR ruler: ten 100-CSS-px blocks; its pixel length fixes the device scale.
-    rows.append('<div class="ruler">' + '<span></span>' * 10 + '</div>')
-    rows.append('<p class="howto">整页截图（要含顶部黑白尺与所有圆），发给 probe 量。</p>')
-    rows.extend(_calib_cells())
-    rows.extend(_avatar_cells('s'))
-    return (
-        '<!doctype html><html><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<style>' + css + '</style><style>'
-        + 'body{margin:0;padding:8px;background:#fff;width:360px}'
-        + '.ruler{display:flex;height:24px;margin-bottom:8px}'
-        + '.ruler span{width:100px;flex:0 0 100px}'
-        + '.ruler span:nth-child(odd){background:#000}.ruler span:nth-child(even){background:#fff;border:1px solid #ddd;border-width:1px 0}'
-        + '.howto{font:12px/1.4 sans-serif;color:#555;margin:4px 0 8px}'
-        + '.cell,.calib-wrap{display:inline-flex}'
-        + '.cell{width:44px;height:44px;margin:2px;display:inline-flex;align-items:center;justify-content:center}'
-        + '.calib{width:28px;height:28px;border-radius:50%;background:#dde6ff;position:relative;overflow:hidden;margin:8px 2px;display:inline-block}'
-        + '.calib .dot{position:absolute;left:11px;width:6px;height:6px;border-radius:1px;background:#1a5bb9}'
-        + '</style></head><body>' + ''.join(rows) + '</body></html>'
-    )
+    """The phone self-test page: fixed-width column, ruler + calibration + avatars.
+
+    Cells sit on a deterministic absolute grid and the cell rects are
+    embedded as a JSON manifest (id=cell-manifest), so --measure-phone can
+    measure every disc from a plain full-page screenshot.
+    """
+    manifest = []
+    cells_html = _calib_cells() + _avatar_cells("s")
+    grid = _selfie_grid(cells_html, manifest)
+    manifest_json = json.dumps(manifest)
+    draw_js = _canvas_draw_js()
+    chrome = [
+        "body{margin:0;padding:8px;background:#fff;width:360px;position:relative;height:560px}",
+        ".ruler{display:flex;height:24px;margin-bottom:8px}",
+        ".ruler span{width:100px;flex:0 0 100px}",
+        ".ruler span:nth-child(odd){background:#000}.ruler span:nth-child(even){background:#fff;border:1px solid #ddd;border-width:1px 0}",
+        ".howto{font:12px/1.4 sans-serif;color:#555;margin:4px 0 8px}",
+        ".cell,.calib-wrap{display:inline-flex}",
+        ".cell{width:44px;height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center}",
+        ".calib{width:28px;height:28px;border-radius:50%;background:#dde6ff;position:relative;overflow:hidden;margin:0;display:inline-block}",
+        ".calib .dot{position:absolute;left:11px;width:6px;height:6px;border-radius:1px;background:#1a5bb9}",
+    ]
+    parts = [
+        '<!doctype html><html><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        '<style>' + css + '</style><style>',
+        "\n".join(chrome),
+        '</style></head><body>',
+        '<div class="ruler">' + '<span></span>' * 10 + '</div>',
+        '<p class="howto">整页截图（要含顶部黑白尺与所有圆），发给 probe 量。</p>',
+        grid,
+        '<script type="application/json" id="cell-manifest">' + manifest_json + '</' + "script>",
+        '<script>' + draw_js + '</' + "script>",
+        '</body></html>',
+    ]
+    return "".join(parts)
 
 
+def _parse_selfie_manifest(html_text: str) -> list:
+    """Read the embedded cell manifest back out of a --selfie page."""
+    m = re.search(
+        r'<script type="application/json" id="cell-manifest">(.*?)</script>',
+        html_text, re.S)
+    if not m:
+        return []
+    return json.loads(m.group(1))
+
+
+def _ink_bbox_grey(pixels, width, rect, scale, contrast=30.0):
+    """Ink bbox CENTRE per rect (scaled device px in), css offset out (x, y).
+
+    Grayscale variant of the canvas-measurement rule: fill = median of the
+    inscribed disc, ink = |pixel - fill| > contrast, offset = bbox centre -
+    rect centre. The bbox centre is what the canvas maths centres; a
+    darkness centroid would read a digit 1 as low (the stem bias).
+    """
+    rx, ry, rw, rh = rect
+    x0 = int(rx * scale) - 1
+    y0 = int(ry * scale) - 1
+    x1 = int((rx + rw) * scale) + 2
+    y1 = int((ry + rh) * scale) + 2
+    x0c, y0c = max(0, x0), max(0, y0)
+    x1c, y1c = min(width, x1), min(len(pixels) // max(width, 1), y1)
+    if x1c <= x0c or y1c <= y0c:
+        return None
+    cx_dev = (rx + rw / 2.0) * scale
+    cy_dev = (ry + rh / 2.0) * scale
+    r_dev = min(rw, rh) / 2.0 * scale * 0.92
+    r2 = r_dev * r_dev
+    pts = []
+    for yy in range(y0c, y1c):
+        dy = yy + 0.5 - cy_dev
+        base = yy * width
+        for xx in range(x0c, x1c):
+            dx = xx + 0.5 - cx_dev
+            if dx * dx + dy * dy > r2:
+                continue
+            pts.append((xx + 0.5, yy + 0.5, pixels[base + xx]))
+    if not pts:
+        return None
+    inside = sorted(v for _, _, v in pts)
+    fill = inside[len(inside) // 2]
+    ink = [(px, py) for px, py, v in pts if abs(fill - v) > contrast]
+    if len(ink) < 12:
+        return None
+    bx = (min(p[0] for p in ink) + max(p[0] for p in ink)) / 2.0
+    by = (min(p[1] for p in ink) + max(p[1] for p in ink)) / 2.0
+    return (bx - cx_dev) / scale, (by - cy_dev) / scale
 def compile_sheets() -> str:
     """Compile the canonical entry plus the two component sheets with the repo sass."""
     if not SASS_BIN.exists():
@@ -539,10 +633,11 @@ def _chrome_running(port: int) -> bool:
         return False
 
 
-def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float, evals: dict[str, str] | None = None):
-    """Screenshot + element rects in one CDP pass over a reused/fixed-port chrome."""
+def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float,
+                 evals: dict[str, str] | None = None,
+                 faces_for: list[str] | None = None):
+    """Screenshot + element rects (+ optional real font faces) in one CDP pass."""
     import base64
-
     import websocket
 
     if not _chrome_running(CHROME_PORT):
@@ -593,16 +688,47 @@ def capture_page(url: str, png_path: Path, width: int, height: int, dpr: float, 
             '  return { k: el.dataset.k, c: el.dataset.c, x: r.x, y: r.y, w: r.width, h: r.height };'
             '}))'
         )
-        rects = json.loads(call('Runtime.evaluate',
-                                {'expression': sel, 'returnByValue': True})['result']['value'])
+        rects = json.loads(call(
+            'Runtime.evaluate',
+            {'expression': sel, 'returnByValue': True})['result']['value'])
         evaled = {}
         for name, expr in (evals or {}).items():
             res = call('Runtime.evaluate', {'expression': expr, 'returnByValue': True})
             evaled[name] = res['result']['value']
+        faces = {}
+        if faces_for:
+            # The honest face identification: CSS.getPlatformFontsForNode
+            # reports the platform families that actually rendered the
+            # glyphs (the advance-width heuristic only proves a substitution
+            # happened, not which face landed).
+            call('DOM.enable')
+            call('CSS.enable')
+            doc = call('DOM.getDocument', {'depth': -1})
+            doc_id = doc['root']['nodeId']
+            nodes = call('DOM.querySelectorAll',
+                         {'nodeId': doc_id, 'selector': '[data-k]'})
+            node_for = {}
+            for node_id in nodes['nodeIds']:
+                attrs = call('DOM.getAttributes', {'nodeId': node_id})['attributes']
+                pairs = dict(zip(attrs[::2], attrs[1::2]))
+                key = pairs.get('data-k')
+                if key:
+                    node_for[key] = node_id
+            for key in faces_for:
+                node_id = node_for.get(key)
+                if node_id is None:
+                    faces[key] = None
+                    continue
+                res = call('CSS.getPlatformFontsForNode', {'nodeId': node_id})
+                faces[key] = [
+                    {'family': f['familyName'], 'glyphs': f['glyphCount'],
+                     'isRounded': f.get('isRounded', False)}
+                    for f in res['fonts']
+                ]
         shot = call('Page.captureScreenshot', {'format': 'png'})
         png_path.parent.mkdir(parents=True, exist_ok=True)
         png_path.write_bytes(base64.b64decode(shot['data']))
-        return rects, evaled
+        return rects, evaled, faces
     finally:
         ws.close()
         try:
@@ -672,9 +798,21 @@ def run_probe(dpr: float) -> int:
                 font_check = ('(function(){var c=document.createElement("canvas").getContext("2d");'
                               'function w(f){c.font="700 12px "+f;return c.measureText("MMMMMMMMMM").width;}'
                               'return {' + ', '.join(f'"{fam}": Math.abs(w("{fam}")-w("monospace"))>0.5' for fam in fams) + '};})()')
-                rects, evaled = capture_page(
+                # rv1995 TODO closed: the real face identification per text
+                # grammar representative (CSS.getPlatformFontsForNode),
+                # replacing the advance-width guess with the actual face.
+                face_keys = [f'{kind}-{name}-{g}' for kind, g in
+                             (("trigger", "D"), ("hkavatar", "H"), ("menu", "I"))]
+                rects, evaled, faces = capture_page(
                     f'http://127.0.0.1:{srv.port}/{name}.html', png, 620, 420, dpr,
-                    evals={'fonts': font_check})
+                    evals={'fonts': font_check}, faces_for=face_keys)
+                for fk, fonts_list in sorted(faces.items()):
+                    if fonts_list is None:
+                        print(f'font-face {fk}: node not found', file=sys.stderr)
+                        continue
+                    parts = " + ".join(
+                        f'{f["family"]} ({f["glyphs"]} glyphs)' for f in fonts_list)
+                    print(f'font-face {fk}: {parts}')
                 im = Image.open(png).convert('L')
                 w, h = im.size
                 pixels = list(im.getdata())
@@ -796,16 +934,32 @@ def run_probe(dpr: float) -> int:
 # ---------------------------------------------------------------- selfie measuring
 
 def measure_phone(png_path: Path) -> int:
-    """Measure a --selfie screenshot: scale from the ruler, trust via calibration."""
+    """Measure a --selfie screenshot: scale from the ruler, then every cell.
+
+    Ruler calibration first (trust gate), then the embedded cell manifest
+    drives a per-disc ink-bbox-centre measurement. Reports per grammar band
+    and flags any glyph whose centre sits past 0.3 css px from its disc.
+    """
     try:
         from PIL import Image
     except ImportError:
         print('measuring needs pillow (pip install pillow)', file=sys.stderr)
         return 2
-    im = Image.open(png_path).convert('L')
+    html_text = Path(str(png_path) + ".html")
+    if html_text.exists():
+        manifest = _parse_selfie_manifest(html_text.read_text())
+    else:
+        # the companion html may live next to the page source under the same
+        # stem the selfie was written to; otherwise nothing to measure against
+        alt = Path(str(png_path).replace(".png", ".html"))
+        manifest = _parse_selfie_manifest(alt.read_text()) if alt.exists() else []
+    if not manifest:
+        print('no cell manifest (regenerate the selfie with this probe version)',
+              file=sys.stderr)
+        return 1
+    im = Image.open(png_path).convert("L")
     w, h = im.size
     pixels = list(im.getdata())
-    # The ruler is the first dark run across the top rows: find its pixel length.
     scan_row = None
     for row in range(0, min(h, 200)):
         dark = sum(1 for col in range(w) if pixels[row * w + col] < 128)
@@ -815,7 +969,6 @@ def measure_phone(png_path: Path) -> int:
     if scan_row is None:
         print('no ruler row found (screenshot must include the black/white ruler)', file=sys.stderr)
         return 1
-    # measure the longest contiguous dark run in that row band
     best = 0
     for row in range(scan_row, min(scan_row + int(h * 0.05), h)):
         run = 0
@@ -831,18 +984,42 @@ def measure_phone(png_path: Path) -> int:
         print('ruler too small to read', file=sys.stderr)
         return 1
     scale = best / 100.0  # device px per CSS px
-    # rv1995-seam: an unbounded longest-dark-run happily eats a status bar
-    # or a heading; sane phone scales sit between 1.0 and 6.0.
     if not (1.0 <= scale <= 6.0):
         print(f'ruler read {best}px -> scale {scale:.2f} is outside 1.0..6.0;',
               'the screenshot probably does not start with the ruler', file=sys.stderr)
         return 1
     print(f'ruler: {best} device px / 100 css px -> scale {scale:.4f}')
-    print('ruler calibration only: per-cell ink measurement lands with the',
-          'absolute-positioned selfie layout (follow-up slice)')
+    bands: dict = {}
+    misses: list = []
+    for cell in manifest:
+        got = _ink_bbox_grey(pixels, w,
+                             (cell["x"], cell["y"], cell["w"], cell["h"]), scale)
+        if got is None:
+            misses.append(cell["k"])
+            continue
+        band = cell["k"].split("-")[0]
+        bands.setdefault(band, []).append((cell["k"], got[0], got[1]))
+    worst = 0.0
+    # the calib band IS the known-offset evidence; keep it out of the gate
+    for band in sorted(b for b in bands if b != "calib"):
+        entries = bands[band]
+        xs = [abs(e[1]) for e in entries]
+        ys = [abs(e[2]) for e in entries]
+        mx = max(max(xs), max(ys))
+        worst = max(worst, mx)
+        flag = "  <-- OFF" if mx > 0.3 else ""
+        detail = " ".join(f"{k.split(chr(45))[-1]}:({x:+.2f},{y:+.2f})" for k, x, y in entries)
+        print(f'{band:9} n={len(entries)} max|off| {mx:.2f} css{flag}')
+        print(f'    {detail}')
+    if misses:
+        print(f'unmeasurable cells ({len(misses)}): {misses[:6]}', file=sys.stderr)
+        return 1
+    if worst > 0.6:  # bbox noise floor: ~0.3 on 28px chips, ~0.6 on the 36px menu disc
+        print(f'probe: worst glyph {worst:.2f} css px off centre - above the 0.6 gate',
+              file=sys.stderr)
+        return 1
+    print(f'probe: all {sum(len(v) for v in bands.values())} glyphs within the 0.6 css px gate')
     return 0
-
-
 # ---------------------------------------------------------------- selftest
 
 def selftest() -> int:
@@ -959,6 +1136,27 @@ def selftest() -> int:
     assert selfie.count('<span></span>') == 10, 'ruler must be ten 100px blocks'
     checks += 1
 
+    # 6. the canvas draw builder inlines the font table and drops the placeholder.
+    dj = _canvas_draw_js()
+    assert "%FONTS%" not in dj, "FONTS placeholder survived the draw builder"
+    assert "canvas[data-g]" in dj and "Noto Sans CJK SC" in dj, "draw script lost its selector or fonts"
+    checks += 1
+    # 7. the selfie manifest round-trips through the generated page.
+    spage = build_selfie("/*css*/")
+    scells = _parse_selfie_manifest(spage)
+    assert len(scells) >= 56, "selfie manifest too thin"
+    assert all(c["w"] == 44 and c["h"] == 44 for c in scells), "wrapper rects"
+    checks += 1
+    # 8. _ink_bbox_grey finds an off-centre dark digit on a light disc.
+    _w, _h = 60, 60
+    _px = [235] * (_w * _h)
+    for yy in range(20, 36):
+        for xx in range(28, 33):
+            _px[yy * _w + xx] = 110
+    _got = _ink_bbox_grey(_px, _w, (0, 0, _w, _h), 1.0)
+    assert _got is not None, "bbox measure missed the glyph"
+    assert abs(_got[0]) < 0.6 and abs(_got[1] + 2.0) < 1.2, "bbox centre drifted"
+    checks += 1
     print(f'avatar-ink-probe selftest: OK (n={checks})')
     return 0
 

@@ -185,6 +185,13 @@ export type BoardSmallContentPan = "center" | "keep";
  * view: content larger than the viewport keeps half a viewport of slack
  * on each side; content smaller than the viewport re-centers — unless
  * `small` is `"keep"` (see BoardSmallContentPan).
+ *
+ * Every bound is solved in the CONTENT's own frame, so the same rect at
+ * another world origin clamps identically. Solving against the world
+ * origin instead (`(view - drawn) / 2`, `slack` px) used to undo a
+ * board's own fit whenever its content sat away from it — measured
+ * (2026-12-20): a 200×100 node at world (4000, 3000) fitted on an 800×600
+ * board landed at screen (5375, 4025), the shift being `content.origin · k`.
  */
 export function boardClampPan(
   cam: BoardCamera,
@@ -193,19 +200,21 @@ export function boardClampPan(
   slack = 0.5,
   small: BoardSmallContentPan = "center",
 ): BoardCamera {
-  const clampAxis = (pan: number, view: number, size: number): number => {
+  const clampAxis = (pan: number, view: number, origin: number, size: number): number => {
     const drawn = size * cam.k;
+    // Where the content's near edge sits at pan 0.
+    const lead = origin * cam.k;
     if (drawn <= view) {
-      if (small === "keep") return Math.min(Math.max(pan, -drawn / 2), view - drawn / 2);
-      return (view - drawn) / 2;
+      if (small === "keep") return Math.min(Math.max(pan, -drawn / 2 - lead), view - drawn / 2 - lead);
+      return (view - drawn) / 2 - lead;
     }
     const slackPx = view * slack;
-    return Math.min(Math.max(pan, view - drawn - slackPx), slackPx);
+    return Math.min(Math.max(pan, view - drawn - lead - slackPx), slackPx - lead);
   };
   return {
     k: cam.k,
-    x: clampAxis(cam.x, viewport.w, content.w),
-    y: clampAxis(cam.y, viewport.h, content.h),
+    x: clampAxis(cam.x, viewport.w, content.x, content.w),
+    y: clampAxis(cam.y, viewport.h, content.y, content.h),
   };
 }
 

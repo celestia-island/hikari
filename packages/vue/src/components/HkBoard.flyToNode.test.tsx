@@ -328,4 +328,59 @@ describe("HkBoard flyToNode / setCamera", () => {
     first.w = 1;
     expect(b.viewportSize()).toEqual({ w: VIEW_W, h: VIEW_H });
   });
+
+  it("frames a node larger than the viewport whole, even below minK", async () => {
+    // 4000×3000 fits an 800×600 viewport (40 px padding) only at
+    // k ≈ 0.173, under the ladder's 0.2 floor. A fit of a very wide board is
+    // allowed down there and so is a flight: the floor follows the framing
+    // instead of the clamp raising k and pushing the centre off the middle.
+    const huge: BoardNodeInput[] = [{ id: "h", x: 1000, y: 500, w: 4000, h: 3000, label: "H" }];
+    const { board } = mountBoard({ nodes: huge });
+    await nextTick();
+    const b = handle(board);
+    b.flyToNode("h");
+    fly(400);
+    expect(b.camera.k).toBeCloseTo(520 / 3000, 6);
+    expect(b.camera.k).toBeLessThan(0.2);
+    const c = onScreen(b.camera, 3000, 2000);
+    expect(c.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(c.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
+
+  it("flies to a node whose content sits far from the world origin", async () => {
+    // A star map's shape: layout coordinates in the thousands. The pan
+    // clamp solves its bounds in the content's own frame, so it does not
+    // undo the flight (measured before that fix: a node at (4000, 3000)
+    // landed at screen x 5375 after the board's own fit).
+    const far: BoardNodeInput[] = [
+      { id: "far", x: 4000, y: 3000, w: 200, h: 100, label: "far" },
+      { id: "far2", x: 4400, y: 3200, w: 160, h: 120, label: "far2" },
+    ];
+    const { board } = mountBoard({ nodes: far });
+    await nextTick();
+    const b = handle(board);
+    expect(b.flyToNode("far", { padding: 80 })).toBe(true);
+    fly(400);
+    expect(b.camera.k).toBeCloseTo(640 / 200, 6);
+    const c = onScreen(b.camera, 4100, 3050);
+    expect(c.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(c.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
+
+  it("the mount fit centres a board whose content sits far from the origin", async () => {
+    const far: BoardNodeInput[] = [
+      { id: "far", x: 4000, y: 3000, w: 200, h: 100, label: "far" },
+      { id: "far2", x: 4400, y: 3200, w: 160, h: 120, label: "far2" },
+    ];
+    const { board } = mountBoard({ nodes: far, fitOnMount: true });
+    await nextTick();
+    fly(400);
+    const b = handle(board);
+    // Content 4000..4560 × 3000..3320 plus the 20 px margin: 600 × 360,
+    // so the fit is the width-limited 720 / 600 = 1.2.
+    expect(b.camera.k).toBeCloseTo(1.2, 6);
+    const c = onScreen(b.camera, 4280, 3160);
+    expect(c.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(c.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
 });

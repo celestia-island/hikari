@@ -37,11 +37,13 @@ export default defineComponent({
     const attrs = useAttrs();
     // Same split HkInput makes, and for the same reason it is a COMPUTED:
     // `class` / `style` size and colour the BOX (the wrapper), everything
-    // else names and describes the FIELD. `attrs` is refreshed before every
-    // render but is not reactive, so a setup-time destructure would freeze
-    // the mount-time values — and the notes editor passes a per-row
-    // aria-describedby / aria-invalid that only appear when the operator
-    // blanks a paragraph AFTER mount.
+    // else names and describes the FIELD. `attrs` holds a per-render
+    // SNAPSHOT, not a stable ref: reading it tracks (useAttrs is a tracking
+    // proxy), which is why a computed re-evaluates on change — but a
+    // setup-time destructure copies the mount-time values once and never
+    // sees a later one. The notes editor passes a per-row aria-describedby
+    // / aria-invalid that only appear when the operator blanks a paragraph
+    // AFTER mount, so the split must be read through the computed.
     const splitAttrs = computed(() => {
       const { class: callerClass, style: callerStyle, ...fieldAttrs } = attrs;
       return { callerClass, callerStyle, fieldAttrs };

@@ -69,10 +69,10 @@ describe("HkTextarea attribute routing", () => {
     // THE CASE THE STATIC MOUNTS CANNOT SEE (two reviewers found this): the
     // notes editor passes a per-row aria-describedby / aria-invalid that only
     // appear when the operator blanks a paragraph after the editor opened.
-    // A setup-time destructure of `attrs` freezes the mount-time values
-    // (attrs is refreshed per render but is not reactive), so the error line
-    // would render and never be linked to its field. The split must be read
-    // per render.
+    // A setup-time destructure of `attrs` copies the mount-time values once
+    // (attrs is a per-render snapshot whose reads track, so a computed
+    // re-evaluates), so the error line would render and never be linked to
+    // its field. The split is read through a computed.
     const state = reactive({ described: undefined as string | undefined, box: "box-a" });
     const host = document.createElement("div");
     document.body.appendChild(host);

@@ -12,6 +12,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createSSRApp } from "vue";
+import { renderToString } from "@vue/server-renderer";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 
@@ -51,6 +53,11 @@ const TRAILING = {
       : [],
 };
 
+/** A fixture whose branch is disabled (the disabled-toggle pin). */
+const DISABLED_GROUP_ITEMS: HkMenuItem[] = [
+  { key: "branch", label: "Branch", disabled: true, children: [{ key: "leaf", label: "Leaf" }] },
+];
+
 /** The group toggle ("branch") gets a lane too — the group-lane pin. */
 const GROUP_LANE = {
   "item-trailing": ({ item, level }: { item: HkMenuItem; level: number }) =>
@@ -61,7 +68,7 @@ const GROUP_LANE = {
 
 /** Mount a popup menu (desktop popout or mobile sheet per `mobile`) or a
  *  sidebar menu, with or without the slot; selections land in `picked`. */
-function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean; expand?: boolean; groupLane?: boolean; collapsed?: boolean; active?: string } = {}) {
+function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boolean; expand?: boolean; groupLane?: boolean; collapsed?: boolean; active?: string; groupDisabled?: boolean } = {}) {
   if (opts.mobile) window.innerWidth = 390;
   const picked: string[] = [];
   const el = document.createElement("div");
@@ -74,7 +81,7 @@ function mountMenu(opts: { trailing?: boolean; sidebar?: boolean; mobile?: boole
         HkMenu,
         {
           variant: opts.sidebar ? "sidebar" : "popup",
-          items: ITEMS,
+          items: opts.groupDisabled ? DISABLED_GROUP_ITEMS : ITEMS,
           open: opts.sidebar ? false : open.value,
           "onUpdate:open": (v: boolean) => (open.value = v),
           onSelect: (key: string) => picked.push(key),
@@ -477,6 +484,13 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     // (the docs promise it on every group toggle); drop it and this
     // reddens.
     expect(toggle.getAttribute("aria-haspopup")).toBe("true");
+    // MUT:lane-toggle-aria-disabled — a DISABLED lane toggle tells AT so
+    // (aria-disabled on the button, like every disabled sidebar row); a
+    // toggle that only carries data-disabled reads as enabled.
+    const off = mountMenu({ trailing: true, sidebar: true, groupLane: true, groupDisabled: true });
+    await settle();
+    const offToggle = off.el.querySelector(".hk-menu-sidebar-group-toggle") as HTMLElement;
+    expect(offToggle.getAttribute("aria-disabled")).toBe("true");
     const wrap = toggle.parentElement!;
     expect(wrap.classList.contains("hk-menu-sidebar-lane")).toBe(true);
     expect(wrap.lastElementChild).toBe(laneOf(wrap));
@@ -570,5 +584,48 @@ describe("HkMenu item-trailing — shape details the lane row keeps", () => {
     expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*\{[^}]*width:\s*100%/);
     expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*>\s*\.hk-menu-sidebar-row\s*\{[^}]*flex:\s*1 1 auto/);
     expect(sheet).toMatch(/\.hk-menu-sidebar-lane\s*>\s*\.hk-menu-sidebar-row\s*\{[^}]*min-width:\s*0/);
+  });
+
+ it("indents a nested lane row through its BUTTON, like every lane-less row", async () => {
+    // MUT:lane-wrapper-no-double-indent — the depth indent is the row
+    // button's own style (exactly the lane-less row's), and the wrapper
+    // carries none: putting it on the wrapper too made a nested lane row
+    // read one --hk-menu-item-pad-x (12px) deeper than its siblings
+    // (seam review, PR #2011; two lanes found it independently). Read
+    // through SSR: happy-dom's style setter drops calc() values, so the
+    // mounted DOM cannot show the indent either way.
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(HkMenu, {
+            variant: "sidebar",
+            open: false,
+            defaultExpandGroups: true,
+            title: "Menu",
+            items: ITEMS,
+          } as never, TRAILING),
+      }),
+    );
+    // The lane wrapper holds no inline style at all…
+    expect(html).not.toMatch(/<div class="hk-menu-sidebar-lane"[^>]*style=/);
+    // …and the nested lane row's button carries the SAME indent as its
+    // lane-less sibling (both depth 1: one step of the sidebar unit).
+    const tagOf = (label: string) =>
+      // The button's opening tag that owns this label: the LAST <button …>
+      // before the label's span (comment vnodes sit between).
+      (() => {
+        const at = html.indexOf(`<span class="hk-menu-label">${label}</span>`);
+        if (at < 0) return "";
+        return html.slice(html.lastIndexOf("<button", at), html.indexOf(">", at) + 1);
+      })();
+    const indentOf = (tag: string) => /style="([^"]*)"/.exec(tag)?.[1] ?? "";
+    const nestedLane = tagOf("Leaf rich");
+    const nestedPlain = tagOf("Leaf");
+    expect(nestedLane, "the nested lane row exists").toBeTruthy();
+    expect(nestedPlain, "the nested lane-less sibling exists").toBeTruthy();
+    expect(indentOf(nestedLane)).toBe("padding-left:calc(var(--space-12, 12px) + 16px);");
+    expect(indentOf(nestedLane), "sibling rows share one indent").toBe(indentOf(nestedPlain));
+    // Depth 0 keeps no style on either side.
+    expect(indentOf(tagOf("Rich")), "depth 0 lane row").toBe("");
   });
 });

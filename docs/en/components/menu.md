@@ -124,12 +124,12 @@ export default () => {
 
 ## Slots: header, pinned header and before-item
 
-The root level takes three slots, and every leaf row and every sidebar group toggle takes one more.
+The root level takes three slots, and every row of every level takes one more (the sidebar icon rail excepted).
 
 - `header` is a scrolling band **above** the rows, inside the panel's scroll region — the place for a section label or an identity card.
 - `pinnedHeader` is chrome that must not scroll: forward a live-filter search field here and the list scrolls under it instead of taking it along.
 - `before-item` is scoped (`{ key }`) and is called right before **each root row**; its nodes are spliced in as that row's immediate predecessors, with no wrapper and no divider, so the host supplies the row markup. It exists for the one-off row that must sit directly above another one — an account action above "Log out". It is inert in cascade levels, in mobile sub-sheets and when a default slot replaces the item model.
-- `item-trailing` is scoped (`{ item, level }`) and is called for every leaf row and every sidebar group toggle of every level — the root popout, cascade panels, mobile sub-sheets and the expanded sidebar variant alike (the collapsed icon-rail mode reads no lane: an icon-only row has no room for a control). Its nodes render as a trailing lane at the row's end, so a host control (a row's ⋯ more button, a switch) follows its row wherever the menu draws it. Empty output — `[]`, `undefined`, or the comment vnode a template `v-if` leaves behind — leaves the row untouched. A popup row that receives nodes cannot stay a `<button>` — an interactive element must not nest inside one — so it renders as `div[role="menuitem"]` with `tabindex` and the same Enter / Space activation as the button it replaces, answering the row's own keys only. A sidebar row that receives nodes STAYS a native `<button>` and the lane becomes its SIBLING inside a layout-only wrapper (`.hk-menu-sidebar-lane`) — no ARIA role is borrowed, so a group toggle's `aria-expanded` keeps meaning and the lane's control stays in the accessibility tree. The lane stops clicks and those two keys at its own wrapper, so the control never also fires the row; every other key bubbles on to the panel.
+- `item-trailing` is scoped (`{ item, level }`) and is called for every row of the popup levels (branch or leaf) and for every leaf row and every sidebar group toggle of the expanded sidebar variant — the root popout, cascade panels, mobile sub-sheets and the expanded sidebar alike (the collapsed icon-rail mode reads no lane: an icon-only row has no room for a control). Its nodes render as a trailing lane at the row's end, so a host control (a row's ⋯ more button, a switch) follows its row wherever the menu draws it. Empty output — `[]`, `undefined`, or the comment vnode a template `v-if` leaves behind — leaves the row untouched. A popup row that receives nodes cannot stay a `<button>` — an interactive element must not nest inside one — so it renders as `div[role="menuitem"]` with `tabindex` and the same Enter / Space activation as the button it replaces, answering the row's own keys only. A sidebar row that receives nodes STAYS a native `<button>` and the lane becomes its SIBLING inside a layout-only wrapper (`.hk-menu-sidebar-lane`) — no ARIA role is borrowed, so a group toggle's `aria-expanded` keeps meaning and the lane's control stays in the accessibility tree. The lane stops clicks and those two keys at its own wrapper, so the control never also fires the row; every other key bubbles on to the panel.
 
 Cascade levels and mobile sub-sheets carry neither `header` nor `pinnedHeader`.
 
@@ -165,7 +165,7 @@ export default () => {
 };
 ```
 
-The sidebar variant reads the same `header` slot — its own band above the rows, with the same wrapper class — so an account menu keeps one grammar whether it pops up on desktop or sits in a drawer. **`pinnedHeader` and `before-item` belong to the popup variant's root level only**; the sidebar ignores them. `item-trailing` is read by every level of both variants (the expanded sidebar included; the icon rail is not).
+The sidebar variant reads the same `header` slot — its own band above the rows, with the same wrapper class — so an account menu keeps one grammar whether it pops up on desktop or sits in a drawer. **`pinnedHeader` and `before-item` belong to the popup variant's root level only**; the sidebar ignores them. `item-trailing` is read by every level of both variants — popup branch and leaf rows, expanded sidebar leaf rows and group toggles; the icon rail is not.
 
 ## Behaviour the panel machinery hands you
 

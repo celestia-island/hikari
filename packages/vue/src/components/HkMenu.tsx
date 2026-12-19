@@ -80,10 +80,11 @@ import "./HkMenu.scss";
  *
  * One scoped slot puts a host control at the END of a data-driven row:
  *   - `item-trailing` — scoped, `({ item, level }) => VNode[]`, consulted
- *     for every LEAF row and every sidebar GROUP TOGGLE of every level
- *     (root popout, cascade panels, mobile sub-sheets and the expanded
- *     sidebar variant alike), so a row's trailing control follows it
- *     wherever the menu renders it. The collapsed icon-rail mode reads
+ *     for every row of the popup levels (branch or leaf — root popout,
+ *     cascade panels, mobile sub-sheets) and for every leaf row and
+ *     every sidebar GROUP TOGGLE of the expanded sidebar variant, so a
+ *     row's trailing control follows it wherever the menu renders it.
+ *     The collapsed icon-rail mode reads
  *     no lane (an icon-only row has no room for a control). Empty output
  *     — `[]`, `undefined`, or a comment vnode a template `v-if` left
  *     behind — leaves the row untouched. A popup row that receives nodes
@@ -1216,7 +1217,6 @@ export default defineComponent({
             class="hk-menu-sidebar-lane"
             data-depth={depth || undefined}
             data-active={active || undefined}
-            style={sidebarDepthStyle(depth)}
           >
             <button
               type="button"
@@ -1227,6 +1227,7 @@ export default defineComponent({
               data-danger={item.danger || undefined}
               data-disabled={item.disabled || undefined}
               aria-disabled={item.disabled || undefined}
+              style={sidebarDepthStyle(depth)}
               onClick={select}
             >
               {sidebarRowBody(item)}
@@ -1291,9 +1292,10 @@ export default defineComponent({
           class="hk-menu-sidebar-row hk-menu-sidebar-group-toggle"
           data-depth={depth || undefined}
           data-disabled={item.disabled || undefined}
+          aria-disabled={item.disabled || undefined}
           aria-expanded={expanded}
           aria-haspopup="true"
-          {...(inLane ? {} : { style: sidebarDepthStyle(depth) })}
+          style={sidebarDepthStyle(depth)}
           onClick={toggle}
         >
           {toggleBody()}
@@ -1305,7 +1307,6 @@ export default defineComponent({
             <div
               class="hk-menu-sidebar-lane"
               data-depth={depth || undefined}
-              style={sidebarDepthStyle(depth)}
             >
               {toggleButton(true)}
               {trailingLane(trailing)}
@@ -1324,6 +1325,11 @@ export default defineComponent({
       );
     }
 
+    /** Tooltip side for a rail row: the bubble opens toward the CONTENT
+     *  side — right of the rail in LTR, left in RTL (HkTooltip clamps at
+     *  the viewport, but the opening side should be authored, not
+     *  rescued). Render-time read: document dir changes re-render through
+     *  the host's locale flow; the fallback is LTR (the common docking). */
     function railTooltipSide(): "left" | "right" {
       return typeof document !== "undefined" && document.documentElement.dir === "rtl"
         ? "left"

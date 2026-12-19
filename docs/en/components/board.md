@@ -157,6 +157,8 @@ Vue owns the camera in a composable: a 5% geometric zoom ladder with an animated
 - **Gestures** — `board_drag_position`, `board_drag_moved`, `board_press_is_click`.
 - **Edges** — `board_fan_ordinals`, `board_anchor`, `board_edge_path`, `board_via_path`, `board_edge_paths`.
 
+The same observer recovers a board that mounted without a box (a hidden tab, a collapsed panel, a card whose parent had not laid out yet): the first real size that follows an unplaced one is fitted again, so the diagram appears by itself instead of only after a reset. That recovery fit stands down once the host has driven the camera through the methods below — a host's framing is never taken back.
+
 So a Rust host writes the camera it wants into `camera` and re-reads the gesture events to produce the next one. The defaults are Vue's: `min_k` 0.2, `max_k` 4, `grid_size` 24, a viewport of 800×600, and a fit cap of 1.25 unless `fit_cap` overrides it. **[D]** One prop is deliberately not forwarded: `on_wheel` is declared but the mirror binds its own wheel listener only to `preventDefault` (an interactive board must not let the page scroll under the gesture) and never calls it. That is a choice, not a platform limit — the camera is the host's, driven through `camera`.
 
 ```hikari rust
@@ -251,7 +253,7 @@ The Vue sample is the interactive one: the board mutates the node object **in pl
 
 ## Methods
 
-Through a template ref the board hands the host its camera. Every member below is a **host** decision about the framing: the first call marks the camera as the host's, and a later re-layout of a board that mounted without a box (a hidden tab growing into a real one, see the camera section) no longer re-fits over it. The board's own chrome — the minimap's reset — does not count as a host call.
+Through a template ref the board hands the host its camera. Every **method** below is a host decision about the framing: its first call marks the camera as the host's, and a later re-layout of a board that mounted without a box (a hidden tab growing into a real one — the recovery fit described in the camera section) no longer re-fits over it. The two read-only rows, `camera` and `viewportSize`, are not calls and mark nothing. The board's own chrome — the minimap's reset — does not count as a host call either.
 
 | Member | Signature | Behaviour |
 | --- | --- | --- |
@@ -263,7 +265,7 @@ Through a template ref the board hands the host its camera. Every member below i
 | `camera` | `BoardCamera` | The live camera `{ x, y, k }` — the `viewportChange` payload, readable at any time. |
 | `viewportSize` | `() => BoardViewport` | A fresh copy of the measured viewport box, `{ w, h }` in board pixels: what every framing is solved against. |
 | `setCamera` | `(cam, { animate?, durationMs? }) => void` | Move the camera to `cam`, clamped like every gesture. It snaps unless `animate` is set; `durationMs` is the tween's length and defaults to the board's own settle (about 170 ms). |
-| `flyToNode` | `(id, { durationMs?, padding? }) => boolean` | Fly to a node: its rect centred in the viewport, at the scale that fits it plus `padding` screen pixels (the fit's own padding when unset). Reduced motion snaps instead of flying. An unknown id reports `false` and leaves the camera where it was. |
+| `flyToNode` | `(id, { durationMs?, padding? }) => boolean` | Fly to a node at the scale that fits it plus `padding` screen pixels (the fit's own padding when unset): its rect centred in the viewport — unless the whole content already fits at that scale, in which case the pan clamp centres the content instead and the node sits wherever the layout put it. Reduced motion snaps instead of flying. An unknown id, or one whose rect is not finite yet, reports `false` and leaves the camera where it was; against a viewport with no box yet the flight is held (it reports `true`) and flown on the board's first real size. |
 
 `flyToNode` is the one a data-driven page wants — a search hit, a deep link, a "focus this cluster" button — because it solves the framing from the node the page already rendered:
 
@@ -273,7 +275,7 @@ const board = ref<{ flyToNode: (id: string, opts?: { padding?: number; durationM
 board.value?.flyToNode("node-42", { padding: 80, durationMs: 600 });
 ```
 
-A flight may zoom in as far as the board's `maxK` (the fit's cap does not apply to it — flying to a small node is the point), honours `fitEndReserve` so the node centres in the area the minimap leaves free, and lands on a rung of a percent board's ladder. A node too large for the viewport is framed whole even below `minK`, exactly as a fit of a very wide board is.
+A flight may zoom in as far as the board's `maxK` (the fit's cap does not apply to it — flying to a small node is the point), honours `fitEndReserve` so the node centres in the area the minimap leaves free, and lands on a rung of a percent board's ladder. On the geometric ladder a node too large for the viewport is framed whole even below `minK`, exactly as a fit of a very wide board is; on a percent board the readable floor holds instead, and such a node is cropped at `minK` rather than shrunk into illegibility — a 4000×4000 node on an 800×600 board lands at 20% with 800 pixels of it drawn into 600.
 
 <!-- api:start -->
 ## API

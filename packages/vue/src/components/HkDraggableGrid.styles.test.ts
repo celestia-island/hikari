@@ -47,24 +47,68 @@ function ruleBody(css: string, selector: string): string | null {
  *  stayed green while the sheet dimmed the locked state (review rv2022-mut,
  *  M6/M7/M14).
  *
- *  MATCHING IS CASE-INSENSITIVE, and every body is lowercased before it is
- *  compared — because CSS and HTML are: an attribute NAME (`[DATA-LOCKED]`)
- *  and a property name (`OPACITY: 0.65`) both take effect in the browser
- *  whatever their case, and sass passes the author's case straight through
- *  to the compiled sheet. A case-sensitive scan would therefore sit green
- *  over a genuinely dimmed row (review rv2022d-mut, B3/B7).
+ *  EVERY COMPARISON IS CASE-INSENSITIVE because CSS and HTML are: an
+ *  attribute NAME (`[DATA-LOCKED]`) and a property name (`OPACITY: 0.65`)
+ *  both take effect in the browser whatever their case, and sass passes the
+ *  author's case straight through to the compiled sheet. A case-sensitive
+ *  scan would therefore sit green over a genuinely dimmed row (review
+ *  rv2022d-mut, B3/B7). Bodies are compared as DECLARATIONS by `dims` below,
+ *  not by substring (review f22-adv).
  *
  *  `data-dragging` is deliberately NOT matched: the press cue of a live
  *  drag is allowed to dim.
+ *
+ *  A `data-locked` occurrence inside an odd number of `:not(...)` frames
+ *  names the UNLOCKED state (`.hk-draggable-grid-cell:not([data-locked])`),
+ *  so it is not collected; `namesLocked` counts balanced `:not(...)` frames
+ *  and keeps only affirmative occurrences (review f22-adv).
  */
+function namesLocked(selector: string): boolean {
+  const frames: boolean[] = [];
+  let negated = 0;
+  for (const tok of selector.matchAll(/:not\(|[()]|data-(?:all-)?locked/gi)) {
+    const text = tok[0].toLowerCase();
+    if (text === ":not(") {
+      frames.push(true);
+      negated += 1;
+    } else if (text === "(") {
+      frames.push(false);
+    } else if (text === ")") {
+      if (frames.pop() === true) negated -= 1;
+    } else if (negated % 2 === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function lockedRules(css: string): { selector: string; body: string }[] {
   const rules: { selector: string; body: string }[] = [];
   for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const selector = (m[1] ?? "").trim();
-    if (!/data-(?:all-)?locked/i.test(selector)) continue;
+    if (!namesLocked(selector)) continue;
     rules.push({ selector, body: m[2] ?? "" });
   }
   return rules;
+}
+
+/** Whether a compiled rule body declares a DIMMING `opacity`.
+ *
+ *  Declarations, not substrings: `transition: opacity 150ms ease` names the
+ *  property without dimming anything, so a `body.includes("opacity")`
+ *  search rejected it wrongly. The value matters too — `opacity: 1` (or
+ *  `1.0`, or `100%`) is the most literal full-ink reset a sheet can write,
+ *  and CSS clamps anything at or above full opacity to opaque, so only a
+ *  value that does NOT provably render fully opaque counts as dim (a
+ *  `var(...)`/`calc(...)` value included: unprovable is not safe).
+ *  (review f22-adv) */
+function dims(body: string): boolean {
+  for (const m of body.matchAll(/(?:^|;)\s*opacity\s*:\s*([^;]*)/gi)) {
+    const raw = (m[1] ?? "").replace(/!important\s*$/i, "").trim();
+    const full = raw.endsWith("%") ? Number.parseFloat(raw) >= 100 : Number.parseFloat(raw) >= 1;
+    if (!full) return true;
+  }
+  return false;
 }
 
 /** The cell's own locked state, in either compiled value spelling — and in
@@ -97,65 +141,50 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
     expect(base).toContain("display: flex");
 
     const locked = lockedRules(css);
-    // Non-vacuity: the sheet DOES key rules on the locked marker, so an
-    // empty sweep means the scan broke (renamed class, changed compiler
-    // output), not that the sheet is clean. The check reuses the SAME
-    // selector patterns the two positive pins below filter on, so it accepts
-    // every legal spelling — `[data-locked]`, the house `&[data-locked="true"]`
-    // (which compiles to `[data-locked=true]`), and any case. A literal
-    // `includes("[data-locked]")` here would red on a perfectly valid sheet
-    // while every other case stayed green (review rv2022d-seam, S2-1).
+    // Non-vacuity: the sheet DOES key a rule on the cell's own locked state
+    // (non-hover), so an empty sweep means the scan broke (renamed class,
+    // changed compiler output), not that the sheet is clean. The pattern is
+    // the same legal-spelling one the positive pins below use —
+    // `[data-locked]`, the house `&[data-locked="true"]` (compiles to
+    // `[data-locked=true]`), and any case (review rv2022d-seam, S2-1).
     expect(
-      locked.some(
-        (rule) => LOCKED_CELL.test(rule.selector) || LOCKED_CELL_HOVER.test(rule.selector),
-      ),
+      locked.some((rule) => LOCKED_CELL.test(rule.selector)),
       "the sweep must see the cell's own locked-state rule",
     ).toBe(true);
 
     for (const rule of locked) {
-      // Lowercased: CSS property names are case-insensitive too (B7).
       expect(
-        rule.body.toLowerCase(),
-        `locked-state rule ${rule.selector} must not dim`,
-      ).not.toContain("opacity");
+        dims(rule.body),
+        `locked-state rule ${rule.selector} must not dim: an opacity declaration must stay fully opaque (1 or 100%)`,
+      ).toBe(false);
     }
   });
 
   // The lock is a behaviour state, not just a colour: dropping `opacity`
   // must not be done by deleting the whole [data-locked] block, which would
-  // also hand locked cells the grab cursor of a draggable cell. The filter
-  // tolerates the compiled value spellings (`[data-locked]`,
-  // `[data-locked=true]`) and pins the cell's OWN state, not a descendant.
+  // also hand locked cells the grab cursor of a draggable cell. This is an
+  // EXISTENCE pin (`some`), not a for-all: a legitimate supplemental rule on
+  // the same selector — e.g. a reduced-motion media rule setting only
+  // `transition: none` — must not have to repeat `cursor: default`.
   // MUT:locked-cell-cursor-dropped (deleting `cursor: default`)
   it("keeps the locked cell non-draggable: cursor: default stays", () => {
     const locked = lockedRules(css).filter((rule) => LOCKED_CELL.test(rule.selector));
-    expect(locked.length, "the cell [data-locked] rule must still exist").toBeGreaterThan(0);
-    for (const rule of locked) {
-      // Lowercased (B7): `CURSOR: default` would neutralize the cell's own
-      // override just as well as the lowercase spelling, so the pin must
-      // compare case-insensitively.
-      expect(
-        rule.body.toLowerCase(),
-        `locked-state rule ${rule.selector} must not advertise a drag`,
-      ).toContain("cursor: default");
-    }
+    expect(
+      locked.some((rule) => /(?:^|;)\s*cursor\s*:\s*default\b/i.test(rule.body)),
+      "a cell [data-locked] rule must keep cursor: default",
+    ).toBe(true);
   });
 
   // ...and it must not get the hover border lift of a draggable cell either:
   // the locked block out-specifies the base `:hover`, so deleting that
   // override passes both checks above while quietly making a locked cell
-  // look hoverable again. That is why the override is pinned on its own.
+  // look hoverable again. Existence pin, same reason as the cursor one.
   // MUT:locked-cell-hover-lift-dropped (deleting the [data-locked]:hover block)
   it("keeps the locked cell's hover border override", () => {
     const hover = lockedRules(css).filter((rule) => LOCKED_CELL_HOVER.test(rule.selector));
-    expect(hover.length, "the cell [data-locked]:hover override must exist").toBeGreaterThan(0);
-    for (const rule of hover) {
-      // Lowercased for the same reason: `BORDER-COLOR` is the same
-      // declaration to the cascade, so the pin must read it the same way.
-      expect(
-        rule.body.toLowerCase(),
-        `locked-state rule ${rule.selector} must pin the row border`,
-      ).toContain("border-color");
-    }
+    expect(
+      hover.some((rule) => /(?:^|;)\s*border-color\s*:\s*[^;]/i.test(rule.body)),
+      "a cell [data-locked]:hover rule must keep its border-color override",
+    ).toBe(true);
   });
 });

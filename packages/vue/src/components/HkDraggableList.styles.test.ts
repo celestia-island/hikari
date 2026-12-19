@@ -49,24 +49,68 @@ function ruleBody(css: string, selector: string): string | null {
  *  earlier version of this pin stayed green while the sheet dimmed the
  *  locked state (review rv2022-mut, M6/M7/M14).
  *
- *  MATCHING IS CASE-INSENSITIVE, and every body is lowercased before it is
- *  compared — because CSS and HTML are: an attribute NAME (`[DATA-LOCKED]`)
- *  and a property name (`OPACITY: 0.65`) both take effect in the browser
- *  whatever their case, and sass passes the author's case straight through
- *  to the compiled sheet. A case-sensitive scan would therefore sit green
- *  over a genuinely dimmed row (review rv2022d-mut, B3/B7).
+ *  EVERY COMPARISON IS CASE-INSENSITIVE because CSS and HTML are: an
+ *  attribute NAME (`[DATA-LOCKED]`) and a property name (`OPACITY: 0.65`)
+ *  both take effect in the browser whatever their case, and sass passes the
+ *  author's case straight through to the compiled sheet. A case-sensitive
+ *  scan would therefore sit green over a genuinely dimmed row (review
+ *  rv2022d-mut, B3/B7). Bodies are compared as DECLARATIONS by `dims` below,
+ *  not by substring (review f22-adv).
  *
  *  `data-dragging` is deliberately NOT matched: the press cue of a live
  *  drag is allowed to dim.
+ *
+ *  A `data-locked` occurrence inside an odd number of `:not(...)` frames
+ *  names the UNLOCKED state (`.hk-draggable-list-item:not([data-locked])`),
+ *  so it is not collected; `namesLocked` counts balanced `:not(...)` frames
+ *  and keeps only affirmative occurrences (review f22-adv).
  */
+function namesLocked(selector: string): boolean {
+  const frames: boolean[] = [];
+  let negated = 0;
+  for (const tok of selector.matchAll(/:not\(|[()]|data-(?:all-)?locked/gi)) {
+    const text = tok[0].toLowerCase();
+    if (text === ":not(") {
+      frames.push(true);
+      negated += 1;
+    } else if (text === "(") {
+      frames.push(false);
+    } else if (text === ")") {
+      if (frames.pop() === true) negated -= 1;
+    } else if (negated % 2 === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function lockedRules(css: string): { selector: string; body: string }[] {
   const rules: { selector: string; body: string }[] = [];
   for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const selector = (m[1] ?? "").trim();
-    if (!/data-(?:all-)?locked/i.test(selector)) continue;
+    if (!namesLocked(selector)) continue;
     rules.push({ selector, body: m[2] ?? "" });
   }
   return rules;
+}
+
+/** Whether a compiled rule body declares a DIMMING `opacity`.
+ *
+ *  Declarations, not substrings: `transition: opacity 150ms ease` names the
+ *  property without dimming anything, so a `body.includes("opacity")`
+ *  search rejected it wrongly. The value matters too — `opacity: 1` (or
+ *  `1.0`, or `100%`) is the most literal full-ink reset a sheet can write,
+ *  and CSS clamps anything at or above full opacity to opaque, so only a
+ *  value that does NOT provably render fully opaque counts as dim (a
+ *  `var(...)`/`calc(...)` value included: unprovable is not safe).
+ *  (review f22-adv) */
+function dims(body: string): boolean {
+  for (const m of body.matchAll(/(?:^|;)\s*opacity\s*:\s*([^;]*)/gi)) {
+    const raw = (m[1] ?? "").replace(/!important\s*$/i, "").trim();
+    const full = raw.endsWith("%") ? Number.parseFloat(raw) >= 100 : Number.parseFloat(raw) >= 1;
+    if (!full) return true;
+  }
+  return false;
 }
 
 describe("HkDraggableList handle-lane sheet", () => {
@@ -243,11 +287,10 @@ describe("HkDraggableList locked-row ink sheet", () => {
     expect(locked.length, "the sweep must see the sheet's locked-state rules").toBeGreaterThan(0);
 
     for (const rule of locked) {
-      // Lowercased: CSS property names are case-insensitive too (B7).
       expect(
-        rule.body.toLowerCase(),
-        `locked-state rule ${rule.selector} must not dim`,
-      ).not.toContain("opacity");
+        dims(rule.body),
+        `locked-state rule ${rule.selector} must not dim: an opacity declaration must stay fully opaque (1 or 100%)`,
+      ).toBe(false);
     }
   });
 });

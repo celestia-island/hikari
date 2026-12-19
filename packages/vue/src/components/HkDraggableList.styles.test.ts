@@ -49,6 +49,13 @@ function ruleBody(css: string, selector: string): string | null {
  *  earlier version of this pin stayed green while the sheet dimmed the
  *  locked state (review rv2022-mut, M6/M7/M14).
  *
+ *  MATCHING IS CASE-INSENSITIVE, and every body is lowercased before it is
+ *  compared — because CSS and HTML are: an attribute NAME (`[DATA-LOCKED]`)
+ *  and a property name (`OPACITY: 0.65`) both take effect in the browser
+ *  whatever their case, and sass passes the author's case straight through
+ *  to the compiled sheet. A case-sensitive scan would therefore sit green
+ *  over a genuinely dimmed row (review rv2022d-mut, B3/B7).
+ *
  *  `data-dragging` is deliberately NOT matched: the press cue of a live
  *  drag is allowed to dim.
  */
@@ -56,7 +63,7 @@ function lockedRules(css: string): { selector: string; body: string }[] {
   const rules: { selector: string; body: string }[] = [];
   for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const selector = (m[1] ?? "").trim();
-    if (!/data-(?:all-)?locked/.test(selector)) continue;
+    if (!/data-(?:all-)?locked/i.test(selector)) continue;
     rules.push({ selector, body: m[2] ?? "" });
   }
   return rules;
@@ -236,7 +243,11 @@ describe("HkDraggableList locked-row ink sheet", () => {
     expect(locked.length, "the sweep must see the sheet's locked-state rules").toBeGreaterThan(0);
 
     for (const rule of locked) {
-      expect(rule.body, `locked-state rule ${rule.selector} must not dim`).not.toContain("opacity");
+      // Lowercased: CSS property names are case-insensitive too (B7).
+      expect(
+        rule.body.toLowerCase(),
+        `locked-state rule ${rule.selector} must not dim`,
+      ).not.toContain("opacity");
     }
   });
 });

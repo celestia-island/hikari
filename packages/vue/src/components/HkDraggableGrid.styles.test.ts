@@ -47,6 +47,13 @@ function ruleBody(css: string, selector: string): string | null {
  *  stayed green while the sheet dimmed the locked state (review rv2022-mut,
  *  M6/M7/M14).
  *
+ *  MATCHING IS CASE-INSENSITIVE, and every body is lowercased before it is
+ *  compared — because CSS and HTML are: an attribute NAME (`[DATA-LOCKED]`)
+ *  and a property name (`OPACITY: 0.65`) both take effect in the browser
+ *  whatever their case, and sass passes the author's case straight through
+ *  to the compiled sheet. A case-sensitive scan would therefore sit green
+ *  over a genuinely dimmed row (review rv2022d-mut, B3/B7).
+ *
  *  `data-dragging` is deliberately NOT matched: the press cue of a live
  *  drag is allowed to dim.
  */
@@ -54,16 +61,18 @@ function lockedRules(css: string): { selector: string; body: string }[] {
   const rules: { selector: string; body: string }[] = [];
   for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const selector = (m[1] ?? "").trim();
-    if (!/data-(?:all-)?locked/.test(selector)) continue;
+    if (!/data-(?:all-)?locked/i.test(selector)) continue;
     rules.push({ selector, body: m[2] ?? "" });
   }
   return rules;
 }
 
-/** The cell's own locked state, in either compiled value spelling. */
-const LOCKED_CELL = /\.hk-draggable-grid-cell\[data-locked(?:=[^\]]*)?\]$/;
-/** The locked cell's hover override (the no-affordance pin). */
-const LOCKED_CELL_HOVER = /\.hk-draggable-grid-cell\[data-locked(?:=[^\]]*)?\]:hover$/;
+/** The cell's own locked state, in either compiled value spelling — and in
+ *  any case, since an attribute NAME (`[DATA-LOCKED]`) matches in the browser
+ *  exactly like the house lowercase one (review rv2022d-mut, B3). */
+const LOCKED_CELL = /\.hk-draggable-grid-cell\[data-locked(?:=[^\]]*)?\]$/i;
+/** The locked cell's hover override (the no-affordance pin), same case rule. */
+const LOCKED_CELL_HOVER = /\.hk-draggable-grid-cell\[data-locked(?:=[^\]]*)?\]:hover$/i;
 
 describe("HkDraggableGrid locked-cell ink sheet", () => {
   const css = gridCss();
@@ -97,7 +106,11 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
     ).toBe(true);
 
     for (const rule of locked) {
-      expect(rule.body, `locked-state rule ${rule.selector} must not dim`).not.toContain("opacity");
+      // Lowercased: CSS property names are case-insensitive too (B7).
+      expect(
+        rule.body.toLowerCase(),
+        `locked-state rule ${rule.selector} must not dim`,
+      ).not.toContain("opacity");
     }
   });
 
@@ -111,9 +124,13 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
     const locked = lockedRules(css).filter((rule) => LOCKED_CELL.test(rule.selector));
     expect(locked.length, "the cell [data-locked] rule must still exist").toBeGreaterThan(0);
     for (const rule of locked) {
-      expect(rule.body, `locked-state rule ${rule.selector} must not advertise a drag`).toContain(
-        "cursor: default",
-      );
+      // Lowercased (B7): `CURSOR: default` would neutralize the cell's own
+      // override just as well as the lowercase spelling, so the pin must
+      // compare case-insensitively.
+      expect(
+        rule.body.toLowerCase(),
+        `locked-state rule ${rule.selector} must not advertise a drag`,
+      ).toContain("cursor: default");
     }
   });
 
@@ -126,9 +143,12 @@ describe("HkDraggableGrid locked-cell ink sheet", () => {
     const hover = lockedRules(css).filter((rule) => LOCKED_CELL_HOVER.test(rule.selector));
     expect(hover.length, "the cell [data-locked]:hover override must exist").toBeGreaterThan(0);
     for (const rule of hover) {
-      expect(rule.body, `locked-state rule ${rule.selector} must pin the row border`).toContain(
-        "border-color",
-      );
+      // Lowercased for the same reason: `BORDER-COLOR` is the same
+      // declaration to the cascade, so the pin must read it the same way.
+      expect(
+        rule.body.toLowerCase(),
+        `locked-state rule ${rule.selector} must pin the row border`,
+      ).toContain("border-color");
     }
   });
 });

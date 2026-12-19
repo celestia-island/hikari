@@ -110,6 +110,18 @@ export interface BoardNodeInput {
  * padding: the board is unplaced (k = 0) until its container grows past it. */
 const FIT_FLOOR_PX = BOARD_FIT_PAD * 2;
 
+/** "Unplaced" is the fit's own notion of no room: below twice the fit
+ *  padding there is nothing left to frame into, so a fit on that box
+ *  yields k = 0 and paints nothing. That covers a 0×0 hidden container AND
+ *  the collapsed flex item measured on the docs hub (2px, its borders
+ *  only) — a `w > 0` test would have missed the real case. */
+const isUnplaced = (s: BoardViewport): boolean => s.w <= FIT_FLOOR_PX || s.h <= FIT_FLOOR_PX;
+
+/** Every field of a rect finite: a node with a placeholder position has
+ *  not been laid out and has nothing to frame. */
+const isFiniteRect = (r: BoardRect): boolean =>
+  Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.w) && Number.isFinite(r.h);
+
 /** What a drag may do once the whole content is already in view. */
 export type BoardPanMode = "clamp" | "float";
 
@@ -528,18 +540,53 @@ export default defineComponent({
      *  component's UI, not a host decision. */
     let hostOwnsCamera = false;
 
+    /** A flight the host asked for while the board had no box to frame
+     *  into, replayed on the first placed size in place of the recovery
+     *  fit. Only the latest request is kept. */
+    let heldFlight: { id: string; opts?: BoardFlyOptions } | null = null;
+
+    /** A host call into the camera: the framing is the host's from here
+     *  on, and a flight it asked for while unplaced is stale. Every exposed
+     *  method but the read-only `camera` / `viewportSize` goes through it. */
+    const hostClaim = (): void => {
+      heldFlight = null;
+      hostOwnsCamera = true;
+    };
+
+    /** Fly to a node — the exposed `flyToNode`. */
+    function flyToNode(id: string, opts?: BoardFlyOptions): boolean {
+      const rect = rectOf.value.get(id);
+      // An unknown id, or one whose rect is not finite (a placeholder that
+      // has no position yet), leaves the camera alone and reports `false`.
+      if (!rect || !isFiniteRect(rect)) return false;
+      // No box to frame into: a flight now would commit the fit's k = 0
+      // sentinel AND latch the host as the camera's owner, so the recovery
+      // fit would never run and the board stayed blank once it grew. Held
+      // instead — the latch is the replay's.
+      if (isUnplaced(viewportSize.value)) {
+        heldFlight = { id, opts };
+        return true;
+      }
+      hostClaim();
+      cam.flyToRect(rect, opts);
+      return true;
+    }
+
     function refreshSize(): void {
       const el = viewportRef.value;
       if (!el) return;
       const next = { w: el.clientWidth, h: el.clientHeight };
-      // "Unplaced" is the fit's own notion of no room: below twice the fit
-      // padding there is nothing left to frame into, so a fit on that box
-      // yields k = 0 and paints nothing. That covers a 0×0 hidden container
-      // AND the collapsed flex item measured on the docs hub (2px, its
-      // borders only) — a `w > 0` test would have missed the real case.
-      const unplaced = (s: BoardViewport): boolean => s.w <= FIT_FLOOR_PX || s.h <= FIT_FLOOR_PX;
-      const wasUnplaced = unplaced(viewportSize.value);
+      const wasUnplaced = isUnplaced(viewportSize.value);
       viewportSize.value = next;
+      // A held flight is the host's framing: replayed now that there is a
+      // box, it takes the place the recovery fit would have had, and
+      // latches as any host call does. A node gone by then yields to that
+      // fit.
+      if (heldFlight && !isUnplaced(next)) {
+        const held = heldFlight;
+        heldFlight = null;
+        if (flyToNode(held.id, held.opts)) return;
+      }
       // A board can mount before its container has a box: a hidden tab, a
       // collapsed panel, a card whose own parent is still unmounted. The
       // mount fit then frames against nothing and the camera stayed there
@@ -719,23 +766,23 @@ export default defineComponent({
 
     expose({
       fit: () => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.fit();
       },
       zoomIn: () => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.zoomIn();
       },
       zoomOut: () => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.zoomOut();
       },
       zoomToPercent: (p: number, anchor?: BoardPoint) => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.zoomToPercent(p, anchor);
       },
       reset: () => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.fit();
       },
       /** A copy of the viewport's current box (board CSS px) — the box every
@@ -745,21 +792,19 @@ export default defineComponent({
        *  default, tweens with `animate` (`durationMs` defaults to the
        *  board's own settle). */
       setCamera: (target: BoardCamera, opts?: BoardSetCameraOptions) => {
-        hostOwnsCamera = true;
+        hostClaim();
         cam.setCamera(target, opts);
       },
       /** Fly to a node by id: its rect centred in the viewport, at the scale
-       *  that fits it plus `padding` (screen px). Reduced motion snaps. An
-       *  unknown id leaves the camera alone and reports `false` — a host
-       *  flying from data (a search hit, a deep link) must not throw on an
-       *  id that has not rendered yet. */
-      flyToNode: (id: string, opts?: BoardFlyOptions): boolean => {
-        const rect = rectOf.value.get(id);
-        if (!rect) return false;
-        hostOwnsCamera = true;
-        cam.flyToRect(rect, opts);
-        return true;
-      },
+       *  scale that fits it plus `padding` (screen px) — centred unless the
+       *  whole content fits at that scale, in which case the pan clamp
+       *  centres the content. Reduced motion snaps. An unknown id — or one
+       *  whose rect is not finite yet — leaves the camera alone and reports
+       *  `false`: a host flying from data (a search hit, a deep link) must
+       *  not throw on an id that has not rendered. Against a viewport with
+       *  no box yet the flight is HELD and reports `true`: it flies on the
+       *  board's first real size. */
+      flyToNode,
       camera,
     });
 

@@ -99,7 +99,10 @@ export interface UseBoardCameraReturn {
   fit: () => void;
   reset: () => void;
   /** Fly to a world rect: centred in the (end-reserved) viewport at the
-   *  scale that fits it plus `padding` — the camera half of `flyToNode`. */
+  *  scale that fits it plus `padding` — the camera half of `flyToNode`. A
+  *  rect larger than the viewport frames whole below `minK` on the
+  *  geometric ladder; the percent ladder keeps its readable floor and
+  *  crops. An unplaced viewport (no room to frame into) is a no-op. */
   flyToRect: (rect: BoardRect, opts?: BoardFlyOptions) => void;
   /** Cancel any in-flight tween and its pending rAF (call on unmount). */
   stop: () => void;
@@ -172,9 +175,11 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
   };
 
   function animateTo(target: BoardCamera, durationMs = BOARD_ANIM_MS): void {
-    // A non-positive duration has no tween to run (and would divide by
-    // zero below) — it snaps, like HkNodeCanvas's `tweenCamera`.
-    const doSnap = !animated || prefersReducedMotion() || !(durationMs > 0);
+    // A non-positive or non-finite duration has no tween to run: zero
+    // would divide by zero below, and Infinity never advances t past 0,
+    // so the frames would spin at the start forever — it snaps, like
+    // HkNodeCanvas's `tweenCamera`.
+    const doSnap = !animated || prefersReducedMotion() || !(Number.isFinite(durationMs) && durationMs > 0);
     if (doSnap) {
       stopTween();
       camera.value = clampCam(target);
@@ -288,11 +293,21 @@ export function useBoardCamera(options: UseBoardCameraOptions): UseBoardCameraRe
       endReserve: fitEndReserve,
       writingDirection: toValue(fitWritingDirection),
     });
+    // No box to frame into: the fit's k = 0 sentinel (an unplaced board —
+    // a hidden tab, a collapsed panel). Committing it would park the camera
+    // at k 0, or with the floor still at minK at a pan solved for a 0×0
+    // box; nothing moves. The board holds the request instead (HkBoard's
+    // `flyToNode` replays it on the first real size).
+    if (target.k <= 0) return;
     // Show-the-whole-rect wins over the interaction floor, the same way
     // fit() lets an extreme aspect ratio park below minK: without this the
     // clamp would raise k and leave the rect's centre off the viewport's
-    // (k changed, the pan solved for the smaller k did not).
-    if (target.k > 0 && zoomLadder !== "percent") kFloor = Math.min(kFloor, target.k);
+    // (k changed, the pan solved for the smaller k did not). On the PERCENT
+    // ladder that floor is a readability promise and it holds: a rect too
+    // large for the viewport at minK is cropped there, not shrunk (a
+    // 4000×4000 node on an 800×600 board lands at 0.2, 800 px drawn into
+    // 600).
+    if (zoomLadder !== "percent") kFloor = Math.min(kFloor, target.k);
     animateTo(target, opts.durationMs);
   }
 

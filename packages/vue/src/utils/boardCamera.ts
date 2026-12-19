@@ -190,8 +190,17 @@ export type BoardSmallContentPan = "center" | "keep";
  * another world origin clamps identically. Solving against the world
  * origin instead (`(view - drawn) / 2`, `slack` px) used to undo a
  * board's own fit whenever its content sat away from it — measured
- * (2026-12-20): a 200×100 node at world (4000, 3000) fitted on an 800×600
- * board landed at screen (5375, 4025), the shift being `content.origin · k`.
+ * (2026-12-20): a 240×140 node at world (3980, 2980), fitted on an 800×600
+ * board at k 1.25 to camera {−4725, −3512.5}, was clamped to {250, 212.5}
+ * and its centre (4100, 3050) landed at screen (5375, 4025) instead of
+ * (400, 300) — the shift being `content.origin · k`.
+ *
+ * A non-finite camera, content rect or viewport has no window to solve
+ * against: the camera passes through unchanged, the refusal HkNodeCanvas's
+ * `clampCameraToBounds` makes — a NaN reaching the transform makes the
+ * browser drop the whole thing. (`boardBBox` keeps a placeholder junction
+ * out of the content rect; this is the backstop for one that got in, or
+ * for a camera the host itself set.)
  */
 export function boardClampPan(
   cam: BoardCamera,
@@ -200,6 +209,14 @@ export function boardClampPan(
   slack = 0.5,
   small: BoardSmallContentPan = "center",
 ): BoardCamera {
+  if (
+    !Number.isFinite(cam.x) || !Number.isFinite(cam.y) || !Number.isFinite(cam.k)
+    || !Number.isFinite(content.x) || !Number.isFinite(content.y)
+    || !Number.isFinite(content.w) || !Number.isFinite(content.h)
+    || !Number.isFinite(viewport.w) || !Number.isFinite(viewport.h)
+  ) {
+    return cam;
+  }
   const clampAxis = (pan: number, view: number, origin: number, size: number): number => {
     const drawn = size * cam.k;
     // Where the content's near edge sits at pan 0.

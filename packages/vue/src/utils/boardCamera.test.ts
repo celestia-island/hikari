@@ -236,6 +236,18 @@ describe("boardCamera — pan clamp + fit", () => {
     }
   });
 
+  it("passes a non-finite bound through instead of solving it", () => {
+    // A placeholder node's NaN position reaching the content rect, or a
+    // camera the host set to NaN: there is no window to solve against, and
+    // solving anyway produced a NaN pan, which the browser answers by
+    // dropping the whole transform (MUT:clamp-nan-guard). The refusal
+    // mirrors HkNodeCanvas's clampCameraToBounds.
+    const cam = { k: 1, x: 120, y: -50 };
+    expect(boardClampPan(cam, { ...content, x: Number.NaN }, viewport)).toEqual(cam);
+    expect(boardClampPan(cam, content, { w: Number.NaN, h: 600 })).toEqual(cam);
+    expect(boardClampPan({ k: 1, x: Number.NaN, y: 0 }, content, viewport)).toEqual({ k: 1, x: Number.NaN, y: 0 });
+  });
+
   it("fits the whole board with padding and honors the cap", () => {
     const cam = boardFit(content, viewport);
     expect(cam.k).toBeCloseTo(Math.min((800 - 80) / 2000, (600 - 80) / 1200), 6);

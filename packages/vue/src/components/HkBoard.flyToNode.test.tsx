@@ -239,6 +239,85 @@ describe("HkBoard flyToNode / setCamera", () => {
     expect(b.camera).toEqual(START);
   });
 
+  it("a node whose rect is not finite is a no-op too, not a NaN camera", async () => {
+    // A placeholder that has no position yet: without the guard the flight
+    // commits k 4 with a NaN pan (MUT:fly-nan-rect).
+    const broken: BoardNodeInput[] = [{ id: "p", x: Number.NaN, y: 0, w: 400, h: 300, label: "?" }];
+    const { board } = mountBoard({ nodes: broken });
+    await nextTick();
+    const b = handle(board);
+    let found: boolean | undefined;
+    expect(() => {
+      found = b.flyToNode("p", { padding: 80 });
+    }).not.toThrow();
+    expect(found).toBe(false);
+    expect(b.camera).toEqual(START);
+    fly(400);
+    expect(b.camera).toEqual(START);
+  });
+
+  it("a flight asked against an unplaced viewport is held, then flown on the first real size", async () => {
+    // Mounted inside a hidden tab: no box, so the mount fit is the k = 0
+    // sentinel. A flight now must not commit that sentinel nor claim the
+    // camera — it is held and flown once the container has a box
+    // (MUT:fly-while-unplaced). Committed and latched, it kept the board at
+    // k 0 for good: the recovery fit saw a host-owned camera and stood down.
+    box.w = 0;
+    box.h = 0;
+    const { board } = mountBoard({ fitOnMount: true });
+    await nextTick();
+    fly(400);
+    const b = handle(board);
+    expect(b.camera.k).toBe(0);
+    expect(b.flyToNode("a", { padding: 80 })).toBe(true);
+    fly(400);
+    // Still unplaced: nothing committed.
+    expect(b.camera.k).toBe(0);
+
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    expect(b.camera.k).toBeCloseTo(440 / 300, 6);
+    const a = onScreen(b.camera, 200, 150);
+    expect(a.x).toBeCloseTo(VIEW_W / 2, 6);
+    expect(a.y).toBeCloseTo(VIEW_H / 2, 6);
+  });
+
+  it("a held flight whose node is gone by the time the board has a box yields to the recovery fit", async () => {
+    // The deep link pointed at a node the data reload dropped meanwhile. The
+    // replay finds nothing and claims nothing, so the board still gets its
+    // fit (MUT:fly-while-unplaced: with the flight committed against no box
+    // and the latch taken, the camera stayed at k 0).
+    box.w = 0;
+    box.h = 0;
+    const live = ref<BoardNodeInput[]>(nodes);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const board = ref<BoardHandle | null>(null);
+    const app = createApp(defineComponent({
+      setup: () => () => h(HkBoard, { nodes: live.value, fitOnMount: true, ref: board }),
+    }));
+    app.mount(host);
+    mounts.push({ app });
+    await nextTick();
+    fly(400);
+    const b = handle(board);
+    expect(b.flyToNode("a")).toBe(true);
+    live.value = [];
+    await nextTick();
+    box.w = VIEW_W;
+    box.h = VIEW_H;
+    triggerResize();
+    await nextTick();
+    fly(400);
+    // With no nodes the content rect is boardBBox's default (1200×800 plus
+    // the margin): a fit at a real, positive k — not the k 0 of the sentinel.
+    expect(b.camera.k).toBeGreaterThan(0.5);
+    expect(b.camera.k).toBeLessThanOrEqual(1.25 + 1e-6);
+  });
+
   it("setCamera snaps by default and with animate:false, and tweens on request", async () => {
     const { board } = mountBoard();
     await nextTick();
@@ -271,6 +350,22 @@ describe("HkBoard flyToNode / setCamera", () => {
     b.flyToNode("a", { durationMs: 0 });
     expect(b.camera.k).toBeCloseTo((VIEW_H - 80) / 300, 6);
     expect(Number.isFinite(b.camera.x) && Number.isFinite(b.camera.y)).toBe(true);
+  });
+
+  it("a non-finite durationMs snaps too: Infinity never advances a tween", async () => {
+    // With t = elapsed / Infinity = 0 on every frame the flight would sit at
+    // its start and spin rAF forever (MUT:infinity-duration).
+    const { board } = mountBoard();
+    await nextTick();
+    const b = handle(board);
+    const goal: BoardCamera = { x: -200, y: -100, k: 1.5 };
+    b.setCamera(goal, { animate: true, durationMs: Number.POSITIVE_INFINITY });
+    expect(b.camera).toEqual(goal);
+    // Nothing is left spinning: no frame is pending.
+    expect(vi.getTimerCount()).toBe(0);
+    b.flyToNode("a", { durationMs: Number.POSITIVE_INFINITY });
+    expect(b.camera.k).toBeCloseTo((VIEW_H - 80) / 300, 6);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("a flight is the host's framing: a later recovery fit does not take it back", async () => {
@@ -355,10 +450,14 @@ describe("HkBoard flyToNode / setCamera", () => {
   it("flies to a node whose content sits far from the world origin", async () => {
     // A star map's shape: layout coordinates in the thousands. The pan
     // clamp solves its bounds in the content's own frame, so it does not
-    // undo the flight — measured before that fix (MUT:clamp-origin-ignored):
-    // the flight's own target k 3.2 was kept but its pan clamped to the
-    // origin-0 answer {80, 140}, and the node's centre landed at screen
-    // (13200, 9900) instead of the viewport's middle.
+    // undo the flight — measured before that fix, through this component
+    // (MUT:clamp-origin-ignored): the flight's own target k 3.2 was kept but
+    // its pan was clamped to the origin-0 answer {−1520, −852} — the clamp
+    // sees the whole content bbox (both nodes plus the 20 px margin, 600×360,
+    // larger than the viewport at k 3.2), not the node alone — and the
+    // node's centre landed at screen (11600, 8908) instead of the viewport's
+    // middle. The node rect ALONE at unit level gives {80, 140} and
+    // (13200, 9900).
     const far: BoardNodeInput[] = [
       { id: "far", x: 4000, y: 3000, w: 200, h: 100, label: "far" },
       { id: "far2", x: 4400, y: 3200, w: 160, h: 120, label: "far2" },

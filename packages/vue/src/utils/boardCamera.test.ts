@@ -183,6 +183,71 @@ describe("boardCamera — pan clamp + fit", () => {
     expect(cam.y).toBe((viewport.h - 100) / 2);
   });
 
+  it("re-centers a small rect wherever it sits in the world", () => {
+    // The same 240×140 rect at world (3980, 2980): the answer is the
+    // origin-0 one shifted by the content's own lead, so its centre is the
+    // viewport's centre. (Before the fix this returned 280 / 230 and the
+    // rect sat thousands of pixels off-screen — the board's own fit undone.)
+    const far = { x: 3980, y: 2980, w: 240, h: 140 };
+    const cam = boardClampPan({ k: 1, x: 5000, y: -5000 }, far, viewport);
+    expect(cam.x).toBe((viewport.w - 240) / 2 - 3980);
+    expect(cam.y).toBe((viewport.h - 140) / 2 - 2980);
+    expect(4100 * cam.k + cam.x).toBe(viewport.w / 2);
+    expect(3050 * cam.k + cam.y).toBe(viewport.h / 2);
+  });
+
+  it("keeps half a viewport of slack for oversized content wherever it sits", () => {
+    const far = { x: 1000, y: -500, w: 2000, h: 1600 };
+    const hi = boardClampPan({ k: 1, x: 99999, y: 99999 }, far, viewport);
+    // Near edge at most half a viewport in.
+    expect(hi.x).toBe(400 - 1000);
+    expect(hi.y).toBe(300 + 500);
+    const lo = boardClampPan({ k: 1, x: -99999, y: -99999 }, far, viewport);
+    // Far edge at least half a viewport before the end.
+    expect(lo.x).toBe(800 - 2000 - 1000 - 400);
+    expect(lo.y).toBe(600 - 1600 + 500 - 300);
+  });
+
+  it("is translation-invariant: moving the content moves the clamp with it", () => {
+    // The property: the pan AND the content translated together give the
+    // origin-0 answer translated by the content's screen displacement. The
+    // pan has to move as well — a pan inside the origin-0 window can fall
+    // outside the shifted window when only the content moves, and the
+    // comparison would then be clamp-vs-free rather than like-for-like.
+    // Oversized and undersized fixtures so both branches of the axis clamp
+    // are held to it.
+    const k = 1.3;
+    const shift = { x: 4321, y: -876 };
+    for (const rect of [{ x: 0, y: 0, w: 2000, h: 1200 }, { x: 0, y: 0, w: 200, h: 100 }]) {
+      for (const small of ["center", "keep"] as const) {
+        for (const pan of [{ x: 9999, y: -9999 }, { x: -500, y: 999 }, { x: 120, y: 33 }]) {
+          const here = boardClampPan({ k, ...pan }, rect, viewport, 0.5, small);
+          const there = boardClampPan(
+            { k, x: pan.x - shift.x * k, y: pan.y - shift.y * k },
+            { ...rect, x: shift.x, y: shift.y },
+            viewport,
+            0.5,
+            small,
+          );
+          expect(there.x - here.x).toBeCloseTo(-shift.x * k, 6);
+          expect(there.y - here.y).toBeCloseTo(-shift.y * k, 6);
+        }
+      }
+    }
+  });
+
+  it("passes a non-finite bound through instead of solving it", () => {
+    // A placeholder node's NaN position reaching the content rect, or a
+    // camera the host set to NaN: there is no window to solve against, and
+    // solving anyway produced a NaN pan, which the browser answers by
+    // dropping the whole transform (MUT:clamp-nan-guard). The refusal
+    // mirrors HkNodeCanvas's clampCameraToBounds.
+    const cam = { k: 1, x: 120, y: -50 };
+    expect(boardClampPan(cam, { ...content, x: Number.NaN }, viewport)).toEqual(cam);
+    expect(boardClampPan(cam, content, { w: Number.NaN, h: 600 })).toEqual(cam);
+    expect(boardClampPan({ k: 1, x: Number.NaN, y: 0 }, content, viewport)).toEqual({ k: 1, x: Number.NaN, y: 0 });
+  });
+
   it("fits the whole board with padding and honors the cap", () => {
     const cam = boardFit(content, viewport);
     expect(cam.k).toBeCloseTo(Math.min((800 - 80) / 2000, (600 - 80) / 1200), 6);
@@ -316,6 +381,16 @@ describe("boardCamera — content smaller than the viewport", () => {
     expect(far.x).toBe(viewport.w - 100);
     expect(far.y).toBe(-50);
     expect(boardClampPan({ x: 120, y: 33, k: 1 }, content, viewport, 0.5, "keep")).toEqual({ x: 120, y: 33, k: 1 });
+  });
+
+  it('"keep" floats an off-origin rect inside the same window, shifted with it', () => {
+    const far = { x: 3980, y: 2980, w: 200, h: 100 };
+    const hi = boardClampPan({ k: 1, x: 99999, y: 99999 }, far, viewport, 0.5, "keep");
+    expect(hi.x).toBe(viewport.w - 100 - 3980);
+    expect(hi.y).toBe(viewport.h - 50 - 2980);
+    const lo = boardClampPan({ k: 1, x: -99999, y: -99999 }, far, viewport, 0.5, "keep");
+    expect(lo.x).toBe(-100 - 3980);
+    expect(lo.y).toBe(-50 - 2980);
   });
 
   it("content larger than the viewport clamps the same way in both modes", () => {

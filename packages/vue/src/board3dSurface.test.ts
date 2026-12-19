@@ -222,6 +222,18 @@ describe("hikari barrel — 3D board surface", () => {
     }
   });
 
+  it("exports the 3D edge's curve and tube with their defaults", () => {
+    // A host sizing its own wiring reads the same defaults the builders use.
+    expect(barrel.BEZIER_EDGE3D_DEFAULT_TENSION).toBe(0.5);
+    expect(barrel.BEZIER_EDGE3D_DEFAULT_SAMPLES).toBe(32);
+    expect(barrel.EDGE_TUBE_DEFAULT_RADIUS).toBe(0.8);
+    expect(barrel.EDGE_TUBE_DEFAULT_DASH).toBe(8);
+    expect(barrel.EDGE_TUBE_DEFAULT_GAP).toBe(6);
+    expect(barrel.EDGE_TUBE_DEFAULT_SEGMENTS).toBe(64);
+    expect(typeof barrel.createEdgeTube).toBe("function");
+    expect(typeof barrel.createBezierEdge3D).toBe("function");
+  });
+
   it("exports the minimap governance constants, drag sensitivity included", () => {
     // A consumer writing its own drag control needs the same sensitivity
     // the built-in one uses — it must not stay module-private.

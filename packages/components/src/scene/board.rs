@@ -469,6 +469,9 @@ pub fn board_zoom_at(camera: BoardCamera, target_k: f64, anchor: BoardPoint) -> 
 /// Clamp the pan so the content bbox can never be dragged fully out of view:
 /// content larger than the viewport keeps half a viewport of slack on each
 /// side, content smaller than the viewport re-centers (`boardClampPan`).
+/// Every bound is solved in the content's own frame, so the same rect clamps
+/// identically wherever it sits in the world (origin-0 content reduces to
+/// the plain viewport numbers).
 pub fn board_clamp_pan(
     camera: BoardCamera,
     content: BoardRect,
@@ -484,17 +487,19 @@ pub fn board_clamp_pan_with_slack(
     viewport: BoardViewport,
     slack: f64,
 ) -> BoardCamera {
-    let axis = |pan: f64, view: f64, size: f64| -> f64 {
+    let axis = |pan: f64, view: f64, origin: f64, size: f64| -> f64 {
         let drawn = size * camera.k;
+        // Where the content's near edge sits at pan 0.
+        let lead = origin * camera.k;
         if drawn <= view {
-            return (view - drawn) / 2.0;
+            return (view - drawn) / 2.0 - lead;
         }
         let slack_px = view * slack;
-        pan.max(view - drawn - slack_px).min(slack_px)
+        pan.max(view - drawn - lead - slack_px).min(slack_px - lead)
     };
     BoardCamera::new(
-        axis(camera.x, viewport.w, content.w),
-        axis(camera.y, viewport.h, content.h),
+        axis(camera.x, viewport.w, content.x, content.w),
+        axis(camera.y, viewport.h, content.y, content.h),
         camera.k,
     )
 }
@@ -1350,8 +1355,9 @@ pub struct BoardProps {
     #[default(true)]
     pub animated: bool,
 
-    /// Fit the board on mount (Vue `fitOnMount`). The host runs the fit; the
-    /// flag records the Vue contract it must honour.
+    /// Fit the board on mount and after an unplaced start (Vue `fitOnMount`).
+    /// The host runs the fit; the flag records the Vue contract it must
+    /// honour.
     #[default(true)]
     pub fit_on_mount: bool,
 
@@ -1810,6 +1816,59 @@ mod tests {
         let clamped =
             board_clamp_camera(BoardCamera::new(0.0, 0.0, 9.0), content, viewport, 4.0, 0.2);
         assert_eq!(clamped.k, 4.0);
+    }
+
+    #[test]
+    fn board_clamp_pan_is_origin_aware_like_the_vue_rules() {
+        let viewport = BoardViewport::new(800.0, 600.0);
+        // A small rect far from the origin re-centers: the origin-0 answer
+        // shifted by the content's own lead, so its centre is the viewport's.
+        let far_small = BoardRect::new(3980.0, 2980.0, 240.0, 140.0);
+        let centered = board_clamp_pan(BoardCamera::new(5000.0, -5000.0, 1.0), far_small, viewport);
+        assert_eq!(centered.x, (800.0 - 240.0) / 2.0 - 3980.0);
+        assert_eq!(centered.y, (600.0 - 140.0) / 2.0 - 2980.0);
+        let centre = board_to_screen(centered, BoardPoint::new(4100.0, 3050.0));
+        assert_eq!(centre.x, 400.0);
+        assert_eq!(centre.y, 300.0);
+        // Oversized content keeps its half-viewport of slack around the SAME
+        // window, shifted with the content.
+        let far_large = BoardRect::new(1000.0, -500.0, 2000.0, 1600.0);
+        let hi = board_clamp_pan(BoardCamera::new(99999.0, 99999.0, 1.0), far_large, viewport);
+        assert_eq!((hi.x, hi.y), (400.0 - 1000.0, 300.0 + 500.0));
+        let lo = board_clamp_pan(
+            BoardCamera::new(-99999.0, -99999.0, 1.0),
+            far_large,
+            viewport,
+        );
+        assert_eq!(
+            (lo.x, lo.y),
+            (
+                800.0 - 2000.0 - 1000.0 - 400.0,
+                600.0 - 1600.0 + 500.0 - 300.0
+            )
+        );
+
+        // The property: the pan AND the content translated together give the
+        // origin-0 answer translated by the content's screen displacement,
+        // over an oversized and an undersized fixture.
+        let k = 1.3;
+        let (sx, sy) = (4321.0, -876.0);
+        for (w, h) in [(2000.0, 1200.0), (200.0, 100.0)] {
+            for (px, py) in [(9999.0, -9999.0), (-500.0, 999.0), (120.0, 33.0)] {
+                let here = board_clamp_pan(
+                    BoardCamera::new(px, py, k),
+                    BoardRect::new(0.0, 0.0, w, h),
+                    viewport,
+                );
+                let there = board_clamp_pan(
+                    BoardCamera::new(px - sx * k, py - sy * k, k),
+                    BoardRect::new(sx, sy, w, h),
+                    viewport,
+                );
+                assert!((there.x - here.x + sx * k).abs() < 1e-9, "w={w} pan={px}");
+                assert!((there.y - here.y + sy * k).abs() < 1e-9, "h={h} pan={py}");
+            }
+        }
     }
 
     #[test]

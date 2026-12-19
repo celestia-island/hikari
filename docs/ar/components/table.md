@@ -476,7 +476,7 @@ rsx! {
 
 ثلاثة أشياء لا تستطيع الجداول المولَّدة أعلاه إظهارها، لأنها ليست إعلانات خصائص:
 
-- **الفتحات.** `cell-<key>`, `span-row` (بحمولة `{ row, value, index }`)، و`section` (بحمولة `{ section, index }`) و`empty` فتحات هذا المكوّن في Vue: مرّرها ككائن الأبناء (`{{ "cell-state": … , empty: () => … }}`)، لا كخصائص أبداً — فلا واحدة منها تظهر في جدول الخصائص.
+- **الفتحات.** `cell-<key>`, `span-row` (بحمولة `{ row, valueindex }`)، و`section` (بحمولة `{ section, index }`) و`empty` فتحات هذا المكوّن في Vue: مرّرها ككائن الأبناء (`{{ "cell-state": … , empty: () => … }}`)، لا كخصائص أبداً — فلا واحدة منها تظهر في جدول الخصائص.
 - **حقول الأعمدة.** واجهة `Column` (`key`، و`title`، و`headerLabel`، و`width`، و`sortable`، و`align`، و`copyable`، و`singleLine`، و`minWidth`) نوع العناصر في `columns`؛ والجدول يسرد الخاصية لا شكل عنصرها — والشكل هو قسم «الأعمدة والصفوف» أعلاه.
 - **لا خاصية `selectedRows`.** فالمكوّن يعلن `update:selectedRows` وحدها في `emits`، فالربط المدعوم `v-model:selectedRows`؛ وزوج `selectedRows` / `onUpdate:selectedRows` الحرفي يفشل في التحقّق النوعي بـ `TS2322` (مجرَّب على مثال هذه الصفحة نفسه).
 

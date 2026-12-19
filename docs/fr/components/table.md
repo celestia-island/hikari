@@ -479,7 +479,7 @@ Une ligne à cheval est **inerte** : elle ne participe ni à la sélection, ni a
 
 Trois choses que les tableaux générés ci-dessus ne peuvent pas montrer, parce qu'elles ne sont pas des déclarations de props :
 
-- **Slots.** `cell-<key>`, `span-row` (charge utile `{ row, valueindex`), `section` (charge utile `{ section, index }`) et `empty` sont les slots Vue de ce composant : passez-les comme objet d'enfants (`{{ "cell-state": … , empty: () => … }}`), jamais comme props — aucun n'apparaît dans le tableau des props.
+- **Slots.** `cell-<key>`, `span-row` (charge utile `{ row, index }`), `section` (charge utile `{ section, index }`) et `empty` sont les slots Vue de ce composant : passez-les comme objet d'enfants (`{{ "cell-state": … , empty: () => … }}`), jamais comme props — aucun n'apparaît dans le tableau des props.
 - **Champs de colonne.** L'interface `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) est le type d'élément de `columns` ; le tableau liste le prop, pas la forme de son élément — cette forme est la section `Columns and rows` ci-dessus.
 - **Aucun prop `selectedRows`.** Le composant ne déclare que `update:selectedRows` dans `emits`, donc la liaison prise en charge est `v-model:selectedRows` ; un couple littéral `selectedRows` / `onUpdate:selectedRows` échoue au contrôle de type avec `TS2322` (testé contre l'exemple de cette page même).
 

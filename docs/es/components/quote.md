@@ -133,7 +133,7 @@ export default () => (
 
 - La raíz es una región `role="note"`, así que la cita es alcanzable como aparte en lugar de como texto de cuerpo; `note` no es una región viva, así que un mensaje que deba interrumpir necesita que se pase `role="alert"` en el sitio de llamada (véase Tonos: el atributo no tiene tipo en TSX).
 - La barra de acento es decoración y todos los tonos conservan las tintas de texto estándar, así que el color nunca es lo único que transporta el mensaje: diga el peso en el `title`.
-- La barra se lee en la dirección de escritura (`border-inline-start`), así que la cita sigue al `dir` circundante en lugar de fijarse a la izquierda.
+- La barra se lee en la dirección de escritura (`inset-inline-start`), así que la cita sigue al `dir` circundante en lugar de fijarse a la izquierda; sus extremos usan el redondeo del tema `--radius-full`.
 - `fit` solo cambia la disposición: no se añade ningún elemento enfocable, y una cita sin slot `action` no tiene parada en el orden de tabulación.
 - La fila de acciones es marcado propio de quien llama, así que los nombres, roles y anillo de foco de sus botones son asunto de los botones; `HkQuote` solo los espacia.
 

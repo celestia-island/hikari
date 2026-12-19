@@ -101,17 +101,26 @@ describe("HkQuote", () => {
   });
 });
 
-/** The visual grammar contract: the bar IS the visual. The mark carries
- *  the accent bar (border-inline-start, tone variable); it must NOT
- *  paint a background, border-radius, or shadow — anything card-like
- *  would turn the quote back into the placeholder card the component
- *  exists to replace. */
+/** The visual grammar contract: the bar IS the visual. The mark draws the
+ *  accent bar as a pseudo element (tone variable, caps rounded with the
+ *  theme radius token — a pseudo, so the mark BOX itself stays bare); it
+ *  must NOT paint a background, border-radius, or shadow on its own box —
+ *  anything card-like would turn the quote back into the placeholder card
+ *  the component exists to replace. */
 describe("HkQuote styles contract", () => {
   const scss = readFileSync(join(here, "HkQuote.scss"), "utf8");
 
-  it("draws the accent bar with the tone variable on the mark", () => {
-    expect(scss).toMatch(/\.hk-quote-mark[\s\S]*?border-inline-start:\s*3px solid var\(--hk-quote-bar\)/);
+  it("draws the accent bar as a rounded pseudo element with the tone variable", () => {
+    // The bar is a ::before (not a border) so its caps can take the
+    // theme rounding token; the mark box itself stays bare.
+    expect(scss).toMatch(/\.hk-quote-mark::before[\s\S]*?border-radius:\s*var\(--radius-full/);
+    expect(scss).toMatch(/\.hk-quote-mark::before[\s\S]*?background:\s*var\(--hk-quote-bar\)/);
     expect(scss).toMatch(/--hk-quote-bar:\s*var\(--hi-color-primary/);
+    expect(scss, "the border grammar is gone from the mark").not.toMatch(/border-inline-start:\s*3px solid/);
+    // Geometry parity with the old border: the prose starts where the
+    // border used to put it (padding + bar width). Dropping the +3px
+    // re-renders the prose 3px closer to the edge with every gate green.
+    expect(scss).toMatch(/padding-inline-start:\s*calc\(0\.875rem \+ 3px\)/);
   });
 
   it("maps every tone class onto a house color token", () => {
@@ -127,5 +136,9 @@ describe("HkQuote styles contract", () => {
     expect(markBlock).not.toMatch(/background/);
     expect(markBlock).not.toMatch(/border-radius/);
     expect(markBlock).not.toMatch(/box-shadow/);
+    // MUT:quote-bar-rounding — the rounding lives on the BAR (the pseudo
+    // element), never on the mark box; a card-chrome radius on the mark
+    // must red here.
+    expect(markBlock).not.toMatch(/::before/);
   });
 });

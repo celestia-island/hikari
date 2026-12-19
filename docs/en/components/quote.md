@@ -133,7 +133,7 @@ export default () => (
 
 - The root is a `role="note"` region, so the quote is reachable as an aside rather than as body text; `note` is not a live region, so a message that must interrupt needs `role="alert"` passed at the call site (see Tones — the attribute has no TSX type).
 - The accent bar is decoration and every tone keeps the standard text inks, so the colour is never the only thing carrying the message — say the weight in the `title`.
-- The bar reads in the writing direction (`border-inline-start`), so the quote follows the surrounding `dir` instead of pinning itself to the left.
+- The bar reads in the writing direction (`inset-inline-start`), so the quote follows the surrounding `dir` instead of pinning itself to the left; its caps take the theme's `--radius-full` rounding.
 - `fit` changes layout only: no focusable element is added, and a quote with no `action` slot has no stop in the Tab order.
 - The action row is the caller's own markup, so the names, roles and focus ring of its buttons are the buttons' business; `HkQuote` only spaces them.
 

@@ -79,7 +79,8 @@ describe("createBezierEdge3D", () => {
 
   it("clamps tension to [0, 1], a non-finite one being the default", () => {
     // Along the chord alone every tension gives the same midpoint (c1 + c2
-    // is always a + b there); a tangent away from it is what tension pulls.
+    // is always a + b there); a tangent away from it is what tension pulls
+    // (MUT:tension-unclamped).
     const from: Vec3 = [0, 1, 0];
     const mid = (tension: number): Vec3 => createBezierEdge3D(A, B, { tension, samples: 3, tangents: { from } })[1]!;
     expect(mid(-3)).toEqual(mid(0));

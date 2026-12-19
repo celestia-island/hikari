@@ -104,7 +104,8 @@ describe("HkBoard flyToNode / setCamera", () => {
     // Both clocks the tween reads must be the SAME fake clock: `tweenStart`
     // comes from performance.now() and each frame's `now` from rAF. Faking
     // rAF alone leaves performance real and every frame lands before the
-    // flight began (measured: frame now=16 against perf≈987).
+    // flight began — measured: frame now=16 against perf≈987
+    // (MUT:raf-without-perf).
     vi.useFakeTimers({
       toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout"],
     });
@@ -280,7 +281,8 @@ describe("HkBoard flyToNode / setCamera", () => {
     fly(400);
     const flown = { ...b.camera };
     // Collapse to the docs-hub shape and come back: the degenerate→real
-    // path re-fits a board the HOST never framed; this one it did.
+    // path re-fits a board the HOST never framed; this one it did
+    // (MUT:fly-owns-camera-dropped).
     box.w = 2;
     box.h = 304;
     triggerResize();
@@ -350,8 +352,9 @@ describe("HkBoard flyToNode / setCamera", () => {
   it("flies to a node whose content sits far from the world origin", async () => {
     // A star map's shape: layout coordinates in the thousands. The pan
     // clamp solves its bounds in the content's own frame, so it does not
-    // undo the flight (measured before that fix: a node at (4000, 3000)
-    // landed at screen x 5375 after the board's own fit).
+    // undo the flight — measured before that fix: a node at (4000, 3000)
+    // landed at screen x 5375 after the board's own fit
+    // (MUT:clamp-origin-ignored).
     const far: BoardNodeInput[] = [
       { id: "far", x: 4000, y: 3000, w: 200, h: 100, label: "far" },
       { id: "far2", x: 4400, y: 3200, w: 160, h: 120, label: "far2" },

@@ -20,6 +20,49 @@ export type HkStatusMessageRow = StatusMessage | DeepReadonly<StatusMessage>;
  *  stays reachable through the row's `title`. */
 const MESSAGE_TEXT_MAX_PX = 260;
 
+/** ONE detail-row geometry for every label/value row of this popover —
+ *  version (panel/engine), protocol, network, stale-lane and extraDetails
+ *  rows all render through these three styles.
+ *
+ *  Vertical: `align-items: baseline`, so label and value share one true
+ *  text baseline on every font stack. Plain `center` centers each side's
+ *  LINE BOX — but the two sides hit different fonts (CJK label runs inflate
+ *  their line box while a Latin-only mono value stays flat), and under
+ *  center every such metric difference became a per-row baseline drift:
+ *  the 2026-12-20 user screenshot shows labels evenly pitched at one line
+ *  height while the values wobbled -2..+1px row by row. Baselines are
+ *  engine- and font-independent: exactly equal, always.
+ *
+ *  Horizontal: the label's `margin-right: auto` right-aligns the value
+ *  with a fixed 6px icon→label gap. The retired `space-between` +
+ *  `min-width: 72px` variant split the free space across BOTH gaps, so
+ *  stale-lane/extra rows carried a visibly wider icon→label gap than the
+ *  fact rows of the same popover (the other half of the same report).
+ *
+ *  Icons opt OUT of the baseline group (`align-self: center` — an SVG's
+ *  baseline is its bottom margin edge, which would hang the glyph above
+ *  the caps). */
+const DETAIL_ROW_STYLE = {
+  display: "flex",
+  alignItems: "baseline",
+  gap: "6px",
+  maxWidth: "400px",
+} as const;
+/** Detail-row icon/glyph wrapper: centered against the line, never
+ *  shrinking (label and value absorb the width pressure). */
+const DETAIL_ICON_STYLE = {
+  opacity: 0.5,
+  flexShrink: 0,
+  display: "inline-flex",
+  alignSelf: "center",
+} as const;
+/** Detail-row label: fixed gap after the icon, value right-aligned. */
+const DETAIL_LABEL_STYLE = {
+  opacity: 0.5,
+  flexShrink: 0,
+  marginRight: "auto",
+} as const;
+
 /**
  * HkStatusBar — connection + version status pill for app footers.
  * (Upstreamed from shittim-chest's plana-legacy layer.)
@@ -778,17 +821,17 @@ export const HkStatusBar = defineComponent({
                   </div>
                   {(props.dataLanes ?? []).slice(0, 3).map((lane) => (
                     // The SAME geometry as the `extraDetails` rows below
-                    // (label column, right-aligned ellipsised value): one
-                    // row style for detail lines, never a second one.
+                    // (label column, right-aligned ellipsised value): the
+                    // shared DETAIL_* styles, never a second geometry.
                     <div
                       key={lane.key}
                       data-stale-lane={lane.key}
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", maxWidth: "400px" }}
+                      style={{ ...DETAIL_ROW_STYLE }}
                     >
-                      <span style={{ opacity: 0.5, flexShrink: 0, display: "inline-flex" }}>
+                      <span style={{ ...DETAIL_ICON_STYLE }}>
                         <Activity size={12} style={{ opacity: 0.5 }} />
                       </span>
-                      <span style={{ opacity: 0.5, flexShrink: 0, minWidth: "72px", marginRight: "auto" }}>{lane.label}</span>
+                      <span style={{ ...DETAIL_LABEL_STYLE }}>{lane.label}</span>
                       <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {t("hikari::statusBar.lastSync", "Last updated {time}").replace("{time}", fmtClock(lane.lastOkAt))}
                       </span>
@@ -875,9 +918,9 @@ export const HkStatusBar = defineComponent({
                   behind `compact` inside the info branch, which left the
                   idle auth popover versionless). The inline tag keeps its
                   own copy; this card is the details surface. */}
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Monitor size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.panel", "Panel")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Monitor size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.panel", "Panel")}</span>
                 <span
                   class="s-status-bar-popover-value"
                   style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})` }}
@@ -886,9 +929,9 @@ export const HkStatusBar = defineComponent({
                 </span>
               </div>
               {ev && (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <Cog size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                  <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.engine", "Engine")}</span>
+                <div style={{ ...DETAIL_ROW_STYLE }}>
+                  <Cog size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                  <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.engine", "Engine")}</span>
                   <span
                     class="s-status-bar-popover-value"
                     style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})` }}
@@ -902,9 +945,9 @@ export const HkStatusBar = defineComponent({
                 // is wired, so there are no transport facts to show and a
                 // bare "Protocol unknown" row would leak (R3 catch).
                 <>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Plug size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.protocol", "Protocol")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Plug size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.protocol", "Protocol")}</span>
                 {connecting ? (
                   <span style={{ color: "var(--hi-color-warning-fg, rgb(var(--color-warning)))" }}>
                     {t("hikari::statusBar.probing", "Probing...")}
@@ -913,17 +956,17 @@ export const HkStatusBar = defineComponent({
                   <span>{t(tierLabelKey, tier)}</span>
                 )}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Globe size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.network", "Network")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Globe size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.network", "Network")}</span>
                 <span>{regionDisplayName(info.region, locale, t)}{info.asn != null ? ` · AS${info.asn}` : ""}{info.isLocalhost ? " · " + t("hikari::statusBar.local", "Local") : ""}</span>
               </div>
                 </>
               )}
               {info && (props.extraDetails ?? []).map((row) => (
-                <div key={row.key} data-extra-detail={row.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", maxWidth: "400px" }}>
-                  <span style={{ opacity: 0.5, flexShrink: 0, display: "inline-flex" }}>{row.icon}</span>
-                  <span style={{ opacity: 0.5, flexShrink: 0, minWidth: "72px", marginRight: "auto" }}>{row.label}</span>
+                <div key={row.key} data-extra-detail={row.key} style={{ ...DETAIL_ROW_STYLE }}>
+                  <span style={{ ...DETAIL_ICON_STYLE }}>{row.icon}</span>
+                  <span style={{ ...DETAIL_LABEL_STYLE }}>{row.label}</span>
                   <span title={row.value} style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})`, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                 </div>
               ))}

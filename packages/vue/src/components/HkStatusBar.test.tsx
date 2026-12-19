@@ -179,11 +179,72 @@ describe("HkStatusBar", () => {
     expect(value.textContent).toBe("gateway.celestia.world");
     expect(value.title).toBe("gateway.celestia.world");
     expect(value.style.textOverflow).toBe("ellipsis");
-    // The label column keeps a minimum width — a long value must not
-    // squeeze it (the row space-between-aligns instead).
-    const label = row!.querySelector("span[style*='min-width'], span:nth-child(2)") as HTMLElement;
-    expect(label.style.minWidth).toBe("72px");
+    // ONE detail-row geometry (2026-12-20): the row baseline-aligns
+    // label and value, the icon centers itself, and the label carries
+    // the shared margin-right:auto label style — the retired
+    // space-between/min-width variant would widen the icon→label gap.
+    expect((row as HTMLElement).style.alignItems).toBe("baseline");
+    const icon = row!.querySelector("span:nth-child(1)") as HTMLElement;
+    expect(icon.style.alignSelf).toBe("center");
+    const label = row!.querySelector("span:nth-child(2)") as HTMLElement;
+    expect(label.style.minWidth).toBe("");
     expect(label.style.flexShrink).toBe("0");
+    expect(label.style.marginRight).toBe("auto");
+  });
+
+  it("renders every detail row through the shared baseline geometry", async () => {
+    // Stale lanes, fact rows and extra rows render in ONE popover; before
+    // the 2026-12-20 unification they carried two different geometries
+    // (space-between + min-width label vs margin-right:auto label) and
+    // center-aligned line boxes whose baselines drifted per font stack.
+    const container = mountBar({
+      version: "1.2.3",
+      engineVersion: "9.8.7",
+      connectionStatus: "connected",
+      connectionInfo: INFO,
+      dataStatus: "stale",
+      dataLanes: [{ key: 1, label: "Lanes / roster", lastOkAt: 1_700_000_000_000 }],
+      extraDetails: [
+        { key: "gateway", label: "Gateway", value: "gateway.celestia.world" },
+      ],
+    });
+    await nextTick();
+    container
+      .querySelector<HTMLElement>(".s-status-bar-tag")!
+      .dispatchEvent(new MouseEvent("mouseenter"));
+    await nextTick();
+    const panel = document.body.querySelector<HTMLElement>(".hk-popover-panel");
+    expect(panel, "popover opens on hover").toBeTruthy();
+    const rows = [
+      ...Array.from(panel!.querySelectorAll<HTMLDivElement>("[data-stale-lane]")),
+      ...Array.from(panel!.querySelectorAll<HTMLDivElement>("[data-extra-detail]")),
+    ];
+    // The fact rows (panel/engine/protocol/network) carry the same shared
+    // style object; assert at least the stale-lane and extra rows joined
+    // them, then pin the geometry on every row in the card.
+    expect(rows.length).toBe(2);
+    const card = panel!.querySelector<HTMLElement>("[data-status-bar-card]")!;
+    // The heading row is a title band (font-weight 600, center-aligned),
+    // not a detail row — exclude it by its weight.
+    const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div"))
+      .filter(
+        (el) =>
+          el.style.display === "flex" && el.style.gap === "6px" && !el.style.fontWeight,
+      );
+    expect(detailRows.length).toBeGreaterThanOrEqual(6);
+    for (const row of detailRows) {
+      expect(row.style.alignItems, "every detail row baseline-aligns").toBe("baseline");
+      expect(row.style.justifyContent, "no row space-between-aligns anymore").toBe("");
+      const first = row.firstElementChild as HTMLElement;
+      expect(first.style.alignSelf, "the leading icon centers itself").toBe("center");
+    }
+    // No label column keeps the retired minimum width (value cells keep
+    // their deliberate min-width:0 shrink contract — only the 72px label
+    // floor is gone).
+    const retiredLabels = Array.from(card.querySelectorAll<HTMLElement>("span")).filter(
+      (el) => el.style.minWidth === "72px",
+    );
+    expect(retiredLabels.length, "the retired min-width:72px label is gone").toBe(0);
   });
 
   it("renders no extraDetails rows when the prop is absent", async () => {

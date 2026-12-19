@@ -459,6 +459,32 @@ const STATUS_BAR_PROTOCOL_ICON: MdiIcon = MdiIcon::SwapHorizontal;
 /// The network row's glyph (lucide `Globe` → the crate's location glyph).
 const STATUS_BAR_NETWORK_ICON: MdiIcon = MdiIcon::Marker;
 
+/// ONE detail-row geometry for every label/value row of the details card —
+/// version (panel/engine), protocol, network and extraDetails rows all
+/// render through these styles, mirroring HkStatusBar.tsx's DETAIL_*
+/// constants. Vertical: `align-items: baseline`, so label and value share
+/// one true text baseline on every font stack — plain `center` centers each
+/// side's line box, and the two sides hit different fonts (CJK label runs
+/// inflate their line box while a Latin-only mono value stays flat), which
+/// under center became a per-row baseline drift (2026-12-20 user screenshot:
+/// labels evenly pitched, values wobbling -2..+1px row by row). Horizontal:
+/// the label's `margin-right: auto` right-aligns the value with a fixed 6px
+/// icon gap — the retired `space-between` + `min-width: 72px` variant split
+/// the free space across both gaps and made rows of one popover disagree.
+pub const STATUS_BAR_DETAIL_ROW_STYLE: &str =
+    "display:flex;align-items:baseline;gap:6px;max-width:400px";
+/// Built-in glyph wrapper in a detail row: centered against the line.
+/// NOTE: unlike the Vue twin (which dims its bare lucide svgs inline), the
+/// HkIcon path carries no opacity here — that pre-existing ink-parity gap
+/// is deliberately NOT closed by this geometry wave.
+pub const STATUS_BAR_DETAIL_GLYPH_STYLE: &str =
+    "display:inline-flex;align-self:center;flex-shrink:0";
+/// Host-supplied icon vnode wrapper: carries the row dimming Vue applies.
+pub const STATUS_BAR_DETAIL_ICON_STYLE: &str =
+    "opacity:0.5;flex-shrink:0;display:inline-flex;align-self:center";
+/// Detail-row label: fixed gap after the icon, value right-aligned.
+pub const STATUS_BAR_DETAIL_LABEL_STYLE: &str = "opacity:0.5;flex-shrink:0;margin-right:auto";
+
 /// Vue's presence-only marker: `data-*` carries `"true"` while the flag is on
 /// and is ABSENT otherwise (a serialized `="false"` still answers a
 /// `[data-compact]` selector).
@@ -744,10 +770,13 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
 
     let engine_row = engine_version.as_ref().map(|engine| {
         rsx! {
-            div { style: "display:flex;align-items:center;gap:6px",
-                HkIcon { icon: STATUS_BAR_ENGINE_ICON, size: GlyphSize::Exact(12) }
+            div { style: STATUS_BAR_DETAIL_ROW_STYLE,
                 span {
-                    style: "opacity:0.5;margin-right:auto",
+                    style: STATUS_BAR_DETAIL_GLYPH_STYLE,
+                    HkIcon { icon: STATUS_BAR_ENGINE_ICON, size: GlyphSize::Exact(12) }
+                }
+                span {
+                    style: STATUS_BAR_DETAIL_LABEL_STYLE,
                     {t("components.hk.statusBar.engine", "Engine")}
                 }
                 span {
@@ -770,10 +799,13 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
             props.is_localhost,
         );
         Some(rsx! {
-            div { style: "display:flex;align-items:center;gap:6px",
-                HkIcon { icon: STATUS_BAR_PROTOCOL_ICON, size: GlyphSize::Exact(12) }
+            div { style: STATUS_BAR_DETAIL_ROW_STYLE,
                 span {
-                    style: "opacity:0.5;margin-right:auto",
+                    style: STATUS_BAR_DETAIL_GLYPH_STYLE,
+                    HkIcon { icon: STATUS_BAR_PROTOCOL_ICON, size: GlyphSize::Exact(12) }
+                }
+                span {
+                    style: STATUS_BAR_DETAIL_LABEL_STYLE,
                     {t("components.hk.statusBar.protocol", "Protocol")}
                 }
                 span {
@@ -781,10 +813,13 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     {protocol_text}
                 }
             }
-            div { style: "display:flex;align-items:center;gap:6px",
-                HkIcon { icon: STATUS_BAR_NETWORK_ICON, size: GlyphSize::Exact(12) }
+            div { style: STATUS_BAR_DETAIL_ROW_STYLE,
                 span {
-                    style: "opacity:0.5;margin-right:auto",
+                    style: STATUS_BAR_DETAIL_GLYPH_STYLE,
+                    HkIcon { icon: STATUS_BAR_NETWORK_ICON, size: GlyphSize::Exact(12) }
+                }
+                span {
+                    style: STATUS_BAR_DETAIL_LABEL_STYLE,
                     {t("components.hk.statusBar.network", "Network")}
                 }
                 span { {network_text} }
@@ -804,13 +839,13 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
             rsx! {
                 div {
                     "data-extra-detail": key,
-                    style: "display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:400px",
+                    style: STATUS_BAR_DETAIL_ROW_STYLE,
                     span {
-                        style: "opacity:0.5;flex-shrink:0;display:inline-flex",
+                        style: STATUS_BAR_DETAIL_ICON_STYLE,
                         {row.icon.clone().unwrap_or_else(empty_vnode)}
                     }
                     span {
-                        style: "opacity:0.5;flex-shrink:0;min-width:72px;margin-right:auto",
+                        style: STATUS_BAR_DETAIL_LABEL_STYLE,
                         {label}
                     }
                     span {
@@ -870,10 +905,13 @@ pub fn StatusBar(props: StatusBarProps) -> Element {
                     if let Some(hint) = &click_hint {
                         {hint.clone()}
                     }
-                    div { style: "display:flex;align-items:center;gap:6px",
-                        HkIcon { icon: STATUS_BAR_PANEL_ICON, size: GlyphSize::Exact(12) }
+                    div { style: STATUS_BAR_DETAIL_ROW_STYLE,
                         span {
-                            style: "opacity:0.5;margin-right:auto",
+                            style: STATUS_BAR_DETAIL_GLYPH_STYLE,
+                            HkIcon { icon: STATUS_BAR_PANEL_ICON, size: GlyphSize::Exact(12) }
+                        }
+                       span {
+                            style: STATUS_BAR_DETAIL_LABEL_STYLE,
                             {t("components.hk.statusBar.panel", "Panel")}
                         }
                         span {
@@ -1389,6 +1427,49 @@ mod tests {
         assert!(!html.contains("data-status-actions"), "{html}");
         // The sentinel `none` tier is not in play here, so both rows show.
         assert!(html.contains("s-status-bar-popover-value"), "{html}");
+    }
+
+    #[test]
+    fn status_bar_detail_rows_share_one_geometry() {
+        // Every label/value row of the details card rides ONE shared
+        // geometry (mirrors HkStatusBar.tsx's DETAIL_* contract):
+        // baseline-aligned (font-metric-proof vertical centering), a
+        // fixed 6px icon gap with the value right-aligned, and no trace
+        // of the retired space-between/min-width variant. The heading
+        // row keeps its own center alignment — it is a title band, not a
+        // detail row.
+        let html = StatusBar(StatusBarProps {
+            connection_status: StatusBarConnection::Connected,
+            engine_version: Some("1.2.3 aaa1111".to_string()),
+            transport_tier: Some("ws".to_string()),
+            region: Some("TW".to_string()),
+            popup_open: true,
+            extra_details: vec![StatusBarExtraDetail {
+                key: "gateway".to_string(),
+                icon: None,
+                label: "Gateway".to_string(),
+                value: "gw.example.test".to_string(),
+            }],
+            ..Default::default()
+        })
+        .render_to_html();
+        let row_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_ROW_STYLE);
+        assert_eq!(
+            html.matches(&row_needle).count(),
+            5,
+            "panel + engine + protocol + network + one extra row: {html}"
+        );
+        let label_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_LABEL_STYLE);
+        assert_eq!(html.matches(&label_needle).count(), 5, "{html}");
+        let glyph_needle = format!("style=\"{}\"", STATUS_BAR_DETAIL_GLYPH_STYLE);
+        assert_eq!(html.matches(&glyph_needle).count(), 4, "{html}");
+        assert!(!html.contains("justify-content:space-between"), "{html}");
+        assert!(!html.contains("min-width:72px"), "{html}");
+        assert!(!html.contains("align-items:center;gap:6px\""), "{html}");
+        assert!(
+            html.contains("display:flex;align-items:center;gap:6px;margin-bottom:6px"),
+            "the heading keeps its title-band centering: {html}"
+        );
     }
 
     #[test]

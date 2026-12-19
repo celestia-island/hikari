@@ -130,10 +130,27 @@ describe("HkTable span rows", () => {
 
     // S1-2: select-all must NOT include the span row. The checked-COUNT
     // assertion cannot see a span row (it has no checkbox), so this test
-    // does NOT guard the filter directly — the flat-index preservation is
-    // pinned by the unkeyed select-all test in HkTable.sticky.test.tsx
-    // (MUT:table-sticky-offsets, which counts the identity cells that a
-    // span row emits). Here we pin only that span rows get NO checkbox.
+    // does NOT guard the filter directly. Here we pin only that span rows
+    // get NO checkbox.
+    const checkbox = root.querySelector("thead input[type=checkbox]") as HTMLInputElement;
+    checkbox.click();
+    await new Promise((r) => setTimeout(r, 0));
+    const checked = [...root.querySelectorAll("tbody input[type=checkbox]:checked")];
+    expect(checked).toHaveLength(2);
+  });
+
+  it("excludes the span row from select-all when rows have no key", async () => {
+    // MUT:span-select-all-flat-index — without `rowKey`, `getRowKey` falls
+    // back to the display index. A `selectableRows` filter that re-indexes
+    // from 0 (instead of preserving the flat index) would produce different
+    // keys than the checkboxes use, so only the first non-span row would
+    // get checked. The span row is placed FIRST to trigger the shift.
+    const spanFirst = [SPAN_ROW, { a: "1" }, { a: "2" }];
+    const root = mount(() =>
+      h(HkTable, { columns: [{ key: "a", title: "A" }], rows: spanFirst, selectable: true }, {
+        "span-row": ({ row }: { row: Record<string, unknown> }) => h("span", String(row.a)),
+      }),
+    );
     const checkbox = root.querySelector("thead input[type=checkbox]") as HTMLInputElement;
     checkbox.click();
     await new Promise((r) => setTimeout(r, 0));

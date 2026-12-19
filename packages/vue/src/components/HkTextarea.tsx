@@ -35,11 +35,17 @@ export default defineComponent({
   },
   setup(props, { emit }) {
     const attrs = useAttrs();
-    // Same split HkInput makes: `class` / `style` size and colour the BOX
-    // (the wrapper), everything else names and describes the FIELD. A host
-    // that lays the component out with a class must keep sizing the box,
-    // not the inner textarea.
-    const { class: _callerClass, style: _callerStyle, ...fieldAttrs } = attrs;
+    // Same split HkInput makes, and for the same reason it is a COMPUTED:
+    // `class` / `style` size and colour the BOX (the wrapper), everything
+    // else names and describes the FIELD. `attrs` is refreshed before every
+    // render but is not reactive, so a setup-time destructure would freeze
+    // the mount-time values — and the notes editor passes a per-row
+    // aria-describedby / aria-invalid that only appear when the operator
+    // blanks a paragraph AFTER mount.
+    const splitAttrs = computed(() => {
+      const { class: callerClass, style: callerStyle, ...fieldAttrs } = attrs;
+      return { callerClass, callerStyle, fieldAttrs };
+    });
     const textareaRef = ref<HTMLTextAreaElement | null>(null);
     let ro: ResizeObserver | null = null;
     let pendingResize: ReturnType<typeof setTimeout> | null = null;
@@ -116,8 +122,9 @@ export default defineComponent({
       isOverLimit.value ? "hk-textarea-overlimit" : "",
     ]);
 
-    return () => (
-      <div class={[wrapperClass.value, _callerClass]} style={_callerStyle as never}>
+    return () => {
+      return (
+      <div class={[wrapperClass.value, splitAttrs.value.callerClass]} style={splitAttrs.value.callerStyle}>
         {/* Editable textarea: the NATIVE scrollbar is deliberately kept.
          *  It is the only overlay-scrollbar exemption — a live text
          *  caret, IME composition and drag-selection need the browser's
@@ -125,7 +132,7 @@ export default defineComponent({
          *  here to unify (see the 2026-09 overlay-scrollbar wave). */}
         <textarea
           ref={textareaRef}
-          {...fieldAttrs}
+          {...splitAttrs.value.fieldAttrs}
           class={[
             "hk-textarea-field",
             props.autoGrow ? "hk-textarea-field-autogrow" : "",
@@ -146,6 +153,7 @@ export default defineComponent({
           </div>
         ) : null}
       </div>
-    );
+      );
+    };
   },
 });

@@ -9,7 +9,7 @@
  * error line. Pinned here so a future root-element change cannot silently
  * break the a11y contract again.
  */
-import { createApp, h } from "vue";
+import { createApp, h, nextTick, reactive } from "vue";
 import { describe, expect, it } from "vitest";
 
 import HkTextarea from "./HkTextarea";
@@ -63,5 +63,36 @@ describe("HkTextarea attribute routing", () => {
     expect(ta.classList.contains("host-box")).toBe(false);
     expect(ta.getAttribute("style")).toBeNull();
     cleanup();
+  });
+
+  it("MUT:textarea-attrs-live — an attribute that changes AFTER mount still reaches the field", async () => {
+    // THE CASE THE STATIC MOUNTS CANNOT SEE (two reviewers found this): the
+    // notes editor passes a per-row aria-describedby / aria-invalid that only
+    // appear when the operator blanks a paragraph after the editor opened.
+    // A setup-time destructure of `attrs` freezes the mount-time values
+    // (attrs is refreshed per render but is not reactive), so the error line
+    // would render and never be linked to its field. The split must be read
+    // per render.
+    const state = reactive({ described: undefined as string | undefined, box: "box-a" });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const app = createApp({
+      render: () => h(HkTextarea, { modelValue: "x", "aria-describedby": state.described, class: state.box }),
+    });
+    app.mount(host);
+    const ta = () => host.querySelector("textarea") as HTMLTextAreaElement;
+    expect(ta().getAttribute("aria-describedby")).toBeNull();
+
+    state.described = "err-42";
+    state.box = "box-b";
+    await nextTick();
+    expect(ta().getAttribute("aria-describedby"), "the late error link reaches the field").toBe("err-42");
+    expect((host.firstElementChild as HTMLElement).classList.contains("box-b"), "the box class follows too").toBe(true);
+
+    state.described = undefined;
+    await nextTick();
+    expect(ta().getAttribute("aria-describedby"), "and clears again").toBeNull();
+    app.unmount();
+    host.remove();
   });
 });

@@ -17,12 +17,6 @@ component:
 - 讀起來像列比像欄更好的記錄直欄清單是 [HkCardList](./card-list.md)；為長清單計數的捲動藥丸是 [HkScrollProgressDock](./scroll-progress-dock.md)。
 - 名冊上方的篩選晶片是 [HkFilterBar](./filter-bar.md)——這個元件的標記裡既沒有篩選列也沒有分頁器。
 
-### 吸頂表頭與固定欄（2026-12-19 使用者裁決）
-
-兩個釘住都在**元件裡**，不再由宿主樣式表各自複刻：`stickyHeader` 把表頭列釘在捲動祖先的頂端，欄的 `sticky: "start" | "end"` 把該欄釘在**邏輯**邊（`inset-inline-start` / `inset-inline-end`，RTL 宿主自動鏡像）。相鄰同邊的固定欄會**累加**各自的 `width`（只認 `px` 拼寫），所以多欄的身分區塊會整塊釘住；`end` 邊的排布是逆向的（第一欄貼最右）。固定格的底色不透明且為 `border-box`——代價是它不顯示所在列的 hover／條紋底色。
-
-兩個釘住都需要宿主提供**同時**在兩軸捲動的容器（`HkScrollContainer axis="both"` 或 `overflow: auto` 面板）：元件自己的包裝器只在橫向捲動，高度又等於表格，`top: 0` 在那裡永遠不會移動。另外請給 `sticky` 一個不小於該欄最寬內容的 `px` `width`。
-
 ## 匯入
 
 ```tsx
@@ -456,7 +450,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
-| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

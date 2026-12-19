@@ -75,10 +75,10 @@ use hikari_components::utils::icon::{
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
-    Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ColumnSticky, ComponentNode,
-    EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode, FlexGap, LoadMoreNode,
-    LoadMoreState, PagerNode, PaginationSize as WirePaginationSize, RowNode, SurfaceIcon,
-    TableNode, TableRowActions, TableSize, TagNode, TagVariant, Wrap,
+    Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ColumnSticky,
+    ComponentNode, EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode, FlexGap,
+    LoadMoreNode, LoadMoreState, PagerNode, PaginationSize as WirePaginationSize, RowNode,
+    SurfaceIcon, TableNode, TableRowActions, TableSize, TagNode, TagVariant, Wrap,
 };
 
 /// Why a tree could not be rendered.

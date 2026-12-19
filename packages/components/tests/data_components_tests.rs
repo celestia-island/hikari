@@ -78,7 +78,9 @@ mod tests {
         // absent pin stays absent (no default pin sneaks into every table).
         assert_eq!(TableColumn::new("a", "A").sticky, None);
         assert_eq!(
-            TableColumn::new("a", "A").sticky(ColumnSticky::Start).sticky,
+            TableColumn::new("a", "A")
+                .sticky(ColumnSticky::Start)
+                .sticky,
             Some(ColumnSticky::Start)
         );
         assert_eq!(ColumnSticky::Start.as_data(), "start");

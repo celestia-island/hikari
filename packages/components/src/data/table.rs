@@ -69,13 +69,12 @@
 // mirror stores nothing itself.
 //
 // Deltas vs Vue (documented, not accidental):
-//   * NO pagination shell and NO fixed / sticky column or header: the
-//     canonical component has neither a pagination prop nor a pager in its
-//     markup, and `HkTable.scss` carries no `position: sticky` /
-//     fixed-column rule (`.hk-table-wrapper` is `overflow-x: auto` only).
-//     Paging stays a separate concern (`data/pagination.rs` here; there is no
-//     Vue pager component), and a pinned header is a host-level stylesheet
-//     decision — so this file invents no flag for either.
+//   * NO pagination shell: the canonical component has no pagination prop
+//     and no pager in its markup. Paging stays a separate concern
+//     (`data/pagination.rs` here; there is no Vue pager component).
+//     Sticky headers and pinned columns are NO LONGER a delta — they moved
+//     upstream (2026-12-19) and this mirror carries them too:
+//     see [`TableProps::sticky_header`] and [`TableColumn::sticky`].
 //   * the wrapper's overlay scrollbar is not attached (no scrollbar runtime
 //     this wave); the sheet hides the native rail
 //     (`.hk-table-wrapper { scrollbar-width: none }`) because Vue mounts the
@@ -596,7 +595,11 @@ fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
 /// `offset` is the accumulated width of the preceding columns pinned to
 /// the SAME edge (see `table_sticky_offsets`): a pin STACKS, so the second
 /// column of a two-column identity block starts where the first ends.
-fn table_cell_style(column: &TableColumn, sticky_offset: Option<f64>, header: bool) -> Option<String> {
+fn table_cell_style(
+    column: &TableColumn,
+    sticky_offset: Option<f64>,
+    header: bool,
+) -> Option<String> {
     let mut declarations: Vec<String> = Vec::new();
     // The header keeps the column's `width` declaration (the body carries the
     // singleLine clip bounds instead); the two are NOT interchangeable — see
@@ -885,11 +888,14 @@ pub struct TableProps {
     #[default]
     pub copy_cells: bool,
 
-    /// Pin the header row to the top of the table's scrolling ancestor
-    /// (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs
-    /// UPSTREAM). The wrapper only ever scrolls horizontally, so a vertical
-    /// pin resolves against whatever ancestor the host scrolls; in a host
-    /// that never pans it is an identity.
+    /// Pin the header row to the top of the scrolling container the HOST
+    /// supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs
+    /// UPSTREAM). This is a contract, not a guarantee: the component's own
+    /// wrapper is an `overflow-x` box whose height always equals the table,
+    /// so a `top: 0` pin against it can never travel. With a sticky header
+    /// the wrapper hands the scroller role to the ancestor, which then carries
+    /// BOTH axes (an `HkScrollContainer axis="both"`, an `overflow: auto`
+    /// panel). Without such an ancestor the flag is a no-op.
     #[default]
     pub sticky_header: bool,
 

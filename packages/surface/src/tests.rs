@@ -912,6 +912,8 @@ enum Generated {
     SortDirection,
     /// `ColumnAlign.ts`.
     ColumnAlign,
+    /// `ColumnSticky.ts`.
+    ColumnSticky,
     /// `FilterBarNode.ts`.
     FilterBarNode,
     /// `FilterBarNodeView.ts`.
@@ -983,6 +985,7 @@ impl Generated {
             Self::TableRowActions => "TableRowActions.ts",
             Self::SortDirection => "SortDirection.ts",
             Self::ColumnAlign => "ColumnAlign.ts",
+            Self::ColumnSticky => "ColumnSticky.ts",
             Self::FilterBarNode => "FilterBarNode.ts",
             Self::FilterBarNodeView => "FilterBarNodeView.ts",
             Self::FilterBarMode => "FilterBarMode.ts",
@@ -1044,6 +1047,7 @@ impl Generated {
             Self::TableRowActions => "TableRowActions",
             Self::SortDirection => "SortDirection",
             Self::ColumnAlign => "ColumnAlign",
+            Self::ColumnSticky => "ColumnSticky",
             Self::FilterBarNode => "FilterBarNode",
             Self::FilterBarNodeView => "FilterBarNodeView",
             Self::FilterBarMode => "FilterBarMode",
@@ -1114,6 +1118,7 @@ impl Generated {
             Self::TableRowActions => include_str!("../../vue/src/generated/TableRowActions.ts"),
             Self::SortDirection => include_str!("../../vue/src/generated/SortDirection.ts"),
             Self::ColumnAlign => include_str!("../../vue/src/generated/ColumnAlign.ts"),
+            Self::ColumnSticky => include_str!("../../vue/src/generated/ColumnSticky.ts"),
             Self::FilterBarNode => include_str!("../../vue/src/generated/FilterBarNode.ts"),
             Self::FilterBarNodeView => include_str!("../../vue/src/generated/FilterBarNodeView.ts"),
             Self::FilterBarMode => include_str!("../../vue/src/generated/FilterBarMode.ts"),
@@ -1143,7 +1148,7 @@ impl Generated {
 /// routing this array's length through the same comparison means a deletion
 /// has to be made in three places to hide, not one.
 #[cfg(feature = "ts")]
-const ALL_GENERATED: [Generated; 55] = [
+const ALL_GENERATED: [Generated; 56] = [
     Generated::ActionableNode,
     Generated::Align,
     Generated::ButtonNode,
@@ -1190,6 +1195,7 @@ const ALL_GENERATED: [Generated; 55] = [
     Generated::TableRowActions,
     Generated::SortDirection,
     Generated::ColumnAlign,
+    Generated::ColumnSticky,
     Generated::FilterBarNode,
     Generated::FilterBarNodeView,
     Generated::FilterBarMode,
@@ -1251,6 +1257,7 @@ fn rendered(name: Generated) -> String {
         Generated::TableRowActions => TableRowActions::export_to_string(cfg),
         Generated::SortDirection => SortDirection::export_to_string(cfg),
         Generated::ColumnAlign => ColumnAlign::export_to_string(cfg),
+        Generated::ColumnSticky => ColumnSticky::export_to_string(cfg),
         Generated::FilterBarNode => FilterBarNode::export_to_string(cfg),
         Generated::FilterBarNodeView => view::FilterBarNodeView::export_to_string(cfg),
         Generated::FilterBarMode => FilterBarMode::export_to_string(cfg),
@@ -1652,6 +1659,7 @@ fn generated_vocabularies_match_the_rust_enums() {
         Generated::TableRowActions,
         Generated::SortDirection,
         Generated::ColumnAlign,
+        Generated::ColumnSticky,
         Generated::FilterBarMode,
         Generated::LoadMoreState,
         Generated::PaginationSize,
@@ -1690,6 +1698,7 @@ fn generated_vocabularies_match_the_rust_enums() {
             &["none", "ascending", "descending"][..],
         ),
         (Generated::ColumnAlign, &["left", "center", "right"][..]),
+        (Generated::ColumnSticky, &["start", "end"][..]),
         (Generated::FilterBarMode, &["inline", "popover"][..]),
         (Generated::LoadMoreState, &["idle", "loading", "end"][..]),
         (Generated::PaginationSize, &["small", "medium", "large"][..]),
@@ -2022,6 +2031,7 @@ fn barrel_reexports_every_generated_binding() {
         "TableRowActions",
         "SortDirection",
         "ColumnAlign",
+        "ColumnSticky",
         "FilterBarNode",
         "FilterBarNodeView",
         "FilterBarMode",
@@ -2628,6 +2638,7 @@ const fn fragments_for(name: Generated) -> &'static [&'static str] {
             &[r#"export type SortDirection = "none" | "ascending" | "descending";"#]
         }
         Generated::ColumnAlign => &[r#"export type ColumnAlign = "left" | "center" | "right";"#],
+        Generated::ColumnSticky => &[r#"export type ColumnSticky = "start" | "end";"#],
         Generated::FilterBarNode => &[
             r#"mode: FilterBarMode,"#,
             r#"activeCount: number,"#,

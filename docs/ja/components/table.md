@@ -17,12 +17,6 @@ component:
 - 列としてより行として読んだほうが自然なレコードの縦リストは [HkCardList](./card-list.md) です。長いリストの件数を数えるスクロールするピルは [HkScrollProgressDock](./scroll-progress-dock.md) です。
 - 名簿の上に置くフィルターチップは [HkFilterBar](./filter-bar.md) です。このコンポーネントのマークアップにはフィルター行もページャーもありません。
 
-### 吸着ヘッダーと固定列（2026-12-19 ユーザー裁定）
-
-2 つの固定は、ホストのスタイルシートが各自で写すのではなく**コンポーネント側**にあります。`stickyHeader` はヘッダー行をスクロール祖先の上端に留め、列の `sticky: "start" | "end"` はその列を**論理**端（`inset-inline-start` / `inset-inline-end`）に固定します（RTL ホストは自動で鏡像）。同じ端に連続する固定列は `width`（`px` 表記のみ）を**累積**するので、複数列の識別ブロックはまとめて固定されます。`end` 端の並びは逆順（最初の列が右端）。固定セルの背景は不透明かつ `border-box` で、その代償として行のホバー／縞模様は表示されません。
-
-どちらの固定も、**両軸**にスクロールするホスト側のコンテナ（`HkScrollContainer axis="both"` や `overflow: auto` のパネル）を必要とします。コンポーネント自身のラッパーは横方向にしかスクロールせず、高さが表と同じなので `top: 0` が動く余地がありません。`sticky` には列の最長内容以上の `px` の `width` も与えてください。
-
 ## インポート
 
 ```tsx
@@ -456,7 +450,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
-| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

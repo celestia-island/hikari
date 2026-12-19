@@ -358,12 +358,9 @@ rsx! {
 
 ### 吸顶表头与固定列（2026-12-19 用户裁决）
 
-两枚钉住开关在**组件里**，不再由宿主样式表各自复刻（此前的口径是「宿主自己 sticky」，结果每个对比表都手写一套 `position: sticky` 与 z 序）：
+两枚钉住开关都在**组件里**，不再由宿主样式表各自复刻：`stickyHeader` 把表头行钉在滚动祖先的顶部，列的 `sticky: "start" | "end"` 把该列钉在横向滚动区的某个**逻辑**边（`inset-inline-start` / `inset-inline-end`，所以 RTL 宿主自动镜像）。相邻的同边固定列按各自 `width`（只认 `px` 拼写）**累加**，多列身份块整块钉住；`end` 边的排布是逆向的（第一列贴最右、第二列在其左侧）。固定格的底色不透明且为 `border-box`，代价是它不显示所在行的 hover / 条纹底色。
 
-- **`stickyHeader`** 把表头行钉在滚动祖先（`HkScrollContainer` / `HkMasterDetail` 区域 / 页面）的顶部。包装器平时带 `overflow-x: auto`，那会让它自己成为纵向 sticky 的参照框、表头反而钉不住；所以带 sticky 表头的表会由包装器把滚动角色让给祖先（`:has(> .hk-table-sticky-header)` 时 `overflow-x: visible`）。宿主从不纵向滚动时它就是一个恒等量，表头照常随流。
-- **列的 `sticky: "start" | "end"`** 把该列钉在横向滚动区的某一**逻辑**边（`inset-inline-start` / `inset-inline-end`，所以 RTL 宿主自动镜像，调用方不必翻）。相邻的同边固定列**累加**各自的 `width`（只累加 `px` 拼写，`rem`/`%` 记 0，与 Rust 镜像一致），因此两列的身份块是整块钉住而不是互相叠在一起；跨边则各自重新起算。end 边的排布是逆向的：第一列贴最右、第二列在其左侧。
-
-层序由 `HkTable.scss` 的三档 z 令牌掌管：固定列体 < 表头行 < 固定列的表头格（一个「既固定又是表头」的角格。)**固定格自带不透明底色**（`--hk-table-sticky-bg`，宿主可传自己的表面色）且是 `border-box`（否则下一列的偏移会按 content-box 算偏、两列叠压），否则对向内容会从它下面滑过去；代价是固定格上不显示所在行的 hover / 条纹底色。把 `width` 配合 `sticky` 一起给：偏移量要读前一列的宽度才知道下一列钉在哪儿；长内容再配 `singleLine`。
+**两枚钉住都需要宿主提供在两轴都能滚动的滚动容器**（`HkScrollContainer axis="both"`、`overflow: auto` 的面板或页面）：组件自己的包装器只在横向滚动、高度又恒等于表格，所以 `top: 0` 钉在它身上永远不动；带 sticky 表头的表会把包装器的滚动角色让给这个祖先（`:has(> .hk-table-sticky-header)` 时 `overflow-x: visible`），横向与纵向都由宿主容器承担。没有这样的祖先时该开关是 no-op（横向滚动也随之消失）。另外请给 `sticky` 一个不小于该列最宽内容的 `px` `width`，否则同边后续列会压住前一列。
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -459,7 +456,7 @@ rsx! {
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
-| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

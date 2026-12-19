@@ -1762,6 +1762,7 @@ export type { TableSize } from "./generated/TableSize";
 export type { TableRowActions } from "./generated/TableRowActions";
 export type { SortDirection } from "./generated/SortDirection";
 export type { ColumnAlign } from "./generated/ColumnAlign";
+export type { ColumnSticky } from "./generated/ColumnSticky";
 export type { FilterBarNode } from "./generated/FilterBarNode";
 export type { FilterBarNodeView } from "./generated/FilterBarNodeView";
 export type { FilterBarMode } from "./generated/FilterBarMode";

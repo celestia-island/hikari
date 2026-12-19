@@ -182,7 +182,7 @@ describe("HkStatusBar", () => {
     // ONE detail-row geometry (2026-12-20): the row baseline-aligns
     // label and value, the icon centers itself, and the label carries
     // the shared margin-right:auto label style. (The retired
-    // space-between/min-width variant measured identical visible
+    // space-between/min-width variant produced identical visible
     // geometry — its auto margin absorbed the free space first; what
     // it leaked was a width-squeezed ellipsis box on long values.)
     expect((row as HTMLElement).style.alignItems).toBe("baseline");
@@ -230,7 +230,7 @@ describe("HkStatusBar", () => {
     // and the status-message rows are dot+text rows center-aligned BY
     // INTENT (single font family per row — nothing to drift) — neither
     // is a detail row; exclude both so a future mount carrying message
-    // rows does not false-red this pin.
+    // rows keeps this pin green.
     const detailRows = Array.from(card.querySelectorAll<HTMLDivElement>(":scope > div"))
       .filter(
         (el) =>

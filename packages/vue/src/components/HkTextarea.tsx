@@ -122,8 +122,7 @@ export default defineComponent({
       isOverLimit.value ? "hk-textarea-overlimit" : "",
     ]);
 
-    return () => {
-      return (
+    return () => (
       <div class={[wrapperClass.value, splitAttrs.value.callerClass]} style={splitAttrs.value.callerStyle}>
         {/* Editable textarea: the NATIVE scrollbar is deliberately kept.
          *  It is the only overlay-scrollbar exemption — a live text
@@ -153,7 +152,6 @@ export default defineComponent({
           </div>
         ) : null}
       </div>
-      );
-    };
+    );
   },
 });

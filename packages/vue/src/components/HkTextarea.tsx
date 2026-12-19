@@ -39,7 +39,8 @@ export default defineComponent({
     // (the wrapper), everything else names and describes the FIELD. A host
     // that lays the component out with a class must keep sizing the box,
     // not the inner textarea.
-    const { class: _callerClass, style: _callerStyle, ...fieldAttrs } = attrs;    const textareaRef = ref<HTMLTextAreaElement | null>(null);
+    const { class: _callerClass, style: _callerStyle, ...fieldAttrs } = attrs;
+    const textareaRef = ref<HTMLTextAreaElement | null>(null);
     let ro: ResizeObserver | null = null;
     let pendingResize: ReturnType<typeof setTimeout> | null = null;
     let lastWidth = -1;

@@ -404,6 +404,12 @@ rsx! {
 
 The two cards differ only in the density flags, and the long first cell is what makes the wrapper's own scroll visible in both — the 420px frame never widens. `total` on the second table is a Vue-only integration: it only means anything under an enclosing scroll-progress dock (see below).
 
+### Span rows (2026-12-19 user ruling)
+
+Some rows are not columnar: a compare table's not-applicable row or an air-wing summary row collapses a whole column group into one label. Mark the row object with the exported constant `HkTableRowSpanField` (value `true`) to make it a **span row**: it renders **every `sticky: "start"` identity column** (the frozen block stays aligned and pinned, empty cells included) and folds the rest into ONE `colspan` cell fed by the `span-row` slot (payload `{ row, index }`; without the slot the field's value renders).
+
+A span row is **inert**: it joins no selection, no drag-reorder and no copy layer; with `selectable` / `draggable` / `manageable` on it still renders those leading cells **EMPTY** so the columns stay aligned without promising any affordance. The Rust mirror does not carry span rows yet (a Vue-only delta alongside `sections`).
+
 <!-- api:start -->
 ## API
 

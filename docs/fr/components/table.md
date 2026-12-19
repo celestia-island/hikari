@@ -404,6 +404,12 @@ Les deux épinglages vivent dans le **composant** au lieu d'être recopiés par 
 
 Les deux épinglages ont besoin d'un conteneur défilant fourni par l'hôte et défilant dans **les deux** axes (un `HkScrollContainer axis="both"`, un panneau `overflow: auto`) : le wrapper propre au composant ne fait que défiler horizontalement et sa hauteur égale celle du tableau, un `top: 0` n'y voyagerait jamais. Un tableau à en-tête collant cède le rôle de défilement du wrapper à cet ancêtre (`overflow-x: visible` quand `:has(> .hk-table-sticky-header)`). Sans un tel ancêtre, l'option est inerte (et le défilement horizontal disparaît avec elle). Donnez aussi à `sticky` un `width` en `px` au moins égal au contenu le plus large de la colonne, sinon l'épingle suivante du même bord la recouvre.
 
+### Lignes à cheval (2026-12-19, décision utilisateur)
+
+Certaines lignes n'appartiennent pas au modèle de colonnes : la ligne « non applicable » d'une table de comparaison ou une ligne de résumé aéronautique replie tout un groupe de colonnes en une seule étiquette. Marquez l'objet ligne avec la constante exportée `HkTableRowSpanField` (valeur `true`) pour en faire une **ligne à cheval** : elle rend **toutes les colonnes `sticky: "start"`** (le bloc identité figé reste aligné et épinglé, cellules vides comprises) et replie le reste en UNE cellule `colspan` alimentée par le slot `span-row` (charge utile `{ row, index }`).
+
+Une ligne à cheval est **inerte** : elle ne participe ni à la sélection, ni au réordonnancement par glisser, ni à la couche de copie ; avec `selectable` / `draggable` / `manageable` activés, elle rend quand même ces cellules d'en-tête **VIDES** pour garder l'alignement des colonnes sans promettre d'action. Le miroir Rust ne porte pas encore les lignes à cheval (delta Vue-only aux côtés de `sections`).
+
 <!-- api:start -->
 ## API
 

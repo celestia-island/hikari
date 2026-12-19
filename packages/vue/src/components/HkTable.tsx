@@ -97,6 +97,23 @@ export interface HkTableSection {
  */
 export type HkTableRow = object;
 
+/** Marks a row as a SPAN row (2026-12-19): the row opts out of the column
+ *  model for its payload and renders ONE cell across the remaining columns,
+ *  fed by the span-row slot. The columns pinned to the inline START edge
+ *  still render on a span row: the frozen identity block must stay aligned
+ *  and pinned like every other row, and the span covers everything after
+ *  them (or the whole width when no start-pinned column exists).
+ *
+ *  Exported as a constant so a consumer cannot mistype the field name (the
+ *  row is object; a misspelled literal field would silently render as a
+ *  normal row). A span row is inert by design: it never joins selection,
+ *  drag-reorder or the copy layer, and when those utility columns are on it
+ *  still emits their cells EMPTY so the columns stay aligned.
+ *
+ *  Rust delta: span rows are a Vue-half feature for now (documented in the
+ *  crate header next to sections), not carried on the wire. */
+export const HkTableRowSpanField = "hkSpan";
+
 /** A section's live display state: the sorted rows plus the flat offset
  *  its first row occupies in the concatenation of every section's rows
  *  (the index space `reorder` emits and selection walks). */
@@ -1119,6 +1136,14 @@ export default defineComponent({
       sectionKey: string | null,
     ) {
       const rowKey = getRowKey(row, flatIndex);
+      // A SPAN row (see HkTableRowSpanField): its payload rides one cell
+      // across the remaining columns, fed by the span-row slot, while the
+      // start-pinned identity columns still render above the pin so the
+      // frozen block stays aligned with every other row. Utility columns
+      // (drag / select / manage) emit EMPTY on a span row — alignment over
+      // affordances — and the row is inert: no selection, no reorder, no
+      // copy layer, no hover title.
+      const isSpanRow = Boolean((row as Record<string, unknown>)[HkTableRowSpanField]);
       // The FLIP shift this row rides under the live (or frozen)
       // arrangement — 0 for rows the arrangement leaves put. It travels to
       // the CELLS as a custom property, not as a row transform: `<tr>`
@@ -1145,9 +1170,33 @@ export default defineComponent({
           class="hk-table-row"
           style={shiftPx ? { "--hk-drag-shift": `${shiftPx}px` } : undefined}
           data-shift={shiftPx ? "" : undefined}
-          data-dragging={rowDragging ? "" : undefined}
-        >
-          {props.draggable && (
+         data-dragging={rowDragging ? "" : undefined}
+       >
+          {isSpanRow && (
+            <>
+              {props.draggable && <td class="hk-table-cell hk-table-drag-cell" />}
+              {props.selectable && <td class="hk-table-cell" style={{ width: "40px" }} />}
+              {props.columns.map((col, colIndex) => {
+                if (col.sticky !== "start") return null;
+                return (
+                  <td
+                    key={col.key}
+                    class={[
+                      "hk-table-cell",
+                      "hk-table-cell-pinned",
+                    ]}
+                    data-sticky="start"
+                    style={{ insetInlineStart: stickyOffsets.value[colIndex] }}
+                  />
+                );
+              })}
+              <td colspan={totalCols.value - props.columns.filter((col) => col.sticky === "start").length - (props.draggable ? 1 : 0) - (props.selectable ? 1 : 0)} class="hk-table-cell hk-table-span-cell">
+                {slots["span-row"] ? slots["span-row"]({ row, index: localIndex }) : renderedText(row[HkTableRowSpanField])}
+              </td>
+              {props.manageable && <td class="hk-table-cell hk-table-manage-cell" />}
+            </>
+          )}
+          {!isSpanRow && props.draggable && (
             <td class="hk-table-cell hk-table-drag-cell">
               {/* A span, not a <button>: the reorder engine (house
                   rule, HkDraggableList's handle too) treats presses
@@ -1173,7 +1222,7 @@ export default defineComponent({
               </span>
             </td>
           )}
-          {props.selectable && (
+          {!isSpanRow && props.selectable && (
             <td class="hk-table-cell" style={{ width: "40px" }}>
               <label class="hk-table-checkbox-label">
                 <input
@@ -1196,7 +1245,7 @@ export default defineComponent({
               </label>
             </td>
           )}
-          {props.columns.map((col, colIndex) => {
+          {!isSpanRow && props.columns.map((col, colIndex) => {
             const isSlotCell = Boolean(slots[`cell-${col.key}`]);
             const value = row[col.key];
             const stickyEdge = col.sticky;
@@ -1262,7 +1311,7 @@ export default defineComponent({
               </td>
             );
           })}
-          {props.manageable && renderManageCell(row)}
+          {!isSpanRow && props.manageable && renderManageCell(row)}
         </tr>
       );
     }

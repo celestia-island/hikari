@@ -404,6 +404,12 @@ rsx! {
 
 Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda larga es lo que hace visible el desplazamiento propio del envoltorio en ambas: el marco de 420px nunca se ensancha. El `total` de la segunda tabla es una integración solo de Vue: solo significa algo bajo un acople de progreso de desplazamiento envolvente (véase abajo).
 
+### Filas expandidas (2026-12-19, decisión del usuario)
+
+Algunas filas no pertenecen al modelo de columnas: la fila «no aplicable» de una tabla comparativa o una fila de resumen aeronáutico pliega todo un grupo de columnas en una sola etiqueta. Marque el objeto de fila con la constante exportada `HkTableRowSpanField` (valor `true`) para convertirla en **fila expandida**: renderiza **todas las columnas `sticky: "start"`** (el bloque de identidad congelado sigue alineado y fijado, celdas vacías incluidas) y pliega el resto en UNA celda `colspan` alimentada por el slot `span-row` (carga útil `{ row, index }`).
+
+Una fila expandida es **inerte**: no participa en selección, reordenamiento por arrastre ni capa de copia; con `selectable` / `draggable` / `manageable` activados sigue renderizando esas celdas iniciales **VACÍAS** para mantener la alineación de columnas sin prometer ninguna acción. El espejo Rust aún no incluye filas expandidas (delta solo-Vue junto a `sections`).
+
 <!-- api:start -->
 ## API
 

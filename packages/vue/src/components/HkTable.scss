@@ -554,6 +554,13 @@
   }
 }
 
+/* A span row's payload cell must stay text-selectable even under the copy
+ * layer: it carries no click handler, so `user-select: none` would make its
+ * content a dead zone. The section band already has the same exemption. */
+.hk-table[data-copy-cells] .hk-table-cell.hk-table-span-cell {
+  @include user-select(text);
+}
+
 /* The standard trailing row-actions column (HkRowActions trigger):
    fixed narrow track, centered, never wrapping. */
 .hk-table-manage-cell {
@@ -637,4 +644,3 @@
 .hk-table-sticky-header thead th.hk-table-cell-pinned {
   z-index: var(--hk-table-sticky-z-header-pinned);
 }
-

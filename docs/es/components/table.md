@@ -404,6 +404,12 @@ rsx! {
 
 Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda larga es lo que hace visible el desplazamiento propio del envoltorio en ambas: el marco de 420px nunca se ensancha. El `total` de la segunda tabla es una integración solo de Vue: solo significa algo bajo un acople de progreso de desplazamiento envolvente (véase abajo).
 
+### Filas expandidas (2026-12-19, decisión del usuario)
+
+Algunas filas no pertenecen al modelo de columnas: la fila «no aplicable» de una tabla comparativa o una fila de resumen aeronáutico pliega todo un grupo de columnas en una sola etiqueta. Marque el objeto de fila con la constante exportada `HkTableRowSpanField` (valor `true`) para convertirla en **fila expandida**: renderiza **todas las columnas `sticky: "start"`** (el bloque de identidad congelado sigue alineado y fijado, celdas vacías incluidas) y pliega el resto en UNA celda `colspan` alimentada por el slot `span-row` (carga útil `{ row, index }`).
+
+Una fila expandida es **inerte**: no participa en selección, reordenamiento por arrastre ni capa de copia; con `selectable` / `draggable` / `manageable` activados sigue renderizando esas celdas iniciales **VACÍAS** para mantener la alineación de columnas sin prometer ninguna acción. El espejo Rust aún no incluye filas expandidas (delta solo-Vue junto a `sections`).
+
 <!-- api:start -->
 ## API
 
@@ -473,7 +479,7 @@ Las dos tarjetas difieren solo en las marcas de densidad, y la primera celda lar
 
 Tres cosas que las tablas generadas de arriba no pueden mostrar, porque no son declaraciones de props:
 
-- **Slots.** `cell-<key>` (carga `{ row, value, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
+- **Slots.** `cell-<key>`, `span-row` (carga `{ row, index }`), `section` (carga `{ section, index }`) y `empty` son los slots de Vue de este componente: pásalos como el objeto de hijos (`{{ "cell-state": … , empty: () => … }}`), nunca como props; ninguno aparece en la tabla de props.
 - **Campos de columna.** La interfaz `Column` (`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`) es el tipo de elemento de `columns`; la tabla lista la prop, no la forma de su elemento: esa forma es la sección «Columnas y filas» de arriba.
 - **Ninguna prop `selectedRows`.** El componente solo declara `update:selectedRows` en `emits`, así que el enlace soportado es `v-model:selectedRows`; un par literal `selectedRows` / `onUpdate:selectedRows` falla la comprobación de tipos con `TS2322` (probado contra el ejemplo propio de esta página).
 

@@ -404,6 +404,12 @@ rsx! {
 
 **兩個釘住都需要宿主提供在兩軸都能捲動的捲動容器**（`HkScrollContainer axis="both"`、`overflow: auto` 的面板或頁面）：元件自己的包裝器只在橫向捲動、高度又恆等於表格，所以 `top: 0` 釘在它身上永遠不動。帶 sticky 表頭的表會把包裝器的捲動角色讓給這個祖先（`:has(> .hk-table-sticky-header)` 時 `overflow-x: visible`），橫向與縱向都由宿主容器承擔。沒有這樣的祖先時該開關是 no-op（橫向捲動也隨之消失）。另外請給 `sticky` 一個不小於該欄最寬內容的 `px` `width`，否則同邊後續欄會壓住前一欄。
 
+### 跨欄列（span row，2026-12-19 使用者裁決）
+
+有些列不屬於欄模型：對比表的「不適用」列、艦載機彙總列——整組欄合為一格只放一個標籤。給列物件帶上匯出常數 `HkTableRowSpanField`（值 `true`）即為**跨欄列**：它渲染**所有 `sticky: "start"` 身份欄**（凍結區塊照常對齊與釘住，空格子也一樣），其餘欄摺疊為**一個** `colspan` 格，內容來自 `span-row` 插槽（載荷 `{ row, index }`；不傳插槽則該格為空（請用插槽或字串值））。
+
+跨欄列是**惰性**的：不參與選擇、拖拽排序與點擊複製；`selectable` / `draggable` / `manageable` 開啟時它仍渲染這些前導格（**空**），保證欄對齊而不承諾任何操作。Rust 鏡像暫不攜帶跨欄列（與 `sections` 同列 Vue-only delta）。
+
 <!-- api:start -->
 ## API
 
@@ -473,7 +479,7 @@ rsx! {
 
 上面生成的表展示不了的三件事，因為它們不是 prop 宣告：
 
-- **插槽。** `cell-<key>`（負載 `{ row, value, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
+- **插槽。** `cell-<key>`, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
 - **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
 - **沒有 `selectedRows` prop。** 元件在 `emits` 只宣告 `update:selectedRows`，所以支援的綁定是 `v-model:selectedRows`；字面的 `selectedRows` / `onUpdate:selectedRows` 對在型別檢查以 `TS2322` 失敗（對本頁自己的範例探測過）。
 

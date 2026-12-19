@@ -404,6 +404,12 @@ rsx! {
 
 두 고정 모두 **양축**으로 스크롤하는 호스트 측 컨테이너(`HkScrollContainer axis="both"` 또는 `overflow: auto` 패널)를 필요로 합니다. 컴포넌트 자체 래퍼는 가로로만 스크롤되고 높이가 표와 같아서 `top: 0`이 움직일 여지가 없습니다. sticky 헤더가 있는 표는 래퍼의 스크롤 역할을 그 조상에 넘깁니다(`:has(> .hk-table-sticky-header)`일 때 `overflow-x: visible`). 가로와 세로 모두 호스트 컨테이너가 맡습니다. 그런 조상이 없으면 이 스위치는 no-op입니다(가로 스크롤도 함께 사라집니다). 또한 `sticky`에는 열의 가장 넓은 내용 이상인 `px` 단위 `width`를 주세요. 그렇지 않으면 같은 가장자리의 다음 열이 앞 열을 덮습니다.
 
+### 스팬 행 (2026-12-19 사용자 결정)
+
+비교 표의 '적용 안 됨' 행이나 항공 요약 행처럼 열 모델에 맞지 않는 행이 있습니다. 행 객체에 내보낸 상수 `HkTableRowSpanField`(값 `true`)를 붙이면 **스팬 행**이 됩니다. `sticky: "start"` identity 열은 모두 정상적으로 렌더링되고(고정 블록은 다른 행처럼 정렬·고정), 나머지는 `colspan` 셀 하나로 접혀 `span-row` 슬롯(페이로드 `{ row, index }`)에서 내용을 공급받습니다.
+
+스팬 행은 **불활성**입니다: 선택, 드래그 재정렬, 클릭 복사에 참여하지 않습니다. `selectable` / `draggable` / `manageable`이 켜져 있어도 이러한 선행 셀은 **비어 있는** 채 렌더링되어 열 정렬을 유지하고 어떤 동작도 약속하지 않습니다. Rust 미러는 아직 스팬 행을 carried하지 않습니다(`sections`와 같은 Vue-only delta).
+
 <!-- api:start -->
 ## API
 
@@ -473,7 +479,7 @@ rsx! {
 
 위의 생성된 표들이 보여 줄 수 없는 세 가지가 있습니다. prop 선언이 아니기 때문입니다:
 
-- **슬롯.** `cell-<key>`(페이로드 `{ row, value, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
+- **슬롯.** `cell-<key>`, `span-row`(페이로드 `{ row, index }`), `section`(페이로드 `{ section, index }`), `empty`는 이 컴포넌트의 Vue 슬롯입니다. children 객체로 넘기고(`{{ "cell-state": … , empty: () => … }}`) prop으로는 결코 넘기지 마십시오. 셋 다 props 표에 나타나지 않습니다.
 - **칼럼 필드.** `Column` 인터페이스(`key`, `title`, `headerLabel`, `width`, `sortable`, `align`, `copyable`, `singleLine`, `minWidth`)는 `columns`의 엘리먼트 타입입니다. 표는 prop을 나열할 뿐 그 엘리먼트의 모양은 나열하지 않으며, 그 모양은 위의 `Columns and rows` 절입니다.
 - **`selectedRows` prop 없음.** 컴포넌트는 `emits`에 `update:selectedRows`만 선언하므로 지원되는 바인딩은 `v-model:selectedRows`입니다. 리터럴 `selectedRows` / `onUpdate:selectedRows` 쌍은 타입 검사에서 `TS2322`로 실패합니다(이 페이지 자체 예제로 확인했습니다).
 

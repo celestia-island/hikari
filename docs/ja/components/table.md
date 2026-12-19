@@ -404,6 +404,12 @@ rsx! {
 
 **どちらの固定も、ホストが両軸でスクロールするコンテナを用意することが前提です**（`HkScrollContainer axis="both"`、`overflow: auto` のパネル、ページ）。コンポーネント自身のラッパーは横方向にしかスクロールせず、高さは常に表と同じなので、そこに `top: 0` で留めても決して動きません。sticky ヘッダー付きの表はラッパーのスクロール役をその祖先に譲ります（`:has(> .hk-table-sticky-header)` のとき `overflow-x: visible`）。横向きも縦向きもホストのコンテナが担います。そのような祖先がなければこのスイッチは no-op です（横向きスクロールも同時に失われます）。また `sticky` には、その列の最も広い内容以上の `px` の `width` を与えてください。そうしないと同じ端の後続列が前の列に重なります。
 
+### スパン行（2026-12-19 ユーザー裁定）
+
+比較表の「適用外」行や航空要約行のように、列モデルに収まらない行があります。行オブジェクトにエクスポート定数 `HkTableRowSpanField`（値 `true`）を付けると**スパン行**になります。`sticky: "start"` の identity 列はすべて通常どおり描画され（凍結ブロックは他の行と同様に整列・固定）、残りは 1 つの `colspan` セルに折りたたまれ、内容は `span-row` スロット（ペイロード `{ row, index }`）から供給されます。
+
+スパン行は**不活性**です：選択・ドラッグ並べ替え・クリックコピーには参加しません。`selectable` / `draggable` / `manageable` が有効でも、これらの先頭セルは**空**で描画され、列の整列を保ちつつ操作を約束しません。Rust ミラーは今のところスパン行を carried しません（`sections` と同じ Vue-only delta）。
+
 <!-- api:start -->
 ## API
 
@@ -473,7 +479,7 @@ rsx! {
 
 上の生成された表では示せないことが 3 つあります。プロップの宣言ではないからです。
 
-- **スロット。** `cell-<key>`（ペイロード `{ row, value, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
+- **スロット。** `cell-<key>`, `span-row`（ペイロード `{ row, index }`）、`section`（ペイロード `{ section, index }`）、`empty` がこのコンポーネントの Vue スロットです。子のオブジェクト（`{{ "cell-state": … , empty: () => … }}`）として渡し、決してプロップとして渡さないでください。どれも props の表には現れません。
 - **列のフィールド。** `Column` インターフェース（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）は `columns` の要素の型です。表に並ぶのはプロップであって、その要素の形ではありません。その形は上の「`Columns and rows`」の節にあります。
 - **`selectedRows` プロップはない。** コンポーネントが `emits` に宣言しているのは `update:selectedRows` だけなので、サポートされるバインディングは `v-model:selectedRows` です。素の `selectedRows` / `onUpdate:selectedRows` の組は `TS2322` で型チェックに失敗します（このページ自身の例で検証済み）。
 

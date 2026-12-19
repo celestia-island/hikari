@@ -109,6 +109,12 @@
 //     reorder already emits flat pairs); only the section-clamped POINTER
 //     strip needs per-section DOM query/clamp state, and that engine is
 //     already unmirrored above.
+//   * SPAN ROWS (2026-12-19) are Vue-only like `sections`: a row carrying
+//     Vue's `HkTableRowSpanField` marker renders its start-pinned identity
+//     cells normally and ONE cell across the rest, fed by the `span-row`
+//     slot — a summary / not-applicable band that the column model cannot
+//     express. This mirror has neither: a row here is always
+//     `columns.len()` text cells.
 //   * `manageable` is a boolean (render the column) and the per-row verdict
 //     rides [`TableRow::manage`]: Vue's gate is `boolean | (row) => boolean |
 //     "disabled"`, and a function prop cannot be a `PartialEq` props field.

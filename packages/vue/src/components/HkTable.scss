@@ -549,3 +549,72 @@
   text-align: center;
   white-space: nowrap;
 }
+
+/* ── Sticky pins (2026-12-19 user ruling: sticky belongs UPSTREAM) ──────
+ *
+ * Two independent pins, one z-band ruling:
+ *  - the HEADER ROW pins to the top of the table's scrolling ancestor
+ *    (`stickyHeader`),
+ *  - a COLUMN pins to the start or end of the horizontal scrollport
+ *    (`Column.sticky`) and STACKS with its already-pinned neighbours.
+ *
+ * The cell background is mandatory, not decoration: a pinned cell scrolls
+ * OVER its neighbours, and a transparent pin shows the content sliding
+ * under it. It reads the same surface the row paints, so hover / striped
+ * keep working on a pinned cell (their rules sit on the row and the cell
+ * inherits the painted colour rather than being repainted over it).
+ *
+ * LAYERING — header above body, pinned above plain:
+ *   pinned body cell  → 2
+ *   header row        → 3   (a pinned header must never slide under a
+ *   pinned HEADER cell→ 4    pinned column's body cells, and a header
+ *                            that is ALSO a pinned column outranks both)
+ * The bands are tokens so a host can lift a table over its own chrome.
+ *
+ * These rules are inert in a host that never pans: `position: sticky` is a
+ * no-op against a scrollport that never scrolls, so the flag costs a
+ * consumer nothing and changes nothing it does not already do.
+ */
+.hk-table {
+  --hk-table-sticky-z-header: 3;
+  --hk-table-sticky-z-header-pinned: 4;
+  --hk-table-sticky-z-cell: 2;
+  /* The pinned cell's surface: the table's own background. A host that
+     paints a translucent table sheet over a backdrop passes its own
+     colour here so the pin stays opaque. */
+  --hk-table-sticky-bg: var(--hi-color-bg-container, #ffffff);
+}
+
+/* The pin's own furniture. `inset-inline-*` is written inline by the
+ * component (it accumulates the preceding pinned widths), so only the
+ * mechanism lives here. */
+.hk-table-cell-pinned {
+  position: sticky;
+  z-index: var(--hk-table-sticky-z-cell);
+  background-color: var(--hk-table-sticky-bg);
+}
+
+/* A pinned column keeps its trailing rule visible while the table pans —
+ * without it the pin's edge dissolves into the content sliding under it. */
+.hk-table-cell-pinned[data-sticky="start"] {
+  border-inline-end: 1px solid var(--hi-color-border, rgba(100, 100, 100, 0.08));
+}
+
+.hk-table-cell-pinned[data-sticky="end"] {
+  border-inline-start: 1px solid var(--hi-color-border, rgba(100, 100, 100, 0.08));
+}
+
+/* Pinned cells inside the header ride the header band, and a header cell
+ * that is ALSO a pinned column outranks a plain pinned body cell — the
+ * corner belongs to the header. */
+.hk-table-sticky-header thead th {
+  position: sticky;
+  top: var(--hk-table-sticky-inset-top, 0px);
+  z-index: var(--hk-table-sticky-z-header);
+  background-color: var(--hk-table-sticky-bg);
+}
+
+.hk-table-sticky-header thead th.hk-table-cell-pinned {
+  z-index: var(--hk-table-sticky-z-header-pinned);
+}
+

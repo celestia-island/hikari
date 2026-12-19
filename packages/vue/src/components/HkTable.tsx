@@ -50,6 +50,24 @@ interface Column {
    *  columns, editable previews); the copy click layer never fires
    *  there. Default true. */
   copyable?: boolean;
+  /** Pin this column to an edge of the horizontal scrollport while the
+   *  table pans (2026-12-19 user ruling: sticky belongs UPSTREAM, so a
+   *  comparison table's identity columns stop being a per-host copy).
+   *
+   *  - `"start"` / `"end"` name the LOGICAL edge: the sheet resolves them
+   *    per direction (`inset-inline-start`/`inset-inline-end`), so an RTL
+   *    host pins the same columns without the call site flipping anything.
+   *  - The pin STACKS: consecutive pinned columns at one edge accumulate
+   *    their widths, so a two-column identity block pins as a block rather
+   *    than stacking on top of itself. Order is the `columns` order.
+   *  - Pair it with `width` (and `singleLine` when the content is long):
+   *    the pin has to know how wide the column is to place its neighbour.
+   *  - A pinned column paints above the plain cells it scrolls over (the
+   *    sheet's pinned z-band); the header row rides above the body.
+   *
+   *  Requires a scrolling ancestor in BOTH axes — a host that never pans
+   *  vertically has nothing to pin against. */
+  sticky?: "start" | "end";
 }
 
 /** One group in a grouped/sectioned table (`sections`). Sorting runs
@@ -198,6 +216,23 @@ export default defineComponent({
      *  pill too; 2026-11-09: the feature became the standalone dock
      *  component, the vocabulary unchanged). */
     total: { type: Number, default: undefined },
+    /** Pin the header row to the top of the table's scrolling ancestor
+     *  while the body pans vertically (2026-12-19 user ruling: sticky
+     *  belongs UPSTREAM — the docs used to say the opposite, "no sticky
+     *  header, the host stylesheet decides").
+     *
+     *  The wrapper itself only ever scrolls HORIZONTALLY (its height grows
+     *  with the table), so a vertical pin resolves against whatever
+     *  ancestor the host scrolls — an HkScrollContainer, an
+     *  HkMasterDetail region, the page. That is exactly the CSS `sticky`
+     *  contract: it is a no-op in a host that never pans vertically, and
+     *  the header simply rides the flow.
+     *
+     *  The header paints above pinned body columns (a pinned header cell
+     *  must never slide under a pinned column's body cells). Turn it off
+     *  for a table embedded in prose, where a pinned band mid-article
+     *  reads as chrome that never left. */
+    stickyHeader: { type: Boolean, default: false },
   },
   emits: {
     "update:selectedRows": (_rows: Record<string, unknown>[]) => true,
@@ -988,7 +1023,33 @@ export default defineComponent({
       props.striped ? "hk-table-striped" : "",
       props.hover ? "hk-table-hover" : "",
       props.draggable ? "hk-table-draggable" : "",
+      props.stickyHeader ? "hk-table-sticky-header" : "",
     ]);
+
+    /** Each pinned column's accumulated offset from its own edge.
+     *
+     *  A pin STACKS: consecutive columns pinned to the same edge accumulate
+     *  the widths of the ones before them, so a two-column identity block
+     *  pins as a block instead of stacking every column at inset 0 (which
+     *  would hide all but the last). The offset is a running total per edge,
+     *  reset when a column pins to the OTHER edge; a column with no `width`
+     *  contributes nothing measurable, so it pins at the current offset and
+     *  leaves the next one to overlap — the sheet's z-band keeps the order
+     *  sane, and the doc tells the call site to pair the flag with a width.
+     *
+     *  Logical edges, not physical ones: the offset rides
+     *  `inset-inline-start` / `inset-inline-end`, so an RTL host pins the
+     *  same columns at the mirrored side with no call-site change. */
+    const stickyOffsets = computed<(string | undefined)[]>(() => {
+      const running = { start: 0, end: 0 };
+      return props.columns.map((col) => {
+        const edge = col.sticky;
+        if (!edge) return undefined;
+        const offset = running[edge];
+        running[edge] += parseFloat(col.width ?? "") || 0;
+        return `var(--hk-table-sticky-inset-${edge}, 0px) + ${offset}px`;
+      });
+    });
 
     /** Drag-scoped switches the stylesheet reads: `data-dragging` arms the
      *  shift transitions for as long as a gesture owns the strip;
@@ -1115,9 +1176,11 @@ export default defineComponent({
               </label>
             </td>
           )}
-          {props.columns.map((col) => {
+          {props.columns.map((col, colIndex) => {
             const isSlotCell = Boolean(slots[`cell-${col.key}`]);
             const value = row[col.key];
+            const stickyEdge = col.sticky;
+            const stickyInset = stickyOffsets.value[colIndex];
             // ONE predicate behind the hover hint AND the
             // copy-affordance cursor (`pointer`, `data-copy-cell`): a DEFAULT text
             // cell advertises the copy affordance only when its
@@ -1155,8 +1218,18 @@ export default defineComponent({
             return (
               <td
                 key={col.key}
-                class={["hk-table-cell", col.align ? `hk-text-${col.align}` : "", singleLine ? "hk-table-cell-singleline" : ""]}
-                style={singleLine ? { maxWidth: col.width, minWidth: col.minWidth } : undefined}
+                class={[
+                  "hk-table-cell",
+                  col.align ? `hk-text-${col.align}` : "",
+                  singleLine ? "hk-table-cell-singleline" : "",
+                  stickyEdge ? "hk-table-cell-pinned" : "",
+                ]}
+                data-sticky={stickyEdge}
+                style={{
+                  ...(singleLine ? { maxWidth: col.width, minWidth: col.minWidth } : {}),
+                  ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
+                  ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
+                }}
                 data-copy-cell={cellCopies ? "" : undefined}
                 title={cellCopies ? copyHint.value : singleLineTitle}
                 onClick={(e: MouseEvent) =>
@@ -1212,8 +1285,13 @@ export default defineComponent({
                   </label>
                 </th>
               )}
-              {props.columns.map((col) => {
+              {props.columns.map((col, colIndex) => {
                 const canSort = props.sortable || col.sortable;
+                // The pin's edge and offset (see stickyOffsets above): the
+                // class names the edge, the inline inset places the column
+                // after its already-pinned neighbours.
+                const stickyEdge = col.sticky;
+                const stickyInset = stickyOffsets.value[colIndex];
                 // singleLine (2026-12-05 ruling): the header shares the
                 // column's minWidth floor. (No nowrap class: the header
                 // cell is already nowrap for every column.)
@@ -1227,8 +1305,15 @@ export default defineComponent({
                       col.align ? `hk-text-${col.align}` : "",
                       canSort ? "hk-table-header-sortable" : "",
                       canSort && sortKey.value === col.key ? "hk-table-header-sorted" : "",
+                      stickyEdge ? "hk-table-cell-pinned" : "",
                     ]}
-                    style={{ width: col.width, minWidth: singleLine ? col.minWidth : undefined }}
+                    data-sticky={stickyEdge}
+                    style={{
+                      width: col.width,
+                      minWidth: singleLine ? col.minWidth : undefined,
+                      ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
+                      ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
+                    }}
                     onClick={() => canSort && toggleSort(col.key)}
                   >
                     <span class="hk-table-header-label">{col.title}</span>

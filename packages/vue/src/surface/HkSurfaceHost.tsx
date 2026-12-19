@@ -455,6 +455,7 @@ export const HkSurfaceHost = defineComponent({
             striped: node.striped,
             hover: node.hover,
             sortable: node.sortable,
+            stickyHeader: node.stickyHeader,
             selectable: node.selectable,
             draggable: node.draggable,
             copyCells: node.copyCells ?? true,

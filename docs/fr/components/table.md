@@ -45,6 +45,7 @@ Une colonne Vue est `{ key, title }` plus sept champs facultatifs (le tableau ci
 | `copyable` | `false` exclut cette colonne de la couche cliquer-pour-copier (colonnes de contrôles seuls, aperçus modifiables) |
 | `singleLine` | les colonnes d'identité/nom tiennent sur UNE ligne — ce qui dépasse `width` est tronqué par des points de suspension au lieu de revenir à la ligne — le title au survol porte toujours la valeur complète (sans effet quand rien ne tronque) ; à associer à `width`, qui borne la troncature. Le miroir Rust accepte aussi une `width` de colonne écrite comme déclaration complète (`"width:12rem"` — l'orthographe legacy du passthrough) et la normalise en valeur nue. |
 | `minWidth` | plancher d'une colonne `singleLine` (`min-width` sur son en-tête et ses cellules) pour que des valeurs courtes gardent la colonne lisible |
+| `sticky` | `"start"` / `"end"` épingle cette colonne à un bord **logique** du port de défilement horizontal (un hôte RTL la reflète). Les épingles consécutives d'un même bord cumulent leur `width` (en `px` uniquement) ; donnez à `width` au moins la largeur du contenu le plus large de la colonne. Nécessite un conteneur hôte défilant dans les **deux** axes (voir la section sur l'épinglage) |
 
 Les lignes du miroir sont des **cellules textuelles positionnelles**, pas des objets : `TableRow::new(vec!["Ada", "36"])` s'apparie par index avec la liste de colonnes, et une ligne courte laisse simplement ses cellules de queue vides. Deux constructeurs existent pour les champs que Vue porte sur la ligne : `.key("…")` est la valeur de `rowKey` de Vue et `.manage(TableManageMode::Disabled)` est le verdict par ligne vers lequel bascule la section ultérieure sur les actions de ligne.
 
@@ -288,6 +289,12 @@ rsx! {
 
 `sections` n'existe qu'en Vue. Le miroir l'omet, et la raison est consignée dans l'en-tête du fichier source : le rendu de bande n'est pas porté cette vague, et seule la bande *pointeur* bornée par section aurait eu besoin d'un état DOM par section — la moitié clavier émet déjà des index plats. Une page Rust qui a besoin de bandes rend plusieurs `Table` (ou du balisage d'hôte) à la place ; l'exemple plat ci-dessus est le miroir honnête des lignes, sans les deux bandes.
 
+### En-tête collant et colonnes fixes (décision utilisateur du 2026-12-19)
+
+Les deux épinglages vivent dans le **composant** au lieu d'être recopiés par chaque feuille de style hôte : `stickyHeader` garde la ligne d'en-tête en haut du conteneur défilant, et `sticky: "start" | "end"` d'une colonne l'épingle à un bord **logique** (`inset-inline-start` / `inset-inline-end`, donc un hôte RTL est reflété sans changement côté appelant). Les colonnes épinglées consécutives d'un même bord **cumulent** leur `width` (en `px` uniquement), de sorte qu'un bloc d'identité se fixe d'un seul tenant ; l'ordre du bord `end` est inversé (la première colonne touche le bord droit). Le fond d'une cellule épinglée est opaque et `border-box` — la conséquence assumée est qu'elle ne montre pas la teinte de survol / zébrures de sa ligne.
+
+Les deux épinglages ont besoin d'un conteneur défilant fourni par l'hôte et défilant dans **les deux** axes (un `HkScrollContainer axis="both"`, un panneau `overflow: auto`) : le wrapper propre au composant ne fait que défiler horizontalement et sa hauteur égale celle du tableau, un `top: 0` n'y voyagerait jamais. Donnez aussi à `sticky` un `width` en `px` au moins égal au contenu le plus large de la colonne.
+
 ## Actions de ligne, poignées de glisser et cellules copiables
 
 `manageable` ajoute une colonne de queue de 36 px contenant un déclencheur ⋯ par ligne (un `HkRowActions` dans son mode déclencheur), et une pression émet `manage(row, opener)` — l'élément ouvreur est là pour que le menu d'un hôte puisse restaurer le focus à la fermeture. Le prop prend aussi une **garde** : en fonction, elle renvoie `true` (le déclencheur se rend), `false` (cellule vide — la convention des registres : une ligne sans actions n'obtient pas de ⋯, pas un bouton mort) ou `"disabled"` (l'affordance reste visible mais refuse la pression, pour les lignes en lecture seule).
@@ -353,7 +360,7 @@ rsx! {
 
 `size` choisit le palier de densité (`sm` / `md` / `lg`, `md` par défaut) et c'est le seul réglage métrique : il écrit `hk-table-{size}` sur la racine `table.hk-table`, et la feuille possède la hauteur de ligne, la marge de cellule et le palier de police de chacun. `bordered` dessine les lignes de grille et la boîte extérieure, `striped` teinte les lignes alternées, et `hover` ajoute le voile de ligne — les trois sont des booléens indépendants, et le `HkTable.scss` livré est la feuille que compilent les deux faces, si bien qu'un tableau Vue et un tableau Rust avec les mêmes drapeaux se ressemblent.
 
-Le défileur horizontal appartient au composant, pas à l'hôte : la racine est `div.hk-table-host` et le seul élément avec `overflow-x: auto` est `div.hk-table-wrapper` à l'intérieur, et c'est pourquoi un tableau large défile à son propre bord au lieu d'étirer la page. Il n'y a **aucun** en-tête collant, aucune colonne fixe et aucune pagination dans le balisage — un en-tête épinglé est une décision de feuille de style de l'hôte, et la pagination est un composant séparé.
+Le défileur horizontal appartient au composant, pas à l'hôte : la racine est `div.hk-table-host` et le seul élément avec `overflow-x: auto` est `div.hk-table-wrapper` à l'intérieur, et c'est pourquoi un tableau large défile à son propre bord au lieu d'étirer la page. La pagination est un composant séparé. Les deux épinglages vivent dans le composant : `stickyHeader` garde la ligne d'en-tête en haut de l'ancêtre défilant, et `sticky: "start" | "end"` d'une colonne l'épingle à un bord logique (voir la section sur l'épinglage ci-dessus).
 
 ```hikari tsx
 import { HkTable } from "@celestia-island/hikari";
@@ -422,6 +429,7 @@ Les deux cartes ne diffèrent que par les drapeaux de densité, et la longue pre
 | `manageable` | `[Boolean, Function] as PropType<HkRowManageGate>` | `false` | — |
 | `emptyText` | `String` | `""` | — |
 | `total` | `Number` | `undefined` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
 
 **Événements**
 
@@ -448,6 +456,7 @@ Les deux cartes ne diffèrent que par les drapeaux de densité, et la longue pre
 | `selectable` | `bool` | `false` | Render the leading checkbox column. |
 | `draggable` | `bool` | `false` | Render the leading drag grip column (keyboard reorder only — see the header delta). |
 | `copy_cells` | `bool` | `false` | Vue's copy layer switch; FALSE here because no clipboard runtime is wired (see the header delta). |
+| `sticky_header` | `bool` | `false` | Pin the header row to the top of the table's scrolling ancestor (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs UPSTREAM). |
 | `manageable` | `bool` | `false` | Render the trailing row-actions column (the per-row verdict rides `TableRow::manage`). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to `hikari::table.noData` ("No data"), exactly Vue's <code>emptyText &#124;&#124; t(…)</code>. |
 | `empty` | `Option<Element>` | `None` | The empty SLOT: wins over `empty_text` (Vue: `slots.empty`). |

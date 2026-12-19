@@ -64,6 +64,7 @@
       "striped": true,
       "hover": true,
       "sortable": true,
+      "stickyHeader": true,
       "selectable": true,
       "draggable": true,
       "manageable": true,
@@ -73,6 +74,7 @@
           "title": "Name",
           "width": "160px",
           "sortable": true,
+          "sticky": "start",
           "singleLine": false
         },
         {

@@ -89,6 +89,11 @@ hover: boolean,
  */
 sortable: boolean, 
 /**
+ * Pin the header row to the top of the table's scrolling ancestor
+ * (Vue: `stickyHeader`). Absent leaves the header in the flow.
+ */
+stickyHeader: boolean, 
+/**
  * Render the leading checkbox column.
  */
 selectable: boolean, 

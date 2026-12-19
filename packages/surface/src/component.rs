@@ -801,6 +801,23 @@ pub enum SortDirection {
     Descending,
 }
 
+/// Which edge a pinned column sticks to (`ColumnSticky` in the components
+/// crate). LOGICAL, so an RTL host mirrors it for free.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "packages/vue/src/generated/")
+)]
+#[cfg_attr(feature = "ts", ts(rename_all = "camelCase"))]
+#[serde(rename_all = "camelCase")]
+pub enum ColumnSticky {
+    /// Pin to the inline-start edge (left in LTR, right in RTL).
+    Start,
+    /// Pin to the inline-end edge (right in LTR, left in RTL).
+    End,
+}
+
 /// Cell/header alignment — the values of `ColumnAlign`
 /// (`components/src/data/column.rs`), emitted as the sheet's `hk-text-*` helper.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -903,6 +920,12 @@ pub struct TableColumn {
     /// Floor for a `single_line` column (read only together with it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_width: Option<String>,
+    /// Pin this column to the start or end edge of the horizontal scrollport
+    /// while the table pans (Vue: `Column.sticky`). The edge is LOGICAL, so
+    /// an RTL host mirrors it without a call-site change; consecutive pins on
+    /// one edge stack. Absent leaves the column in the flow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sticky: Option<ColumnSticky>,
 }
 
 /// One data row (`TableRow` in the components crate).
@@ -1008,6 +1031,10 @@ pub struct TableNode {
     /// Every column is click-to-sort (a column's own `sortable` also arms it).
     #[serde(default)]
     pub sortable: bool,
+    /// Pin the header row to the top of the table's scrolling ancestor
+    /// (Vue: `stickyHeader`). Absent leaves the header in the flow.
+    #[serde(default)]
+    pub sticky_header: bool,
     /// Render the leading checkbox column.
     #[serde(default)]
     pub selectable: bool,
@@ -1083,6 +1110,8 @@ pub struct TableNodeView {
     pub hover: bool,
     /// Every column is click-to-sort (a column's own `sortable` also arms it).
     pub sortable: bool,
+    /// Pin the header row to the top of the table's scrolling ancestor.
+    pub sticky_header: bool,
     /// Render the leading checkbox column.
     pub selectable: bool,
     /// Render the leading drag-grip column.
@@ -1949,6 +1978,7 @@ impl ComponentNodeView {
                 striped: n.striped,
                 hover: n.hover,
                 sortable: n.sortable,
+                sticky_header: n.sticky_header,
                 selectable: n.selectable,
                 draggable: n.draggable,
                 copy_cells: n.copy_cells,

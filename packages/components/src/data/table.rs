@@ -260,6 +260,27 @@ impl TableSize {
     }
 }
 
+/// Which edge a column pins to (Vue: `Column.sticky`). LOGICAL, not
+/// physical: the sheet resolves it through `inset-inline-start` /
+/// `inset-inline-end`, so an RTL host mirrors for free.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ColumnSticky {
+    /// Pin to the inline-start edge (left in LTR, right in RTL).
+    Start,
+    /// Pin to the inline-end edge (right in LTR, left in RTL).
+    End,
+}
+
+impl ColumnSticky {
+    /// The value the sheet keys its edge rules on (`data-sticky`).
+    pub fn as_data(self) -> &'static str {
+        match self {
+            ColumnSticky::Start => "start",
+            ColumnSticky::End => "end",
+        }
+    }
+}
+
 /// One column definition (Vue: the `Column` interface).
 #[derive(Clone, PartialEq, Debug)]
 pub struct TableColumn {
@@ -294,6 +315,20 @@ pub struct TableColumn {
     /// Floor for a `singleLine` column (`min-width` on the column's th and
     /// td; Vue: `minWidth`). Read only together with `single_line`.
     pub min_width: Option<String>,
+
+    /// Pin this column to an edge of the horizontal scrollport while the
+    /// table pans (Vue: `sticky`; 2026-12-19 user ruling — sticky belongs
+    /// UPSTREAM, so a comparison table's identity columns stop being a
+    /// per-host copy).
+    ///
+    /// The edge is LOGICAL: the sheet resolves it through
+    /// `inset-inline-start` / `inset-inline-end`, so an RTL host pins the
+    /// same columns at the mirrored side with no call-site change. Pins
+    /// STACK: consecutive columns pinned to one edge accumulate the
+    /// preceding ones' `width`, so a two-column identity block pins as a
+    /// block. Pair the flag with `width` — the offset has to know how wide
+    /// the previous pin is.
+    pub sticky: Option<ColumnSticky>,
 }
 
 impl Default for TableColumn {
@@ -308,6 +343,7 @@ impl Default for TableColumn {
             copyable: true,
             single_line: false,
             min_width: None,
+            sticky: None,
         }
     }
 }
@@ -333,6 +369,11 @@ impl TableColumn {
 
     pub fn min_width(mut self, min_width: impl Into<String>) -> Self {
         self.min_width = Some(min_width.into());
+        self
+    }
+
+    pub fn sticky(mut self, sticky: ColumnSticky) -> Self {
+        self.sticky = Some(sticky);
         self
     }
 
@@ -366,6 +407,9 @@ impl From<ColumnDef> for TableColumn {
             copyable: true,
             single_line: false,
             min_width: None,
+            // The legacy ColumnDef has no pin flag; the canonical sheet's
+            // rule is the one the migration is moving onto.
+            sticky: None,
         }
     }
 }
@@ -544,6 +588,77 @@ fn table_singleline_cell_style(column: &TableColumn) -> Option<String> {
         declarations.push(format!("min-width:{}", singleline_style_value(min_width)));
     }
     (!declarations.is_empty()).then(|| declarations.join(";"))
+}
+
+/// The inline style for a column's cell (header or body): the singleLine
+/// bounds plus, for a pinned column, its logical inset.
+///
+/// `offset` is the accumulated width of the preceding columns pinned to
+/// the SAME edge (see `table_sticky_offsets`): a pin STACKS, so the second
+/// column of a two-column identity block starts where the first ends.
+fn table_cell_style(column: &TableColumn, sticky_offset: Option<f64>, header: bool) -> Option<String> {
+    let mut declarations: Vec<String> = Vec::new();
+    // The header keeps the column's `width` declaration (the body carries the
+    // singleLine clip bounds instead); the two are NOT interchangeable — see
+    // `table_singleline_header_style`.
+    let sizing = if header {
+        table_singleline_header_style(column)
+    } else {
+        table_singleline_cell_style(column)
+    };
+    if let Some(sizing) = sizing {
+        declarations.push(sizing);
+    }
+    if let Some(edge) = column.sticky {
+        let property = match edge {
+            ColumnSticky::Start => "inset-inline-start",
+            ColumnSticky::End => "inset-inline-end",
+        };
+        // The host's own inset token wins when set, so a table pinned under
+        // chrome can lift both edges together; the accumulated offset is the
+        // fallback.
+        declarations.push(format!(
+            "{}:calc(var(--hk-table-sticky-inset-{},0px) + {}px)",
+            property,
+            edge.as_data(),
+            sticky_offset.unwrap_or(0.0)
+        ));
+    }
+    (!declarations.is_empty()).then(|| declarations.join(";"))
+}
+
+/// Each column's accumulated offset from its own pinned edge (mirrors the
+/// Vue half's `stickyOffsets`: consecutive pins on one edge stack, the two
+/// edges keep independent running totals, and `width` is parsed as CSS px).
+fn table_sticky_offsets(columns: &[TableColumn]) -> Vec<Option<f64>> {
+    let mut start = 0.0_f64;
+    let mut end = 0.0_f64;
+    columns
+        .iter()
+        .map(|column| match column.sticky {
+            None => None,
+            Some(ColumnSticky::Start) => {
+                let offset = start;
+                start += css_px_width(column.width.as_deref());
+                Some(offset)
+            }
+            Some(ColumnSticky::End) => {
+                let offset = end;
+                end += css_px_width(column.width.as_deref());
+                Some(offset)
+            }
+        })
+        .collect()
+}
+
+/// A column `width` parsed to px for the sticky stacking sum. Non-px
+/// spellings (`12rem`, `10%`) contribute 0: the sheet still pins them, the
+/// neighbour simply does not know their exact width — the same caveat the
+/// Vue half carries.
+fn css_px_width(raw: Option<&str>) -> f64 {
+    raw.and_then(|value| value.trim().strip_suffix("px"))
+        .and_then(|number| number.trim().parse::<f64>().ok())
+        .unwrap_or(0.0)
 }
 
 /// The `style` declaration for a column `width`, whatever spelling it
@@ -770,6 +885,14 @@ pub struct TableProps {
     #[default]
     pub copy_cells: bool,
 
+    /// Pin the header row to the top of the table's scrolling ancestor
+    /// (Vue: `stickyHeader`; 2026-12-19 user ruling — sticky belongs
+    /// UPSTREAM). The wrapper only ever scrolls horizontally, so a vertical
+    /// pin resolves against whatever ancestor the host scrolls; in a host
+    /// that never pans it is an identity.
+    #[default]
+    pub sticky_header: bool,
+
     /// Render the trailing row-actions column (the per-row verdict rides
     /// [`TableRow::manage`]).
     #[default]
@@ -845,6 +968,11 @@ pub fn Table(props: TableProps) -> Element {
     let selected_keys = props.selected_keys.clone();
     let copy_cells = props.copy_cells;
 
+    // ── sticky pins (2026-12-19 user ruling) ──────────────────────────────
+    // Each pinned column's accumulated offset from its own edge, shared by
+    // the header loop and the body loop so the two always agree.
+    let sticky_offsets = table_sticky_offsets(&props.columns);
+
     // ── header ────────────────────────────────────────────────────────────
     let mut header_cells: Vec<Element> = Vec::new();
 
@@ -896,7 +1024,7 @@ pub fn Table(props: TableProps) -> Element {
         });
     }
 
-    for column in props.columns.iter() {
+    for (column_index, column) in props.columns.iter().enumerate() {
         let can_sort = props.sortable || column.sortable;
         let is_sorted = can_sort && props.sort_column == column.key;
         let column_key = column.key.clone();
@@ -912,11 +1040,15 @@ pub fn Table(props: TableProps) -> Element {
         if is_sorted {
             header_classes.push_str(" hk-table-header-sorted");
         }
+        if column.sticky.is_some() {
+            header_classes.push_str(" hk-table-cell-pinned");
+        }
         // singleLine (2026-12-05 ruling): the header shares the column's
         // minWidth floor. (No nowrap class: `.hk-table-header-cell`
         // already sets white-space: nowrap for every column — the
-        // emission would be inert decoration.)
-        let header_style = table_singleline_header_style(column);
+        // emission would be inert decoration.) A pinned header also carries
+        // its logical inset so the stack stays aligned with the body.
+        let header_style = table_cell_style(column, sticky_offsets[column_index], true);
 
         // Vue renders the indicator only while this column OWNS the sort.
         let sort_icon = if is_sorted {
@@ -938,6 +1070,7 @@ pub fn Table(props: TableProps) -> Element {
             th {
                 class: header_classes,
                 style: header_style,
+                "data-sticky": column.sticky.map(|edge| edge.as_data()),
                 onclick: move |_event: MouseEvent| {
                     if !can_sort {
                         return;
@@ -1112,6 +1245,9 @@ pub fn Table(props: TableProps) -> Element {
                 } else {
                     None
                 };
+                if column.sticky.is_some() {
+                    cell_classes.push_str(" hk-table-cell-pinned");
+                }
                 cells.push(rsx! {
                     td {
                         class: if column.single_line {
@@ -1119,7 +1255,8 @@ pub fn Table(props: TableProps) -> Element {
                         } else {
                             cell_classes
                         },
-                        style: table_singleline_cell_style(column),
+                        style: table_cell_style(column, sticky_offsets[column_index], false),
+                        "data-sticky": column.sticky.map(|edge| edge.as_data()),
                         "data-copy-cell": cell_copies.then_some(""),
                         title: copy_hint.or(singleline_title),
                         {cell_text}
@@ -1188,6 +1325,9 @@ pub fn Table(props: TableProps) -> Element {
     }
     if props.draggable {
         table_classes.push_str(" hk-table-draggable");
+    }
+    if props.sticky_header {
+        table_classes.push_str(" hk-table-sticky-header");
     }
 
     let mut host_classes = String::from("hk-table-host");

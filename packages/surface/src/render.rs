@@ -75,7 +75,7 @@ use hikari_components::utils::icon::{
 use hikari_components::utils::passthrough::onto_root;
 
 use crate::component::{
-    Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ComponentNode,
+    Align, ButtonNode, ButtonVariant, CardNode, ColumnAlign, ColumnNode, ColumnSticky, ComponentNode,
     EmptyStateFit, EmptyStateNode, FilterBarMode, FilterBarNode, FlexGap, LoadMoreNode,
     LoadMoreState, PagerNode, PaginationSize as WirePaginationSize, RowNode, SurfaceIcon,
     TableNode, TableRowActions, TableSize, TagNode, TagVariant, Wrap,
@@ -425,8 +425,8 @@ fn render_empty_state(node: &EmptyStateNode, children: Vec<Element>) -> Element 
 
 fn render_table(node: &TableNode) -> Element {
     use hikari_components::data::{
-        ColumnAlign as CompColumnAlign, Table, TableColumn, TableManageMode, TableProps, TableRow,
-        TableSize as CompTableSize,
+        ColumnAlign as CompColumnAlign, ColumnSticky as CompColumnSticky, Table, TableColumn,
+        TableManageMode, TableProps, TableRow, TableSize as CompTableSize,
     };
 
     let columns: Vec<TableColumn> = node
@@ -449,6 +449,10 @@ fn render_table(node: &TableNode) -> Element {
             copyable: column.copyable.unwrap_or(TableColumn::default().copyable),
             single_line: column.single_line,
             min_width: column.min_width.clone(),
+            sticky: column.sticky.map(|edge| match edge {
+                ColumnSticky::Start => CompColumnSticky::Start,
+                ColumnSticky::End => CompColumnSticky::End,
+            }),
         })
         .collect();
 
@@ -479,6 +483,7 @@ fn render_table(node: &TableNode) -> Element {
         striped: node.striped,
         hover: node.hover,
         sortable: node.sortable,
+        sticky_header: node.sticky_header,
         selectable: node.selectable,
         draggable: node.draggable,
         // The CONTRACT's default (true) — not this component's own, which

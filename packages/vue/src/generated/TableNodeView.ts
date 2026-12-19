@@ -41,6 +41,10 @@ hover: boolean,
  */
 sortable: boolean, 
 /**
+ * Pin the header row to the top of the table's scrolling ancestor.
+ */
+stickyHeader: boolean, 
+/**
  * Render the leading checkbox column.
  */
 selectable: boolean, 

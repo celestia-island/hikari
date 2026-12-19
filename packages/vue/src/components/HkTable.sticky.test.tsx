@@ -82,10 +82,10 @@ describe("HkTable sticky columns", () => {
     const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
 
     // The first start pin sits flush; the second starts after the first's width.
-    expect(headers[0]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 0px)");
-    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 44px)");
+    expect(headers[0]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 0px)");
+    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 44px)");
     // The end pin keeps its own running total, independent of the start edge.
-    expect(headers[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end, 0px) + 0px)");
+    expect(headers[3]!.style.insetInlineEnd).toBe("calc(var(--hk-table-sticky-inset-end,0px) + 0px)");
     // A plain column writes no inset at all.
     expect(headers[2]!.style.insetInlineStart).toBe("");
     expect(headers[2]!.style.insetInlineEnd).toBe("");
@@ -117,8 +117,8 @@ describe("HkTable sticky offsets and the header scroller", () => {
     }));
     const headers = [...root.querySelectorAll<HTMLElement>("thead th")];
     // 40px accumulates; 12rem and 50% contribute zero on both sides.
-    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 40px)");
-    expect(headers[2]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start, 0px) + 40px)");
+    expect(headers[1]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 40px)");
+    expect(headers[2]!.style.insetInlineStart).toBe("calc(var(--hk-table-sticky-inset-start,0px) + 40px)");
   });
 
   it("drops the wrapper's own scroll role so the header can pin to an ancestor", () => {

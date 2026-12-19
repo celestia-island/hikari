@@ -216,17 +216,23 @@ export default defineComponent({
      *  pill too; 2026-11-09: the feature became the standalone dock
      *  component, the vocabulary unchanged). */
     total: { type: Number, default: undefined },
-    /** Pin the header row to the top of the table's scrolling ancestor
-     *  while the body pans vertically (2026-12-19 user ruling: sticky
-     *  belongs UPSTREAM — the docs used to say the opposite, "no sticky
-     *  header, the host stylesheet decides").
+    /** Pin the header row to the top of the scrolling ancestor the HOST
+     *  provides (2026-12-19 user ruling: sticky belongs UPSTREAM).
      *
-     *  The wrapper itself only ever scrolls HORIZONTALLY (its height grows
-     *  with the table), so a vertical pin resolves against whatever
-     *  ancestor the host scrolls — an HkScrollContainer, an
-     *  HkMasterDetail region, the page. That is exactly the CSS `sticky`
-     *  contract: it is a no-op in a host that never pans vertically, and
-     *  the header simply rides the flow.
+     *  A pinned header needs a scrollport it can pin against TALLER than the
+     *  table. The component's own wrapper is deliberately NOT that port: it
+     *  is an `overflow-x` box whose height always equals the table, so a
+     *  `top: 0` pin against it can never travel. Measured: with the wrapper
+     *  scrolling, the header tracked the page instead of pinning; with the
+     *  wrapper handing the scroller role to an ancestor, the header pinned
+     *  but the table could no longer pan on its own.
+     *
+     *  So this flag means: the HOST supplies the scroll container (an
+     *  `HkScrollContainer axis="both"`, an `overflow: auto` panel, or the
+     *  page) and the table's wrapper stops being one — which is also what a
+     *  dual-axis frozen table needs, because the same host scrollbox then
+     *  carries both the vertical header pin and the horizontal column
+     *  pins. Without such an ancestor the flag is inert (no-op).
      *
      *  The header paints above pinned body columns (a pinned header cell
      *  must never slide under a pinned column's body cells). Turn it off
@@ -1061,7 +1067,7 @@ export default defineComponent({
         // MUST be a calc(): a bare `var(...) + Npx` is not a valid length,
         // so the declaration would be dropped (IACVT) and the pin would fall
         // back to `auto` — the column would scroll away unpinned.
-        return `calc(var(--hk-table-sticky-inset-${edge}, 0px) + ${offset}px)`;
+        return `calc(var(--hk-table-sticky-inset-${edge},0px) + ${offset}px)`;
       });
     });
 

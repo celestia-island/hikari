@@ -20,6 +20,66 @@ export type HkStatusMessageRow = StatusMessage | DeepReadonly<StatusMessage>;
  *  stays reachable through the row's `title`. */
 const MESSAGE_TEXT_MAX_PX = 260;
 
+/** ONE detail-row geometry for every label/value row of this popover —
+ *  version (panel/engine), protocol, network, stale-lane and extraDetails
+ *  rows all render through these three styles.
+ *
+ *  Vertical: `align-items: baseline`, so label and value share one true
+ *  text baseline on every font stack. Plain `center` centers each side's
+ *  LINE BOX — but the two sides hit different fonts (CJK label runs inflate
+ *  their line box while a Latin-only mono value stays flat), and under
+ *  center every such metric difference became a per-row baseline drift:
+ *  the 2026-12-20 user screenshot shows labels evenly pitched at one line
+ *  height while the values wobbled -2..+1px row by row. Baselines are
+ *  engine- and font-independent: exactly equal, always.
+ *
+ *  Horizontal: ONE geometry for every row family, every row AND the
+ *  stale hint capped at one 400px column so every right edge lands
+ *  together in every state (render probe: right-edge spread 0.00 in
+ *  six locales). The cap is a CAP, not a fixed width — zh-Hans content
+ *  measures 308px and is untouched. Timeline the probe pinned down:
+ *  at master the stale hint's uncapped sentence drove the card to
+ *  475–750px with the fact rows uncapped (stretched to the card
+ *  edge, no band); capping the fact rows WITHOUT the hint (the first
+ *  cut of this change) exposed a 47–318px empty right band in the
+ *  stale state; the hint now shares the 400px column and the band is
+ *  0.00. (The retired `space-between` + `min-width: 72px` variant was
+ *  contract noise, not a second look: the label's auto margin already
+ *  absorbed all positive free space before justify-content could split
+ *  it, and `min-width: 72px` only widened an invisible label box —
+ *  visible geometry measured identical on both variants; its one
+ *  measurable effect was squeezing a long value's ellipsis box under
+ *  width pressure, dropped with the variant.)
+ *  MUT:statusbar-drift MUT:statusbar-cap
+ *
+ *  Icons opt OUT of the baseline group (`align-self: center` — an SVG's
+ *  baseline is its bottom margin edge, which would hang the glyph above
+ *  the caps). */
+const DETAIL_ROW_STYLE = {
+  display: "flex",
+  alignItems: "baseline",
+  gap: "6px",
+  maxWidth: "400px",
+} as const;
+/** Detail-row icon/glyph wrapper: centered against the line; the row's
+ *  width pressure goes to the value cell (min-width: 0) — this wrapper
+ *  and the label (flex-shrink: 0) never shrink. No overflow was
+ *  reachable at the 300px floor or the 400px cap across the longest
+ *  locale labels (probe: scrollWidth == clientWidth throughout).
+ *  MUT:statusbar-shrink */
+const DETAIL_ICON_STYLE = {
+  opacity: 0.5,
+  flexShrink: 0,
+  display: "inline-flex",
+  alignSelf: "center",
+} as const;
+/** Detail-row label: fixed gap after the icon, value right-aligned. */
+const DETAIL_LABEL_STYLE = {
+  opacity: 0.5,
+  flexShrink: 0,
+  marginRight: "auto",
+} as const;
+
 /**
  * HkStatusBar — connection + version status pill for app footers.
  * (Upstreamed from shittim-chest's plana-legacy layer.)
@@ -770,7 +830,7 @@ export const HkStatusBar = defineComponent({
               )}
               {stale && (
                 <>
-                  <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7 }}>
+                  <div style={{ fontStyle: "italic", fontSize: "0.6875rem", marginBottom: "4px", opacity: 0.7, maxWidth: "400px" }}>
                     {t(
                       "hikari::statusBar.staleDataHint",
                       "This page could not follow the latest changes. It keeps retrying — click the light to retry now.",
@@ -778,17 +838,17 @@ export const HkStatusBar = defineComponent({
                   </div>
                   {(props.dataLanes ?? []).slice(0, 3).map((lane) => (
                     // The SAME geometry as the `extraDetails` rows below
-                    // (label column, right-aligned ellipsised value): one
-                    // row style for detail lines, never a second one.
+                    // (label column, right-aligned ellipsised value): the
+                    // shared DETAIL_* styles, never a second geometry.
                     <div
                       key={lane.key}
                       data-stale-lane={lane.key}
-                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", maxWidth: "400px" }}
+                      style={{ ...DETAIL_ROW_STYLE }}
                     >
-                      <span style={{ opacity: 0.5, flexShrink: 0, display: "inline-flex" }}>
+                      <span style={{ ...DETAIL_ICON_STYLE }}>
                         <Activity size={12} style={{ opacity: 0.5 }} />
                       </span>
-                      <span style={{ opacity: 0.5, flexShrink: 0, minWidth: "72px", marginRight: "auto" }}>{lane.label}</span>
+                      <span style={{ ...DETAIL_LABEL_STYLE }}>{lane.label}</span>
                       <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {t("hikari::statusBar.lastSync", "Last updated {time}").replace("{time}", fmtClock(lane.lastOkAt))}
                       </span>
@@ -875,9 +935,9 @@ export const HkStatusBar = defineComponent({
                   behind `compact` inside the info branch, which left the
                   idle auth popover versionless). The inline tag keeps its
                   own copy; this card is the details surface. */}
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Monitor size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.panel", "Panel")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Monitor size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.panel", "Panel")}</span>
                 <span
                   class="s-status-bar-popover-value"
                   style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})` }}
@@ -886,9 +946,9 @@ export const HkStatusBar = defineComponent({
                 </span>
               </div>
               {ev && (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <Cog size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                  <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.engine", "Engine")}</span>
+                <div style={{ ...DETAIL_ROW_STYLE }}>
+                  <Cog size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                  <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.engine", "Engine")}</span>
                   <span
                     class="s-status-bar-popover-value"
                     style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})` }}
@@ -902,9 +962,9 @@ export const HkStatusBar = defineComponent({
                 // is wired, so there are no transport facts to show and a
                 // bare "Protocol unknown" row would leak (R3 catch).
                 <>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Plug size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.protocol", "Protocol")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Plug size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.protocol", "Protocol")}</span>
                 {connecting ? (
                   <span style={{ color: "var(--hi-color-warning-fg, rgb(var(--color-warning)))" }}>
                     {t("hikari::statusBar.probing", "Probing...")}
@@ -913,17 +973,17 @@ export const HkStatusBar = defineComponent({
                   <span>{t(tierLabelKey, tier)}</span>
                 )}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Globe size={12} style={{ opacity: 0.5, flexShrink: 0 }} />
-                <span style={{ opacity: 0.5, marginRight: "auto" }}>{t("hikari::statusBar.network", "Network")}</span>
+              <div style={{ ...DETAIL_ROW_STYLE }}>
+                <Globe size={12} style={{ ...DETAIL_ICON_STYLE }} />
+                <span style={{ ...DETAIL_LABEL_STYLE }}>{t("hikari::statusBar.network", "Network")}</span>
                 <span>{regionDisplayName(info.region, locale, t)}{info.asn != null ? ` · AS${info.asn}` : ""}{info.isLocalhost ? " · " + t("hikari::statusBar.local", "Local") : ""}</span>
               </div>
                 </>
               )}
               {info && (props.extraDetails ?? []).map((row) => (
-                <div key={row.key} data-extra-detail={row.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px", maxWidth: "400px" }}>
-                  <span style={{ opacity: 0.5, flexShrink: 0, display: "inline-flex" }}>{row.icon}</span>
-                  <span style={{ opacity: 0.5, flexShrink: 0, minWidth: "72px", marginRight: "auto" }}>{row.label}</span>
+                <div key={row.key} data-extra-detail={row.key} style={{ ...DETAIL_ROW_STYLE }}>
+                  <span style={{ ...DETAIL_ICON_STYLE }}>{row.icon}</span>
+                  <span style={{ ...DETAIL_LABEL_STYLE }}>{row.label}</span>
                   <span title={row.value} style={{ fontFamily: `var(--font-mono, ${HIKARI_FONT_MONO})`, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.value}</span>
                 </div>
               ))}

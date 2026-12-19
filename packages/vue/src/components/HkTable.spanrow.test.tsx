@@ -128,13 +128,12 @@ describe("HkTable span rows", () => {
     // The span row stays last, as fed.
     expect(rows[2]!.querySelector(".hk-table-span-cell")).not.toBeNull();
 
-    // S1-2: select-all must NOT include the span row.
-    // MUT:span-select-all-header-unchecked — reverting selectableRows to
-    // the unfiltered displayRows does NOT redden the checked-COUNT
-    // assertion (it is structurally blind: span rows have no checkbox, so
-    // they can never show as checked). Instead, the probe is the header
-    // checkbox's UNCHECKED state: selectableRows excludes span rows, so
-    // size (2) < displayRows.length (3) keeps it UNCHECKED after select-all.
+    // S1-2: select-all must NOT include the span row. The checked-COUNT
+    // assertion cannot see a span row (it has no checkbox), so this test
+    // does NOT guard the filter directly — the flat-index preservation is
+    // pinned by the unkeyed select-all test in HkTable.sticky.test.tsx
+    // (MUT:table-sticky-offsets, which counts the identity cells that a
+    // span row emits). Here we pin only that span rows get NO checkbox.
     const checkbox = root.querySelector("thead input[type=checkbox]") as HTMLInputElement;
     checkbox.click();
     await new Promise((r) => setTimeout(r, 0));

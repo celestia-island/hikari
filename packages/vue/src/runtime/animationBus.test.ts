@@ -120,6 +120,173 @@ describe("animationBus per-entry delta", () => {
   });
 });
 
+/** Each tier is delivered from a batch of its registry taken before the first
+ *  callback runs, so a callback that (re)subscribes on the tier it is running
+ *  on joins the NEXT pumped frame instead of the frame it was added in; and a
+ *  batch entry another callback disconnected in the same tick is skipped, the
+ *  way the live iterator skipped it. Per tier: re-arm one callback, pump that
+ *  tier's frames and count the deliveries; then have one callback disconnect a
+ *  sibling and check the sibling never runs.
+ *
+ *  MUT:tier-live-iterator — put `tick()` back on the live Map iterator and all
+ *  three re-arm cases red at the re-arm cap instead of counting the pumped
+ *  frames, the whole chain burned inside the one frame that first fires the
+ *  callback. MUT:batch-liveness-guard — drop a tier's liveness re-check and
+ *  that tier's sibling case reds with the disconnected callback still running.
+ *  The PR body's mutation table carries both rows. The interval tier is not
+ *  covered here: it keeps its own millisecond cadence, see `tick()`. */
+describe("animationBus per-tick tier snapshot", () => {
+  // Re-arm stop: a live-iterator tick keeps visiting the entry the callback
+  // just added, so each case bounds its re-arms here rather than hanging.
+  const REARM_CAP = 60;
+
+  it("delivers a sync callback that re-subscribes itself once per frame", () => {
+    let calls = 0;
+    let self: AnimationHandle | null = null;
+    const rearm = () => {
+      calls += 1;
+      self?.disconnect();
+      self = calls < REARM_CAP ? tracked(onFrame(rearm, "sync")) : null;
+    };
+    self = tracked(onFrame(rearm, "sync"));
+
+    fireRaf(0);
+    fireRaf(16.7);
+    fireRaf(33.4);
+
+    expect(calls).toBe(3);
+  });
+
+  it("delivers a re-armed normal-tier callback once per budget window after its first (immediate) delivery", () => {
+    // A (re)armed normal entry has lastRun 0 - a sentinel, not a timestamp -
+    // so against real page-relative stamps it is IMMEDIATELY due and its
+    // first deltas come clamped to MAX_DELTA (adv review 2026-12-20, S2-1:
+    // the original name claimed one delivery per window from the start,
+    // which stamps-from-zero accidentally hid). Small stamps below keep the
+    // budget arithmetic; the immediate-due shape is pinned by the
+    // normal-tier case in the per-entry delta describe.
+    let calls = 0;
+    let self: AnimationHandle | null = null;
+    const rearm = () => {
+      calls += 1;
+      self?.disconnect();
+      self = calls < REARM_CAP ? tracked(onFrame(rearm, "normal")) : null;
+    };
+    self = tracked(onFrame(rearm, "normal"));
+
+    fireRaf(0); // 33ms budget has not elapsed yet
+    fireRaf(33.4);
+    fireRaf(66.8);
+    fireRaf(100.2);
+
+    expect(calls).toBe(3);
+  });
+
+
+  it("MUT:tick-no-mid-tick-reset — a sibling's disconnect-and-re-subscribe never zeroes a surviving entry's clock", () => {
+    // The snapshot tier made re-subscription a SUPPORTED path, but
+    // `ensure()` used to reset origin/prev on every subscription — and a
+    // subscription DURING a tick lands there (tick cleared `raf` at its
+    // start), so the disconnect+re-arm cycle zeroed the shared clock:
+    // the re-arming entry and every survivor read [0,0,0] deltas and a
+    // restarted elapsed (adv review 2026-12-20, S1-2; chest's
+    // PhysicalPreview drives a radar sweep from ctx.elapsed). The reset
+    // now lives at the true idle point at the end of tick(). Reverting
+    // that move reddens BOTH halves below (MUT:tick-no-mid-tick-reset).
+    const siblingDeltas: number[] = [];
+    const siblingElapsed: number[] = [];
+    tracked(onFrame((ctx) => {
+      siblingDeltas.push(ctx.delta);
+      siblingElapsed.push(ctx.elapsed);
+    }, "sync"));
+    let calls = 0;
+    let self: AnimationHandle | null = null;
+    const rearm = () => {
+      calls += 1;
+      self?.disconnect();
+      self = calls < 4 ? tracked(onFrame(rearm, "sync")) : null;
+    };
+    self = tracked(onFrame(rearm, "sync"));
+
+    fireRaf(16.7);
+    fireRaf(33.4);
+    fireRaf(50.1);
+    fireRaf(66.8);
+
+    // The re-arming entry cold-starts once (delta 0 after its own
+    // disconnect-re-subscribe), but the SURVIVOR never does: its deltas
+    // (MUT:tick-no-mid-tick-reset, second half):
+    // are the real inter-frame gaps after its own first frame.
+    expect(siblingDeltas[0], "cold start is 0 by bus convention").toBe(0);
+    for (let i = 1; i < siblingDeltas.length; i++) {
+      expect(siblingDeltas[i], `survivor delta ${i} never zeroes mid-stream`).toBeCloseTo(0.0167, 3);
+    }
+    // elapsed seeds 0 on the origin frame and then grows monotonically — a
+    // mid-tick clock reset would restart it at 0 (the S1-2 symptom).
+    expect(siblingElapsed[0]).toBe(0);
+    for (let i = 1; i < siblingElapsed.length; i++) {
+      expect(siblingElapsed[i], `elapsed ${i} keeps growing`).toBeCloseTo(siblingElapsed[i - 1]! + 0.0167, 3);
+    }
+    expect(calls).toBe(4);
+  });
+  it("delivers an idle-tier callback that re-subscribes itself once per 2000ms window", () => {
+    // Fake ONLY timers, not rAF — the harness drives rAF explicitly and
+    // vitest's default fake-timers config would override the stub.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let calls = 0;
+    let self: AnimationHandle | null = null;
+    const rearm = () => {
+      calls += 1;
+      self?.disconnect();
+      self = calls < REARM_CAP ? tracked(onFrame(rearm, "idle")) : null;
+    };
+    self = tracked(onFrame(rearm, "idle"));
+
+    vi.advanceTimersByTime(2000);
+    fireRaf(2000);
+    expect(calls).toBe(1);
+    vi.advanceTimersByTime(2000);
+    fireRaf(4000);
+
+    expect(calls).toBe(2);
+  });
+
+  // The batch must not resurrect deletions either: a snapshot alone would run
+  // an entry whose handle another callback already dropped, which the live
+  // iterator never did. The per-entry liveness re-check is what keeps those
+  // two sides apart — MUT:batch-liveness-guard drops it from a tier and that
+  // tier's case below reds.
+  const DELETION_TIERS = ["sync", "normal", "idle"] as const;
+
+  for (const tier of DELETION_TIERS) {
+    it(`still skips a ${tier} entry an earlier callback disconnected in the same tick`, () => {
+      // Idle entries arm through a 2000ms timer, not the frame loop, so the
+      // fake timers have to be in place BEFORE the first subscription arms it.
+      if (tier === "idle") vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const order: string[] = [];
+      let victim: AnimationHandle | null = null;
+      tracked(onFrame(() => {
+        order.push("killer");
+        victim?.disconnect();
+        victim = null;
+      }, tier));
+      victim = tracked(onFrame(() => {
+        order.push("victim");
+      }, tier));
+
+      if (tier === "idle") {
+        vi.advanceTimersByTime(2000);
+        fireRaf(2000);
+      } else {
+        fireRaf(tier === "sync" ? 0 : 33.4);
+      }
+
+      expect(order).toEqual(["killer"]);
+    });
+  }
+
+});
+
 describe("isAnimationParked", () => {
   it("tracks the reduced-motion switch for callers that cannot wait for a frame", () => {
     // Callers like the password surface's motion reveal branch on this

@@ -136,13 +136,29 @@ function tick(now: number) {
   };
   prev = now;
 
-  for (const e of syncEntries.values()) {
+  // Every tier below is delivered from a BATCH taken before the first
+  // callback runs — the shape the one-shot pump uses (snapshot, then run).
+  // Iterating the live Map lets a callback that (re)subscribes on the tier it
+  // is running on inject an entry the `for...of` then visits in the SAME
+  // tick: a callback that re-arms itself (disconnect + onFrame, or a bare
+  // onFrame) then free-runs for as many turns as the frame can fit instead of
+  // waiting for the next one. The batch closes exactly that door.
+  //
+  // Deletion keeps its own semantics: the batch is re-checked against the
+  // live registry before each call, the way the one-shot pump re-checks
+  // `cancelled`, so an entry an earlier callback disconnected in this same
+  // tick still does not run. Only ADDITION is held back to the next frame.
+  const syncBatch = Array.from(syncEntries);
+  for (const [id, e] of syncBatch) {
+    if (syncEntries.get(id) !== e) continue;
     e.cb(ctx);
   }
 
   const skipNormal = scrolling;
   if (!skipNormal) {
-    for (const e of normalEntries.values()) {
+    const normalBatch = Array.from(normalEntries);
+    for (const [id, e] of normalBatch) {
+      if (normalEntries.get(id) !== e) continue;
       if (now - e.lastRun >= NORMAL_FRAME_BUDGET) {
         // Per-entry real-time delta, clamped so a hiccup spike stalls the
         // animation instead of teleporting it. Compute BEFORE lastRun moves
@@ -154,7 +170,9 @@ function tick(now: number) {
     }
   }
 
-  for (const e of idleEntries.values()) {
+  const idleBatch = Array.from(idleEntries);
+  for (const [id, e] of idleBatch) {
+    if (idleEntries.get(id) !== e) continue;
     if (now - e.lastRun >= IDLE_FRAME_BUDGET) {
       const dt = Math.min((now - e.lastRun) / 1000, MAX_DELTA);
       e.lastRun = now;
@@ -162,6 +180,18 @@ function tick(now: number) {
     }
   }
 
+  // The interval tier is deliberately NOT batched: its callbacks run on their
+  // The interval tier is deliberately NOT batched. Intervals are pumped on
+  // the SAME rAF clock as everything else; the same-tick first fire is real
+  // production behaviour because `scheduleEvery` arms an entry with
+  // `lastRun: 0` - immediately due - and the live iteration delivers it in
+  // the tick that arms it (pinned product behaviour: HkNumberSteppers' 300ms
+  // press threshold arms a 50ms repeat that fires in that same tick;
+  // batching the tier reds two of its tests). Deferring would shift only the
+  // FIRST delivery by one frame, not the cadence. The remaining hazard is
+  // documented, not fixed: a public scheduleEvery/scheduleAfter callback
+  // that re-arms within its own callback can still free-run inside one tick
+  // (no current caller in hikari or chest does - swept 2026-12-20).
   const disconnected: string[] = [];
   for (const [id, e] of intervalEntries) {
     if (now - e.lastRun >= e.interval) {
@@ -175,6 +205,9 @@ function tick(now: number) {
   if (raf !== 0 || idleTimer !== null) return;
 
   if (!framesAvailable()) return;
+  // Entries added DURING this tick (the re-subscription cases above) are
+  // already in the Map again, so the re-arm question is answered from the
+  // live registries — the snapshot only governs who runs in THIS tick.
   if (syncEntries.size > 0 || normalEntries.size > 0 || intervalEntries.size > 0 || activeTransitions.size > 0) {
     raf = requestAnimationFrame(tick);
   } else if (idleEntries.size > 0) {
@@ -196,13 +229,14 @@ function ensure() {
       idleTimer = null;
     }
     if (raf === 0) {
-      origin = 0;
-      prev = 0;
+      // No clock reset here: a subscription DURING a tick lands in this
+      // branch (tick cleared `raf` at its start), and resetting would zero
+      // the shared clock for every surviving entry — the running frame's
+      // origin/prev are the live baseline. True idle is handled at the end
+      // of tick() (MUT:tick-no-mid-tick-reset).
       raf = requestAnimationFrame(tick);
     }
   } else if (idleEntries.size > 0 && raf === 0 && idleTimer === null) {
-    origin = 0;
-    prev = 0;
     idleTimer = setTimeout(() => {
       idleTimer = null;
       raf = requestAnimationFrame(tick);
@@ -232,7 +266,16 @@ function halt() {
     clearTimeout(idleTimer);
     idleTimer = null;
   }
-  if (busyCount() > 0 && !paused) {
+  if (busyCount() === 0) {
+    // The bus went truly idle (nothing left registered — the last entry
+    // disconnected, in a callback or outside it): forget the clock baseline
+    // so a later restart cold-starts at delta 0 instead of adding the whole
+    // idle gap. A disconnect DURING a tick has busyCount() > 0 (the sibling
+    // entries, or the re-subscription the snapshot tier just deferred) and
+    // keeps the live baseline — MUT:tick-no-mid-tick-reset.
+    origin = 0;
+    prev = 0;
+  } else if (!paused) {
     ensure();
   }
 }
@@ -257,6 +300,12 @@ export function setReducedMotion(flag: boolean) {
       clearTimeout(idleTimer);
       idleTimer = null;
     }
+    // A park is a true stop: the entries stay registered but no frame will
+    // run until motion returns, so forget the clock baseline — resuming
+    // must hand delta 0, not the whole parked gap (the sync tier's delta is
+    // unclamped; MUT:tick-no-mid-tick-reset family).
+    origin = 0;
+    prev = 0;
   } else {
     ensure();
   }

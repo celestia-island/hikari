@@ -644,6 +644,10 @@ export {
   scheduleIntervalAfter,
   reportTransition,
   setReducedMotion,
+  // The parked query, beside the switch that drives it: while reduced
+  // motion holds the bus no frame callback fires, so a host that owes a
+  // paint must branch on this instead of reading the registry facet.
+  isAnimationParked,
   notifyScrollStart,
   useOverlay,
   hasLiveWindow,

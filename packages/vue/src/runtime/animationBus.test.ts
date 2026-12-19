@@ -9,6 +9,7 @@ import {
   setReducedMotion,
   type AnimationHandle,
 } from "./animationBus";
+import * as hikari from "../index";
 
 // ── Fake-RAF harness ──────────────────────────────────────────────────
 // The bus arms the next frame by calling requestAnimationFrame(tick); the
@@ -130,6 +131,36 @@ describe("isAnimationParked", () => {
       expect(isAnimationParked()).toBe(true);
       setReducedMotion(false);
       expect(isAnimationParked()).toBe(false);
+    } finally {
+      setReducedMotion(original);
+    }
+  });
+
+  it("is reachable from the package barrel, as the same switch and query", () => {
+    // The parked query is documented public API: a host that must render
+    // an OWED paint synchronously while the bus is parked branches on it
+    // instead of reading the registry's read facet
+    // (readHkRuntime("animationBus").paused). The runtime barrel
+    // re-exports the module wholesale, but the package index enumerates
+    // its "Runtime systems" names by hand — the enumeration omitted this
+    // one, so a downstream consumer could not import it at all. The
+    // barrel must hand out THE functions, not wrappers: a host flipping
+    // reduced motion through the entry and a component branching on the
+    // module-local query see the same bus.
+    // MUT:index-export-removed — deleting the isAnimationParked line
+    // from index.ts turns this test red (property undefined).
+    // MUT:parked-const-false — making isAnimationParked return false
+    // unconditionally turns the parked assertion below red.
+    const barrel = hikari as Record<string, unknown>;
+    expect(barrel.isAnimationParked).toBeTypeOf("function");
+    expect(barrel.isAnimationParked).toBe(isAnimationParked);
+    expect(barrel.setReducedMotion).toBe(setReducedMotion);
+    const original = isAnimationParked();
+    try {
+      hikari.setReducedMotion(true);
+      expect(hikari.isAnimationParked()).toBe(true);
+      hikari.setReducedMotion(false);
+      expect(hikari.isAnimationParked()).toBe(false);
     } finally {
       setReducedMotion(original);
     }

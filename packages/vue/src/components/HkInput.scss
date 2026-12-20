@@ -290,6 +290,38 @@
   inset-inline-end: calc(var(--space-12) + var(--hk-input-affix-end-w, 0px));
 }
 
+/* ── Compact step (`size="sm"` → `.hk-input-box-sm`) ───────────────────
+ * The dense-row stock — filter condition rows, in-popover search heads,
+ * table cells — where the 2.5rem form-field shell reads oversized. Same
+ * geometry as HkPopupSelect's `.hk-popup-select-trigger-sm` (min-height
+ * 2rem, --space-4 block padding, --text-sm type), expressed on this
+ * field's own tokens.
+ * Only the BLOCK axis and the type step move. The inline metrics stay on
+ * --space-12: the element's padding-inline, the marquee window insets,
+ * the data-affix-cramped rules and inputAffixGeometry's
+ * AFFIX_BASE_PAD_PX all derive that reservation from the same base. */
+.hk-input-box-sm {
+  min-height: 2rem;
+  padding-block: var(--space-4);
+}
+
+.hk-input-box-sm .hk-input-element:not(.hk-input-textarea) {
+  padding-block: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+/* The affix and the marquee overlay take the SAME type step as the
+ * element beside them: the base rule keeps the affix's font triple
+ * equal to the input handle's, and the marquee measures the placeholder
+ * at the element's typography. */
+.hk-input-box-sm .hk-input-affix {
+  font-size: var(--text-sm);
+}
+
+.hk-input-box-sm .hk-placeholder-marquee {
+  font-size: var(--text-sm);
+}
+
 .hk-input-error-msg {
   margin-top: var(--space-4);
   font-size: var(--text-xs);

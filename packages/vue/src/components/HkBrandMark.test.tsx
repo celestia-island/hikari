@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderToString } from "@vue/server-renderer";
-import { createApp, h, nextTick } from "vue";
+import { createApp, createSSRApp, h, nextTick } from "vue";
 
 import HkBrandMark, { parseBrandSvg, type BrandMarkSize, type BrandMarkSource } from "./HkBrandMark";
 
@@ -116,6 +116,25 @@ describe("HkBrandMark", () => {
     expect(svg.querySelector("path")?.getAttribute("fill-rule")).toBe("evenodd");
   });
 
+  it("keeps combine layer classes so a host can select a layer", async () => {
+    const layered =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g class="pr-combine-mark-color" transform="scale(1)"><path d="M2 2h20v20H2z"/></g></svg>';
+    const c = await mount({ svg: layered, name: "Layered", decorative: true });
+    const group = mark(c).querySelector("g")!;
+    expect(group.classList.contains("pr-combine-mark-color")).toBe(true);
+  });
+
+  it("prefers a valid inline SVG over an image source", async () => {
+    const c = await mount({ svg: MONO, src: "/logos/deepseek.svg", name: "DeepSeek" });
+    expect(mark(c).querySelector("svg")).toBeTruthy();
+    expect(mark(c).querySelector("img")).toBeNull();
+  });
+
+  it("trims the accessible name", async () => {
+    const c = await mount({ svg: MONO, name: "  Yi  " });
+    expect(mark(c).getAttribute("aria-label")).toBe("Yi");
+  });
+
   it("gives two different assets with the same internal id different namespaces", () => {
     const first = parseBrandSvg(COLORED)!;
     const second = parseBrandSvg(COLORED.replace("M2 2h20v20H2z", "M3 3h18v18H3z"))!;
@@ -200,6 +219,45 @@ describe("HkBrandMark", () => {
     expect(mark(c).querySelector("svg")).toBeTruthy();
   });
 
+  it("hydrates server markup without a mismatch warning", async () => {
+    // Server simulation first: without DOMParser the renderer emits the
+    // same fallback the client's pre-mount pass emits.
+    const original = globalThis.DOMParser;
+    // @ts-expect-error simulate a non-DOM server process
+    delete globalThis.DOMParser;
+    const html = await renderToString(h(HkBrandMark, { svg: MONO, name: "DeepSeek" }));
+    globalThis.DOMParser = original;
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = html;
+    const warnings: unknown[] = [];
+    const originalWarn = console.warn;
+    const originalError = console.error;
+    console.warn = (...args: unknown[]) => warnings.push(args);
+    console.error = (...args: unknown[]) => warnings.push(args);
+    try {
+      // MUT:brandmark-hydration-parity — removing the mounted gate (or the
+      // SSR fallback) makes the client's first patch disagree with this
+      // markup and Vue logs a hydration mismatch, reding here.
+      createSSRApp({ render: () => h(HkBrandMark, { svg: MONO, name: "DeepSeek" }) }).mount(container);
+    } finally {
+      console.warn = originalWarn;
+      console.error = originalError;
+    }
+    expect(warnings, JSON.stringify(warnings)).toEqual([]);
+    container.remove();
+  });
+
+  it("enforces the byte and structural budgets", () => {
+    const fat = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + "M0 0l1 1 ".repeat(7600) + '"/></svg>';
+    expect(fat.length).toBeGreaterThan(64 * 1024);
+    expect(parseBrandSvg(fat)).toBeNull();
+    const deep = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + "<g>".repeat(40) + '<path d="M0 0h1v1H0z"/>' + "</g>".repeat(40) + "</svg>";
+    expect(parseBrandSvg(deep)).toBeNull();
+    const wide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + '<path d="M0 0h1v1H0z"/>'.repeat(600) + "</svg>";
+    expect(parseBrandSvg(wide)).toBeNull();
+  });
+
   it("never uses raw HTML insertion in its own source", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, "HkBrandMark.tsx"), "utf8");
@@ -213,5 +271,24 @@ describe("HkBrandMark", () => {
     expect(code).not.toMatch(/\.outerHTML\s*=/);
     expect(code).not.toContain("createContextualFragment");
     expect(code).not.toContain("document.write");
+    // MUT:brandmark-namespace-width — the id namespace is FNV-1a 64-bit
+    // (the 32-bit form shipped a real collision on two SVGs differing only
+    // in a stop colour); a revert to 32-bit arithmetic reds this source pin.
+    expect(code).toContain("0xcbf29ce484222325");
+    // MUT:brandmark-transform-url — the transform charset alone happens to
+    // reject urls; this explicit guard must stay so a charset widening
+    // cannot reintroduce url(transforms).
+    expect(code).toContain('includes("url")');
+  });
+
+  it("stays exported from the package barrel", () => {
+    // MUT:brandmark-barrel-export — dropping either export (or the type
+    // exports) from index.ts reds this source pin; the barrel itself is
+    // too heavy to import in a unit test (it pulls the whole library).
+    const barrel = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../index.ts"), "utf8");
+    expect(barrel).toContain('export { default as HkBrandMark } from "./components/HkBrandMark"');
+    expect(barrel).toContain('export { default as HBrandMark } from "./components/HkBrandMark"');
+    expect(barrel).toContain('from "./components/HkBrandMark"');
+    expect(barrel).toContain('export { type BrandMarkSize, type BrandMarkSource }');
   });
 });

@@ -20,10 +20,10 @@
   gap: var(--space-12, 0.75rem);
   width: 100%;
   padding: 0.625rem var(--space-16, 1rem);
-  border: 1px solid color-mix(in srgb, rgb(var(--color-text, 25 30 40)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--color-text, 30 30 30)) 14%, transparent);
   border-radius: var(--hi-radius-lg, 12px);
   background: color-mix(in srgb, rgb(var(--color-surface, 255 255 255)) 88%, transparent);
-  color: rgb(var(--color-text, 25 30 40));
+  color: rgb(var(--color-text, 30 30 30));
   font-size: 0.875rem;
   cursor: pointer;
   text-decoration: none;

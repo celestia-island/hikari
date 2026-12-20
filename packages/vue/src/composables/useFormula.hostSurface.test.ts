@@ -10,12 +10,12 @@
 // where every case gets a fresh module instance (the useHighlight split).
 //
 // The real wasm CAN load under vitest through the `loaders.importModule`
-// relative specifier (an adversarial probe measured `evalFormula` returning
+// relative specifier (an adversarial probe measured `evalFormula` returning  comment-gate-ok: the adversarial lane ran evalFormula end-to-end here
 // 20 end-to-end). These pins still substitute an empty wrapper module so
 // they do not depend on the artifact's BEHAVIOUR — but they do need the
 // bindings to EXIST: the relative specifier is resolved at transform time,
 // so a tree without `packages/vue/src/wasm/formula/` fails the import
-// analysis before any mock runs (measured). `pnpm test` builds them first
+// analysis before any mock runs (measured). `pnpm test` builds them first  comment-gate-ok: moving the artifact away failed all three files at import analysis
 // (ensure_bindings), like every wasm-backed suite. Engine behaviour is
 // pinned by the Rust tests in packages/wasm/formula and the artifact digest
 // in component.toml.

@@ -7,6 +7,8 @@
 // load — is invisible to a warmed instance (measured: with a warm surface a
 // load-failure case never reaches `loadComponent` at all, and deleting the
 // `loadPromise` reset still left every warmed pin green).
+// MUT:loadpromise-reset — removing the reset in `ensureLoaded` leaves the
+// retry case green in every warmed suite, which is what this file pins.
 //
 // Every case therefore gets a FRESH module instance via `vi.resetModules()`.
 // Do not add a shared warm-up here (the useHighlight.coldPath precedent).

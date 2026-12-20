@@ -862,4 +862,36 @@ describe("HkDataTable", () => {
     expect(root.querySelector(".hk-data-table__viewport")).toBeNull();
     expect(tbodyText(root)).toHaveLength(4);
   });
+
+  it("resets the virtual scroll when a filter CONTENT changes, not on identity", async () => {
+    // MUT:datatable-filter-signature — the filter map is watched by CONTENT:
+    // an inline literal must not reset the scroll on every parent render, and
+    // an in-place key change must.
+    const filters = ref<Record<string, string>>({ name: "" });
+    const records = Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: columnsTwo,
+        records,
+        filters: filters.value,
+        virtual: { height: 40, rowHeight: 20, overscan: 0 },
+      }),
+    );
+    const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
+    viewport.scrollTop = 20;
+    viewport.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("n1");
+    // a NEW literal object with the same content: same filtered set, same
+    // window (no reset, no re-filter)
+    filters.value = { name: "" };
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("n1");
+    // an in-place key change: the filter meaning changed -> back to the top
+    // and re-filtered
+    filters.value.name = "9";
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("n9");
+    expect(tbodyText(root)).toHaveLength(1);
+  });
 });

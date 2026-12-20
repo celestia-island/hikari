@@ -285,6 +285,9 @@ function parseCsv(text: string): string[][] {
 // ── grouping & pagination ────────────────────────────────────────────────
 
 /** Group records by a field key, in first-seen order. A null key returns the
+ *  whole list under one empty group — sharing the input array's identity,
+ *  since grouping by nothing copies nothing.
+ *
  *  whole list under one empty group (the ungrouped rendering). */
 export function groupRecords(
   records: HkDataRecord[],
@@ -375,6 +378,11 @@ export function virtualizeRecords(
   rowHeight: number,
   overscan = 6,
 ): { rows: HkDataRecord[]; padTop: number; padBottom: number; totalHeight: number } {
+  // A non-positive viewport or row height cannot produce a window (the math
+  // divides by zero and renders nothing): fall back to the plain table.
+  if (!(viewportHeight > 0) || !(rowHeight > 0)) {
+    return { rows: [...records], padTop: 0, padBottom: 0, totalHeight: records.length * Math.max(rowHeight, 0) };
+  }
   const totalHeight = records.length * rowHeight;
   const visibleCount = Math.ceil(viewportHeight / rowHeight) + overscan * 2;
   const maxStart = Math.max(0, records.length - visibleCount);
@@ -492,7 +500,9 @@ export function isRowReadonly(recordId: string, readonlyRowIds: string[]): boole
   return readonlyRowIds.includes(recordId);
 }
 
-/** Drop the records a permission hook hides, keeping order. */
+/** Drop the records a permission hook hides, keeping order. With an empty
+ *  list the SAME array is returned: a filter that hides nothing is a no-op
+ *  by identity as well as by value. */
 export function filterVisibleRecords(
   records: HkDataRecord[],
   hiddenRowIds: string[],

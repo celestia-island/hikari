@@ -26,12 +26,12 @@ import { HkFileBrowserDialog, type RemoteFsAdapter, type RemoteFileEntry } from 
 ```
 
 ```rust
-use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileQuickLink,
+use hikari_components::*;          // FileBrowserDialog, FileBrowserLayout, FileBrowserGridSize, FileQuickLink,
                                    // RemoteFileEntry, RemoteEntryKind, PickedFile
 use hikari_components::prelude::*; // rsx!, VNode, EventHandler
 ```
 
-The Rust form is a plain function, `FileBrowserDialog(FileBrowserDialogProps { … })`. Every prop may be omitted inside `rsx!`; the closed default renders nothing at all. `[D]` The largest delta in the family is here: **the adapter is gone** and the host supplies the listing. Vue takes a `RemoteFsAdapter` and awaits `adapter.list(path)` in its own state; tairitsu cannot await a host promise, so the listing arrives as `entries` together with the fetch status (`loading`, `load_error`), and every piece of Vue's internal state (`currentPath`, `selected`, `layout`, `filterExt`) becomes a controlled prop reported back through `on_navigate`, `on_selection_change`, `on_layout_change` and `on_filter_change`. Vue's open-watcher session reset therefore becomes the host's job as well: the mirror never resets a prop.
+The Rust form is a plain function, `FileBrowserDialog(FileBrowserDialogProps { … })`. Every prop may be omitted inside `rsx!`; the closed default renders nothing at all. `[D]` The largest delta in the family is here: **the adapter is gone** and the host supplies the listing. Vue takes a `RemoteFsAdapter` and awaits `adapter.list(path)` in its own state; tairitsu cannot await a host promise, so the listing arrives as `entries` together with the fetch status (`loading`, `load_error`), and each piece of state Vue owns by default (`currentPath`, `selected`, `viewMode`, `filterExt`) becomes a controlled prop (`viewMode`/`defaultViewMode` are a controlled-or-uncontrolled pair like any input's; only the uncontrolled form is internally owned) reported back through `on_navigate`, `on_selection_change`, `on_view_mode_change` and `on_filter_change`. Vue's open-watcher session reset therefore becomes the host's job as well: the mirror never resets a prop.
 
 ## Browsing: path bar, quick links, layout and the pick itself
 
@@ -220,7 +220,10 @@ The Rust side of that loop is the props it was handed: `current_path`, `entries`
 | `multiple` | `bool` | `false` | Allow multi-selection (a file click toggles instead of replacing). |
 | `accept` | `Option<String>` | `None` | Native accept string driving the type filter (`.csv,.json`). |
 | `filter_ext` | `String` | `""` | Active type filter: `""` = All, otherwise an extension (`.csv`). |
-| `layout` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: internal `layout`). |
+| `view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | Entries layout (Vue: `viewMode` — the controlled list/grid switch). |
+| `default_view_mode` | `FileBrowserLayout` | `FileBrowserLayout::List` | &#91;carrier&#93; Vue's uncontrolled starting layout (Vue: `defaultViewMode`, default `list`). |
+| `grid_size` | `Option<FileBrowserGridSize>` | `None` | &#91;carrier&#93; Vue's controlled grid-size ladder stop (Vue: `gridSize`, default `undefined`). |
+| `default_grid_size` | `FileBrowserGridSize` | `FileBrowserGridSize::Medium` | &#91;carrier&#93; Vue's uncontrolled starting grid-size stop (Vue: `defaultGridSize`, default `medium`). |
 | `quick_links` | `Vec<FileQuickLink>` | `[]` | Bookmark chips above the toolbar. |
 | `pick_directory` | `bool` | `false` | Directory-picking mode: confirm chooses the folder currently listed (entries only navigate) instead of selecting files. |
 | `confirm_label` | `Option<String>` | `None` | — |
@@ -230,7 +233,7 @@ The Rust side of that loop is the props it was handed: `current_path`, `entries`
 | `on_navigate` | `Option<EventHandler<String>>` | `None` | Fired with the requested directory (breadcrumb, chip, or a directory row click). |
 | `on_selection_change` | `Option<EventHandler<Vec<String>>>` | `None` | Fired with the whole next selection (a file click). |
 | `on_filter_change` | `Option<EventHandler<String>>` | `None` | Fired with the chosen extension filter (or `""` for All). |
-| `on_layout_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
+| `on_view_mode_change` | `Option<EventHandler<FileBrowserLayout>>` | `None` | Fired with the requested layout. |
 | `on_refresh` | `Option<EventHandler<()>>` | `None` | Fired on a Refresh press: the host re-lists the current path. |
 | `on_copy_path` | `Option<EventHandler<String>>` | `None` | Fired with the path to copy (the mirror writes no clipboard). |
 | `on_confirm` | `Option<EventHandler<Vec<PickedFile>>>` | `None` | Fired with the confirmed files (Vue: the `confirm` emit). |

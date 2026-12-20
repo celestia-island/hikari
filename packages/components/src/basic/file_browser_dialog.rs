@@ -58,7 +58,13 @@
 // [`FileBrowserDialogProps::on_confirm`], `title` / `multiple` / `accept` /
 // `initialPath`(→ `current_path`) / `quickLinks` / `pickDirectory` /
 // `confirmLabel` / `cancelLabel` / `#footerForm` pass through under the same
-// names. The glyphs are re-drawn to the same 24-unit lucide geometry Vue
+// names. `viewMode` → [`FileBrowserDialogProps::view_mode`] (the rendered
+// list/grid switch), and `defaultViewMode` / `gridSize` / `defaultGridSize`
+// ride as the [carrier] fields
+// [`FileBrowserDialogProps::default_view_mode`] /
+// [`FileBrowserDialogProps::grid_size`] /
+// [`FileBrowserDialogProps::default_grid_size`] — see the delta list below.
+// The glyphs are re-drawn to the same 24-unit lucide geometry Vue
 // imports (`Link2` / `RotateCw` / `List` / `LayoutGrid`) — the Vue source
 // imports lucide components, so it carries no literal path markup to copy —
 // and every one rides `dangerous_inner_html` on a dedicated
@@ -75,13 +81,26 @@
 //     (`sort_entries`: directories first, then name-ascending) and filters
 //     through the same extension rule.
 //   * EVERY PIECE OF VUE'S INTERNAL STATE IS A CONTROLLED PROP. `currentPath`
-//     → `current_path`, `selected` (a `Set`) → `selected`, `layout`,
-//     `filterExt`, `loading`, `loadError` all live in props; the mirror owns
+//     → `current_path`, `selected` (a `Set`) → `selected`, the entries
+//     layout (`viewMode`) → `view_mode`, `filterExt`, `loading`,
+//     `loadError` all live in props; the mirror owns
 //     nothing (no `use_signal`/`use_state` in this host) and reports through
-//     `on_navigate` / `on_selection_change` / `on_layout_change` /
+//     `on_navigate` / `on_selection_change` / `on_view_mode_change` /
 //     `on_filter_change` / `on_refresh` / `on_close`. Vue's open-watcher
 //     session reset (re-seed path, drop selection/filter/clipboard on every
 //     open) is therefore the HOST's job: the mirror never resets a prop.
+//   * THE VIEW PREFERENCES ARE CARRIED, NOT ADJUDICATED. Vue's `viewMode` is
+//     controlled-or-uncontrolled (an owned value wins, otherwise the internal
+//     state seeded by `defaultViewMode` renders); `gridSize` /
+//     `defaultGridSize` drive the `HkFilePicker` sheet's discrete tile ladder
+//     through `data-grid-size`. The mirror owns no state (previous bullet), so
+//     the rendered switch reads [`FileBrowserDialogProps::view_mode`] and the
+//     other three are [carrier] fields: `default_view_mode` renders nothing
+//     because the mirror always renders its resolved `view_mode`, and the two
+//     grid stops render nothing because the vendored `HkFileBrowserDialog.scss`
+//     keeps the grid's fixed 9rem tile floor and carries no size ladder. A
+//     host that runs the uncontrolled form or the size ladder reads them and
+//     applies the same value on its side.
 //   * the FILE-MANAGEMENT TOOLBAR IS NOT MIRRORED. Vue's cut / copy / paste /
 //     rename ops each need an async adapter mutation PLUS internal staging
 //     state (the clipboard entry, the inline rename prompt and its validation
@@ -191,6 +210,29 @@ impl FileBrowserLayout {
         match self {
             FileBrowserLayout::List => "list",
             FileBrowserLayout::Grid => "grid",
+        }
+    }
+}
+
+/// The grid-size ladder stop (Vue: `FilePickerGridSize`, the four named stops
+/// of `FILE_PICKER_GRID_SIZES`).
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum FileBrowserGridSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+    XLarge,
+}
+
+impl FileBrowserGridSize {
+    /// The ladder token exactly as Vue emits it (`data-grid-size`).
+    pub fn data_value(self) -> &'static str {
+        match self {
+            FileBrowserGridSize::Small => "small",
+            FileBrowserGridSize::Medium => "medium",
+            FileBrowserGridSize::Large => "large",
+            FileBrowserGridSize::XLarge => "xlarge",
         }
     }
 }
@@ -443,9 +485,33 @@ pub struct FileBrowserDialogProps {
     #[default]
     pub filter_ext: String,
 
-    /// Entries layout (Vue: internal `layout`).
+    /// Entries layout (Vue: `viewMode` — the controlled list/grid switch).
+    /// The mirror owns no state, so this resolved field is the whole rendered
+    /// layout; Vue's uncontrolled seed rides
+    /// [`FileBrowserDialogProps::default_view_mode`].
     #[default]
-    pub layout: FileBrowserLayout,
+    pub view_mode: FileBrowserLayout,
+
+    /// [carrier] Vue's uncontrolled starting layout (Vue: `defaultViewMode`,
+    /// default `list`). Renders nothing — the mirror owns no state and always
+    /// renders [`FileBrowserDialogProps::view_mode`]; a host that runs the
+    /// uncontrolled form seeds `view_mode` with this value.
+    #[default]
+    pub default_view_mode: FileBrowserLayout,
+
+    /// [carrier] Vue's controlled grid-size ladder stop (Vue: `gridSize`,
+    /// default `undefined`). The stops are `small` / `medium` / `large` /
+    /// `xlarge`. The vendored file-browser sheet keeps the grid's fixed 9rem
+    /// tile floor and carries no size ladder, so this field renders nothing;
+    /// a host that needs the ladder reads it with
+    /// [`FileBrowserDialogProps::default_grid_size`].
+    pub grid_size: Option<FileBrowserGridSize>,
+
+    /// [carrier] Vue's uncontrolled starting grid-size stop (Vue:
+    /// `defaultGridSize`, default `medium`). Renders nothing — see
+    /// [`FileBrowserDialogProps::grid_size`].
+    #[default]
+    pub default_grid_size: FileBrowserGridSize,
 
     /// Bookmark chips above the toolbar.
     pub quick_links: Vec<FileQuickLink>,
@@ -478,7 +544,7 @@ pub struct FileBrowserDialogProps {
     pub on_filter_change: Option<EventHandler<String>>,
 
     /// Fired with the requested layout.
-    pub on_layout_change: Option<EventHandler<FileBrowserLayout>>,
+    pub on_view_mode_change: Option<EventHandler<FileBrowserLayout>>,
 
     /// Fired on a Refresh press: the host re-lists the current path.
     pub on_refresh: Option<EventHandler<()>>,
@@ -641,7 +707,7 @@ impl RowContext {
 pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
     let pick_directory = props.pick_directory;
     let multiple = props.multiple;
-    let layout = props.layout;
+    let view_mode = props.view_mode;
     let current_path = props.current_path.clone();
     let selected = props.selected.clone();
     let load_error = props.load_error.clone().filter(|text| !text.is_empty());
@@ -656,7 +722,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
     let on_confirm = props.on_confirm.clone();
     let on_refresh = props.on_refresh.clone();
     let on_filter_change = props.on_filter_change.clone();
-    let on_layout_change = props.on_layout_change.clone();
+    let on_view_mode_change = props.on_view_mode_change.clone();
     let on_copy_path = props.on_copy_path.clone();
 
     let title = props
@@ -822,7 +888,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
     let list_layout_label = t("hikari::filePicker.listLayout", "List");
     let grid_layout_label = t("hikari::filePicker.gridLayout", "Grid");
     let layout_list_click = {
-        let handler = on_layout_change.clone();
+        let handler = on_view_mode_change.clone();
         move |_: MouseEvent| {
             if let Some(handler) = handler.as_ref() {
                 handler.call(FileBrowserLayout::List);
@@ -830,7 +896,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
         }
     };
     let layout_grid_click = {
-        let handler = on_layout_change.clone();
+        let handler = on_view_mode_change.clone();
         move |_: MouseEvent| {
             if let Some(handler) = handler.as_ref() {
                 handler.call(FileBrowserLayout::Grid);
@@ -860,7 +926,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
                         class: "hk-file-browser-layout-btn",
                         "type": "button",
                         "data-layout": "list",
-                        "data-active": layout == FileBrowserLayout::List,
+                        "data-active": view_mode == FileBrowserLayout::List,
                         "aria-label": list_layout_label.clone(),
                         title: list_layout_label.clone(),
                         onclick: layout_list_click,
@@ -873,7 +939,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
                         class: "hk-file-browser-layout-btn",
                         "type": "button",
                         "data-layout": "grid",
-                        "data-active": layout == FileBrowserLayout::Grid,
+                        "data-active": view_mode == FileBrowserLayout::Grid,
                         "aria-label": grid_layout_label.clone(),
                         title: grid_layout_label.clone(),
                         onclick: layout_grid_click,
@@ -944,7 +1010,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
                     {t("hikari::filePicker.empty", "This folder is empty")}
                 }
             });
-        } else if layout == FileBrowserLayout::List {
+        } else if view_mode == FileBrowserLayout::List {
             let head = rsx! {
                 div {
                     class: "hk-file-browser-list-head hk-scroll-pin",
@@ -986,7 +1052,7 @@ pub fn FileBrowserDialog(props: FileBrowserDialogProps) -> Element {
             {toolbar}
             div {
                 class: "hk-file-browser-entries",
-                "data-layout": layout.data_value(),
+                "data-layout": view_mode.data_value(),
                 {entries_area}
             }
         }
@@ -1152,7 +1218,10 @@ mod tests {
         assert!(!props.multiple);
         assert_eq!(props.accept, None);
         assert_eq!(props.filter_ext, "");
-        assert_eq!(props.layout, FileBrowserLayout::List);
+        assert_eq!(props.view_mode, FileBrowserLayout::List);
+        assert_eq!(props.default_view_mode, FileBrowserLayout::List);
+        assert_eq!(props.grid_size, None);
+        assert_eq!(props.default_grid_size, FileBrowserGridSize::Medium);
         assert!(props.quick_links.is_empty());
         // Vue's `pickDirectory` default is false (pick FILES).
         assert!(!props.pick_directory);
@@ -1172,6 +1241,17 @@ mod tests {
         assert_eq!(RemoteEntryKind::Dir.data_value(), "dir");
         assert_eq!(FileBrowserLayout::List.data_value(), "list");
         assert_eq!(FileBrowserLayout::Grid.data_value(), "grid");
+        // The four ladder tokens in `FILE_PICKER_GRID_SIZES` order.
+        let ladder = [
+            FileBrowserGridSize::Small,
+            FileBrowserGridSize::Medium,
+            FileBrowserGridSize::Large,
+            FileBrowserGridSize::XLarge,
+        ];
+        assert_eq!(
+            ladder.map(FileBrowserGridSize::data_value),
+            ["small", "medium", "large", "xlarge"]
+        );
     }
 
     #[test]
@@ -1432,7 +1512,7 @@ mod tests {
         // Grid layout flips the area marker and renders tiles.
         let html = FileBrowserDialog(FileBrowserDialogProps {
             open: true,
-            layout: FileBrowserLayout::Grid,
+            view_mode: FileBrowserLayout::Grid,
             entries: vec![file("a.csv", 1)],
             ..Default::default()
         })
@@ -1463,6 +1543,32 @@ mod tests {
         })
         .render_to_html();
         assert!(html.contains("hk-modal-close"), "{html}");
+    }
+
+    /// The three configuration carriers keep Vue's values and stay off the
+    /// DOM: only `view_mode` drives the rendered switch (header's delta list).
+    ///
+    /// MUT:file-browser-carrier-dom — make the render read
+    /// `default_view_mode` instead of `view_mode` → the `data-layout="list"`
+    /// assertion fails; emit a `data-grid-size` attribute from `grid_size` →
+    /// the final assertion fails.
+    #[test]
+    fn file_browser_dialog_carries_the_vue_view_preferences_without_a_dom_effect() {
+        let html = FileBrowserDialog(FileBrowserDialogProps {
+            open: true,
+            default_view_mode: FileBrowserLayout::Grid,
+            grid_size: Some(FileBrowserGridSize::XLarge),
+            default_grid_size: FileBrowserGridSize::Small,
+            entries: vec![file("a.csv", 1)],
+            ..Default::default()
+        })
+        .render_to_html();
+        // The rendered switch reads `view_mode` (List by default)…
+        assert!(html.contains(r#"data-layout="list""#), "{html}");
+        assert!(html.contains("hk-file-browser-row"), "{html}");
+        // …and the carriers reach no DOM attribute.
+        assert!(!html.contains("hk-file-browser-tile"), "{html}");
+        assert!(!html.contains("data-grid-size"), "{html}");
     }
 
     #[test]

@@ -705,7 +705,8 @@ describe("HkDataTable", () => {
       { id: "r4", cells: { name: "d", g: "X" } },
     ];
     const root = mount(() => h(HkDataTable, { fields, records, groupBy: "g" }));
-    // one dash band + one X band: never two bodies sharing the key "—"
+    // MUT:datatable-group-blank-merge — one dash band + one X band; without
+    // the blank normalisation two bodies share the key "—" and this reddens.
     expect(root.querySelectorAll("tbody.hk-table-section-body")).toHaveLength(2);
     const bands = [...root.querySelectorAll("tr.hk-table-section-row th")].map((th) => th.textContent?.trim());
     expect(bands).toEqual(["\u2014", "X"]);

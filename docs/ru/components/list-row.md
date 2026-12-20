@@ -51,13 +51,13 @@ export default () => (
         icon={Server}
         iconTone="primary"
         title="api-prod-01"
-        subtitle="10.0.0.11 · Running"
+        subtitle="198.51.100.11 · Running"
       />
       <HkListRow
         icon={Server}
         iconTone="error"
         title="api-prod-02"
-        subtitle="10.0.0.12 · Unreachable"
+        subtitle="198.51.100.12 · Unreachable"
       />
       <HkListRow title="No chip on this row" subtitle="The main column starts at the row's inset." />
     </HkCardList>
@@ -74,13 +74,13 @@ rsx! {
                 icon: Some(MdiIcon::CubeOutline),
                 icon_tone: StatTone::Primary,
                 title: Some("api-prod-01".to_string()),
-                subtitle: Some("10.0.0.11 · Running".to_string()),
+                subtitle: Some("198.51.100.11 · Running".to_string()),
             }
             ListRow {
                 icon: Some(MdiIcon::CubeOutline),
                 icon_tone: StatTone::Error,
                 title: Some("api-prod-02".to_string()),
-                subtitle: Some("10.0.0.12 · Unreachable".to_string()),
+                subtitle: Some("198.51.100.12 · Unreachable".to_string()),
             }
             ListRow {
                 title: Some("No chip on this row".to_string()),

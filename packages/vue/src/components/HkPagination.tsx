@@ -17,7 +17,7 @@ import "./HkPagination.scss";
  * Button family's DOM vocabulary sized through this sheet.
  *
  * ```tsx
- * <HkPagination page={page} pageCount={12} onPageChange={(p) => (page.value = p)} />
+ * <HkPagination page={page.value} pageCount={12} onChange={(p: number) => (page.value = p)} />
  * ```
  */
 

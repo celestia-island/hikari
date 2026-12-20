@@ -83,8 +83,8 @@ const frame: CSSProperties = { width: "560px" };
 const picked = ref("nothing yet");
 
 const servers = [
-  { name: "api-prod-01", address: "10.0.0.11", state: "Running" },
-  { name: "api-prod-02", address: "10.0.0.12", state: "Degraded" },
+  { name: "api-prod-01", address: "198.51.100.11", state: "Running" },
+  { name: "api-prod-02", address: "198.51.100.12", state: "Degraded" },
 ];
 
 const itemsFor = (name: string): HkMenuItem[] => [

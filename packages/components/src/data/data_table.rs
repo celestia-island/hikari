@@ -129,10 +129,25 @@ impl DataCellValue {
     }
 }
 
-/// A number the way JavaScript's `String(n)` would print it (no trailing
-/// `.0`), so the two hosts render the same cell text.
+/// A number the way JavaScript's `String(n)` prints it for the values a
+/// table cell carries: an integral value without the trailing `.0`, a
+/// non-finite one by name (`NaN` / `Infinity` — Vue's `String(NaN)`),
+/// everything else through Rust's shortest round-trip form.
+///
+/// NOT `json_number_text`: that one is JSON's domain (no NaN, `0` for
+/// non-finite) and this is JavaScript's `String()`. Known divergence: at
+/// 1e21 and above JavaScript switches to exponent notation (`1e+21`) and
+/// Rust does not — pinned in the tests so nobody reads the two as
+/// identical there.
 fn format_number(n: f64) -> String {
-    if n.is_finite() && n.fract() == 0.0 && n.abs() < 1e15 {
+    if n.is_nan() {
+        return "NaN".to_string();
+    }
+    if n.is_infinite() {
+        return if n > 0.0 { "Infinity" } else { "-Infinity" }.to_string();
+    }
+    if n == 0.0 || (n.fract() == 0.0 && n.abs() < 1e15) {
+        // `-0.0` prints as `0` in JavaScript; Rust would keep the sign.
         format!("{}", n as i64)
     } else {
         format!("{}", n)
@@ -315,6 +330,22 @@ mod tests {
         assert_eq!(rows[0].cells[1], "2");
         // a record without the key renders empty (Vue: undefined -> "")
         assert_eq!(rows[0].cells[2], "");
+    }
+
+    #[test]
+    fn number_text_matches_javascript_string_for_the_edge_cases() {
+        // JavaScript: String(1e21) -> "1e+21", String(1e20) -> "100000000000000000000",
+        // String(NaN) -> "NaN", String(Infinity) -> "Infinity".
+        for (n, want) in [(1e20, "100000000000000000000"), (-2.5, "-2.5"), (-0.0, "0")] {
+            assert_eq!(DataCellValue::Number(n).display(), want, "for {n}");
+        }
+        assert_eq!(DataCellValue::Number(f64::NAN).display(), "NaN");
+        assert_eq!(DataCellValue::Number(f64::INFINITY).display(), "Infinity");
+        // The pinned divergence: JavaScript would say `1e+21`.
+        assert_eq!(
+            DataCellValue::Number(1e21).display(),
+            "1000000000000000000000"
+        );
     }
 
     #[test]

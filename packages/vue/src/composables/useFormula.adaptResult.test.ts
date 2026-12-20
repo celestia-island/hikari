@@ -17,22 +17,22 @@ const CASES: Array<{
   {
     name: "a number result",
     outcome: { ok: true, code: "", detail: "", value: { tag: "number", val: 1.5 } },
-    want: { ok: true, value: 1.5, code: "" },
+    want: { ok: true, value: 1.5, code: "", detail: "" },
   },
   {
     name: "a text result",
     outcome: { ok: true, code: "", detail: "", value: { tag: "text", val: "ADA" } },
-    want: { ok: true, value: "ADA", code: "" },
+    want: { ok: true, value: "ADA", code: "", detail: "" },
   },
   {
     name: "a boolean result",
     outcome: { ok: true, code: "", detail: "", value: { tag: "boolean", val: false } },
-    want: { ok: true, value: false, code: "" },
+    want: { ok: true, value: false, code: "", detail: "" },
   },
   {
     name: "a blank result",
     outcome: { ok: true, code: "", detail: "", value: { tag: "empty" } },
-    want: { ok: true, value: null, code: "" },
+    want: { ok: true, value: null, code: "", detail: "" },
   },
   {
     name: "an error carries its code and detail, never a value",

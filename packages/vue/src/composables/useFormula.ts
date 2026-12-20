@@ -100,9 +100,9 @@ function fromCell(c: Cell | undefined): FormulaValue {
 }
 
 /**
- * Adapt the generated record to this module's contract. Split out from
- * `evalFormula` so the seam can be pinned table-driven without the
- * lazy-loading mock in the way (the useHighlight precedent).
+ * Adapt the generated record to this module's contract. Split out so the
+ * seam can be pinned table-driven without the lazy-loading mock in the way
+ * (the useHighlight precedent); `evaluateOn` is what calls it at runtime.
  */
 export function adaptFormulaResult(result: EvalOutcome): FormulaResult {
   return {
@@ -117,10 +117,10 @@ function unavailable(detail = "the formula engine did not load"): FormulaResult 
   return { ok: false, value: null, code: "engine-unavailable", detail };
 }
 
-/// One call against a loaded surface. The try/catch lives here so BOTH
-/// entry points degrade the same way: a guest trap or a missing export must
-/// come back as a typed outcome, never throw into a render (HkDataTable
-/// calls this from a cell slot).
+/** One call against a loaded surface. The try/catch lives here so BOTH
+ *  entry points degrade the same way: a guest trap or a missing export must
+ *  come back as a typed outcome, never throw into a render (HkDataTable
+ *  calls this from a cell slot). */
 function evaluateOn(
   loaded: HostComponent,
   formula: string,

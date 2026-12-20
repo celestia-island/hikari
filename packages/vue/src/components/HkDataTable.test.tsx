@@ -21,10 +21,13 @@ import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 import { HkDataTable } from "../index";
 import type { HkDataField, HkDataRecord } from "./HkDataTable.ops";
 
+type BatchItem = { formula: string; cells: Record<string, unknown> };
+type BatchOut = { ok: boolean; value: unknown; code: string; detail: string };
+
+type BatchFn = (items: BatchItem[]) => Promise<BatchOut[]>;
+
 const formula = vi.hoisted(() => ({
-  evalFormulaBatch: vi.fn(async (items: Array<{ formula: string; cells: Record<string, unknown> }>) =>
-    items.map((item) => ({ ok: true, value: 42, code: "", detail: "", formula: item.formula })),
-  ),
+  evalFormulaBatch: vi.fn<BatchFn>(async () => [{ ok: true, value: 42, code: "", detail: "" }]),
 }));
 
 vi.mock("../composables/useFormula", () => ({
@@ -40,10 +43,7 @@ afterEach(() => {
     container.remove();
   }
   formula.evalFormulaBatch.mockClear();
-  formula.evalFormulaBatch.mockImplementation(
-    async (items: Array<{ formula: string }>) =>
-      items.map((item) => ({ ok: true, value: 42, code: "", detail: "", formula: item.formula })),
-  );
+  formula.evalFormulaBatch.mockImplementation(async () => [{ ok: true, value: 42, code: "", detail: "" }]);
 });
 
 async function flush(): Promise<void> {
@@ -94,7 +94,8 @@ describe("HkDataTable", () => {
     expect(cells[1]!.textContent?.trim()).toBe("2");
     // a true boolean paints the check glyph, not the word
     expect(cells[2]!.querySelector(".hk-data-table__check")).not.toBeNull();
-    expect(cells[2]!.textContent?.trim()).toBe("");
+    // hidden text names the value for assistive tech
+    expect(cells[2]!.querySelector(".hk-sr-only")!.textContent).toBe("Yes");
   });
 
   it("sorts by the typed value on the header button, three states", async () => {
@@ -257,9 +258,7 @@ describe("HkDataTable", () => {
   });
 
   it("a failed formula result renders the warning glyph with the code as title", async () => {
-    formula.evalFormulaBatch.mockImplementationOnce(async (items: Array<{ formula: string }>) =>
-      items.map(() => ({ ok: false, value: null, code: "type-mismatch", detail: "", formula: "" })),
-    );
+    formula.evalFormulaBatch.mockImplementationOnce(async () => [{ ok: false, value: null, code: "type-mismatch", detail: "" }]);
     const fields: HkDataField[] = [
       { key: "name", label: "Name", type: "text" },
       { key: "total", label: "Total", type: "formula", formula: "{{name}}" },
@@ -279,12 +278,12 @@ describe("HkDataTable", () => {
   });
 
   it("a stale formula batch never overwrites the newer generation", async () => {
-    let resolveFirst!: (r: unknown) => void;
     let call = 0;
-    formula.evalFormulaBatch.mockImplementation((items: Array<{ formula: string }>) => {
+    let resolveFirst!: (r: BatchOut[]) => void;
+    formula.evalFormulaBatch.mockImplementation(() => {
       call++;
-      if (call === 1) return new Promise((res) => { resolveFirst = res; });
-      return Promise.resolve(items.map(() => ({ ok: true, value: 77, code: "", detail: "", formula: "" })));
+      if (call === 1) return new Promise<BatchOut[]>((res) => { resolveFirst = res; });
+      return Promise.resolve([{ ok: true, value: 77, code: "", detail: "" }]);
     });
     const fields: HkDataField[] = [
       { key: "size", label: "Size", type: "number" },
@@ -301,7 +300,7 @@ describe("HkDataTable", () => {
     records.value = [{ id: "r1", cells: { size: 2 } }];
     await flush();
     // the stale batch finally lands — it must not win
-    resolveFirst([{ ok: true, value: 42, code: "", detail: "", formula: "" }]);
+    resolveFirst([{ ok: true, value: 42, code: "", detail: "" }]);
     await flush();
     const span = container.querySelectorAll("tbody td")[1]!.querySelector(".hk-data-table__cell") as HTMLElement;
     expect(span.textContent?.trim()).toBe("77");
@@ -314,7 +313,7 @@ describe("HkDataTable", () => {
     ];
     const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: { tags: ["t1", "t2"] } }] }));
     await flush();
-    const call = formula.evalFormulaBatch.mock.calls.at(-1)![0] as Array<{ cells: Record<string, unknown> }>;
+    const call = formula.evalFormulaBatch.mock.calls.at(-1)![0];
     expect(call[0]!.cells).toEqual({ tags: "t1,t2" });
   });
 
@@ -329,6 +328,134 @@ describe("HkDataTable", () => {
     expect(root.querySelector(".hk-table-sort-icon")).toBeNull();
     expect(tbodyText(root)[0]).toContain("b");
   });
-});
 
+  it("focuses and selects the editor the moment it opens", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, editable: true }));
+    (root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await nextTick();
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-label")).toBe("Edit Name");
+    // typing reaches it: Enter commits without a second click
+    input.value = "zed";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(root.querySelector(".hk-data-table__editor")).toBeNull();
+  });
+
+  it("consumes Escape so an enclosing dialog does not also close", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, editable: true }));
+    (root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    const press = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    input.dispatchEvent(press);
+    await nextTick();
+    expect(press.defaultPrevented).toBe(true);
+    expect(root.querySelector(".hk-data-table__editor")).toBeNull();
+  });
+
+  it("one edit emits once even when the host moves focus synchronously", async () => {
+    const updates: HkDataRecord[][] = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: FIELDS,
+        records: RECORDS,
+        editable: true,
+        "onUpdate:records": (next: HkDataRecord[]) => updates.push(next),
+        "onCell-change": () => {
+          // a host that focuses the next control right away blurs the editor
+          (document.activeElement as HTMLElement | null)?.blur();
+        },
+      }),
+    );
+    (root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await nextTick();
+    expect(updates).toHaveLength(1);
+  });
+
+  it("sorts a formula column by its computed value", async () => {
+    formula.evalFormulaBatch.mockImplementation(async (items) => items.map((item, i) => ({ ok: true, value: i === 0 ? 9 : 1, code: "", detail: "" })));
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "total", label: "Total", type: "formula", formula: "{{name}}" },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records: RECORDS }));
+    await flush();
+    const button = root.querySelectorAll("thead th")[1]!.querySelector(".hk-data-table__sort") as HTMLElement;
+    button.click();
+    await nextTick();
+    // 1 (the second record) sorts before 9
+    expect(tbodyText(root)[0]).toContain("a");
+    button.click();
+    await nextTick();
+    expect(tbodyText(root)[0]).toContain("b");
+  });
+
+  it("clears the sort when its column disappears", async () => {
+    const fields = ref<HkDataField[]>(FIELDS);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(HkDataTable, { fields: fields.value, records: RECORDS }) });
+    app.mount(container);
+    mounts.push({ app, container });
+    ([...container.querySelectorAll("thead th")][1]!.querySelector(".hk-data-table__sort") as HTMLElement).click();
+    await nextTick();
+    ([...container.querySelectorAll("thead th")][1]!.querySelector(".hk-data-table__sort") as HTMLElement).click();
+    await nextTick();
+    expect(tbodyText(container)[0]).toContain("10");
+    // the sorted field goes away: the rows return to their own order
+    fields.value = FIELDS.filter((f) => f.key !== "size");
+    await nextTick();
+    expect(tbodyText(container)[0]).toContain("b");
+    expect(container.querySelector(".hk-data-table__sort-active")).toBeNull();
+  });
+
+  it("hands a consumer header slot the table's live sort state", async () => {
+    const seen: Array<{ key: string | null; dir: string }> = [];
+    const root = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS }, {
+        "header-size": (p: { sortKey: string | null; sortDirection: string; toggleSort: () => void }) => {
+          seen.push({ key: p.sortKey, dir: p.sortDirection });
+          return h("button", { class: "consumer-sort", onClick: p.toggleSort }, "size");
+        },
+      }),
+    );
+    expect(seen.at(-1)).toEqual({ key: null, dir: "asc" });
+    (root.querySelector(".consumer-sort") as HTMLElement).click();
+    await nextTick();
+    expect(seen.at(-1)).toEqual({ key: "size", dir: "asc" });
+    expect(tbodyText(root)[0]).toContain("2");
+  });
+
+  it("opens the editor from the keyboard (Enter / F2 on a focused cell)", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, editable: true }));
+    const cell = root.querySelectorAll("tbody tr")[0]!.querySelector(".hk-data-table__cell") as HTMLElement;
+    expect(cell.getAttribute("tabindex")).toBe("0");
+    cell.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(root.querySelector(".hk-data-table__editor")).not.toBeNull();
+  });
+
+  it("localizes the sort control's name and reflects its state", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    const button = root.querySelectorAll("thead th")[0]!.querySelector(".hk-data-table__sort") as HTMLElement;
+    expect(button.getAttribute("aria-label")).toBe("Sort by Name");
+    expect(button.getAttribute("aria-sort")).toBeNull();
+    button.click();
+    await nextTick();
+    expect(button.getAttribute("aria-label")).toBe("Name, sorted ascending");
+    expect(button.getAttribute("aria-sort")).toBe("ascending");
+  });
+});
 

@@ -1,14 +1,16 @@
 import { Check } from "lucide-vue-next";
 
-import { computed, defineComponent, h, ref, watch, type PropType, type Slot, type Slots } from "vue";
+import { computed, defineComponent, h, nextTick, ref, watch, type PropType, type Slot, type Slots } from "vue";
 
 import { evalFormulaBatch, type FormulaCell, type FormulaResult } from "../composables/useFormula";
+import { useI18n } from "../i18n/context";
 import HkTable from "./HkTable";
 import type { HkTableRow } from "./HkTable";
 import {
   coerceCellValue,
- filterRecords,
- searchRecords,
+  filterRecords,
+  relationCellIds,
+  searchRecords,
   sortRecords,
   toFormulaCells,
   type HkDataField,
@@ -18,10 +20,10 @@ import {
 } from "./HkDataTable.ops";
 import "./HkDataTable.scss";
 
-/** A short glyph per field family — the header's type hint. The consumer
- *  can replace the whole header cell through the table's `header-<key>`
- *  slot; this is only the default so a table is readable with nothing
- *  configured. */
+/** A short glyph per field family — the header's type hint. A consumer can
+ *  replace the header LABEL through its own `header-<key>` slot (it then
+ *  receives this table's live sort state); this glyph is only the default
+ *  so a table is readable with nothing configured. */
 const TYPE_GLYPH: Record<HkDataFieldType, string> = {
   text: "A",
   number: "#",
@@ -67,7 +69,9 @@ export default defineComponent({
     emptyText: { type: String, default: undefined },
     /** Relation display hook: the consumer resolves its own tables and
      *  returns the text for a cell. Without it a relation cell falls back
-     *  to the raw target id(s). */
+     *  to the raw target id(s). The hook's text is also what search,
+     *  filters and the sort see for a relation column. A throwing hook
+     *  degrades to the id fallback rather than breaking the render. */
     relationDisplay: {
       type: Function as PropType<(field: HkDataField, value: unknown) => string>,
       default: undefined,
@@ -127,11 +131,33 @@ export default defineComponent({
     const fieldFor = (key: string | null): HkDataField | undefined =>
       key === null ? undefined : props.fields.find((f) => f.key === key);
 
-    /** What the table actually shows: search -> filters -> typed sort. */
+    /** What a record READS AS, field by field: the raw cell for most types,
+    *  the computed value for a formula field, the display text for a
+    *  relation. Search, filters and the sort run over THESE values so a
+    *  formula column sorts by its result (not by nothing) and a relation
+    *  column by what the user sees. */
+    const displayRecord = (record: HkDataRecord): HkDataRecord => {
+      const cells: Record<string, unknown> = {};
+      for (const field of props.fields) {
+        cells[field.key] = displayValue(record, field);
+      }
+      return { id: record.id, cells };
+    };
+
+    /** What the table actually shows: search -> filters -> typed sort, all
+    *  over the displayed values. */
     const visibleRecords = computed<HkDataRecord[]>(() => {
-      const searched = searchRecords(props.records as HkDataRecord[], props.search);
-      const filtered = filterRecords(searched, props.filters, props.fields);
-      return sortRecords(filtered, sortField.value, sortDirection.value, fieldFor(sortField.value));
+      const shown = (props.records as HkDataRecord[]).map((record) => ({ record, view: displayRecord(record) }));
+      const views = shown.map((pair) => pair.view);
+      const searched = new Set(searchRecords(views, props.search).map((view) => view.id));
+      const filtered = new Set(filterRecords(views, props.filters, props.fields).map((view) => view.id));
+      const kept = shown.filter((pair) => searched.has(pair.view.id) && filtered.has(pair.view.id)).map((pair) => pair.record);
+      const field = fieldFor(sortField.value);
+      const decorated = kept.map((record) => ({ record, view: displayRecord(record) }));
+      if (!sortField.value) return decorated.map((pair) => pair.record);
+      const order = sortRecords(decorated.map((pair) => pair.view), sortField.value, sortDirection.value, field).map((view) => view.id);
+      const byId = new Map(decorated.map((pair) => [pair.view.id, pair.record]));
+      return order.map((id) => byId.get(id)!).filter((r): r is HkDataRecord => r !== undefined);
     });
 
     function toggleSort(key: string): void {
@@ -146,6 +172,18 @@ export default defineComponent({
       }
       emit("sort-change", { field: sortField.value, direction: sortDirection.value });
     }
+
+    // A sort whose column disappeared must not keep ordering rows invisibly.
+    watch(
+      () => props.fields,
+      (fields) => {
+        if (sortField.value !== null && !fields.some((f) => f.key === sortField.value)) {
+          sortField.value = null;
+          sortDirection.value = "asc";
+        }
+      },
+      { deep: true },
+    );
 
     const columns = computed(() => props.fields.map((field) => ({ key: field.key, title: field.label ?? field.key })));
 
@@ -164,16 +202,40 @@ export default defineComponent({
       return typeof id === "string" ? recordById.value.get(id) : undefined;
     }
 
+    /** The live editor element: focused (and selected) as soon as it mounts,
+     *  so typing / Enter / Escape reach it without a second click. */
+    const editorRef = ref<HTMLInputElement | null>(null);
+    let focusRequest = 0;
+
+    function focusEditor(): void {
+      const request = ++focusRequest;
+      void nextTick(() => {
+        if (request !== focusRequest) return;
+        const el = editorRef.value;
+        if (!el) return;
+        el.focus();
+        el.select();
+      });
+    }
+
     function startEdit(record: HkDataRecord, field: HkDataField): void {
       if (!props.editable || field.type === "formula") return;
       editing.value = { id: record.id, key: field.key };
+      focusEditor();
     }
 
     function cancelEdit(): void {
+      focusRequest++;
       editing.value = null;
     }
 
     function commitEdit(record: HkDataRecord, field: HkDataField, raw: string): void {
+      // Re-entrancy guard: the emits below may synchronously move focus (a
+      // host handler that focuses the next cell), which fires this input's
+      // blur. Closing the edit FIRST and refusing a second commit keeps one
+      // edit to one event pair.
+      if (!isEditing(record, field)) return;
+      cancelEdit();
       const value = coerceCellValue(field, raw);
       const next: HkDataRecord[] = props.records.map((r) =>
         r.id === record.id ? { ...r, cells: { ...r.cells, [field.key]: value } } : r,
@@ -184,11 +246,39 @@ export default defineComponent({
         field,
         value,
       });
-      editing.value = null;
     }
 
     function isEditing(record: HkDataRecord, field: HkDataField): boolean {
       return editing.value !== null && editing.value.id === record.id && editing.value.key === field.key;
+    }
+
+    /** The value a cell carries for display AND for search / filter / sort. */
+    function displayValue(record: HkDataRecord, field: HkDataField): unknown {
+      switch (field.type) {
+        case "formula": {
+          const result = formulaResults.value[formulaKey(record.id, field.key)];
+          return result && result.ok ? result.value : null;
+        }
+        case "relation":
+          return relationText(field, record.cells[field.key]);
+        default:
+          return record.cells[field.key];
+      }
+    }
+
+    /** A relation cell's text: the host hook when there is one (a throwing
+     *  hook degrades to the id fallback — it must not break the render),
+     *  else the target ids joined; an empty cell reads as a dash. */
+    function relationText(field: HkDataField, raw: unknown): string {
+      const ids = relationCellIds(raw);
+      if (props.relationDisplay) {
+        try {
+          return props.relationDisplay(field, raw);
+        } catch {
+          // fall through to the ids
+        }
+      }
+      return ids.length === 0 ? "—" : ids.join(", ");
     }
 
     function displayText(record: HkDataRecord, field: HkDataField, raw: unknown): string {
@@ -197,14 +287,11 @@ export default defineComponent({
           const result = formulaResults.value[formulaKey(record.id, field.key)];
           return formulaText(result);
         }
-        case "relation": {
-          if (props.relationDisplay) return props.relationDisplay(field, raw);
-          const ids = Array.isArray(raw) ? raw : raw === null || raw === undefined || raw === "" ? [] : [raw];
-          return ids.length === 0 ? "—" : ids.map((v) => String(v)).join(", ");
-        }
+        case "relation":
+          return relationText(field, raw);
         case "boolean":
-          // Nothing textual: a true cell is painted by the renderer (a real
-          // <Check/> icon), a false or blank one renders empty.
+          // Nothing textual: the renderer paints a true cell as a real
+          // <Check/> icon and a false one as hidden text; blank is empty.
           return "";
         default:
           return raw === null || raw === undefined ? "" : String(raw);
@@ -214,78 +301,137 @@ export default defineComponent({
     function cellTitle(record: HkDataRecord, field: HkDataField): string | undefined {
       if (field.type !== "formula") return undefined;
       const result = formulaResults.value[formulaKey(record.id, field.key)];
-      return result && !result.ok ? result.detail || result.code : undefined;
+      return result && !result.ok ? `${result.code}: ${result.detail}` : undefined;
     }
+    const { t } = useI18n();
+
+    /** The sort control's accessible name: the column, and its state. */
+    function sortLabel(field: HkDataField): string {
+      const name = field.label ?? field.key;
+      if (sortField.value !== field.key) return interpolate(t("hikari::dataTable.sortBy", "Sort by {name}"), name);
+      return sortDirection.value === "asc"
+        ? interpolate(t("hikari::dataTable.sortedAsc", "{name}, sorted ascending"), name)
+        : interpolate(t("hikari::dataTable.sortedDesc", "{name}, sorted descending"), name);
+    }
+
+    /** House interpolation (split/join, never String.replace: a label
+     *  carrying `$&` would be expanded as a replacement pattern). */
+    function interpolate(template: string, name: string): string {
+      const [before, after] = template.split("{name}");
+      return after === undefined ? template : `${before}${name}${after}`;
+    }
+
+    /** What a consumer's `header-<key>` slot receives: HkTable's own payload
+     *  carries a sort state that is dead here (this table never turns
+     *  HkTable's sort on), so the live state is THIS table's. */
+    const headerPayload = (field: HkDataField) => ({
+      col: { key: field.key, title: field.label ?? field.key },
+      field,
+      sortKey: sortField.value,
+      sortDirection: sortDirection.value,
+      toggleSort: () => toggleSort(field.key),
+    });
 
     /** The slot set handed to HkTable: a header sort control per column and a
      *  typed cell renderer (double-click opens the editor). Consumer slots
-     *  named `header-<key>` / `cell-<key>` win over the defaults. */
+     *  named `header-<key>` / `cell-<key>` win over the defaults; a consumer
+     *  header slot is called with the live payload above. */
     const tableSlots = computed(() => {
       const out: Record<string, Slot> = {};
       for (const field of props.fields) {
-        out[`header-${field.key}`] =
-          slots[`header-${field.key}`] ??
-          ((payload: { col: { key: string; title?: string } }) => {
-            const active = sortField.value === field.key;
-            return (
-              <button
-                type="button"
-                class={["hk-data-table__sort", active ? "hk-data-table__sort-active" : ""]}
-                aria-label={`Sort by ${field.label ?? field.key}`}
-                onClick={() => toggleSort(field.key)}
-              >
-                <span class="hk-data-table__type" aria-hidden="true">{TYPE_GLYPH[field.type]}</span>
-                <span class="hk-data-table__label">{field.label ?? field.key}</span>
-                {active && (
-                  <span class="hk-data-table__arrow" aria-hidden="true">
-                    {sortDirection.value === "asc" ? "↑" : "↓"}
-                  </span>
-                )}
-              </button>
-            );
-          }) as unknown as Slot;
-        out[`cell-${field.key}`] =
-          slots[`cell-${field.key}`] ??
-          ((payload: { row: HkTableRow; value: unknown }) => {
-            const record = recordOf(payload.row);
-            if (!record) return null;
-            if (isEditing(record, field)) {
+        const consumerHeader = slots[`header-${field.key}`];
+        out[`header-${field.key}`] = (consumerHeader
+          ? () => consumerHeader(headerPayload(field))
+          : (payload: { col: { key: string; title?: string } }) => {
+             void payload;
+              const active = sortField.value === field.key;
+              const ascending = sortDirection.value === "asc";
               return (
-                <input
-                  class="hk-data-table__editor"
-                  type={field.type === "number" ? "number" : "text"}
-                  value={payload.value === null || payload.value === undefined ? "" : String(payload.value)}
-                  onBlur={(event: FocusEvent) => commitEdit(record, field, (event.target as HTMLInputElement).value)}
+                <button
+                  type="button"
+                  class={["hk-data-table__sort", active ? "hk-data-table__sort-active" : ""]}
+                  aria-label={sortLabel(field)}
+                  aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}
+                  onClick={() => toggleSort(field.key)}
+                >
+                  <span class="hk-data-table__type" aria-hidden="true">{TYPE_GLYPH[field.type]}</span>
+                  <span class="hk-data-table__label">{field.label ?? field.key}</span>
+                  {active && (
+                    <span class="hk-data-table__arrow" aria-hidden="true">
+                      {ascending ? "↑" : "↓"}
+                    </span>
+                  )}
+                </button>
+             );
+            }) as unknown as Slot;
+        const consumerCell = slots[`cell-${field.key}`];
+        out[`cell-${field.key}`] = consumerCell
+          ? consumerCell
+          : (((payload: { row: HkTableRow; value: unknown }) => {
+              const record = recordOf(payload.row);
+              if (!record) return null;
+              const editingHere = isEditing(record, field);
+              const editor = editorRef.value;
+              if (editingHere) {
+                return (
+                  <input
+                    ref={(el: unknown) => { editorRef.value = el as HTMLInputElement | null; }}
+                    class="hk-data-table__editor"
+                    type={field.type === "number" ? "number" : "text"}
+                    aria-label={interpolate(t("hikari::dataTable.editCell", "Edit {name}"), field.label ?? field.key)}
+                    value={payload.value === null || payload.value === undefined ? "" : String(payload.value)}
+                    onBlur={(event: FocusEvent) => commitEdit(record, field, (event.target as HTMLInputElement).value)}
+                    onKeydown={(event: KeyboardEvent) => {
+                      if (event.key === "Enter") {
+                        // Consumed: a host form around the table must not submit.
+                        event.preventDefault();
+                        commitEdit(record, field, (event.target as HTMLInputElement).value);
+                      } else if (event.key === "Escape") {
+                        // Consumed: cancelling an edit must not also close an
+                        // enclosing dialog (HkModal reads defaultPrevented).
+                        event.preventDefault();
+                        event.stopPropagation();
+                        cancelEdit();
+                      }
+                    }}
+                  />
+                );
+              }
+              void editor;
+              const text = displayText(record, field, payload.value);
+              const title = cellTitle(record, field);
+              const editable = props.editable && field.type !== "formula";
+              return (
+                <span
+                  class={[
+                    "hk-data-table__cell",
+                    field.type === "boolean" ? "hk-data-table__cell-boolean" : "",
+                    title ? "hk-data-table__cell-error" : "",
+                  ]}
+                  title={title}
+                  tabindex={editable ? 0 : undefined}
+                  onDblclick={() => startEdit(record, field)}
                   onKeydown={(event: KeyboardEvent) => {
-                    if (event.key === "Enter") {
-                      commitEdit(record, field, (event.target as HTMLInputElement).value);
-                    } else if (event.key === "Escape") {
-                      cancelEdit();
+                    if (!editable) return;
+                    if (event.key === "Enter" || event.key === "F2") {
+                      event.preventDefault();
+                      startEdit(record, field);
                     }
                   }}
-                />
+                >
+                  {field.type === "boolean" && payload.value === true ? (
+                    <>
+                      <Check class="hk-data-table__check" stroke-width={3} />
+                      <span class="hk-sr-only">{t("hikari::dataTable.yes", "Yes")}</span>
+                    </>
+                  ) : field.type === "boolean" && payload.value === false ? (
+                    <span class="hk-sr-only">{t("hikari::dataTable.no", "No")}</span>
+                  ) : (
+                    text
+                  )}
+                </span>
               );
-            }
-            const text = displayText(record, field, payload.value);
-            const title = cellTitle(record, field);
-            return (
-              <span
-                class={[
-                  "hk-data-table__cell",
-                  field.type === "boolean" ? "hk-data-table__cell-boolean" : "",
-                  field.type === "formula" && title ? "hk-data-table__cell-error" : "",
-                ]}
-                title={title}
-                onDblclick={() => startEdit(record, field)}
-              >
-                {field.type === "boolean" && payload.value === true ? (
-                  <Check class="hk-data-table__check" stroke-width={3} />
-                ) : (
-                  text
-                )}
-              </span>
-            );
-          }) as unknown as Slot;
+            }) as unknown as Slot);
       }
       return out;
     });

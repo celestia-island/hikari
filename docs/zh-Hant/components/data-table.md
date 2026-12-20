@@ -36,7 +36,15 @@ component:
 
 ### 編輯
 
-完全**受控**：雙擊儲存格，Enter 或失焦提交，Escape 取消。元件發出 `update:records`（新陣列）與 `cell-change`，從不改動宿主的陣列——忽略 `update:records` 的宿主保持舊值。
+完全**受控**：雙擊儲存格（或聚焦後按 Enter / F2），Enter 或失焦提交，Escape 取消。編輯器一打開就取得焦點。Enter 與 Escape 被編輯器消費——表格外的宿主表單不會提交，外層對話框也不會關閉。元件發出 `update:records`（新陣列）與 `cell-change`，從不改動宿主的陣列——忽略 `update:records` 的宿主保持舊值。複本是淺的：被改的記錄及其 `cells` 是新物件，其餘記錄保持參照，巢狀陣列共享。
+
+### 插槽與載荷
+
+消費方的 `header-<key>` 插槽取代預設排序控制項，收到 `{ col, field, sortKey, sortDirection, toggleSort }`——這是**本表**的活排序狀態（這裡從不開啟 HkTable 自己的排序）。消費方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是記錄的 cells 加一個內部 `__id` 鍵（列識別）；因此名為 `__id` 的欄位是保留的、會被覆寫。記錄 id 必須唯一且非空——它們就是列鍵。
+
+### 無障礙
+
+排序控制項的名稱已在地化並帶狀態（啟用欄上有 `aria-sort`）。為真的布林儲存格是圖示加隱藏文字；可編輯儲存格可聚焦並能從鍵盤開啟編輯器；編輯器有名稱。公式錯誤顯示為警示字形，儲存格 title 帶 `code: detail`（僅懸停）。
 
 <!-- api:start -->
 ## API

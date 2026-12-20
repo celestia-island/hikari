@@ -2,7 +2,10 @@
 //
 // The table underneath owns the grid (HkTable); this file styles only what
 // the data layer adds: the header button, the type glyph, the cell wrapper,
-// the inline editor. Anything grid-shaped belongs to HkTable.scss.
+// the inline editor. Anything grid-shaped belongs to HkTable.scss. Colours
+// come from the --hi-color-* family only: a lookup against a token this theme
+// does not define silently falls back to a literal, which is how an editor
+// ends up white-on-white in dark mode.
 
 .hk-data-table__sort {
   display: inline-flex;
@@ -20,7 +23,7 @@
 }
 
 .hk-data-table__sort-active {
-  color: var(--hk-color-primary, currentColor);
+  color: var(--hi-color-primary);
 }
 
 .hk-data-table__type {
@@ -56,7 +59,7 @@
 }
 
 .hk-data-table__cell-error {
-  color: var(--hk-color-warning, #b45309);
+  color: var(--hi-color-warning);
 }
 
 .hk-data-table__check {
@@ -68,9 +71,9 @@
   width: 100%;
   min-width: 4ch;
   padding: 2px 4px;
-  border: 1px solid var(--hk-color-border, #d4d4d8);
+  border: 1px solid var(--hi-color-border);
   border-radius: 4px;
-  background: var(--hk-color-surface, #fff);
+  background: var(--hi-color-surface);
   color: inherit;
   font: inherit;
 }

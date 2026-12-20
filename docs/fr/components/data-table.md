@@ -36,7 +36,15 @@ Une cellule de relation ne stocke que le(s) id(s) de l'enregistrement cible. Le 
 
 ### Édition
 
-Entièrement **contrôlé** : double-cliquez une cellule, Entrée ou blur valide, Échap annule. Le composant émet `update:records` (un nouveau tableau) et `cell-change` et ne modifie jamais le tableau de l'hôte — un hôte qui ignore `update:records` garde l'ancienne valeur.
+Entièrement **contrôlé** : double-cliquez une cellule (ou focalisez-la et pressez Entrée / F2), Entrée ou blur valide, Échap annule. L'éditeur prend le focus dès qu'il s'ouvre. Entrée et Échap sont consommés par l'éditeur — un formulaire hôte autour du tableau ne se soumet pas et une boîte de dialogue englobante ne se ferme pas. Le composant émet `update:records` (un nouveau tableau) et `cell-change` et ne modifie jamais le tableau de l'hôte. Les copies sont superficielles : l'enregistrement modifié et ses `cells` sont de nouveaux objets, les autres gardent leur référence, les tableaux imbriqués sont partagés.
+
+### Slots et charge utile
+
+Un slot `header-<key>` du consommateur remplace le contrôle de tri par défaut et reçoit `{ col, field, sortKey, sortDirection, toggleSort }` — l'état de tri **vivant de CE tableau** (le tri propre de HkTable n'est jamais activé ici). Un slot `cell-<key>` reçoit le `{ row, value, index }` de HkTable, où `row` est les cellules de l'enregistrement plus une clé interne `__id` (l'identité de la ligne) ; un champ littéralement nommé `__id` est donc réservé et écrasé. Les ids d'enregistrement doivent être uniques et non vides — ce sont les clés de ligne.
+
+### Accessibilité
+
+Le nom du contrôle de tri est localisé et porte son état (`aria-sort` sur la colonne active). Une cellule booléenne vraie est une icône avec du texte caché ; une cellule éditable est focalisable et ouvre l'éditeur au clavier ; l'éditeur a un nom. Une erreur de formule s'affiche en glyphe d'avertissement avec `code: detail` dans le titre de la cellule (survol uniquement).
 
 <!-- api:start -->
 ## API

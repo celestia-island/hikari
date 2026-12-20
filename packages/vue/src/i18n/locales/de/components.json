@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "Auf 100 % zurücksetzen",
   "hikari::codeEditor.format": "Code formatieren",
   "hikari::codeEditor.formatInvalid": "JSON kann nicht geparst werden",
-  "hikari::codeEditor.minimap": "Inhalts-Minimap"
+  "hikari::codeEditor.minimap": "Inhalts-Minimap",
+  "hikari::dataTable.sortBy": "Nach {name} sortieren",
+  "hikari::dataTable.sortedAsc": "{name}, aufsteigend sortiert",
+  "hikari::dataTable.sortedDesc": "{name}, absteigend sortiert",
+  "hikari::dataTable.editCell": "{name} bearbeiten",
+  "hikari::dataTable.yes": "Ja",
+  "hikari::dataTable.no": "Nein"
 }

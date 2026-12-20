@@ -36,7 +36,15 @@ Una celda de relación solo almacena el/los id(s) del registro objetivo. El comp
 
 ### Edición
 
-Totalmente **controlado**: doble clic en una celda, Enter o blur confirma, Escape cancela. El componente emite `update:records` (un arreglo nuevo) y `cell-change` y nunca muta el arreglo del anfitrión — un anfitrión que ignore `update:records` conserva el valor anterior.
+Totalmente **controlado**: doble clic en una celda (o enfóquela y pulse Intro / F2), Intro o blur confirma, Escape cancela. El editor toma el foco en cuanto se abre. Intro y Escape los consume el editor, así que un formulario anfitrión alrededor de la tabla no se envía y un diálogo envolvente no se cierra. El componente emite `update:records` (un arreglo nuevo) y `cell-change` y nunca muta el arreglo del anfitrión. Las copias son superficiales: el registro modificado y sus `cells` son objetos nuevos, los demás conservan su referencia y los arreglos anidados se comparten.
+
+### Slots y carga útil
+
+Un slot `header-<key>` del consumidor sustituye el control de orden por defecto y recibe `{ col, field, sortKey, sortDirection, toggleSort }` — el estado de orden **vivo de ESTA tabla** (el orden propio de HkTable nunca se activa aquí). Un slot `cell-<key>` recibe el `{ row, value, index }` de HkTable, donde `row` son las celdas del registro más una clave interna `__id` (la identidad de la fila); un campo llamado literalmente `__id` queda reservado y se sobrescribe. Los ids de registro deben ser únicos y no vacíos — son las claves de fila.
+
+### Accesibilidad
+
+El nombre del control de orden está localizado y refleja su estado (`aria-sort` en la columna activa). Una celda booleana verdadera es un icono con texto oculto; una celda editable es enfocable y abre el editor desde el teclado; el editor tiene nombre. Un error de fórmula se muestra como glifo de advertencia con `code: detail` en el título de la celda (solo al pasar el puntero).
 
 <!-- api:start -->
 ## API

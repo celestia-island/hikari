@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "100% にリセット",
   "hikari::codeEditor.format": "コードをフォーマット",
   "hikari::codeEditor.formatInvalid": "JSON を解析できません",
-  "hikari::codeEditor.minimap": "コンテンツミニマップ"
+  "hikari::codeEditor.minimap": "コンテンツミニマップ",
+  "hikari::dataTable.sortBy": "{name} で並べ替え",
+  "hikari::dataTable.sortedAsc": "{name}、昇順",
+  "hikari::dataTable.sortedDesc": "{name}、降順",
+  "hikari::dataTable.editCell": "{name} を編集",
+  "hikari::dataTable.yes": "はい",
+  "hikari::dataTable.no": "いいえ"
 }

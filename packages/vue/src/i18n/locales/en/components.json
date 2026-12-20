@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "Reset to 100%",
   "hikari::codeEditor.format": "Format code",
   "hikari::codeEditor.formatInvalid": "Cannot parse JSON",
-  "hikari::codeEditor.minimap": "Content minimap"
+  "hikari::codeEditor.minimap": "Content minimap",
+  "hikari::dataTable.sortBy": "Sort by {name}",
+  "hikari::dataTable.sortedAsc": "{name}, sorted ascending",
+  "hikari::dataTable.sortedDesc": "{name}, sorted descending",
+  "hikari::dataTable.editCell": "Edit {name}",
+  "hikari::dataTable.yes": "Yes",
+  "hikari::dataTable.no": "No"
 }

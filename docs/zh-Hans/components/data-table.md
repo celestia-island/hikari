@@ -36,7 +36,15 @@ component:
 
 ### 编辑
 
-完全**受控**：双击单元格，Enter 或失焦提交，Escape 取消。组件发出 `update:records`（新数组）与 `cell-change`，从不改动宿主的数组——忽略 `update:records` 的宿主保持旧值。
+完全**受控**：双击单元格（或聚焦后按 Enter / F2），Enter 或失焦提交，Escape 取消。编辑器一打开就获得焦点。Enter 与 Escape 被编辑器消费——表格外的宿主表单不会提交，外层对话框也不会关闭。组件发出 `update:records`（新数组）与 `cell-change`，从不改动宿主的数组——忽略 `update:records` 的宿主保持旧值。复制是浅的：被改的记录及其 `cells` 是新对象，其余记录保持引用，嵌套数组共享。
+
+### 插槽与载荷
+
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。
+
+### 无障碍
+
+排序控件的名字已本地化并带状态（激活列上有 `aria-sort`）。为真的布尔单元格是图标加隐藏文本；可编辑单元格可聚焦并能从键盘打开编辑器；编辑器有名字。公式错误显示为警示字形，单元格 title 带 `code: detail`（仅悬停）。
 
 <!-- api:start -->
 ## API

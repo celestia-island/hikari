@@ -36,7 +36,15 @@ A relation cell stores target record id(s) only. The component never resolves an
 
 ### Editing
 
-Fully **controlled**: double-click a cell, Enter or blur commits, Escape cancels. The component emits `update:records` (a new array) and `cell-change`, and never mutates the host's array — a host that ignores `update:records` keeps the old value.
+Fully **controlled**: double-click a cell (or focus it and press Enter / F2), Enter or blur commits, Escape cancels. The editor takes focus the moment it opens. Enter and Escape are consumed by the editor, so a host form around the table does not submit and an enclosing dialog does not close. The component emits `update:records` (a new array) and `cell-change`, and never mutates the host's array — a host that ignores `update:records` keeps the old value. Copies are shallow: the changed record and its `cells` are new objects, other records keep their references, and nested arrays are shared.
+
+### Slots and payloads
+
+A consumer `header-<key>` slot replaces the default sort control and receives `{ col, field, sortKey, sortDirection, toggleSort }` — THIS table's live sort state (HkTable's own sort is never on here). A consumer `cell-<key>` slot receives HkTable's `{ row, value, index }`, where `row` is the record's cells plus an internal `__id` key (the row identity); a field literally named `__id` is therefore reserved and gets overwritten. Record ids must be unique and non-empty — they are the row keys.
+
+### Accessibility
+
+The sort control's name is localized and carries its state (`aria-sort` on the active column). A true boolean cell is an icon with hidden text; an editable cell is focusable and opens the editor from the keyboard; the editor has a name. A formula error is shown as a warning glyph with `code: detail` in the cell's title (hover only).
 
 <!-- api:start -->
 ## API

@@ -511,5 +511,11 @@
   "hikari::zoomControls.reset": "Réinitialiser à 100 %",
   "hikari::codeEditor.format": "Formater le code",
   "hikari::codeEditor.formatInvalid": "Impossible d’analyser le JSON",
-  "hikari::codeEditor.minimap": "Mini-carte du contenu"
+  "hikari::codeEditor.minimap": "Mini-carte du contenu",
+  "hikari::dataTable.sortBy": "Trier par {name}",
+  "hikari::dataTable.sortedAsc": "{name}, tri croissant",
+  "hikari::dataTable.sortedDesc": "{name}, tri décroissant",
+  "hikari::dataTable.editCell": "Modifier {name}",
+  "hikari::dataTable.yes": "Oui",
+  "hikari::dataTable.no": "Non"
 }

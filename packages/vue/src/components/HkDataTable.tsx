@@ -283,12 +283,19 @@ export default defineComponent({
     // Deliberately NOT `pagedRecords`: that changes on every records
     // replacement too (an edit commit, a background refresh), and a table
     // that jumped back to the top after each cell edit would be unusable.
-    // Only the NAVIGATION inputs reset the scroll.
-    watch([() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, () => props.filters], () => {
-      scrollTop.value = 0;
-      const el = viewportRef.value;
-      if (el) el.scrollTop = 0;
-    });
+    // Only the NAVIGATION inputs reset the scroll — and the filter MAP is
+    // watched by its CONTENTS, not its identity: a host that passes an inline
+    // literal would otherwise reset the scroll on every parent render, while
+    // one that mutates a stable object in place would never re-filter.
+    const filterSignature = computed(() => JSON.stringify(props.filters));
+    watch(
+      [() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, filterSignature],
+      () => {
+        scrollTop.value = 0;
+        const el = viewportRef.value;
+        if (el) el.scrollTop = 0;
+      },
+    );
 
     const rowOf = (record: HkDataRecord): HkTableRow => ({ ...record.cells, __id: record.id }) as HkTableRow;
 

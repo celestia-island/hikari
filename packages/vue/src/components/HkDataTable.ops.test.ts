@@ -118,9 +118,11 @@ describe("coerceCellValue", () => {
     expect(coerceCellValue(f, "false")).toBe(false);
   });
 
-  it("leaves select / status / text raw", () => {
+  it("trims select/status/date and keeps text raw", () => {
     expect(coerceCellValue({ key: "s", type: "select" }, "OK")).toBe("OK");
     expect(coerceCellValue({ key: "t", type: "text" }, "  x ")).toBe("  x ");
+    expect(coerceCellValue({ key: "s", type: "status" }, " OK ")).toBe("OK");
+    expect(coerceCellValue({ key: "d", type: "date" }, " 2026-12-20 ")).toBe("2026-12-20");
   });
 });
 
@@ -131,7 +133,7 @@ describe("CSV", () => {
     { key: "flag", label: "Flag", type: "boolean" },
   ];
 
-  it("writes the header from field LABELS and escapes commas/quotes/newlines", () => {
+  it("writes the header from field LABELS and escapes commas and quotes", () => {
     const csv = tableToCsv(fields, [rec("r1", { name: 'a,b"c', n: 2, flag: true })]);
     expect(csv.split("\n")[0]).toBe("Name,Count,Flag");
     expect(csv.split("\n")[1]).toBe('"a,b""c",2,true');
@@ -286,11 +288,11 @@ describe("record-level visibility", () => {
   });
 });
 
-describe("the review round's precision pins", () => {
+describe("precision pins", () => {
   it("numeric sort actually uses the number branch (not the numeric string compare)", () => {
-    // `1.5` vs `1.1`: a string compare puts '1.1' before '1.5'? No — both orders agree
-    // for these two; the discriminating pair is '1.10' vs '1.5' where numeric
-    // (1.5 > 1.1) disagrees with a lexicographic compare of the raw strings.
+    // The discriminating pair is the STRINGS '1.10' vs '1.5': the numeric
+    // branch reads them as 1.1 < 1.5, a lexicographic compare as '1.10' < '1.5'
+    // — they disagree, so removing the number branch reddens this case.
     const rows = [rec("a", { n: 1.5 }), rec("b", { n: 1.10 })];
     const asc = sortRecords(rows, "n", "asc", { key: "n", type: "number" });
     expect(asc.map((r) => r.id)).toEqual(["b", "a"]);
@@ -317,10 +319,19 @@ describe("the review round's precision pins", () => {
       { key: "sel", type: "select" },
       { key: "ok", type: "boolean" },
     ];
-    const rows = [rec("r1", { sel: "A", ok: true }), rec("r2", { sel: "B", ok: false })];
+    const rows = [
+      rec("r1", { sel: "A", ok: true }),
+      rec("r2", { sel: "B", ok: false }),
+      rec("r3", { sel: "AB", ok: true }),
+    ];
+    // The `AB` row is the discriminator: an exact match keeps it out, a
+    // substring fallback would wrongly include it.
     expect(filterRecords(rows, { sel: "A" }, fields).map((r) => r.id)).toEqual(["r1"]);
-    expect(filterRecords(rows, { ok: "true" }, fields).map((r) => r.id)).toEqual(["r1"]);
+    expect(filterRecords(rows, { ok: "true" }, fields).map((r) => r.id)).toEqual(["r1", "r3"]);
     expect(filterRecords(rows, { ok: "false" }, fields).map((r) => r.id)).toEqual(["r2"]);
+    // `ru` is a substring of `true` but not an exact boolean value: the
+    // exact branch must return nothing (a substring fallback would hit r1/r3).
+    expect(filterRecords(rows, { ok: "ru" }, fields)).toEqual([]);
   });
 
   it("boolean coercion is case-insensitive and leaves a blank blank", () => {

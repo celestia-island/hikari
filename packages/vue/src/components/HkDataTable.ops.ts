@@ -132,7 +132,9 @@ export function searchRecords(records: HkDataRecord[], query: string): HkDataRec
 
 /** Best-effort parse of an editor's string into the field's typed value.
  *  A number that does not parse stays the raw string (visible, not silently
- *  0); a boolean accepts the usual spellings. */
+ *  0); a boolean accepts the usual spellings case-insensitively and a blank
+ *  stays blank; select/status/date are trimmed; multi-select (and a
+ *  `multiple` relation) splits on commas into an array. */
 export function coerceCellValue(field: HkDataField, raw: string): unknown {
   const text = raw.trim();
   switch (field.type) {
@@ -181,35 +183,7 @@ export function tableToCsv(fields: HkDataField[], records: HkDataRecord[]): stri
   return [header, ...rows].join("\n");
 }
 
-function parseCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let current = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
-    if (inQuotes) {
-      if (ch === '"') {
-        if (line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        current += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      out.push(current);
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  out.push(current);
-  return out;
-}
+
 
 /**
  * Parse CSV into records, mapping header labels back to field keys and

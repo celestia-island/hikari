@@ -282,6 +282,17 @@ describe("applyLinePrefix", () => {
     const edit = applyLinePrefix("first\nlast", 7, 7, "> ");
     expect(edit.text).toBe("first\n> last");
   });
+
+  it("MUT:outdent-start-zero — anchors line 0 when the caret is at 0 and the source starts with a newline", () => {
+    // start=0 with a leading "\n": `lastIndexOf("\n", 0)` finds the newline
+    // ITSELF, so lineStart became 1 while lineEnd stayed 0 — the recombine
+    // duplicated the leading newline and prefixed a phantom empty line
+    // (L14623, the #1998-pattern defect in the master copy).
+    const edit = applyLinePrefix("\nsecond", 0, 0, "- ");
+    expect(edit.text, "line 0 is the empty string before the newline").toBe("- \nsecond");
+    expect(edit.selectionStart, "the selection covers the inserted prefix").toBe(0);
+    expect(edit.selectionEnd).toBe(2);
+  });
 });
 
 // ── Component ─────────────────────────────────────────────────────────────

@@ -203,7 +203,9 @@ export default defineComponent({
           return ids.length === 0 ? "—" : ids.map((v) => String(v)).join(", ");
         }
         case "boolean":
-          return raw === true ? "✓" : raw === false ? "✗" : "";
+          // Nothing textual: a true cell is painted by the renderer (a real
+          // <Check/> icon), a false or blank one renders empty.
+          return "";
         default:
           return raw === null || raw === undefined ? "" : String(raw);
       }

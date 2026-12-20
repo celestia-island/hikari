@@ -16,7 +16,7 @@
 // The formula composable is mocked (the real wasm needs the gitignored
 // bindings); its own suite owns that seam.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, type App, type VNode } from "vue";
+import { createApp, h, nextTick, ref, type App, type VNode } from "vue";
 
 import { HkDataTable } from "../index";
 import type { HkDataField, HkDataRecord } from "./HkDataTable.ops";
@@ -39,7 +39,17 @@ afterEach(() => {
     app.unmount();
     container.remove();
   }
+  formula.evalFormulaBatch.mockClear();
+  formula.evalFormulaBatch.mockImplementation(
+    async (items: Array<{ formula: string }>) =>
+      items.map((item) => ({ ok: true, value: 42, code: "", detail: "", formula: item.formula })),
+  );
 });
+
+async function flush(): Promise<void> {
+  await new Promise((r) => setTimeout(r, 0));
+  await nextTick();
+}
 
 function mount(node: () => VNode): HTMLElement {
   const container = document.createElement("div");
@@ -232,5 +242,93 @@ describe("HkDataTable", () => {
     await nextTick();
     expect(root.querySelector(".hk-data-table__editor")).toBeNull();
   });
+
+  it("hands the field type through to the sort (a numeric string, not collation)", async () => {
+    const fields: HkDataField[] = [{ key: "size", label: "Size", type: "number" }];
+    const records: HkDataRecord[] = [
+      { id: "r1", cells: { size: "99" } },
+      { id: "r2", cells: { size: "1e2" } },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records }));
+    (root.querySelector(".hk-data-table__sort") as HTMLElement).click();
+    await nextTick();
+    // 99 < 100 numerically; a string collation would put "1e2" first.
+    expect(tbodyText(root)[0]).toBe("99");
+  });
+
+  it("a failed formula result renders the warning glyph with the code as title", async () => {
+    formula.evalFormulaBatch.mockImplementationOnce(async (items: Array<{ formula: string }>) =>
+      items.map(() => ({ ok: false, value: null, code: "type-mismatch", detail: "", formula: "" })),
+    );
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "total", label: "Total", type: "formula", formula: "{{name}}" },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: { name: "b" } }] }));
+    await flush();
+    const span = root.querySelectorAll("tbody td")[1]!.querySelector(".hk-data-table__cell") as HTMLElement;
+    expect(span.textContent?.trim()).toBe("⚠");
+    expect(span.classList.contains("hk-data-table__cell-error")).toBe(true);
+    expect(span.title).toContain("type-mismatch");
+  });
+
+  it("an empty relation cell falls back to the dash", () => {
+    const fields: HkDataField[] = [{ key: "rel", label: "Rel", type: "relation", relation: { table: "ships" } }];
+    const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: { rel: [] } }] }));
+    expect((root.querySelector("tbody td") as HTMLElement).textContent?.trim()).toBe("—");
+  });
+
+  it("a stale formula batch never overwrites the newer generation", async () => {
+    let resolveFirst!: (r: unknown) => void;
+    let call = 0;
+    formula.evalFormulaBatch.mockImplementation((items: Array<{ formula: string }>) => {
+      call++;
+      if (call === 1) return new Promise((res) => { resolveFirst = res; });
+      return Promise.resolve(items.map(() => ({ ok: true, value: 77, code: "", detail: "", formula: "" })));
+    });
+    const fields: HkDataField[] = [
+      { key: "size", label: "Size", type: "number" },
+      { key: "total", label: "Total", type: "formula", formula: "{{size}}" },
+    ];
+    const records = ref<HkDataRecord[]>([{ id: "r1", cells: { size: 1 } }]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const app = createApp({ render: () => h(HkDataTable, { fields, records: records.value }) });
+    app.mount(container);
+    mounts.push({ app, container });
+    await flush();
+    // swap the records while the first batch is still in flight
+    records.value = [{ id: "r1", cells: { size: 2 } }];
+    await flush();
+    // the stale batch finally lands — it must not win
+    resolveFirst([{ ok: true, value: 42, code: "", detail: "", formula: "" }]);
+    await flush();
+    const span = container.querySelectorAll("tbody td")[1]!.querySelector(".hk-data-table__cell") as HTMLElement;
+    expect(span.textContent?.trim()).toBe("77");
+  });
+
+  it("projects an array cell before it reaches the engine", async () => {
+    const fields: HkDataField[] = [
+      { key: "tags", label: "Tags", type: "multi-select" },
+      { key: "total", label: "Total", type: "formula", formula: "{{tags}}" },
+    ];
+    const root = mount(() => h(HkDataTable, { fields, records: [{ id: "r1", cells: { tags: ["t1", "t2"] } }] }));
+    await flush();
+    const call = formula.evalFormulaBatch.mock.calls.at(-1)![0] as Array<{ cells: Record<string, unknown> }>;
+    expect(call[0]!.cells).toEqual({ tags: "t1,t2" });
+  });
+
+  it("keeps the table's own sort chrome off the data-table headers", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    const th = root.querySelectorAll("thead th")[1] as HTMLElement;
+    th.click();
+    await nextTick();
+    // Pressing the <th> itself must not start a second sort layer: the
+    // header button is the only sort affordance.
+    expect(th.classList.contains("hk-table-header-sortable")).toBe(false);
+    expect(root.querySelector(".hk-table-sort-icon")).toBeNull();
+    expect(tbodyText(root)[0]).toContain("b");
+  });
 });
+
 

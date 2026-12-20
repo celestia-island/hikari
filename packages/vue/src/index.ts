@@ -1377,6 +1377,16 @@ export { default as HkSpinner } from "./components/HkSpinner";
 export { default as HkSupplementInset } from "./components/HkSupplementInset";
 export { default as HkSwitch } from "./components/HkSwitch";
 export { default as HkTable, HkTableRowSpanField, type HkRowManageGate, type HkTableRow, type HkTableSection } from "./components/HkTable";
+export { default as HkDataTable } from "./components/HkDataTable";
+export type {
+  HkDataColumnSummary,
+  HkDataField,
+  HkDataFieldType,
+  HkDataFilter,
+  HkDataRecord,
+  HkDataRelationConfig,
+  HkDataSummaryMode,
+} from "./components/HkDataTable.ops";
 export { default as HkTabs } from "./components/HkTabs";
 export { default as HkTag } from "./components/HkTag";
 export { default as HkTextarea } from "./components/HkTextarea";

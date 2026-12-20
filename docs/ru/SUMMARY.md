@@ -146,6 +146,7 @@
 - [Таблица](./components/table.md)
 - [Редактируемая таблица](./components/editable-table.md)
 - [Список карточек](./components/card-list.md)
+- [Таблица данных](./components/data-table.md)
 - [Строка списка](./components/list-row.md)
 - [Действия строки](./components/row-actions.md)
 - [Загрузить ещё](./components/load-more.md)

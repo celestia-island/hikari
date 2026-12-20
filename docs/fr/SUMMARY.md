@@ -146,6 +146,7 @@
 - [Tableau](./components/table.md)
 - [Tableau éditable](./components/editable-table.md)
 - [Liste de cartes](./components/card-list.md)
+- [Table de données](./components/data-table.md)
 - [Ligne de liste](./components/list-row.md)
 - [Actions de ligne](./components/row-actions.md)
 - [Charger plus](./components/load-more.md)

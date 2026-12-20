@@ -1,0 +1,76 @@
+// HkDataTable — the chrome a typed cell and the header sort control need.
+//
+// The table underneath owns the grid (HkTable); this file styles only what
+// the data layer adds: the header button, the type glyph, the cell wrapper,
+// the inline editor. Anything grid-shaped belongs to HkTable.scss.
+
+.hk-data-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.hk-data-table__sort-active {
+  color: var(--hk-color-primary, currentColor);
+}
+
+.hk-data-table__type {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  opacity: 0.55;
+  font-size: 0.85em;
+}
+
+.hk-data-table__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hk-data-table__arrow {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.hk-data-table__cell {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hk-data-table__cell-boolean {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hk-data-table__cell-error {
+  color: var(--hk-color-warning, #b45309);
+}
+
+.hk-data-table__check {
+  width: 14px;
+  height: 14px;
+}
+
+.hk-data-table__editor {
+  width: 100%;
+  min-width: 4ch;
+  padding: 2px 4px;
+  border: 1px solid var(--hk-color-border, #d4d4d8);
+  border-radius: 4px;
+  background: var(--hk-color-surface, #fff);
+  color: inherit;
+  font: inherit;
+}

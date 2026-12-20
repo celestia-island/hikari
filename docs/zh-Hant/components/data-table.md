@@ -1,0 +1,74 @@
+---
+title: 資料表
+icon: table
+component:
+  layer: layer2
+  group: tables-lists
+  order: 30
+  vue: HkDataTable
+---
+
+# 資料表
+
+`HkDataTable` 是型別化欄位的表格——飛書/Airtable 那種形狀——**組合在** [HkTable](./table.md) 之上而非另起爐灶。欄來自欄位模型（`HkDataField`：文字、數字、單選、多選、日期、布林、狀態、公式、關聯），列是帶穩定 id 的記錄，儲存格按欄位鍵定址。網格（欄頭節奏、分組帶、捲動註冊、可及性）留在 HkTable；本元件補上欄位欄頭（`header-<key>` 插槽）、型別化儲存格渲染（`cell-<key>` 插槽）、排序、編輯，以及公式/關聯接縫。
+
+它是 **Vue 獨有**——沒有 Rust 鏡像，所以本頁沒有 `hikari rust` 圍欄。資料層是 `HkDataTable.ops.ts` 裡的一組純函式（排序、過濾、搜尋、coerce、CSV、分組、分頁、彙總、虛擬化視窗、關聯 helper）；元件只是它們之上的薄殼。
+
+### 型別化欄位
+
+- `text` / `date` / `select` / `status` / `multi-select` 按文字渲染；編輯器是文字框（多選按逗號分割，select/status 會 trim）。
+- `number` 渲染數字並用數字輸入編輯；解析不了的輸入保留原文，而不是悄悄變成 0。
+- `boolean` 為真時畫勾，編輯按 coerced 的真/假值。
+- `formula` 渲染計算值，永不可編輯。
+- `relation` 走宿主掛鉤或原始目標 id，永不可編輯（宿主自己開選擇器）。
+
+### 排序、搜尋與過濾
+
+每個欄頭格都帶排序控制項，依次循環 升冪 → 降冪 → 關閉，並發出 `sort-change`。`search` 是跨格子字串比對；`filters` 把欄位鍵映射到期望值（select / status / boolean 精確，其餘大小寫不敏感子字串）。兩者都是 prop——元件不擁有工具列。
+
+### 公式
+
+`formula` 欄位攜帶運算式文字，由 hikari-wasm-formula 引擎經 `useFormula` 求值。記錄按批經 `evalFormulaBatch` 計算，由 `toFormulaCells` 投影到引擎的值域（陣列按逗號連接，物件讀作空白）。引擎錯誤把該格染成警示色，並把 `code` / `detail` 放在 title 裡。
+
+### 關聯
+
+關聯儲存格只存目標記錄 id。元件從不解析別的表：傳入 `relationDisplay(field, value)`，由宿主自己做查找；不傳時原始 id 按逗號連接。
+
+### 編輯
+
+完全**受控**：雙擊儲存格，Enter 或失焦提交，Escape 取消。元件發出 `update:records`（新陣列）與 `cell-change`，從不改動宿主的陣列——忽略 `update:records` 的宿主保持舊值。
+
+<!-- api:start -->
+## API
+
+### Vue
+
+**屬性**
+
+| 名稱 | 類型 | 預設值 | 必填 |
+| --- | --- | --- | --- |
+| `fields` | `Array as PropType<HkDataField[]>` | — | ✓ |
+| `records` | `Array as PropType<readonly HkDataRecord[]>` | `() => []` | — |
+| `size` | <code>String as PropType&lt;"sm" &#124; "md" &#124; "lg"&gt;</code> | `"md"` | — |
+| `bordered` | `Boolean` | `false` | — |
+| `striped` | `Boolean` | `false` | — |
+| `hover` | `Boolean` | `false` | — |
+| `stickyHeader` | `Boolean` | `false` | — |
+| `editable` | `Boolean` | `false` | — |
+| `search` | `String` | `""` | — |
+| `filters` | `Object as PropType<HkDataFilter>` | `() => ({})` | — |
+| `emptyText` | `String` | `undefined` | — |
+| `relationDisplay` | `Function as PropType<(field: HkDataField, value: unknown) => string>` | `undefined` | — |
+| `caption` | `String` | `undefined` | — |
+| `copyCells` | `Boolean` | `false` | — |
+
+**事件**
+
+| 事件 | 負載 |
+| --- | --- |
+| `update:records` | `HkDataRecord[]` |
+| `cell-change` | `{ record: HkDataRecord; field: HkDataField; value: unknown }` |
+| `sort-change` | <code>{ field: string &#124; null; direction: "asc" &#124; "desc" }</code> |
+| `row-activate` | `HkDataRecord` |
+
+<!-- api:end -->

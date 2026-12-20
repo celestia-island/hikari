@@ -1,0 +1,195 @@
+// Pins for HkDataTable — the composition over HkTable.
+//
+// What this file is for: the component is a thin shell (sort / filter /
+// search / edit / formula / relation display) over the ops layer, so the
+// integration is what needs proving — that the header slot really carries
+// the sort control, that a typed cell renders its value, that an edit
+// emits the COERCED record, and that formula cells go through the engine
+// projection rather than the raw cells.
+//
+// The formula composable is mocked (the real wasm needs the gitignored
+// bindings); its own suite owns that seam.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApp, h, nextTick, type App, type VNode } from "vue";
+
+import { HkDataTable } from "../index";
+import type { HkDataField, HkDataRecord } from "./HkDataTable.ops";
+
+const formula = vi.hoisted(() => ({
+  evalFormulaBatch: vi.fn(async (items: Array<{ formula: string; cells: Record<string, unknown> }>) =>
+    items.map((item) => ({ ok: true, value: 42, code: "", detail: "", formula: item.formula })),
+  ),
+}));
+
+vi.mock("../composables/useFormula", () => ({
+  evalFormulaBatch: formula.evalFormulaBatch,
+}));
+
+const mounts: Array<{ app: App; container: HTMLElement }> = [];
+
+afterEach(() => {
+  while (mounts.length) {
+    const { app, container } = mounts.pop()!;
+    app.unmount();
+    container.remove();
+  }
+});
+
+function mount(node: () => VNode): HTMLElement {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const app = createApp({ render: node });
+  app.mount(container);
+  mounts.push({ app, container });
+  return container;
+}
+
+const FIELDS: HkDataField[] = [
+  { key: "name", label: "Name", type: "text" },
+  { key: "size", label: "Size", type: "number" },
+  { key: "ok", label: "OK", type: "boolean" },
+];
+
+const RECORDS: HkDataRecord[] = [
+  { id: "r1", cells: { name: "b", size: 2, ok: true } },
+  { id: "r2", cells: { name: "a", size: 10, ok: false } },
+];
+
+function tbodyText(root: HTMLElement): string[] {
+  return [...root.querySelectorAll("tbody tr")].map((tr) => (tr as HTMLElement).textContent?.trim() ?? "");
+}
+
+describe("HkDataTable", () => {
+  it("renders a column per field with the default header control", () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    const headers = [...root.querySelectorAll("thead th")] as HTMLElement[];
+    expect(headers).toHaveLength(3);
+    expect(headers[0]!.querySelector(".hk-data-table__label")!.textContent).toBe("Name");
+    expect(headers[0]!.querySelector(".hk-data-table__sort")).not.toBeNull();
+    // the type glyph names the field family
+    expect(headers[1]!.querySelector(".hk-data-table__type")!.textContent).toBe("#");
+  });
+
+  it("renders typed cells: numbers as-is, booleans as a check", () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS }));
+    const firstRow = root.querySelectorAll("tbody tr")[0] as HTMLElement;
+    const cells = [...firstRow.querySelectorAll("td")] as HTMLElement[];
+    expect(cells[0]!.textContent?.trim()).toBe("b");
+    expect(cells[1]!.textContent?.trim()).toBe("2");
+    // a true boolean paints the check glyph, not the word
+    expect(cells[2]!.querySelector(".hk-data-table__check")).not.toBeNull();
+    expect(cells[2]!.textContent?.trim()).toBe("");
+  });
+
+  it("sorts by the typed value on the header button, three states", async () => {
+    const events: Array<{ field: string | null; direction: string }> = [];
+    const root = mount(() =>
+      h(HkDataTable, { fields: FIELDS, records: RECORDS, "onSort-change": (p: { field: string | null; direction: string }) => events.push(p) }),
+    );
+    const sizeHeader = [...root.querySelectorAll("thead th")][1] as HTMLElement;
+    const button = sizeHeader.querySelector(".hk-data-table__sort") as HTMLElement;
+    button.click();
+    await nextTick();
+    // 10 sorts before 2 numerically (a string sort would put "10" first too —
+    // the discriminator is 'b' vs 'a' below, which only the row order shows)
+    expect(events.at(-1)).toEqual({ field: "size", direction: "asc" });
+    expect(tbodyText(root)[0]).toContain("2");
+    button.click();
+    await nextTick();
+    expect(events.at(-1)).toEqual({ field: "size", direction: "desc" });
+    expect(tbodyText(root)[0]).toContain("10");
+    button.click();
+    await nextTick();
+    expect(events.at(-1)).toEqual({ field: null, direction: "asc" });
+  });
+
+  it("narrows the rows through the search and filter props", async () => {
+    const root = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, search: "a" }));
+    await nextTick();
+    expect(tbodyText(root)).toHaveLength(1);
+    expect(tbodyText(root)[0]).toContain("a");
+    const filtered = mount(() => h(HkDataTable, { fields: FIELDS, records: RECORDS, filters: { ok: "false" } }));
+    await nextTick();
+    expect(tbodyText(filtered)).toHaveLength(1);
+    expect(tbodyText(filtered)[0]).toContain("a");
+  });
+
+  it("emits the coerced record when an edit commits", async () => {
+    const updates: HkDataRecord[][] = [];
+    const changes: Array<{ value: unknown }> = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: FIELDS,
+        records: RECORDS,
+        editable: true,
+        "onUpdate:records": (next: HkDataRecord[]) => updates.push(next),
+        "onCell-change": (p: { value: unknown }) => changes.push(p),
+      }),
+    );
+    const cell = root.querySelectorAll("tbody tr")[0]!.querySelectorAll("td")[1] as HTMLElement;
+    cell.querySelector(".hk-data-table__cell")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    expect(input).not.toBeNull();
+    input.value = "7";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await nextTick();
+    // the emitted value is a NUMBER (coerced by the field type)
+    expect(changes.at(-1)?.value).toBe(7);
+    expect(updates.at(-1)!.find((r) => r.id === "r1")!.cells.size).toBe(7);
+    // the editor closed and the table did not keep a stale one
+    expect(root.querySelector(".hk-data-table__editor")).toBeNull();
+    void cell;
+  });
+
+  it("cancels an edit on Escape without emitting", async () => {
+    const updates: unknown[] = [];
+    const root = mount(() =>
+      h(HkDataTable, {
+        fields: FIELDS,
+        records: RECORDS,
+        editable: true,
+        "onUpdate:records": (next: unknown) => updates.push(next),
+      }),
+    );
+    const cell = root.querySelectorAll("tbody tr")[0]!.querySelectorAll("td")[0] as HTMLElement;
+    cell.querySelector(".hk-data-table__cell")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await nextTick();
+    const input = root.querySelector(".hk-data-table__editor") as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await nextTick();
+    expect(updates).toHaveLength(0);
+    expect(root.querySelector(".hk-data-table__editor")).toBeNull();
+  });
+
+  it("computes formula cells through the engine projection", async () => {
+    const fields: HkDataField[] = [...FIELDS, { key: "total", label: "Total", type: "formula", formula: "{{size}} * 2" }];
+    const root = mount(() => h(HkDataTable, { fields, records: RECORDS }));
+    await new Promise((r) => setTimeout(r, 0));
+    await nextTick();
+    expect(formula.evalFormulaBatch).toHaveBeenCalled();
+    const call = formula.evalFormulaBatch.mock.calls.at(-1)![0] as Array<{ formula: string; cells: Record<string, unknown> }>;
+    expect(call).toHaveLength(2);
+    expect(call[0]!.formula).toBe("{{size}} * 2");
+    // the projection ran: the record's cells are passed as formula cells
+    expect(call[0]!.cells).toEqual({ name: "b", size: 2, ok: true });
+    // and the mocked result (42) renders in the formula column
+    const row = root.querySelectorAll("tbody tr")[0]!;
+    expect((row.querySelectorAll("td")[3] as HTMLElement).textContent?.trim()).toBe("42");
+  });
+
+  it("relation cells use the display hook, falling back to ids", () => {
+    const fields: HkDataField[] = [{ key: "rel", label: "Rel", type: "relation", relation: { table: "ships" } }];
+    const records: HkDataRecord[] = [{ id: "r1", cells: { rel: ["t1", "t2"] } }];
+    const withHook = mount(() =>
+      h(HkDataTable, {
+        fields,
+        records,
+        relationDisplay: (f: HkDataField, value: unknown) => `${f.key}: ${Array.isArray(value) ? value.length : 0}`,
+      }),
+    );
+    expect((withHook.querySelector("tbody td") as HTMLElement).textContent?.trim()).toBe("rel: 2");
+    const bare = mount(() => h(HkDataTable, { fields, records }));
+    expect((bare.querySelector("tbody td") as HTMLElement).textContent?.trim()).toBe("t1, t2");
+  });
+});

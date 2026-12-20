@@ -518,7 +518,6 @@ export function trendGeometry(
   }
 
   const yTicks: TrendYTick[] = [];
-  const gridYs: number[] = [];
   if (extras.yAxisFormat !== undefined) {
     // Gridline numbers: floor / mid / ceiling of the shown domain. A
     // mid/ceiling number whose gridline sits within `yAxisClearancePx` of a

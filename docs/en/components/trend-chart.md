@@ -267,7 +267,7 @@ The `guides` entries above are written inline rather than through a `TrendGuide[
 | `time_window_ms` | `f64` | `TREND_CHART_TIME_WINDOW_MS (300_000.0)` | Rolling window length in ms (Vue default 300_000 — five minutes). |
 | `now` | `Option<f64>` | `None` | The window's "now" in epoch ms. |
 | `width` | `f64` | `TREND_CHART_WIDTH (640.0)` | The viewBox width (the mirror's frame; Vue let ECharts measure the container instead). |
-| `grid` | `bool` | `false` | Faint background grid lines riding the axis tick positions (Vue: `grid`, default false). |
+| `grid` | `bool` | `false` | Vue-only visual ink: this mirror records the prop without drawing it. |
 
 <!-- api:end -->
 

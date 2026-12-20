@@ -60,8 +60,12 @@ export default defineComponent({
     xTickFormat: { type: Function as PropType<(timeMs: number) => string>, default: undefined },
   },
   setup(props) {
-    /** The expanded (chart-forward) state. Mouse rides CSS :hover on the
-     *  same class; the flag exists for touch/pen, which have no hover. */
+    /** The expanded (chart-forward) state. Mouse rides pointerenter/leave
+     *  (no CSS :hover — the class is JS-driven); touch/pen taps toggle it,
+     *  and a capture-phase document listener dismisses on a tap outside the
+     *  card. The listener is added on open and released on EVERY close path
+     *  (and unmount) — a leaked closure would run on every later document
+     *  pointerdown. */
     const open = ref(false);
     const root = ref<HTMLElement | null>(null);
 
@@ -69,24 +73,30 @@ export default defineComponent({
       if (event.pointerType === "mouse") open.value = true;
     };
     const onPointerLeave = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") open.value = false;
+      if (event.pointerType === "mouse") {
+        open.value = false;
+        releaseOutside();
+      }
     };
-    /** Touch/pen: tap toggles; a tap outside the card dismisses (the
-     *  capture-phase document listener tears itself down on close). */
+    /** Touch/pen: tap toggles; a tap outside the card dismisses. */
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType === "mouse") return;
       open.value = !open.value;
       if (open.value) {
-        document.addEventListener(
-          "pointerdown",
-          (outside = (ev: PointerEvent) => {
-            if (!root.value?.contains(ev.target as Node)) {
-              open.value = false;
-              releaseOutside();
-            }
-          }),
-          true,
-        );
+        if (!outside) {
+          document.addEventListener(
+            "pointerdown",
+            (outside = (ev: PointerEvent) => {
+              if (!root.value?.contains(ev.target as Node)) {
+                open.value = false;
+                releaseOutside();
+              }
+            }),
+            true,
+          );
+        }
+      } else {
+        releaseOutside();
       }
     };
     let outside: ((event: PointerEvent) => void) | null = null;

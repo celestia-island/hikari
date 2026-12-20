@@ -443,11 +443,10 @@ pub struct TrendChartProps {
     #[default(TREND_CHART_WIDTH)]
     pub width: f64,
 
-    /// Faint background grid lines riding the axis tick positions (Vue:
-    /// `grid`, default false). The tick positions themselves are Vue-side
-    /// wowsp extras (`yAxisFormat` / `xTickCount`); where those ticks exist
-    /// the Vue renderer owns the grid ink, so this mirror records the prop
-    /// without drawing it.
+    /// Vue-only visual ink: this mirror records the prop without drawing
+    /// it. The faint background grid lines ride the axis tick positions
+    /// (Vue: `grid`, default false), which are Vue-side wowsp extras
+    /// (`yAxisFormat` / `xTickCount`).
     #[default(false)]
     pub grid: bool,
 }

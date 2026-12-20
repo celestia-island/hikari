@@ -6,7 +6,7 @@
 // AI-generated (glm-5.3-flash via DeepSeek Harness), 2026-12-21 — SySL-1.0 §2.3.
 
 import { createApp, h, nextTick } from "vue";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import HkMetricCard from "./HkMetricCard";
 import { Cpu } from "lucide-vue-next";
@@ -109,5 +109,31 @@ describe("HkMetricCard", () => {
     const el = mount(h(HkMetricCard, { label: "Storage", value: "39%", pct: 39, tone: "muted", pens: PENS, now: 5000, timeWindowMs: 5000 }));
     expect(el.querySelector(".hk-metric-card-muted")).not.toBeNull();
     expect(el.querySelector(".hk-stat-card-chip-icon-warning")).toBeNull();
+  });
+
+  it("releases the outside-tap listener on every close path and unmount", async () => {
+    const removeSpy = vi.spyOn(document, "removeEventListener");
+    const el = mount(h(HkMetricCard, { label: "CPU", value: "23%", pct: 23, pens: PENS, now: 5000, timeWindowMs: 5000 }));
+    const card = el.querySelector(".hk-metric-card") as HTMLElement;
+    // Open, then close from INSIDE the card (the path that never hit the
+    // document closer): the listener must still be released.
+    card.dispatchEvent(pointer("pointerdown", "touch"));
+    await nextTick();
+    card.dispatchEvent(pointer("pointerdown", "touch"));
+    await nextTick();
+    expect(removeSpy.mock.calls.some(([name]) => name === "pointerdown")).toBe(true);
+    // Re-open registers exactly one listener again (no stacking).
+    removeSpy.mockClear();
+    card.dispatchEvent(pointer("pointerdown", "touch"));
+    await nextTick();
+    card.dispatchEvent(pointer("pointerdown", "touch"));
+    await nextTick();
+    expect(removeSpy.mock.calls.filter(([name]) => name === "pointerdown")).toHaveLength(1);
+    // Unmount releases whatever remains.
+    card.dispatchEvent(pointer("pointerdown", "touch"));
+    await nextTick();
+    removeSpy.mockClear();
+    mounts.find((m) => m.container === el)?.app.unmount();
+    expect(removeSpy.mock.calls.some(([name]) => name === "pointerdown")).toBe(true);
   });
 });

@@ -136,8 +136,8 @@
 
   /* A real <button disabled> still matches :hover — guard the dead ones. */
   &:hover:not(:disabled):not([data-active]) {
-    color: rgb(var(--color-text, 25 30 40));
-    background: rgb(var(--color-text, 25 30 40) / 6%);
+    color: rgb(var(--color-text, 30 30 30));
+    background: rgb(var(--color-text, 30 30 30) / 6%);
   }
 
   /* Tactile press feedback — the button-group family cadence. */

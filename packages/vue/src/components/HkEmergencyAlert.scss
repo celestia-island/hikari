@@ -145,7 +145,7 @@
   // light band floated flat on the light page).
   box-shadow: var(--hk-emergency-band-shadow, 0 24px 72px rgb(0 0 0 / 45%));
   text-align: center;
-  color: rgb(var(--color-text, 30 32 36));
+  color: rgb(var(--color-text, 30 30 30));
   font-family: var(--font-sans, system-ui, sans-serif);
 
   // FUI double line: a second, fainter signal line hugging each edge
@@ -238,7 +238,7 @@
   font-weight: var(--hk-emergency-title-weight, 700);
   line-height: 1.2;
   letter-spacing: var(--hk-emergency-title-tracking, 0.01em);
-  color: rgb(var(--color-text, 30 32 36));
+  color: rgb(var(--color-text, 30 30 30));
 }
 
 .hk-emergency-desc {
@@ -282,7 +282,7 @@
 .is-warning .hk-emergency-actions .hk-btn-primary {
   background: var(--hk-emergency-action-bg, var(--hk-emergency-wash));
   border-color: var(--hk-emergency-action-border, var(--hk-emergency-line));
-  color: var(--hk-emergency-action-color, rgb(var(--color-text, 30 32 36)));
+  color: var(--hk-emergency-action-color, rgb(var(--color-text, 30 30 30)));
 }
 
 .is-warning .hk-emergency-actions .hk-btn-primary:hover:not(:disabled):not(:focus-visible) {

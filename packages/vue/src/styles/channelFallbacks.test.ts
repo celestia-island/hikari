@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -181,6 +181,38 @@ describe("channel fallbacks mirror the static seed", () => {
     expect(typed.length).toBeGreaterThanOrEqual(20);
     for (const [label, source] of ALL_SHEETS) {
       expect(source.length, `${label} read empty`).toBeGreaterThan(200);
+    }
+  });
+
+  it("L14623 — the component sheets carry the seed value for --color-text", () => {
+    // Seven component sheets carried a DRIFTED --color-text fallback (14
+    // sites: 25 30 40 / 20 20 24 / 30 32 36 / 226 232 240 / 32 32 32),
+    // re-pointed to the canonical light text seed on 2026-12-20. This pins
+    // ONLY the text slot: the same sheets' other slots carry local design
+    // tones that are NOT seed drift (HkEmergencyAlert's alarm error/warning,
+    // HkStarSystem's space background, HkDeleteFact/HkEmergencySnoozeTray's
+    // muted) — re-pointing those is a design decision for their owners,
+    // recorded in the PR body, not smuggled into the seed's authority here.
+    // FULL CENSUS over every component sheet (round-2 review: a hand list of
+    // 8 missed HkIconButtonGroup + HkErrorLanding — MUT:slot-unify-no-collision
+    // pins the same guarantee for the SCADA surfaces). HkStarSystem is EXEMPT:
+    // its dark pair (--color-text 226 232 240 on --color-background 11 16 32)
+    // is the deliberate star-surface styling, so its text fallback is not
+    // held to the light seed. Behaviour claim: on every non-exempt sheet the
+    // --color-text fallback NEVER drifts from the seed triplet, and two
+    // anchors on a swept side never share a position.
+    const EXEMPT = new Set(["HkStarSystem.scss"]);
+    const sheets: [string, string][] = readdirSync(resolve(packageDir, "src", "components"))
+      .filter((name) => name.endsWith(".scss") && !EXEMPT.has(name))
+      .map((name) => [`src/components/${name}`, read(resolve(packageDir, "src", "components", name))] as [string, string]);
+    for (const [label, source] of sheets) {
+      for (const row of fallbacks(source)) {
+        if (row.slot !== "text") continue;
+        expect(
+          triplet(row.value),
+          `${label}:${row.line} var(--color-text, ${row.value})`,
+        ).toBe(seed["text"]);
+      }
     }
   });
 

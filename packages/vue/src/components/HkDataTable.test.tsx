@@ -867,33 +867,52 @@ describe("HkDataTable", () => {
     // MUT:datatable-filter-signature — the filter map is watched by CONTENT:
     // an inline literal must not reset the scroll on every parent render, and
     // an in-place key change must.
-    const filters = ref<Record<string, string>>({ name: "" });
-    const records = Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, cells: { name: `n${i}`, size: i } }));
+    //
+    // The pin reads the PAD HEIGHT the component renders from its own
+    // scrollTop ref, not element.scrollTop: happy-dom clamps a shrunk
+    // table's scroll offset at unpredictable moments, so the element's
+    // value cannot distinguish "reset" from "clamped".
+    const fields: HkDataField[] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "size", label: "Size", type: "number" },
+      { key: "tag", label: "Tag", type: "text" },
+    ];
+    const records = Array.from({ length: 40 }, (_, i) => ({
+      id: `r${i}`,
+      cells: { name: `n${i}`, size: i, tag: i < 30 ? "a" : "b" },
+    }));
+    const filters = ref<Record<string, string>>({ name: "", tag: "" });
     const root = mount(() =>
       h(HkDataTable, {
-        fields: columnsTwo,
+        fields,
         records,
         filters: filters.value,
         virtual: { height: 40, rowHeight: 20, overscan: 0 },
       }),
     );
+    const padTop = () => (root.querySelector(".hk-data-table__pad") as HTMLElement).style.height;
     const viewport = root.querySelector(".hk-data-table__viewport") as HTMLElement;
-    viewport.scrollTop = 20;
+    viewport.scrollTop = 200;
     viewport.dispatchEvent(new Event("scroll"));
     await nextTick();
-    expect(tbodyText(root)[0]).toContain("n1");
-    // a NEW literal object with the same content: same filtered set, same
-    // window (no reset, no re-filter)
-    filters.value = { name: "" };
+    // the window starts at row 10, so the top spacer is 10 * 20px
+    expect(padTop()).toBe("200px");
+    // a NEW literal object with the same content: same window, no reset
+    filters.value = { name: "", tag: "" };
     await nextTick();
-    expect(tbodyText(root)[0]).toContain("n1");
-    // an in-place key change: the filter meaning changed -> back to the top
-    // and re-filtered
-    filters.value.name = "9";
+    expect(padTop()).toBe("200px");
+    // ...and REORDERED keys with the same content are the same filter set:
+    // the signature sorts its entries, so this must not reset either
+    // (MUT:datatable-filter-key-order — without the sort it resets).
+    filters.value = { tag: "", name: "" };
     await nextTick();
-    // back to the top: the scroll reset fired on the filter content change
-    expect(viewport.scrollTop).toBe(0);
-    expect(tbodyText(root)[0]).toContain("n9");
-    expect(tbodyText(root)).toHaveLength(1);
+    expect(padTop()).toBe("200px");
+    // an in-place key change keeps 30 rows (n0..n29) but the meaning changed:
+    // the window must go back to the top (no reset -> start stays at row 10)
+    filters.value.tag = "a";
+    await nextTick();
+    await nextTick();
+    expect(padTop()).toBe("0px");
+    expect(root.querySelector("tbody td")!.textContent?.trim()).toBe("n0");
   });
 });

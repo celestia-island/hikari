@@ -287,7 +287,12 @@ export default defineComponent({
     // watched by its CONTENTS, not its identity: a host that passes an inline
     // literal would otherwise reset the scroll on every parent render, while
     // one that mutates a stable object in place would never re-filter.
-    const filterSignature = computed(() => JSON.stringify(props.filters));
+    // Key ORDER is not part of the meaning: {a,b} and {b,a} are the same
+    // filter set, so the signature sorts the entries before stringifying
+    // (a plain JSON.stringify would reset the scroll on a reordered literal).
+    const filterSignature = computed(() =>
+      JSON.stringify(Object.entries(props.filters ?? {}).sort(([a], [b]) => a.localeCompare(b))),
+    );
     watch(
       [() => props.page, () => props.pageSize, () => props.groupBy, () => props.search, filterSignature],
       () => {

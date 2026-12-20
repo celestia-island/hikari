@@ -97,11 +97,16 @@ describe("HkDataTable sheet behaviour", () => {
     }, { timeout: 5000, interval: 25 });
 
     // MUT:datatable-sheet-ink — swapping the ink to the warning FILL token,
-    // dropping the rule, or an ancestor-prefixed copy reddens this (computed,
-    // not text).
+    // dropping the rule, an ancestor-prefixed copy, or a later comma-list
+    // override reddens this. The expected value is EXACT: the sheet's fallback
+    // literal #894800, which no other warning token resolves to (the fill is
+    // #b45309). Comparing "differs from the plain ink" was too weak: any other
+    // non-transparent colour passed.
     expect(inked, "the error cell rendered").toBeTruthy();
     expect(plain, "a plain cell rendered too").toBeTruthy();
-    expect(cs(inked!).color).not.toBe(cs(plain!).color);
-    expect(cs(inked!).color).not.toBe("rgba(0, 0, 0, 0)");
+    // happy-dom hands the computed colour back as the sheet's hex literal;
+    // the value IS the pinned one (#894800), just not normalised to rgb().
+    expect(cs(inked!).color).toBe("#894800");
+    expect(cs(plain!).color).not.toBe("#894800");
   });
 });

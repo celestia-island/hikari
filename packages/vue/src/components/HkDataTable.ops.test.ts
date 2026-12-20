@@ -482,6 +482,10 @@ describe("precision pins", () => {
     const negHeight = virtualizeRecords(records, 200, -50, 20);
     expect(negHeight.rows).toHaveLength(6);
     expect(negHeight.padTop).toBe(0);
+    // a NEGATIVE row height cannot contribute a scroll height either
+    const negRow = virtualizeRecords(records, 0, 100, -20);
+    expect(negRow.totalHeight).toBe(0);
+    expect(negRow.padBottom).toBe(0);
   });
 
   it("isRowReadonly answers false for ids outside the list", () => {

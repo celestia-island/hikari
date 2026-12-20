@@ -499,6 +499,41 @@ mod tests {
     }
 
     #[test]
+    fn every_table_prop_is_passed_through_not_dropped() {
+        // The mirror is pure composition, so a prop it forgets to hand the
+        // table is dropped SILENTLY — the default render is identical. Pin
+        // each pass-through with a non-default value and the table-side
+        // signature it must produce.
+        let html = DataTable(DataTableProps {
+            fields: fields(),
+            caption: Some("Fleet".into()),
+            size: TableSize::Small,
+            bordered: true,
+            striped: true,
+            hover: true,
+            sticky_header: true,
+            copy_cells: true,
+            empty_text: "Nothing to show".into(),
+            class: "probe-host".into(),
+            ..Default::default()
+        })
+        .render_to_html();
+        for needle in [
+            "hk-table-sm",
+            "hk-table-bordered",
+            "hk-table-striped",
+            "hk-table-hover",
+            "hk-table-sticky-header",
+            "data-copy-cells",
+            "probe-host",
+            "Fleet",
+            "Nothing to show",
+        ] {
+            assert!(html.contains(needle), "missing {needle}: {html}");
+        }
+    }
+
+    #[test]
     fn the_styled_registration_is_pure_composition() {
         assert_eq!(DataTableComponent::styles(), "");
         assert_eq!(DataTableComponent::name(), "data-table");

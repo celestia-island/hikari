@@ -937,6 +937,13 @@ export type { HkCurrency, HkMoneyFormatOptions } from "./utils/currency";
 
 export { highlight, languageForPath, useHighlight } from "./composables/useHighlight";
 export {
+  adaptFormulaResult,
+  evalFormula,
+  evalFormulaBatch,
+  type FormulaCell,
+  type FormulaResult,
+} from "./composables/useFormula";
+export {
   iconByName,
   registerFunctionalIconPack,
   functionalIconSvg,

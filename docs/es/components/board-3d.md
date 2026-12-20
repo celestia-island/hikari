@@ -176,6 +176,7 @@ rsx! {
 | `minimapCollapsible` | `Boolean` | `false` | — |
 | `minimapDefaultCollapsed` | `Boolean` | `false` | — |
 | `minimapDefaultMode` | `String as PropType<Minimap3DMode>` | `"map"` | — |
+| `zoomControls` | `Boolean` | `true` | — |
 | `fov` | `Number` | `45` | — |
 | `initialPosition` | `asPropType<[number, number, number]>(Array)` | `() => [22, 16, 26]` | — |
 | `initialTarget` | `asPropType<[number, number, number]>(Array)` | `() => [0, 0, 0]` | — |

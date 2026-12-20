@@ -48,7 +48,8 @@
   "board-3d": [
     "initialPosition",
     "initialTarget",
-    "lighting"
+    "lighting",
+    "zoomControls"
   ],
   "calendar-heatmap": [
     "anchor"

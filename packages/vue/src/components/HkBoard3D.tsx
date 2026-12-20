@@ -43,6 +43,10 @@
  *    toggles the VIEW CONTROLLER (the navigation ball that steers this
  *    board's own OrbitControls, rolls the horizon and sets the lens);
  *    minimapDefaultMode mounts either way;
+ *    zoomControls={false} drops the bar's − / percentage / + triple
+ *    and its reset button (the percentage is the MAP camera's own
+ *    auto-fit radius, so on a perspective 3D scene it never moves) —
+ *    the mode toggle and the collapse button stay;
  *  - THEME: scene background follows --color-background, re-read on
  *    data-mode / data-theme / style mutations; `engine.onTheme` lets the
  *    page re-tone its materials on the same signal. With the
@@ -367,6 +371,14 @@ export default defineComponent({
       default: "map",
       validator: (value: unknown): boolean => value === "map" || value === "gizmo",
     },
+    /** Show the minimap bar's − / percentage / + triple and its reset
+     *  button (default true). The percentage is the MAP camera's own
+     *  auto-fit radius, not this board's dolly, so on a perspective 3D
+     *  scene it reads as a number that never moves however much the user
+     *  zooms (user ruling 2026-12-18, SCADA 3D). The bar's mode toggle
+     *  and collapse button stay either way; the wheel is untouched —
+     *  it already dollies the main camera. */
+    zoomControls: { type: Boolean, default: true },
     /** Vertical field of view in degrees. STATIC after mount (the
      *  camera is built in init; remount to change it). */
     fov: { type: Number, default: 45 },
@@ -1221,6 +1233,7 @@ export default defineComponent({
             collapsible={props.minimapCollapsible}
             defaultCollapsed={props.minimapDefaultCollapsed}
             defaultMode={props.minimapDefaultMode}
+            zoomControls={props.zoomControls}
           />
         ) : null}
         {slots.default ? <div class="hk-board3d-overlay">{slots.default()}</div> : null}

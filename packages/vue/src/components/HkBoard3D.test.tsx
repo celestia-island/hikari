@@ -170,6 +170,38 @@ describe("HkBoard3D", () => {
     expect(container.querySelector(".hk-minimap3d")).toBeNull();
   });
 
+  it("MUT:board-zoom-controls-off — zoomControls=false strips the minimap's − / % / + triple and its reset, keeps mode + collapse", async () => {
+    const { container } = mountBoard({ zoomControls: false, minimapCollapsible: true }, {});
+    await nextTick();
+    const card = container.querySelector(".hk-minimap3d")!;
+    expect(card.querySelector(".hk-mm-zoom-label"), "no percentage label").toBeNull();
+    expect(card.querySelector(".hk-mm-zoom-reset-btn"), "no reset button").toBeNull();
+    // The same shape HkMinimap3D's own zoomControls test pins on the map
+    // itself: the only buttons left in the bar are the mode toggle and
+    // the collapse button (MUT:board-zoom-controls-off — a dropped or
+    // misnamed forward reddens the count below).
+    const classes = [...card.querySelectorAll<HTMLElement>(".hk-mm-zoom-bar button")].map(
+      (b) => b.className,
+    );
+    expect(classes.some((c) => c.includes("hk-mm-mode-btn")), "mode toggle stays").toBe(true);
+    expect(classes.some((c) => c.includes("hk-mm-collapse-btn")), "collapse button stays").toBe(
+      true,
+    );
+    expect(classes.length, "only mode + collapse remain").toBe(2);
+  });
+
+  it("MUT:board-zoom-controls-default — the minimap keeps its zoom bar when the prop is omitted", async () => {
+    const { container } = mountBoard({}, {});
+    await nextTick();
+    const card = container.querySelector(".hk-minimap3d")!;
+    expect(card.querySelector(".hk-mm-zoom-label"), "the percentage label").toBeTruthy();
+    expect(card.querySelector(".hk-mm-zoom-reset-btn"), "the reset button").toBeTruthy();
+    expect(
+      card.querySelectorAll(".hk-mm-zoom-bar button").length,
+      "− / % / + / reset / mode",
+    ).toBeGreaterThanOrEqual(5);
+  });
+
   it("mounts the minimap as the view controller with minimapDefaultMode=gizmo", async () => {
     mountBoard({ minimapDefaultMode: "gizmo" }, {});
     await nextTick();

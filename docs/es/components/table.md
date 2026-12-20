@@ -414,7 +414,7 @@ Una fila expandida es **inerte**: no participa en selección, reordenamiento por
 
 A veces un consumidor que compone necesita una celda de encabezado que la tabla no sabe dibujar: un icono de tipo de campo, un menú por columna, una marca de obligatorio. El slot `header-<key>` toma solo la **etiqueta**: todo lo demás (el `<th>`, sus clases, el recuadro fijo, la capacidad de orden) sigue siendo de la tabla, así que la columna se mantiene fijada y ordenable mientras el consumidor dibuja lo que necesita.
 
-Su carga útil es `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`; `toggleSort()` ejecuta el orden de la tabla y es inerte cuando `canSort` es falso. `sortKey` / `sortDirection` son el estado de orden **de la tabla**, así que un indicador por columna compara `sortKey` con `col.key` y solo entonces lee `sortDirection`.
+Su carga útil es `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`; `toggleSort()` ejecuta el orden de la tabla y es inerte cuando `canSort` es falso. `sortKey` / `sortDirection` son el estado de orden **de la tabla**, así que un indicador por columna compara `sortKey` con `col.key` y solo entonces lee `sortDirection`. `colIndex` cuenta **columnas**, no celdas del DOM: las columnas utilitarias (selección, arrastre, acciones de fila) pueden preceder a las de datos.
 
 Pulsar un control **dentro** del slot pertenece a ese control: no asciende también como orden (la misma regla que la capa de copia aplica al contenido de las celdas). El contenido que no es control y quiere su propio clic se marca `data-no-copy` y tampoco lo absorbe el orden.
 

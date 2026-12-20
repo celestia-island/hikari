@@ -261,7 +261,6 @@ describe("HkTable header slot", () => {
       ),
     );
     // canSort reports whether the column can sort at all (false here).
-
     expect(seen.at(-1)).toBe(false);
     (root.querySelector(".sort-inert") as HTMLElement).click();
     await nextTick();

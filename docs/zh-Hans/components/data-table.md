@@ -111,7 +111,7 @@ rsx! {
 
 ## 插槽与载荷
 
-消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。
+消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, colIndex, canSort, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。 `colIndex` 数的是**列**，不是 DOM 单元格：工具列（选择、拖拽、行操作）可能排在数据列前面。
 
 ## 无障碍
 

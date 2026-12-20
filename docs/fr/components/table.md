@@ -414,7 +414,7 @@ Une ligne à cheval est **inerte** : elle ne participe ni à la sélection, ni a
 
 Un consommateur qui compose a parfois besoin d'une cellule d'en-tête que la table ne sait pas dessiner — icône de type de champ, menu par colonne, marqueur obligatoire. Le slot `header-<key>` ne prend que le **libellé** : tout le reste (le `<th>`, ses classes, l'encart collant, l'affordance de tri) reste à la table, donc la colonne continue d'être épinglée et triable pendant que le consommateur dessine ce qu'il veut.
 
-Sa charge utile est `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }` ; `toggleSort()` déclenche le tri de la table et est inerte quand `canSort` est faux. `sortKey` / `sortDirection` sont l'état de tri **de la table** : un indicateur par colonne compare `sortKey` à `col.key` et ne lit `sortDirection` qu'alors.
+Sa charge utile est `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }` ; `toggleSort()` déclenche le tri de la table et est inerte quand `canSort` est faux. `sortKey` / `sortDirection` sont l'état de tri **de la table** : un indicateur par colonne compare `sortKey` à `col.key` et ne lit `sortDirection` qu'alors. `colIndex` compte les **colonnes**, pas les cellules du DOM : les colonnes utilitaires (sélection, glisser, actions de ligne) peuvent précéder celles des données.
 
 Un appui sur un contrôle **dans** le slot appartient à ce contrôle — il ne remonte pas aussi en tri (la même règle que la couche de copie applique au contenu des cellules). Un contenu non-contrôle qui veut son propre clic se marque `data-no-copy` et n'est pas absorbé non plus.
 

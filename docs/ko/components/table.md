@@ -414,7 +414,7 @@ rsx! {
 
 조합하는 소비자는 표가 알 수 없는 머리글 셀이 필요할 때가 있습니다(필드 타입 아이콘, 열 메뉴, 필수 표시). `header-<key>` 슬롯은 **라벨만** 대신합니다. `<th>`, 그 클래스, 스티키 인셋, 정렬 동작은 표에 남으므로 그 열은 계속 고정·정렬되면서 소비자는 필요한 것을 그립니다.
 
-페이로드는 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`입니다. `toggleSort()`는 표 자체의 정렬을 실행하며 `canSort`가 거짓이면 무동작입니다. `sortKey` / `sortDirection`은 **표**의 라이브 정렬 상태이므로, 열별 표시자는 `sortKey`와 `col.key`를 비교해 같을 때만 `sortDirection`을 읽습니다.
+페이로드는 `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`입니다. `toggleSort()`는 표 자체의 정렬을 실행하며 `canSort`가 거짓이면 무동작입니다. `sortKey` / `sortDirection`은 **표**의 라이브 정렬 상태이므로, 열별 표시자는 `sortKey`와 `col.key`를 비교해 같을 때만 `sortDirection`을 읽습니다. `colIndex`는 **열** 번호이며 DOM 셀 위치가 아닙니다(선택·드래그·행 작업 유틸리티 열이 데이터 열보다 앞에 올 수 있습니다).
 
 슬롯 **안**의 컨트롤을 누르는 것은 그 컨트롤의 동작이며 정렬로 버블되지 않습니다(복사 레이어가 셀 내용에 적용하는 것과 같은 규칙). 클릭을 직접 다루려는 비컨트롤 내용은 `data-no-copy`를 붙이면 마찬가지로 정렬로 흡수되지 않습니다.
 

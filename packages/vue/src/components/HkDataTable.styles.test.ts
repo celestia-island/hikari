@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  *
  * Without this file, deleting the sr-only rule (so "Yes"/"No" become visible
  * text beside the check icon) or reverting the error ink to a dead token
- * family would keep every DOM test green (the earlier review measured both).
+ * family would keep every DOM test green. MUT:datatable-scss-pins —
+ * deleting the sr-only arm or reverting the error token reddens a case here.
  */
 const scss = readFileSync(join(__dirname, "HkDataTable.scss"), "utf-8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -41,6 +42,13 @@ describe("HkDataTable scss contract", () => {
     // editor once ended up white-on-white in dark mode.
     const dead = scss.match(/--hk-color-[a-z-]+/g);
     expect(dead, "no dead --hk-color-* tokens").toBeNull();
+  });
+
+  it("each pinned rule is declared exactly once (a later copy cannot shadow it)", () => {
+    for (const selector of [".hk-data-table__sr-only", ".hk-data-table__cell-error"]) {
+      const hits = scss.match(new RegExp(selector.replace(/\./g, "\\.") + " ", "g"));
+      expect(hits, selector + " declared once").toHaveLength(1);
+    }
   });
 
   it("the error cell reads the foreground warning token, not the fill", () => {

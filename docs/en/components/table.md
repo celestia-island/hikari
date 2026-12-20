@@ -414,7 +414,7 @@ A span row is **inert**: it joins no selection, no drag-reorder and no copy laye
 
 A composing consumer sometimes needs a header cell the table cannot know how to draw — a field-type icon, a per-column menu, a required marker. The `header-<key>` slot takes over the **label only**: everything else (the `<th>`, its classes, the sticky inset, the sort affordance) stays the table's, so the column keeps pinning and sorting while the consumer draws whatever it needs.
 
-Its payload is `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`. `toggleSort()` runs the table's own sort and is inert when `canSort` is false. `sortKey` / `sortDirection` are the **table's** live sort state, so a per-column indicator compares `sortKey` with `col.key` and reads `sortDirection` only then.
+Its payload is `{ col, colIndex, canSort, sortKey, sortDirection, toggleSort }`. `colIndex` counts **columns**, not DOM cells: the utility columns (selection, drag, row actions) can precede the data ones. `toggleSort()` runs the table's own sort and is inert when `canSort` is false. `sortKey` / `sortDirection` are the **table's** live sort state, so a per-column indicator compares `sortKey` with `col.key` and reads `sortDirection` only then.
 
 A press on a control INSIDE the slot belongs to that control — it does not also bubble into a sort (the same rule the copy layer applies to cell content). Non-control content that wants its own click marks itself `data-no-copy` and is left alone too.
 

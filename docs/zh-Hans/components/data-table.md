@@ -4,7 +4,7 @@ icon: table
 component:
   layer: layer2
   group: tables-lists
-  order: 30
+  order: 35
   vue: HkDataTable
 ---
 
@@ -12,9 +12,9 @@ component:
 
 `HkDataTable` 是类型化字段的表格——飞书/Airtable 那种形状——**组合在** [HkTable](./table.md) 之上而非另起炉灶。列来自字段模型（`HkDataField`：文本、数字、单选、多选、日期、布尔、状态、公式、关联），行是带稳定 id 的记录，单元格按字段键寻址。网格（表头节奏、分组带、滚动注册、可访问性）留在 HkTable；本组件补上字段表头（`header-<key>` 插槽）、类型化单元格渲染（`cell-<key>` 插槽）、排序、编辑，以及公式/关联接缝。
 
-它是 **Vue 独有**——没有 Rust 镜像，所以本页没有 `hikari rust` 围栏。数据层是 `HkDataTable.ops.ts` 里的一组纯函数（排序、过滤、搜索、coerce、CSV、分组、分页、汇总、虚拟化窗口、关联 helper）；组件只是它们之上的薄壳。
+它是 **Vue 独有**——没有 Rust 镜像，所以本页没有 `hikari rust` 围栏。数据层是 `HkDataTable.ops.ts` 里的一组纯函数。组件接了排序、过滤、搜索、coerce 与公式投影这几组 helper；CSV、分组、分页、汇总与虚拟化 helper 是给需要它们的宿主用的，组件自身的 UI 并不触及它们。
 
-### 类型化字段
+## 类型化字段
 
 - `text` / `date` / `select` / `status` / `multi-select` 按文本渲染；编辑器是文本框（多选按逗号拆分，select/status 会 trim）。
 - `number` 渲染数字并用数字输入编辑；解析不了的输入保留原文，而不是悄悄变成 0。
@@ -22,27 +22,27 @@ component:
 - `formula` 渲染计算值，永不可编辑。
 - `relation` 走宿主钩子或原始目标 id，；`editable` 下按纯文本编辑（目标 id 逗号分隔）——想要选择器的宿主自备 `cell-<key>` 插槽。
 
-### 排序、搜索与过滤
+## 排序、搜索与过滤
 
 每个表头格都带排序控件，依次循环 升序 → 降序 → 关闭，并发出 `sort-change`。`search` 是跨格子串匹配；`filters` 把字段键映射到期望值（select / status / boolean 精确，其余大小写不敏感子串）。两者都是 prop——组件不拥有工具栏。
 
-### 公式
+## 公式
 
 `formula` 字段携带表达式文本，由 hikari-wasm-formula 引擎经 `useFormula` 求值。记录按批经 `evalFormulaBatch` 计算，由 `toFormulaCells` 投影到引擎的值域（数组按逗号连接，对象读作空白）。引擎错误把该格染成警示色，并把 `code` / `detail` 放在 title 里。
 
-### 关联
+## 关联
 
 关联单元格只存目标记录 id。组件从不解析别的表：传入 `relationDisplay(field, value)`，由宿主自己做查找；不传时原始 id 按逗号连接。
 
-### 编辑
+## 编辑
 
 完全**受控**：双击单元格（或聚焦后按 Enter / F2），Enter 或失焦提交，Escape 取消。编辑器一打开就获得焦点。Enter 与 Escape 被编辑器消费——表格外的宿主表单不会提交，外层对话框也不会关闭。组件发出 `update:records`（新数组）与 `cell-change`，从不改动宿主的数组——忽略 `update:records` 的宿主保持旧值。复制是浅的：被改的记录及其 `cells` 是新对象，其余记录保持引用，嵌套数组共享。
 
-### 插槽与载荷
+## 插槽与载荷
 
 消费方的 `header-<key>` 插槽替换默认排序控件，收到 `{ col, field, sortKey, sortDirection, toggleSort }`——这是**本表**的活排序状态（这里从不打开 HkTable 自己的排序）。消费方的 `cell-<key>` 插槽收到 HkTable 的 `{ row, value, index }`，其中 `row` 是记录的 cells 加一个内部 `__id` 键（行标识）；因此名为 `__id` 的字段是保留的、会被覆盖。记录 id 必须唯一且非空——它们就是行键。
 
-### 无障碍
+## 无障碍
 
 排序控件的名字已本地化并带状态（升序 / 降序）。为真的布尔单元格是图标加隐藏文本；可编辑单元格可聚焦并能从键盘打开编辑器；编辑器有名字。公式错误显示为警示字形，单元格 title 带 `code: detail`（仅悬停）。
 

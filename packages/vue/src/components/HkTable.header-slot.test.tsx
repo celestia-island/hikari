@@ -300,4 +300,37 @@ describe("HkTable header slot", () => {
     await nextTick();
     expect(root.querySelector("tbody tr td")!.textContent?.trim()).toBe("b");
   });
+
+  it("counts colIndex over COLUMNS, not DOM cells, when utility columns lead", () => {
+    // MUT:header-slot-col-index — a consumer that indexes its own header cells
+    // must not mistake the drag grip / selection box for a data column: with
+    // both enabled the first data column is DOM cell #3 and `fields` index 0.
+    const seen: number[] = [];
+    mount(() =>
+      h(
+        HkTable,
+        {
+          columns: [
+            { key: "name", title: "Name" },
+            { key: "size", title: "Size" },
+          ],
+          rows: ROWS,
+          rowKey: "name",
+          selectable: true,
+          draggable: true,
+        },
+        {
+          "header-name": (p: { colIndex: number }) => {
+            seen.push(p.colIndex);
+            return h("span", null, "n");
+          },
+          "header-size": (p: { colIndex: number }) => {
+            seen.push(p.colIndex);
+            return h("span", null, "s");
+          },
+        },
+      ),
+    );
+    expect(seen).toEqual([0, 1]);
+  });
 });

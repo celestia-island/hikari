@@ -57,11 +57,27 @@ describe("HkDataTable scss contract", () => {
     }
   });
 
-  it("each pinned rule is declared exactly once (a later copy cannot shadow it)", () => {
-    for (const selector of [".hk-data-table__sr-only", ".hk-data-table__cell-error"]) {
+  it("each pinned rule sets its property in exactly ONE block, however it is written", () => {
+    // MUT:datatable-shadowed-rule — walk EVERY block in the sheet (whatever its
+    // indentation, and whether it sits at top level, inside @media, or in a
+    // comma-separated selector list) and count the blocks that both target the
+    // rule AND declare the property. One later copy in ANY of those shapes
+    // makes two and reddens; the older `^selector {` form only saw a top-level
+    // copy, so an `@media` or comma-list shadow slipped past it.
+    const blocks = [...scss.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    for (const [selector, property] of [
+      [".hk-data-table__sr-only", "clip"],
+      [".hk-data-table__cell-error", "color"],
+    ] as const) {
       const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const hits = scss.match(new RegExp("^" + escaped + "[ \\t]*\\{", "gm"));
-      expect(hits, selector + " declared once").toHaveLength(1);
+      const token = new RegExp(escaped + "(?![a-zA-Z0-9_-])");
+      const owners = blocks.filter((b) => {
+        const head = b[1]!.replace(/@[a-z-]+[^{]*$/i, "");
+        // CSS property names are case-insensitive: `COLOR:` is the same claim
+        // as `color:`, so the declaration match carries the `i` flag too.
+        return token.test(head) && new RegExp("(?:^|;)\\s*" + property + "\\s*:", "i").test(b[2]!);
+      });
+      expect(owners, selector + " declares " + property + " exactly once").toHaveLength(1);
     }
   });
 

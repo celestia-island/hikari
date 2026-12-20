@@ -472,4 +472,24 @@ describe("precision pins", () => {
       { id: "t2", label: "Beta" },
     ]);
   });
+
+  it("falls back to the whole list when the viewport or row height is not positive", () => {
+    const records = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, cells: { n: i } }));
+    const zeroRow = virtualizeRecords(records, 0, 100, 0);
+    expect(zeroRow.rows).toHaveLength(6);
+    expect(zeroRow.padTop).toBe(0);
+    expect(zeroRow.padBottom).toBe(0);
+    const negHeight = virtualizeRecords(records, 200, -50, 20);
+    expect(negHeight.rows).toHaveLength(6);
+    expect(negHeight.padTop).toBe(0);
+    // a NEGATIVE row height cannot contribute a scroll height either
+    const negRow = virtualizeRecords(records, 0, 100, -20);
+    expect(negRow.totalHeight).toBe(0);
+    expect(negRow.padBottom).toBe(0);
+  });
+
+  it("isRowReadonly answers false for ids outside the list", () => {
+    expect(isRowReadonly("r1", [])).toBe(false);
+    expect(isRowReadonly("r9", ["r2"])).toBe(false);
+  });
 });

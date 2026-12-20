@@ -182,6 +182,8 @@ describe("HkTable header slot", () => {
             // Deliberately NOT a <button>: the only token matching this
             // control is [aria-haspopup], so removing that token from
             // INTERACTIVE_SELECTOR reddens this case.
+            // MUT:header-slot-aria-haspopup — removing the token makes this
+            // control sort, so both assertions below fail.
             h("div", { class: "hdr-menu", "aria-haspopup": "menu" }, [
               h("span", { class: "hdr-ico" }, "⋮"),
             ]),

@@ -100,6 +100,13 @@
 
 .hk-data-table__viewport {
   overflow: auto;
+  /* The overlay engine owns the bar chrome (native-scrollbar law): keep
+   * the scrolling mechanics, suppress the platform bar. */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 // The spacers keep the scroll height; they carry no content and no hit area.

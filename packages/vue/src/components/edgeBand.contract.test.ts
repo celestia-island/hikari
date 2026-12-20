@@ -226,6 +226,8 @@ const EXEMPTIONS: Record<string, string> = {
     "content slot — editor action region inside the padded editor",
   "components/HkMenu.scss::.hk-menu-slot--foot":
     "content slot — passthrough slot hook, carries no padding of its own",
+  "components/HkTable.scss::.hk-table-foot":
+    "content slot — the summary band's row terminator; it carries no padding of its own (the summary cells' own pad governs), so there is no frame edge to cancel",
   // ── Layout hooks: foot-shaped selectors carrying flex geometry only ──
   "components/HkCard.scss::> .hk-card-header, > .hk-card-footer":
     "layout hook — column geometry for the card's header/footer children, no padding of its own",

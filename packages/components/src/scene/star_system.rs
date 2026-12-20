@@ -1048,6 +1048,11 @@ pub fn star_system_board_props(props: &StarSystemProps) -> Board3DProps {
         .map(|handler| EventHandler::new(move |id: String| handler.call(Some(id))));
     Board3DProps {
         fov: STAR_SYSTEM_FOV,
+        // The system view IS the page: the scene fills the viewport, so the
+        // board's in-page card radius (surface-card) is opted out via the
+        // shared class both forms carry (HkStarSystem.scss opts it out) —
+        // a full-bleed scene has no card corners.
+        class: "hk-star-system".into(),
         camera_position: props.camera_position,
         camera_target: props.camera_target,
         min_distance: STAR_SYSTEM_MIN_DISTANCE,
@@ -1687,7 +1692,10 @@ mod tests {
         .render_to_html();
         // The root, the canvas slot and the label layer are the BOARD's.
         for needle in [
-            "class=\"hk-board3d\"",
+            // The composer class rides the root in BOTH forms (Vue attr
+            // fallthrough; Rust star_system_board_props) — the DOM contract
+            // gains it once, here.
+            "class=\"hk-board3d hk-star-system\"",
             "hk-board3d-canvas",
             "background:transparent",
             "position:absolute;inset:0;pointer-events:none",

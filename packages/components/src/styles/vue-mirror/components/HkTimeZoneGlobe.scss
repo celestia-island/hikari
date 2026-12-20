@@ -33,6 +33,13 @@
   touch-action: none;
 }
 
+// The stage is the frame: its own 4px radius and clip are the only chrome
+// the globe gets, so the inner board opts out of the in-page card radius
+// (styles/surface-card.scss) instead of double-rounding inside it.
+.hk-timezone-globe__stage .hk-board3d {
+  --hk-surface-radius: 0;
+}
+
 /* The always-on sector readout: pinned to the TOP-CENTER of the stage
  * (user direction 2026-11-01). It replaced the pointer-following
  * tooltip, which on a touch screen sat under the very finger dragging

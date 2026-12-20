@@ -172,6 +172,7 @@ export default defineComponent({
 
     return () => (
       <HkBoard3D
+        class="hk-star-system"
         fov={45}
         minDistance={3}
         maxDistance={420}

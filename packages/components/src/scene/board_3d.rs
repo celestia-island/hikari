@@ -925,6 +925,11 @@ pub struct Board3dPointerPick {
 
 #[define_props]
 pub struct Board3DProps {
+    /// Extra classes the HOST composer carries onto the root (Vue: attr
+    /// fallthrough onto the single root; Rust: rendered after the root
+    /// classes). The star system opts its full-viewport scene out of the
+    /// in-page card radius through this channel.
+    pub class: String,
     /// Wire the orbit/zoom/pan gestures and the interactive distance window
     /// (Vue: `interactive`).
     #[default(true)]
@@ -1317,8 +1322,14 @@ pub fn Board3D(props: Board3DProps) -> Element {
         empty_vnode()
     };
 
+    // The host composer's extra classes APPEND to the root classes (Vue's
+    // attr fallthrough merges, it never replaces).
     let mut root = VElement::new("div")
-        .class(board3d_root_classes())
+        .class(if props.class.is_empty() {
+            board3d_root_classes().to_string()
+        } else {
+            format!("{} {}", board3d_root_classes(), props.class)
+        })
         .on_mouseleave(on_pointer_leave);
     if let Some(style) = root_style {
         root = root.style(style);

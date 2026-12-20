@@ -134,7 +134,8 @@ export type HkRowManageGate =
   | ((row: Record<string, unknown>) => boolean | "disabled");
 
 /** Elements whose clicks mean their own action — the cell copy layer
- *  must never swallow them. Matches the HkCopyBadge interactive guard:
+ *  must never swallow them, and a header cell's slot content must not
+ *  bubble a press into a sort. Matches the HkCopyBadge interactive guard:
  *  real controls, button-role elements, popup owners, and the explicit
  *  `[data-no-copy]` escape hatch for slot content that wants its own
  *  click semantics without becoming a control. */
@@ -1386,6 +1387,13 @@ export default defineComponent({
                 // column's minWidth floor. (No nowrap class: the header
                 // cell is already nowrap for every column.)
                 const singleLine = Boolean(col.singleLine);
+                // A custom header cell: the `header-<key>` slot takes over
+                // the LABEL only — the <th>, its classes, the sticky inset
+                // and the sort click all stay the component's. That is the
+                // line a composing consumer (HkDataTable's typed fields: a
+                // type icon, a per-column menu, a formula badge) needs to
+                // draw, without teaching HkTable what any of it means.
+                const headerSlot = slots[`header-${col.key}`];
                 return (
                   <th
                     key={col.key}
@@ -1404,9 +1412,32 @@ export default defineComponent({
                       ...(stickyEdge === "start" ? { insetInlineStart: stickyInset } : {}),
                       ...(stickyEdge === "end" ? { insetInlineEnd: stickyInset } : {}),
                     }}
-                    onClick={() => canSort && toggleSort(col.key)}
+                    onClick={(event: MouseEvent) => {
+                      // A press on a control INSIDE the header means that
+                      // control's own action (the copy layer's rule, same
+                      // selector). Without this a slot header's own button
+                      // would both do its thing AND bubble a sort — a
+                      // double-toggle no consumer could see coming.
+                      const target = event.target as HTMLElement | null;
+                      const hit = target?.closest(INTERACTIVE_SELECTOR);
+                      // Only a control INSIDE this <th> owns the press: an
+                      // interactive ANCESTOR (a `data-no-copy` wrapper, a
+                      // link around the whole table) must not silently
+                      // disable the header's own sort.
+                      if (hit && (event.currentTarget as HTMLElement | null)?.contains(hit)) return;
+                      if (canSort) toggleSort(col.key);
+                    }}
                   >
-                    <span class="hk-table-header-label">{col.title}</span>
+                    {headerSlot ? (
+                      headerSlot({
+                        col,
+                        sortKey: sortKey.value,
+                        sortDirection: sortDirection.value,
+                        toggleSort: () => canSort && toggleSort(col.key),
+                      })
+                    ) : (
+                      <span class="hk-table-header-label">{col.title}</span>
+                    )}
                     {canSort && sortKey.value === col.key && (
                       <ChevronUp class={[
                           "hk-table-sort-icon",

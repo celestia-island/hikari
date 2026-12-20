@@ -32,7 +32,7 @@ Rust 形態是普通函式 `Table(TableProps { … })`，而它是**同一個元
 
 ## 欄與列
 
-Vue 的欄是 `{ key, title }` 加七個選填欄位（下表），而列那一側是函式庫裡最樸素的形狀：`rows` 是任何物件陣列（`HkTableRow = object`，所以介面也行——索引它是元件的事；只有外送方向的負載（`update:selectedRows`、`manage`）交給你 `Record<string, unknown>`）。格讀作 `row[column.key]`，而**值原樣渲染**：字串或數字印出，其他一切遵循 Vue 尋常的子節點規則（`false` / `null` / `undefined` 格什麼都不印）。要渲染結構化的東西——徽章、晶片、按鈕——請用 `cell-<key>` 插槽接管那一欄；它的負載是 `{ row, value, index }`，其中 `index` 是當前內容體裡的**顯示**索引（分組模式下是區段內）。
+Vue 的欄是 `{ key, title }` 加七個選填欄位（下表），而列那一側是函式庫裡最樸素的形狀：`rows` 是任何物件陣列（`HkTableRow = object`，所以介面也行——索引它是元件的事；只有外送方向的負載（`update:selectedRows`、`manage`）交給你 `Record<string, unknown>`）。格讀作 `row[column.key]`，而**值原樣渲染**：字串或數字印出，其他一切遵循 Vue 尋常的子節點規則（`false` / `null` / `undefined` 格什麼都不印）。要渲染結構化的東西——徽章、晶片、按鈕——請用 `cell-<key>`插槽接管那一欄；它的負載是 `{ row, value, index }`，其中 `index` 是當前內容體裡的**顯示**索引（分組模式下是區段內）。
 
 | 欄位 | 它做什麼 |
 | --- | --- |
@@ -410,6 +410,12 @@ rsx! {
 
 跨欄列是**惰性**的：不參與選擇、拖拽排序與點擊複製；`selectable` / `draggable` / `manageable` 開啟時它仍渲染這些前導格（**空**），保證欄對齊而不承諾任何操作。Rust 鏡像暫不攜帶跨欄列（與 `sections` 同列 Vue-only delta）。
 
+### 自訂欄頭（2026-12-20 使用者裁決）
+
+組合消費方有時需要一個表格無法預知的欄頭格——欄位型別圖示、逐欄選單、必填標記。`header-<key>` 插槽只接管**標籤**：`<th>`、它的類、黏性內縮與排序能力仍歸表格所有，所以這一欄照常釘住與排序，而消費方畫自己想畫的。
+
+載荷是 `{ col, sortKey, sortDirection, toggleSort }`；`toggleSort()` 走表格自己的排序（該欄不可排序時惰性）。點插槽**內部**的控件是那個控件自己的動作——不會順帶冒泡成排序，與複製層對儲存格內容的規則相同。
+
 <!-- api:start -->
 ## API
 
@@ -479,7 +485,7 @@ rsx! {
 
 上面生成的表展示不了的三件事，因為它們不是 prop 宣告：
 
-- **插槽。** `cell-<key>`, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
+- **插槽。** `cell-<key>`、`header-<key>`（載荷 `{ col, sortKey, sortDirection, toggleSort }`）, `span-row`（負載 `{ row, index }`）、`section`（負載 `{ section, index }`）與 `empty` 是這個元件的 Vue 插槽：以 children 物件傳它們（`{{ "cell-state": … , empty: () => … }}`），永不以 props——它們沒有一個出現在 props 表裡。
 - **欄欄位。** `Column` 介面（`key`、`title`、`headerLabel`、`width`、`sortable`、`align`、`copyable`、`singleLine`、`minWidth`）是 `columns` 的元素型別；表格列的是 prop，不是它的元素形狀——形狀是上面的 `Columns and rows` 一節。
 - **沒有 `selectedRows` prop。** 元件在 `emits` 只宣告 `update:selectedRows`，所以支援的綁定是 `v-model:selectedRows`；字面的 `selectedRows` / `onUpdate:selectedRows` 對在型別檢查以 `TS2322` 失敗（對本頁自己的範例探測過）。
 

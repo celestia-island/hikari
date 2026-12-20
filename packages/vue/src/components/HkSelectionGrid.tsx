@@ -140,7 +140,7 @@ export default defineComponent({
                     <div class="hk-selection-grid-header">
                       {hasLogo ? (
                         <HkBrandMark
-                          {...item.logo}
+                          {...(item.logo ?? {})}
                           size="sm"
                           decorative
                           class="hk-selection-grid-logo"

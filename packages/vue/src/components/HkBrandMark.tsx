@@ -1,12 +1,13 @@
-import { defineComponent, h, type PropType, type VNode } from "vue";
+import { defineComponent, h, onMounted, ref, type PropType, type VNode } from "vue";
 
 import "./HkBrandMark.scss";
 
 /**
  * HkBrandMark — one controlled renderer for third-party brand marks.
  *
- * The mark arrives as normalized SVG markup (provider-registry / a host
- * assets tree) or as an image URL. The component NEVER writes markup into
+ * The mark arrives as ONE normalized SVG face (provider-registry's mono
+ * `logos/<id>.svg` or a pre-split combine layer — its `pr-combine-*`
+ * class is kept so a host can select a layer) or as an image URL. The component NEVER writes markup into
  * the DOM: the SVG is parsed with `DOMParser`, walked against an allowlist
  * (elements + attributes + paint values), namespaced, and rebuilt as a Vue
  * VNode tree. There is no `v-html` / `innerHTML` / `dangerouslySetInnerHTML`
@@ -16,13 +17,18 @@ import "./HkBrandMark.scss";
  * A mark that fails validation falls back to the name initial, never to a
  * half-parsed drawing. Sizes are a closed set so every surface renders the
  * same box: xs 14 / sm 16 / md 20 / lg 24 / xl 32 CSS pixels.
+ *
+ * The inline-SVG path runs on the client after mount: SSR and the hydration
+ * pass emit the letter fallback, then `onMounted` upgrades to the parsed
+ * tree. `src` renders as an `<img>` on both sides, so a URL-only mark has
+ * no hydration gap.
  */
 
 export type BrandMarkSize = "xs" | "sm" | "md" | "lg" | "xl" | "fill";
 
 /** A mark source. `svg` wins over `src` when both are provided. */
 export interface BrandMarkSource {
-  /** Normalized SVG markup (viewBox required). */
+  /** One normalized SVG face (viewBox required). */
   svg?: string;
   /** Image URL fallback for hosts that serve the asset as a file. */
   src?: string;
@@ -60,6 +66,7 @@ const ALLOWED_TAGS = new Set([
   "stop",
   "clipPath",
   "mask",
+  "title",
 ]);
 
 const ALLOWED_ATTRS = new Set([
@@ -97,17 +104,25 @@ const ALLOWED_ATTRS = new Set([
   "gradientTransform",
   "id",
   "mask",
+  "class",
+  "width",
+  "height",
+  "stroke-miterlimit",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "vector-effect",
+  "paint-order",
+  "shape-rendering",
 ]);
 
 /** Paint values a normalized mark may carry. `url(#id)` is handled
  *  separately because the id is rewritten below. */
 const PAINT = /^(?:currentColor|none|transparent|#[0-9a-fA-F]{3,8}|rgba?\([0-9.,%\s/]+\)|hsla?\([0-9.,%\s/]+\))$/;
 const URL_PAINT = /^url\(#([^)\s]+)\)$/;
-const ID = /^[A-Za-z_][A-Za-z0-9_.:-]*$/;
 const PATH_DATA = /^[MmZzLlHhVvCcSsQqTtAa0-9eE,+.\-\s]+$/;
 const TRANSFORM = /^[A-Za-z0-9(),.+\-\s]+$/;
-const NUMERIC = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?%?$/;
-const VIEW_BOX = /^-?\d+(?:\.\d+)?(?:\s*,?\s*-?\d+(?:\.\d+)?){3}$/;
+const NUMERIC = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?:%|px|em|rem|ex|ch|vw|vh|vmin|vmax|pt|pc|cm|mm|in)?$/;
+const VIEW_BOX = /^-?\d+(?:\.\d+)?(?:[ ,]+-?\d+(?:\.\d+)?){3}$/;
 
 interface SvgNode {
   tag: string;
@@ -120,16 +135,21 @@ const MAX_DEPTH = 32;
 const MAX_NODES = 512;
 const parseCache = new Map<string, SvgNode | null>();
 
-/** FNV-1a, base36: short, dependency-free, and enough to namespace ids
- *  per distinct asset. Identical markup shares one namespace (the same
- *  gradient definition is identical), different assets never collide. */
+/** FNV-1a 64-bit, base36: a collision would make two assets share a gradient
+ *  namespace, so the wider vector is deliberate (the 32-bit form shipped a
+ *  real collision on two SVGs differing only in a stop colour). */
 function hashText(text: string): string {
-  let hash = 0x811c9dc5;
+  let hash = 0xcbf29ce484222325n;
   for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    hash ^= BigInt(text.charCodeAt(i));
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
   }
-  return (hash >>> 0).toString(36);
+  return hash.toString(36);
+}
+
+/** UTF-8 byte length, so the cap is bytes and not UTF-16 code units. */
+function byteLength(text: string): number {
+  return typeof TextEncoder !== "undefined" ? new TextEncoder().encode(text).length : text.length;
 }
 
 function paintAllowed(value: string): boolean {
@@ -141,7 +161,10 @@ function attrValueAllowed(name: string, value: string): boolean {
   if (!trimmed) return false;
   switch (name) {
     case "id":
-      return ID.test(trimmed);
+      // The value is never emitted as-is: rewriteIds() maps every id to
+      // `hkb<hash>-a<ordinal>`, so a non-ASCII vendor id (zhipu_glm's
+      // `图层_1`) is safe and cannot collide with the host document.
+      return true;
     case "d":
     case "points":
       return PATH_DATA.test(trimmed);
@@ -170,6 +193,17 @@ function attrValueAllowed(name: string, value: string): boolean {
       return /^[A-Za-z\s]+$/.test(trimmed);
     case "offset":
       return /^(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(trimmed);
+    case "class":
+      // Combine layers carry `pr-combine-mark-color|mono|text` classes so a
+      // host can select a layer; only inert class tokens are accepted.
+      return /^[A-Za-z0-9_\-\s]+$/.test(trimmed);
+    case "stroke-dasharray":
+      return /^(?:none|[0-9.%\s,+-]+)$/.test(trimmed);
+    case "vector-effect":
+      return trimmed === "none" || trimmed === "non-scaling-stroke";
+    case "paint-order":
+    case "shape-rendering":
+      return /^[A-Za-z\-\s]+$/.test(trimmed);
     default:
       return NUMERIC.test(trimmed);
   }
@@ -227,7 +261,7 @@ function rewriteIds(node: SvgNode, ids: Map<string, string>): boolean {
  *  the caller can fall back instead of drawing partial artwork. */
 export function parseBrandSvg(svg: string): SvgNode | null {
   if (typeof DOMParser === "undefined") return null;
-  if (!svg || svg.length > MAX_SVG_BYTES) return null;
+  if (!svg || byteLength(svg) > MAX_SVG_BYTES) return null;
   const cached = parseCache.get(svg);
   if (cached !== undefined) return cached;
   let parsed: SvgNode | null = null;
@@ -238,14 +272,18 @@ export function parseBrandSvg(svg: string): SvgNode | null {
       parsed = null;
     } else {
       const tree = readNode(root, 0, { nodes: 0 });
-      if (!tree) {
+      if (!tree || !tree.attrs.viewBox) {
         parsed = null;
       } else {
         const prefix = `hkb${hashText(svg)}-`;
         const ids = new Map<string, string>();
+        let ordinal = 0;
         const collect = (node: SvgNode): void => {
           const id = node.attrs.id;
-          if (id) ids.set(id, `${prefix}${id}`);
+          if (id && !ids.has(id)) {
+            ids.set(id, `${prefix}a${ordinal}`);
+            ordinal += 1;
+          }
           node.children.forEach(collect);
         };
         collect(tree);
@@ -271,7 +309,8 @@ function renderNode(node: SvgNode): VNode {
 export default defineComponent({
   name: "HkBrandMark",
   props: {
-    /** Normalized SVG markup (wins over `src`). */
+    /** One normalized SVG face; a valid tree wins over `src`, an
+     *  unparseable one falls through to it. */
     svg: { type: String, default: "" },
     /** Image URL alternative; the renderer stays an inert <img>. */
     src: { type: String, default: "" },
@@ -285,11 +324,17 @@ export default defineComponent({
     decorative: { type: Boolean, default: false },
   },
   setup(props) {
+    const hydrated = ref(false);
+    onMounted(() => {
+      hydrated.value = true;
+    });
     return () => {
       const pixel = props.size === "fill" ? null : (SIZE_PX[props.size] ?? SIZE_PX.sm);
       const label = props.name.trim();
       const hidden = props.decorative || !label;
-      const tree = props.svg ? parseBrandSvg(props.svg) : null;
+      // The inline-SVG path waits for mount so SSR and hydration emit the
+      // same fallback markup; `src` is side-effect free and renders at once.
+      const tree = hydrated.value && props.svg ? parseBrandSvg(props.svg) : null;
       let content: VNode;
       if (tree) {
         content = h(

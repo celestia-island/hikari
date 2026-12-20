@@ -120,6 +120,11 @@
 //     its classes, the sticky inset and the sort click stay the table's),
 //     which is what a composing consumer needs to draw a field-type icon or
 //     a per-column menu. A header here is plain `TableColumn::title` text.
+//   * DATATABLE (2026-12-20) composes THIS table on both sides: Vue's
+//     `HkDataTable` and the Rust `DataTable` mirror (`data_table.rs`) both
+//     hand it positional rows and glyph-prefixed titles. The mirror is
+//     read-only — formulas, editing, sort, search, filters and the
+//     relation hook stay Vue-only (see its own header).
 //   * `manageable` is a boolean (render the column) and the per-row verdict
 //     rides [`TableRow::manage`]: Vue's gate is `boolean | (row) => boolean |
 //     "disabled"`, and a function prop cannot be a `PartialEq` props field.

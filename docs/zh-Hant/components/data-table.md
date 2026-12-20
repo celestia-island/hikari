@@ -17,6 +17,8 @@ Rust 側是一個**唯讀鏡像**，組合在 Rust 的 `Table` 之上：它用�
 
 ## 型別化欄位
 
+下面三節描述的是 **Vue** 元件。Rust 鏡像渲染同樣的儲存格，但不帶任何編輯、排序、搜尋或過濾行為——其邊界見下文「Rust 鏡像」。
+
 - `text` / `date` / `select` / `status` / `multi-select` 按文字渲染；編輯器是文字框（多選按逗號分割，select/status 會 trim）。
 - `number` 渲染數字並用數字輸入編輯；解析不了的輸入保留原文，而不是悄悄變成 0。
 - `boolean` 為真時畫勾，編輯按 coerced 的真/假值。
@@ -60,6 +62,7 @@ rsx! {
         hover: false,
         sticky_header: false,
         empty_text: String::new(),
+        copy_cells: false,
         class: String::new(),
     }
 }
@@ -122,11 +125,12 @@ rsx! {
 | `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
 | `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
 | `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
-| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
 | `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
 | `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
 | `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
 | `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 

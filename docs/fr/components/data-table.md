@@ -17,6 +17,8 @@ Le côté Rust est un **miroir en lecture seule** composé sur le `Table` Rust :
 
 ## Champs typés
 
+Les trois sections ci-dessous décrivent le composant **Vue**. Le miroir Rust rend les mêmes cellules mais ne porte aucun comportement d'édition, de tri, de recherche ou de filtre — voir [Le miroir Rust](#le-miroir-rust) pour sa limite.
+
 - `text` / `date` / `select` / `status` / `multi-select` s'affichent en texte ; l'éditeur est un champ texte (la sélection multiple se sépare sur les virgules, select/status sont trimmés).
 - `number` affiche le nombre et s'édite via une entrée numérique ; une saisie illisible reste la chaîne brute au lieu de devenir silencieusement 0.
 - `boolean` affiche une coche si vrai et s'édite par une valeur vrai/faux coercée.
@@ -60,6 +62,7 @@ rsx! {
         hover: false,
         sticky_header: false,
         empty_text: String::new(),
+        copy_cells: false,
         class: String::new(),
     }
 }
@@ -122,11 +125,12 @@ Le nom du contrôle de tri est localisé et porte son état (tri croissant / dé
 | `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
 | `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
 | `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
-| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
 | `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
 | `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
 | `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
 | `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 

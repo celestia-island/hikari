@@ -17,6 +17,8 @@ component:
 
 ## الحقول ذات الأنواع
 
+الأقسام الثلاثة أدناه تصف مكوّن **Vue**. مرآة Rust تعرض نفس الخلايا لكنها لا تحمل أي سلوك تحرير أو فرز أو بحث أو ترشيح — لحدودها راجع «مرآة Rust» أدناه.
+
 - تُعرض `text` / `date` / `select` / `status` / `multi-select` كنص؛ والمحرر حقل نص (الاختيار المتعدد يُقسَّم على الفواصل، وselect/status يُقلَّمان).
 - يعرض `number` الرقم ويُحرَّر بحقل رقمي؛ الإدخال غير القابل للتحليل يبقى النص الخام بدل أن يصير صفرًا بصمت.
 - يعرض `boolean` علامة صح عند الصدق ويُحرَّر بقيمة صدق/كذب محوَّلة.
@@ -60,6 +62,7 @@ rsx! {
         hover: false,
         sticky_header: false,
         empty_text: String::new(),
+        copy_cells: false,
         class: String::new(),
     }
 }
@@ -122,11 +125,12 @@ rsx! {
 | `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
 | `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
 | `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
-| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
 | `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
 | `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
 | `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
 | `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 

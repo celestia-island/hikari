@@ -17,12 +17,17 @@
 //     the Vue component).
 //   * SORT / SEARCH / FILTERS are Vue-only; the host pre-arranges
 //     `records` and the mirror renders them in that order.
-//   * RELATIONS render their ids joined, exactly Vue's fallback when the
-//     host supplies no `relationDisplay` hook.
+//   * RELATIONS render their ids joined, or the em dash when the cell is
+//     empty — Vue's fallback when the host supplies no `relationDisplay`
+//     hook.
+//   * BOOLEANS say the localized word (Vue paints an icon plus hidden
+//     text; a text mirror has only the word).
 
+use crate::data::table::TableSize;
 use crate::data::{Table, TableColumn, TableProps, TableRow};
 use crate::prelude::*;
 use crate::styled::StyledComponent;
+use hikari_i18n::t;
 
 /// The styled-component registration (styles come from the composed
 /// `Table`, so this one ships no sheet of its own).
@@ -100,27 +105,33 @@ impl DataTableField {
     }
 }
 
-/// A cell value as the mirror reads it (Vue: `unknown`). A list joins with
-/// ", " (the relation / multi-select fallback); `None` renders empty.
+/// A cell value as the mirror reads it (Vue: `unknown`).
 #[derive(Clone, PartialEq, Debug)]
 pub enum DataCellValue {
     Empty,
     Text(String),
     Number(f64),
     Boolean(bool),
+    /// A relation / multi-select cell's members. An EMPTY list is an empty
+    /// relation (Vue: the em dash); a non-empty one joins with ", ".
     List(Vec<String>),
 }
 
 impl DataCellValue {
-    /// The exact text Vue's `displayText` paints for a cell a Rust host can
-    /// express: a number through its shortest form, a boolean as Vue's hidden
-    /// text (the check glyph is a Vue-only icon), a list comma-joined.
+    /// Whether the cell carries nothing (an absent value, or a relation
+    /// with no members).
+    pub fn is_blank(&self) -> bool {
+        matches!(self, DataCellValue::Empty)
+            || matches!(self, DataCellValue::List(items) if items.is_empty())
+    }
+
+    /// The text a cell paints: a number the way JavaScript prints it, a
+    /// boolean as the localized word (`hk.dataTable.yes` / `no`; Vue
+    /// paints an icon plus that hidden text), a list comma-joined.
     pub fn display(&self) -> String {
         match self {
-            // Vue renders a true boolean as an icon with hidden text and a
-            // false one as hidden text; a text-only mirror says the word.
-            DataCellValue::Boolean(true) => "Yes".to_string(),
-            DataCellValue::Boolean(false) => "No".to_string(),
+            DataCellValue::Boolean(true) => t("hk.dataTable.yes", "Yes").to_string(),
+            DataCellValue::Boolean(false) => t("hk.dataTable.no", "No").to_string(),
             DataCellValue::Number(n) => format_number(*n),
             DataCellValue::Text(s) => s.clone(),
             DataCellValue::List(items) => items.join(", "),
@@ -135,10 +146,10 @@ impl DataCellValue {
 /// everything else through Rust's shortest round-trip form.
 ///
 /// NOT `json_number_text`: that one is JSON's domain (no NaN, `0` for
-/// non-finite) and this is JavaScript's `String()`. Known divergence: at
-/// 1e21 and above JavaScript switches to exponent notation (`1e+21`) and
-/// Rust does not — pinned in the tests so nobody reads the two as
-/// identical there.
+/// non-finite) and this is JavaScript's `String()`. Known divergences,
+/// both pinned in the tests: JavaScript switches to exponent notation at
+/// 1e21 and above (`1e+21`) and below 1e-6 (`1e-7`); Rust's shortest form
+/// spells both out in full.
 fn format_number(n: f64) -> String {
     if n.is_nan() {
         return "NaN".to_string();
@@ -177,16 +188,37 @@ impl DataTableRecord {
     }
 }
 
-/// The text a record's cell carries for a field: the cell when the record
-/// has one under that key, otherwise empty (Vue reads `record.cells[key]`,
-/// a missing key is `undefined`, which renders empty).
+/// The em dash an empty relation cell reads as (Vue's no-hook fallback).
+pub const DATA_TABLE_EMPTY_RELATION: &str = "\u{2014}";
+
+/// The text a record's cell carries for a field.
+///
+/// A RELATION field with no members (or no cell at all) reads as the em
+/// dash, exactly Vue's fallback when the host supplies no hook; every
+/// other missing key renders empty (Vue reads `undefined`). A record that
+/// names the same key twice keeps the LAST value, as a JavaScript object
+/// literal would.
 pub fn data_table_cell_text(record: &DataTableRecord, field: &DataTableField) -> String {
-    record
+    let found = record
         .cells
         .iter()
+        .rev()
         .find(|(key, _)| key == &field.key)
-        .map(|(_, value)| value.display())
-        .unwrap_or_default()
+        .map(|(_, value)| value);
+    match found {
+        Some(DataCellValue::List(items)) if items.is_empty() => {
+            if field.field_type == DataTableFieldType::Relation {
+                DATA_TABLE_EMPTY_RELATION.to_string()
+            } else {
+                String::new()
+            }
+        }
+        Some(value) => value.display(),
+        None if field.field_type == DataTableFieldType::Relation => {
+            DATA_TABLE_EMPTY_RELATION.to_string()
+        }
+        None => String::new(),
+    }
 }
 
 /// Project typed records onto the positional rows the Rust `Table` renders:
@@ -233,7 +265,7 @@ pub struct DataTableProps {
 
     /// Size step (`hk-table-{size}`).
     #[default]
-    pub size: crate::data::table::TableSize,
+    pub size: TableSize,
 
     /// Draw cell borders (Vue: `bordered`).
     #[default]
@@ -251,6 +283,12 @@ pub struct DataTableProps {
     /// supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`).
     #[default]
     pub sticky_header: bool,
+
+    /// Vue's copy layer switch (Vue: `copyCells`, default `false` here and
+    /// in Vue). Passed through to the composed table, which has no
+    /// clipboard runtime wired on this side.
+    #[default]
+    pub copy_cells: bool,
 
     /// Empty-state text; `""` falls back to the table's own "No data"
     /// (Vue: `emptyText`).
@@ -281,6 +319,7 @@ pub fn DataTable(props: DataTableProps) -> Element {
         hover: props.hover,
         sticky_header: props.sticky_header,
         empty_text: props.empty_text.clone(),
+        copy_cells: props.copy_cells,
         class: props.class.clone(),
         ..Default::default()
     })
@@ -301,20 +340,34 @@ mod tests {
 
     #[test]
     fn glyphs_match_the_vue_header() {
-        // Vue: TYPE_GLYPH — the same character per family, so both hosts
-        // decorate a column identically.
-        assert_eq!(DataTableFieldType::Text.glyph(), "A");
-        assert_eq!(DataTableFieldType::Number.glyph(), "#");
-        assert_eq!(DataTableFieldType::Formula.glyph(), "\u{192}");
-        assert_eq!(DataTableFieldType::Relation.glyph(), "\u{21C4}");
+        // Vue: TYPE_GLYPH — every family, so both hosts decorate a column
+        // identically.
+        let all = [
+            (DataTableFieldType::Text, "A"),
+            (DataTableFieldType::Number, "#"),
+            (DataTableFieldType::Select, "\u{25BE}"),
+            (DataTableFieldType::MultiSelect, "\u{2630}"),
+            (DataTableFieldType::Date, "\u{25F7}"),
+            (DataTableFieldType::Boolean, "\u{2611}"),
+            (DataTableFieldType::Status, "\u{25CF}"),
+            (DataTableFieldType::Formula, "\u{192}"),
+            (DataTableFieldType::Relation, "\u{21C4}"),
+        ];
+        for (field_type, glyph) in all {
+            assert_eq!(field_type.glyph(), glyph, "{field_type:?}");
+        }
     }
 
     #[test]
     fn header_title_is_glyph_space_label_and_falls_back_to_the_key() {
         let titled = data_table_header_title(&fields()[0]);
         assert_eq!(titled, "A Name");
-        // `ok` carries no label: the key stands in (Vue: `label ?? key`)
+        // `ok` carries no label: the key stands in, with no trailing space
+        // (Vue: `label ?? key`)
         assert_eq!(data_table_header_title(&fields()[2]), "\u{2611} ok");
+        let bare = DataTableField::new("x", DataTableFieldType::Text).label("");
+        // an explicit empty label is a label: glyph, space, nothing
+        assert_eq!(data_table_header_title(&bare), "A ");
     }
 
     #[test]
@@ -333,25 +386,36 @@ mod tests {
     }
 
     #[test]
-    fn number_text_matches_javascript_string_for_the_edge_cases() {
-        // JavaScript: String(1e21) -> "1e+21", String(1e20) -> "100000000000000000000",
-        // String(NaN) -> "NaN", String(Infinity) -> "Infinity".
-        for (n, want) in [(1e20, "100000000000000000000"), (-2.5, "-2.5"), (-0.0, "0")] {
-            assert_eq!(DataCellValue::Number(n).display(), want, "for {n}");
-        }
-        assert_eq!(DataCellValue::Number(f64::NAN).display(), "NaN");
-        assert_eq!(DataCellValue::Number(f64::INFINITY).display(), "Infinity");
-        // The pinned divergence: JavaScript would say `1e+21`.
+    fn a_duplicate_key_keeps_the_last_value_like_an_object_literal() {
+        let field = DataTableField::new("n", DataTableFieldType::Number);
+        let record = DataTableRecord::new("r1")
+            .cell("n", DataCellValue::Number(1.0))
+            .cell("n", DataCellValue::Number(2.0));
+        assert_eq!(data_table_cell_text(&record, &field), "2");
+    }
+
+    #[test]
+    fn an_empty_relation_reads_as_the_dash_like_vue() {
+        let rel = DataTableField::new("rel", DataTableFieldType::Relation);
+        // no cell at all
         assert_eq!(
-            DataCellValue::Number(1e21).display(),
-            "1000000000000000000000"
+            data_table_cell_text(&DataTableRecord::new("r1"), &rel),
+            "\u{2014}"
         );
+        // an explicitly empty list
+        let empty = DataTableRecord::new("r1").cell("rel", DataCellValue::List(vec![]));
+        assert_eq!(data_table_cell_text(&empty, &rel), "\u{2014}");
+        // a non-relation list field with no members reads empty, not a dash
+        let tags = DataTableField::new("tags", DataTableFieldType::MultiSelect);
+        let no_tags = DataTableRecord::new("r1").cell("tags", DataCellValue::List(vec![]));
+        assert_eq!(data_table_cell_text(&no_tags, &tags), "");
     }
 
     #[test]
     fn cell_text_follows_the_vue_display_rules() {
         assert_eq!(DataCellValue::Number(10.0).display(), "10");
         assert_eq!(DataCellValue::Number(1.5).display(), "1.5");
+        // the words come from the i18n catalogue (English fallback here)
         assert_eq!(DataCellValue::Boolean(true).display(), "Yes");
         assert_eq!(DataCellValue::Boolean(false).display(), "No");
         // the relation / multi-select fallback joins with ", "
@@ -363,12 +427,29 @@ mod tests {
     }
 
     #[test]
+    fn number_text_matches_javascript_string_for_the_edge_cases() {
+        for (n, want) in [(1e20, "100000000000000000000"), (-2.5, "-2.5"), (-0.0, "0")] {
+            assert_eq!(DataCellValue::Number(n).display(), want, "for {n}");
+        }
+        assert_eq!(DataCellValue::Number(f64::NAN).display(), "NaN");
+        assert_eq!(DataCellValue::Number(f64::INFINITY).display(), "Infinity");
+        // The two pinned divergences: JavaScript would say `1e+21` and
+        // `1e-7`; Rust's shortest form spells both out.
+        assert_eq!(
+            DataCellValue::Number(1e21).display(),
+            "1000000000000000000000"
+        );
+        assert_eq!(DataCellValue::Number(1e-7).display(), "0.0000001");
+    }
+
+    #[test]
     fn the_mirror_composes_the_table_with_glyph_headers() {
         let html = DataTable(DataTableProps {
             fields: fields(),
             records: vec![
                 DataTableRecord::new("r1").cell("name", DataCellValue::Text("Ada".into())),
             ],
+            copy_cells: true,
             ..Default::default()
         })
         .render_to_html();
@@ -376,8 +457,16 @@ mod tests {
         assert!(html.contains("A Name"));
         assert!(html.contains("# Size"));
         assert!(html.contains("\u{21C4} Rel"));
-        // and the one record's cell is in the body
+        // the one record's cell is in the body
         assert!(html.contains("Ada"));
         assert!(html.contains("hk-table"));
+        // and the composed table is a data table (its host class)
+        assert!(html.contains("hk-table-host"));
+    }
+
+    #[test]
+    fn the_styled_registration_is_pure_composition() {
+        assert_eq!(DataTableComponent::styles(), "");
+        assert_eq!(DataTableComponent::name(), "data-table");
     }
 }

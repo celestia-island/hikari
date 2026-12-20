@@ -17,6 +17,8 @@ Rust 쪽은 Rust `Table` 위에 조합된 **읽기 전용 미러**입니다. 타
 
 ## 타입 있는 필드
 
+아래 세 절은 **Vue** 컴포넌트를 설명합니다. Rust 미러는 같은 셀을 렌더링하지만 편집·정렬·검색·필터 동작은 없습니다 — 그 경계는 아래 «Rust 미러»를 참고하세요.
+
 - `text` / `date` / `select` / `status` / `multi-select`는 텍스트로 렌더링하며 편집기는 텍스트 입력입니다(다중 선택은 쉼표로 분할, select/status는 trim).
 - `number`는 숫자를 렌더링하고 숫자 입력으로 편집합니다. 해석할 수 없는 입력은 조용히 0이 되지 않고 원문을 유지합니다.
 - `boolean`은 참일 때 체크를 렌더링하고 변환된 참/거짓 값으로 편집합니다.
@@ -60,6 +62,7 @@ rsx! {
         hover: false,
         sticky_header: false,
         empty_text: String::new(),
+        copy_cells: false,
         class: String::new(),
     }
 }
@@ -122,11 +125,12 @@ rsx! {
 | `fields` | `Vec<DataTableField>` | `[]` | The typed field model; order is column order (Vue: required `fields`). |
 | `records` | `Vec<DataTableRecord>` | `[]` | The records, rendered in the order given (Vue: `records`; a Vue host searches / filters / sorts BEFORE handing them over, and so must a Rust one — this mirror has no sort of its own). |
 | `caption` | `Option<String>` | `None` | Accessible caption (Vue: `caption`). |
-| `size` | `crate::data::table::TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
+| `size` | `TableSize` | `TableSize::Medium` | Size step (`hk-table-{size}`). |
 | `bordered` | `bool` | `false` | Draw cell borders (Vue: `bordered`). |
 | `striped` | `bool` | `false` | Alternate row backgrounds (Vue: `striped`). |
 | `hover` | `bool` | `false` | Highlight the row under the pointer (Vue: `hover`). |
 | `sticky_header` | `bool` | `false` | Pin the header row to the top of the scrolling container the HOST supplies (Vue: `stickyHeader`; see `TableProps::sticky_header`). |
+| `copy_cells` | `bool` | `false` | Vue's copy layer switch (Vue: `copyCells`, default `false` here and in Vue). |
 | `empty_text` | `String` | `""` | Empty-state text; `""` falls back to the table's own "No data" (Vue: `emptyText`). |
 | `class` | `String` | `""` | Appended to the table host (Vue merges a consumer class onto the root). |
 
